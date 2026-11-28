@@ -3255,4 +3255,42 @@ describe('classroomAddonNet.fetchClassStudents pagination', () => {
       offset: '200',
     });
   });
+
+  it('stops paging once the time budget is spent', async () => {
+    const page = Array.from({ length: 200 }, (_, i) => ({
+      sourcedId: `s${i}`,
+    }));
+    let now = 1_000_000;
+    vi.spyOn(Date, 'now').mockImplementation(() => now);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const get = vi.spyOn(axios, 'get').mockImplementation(async () => {
+      now += 13_000;
+      return { data: { users: page } };
+    });
+    const students = await classroomAddonNet.fetchClassStudents(
+      'https://t.example',
+      'id',
+      'secret',
+      'c1'
+    );
+    expect(get).toHaveBeenCalledTimes(2);
+    expect(students).toHaveLength(400);
+  });
+
+  it('stops at the page cap when the server ignores offset', async () => {
+    const page = Array.from({ length: 200 }, (_, i) => ({
+      sourcedId: `s${i}`,
+    }));
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const get = vi
+      .spyOn(axios, 'get')
+      .mockResolvedValue({ data: { users: page } });
+    await classroomAddonNet.fetchClassStudents(
+      'https://t.example',
+      'id',
+      'secret',
+      'c1'
+    );
+    expect(get).toHaveBeenCalledTimes(10);
+  });
 });

@@ -385,6 +385,8 @@ function isAllowedOrigin(origin: string): boolean {
 
 const ONEROSTER_PAGE_LIMIT = 200;
 const ONEROSTER_MAX_PAGES = 10;
+// Paging stops here so a slow tenant can't push the login callable past its 60 s timeout.
+const ONEROSTER_TOTAL_BUDGET_MS = 25000;
 
 /**
  * Seam for the two outbound Google calls. Exported as a mutable object so the
@@ -563,7 +565,15 @@ export const classroomAddonNet = {
       classId
     )}/students`;
     const out: ClassLinkStudent[] = [];
+    const deadline = Date.now() + ONEROSTER_TOTAL_BUDGET_MS;
     for (let page = 0; page < ONEROSTER_MAX_PAGES; page += 1) {
+      const remaining = deadline - Date.now();
+      if (page > 0 && remaining <= 0) {
+        console.warn(
+          '[classroomAddon] fetchClassStudents hit the time budget; roster may be partial.'
+        );
+        break;
+      }
       const params = {
         limit: String(ONEROSTER_PAGE_LIMIT),
         offset: String(page * ONEROSTER_PAGE_LIMIT),
@@ -578,11 +588,17 @@ export const classroomAddonNet = {
       const res = await axios.get<{ users?: ClassLinkStudent[] }>(url, {
         params,
         headers,
-        timeout: API_TIMEOUT_MS,
+        timeout:
+          page === 0 ? API_TIMEOUT_MS : Math.min(API_TIMEOUT_MS, remaining),
       });
       const batch = res.data.users ?? [];
       out.push(...batch);
       if (batch.length < ONEROSTER_PAGE_LIMIT) break;
+      if (page === ONEROSTER_MAX_PAGES - 1) {
+        console.warn(
+          '[classroomAddon] fetchClassStudents hit the page cap; roster may be partial.'
+        );
+      }
     }
     return out;
   },
