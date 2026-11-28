@@ -8,6 +8,7 @@
  */
 
 import { calcAnswerAccepted, calcAttemptKey } from '@/utils/quizCalculated';
+import { useBlockReload } from '@/utils/reloadBlockers';
 import { fillCalcPublicQuestion } from '@/utils/quizCalcResponse';
 import { isAnswerKeyboard } from '@/config/studentKeyboards';
 import { alignedOrderingImages } from '@/utils/quizOrderingImages';
@@ -1057,6 +1058,13 @@ export const useQuizSessionTeacher = (
   const session = useMemo(
     () => mergeQuizSessionContent(rawSession, content),
     [rawSession, content]
+  );
+  // Teacher-paced runs are live; a self-paced assignment can stay open for weeks.
+  useBlockReload(
+    session !== null &&
+      session.sessionMode !== 'student' &&
+      session.status !== 'ended',
+    'live-quiz'
   );
   // Choose-N sections leave questions out of a student's total (E14); stamped here once for every view.
   const sessionSections = session?.sections;

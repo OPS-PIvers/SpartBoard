@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useBlockReload } from '@/utils/reloadBlockers';
 import {
   firebaseMeetingRecordingBackend,
   type MeetingRecordingBackend,
@@ -675,6 +676,7 @@ export function useMeetingRecorder(
     phase === 'paused' ||
     phase === 'stopping' ||
     pendingUploads > 0;
+  useBlockReload(unsafeToLeave, 'recording');
 
   useEffect(() => {
     if (!unsafeToLeave) return;

@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useBlockReload } from '@/utils/reloadBlockers';
 
 export type AutosaveStatus = 'idle' | 'pending' | 'saving' | 'saved' | 'error';
 
@@ -193,6 +194,7 @@ export const useAutosave = ({
   );
 
   const hasUnsavedWork = status === 'error' || outstanding;
+  useBlockReload(hasUnsavedWork, 'unsaved-edits');
 
   // Last line of defence: a reload or tab close with a write still owed.
   useEffect(() => {

@@ -477,6 +477,74 @@ describe('DashboardContext merge with pending writes', () => {
     expect(widgetById(stateRef, 'wGone')).toBeUndefined();
   });
 
+  // Adds wX, holds its save open, deletes wX, then delivers a snapshot that already has wX.
+  async function deleteWhileAddSaves() {
+    const stateRef = await setupBoard([
+      { ...makeWidget('wA', 'A0'), version: 1 },
+    ]);
+    let landAdd: (writtenAt: number) => void = () => undefined;
+    mockSaveDashboard.mockImplementationOnce(
+      () =>
+        new Promise<number>((resolve) => {
+          landAdd = resolve;
+        })
+    );
+    await act(async () => {
+      stateRef.current?.updateDashboard({
+        widgets: [
+          ...(stateRef.current?.activeDashboard?.widgets ?? []),
+          { ...makeWidget('wX', 'added-here'), version: 1 },
+        ],
+      });
+      await Promise.resolve();
+    });
+    await waitFor(() => expect(mockSaveDashboard).toHaveBeenCalledTimes(1));
+    await act(async () => {
+      stateRef.current?.updateDashboard({
+        widgets: (stateRef.current?.activeDashboard?.widgets ?? []).filter(
+          (w) => w.id !== 'wX'
+        ),
+      });
+      await Promise.resolve();
+    });
+    return { stateRef, landAdd: (at: number) => landAdd(at) };
+  }
+
+  const echoWithAdd = () => [
+    {
+      ...makeDashboard([
+        { ...makeWidget('wA', 'A0'), version: 1 },
+        { ...makeWidget('wX', 'added-here'), version: 1 },
+      ]),
+      updatedAt: 2000,
+    },
+  ];
+
+  it('keeps a widget deleted while its add was saving gone when another board has pending writes', async () => {
+    const { stateRef, landAdd } = await deleteWhileAddSaves();
+    await pushSnapshot(echoWithAdd(), true, new Set(['other-board']));
+    expect(widgetById(stateRef, 'wX')).toBeUndefined();
+    await act(async () => {
+      landAdd(2000);
+      await Promise.resolve();
+    });
+    expect(widgetById(stateRef, 'wX')).toBeUndefined();
+    // The delete's save carries wX in its baseline, so the server drops it too.
+    await waitFor(() => expect(mockSaveDashboard).toHaveBeenCalledTimes(2));
+    const [saved, saveBaseline] = mockSaveDashboard.mock.calls[1] as [
+      Dashboard,
+      { widgets: WidgetData[] },
+    ];
+    expect(saved.widgets.map((w) => w.id)).toEqual(['wA']);
+    expect(saveBaseline.widgets.map((w) => w.id)).toContain('wX');
+  });
+
+  it('keeps a widget deleted while its add was saving gone when nothing is pending', async () => {
+    const { stateRef } = await deleteWhileAddSaves();
+    await pushSnapshot(echoWithAdd(), false, new Set());
+    expect(widgetById(stateRef, 'wX')).toBeUndefined();
+  });
+
   it('treats a board with a queued offline save like one with pending writes', async () => {
     const stateRef = await setupBoard([
       { ...makeWidget('wA', 'A0'), version: 1 },

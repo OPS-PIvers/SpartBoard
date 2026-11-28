@@ -12094,7 +12094,9 @@ export type GlobalFeature =
   | 'library-duplicate-more'
   | 'activity-wall-library-face'
   /** Share with a sub: the teacher picks the days the share opens, and it ends up to 48 hours after. */
-  | 'sub-share-dates';
+  | 'sub-share-dates'
+  /** Tabs on a build older than a must-reload release's minimum build reload at a safe moment. */
+  | 'force-reload-stale';
 
 /** Which paid dictation extras a student's page may use, from `getSpeechToTextAccessV1`. */
 export interface SpeechToTextSettings {
