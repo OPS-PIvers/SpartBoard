@@ -5925,6 +5925,11 @@ export const TOUR_ANCHORS = {
     perWidget: true,
     panel: true,
   },
+  'widget-settings.poll.import-class': {
+    label: 'Class to import from in Poll settings',
+    perWidget: true,
+    panel: true,
+  },
   'widget-settings.poll.ai-draft': {
     label: 'AI draft section in Poll settings',
     perWidget: true,
@@ -6172,6 +6177,11 @@ export const TOUR_ANCHORS = {
   },
   'widget-settings.scoreboard.import-class-groups': {
     label: 'Import class groups button in Scoreboard settings',
+    perWidget: true,
+    panel: true,
+  },
+  'widget-settings.scoreboard.import-class': {
+    label: 'Class to import groups from in Scoreboard settings',
     perWidget: true,
     panel: true,
   },
@@ -15414,6 +15424,10 @@ export const TOUR_ANCHORS = {
     label: 'Calendar checkbox in the sub share dialog',
     panel: true,
   },
+  'sub-share.class': {
+    label: 'Class checkbox in the sub share dialog',
+    panel: true,
+  },
   'share-collection.mode-synced': {
     label: 'Synced option in the collection share dialog',
     panel: true,
@@ -16309,6 +16323,11 @@ export const TOUR_ANCHORS = {
   },
   'widget-settings.next-up.copy-link': {
     label: 'Copy student link button in Next Up settings',
+    perWidget: true,
+    panel: true,
+  },
+  'widget-settings.next-up.import-class-select': {
+    label: 'Class to import from in Next Up settings',
     perWidget: true,
     panel: true,
   },

@@ -593,7 +593,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Each roster widget keeps its own class instead of the sidebar star (docs/plans/STARRED_CLASS_AUDIT.md).
+  // Each roster widget keeps its own class instead of the sidebar star (docs/plans/shipped/STARRED_CLASS_AUDIT.md).
   'per-widget-class': {
     label: 'A class on each widget',
     icon: UsersRound,
