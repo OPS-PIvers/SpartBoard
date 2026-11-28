@@ -1,4 +1,4 @@
-// Tab name and picture placement for one stimulus (docs/plans/QUIZ_MCA_PRACTICE.md M12–M13).
+// Tab name and picture placement for one stimulus (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M12–M13).
 import React, { useContext } from 'react';
 import type { QuizStimulus, QuizStimulusPlacement } from '@/types';
 import { tourFieldAttr } from '@/config/tourAnchors';

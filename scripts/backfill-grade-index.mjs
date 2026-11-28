@@ -1,5 +1,5 @@
 /**
- * Gradebook grade index backfill (docs/plans/GRADEBOOK.md D10).
+ * Gradebook grade index backfill (docs/plans/shipped/GRADEBOOK.md D10).
  *
  * Queues every existing activity session in `grade_index_sessions`; the
  * scheduled `gradeIndexRecompute` function then builds each session's rows

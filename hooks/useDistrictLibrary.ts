@@ -1,4 +1,4 @@
-// Teacher side of the District library (docs/plans/QUIZ_MCA_PRACTICE.md M27-M28): what targets me, and adding it.
+// Teacher side of the District library (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M27-M28): what targets me, and adding it.
 import { useEffect, useMemo, useState } from 'react';
 import {
   collection,

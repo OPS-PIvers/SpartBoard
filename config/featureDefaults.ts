@@ -1049,7 +1049,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     missingDocPublic: false,
   },
 
-  // Gradebook route and its data layer (docs/plans/GRADEBOOK.md D5).
+  // Gradebook route and its data layer (docs/plans/shipped/GRADEBOOK.md D5).
   gradebook: {
     label: 'Gradebook',
     icon: Table2,
@@ -1061,7 +1061,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Student Grades tab in My Assignments (docs/plans/GRADEBOOK.md D38).
+  // Student Grades tab in My Assignments (docs/plans/shipped/GRADEBOOK.md D38).
   'student-gradebook': {
     label: 'Student Grades tab',
     icon: GraduationCap,

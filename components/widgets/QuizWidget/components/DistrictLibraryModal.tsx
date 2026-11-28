@@ -1,4 +1,4 @@
-// Teacher list of District library items that target them (docs/plans/QUIZ_MCA_PRACTICE.md M27-M28).
+// Teacher list of District library items that target them (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M27-M28).
 import React, { useMemo, useState } from 'react';
 import { itemsAtFolderLevel } from '@/utils/folderLevel';
 import {

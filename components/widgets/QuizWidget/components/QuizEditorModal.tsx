@@ -245,7 +245,7 @@ const questionsEqual = (a: QuizQuestion[], b: QuizQuestion[]): boolean => {
   return true;
 };
 
-// Blank type fields (docs/plans/QUIZ_MCA_PRACTICE.md M7) in one comparable string.
+// Blank type fields (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M7) in one comparable string.
 const blankTypeKey = (q: QuizQuestion): string =>
   JSON.stringify([
     q.blankType ?? 'typed',
