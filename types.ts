@@ -11962,9 +11962,9 @@ export type GlobalFeature =
   | 'quiz-live-view-screenshot'
   /** Quiz setting that shows students their score as soon as they submit. */
   | 'quiz-score-on-submit'
-  /** Teacher gradebook route (docs/plans/GRADEBOOK.md). */
+  /** Teacher gradebook route (docs/plans/shipped/GRADEBOOK.md). */
   | 'gradebook'
-  /** Student Grades tab in My Assignments (docs/plans/GRADEBOOK.md D35). */
+  /** Student Grades tab in My Assignments (docs/plans/shipped/GRADEBOOK.md D35). */
   | 'student-gradebook'
   /** Quiz assign/edit: an overall time limit per attempt with a student countdown. */
   | 'quiz-time-limit'
@@ -12023,7 +12023,7 @@ export type GlobalFeature =
   | 'unified-image-picker'
   /** Mini App results: helper, server grading, attempts and results table (docs/plans/shipped/MINI_APP_RESULTS.md). */
   | 'mini-app-results'
-  /** Fill in the blank: Dropdown and Drag blank types beside Typed (docs/plans/QUIZ_MCA_PRACTICE.md M6). */
+  /** Fill in the blank: Dropdown and Drag blank types beside Typed (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M6). */
   | 'quiz-blank-types'
   /** Lunch Count redesign: count-first zones, size bands and clear empty and menu states. */
   | 'lunch-count-redesign'
@@ -12048,7 +12048,7 @@ export type GlobalFeature =
   | 'managed-profile-check'
   /** Assign to Staff: district Google sign-in links with named results (any assignment type). */
   | 'staff-audience'
-  /** District library: admin-published quizzes and banks teachers add as linked copies (docs/plans/QUIZ_MCA_PRACTICE.md M26-M31). */
+  /** District library: admin-published quizzes and banks teachers add as linked copies (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M26-M31). */
   | 'district-library'
   /** One Import from any file, URL, page Send or paste into SpartBoard (docs/plans/IMPORT.md D29). */
   | 'universal-import'

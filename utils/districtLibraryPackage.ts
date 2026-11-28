@@ -1,4 +1,4 @@
-// District library Package file contract (docs/plans/QUIZ_MCA_PRACTICE.md M31): no imports, so Node scripts can load it.
+// District library Package file contract (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M31): no imports, so Node scripts can load it.
 
 /** `format` value of `package.json`. */
 export const DISTRICT_PACKAGE_FORMAT = 'spartboard-package';

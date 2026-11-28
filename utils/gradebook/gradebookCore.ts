@@ -1,4 +1,4 @@
-// Gradebook shared core (docs/plans/GRADEBOOK.md D9-D17). Mirrored byte-for-byte below the marker in functions/src/gradebookCore.ts.
+// Gradebook shared core (docs/plans/shipped/GRADEBOOK.md D9-D17). Mirrored byte-for-byte below the marker in functions/src/gradebookCore.ts.
 // ---- shared body ----
 
 export type GradebookKind =

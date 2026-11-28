@@ -1,4 +1,4 @@
-// Admin side of the District library (docs/plans/QUIZ_MCA_PRACTICE.md M29): list, upload, target, publish, delete.
+// Admin side of the District library (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M29): list, upload, target, publish, delete.
 import { useEffect, useState } from 'react';
 import {
   collection,

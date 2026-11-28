@@ -1,4 +1,4 @@
-// Writes the student-readable projection `student_grades/{studentUid}/classes/{classId}` (docs/plans/GRADEBOOK.md D35-D37).
+// Writes the student-readable projection `student_grades/{studentUid}/classes/{classId}` (docs/plans/shipped/GRADEBOOK.md D35-D37).
 import type * as admin from '../firebaseAdmin';
 import {
   DEFAULT_ATTEMPT_POLICY,

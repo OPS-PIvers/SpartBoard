@@ -1,4 +1,4 @@
-// Pure builders for grade index rows, one per activity kind (docs/plans/GRADEBOOK.md D10, D11, D15, D25).
+// Pure builders for grade index rows, one per activity kind (docs/plans/shipped/GRADEBOOK.md D10, D11, D15, D25).
 import { calcAttemptKey } from '../quizCalculated';
 import {
   parsePublicQuestion,

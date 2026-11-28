@@ -2239,7 +2239,7 @@ service cloud.firestore {
         && newKeys().hasOnly(['ownerUid', 'at']);
     }
 
-    // ---- District library (docs/plans/QUIZ_MCA_PRACTICE.md M26-M30) ----
+    // ---- District library (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M26-M30) ----
     // Site admins publish quizzes and banks to buildings, grades or named staff; content
     // lives in synced_quizzes / synced_question_banks, reached only through syncGroupId here.
     // District staff only (M30): no anonymous, student or outside reader on any path.
@@ -2903,7 +2903,7 @@ service cloud.firestore {
       }
     }
 
-    // ---- Gradebook (docs/plans/GRADEBOOK.md data model) ----
+    // ---- Gradebook (docs/plans/shipped/GRADEBOOK.md data model) ----
     // Teacher docs are owner-only in v1; editorUids is stored empty for later co-teaching (D12).
     function gbOwned() {
       return signedIn() && myOldOwner() && notDeactivated();

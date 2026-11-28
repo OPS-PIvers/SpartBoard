@@ -1,4 +1,4 @@
-// Firestore security-rules regression for the gradebook data model (docs/plans/GRADEBOOK.md).
+// Firestore security-rules regression for the gradebook data model (docs/plans/shipped/GRADEBOOK.md).
 // Requires a running Firestore emulator — invoke via `pnpm run test:rules`.
 
 import { readFileSync } from 'fs';

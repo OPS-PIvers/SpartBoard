@@ -1,4 +1,4 @@
-// Blank types for fill-in-the-blank (docs/plans/QUIZ_MCA_PRACTICE.md M6–M10); mirrored in functions/src/subLaunchAssignment.ts.
+// Blank types for fill-in-the-blank (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M6–M10); mirrored in functions/src/subLaunchAssignment.ts.
 import type { FibBlankType, QuizPublicQuestion, QuizQuestion } from '@/types';
 import { FIB_BLANK_SEP, fibBlankCount, splitBlanks } from './quizFibBlanks';
 

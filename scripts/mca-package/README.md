@@ -1,6 +1,6 @@
 # MCA package script
 
-Admin-run tool that reads the Minnesota Department of Education's public Minnesota Questions Tool and writes a **package file** for the District library (`docs/plans/QUIZ_MCA_PRACTICE.md` M31-M33). It needs no credentials, calls no AI and touches no Firebase project. It is not a Platform reader and nothing teachers run (ADR 0001 is untouched). Rerun it when MDE releases items.
+Admin-run tool that reads the Minnesota Department of Education's public Minnesota Questions Tool and writes a **package file** for the District library (`docs/plans/shipped/QUIZ_MCA_PRACTICE.md` M31-M33). It needs no credentials, calls no AI and touches no Firebase project. It is not a Platform reader and nothing teachers run (ADR 0001 is untouched). Rerun it when MDE releases items.
 
 ## Running it
 
