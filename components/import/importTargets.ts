@@ -24,8 +24,8 @@ export interface ImportRoute {
   label: string;
   /** The widget that hosts the review screen or the placed material; none for a new board. */
   widgetType?: WidgetType;
-  /** 'review' opens the widget's own review screen and saves a Library item; 'place' puts Reference material on the board; 'board' plans a new board. */
-  landing: 'review' | 'place' | 'board';
+  /** 'review' opens the widget's own review screen and saves a Library item; 'place' puts Reference material on the board; 'board' plans a new board; 'library' reviews and saves to a library no widget shows. */
+  landing: 'review' | 'place' | 'board' | 'library';
   /** True when this route can read the Source today without AI. */
   accepts: (source: PendingSource) => boolean;
   /** True when an AI Conversion can read the Source (D8, D10, D11); offered only when AI is on for the teacher. */
@@ -57,6 +57,12 @@ const isPhoto = (s: PendingSource): boolean =>
 export const isForm = (s: PendingSource): boolean =>
   !!s.inboxItem?.form &&
   (s.inboxItem.form.items.length > 0 || !!s.inboxItem.form.formId);
+/** A Schoology rubric the extension read (D22). */
+export const isSentRubric = (s: PendingSource): boolean =>
+  !!s.inboxItem?.rubric?.criteria.length;
+/** A Schoology discussion prompt the extension read (D10). */
+const isSentDiscussion = (s: PendingSource): boolean =>
+  !!s.inboxItem?.discussion?.prompt.trim();
 const hasTabbedRows = (s: PendingSource): boolean =>
   !s.file && !!s.text && /\t|,/.test(s.text);
 
@@ -106,8 +112,13 @@ export const IMPORT_ROUTES: Partial<Record<ImportTarget, ImportRoute>> = {
     label: 'Activity Wall',
     widgetType: 'activity-wall',
     landing: 'review',
-    accepts: () => false,
+    accepts: isSentDiscussion,
     ai: hasConversionText,
+  },
+  rubric: {
+    label: 'Rubric',
+    landing: 'library',
+    accepts: isSentRubric,
   },
   board: {
     label: 'New board',
@@ -174,6 +185,7 @@ export const IMPORT_TARGET_FEATURES: Partial<
   poll: 'import-google-forms',
   flashcards: 'import-flashcards',
   activityWall: 'import-activity-wall',
+  rubric: 'import-rubric',
   board: 'import-new-board',
   guidedLearning: 'import-guided-learning',
   videoActivity: 'import-video-activity',
@@ -251,9 +263,10 @@ export function usesAi(
   const route = IMPORT_ROUTES[target];
   if (!aiFor(aiOn, target) || !route?.ai?.(source)) return false;
   if (!route.accepts(source)) return true;
-  // A card set a reader found is read exactly, whatever its size.
+  // A card set or a discussion prompt a reader found is read exactly, whatever its size.
   if (target === 'flashcards' && source.inboxItem?.cards?.cards.length)
     return false;
+  if (target === 'activityWall' && isSentDiscussion(source)) return false;
   // Flashcards: a CSV or a page of term/definition rows still reads without AI.
   if (isCsv(source)) return false;
   // Comma rows count too, the way a .csv is read (two comma cells become a tab).
@@ -335,6 +348,7 @@ export function importSourceKind(source: PendingSource): ImportSourceKind {
   }
   const item = source.inboxItem;
   if (item?.form) return 'form';
+  if (item?.rubric || item?.discussion) return 'schoology';
   if (item?.video || isYouTubeVideo(source)) return 'youtube';
   if (isGoogleSlides(source.url ?? item?.url)) return 'slides';
   if (item || source.url) return 'web';

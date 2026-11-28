@@ -4399,6 +4399,8 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'import-screen.sent-remove': ['board.import'],
     'import-screen.target': ['board.import'],
     'import-screen.course': ['board.import'],
+    'import-rubric.cancel': ['board.import'],
+    'import-rubric.save': ['board.import'],
     'import-course.close': ['board.import-course'],
     'import-course.folder-name': ['board.import-course'],
     'import-course.row-target': ['board.import-course'],

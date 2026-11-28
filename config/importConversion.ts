@@ -16,6 +16,7 @@ export const IMPORT_SOURCE_KINDS = [
   'document',
   'picture',
   'form',
+  'schoology',
   'slides',
   'webPageFile',
   'course',
@@ -51,6 +52,7 @@ export const IMPORT_SOURCE_TARGETS: Record<ImportSourceKind, ImportTarget[]> = {
   ],
   picture: ['sticker'],
   form: ['quiz', 'poll'],
+  schoology: ['rubric', 'activityWall'],
   slides: [
     'notebook',
     'guidedLearning',
