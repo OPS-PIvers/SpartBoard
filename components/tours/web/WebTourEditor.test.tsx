@@ -55,6 +55,7 @@ const storage = vi.hoisted(() => ({
       return () => undefined;
     }
   ),
+  WebTourSaveConflict: class WebTourSaveConflict extends Error {},
 }));
 vi.mock('@/components/tours/webTours', () => storage);
 vi.mock(
@@ -1050,7 +1051,9 @@ describe('WebTourEditor', () => {
     };
     act(() => auth.onSaved?.(fromClaude));
     expect(
-      await screen.findByText('Loaded new changes to this tour.')
+      await screen.findByText(
+        'Loaded new changes to this tour. Undo brings back yours.'
+      )
     ).toBeInTheDocument();
     expect(screen.getByText('Open your course')).toBeInTheDocument();
     // Claude's save isn't written back, so it can't race Claude's next edit.
@@ -1060,6 +1063,42 @@ describe('WebTourEditor', () => {
     act(() => auth.onSaved?.(fromClaude));
     fireEvent.click(screen.getByRole('button', { name: /^undo$/i }));
     expect(await screen.findByText('Open the course')).toBeInTheDocument();
+  });
+
+  it("loads another author's save instead of overwriting it, and Undo brings back the edit", async () => {
+    const set = checked(tour('Biology 7'));
+    const theirs: GuidedLearningSet = {
+      ...set,
+      updatedAt: 9,
+      updatedByName: 'Sam Roe',
+      updatedByAt: 9,
+      steps: [{ ...set.steps[0], label: 'Open their course' }],
+    };
+    storage.saveWebTourDraft.mockRejectedValueOnce(
+      new storage.WebTourSaveConflict()
+    );
+    storage.loadWebTourDraft.mockResolvedValue(theirs);
+    renderEditor(set);
+    fireEvent.change(screen.getByDisplayValue('Open the course'), {
+      target: { value: 'Open your course' },
+    });
+    expect(
+      await screen.findByText(
+        "Loaded Sam Roe's changes to this tour. Undo brings back yours.",
+        undefined,
+        { timeout: 2000 }
+      )
+    ).toBeInTheDocument();
+    expect(storage.saveWebTourDraft).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 't1' }),
+      { base: set.updatedAt }
+    );
+    expect(screen.getByDisplayValue('Open their course')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^undo$/i }));
+    expect(
+      await screen.findByDisplayValue('Open your course')
+    ).toBeInTheDocument();
+    storage.loadWebTourDraft.mockReset();
   });
 });
 

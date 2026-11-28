@@ -160,18 +160,31 @@ function authorOf(
   return pair(me?.uid, me?.displayName ?? me?.email) ?? {};
 }
 
-/** Who is saving now; nothing when signed out. */
-function changedBy(): { updatedByUid?: string; updatedByName?: string } {
+/** Who is saving now, and when; nothing when signed out. */
+function changedBy(at: number): {
+  updatedByUid?: string;
+  updatedByName?: string;
+  updatedByAt?: number;
+} {
   const me = auth.currentUser;
   if (!me) return {};
   const name = me.displayName ?? me.email;
-  return { updatedByUid: me.uid, ...(name ? { updatedByName: name } : {}) };
+  return {
+    updatedByUid: me.uid,
+    ...(name ? { updatedByName: name } : {}),
+    updatedByAt: at,
+  };
 }
 
-/** Saves a web tour draft. Admins only (rules). */
-export async function saveWebTourDraft(set: GuidedLearningSet): Promise<void> {
+/** Someone else saved this tour after the copy being saved was loaded. */
+export class WebTourSaveConflict extends Error {}
+
+/** Saves a web tour draft; with `base`, refuses to overwrite a save made elsewhere since then. Admins only (rules). */
+export async function saveWebTourDraft(
+  set: GuidedLearningSet,
+  opts?: { base?: number }
+): Promise<void> {
   // A copy loaded before a Claude step edit lacks its revision pictures, so the stored list is merged in.
-  const now = stampFor(set.id);
   // Offline the read fails; the write still has to queue, so it keeps the copy's own list.
   const saved = await getDoc(draftRef(set.id)).then(
     (snap) => ({
@@ -179,9 +192,19 @@ export async function saveWebTourDraft(set: GuidedLearningSet): Promise<void> {
       list: snap.get('webRevisionPictures') as unknown,
       authorUid: snap.get('authorUid') as unknown,
       authorName: snap.get('authorName') as unknown,
+      updatedAt: snap.get('updatedAt') as unknown,
     }),
     () => null
   );
+  const storedAt = saved?.exists ? saved.updatedAt : undefined;
+  if (
+    opts?.base !== undefined &&
+    typeof storedAt === 'number' &&
+    storedAt !== opts.base &&
+    !isOwnWebTourStamp(set.id, storedAt)
+  )
+    throw new WebTourSaveConflict();
+  const now = stampFor(set.id);
   const savedList = saved?.exists ? saved.list : undefined;
   const byPath = new Map<string, number>();
   for (const e of [
@@ -197,7 +220,7 @@ export async function saveWebTourDraft(set: GuidedLearningSet): Promise<void> {
     ...stored({ ...set, webRevisionPictures: undefined }),
     ...(webRevisionPictures.length ? { webRevisionPictures } : {}),
     ...authorOf(set, saved),
-    ...changedBy(),
+    ...changedBy(now),
     surface: 'web',
     updatedAt: now,
   };
