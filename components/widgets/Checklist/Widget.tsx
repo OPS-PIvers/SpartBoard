@@ -8,6 +8,8 @@ import { ChecklistConfig, WidgetData, DEFAULT_GLOBAL_STYLE } from '@/types';
 import { ListPlus, Plus, Users } from 'lucide-react';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { SelectClassButton } from '@/components/common/SelectClassButton';
+import { ActiveClassChip } from '@/components/common/ActiveClassChip';
+import { useWidgetRoster } from '@/components/common/useWidgetRoster';
 import { WidgetLayout } from '../WidgetLayout';
 import { ChecklistCard } from './components/ChecklistCard';
 import { resolveTextPresetMultiplier } from '@/config/widgetAppearance';
@@ -20,8 +22,7 @@ import { reportHandAction } from '@/utils/connectionSignals';
 export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
   widget,
 }) => {
-  const { updateWidget, rosters, activeRosterId, activeDashboard } =
-    useDashboard();
+  const { updateWidget, rosters, activeDashboard } = useDashboard();
   const isActiveBoardReadOnly = useIsActiveBoardReadOnly();
   const globalStyle = activeDashboard?.globalStyle ?? DEFAULT_GLOBAL_STYLE;
   const config = widget.config as ChecklistConfig;
@@ -49,10 +50,8 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
     return `font-${fontFamily}`;
   };
 
-  const activeRoster = useMemo(
-    () => rosters.find((r) => r.id === activeRosterId),
-    [rosters, activeRosterId]
-  );
+  const widgetRoster = useWidgetRoster(widget, { stamp: true });
+  const activeRoster = widgetRoster.roster ?? undefined;
   const rosterGroupsEnabled = useRosterGroupsGate();
 
   const students = useMemo((): { id: string; label: string }[] => {
@@ -235,6 +234,7 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
                     widget.id,
                     widget.type
                   )}
+                  onSelect={(id) => widgetRoster.selectRoster(id)}
                 />
               )
             }
@@ -306,6 +306,31 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
         <div
           className={`h-full w-full relative overflow-hidden flex flex-col group font-${globalStyle.fontFamily}`}
         >
+          {widgetRoster.perWidget &&
+            mode === 'roster' &&
+            rosterMode === 'class' && (
+              <div
+                className="flex shrink-0 justify-end"
+                style={{ padding: 'min(8px, 1.5cqmin) min(12px, 2.5cqmin) 0' }}
+              >
+                <ActiveClassChip
+                  compact
+                  className="min-w-0"
+                  rosterId={widgetRoster.rosterId}
+                  onSelectRoster={(id) => widgetRoster.selectRoster(id)}
+                  anchor={tourAttr(
+                    'checklist.class-chip',
+                    widget.id,
+                    widget.type
+                  )}
+                  selectAnchor={tourAttr(
+                    'checklist.select-class',
+                    widget.id,
+                    widget.type
+                  )}
+                />
+              </div>
+            )}
           <div
             role="list"
             className={`flex-1 min-h-0 overflow-y-auto flex flex-col ${getFontClass()}`}

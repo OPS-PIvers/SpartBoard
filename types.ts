@@ -2083,6 +2083,8 @@ export interface ChecklistConfig {
   firstNames?: string;
   lastNames?: string;
   completedNames?: string[]; // Tracks IDs or Names checked in roster mode
+  /** This widget's own class (per-widget-class flag). */
+  rosterId?: string;
   /** Pool: the saved class group to draw from. Unset or null = whole class. */
   rosterPoolGroupId?: string | null;
   fontFamily?: string;
@@ -3675,6 +3677,8 @@ export interface LunchCountConfig {
   recipient?: string;
   syncError?: string | null; // To display E-SYNC-404 etc.
   rosterMode?: 'class' | 'custom';
+  /** This widget's own class (per-widget-class flag). */
+  rosterId?: string;
   /** Pool: the saved class group to draw from. Unset or null = whole class. */
   rosterPoolGroupId?: string | null;
   /** Hour portion of the lunch time (e.g. "11") */
@@ -4281,6 +4285,8 @@ export interface SeatingChartConfig {
   gridSize: number;
   rosterMode?: 'class' | 'custom';
   names?: string; // Line separated names for custom roster
+  /** This widget's own class (per-widget-class flag). */
+  rosterId?: string;
   /** Pool: the saved class group to draw from. Unset or null = whole class. */
   rosterPoolGroupId?: string | null;
   template?: SeatingChartTemplate;
@@ -10095,6 +10101,8 @@ export interface StationsConfig {
   assignments: Record<string, string | null>;
   rosterMode?: 'class' | 'custom';
   customRoster?: string[];
+  /** This widget's own class (per-widget-class flag). */
+  rosterId?: string;
   /** Pool: the saved class group to draw from. Unset or null = whole class. */
   rosterPoolGroupId?: string | null;
   /** Lock: saved class groups Shuffle keeps in the same station. */
@@ -11723,6 +11731,8 @@ export interface Dashboard {
   isPinned?: boolean;
   settings?: DashboardSettings;
   libraryOrder?: (WidgetType | InternalToolType)[];
+  /** The class most recently picked by a widget on this board; new roster widgets start on it. */
+  defaultRosterId?: string;
   updatedAt?: number;
   /** Viewport width (px) when the dashboard was last saved. Used for proportional layout scaling on load. */
   viewportWidth?: number;
@@ -11911,6 +11921,7 @@ export type GlobalFeature =
   | 'paper-answer-sheets'
   /** Saved class groups inside board widgets; AND-ed with the district switch. */
   | 'roster-groups'
+  | 'per-widget-class'
   /** Importing a quiz from a test document; AND-ed with the district switch. */
   | 'quiz-document-import'
   /** The AI reader for that import; AND-ed with `quiz-document-import` and `gemini-functions`. */

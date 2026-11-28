@@ -117,6 +117,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'paper-reword-sync',
   'paper-student-copy',
   'paper-written-hybrid',
+  'per-widget-class',
   'personal-spotify',
   'picked-student-names',
   'plc-docs-toolbar',

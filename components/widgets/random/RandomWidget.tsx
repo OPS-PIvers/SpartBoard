@@ -100,11 +100,12 @@ import {
 import { teamsFromGroups } from '@/components/widgets/Scoreboard/groupTeams';
 import { usesLegacyToggles } from '@/utils/legacyConnections';
 import { useNamesFromStations } from './useNamesFromStations';
-import { inferRandomRosterId, randomRosterId } from './widgetRoster';
+import { inferRandomRosterId } from './widgetRoster';
 
 import { WidgetLayout } from '../WidgetLayout';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { SelectClassButton } from '@/components/common/SelectClassButton';
+import { useWidgetRoster } from '@/components/common/useWidgetRoster';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { clearConnectionTab } from '@/components/connections/connectionTabInset';
 
@@ -334,10 +335,16 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     }
   }
 
-  const widgetRosterId = randomRosterId(config, rosters, activeRosterId);
+  const widgetRoster = useWidgetRoster(widget, {
+    stamp: true,
+    preferredRosterId: inferRandomRosterId(config, rosters),
+  });
+  const widgetRosterId = widgetRoster.rosterId;
   const rosterPinned = typeof config.rosterId === 'string';
   // The saved choice, not the resolved one: a class this user can't see (a collaborator, a copied board) must not wipe the draw.
-  const savedRosterId = config.rosterId ?? activeRosterId;
+  const savedRosterId =
+    config.rosterId ??
+    (widgetRoster.perWidget ? widgetRosterId : activeRosterId);
 
   // Track active roster to only clear when it actually changes
   const lastRosterRef = useRef<{
@@ -354,12 +361,21 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
 
   // An older widget follows the board's class; pin it to the class its groups came from.
   useEffect(() => {
-    if (rosterPinned || rosterMode !== 'class') return;
+    if (widgetRoster.perWidget || rosterPinned || rosterMode !== 'class')
+      return;
     const inferred = inferRandomRosterId(config, rosters);
     if (inferred) {
       updateWidget(widget.id, { config: { rosterId: inferred } });
     }
-  }, [rosterPinned, rosterMode, config, rosters, updateWidget, widget.id]);
+  }, [
+    widgetRoster.perWidget,
+    rosterPinned,
+    rosterMode,
+    config,
+    rosters,
+    updateWidget,
+    widget.id,
+  ]);
 
   // Clear session data when active roster changes to avoid cross-contamination.
   // Narrowing the pool counts as a change: a half-drawn pick-one round or a
@@ -614,6 +630,14 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     // A view-only board can't save widget config, so switch the viewer's own class instead.
     if (isActiveBoardReadOnly) {
       if (rosterId !== widgetRosterId) setActiveRoster(rosterId);
+      return;
+    }
+    if (widgetRoster.perWidget) {
+      if (rosterId !== widgetRosterId) {
+        spinGenRef.current += 1;
+        setLocalJigsaw(null);
+      }
+      widgetRoster.selectRoster(rosterId, { rosterPoolGroupId: groupId });
       return;
     }
     const update: Partial<RandomConfig> = {

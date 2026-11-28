@@ -399,6 +399,10 @@ export const TOUR_ANCHORS = {
     label: 'Copy board link in the board right-click menu',
     panel: true,
   },
+  'class.switch-others': {
+    label: 'Switch the other widgets too button on the class-changed notice',
+    panel: true,
+  },
   'board.claude-editing-show': {
     label: 'Show button on the "Claude is editing" notice',
     panel: true,
@@ -1156,6 +1160,10 @@ export const TOUR_ANCHORS = {
   },
   'checklist.open-settings': {
     label: 'Add tasks button on an empty Checklist',
+    perWidget: true,
+  },
+  'checklist.class-chip': {
+    label: 'Class picker chip in the Checklist roster list',
     perWidget: true,
   },
   'checklist.select-class': {
@@ -17204,6 +17212,15 @@ export const TOUR_ANCHORS = {
   'seating.select-class': {
     label:
       'Select class button in the Seating Chart toolbar when no class is selected',
+    perWidget: true,
+  },
+  'stations.select-class': {
+    label:
+      'Select class button in the Stations header when no class is selected',
+    perWidget: true,
+  },
+  'lunch-count.select-class': {
+    label: 'Select class button in Lunch Count when no class is selected',
     perWidget: true,
   },
   'lunch-count.class-chip': {
