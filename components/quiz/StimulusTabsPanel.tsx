@@ -1,4 +1,4 @@
-// Named stimulus tabs in the panel beside a question (docs/plans/QUIZ_MCA_PRACTICE.md M11–M14); every tab stays mounted so a PDF or calculator keeps its place.
+// Named stimulus tabs in the panel beside a question (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M11–M14); every tab stays mounted so a PDF or calculator keeps its place.
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import type { QuizStimulus } from '@/types';

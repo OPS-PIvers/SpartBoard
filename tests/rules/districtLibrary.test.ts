@@ -1,4 +1,4 @@
-// District library rules (docs/plans/QUIZ_MCA_PRACTICE.md M26-M30): site-admin writes, targeted staff reads,
+// District library rules (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M26-M30): site-admin writes, targeted staff reads,
 // district-only access and admin-only edits of district canonicals. Run with `pnpm run test:rules`.
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
