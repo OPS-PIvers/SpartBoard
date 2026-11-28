@@ -1,4 +1,4 @@
-// Review before submit and Mark for review (docs/plans/QUIZ_MCA_PRACTICE.md M23–M25).
+// Review before submit and Mark for review (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M23–M25).
 import type {
   QuizPublicQuestion,
   QuizResponseAnswer,

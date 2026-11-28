@@ -1,4 +1,4 @@
-// Review before you submit and Mark for review (docs/plans/QUIZ_MCA_PRACTICE.md M23–M25); marks never leave the student's device.
+// Review before you submit and Mark for review (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M23–M25); marks never leave the student's device.
 import React from 'react';
 import {
   ArrowLeft,

@@ -1,4 +1,4 @@
-// Reads a Package file zip in the browser and validates it (docs/plans/QUIZ_MCA_PRACTICE.md M31).
+// Reads a Package file zip in the browser and validates it (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M31).
 import JSZip from 'jszip';
 import {
   DISTRICT_PACKAGE_LIMITS,
