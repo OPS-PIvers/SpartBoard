@@ -8,7 +8,9 @@ import '@/i18n';
 import { DialogProvider } from '@/context/DialogContext';
 import type { CardActions } from './cardActions';
 import { QuizPreviewCard } from './QuizPreviewCard';
+import { FlashcardsCard } from './FlashcardsCard';
 import { RubricCard } from './RubricCard';
+import { VideoCard } from './VideoCard';
 import { createSupersession } from './supersede';
 import { isPreviewView, type PreviewView } from './types';
 
@@ -84,6 +86,19 @@ function applyContext(ctx: McpUiHostContext | undefined): void {
   }
 }
 
+function supersessionKey(view: PreviewView): string {
+  switch (view.view) {
+    case 'quiz':
+      return `quiz:${view.id}`;
+    case 'rubric':
+      return `rubric:${view.rubric_id}`;
+    case 'flashcards':
+      return `flashcards:${view.set_id}`;
+    case 'video':
+      return `video:${view.activity_id}`;
+  }
+}
+
 app.ontoolinput = () => {
   if (state.kind === 'loading') emit();
 };
@@ -102,10 +117,7 @@ app.ontoolresult = (result) => {
     return;
   }
   state = { kind: 'view', view: data };
-  supersession.announce(
-    data.view === 'quiz' ? `quiz:${data.id}` : `rubric:${data.rubric_id}`,
-    data.updated_at
-  );
+  supersession.announce(supersessionKey(data), data.updated_at);
   emit();
 };
 app.ontoolcancelled = () => {
@@ -152,14 +164,37 @@ const Card: React.FC = () => {
     );
   }
   const { view } = state;
-  return view.view === 'quiz' ? (
-    <QuizPreviewCard
-      view={view}
-      actions={actions}
-      fullscreen={fullscreen}
-      superseded={superseded}
-    />
-  ) : (
+  if (view.view === 'quiz') {
+    return (
+      <QuizPreviewCard
+        view={view}
+        actions={actions}
+        fullscreen={fullscreen}
+        superseded={superseded}
+      />
+    );
+  }
+  if (view.view === 'flashcards') {
+    return (
+      <FlashcardsCard
+        view={view}
+        actions={actions}
+        openUrl={view.open_url}
+        superseded={superseded}
+      />
+    );
+  }
+  if (view.view === 'video') {
+    return (
+      <VideoCard
+        view={view}
+        actions={actions}
+        openUrl={view.open_url}
+        superseded={superseded}
+      />
+    );
+  }
+  return (
     <RubricCard
       view={view}
       actions={actions}

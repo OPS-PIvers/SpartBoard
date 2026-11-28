@@ -1,4 +1,4 @@
-// The card data the connector's quiz and rubric tools send (functions/src/mcp/apps.ts).
+// The card data the connector's quiz, rubric, flashcard and video tools send (functions/src/mcp/apps.ts).
 import type { QuizBehaviorSettings, QuizData } from '@/types';
 
 export interface RubricLevelView {
@@ -78,10 +78,62 @@ export interface RubricView extends RubricCardView {
   open_url: string;
 }
 
-export type PreviewView = QuizView | RubricView;
+export interface FlashcardCardView {
+  n: number;
+  id: string;
+  term: string;
+  definition: string;
+  term_image_url: string | null;
+  definition_image_url: string | null;
+  changed: boolean;
+}
+
+export interface FlashcardsView {
+  view: 'flashcards';
+  set_id: string;
+  title: string;
+  description: string;
+  term_language: string;
+  definition_language: string;
+  updated_at: number;
+  open_url: string;
+  cards: FlashcardCardView[];
+}
+
+export interface VideoQuestionView {
+  n: number;
+  id: string;
+  type: 'multiple_choice' | 'choose_all' | 'fill_in_blank' | 'short_answer';
+  text: string;
+  timestamp_seconds: number;
+  points: number;
+  changed: boolean;
+  correct_answer?: string;
+  incorrect_answers?: string[];
+  correct_answers?: string[];
+  accepted_alternates?: string[];
+}
+
+export interface VideoView {
+  view: 'video';
+  activity_id: string;
+  title: string;
+  youtube_url: string;
+  shared_with_plc: boolean;
+  updated_at: number;
+  open_url: string;
+  questions: VideoQuestionView[];
+}
+
+export type PreviewView = QuizView | RubricView | FlashcardsView | VideoView;
 
 export function isPreviewView(value: unknown): value is PreviewView {
   if (!value || typeof value !== 'object') return false;
   const view = (value as { view?: unknown }).view;
-  return view === 'quiz' || view === 'rubric';
+  return (
+    view === 'quiz' ||
+    view === 'rubric' ||
+    view === 'flashcards' ||
+    view === 'video'
+  );
 }

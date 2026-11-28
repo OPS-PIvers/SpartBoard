@@ -33,6 +33,11 @@ vi.mock('./miniAppTools', async (importActual) => ({
   ...(await importActual<typeof import('./miniAppTools')>()),
   miniAppResultsOn: () => Promise.resolve(resultsOn.value),
 }));
+// The fake db below has no collection().get, which the Writing access read needs.
+vi.mock('./writingTools', async (importActual) => ({
+  ...(await importActual<typeof import('./writingTools')>()),
+  writingOn: () => Promise.resolve(false),
+}));
 
 const ctxFor = (exists: boolean | Error): ToolContext =>
   ({
