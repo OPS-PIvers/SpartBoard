@@ -4,6 +4,9 @@ import { useDashboard } from '@/context/useDashboard';
 import { AuthContext } from '@/context/AuthContextValue';
 import { randomRosterId } from '@/components/widgets/random/widgetRoster';
 import type { TourAnchorId } from '@/config/tourAnchors';
+import { getRunClassIds } from '@/components/widgets/Projects/runClassRegistry';
+import { projectClassIdFor } from '@/components/widgets/Projects/projectSteps';
+import { resolveBoardClassId } from '@/components/widgets/Projects/boardHelpers';
 
 const switchOthersTourId = 'class.switch-others' satisfies TourAnchorId;
 
@@ -108,6 +111,21 @@ export function classSwitchPatch(
   return { ...(CLASS_SCOPED_CLEARS[type] ?? {}), rosterId };
 }
 
+/** Projects boards whose run has this class but that show another one (S13). */
+export function projectsOnOtherClass(
+  dashboard: Pick<Dashboard, 'widgets'> | null | undefined,
+  classId: string | null
+): WidgetData[] {
+  if (!classId) return [];
+  return (dashboard?.widgets ?? []).filter((w) => {
+    if (w.type !== 'projects') return false;
+    const runIds = getRunClassIds(w.id);
+    if (!runIds.includes(classId)) return false;
+    const saved = (w.config as { boardClassId?: string }).boardClassId;
+    return resolveBoardClassId(saved, [...runIds]) !== classId;
+  });
+}
+
 /** Other class-showing widgets on the board that are on a different class (S6). */
 export function widgetsOnOtherClass(
   dashboard: Pick<Dashboard, 'widgets'> | null | undefined,
@@ -120,6 +138,20 @@ export function widgetsOnOtherClass(
       usesClass(w) &&
       (w.config as { rosterId?: string }).rosterId !== rosterId
   );
+}
+
+/** Star with the flag off; the board's class, star or only class with it on. */
+export function useStartingRosterId(): string | null {
+  const { rosters, activeRosterId, activeDashboard } = useDashboard();
+  const perWidget =
+    useContext(AuthContext)?.canAccessFeature('per-widget-class') ?? false;
+  return perWidget
+    ? startingRosterId(
+        rosters,
+        activeDashboard?.defaultRosterId,
+        activeRosterId
+      )
+    : activeRosterId;
 }
 
 interface UseWidgetRosterOptions {
@@ -201,19 +233,25 @@ export function useWidgetRoster(
       if (!changed) return;
       updateDashboard({ defaultRosterId: nextId });
       const others = widgetsOnOtherClass(activeDashboard, widget.id, nextId);
-      if (others.length === 0) return;
-      const name = rosters.find((r) => r.id === nextId)?.name ?? '';
-      addToast(`${name} selected.`, 'info', {
+      const nextRoster = rosters.find((r) => r.id === nextId);
+      const classId = nextRoster ? projectClassIdFor(nextRoster) : null;
+      const projects = projectsOnOtherClass(activeDashboard, classId);
+      const count = others.length + projects.length;
+      if (count === 0) return;
+      addToast(`${nextRoster?.name ?? ''} selected.`, 'info', {
         label:
-          others.length === 1
+          count === 1
             ? 'Switch the other widget too'
-            : `Switch the other ${others.length} widgets too`,
+            : `Switch the other ${count} widgets too`,
         tourId: switchOthersTourId,
         onClick: () => {
           for (const other of others) {
             updateWidget(other.id, {
               config: classSwitchPatch(other.type, nextId),
             });
+          }
+          for (const project of projects) {
+            updateWidget(project.id, { config: { boardClassId: classId } });
           }
           updateDashboard({ defaultRosterId: nextId });
         },

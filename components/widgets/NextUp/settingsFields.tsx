@@ -7,6 +7,8 @@ import type { NextUpConfig, NextUpQueueItem, NextUpSession } from '@/types';
 import { db } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
+import { ImportClassSelect } from '@/components/common/ImportClassSelect';
+import { useImportClass } from '@/components/common/useImportClass';
 import { useDialog } from '@/context/useDialog';
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';
 import { useRosterGroupsGate } from '@/hooks/useRosterGroupsGate';
@@ -48,7 +50,11 @@ export const NextUpSessionField: React.FC<{ ctx: CustomRenderCtx }> = ({
   >([]);
   const [loadingFiles, setLoadingFiles] = useState(false);
   const [copied, setCopied] = useState(false);
-  const activeRoster = rosters.find((roster) => roster.id === activeRosterId);
+  const importClass = useImportClass();
+  const importRosterId = importClass.perWidget
+    ? importClass.rosterId
+    : activeRosterId;
+  const activeRoster = rosters.find((roster) => roster.id === importRosterId);
 
   useEffect(() => {
     const loadFiles = async () => {
@@ -202,11 +208,18 @@ export const NextUpSessionField: React.FC<{ ctx: CustomRenderCtx }> = ({
   };
 
   const importRoster = async () => {
-    if (!activeRosterId) {
-      addToast(ctx.t('widgetSettings.nextUp.noActiveClass'), 'error');
+    if (!importRosterId) {
+      addToast(
+        importClass.perWidget
+          ? ctx.t('widgetSettings.nextUp.selectClassFirst', {
+              defaultValue: 'Select a class first.',
+            })
+          : ctx.t('widgetSettings.nextUp.noActiveClass'),
+        'error'
+      );
       return;
     }
-    const roster = rosters.find((item) => item.id === activeRosterId);
+    const roster = rosters.find((item) => item.id === importRosterId);
     if (!roster || roster.students.length === 0) {
       addToast(ctx.t('widgetSettings.nextUp.emptyClass'), 'error');
       return;
@@ -360,6 +373,20 @@ export const NextUpSessionField: React.FC<{ ctx: CustomRenderCtx }> = ({
               )}
             </button>
           </div>
+          {importClass.perWidget && (
+            <ImportClassSelect
+              value={importClass.rosterId}
+              onChange={(id) => {
+                importClass.setRosterId(id);
+                setImportGroupId(null);
+              }}
+              anchor={tourAttr(
+                'widget-settings.next-up.import-class',
+                ctx.widget.id,
+                ctx.widget.type
+              )}
+            />
+          )}
           {rosterGroupsEnabled && activeRoster && (
             <RosterGroupSelect
               roster={activeRoster}

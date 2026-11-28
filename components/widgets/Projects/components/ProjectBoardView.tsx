@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ChevronLeft,
@@ -11,6 +11,8 @@ import {
 import type { ProjectStepState, ProjectsConfig, WidgetData } from '@/types';
 import { useDashboard } from '@/context/useDashboard';
 import { useAuth } from '@/context/useAuth';
+import { AuthContext } from '@/context/AuthContextValue';
+import { clearRunClassIds, setRunClassIds } from '../runClassRegistry';
 import { useProjectRun } from '@/hooks/useProjectRun';
 import { tourAttr } from '@/config/tourAnchors';
 import { useSubShareProject } from '../useSubShareProject';
@@ -31,6 +33,7 @@ import {
   STEP_STATE_LABELS,
   STEP_STATE_ORDER,
   groupsForClass,
+  projectClassIdFor,
   rosterHasStudentSignIn,
   sortGroupsForBoard,
 } from '../projectSteps';
@@ -79,8 +82,11 @@ export const ProjectBoardView: React.FC<ProjectBoardViewProps> = ({
   const { fontFamily, cardColor = '#ffffff', cardOpacity = 0.75 } = config;
   const collapsed = config.boardCollapsed ?? config.showStatus === false;
 
-  const { updateWidget, rosters, addToast, activeDashboard } = useDashboard();
+  const { updateWidget, updateDashboard, rosters, addToast, activeDashboard } =
+    useDashboard();
   const { user } = useAuth();
+  const perWidgetClass =
+    useContext(AuthContext)?.canAccessFeature('per-widget-class') ?? false;
   const shared = useSubShareProject(projectId);
   // On a Synced or View-Only board the project may be another member's; their
   // client keeps a copy of the tracker under the share.
@@ -164,10 +170,21 @@ export const ProjectBoardView: React.FC<ProjectBoardViewProps> = ({
     () => boardClassOptions(classIds, run?.classNames, rosters),
     [classIds, rosters, run?.classNames]
   );
+  // S13: a board with no class of its own starts on the board's class.
+  const boardDefaultClassId = perWidgetClass
+    ? projectClassIdFor(
+        rosters.find((r) => r.id === activeDashboard?.defaultRosterId)
+      )
+    : null;
+  const savedClassId = config.boardClassId ?? boardDefaultClassId;
   const selectedClassId = resolveBoardClassId(
-    readOnly ? (localClassId ?? config.boardClassId) : config.boardClassId,
+    readOnly ? (localClassId ?? savedClassId) : savedClassId,
     classIds
   );
+  useEffect(() => {
+    setRunClassIds(widget.id, classIds);
+    return () => clearRunClassIds(widget.id);
+  }, [widget.id, classIds]);
   const selectedRoster = rosterForClass(rosters, selectedClassId);
   // Skipped when no roster is loaded (a sub share): no roster, nothing to judge.
   const noSignIn =
@@ -244,9 +261,14 @@ export const ProjectBoardView: React.FC<ProjectBoardViewProps> = ({
 
   const pickClass = (classId: string) => {
     setExpandedGroupId(null);
-    if (readOnly) setLocalClassId(classId);
-    else
-      updateWidget(widget.id, { config: { ...config, boardClassId: classId } });
+    if (readOnly) {
+      setLocalClassId(classId);
+      return;
+    }
+    updateWidget(widget.id, { config: { ...config, boardClassId: classId } });
+    const picked = rosterForClass(rosters, classId);
+    if (perWidgetClass && picked)
+      updateDashboard({ defaultRosterId: picked.id });
   };
 
   const backButton = (

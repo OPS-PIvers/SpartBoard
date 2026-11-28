@@ -167,6 +167,32 @@ describe('collectShareRosterIds', () => {
     );
   });
 
+  it("includes every widget's own class and the board's default class", () => {
+    const shared = {
+      ...board('b', null),
+      defaultRosterId: 'r-default',
+      widgets: [
+        {
+          id: 'w3',
+          type: 'stations',
+          position: { x: 0, y: 0 },
+          config: { rosterId: 'r-stations' },
+        },
+        {
+          id: 'w4',
+          type: 'seating-chart',
+          position: { x: 0, y: 0 },
+          config: { rosterId: 'r-seats' },
+        },
+      ],
+    } as unknown as Dashboard;
+    expect([...collectShareRosterIds([shared], null)].sort()).toEqual([
+      'r-default',
+      'r-seats',
+      'r-stations',
+    ]);
+  });
+
   it('collects rosters remembered by the quiz and activity pickers', () => {
     const ids = collectShareRosterIds(
       [

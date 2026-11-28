@@ -1239,6 +1239,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
       'widgets.recess-gear.settings',
     ],
     'widget-settings.poll.import-roster': ['widgets.poll.settings'],
+    'widget-settings.poll.import-class': ['widgets.poll.settings'],
     'widget-settings.poll.ai-draft': ['widgets.poll.settings'],
     'widget-settings.poll.delete-question': ['widgets.poll.settings'],
     'widget-settings.poll.add-question': ['widgets.poll.settings'],
@@ -1297,6 +1298,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'widget-settings.scoreboard.import-class-groups': [
       'widgets.scoreboard.settings',
     ],
+    'widget-settings.scoreboard.import-class': ['widgets.scoreboard.settings'],
     'widget-settings.scoreboard.resync-members': [
       'widgets.scoreboard.settings',
     ],
@@ -3532,6 +3534,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'sub-share.url': ['board.share-with-sub'],
     'sub-share.copy-link': ['board.share-with-sub'],
     'sub-share.calendar': ['board.share-with-sub'],
+    'sub-share.class': ['board.share-with-sub'],
     'share-collection.mode-synced': ['board.share-collection'],
     'share-collection.mode-view-only': ['board.share-collection'],
     'share-collection.mode-copy': ['board.share-collection'],
