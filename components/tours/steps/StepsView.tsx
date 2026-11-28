@@ -4,6 +4,7 @@ import { Printer } from 'lucide-react';
 import { focusRing } from '@/components/common/lightChrome';
 import { tourAttr } from '@/config/tourAnchors';
 import { StepsArticle } from './StepsArticle';
+import { StepsPrintContext } from './stepsPrintContext';
 import type { StepPictures, StepsLabels, StepsViewStep } from './stepsModel';
 
 export type StepsMode = 'steps' | 'walkthrough';
@@ -68,7 +69,11 @@ const PrintCopy: React.FC<{
       {heading.subtitle && (
         <p className="mt-1 text-sm text-slate-600">{heading.subtitle}</p>
       )}
-      <div className="mt-6">{children}</div>
+      <div className="mt-6">
+        <StepsPrintContext.Provider value={true}>
+          {children}
+        </StepsPrintContext.Provider>
+      </div>
     </div>,
     document.body
   );
@@ -106,6 +111,13 @@ export const StepsView: React.FC<{
 }) => {
   const [asked, setMode] = useState<StepsMode>(initialMode);
   const [printing, setPrinting] = useState(false);
+  // The browser's own Print prints the article on screen, so its pictures stop waiting for a scroll.
+  const [browserPrint, setBrowserPrint] = useState(false);
+  useEffect(() => {
+    const onPrint = () => setBrowserPrint(true);
+    window.addEventListener('beforeprint', onPrint);
+    return () => window.removeEventListener('beforeprint', onPrint);
+  }, []);
   const mode = Walkthrough ? asked : 'steps';
   const ready = steps.length > 0;
   const article = (
@@ -182,7 +194,9 @@ export const StepsView: React.FC<{
           renderMarkup={renderMarkup}
         />
       ) : (
-        article
+        <StepsPrintContext.Provider value={browserPrint}>
+          {article}
+        </StepsPrintContext.Provider>
       )}
       {printing && print && (
         <PrintCopy heading={print} onDone={() => setPrinting(false)}>

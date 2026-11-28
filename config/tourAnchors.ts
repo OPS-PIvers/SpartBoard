@@ -399,6 +399,10 @@ export const TOUR_ANCHORS = {
     label: 'Copy board link in the board right-click menu',
     panel: true,
   },
+  'class.switch-others': {
+    label: 'Switch the other widgets too button on the class-changed notice',
+    panel: true,
+  },
   'board.claude-editing-show': {
     label: 'Show button on the "Claude is editing" notice',
     panel: true,
@@ -1156,6 +1160,14 @@ export const TOUR_ANCHORS = {
   },
   'checklist.open-settings': {
     label: 'Add tasks button on an empty Checklist',
+    perWidget: true,
+  },
+  'checklist.class-chip': {
+    label: 'Class picker chip in the Checklist roster list',
+    perWidget: true,
+  },
+  'checklist.select-class': {
+    label: 'Select class button on a Checklist with no class',
     perWidget: true,
   },
   'checklist.remove-completed': {
@@ -5050,6 +5062,24 @@ export const TOUR_ANCHORS = {
   },
   'quiz-grading.undo-excuse': {
     label: 'Undo excuse in the Quiz grader',
+    perWidgetType: true,
+    destructive: true,
+    panel: true,
+  },
+  'quiz-grading.full-credit': {
+    label: 'Full credit in the Quiz grader',
+    perWidgetType: true,
+    persists: true,
+    panel: true,
+  },
+  'quiz-grading.no-credit': {
+    label: 'No credit in the Quiz grader',
+    perWidgetType: true,
+    persists: true,
+    panel: true,
+  },
+  'quiz-grading.reset-to-auto': {
+    label: 'Reset to auto in the Quiz grader',
     perWidgetType: true,
     destructive: true,
     panel: true,
@@ -9729,6 +9759,10 @@ export const TOUR_ANCHORS = {
   'help-center.search': { label: 'Search box in the Help Center', panel: true },
   'help-center.close': {
     label: 'Close button in the Help Center',
+    panel: true,
+  },
+  'help-center.web-tours-link': {
+    label: 'Web tours link in the Help Center',
     panel: true,
   },
   'help-center.tab': {
@@ -16348,6 +16382,10 @@ export const TOUR_ANCHORS = {
       'Mark absent students button on the Random Picker everyone-absent screen',
     perWidget: true,
   },
+  'random.select-class': {
+    label: 'Select class button on a Randomizer with no class',
+    perWidget: true,
+  },
   'random.group-rename': {
     label: 'Rename pencil on a Randomizer group header, by group number',
     perField: true,
@@ -17169,6 +17207,20 @@ export const TOUR_ANCHORS = {
   },
   'seating.class-chip': {
     label: 'Class picker chip in the Seating Chart toolbar',
+    perWidget: true,
+  },
+  'seating.select-class': {
+    label:
+      'Select class button in the Seating Chart toolbar when no class is selected',
+    perWidget: true,
+  },
+  'stations.select-class': {
+    label:
+      'Select class button in the Stations header when no class is selected',
+    perWidget: true,
+  },
+  'lunch-count.select-class': {
+    label: 'Select class button in Lunch Count when no class is selected',
     perWidget: true,
   },
   'lunch-count.class-chip': {

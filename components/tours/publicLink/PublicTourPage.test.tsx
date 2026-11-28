@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/require-await -- the fakes stand in for async calls */
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PublicTourPage } from './PublicTourPage';
 
@@ -142,6 +142,56 @@ describe('PublicTourPage', () => {
     expect(await screen.findByTestId('public-tour-missing')).toHaveTextContent(
       "This tour isn't available"
     );
+  });
+
+  it('says try again, not gone, when the server is busy', async () => {
+    vi.stubGlobal('fetch', respond(429, { error: 'busy' }));
+    render(<PublicTourPage />);
+    expect(await screen.findByTestId('public-tour-retry')).toHaveTextContent(
+      "This tour couldn't load"
+    );
+    expect(screen.queryByTestId('public-tour-missing')).toBeNull();
+  });
+
+  it('says try again when the connection drops', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new TypeError('Failed to fetch');
+      })
+    );
+    render(<PublicTourPage />);
+    expect(await screen.findByTestId('public-tour-retry')).toBeInTheDocument();
+  });
+
+  it('loads the tour when Try again is pressed after a busy answer', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ error: 'busy' }), {
+          status: 429,
+          headers: { 'content-type': 'application/json' },
+        })
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(tour), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        })
+      );
+    vi.stubGlobal('fetch', fetchMock);
+    render(<PublicTourPage />);
+    fireEvent.click(await screen.findByTestId('public-tour-try-again'));
+    expect(await screen.findByTestId('public-tour')).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('names the tab after the tour and lets the browser print the whole page', async () => {
+    vi.stubGlobal('fetch', respond(200, tour));
+    render(<PublicTourPage />);
+    const page = await screen.findByTestId('public-tour');
+    expect(document.title).toBe('Post a grade');
+    expect(page).toHaveAttribute('data-print-flow');
   });
 
   it('never asks the server about an address that is not a token', () => {

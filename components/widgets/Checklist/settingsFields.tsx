@@ -2,6 +2,7 @@ import React, { useId, useState } from 'react';
 import type { CustomRenderCtx } from '@/components/settings/schema/types';
 import { useDashboard } from '@/context/useDashboard';
 import { useRosterGroupsGate } from '@/hooks/useRosterGroupsGate';
+import { useWidgetRoster } from '@/components/common/useWidgetRoster';
 import { RosterGroupSelect } from '@/components/common/RosterGroupSelect';
 import { tourAttr } from '@/config/tourAnchors';
 import type {
@@ -175,9 +176,8 @@ export const ChecklistImportActionsField: React.FC<{
 export const ChecklistPoolGroupField: React.FC<{ ctx: CustomRenderCtx }> = ({
   ctx,
 }) => {
-  const { rosters, activeRosterId } = useDashboard();
   const enabled = useRosterGroupsGate();
-  const activeRoster = rosters.find((roster) => roster.id === activeRosterId);
+  const activeRoster = useWidgetRoster(ctx.widget).roster ?? undefined;
 
   if (!enabled) {
     return (

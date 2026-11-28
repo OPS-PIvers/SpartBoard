@@ -34,6 +34,7 @@ export const MEDIA_GRADING_STATES = [
   'mic-blocked',
   'device-gated',
   'whiteboard',
+  'override',
 ] as const;
 export type MediaGradingStateKey = (typeof MEDIA_GRADING_STATES)[number];
 

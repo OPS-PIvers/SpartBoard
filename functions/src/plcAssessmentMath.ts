@@ -99,6 +99,8 @@ export interface ManualGrade {
   pointsAwarded: number;
   /** Rubric criteria scored so far; a subset of the question's criteria is provisional. */
   scoredCriterionIds: string[];
+  /** The teacher's score replaces the computed one on an auto-scored question (D6). */
+  override?: true;
 }
 
 /** The `paperTranscript` grading trusts: a server-imported response, and on FIB a server-scanned answer. */
@@ -795,6 +797,16 @@ export function gradeGroupAnswer(
   paperTranscript?: RawAnswer['paperTranscript']
 ): LocalGrade {
   const max = question.points;
+  // A teacher override replaces the computed score on an auto-scored question (D6).
+  if (manual?.override === true && question.type !== 'free-response') {
+    const awarded = Math.min(max, Math.max(0, manual.pointsAwarded));
+    return {
+      isCorrect: awarded === max && max > 0,
+      pointsEarned: awarded,
+      pointsMax: max,
+      state: 'scored',
+    };
+  }
   const attempted = hasSubmittedContent(studentAnswer);
   // Paper fill-in-the-blank not read yet: owed a grade until the teacher's mark.
   if (question.type === 'FIB' && paperAnswerOwed(paperTranscript)) {

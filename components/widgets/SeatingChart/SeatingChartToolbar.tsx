@@ -12,6 +12,7 @@ import {
   ActiveClassChip,
   type ActiveClassChipGroupSelection,
 } from '@/components/common/ActiveClassChip';
+import { SelectClassButton } from '@/components/common/SelectClassButton';
 
 interface SeatingChartToolbarProps {
   widgetId?: string;
@@ -24,6 +25,13 @@ interface SeatingChartToolbarProps {
   rotateSelected: (delta: number) => void;
   deleteSelected: () => void;
   rosterMode: 'class' | 'custom';
+  /** False when class mode has no class to show. */
+  hasClass: boolean;
+  /** The widget's own class, when each widget keeps one. */
+  classSelection?: {
+    rosterId: string | null;
+    onSelectRoster: (rosterId: string) => void;
+  };
   /** Passed only when class groups are switched on for this teacher. */
   groupSelection?: ActiveClassChipGroupSelection;
 }
@@ -39,6 +47,8 @@ export const SeatingChartToolbar: React.FC<SeatingChartToolbarProps> = ({
   rotateSelected,
   deleteSelected,
   rosterMode,
+  hasClass,
+  classSelection,
   groupSelection,
 }) => {
   return (
@@ -68,11 +78,24 @@ export const SeatingChartToolbar: React.FC<SeatingChartToolbarProps> = ({
       </div>
 
       <div className="ml-auto flex items-center gap-2 min-w-0">
-        {rosterMode === 'class' && (
+        {rosterMode === 'class' && !hasClass && !classSelection && (
+          <SelectClassButton
+            compact
+            className="min-w-0"
+            anchor={tourAttr('seating.select-class', widgetId, 'seating-chart')}
+          />
+        )}
+        {rosterMode === 'class' && (hasClass || classSelection) && (
           <ActiveClassChip
             compact
             className="min-w-0"
             anchor={tourAttr('seating.class-chip', widgetId, 'seating-chart')}
+            selectAnchor={tourAttr(
+              'seating.select-class',
+              widgetId,
+              'seating-chart'
+            )}
+            {...classSelection}
             {...(groupSelection ? { groupSelection } : {})}
           />
         )}

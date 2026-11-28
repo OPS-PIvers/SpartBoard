@@ -38,6 +38,7 @@ export const TOUR_CONDITION_DONE_FACTS: readonly string[] = [
 export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'activity-wall-library-face',
   'ai-file-context',
+  'annotation-click-through',
   'anonymous-join',
   'assign-open-check',
   'assigned-tab',
@@ -117,6 +118,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'paper-reword-sync',
   'paper-student-copy',
   'paper-written-hybrid',
+  'per-widget-class',
   'personal-spotify',
   'picked-student-names',
   'plc-docs-toolbar',
@@ -140,6 +142,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'quiz-question-audio',
   'quiz-random-numbers',
   'quiz-read-aloud',
+  'quiz-roster-grading',
   'quiz-score-on-submit',
   'quiz-stimulus-quotes',
   'quiz-student-view',

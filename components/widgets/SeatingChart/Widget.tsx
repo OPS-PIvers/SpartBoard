@@ -41,6 +41,7 @@ import {
   DEFAULT_TEMPLATE_COLUMNS,
 } from './constants';
 import { useDialog } from '@/context/useDialog';
+import { useWidgetRoster } from '@/components/common/useWidgetRoster';
 import { shuffleArray, getRandomInt } from '@/utils/randomHelpers';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 
@@ -59,7 +60,7 @@ export const SeatingChartWidget: React.FC<{ widget: WidgetData }> = ({
   widget,
 }) => {
   const { t } = useTranslation();
-  const { updateWidget, rosters, activeRosterId, addToast } = useDashboard();
+  const { updateWidget, addToast } = useDashboard();
   const { showConfirm } = useDialog();
   const plansFlag = useAuth().canAccessFeature('seating-chart-plans');
   const config = widget.config as SeatingChartConfig;
@@ -142,10 +143,9 @@ export const SeatingChartWidget: React.FC<{ widget: WidgetData }> = ({
   }, []);
 
   // Roster logic
-  const activeRoster = useMemo(
-    () => rosters.find((r) => r.id === activeRosterId),
-    [rosters, activeRosterId]
-  );
+  const widgetRoster = useWidgetRoster(widget, { stamp: true });
+  const activeRoster = widgetRoster.roster ?? undefined;
+  const noClass = rosterMode === 'class' && !activeRoster;
 
   const rosterGroupsEnabled = useRosterGroupsGate();
 
@@ -851,6 +851,10 @@ export const SeatingChartWidget: React.FC<{ widget: WidgetData }> = ({
       addToast('No desks or tables available!', 'error');
       return;
     }
+    if (noClass) {
+      addToast('Select a class first.', 'info');
+      return;
+    }
     if (unassignedStudents.length === 0) {
       addToast('All students are already assigned!', 'info');
       return;
@@ -955,6 +959,10 @@ export const SeatingChartWidget: React.FC<{ widget: WidgetData }> = ({
       return;
     }
 
+    if (noClass) {
+      addToast('Select a class first.', 'info');
+      return;
+    }
     const unassigned = [...unassignedStudents];
     if (unassigned.length === 0) {
       addToast('All students are already assigned!', 'info');
@@ -1060,6 +1068,15 @@ export const SeatingChartWidget: React.FC<{ widget: WidgetData }> = ({
         rotateSelected={rotateSelected}
         deleteSelected={deleteSelected}
         rosterMode={rosterMode}
+        hasClass={!noClass}
+        {...(widgetRoster.perWidget
+          ? {
+              classSelection: {
+                rosterId: widgetRoster.rosterId,
+                onSelectRoster: (id: string) => widgetRoster.selectRoster(id),
+              },
+            }
+          : {})}
         {...(rosterGroupsEnabled
           ? {
               groupSelection: {
@@ -1084,6 +1101,7 @@ export const SeatingChartWidget: React.FC<{ widget: WidgetData }> = ({
           addFurniture={addFurniture}
           clearAllFurniture={clearAllFurniture}
           unassignedStudents={unassignedStudents}
+          noClass={noClass}
           addAllRandomly={addAllRandomly}
           handleStudentClick={handleStudentClick}
           selectedStudent={selectedStudent}

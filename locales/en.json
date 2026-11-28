@@ -4068,7 +4068,9 @@
         "paper-over-quota": "Daily limit",
         "paper-blank": "Blank",
         "paper-image": "Not transcribed",
-        "not-counted": "Extra, not scored"
+        "not-counted": "Extra, not scored",
+        "auto-scored": "Auto-scored",
+        "overridden": "Overridden"
       },
       "points": "Score",
       "resizeList": "Resize student list",
@@ -4173,6 +4175,10 @@
         "emptyAnnotations": "Can't save annotations: the student didn't answer this question."
       },
       "undoExcuse": "Undo excuse",
+      "autoScore": "Auto score: {{points}} / {{max}}",
+      "resetToAuto": "Reset to auto",
+      "fullCredit": "Full credit",
+      "noCredit": "No credit",
       "emptyQuestions": {
         "title": "No Free Response questions in this quiz",
         "body": "Manual grading is only available for Free Response questions."
@@ -4862,6 +4868,7 @@
     "widgetHelp": "Guides for this widget",
     "search": "Search help",
     "close": "Close help",
+    "webTours": "Web tours",
     "noResults": "No matches for your search",
     "onboardingTask": "Open the Help center",
     "footer": "Press <kbd>Ctrl/⌘</kbd> + <kbd>/</kbd> anytime to open Help",
@@ -6402,6 +6409,9 @@
     "pageEyebrow": "SpartBoard tour",
     "notFoundTitle": "This tour isn't available",
     "notFoundBody": "The link may have been turned off, or it may be mistyped.",
+    "retryTitle": "This tour couldn't load",
+    "retryBody": "The page is busy or the connection dropped. Try again in a minute.",
+    "tryAgain": "Try again",
     "confirmPictureFailed": "A picture couldn't load, so the tour can't be made public yet.",
     "pausedConfirmer": "The admin who made this public is no longer an admin. Review and turn it on again.",
     "reviewProgress": "Scroll to review all {{count}} steps ({{seen}} of {{count}} seen).",

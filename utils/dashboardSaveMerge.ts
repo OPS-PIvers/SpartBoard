@@ -60,6 +60,8 @@ export const DASHBOARD_FIELDS = [
   'connections',
   // Written by a claim transaction; a stale autosave must not undo a claim.
   'triggerClaims',
+  // Set when a widget picks a class; another device's pick must survive a stale autosave.
+  'defaultRosterId',
 ] as const;
 
 export type MergedDashboardField = (typeof DASHBOARD_FIELDS)[number];

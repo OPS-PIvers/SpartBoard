@@ -43,6 +43,7 @@ export const SURFACES: TourSurfaceMap = {
       'components/common/DriveOfflineGrantCard.tsx',
       'components/common/DriveDisconnectBanner.tsx',
       'components/layout/useClaudeBoardActivity.ts',
+      'components/common/useWidgetRoster.ts',
       'components/layout/ImportInboxNotice.tsx',
       'components/connections/ConnectModeBar.tsx',
     ],

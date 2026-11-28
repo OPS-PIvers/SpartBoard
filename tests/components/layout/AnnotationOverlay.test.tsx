@@ -901,3 +901,214 @@ describe('AnnotationOverlay — persistence + layout', () => {
     expect(closeAnnotation).not.toHaveBeenCalled();
   });
 });
+
+describe('AnnotationOverlay — select tool pass-through', () => {
+  const VIEWPORT_W = 1024;
+  const VIEWPORT_H = 768;
+  let widgetButton: HTMLButtonElement;
+  let widgetPointerDown: Mock<(e: Event) => void>;
+  let widgetClick: Mock<(e: Event) => void>;
+
+  beforeEach(() => {
+    const root = document.createElement('div');
+    root.id = 'dashboard-root';
+    const surface = document.createElement('div');
+    surface.id = 'dashboard-zoom-surface';
+    widgetButton = document.createElement('button');
+    widgetButton.textContent = 'Start timer';
+    widgetPointerDown = vi.fn<(e: Event) => void>();
+    widgetClick = vi.fn<(e: Event) => void>();
+    widgetButton.addEventListener('pointerdown', widgetPointerDown);
+    widgetButton.addEventListener('click', widgetClick);
+    surface.appendChild(widgetButton);
+    const inkLayer = document.createElement('div');
+    inkLayer.id = 'dashboard-ink-layer';
+    root.append(surface, inkLayer);
+    document.body.appendChild(root);
+    vi.spyOn(
+      HTMLCanvasElement.prototype,
+      'getBoundingClientRect'
+    ).mockReturnValue({
+      left: 0,
+      top: 0,
+      width: VIEWPORT_W,
+      height: VIEWPORT_H,
+      right: VIEWPORT_W,
+      bottom: VIEWPORT_H,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    document.body.innerHTML = '';
+  });
+
+  const line: DrawableObject = {
+    id: 'ink-line',
+    kind: 'line',
+    z: 1,
+    x1: 100,
+    y1: 100,
+    x2: 300,
+    y2: 100,
+    stroke: '#000',
+    strokeWidth: 4,
+  };
+  const label: TextObject = {
+    id: 'ink-text',
+    kind: 'text',
+    z: 2,
+    x: 100,
+    y: 300,
+    w: 600,
+    h: 40,
+    content: 'hi',
+    fontFamily: 'sans-serif',
+    fontSize: 24,
+    color: '#000',
+  };
+
+  const mountCanvas = (clickThrough = true) => {
+    (useAuth as Mock).mockReturnValue({
+      canAccessFeature: (id: string) =>
+        clickThrough && id === 'annotation-click-through',
+    });
+    render(<AnnotationOverlay />);
+    const canvas = document.querySelector('canvas');
+    if (!canvas) throw new Error('Canvas not found');
+    canvas.width = VIEWPORT_W;
+    canvas.height = VIEWPORT_H;
+    return canvas;
+  };
+
+  const press = (x: number, y: number) => {
+    fireEvent.pointerDown(widgetButton, {
+      clientX: x,
+      clientY: y,
+      button: 0,
+      pointerId: 1,
+    });
+    fireEvent.pointerUp(widgetButton, {
+      clientX: x,
+      clientY: y,
+      button: 0,
+      pointerId: 1,
+    });
+    fireEvent.click(widgetButton, { clientX: x, clientY: y });
+  };
+
+  it('a click that misses the ink reaches the widget beneath', () => {
+    setupContext({
+      annotationState: baseState({ activeTool: 'select', objects: [line] }),
+    });
+    const canvas = mountCanvas();
+    expect(canvas.className).toContain('pointer-events-none');
+    press(200, 200);
+    expect(widgetPointerDown).toHaveBeenCalledTimes(1);
+    expect(widgetClick).toHaveBeenCalledTimes(1);
+    expect(canvas.dataset.selectedId).toBe('');
+  });
+
+  it('a click on a stroke selects it and never reaches the widget', async () => {
+    setupContext({
+      annotationState: baseState({ activeTool: 'select', objects: [line] }),
+    });
+    const canvas = mountCanvas();
+    press(200, 102);
+    expect(widgetPointerDown).not.toHaveBeenCalled();
+    expect(widgetClick).not.toHaveBeenCalled();
+    await waitFor(() => expect(canvas.dataset.selectedId).toBe('ink-line'));
+  });
+
+  it('a click inside a text box but off its glyphs passes through', () => {
+    setupContext({
+      annotationState: baseState({ activeTool: 'select', objects: [label] }),
+    });
+    const canvas = mountCanvas();
+    // Inside the 600px-wide box, far right of the two glyphs.
+    press(600, 310);
+    expect(widgetClick).toHaveBeenCalledTimes(1);
+    expect(canvas.dataset.selectedId).toBe('');
+    fireEvent.doubleClick(widgetButton, { clientX: 600, clientY: 310 });
+    expect(document.querySelector('[role="textbox"]')).toBeNull();
+  });
+
+  it('a double-click on the glyphs opens the editor', async () => {
+    setupContext({
+      annotationState: baseState({ activeTool: 'select', objects: [label] }),
+    });
+    mountCanvas();
+    fireEvent.doubleClick(widgetButton, { clientX: 110, clientY: 310 });
+    await waitFor(() =>
+      expect(document.querySelector('[role="textbox"]')).not.toBeNull()
+    );
+  });
+
+  it('clicking off the ink clears the selection', async () => {
+    setupContext({
+      annotationState: baseState({ activeTool: 'select', objects: [line] }),
+    });
+    const canvas = mountCanvas();
+    press(200, 102);
+    await waitFor(() => expect(canvas.dataset.selectedId).toBe('ink-line'));
+    press(500, 500);
+    await waitFor(() => expect(canvas.dataset.selectedId).toBe(''));
+    expect(widgetClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('a cancelled drag on ink commits nothing', async () => {
+    setupContext({
+      annotationState: baseState({ activeTool: 'select', objects: [line] }),
+    });
+    const update = vi.mocked(useDashboard)().updateAnnotationObject;
+    const canvas = mountCanvas();
+    const at = (x: number, y: number) => ({
+      clientX: x,
+      clientY: y,
+      button: 0,
+      pointerId: 1,
+    });
+    fireEvent.pointerDown(widgetButton, at(200, 102));
+    await waitFor(() => expect(canvas.dataset.selectedId).toBe('ink-line'));
+    fireEvent.pointerMove(widgetButton, at(260, 160));
+    fireEvent.pointerCancel(widgetButton, at(260, 160));
+    fireEvent.pointerUp(widgetButton, at(260, 160));
+    expect(update).not.toHaveBeenCalled();
+    expect(widgetPointerDown).not.toHaveBeenCalled();
+  });
+
+  it('a pen keeps the whole screen', () => {
+    setupContext({
+      annotationState: baseState({ activeTool: 'pen', objects: [line] }),
+    });
+    const canvas = mountCanvas();
+    expect(canvas.className).toContain('pointer-events-auto');
+    expect(canvas.style.touchAction).toBe('none');
+  });
+
+  it('with the flag off, Select still captures the whole screen', async () => {
+    setupContext({
+      annotationState: baseState({ activeTool: 'select', objects: [line] }),
+    });
+    const canvas = mountCanvas(false);
+    expect(canvas.className).toContain('pointer-events-auto');
+    press(200, 200);
+    expect(widgetClick).toHaveBeenCalledTimes(1);
+    fireEvent.pointerDown(canvas, { clientX: 200, clientY: 102, button: 0 });
+    await waitFor(() => expect(canvas.dataset.selectedId).toBe('ink-line'));
+  });
+
+  it('a click on the toolbar is never taken as ink', () => {
+    const { updateAnnotationState } = setupContext({
+      annotationState: baseState({ activeTool: 'select', objects: [line] }),
+    });
+    mountCanvas();
+    const pen = screen.getByLabelText('Pen');
+    fireEvent.pointerDown(pen, { clientX: 200, clientY: 100, button: 0 });
+    fireEvent.click(pen, { clientX: 200, clientY: 100 });
+    expect(updateAnnotationState).toHaveBeenCalledWith({ activeTool: 'pen' });
+  });
+});

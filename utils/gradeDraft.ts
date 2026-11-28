@@ -33,6 +33,8 @@ export interface GradeDraftContext {
   gradedTakeIndex?: number;
   /** Comments only (ungraded Writing): no score is asked for, and a comment or highlight completes it. */
   scoreless?: boolean;
+  /** An auto-scored question: the saved score replaces the computed one (D6). */
+  override?: boolean;
 }
 
 export type GradeDraftError =
@@ -175,6 +177,7 @@ export function buildGradeFromDraft(
         ? (ctx.existingSnapshot ?? sanitizeQuizResponse(ctx.answerText))
         : ctx.existingSnapshot,
       rubricScores,
+      ...(ctx.override ? { override: true as const } : {}),
       gradedBy: ctx.teacherUid,
       gradedAt: now,
     },

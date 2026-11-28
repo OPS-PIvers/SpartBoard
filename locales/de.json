@@ -2763,7 +2763,9 @@
         "paper-over-quota": "Tageslimit",
         "paper-blank": "Leer",
         "paper-image": "Nicht transkribiert",
-        "not-counted": "Zusätzlich, nicht bewertet"
+        "not-counted": "Zusätzlich, nicht bewertet",
+        "auto-scored": "Auto-scored",
+        "overridden": "Overridden"
       },
       "points": "Score",
       "resizeList": "Resize student list",
@@ -2868,6 +2870,10 @@
         "emptyAnnotations": "Anmerkungen können nicht gespeichert werden: Der Schüler hat diese Frage nicht beantwortet."
       },
       "undoExcuse": "Undo excuse",
+      "autoScore": "Auto score: {{points}} / {{max}}",
+      "resetToAuto": "Reset to auto",
+      "fullCredit": "Full credit",
+      "noCredit": "No credit",
       "emptyQuestions": {
         "title": "Dieses Quiz enthält keine Fragen mit freier Antwort",
         "body": "Manuelle Bewertung ist nur für Fragen mit freier Antwort verfügbar."
@@ -3553,6 +3559,7 @@
     "widgetHelp": "Anleitungen für dieses Widget",
     "search": "Hilfe durchsuchen",
     "close": "Hilfe schließen",
+    "webTours": "Web-Touren",
     "noResults": "Keine Treffer für deine Suche",
     "onboardingTask": "Das Hilfecenter öffnen",
     "footer": "Drücke jederzeit <kbd>Strg/⌘</kbd> + <kbd>/</kbd>, um die Hilfe zu öffnen",
@@ -5039,6 +5046,9 @@
     "pageEyebrow": "SpartBoard-Tour",
     "notFoundTitle": "Diese Tour ist nicht verfügbar",
     "notFoundBody": "Der Link wurde vielleicht ausgeschaltet oder ist falsch geschrieben.",
+    "retryTitle": "Diese Tour konnte nicht geladen werden",
+    "retryBody": "Die Seite ist ausgelastet oder die Verbindung ist abgebrochen. Versuche es in einer Minute noch einmal.",
+    "tryAgain": "Erneut versuchen",
     "confirmPictureFailed": "Ein Bild konnte nicht geladen werden, deshalb kann die Tour noch nicht öffentlich werden.",
     "pausedConfirmer": "Die Person, die diese Tour öffentlich gemacht hat, ist kein Admin mehr. Prüfe die Tour und schalte den Link wieder ein.",
     "reviewProgress": "Scrolle durch alle {{count}} Schritte ({{seen}} von {{count}} gesehen).",

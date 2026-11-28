@@ -185,6 +185,7 @@ export const useDrawingCanvas = ({
   // identity through the reducer's `map(o => o.id === ... ? next : o)`.
   const prevObjectsRef = useRef<Map<string, DrawableObject>>(new Map());
   const prevViewRef = useRef<DrawingView | undefined>(view);
+  const prevDrawRef = useRef<unknown>(null);
   const viewAppliedRef = useRef(false);
 
   const setPathContextStyles = useCallback(
@@ -501,6 +502,21 @@ export const useDrawingCanvas = ({
     prev.forEach((_obj, id) => {
       if (!nextIds.has(id)) dirtyIds.add(id);
     });
+
+    // Pen/eraser fast path: handleMove already appended every segment, so don't clear.
+    const drawUnchanged = prevDrawRef.current === draw;
+    prevDrawRef.current = draw;
+    const live = inProgressRef.current;
+    if (
+      !sizeChanged &&
+      drawUnchanged &&
+      dirtyIds.size === 0 &&
+      live?.kind === 'path' &&
+      live.tool !== 'highlighter'
+    ) {
+      prevObjectsRef.current = new Map(objects.map((o) => [o.id, o]));
+      return;
+    }
 
     // Selection chrome / preview-object / in-progress changes don't
     // produce a dirtyIds entry on their own but still need a full repaint

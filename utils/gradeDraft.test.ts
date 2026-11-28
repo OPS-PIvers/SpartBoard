@@ -125,6 +125,19 @@ describe('buildGradeFromDraft', () => {
     });
   });
 
+  it('marks a score on an auto-scored question as an override', () => {
+    const r = buildGradeFromDraft(
+      draft({ pointsInput: '1', comment: 'Shown on paper' }),
+      ctx({ override: true, answerText: 'B' }),
+      5
+    );
+    expect(r.ok && r.grade).toMatchObject({
+      pointsAwarded: 1,
+      overallComment: 'Shown on paper',
+      override: true,
+    });
+  });
+
   it('rejects a comment with no score, and an out-of-range score', () => {
     expect(buildGradeFromDraft(draft({ comment: 'nice' }), ctx())).toEqual({
       ok: false,
