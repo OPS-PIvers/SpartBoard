@@ -18,6 +18,7 @@ import {
 type Load =
   | { kind: 'loading' }
   | { kind: 'missing' }
+  | { kind: 'retry' }
   | { kind: 'ready'; tour: PublicTourView };
 
 const NotFound: React.FC = () => {
@@ -42,6 +43,37 @@ const NotFound: React.FC = () => {
   );
 };
 
+const TryAgain: React.FC<{ onRetry: () => void }> = ({ onRetry }) => {
+  const { t } = useTranslation();
+  return (
+    <main
+      data-testid="public-tour-retry"
+      className="h-screen h-dvh overflow-y-auto bg-slate-100 print:bg-white px-4 py-16 pb-16"
+    >
+      <div className="mx-auto max-w-xl">
+        <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+          {t('tourPublicLink.pageEyebrow')}
+        </p>
+        <h1 className="mt-1 text-2xl font-semibold text-slate-900">
+          {t('tourPublicLink.retryTitle')}
+        </h1>
+        <p className="mt-2 text-base text-slate-600">
+          {t('tourPublicLink.retryBody')}
+        </p>
+        {/* no-tour-anchor: the public tour page runs outside the board, where live tours can't run */}
+        <button
+          type="button"
+          data-testid="public-tour-try-again"
+          onClick={onRetry}
+          className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-brand-blue-primary sm:min-h-9 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-blue-dark"
+        >
+          {t('tourPublicLink.tryAgain')}
+        </button>
+      </div>
+    </main>
+  );
+};
+
 /** `/tour-steps/{token}`: a public tour's Steps view for anyone, signed out, with no app providers behind it. */
 export const PublicTourPage: React.FC = () => {
   const { t } = useTranslation();
@@ -50,19 +82,24 @@ export const PublicTourPage: React.FC = () => {
   const [load, setLoad] = useState<Load>(
     token ? { kind: 'loading' } : { kind: 'missing' }
   );
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!token) return;
     const abort = new AbortController();
     fetchPublicTour(token, abort.signal)
-      .then((tour) =>
-        setLoad(tour ? { kind: 'ready', tour } : { kind: 'missing' })
+      .then((result) =>
+        setLoad(
+          result.kind === 'tour'
+            ? { kind: 'ready', tour: result.tour }
+            : { kind: result.kind }
+        )
       )
       .catch(() => {
-        if (!abort.signal.aborted) setLoad({ kind: 'missing' });
+        if (!abort.signal.aborted) setLoad({ kind: 'retry' });
       });
     return () => abort.abort();
-  }, [token]);
+  }, [token, attempt]);
 
   const webTour = load.kind === 'ready' && load.tour.kind === 'web';
   // Staff whose extension can play web tours also get Start tour, which opens the staff tour page.
@@ -85,8 +122,21 @@ export const PublicTourPage: React.FC = () => {
     () => (tour && token ? publicPictures(token, tour.steps) : {}),
     [tour, token]
   );
+  const tabTitle = tour ? tour.title.trim() || t('webTourHub.untitled') : '';
+  useEffect(() => {
+    if (tabTitle) document.title = tabTitle;
+  }, [tabTitle]);
 
   if (load.kind === 'missing') return <NotFound />;
+  if (load.kind === 'retry')
+    return (
+      <TryAgain
+        onRetry={() => {
+          setLoad({ kind: 'loading' });
+          setAttempt((n) => n + 1);
+        }}
+      />
+    );
   if (!tour)
     return (
       <div className="flex h-screen h-dvh w-full items-center justify-center bg-slate-100 print:bg-white">
@@ -102,6 +152,7 @@ export const PublicTourPage: React.FC = () => {
   return (
     <main
       data-testid="public-tour"
+      data-print-flow=""
       className="h-screen h-dvh overflow-y-auto bg-slate-100 print:bg-white px-4 py-10 pb-16"
     >
       <div className="mx-auto max-w-3xl">

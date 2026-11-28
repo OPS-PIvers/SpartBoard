@@ -489,6 +489,11 @@ const Hub: React.FC<{ setId: string; uid: string; admin: boolean }> = ({
     };
   }, [playable, setId, reconnects, watchEpoch, extensionProtocol]);
 
+  const tabTitle = tour ? tour.title || t('webTourHub.untitled') : '';
+  useEffect(() => {
+    if (tabTitle) document.title = tabTitle;
+  }, [tabTitle]);
+
   useEffect(() => {
     const leave = () => {
       const run = log.current;
@@ -566,7 +571,10 @@ const Hub: React.FC<{ setId: string; uid: string; admin: boolean }> = ({
   };
 
   return (
-    <main className="h-screen h-dvh overflow-y-auto bg-white px-4 py-10 pb-16">
+    <main
+      data-print-flow=""
+      className="h-screen h-dvh overflow-y-auto bg-white px-4 py-10 pb-16"
+    >
       <div className={`mx-auto ${showPictures ? 'max-w-3xl' : 'max-w-2xl'}`}>
         <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
           {t('webTourHub.eyebrow')}
