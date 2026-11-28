@@ -104,18 +104,24 @@ export function effectiveActiveRosterId(
  */
 export function collectShareRosterIds(
   boards: Dashboard[],
-  activeRosterId: string | null | undefined
+  activeRosterId: string | null | undefined,
+  /** per-widget-class: every widget's own class and the board's default class. */
+  perWidgetClass = false
 ): string[] {
   const ids = new Set<string>();
   if (activeRosterId) ids.add(activeRosterId);
   for (const board of boards) {
-    // The class new roster widgets on this board start on.
-    if (typeof board.defaultRosterId === 'string')
+    if (perWidgetClass && typeof board.defaultRosterId === 'string') {
       ids.add(board.defaultRosterId);
+    }
     for (const widget of board.widgets) {
       const config = widget.config as Record<string, unknown>;
-      // A widget that keeps its own class (Group Maker, Stations, Seating Chart, ...).
-      if (typeof config.rosterId === 'string' && config.rosterId) {
+      // A Group Maker keeps its own class; with the flag, so does every roster widget.
+      if (
+        (perWidgetClass || widget.type === 'random') &&
+        typeof config.rosterId === 'string' &&
+        config.rosterId
+      ) {
         ids.add(config.rosterId);
       }
       for (const key of Object.keys(config)) {

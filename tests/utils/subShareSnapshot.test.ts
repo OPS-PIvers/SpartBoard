@@ -167,7 +167,7 @@ describe('collectShareRosterIds', () => {
     );
   });
 
-  it("includes every widget's own class and the board's default class", () => {
+  it("includes every widget's own class and the board default with the flag", () => {
     const shared = {
       ...board('b', null),
       defaultRosterId: 'r-default',
@@ -186,11 +186,12 @@ describe('collectShareRosterIds', () => {
         },
       ],
     } as unknown as Dashboard;
-    expect([...collectShareRosterIds([shared], null)].sort()).toEqual([
+    expect([...collectShareRosterIds([shared], null, true)].sort()).toEqual([
       'r-default',
       'r-seats',
       'r-stations',
     ]);
+    expect(collectShareRosterIds([shared], null)).toEqual([]);
   });
 
   it('collects rosters remembered by the quiz and activity pickers', () => {

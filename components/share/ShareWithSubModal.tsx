@@ -156,7 +156,7 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
   const perWidgetClass = canAccessFeature('per-widget-class');
   const boardClasses = useMemo(() => {
     if (!perWidgetClass || !tree) return [];
-    const ids = collectShareRosterIds(tree.orderedBoards, null);
+    const ids = collectShareRosterIds(tree.orderedBoards, null, true);
     return rosters.filter((r) => ids.includes(r.id) && !!r.driveFileId);
   }, [perWidgetClass, tree, rosters]);
   const [untickedClasses, setUntickedClasses] = useState<string[]>([]);

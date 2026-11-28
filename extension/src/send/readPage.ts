@@ -281,6 +281,13 @@ class Collector {
   }
 }
 
+/** The blocks the generic read takes from one element, for a Platform reader that already found its content. */
+export function readBlocks(root: Element): ImportBlock[] {
+  const read = new Collector();
+  read.walk(root);
+  return read.blocks;
+}
+
 /** Readability-style pick: the element whose paragraphs hold the most text, with links counting against it. */
 export function mainContent(doc: Document): Element {
   const body = doc.body ?? doc.documentElement;

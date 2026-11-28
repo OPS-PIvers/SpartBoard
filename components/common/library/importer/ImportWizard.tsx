@@ -86,7 +86,7 @@ const DOCUMENT_EXTENSIONS = '.pdf,.docx,.odt,.tst,.rtf,.imscc';
 function inferKindFromFileName(
   fileName: string,
   supported: ImportSourceKind[]
-): Exclude<ImportSourceKind, 'sheet' | 'cards' | 'form'> {
+): Exclude<ImportSourceKind, 'sheet' | 'cards' | 'form' | 'discussion'> {
   const lower = fileName.toLowerCase();
   if (
     matchesAccept(lower, DOCUMENT_EXTENSIONS) &&
@@ -422,7 +422,21 @@ export function ImportWizard<TData>({
     const { file, text, conversion } = initialSource;
     const cardSet = initialSource.inboxItem?.cards;
     const form = initialSource.inboxItem?.form;
-    if (form && adapter.supportedSources.includes('form')) {
+    const discussion = initialSource.inboxItem?.discussion;
+    if (
+      discussion &&
+      !conversion &&
+      adapter.supportedSources.includes('discussion')
+    ) {
+      void runParse(
+        {
+          kind: 'discussion',
+          prompt: discussion.prompt,
+          title: initialSource.title ?? initialSource.inboxItem?.title ?? '',
+        },
+        true
+      );
+    } else if (form && adapter.supportedSources.includes('form')) {
       void runParse(
         {
           kind: 'form',

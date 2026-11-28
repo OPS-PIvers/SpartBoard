@@ -169,15 +169,17 @@ export function useSubShares(enabled: boolean): SubSharesApi {
           tree.orderedBoards,
           perWidgetClass
             ? null
-            : effectiveActiveRosterId(rosters, activeRosterId)
+            : effectiveActiveRosterId(rosters, activeRosterId),
+          perWidgetClass
         );
-        // A class the teacher left out at share time stays out.
-        const sharedBefore = new Set(
-          (share.sharedRosters ?? []).map((r) => r.id)
-        );
-        const rosterIds = perWidgetClass
-          ? collected.filter((id) => sharedBefore.has(id))
-          : collected;
+        // A class left out at share time stays out; an older share with no list keeps them all.
+        const sharedBefore = share.sharedRosters
+          ? new Set(share.sharedRosters.map((r) => r.id))
+          : null;
+        const rosterIds =
+          perWidgetClass && sharedBefore
+            ? collected.filter((id) => sharedBefore.has(id))
+            : collected;
         const sharedRosters = shareRosterEntries(
           rosters,
           rosterIds,

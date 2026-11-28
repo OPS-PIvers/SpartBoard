@@ -15,6 +15,16 @@ import { singleItem } from '../schoology/singleItem';
 import { sendItem } from '../schoology/sendItem';
 import type { SchoologyMessage } from '../schoology/messages';
 import {
+  isSchoologyRubricPage,
+  readSchoologyRubric,
+  rubricBlocks,
+} from '../schoology/rubric';
+import {
+  readSchoologyDiscussion,
+  schoologyDiscussionId,
+} from '../schoology/discussion';
+import { SCHOOLOGY_PLATFORM } from '@/utils/import/contract';
+import {
   EDPUZZLE_PLATFORM,
   edpuzzleLessonId,
   readEdpuzzleLesson,
@@ -210,8 +220,59 @@ async function sendGeneric(
       failure?.platform === QUIZLET_PLATFORM ||
       failure?.platform === GOOGLE_FORMS_PLATFORM
         ? failure.platform
-        : !!failure,
+        : failure?.platform === RUBRIC_READER
+          ? RUBRIC_READER
+          : !!failure,
   });
+}
+
+// Logged apart from the Schoology quiz reader, so admins can tell which one broke.
+const RUBRIC_READER = 'schoology-rubric';
+
+/** A Schoology rubric (D22); an unreadable one falls back to the page text, which holds no student work. */
+async function sendSchoologyRubric(): Promise<SendNote> {
+  progress('Reading…');
+  const read = readSchoologyRubric(document);
+  if (!read.ok)
+    return sendGeneric({
+      platform: RUBRIC_READER,
+      reason: read.reason.slice(0, 500),
+    });
+  progress('Sending…');
+  const reply = await ask<SendReply>({
+    type: 'send/page',
+    request: {
+      url: pageUrl(location.href),
+      title: read.title,
+      platform: SCHOOLOGY_PLATFORM,
+      selectionOnly: false,
+      blocks: rubricBlocks(read.title, read.rubric),
+      images: [],
+      rubric: read.rubric,
+    },
+  }).catch(() => undefined);
+  return sendNote({ kind: 'reply', reply, schoology: 'rubric' });
+}
+
+/** A Schoology discussion's prompt (D10); never the generic read, which would take students' posts. */
+async function sendSchoologyDiscussion(): Promise<SendNote> {
+  progress('Reading…');
+  const read = readSchoologyDiscussion(document);
+  if (!read.ok) return sendNote({ kind: 'no-prompt' });
+  progress('Sending…');
+  const reply = await ask<SendReply>({
+    type: 'send/page',
+    request: {
+      url: pageUrl(location.href),
+      title: read.title,
+      platform: SCHOOLOGY_PLATFORM,
+      selectionOnly: false,
+      blocks: read.blocks,
+      images: [],
+      discussion: read.discussion,
+    },
+  }).catch(() => undefined);
+  return sendNote({ kind: 'reply', reply, schoology: 'discussion' });
 }
 
 /** A Quizlet set as cards (D38); an unreadable one falls back to the page text. */
@@ -356,6 +417,14 @@ async function send(blocked: boolean, frameText?: string) {
         return;
       }
       showNote({ ...outcome, open: outcome.ok ? 'schoology' : undefined });
+      return;
+    }
+    if (!selected && schoologyDiscussionId(location.href)) {
+      showNote(await sendSchoologyDiscussion());
+      return;
+    }
+    if (!selected && isSchoologyRubricPage(document, location.href)) {
+      showNote(await sendSchoologyRubric());
       return;
     }
     const lessonId = selected ? null : edpuzzleLessonId(location.href);

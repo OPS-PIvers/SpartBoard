@@ -82140,6 +82140,36 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "import-rubric.cancel",
+    "label": "Cancel button on the review of a Schoology rubric sent to SpartBoard",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.import",
+        "kind": "modal",
+        "path": [
+          "import-notice.open"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "import-rubric.save",
+    "label": "Save to library button on the review of a Schoology rubric sent to SpartBoard",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.import",
+        "kind": "modal",
+        "path": [
+          "import-notice.open"
+        ]
+      }
+    ]
+  },
+  {
     "id": "import-course.close",
     "label": "Close button in the Schoology course import",
     "scope": "board",
