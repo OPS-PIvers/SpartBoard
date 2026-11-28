@@ -421,3 +421,37 @@ describe('pullSyncedVideoActivity — applies pulled behavior to metadata', () =
     expect(payloads[0]).not.toHaveProperty('behavior');
   });
 });
+
+describe('detachSyncLinkage — clears only the matching local linkage', () => {
+  beforeEach(() => {
+    (firestore.deleteField as unknown as Mock).mockReturnValue('DELETE');
+    (firestore.updateDoc as unknown as Mock).mockResolvedValue(undefined);
+  });
+
+  it('removes `sync` when it still points at the group', async () => {
+    (firestore.getDoc as unknown as Mock).mockResolvedValue({
+      exists: () => true,
+      data: () => SYNCED_ACTIVITY_META,
+    });
+    const { result } = renderHook(() => useVideoActivity(UID));
+    await act(() =>
+      result.current.detachSyncLinkage(ACTIVITY_META.id, 'va-grp-abc')
+    );
+    expect(firestore.updateDoc).toHaveBeenCalledWith(
+      { __ref: `users/${UID}/video_activities/${ACTIVITY_META.id}` },
+      { sync: 'DELETE' }
+    );
+  });
+
+  it('leaves a linkage to a different group alone', async () => {
+    (firestore.getDoc as unknown as Mock).mockResolvedValue({
+      exists: () => true,
+      data: () => SYNCED_ACTIVITY_META,
+    });
+    const { result } = renderHook(() => useVideoActivity(UID));
+    await act(() =>
+      result.current.detachSyncLinkage(ACTIVITY_META.id, 'other-group')
+    );
+    expect(firestore.updateDoc).not.toHaveBeenCalled();
+  });
+});

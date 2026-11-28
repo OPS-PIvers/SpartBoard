@@ -55,10 +55,7 @@ import type {
 } from '@/types';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
-import {
-  usePlcVideoActivities,
-  writePlcVideoActivityEntry,
-} from '@/hooks/usePlcVideoActivities';
+import { usePlcVideoActivities } from '@/hooks/usePlcVideoActivities';
 import { usePlcLibraryActions } from '@/hooks/usePlcLibraryActions';
 import { usePlcSoftDelete } from '@/hooks/usePlcTrash';
 import {
@@ -69,7 +66,6 @@ import type { SharedVideoActivityImportMode } from '@/hooks/useVideoActivityAssi
 import {
   callJoinPlcVideoActivitySyncGroup,
   callLeaveSyncedVideoActivityGroup,
-  createSyncedVideoActivityGroup,
   pullSyncedVideoActivityContent,
   useSyncedVideoActivityGroupsByIds,
 } from '@/hooks/useSyncedVideoActivityGroups';
@@ -79,6 +75,7 @@ import { syncedPlayback } from '@/utils/videoActivityClip';
 import { callDetachPlcSyncLinkage } from '@/hooks/useSyncedQuizGroups';
 import { usePlcAutoPullSync } from '@/hooks/usePlcAutoPullSync';
 import { logError } from '@/utils/logError';
+import { shareVideoActivityWithPlc } from '@/hooks/videoActivityPlcShare';
 import { canEditPlcContent, getPlcMemberEmail } from '@/utils/plc';
 import { getVideoActivityBehavior } from '@/utils/videoActivityBehavior';
 import { PlcVersionHistoryPanel } from '@/components/plc/versions/PlcVersionHistoryPanel';
@@ -133,6 +130,7 @@ export const PlcVideoActivitiesBody: React.FC<PlcVideoActivitiesBodyProps> = ({
     saveActivity,
     deleteActivity,
     attachSyncLinkage,
+    detachSyncLinkage,
     loadActivityData,
     pullSyncedVideoActivity,
     isDriveConnected,
@@ -609,10 +607,8 @@ export const PlcVideoActivitiesBody: React.FC<PlcVideoActivitiesBodyProps> = ({
    * content, mint a synced group if one doesn't exist yet, attach sync
    * linkage, then write the PLC subcoll header.
    *
-   * Failure modes: if `writePlcVideoActivityEntry` fails after group +
-   * linkage succeeded, the local activity keeps a self-only sync linkage
-   * and is tagged as
-   * `shareFromPicker.orphanedGroup` in monitoring.
+   * Failure modes: if the PLC header write fails after a new group was
+   * minted, `shareVideoActivityWithPlc` unlinks the activity and leaves it.
    *
    * The caller (`PlcSharePickerModal.handlePick`) does NOT re-throw —
    * surfacing the failure via toast inside the catch is enough, and
@@ -621,7 +617,6 @@ export const PlcVideoActivitiesBody: React.FC<PlcVideoActivitiesBodyProps> = ({
    */
   const handleShareFromPicker = useCallback(
     async (personalActivityId: string): Promise<void> => {
-      let groupCreatedAndLinked: { syncGroupId: string } | null = null;
       try {
         if (!user) throw new Error('Not authenticated.');
         const meta = personalActivities.find(
@@ -646,53 +641,18 @@ export const PlcVideoActivitiesBody: React.FC<PlcVideoActivitiesBodyProps> = ({
         }
 
         const data = await loadActivityData(meta.driveFileId);
-        let syncGroupId: string;
-        if (meta.sync) {
-          syncGroupId = meta.sync.groupId;
-        } else {
-          syncGroupId = crypto.randomUUID();
-          await createSyncedVideoActivityGroup({
-            groupId: syncGroupId,
-            uid: user.uid,
-            title: data.title,
-            youtubeUrl: data.youtubeUrl,
-            questions: data.questions,
-            plcId: plc.id,
-            behavior: meta.behavior,
-            clip: data.clip,
-            notes: data.notes,
-          });
-          try {
-            await attachSyncLinkage(meta.id, {
-              groupId: syncGroupId,
-              lastSyncedVersion: 1,
-            });
-            groupCreatedAndLinked = { syncGroupId };
-          } catch (linkageErr) {
-            try {
-              await callLeaveSyncedVideoActivityGroup(syncGroupId);
-            } catch (leaveErr) {
-              logError(
-                'PlcVideoActivitiesBody.shareFromPicker.rollbackLeave',
-                leaveErr,
-                { plcId: plc.id, syncGroupId }
-              );
-            }
-            throw linkageErr;
-          }
-        }
-
-        const ownerEmailLower =
-          getPlcMemberEmail(plc, user.uid) ??
-          (user.email ? user.email.toLowerCase() : '');
-        await writePlcVideoActivityEntry(plc.id, user.uid, {
-          plcVideoActivityId: crypto.randomUUID(),
-          syncGroupId,
-          title: data.title,
-          youtubeUrl: data.youtubeUrl,
-          questionCount: data.questions.length,
+        await shareVideoActivityWithPlc({
+          uid: user.uid,
+          plcId: plc.id,
+          meta,
+          data,
           sharedByName: user.displayName ?? '',
-          sharedByEmail: ownerEmailLower,
+          sharedByEmail:
+            getPlcMemberEmail(plc, user.uid) ??
+            (user.email ? user.email.toLowerCase() : ''),
+          attachSyncLinkage,
+          detachSyncLinkage,
+          logScope: 'PlcVideoActivitiesBody.shareFromPicker',
         });
 
         addToast(
@@ -704,15 +664,9 @@ export const PlcVideoActivitiesBody: React.FC<PlcVideoActivitiesBodyProps> = ({
         );
         setSharePickerOpen(false);
       } catch (err) {
-        const code = groupCreatedAndLinked
-          ? 'PlcVideoActivitiesBody.shareFromPicker.orphanedGroup'
-          : 'PlcVideoActivitiesBody.shareFromPicker';
-        logError(code, err, {
+        logError('PlcVideoActivitiesBody.shareFromPicker', err, {
           plcId: plc.id,
           personalActivityId,
-          ...(groupCreatedAndLinked
-            ? { syncGroupId: groupCreatedAndLinked.syncGroupId }
-            : {}),
         });
         addToast(
           err instanceof Error
@@ -727,6 +681,7 @@ export const PlcVideoActivitiesBody: React.FC<PlcVideoActivitiesBodyProps> = ({
     [
       addToast,
       attachSyncLinkage,
+      detachSyncLinkage,
       loadActivityData,
       personalActivities,
       plc,

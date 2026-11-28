@@ -577,6 +577,7 @@ const TeacherQuizWidget: React.FC<{
     pullSyncedQuiz,
     detachSyncedQuiz,
     attachSyncLinkage,
+    detachSyncLinkage,
     isDriveConnected,
   } = useQuiz(user?.uid);
   // Co-teachers on a shared board read the open quiz from this copy.
@@ -1510,6 +1511,7 @@ const TeacherQuizWidget: React.FC<{
     loadQuizData,
     saveQuiz,
     attachSyncLinkage,
+    detachSyncLinkage,
     loadSyncedTranslations,
     addToast,
     showConfirm,
