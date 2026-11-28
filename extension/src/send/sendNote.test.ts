@@ -66,6 +66,32 @@ describe('sendNote', () => {
     ).toBe('Form couldn’t be read. Page text was sent to SpartBoard.');
   });
 
+  it('says a Schoology rubric or discussion was sent, or what went wrong', () => {
+    const reply = { ok: true, blocks: 2, images: 0 };
+    expect(sendNote({ kind: 'reply', reply, schoology: 'rubric' })).toEqual({
+      ok: true,
+      open: 'import',
+      text: 'Sent this rubric to SpartBoard.',
+    });
+    expect(
+      sendNote({ kind: 'reply', reply, schoology: 'discussion' }).text
+    ).toBe('Sent this discussion prompt to SpartBoard.');
+    expect(
+      sendNote({ kind: 'reply', reply, fellBack: 'schoology-rubric' }).text
+    ).toBe('Rubric couldn’t be read. Page text was sent to SpartBoard.');
+    expect(sendNote({ kind: 'no-prompt' })).toEqual({
+      ok: false,
+      text: 'This discussion couldn’t be read. Select the prompt and send it again.',
+    });
+    expect(
+      sendNote({
+        kind: 'reply',
+        reply: { ok: false, why: 'offline' },
+        schoology: 'rubric',
+      }).ok
+    ).toBe(false);
+  });
+
   it('says when a reader fell back to the page text', () => {
     expect(
       sendNote({

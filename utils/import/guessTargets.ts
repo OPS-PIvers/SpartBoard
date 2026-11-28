@@ -173,6 +173,10 @@ export function guessTargets(source: ImportSource): TargetGuess {
           targets: ['videoActivity', ...DOCUMENT],
           guess: 'videoActivity',
         };
+      // A Schoology rubric (D22) or discussion prompt (D10) becomes only that.
+      if (item.rubric) return { targets: ['rubric'], guess: 'rubric' };
+      if (item.discussion)
+        return { targets: ['activityWall'], guess: 'activityWall' };
       // A Google Form becomes a quiz or a poll, nothing else.
       if (item.form)
         return {

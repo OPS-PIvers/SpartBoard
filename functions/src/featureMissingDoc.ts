@@ -78,6 +78,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'import-board-drop',
   'import-flashcards',
   'import-google-forms',
+  'import-rubric',
   'import-activity-wall',
   'import-new-board',
   'import-guided-learning',

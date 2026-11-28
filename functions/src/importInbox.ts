@@ -29,6 +29,10 @@ import {
   IMPORT_MAX_FORM_TEXT_CHARS,
   IMPORT_MAX_CARDS,
   IMPORT_MAX_CARD_TEXT_CHARS,
+  IMPORT_MAX_DISCUSSION_CHARS,
+  IMPORT_MAX_RUBRIC_CRITERIA,
+  IMPORT_MAX_RUBRIC_LEVELS,
+  IMPORT_MAX_RUBRIC_TEXT_CHARS,
   IMPORT_MAX_BLOCK_CHARS,
   IMPORT_MAX_IMAGES,
   IMPORT_MAX_INBOX_ITEMS,
@@ -54,6 +58,9 @@ import {
   resolveBlockPatterns,
   type ImportBlock,
   type ImportCardSet,
+  type ImportDiscussion,
+  type ImportRubric,
+  type ImportRubricLevel,
   type ImportForm,
   type ImportFormItem,
   type ImportFormQuestion,
@@ -445,6 +452,71 @@ function parseForm(v: unknown): ImportForm | undefined {
   };
 }
 
+function rubricText(v: unknown, what: string): string {
+  return text(v, IMPORT_MAX_RUBRIC_TEXT_CHARS, what);
+}
+
+function optionalRubricText(
+  v: unknown,
+  what: string
+): { description?: string } {
+  return v === undefined ? {} : { description: rubricText(v, what) };
+}
+
+function parseRubricLevel(v: unknown, what: string): ImportRubricLevel {
+  if (!isObj(v)) throw malformed(what);
+  const points = v.points;
+  if (
+    points !== null &&
+    (typeof points !== 'number' ||
+      !Number.isFinite(points) ||
+      points < 0 ||
+      points > 10_000)
+  )
+    throw malformed(what);
+  return {
+    label: rubricText(v.label, what),
+    points,
+    ...optionalRubricText(v.description, what),
+  };
+}
+
+function parseRubric(v: unknown): ImportRubric | undefined {
+  if (v === undefined) return undefined;
+  if (
+    !isObj(v) ||
+    !Array.isArray(v.criteria) ||
+    v.criteria.length === 0 ||
+    v.criteria.length > IMPORT_MAX_RUBRIC_CRITERIA
+  )
+    throw malformed('rubric');
+  return {
+    ...optionalRubricText(v.description, 'rubric'),
+    criteria: v.criteria.map((c, i) => {
+      const what = `rubric row ${i + 1}`;
+      if (
+        !isObj(c) ||
+        !Array.isArray(c.levels) ||
+        c.levels.length > IMPORT_MAX_RUBRIC_LEVELS
+      )
+        throw malformed(what);
+      return {
+        name: rubricText(c.name, what),
+        ...optionalRubricText(c.description, what),
+        levels: c.levels.map((l) => parseRubricLevel(l, what)),
+      };
+    }),
+  };
+}
+
+function parseDiscussion(v: unknown): ImportDiscussion | undefined {
+  if (v === undefined) return undefined;
+  if (!isObj(v)) throw malformed('discussion');
+  const prompt = text(v.prompt, IMPORT_MAX_DISCUSSION_CHARS, 'discussion');
+  if (!prompt.trim()) throw malformed('discussion');
+  return { prompt };
+}
+
 /** Checks everything the extension sends; unknown fields are dropped, never stored. */
 export function parseSendRequest(body: unknown): ImportSendRequest {
   if (!isObj(body)) throw malformed('body');
@@ -465,6 +537,8 @@ export function parseSendRequest(body: unknown): ImportSendRequest {
   const video = parseVideo(body.video);
   const cards = parseCards(body.cards);
   const form = parseForm(body.form);
+  const rubric = parseRubric(body.rubric);
+  const discussion = parseDiscussion(body.discussion);
   return {
     url: storedUrl(httpUrl(body.url, 'url')),
     title,
@@ -476,6 +550,8 @@ export function parseSendRequest(body: unknown): ImportSendRequest {
     ...(video ? { video } : {}),
     ...(cards ? { cards } : {}),
     ...(form ? { form } : {}),
+    ...(rubric ? { rubric } : {}),
+    ...(discussion ? { discussion } : {}),
   };
 }
 
@@ -508,6 +584,10 @@ export const sendId = (send: ImportSendRequest): string =>
         send.video ?? null,
         send.cards ?? null,
         send.form ?? null,
+        // Only when present, so every earlier Send keeps its id.
+        ...(send.rubric || send.discussion
+          ? [send.rubric ?? null, send.discussion ?? null]
+          : []),
       ])
     )
     .digest('hex')
