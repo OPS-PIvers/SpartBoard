@@ -1047,6 +1047,14 @@ var WIDGET_DEFAULTS = {
     h: 360,
     config: {},
   },
+  'ai-responsible-use': {
+    w: 520,
+    h: 440,
+    config: {
+      view: 'today',
+      activeLevel: null,
+    },
+  },
 };
 var BUILT_IN_MATERIALS = [
   {
@@ -1820,6 +1828,7 @@ const TABLES = {
     focus: 'admin',
     writing: 'admin',
     agenda: 'admin',
+    'ai-responsible-use': 'admin',
   },
   minTiers: { calendar: 'org' },
 };

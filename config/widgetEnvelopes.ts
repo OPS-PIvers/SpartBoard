@@ -30,6 +30,8 @@ const EXPLICIT_MIN_SIZES: Partial<
   url: { w: 80, h: 80 },
   // min(w,h) must stay above ~240 so the pyramid's cqmin clamp() floors never bind.
   'blooms-taxonomy': { w: 280, h: 300 },
+  // Four tabs and the level switcher need room to stay tappable.
+  'ai-responsible-use': { w: 220, h: 300 },
 };
 
 export const WIDGET_TYPES_WITH_EXPLICIT_MIN: ReadonlySet<WidgetType> = new Set(

@@ -1637,6 +1637,17 @@ export const SETTINGS_FIELD_LIST: Readonly<
       label: 'Content',
     },
   ],
+  'ai-responsible-use': [
+    {
+      anchor: 'settings.group:ai-responsible-use#content',
+      label: 'Content',
+    },
+    {
+      anchor: 'settings.field:ai-responsible-use#activityLabel',
+      label: 'Activity',
+      kind: 'text',
+    },
+  ],
   mathTools: [
     {
       anchor: 'settings.group:mathTools#behavior',

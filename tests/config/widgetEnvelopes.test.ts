@@ -15,14 +15,16 @@ describe('WIDGET_ENVELOPES', () => {
     expect(Object.keys(WIDGET_ENVELOPES).sort()).toEqual([...ALL_TYPES].sort());
   });
 
-  it('keeps today min sizes: 150x100 default, url and blooms-taxonomy overrides', () => {
+  it('keeps today min sizes: 150x100 default, url, blooms-taxonomy and ai-responsible-use overrides', () => {
     for (const type of ALL_TYPES) {
       const expected =
         type === 'url'
           ? { w: 80, h: 80 }
           : type === 'blooms-taxonomy'
             ? { w: 280, h: 300 }
-            : { w: 150, h: 100 };
+            : type === 'ai-responsible-use'
+              ? { w: 220, h: 300 }
+              : { w: 150, h: 100 };
       expect(getWidgetMinSize(type)).toEqual(expected);
     }
   });
@@ -36,7 +38,7 @@ describe('WIDGET_ENVELOPES', () => {
 
   it('flags explicit floors only for types that had an override', () => {
     const explicit = ALL_TYPES.filter(hasExplicitMinSize).sort();
-    expect(explicit).toEqual(['blooms-taxonomy', 'url']);
+    expect(explicit).toEqual(['ai-responsible-use', 'blooms-taxonomy', 'url']);
   });
 
   it('has a sane aspect range containing each default size', () => {
