@@ -8,7 +8,7 @@ import { resolveLabel } from '../resolveLabel';
 type RosterMode = 'class' | 'custom';
 const MODES: ReadonlyArray<RosterMode> = ['class', 'custom'];
 
-// Auto/Custom roster-mode switch (RosterModeControl semantics) plus the active class name and size.
+// Auto/Custom roster-mode switch plus the active class name and size.
 export const RosterPicker: React.FC<
   FieldProps<RosterPickerFieldSchema<string>>
 > = ({ value, onChange, id, describedBy, labelId, disabled, ctx }) => {
