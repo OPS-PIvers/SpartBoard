@@ -585,13 +585,24 @@ export const classroomAddonNet = {
         clientId,
         clientSecret
       );
-      const res = await axios.get<{ users?: ClassLinkStudent[] }>(url, {
-        params,
-        headers,
-        timeout:
-          page === 0 ? API_TIMEOUT_MS : Math.min(API_TIMEOUT_MS, remaining),
-      });
-      const batch = res.data.users ?? [];
+      let batch: ClassLinkStudent[];
+      try {
+        const res = await axios.get<{ users?: ClassLinkStudent[] }>(url, {
+          params,
+          headers,
+          timeout:
+            page === 0 ? API_TIMEOUT_MS : Math.min(API_TIMEOUT_MS, remaining),
+        });
+        batch = res.data.users ?? [];
+      } catch (err) {
+        if (page === 0) throw err;
+        // A later page failing keeps the pages already fetched.
+        console.warn(
+          '[classroomAddon] fetchClassStudents later page failed; roster may be partial:',
+          safeErr(err)
+        );
+        break;
+      }
       out.push(...batch);
       if (batch.length < ONEROSTER_PAGE_LIMIT) break;
       if (page === ONEROSTER_MAX_PAGES - 1) {
