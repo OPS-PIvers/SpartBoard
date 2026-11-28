@@ -1,5 +1,5 @@
 import { createRoot, type Root } from 'react-dom/client';
-import { createOverlayI18n } from './i18n';
+import { createOverlayI18n, overlayLanguageFor } from './i18n';
 import { OverlayRoot } from './OverlayRoot';
 import { loadLexend } from '../fonts';
 import type { OverlayAction, OverlayState } from './overlayState';
@@ -51,6 +51,15 @@ function sheetApplied(shadow: ShadowRoot, doc: Document): boolean {
   return applied;
 }
 
+// Chrome's own language, never the page's; tests and the bench have no chrome.i18n.
+function chromeUiLanguage(): string | undefined {
+  try {
+    return chrome.i18n.getUILanguage();
+  } catch {
+    return undefined;
+  }
+}
+
 /** Mounts the overlay in a closed Shadow DOM so page scripts can't reach into it. */
 export function mountOverlay(
   css: string,
@@ -68,9 +77,15 @@ export function mountOverlay(
   // The host resets every inherited style, so the overlay sets its own font.
   container.className = 'font-sans leading-normal antialiased';
   shadow.appendChild(container);
+  // Inside the shadow root, so only keys pressed while focus is in the overlay arrive.
+  container.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    e.stopPropagation();
+    onAction('exit');
+  });
   doc.documentElement.appendChild(host);
   const styled = sheetApplied(shadow, doc);
-  const i18n = createOverlayI18n();
+  const i18n = createOverlayI18n(overlayLanguageFor(chromeUiLanguage()));
   let root: Root | null = createRoot(container);
   return {
     render: (state) =>

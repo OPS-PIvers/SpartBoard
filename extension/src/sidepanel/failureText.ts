@@ -1,7 +1,9 @@
-import type { ApiFailure } from '../spartboardApi';
+import type { TourFailure } from '../spartboardApi';
 
-export const FAILURE_TEXT: Record<ApiFailure, string> = {
+export const FAILURE_TEXT: Record<TourFailure, string> = {
   'signed-out': 'Sign in to Chrome with your Orono account to see tours.',
+  'wrong-profile':
+    'Tours play only in a Chrome profile signed in with your Orono staff account. Switch profiles and open this panel again.',
   'no-access': "Web tours aren't available for your account yet.",
   'not-set-up': "Web tours aren't set up yet.",
   'not-found': 'That tour is no longer published.',
