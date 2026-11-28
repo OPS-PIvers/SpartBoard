@@ -1655,10 +1655,23 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'import-rubric': {
+    label: 'Import: Rubric',
+    icon: Table2,
+    description:
+      'Offers Rubric for a Schoology rubric sent from the extension.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    requires: 'universal-import',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'import-activity-wall': {
     label: 'Import: Activity Wall',
     icon: StickyNote,
-    description: 'Offers Activity Wall for a page or file, using AI.',
+    description:
+      'Offers Activity Wall for a Schoology discussion, or for a page or file using AI.',
     stage: 'preview',
     afterLaunch: 'retire',
     requires: 'universal-import',

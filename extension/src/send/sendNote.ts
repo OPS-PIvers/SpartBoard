@@ -31,12 +31,17 @@ export type SendNoteInput =
   | { kind: 'blocked' }
   | { kind: 'empty'; selectionOnly?: boolean }
   | { kind: 'not-youtube' }
+  /** The discussion reader found no prompt; the page isn't sent, since it holds student posts. */
+  | { kind: 'no-prompt' }
   | {
       kind: 'reply';
       reply: unknown;
       selectionOnly?: boolean;
       /** The Platform reader that couldn't read the page; true for Schoology's quiz reader. */
-      fellBack?: boolean | 'edpuzzle' | 'quizlet' | 'google-forms';
+      fellBack?:
+        boolean | 'edpuzzle' | 'quizlet' | 'google-forms' | 'schoology-rubric';
+      /** A Schoology rubric or discussion prompt went as one. */
+      schoology?: 'rubric' | 'discussion';
       /** An Edpuzzle lesson went as a lesson; `skipped` questions had no SpartBoard kind. */
       lesson?: { skipped: number };
       /** A Quizlet set went as cards; how many. */
@@ -51,6 +56,11 @@ export function sendNote(input: SendNoteInput): SendNote {
     return {
       ok: false,
       text: "This lesson's video is stored on Edpuzzle, so it can't play in SpartBoard. Only lessons made from a YouTube video can be sent.",
+    };
+  if (input.kind === 'no-prompt')
+    return {
+      ok: false,
+      text: 'This discussion couldn’t be read. Select the prompt and send it again.',
     };
   if (input.kind === 'empty' && input.selectionOnly)
     return {
@@ -83,6 +93,24 @@ export function sendNote(input: SendNoteInput): SendNote {
       text: `Sent this lesson to SpartBoard.${left}`,
     };
   }
+  if (input.schoology === 'rubric')
+    return {
+      ok: true,
+      open: 'import',
+      text: 'Sent this rubric to SpartBoard.',
+    };
+  if (input.schoology === 'discussion')
+    return {
+      ok: true,
+      open: 'import',
+      text: 'Sent this discussion prompt to SpartBoard.',
+    };
+  if (input.fellBack === 'schoology-rubric')
+    return {
+      ok: true,
+      open: 'import',
+      text: 'Rubric couldn’t be read. Page text was sent to SpartBoard.',
+    };
   if (input.cards !== undefined)
     return {
       ok: true,

@@ -19032,6 +19032,17 @@ export const TOUR_ANCHORS = {
       'Whole course button for a Schoology course export in the Add to board window',
     panel: true,
   },
+  // A Schoology rubric sent from the extension, reviewed before it saves (IMPORT.md D22).
+  'import-rubric.cancel': {
+    label:
+      'Cancel button on the review of a Schoology rubric sent to SpartBoard',
+    panel: true,
+  },
+  'import-rubric.save': {
+    label:
+      'Save to library button on the review of a Schoology rubric sent to SpartBoard',
+    panel: true,
+  },
   // Whole-course import from a Schoology export (IMPORT.md D23, D24).
   'import-course.close': {
     label: 'Close button in the Schoology course import',

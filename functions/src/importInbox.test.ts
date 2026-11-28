@@ -1,5 +1,6 @@
 // The Import inbox: token and flag checks, Send validation, the block list and the reader-failure log.
 import { describe, it, expect, vi } from 'vitest';
+import { createHash } from 'node:crypto';
 
 vi.mock('./firebaseAdmin', () => ({
   apps: [{ name: '[DEFAULT]' }],
@@ -272,6 +273,24 @@ describe('parseSendRequest', () => {
         },
       },
     ],
+    ['a rubric with no rows', { rubric: { criteria: [] } }],
+    [
+      'a rubric level with negative points',
+      {
+        rubric: {
+          criteria: [{ name: 'a', levels: [{ label: 'x', points: -1 }] }],
+        },
+      },
+    ],
+    [
+      'a rubric level with text points',
+      {
+        rubric: {
+          criteria: [{ name: 'a', levels: [{ label: 'x', points: '4' }] }],
+        },
+      },
+    ],
+    ['an empty discussion prompt', { discussion: { prompt: '  ' } }],
     ['cards that are not a list', { cards: { cards: 'x' } }],
     ['a card without a definition', { cards: { cards: [{ term: 'a' }] } }],
     [
@@ -380,6 +399,62 @@ describe('parseSendRequest', () => {
       ],
       leftOut: { date: 1 },
     });
+  });
+
+  it('keeps a rubric and drops its unknown fields', () => {
+    const rubric = {
+      description: 'Essay',
+      criteria: [
+        {
+          name: 'Thesis',
+          levels: [
+            { label: 'Strong', points: 4, description: 'Clear', color: 'x' },
+            { label: 'Missing', points: null },
+          ],
+          id: 'drop',
+        },
+      ],
+      extra: true,
+    };
+    expect(parseSendRequest(body({ rubric })).rubric).toEqual({
+      description: 'Essay',
+      criteria: [
+        {
+          name: 'Thesis',
+          levels: [
+            { label: 'Strong', points: 4, description: 'Clear' },
+            { label: 'Missing', points: null },
+          ],
+        },
+      ],
+    });
+  });
+
+  it('keeps a discussion prompt only', () => {
+    const discussion = { prompt: 'What is fair?', posts: ['a student post'] };
+    expect(parseSendRequest(body({ discussion })).discussion).toEqual({
+      prompt: 'What is fair?',
+    });
+  });
+
+  it('keeps the id of a Send without a rubric or discussion', () => {
+    const plain = parseSendRequest(body());
+    const withPrompt = parseSendRequest(
+      body({ discussion: { prompt: 'Why?' } })
+    );
+    expect(sendId(withPrompt)).not.toBe(sendId(plain));
+    const before = JSON.stringify([
+      plain.url,
+      plain.selectionOnly,
+      plain.blocks,
+      plain.images,
+      null,
+      null,
+      null,
+    ]);
+    expect(sendId(plain)).toBe(
+      createHash('sha256').update(before).digest('hex').slice(0, 40)
+    );
   });
 
   it('keeps a card set and drops its unknown fields', () => {

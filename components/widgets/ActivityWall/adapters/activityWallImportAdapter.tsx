@@ -65,8 +65,19 @@ export function createActivityWallImportAdapter(
 ): ImportAdapter<ActivityWallImportData> {
   return {
     widgetLabel: 'Activity Wall',
-    supportedSources: [],
+    supportedSources: ['discussion'],
     parse: async (source) => {
+      // A sent discussion's prompt is read exactly, with no AI (D10).
+      if (source.kind === 'discussion')
+        return {
+          data: {
+            title: source.title.trim(),
+            prompt: source.prompt.trim(),
+            layout: 'wall',
+            sections: [],
+          },
+          warnings: [],
+        };
       if (source.kind !== 'conversion') {
         throw new Error('Activity Walls are made from an imported page.');
       }
