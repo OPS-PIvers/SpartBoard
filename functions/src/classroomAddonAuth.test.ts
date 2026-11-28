@@ -12,6 +12,7 @@
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import * as CryptoJS from 'crypto-js';
+import axios from 'axios';
 
 // Configurable mock state (reset between tests).
 let orgIdForDomain: string | null = 'org-orono';
@@ -3226,5 +3227,70 @@ describe('final-score pushes (AB-389)', () => {
       auth: { uid: 'teacher-123' },
     })) as { pushed: number; results: unknown[]; awaiting?: number };
     expect(res).toMatchObject({ pushed: 0, results: [], awaiting: 1 });
+  });
+});
+
+describe('classroomAddonNet.fetchClassStudents pagination', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('follows OneRoster offsets so students past the first page are returned', async () => {
+    const mk = (from: number, n: number) =>
+      Array.from({ length: n }, (_, i) => ({ sourcedId: `s${from + i}` }));
+    const get = vi
+      .spyOn(axios, 'get')
+      .mockResolvedValueOnce({ data: { users: mk(0, 200) } })
+      .mockResolvedValueOnce({ data: { users: mk(200, 30) } });
+    const students = await classroomAddonNet.fetchClassStudents(
+      'https://t.example',
+      'id',
+      'secret',
+      'c1'
+    );
+    expect(students).toHaveLength(230);
+    expect(get).toHaveBeenCalledTimes(2);
+    expect(get.mock.calls[1][1]?.params).toEqual({
+      limit: '200',
+      offset: '200',
+    });
+  });
+
+  it('stops paging once the time budget is spent', async () => {
+    const page = Array.from({ length: 200 }, (_, i) => ({
+      sourcedId: `s${i}`,
+    }));
+    let now = 1_000_000;
+    vi.spyOn(Date, 'now').mockImplementation(() => now);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const get = vi.spyOn(axios, 'get').mockImplementation(async () => {
+      now += 13_000;
+      return { data: { users: page } };
+    });
+    const students = await classroomAddonNet.fetchClassStudents(
+      'https://t.example',
+      'id',
+      'secret',
+      'c1'
+    );
+    expect(get).toHaveBeenCalledTimes(2);
+    expect(students).toHaveLength(400);
+  });
+
+  it('stops at the page cap when the server ignores offset', async () => {
+    const page = Array.from({ length: 200 }, (_, i) => ({
+      sourcedId: `s${i}`,
+    }));
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const get = vi
+      .spyOn(axios, 'get')
+      .mockResolvedValue({ data: { users: page } });
+    await classroomAddonNet.fetchClassStudents(
+      'https://t.example',
+      'id',
+      'secret',
+      'c1'
+    );
+    expect(get).toHaveBeenCalledTimes(10);
   });
 });
