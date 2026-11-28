@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { render, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { updateDoc, writeBatch } from 'firebase/firestore';
+import { BoardSaveError } from '@/utils/boardSaveError';
 import { DashboardProvider } from './DashboardContext';
 import { useDashboard } from './useDashboard';
 import {
@@ -618,6 +619,36 @@ describe('DashboardContext updateWidgetConfigsAcrossBoards rollback', () => {
 
     const errorToast = stateRef.current?.toasts.find((t) => t.type === 'error');
     expect(errorToast?.message).toContain('syncing it to other boards failed');
+  });
+
+  it('keeps the change on boards that saved when only some boards fail', async () => {
+    const stateRef = setup();
+    await settleSnapshot(stateRef, [
+      makeDashboard('dash-1', [makeMaterialsWidget('w1', ['m1'])]),
+      makeDashboard('dash-2', [makeMaterialsWidget('w2', ['m1'])]),
+      makeDashboard('dash-3', [makeMaterialsWidget('w3', ['m1'])]),
+    ]);
+    saveDashboardsMock.mockRejectedValueOnce(
+      new BoardSaveError(new Error('too big'), ['dash-3'])
+    );
+
+    await act(async () => {
+      await stateRef.current?.updateWidgetConfigsAcrossBoards(
+        'materials',
+        (config) => ({ ...config, selectedItems: [] })
+      );
+    });
+
+    const itemsOn = (boardId: string, widgetId: string) =>
+      (
+        stateRef.current?.dashboards
+          .find((d) => d.id === boardId)
+          ?.widgets.find((w) => w.id === widgetId)?.config as unknown as {
+          selectedItems: string[];
+        }
+      ).selectedItems;
+    expect(itemsOn('dash-2', 'w2')).toEqual([]);
+    expect(itemsOn('dash-3', 'w3')).toEqual(['m1']);
   });
 });
 
