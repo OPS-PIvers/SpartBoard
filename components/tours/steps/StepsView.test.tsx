@@ -345,6 +345,33 @@ describe('StepsView print', () => {
     print.mockRestore();
   });
 
+  it('loads article pictures as the reader reaches them, and the printed copy at once', () => {
+    vi.useFakeTimers();
+    const print = vi.spyOn(window, 'print').mockImplementation(() => undefined);
+    render(view());
+    const onScreen = screen.getAllByRole('img', { name: /Picture of step/ });
+    expect(onScreen.length).toBeGreaterThan(0);
+    for (const img of onScreen) expect(img).toHaveAttribute('loading', 'lazy');
+    fireEvent.click(screen.getByRole('button', { name: 'Print' }));
+    const printed = document.querySelectorAll('[data-steps-print] img');
+    expect(printed.length).toBeGreaterThan(0);
+    for (const img of printed) expect(img).toHaveAttribute('loading', 'eager');
+    act(() => {
+      window.dispatchEvent(new Event('afterprint'));
+    });
+    vi.useRealTimers();
+    print.mockRestore();
+  });
+
+  it("loads every picture when the browser's own Print starts", () => {
+    render(view());
+    act(() => {
+      window.dispatchEvent(new Event('beforeprint'));
+    });
+    for (const img of screen.getAllByRole('img', { name: /Picture of step/ }))
+      expect(img).toHaveAttribute('loading', 'eager');
+  });
+
   it('has no Print button for a host that cannot print', () => {
     render(view({ print: undefined }));
     expect(screen.queryByRole('button', { name: 'Print' })).toBeNull();

@@ -372,15 +372,17 @@ const Hub: React.FC<{ setId: string; uid: string; admin: boolean }> = ({
         if (cancelled) return;
         setLoad(tour ? { kind: 'ready', tour } : { kind: 'missing' });
         if (!tour) return;
-        void loadPictures(setId, tour.steps).then((map) => {
+        const onPicture = (id: string, pic: LoadedPicture) => {
           if (cancelled) return;
-          map.forEach((pic, id) => {
-            const blob = new Blob([pic.bytes as BlobPart], { type: pic.mime });
-            urls.set(id, URL.createObjectURL(blob));
-          });
-          setPictures(map);
+          const blob = new Blob([pic.bytes as BlobPart], { type: pic.mime });
+          urls.set(id, URL.createObjectURL(blob));
           setPictureUrls(new Map(urls));
-        });
+        };
+        void loadPictures(setId, tour.steps, undefined, onPicture).then(
+          (map) => {
+            if (!cancelled) setPictures(map);
+          }
+        );
       });
     void pingExtension().then((status) => {
       if (!cancelled) setExtension(status);
