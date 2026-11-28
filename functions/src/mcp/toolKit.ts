@@ -40,6 +40,7 @@ export const FOLDER_COLLECTIONS = {
   mini_apps: 'miniapp_folders',
   guided_learning: 'guided_learning_folders',
   projects: 'projects_folders',
+  writing: 'writing_folders',
 } as const;
 export type FolderContentType = keyof typeof FOLDER_COLLECTIONS;
 export const CONTENT_TYPES = Object.keys(FOLDER_COLLECTIONS) as [

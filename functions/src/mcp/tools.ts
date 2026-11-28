@@ -61,6 +61,12 @@ import { registerVideoTools, restoreVideoRevision } from './videoTools';
 import { registerRubricTools, restoreRubricRevision } from './rubricTools';
 import { registerWallTools, restoreWallRevision } from './wallTools';
 import {
+  WRITING_TOOLS,
+  registerWritingTools,
+  restoreWritingRevision,
+  writingOn,
+} from './writingTools';
+import {
   miniAppResultsOn,
   registerMiniAppTools,
   restoreMiniAppRevision,
@@ -771,6 +777,8 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         if (itemType === 'video_activity')
           return restoreVideoRevision(ctx, rev);
         if (itemType === 'rubric') return restoreRubricRevision(ctx, rev);
+        if (itemType === 'writing_assignment')
+          return restoreWritingRevision(ctx, rev);
         if (itemType === 'activity_wall') return restoreWallRevision(ctx, rev);
         if (itemType === 'mini_app') return restoreMiniAppRevision(ctx, rev);
         if (itemType === 'guided_learning' && isWebTourRevision(rev))
@@ -806,6 +814,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
   registerQuizTools(server, ctx);
   registerVideoTools(server, ctx);
   registerRubricTools(server, ctx);
+  registerWritingTools(server, ctx);
   registerWallTools(server, ctx);
   registerMiniAppTools(server, ctx);
   registerResultsTools(server, ctx);
@@ -827,14 +836,16 @@ const RESULTS_ONLY_TOOLS = ['get_mini_app_results_summary'] as const;
 export async function hiddenToolsFor(
   ctx: ToolContext
 ): Promise<ReadonlySet<string>> {
-  const [admin, resultsOn, pictures] = await Promise.all([
+  const [admin, resultsOn, pictures, writing] = await Promise.all([
     isAdmin(ctx).catch(() => false),
     miniAppResultsOn(ctx).catch(() => false),
     picturesOn(ctx).catch(() => false),
+    writingOn(ctx).catch(() => false),
   ]);
   return new Set([
     ...(admin ? [] : [...ADMIN_ONLY_TOOLS, ...WEB_TOUR_TOOLS]),
     ...(resultsOn ? [] : RESULTS_ONLY_TOOLS),
     ...(pictures ? [] : PICTURE_TOOLS),
+    ...(writing ? [] : WRITING_TOOLS),
   ]);
 }

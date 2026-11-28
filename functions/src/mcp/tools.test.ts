@@ -17,6 +17,7 @@ import {
 
 const mocks = vi.hoisted(() => ({
   picturesOn: vi.fn(),
+  writingOn: vi.fn(),
   speakGranted: vi.fn(() => Promise.resolve(false)),
   compute: vi.fn(),
   isAdmin: vi.fn(),
@@ -53,6 +54,10 @@ vi.mock('./miniAppTools', () => ({
   miniAppResultsOn: mocks.resultsOn,
 }));
 vi.mock('./resultsTools', () => ({ registerResultsTools: vi.fn() }));
+vi.mock('./writingTools', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./writingTools')>()),
+  writingOn: mocks.writingOn,
+}));
 vi.mock('./pictureUploads', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./pictureUploads')>()),
   picturesOn: mocks.picturesOn,
@@ -1313,20 +1318,25 @@ describe('hiddenToolsFor', () => {
     mocks.isAdmin.mockResolvedValue(false);
     mocks.resultsOn.mockResolvedValue(false);
     mocks.picturesOn.mockResolvedValue(false);
+    mocks.writingOn.mockResolvedValue(false);
     const hidden = await hiddenToolsFor(ctxFor(fakeDb().db));
     expect([...hidden].sort()).toEqual([
       'create_live_tour',
       'create_web_tour',
+      'create_writing_assignment',
       'get_live_tour',
       'get_mini_app_results_summary',
       'get_web_tour',
       'get_web_tour_step_picture',
+      'get_writing_assignment',
       'list_uploaded_pictures',
       'list_web_tours',
+      'list_writing_assignments',
       'start_picture_upload',
       'update_web_tour_settings',
       'update_web_tour_steps',
       'update_web_tour_text',
+      'update_writing_assignment',
     ]);
   });
 
@@ -1334,6 +1344,7 @@ describe('hiddenToolsFor', () => {
     mocks.isAdmin.mockResolvedValue(true);
     mocks.resultsOn.mockResolvedValue(true);
     mocks.picturesOn.mockResolvedValue(true);
+    mocks.writingOn.mockResolvedValue(true);
     expect((await hiddenToolsFor(ctxFor(fakeDb().db))).size).toBe(0);
   });
 
@@ -1341,10 +1352,12 @@ describe('hiddenToolsFor', () => {
     mocks.isAdmin.mockRejectedValue(new Error('boom'));
     mocks.resultsOn.mockRejectedValue(new Error('boom'));
     mocks.picturesOn.mockRejectedValue(new Error('boom'));
+    mocks.writingOn.mockRejectedValue(new Error('boom'));
     const hidden = await hiddenToolsFor(ctxFor(fakeDb().db));
     expect(hidden.has('create_live_tour')).toBe(true);
     expect(hidden.has('get_mini_app_results_summary')).toBe(true);
     expect(hidden.has('get_mini_app_spec')).toBe(false);
     expect(hidden.has('start_picture_upload')).toBe(true);
+    expect(hidden.has('create_writing_assignment')).toBe(true);
   });
 });
