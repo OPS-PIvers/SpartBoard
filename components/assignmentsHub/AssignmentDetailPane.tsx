@@ -188,12 +188,28 @@ export const AssignmentDetailPane: React.FC<{
   const [prevRowId, setPrevRowId] = useState(row.id);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<AssignTargetingValue>(() => toDraft(row));
-  const [savingRowId, setSavingRowId] = useState<string | null>(null);
-  const saving = savingRowId === row.id;
+  const [savingRowIds, setSavingRowIds] = useState<ReadonlySet<string>>(
+    () => new Set()
+  );
+  const saving = savingRowIds.has(row.id);
+  const markSaving = (id: string, on: boolean) =>
+    setSavingRowIds((prev) => {
+      if (prev.has(id) === on) return prev;
+      const next = new Set(prev);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
   const currentRowIdRef = useRef(row.id);
+  const editTokenRef = useRef(0);
   useLayoutEffect(() => {
     currentRowIdRef.current = row.id;
+    editTokenRef.current += 1;
   }, [row.id]);
+  const openEditor = () => {
+    editTokenRef.current += 1;
+    setEditing(true);
+  };
   const [saveError, setSaveError] = useState<string | null>(null);
   if (prevRowId !== row.id) {
     setPrevRowId(row.id);
@@ -205,8 +221,10 @@ export const AssignmentDetailPane: React.FC<{
   const handleSave = async () => {
     if (!user?.uid) return;
     const rowId = row.id;
+    const editToken = editTokenRef.current;
     const isCurrent = () => currentRowIdRef.current === rowId;
-    setSavingRowId(rowId);
+    const isSameEdit = () => isCurrent() && editTokenRef.current === editToken;
+    markSaving(rowId, true);
     setSaveError(null);
     try {
       const next = applyWindowEdit(
@@ -216,39 +234,38 @@ export const AssignmentDetailPane: React.FC<{
         rowWorkKind(row)
       );
       const result = await saveEdit(row, user.uid, next, classContext);
-      if (!isCurrent()) return;
       if (result.skipped.length > 0) {
         const base = t('assignmentsHub.detail.editSkipped', {
           defaultValue:
             '{{count}} student(s) could not be saved to this assignment.',
           count: result.skipped.length,
         });
-        setSaveError(
+        const message =
           result.skippedExclusions.length > 0
             ? `${base} ${t('assignTargeting.skippedExclusionToast', {
                 count: result.skippedExclusions.length,
               })}`
-            : base
-        );
-      } else {
+            : base;
+        if (isSameEdit()) setSaveError(message);
+        else addToast(message, 'error');
+      } else if (isSameEdit()) {
         setEditing(false);
       }
     } catch {
-      if (!isCurrent()) return;
-      setSaveError(
-        t('assignmentsHub.detail.editSaveFailed', {
-          defaultValue: 'Could not save changes. Try again.',
-        })
-      );
+      const message = t('assignmentsHub.detail.editSaveFailed', {
+        defaultValue: 'Could not save changes. Try again.',
+      });
+      if (isSameEdit()) setSaveError(message);
+      else addToast(message, 'error');
     } finally {
-      setSavingRowId((id) => (id === rowId ? null : id));
+      markSaving(rowId, false);
     }
   };
 
   const handleCloseNow = async () => {
     if (!user?.uid) return;
     const rowId = row.id;
-    setSavingRowId(rowId);
+    markSaving(rowId, true);
     try {
       await closeNow(row, user.uid, classContext);
     } catch {
@@ -259,7 +276,7 @@ export const AssignmentDetailPane: React.FC<{
         'error'
       );
     } finally {
-      setSavingRowId((id) => (id === rowId ? null : id));
+      markSaving(rowId, false);
     }
   };
 
@@ -555,7 +572,7 @@ export const AssignmentDetailPane: React.FC<{
               </button>
               <button
                 type="button"
-                onClick={() => setEditing(true)}
+                onClick={openEditor}
                 {...tourAttr('assignments-hub.edit')}
                 className="text-xs font-semibold text-brand-blue-dark hover:text-brand-blue-primary transition-colors"
               >
@@ -744,6 +761,7 @@ export const AssignmentDetailPane: React.FC<{
               <button
                 type="button"
                 onClick={() => {
+                  editTokenRef.current += 1;
                   setEditing(false);
                   setDraft(toDraft(row));
                   setSaveError(null);
@@ -793,7 +811,7 @@ export const AssignmentDetailPane: React.FC<{
                 </p>
                 <button
                   type="button"
-                  onClick={() => setEditing(true)}
+                  onClick={openEditor}
                   {...tourAttr('assignments-hub.add-students')}
                   className="rounded-md bg-brand-blue-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-blue-dark transition-colors"
                 >

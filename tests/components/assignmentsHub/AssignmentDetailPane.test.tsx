@@ -5,7 +5,7 @@ import {
   waitFor,
   act,
 } from '@testing-library/react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { AssignmentDetailPane } from '@/components/assignmentsHub/AssignmentDetailPane';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
@@ -217,25 +217,138 @@ describe('AssignmentDetailPane — D3 edit-in-place', () => {
 });
 
 describe('AssignmentDetailPane — row switch mid-save', () => {
-  it('does not close the new row editor or show stale state when the old save resolves', async () => {
-    let resolveSave: (v: { skipped: never[] }) => void = () => undefined;
+  const mockAddToast = vi.fn();
+  type SaveResult = { skipped: never[]; skippedExclusions?: never[] };
+  let pending: {
+    resolve: (v: SaveResult) => void;
+    reject: (e: Error) => void;
+  }[] = [];
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    pending = [];
+    (useAuth as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+      user: { uid: 'teacher-1' },
+      orgId: 'org-1',
+      canAccessFeature: () => false,
+    });
+    (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+      rosters: [roster],
+      addToast: mockAddToast,
+    });
+    (
+      useAssignmentPseudonymsMulti as unknown as ReturnType<typeof vi.fn>
+    ).mockReturnValue({
+      byStudentUid: new Map([
+        ['uid-1', { givenName: 'Alex', familyName: 'Doe' }],
+      ]),
+      byAssignmentPseudonym: new Map(),
+      targetRefKeyByStudentUid: new Map([['uid-1', 'classlink:SID-1']]),
+      targetRefKeyByAssignmentPseudonym: new Map(),
+    });
+    (
+      useAssignmentRosterStatus as unknown as ReturnType<typeof vi.fn>
+    ).mockReturnValue({
+      statusByUid: new Map([['uid-1', 'not-started']]),
+      totalQuestions: 5,
+      loading: false,
+    });
+    mockSaveEdit.mockResolvedValue({ skipped: [] });
     mockSaveEdit.mockImplementation(
-      () => new Promise((r) => (resolveSave = r))
+      () =>
+        new Promise<SaveResult>((resolve, reject) => {
+          pending.push({ resolve, reject });
+        })
     );
-    const { rerender } = render(<AssignmentDetailPane row={makeRow()} />);
+    (
+      useAssignmentDetailActions as unknown as ReturnType<typeof vi.fn>
+    ).mockReturnValue({
+      saveEdit: mockSaveEdit,
+      closeNow: mockCloseNow,
+      toTargetingValue: vi.fn(),
+    });
+  });
+
+  afterEach(() => {
+    mockSaveEdit.mockReset();
+  });
+
+  const clickEdit = () =>
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+  const clickSave = () =>
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  const settle = (fn: () => void) =>
+    act(async () => {
+      fn();
+      await Promise.resolve();
+    });
+
+  it('does not close the new row editor or show stale state when the old save resolves', async () => {
+    const { rerender } = render(<AssignmentDetailPane row={makeRow()} />);
+    clickEdit();
+    clickSave();
     await waitFor(() => expect(mockSaveEdit).toHaveBeenCalledTimes(1));
 
     rerender(<AssignmentDetailPane row={makeRow({ id: 'assign-2' })} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    clickEdit();
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
 
-    await act(async () => {
-      await Promise.resolve(resolveSave({ skipped: [] }));
-    });
-    expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument();
+    await settle(() => pending[0].resolve({ skipped: [] }));
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+  });
+
+  it('keeps row A saving after A -> B -> A until its own save resolves', async () => {
+    const rowA = makeRow();
+    const rowB = makeRow({ id: 'assign-2' });
+    const { rerender } = render(<AssignmentDetailPane row={rowA} />);
+    clickEdit();
+    clickSave();
+    await waitFor(() => expect(mockSaveEdit).toHaveBeenCalledTimes(1));
+
+    rerender(<AssignmentDetailPane row={rowB} />);
+    clickEdit();
+    clickSave();
+    await waitFor(() => expect(mockSaveEdit).toHaveBeenCalledTimes(2));
+
+    rerender(<AssignmentDetailPane row={rowA} />);
+    clickEdit();
+    expect(screen.getByRole('button', { name: 'Saving…' })).toBeDisabled();
+
+    await settle(() => pending[1].resolve({ skipped: [] }));
+    expect(screen.getByRole('button', { name: 'Saving…' })).toBeDisabled();
+
+    await settle(() => pending[0].resolve({ skipped: [] }));
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+  });
+
+  it('toasts a stale save failure after the teacher switched rows', async () => {
+    const { rerender } = render(<AssignmentDetailPane row={makeRow()} />);
+    clickEdit();
+    clickSave();
+    await waitFor(() => expect(mockSaveEdit).toHaveBeenCalledTimes(1));
+
+    rerender(<AssignmentDetailPane row={makeRow({ id: 'assign-2' })} />);
+    await settle(() => pending[0].reject(new Error('nope')));
+    expect(mockAddToast).toHaveBeenCalledWith(
+      'Could not save changes. Try again.',
+      'error'
+    );
+  });
+
+  it('does not close an editor the teacher reopened after a stale save resolves', async () => {
+    const rowA = makeRow();
+    const { rerender } = render(<AssignmentDetailPane row={rowA} />);
+    clickEdit();
+    clickSave();
+    await waitFor(() => expect(mockSaveEdit).toHaveBeenCalledTimes(1));
+
+    rerender(<AssignmentDetailPane row={makeRow({ id: 'assign-2' })} />);
+    rerender(<AssignmentDetailPane row={rowA} />);
+    clickEdit();
+
+    await settle(() => pending[0].resolve({ skipped: [] }));
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
   });
 });
 
