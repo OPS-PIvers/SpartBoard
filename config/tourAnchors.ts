@@ -9731,6 +9731,10 @@ export const TOUR_ANCHORS = {
     label: 'Close button in the Help Center',
     panel: true,
   },
+  'help-center.web-tours-link': {
+    label: 'Web tours link in the Help Center',
+    panel: true,
+  },
   'help-center.tab': {
     label: 'Shortcuts/Guides tab in the Help Center',
     perField: true,

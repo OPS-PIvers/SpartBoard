@@ -2119,6 +2119,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'settings.help-menu.open-guides': ['board.settings-drawer'],
     'help-center.search': ['board.help-center'],
     'help-center.close': ['board.help-center'],
+    'help-center.web-tours-link': ['board.help-center'],
     'help-center.tab': ['board.help-center'],
     'help-center.tab-select': ['board.help-center'],
     'help-center.guides.category': ['board.help-guides'],

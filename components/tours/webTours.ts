@@ -160,6 +160,14 @@ function authorOf(
   return pair(me?.uid, me?.displayName ?? me?.email) ?? {};
 }
 
+/** Who is saving now; nothing when signed out. */
+function changedBy(): { updatedByUid?: string; updatedByName?: string } {
+  const me = auth.currentUser;
+  if (!me) return {};
+  const name = me.displayName ?? me.email;
+  return { updatedByUid: me.uid, ...(name ? { updatedByName: name } : {}) };
+}
+
 /** Saves a web tour draft. Admins only (rules). */
 export async function saveWebTourDraft(set: GuidedLearningSet): Promise<void> {
   // A copy loaded before a Claude step edit lacks its revision pictures, so the stored list is merged in.
@@ -189,6 +197,7 @@ export async function saveWebTourDraft(set: GuidedLearningSet): Promise<void> {
     ...stored({ ...set, webRevisionPictures: undefined }),
     ...(webRevisionPictures.length ? { webRevisionPictures } : {}),
     ...authorOf(set, saved),
+    ...changedBy(),
     surface: 'web',
     updatedAt: now,
   };

@@ -40209,6 +40209,21 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "help-center.web-tours-link",
+    "label": "Web tours link in the Help Center",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.help-center",
+        "kind": "modal",
+        "path": [
+          "board-actions.help"
+        ]
+      }
+    ]
+  },
+  {
     "id": "help-center.tab",
     "label": "Shortcuts/Guides tab in the Help Center",
     "scope": "field",

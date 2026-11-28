@@ -61,6 +61,7 @@ vi.mock('firebase/storage', () => ({
 }));
 
 import { getBytes, uploadBytes } from 'firebase/storage';
+import { auth } from '@/config/firebase';
 import {
   duplicateWebTourDraft,
   isWebTourPicturePath,
@@ -322,6 +323,35 @@ describe('saveWebTourDraft author', () => {
     h.readFails = true;
     await saveWebTourDraft(draft([]) as never);
     expect(h.docs.get('building_web_tours/w1')).not.toHaveProperty('authorUid');
+  });
+});
+
+describe('saveWebTourDraft changed by', () => {
+  it('records who saved last, apart from the author', async () => {
+    h.docs.set('building_web_tours/w1', {
+      ...draft([]),
+      authorUid: 'u0',
+      authorName: 'First Author',
+    });
+    await saveWebTourDraft(draft([]) as never);
+    expect(h.docs.get('building_web_tours/w1')).toMatchObject({
+      authorUid: 'u0',
+      updatedByUid: 'u1',
+      updatedByName: 'Pat Lee',
+    });
+  });
+
+  it('writes no last editor when nobody is signed in', async () => {
+    const signedIn = auth.currentUser;
+    (auth as { currentUser: unknown }).currentUser = null;
+    try {
+      await saveWebTourDraft(draft([]) as never);
+    } finally {
+      (auth as { currentUser: unknown }).currentUser = signedIn;
+    }
+    const saved = h.docs.get('building_web_tours/w1');
+    expect(saved).not.toHaveProperty('updatedByUid');
+    expect(saved).not.toHaveProperty('updatedByName');
   });
 });
 
