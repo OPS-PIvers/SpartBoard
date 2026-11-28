@@ -606,4 +606,12 @@ body:has([data-testid='live-tour']) [data-max-bar] {
     overflow: visible !important;
     background: white !important;
   }
+  /* A page marked data-print-flow prints whole from the browser's own Print. */
+  html:has([data-print-flow]),
+  html:has([data-print-flow]) body,
+  html:has([data-print-flow]) #root,
+  [data-print-flow] {
+    height: auto !important;
+    overflow: visible !important;
+  }
 }

@@ -74,5 +74,10 @@ export function loadStepPicture(path: string): Promise<Blob> {
 }
 
 /** Saves the draft; the offline dev harness has no backend to save to. */
-export const saveStepDraft = (set: GuidedLearningSet): Promise<void> =>
-  webTourEditorDevSeed()?.offline ? Promise.resolve() : saveWebTourDraft(set);
+export const saveStepDraft = (
+  set: GuidedLearningSet,
+  opts?: { base?: number }
+): Promise<void> =>
+  webTourEditorDevSeed()?.offline
+    ? Promise.resolve()
+    : saveWebTourDraft(set, opts);

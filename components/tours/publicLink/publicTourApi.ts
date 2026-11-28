@@ -114,20 +114,27 @@ export const publicPictures = (
     )
   );
 
-/** The public tour behind a token, or null for any refusal. */
+export type PublicTourFetch =
+  | { kind: 'tour'; tour: PublicTourView }
+  | { kind: 'missing' }
+  | { kind: 'retry' };
+
+/** The public tour behind a token, missing for any refusal, or retry when the server is busy or failing. */
 export async function fetchPublicTour(
   token: string,
   signal?: AbortSignal
-): Promise<PublicTourView | null> {
+): Promise<PublicTourFetch> {
   const res = await fetch(`${PUBLIC_TOUR_API}?t=${token}`, {
     signal,
     credentials: 'omit',
     headers: { Accept: 'application/json' },
   });
+  if (res.status === 429 || res.status >= 500) return { kind: 'retry' };
   if (
     !res.ok ||
     !(res.headers.get('content-type') ?? '').includes('application/json')
   )
-    return null;
-  return parsePublicTour(await res.json());
+    return { kind: 'missing' };
+  const tour = parsePublicTour(await res.json());
+  return tour ? { kind: 'tour', tour } : { kind: 'missing' };
 }

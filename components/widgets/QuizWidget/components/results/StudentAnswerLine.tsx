@@ -298,6 +298,17 @@ export const StudentAnswerLine: React.FC<{
             Accept
           </button>
         )}
+        {line.autoPointsEarned !== undefined && (
+          <span
+            className="font-sans text-brand-gray-dark tabular-nums shrink-0"
+            style={SMALL_TEXT}
+          >
+            <span className="line-through">
+              {formatExportPoints(line.autoPointsEarned)}
+            </span>{' '}
+            Overridden
+          </span>
+        )}
         {line.mark !== 'excused' && (
           <span
             className="font-sans text-brand-gray-dark tabular-nums shrink-0 text-right"

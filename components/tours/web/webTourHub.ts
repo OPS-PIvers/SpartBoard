@@ -73,11 +73,12 @@ const sniffMime = (b: Uint8Array): LoadedPicture['mime'] | null => {
   return null;
 };
 
-/** Each step's picture, read through the SDK; a picture outside this tour's folder is skipped. */
+/** Each step's picture, read through the SDK and reported as each arrives; a picture outside this tour's folder is skipped. */
 export async function loadPictures(
   setId: string,
   steps: readonly WebTourSequenceStep[],
-  read: (path: string) => Promise<ArrayBuffer> = loadWebTourPicture
+  read: (path: string) => Promise<ArrayBuffer> = loadWebTourPicture,
+  onPicture?: (stepId: string, picture: LoadedPicture) => void
 ): Promise<Map<string, LoadedPicture>> {
   const out = new Map<string, LoadedPicture>();
   await Promise.all(
@@ -88,7 +89,9 @@ export async function loadPictures(
         const bytes = new Uint8Array(await read(pic.path));
         const mime = sniffMime(bytes);
         if (mime) {
-          out.set(step.id, { mime, bytes, w: pic.w, h: pic.h });
+          const loaded = { mime, bytes, w: pic.w, h: pic.h };
+          out.set(step.id, loaded);
+          onPicture?.(step.id, loaded);
         }
       } catch (err) {
         logError('webTourHub.picture', err, { setId, stepId: step.id });

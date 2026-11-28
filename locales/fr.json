@@ -2763,7 +2763,9 @@
         "paper-over-quota": "Limite quotidienne",
         "paper-blank": "Vide",
         "paper-image": "Non transcrit",
-        "not-counted": "En trop, non notée"
+        "not-counted": "En trop, non notée",
+        "auto-scored": "Auto-scored",
+        "overridden": "Overridden"
       },
       "points": "Score",
       "resizeList": "Resize student list",
@@ -2868,6 +2870,10 @@
         "emptyAnnotations": "Impossible d'enregistrer les annotations : l'élève n'a pas répondu à cette question."
       },
       "undoExcuse": "Undo excuse",
+      "autoScore": "Auto score: {{points}} / {{max}}",
+      "resetToAuto": "Reset to auto",
+      "fullCredit": "Full credit",
+      "noCredit": "No credit",
       "emptyQuestions": {
         "title": "Ce quiz ne contient aucune question à réponse libre",
         "body": "La notation manuelle n'est disponible que pour les questions à réponse libre."
@@ -3553,6 +3559,7 @@
     "widgetHelp": "Guides pour ce widget",
     "search": "Rechercher dans l'aide",
     "close": "Fermer l'aide",
+    "webTours": "Visites web",
     "noResults": "Aucun résultat pour votre recherche",
     "onboardingTask": "Ouvrir le centre d'aide",
     "footer": "Appuyez sur <kbd>Ctrl/⌘</kbd> + <kbd>/</kbd> à tout moment pour ouvrir l'aide",
@@ -5039,6 +5046,9 @@
     "pageEyebrow": "Visite SpartBoard",
     "notFoundTitle": "Cette visite n'est pas disponible",
     "notFoundBody": "Le lien a peut-être été désactivé ou mal saisi.",
+    "retryTitle": "Cette visite n'a pas pu se charger",
+    "retryBody": "La page est occupée ou la connexion a été coupée. Réessayez dans une minute.",
+    "tryAgain": "Réessayer",
     "confirmPictureFailed": "Une image n'a pas pu être chargée, la visite ne peut donc pas encore devenir publique.",
     "pausedConfirmer": "La personne qui a rendu cette visite publique n'est plus administratrice. Vérifiez-la et réactivez le lien.",
     "reviewProgress": "Faites défiler pour vérifier les {{count}} étapes ({{seen}} sur {{count}} vues).",

@@ -42,6 +42,95 @@
     "plc": 50
   },
   {
+    "name": "a teacher override replaces an auto score",
+    "questions": [
+      {
+        "id": "q1",
+        "type": "MC",
+        "text": "a",
+        "correctAnswer": "A",
+        "incorrectAnswers": ["B"]
+      },
+      {
+        "id": "q2",
+        "type": "FIB",
+        "text": "b",
+        "correctAnswer": "4",
+        "points": 2
+      },
+      {
+        "id": "q3",
+        "type": "MC",
+        "text": "c",
+        "correctAnswer": "C",
+        "incorrectAnswers": ["D"]
+      }
+    ],
+    "answers": [
+      { "questionId": "q1", "answer": "A" },
+      { "questionId": "q2", "answer": "5" },
+      { "questionId": "q3", "answer": "C" }
+    ],
+    "manualGrades": {
+      "q2": { "pointsAwarded": 1, "scoredCriterionIds": [], "override": true },
+      "q3": { "pointsAwarded": 0, "scoredCriterionIds": [], "override": true }
+    },
+    "expect": {
+      "earned": 2,
+      "max": 4,
+      "gradedMax": 4,
+      "awaiting": false,
+      "noKey": false,
+      "unknownServed": [],
+      "notCounted": []
+    },
+    "plc": 50
+  },
+  {
+    "name": "a grade without the override marker is ignored",
+    "questions": [
+      {
+        "id": "q1",
+        "type": "MC",
+        "text": "a",
+        "correctAnswer": "A",
+        "incorrectAnswers": ["B"]
+      },
+      {
+        "id": "q2",
+        "type": "FIB",
+        "text": "b",
+        "correctAnswer": "4",
+        "points": 2
+      },
+      {
+        "id": "q3",
+        "type": "MC",
+        "text": "c",
+        "correctAnswer": "C",
+        "incorrectAnswers": ["D"]
+      }
+    ],
+    "answers": [
+      { "questionId": "q1", "answer": "A" },
+      { "questionId": "q2", "answer": "5" },
+      { "questionId": "q3", "answer": "C" }
+    ],
+    "manualGrades": {
+      "q2": { "pointsAwarded": 2, "scoredCriterionIds": [] }
+    },
+    "expect": {
+      "earned": 2,
+      "max": 4,
+      "gradedMax": 4,
+      "awaiting": false,
+      "noKey": false,
+      "unknownServed": [],
+      "notCounted": []
+    },
+    "plc": 50
+  },
+  {
     "name": "an unanswered question counts as 0",
     "questions": [
       {

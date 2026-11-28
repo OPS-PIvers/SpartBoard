@@ -16,6 +16,7 @@ import {
   applyMediaSlots,
   collectMediaSlots,
   readSlotGrade,
+  scoringGradeFor,
 } from '@/utils/mediaGrading';
 
 export interface QuestionStat {
@@ -47,10 +48,7 @@ export function gradeQuestionForResponse(
   response: QuizResponse,
   fibGrading?: FibGradingContext | null
 ): GradeResult {
-  const manualGrade =
-    isFreeResponseType(question.type) || question.type === 'FIB'
-      ? readSlotGrade(response.grading, question.id)
-      : undefined;
+  const manualGrade = scoringGradeFor(response.grading, question);
   return applyMediaSlots(
     question,
     response,

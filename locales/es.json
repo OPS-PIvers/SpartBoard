@@ -2763,7 +2763,9 @@
         "paper-over-quota": "Límite diario",
         "paper-blank": "En blanco",
         "paper-image": "No transcrito",
-        "not-counted": "Extra, sin puntuar"
+        "not-counted": "Extra, sin puntuar",
+        "auto-scored": "Auto-scored",
+        "overridden": "Overridden"
       },
       "points": "Score",
       "resizeList": "Resize student list",
@@ -2868,6 +2870,10 @@
         "emptyAnnotations": "No se pueden guardar anotaciones: el estudiante no respondió esta pregunta."
       },
       "undoExcuse": "Undo excuse",
+      "autoScore": "Auto score: {{points}} / {{max}}",
+      "resetToAuto": "Reset to auto",
+      "fullCredit": "Full credit",
+      "noCredit": "No credit",
       "emptyQuestions": {
         "title": "Este cuestionario no tiene preguntas de respuesta libre",
         "body": "La calificación manual solo está disponible para preguntas de respuesta libre."
@@ -3553,6 +3559,7 @@
     "widgetHelp": "Guías para este widget",
     "search": "Buscar en la ayuda",
     "close": "Cerrar la ayuda",
+    "webTours": "Recorridos web",
     "noResults": "No hay resultados para tu búsqueda",
     "onboardingTask": "Abrir el centro de ayuda",
     "footer": "Pulsa <kbd>Ctrl/⌘</kbd> + <kbd>/</kbd> en cualquier momento para abrir la ayuda",
@@ -5039,6 +5046,9 @@
     "pageEyebrow": "Recorrido de SpartBoard",
     "notFoundTitle": "Este recorrido no está disponible",
     "notFoundBody": "Puede que el enlace se haya desactivado o esté mal escrito.",
+    "retryTitle": "No se pudo cargar este recorrido",
+    "retryBody": "La página está ocupada o se perdió la conexión. Inténtalo de nuevo en un minuto.",
+    "tryAgain": "Intentar de nuevo",
     "confirmPictureFailed": "No se pudo cargar una imagen, así que el recorrido aún no puede hacerse público.",
     "pausedConfirmer": "Quien hizo público este recorrido ya no es administrador. Revísalo y vuelve a activarlo.",
     "reviewProgress": "Desplázate para revisar los {{count}} pasos ({{seen}} de {{count}} vistos).",

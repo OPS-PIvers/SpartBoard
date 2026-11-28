@@ -5115,6 +5115,8 @@ export interface GradeResult {
    * 0 of 0, so the percentage is computed over the questions that remain.
    */
   excused?: boolean;
+  /** The teacher's override replaced the computed score, which is kept here. */
+  autoPointsEarned?: number;
 }
 
 /**
@@ -7023,6 +7025,8 @@ export interface WrittenAnswerGrade {
    * to `GradeResult.state === 'awaiting-grade'` downstream.
    */
   excused?: boolean;
+  /** The teacher's score replaces the computed one on an auto-scored question (QUIZ_ROSTER_GRADING_AND_REOPEN.md D6). */
+  override?: true;
   /** Teacher's auth uid that wrote the grade. */
   gradedBy: string;
   /** Client timestamp (ms) when the grade was saved. */
@@ -9625,6 +9629,11 @@ export interface GuidedLearningSet {
   authorUid?: string;
   /** The author's display name, kept beside `authorUid` so a list can show it without a lookup. */
   authorName?: string;
+  /** Who saved the tour last, written on every web tour save. */
+  updatedByUid?: string;
+  updatedByName?: string;
+  /** The `updatedAt` of that person's save; a later Claude edit leaves it behind. */
+  updatedByAt?: number;
   /**
    * Hotspot pulse animation for the player. Default `'consistent'` (matches
    * pre-feature behavior — a continuous breathing pulse). `'reminder'` does
@@ -11962,6 +11971,8 @@ export type GlobalFeature =
   | 'quiz-live-view-screenshot'
   /** Quiz setting that shows students their score as soon as they submit. */
   | 'quiz-score-on-submit'
+  /** Grade every rostered student and override any score (docs/plans/QUIZ_ROSTER_GRADING_AND_REOPEN.md D16). */
+  | 'quiz-roster-grading'
   /** Teacher gradebook route (docs/plans/shipped/GRADEBOOK.md). */
   | 'gradebook'
   /** Student Grades tab in My Assignments (docs/plans/shipped/GRADEBOOK.md D35). */

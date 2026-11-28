@@ -830,6 +830,8 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
       rawResponses.some((r) => r.answers?.some((a) => isPaperFibOwed(a))),
     [quiz.questions, rawResponses]
   );
+  // D16: the grader also lists auto-scored answers, so any score can be overridden.
+  const overrideAutoScores = canAccessFeature('quiz-roster-grading');
 
   // Hidden, not disabled, when the fail-closed gate is off or the session was
   // assigned by a client that never enabled media responses.
@@ -1520,9 +1522,10 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
   const canGradeQuestion = useCallback(
     (question: QuizQuestion) =>
       canOpenGrader &&
-      isFreeResponseType(question.type) &&
-      (showMediaGrading || !question.recording),
-    [canOpenGrader, showMediaGrading]
+      (isFreeResponseType(question.type)
+        ? showMediaGrading || !question.recording
+        : overrideAutoScores && !question.recording),
+    [canOpenGrader, showMediaGrading, overrideAutoScores]
   );
   const openGrader = useCallback(
     (target?: GraderTarget) => {
@@ -2877,7 +2880,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
             padding: 'min(10px, 2.5cqmin) min(12px, 3cqmin)',
           }}
         >
-          {hasWrittenQuestions && !isReview && (
+          {(hasWrittenQuestions || overrideAutoScores) && !isReview && (
             <button
               onClick={() => openGrader()}
               {...tourTypeAttr('quiz-grading.open', 'quiz')}
@@ -3216,6 +3219,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
           onSaveGrade={saveGraderGrade}
           onSaveBackTranslation={saveBackTranslation}
           onClearGrade={clearGraderGrade}
+          overrideAutoScores={overrideAutoScores}
           overridesBySourcedId={overridesBySourcedId}
           targetRefKeyByStudentUid={targetRefKeyByStudentUid}
           graderMode={quizGraderMode}

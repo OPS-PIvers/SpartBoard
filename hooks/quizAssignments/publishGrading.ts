@@ -20,7 +20,6 @@ import type {
   RevealedRubricExamples,
   StudentOverride,
 } from '@/types';
-import { isFreeResponseType } from '@/types';
 import { rubricExamplesByCriterion } from '@/utils/rubricGuide';
 import { notChosenQuestionIds } from '@/utils/quizSections';
 import { dedupeQuestionsById } from '@/utils/quizMaxPoints';
@@ -28,7 +27,7 @@ import { buildRevealedExplanations } from '@/utils/quizExplanations';
 import { fibAcceptedAnswers } from '@/utils/quizFibAnswers';
 import { fibTranslationIssue } from '@/utils/quizFibTranslation';
 import { selectRepresentativeAnswers } from '@/utils/answerTakeOrdering';
-import { applyMediaSlots, readSlotGrade } from '@/utils/mediaGrading';
+import { applyMediaSlots, scoringGradeFor } from '@/utils/mediaGrading';
 import { gradingPaperTranscript } from '@/utils/paperWritten';
 import { revealValueFor } from '@/utils/quizFibAlternates';
 import {
@@ -317,10 +316,7 @@ export function gradeResponseForPublish(
     // a quiz that contained essays would freeze them at 0 points
     // and the archive would silently disagree with the live results
     // view forever after.
-    const manualGrade =
-      isFreeResponseType(q.type) || q.type === 'FIB'
-        ? readSlotGrade(data.grading, q.id)
-        : undefined;
+    const manualGrade = scoringGradeFor(data.grading, q);
     const result = applyMediaSlots(
       q,
       data,
