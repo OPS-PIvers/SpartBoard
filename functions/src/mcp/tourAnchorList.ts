@@ -1829,6 +1829,19 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "class.switch-others",
+    "label": "Switch the other widgets too button on the class-changed notice",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board",
+        "kind": "board",
+        "path": []
+      }
+    ]
+  },
+  {
     "id": "board.claude-editing-show",
     "label": "Show button on the \"Claude is editing\" notice",
     "scope": "board",
@@ -4879,6 +4892,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "checklist.open-settings",
     "label": "Add tasks button on an empty Checklist",
+    "scope": "widget",
+    "routes": [
+      {
+        "surface": "widgets.checklist.face",
+        "kind": "widget",
+        "widget_type": "checklist",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checklist.class-chip",
+    "label": "Class picker chip in the Checklist roster list",
     "scope": "widget",
     "routes": [
       {
@@ -73838,6 +73867,38 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "widgets.seating-chart.face",
         "kind": "widget",
         "widget_type": "seating-chart",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "stations.select-class",
+    "label": "Select class button in the Stations header when no class is selected",
+    "scope": "widget",
+    "routes": [
+      {
+        "surface": "widgets.stations.face",
+        "kind": "widget",
+        "widget_type": "stations",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "lunch-count.select-class",
+    "label": "Select class button in Lunch Count when no class is selected",
+    "scope": "widget",
+    "routes": [
+      {
+        "surface": "widgets.lunch-count.face",
+        "kind": "widget",
+        "widget_type": "lunchCount",
         "path": [],
         "needs": [
           "widget-on-stage"
