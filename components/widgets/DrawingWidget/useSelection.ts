@@ -16,12 +16,16 @@ import {
   HandleName,
   getBoundingBox,
   hitTestHandle,
+  hitTestInkObjects,
   hitTestObjects,
   objectHonorsRotation,
   reverseRotatePoint,
   rotatePoint,
 } from './hitTest';
 import { snapRotation, snapToGuides, type AlignmentGuide } from './shapeSnap';
+
+/** The modifier keys selection reads; a React or a native pointer event both fit. */
+export type SelectPointerEvent = Pick<PointerEvent, 'shiftKey' | 'altKey'>;
 
 export type TransformMode = 'translate' | 'rotate' | HandleName;
 
@@ -76,15 +80,19 @@ interface UseSelectionOptions {
   viewZoom?: number;
   /** Page size in page px; when set, drags snap to alignment guides (Alt skips) and Shift rotates in 15° steps. */
   snapping?: { width: number; height: number };
+  /** Select only on the mark itself (`hitTestInk`), plus the selected object's box. */
+  exactInk?: boolean;
 }
 
 interface UseSelectionResult {
   selectedId: string | null;
   selectedObject: DrawableObject | null;
   transformState: TransformState | null;
-  handleSelectPointerDown: (e: React.PointerEvent, pos: Point) => void;
-  handleSelectPointerMove: (e: React.PointerEvent, pos: Point) => void;
-  handleSelectPointerUp: (e: React.PointerEvent, pos: Point) => void;
+  handleSelectPointerDown: (e: SelectPointerEvent, pos: Point) => void;
+  handleSelectPointerMove: (e: SelectPointerEvent, pos: Point) => void;
+  handleSelectPointerUp: (e: SelectPointerEvent, pos: Point) => void;
+  /** True when a pointer-down at `pos` would grab a handle or an object. */
+  hitsSelectable: (pos: Point) => boolean;
   handleKeyDown: (e: React.KeyboardEvent) => void;
   /** Imperatively clear the selection. Wired from Widget when active tool
    *  switches away from 'select'. */
@@ -117,6 +125,7 @@ export const useSelection = ({
   canvasRef,
   viewZoom = 1,
   snapping,
+  exactInk = false,
 }: UseSelectionOptions): UseSelectionResult => {
   // Live canvas-to-CSS scale. When a `canvasRef` is supplied we always
   // prefer the bounding-rect-derived value — that handles parent
@@ -200,7 +209,7 @@ export const useSelection = ({
     (
       state: TransformState,
       next: DrawableObject,
-      e: React.PointerEvent
+      e: SelectPointerEvent
     ): { obj: DrawableObject; guides: readonly AlignmentGuide[] } => {
       if (!snapping) return { obj: next, guides: [] };
       if (state.mode === 'rotate') {
@@ -231,8 +240,34 @@ export const useSelection = ({
     [snapping, canvasRef, viewZoom, otherBoxes]
   );
 
+  const hitBody = useCallback(
+    (pos: Point): DrawableObject | null => {
+      if (!exactInk) return hitTestObjects(objects, pos, viewZoom);
+      const ink = hitTestInkObjects(objects, pos);
+      if (ink) return ink;
+      return selectedObject && insideSelectionBox(selectedObject, pos)
+        ? selectedObject
+        : null;
+    },
+    [exactInk, objects, selectedObject, viewZoom]
+  );
+
+  const hitsSelectable = useCallback(
+    (pos: Point): boolean => {
+      if (activeTool !== 'select') return false;
+      if (
+        selectedObject &&
+        hitTestHandle(selectedObject, pos, getScale(), viewZoom)
+      ) {
+        return true;
+      }
+      return hitBody(pos) !== null;
+    },
+    [activeTool, selectedObject, getScale, viewZoom, hitBody]
+  );
+
   const handleSelectPointerDown = useCallback(
-    (e: React.PointerEvent, pos: Point) => {
+    (e: SelectPointerEvent, pos: Point) => {
       if (activeTool !== 'select') return;
       // Handles take priority over body hits when something is already
       // selected — a small handle inside the bbox of its own object would
@@ -251,7 +286,7 @@ export const useSelection = ({
           return;
         }
       }
-      const hit = hitTestObjects(objects, pos, viewZoom);
+      const hit = hitBody(pos);
       if (!hit) {
         // Click-empty clears selection.
         clearSelection();
@@ -269,11 +304,11 @@ export const useSelection = ({
         shift: e.shiftKey,
       });
     },
-    [activeTool, objects, selectedObject, clearSelection, getScale, viewZoom]
+    [activeTool, selectedObject, clearSelection, getScale, viewZoom, hitBody]
   );
 
   const handleSelectPointerMove = useCallback(
-    (e: React.PointerEvent, pos: Point) => {
+    (e: SelectPointerEvent, pos: Point) => {
       if (activeTool !== 'select') return;
       const state = transformState;
       if (!state) return;
@@ -290,7 +325,7 @@ export const useSelection = ({
   );
 
   const handleSelectPointerUp = useCallback(
-    (e: React.PointerEvent, pos: Point) => {
+    (e: SelectPointerEvent, pos: Point) => {
       if (activeTool !== 'select') return;
       const state = transformState;
       if (!state) return;
@@ -354,6 +389,7 @@ export const useSelection = ({
     handleSelectPointerDown,
     handleSelectPointerMove,
     handleSelectPointerUp,
+    hitsSelectable,
     handleKeyDown,
     clearSelection,
     selectObject,
@@ -362,6 +398,26 @@ export const useSelection = ({
 };
 
 // ---------- Pure geometry helpers ----------
+
+// Inside the selected object's (rotated) box, where its chrome is drawn.
+const insideSelectionBox = (obj: DrawableObject, p: Point): boolean => {
+  const bbox = getBoundingBox(obj);
+  const rot = objectHonorsRotation(obj) ? (obj.rotation ?? 0) : 0;
+  const local =
+    Number.isFinite(rot) && rot !== 0
+      ? reverseRotatePoint(
+          p,
+          { x: bbox.x + bbox.w / 2, y: bbox.y + bbox.h / 2 },
+          rot
+        )
+      : p;
+  return (
+    local.x >= bbox.x &&
+    local.x <= bbox.x + bbox.w &&
+    local.y >= bbox.y &&
+    local.y <= bbox.y + bbox.h
+  );
+};
 
 const objectsEqual = (a: DrawableObject, b: DrawableObject): boolean => {
   if (a.kind !== b.kind) return false;

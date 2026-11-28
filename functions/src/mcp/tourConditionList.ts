@@ -38,6 +38,7 @@ export const TOUR_CONDITION_DONE_FACTS: readonly string[] = [
 export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'activity-wall-library-face',
   'ai-file-context',
+  'annotation-click-through',
   'anonymous-join',
   'assign-open-check',
   'assigned-tab',
