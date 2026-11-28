@@ -1048,11 +1048,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
   } | null>(null);
   const navigationDebounceRef = useRef<number | null>(null);
   const navigationFlushRef = useRef<(() => void) | null>(null);
-  // Drop any pending navigation-memory write on provider unmount so a
-  // dangling timer can't fire after the AuthContext has cleared `user`.
-  // The user lands on the second-to-last Board on next session in the
-  // rare corner case where they navigate-and-close within the 500ms
-  // window — acceptable trade-off for the dedup/debounce cost win.
+  // Drop a pending navigation write on unmount (user may be cleared); tab close/hide flushes it below.
   useEffect(() => {
     return () => {
       if (navigationDebounceRef.current !== null) {

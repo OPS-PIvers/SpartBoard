@@ -276,10 +276,14 @@ describe('DashboardContext navigation memory flush', () => {
         if (kind === 'pagehide') {
           window.dispatchEvent(new Event('pagehide'));
         } else {
-          vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(
-            'hidden'
-          );
-          document.dispatchEvent(new Event('visibilitychange'));
+          const spy = vi
+            .spyOn(document, 'visibilityState', 'get')
+            .mockReturnValue('hidden');
+          try {
+            document.dispatchEvent(new Event('visibilitychange'));
+          } finally {
+            spy.mockRestore();
+          }
         }
       });
 
