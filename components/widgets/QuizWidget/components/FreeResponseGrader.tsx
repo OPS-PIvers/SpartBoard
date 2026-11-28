@@ -2375,23 +2375,28 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
           <div className="sticky top-0 z-10 border-b border-slate-200 bg-white/95 px-6 py-3 backdrop-blur-sm">
             <div className="mb-1 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">
               {labels?.questionLabel ?? tg('questionLabel')}
-              <span className="text-slate-300">·</span>
-              {question.recording?.mode === 'whiteboard' ? (
-                <PenTool aria-hidden className="h-3 w-3" />
-              ) : question.recording ? (
-                <Mic aria-hidden className="h-3 w-3" />
-              ) : (
-                <Pencil aria-hidden className="h-3 w-3" />
+              {!question.recording &&
+              !isFreeResponseType(question.type) ? null : (
+                <>
+                  <span className="text-slate-300">·</span>
+                  {question.recording?.mode === 'whiteboard' ? (
+                    <PenTool aria-hidden className="h-3 w-3" />
+                  ) : question.recording ? (
+                    <Mic aria-hidden className="h-3 w-3" />
+                  ) : (
+                    <Pencil aria-hidden className="h-3 w-3" />
+                  )}
+                  <span>
+                    {tg(
+                      question.recording?.mode === 'whiteboard'
+                        ? 'format.whiteboard'
+                        : question.recording
+                          ? 'format.spoken'
+                          : 'format.typed'
+                    )}
+                  </span>
+                </>
               )}
-              <span>
-                {tg(
-                  question.recording?.mode === 'whiteboard'
-                    ? 'format.whiteboard'
-                    : question.recording
-                      ? 'format.spoken'
-                      : 'format.typed'
-                )}
-              </span>
               <span
                 role="group"
                 aria-label={labels?.questionLabel ?? tg('questionLabel')}
@@ -2565,11 +2570,13 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
                     <h4 className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
                       {tg('responseLabel')}
                     </h4>
-                    <span
-                      className={`font-mono text-xs ${outsideWordRange ? 'text-amber-700' : 'text-slate-500'}`}
-                    >
-                      {wordCounterLabel(answerWordCount, question)}
-                    </span>
+                    {!autoTarget && (
+                      <span
+                        className={`font-mono text-xs ${outsideWordRange ? 'text-amber-700' : 'text-slate-500'}`}
+                      >
+                        {wordCounterLabel(answerWordCount, question)}
+                      </span>
+                    )}
                     {textEntry?.timedOutUnderMinimum && (
                       <span className="inline-flex items-center gap-1 rounded-sm bg-amber-100 px-1.5 py-0.5 text-xxs uppercase tracking-wider text-amber-700">
                         <Clock aria-hidden className="h-3 w-3" />
