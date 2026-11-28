@@ -15,6 +15,7 @@ import {
 import { driveTokenFor, readDriveJson, saveQuizJson } from './drive';
 import { MA_MAX_OPTIONS, MC_MAX_WRONG } from './quizStore';
 import { prepareTargets, targetInputFields } from './targets';
+import { moreCardsOn, previewMeta, runWithPreview, videoView } from './apps';
 import {
   MAX_VIDEO_QUESTIONS,
   assertYouTubeUrl,
@@ -205,13 +206,14 @@ async function saveActivity(
     revisionId,
   });
   await batch.commit();
-  return {
+  const result = {
     ...summarize(content.id, meta),
     ...(revisionId ? { previous_version_revision_id: revisionId } : {}),
     questions_missing_answer_key: content.questions.filter(
       videoQuestionNeedsKey
     ).length,
   };
+  return { result, saved: content };
 }
 
 /** restore_revision for video activities; called from tools.ts. */
@@ -229,11 +231,12 @@ export async function restoreVideoRevision(
   const { meta, content, token } = await loadActivity(ctx, id);
   assertNotSynced(meta);
   await reserveWrite(ctx);
-  return saveActivity(
+  const { result } = await saveActivity(
     ctx,
     { ...data.content, id },
     { token, meta, previous: content, action: 'restore' }
   );
+  return result;
 }
 
 export function registerVideoTools(server: McpServer, ctx: ToolContext): void {
@@ -274,16 +277,25 @@ export function registerVideoTools(server: McpServer, ctx: ToolContext): void {
         'Returns a video activity with its link, answer key, timestamps and question ids.',
       inputSchema: { activity_id: z.string().min(1) },
       annotations: READ_ONLY,
+      _meta: previewMeta,
     },
     ({ activity_id }) =>
-      run('get_video_activity', ctx, async () => {
-        const { meta, content } = await loadActivity(ctx, activity_id);
-        return {
-          ...summarize(activity_id, meta),
-          youtube_url: content.youtubeUrl,
-          questions: content.questions.map(toFriendlyVideoQuestion),
-        };
-      })
+      runWithPreview(
+        'get_video_activity',
+        ctx,
+        async () => {
+          const { meta, content } = await loadActivity(ctx, activity_id);
+          return {
+            result: {
+              ...summarize(activity_id, meta),
+              youtube_url: content.youtubeUrl,
+              questions: content.questions.map(toFriendlyVideoQuestion),
+            },
+            view: videoView(activity_id, content, meta),
+          };
+        },
+        () => moreCardsOn(ctx)
+      )
   );
 
   server.registerTool(
@@ -301,37 +313,44 @@ export function registerVideoTools(server: McpServer, ctx: ToolContext): void {
         questions: z.array(questionSchema).min(1).max(MAX_VIDEO_QUESTIONS),
       },
       annotations: CREATES,
+      _meta: previewMeta,
     },
     (input) =>
-      run('create_video_activity', ctx, async () => {
-        const youtubeUrl = assertYouTubeUrl(input.youtube_url);
-        await assertFolder(ctx, 'video_activities', input.folder_id);
-        const questions = await buildQuestions(ctx, input.questions, []);
-        const token = await driveTokenFor(ctx.uid);
-        await reserveWrite(ctx);
-        const now = Date.now();
-        const result = await saveActivity(
-          ctx,
-          {
+      runWithPreview(
+        'create_video_activity',
+        ctx,
+        async () => {
+          const youtubeUrl = assertYouTubeUrl(input.youtube_url);
+          await assertFolder(ctx, 'video_activities', input.folder_id);
+          const questions = await buildQuestions(ctx, input.questions, []);
+          const token = await driveTokenFor(ctx.uid);
+          await reserveWrite(ctx);
+          const now = Date.now();
+          const content: VideoContent = {
             id: randomUUID(),
             title: input.title.trim(),
             youtubeUrl,
             questions,
             createdAt: now,
             updatedAt: now,
-          },
-          {
+          };
+          const meta = input.folder_id ? { folderId: input.folder_id } : null;
+          const { result, saved } = await saveActivity(ctx, content, {
             token,
-            meta: input.folder_id ? { folderId: input.folder_id } : null,
+            meta,
             previous: null,
             action: 'create',
-          }
-        );
-        return {
-          ...result,
-          where_to_find_it: 'SpartBoard > Video Activity widget > library',
-        };
-      })
+          });
+          return {
+            result: {
+              ...result,
+              where_to_find_it: 'SpartBoard > Video Activity widget > library',
+            },
+            view: videoView(saved.id, saved, meta ?? {}),
+          };
+        },
+        () => moreCardsOn(ctx)
+      )
   );
 
   server.registerTool(
@@ -355,33 +374,35 @@ export function registerVideoTools(server: McpServer, ctx: ToolContext): void {
           .optional(),
       },
       annotations: OVERWRITES,
+      _meta: previewMeta,
     },
     (input) =>
-      run('update_video_activity', ctx, async () => {
-        const youtubeUrl =
-          input.youtube_url === undefined
-            ? undefined
-            : assertYouTubeUrl(input.youtube_url);
-        if (input.folder_id)
-          await assertFolder(ctx, 'video_activities', input.folder_id);
-        const { meta, content, token } = await loadActivity(
-          ctx,
-          input.activity_id
-        );
-        assertNotSynced(meta);
-        const questions = input.questions
-          ? await buildQuestions(ctx, input.questions, content.questions)
-          : content.questions;
-        await reserveWrite(ctx);
-        return saveActivity(
-          ctx,
-          {
+      runWithPreview(
+        'update_video_activity',
+        ctx,
+        async () => {
+          const youtubeUrl =
+            input.youtube_url === undefined
+              ? undefined
+              : assertYouTubeUrl(input.youtube_url);
+          if (input.folder_id)
+            await assertFolder(ctx, 'video_activities', input.folder_id);
+          const { meta, content, token } = await loadActivity(
+            ctx,
+            input.activity_id
+          );
+          assertNotSynced(meta);
+          const questions = input.questions
+            ? await buildQuestions(ctx, input.questions, content.questions)
+            : content.questions;
+          await reserveWrite(ctx);
+          const next: VideoContent = {
             ...content,
             title: input.title?.trim() || content.title,
             youtubeUrl: youtubeUrl ?? content.youtubeUrl,
             questions,
-          },
-          {
+          };
+          const { result, saved } = await saveActivity(ctx, next, {
             token,
             meta:
               input.folder_id === undefined
@@ -389,8 +410,13 @@ export function registerVideoTools(server: McpServer, ctx: ToolContext): void {
                 : { ...meta, folderId: input.folder_id },
             previous: content,
             action: 'update',
-          }
-        );
-      })
+          });
+          return {
+            result,
+            view: videoView(input.activity_id, saved, meta, content),
+          };
+        },
+        () => moreCardsOn(ctx)
+      )
   );
 }

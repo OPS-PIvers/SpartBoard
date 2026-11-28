@@ -10,6 +10,7 @@ import type { CardActions } from './cardActions';
 import { QuizPreviewCard } from './QuizPreviewCard';
 import { FlashcardsCard } from './FlashcardsCard';
 import { RubricCard } from './RubricCard';
+import { VideoCard } from './VideoCard';
 import { createSupersession } from './supersede';
 import { isPreviewView, type PreviewView } from './types';
 
@@ -93,6 +94,8 @@ function supersessionKey(view: PreviewView): string {
       return `rubric:${view.rubric_id}`;
     case 'flashcards':
       return `flashcards:${view.set_id}`;
+    case 'video':
+      return `video:${view.activity_id}`;
   }
 }
 
@@ -174,6 +177,16 @@ const Card: React.FC = () => {
   if (view.view === 'flashcards') {
     return (
       <FlashcardsCard
+        view={view}
+        actions={actions}
+        openUrl={view.open_url}
+        superseded={superseded}
+      />
+    );
+  }
+  if (view.view === 'video') {
+    return (
+      <VideoCard
         view={view}
         actions={actions}
         openUrl={view.open_url}

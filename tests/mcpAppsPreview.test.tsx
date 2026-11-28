@@ -10,17 +10,21 @@ import {
   rubricDraftMessage,
   wholeQuizMessage,
   wholeRubricMessage,
+  videoQuestionMessage,
+  videoTime,
   wholeSetMessage,
 } from '@/mcpApps/quizPreview/messages';
 import { isNewer } from '@/mcpApps/quizPreview/supersede';
 import { FlashcardsCard } from '@/mcpApps/quizPreview/FlashcardsCard';
 import { RubricCard } from '@/mcpApps/quizPreview/RubricCard';
+import { VideoCard } from '@/mcpApps/quizPreview/VideoCard';
 import {
   isPreviewView,
   type FlashcardsView,
   type QuestionView,
   type QuizView,
   type RubricView,
+  type VideoView,
 } from '@/mcpApps/quizPreview/types';
 
 const question = (n: number): QuestionView => ({
@@ -338,6 +342,106 @@ describe('flashcard card', () => {
 
   it('is a view the card page accepts', () => {
     expect(isPreviewView(flashcards)).toBe(true);
-    expect(isPreviewView({ view: 'video' })).toBe(false);
+    expect(isPreviewView({ view: 'wall' })).toBe(false);
+  });
+});
+
+const video: VideoView = {
+  view: 'video',
+  activity_id: 'v1',
+  title: 'Water cycle',
+  youtube_url: 'https://www.youtube.com/watch?v=abcdefghijk',
+  shared_with_plc: false,
+  updated_at: 1,
+  open_url: 'https://spartboard-dev.web.app',
+  questions: [
+    {
+      n: 1,
+      id: 'q1',
+      type: 'multiple_choice',
+      text: 'What falls as rain?',
+      timestamp_seconds: 42,
+      points: 1,
+      changed: false,
+      correct_answer: 'Water',
+      incorrect_answers: ['Sand', 'Salt'],
+    },
+    {
+      n: 2,
+      id: 'q2',
+      type: 'short_answer',
+      text: 'Why do clouds form?',
+      timestamp_seconds: 3725,
+      points: 2,
+      changed: true,
+    },
+  ],
+};
+
+const renderVideo = (view: VideoView = video) => {
+  const ask = vi.fn(() => Promise.resolve(true));
+  const open = vi.fn();
+  render(
+    <VideoCard
+      view={view}
+      superseded={false}
+      openUrl={view.open_url}
+      actions={{ ask, expand: vi.fn(), open }}
+    />
+  );
+  return { ask, open };
+};
+
+describe('video card', () => {
+  it('shows times as m:ss and h:mm:ss', () => {
+    expect(videoTime(42)).toBe('0:42');
+    expect(videoTime(3725)).toBe('1:02:05');
+    renderVideo();
+    expect(screen.getByText('0:42')).toBeTruthy();
+    expect(screen.getByText('1:02:05')).toBeTruthy();
+    expect(screen.getByText('2 questions')).toBeTruthy();
+    expect(screen.getByText('Marked by the teacher')).toBeTruthy();
+    expect(screen.getAllByText('Updated')).toHaveLength(1);
+  });
+
+  it('marks the answer key for a multiple choice question', () => {
+    renderVideo();
+    const key = screen.getByRole('list', { name: 'Answer key' });
+    expect(within(key).getByText('Water')).toBeTruthy();
+    const others = screen.getByRole('list', { name: 'Other choices' });
+    expect(within(others).getByText('Sand')).toBeTruthy();
+    expect(within(others).queryByText('Water')).toBeNull();
+  });
+
+  it('opens the video', () => {
+    const { open } = renderVideo();
+    fireEvent.click(screen.getByRole('button', { name: 'Open video' }));
+    expect(open).toHaveBeenCalledWith(video.youtube_url);
+  });
+
+  it('shows the PLC note and no Send button for a shared activity', () => {
+    renderVideo({ ...video, shared_with_plc: true });
+    expect(screen.getByText(/shared with a PLC/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Send' })).toBeNull();
+  });
+
+  it('sends a change for one question', async () => {
+    const { ask } = renderVideo();
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: '0' } });
+    fireEvent.change(screen.getByRole('textbox'), {
+      target: { value: 'add a fourth choice' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    await Promise.resolve();
+    expect(ask).toHaveBeenLastCalledWith(
+      videoQuestionMessage(video, video.questions[0], 'add a fourth choice')
+    );
+    expect(ask).toHaveBeenLastCalledWith(
+      'From the preview card: in the video activity "Water cycle" (activity_id v1), change question 1 at 0:42: add a fourth choice'
+    );
+  });
+
+  it('is a view the card page accepts', () => {
+    expect(isPreviewView(video)).toBe(true);
   });
 });

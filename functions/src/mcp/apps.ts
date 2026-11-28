@@ -13,6 +13,11 @@ import {
 } from './quizStore';
 import { rubricMaxPoints, type Rubric } from './rubricShape';
 import { run } from './toolKit';
+import {
+  toFriendlyVideoQuestion,
+  type VideoContent,
+  type VideoQuestion,
+} from './videoStore';
 import { safeErr } from '../safeLog';
 
 /** Bump the suffix when the page changes shape, so Claude never pairs new data with a cached old page. */
@@ -86,7 +91,7 @@ export function registerAppResources(server: McpServer): void {
     {
       mimeType: APP_MIME,
       description:
-        'Preview card for quizzes, question banks, rubrics and flashcard sets.',
+        'Preview card for quizzes, question banks, rubrics, flashcard sets and video activities.',
     },
     async () => {
       const origin = publicOrigin();
@@ -128,6 +133,9 @@ export const FLAGGED_CARD_TOOLS = [
   'get_flashcard_set',
   'create_flashcard_set',
   'update_flashcard_set',
+  'get_video_activity',
+  'create_video_activity',
+  'update_video_activity',
 ] as const;
 
 /** Tools listed without their card `_meta` for this teacher. */
@@ -279,6 +287,58 @@ export function flashcardView(set: FlashcardSet, previous?: FlashcardSet) {
       term_image_url: c.termImageUrl ?? null,
       definition_image_url: c.definitionImageUrl ?? null,
       changed: changed(c),
+    })),
+  };
+}
+
+const VIDEO_KEY_FIELDS = [
+  'text',
+  'type',
+  'timestamp_seconds',
+  'correct_answer',
+  'correct_answers',
+  'incorrect_answers',
+  'accepted_alternates',
+] as const;
+
+const fieldValue = (v: unknown): string =>
+  Array.isArray(v)
+    ? v.join('\u0000')
+    : typeof v === 'string' || typeof v === 'number'
+      ? String(v)
+      : '';
+
+export function videoView(
+  activityId: string,
+  content: VideoContent,
+  meta: Record<string, unknown>,
+  previous?: VideoContent
+) {
+  const before = new Map(
+    (previous?.questions ?? []).map((q) => [q.id, toFriendlyVideoQuestion(q)])
+  );
+  const changed = (q: VideoQuestion): boolean => {
+    if (!previous) return false;
+    const old = before.get(q.id) as Record<string, unknown> | undefined;
+    if (!old) return true;
+    const now = toFriendlyVideoQuestion(q) as Record<string, unknown>;
+    return VIDEO_KEY_FIELDS.some(
+      (k) => fieldValue(old[k]) !== fieldValue(now[k])
+    );
+  };
+  return {
+    view: 'video',
+    activity_id: activityId,
+    title: content.title,
+    youtube_url: content.youtubeUrl,
+    shared_with_plc: Boolean(meta.sync),
+    updated_at: content.updatedAt,
+    open_url: publicOrigin(),
+    questions: content.questions.map((q, i) => ({
+      n: i + 1,
+      ...toFriendlyVideoQuestion(q),
+      points: typeof q.points === 'number' ? q.points : 1,
+      changed: changed(q),
     })),
   };
 }
