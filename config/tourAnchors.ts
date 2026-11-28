@@ -1158,6 +1158,10 @@ export const TOUR_ANCHORS = {
     label: 'Add tasks button on an empty Checklist',
     perWidget: true,
   },
+  'checklist.select-class': {
+    label: 'Select class button on a Checklist with no class',
+    perWidget: true,
+  },
   'checklist.remove-completed': {
     label: 'Remove completed items button in Checklist',
     perWidget: true,
@@ -16348,6 +16352,10 @@ export const TOUR_ANCHORS = {
       'Mark absent students button on the Random Picker everyone-absent screen',
     perWidget: true,
   },
+  'random.select-class': {
+    label: 'Select class button on a Randomizer with no class',
+    perWidget: true,
+  },
   'random.group-rename': {
     label: 'Rename pencil on a Randomizer group header, by group number',
     perField: true,
@@ -17169,6 +17177,11 @@ export const TOUR_ANCHORS = {
   },
   'seating.class-chip': {
     label: 'Class picker chip in the Seating Chart toolbar',
+    perWidget: true,
+  },
+  'seating.select-class': {
+    label:
+      'Select class button in the Seating Chart toolbar when no class is selected',
     perWidget: true,
   },
   'lunch-count.class-chip': {

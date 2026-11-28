@@ -12,6 +12,7 @@ import {
   ActiveClassChip,
   type ActiveClassChipGroupSelection,
 } from '@/components/common/ActiveClassChip';
+import { SelectClassButton } from '@/components/common/SelectClassButton';
 
 interface SeatingChartToolbarProps {
   widgetId?: string;
@@ -24,6 +25,8 @@ interface SeatingChartToolbarProps {
   rotateSelected: (delta: number) => void;
   deleteSelected: () => void;
   rosterMode: 'class' | 'custom';
+  /** False when class mode has no class to show. */
+  hasClass: boolean;
   /** Passed only when class groups are switched on for this teacher. */
   groupSelection?: ActiveClassChipGroupSelection;
 }
@@ -39,6 +42,7 @@ export const SeatingChartToolbar: React.FC<SeatingChartToolbarProps> = ({
   rotateSelected,
   deleteSelected,
   rosterMode,
+  hasClass,
   groupSelection,
 }) => {
   return (
@@ -68,7 +72,14 @@ export const SeatingChartToolbar: React.FC<SeatingChartToolbarProps> = ({
       </div>
 
       <div className="ml-auto flex items-center gap-2 min-w-0">
-        {rosterMode === 'class' && (
+        {rosterMode === 'class' && !hasClass && (
+          <SelectClassButton
+            compact
+            className="min-w-0"
+            anchor={tourAttr('seating.select-class', widgetId, 'seating-chart')}
+          />
+        )}
+        {rosterMode === 'class' && hasClass && (
           <ActiveClassChip
             compact
             className="min-w-0"

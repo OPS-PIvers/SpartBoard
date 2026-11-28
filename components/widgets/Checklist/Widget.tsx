@@ -7,6 +7,7 @@ import { rosterGroupMemberIds } from '@/utils/rosterGroups';
 import { ChecklistConfig, WidgetData, DEFAULT_GLOBAL_STYLE } from '@/types';
 import { ListPlus, Plus, Users } from 'lucide-react';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
+import { SelectClassButton } from '@/components/common/SelectClassButton';
 import { WidgetLayout } from '../WidgetLayout';
 import { ChecklistCard } from './components/ChecklistCard';
 import { resolveTextPresetMultiplier } from '@/config/widgetAppearance';
@@ -207,6 +208,41 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
     padding: 'min(6px, 1.5cqmin) min(10px, 2.5cqmin)',
     fontSize: 'max(10px, min(12px, 2.8cqmin))',
   };
+
+  if (
+    !hasContent &&
+    mode === 'roster' &&
+    rosterMode === 'class' &&
+    !activeRoster
+  ) {
+    const noClasses = rosters.length === 0;
+    return (
+      <WidgetLayout
+        padding="p-0"
+        content={
+          <ScaledEmptyState
+            icon={Users}
+            iconClassName="text-slate-400"
+            titleClassName="text-slate-600"
+            subtitleClassName="text-slate-500"
+            title={noClasses ? 'No classes yet' : 'No class selected'}
+            subtitle={noClasses ? 'Add a class in Classes first.' : undefined}
+            action={
+              noClasses || widget.isLocked ? undefined : (
+                <SelectClassButton
+                  anchor={tourAttr(
+                    'checklist.select-class',
+                    widget.id,
+                    widget.type
+                  )}
+                />
+              )
+            }
+          />
+        }
+      />
+    );
+  }
 
   if (!hasContent) {
     return (
