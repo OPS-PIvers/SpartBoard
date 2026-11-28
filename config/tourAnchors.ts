@@ -16326,7 +16326,7 @@ export const TOUR_ANCHORS = {
     perWidget: true,
     panel: true,
   },
-  'widget-settings.next-up.import-class': {
+  'widget-settings.next-up.import-class-select': {
     label: 'Class to import from in Next Up settings',
     perWidget: true,
     panel: true,

@@ -3754,6 +3754,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'widget-settings.next-up.new-queue': ['widgets.next-up.settings'],
     'widget-settings.next-up.load-existing': ['widgets.next-up.settings'],
     'widget-settings.next-up.copy-link': ['widgets.next-up.settings'],
+    'widget-settings.next-up.import-class-select': ['widgets.next-up.settings'],
     'widget-settings.next-up.import-class': ['widgets.next-up.settings'],
     'widget-settings.next-up.end-and-save': ['widgets.next-up.settings'],
     'widget-settings.next-up.discard': ['widgets.next-up.settings'],

@@ -381,7 +381,7 @@ export const NextUpSessionField: React.FC<{ ctx: CustomRenderCtx }> = ({
                 setImportGroupId(null);
               }}
               anchor={tourAttr(
-                'widget-settings.next-up.import-class',
+                'widget-settings.next-up.import-class-select',
                 ctx.widget.id,
                 ctx.widget.type
               )}

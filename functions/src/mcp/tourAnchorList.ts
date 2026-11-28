@@ -70342,6 +70342,25 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "widget-settings.next-up.import-class-select",
+    "label": "Class to import from in Next Up settings",
+    "scope": "widget",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.next-up.settings",
+        "kind": "settings-drawer",
+        "widget_type": "nextUp",
+        "path": [
+          "widget.settings-opener"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "widget-settings.next-up.import-class",
     "label": "Import active class button in Next Up settings",
     "scope": "widget",
