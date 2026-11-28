@@ -24142,6 +24142,25 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "widget-settings.poll.import-class",
+    "label": "Class to import from in Poll settings",
+    "scope": "widget",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.poll.settings",
+        "kind": "settings-drawer",
+        "widget_type": "poll",
+        "path": [
+          "widget.settings-opener"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "widget-settings.poll.ai-draft",
     "label": "AI draft section in Poll settings",
     "scope": "widget",
@@ -25051,6 +25070,25 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "widget-settings.scoreboard.import-class-groups",
     "label": "Import class groups button in Scoreboard settings",
+    "scope": "widget",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.scoreboard.settings",
+        "kind": "settings-drawer",
+        "widget_type": "scoreboard",
+        "path": [
+          "widget.settings-opener"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "widget-settings.scoreboard.import-class",
+    "label": "Class to import groups from in Scoreboard settings",
     "scope": "widget",
     "panel": true,
     "routes": [
@@ -66951,6 +66989,24 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "sub-share.class",
+    "label": "Class checkbox in the sub share dialog",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.share-with-sub",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.boards",
+          "boards.share-board",
+          "share-link.share-with-sub"
+        ]
+      }
+    ]
+  },
+  {
     "id": "share-collection.mode-synced",
     "label": "Synced option in the collection share dialog",
     "scope": "board",
@@ -70269,6 +70325,25 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "widget-settings.next-up.copy-link",
     "label": "Copy student link button in Next Up settings",
+    "scope": "widget",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.next-up.settings",
+        "kind": "settings-drawer",
+        "widget_type": "nextUp",
+        "path": [
+          "widget.settings-opener"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "widget-settings.next-up.import-class-select",
+    "label": "Class to import from in Next Up settings",
     "scope": "widget",
     "panel": true,
     "routes": [

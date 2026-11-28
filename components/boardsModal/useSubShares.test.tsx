@@ -27,7 +27,7 @@ vi.mock('@/context/useDashboard', () => ({
   useDashboard: () => ({
     dashboards,
     collectionsApi: { collections },
-    rosters: [],
+    rosters: mockRosters,
     activeRosterId: null,
     addToast,
     listSubstituteCollectionShares,
@@ -47,7 +47,12 @@ vi.mock('@/context/useDialog', () => ({
 }));
 
 import { useSubShares } from './useSubShares';
-import type { Collection, Dashboard, SharedCollection } from '@/types';
+import type {
+  ClassRoster,
+  Collection,
+  Dashboard,
+  SharedCollection,
+} from '@/types';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -61,6 +66,7 @@ const boardIn = (id: string, collectionId: string | null): Dashboard => ({
 });
 
 let dashboards: Dashboard[] = [];
+let mockRosters: ClassRoster[] = [];
 let collections: Collection[] = [];
 let shares: SharedCollection[] = [];
 
@@ -92,6 +98,7 @@ describe('useSubShares', () => {
       },
     ];
     shares = [share()];
+    mockRosters = [];
   });
 
   afterEach(() => {
@@ -153,6 +160,57 @@ describe('useSubShares', () => {
       sharedRosters?: unknown;
     };
     expect(input.sharedRosters).toEqual([]);
+  });
+
+  describe('with each widget keeping its own class', () => {
+    const roster = (id: string) =>
+      ({ id, name: id, driveFileId: `file-${id}` }) as unknown as ClassRoster;
+    const pushedIds = () =>
+      (
+        updateSubstituteCollectionShare.mock.calls[0]?.[0] as {
+          sharedRosters: { id: string }[];
+        }
+      ).sharedRosters.map((r) => r.id);
+
+    beforeEach(() => {
+      flags.add('per-widget-class');
+      mockRosters = [roster('r1'), roster('r2')];
+      dashboards = [
+        {
+          ...boardIn('b1', 'coll-1'),
+          widgets: [
+            { id: 'w1', type: 'stations', config: { rosterId: 'r1' } },
+            { id: 'w2', type: 'random', config: { rosterId: 'r2' } },
+          ] as unknown as Dashboard['widgets'],
+        },
+      ];
+    });
+    afterEach(() => flags.delete('per-widget-class'));
+
+    const push = async () => {
+      const { result } = await load();
+      await act(async () => {
+        result.current.updateNow(shares[0]);
+        await Promise.resolve();
+      });
+      await waitFor(() =>
+        expect(updateSubstituteCollectionShare).toHaveBeenCalled()
+      );
+    };
+
+    it('keeps out a class the teacher left out', async () => {
+      shares = [
+        share({ sharedRosters: [{ id: 'r1', name: 'r1', driveFileId: 'f' }] }),
+      ];
+      await push();
+      expect(pushedIds()).toEqual(['r1']);
+    });
+
+    it('keeps every class on an older share with no class list', async () => {
+      shares = [share()];
+      await push();
+      expect([...pushedIds()].sort()).toEqual(['r1', 'r2']);
+    });
   });
 
   it('keeps the calendars the host ticked on a re-push', async () => {

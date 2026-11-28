@@ -7,6 +7,8 @@ import React, {
   useState,
 } from 'react';
 import { useDashboard } from '@/context/useDashboard';
+import { ImportClassSelect } from '@/components/common/ImportClassSelect';
+import { useImportClass } from '@/components/common/useImportClass';
 import { useRosterGroupsGate } from '@/hooks/useRosterGroupsGate';
 import { RosterGroupSelect } from '@/components/common/RosterGroupSelect';
 import { rosterGroupMemberIds } from '@/utils/rosterGroups';
@@ -292,10 +294,14 @@ export const PollSettings: React.FC<{
 
   const options = editing.options;
 
-  const activeRoster = useMemo(
+  const importClass = useImportClass();
+  const starRoster = useMemo(
     () => rosters.find((r) => r.id === activeRosterId),
     [rosters, activeRosterId]
   );
+  const activeRoster = importClass.perWidget
+    ? (importClass.roster ?? undefined)
+    : starRoster;
 
   // Group-scoped import (docs/plans/shipped/ROSTER_GROUPS_INTEGRATION.md D21). The
   // scope is a one-shot import choice, not saved config — the list stays a
@@ -617,6 +623,21 @@ export const PollSettings: React.FC<{
                 {t('widgetSettings.poll.importClass')}
               </Button>
             </div>
+            {importClass.perWidget && (
+              <ImportClassSelect
+                value={importClass.rosterId}
+                onChange={(id) => {
+                  importClass.setRosterId(id);
+                  setImportGroupId(null);
+                }}
+                disabled={isLive}
+                anchor={tourAttr(
+                  'widget-settings.poll.import-class',
+                  widget.id,
+                  widget.type
+                )}
+              />
+            )}
             {rosterGroupsEnabled && activeRoster && (
               <RosterGroupSelect
                 roster={activeRoster}

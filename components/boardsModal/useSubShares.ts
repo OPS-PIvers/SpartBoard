@@ -164,10 +164,22 @@ export function useSubShares(enabled: boolean): SubSharesApi {
 
         // Re-resolve rosters from the current boards so a class list the
         // teacher added since the last push reaches the same subs.
-        const rosterIds = collectShareRosterIds(
+        const perWidgetClass = canAccessFeature('per-widget-class');
+        const collected = collectShareRosterIds(
           tree.orderedBoards,
-          effectiveActiveRosterId(rosters, activeRosterId)
+          perWidgetClass
+            ? null
+            : effectiveActiveRosterId(rosters, activeRosterId),
+          perWidgetClass
         );
+        // A class left out at share time stays out; an older share with no list keeps them all.
+        const sharedBefore = share.sharedRosters
+          ? new Set(share.sharedRosters.map((r) => r.id))
+          : null;
+        const rosterIds =
+          perWidgetClass && sharedBefore
+            ? collected.filter((id) => sharedBefore.has(id))
+            : collected;
         const sharedRosters = shareRosterEntries(
           rosters,
           rosterIds,
