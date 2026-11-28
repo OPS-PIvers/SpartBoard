@@ -55,8 +55,8 @@ export const PanelShell: React.FC = () => {
   );
 
   const loadList = useCallback(
-    (refresh: boolean) => {
-      void send<TourListReply>({ type: 'tours/list', refresh }).then(
+    (refresh: boolean, ask = false) => {
+      void send<TourListReply>({ type: 'tours/list', refresh, ask }).then(
         (r) => {
           setReply(r ?? { ok: false, why: 'offline' });
           // The Tours refresh may have just signed the teacher in to Chrome; Focus listed quietly before that.
@@ -70,7 +70,7 @@ export const PanelShell: React.FC = () => {
   );
 
   useEffect(() => {
-    // The cached list shows at once; opening the panel also refreshes it (H6).
+    // The cached list shows at once; opening the panel also refreshes it quietly (H6).
     void send<TourListReply>({ type: 'tours/list', refresh: false }).then(
       (r) => {
         if (r?.ok) setReply(r);
@@ -142,7 +142,7 @@ export const PanelShell: React.FC = () => {
             reply={reply}
             onRetry={() => {
               setReply(null);
-              loadList(true);
+              loadList(true, true);
             }}
           />
         </div>
