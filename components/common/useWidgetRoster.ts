@@ -175,7 +175,6 @@ export function useWidgetRoster(
     addToast,
     isActiveBoardReadOnly,
   } = useDashboard();
-  // Subs and student surfaces mount no AuthProvider; they keep the star.
   const auth = useContext(AuthContext);
   const readOnly = isActiveBoardReadOnly === true;
   const perWidget = auth?.canAccessFeature('per-widget-class') ?? false;
@@ -184,15 +183,18 @@ export function useWidgetRoster(
   const defaultRosterId = activeDashboard?.defaultRosterId;
   const active = usesClass(widget);
 
-  const rosterId = perWidget
-    ? resolveWidgetRosterId({
-        own,
-        rosters,
-        defaultRosterId,
-        starId: activeRosterId,
-        readOnly,
-      })
-    : legacyRosterId(widget, rosters, activeRosterId);
+  // A view-only board keeps the class its owner saved, whatever the viewer's own flag.
+  const ownShared = readOnly && active && has(rosters, own);
+  const rosterId =
+    perWidget || ownShared
+      ? resolveWidgetRosterId({
+          own,
+          rosters,
+          defaultRosterId,
+          starId: activeRosterId,
+          readOnly,
+        })
+      : legacyRosterId(widget, rosters, activeRosterId);
   const roster = rosters.find((r) => r.id === rosterId) ?? null;
 
   // S8: an older widget keeps the class it shows today, and the board remembers it.

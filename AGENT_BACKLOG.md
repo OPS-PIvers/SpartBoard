@@ -879,6 +879,7 @@ Other references: roadmaps and design docs (`docs/nexus.md`, `docs/wide-distro-p
 
 ### Known limits (accepted; no work unless Paul asks)
 
+- Version check (#6883): after a newer build is found, `hooks/useAppVersion.ts` keeps reading `/version.json` every 5 minutes, and a must-reload release re-shows the update toast to a teacher who dismissed that build's ordinary one. Both happen with `force-reload-stale` off; one tiny request every 5 minutes (2026-11-28 sweep).
 - PLC `plcDetached` markers (#4692) outlive deleted groups; tiny and hold no names (AB-60, 2026-11-17).
 - Background pickers read once when opened (#6131): an admin's new background, or a load that failed offline, shows after the picker is reopened.
 - Drawing (#4650-#4663): the sticky note editor keeps its starting text size while typing and shrinks on save; alignment guides use a rotated item's unrotated box.

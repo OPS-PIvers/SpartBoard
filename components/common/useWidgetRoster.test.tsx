@@ -149,6 +149,23 @@ describe('useWidgetRoster', () => {
     expect(updateWidget).not.toHaveBeenCalled();
   });
 
+  it("keeps the owner's class on a view-only board with the viewer's flag off", () => {
+    mockDashboard({ isActiveBoardReadOnly: true });
+    const { result } = renderHook(() =>
+      useWidgetRoster(widget('seating-chart', { rosterId: 'r2' }))
+    );
+    expect(result.current.perWidget).toBe(false);
+    expect(result.current.rosterId).toBe('r2');
+  });
+
+  it('keeps the star on a view-only board when the saved class is not shared', () => {
+    mockDashboard({ isActiveBoardReadOnly: true });
+    const { result } = renderHook(() =>
+      useWidgetRoster(widget('seating-chart', { rosterId: 'gone' }))
+    );
+    expect(result.current.rosterId).toBe('r1');
+  });
+
   it("reads the widget's own class with the flag on", () => {
     const { result } = renderHook(
       () => useWidgetRoster(widget('seating-chart', { rosterId: 'r2' })),
