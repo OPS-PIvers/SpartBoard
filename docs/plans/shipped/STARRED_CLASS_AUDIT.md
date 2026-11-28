@@ -1,6 +1,6 @@
 # Starred-Class Dependence — Audit and Follow-up Plan
 
-Status: decisions locked 2026-09-25 (grill). Not built — 4 PRs below.
+Status: decisions locked 2026-09-25 (grill). PR 1-3 built 2026-11-28 behind `per-widget-class`; PR 4 (cleanup) waits for the flag to open (AB-57).
 Origin: the Projects redesign (`PROJECTS_WIDGET.md` §10, D32) removed Projects' dependence on the
 global starred class. Paul: "anything roster-dependent has a class picker on the widget itself",
 and the Classes widget is effectively unused.
