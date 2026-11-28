@@ -102,6 +102,30 @@ export async function resolvePublicTour(
   return { setId, record, ...served };
 }
 
+type ResolvedPublicTour = NonNullable<
+  Awaited<ReturnType<typeof resolvePublicTour>>
+>;
+
+/** How long a passed check is reused; far inside the 60 s a browser may already keep a page. */
+export const RESOLVE_REUSE_MS = 10_000;
+const passed = new Map<string, { at: number; value: ResolvedPublicTour }>();
+
+/** A full check that passed in the last few seconds, or a fresh one; refusals are never kept. */
+async function resolveShared(
+  token: string,
+  deps: PublicLinkDeps,
+  now: () => number
+): Promise<ResolvedPublicTour | null> {
+  const hit = passed.get(token);
+  if (hit && now() - hit.at < RESOLVE_REUSE_MS) return hit.value;
+  passed.delete(token);
+  const value = await resolvePublicTour(token, deps);
+  if (!value) return null;
+  passed.set(token, { at: now(), value });
+  if (passed.size > 200) passed.delete(passed.keys().next().value as string);
+  return value;
+}
+
 export type PublicResponse =
   | { status: 200; tour: PublicTour }
   | { status: 200; picture: { bytes: Uint8Array; mime: string } }
@@ -110,7 +134,8 @@ export type PublicResponse =
 /** One request: the tour (no `p`) or one step's picture (`p` = step id). */
 export async function handlePublicRequest(
   query: { t?: unknown; p?: unknown },
-  deps: PublicLinkDeps
+  deps: PublicLinkDeps,
+  now: () => number = Date.now
 ): Promise<PublicResponse> {
   // Repeated or malformed parameters are refused before anything is read.
   if (typeof query.t !== 'string' || !PUBLIC_TOKEN_RE.test(query.t))
@@ -121,7 +146,7 @@ export async function handlePublicRequest(
       return { status: 404 };
     stepId = query.p;
   }
-  const resolved = await resolvePublicTour(query.t, deps, stepId).catch(
+  const resolved = await resolveShared(query.t, deps, now).catch(
     (err: unknown) => {
       logger.error('[tourPublicLink] check failed', { err: String(err) });
       return null;
@@ -202,6 +227,8 @@ export const __resetRateLimitForTests = () => {
   hits.clear();
   instanceHits = [];
 };
+
+export const __resetResolveCacheForTests = () => passed.clear();
 
 interface WorkingLinkDeps {
   getLink: (setId: string) => Promise<PublicLinkRecord | null>;

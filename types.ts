@@ -9625,6 +9625,11 @@ export interface GuidedLearningSet {
   authorUid?: string;
   /** The author's display name, kept beside `authorUid` so a list can show it without a lookup. */
   authorName?: string;
+  /** Who saved the tour last, written on every web tour save. */
+  updatedByUid?: string;
+  updatedByName?: string;
+  /** The `updatedAt` of that person's save; a later Claude edit leaves it behind. */
+  updatedByAt?: number;
   /**
    * Hotspot pulse animation for the player. Default `'consistent'` (matches
    * pre-feature behavior — a continuous breathing pulse). `'reminder'` does
