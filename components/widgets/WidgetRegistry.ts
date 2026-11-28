@@ -155,6 +155,10 @@ export const WIDGET_COMPONENTS: Partial<Record<WidgetType, WidgetComponent>> = {
   focus: lazyNamed(() => import('./Focus'), 'FocusWidget'),
   writing: lazyNamed(() => import('./Writing/Widget'), 'WritingWidget'),
   agenda: lazyNamed(() => import('./Agenda'), 'AgendaWidget'),
+  'ai-responsible-use': lazyNamed(
+    () => import('./AiResponsibleUse/Widget'),
+    'AiResponsibleUseWidget'
+  ),
   flashcards: lazyNamed(
     () => import('./Flashcards/Widget'),
     'FlashcardsWidget'
@@ -345,6 +349,8 @@ export const WIDGET_SETTINGS_SCHEMAS: Partial<
   focus: () => import('./Focus/settings.schema').then((m) => m.default),
   writing: () => import('./Writing/settings.schema').then((m) => m.default),
   agenda: () => import('./Agenda/settings.schema').then((m) => m.default),
+  'ai-responsible-use': () =>
+    import('./AiResponsibleUse/settings.schema').then((m) => m.default),
   mathTools: () => import('./MathTools/settings.schema').then((m) => m.default),
   mathTool: () =>
     import('./MathToolInstance/settings.schema').then((m) => m.default),
@@ -701,6 +707,13 @@ export const WIDGET_SCALING_CONFIG: Record<WidgetType, ScalingConfig> = {
   agenda: {
     baseWidth: 560,
     baseHeight: 360,
+    canSpread: true,
+    skipScaling: true,
+    padding: 0,
+  },
+  'ai-responsible-use': {
+    baseWidth: 520,
+    baseHeight: 440,
     canSpread: true,
     skipScaling: true,
     padding: 0,

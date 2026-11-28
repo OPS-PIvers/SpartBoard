@@ -30,6 +30,7 @@ import { ClockConfigurationPanel } from './ClockConfigurationPanel';
 import { TimeToolConfigurationPanel } from './TimeToolConfigurationPanel';
 import { ChecklistConfigurationPanel } from './ChecklistConfigurationPanel';
 import { ArtsLettersAgendaConfigurationPanel } from './ArtsLettersAgendaConfigurationPanel';
+import { AiResponsibleUseConfigurationPanel } from './AiResponsibleUseConfigurationPanel';
 import { SoundConfigurationPanel } from './SoundConfigurationPanel';
 import { NoteConfigurationPanel } from './NoteConfigurationPanel';
 import { TrafficLightConfigurationPanel } from './TrafficLightConfigurationPanel';
@@ -109,6 +110,8 @@ const BUILDING_CONFIG_PANELS: Partial<Record<string, BuildingConfigPanel>> = {
   checklist: ChecklistConfigurationPanel as unknown as BuildingConfigPanel,
   'arts-letters-agenda':
     ArtsLettersAgendaConfigurationPanel as unknown as BuildingConfigPanel,
+  'ai-responsible-use':
+    AiResponsibleUseConfigurationPanel as unknown as BuildingConfigPanel,
   sound: SoundConfigurationPanel as unknown as BuildingConfigPanel,
   text: NoteConfigurationPanel as unknown as BuildingConfigPanel,
   traffic: TrafficLightConfigurationPanel as unknown as BuildingConfigPanel,

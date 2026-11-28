@@ -41,7 +41,13 @@ const S5B_WIDGETS = [
   'stickers',
   'talking-tool',
 ];
-const NEW_WIDGETS = ['arts-letters-agenda', 'focus', 'agenda', 'writing'];
+const NEW_WIDGETS = [
+  'arts-letters-agenda',
+  'focus',
+  'agenda',
+  'writing',
+  'ai-responsible-use',
+];
 const FIXTURES = ['empty', 'typical', 'stress'];
 
 const S5A_WIDGETS = [

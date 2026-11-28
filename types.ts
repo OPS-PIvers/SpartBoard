@@ -78,7 +78,8 @@ export type WidgetType =
   | 'arts-letters-agenda'
   | 'focus'
   | 'writing'
-  | 'agenda';
+  | 'agenda'
+  | 'ai-responsible-use';
 
 // --- ROSTER SYSTEM TYPES ---
 
@@ -2126,6 +2127,92 @@ export interface AgendaConfig {
   courseId?: string;
   /** A class in that Course, so the pick survives the Course being merged or re-made. */
   rosterId?: string;
+}
+
+export type AiScalePresetId = 'ops-4' | 'oms-3';
+export type AiLevelId = 'free' | 'assisted' | 'enhanced' | 'empowered';
+export type AiResponsibleUseView = 'today' | 'scale' | 'terms' | 'questions';
+
+/** AI Responsible Use widget (docs/plans/AI_RESPONSIBLE_USE_WIDGET.md); every key is per-board content. */
+export interface AiResponsibleUseConfig {
+  view?: AiResponsibleUseView;
+  activeLevel?: AiLevelId | null;
+  activityLabel?: string;
+  featuredQuestionId?: string | null;
+  questionPhaseFilter?: string | null;
+}
+
+export interface AiLevelContent {
+  id: AiLevelId;
+  title: string;
+  subtitle: string;
+  /** Header and body colors from the district poster. */
+  headerColor: string;
+  bodyColor: string;
+  /** Lucide icon name (stand-in for the poster icon). */
+  icon: string;
+  /** `**bold**` spans are kept from the district text. */
+  valueStatement: string;
+  studentValue?: string;
+  /** Paragraphs split on a blank line. */
+  expectation?: string;
+  /** OMS preset only: when AI may be used. */
+  when?: string;
+  /** OMS preset only: "I can" statements. */
+  iCan?: string[];
+}
+
+export interface AiScalePreset {
+  id: AiScalePresetId;
+  label: string;
+  levels: AiLevelContent[];
+}
+
+export interface AiTask {
+  id: string;
+  label: string;
+}
+
+export interface AiTaskGroup {
+  id: string;
+  label: string;
+  tasks: AiTask[];
+}
+
+export interface AiTerm {
+  id: string;
+  term: string;
+  definition: string;
+}
+
+export interface AiQuestion {
+  id: string;
+  label?: string;
+  text: string;
+}
+
+export interface AiQuestionPhase {
+  id: string;
+  title: string;
+  subtitle: string;
+  color: string;
+  questions: AiQuestion[];
+}
+
+export interface AiResponsibleUseBuildingConfig {
+  preset?: AiScalePresetId;
+  levelOverrides?: Partial<
+    Record<AiLevelId, Partial<Omit<AiLevelContent, 'id'>>>
+  >;
+  showPolicyLine?: boolean;
+  /** Each list replaces the district default when present. */
+  taskGroups?: AiTaskGroup[];
+  terms?: AiTerm[];
+  questionPhases?: AiQuestionPhase[];
+}
+
+export interface AiResponsibleUseGlobalConfig {
+  buildingDefaults?: Record<string, AiResponsibleUseBuildingConfig>;
 }
 
 export interface ArtsLettersAgendaConfig {
@@ -11170,7 +11257,8 @@ export type WidgetConfig =
   | ArtsLettersAgendaConfig
   | FocusConfig
   | WritingConfig
-  | AgendaConfig;
+  | AgendaConfig
+  | AiResponsibleUseConfig;
 
 // Helper type to get config type for a specific widget
 export type ConfigForWidget<T extends WidgetType> = T extends 'url'
@@ -11315,7 +11403,9 @@ export type ConfigForWidget<T extends WidgetType> = T extends 'url'
                                                                                                                                             ? WritingConfig
                                                                                                                                             : T extends 'agenda'
                                                                                                                                               ? AgendaConfig
-                                                                                                                                              : never;
+                                                                                                                                              : T extends 'ai-responsible-use'
+                                                                                                                                                ? AiResponsibleUseConfig
+                                                                                                                                                : never;
 
 export interface WidgetComponentProps {
   widget: WidgetData;

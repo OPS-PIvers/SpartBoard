@@ -1245,6 +1245,10 @@
   },
   "widgetSettings": {
     "agenda": {},
+    "ai-responsible-use": {
+      "activityLabel": "Activity",
+      "activityPlaceholder": "Persuasive essay draft"
+    },
     "qr": {
       "destinationUrl": "Destination URL",
       "linkRepeater": "Link repeater",

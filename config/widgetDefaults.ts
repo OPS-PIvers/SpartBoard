@@ -16,6 +16,7 @@ import {
   FocusConfig,
   WritingConfig,
   AgendaConfig,
+  AiResponsibleUseConfig,
 } from '@/types';
 import { STICKY_NOTE_COLORS } from './colors';
 import {
@@ -780,5 +781,13 @@ export const WIDGET_DEFAULTS: Record<WidgetType, Partial<WidgetData>> = {
     w: 560,
     h: 360,
     config: {} satisfies AgendaConfig,
+  },
+  'ai-responsible-use': {
+    w: 520,
+    h: 440,
+    config: {
+      view: 'today',
+      activeLevel: null,
+    } satisfies AiResponsibleUseConfig,
   },
 };

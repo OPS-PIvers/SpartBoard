@@ -547,6 +547,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "activity-wall#fontColor",
       "activity-wall#fontFamily",
       "activity-wall#managedNotice",
+      "ai-responsible-use#activityLabel",
       "arts-letters-agenda#cardColor",
       "arts-letters-agenda#fontColor",
       "arts-letters-agenda#fontFamily",
@@ -875,6 +876,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "keys": [
       "activity-wall#content",
       "agenda#content",
+      "ai-responsible-use#content",
       "arts-letters-agenda#content",
       "blending-board#content",
       "breathing#content",
@@ -41705,6 +41707,18 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "sidebar.admin-settings",
           "admin.settings.tab:admin#widgets",
           "admin.widgets.configure:admin#activity-wall"
+        ],
+        "needs": [
+          "admin"
+        ]
+      },
+      {
+        "surface": "admin.widgets.config.ai-responsible-use",
+        "kind": "modal",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#widgets",
+          "admin.widgets.configure:admin#ai-responsible-use"
         ],
         "needs": [
           "admin"
@@ -86481,6 +86495,166 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "widgets.routine-guide.face",
         "kind": "widget",
         "widget_type": "routineGuide",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ai-responsible-use.tab",
+    "label": "View tab in AI Responsible Use, by view id",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "widgets.ai-responsible-use.face",
+        "kind": "widget",
+        "widget_type": "ai-responsible-use",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ai-responsible-use.level",
+    "label": "Level button in the AI Responsible Use header, by level id",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "widgets.ai-responsible-use.face",
+        "kind": "widget",
+        "widget_type": "ai-responsible-use",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ai-responsible-use.empty-level",
+    "label": "Level choice when AI Responsible Use has no level, by level id",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "widgets.ai-responsible-use.face",
+        "kind": "widget",
+        "widget_type": "ai-responsible-use",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ai-responsible-use.clear-level",
+    "label": "Clear level button in AI Responsible Use",
+    "scope": "widget",
+    "routes": [
+      {
+        "surface": "widgets.ai-responsible-use.face",
+        "kind": "widget",
+        "widget_type": "ai-responsible-use",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ai-responsible-use.scale-column",
+    "label": "Level column in the AI Responsible Use full scale, by level id",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "widgets.ai-responsible-use.face",
+        "kind": "widget",
+        "widget_type": "ai-responsible-use",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ai-responsible-use.term",
+    "label": "Term card in AI Responsible Use, by term id",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "widgets.ai-responsible-use.face",
+        "kind": "widget",
+        "widget_type": "ai-responsible-use",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ai-responsible-use.phase-filter",
+    "label": "Phase menu in AI Responsible Use questions",
+    "scope": "widget",
+    "routes": [
+      {
+        "surface": "widgets.ai-responsible-use.face",
+        "kind": "widget",
+        "widget_type": "ai-responsible-use",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ai-responsible-use.random-question",
+    "label": "Random question button in AI Responsible Use",
+    "scope": "widget",
+    "routes": [
+      {
+        "surface": "widgets.ai-responsible-use.face",
+        "kind": "widget",
+        "widget_type": "ai-responsible-use",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ai-responsible-use.feature-question",
+    "label": "Show large button on an AI Responsible Use question, by question id",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "widgets.ai-responsible-use.face",
+        "kind": "widget",
+        "widget_type": "ai-responsible-use",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ai-responsible-use.clear-featured",
+    "label": "Stop showing the large question in AI Responsible Use",
+    "scope": "widget",
+    "routes": [
+      {
+        "surface": "widgets.ai-responsible-use.face",
+        "kind": "widget",
+        "widget_type": "ai-responsible-use",
         "path": [],
         "needs": [
           "widget-on-stage"

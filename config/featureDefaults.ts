@@ -2064,6 +2064,8 @@ export const WIDGET_DEFAULT_ACCESS_LEVEL: Partial<
   // Writing assignment plan D19: admins first.
   writing: 'admin',
   agenda: 'admin',
+  // AB-44: admins first; district reviews the term definitions before it opens (PT-341).
+  'ai-responsible-use': 'admin',
 };
 
 export const getWidgetDefaultAccessLevel = (

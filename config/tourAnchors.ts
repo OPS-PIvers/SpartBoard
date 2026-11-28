@@ -20241,6 +20241,47 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
   },
   // Expectations widget face.
+  'ai-responsible-use.tab': {
+    label: 'View tab in AI Responsible Use, by view id',
+    perField: true,
+  },
+  'ai-responsible-use.level': {
+    label: 'Level button in the AI Responsible Use header, by level id',
+    perField: true,
+  },
+  'ai-responsible-use.empty-level': {
+    label: 'Level choice when AI Responsible Use has no level, by level id',
+    perField: true,
+  },
+  'ai-responsible-use.clear-level': {
+    label: 'Clear level button in AI Responsible Use',
+    perWidget: true,
+  },
+  'ai-responsible-use.scale-column': {
+    label: 'Level column in the AI Responsible Use full scale, by level id',
+    perField: true,
+  },
+  'ai-responsible-use.term': {
+    label: 'Term card in AI Responsible Use, by term id',
+    perField: true,
+  },
+  'ai-responsible-use.phase-filter': {
+    label: 'Phase menu in AI Responsible Use questions',
+    perWidget: true,
+  },
+  'ai-responsible-use.random-question': {
+    label: 'Random question button in AI Responsible Use',
+    perWidget: true,
+  },
+  'ai-responsible-use.feature-question': {
+    label:
+      'Show large button on an AI Responsible Use question, by question id',
+    perField: true,
+  },
+  'ai-responsible-use.clear-featured': {
+    label: 'Stop showing the large question in AI Responsible Use',
+    perWidget: true,
+  },
   'expectations.volume': {
     label: 'Volume category button in Expectations',
     perWidget: true,

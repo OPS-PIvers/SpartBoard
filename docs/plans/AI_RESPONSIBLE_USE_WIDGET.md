@@ -1,6 +1,6 @@
 # AI Responsible Use Widget — Implementation Plan
 
-Status: **planned** (2026-09-25). Author: Paul Ivers + Claude (grill-me session).
+Status: **PR1 built** (2026-11-28, AB-44); PR1b next (§6). Planned 2026-09-25. Author: Paul Ivers + Claude (grill-me session).
 Source of truth for wording: Google Doc **"OPS Responsible AI Use Guidelines"**
 (`1RbxmwWGF7a7io-_Ufk8IYgJwHzWIoVDCek3YdA9SEA0`), tabs _AI Responsible Use Infographic_,
 _Dept. Specific AIRU Scale_, _MS Model – Three Pillars_. Plus the Key Terminology and
@@ -114,7 +114,7 @@ Terms (verbatim): Prompt, Context (engineering), Iterate, Character consistency,
 (individual steps), Phases (groups of tasks), Attribution, Transparency, Bias, Generic, Align,
 Outcome, Mock up & prototype.
 
-Draft grade 3-12 definitions (**district review required before the flag opens**; admin-editable):
+Draft grade 3-12 definitions (**district review required before the flag opens: PT-341 in `PAUL_TODO.md`**; admin-editable):
 
 | Term                     | Draft definition                                                                                                        |
 | ------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
@@ -339,17 +339,24 @@ they are needed; register them in `config/tourAnchors.ts`.
 | `ai-use-expectations-row`        | `GlobalFeature`                                                                   | `admin`        | Expectations AI row                                                   |
 | `ai-use-citation-stems`          | `GlobalFeature`                                                                   | `admin`        | Citation strip + Talking Tool category                                |
 
-The admin path for opening them is Admin Settings > Access > Feature Permissions
-(widget) / Global Settings (features) > Public. Paul flips it after prod testing, and agents
+The admin path for opening them is Admin Settings > Access > Widgets (widget) /
+Previews (features) > Public. **Paul decided (2026-11-28) the widget stays at Admin until the
+district reviews the term definitions: PT-341.** Paul flips it after prod testing, and agents
 never do. Admins always pass these gates, so "on for Paul" means all `/admins`. The changelog
 entry is written when the widget flag opens, without naming flags.
 
 ## 6. Phases & PRs
 
-1. **PR 1: Content + core widget.** Content module (§2), types, `resolveAiContent` plus tests,
-   main widget (Today / Scale / Terms / Questions tabs, feature/random/rotate, custom per-board
-   items), spawned card, registration, and the admin modal (Scale / Terms / Questions tabs).
-   Also includes the task-list data model, admin Tasks tab and teacher UI behind `ai-use-task-list`.
+1. **PR 1: Content + core widget (built 2026-11-28).** Content module (§2), types,
+   `resolveAiContent` plus tests (verbatim snapshot), registration, admin default access
+   (`WIDGET_DEFAULT_ACCESS_LEVEL`), main widget (Today / Full scale / Terms / Questions tabs,
+   header level switcher, feature and random question), the activity label setting, and a
+   per-building admin panel (scale preset and policy line). The task-list data model is in
+   the content module; no UI yet.
+   - **PR 1b (next):** spawned card (`ai-responsible-use-card`), question auto-rotate, per-board
+     custom terms and questions, the admin wording editors (Scale / Terms / Questions, with
+     "Reset to district wording"), and the task-list admin tab and teacher UI behind
+     `ai-use-task-list`.
 2. **PR 2: Expectations AI row** (§4.1).
 3. **PR 3: Citation stems** (§4.2).
 

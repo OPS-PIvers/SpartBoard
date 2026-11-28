@@ -1,4 +1,5 @@
 import {
+  ShieldCheck,
   Volume2,
   Clock,
   Timer,
@@ -666,5 +667,20 @@ export const TOOLS: ToolMetadata[] = [
     color: 'bg-amber-600',
     category: 'instruction',
     keywords: ['agenda', 'daily', 'slides', 'course', 'today', 'plan'],
+  },
+  {
+    type: 'ai-responsible-use',
+    icon: ShieldCheck,
+    label: 'AI Responsible Use',
+    color: 'bg-emerald-600',
+    category: 'instruction',
+    keywords: [
+      'ai',
+      'responsible use',
+      'academic integrity',
+      'metacognition',
+      'ai literacy',
+      'citation',
+    ],
   },
 ];
