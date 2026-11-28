@@ -70,6 +70,10 @@ import {
   mergePendingSnapshotWidgets,
   mergeSnapshotWidget,
 } from '@/utils/snapshotWidgetMerge';
+import {
+  RecentlySavedWidgetIds,
+  withRecentlyDeletedWidgets,
+} from '@/utils/recentlySavedWidgetIds';
 import { useAuth } from './useAuth';
 import { mergeWidgetConfig } from '@/utils/widgetConfigPersistence';
 import {
@@ -79,6 +83,7 @@ import {
 } from '@/utils/boardItemPicks';
 import i18n from '@/i18n';
 import { useFirestore, type SharedBoardSnapshot } from '@/hooks/useFirestore';
+import { BoardSaveError } from '@/utils/boardSaveError';
 import { TOOLS } from '@/config/tools';
 import { canonicalizeBuildingKeyedRecord } from '@/config/buildings';
 import { DEFAULT_BOARD_BACKGROUND } from '@/config/backgrounds';
@@ -1994,6 +1999,8 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
   }, []);
   // Tracks widget IDs added locally but not yet confirmed by a server snapshot
   const locallyAddedWidgetIds = useRef<Set<string>>(new Set());
+  // Widget ids this tab's board saves sent, so the snapshot merge can tell a delete here from an add elsewhere.
+  const recentlySavedWidgetIds = useRef(new RecentlySavedWidgetIds());
 
   // Sync refs during render (safe — refs are mutable containers, not state)
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
@@ -2229,16 +2236,24 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         widgets: scrubWidgetsPII(baseline.widgets.filter(isSavedWidget)),
       };
 
-      const updatedAt = await saveDashboardFirestore(
-        {
-          ...scrubbed,
-          driveFileId,
-        },
-        scrubbedBaseline,
-        handleDeferredWriteFailed
+      const settleSaved = recentlySavedWidgetIds.current.begin(
+        dashboard.id,
+        dashboard.widgets.map((w) => w.id)
       );
-      rememberSelfWrite(updatedAt);
-      return updatedAt;
+      try {
+        const updatedAt = await saveDashboardFirestore(
+          {
+            ...scrubbed,
+            driveFileId,
+          },
+          scrubbedBaseline,
+          handleDeferredWriteFailed
+        );
+        rememberSelfWrite(updatedAt);
+        return updatedAt;
+      } finally {
+        settleSaved();
+      }
     },
     [
       isAdmin,
@@ -2340,11 +2355,21 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
 
       // For plural saves (like reordering), we'll do Firestore first.
       // CRITICAL: Scrub PII from every dashboard before writing to Firestore.
-      await saveDashboardsFirestore(
-        dashboardsToSave.map(scrubDashboardPII),
-        baselines,
-        handleDeferredWriteFailed
+      const settleSaved = dashboardsToSave.map((d) =>
+        recentlySavedWidgetIds.current.begin(
+          d.id,
+          d.widgets.map((w) => w.id)
+        )
       );
+      try {
+        await saveDashboardsFirestore(
+          dashboardsToSave.map(scrubDashboardPII),
+          baselines,
+          handleDeferredWriteFailed
+        );
+      } finally {
+        for (const settle of settleSaved) settle();
+      }
 
       // Then background sync to Drive
       if (!isAdmin && driveService) {
@@ -2851,11 +2876,15 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
                 const queuedBaseline = deferredSaveBaseline?.(db.id);
                 let savedWidgets: WidgetData[];
                 try {
-                  savedWidgets =
+                  savedWidgets = withRecentlyDeletedWidgets(
                     queuedBaseline?.widgets ??
-                    (JSON.parse(
-                      lastSavedFieldsRef.current.widgets || '[]'
-                    ) as WidgetData[]);
+                      (JSON.parse(
+                        lastSavedFieldsRef.current.widgets || '[]'
+                      ) as WidgetData[]),
+                    db.widgets,
+                    currentActive.widgets,
+                    (id) => recentlySavedWidgetIds.current.has(db.id, id)
+                  );
                 } catch {
                   return currentActive;
                 }
@@ -2942,6 +2971,12 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
                 );
                 lastSavedWidgets = [];
               }
+              lastSavedWidgets = withRecentlyDeletedWidgets(
+                lastSavedWidgets,
+                db.widgets,
+                currentActive.widgets,
+                (id) => recentlySavedWidgetIds.current.has(db.id, id)
+              );
               const lastSavedById = new Map(
                 lastSavedWidgets.map((w) => [w.id, w])
               );
@@ -3619,10 +3654,12 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
   useEffect(() => {
     const parkedBoards = parkedBoardsRef.current;
     const seenUpdatedAts = seenUpdatedAtsRef.current;
+    const recentlySaved = recentlySavedWidgetIds.current;
     return () => {
       for (const entry of parkedBoards.values()) clearTimeout(entry.retryTimer);
       parkedBoards.clear();
       seenUpdatedAts.clear();
+      recentlySaved.clear();
     };
   }, [user?.uid]);
 
@@ -3783,6 +3820,17 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
             writtenAt
           );
           clearSaveRetry();
+          // An edit that undid this save while it ran (a delete of a just-added widget) matched the old baseline, so schedule it now.
+          const current = dashboardsRef.current.find((d) => d.id === active.id);
+          if (
+            !saveTimerRef.current &&
+            current &&
+            activeIdRef.current === active.id &&
+            lastSavedDashboardIdRef.current === active.id &&
+            serializeDashboard(current) !== lastSavedDataRef.current
+          ) {
+            setSaveRetryNonce((n) => n + 1);
+          }
           pendingSaveCountRef.current = Math.max(
             0,
             pendingSaveCountRef.current - 1
@@ -8282,10 +8330,16 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
             'Change saved locally, but syncing it to other boards failed.',
             'error'
           );
-          // Revert only the boards this save touched via the functional form —
+          // Revert only the boards this save didn't land on, via the functional form —
           // a stale full-array revert could clobber a concurrent update.
+          const failed =
+            err instanceof BoardSaveError ? new Set(err.failedIds) : null;
           setDashboards((prev) =>
-            prev.map((d) => previousOtherById.get(d.id) ?? d)
+            prev.map((d) =>
+              failed && !failed.has(d.id)
+                ? d
+                : (previousOtherById.get(d.id) ?? d)
+            )
           );
         }
       }

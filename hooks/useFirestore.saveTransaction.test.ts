@@ -488,6 +488,148 @@ describe('useFirestore – saveDashboards', () => {
     expect(batch.set).not.toHaveBeenCalled();
   });
 
+  const multiTransaction = (serverDocs: Dashboard[]) => {
+    const tx = {
+      get: vi.fn((ref: { id: string }) => {
+        const doc = serverDocs.find((d) => d.id === ref.id);
+        return Promise.resolve({
+          exists: () => !!doc,
+          id: ref.id,
+          data: () => doc,
+        });
+      }),
+      set: vi.fn(),
+    };
+    (firestore.runTransaction as unknown as Fn).mockImplementation(
+      (_db: unknown, fn: (t: typeof tx) => Promise<void>) => fn(tx)
+    );
+    return tx;
+  };
+  const boardWithId = (id: string, widgets: WidgetData[]) => ({
+    ...board(widgets),
+    id,
+  });
+
+  it('saves every board of a cross-board save in one transaction', async () => {
+    (firestore.doc as unknown as Fn).mockImplementation(
+      (_ref: unknown, id: string) => ({ id })
+    );
+    const tx = multiTransaction([
+      boardWithId('d1', [widget('a', 'a0')]),
+      boardWithId('d2', [widget('b', 'b0'), widget('c', 'c-other-device')]),
+    ]);
+    const batch = {
+      set: vi.fn(),
+      commit: vi.fn().mockResolvedValue(undefined),
+    };
+    (firestore.writeBatch as unknown as Fn).mockReturnValue(batch);
+
+    const { result } = renderHook(() => useFirestore('user-1'));
+    await result.current.saveDashboards(
+      [
+        boardWithId('d1', [widget('a', 'a-local')]),
+        boardWithId('d2', [widget('b', 'b-local')]),
+        boardWithId('d3', [widget('n', 'new')]),
+      ],
+      new Map([
+        ['d1', baseline([widget('a', 'a0')])],
+        ['d2', baseline([widget('b', 'b0')])],
+      ])
+    );
+
+    expect(firestore.runTransaction).toHaveBeenCalledTimes(1);
+    const written = new Map(
+      tx.set.mock.calls.map(
+        ([ref, data]) =>
+          [(ref as { id: string }).id, data as Dashboard] as const
+      )
+    );
+    expect([...written.keys()].sort()).toEqual(['d1', 'd2', 'd3']);
+    expect(written.get('d2')?.widgets.map(textOf)).toEqual([
+      'b-local',
+      'c-other-device',
+    ]);
+    expect(batch.commit).not.toHaveBeenCalled();
+  });
+
+  it('writes none of the boards when the cross-board transaction fails', async () => {
+    (firestore.doc as unknown as Fn).mockImplementation(
+      (_ref: unknown, id: string) => ({ id })
+    );
+    // d2 is refused, so any transaction that writes it fails; the rest commit.
+    const committed: string[] = [];
+    (firestore.runTransaction as unknown as Fn).mockImplementation(
+      async (_db: unknown, fn: (t: unknown) => Promise<void>) => {
+        const ids: string[] = [];
+        await fn({
+          get: (ref: { id: string }) =>
+            Promise.resolve({ exists: () => false, id: ref.id }),
+          set: (ref: { id: string }) => ids.push(ref.id),
+        });
+        if (ids.includes('d2'))
+          throw Object.assign(new Error('denied'), {
+            code: 'permission-denied',
+          });
+        committed.push(...ids);
+      }
+    );
+    const batch = {
+      set: vi.fn(),
+      commit: vi.fn().mockResolvedValue(undefined),
+    };
+    (firestore.writeBatch as unknown as Fn).mockReturnValue(batch);
+
+    const { result } = renderHook(() => useFirestore('user-1'));
+    await expect(
+      result.current.saveDashboards(
+        [
+          boardWithId('d1', [widget('a', 'a-local')]),
+          boardWithId('d2', [widget('b', 'b-local')]),
+        ],
+        new Map([
+          ['d1', baseline([widget('a', 'a0')])],
+          ['d2', baseline([widget('b', 'b0')])],
+        ])
+      )
+    ).rejects.toThrow('denied');
+    expect(committed).toEqual([]);
+    expect(batch.commit).not.toHaveBeenCalled();
+    expect(result.current.hasDeferredSave('d1')).toBe(false);
+  });
+
+  it('queues each board of an offline cross-board save to merge once back online', async () => {
+    (firestore.doc as unknown as Fn).mockImplementation(
+      (_ref: unknown, id: string) => ({ id })
+    );
+    (firestore.runTransaction as unknown as Fn).mockRejectedValue(
+      offlineError()
+    );
+    const batch = {
+      set: vi.fn(),
+      commit: vi.fn().mockResolvedValue(undefined),
+    };
+    (firestore.writeBatch as unknown as Fn).mockReturnValue(batch);
+
+    const { result } = renderHook(() => useFirestore('user-1'));
+    await result.current.saveDashboards(
+      [
+        boardWithId('d1', [widget('a', 'a-local')]),
+        boardWithId('d2', [widget('b', 'b-local')]),
+        boardWithId('d3', [widget('n', 'new')]),
+      ],
+      new Map([
+        ['d1', baseline([widget('a', 'a0')])],
+        ['d2', baseline([widget('b', 'b0')])],
+      ])
+    );
+
+    expect(result.current.hasDeferredSave('d1')).toBe(true);
+    expect(result.current.hasDeferredSave('d2')).toBe(true);
+    // A whole-board write queues offline on its own, so it goes in a batch.
+    expect(batch.set).toHaveBeenCalledTimes(1);
+    expect(batch.commit).toHaveBeenCalledTimes(1);
+  });
+
   it('still batch-writes boards that have no baseline', async () => {
     const batch = {
       set: vi.fn(),
