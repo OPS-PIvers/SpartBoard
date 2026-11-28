@@ -5054,6 +5054,24 @@ export const TOUR_ANCHORS = {
     destructive: true,
     panel: true,
   },
+  'quiz-grading.full-credit': {
+    label: 'Full credit in the Quiz grader',
+    perWidgetType: true,
+    persists: true,
+    panel: true,
+  },
+  'quiz-grading.no-credit': {
+    label: 'No credit in the Quiz grader',
+    perWidgetType: true,
+    persists: true,
+    panel: true,
+  },
+  'quiz-grading.reset-to-auto': {
+    label: 'Reset to auto in the Quiz grader',
+    perWidgetType: true,
+    destructive: true,
+    panel: true,
+  },
   'quiz-grading.highlight-select': {
     label: 'Highlight list item in the Quiz grader, by position',
     perField: true,

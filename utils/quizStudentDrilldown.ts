@@ -50,6 +50,8 @@ export interface StudentQuestionLine {
   pointsEarned: number;
   /** 0 when excused: the question leaves this student's denominator. */
   pointsMax: number;
+  /** Set when a teacher override replaced the computed score (D6). */
+  autoPointsEarned?: number;
   answerText: string;
   /** Answer key text on every auto-graded line with a key; null for written ones. */
   correctAnswerText: string | null;
@@ -397,6 +399,9 @@ export function computeStudentDrilldown(
       mark,
       pointsEarned: mark === 'excused' ? 0 : grade.pointsEarned,
       pointsMax: mark === 'excused' ? 0 : grade.pointsMax,
+      ...(grade.autoPointsEarned !== undefined
+        ? { autoPointsEarned: grade.autoPointsEarned }
+        : {}),
       answerText: readableAnswer(q, entry),
     });
   });

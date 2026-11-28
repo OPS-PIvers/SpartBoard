@@ -2763,7 +2763,9 @@
         "paper-over-quota": "Límite diario",
         "paper-blank": "En blanco",
         "paper-image": "No transcrito",
-        "not-counted": "Extra, sin puntuar"
+        "not-counted": "Extra, sin puntuar",
+        "auto-scored": "Auto-scored",
+        "overridden": "Overridden"
       },
       "points": "Score",
       "resizeList": "Resize student list",
@@ -2868,6 +2870,10 @@
         "emptyAnnotations": "No se pueden guardar anotaciones: el estudiante no respondió esta pregunta."
       },
       "undoExcuse": "Undo excuse",
+      "autoScore": "Auto score: {{points}} / {{max}}",
+      "resetToAuto": "Reset to auto",
+      "fullCredit": "Full credit",
+      "noCredit": "No credit",
       "emptyQuestions": {
         "title": "Este cuestionario no tiene preguntas de respuesta libre",
         "body": "La calificación manual solo está disponible para preguntas de respuesta libre."

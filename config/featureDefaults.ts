@@ -1048,6 +1048,20 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  // Roster grading: change any score, grade students with no work (QUIZ_ROSTER_GRADING_AND_REOPEN.md D16).
+  'quiz-roster-grading': {
+    label: 'Quiz roster grading',
+    icon: ClipboardCheck,
+    description: 'Change the score on any question.',
+    stage: 'preview',
+    afterLaunch: 'keep',
+    widget: 'quiz',
+    modalLabel: 'Roster grading',
+    group: 'assigning',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
 
   // Gradebook route and its data layer (docs/plans/shipped/GRADEBOOK.md D5).
   gradebook: {
