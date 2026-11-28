@@ -108,4 +108,16 @@ describe('rubricFromSend', () => {
       '"Lonely" needs at least 2 levels with points. This category was skipped.',
     ]);
   });
+
+  it('warns about part points, which the library needs whole', () => {
+    const { warnings } = rubricFromSend(
+      {
+        criteria: [{ name: 'Voice', levels: [level('a', 0), level('b', 2.5)] }],
+      },
+      'R'
+    );
+    expect(warnings).toEqual([
+      '"Voice" has levels worth part of a point. Change them to whole points before saving.',
+    ]);
+  });
 });

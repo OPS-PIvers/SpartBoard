@@ -45,6 +45,10 @@ export function rubricFromSend(
       });
     }
     levels.sort((a, b) => a.points - b.points);
+    if (levels.some((l) => !Number.isInteger(l.points)))
+      warnings.push(
+        `"${name}" has levels worth part of a point. Change them to whole points before saving.`
+      );
     if (unscored > 0)
       warnings.push(
         `"${name}" has levels with no points. Those levels were skipped.`
