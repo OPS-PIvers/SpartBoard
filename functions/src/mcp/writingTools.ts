@@ -23,6 +23,7 @@ import {
 } from './toolKit';
 import { readRubric, rubricDoc, type Rubric } from './rubricShape';
 import { canUseWidget, loadWidgetAccessContext } from './boardConfig';
+import { moreCardsOn } from './apps';
 
 export const WRITING_TOOLS = [
   'list_writing_assignments',
@@ -75,7 +76,7 @@ const accessCache = new Map<string, { at: number; ok: boolean }>();
 
 export const resetWritingAccessCacheForTests = () => accessCache.clear();
 
-/** Whether this teacher has the Writing widget, cached per uid for a minute. */
+/** Whether this teacher has the Writing widget and the preview flag, cached per uid for a minute. */
 export async function writingOn(
   ctx: ToolContext,
   now = Date.now()
@@ -83,7 +84,8 @@ export async function writingOn(
   const hit = accessCache.get(ctx.uid);
   if (hit && now - hit.at < STATUS_CACHE_MS) return hit.ok;
   const access = await loadWidgetAccessContext(ctx.db, ctx.uid, ctx.email);
-  const { ok } = await canUseWidget(access, 'writing');
+  const ok =
+    (await canUseWidget(access, 'writing')).ok && (await moreCardsOn(ctx));
   accessCache.set(ctx.uid, { at: now, ok });
   return ok;
 }

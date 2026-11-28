@@ -965,7 +965,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     label: 'Claude connector: more preview cards',
     icon: Bot,
     description:
-      'When Claude saves a flashcard set, the teacher sees the cards in the chat and can ask for changes there.',
+      'When Claude saves a flashcard set or video activity, the teacher sees it in the chat and can ask for changes there. Claude can also make and edit Writing assignments.',
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',

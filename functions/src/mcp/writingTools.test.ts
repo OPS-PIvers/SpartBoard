@@ -26,6 +26,11 @@ vi.mock('./boardConfig', async (importOriginal) => ({
   loadWidgetAccessContext: access.load,
   canUseWidget: access.canUse,
 }));
+const cards = vi.hoisted(() => ({ on: vi.fn() }));
+vi.mock('./apps', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./apps')>()),
+  moreCardsOn: cards.on,
+}));
 
 type Data = Record<string, unknown>;
 type Raw = { isError?: boolean; content: { text: string }[] };
@@ -142,6 +147,8 @@ beforeEach(() => {
   access.canUse.mockReset();
   access.load.mockResolvedValue({});
   access.canUse.mockResolvedValue({ ok: true });
+  cards.on.mockReset();
+  cards.on.mockResolvedValue(true);
 });
 
 describe('normalizeWriting', () => {
@@ -406,6 +413,11 @@ describe('writing tools', () => {
 });
 
 describe('writingOn', () => {
+  it('is off without the preview flag even with the widget', async () => {
+    cards.on.mockResolvedValue(false);
+    expect(await writingOn(ctxFor(fakeDb().db), 1000)).toBe(false);
+  });
+
   it('caches the answer per uid for a minute', async () => {
     const ctx = ctxFor(fakeDb().db);
     expect(await writingOn(ctx, 1000)).toBe(true);
