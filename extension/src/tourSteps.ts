@@ -11,7 +11,7 @@ import {
   type StepPictures,
   type StepsViewStep,
 } from '@/components/tours/steps/stepsModel';
-import type { ApiFailure } from './spartboardApi';
+import type { TourFailure } from './spartboardApi';
 
 export interface PanelTourSteps {
   title: string;
@@ -24,7 +24,7 @@ export interface PanelTourSteps {
 }
 
 export type TourStepsReply =
-  { ok: true; tour: PanelTourSteps } | { ok: false; why: ApiFailure };
+  { ok: true; tour: PanelTourSteps } | { ok: false; why: TourFailure };
 
 const MAX_STEPS = 200;
 

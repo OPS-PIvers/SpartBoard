@@ -261,8 +261,27 @@ const TopOverlay: React.FC<Omit<Props, 'i18n'>> = ({
   // Check mode: Next moves on from any step without the real click (C12).
   const checking = state.check !== undefined;
   const result = state.check && state.check !== 'pending' ? state.check : null;
+  // Read to screen readers on each step; the overlay never moves focus off the page.
+  const announcement =
+    state.status === 'shown' || state.status === 'fallback'
+      ? [
+          t('tours.progress', { current: state.current, total: state.total }),
+          state.title.trim() || t('tours.stepFallbackTitle'),
+          state.text.replace(/\*\*/g, ''),
+        ]
+          .filter(Boolean)
+          .join('. ')
+      : '';
   return (
     <>
+      <div
+        aria-live="polite"
+        aria-atomic="true"
+        data-testid="tour-announcer"
+        className="sr-only"
+      >
+        {announcement}
+      </div>
       {(lit || shownRect) && (
         <TourSpotlight
           rect={shownRect}
