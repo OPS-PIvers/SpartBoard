@@ -7,6 +7,7 @@ import {
   LayoutTemplate,
   Link2,
   Sparkles,
+  Table2,
   Type,
   X,
 } from 'lucide-react';
@@ -379,8 +380,10 @@ const SourceRow: React.FC<{
                 const Icon =
                   route.landing === 'board'
                     ? LayoutTemplate
-                    : (tool?.icon ??
-                      (route.widgetType === 'sticker' ? Image : Globe));
+                    : route.landing === 'library'
+                      ? Table2
+                      : (tool?.icon ??
+                        (route.widgetType === 'sticker' ? Image : Globe));
                 const ai = usesAi(target, source, aiOn);
                 return (
                   <button

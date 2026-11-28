@@ -87,6 +87,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'import-new-board',
   'import-notebook',
   'import-pdf',
+  'import-rubric',
   'import-schoology-course',
   'import-sticker',
   'import-straight-to-board',

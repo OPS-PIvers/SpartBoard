@@ -229,6 +229,38 @@ export interface ImportForm {
   leftOut?: Partial<Record<ImportFormLeftOut, number>>;
 }
 
+/** Platform id of the Schoology readers. */
+export const SCHOOLOGY_PLATFORM = 'schoology';
+
+// Schoology rubric caps (D22), checked by the server; the review trims to SpartBoard's own rubric limits.
+export const IMPORT_MAX_RUBRIC_CRITERIA = 50;
+export const IMPORT_MAX_RUBRIC_LEVELS = 12;
+export const IMPORT_MAX_RUBRIC_TEXT_CHARS = 5000;
+
+/** One rating as the source lists it; `points` is null when the source shows none. */
+export interface ImportRubricLevel {
+  label: string;
+  points: number | null;
+  description?: string;
+}
+
+/** A rubric a Platform reader found (D22), levels in the source's order; plain text only. */
+export interface ImportRubric {
+  description?: string;
+  criteria: {
+    name: string;
+    description?: string;
+    levels: ImportRubricLevel[];
+  }[];
+}
+
+export const IMPORT_MAX_DISCUSSION_CHARS = 20_000;
+
+/** A discussion's prompt (D10); never the posts under it. */
+export interface ImportDiscussion {
+  prompt: string;
+}
+
 /** Body of `importInboxV1` (D14). */
 export interface ImportSendRequest {
   url: string;
@@ -242,6 +274,8 @@ export interface ImportSendRequest {
   video?: ImportVideoLesson;
   cards?: ImportCardSet;
   form?: ImportForm;
+  rubric?: ImportRubric;
+  discussion?: ImportDiscussion;
 }
 
 /** A stored Send, `users/{uid}/import_inbox/{id}`; `expireAt` (a Timestamp) drives the TTL. */

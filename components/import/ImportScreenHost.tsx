@@ -8,6 +8,12 @@ import { useImportConversionSettingsState } from '@/hooks/useImportConversionSet
 import { useViewAsOutward } from '@/hooks/useViewAsOutward';
 import type { ConversionInput } from '@/utils/import/aiConversion';
 import { BoardImportFlow } from './conversion/BoardImportFlow';
+import { RubricImportReview } from './RubricImportReview';
+import { saveRubricDoc } from '@/hooks/useRubrics';
+import {
+  rubricFromSend,
+  type RubricFromSend,
+} from '@/utils/import/rubricFromSend';
 import {
   IMPORT_INBOX_EVENT,
   IMPORT_INBOX_PARAM,
@@ -91,6 +97,11 @@ interface ImportScreenHostProps {
   placeNotebook: (file: File, point?: ImportDropPoint) => void;
 }
 
+interface RubricJob extends RubricFromSend {
+  id: string;
+  sentId?: string;
+}
+
 interface BoardJob {
   id: string;
   input: ConversionInput;
@@ -106,6 +117,8 @@ export const ImportScreenHost: React.FC<ImportScreenHostProps> = (props) => {
   const [courseFile, setCourseFile] = useState<File | null>(null);
   const inbox = useFormsGate(useImportInbox(user?.uid, sendOn));
   const [boardJob, setBoardJob] = useState<BoardJob | null>(null);
+  const [rubricJob, setRubricJob] = useState<RubricJob | null>(null);
+  const { addToast } = useDashboard();
   // The extension's "Open in SpartBoard" lands on /?importInbox=1 after a Send.
   useEffect(() => {
     const url = new URL(window.location.href);
@@ -144,6 +157,7 @@ export const ImportScreenHost: React.FC<ImportScreenHostProps> = (props) => {
           request={request}
           inbox={inbox}
           onStartBoard={setBoardJob}
+          onRubric={setRubricJob}
           onCourse={
             courseOn
               ? (file) => {
@@ -169,6 +183,27 @@ export const ImportScreenHost: React.FC<ImportScreenHostProps> = (props) => {
           }}
         />
       )}
+      {rubricJob && user && (
+        <RubricImportReview
+          key={rubricJob.id}
+          draft={rubricJob.rubric}
+          warnings={rubricJob.warnings}
+          onCancel={() => setRubricJob(null)}
+          onSave={async (rubric) => {
+            await saveRubricDoc(user.uid, rubric);
+            setRubricJob(null);
+            addToast(
+              `“${rubric.title}” saved to your rubric library.`,
+              'success'
+            );
+            const sentId = rubricJob.sentId;
+            if (sentId)
+              void inbox.remove(sentId).catch((err: unknown) => {
+                console.error('[Import] could not remove a sent page', err);
+              });
+          }}
+        />
+      )}
       {courseFile && (
         <LazyChunkErrorBoundary>
           <Suspense fallback={null}>
@@ -188,6 +223,7 @@ const OpenImportScreen: React.FC<
     request: ImportScreenRequest;
     inbox: ImportInbox;
     onStartBoard: (job: BoardJob) => void;
+    onRubric: (job: RubricJob) => void;
     onCourse?: (file: File) => void;
   }
 > = ({
@@ -198,6 +234,7 @@ const OpenImportScreen: React.FC<
   placePdf,
   placeNotebook,
   onStartBoard,
+  onRubric,
 }) => {
   const { canAccessWidget, canAccessFeature, ensureGoogleScope } = useAuth();
   const outward = useViewAsOutward();
@@ -450,6 +487,18 @@ const OpenImportScreen: React.FC<
     }
     if (usesAi(target, source, aiOn)) {
       void convert(source, target);
+      return;
+    }
+    if (r.landing === 'library') {
+      const sent = source.inboxItem?.rubric;
+      closeImportScreen();
+      if (!sent) return;
+      const sentId = sentIdOf(source);
+      onRubric({
+        id: crypto.randomUUID(),
+        ...rubricFromSend(sent, source.title ?? source.inboxItem?.title ?? ''),
+        ...(sentId ? { sentId } : {}),
+      });
       return;
     }
     if (target === 'sticker' && source.file) {

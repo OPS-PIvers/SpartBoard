@@ -12083,6 +12083,7 @@ export type GlobalFeature =
   | 'import-board-drop'
   | 'import-flashcards'
   | 'import-google-forms'
+  | 'import-rubric'
   | 'import-activity-wall'
   | 'import-new-board'
   | 'import-guided-learning'

@@ -62,7 +62,9 @@ export type ImportSourceKind =
   /** A card set a Platform reader sent (IMPORT.md D38); only ever handed over, never picked. */
   | 'cards'
   /** A Google Form the extension sent; only ever handed over, never picked. */
-  | 'form';
+  | 'form'
+  /** A discussion prompt the extension sent (IMPORT.md D10); only ever handed over, never picked. */
+  | 'discussion';
 
 /* ─── Generic value objects ───────────────────────────────────────────────── */
 
@@ -580,7 +582,8 @@ export type ImportSourcePayload =
   /** Import's AI Conversion of already-read text (docs/plans/IMPORT.md D8, D10). */
   | { kind: 'conversion'; input: ConversionInput }
   | { kind: 'cards'; set: ImportCardSet }
-  | { kind: 'form'; form: ImportForm; title: string };
+  | { kind: 'form'; form: ImportForm; title: string }
+  | { kind: 'discussion'; prompt: string; title: string };
 
 /** Parser result — `warnings` surface non-fatal issues in the preview. */
 export interface ImportParseResult<TData> {
