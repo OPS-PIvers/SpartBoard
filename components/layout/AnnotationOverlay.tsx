@@ -471,6 +471,7 @@ export const AnnotationOverlay: React.FC = () => {
     handleSelectPointerMove,
     handleSelectPointerUp,
     hitsSelectable,
+    cancelTransform,
     handleKeyDown: handleSelectKeyDown,
     clearSelection,
   } = useSelection({
@@ -572,6 +573,14 @@ export const AnnotationOverlay: React.FC = () => {
     const pos = clientToCanvas(e.clientX, e.clientY);
     if (pos) handleSelectPointerUp(e, pos);
   });
+  // A gesture the browser took over leaves the ink where it was.
+  const routePointerCancel = useEffectEvent((e: PointerEvent) => {
+    if (e.pointerId !== selectGestureRef.current) return;
+    e.stopPropagation();
+    selectGestureRef.current = null;
+    cancelTransform();
+    setPreviewObject(null);
+  });
   const routeClick = useEffectEvent((e: MouseEvent) => {
     if (!suppressClickRef.current) return;
     suppressClickRef.current = false;
@@ -594,19 +603,20 @@ export const AnnotationOverlay: React.FC = () => {
     const down = (e: PointerEvent) => routePointerDown(e);
     const move = (e: PointerEvent) => routePointerMove(e);
     const up = (e: PointerEvent) => routePointerUp(e);
+    const cancel = (e: PointerEvent) => routePointerCancel(e);
     const click = (e: MouseEvent) => routeClick(e);
     const dblclick = (e: MouseEvent) => routeDoubleClick(e);
     window.addEventListener('pointerdown', down, true);
     window.addEventListener('pointermove', move, true);
     window.addEventListener('pointerup', up, true);
-    window.addEventListener('pointercancel', up, true);
+    window.addEventListener('pointercancel', cancel, true);
     window.addEventListener('click', click, true);
     window.addEventListener('dblclick', dblclick, true);
     return () => {
       window.removeEventListener('pointerdown', down, true);
       window.removeEventListener('pointermove', move, true);
       window.removeEventListener('pointerup', up, true);
-      window.removeEventListener('pointercancel', up, true);
+      window.removeEventListener('pointercancel', cancel, true);
       window.removeEventListener('click', click, true);
       window.removeEventListener('dblclick', dblclick, true);
       selectGestureRef.current = null;

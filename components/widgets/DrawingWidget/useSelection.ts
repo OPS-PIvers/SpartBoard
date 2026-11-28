@@ -93,6 +93,8 @@ interface UseSelectionResult {
   handleSelectPointerUp: (e: SelectPointerEvent, pos: Point) => void;
   /** True when a pointer-down at `pos` would grab a handle or an object. */
   hitsSelectable: (pos: Point) => boolean;
+  /** Drops the gesture in progress without committing it. */
+  cancelTransform: () => void;
   handleKeyDown: (e: React.KeyboardEvent) => void;
   /** Imperatively clear the selection. Wired from Widget when active tool
    *  switches away from 'select'. */
@@ -183,6 +185,11 @@ export const useSelection = ({
   const clearSelection = useCallback(() => {
     setSelectedId(null);
     setAwaitingId(null);
+    setTransformState(null);
+    setGuides((g) => (g.length === 0 ? g : []));
+  }, []);
+
+  const cancelTransform = useCallback(() => {
     setTransformState(null);
     setGuides((g) => (g.length === 0 ? g : []));
   }, []);
@@ -390,6 +397,7 @@ export const useSelection = ({
     handleSelectPointerMove,
     handleSelectPointerUp,
     hitsSelectable,
+    cancelTransform,
     handleKeyDown,
     clearSelection,
     selectObject,

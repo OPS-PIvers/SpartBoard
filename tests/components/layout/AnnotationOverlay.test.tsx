@@ -1059,6 +1059,27 @@ describe('AnnotationOverlay — select tool pass-through', () => {
     expect(widgetClick).toHaveBeenCalledTimes(1);
   });
 
+  it('a cancelled drag on ink commits nothing', async () => {
+    setupContext({
+      annotationState: baseState({ activeTool: 'select', objects: [line] }),
+    });
+    const update = vi.mocked(useDashboard)().updateAnnotationObject;
+    const canvas = mountCanvas();
+    const at = (x: number, y: number) => ({
+      clientX: x,
+      clientY: y,
+      button: 0,
+      pointerId: 1,
+    });
+    fireEvent.pointerDown(widgetButton, at(200, 102));
+    await waitFor(() => expect(canvas.dataset.selectedId).toBe('ink-line'));
+    fireEvent.pointerMove(widgetButton, at(260, 160));
+    fireEvent.pointerCancel(widgetButton, at(260, 160));
+    fireEvent.pointerUp(widgetButton, at(260, 160));
+    expect(update).not.toHaveBeenCalled();
+    expect(widgetPointerDown).not.toHaveBeenCalled();
+  });
+
   it('a pen keeps the whole screen', () => {
     setupContext({
       annotationState: baseState({ activeTool: 'pen', objects: [line] }),
