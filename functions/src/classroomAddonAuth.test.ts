@@ -3277,6 +3277,35 @@ describe('classroomAddonNet.fetchClassStudents pagination', () => {
     expect(students).toHaveLength(400);
   });
 
+  it('keeps earlier pages when a later page fails', async () => {
+    const page = Array.from({ length: 200 }, (_, i) => ({
+      sourcedId: `s${i}`,
+    }));
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.spyOn(axios, 'get')
+      .mockResolvedValueOnce({ data: { users: page } })
+      .mockRejectedValueOnce(new Error('timeout'));
+    const students = await classroomAddonNet.fetchClassStudents(
+      'https://t.example',
+      'id',
+      'secret',
+      'c1'
+    );
+    expect(students).toHaveLength(200);
+  });
+
+  it('still throws when the first page fails', async () => {
+    vi.spyOn(axios, 'get').mockRejectedValueOnce(new Error('down'));
+    await expect(
+      classroomAddonNet.fetchClassStudents(
+        'https://t.example',
+        'id',
+        'secret',
+        'c1'
+      )
+    ).rejects.toThrow('down');
+  });
+
   it('stops at the page cap when the server ignores offset', async () => {
     const page = Array.from({ length: 200 }, (_, i) => ({
       sourcedId: `s${i}`,
