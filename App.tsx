@@ -14,6 +14,10 @@ import { useDashboard } from './context/useDashboard';
 import { DialogProvider } from './context/DialogContext';
 import { DialogContainer } from './components/common/DialogContainer';
 import { UpdateNotification } from './components/layout/UpdateNotification';
+import {
+  ForceReloadWatcher,
+  StudentForceReloadWatcher,
+} from './components/layout/ForceReloadWatcher';
 import { DriveDisconnectBanner } from './components/common/DriveDisconnectBanner';
 import { DriveOfflineGrantCard } from './components/common/DriveOfflineGrantCard';
 import { SchoologyLinkNudge } from './components/classes/SchoologyLinkNudge';
@@ -986,6 +990,7 @@ const AppContent: React.FC = () => {
       )}
       <DashboardView />
       <UpdateNotification />
+      <ForceReloadWatcher enabled={canAccessFeature('force-reload-stale')} />
       <DriveDisconnectBanner />
       <DriveOfflineGrantCard />
       <SchoologyLinkNudge />
@@ -2210,6 +2215,7 @@ const App: React.FC = () => {
               <MyAssignmentsPage />
             </Suspense>
             <StudentTours />
+            <StudentForceReloadWatcher />
           </RequireStudentAuth>
         </StudentAuthProvider>
         <DialogContainer />

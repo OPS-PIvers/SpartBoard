@@ -41,6 +41,17 @@ Once you're happy with your change:
 
 User-facing release notes live in `public/changelog.json` (committed) plus the fragment files in `changelog.d/`. Each PR adds its notes as its own `changelog.d/<name>.json` file, so parallel PRs never conflict over the shared file. The app serves the two merged, and `pnpm changelog:collect` folds the fragments into `public/changelog.json` after each release (see `changelog.d/README.md`). The latest entry's `version` is what `scripts/generate-version.js` writes into `version.json`, which is what the running app polls to detect "Update Available". So adding a new changelog entry **is** cutting a release as far as the toast is concerned.
 
+### Must-reload releases (minimum build)
+
+Most releases only show the "Update Available" prompt. A release that must reach every open tab, such as a fix for runaway reads or egress, can set a **minimum build** so tabs on an older build reload themselves.
+
+- **How to set it.** In the release, bump the integer in `config/minBuild.json` by 1 (for example `{ "minBuild": 0 }` to `{ "minBuild": 1 }`) and commit it to `dev-paul` with the subject `release: must reload (minBuild N)`, before the `dev-paul` into `main` PR merges. Never lower it, and never edit `public/version.json` (it is generated).
+- **What it does.** `scripts/generate-version.js` writes `minBuild` into `version.json`, and the bundle carries the value it was built with. A tab whose own `minBuild` is lower than the served one is a must-reload tab (`hooks/useAppVersion.ts`). An ordinary release leaves the number alone and keeps today's prompt.
+- **When the tab reloads.** Only at a safe moment (`utils/reloadSafety.ts`, `hooks/useForceReload.ts`): hidden for a minute, or visible with no input for 15 minutes and no embed on the page. Never with an unsaved board, a dirty editor, an open dialog, a focused text field, fullscreen, playing media, a recording, a Go Live session, a teacher-paced quiz or a live Video Activity. Code that must hold a reload registers with `useBlockReload` (`utils/reloadBlockers.ts`). Until a safe moment comes, the prompt stays up, and a must-reload prompt shows even if an ordinary one was dismissed. A tab reloads at most once per minimum build in ten minutes, so a stale CDN can't loop it.
+- **Student pages** reload only on the My Assignments page, between activities, never inside an attempt.
+- **Gate.** All of this is behind the `force-reload-stale` preview flag: teacher tabs check `canAccessFeature`, and student pages act only once the row is Public with no buildings. Tabs built before this feature shipped can't be forced; they still only prompt.
+- **For the `promote` skill.** Suggest "must reload" when the release fixes a cost or data-safety problem that old tabs keep causing. After Paul confirms, make the bump commit above and name it in the release PR description.
+
 When you're ready to ship a release:
 
 1. Run `pnpm changelog:draft` to print a draft entry sourced from your recent commits.

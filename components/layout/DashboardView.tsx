@@ -1,4 +1,5 @@
 import React, { useMemo, useEffect } from 'react';
+import { useBlockReload } from '@/utils/reloadBlockers';
 import { isSpotlightLive } from '@/utils/spotlightOverlay';
 import { createPortal } from 'react-dom';
 import { useGesture } from '@use-gesture/react';
@@ -558,6 +559,7 @@ export const DashboardView: React.FC = () => {
     canAccessFeature('live-session')
   );
   const liveState = deriveLiveSessionState(session);
+  useBlockReload(session?.isActive === true, 'live-session');
 
   const [lastDashboardId, setLastDashboardId] = React.useState<
     string | undefined
