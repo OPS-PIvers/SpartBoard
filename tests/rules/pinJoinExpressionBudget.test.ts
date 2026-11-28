@@ -1,4 +1,4 @@
-// Worst-case legitimate PIN joins stay under the 1,000-expression rules limit. Requires the Firestore emulator.
+// Worst-case legitimate PIN joins keep about 50 expressions spare under the 1,000-expression rules limit. Requires the Firestore emulator.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
@@ -9,6 +9,7 @@ import {
 } from '@firebase/rules-unit-testing';
 import { doc, serverTimestamp, setDoc, writeBatch } from 'firebase/firestore';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
+import { withExpressionMargin } from './expressionMargin';
 
 const PROJECT_ID = 'spartboard-pin-join-budget';
 const TEACHER = 'teacher-pjb';
@@ -71,7 +72,14 @@ beforeAll(async () => {
   testEnv = await initializeTestEnvironment({
     projectId: PROJECT_ID,
     firestore: {
-      rules: readFileSync(RULES_PATH, 'utf8'),
+      rules: withExpressionMargin(
+        readFileSync(RULES_PATH, 'utf8'),
+        [
+          'match /quiz_sessions/{sessionId}',
+          'match /video_activity_sessions/{sessionId}',
+        ],
+        10
+      ),
       host: process.env.FIRESTORE_EMULATOR_HOST?.split(':')[0] ?? '127.0.0.1',
       port: Number(
         process.env.FIRESTORE_EMULATOR_HOST?.split(':')[1] ?? '8080'
