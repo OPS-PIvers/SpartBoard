@@ -409,3 +409,43 @@ describe('pullSyncedQuiz — applies pulled behavior to metadata', () => {
     expect(payloads[0]).toMatchObject({ behavior: OTHER_BEHAVIOR });
   });
 });
+
+describe('detachSyncLinkage — clears only the matching local linkage', () => {
+  const linked = (groupId: string) => ({
+    exists: () => true,
+    data: () => ({
+      id: 'quiz-1',
+      title: 'Q',
+      sync: { groupId, lastSyncedVersion: 1 },
+    }),
+  });
+
+  beforeEach(() => {
+    (firestore.deleteField as unknown as Mock).mockReturnValue('DELETE');
+    (firestore.updateDoc as unknown as Mock).mockResolvedValue(undefined);
+  });
+
+  it('removes `sync` when it still points at the group', async () => {
+    (firestore.getDoc as unknown as Mock).mockResolvedValue(linked('g1'));
+    const { result } = renderHook(() => useQuiz(UID));
+    await act(() => result.current.detachSyncLinkage('quiz-1', 'g1'));
+    expect(firestore.updateDoc).toHaveBeenCalledWith(
+      { __ref: `users/${UID}/quizzes/quiz-1` },
+      { sync: 'DELETE' }
+    );
+    expect(firestore.setDoc).not.toHaveBeenCalled();
+  });
+
+  it('leaves a linkage to a different group alone', async () => {
+    (firestore.getDoc as unknown as Mock).mockResolvedValue(linked('g2'));
+    const { result } = renderHook(() => useQuiz(UID));
+    await act(() => result.current.detachSyncLinkage('quiz-1', 'g1'));
+    expect(firestore.updateDoc).not.toHaveBeenCalled();
+  });
+
+  it('does nothing for a quiz no longer in the library', async () => {
+    const { result } = renderHook(() => useQuiz(UID));
+    await act(() => result.current.detachSyncLinkage('quiz-1', 'g1'));
+    expect(firestore.updateDoc).not.toHaveBeenCalled();
+  });
+});

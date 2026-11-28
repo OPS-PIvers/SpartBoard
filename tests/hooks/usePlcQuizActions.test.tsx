@@ -125,6 +125,7 @@ const saveQuiz = vi.fn().mockResolvedValue({
 });
 const deleteQuiz = vi.fn().mockResolvedValue(undefined);
 const attachSyncLinkage = vi.fn().mockResolvedValue(undefined);
+const detachSyncLinkage = vi.fn().mockResolvedValue(undefined);
 const loadQuizData = vi.fn().mockResolvedValue({
   id: 'quiz-personal-1',
   title: 'Photosynthesis Quiz',
@@ -150,6 +151,7 @@ vi.mock('@/hooks/useQuiz', () => ({
     saveQuiz,
     deleteQuiz,
     attachSyncLinkage,
+    detachSyncLinkage,
     loadQuizData,
     loadSyncedTranslations,
     pullSyncedQuiz,
@@ -274,6 +276,7 @@ describe('usePlcQuizActions', () => {
     });
     deleteQuiz.mockResolvedValue(undefined);
     attachSyncLinkage.mockResolvedValue(undefined);
+    detachSyncLinkage.mockResolvedValue(undefined);
     loadQuizData.mockResolvedValue({
       id: 'quiz-personal-1',
       title: 'Photosynthesis Quiz',
@@ -743,7 +746,7 @@ describe('usePlcQuizActions', () => {
       expect(await screen.findByText(/Already shared/i)).toBeInTheDocument();
     });
 
-    it('rolls back (leaves) the newly-created sync group when the PLC entry write fails, logging an orphaned-group error', async () => {
+    it('unlinks the quiz and leaves the new sync group when the PLC entry write fails', async () => {
       writePlcQuizEntry.mockRejectedValueOnce(new Error('entry write failed'));
       mockPersonalQuizzes = [personal];
       renderSubject();
@@ -753,12 +756,32 @@ describe('usePlcQuizActions', () => {
       await waitFor(() =>
         expect(addToast).toHaveBeenCalledWith('entry write failed', 'error')
       );
-      // attachSyncLinkage succeeded (group created+linked) so this is the
-      // "orphaned group" branch — createSyncedQuizGroup ran but the header
-      // write didn't, leaving the group without a callLeaveSyncedQuizGroup
-      // rollback (only the linkage-failure branch below rolls the group
-      // itself back).
       expect(createSyncedQuizGroup).toHaveBeenCalledTimes(1);
+      const [, { groupId }] = attachSyncLinkage.mock.calls[0] as [
+        string,
+        { groupId: string },
+      ];
+      expect(detachSyncLinkage).toHaveBeenCalledWith(personal.id, groupId);
+      expect(callLeaveSyncedQuizGroup).toHaveBeenCalledWith(groupId);
+      expect(detachSyncLinkage.mock.invocationCallOrder[0]).toBeLessThan(
+        callLeaveSyncedQuizGroup.mock.invocationCallOrder[0]
+      );
+    });
+
+    it('does not unlink a quiz that was already synced when the PLC entry write fails', async () => {
+      writePlcQuizEntry.mockRejectedValueOnce(new Error('entry write failed'));
+      mockPersonalQuizzes = [
+        { ...personal, sync: { groupId: 'sync-other', lastSyncedVersion: 3 } },
+      ];
+      renderSubject();
+      fireEvent.click(screen.getByText('OpenShare'));
+      fireEvent.click(await screen.findByRole('button', { name: /^Share$/ }));
+
+      await waitFor(() =>
+        expect(addToast).toHaveBeenCalledWith('entry write failed', 'error')
+      );
+      expect(detachSyncLinkage).not.toHaveBeenCalled();
+      expect(callLeaveSyncedQuizGroup).not.toHaveBeenCalled();
     });
 
     it('rolls back (leaves) the newly-created sync group when attachSyncLinkage fails', async () => {

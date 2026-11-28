@@ -255,6 +255,8 @@ export function useSandboxedQuiz(api: UseQuizResult): UseQuizResult {
     importSharedQuiz: () => Promise.resolve(),
     attachSyncLinkage: (id, linkage) =>
       isSandboxed(id) ? Promise.resolve() : api.attachSyncLinkage(id, linkage),
+    detachSyncLinkage: (id, groupId) =>
+      isSandboxed(id) ? Promise.resolve() : api.detachSyncLinkage(id, groupId),
     pullSyncedQuiz: (meta) =>
       isSandboxed(meta.id) ? Promise.resolve(meta) : api.pullSyncedQuiz(meta),
     detachSyncedQuiz: (meta) =>
@@ -304,6 +306,8 @@ export function useSandboxedVideoActivity(
     },
     attachSyncLinkage: (id, linkage) =>
       isSandboxed(id) ? Promise.resolve() : api.attachSyncLinkage(id, linkage),
+    detachSyncLinkage: (id, groupId) =>
+      isSandboxed(id) ? Promise.resolve() : api.detachSyncLinkage(id, groupId),
     pullSyncedVideoActivity: (meta) =>
       isSandboxed(meta.id)
         ? Promise.resolve(meta)

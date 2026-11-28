@@ -36,6 +36,7 @@ vi.mock('react-i18next', () => ({
 const mockCreateAssignment = vi.fn();
 const mockLoadActivityData = vi.fn();
 const mockAttachSyncLinkage = vi.fn();
+const mockDetachSyncLinkage = vi.fn();
 const mockAddToast = vi.fn();
 
 const fakeActivity: VideoActivityMetadata = {
@@ -68,6 +69,7 @@ vi.mock('@/hooks/useVideoActivity', () => ({
     activities: [fakeActivity],
     loadActivityData: mockLoadActivityData,
     attachSyncLinkage: mockAttachSyncLinkage,
+    detachSyncLinkage: mockDetachSyncLinkage,
     isDriveConnected: true,
     saveActivity: vi.fn(),
     deleteActivity: vi.fn(),
@@ -261,6 +263,46 @@ describe('PlcNewVideoActivityAssignmentModal — assign stepper', () => {
     await waitFor(() =>
       expect(mockAddToast).toHaveBeenCalledWith('offline', 'error')
     );
+  });
+
+  it('unlinks the activity and leaves the new sync group when creating fails', async () => {
+    const {
+      createSyncedVideoActivityGroup,
+      callLeaveSyncedVideoActivityGroup,
+    } = await import('@/hooks/useSyncedVideoActivityGroups');
+    vi.mocked(createSyncedVideoActivityGroup).mockClear();
+    vi.mocked(callLeaveSyncedVideoActivityGroup).mockClear();
+    mockAttachSyncLinkage.mockResolvedValue(undefined);
+    mockDetachSyncLinkage.mockReset();
+    mockDetachSyncLinkage.mockResolvedValue(undefined);
+    mockCreateAssignment.mockRejectedValueOnce(new Error('offline'));
+    await renderAndPickActivity();
+    fireEvent.click(screen.getByRole('button', { name: /^Assign$/ }));
+    await waitFor(() =>
+      expect(callLeaveSyncedVideoActivityGroup).toHaveBeenCalled()
+    );
+    const groupId = vi.mocked(createSyncedVideoActivityGroup).mock.calls[0][0]
+      .groupId;
+    expect(mockDetachSyncLinkage).toHaveBeenCalledWith('va-1', groupId);
+    expect(callLeaveSyncedVideoActivityGroup).toHaveBeenCalledWith(groupId);
+    expect(mockDetachSyncLinkage.mock.invocationCallOrder[0]).toBeLessThan(
+      vi.mocked(callLeaveSyncedVideoActivityGroup).mock.invocationCallOrder[0]
+    );
+  });
+
+  it('keeps the new sync group once the assignment exists', async () => {
+    mockAttachSyncLinkage.mockResolvedValue(undefined);
+    mockDetachSyncLinkage.mockReset();
+    await renderAndPickActivity();
+    fireEvent.click(screen.getByRole('button', { name: /^Assign$/ }));
+    await waitFor(() => expect(mockCreateAssignment).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(mockAddToast).toHaveBeenCalledWith(
+        'Assignment created.',
+        'success'
+      )
+    );
+    expect(mockDetachSyncLinkage).not.toHaveBeenCalled();
   });
 
   it("sources sessionOptions/attemptLimit from the picked activity's behavior on submit", async () => {
