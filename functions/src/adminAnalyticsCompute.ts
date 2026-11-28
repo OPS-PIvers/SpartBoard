@@ -42,6 +42,7 @@ import {
   widgetDayCounts,
   writeWidgetDay,
 } from './adminWidgetUsage';
+import { type ClaudeUsage, readClaudeUsage } from './adminAnalyticsClaude';
 
 export interface AdminAnalyticsPayload {
   users: {
@@ -77,6 +78,8 @@ export interface AdminAnalyticsPayload {
   // Omitted when the student sign-in read fails.
   students?: { monthly: number; daily: number };
   history?: AnalyticsHistory;
+  // Omitted when the Claude connector read fails.
+  claude?: ClaudeUsage;
   // Compute-time signals. `partial` is set when one or more
   // `auth().getUsers()` chunks failed during compute — the engagement
   // counts that depend on email/uid resolution will be lower than reality.
@@ -836,6 +839,20 @@ export async function computeAnalyticsForOrg(
     }
   }
 
+  // A failed read drops the Claude section, never the whole snapshot.
+  let claude: ClaudeUsage | undefined;
+  try {
+    const emailByUid = new Map<string, string>();
+    for (const [uid, m] of memberByUid) emailByUid.set(uid, m.email);
+    claude = await readClaudeUsage(db, memberUids, emailByUid, now);
+  } catch (err) {
+    console.error('[getAdminAnalytics] claude usage failed', {
+      ...logContext,
+      orgId,
+      error: err instanceof Error ? err.message : String(err),
+    });
+  }
+
   return {
     users: {
       total: totalEngagement.total,
@@ -872,6 +889,7 @@ export async function computeAnalyticsForOrg(
     },
     ...(students ? { students } : {}),
     ...(history ? { history } : {}),
+    ...(claude ? { claude } : {}),
     // Only emit `meta` when something noteworthy happened during compute —
     // keeps the snapshot payload identical to the previous shape for the
     // common all-chunks-succeeded path.
