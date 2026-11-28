@@ -2763,7 +2763,9 @@
         "paper-over-quota": "Tageslimit",
         "paper-blank": "Leer",
         "paper-image": "Nicht transkribiert",
-        "not-counted": "Zusätzlich, nicht bewertet"
+        "not-counted": "Zusätzlich, nicht bewertet",
+        "auto-scored": "Auto-scored",
+        "overridden": "Overridden"
       },
       "points": "Score",
       "resizeList": "Resize student list",
@@ -2868,6 +2870,10 @@
         "emptyAnnotations": "Anmerkungen können nicht gespeichert werden: Der Schüler hat diese Frage nicht beantwortet."
       },
       "undoExcuse": "Undo excuse",
+      "autoScore": "Auto score: {{points}} / {{max}}",
+      "resetToAuto": "Reset to auto",
+      "fullCredit": "Full credit",
+      "noCredit": "No credit",
       "emptyQuestions": {
         "title": "Dieses Quiz enthält keine Fragen mit freier Antwort",
         "body": "Manuelle Bewertung ist nur für Fragen mit freier Antwort verfügbar."

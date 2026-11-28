@@ -4068,7 +4068,9 @@
         "paper-over-quota": "Daily limit",
         "paper-blank": "Blank",
         "paper-image": "Not transcribed",
-        "not-counted": "Extra, not scored"
+        "not-counted": "Extra, not scored",
+        "auto-scored": "Auto-scored",
+        "overridden": "Overridden"
       },
       "points": "Score",
       "resizeList": "Resize student list",
@@ -4173,6 +4175,10 @@
         "emptyAnnotations": "Can't save annotations: the student didn't answer this question."
       },
       "undoExcuse": "Undo excuse",
+      "autoScore": "Auto score: {{points}} / {{max}}",
+      "resetToAuto": "Reset to auto",
+      "fullCredit": "Full credit",
+      "noCredit": "No credit",
       "emptyQuestions": {
         "title": "No Free Response questions in this quiz",
         "body": "Manual grading is only available for Free Response questions."

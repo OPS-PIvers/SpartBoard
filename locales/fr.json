@@ -2763,7 +2763,9 @@
         "paper-over-quota": "Limite quotidienne",
         "paper-blank": "Vide",
         "paper-image": "Non transcrit",
-        "not-counted": "En trop, non notée"
+        "not-counted": "En trop, non notée",
+        "auto-scored": "Auto-scored",
+        "overridden": "Overridden"
       },
       "points": "Score",
       "resizeList": "Resize student list",
@@ -2868,6 +2870,10 @@
         "emptyAnnotations": "Impossible d'enregistrer les annotations : l'élève n'a pas répondu à cette question."
       },
       "undoExcuse": "Undo excuse",
+      "autoScore": "Auto score: {{points}} / {{max}}",
+      "resetToAuto": "Reset to auto",
+      "fullCredit": "Full credit",
+      "noCredit": "No credit",
       "emptyQuestions": {
         "title": "Ce quiz ne contient aucune question à réponse libre",
         "body": "La notation manuelle n'est disponible que pour les questions à réponse libre."

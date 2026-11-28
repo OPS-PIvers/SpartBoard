@@ -19,7 +19,6 @@ import {
   QuizQuestionType,
   QuizResponse,
   QuizTranslation,
-  isFreeResponseType,
 } from '@/types';
 import { gradeAnswer, paperAnswerFor } from '@/hooks/useQuizSession';
 import { gradingPaperTranscript } from '@/utils/paperWritten';
@@ -46,7 +45,7 @@ import {
   type FibGradingContext,
 } from '@/utils/quizFibAnswers';
 import { computeQuestionStats } from '@/utils/quizQuestionStats';
-import { applyMediaSlots, readSlotGrade } from '@/utils/mediaGrading';
+import { applyMediaSlots, scoringGradeFor } from '@/utils/mediaGrading';
 import { normalizeQuizData } from '@/utils/quizQuestionNormalize';
 import { normalizeQuizTranslation } from '@/utils/quizTranslationNormalize';
 import { displayFibAnswer, fibKeyFromSheetCell } from '@/utils/quizFibBlanks';
@@ -67,10 +66,9 @@ export function makeQuizGradeFn(fibGrading?: FibGradingContext | null) {
     studentAnswer: string,
     response?: QuizResponse
   ) => {
-    const manualGrade =
-      (isFreeResponseType(question.type) || question.type === 'FIB') && response
-        ? readSlotGrade(response.grading, question.id)
-        : undefined;
+    const manualGrade = response
+      ? scoringGradeFor(response.grading, question)
+      : undefined;
     const base = gradeAnswer(
       questionForResponse(question, response, fibGrading),
       studentAnswer,
