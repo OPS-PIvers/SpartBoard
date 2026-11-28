@@ -593,6 +593,17 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  // Each roster widget keeps its own class instead of the sidebar star (docs/plans/STARRED_CLASS_AUDIT.md).
+  'per-widget-class': {
+    label: 'A class on each widget',
+    icon: UsersRound,
+    description: 'Each roster widget keeps its own class.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   // Import a quiz from a PDF, Word file or Google Doc. Admin-only while the
   // readers ship in stacked PRs; the district switch
   // (admin_settings/quiz_document_import) must also be on.
@@ -1043,6 +1054,20 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     afterLaunch: 'keep',
     widget: 'quiz',
     modalLabel: 'Score on submit',
+    group: 'assigning',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  // Roster grading: change any score, grade students with no work (QUIZ_ROSTER_GRADING_AND_REOPEN.md D16).
+  'quiz-roster-grading': {
+    label: 'Quiz roster grading',
+    icon: ClipboardCheck,
+    description: 'Change the score on any question.',
+    stage: 'preview',
+    afterLaunch: 'keep',
+    widget: 'quiz',
+    modalLabel: 'Roster grading',
     group: 'assigning',
     defaultAccessLevel: 'admin',
     defaultEnabled: true,

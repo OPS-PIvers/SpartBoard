@@ -21,6 +21,7 @@ import {
 import { Button } from '@/components/common/Button';
 import { ActiveClassChip } from '@/components/common/ActiveClassChip';
 import { useRosterGroupsGate } from '@/hooks/useRosterGroupsGate';
+import { useWidgetRoster } from '@/components/common/useWidgetRoster';
 import { rosterGroupMemberIds } from '@/utils/rosterGroups';
 import { Modal } from '@/components/common/Modal';
 import { RefreshCw, Undo2, CheckCircle2, Box, Users, X } from 'lucide-react';
@@ -236,8 +237,9 @@ export const LunchCountWidget: React.FC<{ widget: WidgetData }> = ({
   widget,
 }) => {
   const { t, i18n } = useTranslation();
-  const { updateWidget, addToast, rosters, activeRosterId, activeDashboard } =
-    useDashboard();
+  const { updateWidget, addToast, activeDashboard } = useDashboard();
+  const widgetRoster = useWidgetRoster(widget, { stamp: true });
+  const widgetClass = widgetRoster.roster ?? undefined;
   const { user, featurePermissions, selectedBuildings } = useAuth();
   // A substitute reports for the teacher whose board this is, not under their own name.
   const subShareHost = useSubShareHost();
@@ -357,25 +359,21 @@ export const LunchCountWidget: React.FC<{ widget: WidgetData }> = ({
     if (rosterMode === 'custom') {
       return roster.map((name) => ({ id: name, name }));
     }
-    const currentRoster =
-      rosters.find((r) => r.id === activeRosterId) ?? rosters[0];
+    const currentRoster = widgetClass;
     return (
       currentRoster?.students.map((s) => ({
         id: s.id,
         name: `${s.firstName} ${s.lastName}`.trim(),
       })) ?? []
     );
-  }, [rosterMode, roster, rosters, activeRosterId]);
+  }, [rosterMode, roster, widgetClass]);
 
   // Pool: a saved class group narrows who is shown and draggable. Assignments
   // for students it hides stay in `config.assignments` and return when the
   // pool widens. The cafeteria report deliberately keeps counting the WHOLE
   // class below — it is an external submission, not a view.
   const activeRoster = useMemo(() => {
-    const currentRoster =
-      rosterMode === 'custom'
-        ? undefined
-        : (rosters.find((r) => r.id === activeRosterId) ?? rosters[0]);
+    const currentRoster = rosterMode === 'custom' ? undefined : widgetClass;
     const inPool = rosterGroupMemberIds(
       currentRoster,
       rosterPoolGroupId,
@@ -387,18 +385,14 @@ export const LunchCountWidget: React.FC<{ widget: WidgetData }> = ({
   }, [
     allRosterStudents,
     rosterMode,
-    rosters,
-    activeRosterId,
+    widgetClass,
     rosterPoolGroupId,
     rosterGroupsEnabled,
   ]);
   const sentClass = submittedClassKey(
     formatLunchTime(lunchTimeHour, lunchTimeMinute),
     formatGradeLabel(gradeLevel),
-    rosterMode === 'custom'
-      ? null
-      : ((rosters.find((r) => r.id === activeRosterId) ?? rosters[0])?.id ??
-          null)
+    rosterMode === 'custom' ? null : (widgetClass?.id ?? null)
   );
 
   const groupedStudents = useMemo(() => {
@@ -801,6 +795,18 @@ export const LunchCountWidget: React.FC<{ widget: WidgetData }> = ({
                     widget.id,
                     widget.type
                   )}
+                  {...(widgetRoster.perWidget
+                    ? {
+                        rosterId: widgetRoster.rosterId,
+                        onSelectRoster: (id: string) =>
+                          widgetRoster.selectRoster(id),
+                        selectAnchor: tourAttr(
+                          'lunch-count.select-class',
+                          widget.id,
+                          widget.type
+                        ),
+                      }
+                    : {})}
                   {...(rosterGroupsEnabled
                     ? {
                         groupSelection: {

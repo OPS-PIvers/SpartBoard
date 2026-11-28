@@ -6,6 +6,7 @@ import {
   FIB_BLANK_SEP as SERVER_SEP,
   type GroupQuestion,
 } from '@/functions/src/plcAssessmentMath';
+import { parseManualGrades } from '@/functions/src/recomputePlcAssessments';
 import { FIB_BLANK_SEP } from '@/utils/quizFibBlanks';
 import type { QuizQuestion, WrittenAnswerGrade } from '@/types';
 
@@ -265,6 +266,78 @@ describe('quiz grading: client gradeAnswer and server gradeGroupAnswer agree', (
         expect(server).toEqual(client);
       });
     }
+  });
+
+  describe('teacher override on an auto-scored question (D6)', () => {
+    for (const c of cases.filter((x) => x.q.type !== 'free-response')) {
+      for (const awarded of [0, 0.5, 1, 99, -3]) {
+        it(`${c.name} / ${awarded}`, () => {
+          const answer = c.answers[0];
+          const client = gradeAnswer(
+            toClient(c.q, 'q1'),
+            answer,
+            { pointsAwarded: awarded, override: true } as WrittenAnswerGrade,
+            c.accepted
+          );
+          const server = gradeGroupAnswer(
+            toServer(c.q, 'q1'),
+            answer,
+            { pointsAwarded: awarded, scoredCriterionIds: [], override: true },
+            c.accepted
+          );
+          const { autoPointsEarned, ...rest } = client;
+          expect(server).toEqual(rest);
+          expect(autoPointsEarned).toBeCloseTo(
+            gradeAnswer(toClient(c.q, 'q1'), answer, undefined, c.accepted)
+              .pointsEarned,
+            9
+          );
+        });
+      }
+    }
+
+    it('the server reads the marker from a stored grade', () => {
+      expect(
+        parseManualGrades({
+          q1: { pointsAwarded: 1, override: true, gradedBy: 't' },
+          q2: { pointsAwarded: 2, override: 'yes' },
+        })
+      ).toEqual({
+        q1: { pointsAwarded: 1, scoredCriterionIds: [], override: true },
+        q2: { pointsAwarded: 2, scoredCriterionIds: [] },
+      });
+    });
+
+    it('a grade without the marker leaves an auto score alone', () => {
+      const q: Case['q'] = {
+        type: 'MC',
+        correctAnswer: 'x',
+        incorrectAnswers: ['y'],
+      };
+      const g = { pointsAwarded: 1 } as WrittenAnswerGrade;
+      expect(gradeAnswer(toClient(q, 'q1'), 'y', g).pointsEarned).toBe(0);
+      expect(
+        gradeGroupAnswer(toServer(q, 'q1'), 'y', {
+          pointsAwarded: 1,
+          scoredCriterionIds: [],
+        }).pointsEarned
+      ).toBe(0);
+    });
+
+    it('a key-less question still takes an override', () => {
+      const q: Case['q'] = {
+        type: 'MC',
+        correctAnswer: '',
+        incorrectAnswers: ['y'],
+      };
+      const server = gradeGroupAnswer(toServer(q, 'q1'), 'y', {
+        pointsAwarded: 1,
+        scoredCriterionIds: [],
+        override: true,
+      });
+      expect(server.state).toBe('scored');
+      expect(server.pointsEarned).toBe(1);
+    });
   });
 
   describe('question with no answer key', () => {
