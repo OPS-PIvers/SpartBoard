@@ -101,11 +101,48 @@ export const PanelShell: React.FC = () => {
       ? tab
       : 'tours';
 
+  const tabbed = showRecord || showFocus;
+  const visibleTabs: PanelTab[] = [
+    'tours',
+    ...(showFocus ? (['focus'] as const) : []),
+    ...(showRecord ? (['record'] as const) : []),
+  ];
+  const paneProps = (id: PanelTab) =>
+    tabbed
+      ? {
+          role: 'tabpanel',
+          id: `panel-pane-${id}`,
+          'aria-labelledby': `panel-tab-${id}`,
+        }
+      : {};
+  // Arrow keys, Home and End move between the visible tabs, wrapping at the ends.
+  const onTabKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const at = visibleTabs.indexOf(current);
+    const n = visibleTabs.length;
+    const to =
+      e.key === 'ArrowRight'
+        ? visibleTabs[(at + 1) % n]
+        : e.key === 'ArrowLeft'
+          ? visibleTabs[(at - 1 + n) % n]
+          : e.key === 'Home'
+            ? visibleTabs[0]
+            : e.key === 'End'
+              ? visibleTabs[n - 1]
+              : undefined;
+    if (!to) return;
+    e.preventDefault();
+    setTab(to);
+    document.getElementById(`panel-tab-${to}`)?.focus();
+  };
+
   const tabButton = (id: PanelTab, label: string) => (
     <button
       type="button"
       role="tab"
+      id={`panel-tab-${id}`}
+      aria-controls={`panel-pane-${id}`}
       aria-selected={current === id}
+      tabIndex={current === id ? 0 : -1}
       className={`flex-1 rounded-md px-3 py-1.5 text-sm font-semibold ${focusRing} ${
         current === id
           ? 'bg-white text-slate-900 shadow-xs'
@@ -119,10 +156,11 @@ export const PanelShell: React.FC = () => {
 
   return (
     <main className="flex min-h-screen flex-col bg-slate-50 font-sans text-sm text-slate-900 antialiased">
-      {(showRecord || showFocus) && (
+      {tabbed && (
         <div
           role="tablist"
           aria-label="Side panel"
+          onKeyDown={onTabKey}
           className="mx-4 mt-4 flex gap-1 rounded-lg bg-slate-200/70 p-1"
         >
           {tabButton('tours', 'Tours')}
@@ -131,7 +169,7 @@ export const PanelShell: React.FC = () => {
         </div>
       )}
       {current === 'tours' && (
-        <div className="flex flex-1 flex-col gap-3 p-4">
+        <div className="flex flex-1 flex-col gap-3 p-4" {...paneProps('tours')}>
           <div className="flex items-center justify-between gap-2">
             <h1 className="text-base font-semibold">Tours</h1>
             <ManageToursButton reply={reply} />
@@ -149,7 +187,7 @@ export const PanelShell: React.FC = () => {
       )}
       {current === 'tours' && <SendBar panel={sendPanel} />}
       {current === 'focus' && (
-        <div className="flex flex-1 flex-col gap-3 p-4">
+        <div className="flex flex-1 flex-col gap-3 p-4" {...paneProps('focus')}>
           <h1 className="text-base font-semibold">Focus</h1>
           {focus.kind === 'ready' && (
             <FocusTab list={focus.list} onReload={loadFocus} />
@@ -160,6 +198,7 @@ export const PanelShell: React.FC = () => {
       {showRecord && (
         <div
           className={current === 'record' ? 'flex flex-1 flex-col' : 'hidden'}
+          {...paneProps('record')}
         >
           <SidePanel />
         </div>
