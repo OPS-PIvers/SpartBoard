@@ -215,7 +215,7 @@ export const AI_TERMS_PILLARS = [
   'Practice Attribution',
 ] as const;
 
-// Definitions are drafts awaiting district review (PT-341) before the widget opens to teachers.
+// Definitions are drafts awaiting district review (PT-342) before the widget opens to teachers.
 export const DEFAULT_AI_TERMS: AiTerm[] = [
   {
     id: 'prompt',

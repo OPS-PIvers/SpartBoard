@@ -1209,3 +1209,73 @@ describe('useDrawingCanvas', () => {
     });
   });
 });
+
+describe('useDrawingCanvas in-progress pen fast path', () => {
+  let mockCtx: MockCtx;
+  beforeEach(() => {
+    mockCtx = makeMockCtx();
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
+      mockCtx as unknown as CanvasRenderingContext2D
+    );
+    vi.spyOn(
+      HTMLCanvasElement.prototype,
+      'getBoundingClientRect'
+    ).mockReturnValue(new DOMRect(0, 0, 800, 600));
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  const mkEvent = (x: number, y: number) =>
+    ({ clientX: x, clientY: y, pointerId: 1 }) as unknown as React.PointerEvent;
+
+  const setup = () => {
+    const canvasRef = { current: makeCanvas() };
+    const objects: DrawableObject[] = [pathObj()];
+    return renderHook(
+      (props: {
+        objects: DrawableObject[];
+        selectedObject: DrawableObject | null;
+      }) =>
+        useDrawingCanvas({
+          canvasRef,
+          color: '#000',
+          width: 4,
+          objects: props.objects,
+          onObjectComplete: vi.fn(),
+          canvasSize: { width: 800, height: 600 },
+          nextZ: 1,
+          selectedObject: props.selectedObject,
+        }),
+      {
+        initialProps: {
+          objects,
+          selectedObject: null as DrawableObject | null,
+        },
+      }
+    );
+  };
+
+  it('re-renders mid-stroke append segments without clearing', () => {
+    const { result, rerender } = setup();
+    const objects = [pathObj()];
+    rerender({ objects, selectedObject: null });
+    const cleared = mockCtx.clearRect.mock.calls.length;
+    act(() => result.current.handleStart(mkEvent(1, 1)));
+    for (let i = 2; i < 50; i++) {
+      act(() => result.current.handleMove(mkEvent(i, i)));
+      rerender({ objects: [...objects], selectedObject: null });
+    }
+    expect(mockCtx.clearRect.mock.calls.length).toBe(cleared);
+    expect(mockCtx.stroke.mock.calls.length).toBeGreaterThanOrEqual(48);
+  });
+
+  it('still repaints when the selection changes mid-stroke', () => {
+    const { result, rerender } = setup();
+    const objects = [pathObj()];
+    rerender({ objects, selectedObject: null });
+    act(() => result.current.handleStart(mkEvent(1, 1)));
+    act(() => result.current.handleMove(mkEvent(5, 5)));
+    const cleared = mockCtx.clearRect.mock.calls.length;
+    rerender({ objects, selectedObject: objects[0] });
+    expect(mockCtx.clearRect.mock.calls.length).toBe(cleared + 1);
+  });
+});

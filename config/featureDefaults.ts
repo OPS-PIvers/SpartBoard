@@ -1981,6 +1981,17 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'annotation-click-through': {
+    label: 'Use widgets while annotating',
+    icon: MousePointerClick,
+    description:
+      'While annotating, the Select tool lets you use the widgets under your ink.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'force-reload-stale': {
     label: 'Refresh after important updates',
     icon: RefreshCw,
@@ -2064,7 +2075,7 @@ export const WIDGET_DEFAULT_ACCESS_LEVEL: Partial<
   // Writing assignment plan D19: admins first.
   writing: 'admin',
   agenda: 'admin',
-  // AB-44: admins first; district reviews the term definitions before it opens (PT-341).
+  // AB-44: admins first; district reviews the term definitions before it opens (PT-342).
   'ai-responsible-use': 'admin',
 };
 

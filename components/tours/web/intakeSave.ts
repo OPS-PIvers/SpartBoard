@@ -62,22 +62,29 @@ export async function intakeDraftFor(
   return set;
 }
 
-/** Appends recorded steps one at a time, saving after each, so `onSaved` only reports what is stored. */
+/** Appends recorded steps one at a time onto the draft as stored now, saving after each, so `onSaved` only reports what is stored. */
 export async function appendRecordedSteps(
   set: GuidedLearningSet,
   steps: readonly RecordedWebStep[],
-  onSaved: (stepId: string) => void
+  onSaved: (stepId: string) => void,
+  load: (setId: string) => Promise<GuidedLearningSet | null> = loadWebTourDraft
 ): Promise<GuidedLearningSet> {
   let current = set;
   for (const recorded of steps) {
     // A step sent again after a lost ack is already here.
     if (!current.steps.some((s) => s.id === recorded.id)) {
       const picture = await uploadRecordedPicture(recorded, current.id);
-      current = {
-        ...current,
-        steps: [...current.steps, toWebStep(recorded, picture)],
-      };
-      await saveWebTourDraft(current);
+      // Someone may have edited the draft since; offline the copy in hand is the base.
+      const base = (await load(current.id).catch(() => null)) ?? current;
+      if (base.steps.some((s) => s.id === recorded.id)) {
+        current = base;
+      } else {
+        current = {
+          ...base,
+          steps: [...base.steps, toWebStep(recorded, picture)],
+        };
+        await saveWebTourDraft(current);
+      }
     }
     onSaved(recorded.id);
   }

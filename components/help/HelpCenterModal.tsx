@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation, Trans } from 'react-i18next';
-import { Keyboard, LibraryBig, X } from 'lucide-react';
+import { ExternalLink, Keyboard, LibraryBig, X } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import { HelpShortcutsTab } from './HelpShortcutsTab';
 import { HelpGuidesTab } from './HelpGuidesTab';
@@ -10,6 +10,7 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { Sparty } from '@/components/sparty/Sparty';
 import { useShowSparty } from '@/components/sparty/useShowSparty';
 import { SearchField } from '@/components/common/SearchField';
+import { useTourAuthor } from '@/components/tours/web/useTourAuthor';
 
 interface HelpCenterModalProps {
   isOpen: boolean;
@@ -27,6 +28,26 @@ const TABS: {
   { id: 'shortcuts', icon: Keyboard },
   { id: 'guides', icon: LibraryBig },
 ];
+
+/** Tour authors and admins get a way to the Web tours page; mounted only while Help is open. */
+const WebToursLink: React.FC = () => {
+  const { t } = useTranslation();
+  const access = useTourAuthor();
+  if (!access.ready || !access.author || !access.passes('web-tours'))
+    return null;
+  return (
+    <a
+      href="/web-tours"
+      target="_blank"
+      rel="noopener"
+      className="flex h-11 shrink-0 items-center gap-1 px-2 text-sm font-semibold text-white/90 hover:text-white hover:underline"
+      {...tourAttr('help-center.web-tours-link')}
+    >
+      {t('helpCenter.webTours')}
+      <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+    </a>
+  );
+};
 
 export const HelpCenterModal: React.FC<HelpCenterModalProps> = ({
   isOpen,
@@ -104,15 +125,18 @@ export const HelpCenterModal: React.FC<HelpCenterModalProps> = ({
         anchor={tourAttr('help-center.search')}
         className="flex-1 min-w-0 max-w-md"
       />
-      <button
-        type="button"
-        onClick={onClose}
-        aria-label={t('helpCenter.close')}
-        className="ml-auto p-1 rounded-full text-white/80 hover:bg-white/15 hover:text-white transition-colors"
-        {...tourAttr('help-center.close')}
-      >
-        <X size={20} />
-      </button>
+      <div className="ml-auto flex shrink-0 items-center gap-1">
+        <WebToursLink />
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={t('helpCenter.close')}
+          className="p-1 rounded-full text-white/80 hover:bg-white/15 hover:text-white transition-colors"
+          {...tourAttr('help-center.close')}
+        >
+          <X size={20} />
+        </button>
+      </div>
     </div>
   );
 

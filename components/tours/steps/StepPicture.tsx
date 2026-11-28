@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useContext, useState } from 'react';
 import { ImageOff } from 'lucide-react';
 import { TourPictureMarkup } from '@/components/tours/TourPictureMarkup';
 import { RingAndTip } from './picturePreview';
 import { useMeasured } from './previewMeasure';
+import { StepsPrintContext } from './stepsPrintContext';
 import type {
   StepPictureState,
   StepsLabels,
@@ -101,6 +102,7 @@ export const StepPicture: React.FC<{
   const pic = step.picture;
   const [brokenSrc, setBrokenSrc] = useState<string | null>(null);
   const [frameRef, frame] = useMeasured<HTMLElement>();
+  const printing = useContext(StepsPrintContext);
   if (!pic) return null;
   const src = state?.status === 'ready' ? state.src : null;
   const failed = state?.status === 'failed' || (!!src && brokenSrc === src);
@@ -142,6 +144,7 @@ export const StepPicture: React.FC<{
             src={src}
             alt={labels.pictureAlt(index + 1)}
             decoding="async"
+            loading={printing ? 'eager' : 'lazy'}
             className="absolute inset-0 h-full w-full object-contain"
             onError={() => setBrokenSrc(src)}
           />

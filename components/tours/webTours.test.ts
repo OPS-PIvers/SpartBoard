@@ -61,6 +61,7 @@ vi.mock('firebase/storage', () => ({
 }));
 
 import { getBytes, uploadBytes } from 'firebase/storage';
+import { auth } from '@/config/firebase';
 import {
   duplicateWebTourDraft,
   isWebTourPicturePath,
@@ -70,6 +71,7 @@ import {
   sweepWebTourPictures,
   uploadWebTourPicture,
   webTourPicturePaths,
+  WebTourSaveConflict,
 } from './webTours';
 
 const pic = (name: string, setId = 'w1') => ({
@@ -322,6 +324,73 @@ describe('saveWebTourDraft author', () => {
     h.readFails = true;
     await saveWebTourDraft(draft([]) as never);
     expect(h.docs.get('building_web_tours/w1')).not.toHaveProperty('authorUid');
+  });
+});
+
+describe('saveWebTourDraft base', () => {
+  const PATH = 'building_web_tours/w1';
+
+  it('saves when the stored copy is the one the editor loaded', async () => {
+    h.docs.set(PATH, { ...draft([]), updatedAt: 50 });
+    await saveWebTourDraft(draft([pic('a.png')]) as never, { base: 50 });
+    expect(h.writes).toHaveLength(1);
+  });
+
+  it("refuses to overwrite someone else's later save", async () => {
+    h.docs.set(PATH, { ...draft([]), updatedAt: 60 });
+    await expect(
+      saveWebTourDraft(draft([pic('a.png')]) as never, { base: 50 })
+    ).rejects.toBeInstanceOf(WebTourSaveConflict);
+    expect(h.writes).toHaveLength(0);
+  });
+
+  it("saves over this page's own earlier save", async () => {
+    h.docs.set(PATH, { ...draft([]), updatedAt: 50 });
+    await saveWebTourDraft(draft([]) as never, { base: 50 });
+    await saveWebTourDraft(draft([pic('a.png')]) as never, { base: 50 });
+    expect(h.writes).toHaveLength(2);
+  });
+
+  it('saves offline, when the stored copy cannot be read', async () => {
+    h.docs.set(PATH, { ...draft([]), updatedAt: 60 });
+    h.readFails = true;
+    await saveWebTourDraft(draft([]) as never, { base: 50 });
+    expect(h.writes).toHaveLength(1);
+  });
+
+  it('saves over anything without a base', async () => {
+    h.docs.set(PATH, { ...draft([]), updatedAt: 60 });
+    await saveWebTourDraft(draft([]) as never);
+    expect(h.writes).toHaveLength(1);
+  });
+});
+
+describe('saveWebTourDraft changed by', () => {
+  it('records who saved last, apart from the author', async () => {
+    h.docs.set('building_web_tours/w1', {
+      ...draft([]),
+      authorUid: 'u0',
+      authorName: 'First Author',
+    });
+    await saveWebTourDraft(draft([]) as never);
+    expect(h.docs.get('building_web_tours/w1')).toMatchObject({
+      authorUid: 'u0',
+      updatedByUid: 'u1',
+      updatedByName: 'Pat Lee',
+    });
+  });
+
+  it('writes no last editor when nobody is signed in', async () => {
+    const signedIn = auth.currentUser;
+    (auth as { currentUser: unknown }).currentUser = null;
+    try {
+      await saveWebTourDraft(draft([]) as never);
+    } finally {
+      (auth as { currentUser: unknown }).currentUser = signedIn;
+    }
+    const saved = h.docs.get('building_web_tours/w1');
+    expect(saved).not.toHaveProperty('updatedByUid');
+    expect(saved).not.toHaveProperty('updatedByName');
   });
 });
 

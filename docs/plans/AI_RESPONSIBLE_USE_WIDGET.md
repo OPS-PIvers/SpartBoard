@@ -114,7 +114,7 @@ Terms (verbatim): Prompt, Context (engineering), Iterate, Character consistency,
 (individual steps), Phases (groups of tasks), Attribution, Transparency, Bias, Generic, Align,
 Outcome, Mock up & prototype.
 
-Draft grade 3-12 definitions (**district review required before the flag opens: PT-341 in `PAUL_TODO.md`**; admin-editable):
+Draft grade 3-12 definitions (**district review required before the flag opens: PT-342 in `PAUL_TODO.md`**; admin-editable):
 
 | Term                     | Draft definition                                                                                                        |
 | ------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
@@ -341,7 +341,7 @@ they are needed; register them in `config/tourAnchors.ts`.
 
 The admin path for opening them is Admin Settings > Access > Widgets (widget) /
 Previews (features) > Public. **Paul decided (2026-11-28) the widget stays at Admin until the
-district reviews the term definitions: PT-341.** Paul flips it after prod testing, and agents
+district reviews the term definitions: PT-342.** Paul flips it after prod testing, and agents
 never do. Admins always pass these gates, so "on for Paul" means all `/admins`. The changelog
 entry is written when the widget flag opens, without naming flags.
 

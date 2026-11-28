@@ -9712,6 +9712,11 @@ export interface GuidedLearningSet {
   authorUid?: string;
   /** The author's display name, kept beside `authorUid` so a list can show it without a lookup. */
   authorName?: string;
+  /** Who saved the tour last, written on every web tour save. */
+  updatedByUid?: string;
+  updatedByName?: string;
+  /** The `updatedAt` of that person's save; a later Claude edit leaves it behind. */
+  updatedByAt?: number;
   /**
    * Hotspot pulse animation for the player. Default `'consistent'` (matches
    * pre-feature behavior — a continuous breathing pulse). `'reminder'` does
@@ -12111,6 +12116,8 @@ export type GlobalFeature =
   | 'widget-colored-dialogs'
   /** One shared image picker everywhere an image is added: upload, paste, drop, Google Drive or an image link. */
   | 'unified-image-picker'
+  /** Annotation Select tool lets clicks that miss ink reach the widgets beneath (docs/plans/shipped/ANNOTATION_OVERLAY_PR3.md). */
+  | 'annotation-click-through'
   /** Mini App results: helper, server grading, attempts and results table (docs/plans/shipped/MINI_APP_RESULTS.md). */
   | 'mini-app-results'
   /** Fill in the blank: Dropdown and Drag blank types beside Typed (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M6). */

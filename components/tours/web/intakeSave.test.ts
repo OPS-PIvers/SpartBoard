@@ -87,6 +87,49 @@ describe('intake saving', () => {
     expect(acks.at(-1)).toBe('b');
   });
 
+  it('appends onto the stored draft, keeping a step someone else added since', async () => {
+    const set = await intakeDraftFor({ kind: 'new', title: 'T' });
+    if (!set) throw new Error('no draft');
+    const theirs = await appendRecordedSteps(set, [step('x')], () => undefined);
+    const after = await appendRecordedSteps(
+      set,
+      [step('b')],
+      () => undefined,
+      () => Promise.resolve(theirs)
+    );
+    expect(store.saved.at(-1)?.steps.map((s) => s.id)).toEqual(['x', 'b']);
+    expect(after.steps.map((s) => s.id)).toEqual(['x', 'b']);
+  });
+
+  it('saves nothing when the stored draft already has the step, and still acks it', async () => {
+    const set = await intakeDraftFor({ kind: 'new', title: 'T' });
+    if (!set) throw new Error('no draft');
+    const stored = await appendRecordedSteps(set, [step('b')], () => undefined);
+    const count = store.saved.length;
+    const acks: string[] = [];
+    await appendRecordedSteps(
+      set,
+      [step('b')],
+      (id) => acks.push(id),
+      () => Promise.resolve(stored)
+    );
+    expect(store.saved).toHaveLength(count);
+    expect(acks).toEqual(['b']);
+  });
+
+  it('appends onto the copy in hand when the stored draft cannot be read', async () => {
+    const set = await intakeDraftFor({ kind: 'new', title: 'T' });
+    if (!set) throw new Error('no draft');
+    const after = await appendRecordedSteps(
+      set,
+      [step('b')],
+      () => undefined,
+      () => Promise.reject(new Error('offline'))
+    );
+    expect(after.steps.map((s) => s.id)).toEqual(['b']);
+    expect(store.saved.at(-1)?.steps.map((s) => s.id)).toEqual(['b']);
+  });
+
   it("keeps the target's place in the picture and its CSS width when the extension sends them", async () => {
     const set = await intakeDraftFor({ kind: 'new', title: 'T' });
     if (!set) throw new Error('no draft');

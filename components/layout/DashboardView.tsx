@@ -252,6 +252,7 @@ export const DashboardView: React.FC = () => {
     selectedWidgetIds,
     setSelectedWidgetIds,
     annotationActive,
+    annotationState,
     isActiveBoardReadOnly,
     undoWidgets,
     redoWidgets,
@@ -519,8 +520,13 @@ export const DashboardView: React.FC = () => {
   ): boolean =>
     importTypeOn(target, canAccessFeature) &&
     importSourceOffers(importSettings, importSourceKind(source), target);
+  // A drawing tool owns the pointer; with click-through on, Select lets board gestures through.
+  const annotationDrawing =
+    annotationActive &&
+    (annotationState?.activeTool !== 'select' ||
+      !canAccessFeature('annotation-click-through'));
   const boxSelectEnabled =
-    !annotationActive && !isActiveBoardReadOnly && !groupBuildMode;
+    !annotationDrawing && !isActiveBoardReadOnly && !groupBuildMode;
   const marqueeRect = useBoardMarqueeSelect({
     enabled: boxSelectEnabled,
     getSelectableIds: () =>
@@ -680,11 +686,11 @@ export const DashboardView: React.FC = () => {
           suppressCurrentGesture.current = true;
         }
 
-        // Ink must never queue board gestures: suppress whenever the global
-        // annotation pen is active, the pointer is a stylus, or the gesture
+        // Ink must never queue board gestures: suppress whenever an annotation
+        // drawing tool is armed, the pointer is a stylus, or the gesture
         // started on a drawing surface (whiteboard/annotation canvases).
         if (
-          annotationActive ||
+          annotationDrawing ||
           ('pointerType' in event && event.pointerType === 'pen') ||
           !!(event.target as HTMLElement | null)?.closest?.(
             '[data-inking-surface]'
@@ -1719,10 +1725,10 @@ export const DashboardView: React.FC = () => {
       onDragOver={handleDragOver}
       onDrop={handleDrop}
       onDoubleClick={(e) => {
-        // A double-tap while inking (drawing surfaces, or the global pen
-        // overlay) must not toggle fullscreen.
+        // A double-tap while inking (drawing surfaces, or an armed annotation
+        // tool) must not toggle fullscreen.
         if (
-          annotationActive ||
+          annotationDrawing ||
           (e.target as HTMLElement | null)?.closest?.('[data-inking-surface]')
         ) {
           return;
