@@ -45,6 +45,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
+import { registerReloadBlocker } from '@/utils/reloadBlockers';
 import {
   fetchShareHost,
   type ShareHostInfo,
@@ -3454,6 +3455,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
   const baselineGenerationRef = useRef(0);
   // Tail of the debounced saves, which run one after another.
   const saveChainRef = useRef<Promise<unknown>>(Promise.resolve());
+  const chainedSavesInFlightRef = useRef(0);
   const buildSaveBaseline = useCallback(
     (dashboardId: string): SaveBaseline | undefined => {
       if (lastSavedDashboardIdRef.current === dashboardId)
@@ -3511,6 +3513,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
   );
   // Runs `save` after every save already on the chain, so board writes never overlap.
   const chainSave = useCallback(<T,>(save: () => Promise<T>): Promise<T> => {
+    chainedSavesInFlightRef.current++;
     const previous = saveChainRef.current.catch(() => undefined);
     let chainTimer: ReturnType<typeof setTimeout> | undefined;
     const write = Promise.race([
@@ -3524,6 +3527,10 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       return save();
     });
     saveChainRef.current = write;
+    void write.then(
+      () => chainedSavesInFlightRef.current--,
+      () => chainedSavesInFlightRef.current--
+    );
     return write;
   }, []);
   // Saves a parked board's unsaved edits on the chain, retrying with backoff until they land.
@@ -4069,6 +4076,30 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     // piiRestoreNonce re-runs this when the snapshot handler dropped a stale
     // supplement entry; the latch above is cleared alongside the bump.
   }, [activeId, loading, driveService, piiRestoreNonce]);
+
+  // A forced reload waits for every board save and for running timers on the active board.
+  useEffect(
+    () =>
+      registerReloadBlocker(() => {
+        if (
+          oldestUnsavedEditAtRef.current !== null ||
+          saveTimerRef.current !== null ||
+          pendingSaveCountRef.current > 0 ||
+          chainedSavesInFlightRef.current > 0 ||
+          parkedBoardsRef.current.size > 0
+        )
+          return 'unsaved-board';
+        const active = dashboardsRef.current.find(
+          (d) => d.id === activeIdRef.current
+        );
+        const running = active?.widgets.some((w) => {
+          const config: object = w.config;
+          return 'isRunning' in config && config.isRunning === true;
+        });
+        return running ? 'running-widget' : null;
+      }),
+    []
+  );
 
   // Flush pending saves on page refresh/close. iPadOS Safari never fires
   // beforeunload, so pagehide and the hidden visibilitychange (the only events
