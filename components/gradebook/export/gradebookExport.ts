@@ -1,4 +1,4 @@
-// Gradebook export rows for CSV and Sheets (docs/plans/GRADEBOOK.md D30).
+// Gradebook export rows for CSV and Sheets (docs/plans/shipped/GRADEBOOK.md D30).
 import {
   isCompletionOnly,
   type FinalScore,

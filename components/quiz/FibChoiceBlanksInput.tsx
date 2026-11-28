@@ -1,4 +1,4 @@
-// Dropdown and Drag blanks (docs/plans/QUIZ_MCA_PRACTICE.md M6, M10); the value is the same blank-joined string a typed FIB writes.
+// Dropdown and Drag blanks (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M6, M10); the value is the same blank-joined string a typed FIB writes.
 import React from 'react';
 import {
   DndContext,

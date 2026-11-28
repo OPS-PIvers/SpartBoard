@@ -1,4 +1,4 @@
-// Stimulus tabs beside a question (docs/plans/QUIZ_MCA_PRACTICE.md M11–M15).
+// Stimulus tabs beside a question (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M11–M15).
 import type { QuizStimulus, QuizStimulusType } from '@/types';
 import { isDocShapedStimulus } from './quizStimuli';
 

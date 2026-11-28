@@ -1,4 +1,4 @@
-// Blank type for fill in the blank: the Typed / Dropdown / Drag select, dropdown choices and the drag word bank (docs/plans/QUIZ_MCA_PRACTICE.md M6–M9).
+// Blank type for fill in the blank: the Typed / Dropdown / Drag select, dropdown choices and the drag word bank (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M6–M9).
 import React from 'react';
 import { AlertCircle, ChevronDown, ChevronUp, Plus, X } from 'lucide-react';
 import type { FibBlankType, QuizQuestion } from '@/types';
