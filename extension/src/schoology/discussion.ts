@@ -36,18 +36,17 @@ export function schoologyDiscussionId(url: string): string | null {
 export const POSTS =
   '#s_comments, .s_comments_level, .discussion-comments, .s-comments-post, .comment, [id^="comment-"], [id^="s_comment"]';
 
-// The prompt's container, most specific first.
-const PROMPT = [
+// The prompt's container, most specific first; generic rich text is never guessed, since a post uses it too.
+const PROMPT_BOXES = [
   '.discussion-content',
   '.discussion-prompt',
   '.discussion-body',
   '#discussion-body',
-  '.s-rte',
 ];
 
-/** The prompt's element: the first candidate that has text and is not a post. */
+/** The prompt's element: the first prompt box with text that neither is nor holds a post. */
 export function promptElement(doc: Document): Element | null {
-  for (const selector of PROMPT)
+  for (const selector of PROMPT_BOXES)
     for (const el of Array.from(doc.querySelectorAll(selector)))
       if (
         !el.closest(POSTS) &&

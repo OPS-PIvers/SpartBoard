@@ -51,13 +51,25 @@ describe('readSchoologyDiscussion', () => {
     expect(text).not.toContain('Sample');
   });
 
-  it('skips a prompt box that also holds the posts', () => {
+  it('sends nothing when the prompt box also holds the posts', () => {
     const read = readSchoologyDiscussion(
       doc(
         '<div class="discussion-content"><div class="s-rte"><p>Why?</p></div><div id="s_comments"><div class="s-rte">post</div></div></div>'
       )
     );
-    expect(read.ok && read.discussion.prompt).toBe('Why?');
+    expect(read.ok).toBe(false);
+  });
+
+  it('never guesses rich text, which a post can use too', () => {
+    const read = readSchoologyDiscussion(
+      doc(
+        '<p>Why?</p><div class="reply"><div class="s-rte">a student post</div></div>'
+      )
+    );
+    expect(read).toEqual({
+      ok: false,
+      reason: 'No discussion prompt was found.',
+    });
   });
 
   it('fails when only posts are on the page', () => {
