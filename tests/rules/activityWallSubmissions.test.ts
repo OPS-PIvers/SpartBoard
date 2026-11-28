@@ -426,6 +426,27 @@ describe('activity wall submissions — text toggle', () => {
     );
   });
 
+  it('refuses a teacher post from a deactivated owner', async () => {
+    await seedSession(padletSession());
+    const db = testEnv
+      .authenticatedContext(TEACHER_UID, {
+        email: 'teacher@example.com',
+        deactivated: true,
+        firebase: { sign_in_provider: 'google.com' },
+      })
+      .firestore();
+    await assertFails(
+      setDoc(
+        doc(db, submissionPath('teacher-2')),
+        newSubmission({
+          id: 'teacher-2',
+          authorUid: TEACHER_UID,
+          authorRole: 'teacher',
+        })
+      )
+    );
+  });
+
   it('keeps earlier text posts readable after text is turned off', async () => {
     await seedSession(
       padletSession({ allowedTypes: textOff, studentsCanSeePosts: false })

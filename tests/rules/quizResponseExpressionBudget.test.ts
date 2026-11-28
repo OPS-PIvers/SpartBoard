@@ -1,4 +1,4 @@
-// The costliest ordinary student writes to a quiz response stay under Firestore's 1,000-expression limit.
+// The costliest ordinary student writes to a quiz response keep about 25 expressions spare under Firestore's 1,000-expression limit.
 // Requires a running Firestore emulator: pnpm run test:rules
 
 import { readFileSync } from 'fs';
@@ -17,6 +17,7 @@ import {
   setDoc,
   updateDoc,
 } from 'firebase/firestore';
+import { withExpressionMargin } from './expressionMargin';
 
 const PROJECT_ID = 'spartboard-quiz-expression-budget';
 const TEACHER = 'teacher-budget';
@@ -58,7 +59,11 @@ beforeAll(async () => {
   env = await initializeTestEnvironment({
     projectId: PROJECT_ID,
     firestore: {
-      rules: readFileSync(RULES_PATH, 'utf8'),
+      rules: withExpressionMargin(
+        readFileSync(RULES_PATH, 'utf8'),
+        ['match /responses/{responseKey}'],
+        5
+      ),
       host: h || '127.0.0.1',
       port: p ? Number(p) : 8080,
     },
