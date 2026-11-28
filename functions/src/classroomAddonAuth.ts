@@ -385,8 +385,8 @@ function isAllowedOrigin(origin: string): boolean {
 
 const ONEROSTER_PAGE_LIMIT = 200;
 const ONEROSTER_MAX_PAGES = 10;
-// Paging stops here so a slow tenant can't push the login callable past its 60 s timeout.
-const ONEROSTER_TOTAL_BUDGET_MS = 25000;
+// Per-class paging budget; three bridged classes must still fit a 60 s callable.
+const ONEROSTER_TOTAL_BUDGET_MS = 15000;
 
 /**
  * Seam for the two outbound Google calls. Exported as a mutable object so the
