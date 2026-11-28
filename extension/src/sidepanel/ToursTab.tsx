@@ -1,6 +1,6 @@
 // The side panel's help center (docs/plans/shipped/WEB_TOURS_HELP_PANEL.md H5, H9).
 import React, { useEffect, useState } from 'react';
-import { Play, RefreshCw, Search, Settings2, X } from 'lucide-react';
+import { Play, Search, Settings2, X } from 'lucide-react';
 import {
   chromeMuted,
   focusRing,
@@ -17,6 +17,7 @@ import {
 } from '../tourList';
 import { webToursUrl } from '../appOrigin';
 import { FAILURE_TEXT } from './failureText';
+import { FailureActions } from './FailureActions';
 import { TourStepsPane } from './TourStepsPane';
 
 const send = <T,>(msg: object): Promise<T> => chrome.runtime.sendMessage(msg);
@@ -126,16 +127,7 @@ export const ToursTab: React.FC<{
     return (
       <div className="flex flex-col items-start gap-2">
         <p className="text-slate-700">{FAILURE_TEXT[reply.why]}</p>
-        {reply.why === 'offline' && (
-          <button
-            type="button"
-            className={`${secondaryBtn} inline-flex items-center gap-1.5`}
-            onClick={onRetry}
-          >
-            <RefreshCw className="h-4 w-4" aria-hidden="true" />
-            Try again
-          </button>
-        )}
+        <FailureActions why={reply.why} onRetry={onRetry} />
       </div>
     );
   }

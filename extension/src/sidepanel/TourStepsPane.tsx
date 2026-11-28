@@ -1,6 +1,6 @@
 // A published tour read as steps beside the website (docs/plans/shipped/TOURS_10X.md S4).
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, Check, Link2, Pencil, Play, RefreshCw } from 'lucide-react';
+import { ArrowLeft, Check, Link2, Pencil, Play } from 'lucide-react';
 import {
   chromeMuted,
   focusRing,
@@ -13,6 +13,7 @@ import { publicTourLink, webToursUrl } from '../appOrigin';
 import type { ListedTour } from '../tourList';
 import type { TourStepsReply } from '../tourSteps';
 import { FAILURE_TEXT } from './failureText';
+import { FailureActions } from './FailureActions';
 
 const send = <T,>(msg: object): Promise<T> => chrome.runtime.sendMessage(msg);
 
@@ -152,16 +153,10 @@ export const TourStepsPane: React.FC<{
       {reply && !reply.ok ? (
         <div className="flex flex-col items-start gap-2">
           <p className="text-slate-700">{STEPS_FAILURE_TEXT[reply.why]}</p>
-          {reply.why === 'offline' && (
-            <button
-              type="button"
-              className={`${secondaryBtn} -ml-3 inline-flex items-center gap-1.5`}
-              onClick={() => setAttempt((n) => n + 1)}
-            >
-              <RefreshCw className="h-4 w-4" aria-hidden="true" />
-              Try again
-            </button>
-          )}
+          <FailureActions
+            why={reply.why}
+            onRetry={() => setAttempt((n) => n + 1)}
+          />
         </div>
       ) : (
         <StepsView

@@ -4893,6 +4893,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "checklist.select-class",
+    "label": "Select class button on a Checklist with no class",
+    "scope": "widget",
+    "routes": [
+      {
+        "surface": "widgets.checklist.face",
+        "kind": "widget",
+        "widget_type": "checklist",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "checklist.remove-completed",
     "label": "Remove completed items button in Checklist",
     "scope": "widget",
@@ -70384,6 +70400,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "random.select-class",
+    "label": "Select class button on a Randomizer with no class",
+    "scope": "widget",
+    "routes": [
+      {
+        "surface": "widgets.random.face",
+        "kind": "widget",
+        "widget_type": "random",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "random.group-rename",
     "label": "Rename pencil on a Randomizer group header, by group number",
     "scope": "field",
@@ -73784,6 +73816,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "seating.class-chip",
     "label": "Class picker chip in the Seating Chart toolbar",
+    "scope": "widget",
+    "routes": [
+      {
+        "surface": "widgets.seating-chart.face",
+        "kind": "widget",
+        "widget_type": "seating-chart",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "seating.select-class",
+    "label": "Select class button in the Seating Chart toolbar when no class is selected",
     "scope": "widget",
     "routes": [
       {

@@ -104,6 +104,7 @@ import { inferRandomRosterId, randomRosterId } from './widgetRoster';
 
 import { WidgetLayout } from '../WidgetLayout';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
+import { SelectClassButton } from '@/components/common/SelectClassButton';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { clearConnectionTab } from '@/components/connections/connectionTabInset';
 
@@ -1963,21 +1964,43 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       activeRoster.students.length > 0 &&
       absentCount >= activeRoster.students.length;
 
+    const noClass = rosterMode === 'class' && !activeRoster;
+    const noClasses = noClass && rosters.length === 0;
+
     const emptyTitle = everyoneAbsent
       ? t('widgets.random.everyoneAbsentTitle', {
           defaultValue: 'Everyone Absent Today',
         })
-      : t('widgets.random.noNamesTitle', {
-          defaultValue: 'No Names Provided',
-        });
+      : noClasses
+        ? t('widgets.random.noClassesTitle', { defaultValue: 'No classes yet' })
+        : noClass
+          ? t('widgets.random.noClassTitle', {
+              defaultValue: 'No class selected',
+            })
+          : t('widgets.random.noNamesTitle', {
+              defaultValue: 'No names yet',
+            });
 
     const emptySubtitle = everyoneAbsent
       ? undefined
-      : t('widgets.random.noNamesSubtitle', {
-          defaultValue: 'Flip this widget to enter your student roster.',
-        });
+      : noClasses
+        ? t('widgets.random.noClassesSubtitle', {
+            defaultValue: 'Add a class in Classes first.',
+          })
+        : noClass
+          ? undefined
+          : t('widgets.random.noNamesSubtitle', {
+              defaultValue: 'Open settings to add student names.',
+            });
 
-    const emptyAction = everyoneAbsent ? (
+    const emptyAction = noClass ? (
+      noClasses || widget.isLocked ? undefined : (
+        <SelectClassButton
+          anchor={tourAttr('random.select-class', widget.id, widget.type)}
+          onSelect={(rosterId) => handleSelectClass(rosterId, null)}
+        />
+      )
+    ) : everyoneAbsent ? (
       <button
         {...tourAttr('random.show-absent', widget.id, widget.type)}
         onClick={() => setAbsentModalOpen(true)}

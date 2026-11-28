@@ -9,6 +9,7 @@ import {
   RectObject,
   TextObject,
 } from '@/types';
+import { measureTextObject } from './renderers/text';
 
 // Pure hit-testing for the selection tool. All functions take canvas-space
 // coordinates (the same space stored on DrawableObjects) and return either
@@ -357,6 +358,143 @@ export const hitTestObjects = (
     if (hitTestObject(obj, p, viewZoom)) return obj;
   }
   return null;
+};
+
+// Minimum hit distance from a mark, in canvas px, so thin ink stays clickable.
+const INK_MIN_TOLERANCE = 6;
+// Segments used to trace an ellipse outline for the exact hit test.
+const ELLIPSE_HIT_SEGMENTS = 64;
+
+const inkTolerance = (strokeWidth: number): number =>
+  Math.max(strokeWidth, INK_MIN_TOLERANCE);
+
+const nearPolyline = (
+  p: Point,
+  pts: readonly Point[],
+  tol: number
+): boolean => {
+  if (pts.length === 1) return distanceToSegment(p, pts[0], pts[0]) <= tol;
+  for (let i = 1; i < pts.length; i++) {
+    if (distanceToSegment(p, pts[i - 1], pts[i]) <= tol) return true;
+  }
+  return false;
+};
+
+const arrowHeadTriangle = (
+  from: Point,
+  tip: Point,
+  headLen: number
+): Point[] => {
+  const angle = Math.atan2(tip.y - from.y, tip.x - from.x);
+  const wing = Math.PI / 6;
+  return [
+    tip,
+    {
+      x: tip.x - headLen * Math.cos(angle - wing),
+      y: tip.y - headLen * Math.sin(angle - wing),
+    },
+    {
+      x: tip.x - headLen * Math.cos(angle + wing),
+      y: tip.y - headLen * Math.sin(angle + wing),
+    },
+  ];
+};
+
+const inkLineLike = (obj: LineObject | ArrowObject, p: Point): boolean => {
+  const a = { x: obj.x1, y: obj.y1 };
+  const b = { x: obj.x2, y: obj.y2 };
+  const tol = inkTolerance(obj.strokeWidth);
+  if (distanceToSegment(p, a, b) <= tol) return true;
+  if (obj.kind !== 'arrow') return false;
+  const headLen = Math.max(12, obj.strokeWidth * 3);
+  const heads = [arrowHeadTriangle(a, b, headLen)];
+  if (obj.startHead) heads.push(arrowHeadTriangle(b, a, headLen));
+  return heads.some((tri) => pointInPolygon(p, tri));
+};
+
+const inkRect = (obj: RectObject, p: Point): boolean => {
+  const left = Math.min(obj.x, obj.x + obj.w);
+  const right = Math.max(obj.x, obj.x + obj.w);
+  const top = Math.min(obj.y, obj.y + obj.h);
+  const bottom = Math.max(obj.y, obj.y + obj.h);
+  const inside = p.x >= left && p.x <= right && p.y >= top && p.y <= bottom;
+  if (inside && obj.fill !== undefined) return true;
+  const tol = inkTolerance(obj.strokeWidth);
+  if (inside) {
+    const edge = Math.min(p.x - left, right - p.x, p.y - top, bottom - p.y);
+    return edge <= tol;
+  }
+  const dx = Math.max(left - p.x, 0, p.x - right);
+  const dy = Math.max(top - p.y, 0, p.y - bottom);
+  return Math.sqrt(dx * dx + dy * dy) <= tol;
+};
+
+const inkEllipse = (obj: EllipseObject, p: Point): boolean => {
+  const rx = Math.abs(obj.w / 2);
+  const ry = Math.abs(obj.h / 2);
+  const cx = obj.x + obj.w / 2;
+  const cy = obj.y + obj.h / 2;
+  if (obj.fill !== undefined && rx > 0 && ry > 0) {
+    const dx = (p.x - cx) / rx;
+    const dy = (p.y - cy) / ry;
+    if (dx * dx + dy * dy <= 1) return true;
+  }
+  const outline: Point[] = [];
+  for (let i = 0; i <= ELLIPSE_HIT_SEGMENTS; i++) {
+    const t = (i / ELLIPSE_HIT_SEGMENTS) * Math.PI * 2;
+    outline.push({ x: cx + rx * Math.cos(t), y: cy + ry * Math.sin(t) });
+  }
+  return nearPolyline(p, outline, inkTolerance(obj.strokeWidth));
+};
+
+const inBox = (
+  p: Point,
+  box: { x: number; y: number; w: number; h: number }
+): boolean =>
+  p.x >= box.x && p.x <= box.x + box.w && p.y >= box.y && p.y <= box.y + box.h;
+
+const inkText = (obj: TextObject, p: Point): boolean => {
+  // A sticky paints its whole square, so the note itself is the mark.
+  if (obj.sticky) return inBox(p, obj);
+  const glyphs = measureTextObject(obj);
+  return inBox(p, { x: obj.x, y: obj.y, w: glyphs.w, h: glyphs.h });
+};
+
+/** True only on the mark itself (stroke, outline, fill, glyph box, image), not elsewhere in its bbox. */
+export const hitTestInk = (obj: DrawableObject, p: Point): boolean => {
+  if (obj.kind === 'path' && obj.color === 'eraser') return false;
+  const rot = obj.rotation ?? 0;
+  const testP =
+    objectHonorsRotation(obj) && Number.isFinite(rot) && rot !== 0
+      ? reverseRotatePoint(p, getObjectCenter(obj), rot)
+      : p;
+  switch (obj.kind) {
+    case 'path':
+      return (
+        obj.points.length > 0 &&
+        nearPolyline(testP, obj.points, inkTolerance(obj.width))
+      );
+    case 'line':
+    case 'arrow':
+      return inkLineLike(obj, testP);
+    case 'rect':
+      return inkRect(obj, testP);
+    case 'ellipse':
+      return inkEllipse(obj, testP);
+    case 'text':
+      return inkText(obj, testP);
+    case 'image':
+      return inBox(testP, obj);
+  }
+};
+
+/** Top-most object (highest `z`) whose actual mark sits under `p`, or `null`. */
+export const hitTestInkObjects = (
+  objects: readonly DrawableObject[],
+  p: Point
+): DrawableObject | null => {
+  const sorted = [...objects].sort((a, b) => b.z - a.z);
+  return sorted.find((obj) => hitTestInk(obj, p)) ?? null;
 };
 
 /**

@@ -37,7 +37,7 @@ Approved by Paul 2026-10-30 (grilling session, cloud). Covers Quiz and Video Act
 
 ## Slices
 
-1. **Shared roster merge.** A pure helper that turns rosters + assignment targeting + responses + pseudonyms into rows (`responded | missing | excused`), generalised from `buildAssignmentRosterRows.ts`, with unit tests. No UI.
+1. **Shared roster merge.** A pure helper that turns rosters + assignment targeting + responses + pseudonyms into rows (`responded | missing | excused`), generalised from `buildAssignmentRosterRows.ts`, with unit tests. No UI. _Built 2026-11-28:_ `utils/assignmentRosterMerge.ts` (`matchAssignmentRosters`, `assignmentAudience`, `mergeAssignmentRoster`). Excused rows come from a caller-supplied set of target-ref keys; slice 3 decides where the excuse is stored.
 2. **Per-question overrides** (D3/D6): scorer change, `override` marker, grader UI with "Reset to auto". Flagged.
 3. **Missing students in Results and grader** (D4, D7, D8, D18 Excuse): Quiz Results list, scoreboard/averages exclusion, Sheets blank rows. Flagged.
 4. **Teacher-entered scores** (D2, D5, D17, D19): server function + rules tests that teachers still cannot create responses directly, grader entry for Missing rows, "Entered by teacher" tag, student "Completed on paper" view.

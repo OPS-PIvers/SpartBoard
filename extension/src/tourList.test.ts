@@ -81,7 +81,16 @@ describe('tour list', () => {
   it('accepts only well-formed panel requests', () => {
     expect(
       parseTourPanelMessage({ type: 'tours/list', refresh: true })
-    ).toEqual({ type: 'tours/list', refresh: true });
+    ).toEqual({ type: 'tours/list', refresh: true, ask: false });
+    expect(
+      parseTourPanelMessage({ type: 'tours/list', refresh: true, ask: true })
+    ).toEqual({ type: 'tours/list', refresh: true, ask: true });
+    expect(
+      parseTourPanelMessage({ type: 'tours/list', refresh: true, ask: 'yes' })
+    ).toBeNull();
+    expect(parseTourPanelMessage({ type: 'tours/update' })).toEqual({
+      type: 'tours/update',
+    });
     expect(
       parseTourPanelMessage({ type: 'tours/start', setId: 'set_1', tabId: 4 })
     ).toEqual({ type: 'tours/start', setId: 'set_1', tabId: 4 });

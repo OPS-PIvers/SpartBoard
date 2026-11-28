@@ -18,6 +18,7 @@
 import React, {
   useCallback,
   useEffect,
+  useEffectEvent,
   useMemo,
   useRef,
   useState,
@@ -58,7 +59,10 @@ import {
 } from '@/components/widgets/DrawingWidget/useImageInsertion';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 import { useSelection } from '@/components/widgets/DrawingWidget/useSelection';
-import { hitTestObject } from '@/components/widgets/DrawingWidget/hitTest';
+import {
+  hitTestInk,
+  hitTestObject,
+} from '@/components/widgets/DrawingWidget/hitTest';
 import { applyTextWrapOnResize } from '@/components/widgets/DrawingWidget/renderers/text';
 import { Button } from '@/components/common/Button';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
@@ -119,6 +123,12 @@ const FALLBACK_ANNOTATION_STATE: {
 const TOOLBAR_INSET_CLASS = 'left-[min(344px,40vw)] right-4';
 const TOOLBAR_MAX_WIDTH_CLASS = 'max-w-[max(60vw,calc(100vw-360px))]';
 
+// Board surfaces painted below the ink layer; chrome lifted above it (Dock, toolbar, drawer) never routes to ink.
+const isBoardBeneathInk = (target: EventTarget | null): boolean =>
+  target instanceof Element &&
+  (target.id === 'dashboard-root' ||
+    !!target.closest('#dashboard-zoom-surface, [data-board-background]'));
+
 /**
  * Full-screen annotation overlay — NOT a widget.
  *
@@ -159,12 +169,16 @@ export const AnnotationOverlay: React.FC = () => {
   const isReadOnly = !!isActiveBoardReadOnly;
   // Interactive = local user has the toolbar open on a writable board.
   const interactive = annotationActive && !isReadOnly;
+  const { canAccessFeature } = useAuth();
+  // Select tool: the canvas lets clicks through and only exact ink is grabbed.
+  const clickThrough = canAccessFeature('annotation-click-through');
+  const cursorMode =
+    clickThrough && interactive && annotationState.activeTool === 'select';
   // Show overlay either when the local user opened it, OR when remote
   // strokes exist on the active dashboard (so viewers see incoming strokes
   // even without ever clicking the pencil).
   const hasRemoteStrokes = (annotationState.objects?.length ?? 0) > 0;
   const shouldRender = annotationActive || hasRemoteStrokes;
-  const { canAccessFeature } = useAuth();
   const unifiedPicker = canAccessFeature('unified-image-picker');
   const { showConfirm } = useDialog();
   const { saveDrawingToDrive, isConnected: isDriveConnected } =
@@ -456,6 +470,8 @@ export const AnnotationOverlay: React.FC = () => {
     handleSelectPointerDown,
     handleSelectPointerMove,
     handleSelectPointerUp,
+    hitsSelectable,
+    cancelTransform,
     handleKeyDown: handleSelectKeyDown,
     clearSelection,
   } = useSelection({
@@ -465,6 +481,7 @@ export const AnnotationOverlay: React.FC = () => {
     onTransformCommit: handleTransformCommit,
     onRemoveObject: removeAnnotationObject,
     canvasRef,
+    exactInk: clickThrough,
   });
 
   useEffect(() => {
@@ -487,62 +504,125 @@ export const AnnotationOverlay: React.FC = () => {
     previewObject,
   });
 
-  // Pointer chooser: route to selection handlers when Select is active.
-  const getCanvasPos = useCallback(
-    (e: React.PointerEvent): { x: number; y: number } => {
+  const clientToCanvas = useCallback(
+    (clientX: number, clientY: number): { x: number; y: number } | null => {
       const canvas = canvasRef.current;
-      if (!canvas) return { x: 0, y: 0 };
+      if (!canvas) return null;
       const rect = canvas.getBoundingClientRect();
       const scaleX = rect.width > 0 ? canvas.width / rect.width : 1;
       const scaleY = rect.height > 0 ? canvas.height / rect.height : 1;
       return {
-        x: (e.clientX - rect.left) * scaleX,
-        y: (e.clientY - rect.top) * scaleY,
+        x: (clientX - rect.left) * scaleX,
+        y: (clientY - rect.top) * scaleY,
       };
     },
     []
   );
 
-  const handlePointerDown = useCallback(
-    (e: React.PointerEvent) => {
-      if (annotationState.activeTool === 'select') {
-        handleSelectPointerDown(e, getCanvasPos(e));
-        return;
-      }
-      handleStart(e);
-    },
-    [
-      annotationState.activeTool,
-      handleSelectPointerDown,
-      handleStart,
-      getCanvasPos,
-    ]
-  );
-  const handlePointerMove = useCallback(
-    (e: React.PointerEvent) => {
-      if (annotationState.activeTool === 'select') {
-        handleSelectPointerMove(e, getCanvasPos(e));
-        return;
-      }
-      handleMove(e);
-    },
-    [
-      annotationState.activeTool,
-      handleSelectPointerMove,
-      handleMove,
-      getCanvasPos,
-    ]
-  );
-  const handlePointerUp = useCallback(
-    (e: React.PointerEvent) => {
-      if (annotationState.activeTool === 'select') {
-        handleSelectPointerUp(e, getCanvasPos(e));
-        return;
-      }
-      handleEnd();
-    },
-    [annotationState.activeTool, handleSelectPointerUp, handleEnd, getCanvasPos]
-  );
+  // Flag off: the select tool still captures the whole screen on the canvas.
+  const getCanvasPos = (e: React.PointerEvent) =>
+    clientToCanvas(e.clientX, e.clientY) ?? { x: 0, y: 0 };
+  const handlePointerDown = (e: React.PointerEvent) =>
+    annotationState.activeTool === 'select'
+      ? handleSelectPointerDown(e, getCanvasPos(e))
+      : handleStart(e);
+  const handlePointerMove = (e: React.PointerEvent) =>
+    annotationState.activeTool === 'select'
+      ? handleSelectPointerMove(e, getCanvasPos(e))
+      : handleMove(e);
+  const handlePointerUp = (e: React.PointerEvent) =>
+    annotationState.activeTool === 'select'
+      ? handleSelectPointerUp(e, getCanvasPos(e))
+      : handleEnd();
+
+  // Cursor mode: window-level pointer-downs are kept only when they land on ink or selection chrome.
+  const selectGestureRef = useRef<number | null>(null);
+  const suppressClickRef = useRef(false);
+  const stopEvent = (e: Event) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  const routePointerDown = useEffectEvent((e: PointerEvent) => {
+    suppressClickRef.current = false;
+    if (e.button !== 0 || selectGestureRef.current !== null) return;
+    if (!isBoardBeneathInk(e.target)) return;
+    const pos = clientToCanvas(e.clientX, e.clientY);
+    if (!pos) return;
+    if (!hitsSelectable(pos)) {
+      if (selectedId) clearSelection();
+      return;
+    }
+    stopEvent(e);
+    // preventDefault keeps focus put, so flush an open text edit by hand.
+    textEditorRef.current?.commit();
+    selectGestureRef.current = e.pointerId;
+    handleSelectPointerDown(e, pos);
+  });
+  const routePointerMove = useEffectEvent((e: PointerEvent) => {
+    if (e.pointerId !== selectGestureRef.current) return;
+    stopEvent(e);
+    const pos = clientToCanvas(e.clientX, e.clientY);
+    if (pos) handleSelectPointerMove(e, pos);
+  });
+  const routePointerUp = useEffectEvent((e: PointerEvent) => {
+    if (e.pointerId !== selectGestureRef.current) return;
+    stopEvent(e);
+    selectGestureRef.current = null;
+    // The click that follows belongs to the ink gesture, not the widget under it.
+    suppressClickRef.current = true;
+    const pos = clientToCanvas(e.clientX, e.clientY);
+    if (pos) handleSelectPointerUp(e, pos);
+  });
+  // A gesture the browser took over leaves the ink where it was.
+  const routePointerCancel = useEffectEvent((e: PointerEvent) => {
+    if (e.pointerId !== selectGestureRef.current) return;
+    e.stopPropagation();
+    selectGestureRef.current = null;
+    cancelTransform();
+    setPreviewObject(null);
+  });
+  const routeClick = useEffectEvent((e: MouseEvent) => {
+    if (!suppressClickRef.current) return;
+    suppressClickRef.current = false;
+    stopEvent(e);
+  });
+  // Re-edit a text only from its glyph box; any other double-click reaches the board.
+  const routeDoubleClick = useEffectEvent((e: MouseEvent) => {
+    if (!isBoardBeneathInk(e.target)) return;
+    const pos = clientToCanvas(e.clientX, e.clientY);
+    if (!pos) return;
+    const hit = [...annotationState.objects]
+      .sort((a, b) => b.z - a.z)
+      .find((o): o is TextObject => o.kind === 'text' && hitTestInk(o, pos));
+    if (!hit) return;
+    stopEvent(e);
+    setEditingText(hit);
+  });
+  useEffect(() => {
+    if (!cursorMode) return undefined;
+    const down = (e: PointerEvent) => routePointerDown(e);
+    const move = (e: PointerEvent) => routePointerMove(e);
+    const up = (e: PointerEvent) => routePointerUp(e);
+    const cancel = (e: PointerEvent) => routePointerCancel(e);
+    const click = (e: MouseEvent) => routeClick(e);
+    const dblclick = (e: MouseEvent) => routeDoubleClick(e);
+    window.addEventListener('pointerdown', down, true);
+    window.addEventListener('pointermove', move, true);
+    window.addEventListener('pointerup', up, true);
+    window.addEventListener('pointercancel', cancel, true);
+    window.addEventListener('click', click, true);
+    window.addEventListener('dblclick', dblclick, true);
+    return () => {
+      window.removeEventListener('pointerdown', down, true);
+      window.removeEventListener('pointermove', move, true);
+      window.removeEventListener('pointerup', up, true);
+      window.removeEventListener('pointercancel', cancel, true);
+      window.removeEventListener('click', click, true);
+      window.removeEventListener('dblclick', dblclick, true);
+      selectGestureRef.current = null;
+      suppressClickRef.current = false;
+    };
+  }, [cursorMode]);
 
   // Window-level keyboard listener for Backspace/Delete + arrow nudges.
   // The overlay canvas isn't focusable (pointer-events bypass focus on a
@@ -567,7 +647,8 @@ export const AnnotationOverlay: React.FC = () => {
         t instanceof HTMLElement &&
         (t.isContentEditable ||
           t.tagName === 'INPUT' ||
-          t.tagName === 'TEXTAREA')
+          t.tagName === 'TEXTAREA' ||
+          t.tagName === 'SELECT')
       ) {
         return;
       }
@@ -583,26 +664,21 @@ export const AnnotationOverlay: React.FC = () => {
     editingText,
   ]);
 
-  // Double-click any existing text annotation to re-edit it.
+  // Drawing tools: double-click any existing text annotation to re-edit it.
   const handleCanvasDoubleClick = useCallback(
     (e: React.MouseEvent<HTMLCanvasElement>) => {
-      const canvas = canvasRef.current;
-      if (!canvas) return;
-      const rect = canvas.getBoundingClientRect();
-      const scaleX = rect.width > 0 ? canvas.width / rect.width : 1;
-      const scaleY = rect.height > 0 ? canvas.height / rect.height : 1;
-      const px = (e.clientX - rect.left) * scaleX;
-      const py = (e.clientY - rect.top) * scaleY;
+      const pos = clientToCanvas(e.clientX, e.clientY);
+      if (!pos) return;
       // Use the shared `hitTestObject` rather than a raw AABB — text objects
       // can be rotated, and an AABB would misfire on the rotated visual.
       const texts = annotationState.objects.filter(
         (o): o is TextObject => o.kind === 'text'
       );
       const sorted = [...texts].sort((a, b) => b.z - a.z);
-      const hit = sorted.find((o) => hitTestObject(o, { x: px, y: py }));
+      const hit = sorted.find((o) => hitTestObject(o, pos));
       if (hit) setEditingText(hit);
     },
-    [annotationState.objects]
+    [annotationState.objects, clientToCanvas]
   );
 
   const capturePng = useCallback(async (): Promise<string | null> => {
@@ -722,32 +798,33 @@ export const AnnotationOverlay: React.FC = () => {
   const { color, width, objects, activeTool } = annotationState;
   const isErasing = activeTool === 'eraser';
 
-  // Passive (toolbar closed or viewer): ink paints but never takes pointer.
+  // True when the canvas owns the pointer: a drawing tool, or Select with click-through off.
+  const drawing = interactive && !cursorMode;
   const canvasPortal = createPortal(
     <canvas
       ref={canvasRef}
-      onPointerDown={interactive ? handlePointerDown : undefined}
-      onPointerMove={interactive ? handlePointerMove : undefined}
-      onPointerUp={interactive ? handlePointerUp : undefined}
-      onPointerLeave={interactive ? handlePointerUp : undefined}
-      onDoubleClick={interactive ? handleCanvasDoubleClick : undefined}
-      onDrop={interactive ? handleImageDrop : undefined}
-      onDragOver={interactive ? handleImageDragOver : undefined}
+      onPointerDown={drawing ? handlePointerDown : undefined}
+      onPointerMove={drawing ? handlePointerMove : undefined}
+      onPointerUp={drawing ? handlePointerUp : undefined}
+      onPointerLeave={drawing ? handlePointerUp : undefined}
+      onDoubleClick={drawing ? handleCanvasDoubleClick : undefined}
+      onDrop={drawing ? handleImageDrop : undefined}
+      onDragOver={drawing ? handleImageDragOver : undefined}
       data-selected-id={selectedId ?? ''}
       data-inking-surface="true"
       className={`absolute ${
-        interactive
-          ? activeTool === 'select'
+        !drawing
+          ? 'pointer-events-none'
+          : activeTool === 'select'
             ? 'pointer-events-auto cursor-default'
             : 'pointer-events-auto cursor-crosshair'
-          : 'pointer-events-none'
       }`}
       style={{
         left: worldRect.left,
         top: worldRect.top,
         width: worldRect.width,
         height: worldRect.height,
-        touchAction: interactive ? 'none' : 'auto',
+        touchAction: drawing ? 'none' : 'auto',
       }}
     />,
     canvasTarget
