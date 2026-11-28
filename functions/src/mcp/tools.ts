@@ -40,6 +40,12 @@ import {
   type LoadedSet,
 } from './flashcardStore';
 import { handleRescoreFlashcardCheck } from '../flashcardRescore';
+import {
+  flashcardView,
+  moreCardsOn,
+  previewMeta,
+  runWithPreview,
+} from './apps';
 import { prepareSpeakSave, type SpeakSaveResult } from './flashcardSpeak';
 import {
   CONTENT_TYPES,
@@ -554,13 +560,20 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         destructiveHint: false,
         openWorldHint: false,
       },
+      _meta: previewMeta,
     },
     ({ set_id }) =>
-      run('get_flashcard_set', ctx, async () => {
-        const set = await readSet(db, uid, set_id);
-        if (!set) throw new ToolError(`Flashcard set ${set_id} was not found.`);
-        return fullSet(set);
-      })
+      runWithPreview(
+        'get_flashcard_set',
+        ctx,
+        async () => {
+          const set = await readSet(db, uid, set_id);
+          if (!set)
+            throw new ToolError(`Flashcard set ${set_id} was not found.`);
+          return { result: fullSet(set), view: flashcardView(set) };
+        },
+        () => moreCardsOn(ctx)
+      )
   );
 
   server.registerTool(
@@ -586,57 +599,66 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         idempotentHint: false,
         openWorldHint: false,
       },
+      _meta: previewMeta,
     },
     (input) =>
-      run('create_flashcard_set', ctx, async () => {
-        await assertFolder(ctx, 'flashcards', input.folder_id);
-        const now = Date.now();
-        const draft = normalizeSet(
-          {
-            id: db.collection(setsPath(uid)).doc().id,
-            title: input.title,
-            description: input.description ?? '',
-            termLanguage: input.term_language ?? 'en-US',
-            definitionLanguage: input.definition_language ?? 'en-US',
-            cards: mergeCards([], input.cards),
-            folderId: input.folder_id ?? null,
-            createdAt: now,
-            updatedAt: now,
-            claudeCreatedAt: now,
-            [REVIEW_MARK]: now,
-          },
-          now
-        );
-        const discardPictures = await applyCardPictures(
-          ctx,
-          input.cards,
-          draft.cards
-        );
-        let speak: Awaited<ReturnType<typeof prepareSpeakSave>>;
-        let set: FlashcardSet;
-        try {
-          speak = await prepareSpeakSave(db, ctx, draft, input.speak);
-          await reserveWrite(ctx);
-          set = speak.set;
-          const batch = db.batch();
-          stageSetWrite(db, batch, uid, set);
-          logActivity(ctx, batch, {
-            action: 'create',
-            itemType: 'flashcard_set',
-            itemId: set.id,
-            title: set.title,
-          });
-          await batch.commit();
-        } catch (err) {
-          await discardPictures();
-          throw err;
-        }
-        return {
-          ...summarizeSet(set),
-          where_to_find_it: 'SpartBoard > Flashcards widget > library',
-          ...speakSummary(speak),
-        };
-      })
+      runWithPreview(
+        'create_flashcard_set',
+        ctx,
+        async () => {
+          await assertFolder(ctx, 'flashcards', input.folder_id);
+          const now = Date.now();
+          const draft = normalizeSet(
+            {
+              id: db.collection(setsPath(uid)).doc().id,
+              title: input.title,
+              description: input.description ?? '',
+              termLanguage: input.term_language ?? 'en-US',
+              definitionLanguage: input.definition_language ?? 'en-US',
+              cards: mergeCards([], input.cards),
+              folderId: input.folder_id ?? null,
+              createdAt: now,
+              updatedAt: now,
+              claudeCreatedAt: now,
+              [REVIEW_MARK]: now,
+            },
+            now
+          );
+          const discardPictures = await applyCardPictures(
+            ctx,
+            input.cards,
+            draft.cards
+          );
+          let speak: Awaited<ReturnType<typeof prepareSpeakSave>>;
+          let set: FlashcardSet;
+          try {
+            speak = await prepareSpeakSave(db, ctx, draft, input.speak);
+            await reserveWrite(ctx);
+            set = speak.set;
+            const batch = db.batch();
+            stageSetWrite(db, batch, uid, set);
+            logActivity(ctx, batch, {
+              action: 'create',
+              itemType: 'flashcard_set',
+              itemId: set.id,
+              title: set.title,
+            });
+            await batch.commit();
+          } catch (err) {
+            await discardPictures();
+            throw err;
+          }
+          return {
+            result: {
+              ...summarizeSet(set),
+              where_to_find_it: 'SpartBoard > Flashcards widget > library',
+              ...speakSummary(speak),
+            },
+            view: flashcardView(set),
+          };
+        },
+        () => moreCardsOn(ctx)
+      )
   );
 
   server.registerTool(
@@ -673,40 +695,57 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         idempotentHint: false,
         openWorldHint: false,
       },
+      _meta: previewMeta,
     },
     (input) =>
-      run('update_flashcard_set', ctx, async () => {
-        const loaded = await readSetForSave(db, uid, input.set_id);
-        if (!loaded)
-          throw new ToolError(`Flashcard set ${input.set_id} was not found.`);
-        const existing = loaded.set;
-        if (input.folder_id)
-          await assertFolder(ctx, 'flashcards', input.folder_id);
-        const next: FlashcardSet = {
-          ...existing,
-          title: input.title ?? existing.title,
-          description: input.description ?? existing.description,
-          termLanguage: input.term_language ?? existing.termLanguage,
-          definitionLanguage:
-            input.definition_language ?? existing.definitionLanguage,
-          folderId:
-            input.folder_id === undefined ? existing.folderId : input.folder_id,
-          cards: input.cards
-            ? mergeCards(existing.cards, input.cards)
-            : existing.cards,
-        };
-        const discardPictures = input.cards
-          ? await applyCardPictures(ctx, input.cards, next.cards)
-          : () => Promise.resolve();
-        try {
-          const speak = await prepareSpeakSave(db, ctx, next, input.speak);
-          await reserveWrite(ctx);
-          return await saveFlashcardEdit(ctx, loaded, speak, 'update');
-        } catch (err) {
-          await discardPictures();
-          throw err;
-        }
-      })
+      runWithPreview(
+        'update_flashcard_set',
+        ctx,
+        async () => {
+          const loaded = await readSetForSave(db, uid, input.set_id);
+          if (!loaded)
+            throw new ToolError(`Flashcard set ${input.set_id} was not found.`);
+          const existing = loaded.set;
+          if (input.folder_id)
+            await assertFolder(ctx, 'flashcards', input.folder_id);
+          const next: FlashcardSet = {
+            ...existing,
+            title: input.title ?? existing.title,
+            description: input.description ?? existing.description,
+            termLanguage: input.term_language ?? existing.termLanguage,
+            definitionLanguage:
+              input.definition_language ?? existing.definitionLanguage,
+            folderId:
+              input.folder_id === undefined
+                ? existing.folderId
+                : input.folder_id,
+            cards: input.cards
+              ? mergeCards(existing.cards, input.cards)
+              : existing.cards,
+          };
+          const discardPictures = input.cards
+            ? await applyCardPictures(ctx, input.cards, next.cards)
+            : () => Promise.resolve();
+          let result: Awaited<ReturnType<typeof saveFlashcardEdit>>;
+          try {
+            const speak = await prepareSpeakSave(db, ctx, next, input.speak);
+            await reserveWrite(ctx);
+            result = await saveFlashcardEdit(ctx, loaded, speak, 'update');
+          } catch (err) {
+            await discardPictures();
+            throw err;
+          }
+          const saved = await readSet(db, uid, input.set_id).catch(() => null);
+          return {
+            result,
+            view: flashcardView(
+              saved ?? { ...next, updatedAt: Date.now() },
+              existing
+            ),
+          };
+        },
+        () => moreCardsOn(ctx)
+      )
   );
 
   server.registerTool(

@@ -1,4 +1,4 @@
-// The card data the connector's quiz and rubric tools send (functions/src/mcp/apps.ts).
+// The card data the connector's quiz, rubric and flashcard tools send (functions/src/mcp/apps.ts).
 import type { QuizBehaviorSettings, QuizData } from '@/types';
 
 export interface RubricLevelView {
@@ -78,10 +78,32 @@ export interface RubricView extends RubricCardView {
   open_url: string;
 }
 
-export type PreviewView = QuizView | RubricView;
+export interface FlashcardCardView {
+  n: number;
+  id: string;
+  term: string;
+  definition: string;
+  term_image_url: string | null;
+  definition_image_url: string | null;
+  changed: boolean;
+}
+
+export interface FlashcardsView {
+  view: 'flashcards';
+  set_id: string;
+  title: string;
+  description: string;
+  term_language: string;
+  definition_language: string;
+  updated_at: number;
+  open_url: string;
+  cards: FlashcardCardView[];
+}
+
+export type PreviewView = QuizView | RubricView | FlashcardsView;
 
 export function isPreviewView(value: unknown): value is PreviewView {
   if (!value || typeof value !== 'object') return false;
   const view = (value as { view?: unknown }).view;
-  return view === 'quiz' || view === 'rubric';
+  return view === 'quiz' || view === 'rubric' || view === 'flashcards';
 }

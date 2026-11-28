@@ -1,5 +1,7 @@
 // Messages the preview card puts in the chat; each names the item so Claude can find it.
 import type {
+  FlashcardCardView,
+  FlashcardsView,
   QuestionView,
   QuizView,
   RubricCriterionView,
@@ -60,5 +62,21 @@ export function criterionMessage(
 export function wholeRubricMessage(v: RubricView, ask: string): string {
   return cleanMessage(
     `${PREFIX} change the rubric "${v.title}" (rubric_id ${v.rubric_id}): ${clip(ask.trim(), MAX_ASK)}`
+  );
+}
+
+export function flashcardMessage(
+  v: FlashcardsView,
+  card: FlashcardCardView,
+  ask: string
+): string {
+  return cleanMessage(
+    `${PREFIX} in the flashcard set "${v.title}" (set_id ${v.set_id}), change card ${card.n} ("${clip(card.term, 80)}"): ${clip(ask.trim(), MAX_ASK)}`
+  );
+}
+
+export function wholeSetMessage(v: FlashcardsView, ask: string): string {
+  return cleanMessage(
+    `${PREFIX} change the flashcard set "${v.title}" (set_id ${v.set_id}): ${clip(ask.trim(), MAX_ASK)}`
   );
 }
