@@ -1,6 +1,12 @@
-/** Clips to at most `max` UTF-16 units without leaving half of a surrogate pair. */
+import { splitGraphemes } from '@/utils/graphemes';
+
+/** Clips to at most `max` UTF-16 units, backing off to a whole grapheme (flags and ZWJ emoji stay intact). */
 export const clipText = (text: string, max: number): string => {
   if (text.length <= max) return text;
-  const end = /[\uD800-\uDBFF]/.test(text[max - 1] ?? '') ? max - 1 : max;
+  let end = 0;
+  for (const cluster of splitGraphemes(text)) {
+    if (end + cluster.length > max) break;
+    end += cluster.length;
+  }
   return text.slice(0, end);
 };

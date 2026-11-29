@@ -10,7 +10,7 @@ type PlanPatch = Pick<
 >;
 
 export const cleanPlanName = (raw: string): string =>
-  clipText(raw.trim().replace(/\s+/g, ' '), MAX_PLAN_NAME_LENGTH);
+  clipText(raw.trim().replace(/\s+/g, ' '), MAX_PLAN_NAME_LENGTH).trimEnd();
 
 export const getActivePlan = (config: SeatingChartConfig): SeatingPlan | null =>
   config.savedPlans?.find((p) => p.id === config.activePlanId) ?? null;
