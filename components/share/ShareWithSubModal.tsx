@@ -156,9 +156,12 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
   const perWidgetClass = canAccessFeature('per-widget-class');
   const boardClasses = useMemo(() => {
     if (!perWidgetClass || !tree) return [];
-    const ids = collectShareRosterIds(tree.orderedBoards, null, true);
+    const ids = collectShareRosterIds(tree.orderedBoards, null, true, {
+      rosters,
+      starId: activeRosterId,
+    });
     return rosters.filter((r) => ids.includes(r.id) && !!r.driveFileId);
-  }, [perWidgetClass, tree, rosters]);
+  }, [perWidgetClass, tree, rosters, activeRosterId]);
   const [untickedClasses, setUntickedClasses] = useState<string[]>([]);
 
   // A co-teacher may have written these ids, so only ticked ones are read (share-content-safeguards).

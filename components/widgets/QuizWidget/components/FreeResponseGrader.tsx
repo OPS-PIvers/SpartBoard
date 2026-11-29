@@ -100,7 +100,6 @@ import { canAccessQuizWhiteboardResponse } from '@/utils/quizMediaAccess';
 import { resolveStimuli } from '@/utils/quizStimuli';
 import { CollapsibleStimuli } from '@/components/quiz/QuizStimulusView';
 import {
-  gradeAnswer,
   hasSubmittedContent,
   isWrittenAnswerAwaitingGrade,
 } from '@/hooks/useQuizSession';
@@ -140,7 +139,8 @@ import {
   isPaperFibOwed,
   isPaperWrittenAnswer,
 } from '@/utils/paperWritten';
-import { questionForResponse } from '@/utils/quizCalcResponse';
+import { gradeQuestionForResponse } from '@/utils/quizQuestionStats';
+import type { FibGradingContext } from '@/utils/quizFibAnswers';
 import {
   paperPrivateKey,
   type PaperCropResolver,
@@ -276,6 +276,8 @@ export interface FreeResponseGraderProps {
   headerAccent?: string;
   /** Lists auto-scored answers too, so the teacher can change their score (D6). */
   overrideAutoScores?: boolean;
+  /** Quiz's translated FIB keys and modified copies, so Auto score matches Results. */
+  fibGrading?: FibGradingContext | null;
   renderFooterActions?: (ctx: GraderFooterContext) => React.ReactNode;
   /** Replaces answer playback with the caller's own record (Writing's), behind the same toggle. */
   writingRecord?: GraderWritingRecord;
@@ -689,6 +691,7 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
   allowExcuse = false,
   headerAccent = BRAND_BLUE_HEADER,
   overrideAutoScores: overrideAuto = false,
+  fibGrading = null,
   renderFooterActions,
   writingRecord,
   onClose,
@@ -970,9 +973,13 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
     isOverrideTarget(question, target);
   // The computed score, shown beside an override (D6).
   const autoPoints =
-    autoTarget && question && textEntry
-      ? gradeAnswer(questionForResponse(question, response), textEntry.answer)
-          .pointsEarned
+    autoTarget && question && textEntry && response
+      ? gradeQuestionForResponse(
+          question,
+          textEntry.answer,
+          { ...response, grading: undefined },
+          fibGrading
+        ).pointsEarned
       : null;
   const position = findPosition(
     traversal,

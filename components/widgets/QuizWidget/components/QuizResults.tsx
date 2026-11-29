@@ -3220,6 +3220,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
           onSaveBackTranslation={saveBackTranslation}
           onClearGrade={clearGraderGrade}
           overrideAutoScores={overrideAutoScores}
+          fibGrading={fibGrading}
           overridesBySourcedId={overridesBySourcedId}
           targetRefKeyByStudentUid={targetRefKeyByStudentUid}
           graderMode={quizGraderMode}

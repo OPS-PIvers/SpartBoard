@@ -170,7 +170,8 @@ export function useSubShares(enabled: boolean): SubSharesApi {
           perWidgetClass
             ? null
             : effectiveActiveRosterId(rosters, activeRosterId),
-          perWidgetClass
+          perWidgetClass,
+          { rosters, starId: activeRosterId }
         );
         // A class left out at share time stays out; an older share with no list keeps them all.
         const sharedBefore = share.sharedRosters
