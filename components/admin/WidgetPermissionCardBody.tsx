@@ -68,7 +68,9 @@ export const WidgetPermissionCardBody: React.FC<
   // Deleted buildings still hide the widget, so the chip names them like the picker does.
   const orphans = isLoading
     ? []
-    : restrictedTo.filter((id) => !buildings.some((b) => b.id === id));
+    : restrictedTo.filter(
+        (id) => !buildings.some((b) => canonicalBuildingId(b.id) === id)
+      );
   const buildingChip = [
     ...buildings
       .filter((b) => restrictedTo.includes(canonicalBuildingId(b.id)))
