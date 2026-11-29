@@ -948,13 +948,16 @@ async function settleRefusedArchive(
   artifactId: string,
   message: string
 ): Promise<'lost' | 'archived' | null> {
-  return deps.db.runTransaction(async (tx) => {
+  let recordedSource: string | null = null;
+  const outcome = await deps.db.runTransaction(async (tx) => {
     const fresh = await tx.get(responseRef);
     const archive = readArchiveMap(fresh.data());
     const previous = archive[artifactId];
     if (!previous || isDeleteTombstoned(previous)) return null;
     if (typeof previous.driveFileId === 'string') {
       if (previous.archiveStatus === 'archived') return null;
+      if (typeof previous.sourcePath === 'string')
+        recordedSource = previous.sourcePath;
       archive[artifactId] = { ...previous, archiveStatus: 'archived' };
       tx.set(
         responseRef,
@@ -992,6 +995,16 @@ async function settleRefusedArchive(
     );
     return 'lost' as const;
   });
+  // Only the object recorded at upload goes; the refused path was never ours.
+  if (outcome === 'archived' && recordedSource) {
+    try {
+      if (await deps.statObject(recordedSource))
+        await deps.deleteObject(recordedSource);
+    } catch {
+      await markStorageCleanupPending(deps.db, responseRef, artifactId);
+    }
+  }
+  return outcome;
 }
 
 /** Rethrow shape: tags a terminal failure so the sweep can mail it just once. */
@@ -1011,6 +1024,7 @@ type ArchiveEntryShape = {
   archiveStatus?: unknown;
   awaitingDriveSince?: unknown;
   driveFileId?: unknown;
+  sourcePath?: unknown;
   archiveStartedAt?: unknown;
   attemptCount?: unknown;
   storageCleanupPending?: unknown;
@@ -1339,7 +1353,7 @@ export async function archiveQuizArtifactCore(
         ...previous,
         archiveStatus,
         attemptCount,
-        ...(driveFileId ? { driveFileId } : {}),
+        ...(driveFileId ? { driveFileId, sourcePath: storagePath } : {}),
       };
       tx.set(
         responseRef,
@@ -1350,7 +1364,7 @@ export async function archiveQuizArtifactCore(
               archiveError: message.slice(0, 180),
               lastAttemptAt: deps.now(),
               attemptCount,
-              ...(driveFileId ? { driveFileId } : {}),
+              ...(driveFileId ? { driveFileId, sourcePath: storagePath } : {}),
             },
           },
           hasStuckArchive: computeHasStuckArchive(archive),

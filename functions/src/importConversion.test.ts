@@ -603,6 +603,10 @@ describe('board safety', () => {
     for (const content of [
       'Go to h&#116;tps&#58;//evil',
       'See evil.com for more',
+      'Watch youtu.be and goo.gl links',
+      'Try chat.ai or twitch.tv or discord.gg',
+      'Open example.co.uk or bit.to or site.cc or shop.ca',
+      'javascript: alert(1)',
       'mailto:someone',
       '&lt;a href=&quot;//x&quot;&gt;hi&lt;/a&gt;',
     ]) {

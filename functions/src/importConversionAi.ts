@@ -330,9 +330,9 @@ const decodeEntities = (text: string): string =>
 export const toPlainText = (raw: string): string =>
   decodeEntities(raw.replace(/<[^>]*>?/g, ' ')).replace(/[<>]/g, ' ');
 
-// Ordinary prose: a scheme needs text right after its colon and a dotted host needs a real TLD, so "Data: facts", Node.js and St.Paul pass.
+// Ordinary prose: a scheme needs text after its colon (javascript: never passes), a dotted host a real TLD; "Data: facts", Node.js pass.
 const TEXT_LINK =
-  /(?:\b(?:https?|ftp|file|data|javascript|vbscript|mailto|blob|tel|sms):(?=\S)|\/\/|\bwww\.|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|org|net|edu|gov|io|co|us|info|biz|ly|me|app|dev|xyz|ru|cn|tk|top|site|online|link|click)\b)/i;
+  /(?:\b(?:https?|ftp|file|data|javascript|vbscript|mailto|blob|tel|sms):(?=\S)|\bjavascript:|\/\/|\bwww\.|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|org|net|edu|gov|io|co|us|info|biz|ly|me|app|dev|xyz|ru|cn|tk|top|site|online|link|click|be|gl|ai|tv|gg|ca|uk|to|cc)\b)/i;
 
 const escapeHtml = (text: string): string =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');

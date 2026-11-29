@@ -757,6 +757,7 @@ describe('archiveQuizArtifactCore', () => {
     expect(failed).toMatchObject({
       archiveStatus: 'failed',
       driveFileId: 'drive-1',
+      sourcePath: expect.stringMatching(/\S/) as unknown,
       lastAttemptAt: 1_700_000_000_000,
     });
 
@@ -1873,6 +1874,27 @@ describe('handwriting crops', () => {
       code: 'permission-denied',
     });
     expect(deps.deleteObject).not.toHaveBeenCalled();
+  });
+
+  it('settling a refused entry deletes only the transit object recorded at upload', async () => {
+    const seed = cropSeed({ storagePath: VICTIM_PATH });
+    seed.response!.artifactArchive = {
+      [ARTIFACT_ID]: {
+        archiveStatus: 'failed',
+        driveFileId: 'drive-1',
+        sourcePath: CROP_PATH,
+      },
+    };
+    const { db, response } = makeStubDb(seed);
+    const deps = cropDeps(db);
+    await expect(archiveAs(deps, null)).rejects.toMatchObject({
+      code: 'permission-denied',
+    });
+    expect(deps.deleteObject).toHaveBeenCalledTimes(1);
+    expect(deps.deleteObject).toHaveBeenCalledWith(CROP_PATH);
+    const entry = (response!.artifactArchive as Bag)[ARTIFACT_ID] as Bag;
+    expect(entry.archiveStatus).toBe('archived');
+    expect(entry.sourcePath).toBe(CROP_PATH);
   });
 
   it('refuses a crop when the response has no server-written seat or scan', async () => {
