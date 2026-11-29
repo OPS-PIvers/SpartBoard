@@ -147,6 +147,7 @@ export const WebToursPage: React.FC = () => {
   const [open, setOpen] = useState<{
     set: GuidedLearningSet;
     stepId?: string;
+    check?: boolean;
   } | null>(null);
   const [query, setQuery] = useState('');
   const [view, setView] = useState<ListView>(readView);
@@ -309,6 +310,11 @@ export const WebToursPage: React.FC = () => {
   const edit = (set: GuidedLearningSet, stepId?: string) => {
     setMessage(null);
     setOpen({ set, stepId });
+  };
+
+  const check = (set: GuidedLearningSet) => {
+    setMessage(null);
+    setOpen({ set, check: true });
   };
 
   return (
@@ -500,7 +506,7 @@ export const WebToursPage: React.FC = () => {
               hiddenIds={hiddenIds}
               sort={sort}
               onEdit={edit}
-              onCheck={edit}
+              onCheck={check}
               onRename={rename}
               onNotice={showNotice}
               onFacts={reportFacts}
@@ -519,6 +525,7 @@ export const WebToursPage: React.FC = () => {
           <WebTourEditor
             initial={open.set}
             initialStepId={open.stepId}
+            startCheck={open.check}
             onClose={() => setOpen(null)}
           />
         </Suspense>

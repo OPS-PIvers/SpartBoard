@@ -64,14 +64,17 @@ vi.mock('./WebTourEditor', () => ({
     initial,
     onClose,
     initialStepId,
+    startCheck,
   }: {
     initial: GuidedLearningSet;
     onClose: () => void;
     initialStepId?: string;
+    startCheck?: boolean;
   }) => (
     <div data-testid="editor">
       {initial.id}
       {initialStepId ? ` at ${initialStepId}` : ''}
+      {startCheck ? ' checking' : ''}
       <button onClick={onClose}>close editor</button>
     </div>
   ),
@@ -327,14 +330,16 @@ describe('WebToursPage', () => {
     }
   });
 
-  it('opens the editor from Edit and from Check tour', async () => {
+  it('opens the editor from Edit, and starts the check from Check tour', async () => {
     render(<WebToursPage />);
     showDrafts([tour('a', 'Tour A')]);
     fireEvent.click(screen.getByRole('button', { name: 'Edit Tour A' }));
-    expect(await screen.findByTestId('editor')).toHaveTextContent('a');
+    expect(await screen.findByTestId('editor')).not.toHaveTextContent(
+      'checking'
+    );
     fireEvent.click(screen.getByText('close editor'));
     fireEvent.click(screen.getByRole('button', { name: 'Check Tour A' }));
-    expect(await screen.findByTestId('editor')).toHaveTextContent('a');
+    expect(await screen.findByTestId('editor')).toHaveTextContent('a checking');
   });
 
   it('shares the tour URL with a toast', async () => {

@@ -1,0 +1,77 @@
+# Web tour editing and checking that never leaves you guessing
+
+Goal: an author can change any step in the middle of a web tour, and check a whole tour, without hunting for the next click. The website comes to the front when it is needed, already at the right step, with the controls on the page; SpartBoard comes back when the job is done. It has to work for a first tour with no guidance and for someone's fiftieth.
+
+Agreed with Paul on 2026-11-29 in a grilling session (19 questions). Decisions below are settled unless marked open. It builds on [WEB_TOURS_UX.md](shipped/WEB_TOURS_UX.md) and [WEB_TOURS_CLAUDE.md](shipped/WEB_TOURS_CLAUDE.md), and reverses one rule from each of [CHROME_EXTENSION.md](CHROME_EXTENSION.md) and WEB_TOURS_CLAUDE.md C12; see [ADR 0013](../adr/0013-an-authors-check-presses-real-controls.md).
+
+**Code references** were taken at `dev-paul` `05d7cef`. Symbol names are authoritative; line numbers are hints.
+
+## Starting facts
+
+- **List chips only open the editor.** `WebToursPage` wires `onEdit={edit}` and `onCheck={edit}`; the "Check tour" tooltip says it plays the tour on its website. Nothing starts a check on opening.
+- **No way to check again.** After a passing check the main button becomes Publish, then a disabled Published (`tourMainAction.ts`). The editor has no other Check control.
+- **Fix on site needs the side panel, and nothing says so.** `fixOnSite` (`WebTourEditor.tsx`) posts `recorder/repick` and calls `window.open` on the Step page, a new tab every click. The status line says "Click the right control on the site to fix step N", but a pick is recorded only after the author opens the side panel and presses "Pick on this page" (`extension/src/recorder/worker.ts`, `SidePanel.tsx`). No code opens the panel. WEB_TOURS_UX.md says Fix on site "puts the side panel in pick mode"; the code doesn't.
+- **Nothing puts the site at step N.** Fix on site and Retake open the step's own page; Record from here opens nothing. A Target inside a menu or dialog is not on screen.
+- **Nothing returns to SpartBoard.** After Send fix, Save or a finished check the author switches tabs by hand.
+- **Record from here takes three more clicks and can land in the wrong place.** Send N steps, Save to, Save. Steps go after the step selected when Record was pressed, while the banner says "New steps go after the selected one."
+- **Moving a step is drag only**, on a grip hidden until hover (`TourEditorShell.tsx`). No Move up or down, no duplicate, no insert before.
+- **Delete step has no confirmation and no toast.** Undo in the header is the only way back.
+- **A check is driven by hand.** The author presses Next on every step and Next does not click (C12), so a Target behind a menu reads "Not found" unless the author clicks the real control.
+- **Type and Choose steps store no value**, so nothing can fill them in.
+- **Silent failures.** A blocked popup and a non-staff Chrome profile both fail Fix on site with no message.
+
+## Decisions
+
+### Outline (shared with the Live tour editor)
+
+- **E1. The grip is always visible.**
+- **E2. Each row has a ⋯ menu:** Move up, Move down, Duplicate, Add step before, Add step after, Record from here, Check from here, Delete. Record from here and Check from here show for Web tours only. Live tours get the rest through the shared `TourEditorShell`; nothing else in this plan changes the Live tour editor.
+- **E3. Delete shows an Undo toast.** No confirm dialog.
+
+### Getting to the site
+
+- **S1. One site tab per tour.** Fix on site, Retake, Record from here and Check reuse the tour's site tab and bring it to the front, instead of a new tab per click.
+- **S2. Play up to the step.** The extension plays the tour on the site and stops at the step being worked on, so menus, dialogs and typed values are really there.
+- **S3. Carry on from where the tab is.** If the tour's tab is still on a run and behind the wanted step, the run continues forward. Otherwise, or on **Start over**, it reloads the start page and plays from step 1.
+- **S4. A broken step on the way is fixed in place.** "Step 7 can't be found, and step 12 comes after it. Pick it now." The author picks it and the run continues. **Get there myself** hands the site over to click through by hand, and the fix at step 12 still works.
+- **S5. The controls are on the page.** A SpartBoard bar on the site (the **Page bar**) says what is happening and what to do, with Cancel, Skip and Done as the moment needs. Fix, Retake, Record from here and Check need no side panel. The side panel stays for starting a new recording.
+- **S6. SpartBoard comes back.** After a fix or a retake the SpartBoard tab returns to the front on that step, with the new picture showing.
+- **S7. Record from here lands live.** Each recorded step drops into the tour after the step the recording started from, as it is clicked; the Page bar counts them ("Added step 13"). One **Done** ends it and returns to SpartBoard with the new steps selected. Undo removes the whole batch. There is no Send, Save to or Save.
+
+### Checking
+
+- **K1. The list chips start.** "Check tour" opens the editor and starts the check in the same click. "Fix issues" opens the editor on the first problem step and takes the author to the site at that step (S2).
+- **K2. Check is always there.** A Check tour control stays in the editor whatever the main button says, and **Check from here** on a row plays up to that step and checks the rest.
+- **K3. The check walks the tour itself and presses real controls.** It stops only on a step that is Not found, Weak or Matches more than one, or on a step it must not press (K5). See ADR 0013.
+- **K4. A problem is fixed where it is found.** The check pauses with "Pick the right control"; the author clicks it, the step gets its new Target and picture, and the check carries on. **Skip** leaves it for SpartBoard.
+- **K5. Don't press during a check.** A per-step switch. SpartBoard turns it on when the control reads like Submit, Send, Delete, Save, Post, Pay or Publish; the author can change it. On such a step the check highlights the Target, confirms it was found, and waits for the author to press it or skip it.
+- **K6. Check value.** A Type or Choose step has an optional "Use this when checking" value, kept with the tour and never shown to a learner. Set: the run fills it in. Blank: the run pauses for the author to do the step. The field says not to put a password in it; other authors and Claude can read it.
+- **K7. The ending.** SpartBoard returns to the front with one line, for example "14 steps found, 2 fixed on the site." If all passed, the main button is Publish or Publish changes. Nothing publishes by itself. If a problem was skipped, the first one is selected. The site tab stays open.
+
+### First-timers
+
+- **F1. A next-step line.** One sentence in the editor always says what to do next and why: Record steps, Write text, Check tour, Fix step 4, Publish.
+- **F2. The Page bar is worded in full** at every moment; no state shows a control without saying what it is for.
+- **F3. A Live tour of the editor**, offered the first time an author opens it and kept in the Help Center. The editor already registers `web-tour-editor.*` anchors.
+
+### Release
+
+- **G1. No new flag.** Paul chose to ship each slice straight to everyone who has Web tours, which sit behind `web-tours` (Admin, preview). Every current tour author gets each slice as it lands.
+- **G2. Extension slices ask for the newer extension**, as cross-site steps already do, and bump `extension/manifest.json`.
+- **G3. Protocol changes stay additive.** No Firebase in the extension; nothing stored on the visited site.
+
+## Slices
+
+Each is one PR into `dev-paul`.
+
+1. **Editor only.** E1, E2 (Record from here uses today's recorder; Check from here waits for slice 4; Live tours get Move up, Move down, Add step after and Delete), E3, K1's Check chip, K2's permanent Check tour, and wording that tells the truth about today's Fix on site and where recorded steps go. No extension change.
+2. **Page bar and the round trip.** S1, S5, S6 for Fix on site and Retake, on the step's own page. K1's Fix issues chip, F1, and messages for a non-staff Chrome profile and a tab that couldn't open (the editor can't see either while it opens the site with `window.open`).
+3. **Play up to a step.** S2, S3, S4 without pressing (the author clicks; the run follows), and S7.
+4. **Auto-check.** K3 to K7, Check from here, and S2 pressing for itself with K5 and K6. ADR 0013 takes effect here.
+5. **F3**, written once the editor has stopped moving.
+
+## Open
+
+- **Whether a page click can open the side panel** no longer matters for these flows (S5), so it is not being looked into.
+- **How "reads like Submit" is decided** (K5): the control's name and role only, in English, as a starting list. Settle the list in slice 4.
+- **Slices 2 to 4 need the fixture site** (`components/dev/WebTourFixtureSite.tsx`) to grow a menu, a dialog and a form with a submit, so each is tested end to end.

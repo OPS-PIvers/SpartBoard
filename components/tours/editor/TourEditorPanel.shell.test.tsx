@@ -126,6 +126,59 @@ beforeEach(() => {
   clearTourEdit();
 });
 
+describe('Live tour editor step rows', () => {
+  const tree = (session: TourEditorSession) => (
+    <AuthContext.Provider
+      value={
+        {
+          user: { uid: 'admin-1', email: 'admin@school.org' },
+          canAccessFeature: () => false,
+        } as unknown as AuthContextType
+      }
+    >
+      <Wired session={session} />
+    </AuthContext.Provider>
+  );
+
+  it('deletes from the row menu, and Undo puts the step back after the nearest step still there', () => {
+    const [a, b, c] = [step('a'), step('b'), step('c')];
+    const first = sessionFor(tourOf([a, b, c]));
+    const { rerender } = render(tree(first));
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for step 2' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete step' }));
+    expect(first.deleteStep).toHaveBeenCalledWith('b');
+    expect(screen.getByTestId('tour-shell-notice')).toHaveTextContent(
+      'Step 2 deleted.'
+    );
+    // The step before it is deleted too before Undo is pressed.
+    const later = sessionFor(tourOf([c]));
+    rerender(tree(later));
+    fireEvent.click(
+      within(screen.getByTestId('tour-shell-notice')).getByRole('button', {
+        name: 'Undo',
+      })
+    );
+    expect(later.insertStepsAfter).toHaveBeenCalledWith(null, [b]);
+    expect(screen.queryByTestId('tour-shell-notice')).toBeNull();
+  });
+
+  it('puts an undone step back after the step that was before it', () => {
+    const [a, b, c] = [step('a'), step('b'), step('c')];
+    const first = sessionFor(tourOf([a, b, c]));
+    const { rerender } = render(tree(first));
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for step 3' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete step' }));
+    const later = sessionFor(tourOf([a, b]));
+    rerender(tree(later));
+    fireEvent.click(
+      within(screen.getByTestId('tour-shell-notice')).getByRole('button', {
+        name: 'Undo',
+      })
+    );
+    expect(later.insertStepsAfter).toHaveBeenCalledWith('b', [c]);
+  });
+});
+
 describe('Live tour editor header', () => {
   it('saves the draft, then publishes what was saved', async () => {
     const set = tourOf([step('a')]);
