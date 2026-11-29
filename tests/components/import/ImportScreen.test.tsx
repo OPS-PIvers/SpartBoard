@@ -102,6 +102,38 @@ describe('targetChoices', () => {
     expect(c.guess).toBe('embed');
   });
 
+  it('falls back to the page targets for a sent rubric or discussion whose import is off', () => {
+    for (const [extra, gated] of [
+      [
+        {
+          rubric: {
+            criteria: [{ name: 'Voice', levels: [{ label: 'A', points: 1 }] }],
+          },
+        },
+        'rubric',
+      ],
+      [{ discussion: { prompt: 'Why?' } }, 'activityWall'],
+    ] as const) {
+      const item = parseImportInboxItem('s', {
+        url: 'https://example.org/page',
+        title: 'Essay',
+        platform: 'schoology',
+        selectionOnly: false,
+        blocks: [{ type: 'paragraph', text: 'Water moves.' }],
+        images: [],
+        receivedAt: 0,
+        ...extra,
+      });
+      if (!item) throw new Error('unparsed');
+      const source = sourceFromInboxItem(item);
+      expect(targetChoices(source).targets).toEqual([gated]);
+      const off = targetChoices(source, (t) => t !== gated);
+      expect(off.targets).toContain('embed');
+      expect(off.targets).not.toContain(gated);
+      expect(off.guess).toBe('embed');
+    }
+  });
+
   it('guesses a Video activity for a sent Edpuzzle lesson (D32)', () => {
     // Read back the way the Import screen reads a stored Send.
     const item = parseImportInboxItem('ep', {

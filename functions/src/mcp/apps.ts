@@ -21,7 +21,7 @@ import {
 import { safeErr } from '../safeLog';
 
 /** Bump the suffix when the page changes shape, so Claude never pairs new data with a cached old page. */
-export const PREVIEW_URI = 'ui://spartboard/preview-v2';
+export const PREVIEW_URI = 'ui://spartboard/preview-v3';
 export const APP_MIME = 'text/html;profile=mcp-app';
 /** Where `vite.mcp-app.config.ts` puts the card page on the app's own hosting. */
 export const CARD_PAGE_PATH = '/mcp-app/mcpApps/quiz-preview.html';

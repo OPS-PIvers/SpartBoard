@@ -175,6 +175,22 @@ describe('ChecklistWidget', () => {
     expect(setActiveRoster).toHaveBeenCalledWith('r1');
   });
 
+  it('hides the class picker on a read-only board', () => {
+    (useDashboard as unknown as Mock).mockReturnValue({
+      ...defaultContext,
+      rosters: [{ id: 'r1', name: 'Period 1', studentCount: 2, students: [] }],
+    });
+    const rosterWidget = {
+      ...mockWidget,
+      config: { ...(mockWidget.config as ChecklistConfig), mode: 'roster' },
+    } as WidgetData;
+    board.readOnly = true;
+    render(<ChecklistWidget widget={rosterWidget} />);
+    expect(screen.getByText('No class selected')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Select class')).not.toBeInTheDocument();
+    board.readOnly = false;
+  });
+
   it('says there are no classes in roster mode with none made', () => {
     const rosterWidget = {
       ...mockWidget,

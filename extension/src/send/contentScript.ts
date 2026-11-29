@@ -229,7 +229,7 @@ async function sendGeneric(
 // Logged apart from the Schoology quiz reader, so admins can tell which one broke.
 const RUBRIC_READER = 'schoology-rubric';
 
-/** A Schoology rubric (D22); an unreadable one falls back to the page text, which holds no student work. */
+/** A Schoology rubric (D22); an unreadable one falls back to the page text, which on a grading view can include student work. */
 async function sendSchoologyRubric(): Promise<SendNote> {
   progress('Reading…');
   const read = readSchoologyRubric(document);

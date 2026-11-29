@@ -52,6 +52,20 @@ describe('tourPublishStatus', () => {
     ).toBe('published');
   });
 
+  it('never publishes the last editor, so an edit-then-undo stays Published', () => {
+    const published = stored(set());
+    const edited = set({
+      updatedByUid: 'u9',
+      updatedByName: 'Pat',
+      updatedByAt: 99,
+    });
+    expect(tourPublishStatus(edited, published)).toBe('published');
+    const content = buildTourContent(edited);
+    expect(content).not.toHaveProperty('updatedByUid');
+    expect(content).not.toHaveProperty('updatedByName');
+    expect(content).not.toHaveProperty('updatedByAt');
+  });
+
   it('stays Published after a web tour check run, which is never published', () => {
     const published = stored(set());
     const checkedSet = set({

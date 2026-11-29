@@ -290,15 +290,22 @@ export function targetChoices(
     true,
   aiOn: ImportAiOn = false
 ): TargetChoices {
-  const { targets: feasible, guess } = guessTargets(toGuessSource(source));
-  const targets = feasible.filter((t) => {
-    const route = IMPORT_ROUTES[t];
-    return (
-      !!route &&
-      allowed(t, source) &&
-      (route.accepts(source) || (aiFor(aiOn, t) && !!route.ai?.(source)))
-    );
-  });
+  const first = guessTargets(toGuessSource(source));
+  const available = (feasible: ImportTarget[]) =>
+    feasible.filter((t) => {
+      const route = IMPORT_ROUTES[t];
+      return (
+        !!route &&
+        allowed(t, source) &&
+        (route.accepts(source) || (aiFor(aiOn, t) && !!route.ai?.(source)))
+      );
+    });
+  let targets = available(first.targets);
+  let guess = first.guess;
+  if (!targets.length && first.fallback) {
+    targets = available(first.fallback.targets);
+    guess = first.fallback.guess;
+  }
   // .imscc and CSV read as both, but the guess only names the quiz.
   if (
     IMPORT_ROUTES.questionBank?.accepts(source) &&
