@@ -87632,7 +87632,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "flashcards.present-speak-attempts",
-    "label": "Tries per word menu in the Flashcards Speak settings panel",
+    "label": "Attempts per card menu in the Flashcards Speak settings panel",
     "scope": "board",
     "panel": true,
     "routes": [

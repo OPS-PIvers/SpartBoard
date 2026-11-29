@@ -183,8 +183,9 @@ export const ToolColumnPushDialog: React.FC<ToolColumnPushDialogProps> = ({
           </label>
         )}
         {sections
-          .filter((s) => s.needsCategory || weightingOff.has(s.contextId))
-          .map((s, courseIndex) => {
+          .map((s, courseIndex) => ({ s, courseIndex }))
+          .filter(({ s }) => s.needsCategory || weightingOff.has(s.contextId))
+          .map(({ s, courseIndex }) => {
             const courseKey = `row-${courseIndex + 1}`;
             const e = empty[s.contextId];
             const total = e ? e.rows.reduce((t, r) => t + r.weight, 0) : 0;

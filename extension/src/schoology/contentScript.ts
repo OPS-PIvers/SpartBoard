@@ -18,6 +18,7 @@ import { shareOwnRoot } from '../ownRoots';
 
 const HOST_ID = 'spartboard-schoology-import';
 const BUSY = 'data-sending';
+const KEY = 'data-items';
 
 const ask = <T>(message: SchoologyMessage) =>
   chrome.runtime.sendMessage<SchoologyMessage, T>(message);
@@ -237,43 +238,69 @@ const folderShown = (folderId: string | undefined) =>
     10_000
   );
 
-let rendering = 0;
-let stopWatching = () => {};
+// Each injection re-runs this file, so what must outlive it lives on globalThis.
+interface ScriptState {
+  listening?: boolean;
+  rendering: number;
+  stopWatching: () => void;
+  render?: () => Promise<void>;
+}
+const injected = globalThis as { spartSchoology?: ScriptState };
+const state = (injected.spartSchoology ??= {
+  rendering: 0,
+  stopWatching: () => {},
+});
+// An earlier injection's watcher must not outlive this one.
+state.stopWatching();
+
+const materialsKey = () =>
+  materialsItems(document, '')
+    .map((i) => i.itemId)
+    .join(',');
+
+function watchMaterials(key: string) {
+  state.stopWatching = watchChange(materialsKey, key, document.body, () => {
+    if (!document.getElementById(HOST_ID)?.hasAttribute(BUSY)) void render();
+  });
+}
 
 async function render() {
-  const run = ++rendering;
-  stopWatching();
+  const run = ++state.rendering;
+  state.stopWatching();
   const page = schoologyPage(location.href);
-  document.getElementById(HOST_ID)?.remove();
+  const current = document.getElementById(HOST_ID);
+  // A send in progress keeps its list; the watcher rebuilds it afterwards.
+  if (current?.hasAttribute(BUSY)) {
+    const key = current.getAttribute(KEY);
+    if (key !== null) watchMaterials(key);
+    return;
+  }
+  current?.remove();
   if (!page) return;
   const course = courseOf(document);
   if (page.kind === 'materials') {
     const { sectionId } = page;
-    const keyOf = () =>
-      materialsItems(document, sectionId)
-        .map((i) => i.itemId)
-        .join(',');
     // The table fills in by AJAX and swaps in place on a folder move, so wait for rows and rebuild when they change.
     if (
-      !(await waitUntil(() => keyOf() !== '', document.body, 10_000)) ||
-      run !== rendering
+      !(await waitUntil(() => materialsKey() !== '', document.body, 10_000)) ||
+      run !== state.rendering
     )
       return;
-    const key = keyOf();
-    const items = materialsItems(document, sectionId);
+    const key = materialsKey();
     const wrap = mount();
-    checklist(wrap, items, course?.name ?? null, QUIZ_LABELS);
-    const host = (wrap.getRootNode() as ShadowRoot).host;
-    // A send in progress keeps its list; the next change rebuilds it.
-    stopWatching = watchChange(keyOf, key, document.body, () => {
-      if (host.hasAttribute(BUSY)) return;
-      void render();
-    });
+    checklist(
+      wrap,
+      materialsItems(document, sectionId),
+      course?.name ?? null,
+      QUIZ_LABELS
+    );
+    (wrap.getRootNode() as ShadowRoot).host.setAttribute(KEY, key);
+    watchMaterials(key);
     return;
   }
   if (page.kind === 'resources') {
     // Moving between folders swaps the content in place, so wait for this folder's.
-    if (!(await folderShown(page.folderId)) || run !== rendering) return;
+    if (!(await folderShown(page.folderId)) || run !== state.rendering) return;
     if (isClassicBankPage(document)) {
       if (!page.folderId || universalSend()) return;
       const crumbs = resourcesCrumbs(document);
@@ -314,9 +341,9 @@ async function render() {
 }
 
 // The service worker injects again after Resources moves to another folder in the page; one listener is enough.
-const injected = globalThis as { spartSchoologyListening?: boolean };
-if (!injected.spartSchoologyListening) {
-  injected.spartSchoologyListening = true;
-  addEventListener('hashchange', () => void render());
+state.render = render;
+if (!state.listening) {
+  state.listening = true;
+  addEventListener('hashchange', () => void state.render?.());
 }
 void render();

@@ -355,6 +355,9 @@ const schoology = createSchoologyWorker({
           windowId: t.windowId,
           origin: new URL(t.url as string).origin,
           ready: t.status === 'complete' && !t.discarded,
+          reviewing: new URL(t.url as string).searchParams.has(
+            'schoologyImport'
+          ),
         }))
     );
   },

@@ -20544,7 +20544,7 @@ export const TOUR_ANCHORS = {
     panel: true,
   },
   'flashcards.present-speak-attempts': {
-    label: 'Tries per word menu in the Flashcards Speak settings panel',
+    label: 'Attempts per card menu in the Flashcards Speak settings panel',
     panel: true,
   },
   'flashcards.present-speak-example': {

@@ -16,6 +16,8 @@ export interface BoardTab {
   origin: string;
   /** Loaded and not discarded, so a script can run in it now. */
   ready: boolean;
+  /** Already showing the review URL, so a click needs no second tab. */
+  reviewing?: boolean;
 }
 
 interface StatusCache {
@@ -79,7 +81,7 @@ export function createSchoologyWorker(deps: SchoologyWorkerDeps) {
     // An open board hears the event without reloading; one that can't opens the review in a new tab, and a sleeping tab has nothing to lose.
     if (!tab.ready) return deps.navigate(tab.id, reviewUrl(tab.origin));
     const heard = await deps.askForReview(tab.id).catch(() => false);
-    if (!heard) await deps.openTab(reviewUrl(tab.origin));
+    if (!heard && !tab.reviewing) await deps.openTab(reviewUrl(tab.origin));
   }
 
   /** Handles a message from the content script; null when it isn't one, so another listener may answer. */

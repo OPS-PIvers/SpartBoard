@@ -156,6 +156,24 @@ describe('Schoology worker', () => {
     expect(failing.deps.openTab).toHaveBeenCalledOnce();
   });
 
+  it('focuses a tab already showing the review instead of opening another', async () => {
+    const shown = {
+      id: 7,
+      windowId: 2,
+      origin: 'http://localhost:3000',
+      ready: true,
+      reviewing: true,
+    };
+    const { deps, worker } = setup({
+      boardTabs: () => Promise.resolve([shown]),
+      askForReview: vi.fn(() => Promise.resolve(false)),
+    });
+    await worker.openReview();
+    expect(deps.focus).toHaveBeenCalledWith(shown);
+    expect(deps.openTab).not.toHaveBeenCalled();
+    expect(deps.navigate).not.toHaveBeenCalled();
+  });
+
   it('opens a new tab on the review when no board is open', async () => {
     const { deps, worker } = setup();
     await worker.openReview();
