@@ -121,4 +121,47 @@ describe('AuthContext debounced profile writes on sign-out', () => {
       .invocationCallOrder[0];
     expect(penWrites[0].order).toBeLessThan(signOutOrder);
   });
+
+  it('sends a pending pen-color save when the tab is hidden', async () => {
+    const onAuthMock = vi.mocked(firebaseAuth.onAuthStateChanged);
+    onAuthMock.mockImplementation(() => () => undefined);
+    render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>
+    );
+    const listener = onAuthMock.mock.calls.at(-1)?.[1] as (
+      u: User | null
+    ) => void;
+    const user = buildFakeUser();
+    Object.defineProperty(auth, 'currentUser', {
+      configurable: true,
+      writable: true,
+      value: user,
+    });
+    act(() => listener(user));
+    await waitFor(() => expect(ctxHolder.current?.profileLoaded).toBe(true));
+    vi.mocked(firestore.setDoc).mockClear();
+
+    act(() => {
+      ctxHolder.current?.savePenColors([
+        '#ff0000',
+        '#00ff00',
+        '#0000ff',
+        '#ffff00',
+        '#000000',
+      ]);
+    });
+    act(() => {
+      window.dispatchEvent(new Event('pagehide'));
+    });
+
+    await waitFor(() =>
+      expect(
+        vi
+          .mocked(firestore.setDoc)
+          .mock.calls.filter((c) => 'penColors' in (c[1] as object))
+      ).toHaveLength(1)
+    );
+  });
 });
