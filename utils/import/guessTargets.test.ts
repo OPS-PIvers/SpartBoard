@@ -172,15 +172,17 @@ describe('guessTargets', () => {
         },
       }),
     });
-    expect(rubric).toEqual({ targets: ['rubric'], guess: 'rubric' });
+    expect(rubric).toMatchObject({ targets: ['rubric'], guess: 'rubric' });
+    expect(rubric.fallback?.targets).toContain('embed');
     const discussion = guessTargets({
       kind: 'send',
       item: send({ discussion: { prompt: 'Why?' } }),
     });
-    expect(discussion).toEqual({
+    expect(discussion).toMatchObject({
       targets: ['activityWall'],
       guess: 'activityWall',
     });
+    expect(discussion.fallback?.targets).toContain('embed');
   });
 
   it('offers a sent Google Form as a quiz or a poll, quiz first', () => {

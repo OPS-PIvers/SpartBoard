@@ -36,6 +36,9 @@ const NOT_PUBLISHED = new Set([
   'webSuggestions',
   'webFixDismissed',
   'webRevisionPictures',
+  'updatedByUid',
+  'updatedByName',
+  'updatedByAt',
 ]);
 
 /** The published copy of a stored building set: everything a tour run shows. */

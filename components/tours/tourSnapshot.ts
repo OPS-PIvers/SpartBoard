@@ -33,6 +33,9 @@ const NOT_PUBLISHED = new Set([
   'webSuggestions',
   'webFixDismissed',
   'webRevisionPictures',
+  'updatedByUid',
+  'updatedByName',
+  'updatedByAt',
 ]);
 
 // A web step's note, Claude's question and the uncropped capture stay in the draft.

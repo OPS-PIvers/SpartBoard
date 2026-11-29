@@ -227,7 +227,9 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
             title={noClasses ? 'No classes yet' : 'No class selected'}
             subtitle={noClasses ? 'Add a class in Classes first.' : undefined}
             action={
-              noClasses || widget.isLocked ? undefined : (
+              noClasses ||
+              widget.isLocked ||
+              isActiveBoardReadOnly ? undefined : (
                 <SelectClassButton
                   anchor={tourAttr(
                     'checklist.select-class',

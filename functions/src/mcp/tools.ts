@@ -68,6 +68,7 @@ import { registerRubricTools, restoreRubricRevision } from './rubricTools';
 import { registerWallTools, restoreWallRevision } from './wallTools';
 import {
   WRITING_TOOLS,
+  assertWritingOn,
   registerWritingTools,
   restoreWritingRevision,
   writingOn,
@@ -402,6 +403,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     },
     ({ content_type }) =>
       run('list_folders', ctx, async () => {
+        if (content_type === 'writing') await assertWritingOn(ctx);
         const rows = await loadFolders(content_type);
         const byId = new Map(rows.map((r) => [r.id, r]));
         const folders = rows
@@ -452,6 +454,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     },
     ({ content_type, name, parent_folder_id, parent_path, color }) =>
       run('create_folder', ctx, async () => {
+        if (content_type === 'writing') await assertWritingOn(ctx);
         const rows = await loadFolders(content_type);
         const byId = new Map(rows.map((r) => [r.id, r]));
         const start = parent_folder_id || null;

@@ -3,7 +3,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { FieldValue } from 'firebase-admin/firestore';
-import type { ToolContext } from './activity';
+import { ToolError, type ToolContext } from './activity';
 import { hiddenToolsFor, registerTools } from './tools';
 import {
   SPEAK_G2P_VERSION,
@@ -57,6 +57,12 @@ vi.mock('./resultsTools', () => ({ registerResultsTools: vi.fn() }));
 vi.mock('./writingTools', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./writingTools')>()),
   writingOn: mocks.writingOn,
+  assertWritingOn: async () => {
+    if (!(await mocks.writingOn()))
+      throw new ToolError(
+        "The Writing widget isn't turned on for this account yet."
+      );
+  },
 }));
 vi.mock('./pictureUploads', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./pictureUploads')>()),
@@ -376,6 +382,25 @@ describe('list_folders / create_folder', () => {
     });
     expect(res.error).toMatch(/Folder nope was not found/);
     expect(docs.size).toBe(0);
+  });
+
+  it('refuses Writing folders while the Writing gate is off', async () => {
+    mocks.writingOn.mockResolvedValue(false);
+    const { db, docs } = fakeDb({
+      'users/u1/writing_folders/a': folder('Essays', null),
+    });
+    const call = await connect(db);
+    for (const res of [
+      await call('list_folders', { content_type: 'writing' }),
+      await call('create_folder', { content_type: 'writing', name: 'X' }),
+    ])
+      expect(res.error).toMatch(/Writing widget isn't turned on/);
+    expect(docs.size).toBe(1);
+    mocks.writingOn.mockResolvedValue(true);
+    const ok = await call('list_folders', { content_type: 'writing' });
+    expect((ok.folders as { name: string }[]).map((f) => f.name)).toEqual([
+      'Essays',
+    ]);
   });
 
   it('rejects a blank name and an unknown color at the schema', async () => {
