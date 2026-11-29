@@ -250,25 +250,43 @@ export const TourEditorPanel: React.FC<TourEditorPanelProps> = ({
     setPicking({ stepId: created.id, from: 'board' });
   };
   const addStep = () => addStepAfter(set.steps[selected]?.id ?? null);
-  const [notice, setNotice] = useState<TourShellNotice | null>(null);
+  // The last deleted step and the ids that came before it, nearest first.
+  const [deleted, setDeleted] = useState<{
+    removed: GuidedLearningStep;
+    before: string[];
+    n: number;
+  } | null>(null);
   const deleteStep = (stepId: string) => {
     const at = set.steps.findIndex((s) => s.id === stepId);
     const removed = set.steps[at];
     if (!removed) return;
-    const before = set.steps[at - 1]?.id ?? null;
     session.deleteStep(stepId);
-    // Undo puts this step back where it was, whatever was edited since.
-    setNotice({
-      key: stepId,
-      text: t('tours.editor.stepDeleted', { n: at + 1 }),
-      actionLabel: t('glStudio.undo'),
-      onAction: () => {
-        session.insertStepsAfter(before, [removed]);
-        setNotice(null);
-      },
-      onDismiss: () => setNotice(null),
+    setDeleted({
+      removed,
+      before: set.steps
+        .slice(0, at)
+        .map((s) => s.id)
+        .reverse(),
+      n: at + 1,
     });
   };
+  // Undo puts the step back after the nearest step before it that is still here.
+  const notice: TourShellNotice | null = deleted
+    ? {
+        key: deleted.removed.id,
+        text: t('tours.editor.stepDeleted', { n: deleted.n }),
+        actionLabel: t('glStudio.undo'),
+        onAction: () => {
+          const after =
+            deleted.before.find((id) => set.steps.some((s) => s.id === id)) ??
+            null;
+          if (!set.steps.some((s) => s.id === deleted.removed.id))
+            session.insertStepsAfter(after, [deleted.removed]);
+          setDeleted(null);
+        },
+        onDismiss: () => setDeleted(null),
+      }
+    : null;
   // The step new recorded clicks go after; the panel steps aside while recording.
   const [recording, setRecording] = useState<{ afterId: string | null } | null>(
     null
