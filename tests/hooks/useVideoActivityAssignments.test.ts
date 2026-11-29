@@ -751,6 +751,31 @@ describe('useVideoActivityAssignments — shareAssignment + import', () => {
     expect(out).toBeNull();
   });
 
+  it.each([
+    [true, 'group-1'],
+    [false, undefined],
+  ])(
+    'peekSharedAssignment with author participant=%s offers syncGroupId %s',
+    async (participant, expected) => {
+      mockIsParticipant.mockResolvedValue(participant);
+      mockGetDoc.mockResolvedValueOnce({
+        exists: () => true,
+        data: () => ({
+          title: 'Shared Activity',
+          originalAuthor: 'author-1',
+          syncGroupId: 'group-1',
+        }),
+      });
+      const { result } = renderHook(() =>
+        useVideoActivityAssignments(TEACHER_UID)
+      );
+      const out = await result.current.peekSharedAssignment('share-1');
+      expect(out?.syncGroupId).toBe(expected);
+      expect(out?.title).toBe('Shared Activity');
+      expect(mockIsParticipant).toHaveBeenCalledWith('group-1', 'author-1');
+    }
+  );
+
   it('importSharedAssignment in copy mode does not call sync-group join', async () => {
     const sharedDoc: SharedVideoActivityAssignment = {
       id: 'share-1',

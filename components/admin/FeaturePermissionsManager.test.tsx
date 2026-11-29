@@ -22,7 +22,10 @@ vi.mock('@/config/firebase', () => ({ db: {}, isAuthBypass: false }));
 vi.mock('@/hooks/useStorage', () => ({
   useStorage: () => ({ uploadWeatherImage: vi.fn() }),
 }));
-vi.mock('@/hooks/useAdminBuildings', () => ({ useAdminBuildings: () => [] }));
+vi.mock('@/hooks/useAdminBuildings', () => ({
+  useAdminBuildings: () => [],
+  useAdminBuildingsState: () => ({ buildings: [], isLoading: false }),
+}));
 vi.mock('@/context/useDialog', () => ({
   useDialog: () => ({ showConfirm: vi.fn() }),
 }));

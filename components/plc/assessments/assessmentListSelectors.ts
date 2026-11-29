@@ -6,6 +6,7 @@
 import type {
   PlcAssessmentAggregate,
   PlcCommonAssessment,
+  PlcMember,
   PlcQuizEntry,
   QuestionTargetTag,
 } from '@/types';
@@ -340,5 +341,21 @@ export function sortQuestions(
     isQuestionScored(q) ? q.correctPercent : Number.POSITIVE_INFINITY;
   return rows.sort(
     (a, b) => pctOf(a.question) - pctOf(b.question) || a.index - b.index
+  );
+}
+
+/** Active teammates a print request can name; a viewer only counts once already in the quiz's synced group (the callable refuses the rest). */
+export function printableTeammates(
+  members: readonly PlcMember[],
+  selfUid: string | undefined,
+  groupParticipants: Record<string, unknown> | undefined
+): PlcMember[] {
+  return members.filter(
+    (m) =>
+      m.uid !== selfUid &&
+      m.status === 'active' &&
+      (m.role !== 'viewer' ||
+        (!!groupParticipants &&
+          Object.prototype.hasOwnProperty.call(groupParticipants, m.uid)))
   );
 }

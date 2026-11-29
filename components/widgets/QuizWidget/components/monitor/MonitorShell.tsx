@@ -1554,7 +1554,9 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
                   onSubmitForStudent ? handleSubmitForStudent : undefined
                 }
                 onReleasePaperRow={
-                  onReleasePaperRow ? handleReleasePaperRow : undefined
+                  onReleasePaperRow && ownsSession
+                    ? handleReleasePaperRow
+                    : undefined
                 }
                 onUnlockResults={
                   onUnlockResultsForStudent ? handleUnlockResults : undefined

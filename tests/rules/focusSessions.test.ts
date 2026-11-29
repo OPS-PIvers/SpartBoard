@@ -270,6 +270,36 @@ describe('focus_sessions reads', () => {
       await assertFails(getDocs(collection(asSub(), `${SESSION}/students`)));
     });
 
+    it('treats a stamp with no share map as a legacy stamp, whatever shares exist', async () => {
+      await seed({
+        subMonitorUids: [SUB_UID],
+        subMonitorUntil: Date.now() + 60 * 60_000,
+      });
+      await putShare({ expiresAt: Date.now() - 1, subEmails: [] });
+      await assertSucceeds(getDoc(doc(asSub(), SESSION)));
+      await assertSucceeds(getDoc(doc(asSub(), STUDENT)));
+    });
+
+    it('treats a map that names a share only for another uid as a legacy stamp', async () => {
+      await seed({
+        subMonitorUids: [SUB_UID],
+        subMonitorUntil: Date.now() + 60 * 60_000,
+        subMonitorShares: { 'other-sub-uid': 'share-1' },
+      });
+      await putShare({ expiresAt: Date.now() - 1, subEmails: [] });
+      await assertSucceeds(getDoc(doc(asSub(), SESSION)));
+      await assertSucceeds(getDoc(doc(asSub(), STUDENT)));
+    });
+
+    it('lets the sub back in once the share is renewed', async () => {
+      await stamped();
+      await putShare({ expiresAt: Date.now() - 1 });
+      await assertFails(getDoc(doc(asSub(), SESSION)));
+      await putShare({ expiresAt: Date.now() + 60 * 60_000 });
+      await assertSucceeds(getDoc(doc(asSub(), SESSION)));
+      await assertSucceeds(getDoc(doc(asSub(), STUDENT)));
+    });
+
     it('still lets the teachers read whatever the share says', async () => {
       await stamped();
       await putShare({ expiresAt: Date.now() - 1 });

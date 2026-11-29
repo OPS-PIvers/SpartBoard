@@ -1,5 +1,6 @@
 import type { FlashcardCard } from '@/types';
 import DOMPurify from 'dompurify';
+import { clipText } from '@/utils/clipText';
 
 export type FlashcardImportSeparator =
   'auto' | 'tab' | 'comma' | 'dash' | 'custom';
@@ -116,13 +117,6 @@ export function parseDelimitedRows(
   }
   if (cell !== '' || row.length > 0) pushRow();
   return rows;
-}
-
-// Cuts to max UTF-16 units without leaving half an emoji.
-function clipText(text: string, max: number): string {
-  if (text.length <= max) return text;
-  const code = text.charCodeAt(max - 1);
-  return text.slice(0, code >= 0xd800 && code <= 0xdbff ? max - 1 : max);
 }
 
 export function flashcardsFromRows(

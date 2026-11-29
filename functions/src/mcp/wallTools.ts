@@ -173,6 +173,7 @@ export function sessionMirror(
     allowComments: entry.allowComments ?? false,
     allowCommentResponses: entry.allowCommentResponses ?? false,
   };
+  session.timelineDates = session.layout === 'timeline';
   const classIds = effectiveWallClassIds(entry);
   if (entry.classIds || classIds.length > 0)
     session.classIds = classIds.length > 0 ? classIds : entry.classIds;

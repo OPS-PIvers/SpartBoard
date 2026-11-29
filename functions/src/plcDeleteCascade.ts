@@ -14,6 +14,8 @@ export interface CascadeDeps {
   listSubcollections: (plcId: string) => Promise<{ id: string }[]>;
   deleteSubcollection: (plcId: string, name: string) => Promise<void>;
   deleteStoragePrefix: (prefix: string) => Promise<void>;
+  /** Removes the server-only recompute failure counts kept outside plcs/{plcId}. */
+  deleteRecomputeFailures: (plcId: string) => Promise<void>;
   /** Leaves a plcCreators tombstone so the rules refuse any re-create of this id. */
   markDeleted: (plcId: string) => Promise<void>;
 }
@@ -33,6 +35,7 @@ export async function cascadePlcDelete(
     `plc_norming_media/${plcId}/`,
   ];
   for (const prefix of prefixes) await deps.deleteStoragePrefix(prefix);
+  await deps.deleteRecomputeFailures(plcId);
   return subs.map((s) => s.id);
 }
 
@@ -47,6 +50,13 @@ function defaultCascadeDeps(): CascadeDeps {
     deleteStoragePrefix: async (prefix) => {
       await bucket.deleteFiles({ prefix, force: true });
     },
+    deleteRecomputeFailures: (plcId) =>
+      db.recursiveDelete(
+        db
+          .collection('plc_recompute_failures')
+          .doc(plcId)
+          .collection('recompute_failures')
+      ),
     markDeleted: async (plcId) => {
       await db
         .collection('plcCreators')

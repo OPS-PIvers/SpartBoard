@@ -253,6 +253,44 @@ describe('buildWidgetConfig', () => {
     expect(result.ok && result.config.duration).toBe(120);
   });
 
+  it('starts a new timer at the teacher saved length, over the building default', () => {
+    const sources = widgetConfigSources(
+      ctx({ timeToolStartSeconds: 450 }),
+      'time-tool'
+    );
+    const timer = buildWidgetConfig('time-tool', {}, sources);
+    expect(timer.ok && timer.config).toMatchObject({
+      mode: 'timer',
+      duration: 450,
+      elapsedTime: 450,
+    });
+    const explicit = buildWidgetConfig('time-tool', { duration: 90 }, sources);
+    expect(explicit.ok && explicit.config.elapsedTime).toBe(90);
+  });
+
+  it('keeps a stopwatch at zero whatever the saved length', () => {
+    const sources = widgetConfigSources(
+      ctx({ timeToolStartSeconds: 450 }),
+      'time-tool'
+    );
+    const stopwatch = buildWidgetConfig(
+      'time-tool',
+      { mode: 'stopwatch' },
+      sources
+    );
+    expect(stopwatch.ok && stopwatch.config).toMatchObject({
+      mode: 'stopwatch',
+      elapsedTime: 0,
+    });
+  });
+
+  it('ignores the saved timer length for other widgets', () => {
+    expect(
+      widgetConfigSources(ctx({ timeToolStartSeconds: 450 }), 'text')
+        .timerStartSeconds
+    ).toBe(undefined);
+  });
+
   it('seeds a Materials widget from the teacher preferences, under Claude', () => {
     const sources = widgetConfigSources(
       ctx({
@@ -418,6 +456,13 @@ describe('loadWidgetAccessContext', () => {
 
   it('marks a live admin as an admin', async () => {
     expect((await load({ [`admins/${EMAIL}`]: {} })).isAdmin).toBe(true);
+  });
+
+  it('reads the teacher saved timer length from the profile', async () => {
+    const ctx = await load({
+      'users/u1/userProfile/profile': { timeToolStartSeconds: 450 },
+    });
+    expect(ctx.timeToolStartSeconds).toBe(450);
   });
 
   it('SECURITY: does not mark a deactivated admin as an admin', async () => {

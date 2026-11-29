@@ -119,9 +119,7 @@
       "create": "Crear",
       "enterBoardData": "Pega los datos de tu tablero aquí:",
       "imported": "Importado",
-      "activeCollection": "Carpeta activa",
-      "rootBoards": "Tableros",
-      "manageAll": "Administrar todos los tableros"
+      "rootBoards": "Tableros"
     },
     "classes": {
       "title": "Mis Clases",
