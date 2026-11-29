@@ -48,7 +48,7 @@ import {
   warnChip,
 } from '@/components/common/lightChrome';
 import { TourShellMenu } from './TourShellMenu';
-import { TourStepMenu } from './TourStepMenu';
+import { OverflowMenu } from '@/components/common/OverflowMenu';
 import type { TourBlocker, TourMainState } from './tourMainAction';
 import type {
   TourShellAdapter,
@@ -611,9 +611,21 @@ const OutlineRow: React.FC<{
         </button>
         {selected && adapter.rowAction?.(step.id)}
         {menu.length > 0 && (
-          <TourStepMenu
-            label={t('tours.editor.stepMenu', { n: index + 1 })}
-            items={menu}
+          // no-tour-anchor: repeats on every step
+          <OverflowMenu
+            ariaLabel={t('tours.editor.stepMenu', { n: index + 1 })}
+            triggerTestId="tour-step-menu"
+            triggerClassName={`mt-1.5 rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700 ${focusRing}`}
+            triggerStyle={{ width: 24, height: 24 }}
+            iconStyle={{ width: 16, height: 16 }}
+            items={menu.map((item) => ({
+              id: item.id,
+              label: item.label,
+              icon: item.icon,
+              onClick: item.onSelect,
+              disabled: item.disabled,
+              destructive: item.danger,
+            }))}
           />
         )}
         {adapter.onMove && (
