@@ -70,4 +70,16 @@ describe('WidgetPermissionCardBody building restriction', () => {
       screen.getByText('Schumann Elementary, Intermediate School')
     ).toBeInTheDocument();
   });
+
+  it('shows a deleted building as unknown instead of dropping the chip', () => {
+    renderRow({ ...base, buildings: ['gone'] });
+    expect(screen.getByText('Unknown building (gone)')).toBeInTheDocument();
+  });
+
+  it('lists a deleted building after the ones that still exist', () => {
+    renderRow({ ...base, buildings: ['high', 'gone'] });
+    expect(
+      screen.getByText('High School, Unknown building (gone)')
+    ).toBeInTheDocument();
+  });
 });

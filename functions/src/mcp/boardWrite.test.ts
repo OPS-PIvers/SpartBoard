@@ -248,6 +248,31 @@ function seed(): Record<string, Data> {
   };
 }
 
+const usageOf = (docs: Map<string, Data>) =>
+  docs.get(`users/u1/claude_usage/${new Date().toISOString().slice(0, 10)}`);
+
+// First save conflicts after SpartBoard changed the board, so the retry meets `after`.
+const conflictThen = (
+  fake: ReturnType<typeof fakeDb>,
+  after: (docs: Map<string, Data>) => void
+) => {
+  const original = fake.db.batch;
+  let n = 0;
+  fake.db.batch = () => {
+    const b = original();
+    const commit = b.commit;
+    b.commit = () => {
+      if (++n === 1) {
+        after(fake.docs);
+        fake.touch(BOARD);
+        return Promise.reject(Object.assign(new Error('stale'), { code: 9 }));
+      }
+      return commit();
+    };
+    return b;
+  };
+};
+
 const widgetsOf = (docs: Map<string, Data>, path = BOARD) =>
   (docs.get(path)?.widgets ?? []) as Data[];
 
@@ -598,8 +623,6 @@ describe('edit_board', () => {
     expect(docs.get(BOARD)?.name).toBe('Again');
   });
 
-  const usageOf = (docs: Map<string, Data>) =>
-    docs.get(`users/u1/claude_usage/${new Date().toISOString().slice(0, 10)}`);
   const rename = (call: Awaited<ReturnType<typeof connect>>) =>
     call('edit_board', {
       board_id: 'b1',
@@ -634,6 +657,34 @@ describe('edit_board', () => {
     const out = await rename(call);
     expect(out.error).toBeDefined();
     expect(usageOf(docs)).toMatchObject({ boardOps: 0 });
+  });
+
+  it('refunds when the retry finds the board gone', async () => {
+    const fake = fakeDb(seed());
+    conflictThen(fake, (d) => d.delete(BOARD));
+    const out = await rename(await connect(fake.db));
+    expect(out.error).toBeDefined();
+    expect(usageOf(fake.docs)).toMatchObject({ boardOps: 0 });
+  });
+
+  it('refunds when the retry no longer applies the change', async () => {
+    const fake = fakeDb(seed());
+    conflictThen(fake, (d) => {
+      d.set(BOARD, {
+        ...d.get(BOARD),
+        widgets: widgetsOf(d).filter((w) => w.id !== 'w1'),
+      });
+    });
+    const call = await connect(fake.db);
+    const out = await call('edit_board', {
+      board_id: 'b1',
+      changes: [
+        { op: 'rename', name: 'Never' },
+        { op: 'update_widget', widget_id: 'w1', settings: { duration: 60 } },
+      ],
+    });
+    expect(out.error).toBeDefined();
+    expect(usageOf(fake.docs)).toMatchObject({ boardOps: 0 });
   });
 
   it('keeps the allowance spent when the save may have landed', async () => {
@@ -1362,6 +1413,25 @@ describe('tidy_board', () => {
       claudeAction: 'edited',
       claudeUnseen: true,
     });
+  });
+
+  it('refunds when the retry finds the board already tidy', async () => {
+    const tidied = fakeDb(messy());
+    await (
+      await connect(tidied.db)
+    )('tidy_board', { board_id: 'b1' });
+    const fake = fakeDb(messy());
+    conflictThen(fake, (d) =>
+      d.set(BOARD, { ...d.get(BOARD), widgets: widgetsOf(tidied.docs) })
+    );
+    const out = await (
+      await connect(fake.db)
+    )('tidy_board', {
+      board_id: 'b1',
+    });
+    expect(out.error).toBeUndefined();
+    expect(fake.commits).toHaveLength(0);
+    expect(usageOf(fake.docs)).toMatchObject({ boardOps: 0 });
   });
 
   it('changes nothing on a board that is already tidy', async () => {
