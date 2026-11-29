@@ -135,6 +135,7 @@ type CollectionApi = {
 
 function createFakeDb() {
   const docs = new Map<string, Doc>();
+  const failReads = new Set<string>();
 
   const snapshot = (path: string): SnapshotApi => {
     const data = docs.get(path);
@@ -150,7 +151,10 @@ function createFakeDb() {
   const doc = (path: string): DocApi => ({
     path,
     id: path.split('/').pop() ?? '',
-    get: () => Promise.resolve(snapshot(path)),
+    get: () =>
+      failReads.has(path)
+        ? Promise.reject(new Error('unavailable'))
+        : Promise.resolve(snapshot(path)),
     collection: (name: string) => collection(`${path}/${name}`),
     set: (data: Doc, options?: { merge?: boolean }) => {
       const prior = docs.get(path) ?? {};
@@ -228,6 +232,7 @@ function createFakeDb() {
 
   return {
     docs,
+    failReads,
     set: (path: string, data: Doc) => docs.set(path, data),
     doc,
     collection,
@@ -599,6 +604,7 @@ describe('buildRowsForResponse', () => {
         quizTitle: 'Q',
         teacherUid: 't',
         teacherEmail: 't@x.org',
+        provenPageIds: new Set(),
       },
       { answers: [{ questionId: 'q1', answer: 'text only' }] }
     );
@@ -1260,6 +1266,7 @@ describe('question prompt projection', () => {
         teacherUid: 't',
         teacherEmail: 't@x.org',
         questionTextById: { q1: 'Read the passage aloud' },
+        provenPageIds: new Set(),
       },
       {
         answers: [
@@ -1755,6 +1762,57 @@ describe('kept scan pages', () => {
       deps
     );
     expect(results.map((r) => r.artifactId)).not.toContain('pg_scan-2_1');
+    expect(deps.deleteStorageObject).not.toHaveBeenCalled();
+  });
+
+  it('lists a re-imported page’s Drive copy as unmatched and deletes only that copy', async () => {
+    db.set('users/teacher-uid/paper_page_scans/scan-2', {
+      seats: { 4: { sessionId: 's1', responseKey: 'someone-else' } },
+    });
+    const response = db.docs.get('quiz_sessions/s1/responses/r1') as Doc;
+    (response.artifactArchive as Record<string, Doc>)['pg_scan-2_1'] = {
+      archiveStatus: 'archived',
+      driveFileId: 'drive-live',
+      archivedAt: 60,
+    };
+    const { rows } = await listOrgQuizMedia(
+      { orgId: ORG },
+      { db: asFirestore(db) }
+    );
+    expect(rows[0].takes[0]).toMatchObject({
+      artifactId: 'pg_scan-2_1',
+      archiveStatus: 'unmatched',
+      driveFileId: 'drive-live',
+      hasStorageObject: false,
+    });
+    const deps = makeDeps(db);
+    const { results } = await deleteOrgQuizMediaSets(
+      { orgId: ORG, targets: [pagesTarget], deletedBy: 'admin-uid' },
+      deps
+    );
+    expect(results.map((r) => [r.artifactId, r.status])).toEqual([
+      ['pg_scan-2_1', 'deleted'],
+      ['pg_scan-1_2', 'deleted'],
+    ]);
+    expect(deps.deleteDriveFile).toHaveBeenCalledWith('token', 'drive-live');
+    expect(deps.deleteStorageObject).not.toHaveBeenCalledWith(LIVE);
+  });
+
+  it('treats an unreadable scan record as unproven instead of failing the list or the batch', async () => {
+    db.failReads.add('users/teacher-uid/paper_page_scans/scan-2');
+    const { rows } = await listOrgQuizMedia(
+      { orgId: ORG },
+      { db: asFirestore(db) }
+    );
+    expect(rows[0].takes.map((t) => t.artifactId)).toEqual(['pg_scan-1_2']);
+    const deps = makeDeps(db);
+    const { results } = await deleteOrgQuizMediaSets(
+      { orgId: ORG, targets: [pagesTarget], deletedBy: 'admin-uid' },
+      deps
+    );
+    expect(results.map((r) => [r.artifactId, r.status])).toEqual([
+      ['pg_scan-1_2', 'deleted'],
+    ]);
     expect(deps.deleteStorageObject).not.toHaveBeenCalled();
   });
 

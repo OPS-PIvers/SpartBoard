@@ -477,15 +477,34 @@ describe('affected-functions.mjs dependency changes', () => {
     });
   });
 
-  it('names nothing for script and devDependency changes', () => {
+  it('names nothing for dev-only script and devDependency changes', () => {
     withFixture(files, (root) => {
       const old = JSON.parse(pkg({ axios: '^1.1.0' })) as {
         scripts: Record<string, string>;
         devDependencies: Record<string, string>;
       };
-      old.scripts.build = 'tsc -p .';
-      old.devDependencies.typescript = '~5.9.0';
+      old.scripts.lint = 'eslint .';
+      old.devDependencies.vitest = '^4.0.0';
+      old.devDependencies['@types/cors'] = '^2.8.0';
       expect(run(both, root, JSON.stringify(old), lock({}))).toEqual([]);
+    });
+  });
+
+  it('deploys everything for a compiler bump or a build script change', () => {
+    withFixture(files, (root) => {
+      const base = () =>
+        JSON.parse(pkg({ axios: '^1.1.0' })) as {
+          scripts: Record<string, string>;
+          devDependencies: Record<string, string>;
+        };
+      const build = base();
+      build.scripts.build = 'tsc -p .';
+      const compiler = base();
+      compiler.devDependencies.typescript = '~5.9.0';
+      const alias = base();
+      alias.devDependencies['typescript-7'] = 'npm:typescript@~7.0.0';
+      for (const old of [build, compiler, alias])
+        expect(run(both, root, JSON.stringify(old), lock({}))).toBe('ALL');
     });
   });
 

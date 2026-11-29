@@ -202,6 +202,8 @@ export interface QuestionArtifact {
   takeKey: string;
   takeIndex: number;
   part?: string;
+  /** A kept page whose scan record no longer names this response; only its Drive copy is offered. */
+  unmatched?: boolean;
 }
 
 type ArchiveEntry = {
@@ -264,13 +266,13 @@ export function collectQuestionArtifacts(
   return out;
 }
 
-/** Kept scan pages: the live ones in `paperPages`, plus any older scan's page whose Drive copy only `artifactArchive` still names. */
+/** Kept scan pages: the proven ones in `paperPages`, plus any page whose Drive copy only `artifactArchive` still names. */
 export function collectKeptPageArtifacts(
   data: Record<string, unknown>,
-  provenPageIds?: ReadonlySet<string>
+  provenPageIds: ReadonlySet<string>
 ): QuestionArtifact[] {
   const out: QuestionArtifact[] = [];
-  const add = (id: string, storagePath: string) => {
+  const add = (id: string, storagePath: string, unmatched = false) => {
     const parsed = parsePaperPageArtifactId(id);
     if (!parsed || out.some((a) => a.id === id)) return;
     out.push({
@@ -279,6 +281,7 @@ export function collectKeptPageArtifacts(
       storagePath,
       takeKey: id,
       takeIndex: parsed.page,
+      ...(unmatched ? { unmatched } : {}),
     });
   };
   const pages = Array.isArray(data.paperPages)
@@ -288,22 +291,25 @@ export function collectKeptPageArtifacts(
   for (const page of pages) {
     const id = asString(page?.id);
     if (page?.kind !== 'paper-page') continue;
-    if (!provenPageIds || provenPageIds.has(id))
-      add(id, asString(page.storagePath));
+    if (provenPageIds.has(id)) add(id, asString(page.storagePath));
     else unproven.add(id);
   }
-  for (const id of Object.keys(readArchiveMap(data)))
+  // An unproven row's Drive copy was archived while the scan still named it (re-imported since); a forged row never got one.
+  for (const [id, entry] of Object.entries(readArchiveMap(data))) {
     if (!unproven.has(id)) add(id, '');
+    else if (asString(entry?.driveFileId)) add(id, '', true);
+  }
   return out;
 }
 
-/** The media set one delete target names: a question's takes, or the response's kept pages. */
+/** The media set one delete target names: a question's takes, or the response's proven kept pages. */
 export function collectTargetArtifacts(
   data: Record<string, unknown>,
-  questionId: string
+  questionId: string,
+  provenPageIds: ReadonlySet<string>
 ): QuestionArtifact[] {
   return questionId === KEPT_PAGES_QUESTION_ID
-    ? collectKeptPageArtifacts(data)
+    ? collectKeptPageArtifacts(data, provenPageIds)
     : collectQuestionArtifacts(data.answers, questionId);
 }
 
@@ -464,13 +470,36 @@ export async function provenKeptPageIds(
         .collection(PAPER_PAGE_SCANS)
         .doc(parsed.scanId)
         .get()
-        .then((snap): unknown => snap.data()?.seats);
+        .then(
+          (snap): unknown => snap.data()?.seats,
+          // One unreadable scan record leaves only its pages unproven.
+          (err: unknown) => {
+            console.error(
+              '[deleteQuizMediaForOrgAdmin] scan record read failed',
+              safeErr(err)
+            );
+            return null;
+          }
+        );
       seatsCache.set(key, seats);
     }
     if (paperPageInScanSeats(await seats, { ...input, storagePath }, parsed))
       proven.add(id);
   }
   return proven;
+}
+
+const UNMATCHED_STATUS = 'unmatched';
+
+/** An unmatched page reads as such until its delete is claimed. */
+function listedStatus(
+  artifact: QuestionArtifact,
+  entry: ArchiveEntry | undefined
+): string {
+  const status = asString(entry?.archiveStatus) || 'syncing';
+  return artifact.unmatched && status !== 'deleted' && status !== 'deleting'
+    ? UNMATCHED_STATUS
+    : status;
 }
 
 /** Builds one row per (response, question) from a response document. */
@@ -483,8 +512,8 @@ export function buildRowsForResponse(
     teacherEmail: string;
     /** questionId -> truncated prompt; `{}` when the session lists none. */
     questionTextById?: Record<string, string>;
-    /** Kept page ids the scan record proves; omit to trust `paperPages`. */
-    provenPageIds?: ReadonlySet<string>;
+    /** Kept page ids the scan record proves (`provenKeptPageIds`). */
+    provenPageIds: ReadonlySet<string>;
   },
   data: Record<string, unknown>
 ): MediaResponseRow[] {
@@ -503,10 +532,11 @@ export function buildRowsForResponse(
 
   const rows: MediaResponseRow[] = [];
   for (const questionId of [...questionIds, KEPT_PAGES_QUESTION_ID]) {
-    const artifacts =
-      questionId === KEPT_PAGES_QUESTION_ID
-        ? collectKeptPageArtifacts(data, input.provenPageIds)
-        : collectTargetArtifacts(data, questionId);
+    const artifacts = collectTargetArtifacts(
+      data,
+      questionId,
+      input.provenPageIds
+    );
     const grouped = new Map<
       string,
       {
@@ -534,7 +564,7 @@ export function buildRowsForResponse(
         artifactId: artifact.id,
         kind: artifact.kind,
         ...(artifact.part ? { part: artifact.part } : {}),
-        archiveStatus: asString(entry?.archiveStatus) || 'syncing',
+        archiveStatus: listedStatus(artifact, entry),
         ...(asString(entry?.driveFileId)
           ? { driveFileId: asString(entry?.driveFileId) }
           : {}),
@@ -1052,22 +1082,22 @@ export async function deleteOrgQuizMediaSets(
     }
     const data = responseSnap.data() ?? {};
     const studentUid = asString(data.studentUid);
-    const artifacts =
+    const artifacts = collectTargetArtifacts(
+      data,
+      target.questionId,
       target.questionId === KEPT_PAGES_QUESTION_ID
-        ? collectKeptPageArtifacts(
+        ? await provenKeptPageIds(
+            db,
+            {
+              teacherUid,
+              sessionId: target.sessionId,
+              responseKey: target.responseKey,
+            },
             data,
-            await provenKeptPageIds(
-              db,
-              {
-                teacherUid,
-                sessionId: target.sessionId,
-                responseKey: target.responseKey,
-              },
-              data,
-              scanSeats
-            )
+            scanSeats
           )
-        : collectTargetArtifacts(data, target.questionId);
+        : new Set()
+    );
     if (artifacts.length === 0) {
       results.push({
         ...base,
@@ -1194,7 +1224,19 @@ export async function finishStuckMediaDelete(
   const studentUid = asString(data.studentUid);
   const artifact = (
     parsePaperPageArtifactId(input.artifactId)
-      ? collectKeptPageArtifacts(data)
+      ? collectKeptPageArtifacts(
+          data,
+          await provenKeptPageIds(
+            db,
+            {
+              teacherUid,
+              sessionId: input.sessionId,
+              responseKey: input.responseKey,
+            },
+            data,
+            new Map()
+          )
+        )
       : collectQuestionArtifacts(data.answers, input.questionId)
   ).find((a) => a.id === input.artifactId);
   const rawPath = artifact?.storagePath ?? '';
