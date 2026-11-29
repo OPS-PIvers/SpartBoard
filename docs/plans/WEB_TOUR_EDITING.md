@@ -64,8 +64,8 @@ Agreed with Paul on 2026-11-29 in a grilling session (19 questions). Decisions b
 
 Each is one PR into `dev-paul`.
 
-1. **Editor only.** E1, E2 (without Record from here and Check from here acting on the site: Record from here uses today's recorder, Check from here waits for slice 4), E3, K1's Check chip, K2's permanent Check tour, F1, and messages for a blocked popup and a non-staff profile. No extension change.
-2. **Page bar and the round trip.** S1, S5, S6 for Fix on site and Retake, on the step's own page. K1's Fix issues chip.
+1. **Editor only.** E1, E2 (Record from here uses today's recorder; Check from here waits for slice 4; Live tours get Move up, Move down, Add step after and Delete), E3, K1's Check chip, K2's permanent Check tour, and wording that tells the truth about today's Fix on site and where recorded steps go. No extension change.
+2. **Page bar and the round trip.** S1, S5, S6 for Fix on site and Retake, on the step's own page. K1's Fix issues chip, F1, and messages for a non-staff Chrome profile and a tab that couldn't open (the editor can't see either while it opens the site with `window.open`).
 3. **Play up to a step.** S2, S3, S4 without pressing (the author clicks; the run follows), and S7.
 4. **Auto-check.** K3 to K7, Check from here, and S2 pressing for itself with K5 and K6. ADR 0013 takes effect here.
 5. **F3**, written once the editor has stopped moving.

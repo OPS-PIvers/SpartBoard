@@ -9,6 +9,7 @@ import {
   ChevronsRight,
   ClipboardCopy,
   LayoutDashboard,
+  ListEnd,
   MousePointerClick,
   Pause,
   Play,
@@ -110,6 +111,7 @@ import { stepNeedsText, tourMainAction } from './shell/tourMainAction';
 import type {
   TourShellAdapter,
   TourShellMenuItem,
+  TourShellNotice,
   TourShellStep,
 } from './shell/types';
 
@@ -243,9 +245,29 @@ export const TourEditorPanel: React.FC<TourEditorPanelProps> = ({
       );
     setPicking(null);
   };
-  const addStep = () => {
-    const created = session.insertStepAfter(set.steps[selected]?.id ?? null);
+  const addStepAfter = (afterId: string | null) => {
+    const created = session.insertStepAfter(afterId);
     setPicking({ stepId: created.id, from: 'board' });
+  };
+  const addStep = () => addStepAfter(set.steps[selected]?.id ?? null);
+  const [notice, setNotice] = useState<TourShellNotice | null>(null);
+  const deleteStep = (stepId: string) => {
+    const at = set.steps.findIndex((s) => s.id === stepId);
+    const removed = set.steps[at];
+    if (!removed) return;
+    const before = set.steps[at - 1]?.id ?? null;
+    session.deleteStep(stepId);
+    // Undo puts this step back where it was, whatever was edited since.
+    setNotice({
+      key: stepId,
+      text: t('tours.editor.stepDeleted', { n: at + 1 }),
+      actionLabel: t('glStudio.undo'),
+      onAction: () => {
+        session.insertStepsAfter(before, [removed]);
+        setNotice(null);
+      },
+      onDismiss: () => setNotice(null),
+    });
   };
   // The step new recorded clicks go after; the panel steps aside while recording.
   const [recording, setRecording] = useState<{ afterId: string | null } | null>(
@@ -438,6 +460,22 @@ export const TourEditorPanel: React.FC<TourEditorPanelProps> = ({
     selected,
     onSelect: session.select,
     onMove: session.moveStep,
+    stepMenu: (stepId) => [
+      {
+        id: 'add-after',
+        label: t('tours.editor.addAfter'),
+        icon: ListEnd,
+        onSelect: () => addStepAfter(stepId),
+      },
+      {
+        id: 'delete',
+        label: t('glStudio.deleteStep'),
+        icon: Trash2,
+        danger: true,
+        onSelect: () => deleteStep(stepId),
+      },
+    ],
+    notice,
     renderCard: (stepId) => {
       const step = set.steps.find((s) => s.id === stepId);
       return step ? (
@@ -446,6 +484,7 @@ export const TourEditorPanel: React.FC<TourEditorPanelProps> = ({
           session={session}
           slots={playback.slots}
           onPick={() => setPicking({ stepId, from: 'board' })}
+          onDelete={() => deleteStep(stepId)}
         />
       ) : null;
     },
@@ -802,7 +841,8 @@ const LiveStepCard: React.FC<{
   session: TourEditorSession;
   slots: TourSlots;
   onPick: () => void;
-}> = ({ step, session, slots, onPick }) => {
+  onDelete: () => void;
+}> = ({ step, session, slots, onPick, onDelete }) => {
   const { t } = useTranslation();
   const tour = step.tour;
   // A choice step on a native dropdown lists its real options instead of a raw value.
@@ -1025,7 +1065,7 @@ const LiveStepCard: React.FC<{
         <div className="flex justify-end">
           <button
             type="button"
-            onClick={() => session.deleteStep(step.id)}
+            onClick={onDelete}
             className="flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1.5 text-xs font-semibold text-brand-red-primary hover:bg-red-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-red-primary/40"
           >
             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />

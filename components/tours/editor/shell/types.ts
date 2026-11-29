@@ -41,6 +41,7 @@ export type TourShellAnchorSlot =
   | 'add-step'
   | 'add-message'
   | 'record'
+  | 'check'
   | 'step-more';
 
 export interface TourShellMenuItem {
@@ -54,6 +55,26 @@ export interface TourShellMenuItem {
   pressed?: boolean;
   /** Replaces the shared menu-item anchor. */
   anchor?: TourAnchorAttrs;
+}
+
+/** One entry in a step row's ⋯ menu, after the shell's own Move up and Move down. */
+export interface TourShellStepMenuItem {
+  id: string;
+  label: string;
+  icon: LucideIcon;
+  onSelect: () => void;
+  disabled?: boolean;
+  danger?: boolean;
+}
+
+/** A short line above the outline's buttons with one action, e.g. a deleted step and Undo. */
+export interface TourShellNotice {
+  /** A new key restarts the time it stays up. */
+  key: string;
+  text: string;
+  actionLabel?: string;
+  onAction?: () => void;
+  onDismiss: () => void;
 }
 
 /** Everything the shell needs from a tour kind (Live today, web from slice 4). */
@@ -71,6 +92,11 @@ export interface TourShellAdapter {
   playDisabled?: boolean;
   /** Tooltip naming what Play does for this kind. */
   playHint?: string;
+  /** Checks the tour whatever the main button says; shown while the main button isn't Check tour. */
+  onCheck?: () => void;
+  checkDisabled?: boolean;
+  /** Tooltip saying why Check can't run, or what it does. */
+  checkHint?: string;
   menu: readonly TourShellMenuItem[];
   /** Slot at the foot of the ⋯ menu for the public-link switch (S6). */
   menuFooter?: React.ReactNode;
@@ -83,6 +109,12 @@ export interface TourShellAdapter {
   onMove?: (stepId: string, toIndex: number) => void;
   /** The selected step's card, rendered under its row. */
   renderCard: (stepId: string, index: number) => React.ReactNode;
+  /** A kind's entries in each row's ⋯ menu; the shell adds Move up and Move down when rows move. */
+  stepMenu?: (
+    stepId: string,
+    index: number
+  ) => readonly TourShellStepMenuItem[];
+  notice?: TourShellNotice | null;
   /** A small action shown on the selected row (e.g. Copy for Claude). */
   rowAction?: (stepId: string) => React.ReactNode;
   onAddStep?: () => void;

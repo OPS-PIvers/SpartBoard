@@ -542,9 +542,9 @@ const WebTourRow: React.FC<{
             label: 'Published',
             icon: Check,
             name: `${title} is published. Check it again`,
-            hint: 'Published with no changes since. Opens the editor to check it again.',
+            hint: 'Published with no changes since. Open the editor to check it again.',
             tone: 'bg-emerald-50 text-emerald-800 ring-1 ring-inset ring-emerald-300 hover:bg-emerald-100',
-            go: () => onCheck(set),
+            go: () => onEdit(set),
             anchor: tourFieldAttr('web-tours.check', 'web-tours', set.id),
           }
         : status === 'passed'
@@ -558,7 +558,7 @@ const WebTourRow: React.FC<{
                   ? 'Your changes passed the check. Open the editor to publish them.'
                   : 'Every step passed the check. Open the editor to publish.',
               tone: 'bg-brand-blue-lighter text-brand-blue-dark ring-1 ring-inset ring-brand-blue-primary/30 hover:ring-brand-blue-primary/60',
-              go: () => onCheck(set),
+              go: () => onEdit(set),
               anchor: tourFieldAttr('web-tours.check', 'web-tours', set.id),
             }
           : {
@@ -572,7 +572,7 @@ const WebTourRow: React.FC<{
               hint:
                 publish === 'changed'
                   ? 'You changed this tour after publishing. Check it, then publish again.'
-                  : 'Opens the editor to play the tour on its website and check every step',
+                  : 'Opens the tour on its website and checks every step',
               tone: amber,
               go: () => onCheck(set),
               anchor: tourFieldAttr('web-tours.check', 'web-tours', set.id),

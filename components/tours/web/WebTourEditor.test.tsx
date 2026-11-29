@@ -187,7 +187,7 @@ const checked = (set: GuidedLearningSet): GuidedLearningSet => ({
   },
 });
 
-const renderEditor = (set: GuidedLearningSet) =>
+const renderEditor = (set: GuidedLearningSet, startCheck = false) =>
   render(
     <DashboardContext.Provider
       value={
@@ -196,9 +196,24 @@ const renderEditor = (set: GuidedLearningSet) =>
         } as unknown as React.ContextType<typeof DashboardContext>
       }
     >
-      <WebTourEditor initial={set} onClose={() => undefined} />
+      <WebTourEditor
+        initial={set}
+        onClose={() => undefined}
+        startCheck={startCheck}
+      />
     </DashboardContext.Provider>
   );
+
+const rowItem = (step: number, name: string) => {
+  fireEvent.click(
+    screen.getByRole('button', { name: `Actions for step ${step}` })
+  );
+  return screen.getByRole('menuitem', { name });
+};
+const rowIds = () =>
+  screen
+    .getAllByTestId('tour-editor-step')
+    .map((el) => el.getAttribute('data-step-id'));
 
 const main = () => screen.getByTestId('tour-shell-main');
 const publishButton = () => {
@@ -952,6 +967,97 @@ describe('WebTourEditor', () => {
       'aria-current',
       'step'
     );
+  });
+
+  it('deletes a step from its row menu and Undo puts it back in place', () => {
+    const set = checked(tour('Biology 7'));
+    set.steps.push({ ...set.steps[0], id: 's2', label: 'Second' });
+    set.steps.push({ ...set.steps[0], id: 's3', label: 'Third' });
+    renderEditor(set);
+    fireEvent.click(rowItem(2, 'Delete step'));
+    expect(rowIds()).toEqual(['s1', 's3']);
+    expect(screen.getByTestId('tour-shell-notice')).toHaveTextContent(
+      'Step 2 deleted.'
+    );
+    // An edit in between doesn't change what Undo here brings back.
+    fireEvent.change(screen.getByLabelText('Title'), {
+      target: { value: 'Renamed' },
+    });
+    fireEvent.click(
+      within(screen.getByTestId('tour-shell-notice')).getByRole('button', {
+        name: 'Undo',
+      })
+    );
+    expect(rowIds()).toEqual(['s1', 's2', 's3']);
+    expect(screen.queryByTestId('tour-shell-notice')).toBeNull();
+    expect(screen.getByLabelText('Title')).toHaveValue('Second');
+  });
+
+  it('duplicates a step and adds one before or after from the row menu', () => {
+    const set = checked(tour('Biology 7'));
+    set.steps.push({ ...set.steps[0], id: 's2', label: 'Second' });
+    renderEditor(set);
+    fireEvent.click(rowItem(1, 'Duplicate'));
+    expect(rowIds()).toHaveLength(3);
+    expect(rowIds()[0]).toBe('s1');
+    expect(rowIds()[2]).toBe('s2');
+    expect(screen.getByLabelText('Title')).toHaveValue('Open the course');
+    fireEvent.click(rowItem(1, 'Add step before'));
+    expect(rowIds()[1]).toBe('s1');
+    expect(screen.getAllByTestId('tour-editor-step')[0]).toHaveAttribute(
+      'aria-current',
+      'step'
+    );
+    fireEvent.click(rowItem(4, 'Add step after'));
+    expect(rowIds()).toHaveLength(5);
+    expect(rowIds()[3]).toBe('s2');
+  });
+
+  it('records after the step whose row menu asked, and says where steps go', async () => {
+    const set = checked(tour('Biology 7'));
+    set.steps.push({ ...set.steps[0], id: 's2', label: 'Second' });
+    set.steps.push({ ...set.steps[0], id: 's3', label: 'Third' });
+    renderEditor(set);
+    fireEvent.click(rowItem(2, 'Record from here'));
+    expect(rec.connect).toHaveBeenCalled();
+    await act(
+      () =>
+        rec.onStep?.({
+          id: 'r1',
+          urlPattern: 'https://orono.schoology.com/home',
+          action: 'click',
+          locator: { role: 'button', name: 'r1' },
+        }) ?? Promise.resolve()
+    );
+    expect(rowIds()).toEqual(['s1', 's2', 'r1', 's3']);
+  });
+
+  it('keeps a Check tour button once the tour has passed its check', async () => {
+    ext.protocol = 6;
+    renderEditor(checked(tour('Biology 7')));
+    expect(main()).toHaveAttribute('data-state', 'publish');
+    const again = screen.getByTestId('tour-shell-check');
+    await waitFor(() => expect(again).toBeEnabled());
+    fireEvent.click(again);
+    await waitFor(() => expect(ext.startWebTour).toHaveBeenCalledTimes(1));
+  });
+
+  it('starts the check by itself when the list asked for one', async () => {
+    ext.protocol = 6;
+    renderEditor(tour('Biology 7'), true);
+    await waitFor(() => expect(ext.startWebTour).toHaveBeenCalledTimes(1));
+    expect((ext.startWebTour.mock.calls[0] as unknown as string[])[1]).toBe(
+      'https://orono.schoology.com/'
+    );
+  });
+
+  it('starts no check by itself when opened to edit', async () => {
+    ext.protocol = 6;
+    renderEditor(tour('Biology 7'));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Check tour' })).toBeEnabled()
+    );
+    expect(ext.startWebTour).not.toHaveBeenCalled();
   });
 
   it('moves the main button from Write text to Check tour', () => {

@@ -13907,6 +13907,9 @@ export const TOUR_ANCHORS = {
     persists: true,
   },
   'tour-editor.play': { label: 'Play button in the tour editor header' },
+  'tour-editor.check-again': {
+    label: 'Check tour button beside the main button in the tour editor header',
+  },
   'tour-editor.menu': {
     label: 'More actions menu button in the tour editor header',
   },
@@ -14009,6 +14012,10 @@ export const TOUR_ANCHORS = {
   },
   'web-tour-editor.check': {
     label: 'Main button in the web tour editor header while it says Check tour',
+  },
+  'web-tour-editor.check-again': {
+    label:
+      'Check tour button beside the main button in the web tour editor header',
   },
   'web-tour-editor.record': {
     label: 'Record steps button in the web tour editor',

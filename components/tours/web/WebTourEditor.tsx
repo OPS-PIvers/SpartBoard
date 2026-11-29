@@ -1,9 +1,19 @@
-import React, { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, {
+  useContext,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   AlertTriangle,
+  Circle,
   ClipboardCopy,
   Copy,
   Link2,
+  ListEnd,
+  ListStart,
   RefreshCw,
   Trash2,
   X,
@@ -51,6 +61,8 @@ import { tourMainAction } from '@/components/tours/editor/shell/tourMainAction';
 import type {
   TourShellAdapter,
   TourShellMenuItem,
+  TourShellNotice,
+  TourShellStepMenuItem,
   TourShellStep,
 } from '@/components/tours/editor/shell/types';
 import { isHardHit, toUrlPattern } from './studentData';
@@ -123,7 +135,7 @@ const LINK_COPY: Record<RecorderLink, string> = {
   off: '',
   connecting: 'Connecting to the SpartBoard extension...',
   connected:
-    'Recorder ready. On the website, open the SpartBoard extension, press Record and click through. New steps go after the selected one.',
+    'Recorder ready. On the website, open the SpartBoard extension, press Record and click through.',
   unavailable:
     "The SpartBoard extension isn't installed, or Chrome isn't signed in with your Orono staff account.",
 };
@@ -162,7 +174,9 @@ export const WebTourEditor: React.FC<{
   onClose: () => void;
   /** The step selected when the editor opens; the first step when unset. */
   initialStepId?: string;
-}> = ({ initial, onClose, initialStepId }) => {
+  /** Starts a check as soon as the extension answers, for the list's Check tour. */
+  startCheck?: boolean;
+}> = ({ initial, onClose, initialStepId, startCheck }) => {
   // Duplicate swaps the editor onto the copy.
   const [current, setCurrent] = useState(initial);
   return (
@@ -172,6 +186,7 @@ export const WebTourEditor: React.FC<{
       onClose={onClose}
       onOpen={setCurrent}
       initialStepId={current.id === initial.id ? initialStepId : undefined}
+      startCheck={startCheck && current.id === initial.id}
     />
   );
 };
@@ -181,7 +196,8 @@ const WebTourEditorBody: React.FC<{
   onClose: () => void;
   onOpen: (set: GuidedLearningSet) => void;
   initialStepId?: string;
-}> = ({ initial, onClose, onOpen, initialStepId }) => {
+  startCheck?: boolean;
+}> = ({ initial, onClose, onOpen, initialStepId, startCheck }) => {
   const { user, isAdmin, canAccessFeature } = useAuth();
   const canFresh = useCanFreshservice();
   const access = useTourAuthor();
@@ -239,6 +255,9 @@ const WebTourEditorBody: React.FC<{
   const publishing = useRef(false);
   // The step the next recorded step goes after; null appends.
   const recordAfter = useRef<string | null>(null);
+  // The same step, for the banner that says where new steps go.
+  const [recordAt, setRecordAt] = useState<string | null>(null);
+  const [notice, setNotice] = useState<TourShellNotice | null>(null);
   // Steps asked to Retake: the site's answer replaces only their picture, not their target.
   const retaking = useRef(new Set<string>());
 
@@ -284,6 +303,14 @@ const WebTourEditorBody: React.FC<{
     onStatus: setStatus,
   });
 
+  // The list's Check tour starts the check once the extension has answered.
+  const beginCheck = useEffectEvent(() => {
+    void checker.start(latest.current, playProtocol);
+  });
+  useEffect(() => {
+    if (startCheck && extensionCanCheck) beginCheck();
+  }, [startCheck, extensionCanCheck]);
+
   const writing = useWebTourWriting({
     set,
     change,
@@ -318,7 +345,10 @@ const WebTourEditorBody: React.FC<{
       ),
     });
     // Each recorded step goes after the one before it, so a run keeps its order.
-    if (after) recordAfter.current = recorded.id;
+    if (after) {
+      recordAfter.current = recorded.id;
+      setRecordAt(recorded.id);
+    }
     select(recorded.id);
   };
 
@@ -430,11 +460,61 @@ const WebTourEditorBody: React.FC<{
 
   const deleteStep = (id: string) => {
     const i = steps.findIndex((s) => s.id === id);
+    const removed = steps[i];
+    if (!removed) return;
     select(steps[i + 1]?.id ?? steps[i - 1]?.id ?? null);
     change((cur) => ({
       ...cur,
       steps: cur.steps.filter((s) => s.id !== id),
     }));
+    // Undo puts this step back where it was, whatever was edited since.
+    setNotice({
+      key: id,
+      text: `Step ${i + 1} deleted.`,
+      actionLabel: 'Undo',
+      onAction: () => {
+        change((cur) =>
+          cur.steps.some((s) => s.id === id)
+            ? cur
+            : { ...cur, steps: insertAt(cur.steps, i, removed) }
+        );
+        select(id);
+        setNotice(null);
+      },
+      onDismiss: () => setNotice(null),
+    });
+  };
+
+  const duplicateStep = (id: string) => {
+    const i = steps.findIndex((s) => s.id === id);
+    const source = steps[i];
+    if (!source) return;
+    const created = { ...source, id: crypto.randomUUID() };
+    change((cur) => ({ ...cur, steps: insertAt(cur.steps, i + 1, created) }));
+    setTab('steps');
+    select(created.id);
+  };
+
+  const addStepAt = (index: number) => {
+    // A new step starts on the page of the nearest recorded step before it.
+    const created = newWebStep(
+      steps
+        .slice(0, index)
+        .reverse()
+        .find((s) => s.web) ?? undefined
+    );
+    change((cur) => ({ ...cur, steps: insertAt(cur.steps, index, created) }));
+    setTab('steps');
+    select(created.id);
+    focusStepTitle(created.id);
+  };
+
+  const recordFrom = (id: string) => {
+    recordAfter.current = id;
+    setRecordAt(id);
+    setTab('steps');
+    select(id);
+    if (recorder.link !== 'connected') recorder.connect();
   };
 
   const addMessage = (index: number) => {
@@ -468,6 +548,7 @@ const WebTourEditorBody: React.FC<{
       return;
     }
     recordAfter.current = selected?.id ?? null;
+    setRecordAt(selected?.id ?? null);
     setTab('steps');
     recorder.connect();
   };
@@ -493,7 +574,9 @@ const WebTourEditorBody: React.FC<{
     const url = step.web ? pageUrlOf([step as HubStep], 0) : null;
     recorder.repick(step.id);
     if (url) window.open(url, '_blank', 'noopener,noreferrer');
-    setStatus(`Click the right control on the site to fix step ${index + 1}.`);
+    setStatus(
+      `On the site, open the SpartBoard extension and press Pick on this page to fix step ${index + 1}.`
+    );
   };
 
   const retakeOnSite = (step: WebStep, index: number) => {
@@ -502,7 +585,7 @@ const WebTourEditorBody: React.FC<{
     recorder.repick(step.id);
     if (url) window.open(url, '_blank', 'noopener,noreferrer');
     setStatus(
-      `Click the same control on the site to retake step ${index + 1}.`
+      `On the site, open the SpartBoard extension and press Pick on this page to retake step ${index + 1}.`
     );
   };
 
@@ -779,6 +862,46 @@ const WebTourEditorBody: React.FC<{
     selected: selectedIndex,
     onSelect: (i) => select(steps[i]?.id ?? null),
     onMove: moveStep,
+    stepMenu: (stepId, index): TourShellStepMenuItem[] => [
+      {
+        id: 'duplicate',
+        label: 'Duplicate',
+        icon: Copy,
+        onSelect: () => duplicateStep(stepId),
+      },
+      {
+        id: 'add-before',
+        label: 'Add step before',
+        icon: ListStart,
+        onSelect: () => addStepAt(index),
+      },
+      {
+        id: 'add-after',
+        label: 'Add step after',
+        icon: ListEnd,
+        onSelect: () => addStepAt(index + 1),
+      },
+      {
+        id: 'record-from',
+        label: 'Record from here',
+        icon: Circle,
+        onSelect: () => recordFrom(stepId),
+      },
+      {
+        id: 'delete',
+        label: 'Delete step',
+        icon: Trash2,
+        danger: true,
+        onSelect: () => deleteStep(stepId),
+      },
+    ],
+    notice,
+    onCheck: () => void checker.start(latest.current, playProtocol),
+    checkDisabled:
+      !canCheck || checking || busy || noTarget || steps.length === 0,
+    checkHint: canCheck
+      ? 'Check tour on the website'
+      : 'Checking needs the SpartBoard extension',
     renderCard: (stepId) => {
       const step = steps.find((s) => s.id === stepId);
       if (!step) return null;
@@ -849,6 +972,7 @@ const WebTourEditorBody: React.FC<{
       'add-step': tourAttr('web-tour-editor.add-step'),
       'add-message': tourAttr('web-tour-editor.add-message'),
       record: tourAttr('web-tour-editor.record'),
+      check: tourAttr('web-tour-editor.check-again'),
     },
     undo: {
       onUndo: draft.undo,
@@ -878,8 +1002,13 @@ const WebTourEditorBody: React.FC<{
     onToolOpened: () => setPictureSelected(false),
   });
 
+  const recordIndex = recordAt ? steps.findIndex((s) => s.id === recordAt) : -1;
   const notices = [
-    LINK_COPY[recorder.link],
+    recorder.link === 'connected'
+      ? `${LINK_COPY.connected} New steps go ${
+          recordIndex >= 0 ? `after step ${recordIndex + 1}` : 'at the end'
+        }.`
+      : LINK_COPY[recorder.link],
     matcher
       ? ''
       : "No class rosters are loaded, so student names can't be found automatically.",
