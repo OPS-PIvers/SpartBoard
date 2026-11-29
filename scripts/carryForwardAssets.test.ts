@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   KEEP_MS,
   MAX_BUILDS,
+  MAX_MISSING_SHARE,
+  gradeMissing,
   isSafeAssetName,
   planCarryForward,
 } from './carryForwardAssets.mjs';
@@ -125,5 +127,23 @@ describe('isSafeAssetName', () => {
     expect(isSafeAssetName('../firebase.json')).toBe(false);
     expect(isSafeAssetName('a/b.js')).toBe(false);
     expect(isSafeAssetName('..')).toBe(false);
+  });
+});
+
+describe('gradeMissing', () => {
+  it('stays quiet when every asset was carried forward', () => {
+    expect(gradeMissing(0, 40)).toEqual({ level: 'ok', message: '' });
+  });
+
+  it('warns with the count when a few assets are missing', () => {
+    const { level, message } = gradeMissing(3, 40);
+    expect(level).toBe('warning');
+    expect(message).toMatch(/^::warning::3 of 40 previous asset/);
+  });
+
+  it('fails when more than the allowed share is missing', () => {
+    expect(gradeMissing(21, 40).level).toBe('error');
+    expect(gradeMissing(20, 40).level).toBe('warning');
+    expect(MAX_MISSING_SHARE).toBe(0.5);
   });
 });

@@ -111,7 +111,8 @@ describe('reading a versioned PDF without AI', () => {
       { kind: 'parallel', name: 'Unit 5 Test', versions: [0, 1] },
       { kind: 'retake', name: 'Unit 5 Test', versions: [2] },
     ]);
-  });
+    // This test pays the cold pdfjs import, which passes 5 s on a loaded CI shard.
+  }, 30000);
 
   it('reads the same file as one quiz without the flag', async () => {
     const quiz = await readQuizDocument(new Blob([bytes]), {

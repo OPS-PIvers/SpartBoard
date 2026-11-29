@@ -1,7 +1,7 @@
 /**
  * LibraryDevHarness — DEV-only visual harness for the unified Library
  * primitives (LibraryShell / LibraryToolbar / LibraryGrid / LibraryItemCard /
- * AssignmentArchiveCard).
+ * AssignmentArchiveCard), with the Quiz library's list rows and folder sidebar.
  *
  * The teacher-facing managers (Quiz / Video Activity / Guided Learning /
  * Mini App) are Firestore- and Drive-backed, which makes it slow to see the
@@ -34,7 +34,6 @@ import { FolderSidebar } from '@/components/common/library/FolderSidebar';
 import type {
   LibrarySortDir,
   LibraryTab,
-  LibraryViewMode,
 } from '@/components/common/library/types';
 import type { LibraryFolder } from '@/types';
 
@@ -42,18 +41,40 @@ interface FakeQuiz {
   id: string;
   title: string;
   subtitle: string;
+  folderId: string | null;
 }
 
 const FAKE_QUIZZES: FakeQuiz[] = [
-  { id: 'q1', title: 'Fractions Review', subtitle: '12 questions' },
+  {
+    id: 'q1',
+    title: 'Fractions Review',
+    subtitle: '12 questions',
+    folderId: null,
+  },
   {
     id: 'q2',
     title: 'Westward Expansion — Unit 4 Checkpoint with a Long Title',
     subtitle: '24 questions',
+    folderId: 'f1',
   },
-  { id: 'q3', title: 'Vocabulary Week 12', subtitle: '8 questions' },
-  { id: 'q4', title: 'Cell Structure', subtitle: '15 questions' },
-  { id: 'q5', title: 'Exit Ticket 6/10', subtitle: '3 questions' },
+  {
+    id: 'q3',
+    title: 'Vocabulary Week 12',
+    subtitle: '8 questions',
+    folderId: 'f3',
+  },
+  {
+    id: 'q4',
+    title: 'Cell Structure',
+    subtitle: '15 questions',
+    folderId: 'f4',
+  },
+  {
+    id: 'q5',
+    title: 'Exit Ticket 6/10',
+    subtitle: '3 questions',
+    folderId: 'f2',
+  },
 ];
 
 interface FakeAssignment {
@@ -110,9 +131,11 @@ const Panel: React.FC<{
     key: 'updated',
     dir: 'desc',
   });
-  const [viewMode, setViewMode] = useState<LibraryViewMode>('grid');
   const [selectedFolderId, setSelectedFolderId] = useState<string | null>(null);
   const [folders, setFolders] = useState<LibraryFolder[]>(FAKE_FOLDERS);
+  const visibleQuizzes = FAKE_QUIZZES.filter(
+    (q) => selectedFolderId === null || q.folderId === selectedFolderId
+  );
 
   return (
     <div className="flex flex-col gap-2">
@@ -138,7 +161,7 @@ const Panel: React.FC<{
                 folders={folders}
                 selectedFolderId={selectedFolderId}
                 onSelectFolder={setSelectedFolderId}
-                itemCounts={{ f1: 1, f3: 4, f4: 3, f5: 2 }}
+                itemCounts={{ f1: 1, f2: 1, f3: 2, f4: 1 }}
                 onCreateFolder={() => Promise.resolve('new')}
                 onRenameFolder={() => Promise.resolve()}
                 onDeleteFolder={(id) => {
@@ -179,15 +202,13 @@ const Panel: React.FC<{
                   { key: 'title', label: 'Title' },
                 ]}
                 onSortChange={setSort}
-                viewMode={viewMode}
-                onViewModeChange={setViewMode}
               />
             ) : undefined
           }
         >
           {tab === 'library' && (
             <LibraryGrid<FakeQuiz>
-              items={FAKE_QUIZZES}
+              items={visibleQuizzes}
               getId={(q) => q.id}
               renderCard={(q, index) => (
                 <LibraryItemCard<FakeQuiz>
@@ -221,12 +242,12 @@ const Panel: React.FC<{
                       onClick: noop,
                     },
                   ]}
-                  viewMode={viewMode}
+                  viewMode="list"
                   sortable={false}
                   onClick={noop}
                 />
               )}
-              layout={viewMode}
+              layout="list"
             />
           )}
           {tab === 'active' && (

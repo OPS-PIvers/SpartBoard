@@ -8,6 +8,7 @@ export const KEEP_MS = 7 * 24 * 60 * 60 * 1000;
 export const MAX_BUILDS = 40;
 export const FETCH_WORKERS = 32;
 const FETCH_TIMEOUT_MS = 30_000;
+export const MAX_MISSING_SHARE = 0.5;
 
 /** Keeps previous builds deployed within KEEP_MS (newest first, capped at maxBuilds) and lists their files the new build lacks. */
 export function planCarryForward(
@@ -52,6 +53,17 @@ export function isSafeAssetName(name) {
     name !== '.' &&
     name !== '..'
   );
+}
+
+/** Grades the assets that couldn't be fetched: a warning for any, a failure above MAX_MISSING_SHARE. */
+export function gradeMissing(missing, attempted, maxShare = MAX_MISSING_SHARE) {
+  if (missing === 0) return { level: 'ok', message: '' };
+  const share = missing / attempted;
+  const percent = Math.round(share * 100);
+  const detail = `${missing} of ${attempted} previous asset(s) couldn't be carried forward (${percent}%), so an open tab on an old build may 404 on a dropped chunk.`;
+  return share > maxShare
+    ? { level: 'error', message: `::error::${detail}` }
+    : { level: 'warning', message: `::warning::${detail}` };
 }
 
 async function fetchPreviousManifest(siteUrl) {
@@ -124,6 +136,9 @@ async function main() {
   console.log(
     `Carried forward ${toFetch.length - missing.length} asset(s) from ${manifest.builds.length - 1} previous build(s); ${missing.length} unavailable.`
   );
+  const { level, message } = gradeMissing(missing.length, toFetch.length);
+  if (message) console.log(message);
+  if (level === 'error') process.exitCode = 1;
 }
 
 if (
