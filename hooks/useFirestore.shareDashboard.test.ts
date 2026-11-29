@@ -151,17 +151,44 @@ describe('useFirestore – shareDashboard records the board’s items as the hos
     expect(recordPicks).toHaveBeenCalledWith('host', 'new-share', ['quiz_q1']);
   });
 
-  it('not for a Copy link, a share another tab already wrote, or a board joined from another teacher', async () => {
+  it('not for a Copy link or a share another tab already wrote', async () => {
     await share(withItems, 'copy');
     mockTx({ originalAuthor: 'host' });
     await share(withItems, 'synced', 'L1_b1');
-    await share({
-      ...withItems,
-      linkedShareId: 'other',
-      linkedShareRole: 'collaborator',
-    });
     await Promise.resolve();
     expect(recordPicks).not.toHaveBeenCalled();
+  });
+
+  it('carries only a collaborator’s own picks when they share a joined board again', async () => {
+    const joined = {
+      ...withItems,
+      linkedShareId: 'other',
+      linkedShareRole: 'collaborator' as const,
+    };
+    (firestore.getDoc as unknown as Fn).mockResolvedValue({
+      exists: () => true,
+      data: () => ({ items: ['quiz_mine'] }),
+    });
+    await share(joined);
+    await vi.waitFor(() =>
+      expect(recordPicks).toHaveBeenCalledWith('host', 'new-share', [
+        'quiz_mine',
+      ])
+    );
+    recordPicks.mockClear();
+    (firestore.getDoc as unknown as Fn).mockResolvedValue({
+      exists: () => false,
+      data: () => undefined,
+    });
+    await share(joined);
+    await vi.waitFor(() =>
+      expect(recordPicks).toHaveBeenCalledWith('host', 'new-share', [])
+    );
+    expect(recordPicks).not.toHaveBeenCalledWith(
+      'host',
+      'new-share',
+      expect.arrayContaining(['quiz_q1'])
+    );
   });
 
   it('carries the old share’s picks, not the widgets, when the host shares a live or ended board again', async () => {

@@ -42,6 +42,7 @@ import {
 import { usePollHiddenWords, usePollSession } from '@/hooks/usePollSession';
 import {
   hidePollWord,
+  isForeignPollCode,
   showPollHiddenWords,
 } from '@/components/poll/pollSession';
 import { useInSubShare } from '@/hooks/useShareContent';
@@ -260,7 +261,12 @@ export const PollWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   // On-board join link/QR/code for the live session (gated by anonymous-join).
   const canOfferAnonymousJoin = canAccessFeature('anonymous-join');
   const joinCode =
-    isLive && user && canOfferAnonymousJoin ? (config.joinCode ?? '') : '';
+    isLive &&
+    user &&
+    canOfferAnonymousJoin &&
+    !isForeignPollCode(config, user.uid, boardShareId)
+      ? (config.joinCode ?? '')
+      : '';
   const joinUrl = joinCode ? buildPollJoinUrl(joinCode) : '';
   const qrUrl = useMemo(
     () =>

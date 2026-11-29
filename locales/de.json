@@ -1942,7 +1942,8 @@
         "lost": "Aufnahme verloren",
         "deleting": "Löschung ausstehend",
         "deleted": "Gelöscht",
-        "delete-failed": "Löschen fehlgeschlagen"
+        "delete-failed": "Löschen fehlgeschlagen",
+        "unmatched": "Nicht zugeordnet"
       }
     }
   },

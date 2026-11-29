@@ -870,9 +870,13 @@ export const useFirestore = (
         const oldShareId = dashboard.linkedShareId;
         const own = () => ownBoardItemPicks(dashboard.widgets ?? [], userId);
         if (oldShareId) {
-          if (dashboard.linkedShareRole !== 'owner') return;
-          // A share made before picks existed has none to carry, so the board's own items stand in (legacy only).
           const old = await readBoardItemPicks(userId, oldShareId);
+          // A collaborator carries only what they picked themselves, so the owner's items are not theirs to publish.
+          if (dashboard.linkedShareRole !== 'owner') {
+            await recordBoardItemPicks(userId, id, old ?? []);
+            return;
+          }
+          // A share made before picks existed has none to carry, so the board's own items stand in (legacy only).
           await recordBoardItemPicks(
             userId,
             id,

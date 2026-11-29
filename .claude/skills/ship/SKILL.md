@@ -39,7 +39,7 @@ When `summary` is green and every review finding is answered:
 gh pr merge <number> --squash --delete-branch
 ```
 
-A branch that merges `origin/main` back in uses `--merge` instead, so main stays an ancestor of dev-paul.
+A branch that merges `origin/main` back in uses `--merge` instead, so main stays an ancestor of dev-paul. After it merges, run `git fetch origin && git merge-base --is-ancestor origin/main origin/dev-paul`; a non-zero exit means a merge queue squashed it, so merge `origin/main` into a new branch from dev-paul and land that with `--merge`.
 
 If it's still red after two real attempts, stop. Summarize what fails and what you tried, and suggest sending it to Paul.
 

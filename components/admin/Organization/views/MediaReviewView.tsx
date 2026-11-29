@@ -50,6 +50,7 @@ const STATUS_COLOR: Record<string, AccentColor> = {
   deleting: 'amber',
   deleted: 'slate',
   'delete-failed': 'rose',
+  unmatched: 'amber',
 };
 
 export interface MediaReviewViewProps {

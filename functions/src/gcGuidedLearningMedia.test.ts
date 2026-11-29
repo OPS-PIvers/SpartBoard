@@ -266,10 +266,22 @@ describe('set-delete triggers', () => {
 });
 
 const t2Revision = {
+  itemType: 'guided_learning',
   itemId: 'b1',
   createdAt: Date.now(),
   data: { steps: [{ audioStoragePath: P1 }] },
 };
+
+it('ignores another admin’s revision of a different kind of item in the all-revisions scan', async () => {
+  setup({
+    'users/t2/claude_revisions/r1': { ...t2Revision, itemType: 'board' },
+  });
+  await run(gcBuildingGuidedLearningMedia, {
+    params: { setId: 'b1' },
+    data: { data: () => ({ imagePaths: [P1] }) },
+  });
+  expect(bucket.deleted).toEqual([P1]);
+});
 
 it('building delete trigger keeps a file another admin’s revision names', async () => {
   setup({ 'users/t2/claude_revisions/r1': t2Revision });

@@ -7566,8 +7566,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     tourSpawnsTransient.current = on;
   }, []);
 
-  // Puts a new widget on the active board and returns its id; callers guard and record history.
-  // A library item this teacher puts on a live shared board here is theirs to publish to its members.
+  // A library item this teacher puts on a live shared board is theirs to publish to its members.
   const pickUserUid = user?.uid;
   const noteBoardItemPick = useCallback(
     (
@@ -7597,6 +7596,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     [pickUserUid]
   );
 
+  // Puts a new widget on the active board and returns its id; callers guard and record history.
   const insertWidget = useCallback(
     (
       type: WidgetType,
