@@ -35,7 +35,11 @@ export function useSubShareActivityWall(
   const payload = bundled.payload;
   const session = useMemo(
     () =>
-      payload ? mirrorSessionFromEntry(payload.entry, payload.hostUid) : null,
+      payload
+        ? mirrorSessionFromEntry(payload.entry, payload.hostUid, {
+            timelineDates: true,
+          })
+        : null,
     [payload]
   );
   return {
