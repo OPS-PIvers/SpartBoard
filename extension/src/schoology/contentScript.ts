@@ -13,9 +13,12 @@ import {
   type SchoologyItem,
 } from './page';
 import { sendItem } from './sendItem';
+import { waitUntil, watchChange } from './waitFor';
 import { shareOwnRoot } from '../ownRoots';
 
 const HOST_ID = 'spartboard-schoology-import';
+const BUSY = 'data-sending';
+const KEY = 'data-items';
 
 const ask = <T>(message: SchoologyMessage) =>
   chrome.runtime.sendMessage<SchoologyMessage, T>(message);
@@ -187,6 +190,7 @@ function checklist(
     const chosen = boxes.filter((b) => b.box.checked && !b.sent);
     send.disabled = true;
     close.disabled = true;
+    host.setAttribute(BUSY, '');
     for (const b of boxes) b.box.disabled = true;
     // One at a time keeps Schoology's request rate low (Q5).
     for (const [i, b] of chosen.entries()) {
@@ -202,6 +206,7 @@ function checklist(
       b.reason.hidden = outcome.ok;
     }
     close.disabled = false;
+    host.removeAttribute(BUSY);
     // Sent rows stay locked; the rest can be sent again.
     for (const b of boxes) b.box.disabled = b.sent;
     review.hidden = !boxes.some((b) => b.sent);
@@ -221,46 +226,81 @@ const BANK_LABELS = {
 };
 
 /** Resources fills a folder in after the URL changes; waits up to 10 seconds for this folder's own links. */
-function folderShown(folderId: string | undefined): Promise<boolean> {
-  const ready = () =>
-    !!document.querySelector(
-      '#collection-view-contents, table.collection-question-bank'
-    ) &&
-    (!folderId ||
-      !!document.querySelector(`a[href$="/bulk_move?f=${folderId}"]`));
-  if (ready()) return Promise.resolve(true);
-  return new Promise((resolve) => {
-    const observer = new MutationObserver(() => {
-      if (!ready()) return;
-      observer.disconnect();
-      clearTimeout(timer);
-      resolve(true);
-    });
-    const timer = setTimeout(() => {
-      observer.disconnect();
-      resolve(false);
-    }, 10_000);
-    observer.observe(document.body, { childList: true, subtree: true });
+const folderShown = (folderId: string | undefined) =>
+  waitUntil(
+    () =>
+      !!document.querySelector(
+        '#collection-view-contents, table.collection-question-bank'
+      ) &&
+      (!folderId ||
+        !!document.querySelector(`a[href$="/bulk_move?f=${folderId}"]`)),
+    document.body,
+    10_000
+  );
+
+// Each injection re-runs this file, so what must outlive it lives on globalThis.
+interface ScriptState {
+  listening?: boolean;
+  rendering: number;
+  stopWatching: () => void;
+  render?: () => Promise<void>;
+}
+const injected = globalThis as { spartSchoology?: ScriptState };
+const state = (injected.spartSchoology ??= {
+  rendering: 0,
+  stopWatching: () => {},
+});
+// An earlier injection's watcher must not outlive this one.
+state.stopWatching();
+
+const materialsKey = () =>
+  materialsItems(document, '')
+    .map((i) => i.itemId)
+    .join(',');
+
+function watchMaterials(key: string) {
+  state.stopWatching = watchChange(materialsKey, key, document.body, () => {
+    if (!document.getElementById(HOST_ID)?.hasAttribute(BUSY)) void render();
   });
 }
 
-let rendering = 0;
-
 async function render() {
-  const run = ++rendering;
+  const run = ++state.rendering;
+  state.stopWatching();
   const page = schoologyPage(location.href);
-  const course = courseOf(document);
-  document.getElementById(HOST_ID)?.remove();
+  const current = document.getElementById(HOST_ID);
+  // A send in progress keeps its list; the watcher rebuilds it afterwards.
+  if (current?.hasAttribute(BUSY)) {
+    const key = current.getAttribute(KEY);
+    if (key !== null) watchMaterials(key);
+    return;
+  }
+  current?.remove();
   if (!page) return;
+  const course = courseOf(document);
   if (page.kind === 'materials') {
-    const items = materialsItems(document, page.sectionId);
-    if (items.length === 0) return;
-    checklist(mount(), items, course?.name ?? null, QUIZ_LABELS);
+    const { sectionId } = page;
+    // The table fills in by AJAX and swaps in place on a folder move, so wait for rows and rebuild when they change.
+    if (
+      !(await waitUntil(() => materialsKey() !== '', document.body, 10_000)) ||
+      run !== state.rendering
+    )
+      return;
+    const key = materialsKey();
+    const wrap = mount();
+    checklist(
+      wrap,
+      materialsItems(document, sectionId),
+      course?.name ?? null,
+      QUIZ_LABELS
+    );
+    (wrap.getRootNode() as ShadowRoot).host.setAttribute(KEY, key);
+    watchMaterials(key);
     return;
   }
   if (page.kind === 'resources') {
     // Moving between folders swaps the content in place, so wait for this folder's.
-    if (!(await folderShown(page.folderId)) || run !== rendering) return;
+    if (!(await folderShown(page.folderId)) || run !== state.rendering) return;
     if (isClassicBankPage(document)) {
       if (!page.folderId || universalSend()) return;
       const crumbs = resourcesCrumbs(document);
@@ -301,9 +341,9 @@ async function render() {
 }
 
 // The service worker injects again after Resources moves to another folder in the page; one listener is enough.
-const injected = globalThis as { spartSchoologyListening?: boolean };
-if (!injected.spartSchoologyListening) {
-  injected.spartSchoologyListening = true;
-  addEventListener('hashchange', () => void render());
+state.render = render;
+if (!state.listening) {
+  state.listening = true;
+  addEventListener('hashchange', () => void state.render?.());
 }
 void render();

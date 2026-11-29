@@ -159,6 +159,17 @@ export const nrpsNet = {
   },
 };
 
+/** Resolve a `rel="next"` target against the page it came from; throws if it leaves that origin (bearer-token leak). */
+function resolveNextUrl(next: string | null, current: string): string | null {
+  if (!next) return null;
+  const base = new URL(current);
+  const resolved = new URL(next, base);
+  if (resolved.origin !== base.origin) {
+    throw new Error('NRPS next page is on a different origin (refused)');
+  }
+  return resolved.toString();
+}
+
 /**
  * Fetch every member of a context, following `Link: rel="next"` pagination up
  * to MAX_PAGES. Returns reduced {userId, givenName, familyName, roles, status}.
@@ -232,7 +243,7 @@ export async function fetchNrpsMembership(
         status: asStr(m.status),
       });
     }
-    url = result.nextUrl;
+    url = resolveNextUrl(result.nextUrl, url);
     page += 1;
   }
   return { members: out, contextTitle };

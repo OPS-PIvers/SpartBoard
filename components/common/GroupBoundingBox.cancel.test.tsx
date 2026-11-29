@@ -62,3 +62,38 @@ describe('GroupBoundingBox cancelled resize', () => {
     expect(getWidgetOverride('w2')).toBeUndefined();
   });
 });
+
+describe('GroupBoundingBox second pointerdown', () => {
+  beforeEach(() => {
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+      cb(0);
+      return 0;
+    });
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it('removes the first gesture listeners when a second pointerdown starts', () => {
+    const add = vi.spyOn(window, 'addEventListener');
+    const remove = vi.spyOn(window, 'removeEventListener');
+    const widgets = [makeWidget('w1', 0), makeWidget('w2', 200)];
+    const { unmount } = render(
+      <DashboardContext.Provider value={ctx}>
+        <GroupBoundingBox groupWidgets={widgets} zoom={1} />
+      </DashboardContext.Provider>
+    );
+    const handle = document.querySelector<HTMLElement>(
+      '[data-testid="group-resize-handle-se"]'
+    );
+    if (!handle) throw new Error('handle missing');
+    handle.setPointerCapture = vi.fn();
+
+    fireEvent.pointerDown(handle, { clientX: 300, clientY: 150, pointerId: 1 });
+    fireEvent.pointerDown(handle, { clientX: 300, clientY: 150, pointerId: 2 });
+    unmount();
+
+    const moves = (spy: typeof add) =>
+      spy.mock.calls.filter(([type]) => type === 'pointermove').length;
+    expect(moves(add)).toBe(2);
+    expect(moves(remove)).toBe(2);
+  });
+});

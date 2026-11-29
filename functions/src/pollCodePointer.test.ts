@@ -285,4 +285,34 @@ describe('pollCodePointer', () => {
     );
     expect(ptr).toMatchObject({ sessionId: 'tB_ABCDE' });
   });
+
+  describe('the session voter salt', () => {
+    const SALT = 'poll_voter_salts/t1_ABCDE';
+    const edit = async (
+      before: StubData | undefined,
+      after: StubData | undefined
+    ) => {
+      const stub = makeStubFirestore({
+        [SALT]: { salt: 'x' },
+        ...(after ? { 'poll_sessions/t1_ABCDE': after } : {}),
+      });
+      await handlePollSessionWrite(stub.db as unknown as Db, 't1_ABCDE', {
+        before: { exists: !!before, data: () => before },
+        after: { exists: !!after, data: () => after },
+      });
+      return stub.has(SALT);
+    };
+
+    it('goes when the session is deleted or retired', async () => {
+      expect(await edit(live('t1'), undefined)).toBe(false);
+      expect(
+        await edit(live('t1'), live('t1', { active: false, questions: [] }))
+      ).toBe(false);
+    });
+
+    it('stays while a stopped session can still be resumed, so a device keeps its voter id', async () => {
+      expect(await edit(live('t1'), live('t1', { active: false }))).toBe(true);
+      expect(await edit(live('t1'), live('t1'))).toBe(true);
+    });
+  });
 });

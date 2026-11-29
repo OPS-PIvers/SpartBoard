@@ -35,8 +35,22 @@ const RUNTIME_PACKAGES = new Set([
   '@google-cloud/functions-framework',
 ]);
 
-// Install hooks run during the Cloud Build install, so they ship even though other scripts don't.
-const INSTALL_HOOKS = ['preinstall', 'install', 'postinstall', 'prepare'];
+// Scripts that never shape lib/ or the Cloud Build install; any other script edit (build, an install hook) can.
+const DEV_ONLY_SCRIPTS = new Set([
+  'type-check',
+  'lint',
+  'lint:fix',
+  'build:watch',
+  'serve',
+  'shell',
+  'start',
+  'deploy',
+  'logs',
+  'test',
+]);
+// devDependencies that never reach lib/: test runners and type-only packages. A compiler bump can change every file.
+const devOnlyPackage = (name) =>
+  name === 'vitest' || name === 'vite' || name.startsWith('@types/');
 
 // Runtime dependencies whose entry changed since the deployed package.json; any other runtime-relevant edit is ambiguous.
 function packageJsonChanges() {
@@ -44,7 +58,6 @@ function packageJsonChanges() {
   if (!oldFile || !existsSync(oldFile)) throw new Ambiguous(PACKAGE_JSON);
   const before = JSON.parse(read(oldFile));
   const after = JSON.parse(read(join(repoRoot, PACKAGE_JSON)));
-  // devDependencies never reach deployed code: tsc runs in CI, and the lockfile check below catches shared transitive moves.
   const IGNORED = new Set(['scripts', 'devDependencies', 'dependencies']);
   const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
   for (const key of keys) {
@@ -52,9 +65,20 @@ function packageJsonChanges() {
     if (JSON.stringify(before[key]) !== JSON.stringify(after[key]))
       throw new Ambiguous(`${PACKAGE_JSON} changed "${key}"`);
   }
-  for (const hook of INSTALL_HOOKS) {
-    if (before.scripts?.[hook] !== after.scripts?.[hook])
-      throw new Ambiguous(`${PACKAGE_JSON} changed the ${hook} script`);
+  const changedKeys = (a = {}, b = {}) =>
+    [...new Set([...Object.keys(a), ...Object.keys(b)])].filter(
+      (name) => a[name] !== b[name]
+    );
+  for (const script of changedKeys(before.scripts, after.scripts)) {
+    if (!DEV_ONLY_SCRIPTS.has(script))
+      throw new Ambiguous(`${PACKAGE_JSON} changed the ${script} script`);
+  }
+  for (const name of changedKeys(
+    before.devDependencies,
+    after.devDependencies
+  )) {
+    if (!devOnlyPackage(name))
+      throw new Ambiguous(`${PACKAGE_JSON} changed devDependency ${name}`);
   }
   const oldDeps = before.dependencies ?? {};
   const newDeps = after.dependencies ?? {};
@@ -190,6 +214,7 @@ function packageImports(file) {
 const FEATURE_MISSING_DOC = 'functions/src/featureMissingDoc.ts';
 const RUNTIME_FEATURE_ID_CALLERS = [
   'functions/src/aiGeneration.ts',
+  'functions/src/featureGrant.ts',
   'functions/src/quizMediaArchive.ts',
 ];
 

@@ -307,3 +307,36 @@ describe('fetchNrpsMembers', () => {
     );
   });
 });
+
+describe('fetchNrpsMembers next-link handling', () => {
+  const page = (userId: string, nextUrl: string | null) => ({
+    ok: true,
+    status: 200,
+    members: [{ user_id: userId, given_name: userId }],
+    nextUrl,
+    isRedirect: false,
+  });
+
+  it('resolves a relative rel="next" against the current page', async () => {
+    const spy = vi
+      .spyOn(nrpsNet, 'fetchMembershipPage')
+      .mockResolvedValueOnce(page('a', '/ctx/memberships?page=2'))
+      .mockResolvedValueOnce(page('b', null));
+    const members = await fetchNrpsMembers('https://lms.example/ctx/m', 'tok');
+    expect(members.map((m) => m.userId)).toEqual(['a', 'b']);
+    expect(spy.mock.calls[1][0]).toBe(
+      'https://lms.example/ctx/memberships?page=2'
+    );
+  });
+
+  it('never sends the bearer token to a cross-origin next link', async () => {
+    const spy = vi
+      .spyOn(nrpsNet, 'fetchMembershipPage')
+      .mockResolvedValueOnce(page('a', 'https://evil.example/steal'))
+      .mockResolvedValueOnce(page('b', null));
+    await expect(
+      fetchNrpsMembers('https://lms.example/ctx/m', 'tok')
+    ).rejects.toThrow(/different origin/);
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+});

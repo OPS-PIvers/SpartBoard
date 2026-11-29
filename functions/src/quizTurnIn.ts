@@ -3,6 +3,7 @@ import * as logger from 'firebase-functions/logger';
 import * as admin from './firebaseAdmin';
 import { toMillis } from './gradebook/gradeRowMath';
 import { isForeignPointer } from './pointerOwnership';
+import { pendingArtifactsWithoutArchive } from './pendingTakes';
 
 type Firestore = admin.firestore.Firestore;
 type Doc = Record<string, unknown>;
@@ -213,6 +214,37 @@ export async function overTimeDeadline(
     : null;
 }
 
+/** Flags a turned-in response with a never-archived pending take so the hourly sweep settles it. */
+async function flagPendingTakes(
+  db: Firestore,
+  sessionId: string,
+  docId: string,
+  after: Doc
+): Promise<void> {
+  if (after.hasStuckArchive === true) return;
+  if (pendingArtifactsWithoutArchive(after).length === 0) return;
+  try {
+    const ref = db
+      .collection(COLLECTION.quiz)
+      .doc(sessionId)
+      .collection('responses')
+      .doc(docId);
+    await db.runTransaction(async (tx) => {
+      const fresh = (await tx.get(ref)).data();
+      if (!fresh || fresh.hasStuckArchive === true) return;
+      if (pendingArtifactsWithoutArchive(fresh).length === 0) return;
+      tx.update(ref, { hasStuckArchive: true });
+    });
+  } catch (err) {
+    logger.error('quizTurnIn: pending take flag failed', {
+      sessionId,
+      docId,
+      error: err instanceof Error ? err.message : String(err),
+    });
+    throw err;
+  }
+}
+
 /** On a turn-in, records the server's time and flags a quiz attempt turned in past its limit; returns the stamped response. */
 export async function stampTurnIn(
   db: Firestore,
@@ -224,6 +256,7 @@ export async function stampTurnIn(
   eventAt: number
 ): Promise<Doc | undefined> {
   if (!after || !isTurnInWrite(kind, before, after)) return after;
+  if (kind === 'quiz') await flagPendingTakes(db, sessionId, docId, after);
   if (alreadyStamped(kind, after)) return after;
   const stamped = withTurnInStamp(kind, after, eventAt);
   try {

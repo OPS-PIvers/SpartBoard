@@ -1,4 +1,4 @@
-// Removes a board share's read-only item copies when the share ends, and a member's copies when they leave it.
+// Removes a board share's read-only item copies and its members' item picks when the share ends, and a member's when they leave it.
 import { onDocumentWritten } from 'firebase-functions/v2/firestore';
 import * as logger from 'firebase-functions/logger';
 import * as admin from './firebaseAdmin';
@@ -42,6 +42,17 @@ function isThisInstanceCopy(
   return typeof at === 'number' && at >= sharedAt;
 }
 
+const picksDocs = (
+  db: admin.firestore.Firestore,
+  shareId: string,
+  uids: string[]
+) =>
+  Promise.all(
+    uids.map((uid) =>
+      db.doc(`users/${uid}/board_item_picks/${shareId}`).delete()
+    )
+  );
+
 export async function cleanupSharedBoardItems(
   db: admin.firestore.Firestore,
   shareId: string,
@@ -66,6 +77,14 @@ export async function cleanupSharedBoardItems(
     return gone.length;
   }
   if (plan.all) {
+    // Only the host and members can have a picks doc.
+    const author = before?.originalAuthor;
+    await picksDocs(db, shareId, [
+      ...new Set([
+        ...participantUids(before),
+        ...(typeof author === 'string' ? [author] : []),
+      ]),
+    ]);
     let removed = 0;
     const writer = db.bulkWriter();
     writer.onWriteResult(() => {
@@ -78,7 +97,9 @@ export async function cleanupSharedBoardItems(
   if (!now) return 0;
   const back = new Set(participantUids(now));
   let removed = 0;
-  for (const uid of plan.ownerUids.filter((u) => !back.has(u))) {
+  const left = plan.ownerUids.filter((u) => !back.has(u));
+  await picksDocs(db, shareId, left);
+  for (const uid of left) {
     const snap = await items.where('ownerUid', '==', uid).get();
     await Promise.all(snap.docs.map((d) => d.ref.delete()));
     removed += snap.size;

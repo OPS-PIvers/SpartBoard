@@ -30,8 +30,8 @@ import {
   type FlashcardStudyRow,
 } from '@/utils/flashcardResults';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
-import { BucketBar, BucketSummary } from './FlashcardStudyResults';
 import { FlashcardSpeakResults } from './FlashcardSpeakResults';
+import { BucketBar, BucketSummary } from './resultsShared';
 import { relativeTime } from './resultsFormat';
 import { STUCK_THRESHOLD_MS } from '@/components/widgets/QuizWidget/components/monitor/monitorUtils';
 import {

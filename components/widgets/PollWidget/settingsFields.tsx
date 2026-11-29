@@ -52,6 +52,7 @@ import { SettingsLabel } from '@/components/common/SettingsLabel';
 import { DriveFileAttachment } from '@/components/common/DriveFileAttachment';
 import {
   ensurePollJoinCode,
+  isForeignPollCode,
   startPollSession,
   stopPollSession,
   syncSessionResultsState,
@@ -281,7 +282,11 @@ export const PollSettings: React.FC<{
     });
   }, [showBehavior, canOfferAnonymousJoin, user, config, applyConfig]);
 
-  const joinUrl = config.joinCode ? buildPollJoinUrl(config.joinCode) : '';
+  // A copied board's link is another teacher's until Start mints this teacher's own.
+  const shownJoinCode = isForeignPollCode(config, user?.uid, boardShareId)
+    ? ''
+    : config.joinCode;
+  const joinUrl = shownJoinCode ? buildPollJoinUrl(shownJoinCode) : '';
 
   const handleCopy = () => {
     if (!joinUrl) return;
@@ -1086,14 +1091,14 @@ export const PollSettings: React.FC<{
             {t('widgetSettings.poll.liveVotingHelp')}
           </p>
 
-          {config.joinCode && (
+          {shownJoinCode && (
             <div className="mb-3 p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col gap-2">
               <div className="flex items-baseline justify-between gap-2">
                 <span
                   data-testid="poll-settings-join-code"
                   className="font-mono font-black text-lg text-brand-blue-primary tracking-[0.15em]"
                 >
-                  {config.joinCode}
+                  {shownJoinCode}
                 </span>
                 <span className="text-xxs font-bold uppercase tracking-wider text-slate-500">
                   {t(

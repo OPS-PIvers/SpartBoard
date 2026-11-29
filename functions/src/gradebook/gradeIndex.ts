@@ -836,6 +836,8 @@ export const RECOMPUTE_BUDGET_MS = 420_000;
 const ROSTER_UNAVAILABLE_ERROR_AFTER = 26;
 const ROSTER_RETRY_BASE_MS = 5 * 60_000;
 const ROSTER_RETRY_MAX_MS = 60 * 60_000;
+/** A session that fails this many recomputes in a row is dropped (logged); a later change queues it afresh. */
+export const MAX_RECOMPUTE_FAILURES = 12;
 
 /** Drains the dirty queue; a session re-dirtied mid-run stays queued. */
 export async function drainDirtySessions(
@@ -862,6 +864,16 @@ export async function drainDirtySessions(
     if (typeof data.retryAt === 'number' && data.retryAt > Date.now()) continue;
     // The attempt is recorded before the compute, so a run killed mid-compute still backs the entry off.
     const priorFailures = Number(data.failures) || 0;
+    if (priorFailures >= MAX_RECOMPUTE_FAILURES) {
+      // Failures are recorded at the claim, so a run killed mid-compute still reaches the cap.
+      logger.error('gradeIndex: session recompute given up', {
+        sessionId: asString(data.sessionId) || doc.id,
+        kind,
+        failures: priorFailures,
+      });
+      await doc.ref.delete();
+      continue;
+    }
     const attempt = priorFailures + 1;
     const claimedAt =
       Date.now() +
@@ -931,7 +943,22 @@ export async function drainDirtySessions(
         failures,
         error: err instanceof Error ? err.message : String(err),
       });
-      // Back off up to an hour and keep the entry; dropping it would leave the grid stale for good.
+      if (failures >= MAX_RECOMPUTE_FAILURES) {
+        logger.error('gradeIndex: session recompute given up', {
+          sessionId: asString(data.sessionId) || doc.id,
+          kind,
+          failures,
+        });
+        await db.runTransaction(async (tx) => {
+          const current = await tx.get(doc.ref);
+          if (!current.exists) return;
+          // Re-dirtied mid-run: the new data gets its own tries.
+          if (current.data()?.dirtyAt === claimedAt) tx.delete(doc.ref);
+          else tx.update(doc.ref, { failures: 0 });
+        });
+        continue;
+      }
+      // Back off up to an hour and keep the entry until the cap.
       const retryAt =
         Date.now() +
         Math.min(

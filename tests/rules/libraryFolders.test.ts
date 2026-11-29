@@ -22,6 +22,7 @@ import {
 const PROJECT_ID = 'spartboard-library-folders';
 const OWNER_UID = 'folder-owner';
 const OTHER_UID = 'folder-other';
+const STUDENT_UID = 'folder-student';
 const RULES_PATH = fileURLToPath(
   new URL('../../firestore.rules', import.meta.url)
 );
@@ -38,6 +39,14 @@ const FOLDER_COLLECTIONS = [
   'activity_wall_folders',
 ];
 
+// Collections whose rule is ownsUserTeacher, so a student-role token is denied even on its own uid.
+const TEACHER_ONLY_FOLDER_COLLECTIONS = [
+  'flashcard_folders',
+  'projects_folders',
+  'writing_folders',
+  'activity_wall_folders',
+];
+
 let testEnv: RulesTestEnvironment;
 
 const asTeacher = (uid: string) =>
@@ -45,6 +54,14 @@ const asTeacher = (uid: string) =>
     .authenticatedContext(uid, {
       email: `${uid}@example.com`,
       firebase: { sign_in_provider: 'google.com' },
+    })
+    .firestore();
+
+const asStudentRole = (uid: string) =>
+  testEnv
+    .authenticatedContext(uid, {
+      studentRole: true,
+      firebase: { sign_in_provider: 'custom' },
     })
     .firestore();
 
@@ -104,7 +121,40 @@ describe.each(FOLDER_COLLECTIONS)('users/{uid}/%s colour', (collection) => {
     await assertFails(updateDoc(doc(db, path), { color: 'blue' }));
     await assertFails(deleteDoc(doc(db, path)));
   });
+
+  it("a student can neither read nor write a teacher's folder", async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), path), folder({ color: 'red' }));
+    });
+    const db = asStudentRole(STUDENT_UID);
+    await assertFails(getDoc(doc(db, path)));
+    await assertFails(updateDoc(doc(db, path), { color: 'blue' }));
+    await assertFails(
+      setDoc(doc(db, `users/${OWNER_UID}/${collection}/f2`), folder())
+    );
+    await assertFails(deleteDoc(doc(db, path)));
+  });
 });
+
+describe.each(TEACHER_ONLY_FOLDER_COLLECTIONS)(
+  'users/{uid}/%s student role',
+  (collection) => {
+    const path = `users/${STUDENT_UID}/${collection}/f1`;
+
+    it('a student-role user is denied even under their own uid', async () => {
+      await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        await setDoc(doc(ctx.firestore(), path), folder());
+      });
+      const db = asStudentRole(STUDENT_UID);
+      await assertFails(getDoc(doc(db, path)));
+      await assertFails(updateDoc(doc(db, path), { updatedAt: 2000 }));
+      await assertFails(
+        setDoc(doc(db, `users/${STUDENT_UID}/${collection}/f2`), folder())
+      );
+      await assertFails(deleteDoc(doc(db, path)));
+    });
+  }
+);
 
 describe.each([
   'guided_learning_placements',

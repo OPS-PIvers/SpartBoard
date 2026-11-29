@@ -108,6 +108,9 @@ export const GroupBoundingBox: React.FC<GroupBoundingBoxProps> = ({
       e.stopPropagation();
       e.preventDefault();
 
+      // A second pointerdown supersedes any in-flight resize; tear it down first.
+      resizeCleanupRef.current?.();
+
       const target = e.currentTarget as HTMLElement;
       try {
         target.setPointerCapture(e.pointerId);

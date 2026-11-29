@@ -39,6 +39,7 @@ import {
   usePlcMembers,
 } from '@/context/usePlcContext';
 import { usePlcQuizzes } from '@/hooks/usePlcQuizzes';
+import { useSyncedQuizGroupsByIds } from '@/hooks/useSyncedQuizGroups';
 import { usePaperAnswerSheetsGate } from '@/hooks/usePaperAnswerSheetsGate';
 import { usePlcDelegatedPrintingSettings } from '@/hooks/usePlcDelegatedPrintingSettings';
 import {
@@ -64,6 +65,7 @@ import {
   countRowsByFolder,
   filterAssessmentRows,
   formatShortDate,
+  printableTeammates,
   reorderRows,
   suggestedFolderNames,
   type AssessmentListFilter,
@@ -689,12 +691,24 @@ export const PlcAssessmentList: React.FC<PlcAssessmentListProps> = ({
     delegatedPrintingRollout.enabled &&
     paperSheetsOn &&
     getPlcFeatures(plc).printForTeammates;
-  const teammates = useMemo(
-    () => members.filter((m) => m.uid !== user?.uid && m.status === 'active'),
-    [members, user?.uid]
-  );
   const [teammatePrintRow, setTeammatePrintRow] =
     useState<AssessmentListRow | null>(null);
+  const printGroupIds = useMemo(
+    () => (teammatePrintRow ? [teammatePrintRow.syncGroupId] : []),
+    [teammatePrintRow]
+  );
+  const { groups: printGroups } = useSyncedQuizGroupsByIds(printGroupIds);
+  const teammates = useMemo(
+    () =>
+      printableTeammates(
+        members,
+        user?.uid,
+        teammatePrintRow
+          ? printGroups.get(teammatePrintRow.syncGroupId)?.participants
+          : undefined
+      ),
+    [members, user?.uid, teammatePrintRow, printGroups]
+  );
   const [libraryAssignOpen, setLibraryAssignOpen] = useState(false);
 
   const [filter, setFilter] = useState<AssessmentListFilter>('all');

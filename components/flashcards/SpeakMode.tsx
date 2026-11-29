@@ -52,6 +52,7 @@ import XLSR53_VOCAB from '@/utils/pronunciation/xlsr53EspeakVocab.json';
 import type { FlashcardSpeakTally } from '@/utils/flashcardSchedule';
 import { RoundSummary, type RoundSummaryMissed } from './PlayerPrimitives';
 import { cx } from './playerUtils';
+import { tourAttr } from '@/config/tourAnchors';
 import { LevelMeter, LiveLevelMeter } from './speak/LevelMeter';
 import { useMicLevel } from './speak/useMicLevel';
 import { useSpeechEnd } from './speak/useSpeechEnd';
@@ -936,10 +937,10 @@ const SpeakPractice: React.FC<SpeakModeProps> = ({
       : null;
 
   const hearButton = canHear && (
-    // no-tour-anchor: student player
     <button
       type="button"
       onClick={playExample}
+      {...tourAttr('flashcards.present-speak-hear-it')}
       aria-keyshortcuts="H"
       className={secondaryButton(dark)}
       style={buttonStyle}
@@ -1345,11 +1346,11 @@ const SpeakPractice: React.FC<SpeakModeProps> = ({
             className="flex w-full flex-col items-center"
             style={{ gap: 'min(10px, 2.3cqmin)' }}
           >
-            {/* no-tour-anchor: student player */}
             <button
               ref={micButtonRef}
               type="button"
               onClick={toggleRecording}
+              {...tourAttr('flashcards.present-speak-mic')}
               aria-keyshortcuts="Space"
               title={t('flashcards.speak.player.keys')}
               // aria-disabled keeps focus here while the mic opens; startTake ignores the press.

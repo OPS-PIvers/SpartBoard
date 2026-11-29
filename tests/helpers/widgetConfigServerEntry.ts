@@ -8,5 +8,6 @@ export {
 } from '@/utils/widgetConfigPersistence';
 export { WIDGET_DEFAULTS } from '@/config/widgetDefaults';
 export { seedMaterialsConfig } from '@/utils/materialsPreferences';
+export { fitTimeToolClock, withTimerStartSeconds } from '@/utils/timeToolClock';
 
 export type WidgetConfigSchemaRoot = { [K in WidgetType]: ConfigForWidget<K> };
