@@ -2799,6 +2799,17 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
           );
         }
 
+        // A widget removed elsewhere is no longer this tab's to delete, so a restore of it stays.
+        for (const db of migratedDashboards) {
+          const local = dashboardsRef.current.find((d) => d.id === db.id);
+          if (local)
+            recentlySavedWidgetIds.current.forgetRemovedElsewhere(
+              db.id,
+              db.widgets,
+              local.widgets
+            );
+        }
+
         // ---- Conflict-detection and merge ----
         // All ref reads and writes happen here, OUTSIDE the setDashboards
         // callback, because React StrictMode double-invokes state updater
