@@ -1942,7 +1942,8 @@
         "lost": "Enregistrement perdu",
         "deleting": "Suppression en attente",
         "deleted": "Supprimé",
-        "delete-failed": "Échec de la suppression"
+        "delete-failed": "Échec de la suppression",
+        "unmatched": "Non associé"
       }
     }
   },

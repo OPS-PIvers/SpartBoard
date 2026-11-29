@@ -1942,7 +1942,8 @@
         "lost": "Grabación perdida",
         "deleting": "Eliminación pendiente",
         "deleted": "Eliminado",
-        "delete-failed": "Error al eliminar"
+        "delete-failed": "Error al eliminar",
+        "unmatched": "Sin coincidencia"
       }
     }
   },
