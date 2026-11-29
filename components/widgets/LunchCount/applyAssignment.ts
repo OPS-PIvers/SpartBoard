@@ -1,12 +1,10 @@
-type Zone = 'hot' | 'bento' | 'home';
-
 /** Sets or clears one student's zone, moving a shared legacy name key onto same-name students' own ids. */
-export function applyAssignment<T extends Zone>(
-  current: Record<string, Zone | null | undefined>,
+export function applyAssignment<Z extends string>(
+  current: Record<string, Z | null>,
   roster: { id: string; name: string }[],
   studentId: string,
-  type: T | null
-): Record<string, Zone | null | undefined> {
+  type: Z | null
+): Record<string, Z | null> {
   const next = { ...current };
   const legacyName = roster.find((s) => s.id === studentId)?.name;
   if (legacyName && legacyName in next) {
