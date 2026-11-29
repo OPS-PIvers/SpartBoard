@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { publicFlashcardsShareId } from '@/utils/publicPagePaths';
 import { AlertTriangle, Layers3, Loader2 } from 'lucide-react';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { useTranslation } from 'react-i18next';
@@ -12,11 +13,6 @@ type PublicSetState =
   | { kind: 'loading' }
   | { kind: 'unavailable' }
   | { kind: 'ready'; set: PublicFlashcardSet };
-
-const getShareId = (): string | null => {
-  const match = window.location.pathname.match(/^\/flashcards\/([^/?#]+)\/?$/u);
-  return match?.[1] ? decodeURIComponent(match[1]) : null;
-};
 
 const isPublicSet = (value: unknown): value is PublicFlashcardSet => {
   if (typeof value !== 'object' || value === null) return false;
@@ -104,7 +100,9 @@ const PublicFlashcardsReady: React.FC<{
 
 export const PublicFlashcardsPage: React.FC = () => {
   const { t } = useTranslation();
-  const [shareId] = useState(() => getShareId());
+  const [shareId] = useState(() =>
+    publicFlashcardsShareId(window.location.pathname)
+  );
   const [embedded] = useState(() => isFramed());
   const [state, setState] = useState<PublicSetState>(
     shareId ? { kind: 'loading' } : { kind: 'unavailable' }
