@@ -91,7 +91,7 @@ export function sessionWriteMatters(
   );
 }
 
-/** Queues a whole-session recompute, oldest first; an entry already backing off keeps its backoff. Entries queued before the key carried a kind are keyed by session id alone. */
+/** Queues a whole-session recompute, oldest first; fresh data is due at once, and the failure count is kept. Entries queued before the key carried a kind are keyed by session id alone. */
 export async function markSessionDirty(
   db: Firestore,
   kind: GradeKind,
@@ -101,5 +101,5 @@ export async function markSessionDirty(
   await db
     .collection(GRADE_INDEX_QUEUE)
     .doc(`${kind}__${sessionId}`)
-    .set({ kind, sessionId, dirtyAt: now }, { merge: true });
+    .set({ kind, sessionId, dirtyAt: now, retryAt: 0 }, { merge: true });
 }

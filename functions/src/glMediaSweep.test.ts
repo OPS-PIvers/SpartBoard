@@ -135,10 +135,12 @@ describe('runGlMediaSweep', () => {
     await sweep(
       {
         'users/t1/claude_revisions/r1': {
+          itemType: 'guided_learning',
           createdAt: NOW - 5 * 86_400_000,
           data: { imagePaths: [path('recent.webp')] },
         },
         'users/t1/claude_revisions/r2': {
+          itemType: 'guided_learning',
           createdAt: NOW - 40 * 86_400_000,
           data: { imagePaths: [path('stale.webp')] },
         },

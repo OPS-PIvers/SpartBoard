@@ -48,6 +48,8 @@ import {
   POLL_CODE_MINT_MAX_PER_HOUR,
   PARKED_CODE_TTL_MS,
   RESERVATION_TTL_MS,
+  SALT_REFRESH_MS,
+  SALT_TTL_MS,
 } from './pollCodeResolve';
 import { makeStubFirestore, type StubData } from './testing/stubFirestore';
 
@@ -143,6 +145,40 @@ describe('resolvePollCode', () => {
     stub.store.delete(`poll_joins/${pollJoinId('t1_K3F9Q', 'anon1')}`);
     const later = await resolvePollCode(db, 'anon1', 'K3F9Q', NOW + 1e9);
     expect(later?.voterId).toBe(first?.voterId);
+  });
+
+  it('gives the voter salt an expiry and pushes it out at most weekly while joins continue', async () => {
+    const stub = makeStubFirestore(live);
+    const db = stub.db as unknown as Db;
+    const path = 'poll_voter_salts/t1_K3F9Q';
+    await resolvePollCode(db, 'anon1', 'K3F9Q', NOW);
+    expect(stub.get(path)).toMatchObject({
+      expireAt: { ms: NOW + SALT_TTL_MS },
+      touchedAt: NOW,
+    });
+    await resolvePollCode(db, 'anon2', 'K3F9Q', NOW + SALT_REFRESH_MS - 1);
+    expect(stub.get(path)?.touchedAt).toBe(NOW);
+    const later = NOW + SALT_REFRESH_MS + 1;
+    await resolvePollCode(db, 'anon3', 'K3F9Q', later);
+    expect(stub.get(path)).toMatchObject({
+      expireAt: { ms: later + SALT_TTL_MS },
+      touchedAt: later,
+    });
+  });
+
+  it('gives a salt written before expiry existed one on its next join, keeping the same voter ids', async () => {
+    const stub = makeStubFirestore({
+      ...live,
+      'poll_voter_salts/t1_K3F9Q': { salt: 'abc', createdAt: 1 },
+    });
+    const db = stub.db as unknown as Db;
+    const before = await resolvePollCode(db, 'anon1', 'K3F9Q', NOW);
+    expect(stub.get('poll_voter_salts/t1_K3F9Q')).toMatchObject({
+      salt: 'abc',
+      expireAt: { ms: NOW + SALT_TTL_MS },
+    });
+    const again = await resolvePollCode(db, 'anon1', 'K3F9Q', NOW + 5);
+    expect(again?.voterId).toBe(before?.voterId);
   });
 
   it('gives an older join without a voter id a new one', async () => {

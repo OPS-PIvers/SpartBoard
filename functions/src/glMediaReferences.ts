@@ -168,7 +168,9 @@ async function addRevisionReferences(
     ? db
         .collection(`users/${only.uid}/${REVISIONS_COLLECTION}`)
         .where('itemId', '==', only.setId)
-    : db.collectionGroup(REVISIONS_COLLECTION);
+    : db
+        .collectionGroup(REVISIONS_COLLECTION)
+        .where('itemType', '==', 'guided_learning');
   await scan(query, visit);
 }
 

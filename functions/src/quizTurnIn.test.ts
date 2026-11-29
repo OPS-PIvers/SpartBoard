@@ -275,6 +275,57 @@ describe('stampTurnIn', () => {
   });
 });
 
+describe('stampTurnIn pending takes', () => {
+  const take = (uploadState: string) => ({
+    questionId: 'q1',
+    artifacts: [{ id: 'a1', kind: 'audio', uploadState }],
+  });
+  const run = async (after: StubData) => {
+    const stub = makeStubFirestore({ [SESSION]: timed, [RESPONSE]: after });
+    await stampTurnIn(
+      stub.db as unknown as Db,
+      'quiz',
+      'qs1',
+      'u1',
+      inProgress(),
+      after,
+      T + 5 * MIN
+    );
+    return stub.get(RESPONSE);
+  };
+
+  it('flags a turn-in holding a pending take that has no archive entry', async () => {
+    const out = await run(turnedIn({ answers: [take('pending')] }));
+    expect(out?.hasStuckArchive).toBe(true);
+  });
+
+  it('flags a server turn-in that already carries its own stamp', async () => {
+    const out = await run(
+      turnedIn({
+        answers: [take('pending')],
+        turnIn: { at: T + 5 * MIN, claimed: T + 30 * MIN },
+      })
+    );
+    expect(out?.hasStuckArchive).toBe(true);
+  });
+
+  it('leaves a settled take and an archived take alone', async () => {
+    expect(
+      (await run(turnedIn({ answers: [take('uploaded')] })))?.hasStuckArchive
+    ).toBeUndefined();
+    expect(
+      (
+        await run(
+          turnedIn({
+            answers: [take('pending')],
+            artifactArchive: { a1: { archiveStatus: 'syncing' } },
+          })
+        )
+      )?.hasStuckArchive
+    ).toBeUndefined();
+  });
+});
+
 describe('runFinalizeExpiredQuizAttempts', () => {
   it('turns in an attempt whose limit ran out, marked time up', async () => {
     const stub = makeStubFirestore({

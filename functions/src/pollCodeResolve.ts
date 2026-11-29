@@ -177,6 +177,9 @@ export interface PollJoin {
 }
 
 const SALTS = 'poll_voter_salts';
+// A salt idle this long expires, and a refresh at most weekly keeps a class joining at once off its doc.
+export const SALT_TTL_MS = 90 * 24 * 60 * MINUTE_MS;
+export const SALT_REFRESH_MS = 7 * 24 * 60 * MINUTE_MS;
 
 /** Records `uid`'s join; the voter id comes from a per-session salt, so it survives the join expiring. */
 async function recordJoin(
@@ -187,18 +190,26 @@ async function recordJoin(
 ): Promise<string> {
   const ref = db.collection(JOINS).doc(pollJoinId(sessionId, uid));
   const saltRef = db.collection(SALTS).doc(sessionId);
-  let held: unknown = (await saltRef.get()).data()?.salt;
+  const saltData = (await saltRef.get()).data();
+  let held: unknown = saltData?.salt;
+  const ttl = { expireAt: expireAt(now + SALT_TTL_MS), touchedAt: now };
   if (typeof held !== 'string' || !held) {
     // Created once outside any transaction, so a class joining at once doesn't contend on it.
     try {
       await saltRef.create({
         salt: randomBytes(16).toString('hex'),
         createdAt: now,
+        ...ttl,
       });
     } catch {
       // Another join created it first.
     }
     held = (await saltRef.get()).data()?.salt;
+  } else if (
+    typeof saltData?.touchedAt !== 'number' ||
+    now - saltData.touchedAt > SALT_REFRESH_MS
+  ) {
+    await saltRef.set(ttl, { merge: true });
   }
   if (typeof held !== 'string' || !held) throw new Error('No voter salt.');
   const voterId = createHmac('sha256', held)

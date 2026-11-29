@@ -49,6 +49,7 @@ import {
   ensurePollJoinCode,
   lookupPollSessionByCode,
   startPollSession,
+  isForeignPollCode,
   toSessionResultsState,
   stopPollSession,
   setSessionQuestionIndex,
@@ -347,6 +348,20 @@ describe('startPollSession', () => {
       }),
       { merge: true }
     );
+  });
+});
+
+describe('isForeignPollCode', () => {
+  const mine = { joinCode: 'A', joinCodeOwnerUid: 't1' } as PollConfig;
+
+  it('is true only for another teacher’s code off a live share', () => {
+    expect(isForeignPollCode(mine, 't2')).toBe(true);
+    expect(isForeignPollCode(mine, 't1')).toBe(false);
+    expect(isForeignPollCode(mine, 't2', 'share-1')).toBe(false);
+    expect(isForeignPollCode({ joinCode: 'A' }, 't2')).toBe(false);
+    expect(
+      isForeignPollCode({ ...mine, lastPollSessionOwnerUid: 't2' }, 't2')
+    ).toBe(false);
   });
 });
 

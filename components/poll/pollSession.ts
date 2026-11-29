@@ -294,6 +294,17 @@ export const retirePollSession = async (
   }
 };
 
+/** A copied board carries another teacher's code; a live share is vetted by the server instead. */
+export const isForeignPollCode = (
+  config: PollConfig,
+  teacherUid: string | undefined,
+  boardShareId?: string | null
+): boolean =>
+  !boardShareId &&
+  !!config.joinCodeOwnerUid &&
+  config.joinCodeOwnerUid !== teacherUid &&
+  config.lastPollSessionOwnerUid !== teacherUid;
+
 /**
  * Open (or reopen) a public voting session. `mode: 'resume'` reuses the sticky
  * code and its prior votes; `mode: 'fresh'` rotates to a new code (and a new,
@@ -309,12 +320,7 @@ export const startPollSession = async (
   mode: 'fresh' | 'resume',
   boardShareId?: string | null
 ): Promise<PollConfig> => {
-  // A copied board carries another teacher's code; a live share is vetted by the server instead.
-  const foreignCode =
-    !boardShareId &&
-    !!config.joinCodeOwnerUid &&
-    config.joinCodeOwnerUid !== teacherUid &&
-    config.lastPollSessionOwnerUid !== teacherUid;
+  const foreignCode = isForeignPollCode(config, teacherUid, boardShareId);
   const freshState = mode === 'fresh' || foreignCode;
   const rotate = mode === 'fresh' && !!config.lastPollSessionId;
   const reuse = !rotate && !foreignCode && !!config.joinCode;

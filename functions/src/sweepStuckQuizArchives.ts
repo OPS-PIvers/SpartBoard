@@ -19,6 +19,7 @@ import * as admin from './firebaseAdmin';
 import {
   archiveQuizArtifactCore,
   buildDefaultArchiveDeps,
+  computeHasStuckArchive,
   isLostArchiveError,
   parsePaperPageArtifactId,
   retryStorageCleanup,
@@ -31,6 +32,7 @@ import {
   finishStuckMediaDelete,
 } from './deleteQuizMediaForOrgAdmin';
 import './functionsInit';
+import { pendingArtifactsWithoutArchive, turnedInAtMs } from './pendingTakes';
 import { provenGoogleEmailForUid } from './mailRecipients';
 
 type Firestore = admin.firestore.Firestore;
@@ -86,6 +88,7 @@ interface ArchiveEntry {
   attemptCount?: unknown;
   archiveStartedAt?: unknown;
   lastAttemptAt?: unknown;
+  archiveError?: unknown;
   storageCleanupPending?: unknown;
   deletedAt?: unknown;
   deleteAttemptedAt?: unknown;
@@ -303,6 +306,43 @@ export function buildStragglerEmail(items: StragglerItem[]): {
   };
 }
 
+/** Settles pending takes of a response turned in over the window ago that never reached the archive; returns the artifact ids it marked 'lost'. */
+export async function settleUnarchivedPendingTakes(
+  db: Firestore,
+  ref: admin.firestore.DocumentReference,
+  now: number
+): Promise<string[]> {
+  return db.runTransaction(async (tx) => {
+    const data = (await tx.get(ref)).data();
+    const turnedInAt = data ? turnedInAtMs(data) : null;
+    if (!data || turnedInAt === null) return [];
+    if (now - turnedInAt < STUCK_ARCHIVE_AGE_MS) return [];
+    const ids = pendingArtifactsWithoutArchive(data);
+    if (ids.length === 0) return [];
+    const archive = {
+      ...((data.artifactArchive ?? {}) as Record<string, ArchiveEntry>),
+    };
+    const entries: Record<string, ArchiveEntry> = {};
+    for (const id of ids) {
+      entries[id] = {
+        archiveStatus: 'lost',
+        archiveError: 'The upload never finished',
+        lastAttemptAt: now,
+      };
+      archive[id] = entries[id];
+    }
+    tx.set(
+      ref,
+      {
+        artifactArchive: entries,
+        hasStuckArchive: computeHasStuckArchive(archive),
+      },
+      { merge: true }
+    );
+    return ids;
+  });
+}
+
 export async function runSweepStuckQuizArchives(
   db: Firestore,
   deps: SweepDeps
@@ -377,6 +417,49 @@ export async function runSweepStuckQuizArchives(
       // A whiteboard take's files are one line in the email, not one per file.
       const mailedTakes = new Set<number>();
 
+      const queueStraggler = async (
+        artifactId: string,
+        questionId: string,
+        permanent: boolean
+      ) => {
+        if (!session.teacherUid) return;
+        if (isWhiteboardTakeArtifact(data.answers, artifactId)) {
+          const take = findTakeEntryIndex(data.answers, artifactId);
+          if (mailedTakes.has(take)) return;
+          mailedTakes.add(take);
+        }
+        const studentLabel = await deps.resolveStudentLabel(
+          session.teacherUid,
+          studentUid,
+          pin
+        );
+        const list = stragglersByTeacher.get(session.teacherUid) ?? [];
+        const page = parsePaperPageArtifactId(artifactId)?.page;
+        const kind = page
+          ? 'paper-page'
+          : findArtifactKind(data.answers, artifactId);
+        list.push({
+          ...(kind === 'handwriting' || kind === 'paper-page' ? { kind } : {}),
+          ...(page ? { page } : {}),
+          quizTitle: session.quizTitle,
+          questionId: safeMailToken(questionId, 64) || 'unknown',
+          studentLabel,
+          ...(permanent ? { permanent: true } : {}),
+        });
+        stragglersByTeacher.set(session.teacherUid, list);
+      };
+
+      // A turned-in take whose upload never reached the archive has nothing for the retry below to find.
+      const unarchived =
+        pendingArtifactsWithoutArchive(data).length > 0
+          ? await settleUnarchivedPendingTakes(db, docSnap.ref, now)
+          : [];
+      for (const artifactId of unarchived) {
+        summary.lost++;
+        const questionId = findQuestionIdForArtifact(data.answers, artifactId);
+        if (questionId) await queueStraggler(artifactId, questionId, true);
+      }
+
       for (const [artifactId, entry] of Object.entries(archive)) {
         if (outOfTime()) break;
         const target = { sessionId, responseKey: docSnap.id, artifactId };
@@ -417,33 +500,7 @@ export async function runSweepStuckQuizArchives(
           const permanent = deps.isPermanentFailure(error);
           if (permanent) summary.lost++;
           else summary.stillStuck++;
-          if (!session.teacherUid) continue;
-          if (isWhiteboardTakeArtifact(data.answers, artifactId)) {
-            const take = findTakeEntryIndex(data.answers, artifactId);
-            if (mailedTakes.has(take)) continue;
-            mailedTakes.add(take);
-          }
-          const studentLabel = await deps.resolveStudentLabel(
-            session.teacherUid,
-            studentUid,
-            pin
-          );
-          const list = stragglersByTeacher.get(session.teacherUid) ?? [];
-          const page = parsePaperPageArtifactId(artifactId)?.page;
-          const kind = page
-            ? 'paper-page'
-            : findArtifactKind(data.answers, artifactId);
-          list.push({
-            ...(kind === 'handwriting' || kind === 'paper-page'
-              ? { kind }
-              : {}),
-            ...(page ? { page } : {}),
-            quizTitle: session.quizTitle,
-            questionId: safeMailToken(questionId, 64) || 'unknown',
-            studentLabel,
-            ...(permanent ? { permanent: true } : {}),
-          });
-          stragglersByTeacher.set(session.teacherUid, list);
+          await queueStraggler(artifactId, questionId, permanent);
         }
       }
     }

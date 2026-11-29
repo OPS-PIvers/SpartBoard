@@ -29,6 +29,7 @@ import {
   docWriteMatters,
   drainDirtySessions,
   markSessionDirty,
+  MAX_RECOMPUTE_FAILURES,
   recomputeSession,
   type ProjectMemberAuthority,
 } from './gradeIndex';
@@ -626,7 +627,7 @@ describe('recomputeSession and the dirty queue', () => {
     expect(queued?.retryAt).toBeLessThanOrEqual(Date.now());
   });
 
-  it('keeps an existing backoff when the session is marked dirty again', async () => {
+  it('makes a session due at once when it is marked dirty again, keeping its failure count', async () => {
     const stub = seed();
     const db = stub.db as unknown as Db;
     stub.store.set('grade_index_sessions/quiz__qs1', {
@@ -634,14 +635,56 @@ describe('recomputeSession and the dirty queue', () => {
       sessionId: 'qs1',
       dirtyAt: 5,
       failures: 2,
-      retryAt: NOW + 1000,
+      retryAt: NOW + 3_600_000,
     });
     await markSessionDirty(db, 'quiz', 'qs1', NOW);
     expect(stub.get('grade_index_sessions/quiz__qs1')).toMatchObject({
       dirtyAt: NOW,
       failures: 2,
-      retryAt: NOW + 1000,
+      retryAt: 0,
     });
+  });
+
+  it('recomputes a backed-off session as soon as new data marks it dirty', async () => {
+    const stub = seed({ 'quiz_sessions/qs1/responses/u1': completed() });
+    const db = stub.db as unknown as Db;
+    stub.store.set('grade_index_sessions/quiz__qs1', {
+      kind: 'quiz',
+      sessionId: 'qs1',
+      dirtyAt: Date.now() + 3_600_000,
+      failures: 1,
+      retryAt: Date.now() + 3_600_000,
+    });
+    expect(await drainDirtySessions(db)).toEqual({ recomputed: 0, failed: 0 });
+    await markSessionDirty(db, 'quiz', 'qs1', Date.now());
+    expect(await drainDirtySessions(db)).toEqual({ recomputed: 1, failed: 0 });
+    expect(stub.has('grade_index_sessions/quiz__qs1')).toBe(false);
+  });
+
+  it('gives up on a session that keeps failing, and queues it afresh when it changes', async () => {
+    const stub = seed({ 'quiz_sessions/qs1/responses/u1': completed() });
+    const db = stub.db as unknown as { collection: (n: string) => unknown };
+    const collection = db.collection.bind(db);
+    db.collection = (name: string) => {
+      if (name === 'users') throw new Error('unavailable');
+      return collection(name);
+    };
+    const typed = stub.db as unknown as Db;
+    stub.store.set('grade_index_sessions/quiz__qs1', {
+      kind: 'quiz',
+      sessionId: 'qs1',
+      dirtyAt: 1,
+      failures: MAX_RECOMPUTE_FAILURES - 1,
+    });
+    expect(await drainDirtySessions(typed)).toEqual({
+      recomputed: 0,
+      failed: 1,
+    });
+    expect(stub.has('grade_index_sessions/quiz__qs1')).toBe(false);
+    await markSessionDirty(typed, 'quiz', 'qs1', NOW);
+    expect(
+      stub.get('grade_index_sessions/quiz__qs1')?.failures
+    ).toBeUndefined();
   });
 
   it('drains queued sessions and clears the queue entry', async () => {
