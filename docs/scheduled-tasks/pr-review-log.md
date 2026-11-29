@@ -5238,3 +5238,13 @@ rather than "no data") is also still open.
   - Ready: #6865, #6868, #6869, #6871.
   - Ready with minor notes: #6870 (the new test copies about 200 lines of mocks from the bringToFront test), #6872 (no trailing newline, and two 2026-11-27 backlog rows are now fixed by #6869 and #6871).
 - Notes: The first review on #6865 posted even though the API returned a 422, so the retry made a duplicate. Submitted reviews can't be deleted, so I edited the duplicate to say it's a duplicate. Nothing was changed, so I didn't run lint, type-check or tests locally.
+
+## 2026-11-29
+
+- PRs reviewed: #6911 (docs: unifier run 161 log), #6915 (fix(lunch-count): same-name student keeps the other's zone), #6916 (fix(group-resize): tear down in-flight resize on a second pointerdown), #6917 (fix(auth): flush debounced profile writes when the tab is hidden or closed), #6918 (fix(admin): Number Line marker and jump fields accept a typed minus), #6919 (fix(lti): resolve and origin-check NRPS next links), #6920 (docs: nightly debugger log).
+- Comments processed: 0. No PR had comments, reviews or inline review comments.
+- Fixes pushed: 1. #6920 (`nightly/debugger-log-2026-11-29`, b538c38e): the five new Backlog rows sat above the table's `| --- |` separator, which stopped the Backlog from rendering as a table, so I moved them below it and removed the stale `Run count: 137` line. This was a review finding, not a reviewer comment.
+- Reviews posted: 7
+  - Ready: #6911, #6916, #6919, #6920 (after the fix).
+  - Ready with minor notes: #6915 (no test for the redesign path or for a same-name student hidden by a roster pool group), #6917 (only the `pagehide` trigger has a test), #6918 (the test finds the field by its position among the number fields).
+- Notes: The fix was docs only, so `prettier --check` was the gate; type-check, lint and tests didn't apply.
