@@ -190,6 +190,7 @@ function packageImports(file) {
 const FEATURE_MISSING_DOC = 'functions/src/featureMissingDoc.ts';
 const RUNTIME_FEATURE_ID_CALLERS = [
   'functions/src/aiGeneration.ts',
+  'functions/src/featureGrant.ts',
   'functions/src/quizMediaArchive.ts',
 ];
 
