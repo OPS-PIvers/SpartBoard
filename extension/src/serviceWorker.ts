@@ -399,6 +399,12 @@ chrome.webNavigation.onReferenceFragmentUpdated.addListener(
     void schoology.navigated(tabId, frameId, url);
   }
 );
+// Materials moves into a subfolder with pushState, so the checklist is built again.
+chrome.webNavigation.onHistoryStateUpdated.addListener(
+  ({ tabId, frameId, url }) => {
+    void schoology.navigated(tabId, frameId, url);
+  }
+);
 
 // Focus sessions (CHROME_EXTENSION.md F3, F5): every district profile asks; the server's roster lookup refuses staff, who never enforce.
 const scope = self as unknown as PushScope & {

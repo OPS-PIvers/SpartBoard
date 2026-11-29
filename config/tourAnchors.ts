@@ -461,6 +461,14 @@ export const TOUR_ANCHORS = {
     perWidget: true,
     requires: 'widget-restored',
   },
+  'pdf.open': {
+    label: 'Open button on a saved PDF in the PDF library, keyed row-N',
+    perField: true,
+    keyPattern: 'pdf#row-[1-9]\\d*',
+    keyHint: 'pdf#row-1 for the first saved PDF',
+    rows: true,
+    rowList: 'pdf-library',
+  },
   'projects.board-grid': {
     label: 'Projects step grid',
     perWidget: true,
@@ -1417,7 +1425,7 @@ export const TOUR_ANCHORS = {
   'target-picker.close': {
     label: 'Close button in the learning target picker',
     panel: true,
-    closes: 'own',
+    closes: 'board.target-picker',
   },
   'target-picker.search': {
     label: 'Search box in the learning target picker',
@@ -1438,17 +1446,17 @@ export const TOUR_ANCHORS = {
   'target-picker.cancel': {
     label: 'Cancel button in the learning target picker',
     panel: true,
-    closes: 'own',
+    closes: 'board.target-picker',
   },
   'target-picker.replace': {
     label: 'Replace tags button in the learning target picker',
     panel: true,
-    closes: 'own',
+    closes: 'board.target-picker',
   },
   'target-picker.apply': {
     label: 'Add tags or Apply button in the learning target picker',
     panel: true,
-    closes: 'own',
+    closes: 'board.target-picker',
   },
   'schoology-push.cancel': {
     label: 'Cancel button in the Push to Schoology dialog',
@@ -1464,10 +1472,20 @@ export const TOUR_ANCHORS = {
   'schoology-push.add-category': {
     label: 'Add category button in the Push to Schoology dialog',
     panel: true,
+    perField: true,
+    keyPattern: 'schoology-push#row-[1-9]\\d*',
+    keyHint: 'schoology-push#row-1 for the first course listed',
+    rows: true,
+    rowList: 'schoology-push-courses',
   },
   'schoology-push.create-categories': {
     label: 'Create categories button in the Push to Schoology dialog',
     panel: true,
+    perField: true,
+    keyPattern: 'schoology-push#row-[1-9]\\d*',
+    keyHint: 'schoology-push#row-1 for the first course listed',
+    rows: true,
+    rowList: 'schoology-push-courses',
     persists: true,
   },
   'schoology-push.due-date': {
@@ -1477,6 +1495,11 @@ export const TOUR_ANCHORS = {
   'schoology-push.skip-course': {
     label: 'Skip this course button in the Push to Schoology dialog',
     panel: true,
+    perField: true,
+    keyPattern: 'schoology-push#row-[1-9]\\d*',
+    keyHint: 'schoology-push#row-1 for the first course listed',
+    rows: true,
+    rowList: 'schoology-push-courses',
   },
   'assign-step.classes': {
     label: 'Classes step header in the Assign dialog',
@@ -13056,19 +13079,6 @@ export const TOUR_ANCHORS = {
     persists: true,
     panel: true,
   },
-  'flashcards.let-in': {
-    label: 'Let in now button in Flashcards Study results',
-    perWidgetType: true,
-    persists: true,
-    panel: true,
-  },
-  'flashcards.reset-student': {
-    label: 'Reset this student button in Flashcards Study results',
-    perWidgetType: true,
-    destructive: true,
-    persists: true,
-    panel: true,
-  },
   'flashcards.paste-close': {
     label: 'Close button in the Flashcards paste drawer',
     perWidgetType: true,
@@ -20532,6 +20542,25 @@ export const TOUR_ANCHORS = {
   'flashcards.present-shuffle': {
     label: 'Shuffle switch in the Flashcards settings panel',
     panel: true,
+  },
+  'flashcards.present-speak-attempts': {
+    label: 'Tries per word menu in the Flashcards Speak settings panel',
+    panel: true,
+  },
+  'flashcards.present-speak-example': {
+    label:
+      'Play the example first switch in the Flashcards Speak settings panel',
+    panel: true,
+  },
+  'flashcards.present-speak-auto-continue': {
+    label: 'Move on by itself switch in the Flashcards Speak settings panel',
+    panel: true,
+  },
+  'flashcards.present-speak-hear-it': {
+    label: 'Hear it button in Flashcards Speak',
+  },
+  'flashcards.present-speak-mic': {
+    label: 'Speak button in Flashcards Speak',
   },
   'flashcards.public-link': {
     label: 'Share link box in the flashcard Share dialog',

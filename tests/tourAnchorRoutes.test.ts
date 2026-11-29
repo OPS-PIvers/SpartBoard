@@ -19,6 +19,7 @@ import {
   openerSurface,
   surfaceShowing,
   surfacePath,
+  tourAnchorRoutes,
 } from '@/config/tourAnchorRoutes';
 import {
   anchorKeys,
@@ -274,6 +275,15 @@ describe('tour surfaces', () => {
       });
     }
   );
+});
+
+describe('tourAnchorRoutes', () => {
+  it('reaches the PDF viewer controls by opening a saved PDF first', () => {
+    const [route] = tourAnchorRoutes('pdf.back-to-library');
+    expect(route.surface).toBe('widgets.pdf.face');
+    expect(route.path).toEqual(['pdf.open:pdf#row-1']);
+    expect(tourAnchorRoutes('pdf.upload')[0].path).toEqual([]);
+  });
 });
 
 describe('surfaceShowing', () => {

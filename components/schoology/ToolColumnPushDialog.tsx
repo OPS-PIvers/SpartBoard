@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { AlertTriangle, Loader2, Plus, X } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
-import { tourAttr } from '@/config/tourAnchors';
+import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { functions } from '@/config/firebase';
 import {
   createToolColumnCategories,
@@ -184,7 +184,8 @@ export const ToolColumnPushDialog: React.FC<ToolColumnPushDialogProps> = ({
         )}
         {sections
           .filter((s) => s.needsCategory || weightingOff.has(s.contextId))
-          .map((s) => {
+          .map((s, courseIndex) => {
+            const courseKey = `row-${courseIndex + 1}`;
             const e = empty[s.contextId];
             const total = e ? e.rows.reduce((t, r) => t + r.weight, 0) : 0;
             const rowsValid =
@@ -324,7 +325,11 @@ export const ToolColumnPushDialog: React.FC<ToolColumnPushDialogProps> = ({
                           })
                         }
                         disabled={e.rows.length >= 10}
-                        {...tourAttr('schoology-push.add-category')}
+                        {...tourFieldAttr(
+                          'schoology-push.add-category',
+                          'schoology-push',
+                          courseKey
+                        )}
                         className="inline-flex items-center gap-1 text-xs font-bold text-brand-blue-primary disabled:opacity-50"
                       >
                         <Plus size={13} /> Add category
@@ -345,7 +350,11 @@ export const ToolColumnPushDialog: React.FC<ToolColumnPushDialogProps> = ({
                         type="button"
                         disabled={!rowsValid || e.creating}
                         onClick={() => void handleCreate(s)}
-                        {...tourAttr('schoology-push.create-categories')}
+                        {...tourFieldAttr(
+                          'schoology-push.create-categories',
+                          'schoology-push',
+                          courseKey
+                        )}
                         className="inline-flex items-center gap-1.5 text-xs font-bold text-white bg-brand-blue-primary hover:bg-brand-blue-dark px-3 py-1.5 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         {e.creating && (
@@ -359,7 +368,11 @@ export const ToolColumnPushDialog: React.FC<ToolColumnPushDialogProps> = ({
                         onClick={() =>
                           patchEmpty(s.contextId, { declined: true })
                         }
-                        {...tourAttr('schoology-push.skip-course')}
+                        {...tourFieldAttr(
+                          'schoology-push.skip-course',
+                          'schoology-push',
+                          courseKey
+                        )}
                         className="text-xs font-bold text-slate-500 hover:text-slate-700 px-2 py-1.5"
                       >
                         Skip this course
