@@ -59569,6 +59569,17 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "tour-editor.check-again",
+    "label": "Check tour button beside the main button in the tour editor header",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.tour-editor",
+        "kind": "panel"
+      }
+    ]
+  },
+  {
     "id": "tour-editor.menu",
     "label": "More actions menu button in the tour editor header",
     "scope": "board",
@@ -60044,6 +60055,26 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "web-tour-editor.check",
     "label": "Main button in the web tour editor header while it says Check tour",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.web-tour-editor",
+        "kind": "editor",
+        "path": [
+          "web-tours.new"
+        ],
+        "opened_by": [
+          "web-tours.edit:web-tours"
+        ],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "web-tour-editor.check-again",
+    "label": "Check tour button beside the main button in the web tour editor header",
     "scope": "board",
     "routes": [
       {
