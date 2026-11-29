@@ -362,6 +362,9 @@ describe('isForeignPollCode', () => {
     expect(
       isForeignPollCode({ ...mine, lastPollSessionOwnerUid: 't2' }, 't2')
     ).toBe(false);
+    expect(
+      isForeignPollCode({ ...mine, activePollSessionOwnerUid: 't2' }, 't2')
+    ).toBe(false);
   });
 });
 

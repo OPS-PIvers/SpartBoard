@@ -303,7 +303,8 @@ export const isForeignPollCode = (
   !boardShareId &&
   !!config.joinCodeOwnerUid &&
   config.joinCodeOwnerUid !== teacherUid &&
-  config.lastPollSessionOwnerUid !== teacherUid;
+  config.lastPollSessionOwnerUid !== teacherUid &&
+  config.activePollSessionOwnerUid !== teacherUid;
 
 /**
  * Open (or reopen) a public voting session. `mode: 'resume'` reuses the sticky

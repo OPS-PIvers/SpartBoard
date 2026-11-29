@@ -309,6 +309,22 @@ describe('stampTurnIn pending takes', () => {
     expect(out?.hasStuckArchive).toBe(true);
   });
 
+  it('ignores a take the student replaced with a later one', async () => {
+    const out = await run(
+      turnedIn({
+        answers: [
+          { ...take('pending'), takeIndex: 1 },
+          {
+            questionId: 'q1',
+            takeIndex: 2,
+            artifacts: [{ id: 'a2', kind: 'audio', uploadState: 'uploaded' }],
+          },
+        ],
+      })
+    );
+    expect(out?.hasStuckArchive).toBeUndefined();
+  });
+
   it('leaves a settled take and an archived take alone', async () => {
     expect(
       (await run(turnedIn({ answers: [take('uploaded')] })))?.hasStuckArchive

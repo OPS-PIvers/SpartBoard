@@ -6,7 +6,24 @@ type Doc = Record<string, unknown>;
 const isDoc = (v: unknown): v is Doc =>
   !!v && typeof v === 'object' && !Array.isArray(v);
 
-/** Ids of artifacts in a completed response still `pending` with no `artifactArchive` entry. */
+/** The take that stands for each question: highest takeIndex, ties to the earliest answeredAt (as selectRepresentativeAnswers). */
+function representativeAnswers(answers: unknown[]): Doc[] {
+  const best = new Map<string, Doc>();
+  const num = (v: unknown) => (typeof v === 'number' ? v : 0);
+  for (const a of answers) {
+    if (!isDoc(a) || typeof a.questionId !== 'string') continue;
+    const cur = best.get(a.questionId);
+    const wins =
+      !cur ||
+      num(a.takeIndex) > num(cur.takeIndex) ||
+      (num(a.takeIndex) === num(cur.takeIndex) &&
+        num(a.answeredAt) < num(cur.answeredAt));
+    if (wins) best.set(a.questionId, a);
+  }
+  return [...best.values()];
+}
+
+/** Ids of artifacts in each question's standing take of a completed response still `pending` with no `artifactArchive` entry; a replaced take is the student's to drop. */
 export function pendingArtifactsWithoutArchive(
   data: Doc | undefined
 ): string[] {
@@ -14,8 +31,8 @@ export function pendingArtifactsWithoutArchive(
     return [];
   const archive = isDoc(data.artifactArchive) ? data.artifactArchive : {};
   const ids: string[] = [];
-  for (const answer of data.answers as unknown[]) {
-    const artifacts = isDoc(answer) ? answer.artifacts : undefined;
+  for (const answer of representativeAnswers(data.answers as unknown[])) {
+    const artifacts = answer.artifacts;
     if (!Array.isArray(artifacts)) continue;
     for (const a of artifacts as unknown[]) {
       if (!isDoc(a) || a.uploadState !== 'pending') continue;

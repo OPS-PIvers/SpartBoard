@@ -864,6 +864,16 @@ export async function drainDirtySessions(
     if (typeof data.retryAt === 'number' && data.retryAt > Date.now()) continue;
     // The attempt is recorded before the compute, so a run killed mid-compute still backs the entry off.
     const priorFailures = Number(data.failures) || 0;
+    if (priorFailures >= MAX_RECOMPUTE_FAILURES) {
+      // Failures are recorded at the claim, so a run killed mid-compute still reaches the cap.
+      logger.error('gradeIndex: session recompute given up', {
+        sessionId: asString(data.sessionId) || doc.id,
+        kind,
+        failures: priorFailures,
+      });
+      await doc.ref.delete();
+      continue;
+    }
     const attempt = priorFailures + 1;
     const claimedAt =
       Date.now() +

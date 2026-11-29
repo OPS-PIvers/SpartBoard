@@ -306,7 +306,7 @@ export function buildStragglerEmail(items: StragglerItem[]): {
   };
 }
 
-/** Settles pending takes of a response turned in over the window ago that never reached the archive; returns the artifact ids it marked 'lost'. */
+/** Settles pending takes of a response turned in over the window ago that never reached the archive, and sets the flag to what is still owed; returns the artifact ids it marked 'lost'. */
 export async function settleUnarchivedPendingTakes(
   db: Firestore,
   ref: admin.firestore.DocumentReference,
@@ -314,11 +314,11 @@ export async function settleUnarchivedPendingTakes(
 ): Promise<string[]> {
   return db.runTransaction(async (tx) => {
     const data = (await tx.get(ref)).data();
-    const turnedInAt = data ? turnedInAtMs(data) : null;
-    if (!data || turnedInAt === null) return [];
-    if (now - turnedInAt < STUCK_ARCHIVE_AGE_MS) return [];
-    const ids = pendingArtifactsWithoutArchive(data);
-    if (ids.length === 0) return [];
+    if (!data) return [];
+    const turnedInAt = turnedInAtMs(data);
+    const orphans = pendingArtifactsWithoutArchive(data);
+    const due = turnedInAt !== null && now - turnedInAt >= STUCK_ARCHIVE_AGE_MS;
+    const ids = due ? orphans : [];
     const archive = {
       ...((data.artifactArchive ?? {}) as Record<string, ArchiveEntry>),
     };
@@ -331,11 +331,16 @@ export async function settleUnarchivedPendingTakes(
       };
       archive[id] = entries[id];
     }
+    // A take still inside its window keeps the flag on, so the sweep comes back to it.
+    const stuck =
+      computeHasStuckArchive(archive) || orphans.length > ids.length;
+    if (ids.length === 0 && stuck === (data.hasStuckArchive === true))
+      return [];
     tx.set(
       ref,
       {
-        artifactArchive: entries,
-        hasStuckArchive: computeHasStuckArchive(archive),
+        ...(ids.length ? { artifactArchive: entries } : {}),
+        hasStuckArchive: stuck,
       },
       { merge: true }
     );
@@ -451,7 +456,8 @@ export async function runSweepStuckQuizArchives(
 
       // A turned-in take whose upload never reached the archive has nothing for the retry below to find.
       const unarchived =
-        pendingArtifactsWithoutArchive(data).length > 0
+        pendingArtifactsWithoutArchive(data).length > 0 ||
+        !computeHasStuckArchive(archive)
           ? await settleUnarchivedPendingTakes(db, docSnap.ref, now)
           : [];
       for (const artifactId of unarchived) {

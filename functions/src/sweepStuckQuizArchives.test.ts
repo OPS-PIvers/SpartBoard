@@ -326,6 +326,44 @@ describe('runSweepStuckQuizArchives', () => {
       expect(settled).toHaveLength(0);
     });
 
+    it('leaves a replaced take alone when a later take of the question stands', async () => {
+      const { done, settled, mailWrites } = run(
+        pendingResponse({
+          answers: [
+            {
+              questionId: 'q1',
+              takeIndex: 1,
+              artifacts: [{ id: 'a1', kind: 'audio', uploadState: 'pending' }],
+            },
+            {
+              questionId: 'q1',
+              takeIndex: 2,
+              artifacts: [{ id: 'a2', kind: 'audio', uploadState: 'uploaded' }],
+            },
+          ],
+          artifactArchive: { a2: { archiveStatus: 'archived' } },
+        })
+      );
+      expect(await done).toMatchObject({ lost: 0 });
+      expect(mailWrites).toHaveLength(0);
+      expect(settled[0].data).toEqual({ hasStuckArchive: false });
+    });
+
+    it('clears a flag that nothing explains, such as a take that settled without an archive entry', async () => {
+      const { done, settled } = run(
+        pendingResponse({
+          answers: [
+            {
+              questionId: 'q1',
+              artifacts: [{ id: 'a1', kind: 'audio', uploadState: 'uploaded' }],
+            },
+          ],
+        })
+      );
+      expect(await done).toMatchObject({ lost: 0 });
+      expect(settled[0].data).toEqual({ hasStuckArchive: false });
+    });
+
     it('keeps the flag while another artifact is still stuck', async () => {
       const { done, settled } = run(
         pendingResponse({
