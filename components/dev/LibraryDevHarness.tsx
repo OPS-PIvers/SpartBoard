@@ -161,7 +161,7 @@ const Panel: React.FC<{
                 folders={folders}
                 selectedFolderId={selectedFolderId}
                 onSelectFolder={setSelectedFolderId}
-                itemCounts={{ f1: 1, f2: 1, f3: 2, f4: 1 }}
+                itemCounts={{ f1: 1, f2: 1, f3: 1, f4: 1 }}
                 onCreateFolder={() => Promise.resolve('new')}
                 onRenameFolder={() => Promise.resolve()}
                 onDeleteFolder={(id) => {

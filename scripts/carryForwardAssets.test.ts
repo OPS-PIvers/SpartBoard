@@ -3,6 +3,7 @@ import {
   KEEP_MS,
   MAX_BUILDS,
   MAX_MISSING_SHARE,
+  dropMissing,
   gradeMissing,
   isSafeAssetName,
   planCarryForward,
@@ -145,5 +146,20 @@ describe('gradeMissing', () => {
     expect(gradeMissing(21, 40).level).toBe('error');
     expect(gradeMissing(20, 40).level).toBe('warning');
     expect(MAX_MISSING_SHARE).toBe(0.5);
+  });
+});
+
+describe('dropMissing', () => {
+  it('removes unfetched names from kept builds and leaves the new build alone', () => {
+    const manifest = {
+      builds: [
+        { id: 'new', deployedAt: 'x', files: ['a.js', 'gone.js'] },
+        { id: 'old', deployedAt: 'y', files: ['gone.js', 'b.js'] },
+      ],
+    };
+    const next = dropMissing(manifest, ['gone.js']);
+    expect(next.builds[0].files).toEqual(['a.js', 'gone.js']);
+    expect(next.builds[1].files).toEqual(['b.js']);
+    expect(manifest.builds[1].files).toEqual(['gone.js', 'b.js']);
   });
 });

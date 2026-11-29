@@ -45,6 +45,16 @@ export function planCarryForward(
   return { toFetch, manifest };
 }
 
+/** Drops names that couldn't be fetched from each kept build, so later deploys don't retry and recount them. */
+export function dropMissing(manifest, missing) {
+  const gone = new Set(missing);
+  return {
+    builds: manifest.builds.map((b, i) =>
+      i === 0 ? b : { ...b, files: b.files.filter((f) => !gone.has(f)) }
+    ),
+  };
+}
+
 /** Rejects names that could escape dist/assets. */
 export function isSafeAssetName(name) {
   return (
@@ -132,7 +142,10 @@ async function main() {
   };
   await Promise.all(Array.from({ length: FETCH_WORKERS }, worker));
 
-  writeFileSync(path.join(dist, MANIFEST_FILE), JSON.stringify(manifest));
+  writeFileSync(
+    path.join(dist, MANIFEST_FILE),
+    JSON.stringify(dropMissing(manifest, missing))
+  );
   console.log(
     `Carried forward ${toFetch.length - missing.length} asset(s) from ${manifest.builds.length - 1} previous build(s); ${missing.length} unavailable.`
   );
