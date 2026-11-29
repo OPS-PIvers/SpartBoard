@@ -7,6 +7,7 @@ import type {
 } from '@/types';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
+import { useStartingRosterId } from '@/components/common/useWidgetRoster';
 import { useProjectLibrary } from '@/hooks/useProjectLibrary';
 import { useProjectRun } from '@/hooks/useProjectRun';
 import { useProjectsWidgetSettings } from '@/hooks/useProjectsWidgetSettings';
@@ -147,7 +148,8 @@ const SetupGroupsHost: React.FC<{
 }> = ({ widget, projectId, onDone, onClose }) => {
   const config = widget.config as ProjectsConfig;
   const { user } = useAuth();
-  const { updateWidget, addToast, rosters, activeRosterId } = useDashboard();
+  const { updateWidget, addToast, rosters } = useDashboard();
+  const fallbackRosterId = useStartingRosterId();
   const { projects } = useProjectLibrary(user?.uid);
   const { groups, ensureRun, importGroups } = useProjectRun(
     user?.uid,
@@ -189,7 +191,7 @@ const SetupGroupsHost: React.FC<{
       existingGroups={groups}
       pendingImport={config.pendingImport}
       defaultRosterId={
-        rosterForClass(rosters, config.boardClassId)?.id ?? activeRosterId
+        rosterForClass(rosters, config.boardClassId)?.id ?? fallbackRosterId
       }
       onCommit={handleCommit}
       onClose={onClose}
@@ -206,7 +208,8 @@ const GroupsManagerHost: React.FC<{
 }> = ({ widget, projectId, onClose, onSaved }) => {
   const config = widget.config as ProjectsConfig;
   const { user, orgId } = useAuth();
-  const { rosters, activeRosterId, addToast } = useDashboard();
+  const { rosters, addToast } = useDashboard();
+  const fallbackRosterId = useStartingRosterId();
   const { projects } = useProjectLibrary(user?.uid);
   const { run, groups, loading, ensureRun, importGroups } = useProjectRun(
     user?.uid,
@@ -248,7 +251,7 @@ const GroupsManagerHost: React.FC<{
         rosterForClass(
           rosters,
           resolveBoardClassId(config.boardClassId, run?.classIds ?? [])
-        )?.id ?? activeRosterId
+        )?.id ?? fallbackRosterId
       }
       onSave={handleSave}
       onClose={onClose}

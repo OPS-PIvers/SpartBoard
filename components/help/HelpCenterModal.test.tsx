@@ -19,6 +19,16 @@ vi.mock('./HelpGuidesTab', () => ({
   ),
 }));
 
+const author = vi.hoisted(() => ({ author: false, flag: true }));
+vi.mock('@/components/tours/web/useTourAuthor', () => ({
+  useTourAuthor: () => ({
+    ready: true,
+    admin: false,
+    author: author.author,
+    passes: () => author.flag,
+  }),
+}));
+
 const Harness: React.FC<{
   initialTab: HelpTab;
   onClose?: () => void;
@@ -44,6 +54,27 @@ const Harness: React.FC<{
 describe('HelpCenterModal', () => {
   beforeEach(() => {
     localStorage.clear();
+    author.author = false;
+    author.flag = true;
+  });
+
+  it('links tour authors to the Web tours page', () => {
+    author.author = true;
+    render(<Harness initialTab="shortcuts" />);
+    expect(screen.getByRole('link', { name: 'Web tours' })).toHaveAttribute(
+      'href',
+      '/web-tours'
+    );
+  });
+
+  it('shows no Web tours link to a teacher who is not an author, or with web tours off', () => {
+    const { unmount } = render(<Harness initialTab="shortcuts" />);
+    expect(screen.queryByRole('link', { name: 'Web tours' })).toBeNull();
+    unmount();
+    author.author = true;
+    author.flag = false;
+    render(<Harness initialTab="shortcuts" />);
+    expect(screen.queryByRole('link', { name: 'Web tours' })).toBeNull();
   });
 
   it('opens on the Shortcuts tab and lists shortcuts', () => {

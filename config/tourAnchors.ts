@@ -399,6 +399,10 @@ export const TOUR_ANCHORS = {
     label: 'Copy board link in the board right-click menu',
     panel: true,
   },
+  'class.switch-others': {
+    label: 'Switch the other widgets too button on the class-changed notice',
+    panel: true,
+  },
   'board.claude-editing-show': {
     label: 'Show button on the "Claude is editing" notice',
     panel: true,
@@ -1156,6 +1160,14 @@ export const TOUR_ANCHORS = {
   },
   'checklist.open-settings': {
     label: 'Add tasks button on an empty Checklist',
+    perWidget: true,
+  },
+  'checklist.class-chip': {
+    label: 'Class picker chip in the Checklist roster list',
+    perWidget: true,
+  },
+  'checklist.select-class': {
+    label: 'Select class button on a Checklist with no class',
     perWidget: true,
   },
   'checklist.remove-completed': {
@@ -5054,6 +5066,24 @@ export const TOUR_ANCHORS = {
     destructive: true,
     panel: true,
   },
+  'quiz-grading.full-credit': {
+    label: 'Full credit in the Quiz grader',
+    perWidgetType: true,
+    persists: true,
+    panel: true,
+  },
+  'quiz-grading.no-credit': {
+    label: 'No credit in the Quiz grader',
+    perWidgetType: true,
+    persists: true,
+    panel: true,
+  },
+  'quiz-grading.reset-to-auto': {
+    label: 'Reset to auto in the Quiz grader',
+    perWidgetType: true,
+    destructive: true,
+    panel: true,
+  },
   'quiz-grading.highlight-select': {
     label: 'Highlight list item in the Quiz grader, by position',
     perField: true,
@@ -5895,6 +5925,11 @@ export const TOUR_ANCHORS = {
     perWidget: true,
     panel: true,
   },
+  'widget-settings.poll.import-class': {
+    label: 'Class to import from in Poll settings',
+    perWidget: true,
+    panel: true,
+  },
   'widget-settings.poll.ai-draft': {
     label: 'AI draft section in Poll settings',
     perWidget: true,
@@ -6142,6 +6177,11 @@ export const TOUR_ANCHORS = {
   },
   'widget-settings.scoreboard.import-class-groups': {
     label: 'Import class groups button in Scoreboard settings',
+    perWidget: true,
+    panel: true,
+  },
+  'widget-settings.scoreboard.import-class': {
+    label: 'Class to import groups from in Scoreboard settings',
     perWidget: true,
     panel: true,
   },
@@ -9729,6 +9769,10 @@ export const TOUR_ANCHORS = {
   'help-center.search': { label: 'Search box in the Help Center', panel: true },
   'help-center.close': {
     label: 'Close button in the Help Center',
+    panel: true,
+  },
+  'help-center.web-tours-link': {
+    label: 'Web tours link in the Help Center',
     panel: true,
   },
   'help-center.tab': {
@@ -15380,6 +15424,10 @@ export const TOUR_ANCHORS = {
     label: 'Calendar checkbox in the sub share dialog',
     panel: true,
   },
+  'sub-share.class': {
+    label: 'Class checkbox in the sub share dialog',
+    panel: true,
+  },
   'share-collection.mode-synced': {
     label: 'Synced option in the collection share dialog',
     panel: true,
@@ -16278,6 +16326,11 @@ export const TOUR_ANCHORS = {
     perWidget: true,
     panel: true,
   },
+  'widget-settings.next-up.import-class-select': {
+    label: 'Class to import from in Next Up settings',
+    perWidget: true,
+    panel: true,
+  },
   'widget-settings.next-up.import-class': {
     label: 'Import active class button in Next Up settings',
     perWidget: true,
@@ -16346,6 +16399,10 @@ export const TOUR_ANCHORS = {
   'random.show-absent': {
     label:
       'Mark absent students button on the Random Picker everyone-absent screen',
+    perWidget: true,
+  },
+  'random.select-class': {
+    label: 'Select class button on a Randomizer with no class',
     perWidget: true,
   },
   'random.group-rename': {
@@ -17169,6 +17226,20 @@ export const TOUR_ANCHORS = {
   },
   'seating.class-chip': {
     label: 'Class picker chip in the Seating Chart toolbar',
+    perWidget: true,
+  },
+  'seating.select-class': {
+    label:
+      'Select class button in the Seating Chart toolbar when no class is selected',
+    perWidget: true,
+  },
+  'stations.select-class': {
+    label:
+      'Select class button in the Stations header when no class is selected',
+    perWidget: true,
+  },
+  'lunch-count.select-class': {
+    label: 'Select class button in Lunch Count when no class is selected',
     perWidget: true,
   },
   'lunch-count.class-chip': {
@@ -19032,6 +19103,17 @@ export const TOUR_ANCHORS = {
       'Whole course button for a Schoology course export in the Add to board window',
     panel: true,
   },
+  // A Schoology rubric sent from the extension, reviewed before it saves (IMPORT.md D22).
+  'import-rubric.cancel': {
+    label:
+      'Cancel button on the review of a Schoology rubric sent to SpartBoard',
+    panel: true,
+  },
+  'import-rubric.save': {
+    label:
+      'Save to library button on the review of a Schoology rubric sent to SpartBoard',
+    panel: true,
+  },
   // Whole-course import from a Schoology export (IMPORT.md D23, D24).
   'import-course.close': {
     label: 'Close button in the Schoology course import',
@@ -20241,6 +20323,47 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
   },
   // Expectations widget face.
+  'ai-responsible-use.tab': {
+    label: 'View tab in AI Responsible Use, by view id',
+    perField: true,
+  },
+  'ai-responsible-use.level': {
+    label: 'Level button in the AI Responsible Use header, by level id',
+    perField: true,
+  },
+  'ai-responsible-use.empty-level': {
+    label: 'Level choice when AI Responsible Use has no level, by level id',
+    perField: true,
+  },
+  'ai-responsible-use.clear-level': {
+    label: 'Clear level button in AI Responsible Use',
+    perWidget: true,
+  },
+  'ai-responsible-use.scale-column': {
+    label: 'Level column in the AI Responsible Use full scale, by level id',
+    perField: true,
+  },
+  'ai-responsible-use.term': {
+    label: 'Term card in AI Responsible Use, by term id',
+    perField: true,
+  },
+  'ai-responsible-use.phase-filter': {
+    label: 'Phase menu in AI Responsible Use questions',
+    perWidget: true,
+  },
+  'ai-responsible-use.random-question': {
+    label: 'Random question button in AI Responsible Use',
+    perWidget: true,
+  },
+  'ai-responsible-use.feature-question': {
+    label:
+      'Show large button on an AI Responsible Use question, by question id',
+    perField: true,
+  },
+  'ai-responsible-use.clear-featured': {
+    label: 'Stop showing the large question in AI Responsible Use',
+    perWidget: true,
+  },
   'expectations.volume': {
     label: 'Volume category button in Expectations',
     perWidget: true,

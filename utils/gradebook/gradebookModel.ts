@@ -1,4 +1,4 @@
-// Pure grid model for the teacher gradebook (docs/plans/GRADEBOOK.md D18-D20).
+// Pure grid model for the teacher gradebook (docs/plans/shipped/GRADEBOOK.md D18-D20).
 
 import type { Student } from '@/types';
 import {

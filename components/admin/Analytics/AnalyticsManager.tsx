@@ -24,6 +24,7 @@ import {
   ArrowUp,
   ArrowDown,
   BarChart2,
+  Bot,
   Clock,
   Info,
   LayoutGrid,
@@ -45,6 +46,7 @@ import { ActiveStudentsModal } from './ActiveStudentsModal';
 import { type StudentKpiCategory } from './activeStudents';
 import { AI_FEATURE_LABELS } from './aiFeatureLabels';
 import { AiModelSpendPanel } from './AiModelSpendPanel';
+import { ClaudeUsagePanel } from './ClaudeUsagePanel';
 import { WIDGET_LABELS } from './widgetLabels';
 import {
   foldUsageBuildings,
@@ -95,6 +97,23 @@ const KPI_TITLES: Record<KpiCategory, string> = {
   dailyActive: 'Daily Active Users',
 };
 
+export interface ClaudeUsage {
+  windowDays: 30;
+  connected: number;
+  makers: number;
+  changes: number;
+  byItemType: Record<string, number>;
+  byAction: { create: number; update: number; restore: number };
+  days: { date: string; changes: number; users: number }[];
+  users: {
+    email: string;
+    changes: number;
+    creates: number;
+    lastAt: number;
+    connected: boolean;
+  }[];
+}
+
 export interface AnalyticsData {
   users: {
     total: number;
@@ -128,6 +147,7 @@ export interface AnalyticsData {
   };
   students?: { monthly: number; daily: number };
   history?: AnalyticsHistory;
+  claude?: ClaudeUsage;
   // Snapshot freshness metadata returned alongside the payload. The server
   // computes the analytics once a day; these timestamps drive the
   // "Last updated · Next update at" badge so the admin understands they're
@@ -154,7 +174,8 @@ export interface AnalyticsData {
 type AnalyticsErrorState =
   { kind: 'cold-start'; message: string } | { kind: 'fatal'; message: string };
 
-type AnalyticsTab = 'overview' | 'widgets' | 'ai' | 'users' | 'links';
+type AnalyticsTab =
+  'overview' | 'widgets' | 'ai' | 'claude' | 'users' | 'links';
 
 /**
  * "Updated 4h ago · Next update at 5:00 AM" badge that replaces the previous
@@ -1832,6 +1853,7 @@ export const AnalyticsManager: React.FC = () => {
       icon: <BarChart2 className="w-4 h-4" />,
     },
     { id: 'ai', label: 'AI Usage', icon: <WandSparkles className="w-4 h-4" /> },
+    { id: 'claude', label: 'Claude', icon: <Bot className="w-4 h-4" /> },
     { id: 'users', label: 'Users', icon: <School className="w-4 h-4" /> },
     { id: 'links', label: 'Links', icon: <Link2 className="w-4 h-4" /> },
   ];
@@ -2050,6 +2072,11 @@ export const AnalyticsManager: React.FC = () => {
       {selectedTab === 'ai' && (
         <div role="tabpanel" id="panel-ai" aria-labelledby="tab-ai">
           <AiPanel data={data} />
+        </div>
+      )}
+      {selectedTab === 'claude' && (
+        <div role="tabpanel" id="panel-claude" aria-labelledby="tab-claude">
+          <ClaudeUsagePanel usage={data.claude} />
         </div>
       )}
       {selectedTab === 'users' && (

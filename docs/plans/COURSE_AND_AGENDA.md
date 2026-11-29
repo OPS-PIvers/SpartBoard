@@ -1,6 +1,6 @@
 # Course and Agenda
 
-Status: planned. Grilled and settled 2026-11-16; a second grill the same day checked it against the code and reshaped the build for parallel threads (D21 to D27, §4). Nothing is built yet.
+Status: planned. Grilled and settled 2026-11-16; a second grill the same day checked it against the code and reshaped the build for parallel threads (D21 to D27, §4). Built so far: PR 0 foundation (#5996) and picking a Course in the Assign step (#6335); the rest is not built (checked 2026-11-28).
 
 Terms (Course, Agenda, Class page) are defined in [`GLOSSARY.md`](../../GLOSSARY.md). The reasons behind the shape are in [ADR 0008](../adr/0008-course-sits-above-sections.md) and [ADR 0009](../adr/0009-new-student-facing-work-must-not-need-the-lms.md).
 
@@ -165,3 +165,5 @@ One thing to watch in the build:
 - Paul tests on his own account first, behind the flag.
 - Measure: for each pilot Course, whether the deck changed in the last few school days, checked at week 3. The source is the deck's last-modified time, recorded on the Course by the sharing re-check (D24) and listed by thread F's readout script. That reading is only as fresh as the teacher's last visit to My Classes or a board with the Agenda widget, so the readout shows the check time beside it and counts a Course not checked in the last few school days as "not known", never as stale. Paul asks those teachers directly before deciding.
 - If most pilot teachers are still current at week 3 without reminders, open to all secondary staff and revisit elementary and specialists (D2).
+
+- **2026-11-28.** The separate Unit Overview widget plan was rejected in favour of this one. Unit fields (learning targets, essential questions, vocabulary) shown on a projected sheet are a possible later slice here, not a second unit library.

@@ -16,6 +16,10 @@ import type {
   SubstituteShareRoster,
 } from '@/types';
 import { hasScheduledReminders } from './groupReminders';
+import {
+  startingRosterId,
+  usesClass,
+} from '@/components/common/useWidgetRoster';
 
 /** Widget-config keys holding remembered roster picks, e.g. `lastRosterIdsByQuizId`. */
 const REMEMBERED_ROSTER_KEY = /^lastRosterIdsBy/;
@@ -98,22 +102,42 @@ export function effectiveActiveRosterId(
 }
 
 /**
- * Roster ids the shared boards read: the active roster, each Group Maker's own
- * class, plus every roster remembered by a
+ * Roster ids the shared boards read: the active roster, each widget's own
+ * class, each board's default class, plus every roster remembered by a
  * quiz / video activity / guided learning / mini-app picker.
  */
 export function collectShareRosterIds(
   boards: Dashboard[],
-  activeRosterId: string | null | undefined
+  activeRosterId: string | null | undefined,
+  /** per-widget-class: every widget's own class and the board's default class. */
+  perWidgetClass = false,
+  /** per-widget-class: the owner's classes and star, for widgets that show their starting class. */
+  fallback?: { rosters: Pick<ClassRoster, 'id'>[]; starId: string | null }
 ): string[] {
   const ids = new Set<string>();
   if (activeRosterId) ids.add(activeRosterId);
   for (const board of boards) {
+    if (perWidgetClass && typeof board.defaultRosterId === 'string') {
+      ids.add(board.defaultRosterId);
+    }
     for (const widget of board.widgets) {
       const config = widget.config as Record<string, unknown>;
-      // A Group Maker keeps its own class.
-      if (widget.type === 'random' && typeof config.rosterId === 'string') {
+      // A Group Maker keeps its own class; with the flag, so does every roster widget.
+      if (
+        (perWidgetClass || widget.type === 'random') &&
+        typeof config.rosterId === 'string' &&
+        config.rosterId
+      ) {
         ids.add(config.rosterId);
+      }
+      // An unstamped widget shows the class the owner would start it on.
+      if (perWidgetClass && fallback && usesClass(widget) && !config.rosterId) {
+        const start = startingRosterId(
+          fallback.rosters,
+          board.defaultRosterId,
+          fallback.starId
+        );
+        if (start) ids.add(start);
       }
       for (const key of Object.keys(config)) {
         if (!REMEMBERED_ROSTER_KEY.test(key)) continue;

@@ -1,4 +1,4 @@
-// District library (docs/plans/QUIZ_MCA_PRACTICE.md M26-M31).
+// District library (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M26-M31).
 
 export type DistrictLibraryKind = 'quiz' | 'bank';
 

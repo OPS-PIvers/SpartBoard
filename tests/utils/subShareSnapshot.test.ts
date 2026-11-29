@@ -167,6 +167,72 @@ describe('collectShareRosterIds', () => {
     );
   });
 
+  it("includes every widget's own class and the board default with the flag", () => {
+    const shared = {
+      ...board('b', null),
+      defaultRosterId: 'r-default',
+      widgets: [
+        {
+          id: 'w3',
+          type: 'stations',
+          position: { x: 0, y: 0 },
+          config: { rosterId: 'r-stations' },
+        },
+        {
+          id: 'w4',
+          type: 'seating-chart',
+          position: { x: 0, y: 0 },
+          config: { rosterId: 'r-seats' },
+        },
+      ],
+    } as unknown as Dashboard;
+    expect([...collectShareRosterIds([shared], null, true)].sort()).toEqual([
+      'r-default',
+      'r-seats',
+      'r-stations',
+    ]);
+    expect(collectShareRosterIds([shared], null)).toEqual([]);
+  });
+
+  it('includes the star for an unstamped class widget on a board with no default class', () => {
+    const unstamped = {
+      ...board('b', null),
+      widgets: [
+        {
+          id: 'w5',
+          type: 'lunchCount',
+          position: { x: 0, y: 0 },
+          config: {},
+        },
+        {
+          id: 'w6',
+          type: 'checklist',
+          position: { x: 0, y: 0 },
+          config: { mode: 'manual' },
+        },
+      ],
+    } as unknown as Dashboard;
+    const fallback = {
+      rosters: [{ id: 'r1' }, { id: 'r-star' }],
+      starId: 'r-star',
+    };
+    expect(collectShareRosterIds([unstamped], null, true, fallback)).toEqual([
+      'r-star',
+    ]);
+    expect(
+      collectShareRosterIds(
+        [{ ...unstamped, defaultRosterId: 'r1' }],
+        null,
+        true,
+        fallback
+      )
+    ).toEqual(['r1']);
+    const typedList = { ...unstamped, widgets: [unstamped.widgets[1]] };
+    expect(collectShareRosterIds([typedList], null, true, fallback)).toEqual(
+      []
+    );
+  });
+
   it('collects rosters remembered by the quiz and activity pickers', () => {
     const ids = collectShareRosterIds(
       [

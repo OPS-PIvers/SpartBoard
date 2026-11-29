@@ -9,6 +9,7 @@
  */
 
 import {
+  isFreeResponseType,
   type ArtifactArchiveEntry,
   type ArtifactSlot,
   type GradeResult,
@@ -57,6 +58,17 @@ export function readSlotGrade(
   slot: ArtifactSlot = 'primary'
 ): WrittenAnswerGrade | undefined {
   return grading?.[gradingKey(questionId, slot)];
+}
+
+/** The stored grade the scorer reads: written and FIB grades, and any teacher override (D6). */
+export function scoringGradeFor(
+  grading: Record<string, WrittenAnswerGrade> | undefined,
+  question: Pick<QuizQuestion, 'id' | 'type'>
+): WrittenAnswerGrade | undefined {
+  const grade = readSlotGrade(grading, question.id);
+  if (isFreeResponseType(question.type) || question.type === 'FIB')
+    return grade;
+  return grade?.override === true ? grade : undefined;
 }
 
 /**

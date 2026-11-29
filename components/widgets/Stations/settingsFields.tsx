@@ -5,6 +5,7 @@ import type { RandomConfig, Station, StationsConfig } from '@/types';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
 import { useDialog } from '@/context/useDialog';
+import { useWidgetRoster } from '@/components/common/useWidgetRoster';
 import { useStorage } from '@/hooks/useStorage';
 import { useRosterGroupsGate } from '@/hooks/useRosterGroupsGate';
 import {
@@ -66,7 +67,7 @@ const FieldRoot: React.FC<{
 export const StationsListField: React.FC<{ ctx: CustomRenderCtx }> = ({
   ctx,
 }) => {
-  const { updateWidget, addToast, rosters, activeRosterId } = useDashboard();
+  const { updateWidget, addToast } = useDashboard();
   const { showConfirm } = useDialog();
   const { savedWidgetPresets } = useAuth();
   const { deleteFile } = useStorage();
@@ -187,14 +188,12 @@ export const StationsListField: React.FC<{ ctx: CustomRenderCtx }> = ({
   };
 
   const rosterGroupsEnabled = useRosterGroupsGate();
-  const activeRoster = useMemo(
-    () =>
-      config.rosterMode === 'custom'
-        ? undefined
-        : (rosters.find((roster) => roster.id === activeRosterId) ??
-          rosters[0]),
-    [activeRosterId, config.rosterMode, rosters]
-  );
+  const widgetRoster = useWidgetRoster({
+    ...ctx.widget,
+    config: ctx.config,
+  }).roster;
+  const activeRoster =
+    config.rosterMode === 'custom' ? undefined : (widgetRoster ?? undefined);
   const rosterGroups = groupMakerGroups(activeRoster);
   const lockedGroupIds = Array.isArray(config.lockedRosterGroupIds)
     ? config.lockedRosterGroupIds

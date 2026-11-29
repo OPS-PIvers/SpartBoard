@@ -78,7 +78,8 @@ export type WidgetType =
   | 'arts-letters-agenda'
   | 'focus'
   | 'writing'
-  | 'agenda';
+  | 'agenda'
+  | 'ai-responsible-use';
 
 // --- ROSTER SYSTEM TYPES ---
 
@@ -2083,6 +2084,8 @@ export interface ChecklistConfig {
   firstNames?: string;
   lastNames?: string;
   completedNames?: string[]; // Tracks IDs or Names checked in roster mode
+  /** This widget's own class (per-widget-class flag). */
+  rosterId?: string;
   /** Pool: the saved class group to draw from. Unset or null = whole class. */
   rosterPoolGroupId?: string | null;
   fontFamily?: string;
@@ -2126,6 +2129,92 @@ export interface AgendaConfig {
   courseId?: string;
   /** A class in that Course, so the pick survives the Course being merged or re-made. */
   rosterId?: string;
+}
+
+export type AiScalePresetId = 'ops-4' | 'oms-3';
+export type AiLevelId = 'free' | 'assisted' | 'enhanced' | 'empowered';
+export type AiResponsibleUseView = 'today' | 'scale' | 'terms' | 'questions';
+
+/** AI Responsible Use widget (docs/plans/AI_RESPONSIBLE_USE_WIDGET.md); every key is per-board content. */
+export interface AiResponsibleUseConfig {
+  view?: AiResponsibleUseView;
+  activeLevel?: AiLevelId | null;
+  activityLabel?: string;
+  featuredQuestionId?: string | null;
+  questionPhaseFilter?: string | null;
+}
+
+export interface AiLevelContent {
+  id: AiLevelId;
+  title: string;
+  subtitle: string;
+  /** Header and body colors from the district poster. */
+  headerColor: string;
+  bodyColor: string;
+  /** Lucide icon name (stand-in for the poster icon). */
+  icon: string;
+  /** `**bold**` spans are kept from the district text. */
+  valueStatement: string;
+  studentValue?: string;
+  /** Paragraphs split on a blank line. */
+  expectation?: string;
+  /** OMS preset only: when AI may be used. */
+  when?: string;
+  /** OMS preset only: "I can" statements. */
+  iCan?: string[];
+}
+
+export interface AiScalePreset {
+  id: AiScalePresetId;
+  label: string;
+  levels: AiLevelContent[];
+}
+
+export interface AiTask {
+  id: string;
+  label: string;
+}
+
+export interface AiTaskGroup {
+  id: string;
+  label: string;
+  tasks: AiTask[];
+}
+
+export interface AiTerm {
+  id: string;
+  term: string;
+  definition: string;
+}
+
+export interface AiQuestion {
+  id: string;
+  label?: string;
+  text: string;
+}
+
+export interface AiQuestionPhase {
+  id: string;
+  title: string;
+  subtitle: string;
+  color: string;
+  questions: AiQuestion[];
+}
+
+export interface AiResponsibleUseBuildingConfig {
+  preset?: AiScalePresetId;
+  levelOverrides?: Partial<
+    Record<AiLevelId, Partial<Omit<AiLevelContent, 'id'>>>
+  >;
+  showPolicyLine?: boolean;
+  /** Each list replaces the district default when present. */
+  taskGroups?: AiTaskGroup[];
+  terms?: AiTerm[];
+  questionPhases?: AiQuestionPhase[];
+}
+
+export interface AiResponsibleUseGlobalConfig {
+  buildingDefaults?: Record<string, AiResponsibleUseBuildingConfig>;
 }
 
 export interface ArtsLettersAgendaConfig {
@@ -3675,6 +3764,8 @@ export interface LunchCountConfig {
   recipient?: string;
   syncError?: string | null; // To display E-SYNC-404 etc.
   rosterMode?: 'class' | 'custom';
+  /** This widget's own class (per-widget-class flag). */
+  rosterId?: string;
   /** Pool: the saved class group to draw from. Unset or null = whole class. */
   rosterPoolGroupId?: string | null;
   /** Hour portion of the lunch time (e.g. "11") */
@@ -4281,6 +4372,8 @@ export interface SeatingChartConfig {
   gridSize: number;
   rosterMode?: 'class' | 'custom';
   names?: string; // Line separated names for custom roster
+  /** This widget's own class (per-widget-class flag). */
+  rosterId?: string;
   /** Pool: the saved class group to draw from. Unset or null = whole class. */
   rosterPoolGroupId?: string | null;
   template?: SeatingChartTemplate;
@@ -5115,6 +5208,8 @@ export interface GradeResult {
    * 0 of 0, so the percentage is computed over the questions that remain.
    */
   excused?: boolean;
+  /** The teacher's override replaced the computed score, which is kept here. */
+  autoPointsEarned?: number;
 }
 
 /**
@@ -7023,6 +7118,8 @@ export interface WrittenAnswerGrade {
    * to `GradeResult.state === 'awaiting-grade'` downstream.
    */
   excused?: boolean;
+  /** The teacher's score replaces the computed one on an auto-scored question (QUIZ_ROSTER_GRADING_AND_REOPEN.md D6). */
+  override?: true;
   /** Teacher's auth uid that wrote the grade. */
   gradedBy: string;
   /** Client timestamp (ms) when the grade was saved. */
@@ -9625,6 +9722,11 @@ export interface GuidedLearningSet {
   authorUid?: string;
   /** The author's display name, kept beside `authorUid` so a list can show it without a lookup. */
   authorName?: string;
+  /** Who saved the tour last, written on every web tour save. */
+  updatedByUid?: string;
+  updatedByName?: string;
+  /** The `updatedAt` of that person's save; a later Claude edit leaves it behind. */
+  updatedByAt?: number;
   /**
    * Hotspot pulse animation for the player. Default `'consistent'` (matches
    * pre-feature behavior — a continuous breathing pulse). `'reminder'` does
@@ -10086,6 +10188,8 @@ export interface StationsConfig {
   assignments: Record<string, string | null>;
   rosterMode?: 'class' | 'custom';
   customRoster?: string[];
+  /** This widget's own class (per-widget-class flag). */
+  rosterId?: string;
   /** Pool: the saved class group to draw from. Unset or null = whole class. */
   rosterPoolGroupId?: string | null;
   /** Lock: saved class groups Shuffle keeps in the same station. */
@@ -11170,7 +11274,8 @@ export type WidgetConfig =
   | ArtsLettersAgendaConfig
   | FocusConfig
   | WritingConfig
-  | AgendaConfig;
+  | AgendaConfig
+  | AiResponsibleUseConfig;
 
 // Helper type to get config type for a specific widget
 export type ConfigForWidget<T extends WidgetType> = T extends 'url'
@@ -11315,7 +11420,9 @@ export type ConfigForWidget<T extends WidgetType> = T extends 'url'
                                                                                                                                             ? WritingConfig
                                                                                                                                             : T extends 'agenda'
                                                                                                                                               ? AgendaConfig
-                                                                                                                                              : never;
+                                                                                                                                              : T extends 'ai-responsible-use'
+                                                                                                                                                ? AiResponsibleUseConfig
+                                                                                                                                                : never;
 
 export interface WidgetComponentProps {
   widget: WidgetData;
@@ -11714,6 +11821,8 @@ export interface Dashboard {
   isPinned?: boolean;
   settings?: DashboardSettings;
   libraryOrder?: (WidgetType | InternalToolType)[];
+  /** The class most recently picked by a widget on this board; new roster widgets start on it. */
+  defaultRosterId?: string;
   updatedAt?: number;
   /** Viewport width (px) when the dashboard was last saved. Used for proportional layout scaling on load. */
   viewportWidth?: number;
@@ -11902,6 +12011,7 @@ export type GlobalFeature =
   | 'paper-answer-sheets'
   /** Saved class groups inside board widgets; AND-ed with the district switch. */
   | 'roster-groups'
+  | 'per-widget-class'
   /** Importing a quiz from a test document; AND-ed with the district switch. */
   | 'quiz-document-import'
   /** The AI reader for that import; AND-ed with `quiz-document-import` and `gemini-functions`. */
@@ -11948,6 +12058,8 @@ export type GlobalFeature =
   /** Guided Learning tools inside the Claude connector; building and Help Center sets stay admin-only. */
   | 'claude-connector-guided-learning'
   | 'claude-picture-uploads'
+  /** Claude connector: preview cards for flashcard sets and later item types. */
+  | 'claude-preview-cards'
   /** Teacher-paced (live) Video Activity sessions, chosen at assign time (docs/plans/shipped/VA_TEACHER_PACED.md). */
   | 'video-activity-live'
   /** Quiz Student view: teachers take a quiz as students see it, with focus-mode toggles; nothing is saved. */
@@ -11962,9 +12074,11 @@ export type GlobalFeature =
   | 'quiz-live-view-screenshot'
   /** Quiz setting that shows students their score as soon as they submit. */
   | 'quiz-score-on-submit'
-  /** Teacher gradebook route (docs/plans/GRADEBOOK.md). */
+  /** Grade every rostered student and override any score (docs/plans/QUIZ_ROSTER_GRADING_AND_REOPEN.md D16). */
+  | 'quiz-roster-grading'
+  /** Teacher gradebook route (docs/plans/shipped/GRADEBOOK.md). */
   | 'gradebook'
-  /** Student Grades tab in My Assignments (docs/plans/GRADEBOOK.md D35). */
+  /** Student Grades tab in My Assignments (docs/plans/shipped/GRADEBOOK.md D35). */
   | 'student-gradebook'
   /** Quiz assign/edit: an overall time limit per attempt with a student countdown. */
   | 'quiz-time-limit'
@@ -12021,9 +12135,11 @@ export type GlobalFeature =
   | 'widget-colored-dialogs'
   /** One shared image picker everywhere an image is added: upload, paste, drop, Google Drive or an image link. */
   | 'unified-image-picker'
+  /** Annotation Select tool lets clicks that miss ink reach the widgets beneath (docs/plans/shipped/ANNOTATION_OVERLAY_PR3.md). */
+  | 'annotation-click-through'
   /** Mini App results: helper, server grading, attempts and results table (docs/plans/shipped/MINI_APP_RESULTS.md). */
   | 'mini-app-results'
-  /** Fill in the blank: Dropdown and Drag blank types beside Typed (docs/plans/QUIZ_MCA_PRACTICE.md M6). */
+  /** Fill in the blank: Dropdown and Drag blank types beside Typed (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M6). */
   | 'quiz-blank-types'
   /** Lunch Count redesign: count-first zones, size bands and clear empty and menu states. */
   | 'lunch-count-redesign'
@@ -12048,7 +12164,7 @@ export type GlobalFeature =
   | 'managed-profile-check'
   /** Assign to Staff: district Google sign-in links with named results (any assignment type). */
   | 'staff-audience'
-  /** District library: admin-published quizzes and banks teachers add as linked copies (docs/plans/QUIZ_MCA_PRACTICE.md M26-M31). */
+  /** District library: admin-published quizzes and banks teachers add as linked copies (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M26-M31). */
   | 'district-library'
   /** One Import from any file, URL, page Send or paste into SpartBoard (docs/plans/IMPORT.md D29). */
   | 'universal-import'
@@ -12057,6 +12173,7 @@ export type GlobalFeature =
   | 'import-board-drop'
   | 'import-flashcards'
   | 'import-google-forms'
+  | 'import-rubric'
   | 'import-activity-wall'
   | 'import-new-board'
   | 'import-guided-learning'
@@ -12094,7 +12211,9 @@ export type GlobalFeature =
   | 'library-duplicate-more'
   | 'activity-wall-library-face'
   /** Share with a sub: the teacher picks the days the share opens, and it ends up to 48 hours after. */
-  | 'sub-share-dates';
+  | 'sub-share-dates'
+  /** Tabs on a build older than a must-reload release's minimum build reload at a safe moment. */
+  | 'force-reload-stale';
 
 /** Which paid dictation extras a student's page may use, from `getSpeechToTextAccessV1`. */
 export interface SpeechToTextSettings {

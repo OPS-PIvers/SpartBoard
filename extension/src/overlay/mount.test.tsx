@@ -124,6 +124,48 @@ describe('mountOverlay', () => {
     handle = null;
     expect(document.querySelector(OVERLAY_HOST_SELECTOR)).toBeNull();
   });
+
+  it('announces each step, and nothing while the next one is sought', () => {
+    captureShadow();
+    handle = mountOverlay(STYLED, vi.fn());
+    const said = () =>
+      shadow?.querySelector('[data-testid="tour-announcer"]')?.textContent;
+    act(() =>
+      handle?.render({
+        ...state,
+        current: 1,
+        text: 'Click **Grades**.',
+      })
+    );
+    expect(said()).toBe('Step 1 of 3. Open Grades. Click Grades.');
+    act(() =>
+      handle?.render({ ...state, title: 'Pick a class', text: 'Pick one.' })
+    );
+    expect(said()).toBe('Step 2 of 3. Pick a class. Pick one.');
+    act(() =>
+      handle?.render({ ...state, status: 'seeking', targetHere: false })
+    );
+    expect(said()).toBe('');
+  });
+
+  it('leaves the tour on Escape only when focus is in the overlay', () => {
+    captureShadow();
+    const onAction = vi.fn();
+    handle = mountOverlay(STYLED, onAction);
+    act(() => handle?.render(state));
+    const escape = () =>
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true });
+    act(() => {
+      document.body.dispatchEvent(escape());
+    });
+    expect(onAction).not.toHaveBeenCalled();
+    act(() => {
+      shadow
+        ?.querySelector('[data-testid="tour-bar"] button')
+        ?.dispatchEvent(escape());
+    });
+    expect(onAction.mock.calls).toEqual([['exit']]);
+  });
 });
 
 describe('web tour states', () => {

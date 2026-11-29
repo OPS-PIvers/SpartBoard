@@ -1,6 +1,6 @@
 # Writing assignment
 
-Status: planned. Grilled and settled 2026-11-16, then audited against the code and grilled again the same day. Nothing is built yet.
+Status: planned. Grilled and settled 2026-11-16, then audited against the code and grilled again the same day. Mostly built (the Writing widget, the student page, peer review and speech to text); check the code before building a slice (checked 2026-11-28).
 
 Terms (Writing assignment, Writing record, Writing session, Turn in, Return, Take back, Focus mode, Stimulus tab, Live view, Nudge) are defined in [`GLOSSARY.md`](../../GLOSSARY.md). Why writing happens in SpartBoard and not in Google Docs is in [ADR 0007](../adr/0007-writing-is-recorded-in-spartboard-not-google-docs.md). Why edit logs are deleted each summer is in [ADR 0010](../adr/0010-edit-logs-are-deleted-each-school-year.md). It must work without an LMS course ([ADR 0009](../adr/0009-new-student-facing-work-must-not-need-the-lms.md)).
 
@@ -82,7 +82,7 @@ Checked 2026-11-16 against `dev-paul` at `e76eedb51`.
 - **Assigning.** No registry of assignment kinds. Each kind is wired by hand: `hooks/useStudentAssignments.ts` (`SessionKind`, `KIND_CONFIG`), `assignStepper/`, `functions/src/studentAssignmentTargets.ts`, the cleanup functions, the Assignments hub (`components/assignmentsHub/useUnifiedAssignments.ts`), the student landing rows, and a route in `App.tsx`.
 - **Turn in and reopen.** Projects is the nearest model: a group submits through `submitProjectGroupV1` and only the teacher's Reopen clears it (#5956).
 - **Accommodations.** Per-student overrides are keyed by the student's `sourcedId` or email and are never stored on session documents (`types.ts`, M17).
-- **Gradebook.** A scored kind adds entries in `utils/gradebook/gradebookCore.ts` and its mirror in `functions/`, `functions/src/gradebook/gradeIndex.ts` and `gradeIndexTriggers.ts`, and a score function ([GRADEBOOK.md](GRADEBOOK.md)). It needs a stable student id.
+- **Gradebook.** A scored kind adds entries in `utils/gradebook/gradebookCore.ts` and its mirror in `functions/`, `functions/src/gradebook/gradeIndex.ts` and `gradeIndexTriggers.ts`, and a score function ([GRADEBOOK.md](shipped/GRADEBOOK.md)). It needs a stable student id.
 - **Export.** `utils/googleDriveService.ts` has `createGoogleDocFromHtml`.
 - **Read aloud.** `components/quiz/readAloud/` with server text to speech in `functions/src/quizReadAloud.ts`.
 - **Offline.** Firestore is set up with no local cache (`config/firebase.ts`), so nothing queues a write made offline today.

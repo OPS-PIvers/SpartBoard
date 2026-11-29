@@ -163,6 +163,28 @@ describe('guessTargets', () => {
     expect(g.targets.filter((t) => t === 'flashcards')).toEqual(['flashcards']);
   });
 
+  it('offers a sent Schoology rubric or discussion as only that', () => {
+    const rubric = guessTargets({
+      kind: 'send',
+      item: send({
+        rubric: {
+          criteria: [{ name: 'Voice', levels: [{ label: 'A', points: 1 }] }],
+        },
+      }),
+    });
+    expect(rubric).toMatchObject({ targets: ['rubric'], guess: 'rubric' });
+    expect(rubric.fallback?.targets).toContain('embed');
+    const discussion = guessTargets({
+      kind: 'send',
+      item: send({ discussion: { prompt: 'Why?' } }),
+    });
+    expect(discussion).toMatchObject({
+      targets: ['activityWall'],
+      guess: 'activityWall',
+    });
+    expect(discussion.fallback?.targets).toContain('embed');
+  });
+
   it('offers a sent Google Form as a quiz or a poll, quiz first', () => {
     const g = guessTargets({
       kind: 'send',

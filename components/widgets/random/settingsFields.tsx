@@ -25,20 +25,23 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { openConnectionEditor } from '@/context/connectionsUiStore';
 import { getTitle } from '@/utils/widgetHelpers';
 import { safeSize } from './groupMaker';
-import { randomRosterId } from './widgetRoster';
+import {
+  classSwitchPatch,
+  useWidgetRoster as useSharedWidgetRoster,
+} from '@/components/common/useWidgetRoster';
 
 /** The class this Group Maker draws from, which can differ from the board's active class. */
-function useWidgetRoster(config: RandomConfig) {
-  const { rosters, activeRosterId } = useDashboard();
-  const rosterId = randomRosterId(config, rosters, activeRosterId);
-  return {
-    rosterId,
-    roster: rosters.find((roster) => roster.id === rosterId),
-  };
+function useWidgetRoster(ctx: CustomRenderCtx) {
+  const { rosterId, roster, perWidget, selectRoster } = useSharedWidgetRoster({
+    ...ctx.widget,
+    config: ctx.config,
+  });
+  return { rosterId, roster: roster ?? undefined, perWidget, selectRoster };
 }
 
-function useStudentCount(config: RandomConfig): number {
-  const { roster: activeRoster } = useWidgetRoster(config);
+function useStudentCount(ctx: CustomRenderCtx): number {
+  const config = ctx.config as unknown as RandomConfig;
+  const { roster: activeRoster } = useWidgetRoster(ctx);
   if ((config.rosterMode ?? 'class') === 'class' && activeRoster) {
     const absent =
       activeRoster.absent?.date === getLocalIsoDate()
@@ -55,7 +58,7 @@ export const RandomGroupCountField: React.FC<{
   kind: 'home' | 'expert' | 'groups';
 }> = ({ ctx, kind }) => {
   const config = ctx.config as unknown as RandomConfig;
-  const count = useStudentCount(config);
+  const count = useStudentCount(ctx);
   // Groups mode defaults to 3 per group, jigsaw to 4 — mirror RandomWidget so
   // the panel and the on-widget stepper never disagree.
   const groupSize = config.groupSize ?? (kind === 'groups' ? 3 : 4);
@@ -109,9 +112,7 @@ export const RandomRosterActionsField: React.FC<{
   ctx: CustomRenderCtx;
 }> = ({ ctx }) => {
   const { showConfirm } = useDialog();
-  const { roster: activeRoster } = useWidgetRoster(
-    ctx.config as unknown as RandomConfig
-  );
+  const { roster: activeRoster } = useWidgetRoster(ctx);
 
   const importRoster = () => {
     if (!activeRoster) return;
@@ -209,9 +210,7 @@ export const RandomSendToStationsField: React.FC<{
     updateWidget,
   } = useDashboard();
   const { showConfirm } = useDialog();
-  const { roster: widgetRoster } = useWidgetRoster(
-    ctx.config as unknown as RandomConfig
-  );
+  const { roster: widgetRoster, perWidget } = useWidgetRoster(ctx);
   const stationsWidget = activeDashboard?.widgets.find(
     (widget) => widget.type === 'stations'
   );
@@ -246,13 +245,20 @@ export const RandomSendToStationsField: React.FC<{
     }
 
     let rosterNameToId: Map<string, string> | undefined;
+    let stationsClass: Partial<StationsConfig> = {};
     if (
       shouldResolveRosterNames(config.rosterMode, stationsConfig.rosterMode)
     ) {
       const roster = widgetRoster;
       if (roster) {
         // Stations shows the board's class, so bring it to this Group Maker's class.
-        if (roster.id !== activeRosterId) setActiveRoster(roster.id);
+        if (perWidget) {
+          if (stationsConfig.rosterId !== roster.id) {
+            stationsClass = classSwitchPatch('stations', roster.id);
+          }
+        } else if (roster.id !== activeRosterId) {
+          setActiveRoster(roster.id);
+        }
         rosterNameToId = new Map(
           roster.students.map((student) => [
             `${student.firstName} ${student.lastName}`.trim(),
@@ -267,7 +273,7 @@ export const RandomSendToStationsField: React.FC<{
       rosterNameToId
     );
     updateWidget(stationsWidget.id, {
-      config: { ...stationsConfig, ...next },
+      config: { ...stationsConfig, ...stationsClass, ...next },
     });
     addToast(
       ctx.t('widgetSettings.random.groupsSent', { count: groups.length }),
@@ -306,9 +312,7 @@ export const RandomSendToProjectsField: React.FC<{
 }> = ({ ctx }) => {
   const { activeDashboard, addToast, updateWidget } = useDashboard();
   const { showConfirm } = useDialog();
-  const { rosterId: activeRosterId } = useWidgetRoster(
-    ctx.config as unknown as RandomConfig
-  );
+  const { rosterId: activeRosterId } = useWidgetRoster(ctx);
   const projectsWidget = activeDashboard?.widgets.find(
     (widget) => widget.type === 'projects'
   );
@@ -422,7 +426,7 @@ export const RandomLockedGroupsField: React.FC<{ ctx: CustomRenderCtx }> = ({
 }) => {
   const config = ctx.config as unknown as RandomConfig;
   const rollout = useRosterGroupsIntegrationSettings();
-  const { roster: activeRoster } = useWidgetRoster(config);
+  const { roster: activeRoster } = useWidgetRoster(ctx);
   const groups = groupMakerGroups(activeRoster);
   const locked = Array.isArray(config.lockedRosterGroupIds)
     ? config.lockedRosterGroupIds
@@ -509,7 +513,7 @@ export const RandomSaveAsClassGroupsField: React.FC<{
   const { showPrompt } = useDialog();
   const rollout = useRosterGroupsIntegrationSettings();
   const config = ctx.config as unknown as RandomConfig;
-  const { roster: activeRoster } = useWidgetRoster(config);
+  const { roster: activeRoster } = useWidgetRoster(ctx);
 
   const save = async () => {
     const groups = resultGroups(config.lastResult).filter(

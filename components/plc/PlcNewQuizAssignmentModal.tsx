@@ -20,9 +20,8 @@
  *   c. `createAssignment` with `settings.plc` set; the hook stamps the session
  *      with `plcId`/`syncGroupId` and writes the PLC template.
  *
- * Known orphan-group gap: if (c) fails after (b) succeeded the personal copy
- * keeps a self-only sync linkage. There's no `detachSyncLinkage` API today, so
- * we log under `newPlcAssignment.orphanedGroup` and surface a toast.
+ * If (c) fails after (b) minted a group, the quiz is unlinked and the group
+ * left (`rollbackMintedSyncGroup`), so nothing points at a half-made share.
  */
 
 import React, { useCallback, useMemo, useRef, useState } from 'react';
@@ -44,6 +43,8 @@ import { buildAssignQuizRef } from '@/hooks/quizAssign/builders';
 import { usePlcQuizzes } from '@/hooks/usePlcQuizzes';
 import { resolveQuizPlcLinkageForAssign } from '@/hooks/quizAssign/plcLinkage';
 import { logError } from '@/utils/logError';
+import { rollbackMintedSyncGroup } from '@/utils/plcSyncRollback';
+import { callLeaveSyncedQuizGroup } from '@/hooks/useSyncedQuizGroups';
 import { getQuizAssignPrefill } from '@/utils/quizBehavior';
 import { useLastQuizAssignSettings } from '@/hooks/useLastQuizAssignSettings';
 import {
@@ -116,6 +117,7 @@ export const PlcNewQuizAssignmentModal: React.FC<
     loadQuizData,
     saveDriveSnapshot,
     attachSyncLinkage,
+    detachSyncLinkage,
     loadSyncedTranslations,
     isDriveConnected,
   } = useQuiz(user?.uid);
@@ -208,6 +210,7 @@ export const PlcNewQuizAssignmentModal: React.FC<
       submittingRef.current = true;
 
       let createdSyncGroupId: string | null = null;
+      let assignmentCreated = false;
       try {
         // Load Drive content up front so a sync-group mint never lands
         // without questions, and so any Drive auth issue surfaces a toast
@@ -272,6 +275,7 @@ export const PlcNewQuizAssignmentModal: React.FC<
           fields.settings,
           fields.options
         );
+        assignmentCreated = true;
 
         saveLastAssignSettings({
           sessionMode: behavior.sessionMode,
@@ -309,27 +313,21 @@ export const PlcNewQuizAssignmentModal: React.FC<
         onCreated?.({ assignmentId, quizTitle: pickedQuiz.title });
         onClose();
       } catch (err) {
-        // The orphaned-group state we can leave behind here is the same one
-        // PR #1595 documented for the share picker: createAssignment fails
-        // AFTER we've already minted a synced group + attached linkage. The
-        // local quiz keeps the linkage; the PLC's template/index stay empty.
-        // No `detachSyncLinkage` API exists today; we log + observe.
-        if (createdSyncGroupId) {
-          logError(
-            'newPlcAssignment.orphanedGroup',
-            err instanceof Error ? err : new Error(String(err)),
-            {
-              plcId: plc.id,
-              quizId: pickedQuiz?.id,
-              syncGroupId: createdSyncGroupId,
-            }
-          );
-        } else {
-          logError(
-            'PlcNewQuizAssignmentModal.submit',
-            err instanceof Error ? err : new Error(String(err)),
-            { plcId: plc.id, quizId: pickedQuiz?.id }
-          );
+        logError(
+          'PlcNewQuizAssignmentModal.submit',
+          err instanceof Error ? err : new Error(String(err)),
+          { plcId: plc.id, quizId: pickedQuiz?.id }
+        );
+        // The create batch is atomic, so a failed create left nothing pointing at the new group.
+        if (createdSyncGroupId && pickedQuiz && !assignmentCreated) {
+          await rollbackMintedSyncGroup({
+            itemId: pickedQuiz.id,
+            groupId: createdSyncGroupId,
+            detachSyncLinkage,
+            leaveGroup: callLeaveSyncedQuizGroup,
+            logScope: 'PlcNewQuizAssignmentModal',
+            context: { plcId: plc.id },
+          });
         }
         addToast(
           err instanceof Error
@@ -349,6 +347,7 @@ export const PlcNewQuizAssignmentModal: React.FC<
       outward,
       assignmentMode,
       attachSyncLinkage,
+      detachSyncLinkage,
       loadSyncedTranslations,
       createAssignment,
       loadQuizData,

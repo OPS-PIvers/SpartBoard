@@ -4,6 +4,7 @@ import React, {
   useContext,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -26,7 +27,10 @@ import { deleteWebTourDraft } from '@/components/tours/webTours';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { chromeMuted, focusRing } from '@/components/common/lightChrome';
 import { usePublishedTour } from '@/components/tours/publishedTours';
-import type { PublishedTour } from '@/components/tours/tourSnapshot';
+import {
+  tourPublishStatus,
+  type PublishedTour,
+} from '@/components/tours/tourSnapshot';
 import { usePublicLinkControls } from '@/components/tours/publicLink/usePublicLinkControls';
 import { isWebTourSet } from '@/components/widgets/GuidedLearning/utils/liveTour';
 import { logError } from '@/utils/logError';
@@ -468,13 +472,10 @@ const WebTourRow: React.FC<{
   const status = tourStatus(set, rows);
   const problems = rows.filter((r) => r.problem);
 
-  const publish: PublishState | null = !published.loaded
-    ? null
-    : !live
-      ? 'draft'
-      : (set.updatedAt ?? 0) > live.publishedAt
-        ? 'changed'
-        : 'published';
+  const publish: PublishState | null = useMemo(
+    () => (published.loaded ? tourPublishStatus(set, live) : null),
+    [published.loaded, set, live]
+  );
   const publicOn = publicLink.status.kind === 'on';
   const article = articles?.[set.id];
   const fresh = freshStateOf(article, live?.publishedAt ?? null);
@@ -615,6 +616,9 @@ const WebTourRow: React.FC<{
       {site && <span className="2xl:hidden">{` · ${site}`}</span>}
       {set.authorName && (
         <span className="2xl:hidden">{` · by ${set.authorName}`}</span>
+      )}
+      {set.updatedByName && set.updatedByUid !== set.authorUid && (
+        <span className="2xl:hidden">{` · changed by ${set.updatedByName}`}</span>
       )}
       {publicOn && ' · public link on'}
       {counts && (

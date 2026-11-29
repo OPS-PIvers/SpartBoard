@@ -9,6 +9,9 @@ import {
   YOUTUBE_VIDEO_ID,
   type ImportBlock,
   type ImportCardSet,
+  type ImportDiscussion,
+  type ImportRubric,
+  type ImportRubricLevel,
   type ImportForm,
   type ImportFormItem,
   type ImportFormOption,
@@ -183,6 +186,39 @@ function parseForm(v: unknown): ImportForm | null {
   };
 }
 
+const described = (v: Obj): { description?: string } =>
+  str(v.description) ? { description: v.description } : {};
+
+function parseRubricLevel(v: unknown): ImportRubricLevel | null {
+  if (!isObj(v) || !str(v.label)) return null;
+  const points =
+    typeof v.points === 'number' && Number.isFinite(v.points) && v.points >= 0
+      ? v.points
+      : null;
+  return { label: v.label, points, ...described(v) };
+}
+
+function parseRubric(v: unknown): ImportRubric | null {
+  if (!isObj(v) || !Array.isArray(v.criteria)) return null;
+  const criteria = v.criteria
+    .filter(isObj)
+    .filter((c) => str(c.name) && Array.isArray(c.levels))
+    .map((c) => ({
+      name: c.name as string,
+      ...described(c),
+      levels: (c.levels as unknown[])
+        .map(parseRubricLevel)
+        .filter((l): l is ImportRubricLevel => l !== null),
+    }));
+  return criteria.length ? { ...described(v), criteria } : null;
+}
+
+function parseDiscussion(v: unknown): ImportDiscussion | null {
+  return isObj(v) && str(v.prompt) && v.prompt.trim()
+    ? { prompt: v.prompt }
+    : null;
+}
+
 export function parseImportInboxItem(
   id: string,
   data: unknown
@@ -191,6 +227,8 @@ export function parseImportInboxItem(
   const video = parseVideo(data.video);
   const cards = parseCards(data.cards);
   const form = parseForm(data.form);
+  const rubric = parseRubric(data.rubric);
+  const discussion = parseDiscussion(data.discussion);
   return {
     id,
     url: data.url,
@@ -207,5 +245,7 @@ export function parseImportInboxItem(
     ...(video ? { video } : {}),
     ...(cards ? { cards } : {}),
     ...(form ? { form } : {}),
+    ...(rubric ? { rubric } : {}),
+    ...(discussion ? { discussion } : {}),
   };
 }

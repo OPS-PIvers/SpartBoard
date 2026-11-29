@@ -1,6 +1,6 @@
 // Public tour links: every refusal looks the same, the response carries only public fields, and a picture change turns the link off.
 /* eslint-disable @typescript-eslint/require-await -- the fakes stand in for async SDK calls */
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const fake = vi.hoisted(() => ({
   links: new Map<string, Record<string, unknown>>(),
@@ -118,7 +118,9 @@ import {
   NOT_FOUND_CACHE,
   OK_CACHE,
   RATE_PER_CLIENT,
+  RESOLVE_REUSE_MS,
   __resetRateLimitForTests,
+  __resetResolveCacheForTests,
   clientKey,
   guardPublicLink,
   handlePublicRequest,
@@ -137,6 +139,8 @@ import {
 } from './tourPublicLinkModel';
 
 const TOKEN = '0123456789abcdef0123456789abcdef';
+
+beforeEach(() => __resetResolveCacheForTests());
 const SET = 'set-1';
 const BUCKET = 'spartboard.appspot.com';
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0, 0, 0, 0, 0, 0, 0, 0]);
@@ -342,6 +346,8 @@ describe('handlePublicRequest refusals', () => {
       { t: TOKEN, p: 's1' },
       deps(set, ok, { countView })
     );
+    // A refusal is only seen once the reused check has run out.
+    __resetResolveCacheForTests();
     await handlePublicRequest({ t: TOKEN }, deps(null, ok, { countView }));
     expect(countView.mock.calls).toEqual([[SET]]);
   });
@@ -384,14 +390,27 @@ describe('handlePublicRequest refusals', () => {
     expect(d.latchOff).not.toHaveBeenCalled();
   });
 
-  it('checks only the asked-for picture on a picture request', async () => {
+  it('checks every picture on the first picture request, and reuses that check for the next', async () => {
+    const findLink = vi.fn(deps(set, ok).findLink);
+    const isAdmin = vi.fn(async () => true);
+    const loadPublished = vi.fn(async () => set as unknown);
     const pictureGeneration = vi.fn(async () => '1');
-    await handlePublicRequest(
-      { t: TOKEN, p: 's1' },
-      deps(set, ok, { pictureGeneration })
-    );
-    expect(pictureGeneration).toHaveBeenCalledTimes(1);
-    expect(pictureGeneration).toHaveBeenCalledWith(WEB_PATH);
+    const d = deps(set, ok, {
+      findLink,
+      isAdmin,
+      loadPublished,
+      pictureGeneration,
+    });
+    const now = () => 1000;
+    expect(
+      (await handlePublicRequest({ t: TOKEN, p: 's1' }, d, now)).status
+    ).toBe(200);
+    expect(pictureGeneration.mock.calls).toEqual([[WEB_PATH]]);
+    expect(
+      (await handlePublicRequest({ t: TOKEN, p: 's1' }, d, now)).status
+    ).toBe(200);
+    for (const fn of [findLink, isAdmin, loadPublished, pictureGeneration])
+      expect(fn).toHaveBeenCalledTimes(1);
   });
 
   it('serves after a text-only republish', async () => {
@@ -399,6 +418,65 @@ describe('handlePublicRequest refusals', () => {
     const out = await handlePublicRequest({ t: TOKEN }, d);
     expect(out.status).toBe(200);
     expect(d.latchOff).not.toHaveBeenCalled();
+  });
+});
+
+describe('a burst of requests shares one check', () => {
+  const set = webSet();
+  const ok = record(set);
+
+  it('checks the link once for the tour and its pictures inside the reuse window', async () => {
+    const findLink = vi.fn(deps(set, ok).findLink);
+    const d = deps(set, ok, { findLink });
+    let t = 1000;
+    const now = () => t;
+    await handlePublicRequest({ t: TOKEN }, d, now);
+    t += 1000;
+    await handlePublicRequest({ t: TOKEN, p: 's1' }, d, now);
+    await handlePublicRequest({ t: TOKEN, p: 's1' }, d, now);
+    expect(findLink).toHaveBeenCalledTimes(1);
+  });
+
+  it('checks again once the reuse window has passed', async () => {
+    const findLink = vi.fn(deps(set, ok).findLink);
+    const d = deps(set, ok, { findLink });
+    let t = 1000;
+    const now = () => t;
+    await handlePublicRequest({ t: TOKEN }, d, now);
+    t += RESOLVE_REUSE_MS;
+    await handlePublicRequest({ t: TOKEN }, d, now);
+    expect(findLink).toHaveBeenCalledTimes(2);
+  });
+
+  it('never keeps a refusal', async () => {
+    const findLink = vi.fn(async () => null);
+    const d = deps(set, ok, { findLink });
+    const now = () => 1000;
+    expect(await handlePublicRequest({ t: TOKEN }, d, now)).toEqual({
+      status: 404,
+    });
+    await handlePublicRequest({ t: TOKEN }, d, now);
+    expect(findLink).toHaveBeenCalledTimes(2);
+  });
+
+  it('refuses a link switched off on the first request after the window', async () => {
+    let t = 1000;
+    const now = () => t;
+    await handlePublicRequest({ t: TOKEN }, deps(set, ok), now);
+    t += RESOLVE_REUSE_MS;
+    const off = deps(set, { ...ok, off: { reason: 'pictures', at: 2 } });
+    expect(await handlePublicRequest({ t: TOKEN }, off, now)).toEqual({
+      status: 404,
+    });
+  });
+
+  it('still reads a reused picture at the confirmed generation', async () => {
+    const readPicture = vi.fn(async () => PNG);
+    const d = deps(set, ok, { readPicture });
+    const now = () => 1000;
+    await handlePublicRequest({ t: TOKEN }, d, now);
+    await handlePublicRequest({ t: TOKEN, p: 's1' }, d, now);
+    expect(readPicture).toHaveBeenCalledWith(WEB_PATH, '1');
   });
 });
 
@@ -694,6 +772,13 @@ describe('rateLimited', () => {
 });
 
 type Handler = (req: unknown, res: unknown) => Promise<void>;
+// Moves the clock past the reuse of a passed check, for this test only.
+const pastReuseWindow = () => {
+  const later = Date.now() + RESOLVE_REUSE_MS;
+  vi.spyOn(Date, 'now').mockReturnValue(later);
+};
+afterEach(() => vi.restoreAllMocks());
+
 const call = async (query: Record<string, string>, method = 'GET') => {
   const res = {
     headers: {} as Record<string, string>,
@@ -774,6 +859,7 @@ describe('tourPublicStepsV1', () => {
       expect((await call({ t: TOKEN })).statusCode).toBe(200);
       // Same path and the same download URL in the published copy; only the bytes changed.
       overwrite(LIVE_PATH);
+      pastReuseWindow();
       const res = await call({ t: TOKEN, ...extra });
       expect(res.statusCode).toBe(404);
       expect(fake.links.get(SET)?.off).toMatchObject({ reason: 'pictures' });
@@ -864,9 +950,11 @@ describe('tourPublicStepsV1', () => {
     );
   });
 
-  it('stops serving the moment the link is switched off', async () => {
+  it('stops serving a switched-off link once the reused check runs out', async () => {
     expect((await call({ t: TOKEN })).statusCode).toBe(200);
     fake.links.delete(SET);
+    expect((await call({ t: TOKEN })).statusCode).toBe(200);
+    pastReuseWindow();
     expect((await call({ t: TOKEN })).statusCode).toBe(404);
   });
 

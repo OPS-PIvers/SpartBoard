@@ -547,6 +547,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "activity-wall#fontColor",
       "activity-wall#fontFamily",
       "activity-wall#managedNotice",
+      "ai-responsible-use#activityLabel",
       "arts-letters-agenda#cardColor",
       "arts-letters-agenda#fontColor",
       "arts-letters-agenda#fontFamily",
@@ -875,6 +876,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "keys": [
       "activity-wall#content",
       "agenda#content",
+      "ai-responsible-use#content",
       "arts-letters-agenda#content",
       "blending-board#content",
       "breathing#content",
@@ -1825,6 +1827,19 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       {
         "surface": "board.background-menu",
         "kind": "menu"
+      }
+    ]
+  },
+  {
+    "id": "class.switch-others",
+    "label": "Switch the other widgets too button on the class-changed notice",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board",
+        "kind": "board",
+        "path": []
       }
     ]
   },
@@ -4879,6 +4894,38 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "checklist.open-settings",
     "label": "Add tasks button on an empty Checklist",
+    "scope": "widget",
+    "routes": [
+      {
+        "surface": "widgets.checklist.face",
+        "kind": "widget",
+        "widget_type": "checklist",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checklist.class-chip",
+    "label": "Class picker chip in the Checklist roster list",
+    "scope": "widget",
+    "routes": [
+      {
+        "surface": "widgets.checklist.face",
+        "kind": "widget",
+        "widget_type": "checklist",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checklist.select-class",
+    "label": "Select class button on a Checklist with no class",
     "scope": "widget",
     "routes": [
       {
@@ -20659,6 +20706,84 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "quiz-grading.full-credit",
+    "label": "Full credit in the Quiz grader",
+    "scope": "widget type",
+    "panel": true,
+    "persists": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.grader",
+        "kind": "modal",
+        "path": [
+          "library-shell.tab:quiz#archive",
+          "library-shell.archive-primary-action:quiz#row-1",
+          "quiz-grading.open:quiz"
+        ],
+        "needs": [
+          "student-data",
+          "library-item",
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-grading.no-credit",
+    "label": "No credit in the Quiz grader",
+    "scope": "widget type",
+    "panel": true,
+    "persists": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.grader",
+        "kind": "modal",
+        "path": [
+          "library-shell.tab:quiz#archive",
+          "library-shell.archive-primary-action:quiz#row-1",
+          "quiz-grading.open:quiz"
+        ],
+        "needs": [
+          "student-data",
+          "library-item",
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-grading.reset-to-auto",
+    "label": "Reset to auto in the Quiz grader",
+    "scope": "widget type",
+    "panel": true,
+    "destructive": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.grader",
+        "kind": "modal",
+        "path": [
+          "library-shell.tab:quiz#archive",
+          "library-shell.archive-primary-action:quiz#row-1",
+          "quiz-grading.open:quiz"
+        ],
+        "needs": [
+          "student-data",
+          "library-item",
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "quiz-grading.highlight-select",
     "label": "Highlight list item in the Quiz grader, by position",
     "scope": "field",
@@ -24019,6 +24144,25 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "widget-settings.poll.import-class",
+    "label": "Class to import from in Poll settings",
+    "scope": "widget",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.poll.settings",
+        "kind": "settings-drawer",
+        "widget_type": "poll",
+        "path": [
+          "widget.settings-opener"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "widget-settings.poll.ai-draft",
     "label": "AI draft section in Poll settings",
     "scope": "widget",
@@ -24928,6 +25072,25 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "widget-settings.scoreboard.import-class-groups",
     "label": "Import class groups button in Scoreboard settings",
+    "scope": "widget",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.scoreboard.settings",
+        "kind": "settings-drawer",
+        "widget_type": "scoreboard",
+        "path": [
+          "widget.settings-opener"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "widget-settings.scoreboard.import-class",
+    "label": "Class to import groups from in Scoreboard settings",
     "scope": "widget",
     "panel": true,
     "routes": [
@@ -40209,6 +40372,21 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "help-center.web-tours-link",
+    "label": "Web tours link in the Help Center",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.help-center",
+        "kind": "modal",
+        "path": [
+          "board-actions.help"
+        ]
+      }
+    ]
+  },
+  {
     "id": "help-center.tab",
     "label": "Shortcuts/Guides tab in the Help Center",
     "scope": "field",
@@ -41705,6 +41883,18 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "sidebar.admin-settings",
           "admin.settings.tab:admin#widgets",
           "admin.widgets.configure:admin#activity-wall"
+        ],
+        "needs": [
+          "admin"
+        ]
+      },
+      {
+        "surface": "admin.widgets.config.ai-responsible-use",
+        "kind": "modal",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#widgets",
+          "admin.widgets.configure:admin#ai-responsible-use"
         ],
         "needs": [
           "admin"
@@ -66813,6 +67003,24 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "sub-share.class",
+    "label": "Class checkbox in the sub share dialog",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.share-with-sub",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.boards",
+          "boards.share-board",
+          "share-link.share-with-sub"
+        ]
+      }
+    ]
+  },
+  {
     "id": "share-collection.mode-synced",
     "label": "Synced option in the collection share dialog",
     "scope": "board",
@@ -70148,6 +70356,25 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "widget-settings.next-up.import-class-select",
+    "label": "Class to import from in Next Up settings",
+    "scope": "widget",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.next-up.settings",
+        "kind": "settings-drawer",
+        "widget_type": "nextUp",
+        "path": [
+          "widget.settings-opener"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "widget-settings.next-up.import-class",
     "label": "Import active class button in Next Up settings",
     "scope": "widget",
@@ -70370,6 +70597,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "random.show-absent",
     "label": "Mark absent students button on the Random Picker everyone-absent screen",
+    "scope": "widget",
+    "routes": [
+      {
+        "surface": "widgets.random.face",
+        "kind": "widget",
+        "widget_type": "random",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "random.select-class",
+    "label": "Select class button on a Randomizer with no class",
     "scope": "widget",
     "routes": [
       {
@@ -73790,6 +74033,54 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "widgets.seating-chart.face",
         "kind": "widget",
         "widget_type": "seating-chart",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "seating.select-class",
+    "label": "Select class button in the Seating Chart toolbar when no class is selected",
+    "scope": "widget",
+    "routes": [
+      {
+        "surface": "widgets.seating-chart.face",
+        "kind": "widget",
+        "widget_type": "seating-chart",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "stations.select-class",
+    "label": "Select class button in the Stations header when no class is selected",
+    "scope": "widget",
+    "routes": [
+      {
+        "surface": "widgets.stations.face",
+        "kind": "widget",
+        "widget_type": "stations",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "lunch-count.select-class",
+    "label": "Select class button in Lunch Count when no class is selected",
+    "scope": "widget",
+    "routes": [
+      {
+        "surface": "widgets.lunch-count.face",
+        "kind": "widget",
+        "widget_type": "lunchCount",
         "path": [],
         "needs": [
           "widget-on-stage"
@@ -81863,6 +82154,36 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "import-rubric.cancel",
+    "label": "Cancel button on the review of a Schoology rubric sent to SpartBoard",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.import",
+        "kind": "modal",
+        "path": [
+          "import-notice.open"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "import-rubric.save",
+    "label": "Save to library button on the review of a Schoology rubric sent to SpartBoard",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.import",
+        "kind": "modal",
+        "path": [
+          "import-notice.open"
+        ]
+      }
+    ]
+  },
+  {
     "id": "import-course.close",
     "label": "Close button in the Schoology course import",
     "scope": "board",
@@ -86481,6 +86802,166 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "widgets.routine-guide.face",
         "kind": "widget",
         "widget_type": "routineGuide",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ai-responsible-use.tab",
+    "label": "View tab in AI Responsible Use, by view id",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "widgets.ai-responsible-use.face",
+        "kind": "widget",
+        "widget_type": "ai-responsible-use",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ai-responsible-use.level",
+    "label": "Level button in the AI Responsible Use header, by level id",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "widgets.ai-responsible-use.face",
+        "kind": "widget",
+        "widget_type": "ai-responsible-use",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ai-responsible-use.empty-level",
+    "label": "Level choice when AI Responsible Use has no level, by level id",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "widgets.ai-responsible-use.face",
+        "kind": "widget",
+        "widget_type": "ai-responsible-use",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ai-responsible-use.clear-level",
+    "label": "Clear level button in AI Responsible Use",
+    "scope": "widget",
+    "routes": [
+      {
+        "surface": "widgets.ai-responsible-use.face",
+        "kind": "widget",
+        "widget_type": "ai-responsible-use",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ai-responsible-use.scale-column",
+    "label": "Level column in the AI Responsible Use full scale, by level id",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "widgets.ai-responsible-use.face",
+        "kind": "widget",
+        "widget_type": "ai-responsible-use",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ai-responsible-use.term",
+    "label": "Term card in AI Responsible Use, by term id",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "widgets.ai-responsible-use.face",
+        "kind": "widget",
+        "widget_type": "ai-responsible-use",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ai-responsible-use.phase-filter",
+    "label": "Phase menu in AI Responsible Use questions",
+    "scope": "widget",
+    "routes": [
+      {
+        "surface": "widgets.ai-responsible-use.face",
+        "kind": "widget",
+        "widget_type": "ai-responsible-use",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ai-responsible-use.random-question",
+    "label": "Random question button in AI Responsible Use",
+    "scope": "widget",
+    "routes": [
+      {
+        "surface": "widgets.ai-responsible-use.face",
+        "kind": "widget",
+        "widget_type": "ai-responsible-use",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ai-responsible-use.feature-question",
+    "label": "Show large button on an AI Responsible Use question, by question id",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "widgets.ai-responsible-use.face",
+        "kind": "widget",
+        "widget_type": "ai-responsible-use",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ai-responsible-use.clear-featured",
+    "label": "Stop showing the large question in AI Responsible Use",
+    "scope": "widget",
+    "routes": [
+      {
+        "surface": "widgets.ai-responsible-use.face",
+        "kind": "widget",
+        "widget_type": "ai-responsible-use",
         "path": [],
         "needs": [
           "widget-on-stage"

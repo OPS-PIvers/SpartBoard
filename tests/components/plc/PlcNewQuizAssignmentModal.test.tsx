@@ -37,6 +37,7 @@ vi.mock('react-i18next', () => ({
 const mockCreateAssignment = vi.fn();
 const mockLoadQuizData = vi.fn();
 const mockAttachSyncLinkage = vi.fn();
+const mockDetachSyncLinkage = vi.fn();
 const mockAddToast = vi.fn();
 const mockSaveDriveSnapshot = vi.fn();
 
@@ -70,6 +71,9 @@ vi.mock('@/hooks/useQuiz', () => ({
     quizzes: [fakeQuiz],
     loadQuizData: mockLoadQuizData,
     attachSyncLinkage: mockAttachSyncLinkage,
+    detachSyncLinkage: mockDetachSyncLinkage,
+    loadSyncedTranslations: () =>
+      Promise.resolve({ translations: {}, complete: true }),
     saveDriveSnapshot: mockSaveDriveSnapshot,
     isDriveConnected: true,
     saveQuiz: vi.fn(),
@@ -161,6 +165,7 @@ vi.mock('@/context/useDashboard', () => ({
 vi.mock('@/hooks/useSyncedQuizGroups', () => ({
   createSyncedQuizGroup: vi.fn().mockResolvedValue(undefined),
   callLeaveSyncedQuizGroup: vi.fn().mockResolvedValue(undefined),
+  syncedTranslationsInput: () => ({}),
 }));
 
 vi.mock('@/utils/resolveAssignmentTargets', () => ({
@@ -495,5 +500,30 @@ describe('PlcNewQuizAssignmentModal on the Quiz stepper (D21)', () => {
     await waitFor(() => {
       expect(onClose).toHaveBeenCalledTimes(1);
     });
+    expect(mockDetachSyncLinkage).not.toHaveBeenCalled();
+  });
+
+  it('unlinks the quiz and leaves the new sync group when the assignment fails to create', async () => {
+    const { createSyncedQuizGroup, callLeaveSyncedQuizGroup } =
+      await import('@/hooks/useSyncedQuizGroups');
+    vi.mocked(createSyncedQuizGroup).mockClear();
+    vi.mocked(callLeaveSyncedQuizGroup).mockClear();
+    mockAttachSyncLinkage.mockResolvedValue(undefined);
+    mockDetachSyncLinkage.mockReset();
+    mockDetachSyncLinkage.mockResolvedValue(undefined);
+    mockCreateAssignment.mockRejectedValueOnce(new Error('offline'));
+    await renderAndPickQuiz();
+
+    await act(async () => {
+      await props().onSubmit(undefined);
+    });
+
+    const groupId = vi.mocked(createSyncedQuizGroup).mock.calls[0][0].groupId;
+    expect(mockDetachSyncLinkage).toHaveBeenCalledWith('quiz-1', groupId);
+    expect(callLeaveSyncedQuizGroup).toHaveBeenCalledWith(groupId);
+    expect(mockDetachSyncLinkage.mock.invocationCallOrder[0]).toBeLessThan(
+      vi.mocked(callLeaveSyncedQuizGroup).mock.invocationCallOrder[0]
+    );
+    expect(mockAddToast).toHaveBeenCalledWith('offline', 'error');
   });
 });

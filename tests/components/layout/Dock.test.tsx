@@ -1023,6 +1023,18 @@ describe('Dock – annotation overlay guards', () => {
     );
     expect(shell.style.pointerEvents).not.toBe('none');
   });
+
+  it('lifts the dock while a drawing tool is armed too, and not when closed', () => {
+    setupMocks({ annotationActive: true, annotationTool: 'pen' });
+    const { unmount } = render(<Dock />);
+    expect(Number(screen.getByTestId('dock').style.zIndex)).toBe(
+      Z_INDEX.annotationChromeLift
+    );
+    unmount();
+    setupMocks({ annotationActive: false, annotationTool: 'select' });
+    render(<Dock />);
+    expect(screen.getByTestId('dock').style.zIndex).toBe('');
+  });
 });
 
 describe('Dock smart-paste – two-column lists become flashcards', () => {

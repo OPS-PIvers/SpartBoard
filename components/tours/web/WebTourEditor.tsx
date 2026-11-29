@@ -200,8 +200,12 @@ const WebTourEditorBody: React.FC<{
   );
   const pictureCache = useMemo(() => new Map<string, Promise<Blob>>(), []);
   const [status, setStatus] = useState('');
-  const draft = useWebTourDraft(initial, () =>
-    setStatus('Loaded new changes to this tour.')
+  const draft = useWebTourDraft(initial, (by) =>
+    setStatus(
+      by
+        ? `Loaded ${by}'s changes to this tour. Undo brings back yours.`
+        : 'Loaded new changes to this tour. Undo brings back yours.'
+    )
   );
   const { set, latest, change, saveNow, saveCheck, saveFixes } = draft;
   const [busy, setBusy] = useState(false);

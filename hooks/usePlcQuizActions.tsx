@@ -24,6 +24,7 @@ import { usePlcAutoPullSync } from '@/hooks/usePlcAutoPullSync';
 import { useQuizAssignments } from '@/hooks/useQuizAssignments';
 import type { SharedAssignmentImportMode } from '@/hooks/useQuizAssignments';
 import { logError } from '@/utils/logError';
+import { rollbackMintedSyncGroup } from '@/utils/plcSyncRollback';
 import { canEditPlcContent, getPlcMemberEmail } from '@/utils/plc';
 import { quizServedQuestionCount } from '@/utils/questionBanks';
 import { resolveQuizAssignContent } from '@/utils/quizAssignBankDraw';
@@ -123,6 +124,7 @@ export function usePlcQuizActions(plc: Plc): PlcQuizActionsApi {
     saveQuiz,
     deleteQuiz,
     attachSyncLinkage,
+    detachSyncLinkage,
     loadQuizData,
     loadSyncedTranslations,
     pullSyncedQuiz,
@@ -849,18 +851,32 @@ export function usePlcQuizActions(plc: Plc): PlcQuizActionsApi {
           (user.email ? user.email.toLowerCase() : '');
         const { sessionMode, sessionOptions, attemptLimit } =
           getQuizBehavior(meta);
-        await writePlcQuizEntry(plc.id, user.uid, {
-          plcQuizId: crypto.randomUUID(),
-          syncGroupId,
-          title: data.title,
-          questionCount: quizServedQuestionCount(data),
-          sharedByName: user.displayName ?? '',
-          sharedByEmail: ownerEmailLower,
-          sessionMode,
-          sessionOptions,
-          attemptLimit,
-          quizId: meta.id,
-        });
+        try {
+          await writePlcQuizEntry(plc.id, user.uid, {
+            plcQuizId: crypto.randomUUID(),
+            syncGroupId,
+            title: data.title,
+            questionCount: quizServedQuestionCount(data),
+            sharedByName: user.displayName ?? '',
+            sharedByEmail: ownerEmailLower,
+            sessionMode,
+            sessionOptions,
+            attemptLimit,
+            quizId: meta.id,
+          });
+        } catch (entryErr) {
+          if (groupCreatedAndLinked) {
+            await rollbackMintedSyncGroup({
+              itemId: meta.id,
+              groupId: groupCreatedAndLinked.syncGroupId,
+              detachSyncLinkage,
+              leaveGroup: callLeaveSyncedQuizGroup,
+              logScope: 'usePlcQuizActions.shareFromPicker',
+              context: { plcId: plc.id },
+            });
+          }
+          throw entryErr;
+        }
 
         addToast(
           t('plcDashboard.quizLibrary.sharePicker.sharedToast', {
@@ -871,11 +887,7 @@ export function usePlcQuizActions(plc: Plc): PlcQuizActionsApi {
         );
         setSharePickerOpen(false);
       } catch (err) {
-        // `orphanedGroup` = the group + linkage landed but the PLC header write didn't.
-        const code = groupCreatedAndLinked
-          ? 'usePlcQuizActions.shareFromPicker.orphanedGroup'
-          : 'usePlcQuizActions.shareFromPicker';
-        logError(code, err, {
+        logError('usePlcQuizActions.shareFromPicker', err, {
           plcId: plc.id,
           personalQuizId,
           ...(groupCreatedAndLinked
@@ -895,6 +907,7 @@ export function usePlcQuizActions(plc: Plc): PlcQuizActionsApi {
     [
       addToast,
       attachSyncLinkage,
+      detachSyncLinkage,
       loadQuizData,
       loadSyncedTranslations,
       personalQuizzes,

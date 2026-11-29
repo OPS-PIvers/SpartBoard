@@ -4,6 +4,7 @@
  */
 
 import { plainPromptText } from '@/utils/promptMath';
+import { useBlockReload } from '@/utils/reloadBlockers';
 import { PromptText } from '@/components/common/PromptText';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import React, { useMemo, useRef, useState } from 'react';
@@ -187,6 +188,7 @@ export const VideoActivityLivePlayer: React.FC<
   };
 
   const pacing = deriveVaLiveState(session);
+  useBlockReload(pacing.phase !== 'ended', 'live-video');
   const openId = openLiveQuestionId(pacing);
   const resultsShown = pacing.phase === 'question' && pacing.resultsShown;
   const openQuestion = openId

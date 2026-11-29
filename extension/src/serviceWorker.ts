@@ -1,5 +1,6 @@
 import {
   EXTENSION_PROTOCOL_VERSION,
+  type ExtensionUpdateStatus,
   parseWebTourPortMessage,
   progressForPage,
   WEB_TOUR_PORT,
@@ -46,7 +47,7 @@ import {
   callSpartBoard,
   chromeTokens,
   type ApiDeps,
-  type ApiFailure,
+  type TourFailure,
 } from './spartboardApi';
 import type { TourRun } from '@/components/tours/tourRunLog';
 import {
@@ -61,6 +62,7 @@ import {
 } from './tourList';
 import { createTourListWorker } from './tourListWorker';
 import { createUpdateCheck } from './updateCheck';
+import { createTourLoadCache } from './tourLoadCache';
 import { panelStepsOf, type TourStepsReply } from './tourSteps';
 import { createSchoologyWorker, STATUS_KEY } from './schoology/worker';
 import { SCHOOLOGY_CONTENT_FILE } from './schoology/messages';
@@ -86,7 +88,9 @@ declare const __SPART_VAPID_KEY__: string;
 const api: ApiDeps = {
   base: __SPART_FUNCTIONS__,
   ...chromeTokens,
-  fetch: (input, init) => fetch(input, init),
+  // Tour loads carry pictures, so they get longer than Focus's 15 seconds.
+  fetch: (input, init) =>
+    fetch(input, { ...init, signal: AbortSignal.timeout(45_000) }),
   online: () => navigator.onLine,
 };
 
@@ -120,19 +124,25 @@ const post = (setId: string, msg: WebTourPortPost) => {
 };
 
 const playback = createPlaybackController(chromeHost(post));
+const tourLoads = createTourLoadCache(() => Date.now());
 
 /** Loads a published tour and arms it, in `tab` when that's already on the tour's site (H5). */
 async function openPublished(
   setId: string,
   tab?: chrome.tabs.Tab | null
-): Promise<{ ok: true; tabId: number } | { ok: false; why: ApiFailure }> {
+): Promise<{ ok: true; tabId: number } | { ok: false; why: TourFailure }> {
+  // A View steps load moments ago is the same tour, so Start reuses its pictures.
+  const kept = tourLoads.get(setId);
   // Interactive, since a click started it and Chrome may need to ask once.
-  const loaded = await callSpartBoard(
-    api,
-    'webTourLoadV1',
-    { setId, protocol: EXTENSION_PROTOCOL_VERSION },
-    true
-  );
+  const loaded =
+    kept !== undefined
+      ? { ok: true as const, value: kept }
+      : await callSpartBoard(
+          api,
+          'webTourLoadV1',
+          { setId, protocol: EXTENSION_PROTOCOL_VERSION },
+          true
+        );
   if (!loaded.ok) return loaded;
   const opened = openedTour(setId, loaded.value);
   if (!opened) return { ok: false, why: 'not-found' };
@@ -422,6 +432,11 @@ const focus = createFocusClient({
   report: (body) => callSpartBoard(focusApi, 'focusReportV1', body),
   pushSubscription: () => chromePushSubscription(scope, __SPART_VAPID_KEY__),
 });
+const checkForUpdate = createUpdateCheck({
+  requestUpdateCheck: () => chrome.runtime.requestUpdateCheck(),
+  reload: () => chrome.runtime.reload(),
+  later: (fn) => setTimeout(fn, 500),
+});
 const handle = createExternalHandler({
   origins,
   version: chrome.runtime.getManifest().version,
@@ -444,11 +459,7 @@ const handle = createExternalHandler({
       await chrome.storage.session.remove([STATUS_KEY, SEND_STATUS_KEY]);
     return signedIn;
   },
-  checkForUpdate: createUpdateCheck({
-    requestUpdateCheck: () => chrome.runtime.requestUpdateCheck(),
-    reload: () => chrome.runtime.reload(),
-    later: (fn) => setTimeout(fn, 500),
-  }),
+  checkForUpdate,
 });
 
 chrome.runtime.onMessageExternal.addListener(
@@ -567,25 +578,40 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, reply) => {
   const msg = parseTourPanelMessage(message);
   if (!msg) return false;
   const answer = async (): Promise<
-    TourListReply | TourStartReply | TourStepsReply
+    | TourListReply
+    | TourStartReply
+    | TourStepsReply
+    | { status: ExtensionUpdateStatus }
   > => {
-    if ((await getChromeProfile()) !== 'staff')
-      return { ok: false, why: 'signed-out' };
+    // Any profile may update, so a wrong-profile panel isn't stuck on an old version.
+    if (msg.type === 'tours/update') return { status: await checkForUpdate() };
+    const profile = await getChromeProfile();
+    if (profile === 'other') return { ok: false, why: 'wrong-profile' };
+    if (profile !== 'staff') return { ok: false, why: 'signed-out' };
     if (msg.type === 'tours/steps') {
+      const kept = tourLoads.get(msg.setId);
       // Interactive, since a click asked for it and Chrome may need to ask once.
-      const loaded = await callSpartBoard(
-        api,
-        'webTourLoadV1',
-        { setId: msg.setId, link: true, protocol: EXTENSION_PROTOCOL_VERSION },
-        true
-      );
+      const loaded =
+        kept !== undefined
+          ? { ok: true as const, value: kept }
+          : await callSpartBoard(
+              api,
+              'webTourLoadV1',
+              {
+                setId: msg.setId,
+                link: true,
+                protocol: EXTENSION_PROTOCOL_VERSION,
+              },
+              true
+            );
       if (!loaded.ok) return loaded;
+      tourLoads.put(msg.setId, loaded.value);
       const tour = panelStepsOf(loaded.value);
       return tour ? { ok: true, tour } : { ok: false, why: 'not-found' };
     }
     if (msg.type === 'tours/list') {
       const cached = msg.refresh ? undefined : await loadList();
-      return cached ? { ok: true, list: cached } : tourList.refresh(true);
+      return cached ? { ok: true, list: cached } : tourList.refresh(msg.ask);
     }
     const tab =
       msg.tabId === null

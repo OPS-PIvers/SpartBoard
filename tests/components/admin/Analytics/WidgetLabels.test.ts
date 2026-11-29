@@ -74,6 +74,7 @@ const ALL_WIDGET_TYPES = [
   'focus',
   'writing',
   'agenda',
+  'ai-responsible-use',
 ] as const;
 
 // Compile-time guard — adding a WidgetType without updating this array fails to compile.

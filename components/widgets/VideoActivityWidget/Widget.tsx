@@ -108,11 +108,7 @@ import { useLibraryDelete } from '@/components/common/library/useLibraryDelete';
 import { LIBRARY_ITEM_NOUNS } from '@/components/common/library/useLibraryDeleteConfirm';
 import { useFolders } from '@/hooks/useFolders';
 import { usePlcs } from '@/hooks/usePlcs';
-import {
-  callLeaveSyncedVideoActivityGroup,
-  createSyncedVideoActivityGroup,
-} from '@/hooks/useSyncedVideoActivityGroups';
-import { writePlcVideoActivityEntry } from '@/hooks/usePlcVideoActivities';
+import { shareVideoActivityWithPlc } from '@/hooks/videoActivityPlcShare';
 import { PlcShareTargetModal } from '@/components/plc/PlcShareTargetModal';
 import { logError } from '@/utils/logError';
 import { skippedTargetsToastMessage } from '@/utils/assignTargetingSkippedToast';
@@ -205,6 +201,7 @@ const TeacherVideoActivityWidget: React.FC<{
     deleteActivity,
     duplicateActivity,
     attachSyncLinkage,
+    detachSyncLinkage,
     createTemplateSheet,
     isDriveConnected,
     reorderActivities,
@@ -539,11 +536,8 @@ const TeacherVideoActivityWidget: React.FC<{
    *   3. Write the `plcs/{plcId}/video_activities/{uuid}` header doc via
    *      `writePlcVideoActivityEntry`.
    *
-   * If step 3 fails after step 2 succeeded, the synced group + sync
-   * linkage stay in place — the local library card still shows the
-   * "Synced" pill (self-only group), and a retry of "Share with PLC"
-   * reuses the existing groupId rather than minting a new one. Idempotent
-   * on retry.
+   * If step 3 fails after step 2 minted a group, the activity is unlinked
+   * and the group left, so a retry starts clean.
    */
   const handleShareWithPlc = useCallback(
     async (
@@ -558,59 +552,21 @@ const TeacherVideoActivityWidget: React.FC<{
       // A tour's sandbox shares nothing.
       if (isSandboxed(activityMeta.id)) return;
       const data = await loadActivityData(activityMeta.driveFileId);
-
-      let syncGroupId: string;
-      if (activityMeta.sync) {
-        syncGroupId = activityMeta.sync.groupId;
-      } else {
-        syncGroupId = crypto.randomUUID();
-        await createSyncedVideoActivityGroup({
-          groupId: syncGroupId,
-          uid: user.uid,
-          title: data.title,
-          youtubeUrl: data.youtubeUrl,
-          questions: data.questions,
-          plcId,
-          behavior: activityMeta.behavior,
-          clip: data.clip,
-          notes: data.notes,
-        });
-        try {
-          await attachSyncLinkage(activityMeta.id, {
-            groupId: syncGroupId,
-            lastSyncedVersion: 1,
-          });
-        } catch (linkageErr) {
-          // Best-effort rollback so the freshly-minted group doesn't
-          // dangle with a phantom participant pointing at a local
-          // library that never recorded the linkage.
-          try {
-            await callLeaveSyncedVideoActivityGroup(syncGroupId);
-          } catch (leaveErr) {
-            logError(
-              'VideoActivityWidget.shareWithPlc.rollbackLeave',
-              leaveErr,
-              { plcId, syncGroupId }
-            );
-          }
-          throw linkageErr;
-        }
-      }
-
-      const ownerEmailLower =
-        getPlcMemberEmail(plc, user.uid) ??
-        (user.email ? user.email.toLowerCase() : '');
-      await writePlcVideoActivityEntry(plcId, user.uid, {
-        plcVideoActivityId: crypto.randomUUID(),
-        syncGroupId,
-        title: data.title,
-        youtubeUrl: data.youtubeUrl,
-        questionCount: data.questions.length,
+      await shareVideoActivityWithPlc({
+        uid: user.uid,
+        plcId,
+        meta: activityMeta,
+        data,
         sharedByName: user.displayName ?? '',
-        sharedByEmail: ownerEmailLower,
+        sharedByEmail:
+          getPlcMemberEmail(plc, user.uid) ??
+          (user.email ? user.email.toLowerCase() : ''),
+        attachSyncLinkage,
+        detachSyncLinkage,
+        logScope: 'VideoActivityWidget.shareWithPlc',
       });
     },
-    [attachSyncLinkage, loadActivityData, plcs, user]
+    [attachSyncLinkage, detachSyncLinkage, loadActivityData, plcs, user]
   );
 
   // ─── Guards ────────────────────────────────────────────────────────────────

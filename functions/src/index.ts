@@ -300,7 +300,7 @@ export {
 } from './pollCodeResolve';
 export { guidedLearningLateRevealKey } from './guidedLearningRevealKey';
 
-// Gradebook grade index and student projection (docs/plans/GRADEBOOK.md D10, D37); off until admin_settings/gradebook_index.enabled.
+// Gradebook grade index and student projection (docs/plans/shipped/GRADEBOOK.md D10, D37); off until admin_settings/gradebook_index.enabled.
 // gradeIndexQuizResponse also keeps quiz attempt history, which is always on (docs/plans/shipped/QUIZ_ATTEMPT_HISTORY.md).
 export {
   gradeIndexQuizResponse,

@@ -10,9 +10,6 @@ import { WidgetData, ChecklistConfig } from '@/types';
 
 // Mock dependencies
 vi.mock('@/context/useDashboard');
-vi.mock('@/components/common/RosterModeControl', () => ({
-  RosterModeControl: () => <div data-testid="roster-mode-control" />,
-}));
 vi.mock('lucide-react', () => ({
   CheckSquare: () => <div data-testid="check-square" />,
   Square: () => <div data-testid="square" />,
@@ -26,6 +23,8 @@ vi.mock('lucide-react', () => ({
   BookOpen: () => <div />,
   Trash2: () => <div data-testid="trash-2" />,
   Palette: () => <div data-testid="palette" />,
+  Target: () => <div />,
+  ChevronDown: () => <div />,
 }));
 // Class groups default OFF here, so these suites keep asserting the
 // pre-feature behaviour (docs/plans/shipped/ROSTER_GROUPS_INTEGRATION.md D23).
@@ -155,6 +154,51 @@ describe('ChecklistWidget', () => {
       screen.queryByRole('button', { name: 'Add tasks' })
     ).not.toBeInTheDocument();
     board.readOnly = false;
+  });
+
+  it('says no class is selected in roster mode and offers the class picker', () => {
+    const setActiveRoster = vi.fn();
+    (useDashboard as unknown as Mock).mockReturnValue({
+      ...defaultContext,
+      setActiveRoster,
+      rosters: [{ id: 'r1', name: 'Period 1', studentCount: 2, students: [] }],
+    });
+    const rosterWidget = {
+      ...mockWidget,
+      config: { ...(mockWidget.config as ChecklistConfig), mode: 'roster' },
+    } as WidgetData;
+    render(<ChecklistWidget widget={rosterWidget} />);
+    expect(screen.getByText('No class selected')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Select class'), {
+      target: { value: 'r1' },
+    });
+    expect(setActiveRoster).toHaveBeenCalledWith('r1');
+  });
+
+  it('hides the class picker on a read-only board', () => {
+    (useDashboard as unknown as Mock).mockReturnValue({
+      ...defaultContext,
+      rosters: [{ id: 'r1', name: 'Period 1', studentCount: 2, students: [] }],
+    });
+    const rosterWidget = {
+      ...mockWidget,
+      config: { ...(mockWidget.config as ChecklistConfig), mode: 'roster' },
+    } as WidgetData;
+    board.readOnly = true;
+    render(<ChecklistWidget widget={rosterWidget} />);
+    expect(screen.getByText('No class selected')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Select class')).not.toBeInTheDocument();
+    board.readOnly = false;
+  });
+
+  it('says there are no classes in roster mode with none made', () => {
+    const rosterWidget = {
+      ...mockWidget,
+      config: { ...(mockWidget.config as ChecklistConfig), mode: 'roster' },
+    } as WidgetData;
+    render(<ChecklistWidget widget={rosterWidget} />);
+    expect(screen.getByText('No classes yet')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Select class')).not.toBeInTheDocument();
   });
 
   it('renders items in manual mode', () => {

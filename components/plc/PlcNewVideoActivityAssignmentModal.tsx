@@ -53,6 +53,7 @@ import { getPlcMemberEmails, getPlcTeammateEmails } from '@/utils/plc';
 import { QuizDriveService } from '@/utils/quizDriveService';
 import { deriveSessionTargetsFromRosters } from '@/utils/resolveAssignmentTargets';
 import { logError } from '@/utils/logError';
+import { rollbackMintedSyncGroup } from '@/utils/plcSyncRollback';
 import { getVideoActivityBehavior } from '@/utils/videoActivityBehavior';
 import {
   PlcSharePickerModal,
@@ -109,8 +110,13 @@ export const PlcNewVideoActivityAssignmentModal: React.FC<
   const { t } = useTranslation();
   const { user, ensureGoogleScope, refreshGoogleToken } = useAuth();
   const { addToast, rosters } = useDashboard();
-  const { activities, loadActivityData, attachSyncLinkage, isDriveConnected } =
-    useVideoActivity(user?.uid);
+  const {
+    activities,
+    loadActivityData,
+    attachSyncLinkage,
+    detachSyncLinkage,
+    isDriveConnected,
+  } = useVideoActivity(user?.uid);
   const { createAssignment } = useVideoActivityAssignments(user?.uid);
 
   const [step, setStep] = useState<'pick' | 'configure'>('pick');
@@ -194,6 +200,7 @@ export const PlcNewVideoActivityAssignmentModal: React.FC<
 
     let createdSyncGroupId: string | null = null;
     let linkageAttached = false;
+    let assignmentCreated = false;
     try {
       const data = await loadActivityData(pickedActivity.driveFileId);
 
@@ -369,29 +376,33 @@ export const PlcNewVideoActivityAssignmentModal: React.FC<
         assignmentMode,
         { openAt: window.openAt, closeAt: window.closeAt, dueAt: window.dueAt }
       );
+      assignmentCreated = true;
       if (rules) lastRules.save(rules);
 
       addToast('Assignment created.', 'success');
       onCreated?.({ assignmentId, activityTitle: pickedActivity.title });
       onClose();
     } catch (err) {
-      if (createdSyncGroupId && linkageAttached) {
-        logError(
-          'newPlcAssignment.orphanedGroup',
-          err instanceof Error ? err : new Error(String(err)),
-          {
-            plcId: plc.id,
-            activityId: pickedActivity?.id,
-            syncGroupId: createdSyncGroupId,
-            kind: 'video-activity',
-          }
-        );
-      } else {
-        logError(
-          'PlcNewVideoActivityAssignmentModal.submit',
-          err instanceof Error ? err : new Error(String(err)),
-          { plcId: plc.id, activityId: pickedActivity?.id }
-        );
+      logError(
+        'PlcNewVideoActivityAssignmentModal.submit',
+        err instanceof Error ? err : new Error(String(err)),
+        { plcId: plc.id, activityId: pickedActivity?.id }
+      );
+      // The create batch is atomic, so a failed create left nothing pointing at the new group.
+      if (
+        createdSyncGroupId &&
+        linkageAttached &&
+        pickedActivity &&
+        !assignmentCreated
+      ) {
+        await rollbackMintedSyncGroup({
+          itemId: pickedActivity.id,
+          groupId: createdSyncGroupId,
+          detachSyncLinkage,
+          leaveGroup: callLeaveSyncedVideoActivityGroup,
+          logScope: 'PlcNewVideoActivityAssignmentModal',
+          context: { plcId: plc.id },
+        });
       }
       addToast(
         err instanceof Error
@@ -412,6 +423,7 @@ export const PlcNewVideoActivityAssignmentModal: React.FC<
     addToast,
     assignmentMode,
     attachSyncLinkage,
+    detachSyncLinkage,
     createAssignment,
     ensureGoogleScope,
     refreshGoogleToken,

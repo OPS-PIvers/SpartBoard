@@ -89,6 +89,72 @@ export function registerPrompts(server: McpServer): void {
   );
 
   server.registerPrompt(
+    'board_for_lesson',
+    {
+      title: 'Board for a lesson',
+      description: 'Build a SpartBoard classroom board for a lesson.',
+      argsSchema: {
+        lesson: opt('What the class is doing, e.g. "partner reading".'),
+        grade: opt('Grade level.'),
+      },
+    },
+    ({ lesson, grade }) =>
+      message(
+        `Build a SpartBoard board for this lesson.${line('Lesson', lesson)}${line('Grade', grade)}\n\nUse the SpartBoard skill if you have it. Read the board guide first, tell me your short plan, then build it and tell me what to check.`
+      )
+  );
+
+  server.registerPrompt(
+    'question_bank_for_unit',
+    {
+      title: 'Question bank for a unit',
+      description: 'Make a SpartBoard question bank for a unit or standards.',
+      argsSchema: {
+        topic: opt('Unit or standards, e.g. "fractions".'),
+        grade: opt('Grade level.'),
+        questions: opt('How many questions. Default 20.'),
+      },
+    },
+    ({ topic, grade, questions }) =>
+      message(
+        `Make a SpartBoard question bank for this unit.${line('Topic', topic)}${line('Grade', grade)}${line('Questions', questions)}\n\n${REVIEW_LOOP}`
+      )
+  );
+
+  server.registerPrompt(
+    'activity_wall_discussion',
+    {
+      title: 'Activity Wall for a discussion',
+      description: 'Make a SpartBoard Activity Wall where students respond.',
+      argsSchema: {
+        prompt: opt('The question students answer.'),
+        grade: opt('Grade level.'),
+      },
+    },
+    ({ prompt, grade }) =>
+      message(
+        `Make a SpartBoard Activity Wall for this discussion.${line('Prompt', prompt)}${line('Grade', grade)}\n\nUse the SpartBoard skill if you have it. Before saving, show me the prompt and settings and wait for my OK. Then save once and tell me where to find it.`
+      )
+  );
+
+  server.registerPrompt(
+    'mini_app_for_practice',
+    {
+      title: 'Mini-app for practice',
+      description:
+        'Make a SpartBoard mini-app for students to practice a skill.',
+      argsSchema: {
+        skill: opt('What students practice, e.g. "multiplying by 7".'),
+        grade: opt('Grade level.'),
+      },
+    },
+    ({ skill, grade }) =>
+      message(
+        `Make a SpartBoard mini-app for practicing this skill.${line('Skill', skill)}${line('Grade', grade)}\n\nUse the SpartBoard skill if you have it. Before saving, describe what the app will do and wait for my OK. Then save once and tell me where to find it and what to try.`
+      )
+  );
+
+  server.registerPrompt(
     'how_did_my_class_do',
     {
       title: 'How did my class do?',

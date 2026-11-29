@@ -48,6 +48,7 @@ const ITEM_LABELS: Record<string, string> = {
   mini_app: 'mini-app',
   guided_learning: 'Guided Learning activity',
   meeting_notes: 'meeting notes draft for',
+  writing_assignment: 'Writing assignment',
 };
 
 const formatDate = (ms: number): string =>

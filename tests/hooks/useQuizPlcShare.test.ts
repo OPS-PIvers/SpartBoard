@@ -113,6 +113,7 @@ describe('useQuizPlcShare', () => {
   const loadQuizData = vi.fn<Args['loadQuizData']>();
   const saveQuiz = vi.fn<Args['saveQuiz']>();
   const attachSyncLinkage = vi.fn<Args['attachSyncLinkage']>();
+  const detachSyncLinkage = vi.fn<Args['detachSyncLinkage']>();
   const loadSyncedTranslations = vi.fn<Args['loadSyncedTranslations']>();
   const shareAssignmentWithPlc = vi.fn<Args['shareAssignmentWithPlc']>();
   const stopSharingAssignmentWithPlc =
@@ -130,6 +131,7 @@ describe('useQuizPlcShare', () => {
     loadQuizData,
     saveQuiz,
     attachSyncLinkage,
+    detachSyncLinkage,
     loadSyncedTranslations,
     addToast,
     showConfirm,
@@ -180,6 +182,10 @@ describe('useQuizPlcShare', () => {
     });
     attachSyncLinkage.mockImplementation((quizId, linkage) => {
       calls.push(`attachSyncLinkage:${quizId}:${linkage.groupId}`);
+      return Promise.resolve();
+    });
+    detachSyncLinkage.mockImplementation((quizId, groupId) => {
+      calls.push(`detachSyncLinkage:${quizId}:${groupId}`);
       return Promise.resolve();
     });
     loadSyncedTranslations.mockImplementation((quizMeta) => {
@@ -470,6 +476,48 @@ describe('useQuizPlcShare', () => {
       expect(scopes.some((s) => s.includes('shareWithPlc.rollbackLeave'))).toBe(
         true
       );
+    });
+
+    it('unlinks the quiz, then leaves the new group, when the PLC header write fails', async () => {
+      mockSetDoc.mockImplementation((ref: { path: string }) => {
+        calls.push(`setDoc:${ref.path}`);
+        return ref.path.startsWith('plcs/')
+          ? Promise.reject(new Error('header failed'))
+          : Promise.resolve();
+      });
+      const { result } = renderHook(() => useQuizPlcShare(baseArgs()));
+      act(() => result.current.onShareWithPlc(meta('q1')));
+      await expect(
+        result.current.onConfirmShareWithPlc('plc-1')
+      ).rejects.toThrow('Failed to share: Title q1. Try again.');
+      expect(calls).toEqual([
+        'loadQuizData:drive-q1',
+        'loadSyncedTranslations:q1',
+        'setDoc:synced_quizzes/uuid-1',
+        'attachSyncLinkage:q1:uuid-1',
+        'setDoc:plcs/plc-1/quizzes/uuid-2',
+        'detachSyncLinkage:q1:uuid-1',
+        'callable:leaveSyncedQuizGroup',
+        'leave:uuid-1',
+      ]);
+    });
+
+    it('keeps an existing sync group when the PLC header write fails', async () => {
+      mockSetDoc.mockImplementation((ref: { path: string }) => {
+        calls.push(`setDoc:${ref.path}`);
+        return Promise.reject(new Error('header failed'));
+      });
+      const { result } = renderHook(() => useQuizPlcShare(baseArgs()));
+      act(() =>
+        result.current.onShareWithPlc(
+          meta('q1', { sync: { groupId: 'g1', lastSyncedVersion: 2 } })
+        )
+      );
+      await expect(
+        result.current.onConfirmShareWithPlc('plc-1')
+      ).rejects.toThrow('Failed to share');
+      expect(detachSyncLinkage).not.toHaveBeenCalled();
+      expect(leaveCallable).not.toHaveBeenCalled();
     });
 
     it('blocks a bank slot whose bank is not shared with the PLC', async () => {

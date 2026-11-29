@@ -27,14 +27,11 @@ import {
 } from '@/components/common/library';
 import { useRubrics } from '@/hooks/useRubrics';
 import { parseRubricCsv, rubricToCsv } from '@/utils/rubricCsv';
-import {
-  RUBRIC_MAX_LEVELS,
-  RUBRIC_MIN_LEVELS,
-  rubricMaxPoints,
-} from '@/utils/rubricPoints';
+import { rubricMaxPoints } from '@/utils/rubricPoints';
 import { useRubricLevelOrder } from '@/hooks/useRubricLevelOrder';
 import { RubricTableModal } from './RubricTableModal';
 import { isScoringGuide } from '@/utils/rubricGuide';
+import { validateRubric } from '@/utils/rubricValidate';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import { librarySharePath, parseLibraryShareLink } from '@/utils/shareRoutes';
 
@@ -54,9 +51,6 @@ const labelClass =
   'block text-slate-600 font-bold uppercase tracking-wider mb-1 text-xs';
 const inputClass =
   'w-full bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40 focus:border-brand-blue-primary px-3 py-2 text-sm';
-
-const MIN_LEVELS = RUBRIC_MIN_LEVELS;
-const MAX_LEVELS = RUBRIC_MAX_LEVELS;
 
 // Order-stable projection of the meaningful fields, used to detect unsaved
 // edits without false-positiving on key insertion order.
@@ -97,38 +91,6 @@ const blankRubric = (): Rubric => {
     createdAt: now,
     updatedAt: now,
   };
-};
-
-const validateRubric = (rubric: Rubric): string[] => {
-  const errors: string[] = [];
-  if (!rubric.title.trim()) errors.push('Rubric needs a title.');
-  if (rubric.criteria.length === 0) errors.push('Add at least one criterion.');
-  rubric.criteria.forEach((c, i) => {
-    if (c.guide) {
-      if (!c.name.trim()) errors.push(`Part ${i + 1} needs a label.`);
-      return;
-    }
-    const name = c.name.trim() || `Criterion ${i + 1}`;
-    if (!c.name.trim()) errors.push(`${name} needs a name.`);
-    if (c.levels.length < MIN_LEVELS || c.levels.length > MAX_LEVELS) {
-      errors.push(`${name} must have between 2 and 6 levels.`);
-    }
-    const seen = new Set<number>();
-    c.levels.forEach((l, li) => {
-      if (!l.label.trim())
-        errors.push(`${name}: level ${li + 1} needs a label.`);
-      if (!Number.isInteger(l.points) || l.points < 0) {
-        errors.push(
-          `${name}: level ${li + 1} points must be a whole number ≥ 0.`
-        );
-      } else if (seen.has(l.points)) {
-        errors.push(`${name}: duplicate point value ${l.points}.`);
-      } else {
-        seen.add(l.points);
-      }
-    });
-  });
-  return errors;
 };
 
 // Accepts a bare share id or a pasted rubric share link.

@@ -1,4 +1,4 @@
-// Admin Settings > District library (docs/plans/QUIZ_MCA_PRACTICE.md M29, M31).
+// Admin Settings > District library (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M29, M31).
 import React, { useMemo, useRef, useState } from 'react';
 import { Library, Loader2, Upload } from 'lucide-react';
 import { useAuth } from '@/context/useAuth';

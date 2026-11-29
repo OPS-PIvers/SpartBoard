@@ -13,6 +13,7 @@ import {
   onSnapshot,
   setDoc,
   updateDoc,
+  deleteField,
   deleteDoc,
   query,
   orderBy,
@@ -85,6 +86,8 @@ export interface UseVideoActivityResult {
     activityId: string,
     linkage: VideoActivityMetadataSyncLinkage
   ) => Promise<void>;
+  /** Clear an activity's local sync linkage (only if it still points at `groupId`); leaves the group untouched. */
+  detachSyncLinkage: (activityId: string, groupId: string) => Promise<void>;
   /**
    * Reconcile the local Drive replica with the canonical synced group.
    * Mirrors `useQuiz.pullSyncedQuiz`. No-op for unsynced activities.
@@ -496,6 +499,28 @@ export const useVideoActivity = (
     [userId]
   );
 
+  const detachSyncLinkage = useCallback(
+    async (activityId: string, groupId: string): Promise<void> => {
+      if (!userId) throw new Error('Not authenticated');
+      const metaRef = doc(
+        db,
+        'users',
+        userId,
+        VIDEO_ACTIVITIES_COLLECTION,
+        activityId
+      );
+      const snap = await getDoc(metaRef);
+      if (!snap.exists()) return;
+      if ((snap.data() as VideoActivityMetadata).sync?.groupId !== groupId) {
+        return;
+      }
+      await viewAsDirectSave(metaRef, ['sync'], () =>
+        updateDoc(metaRef, { sync: deleteField() })
+      );
+    },
+    [userId]
+  );
+
   const reorderActivities = useCallback(
     async (orderedIds: string[]): Promise<void> => {
       if (!userId) throw new Error('Not authenticated');
@@ -524,6 +549,7 @@ export const useVideoActivity = (
     duplicateActivity,
     createTemplateSheet,
     attachSyncLinkage,
+    detachSyncLinkage,
     pullSyncedVideoActivity,
     isDriveConnected: isAuthBypass || isConnected,
   });
