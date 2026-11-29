@@ -10,6 +10,8 @@ export const TourStepMenu: React.FC<{
   items: readonly TourShellStepMenuItem[];
 }> = ({ label, items }) => {
   const [open, setOpen] = useState(false);
+  // The outline scrolls and clips, so a menu near its foot opens upward.
+  const [up, setUp] = useState(false);
   const wrapper = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
@@ -49,6 +51,15 @@ export const TourStepMenu: React.FC<{
         aria-expanded={open}
         data-testid="tour-step-menu"
         onClick={() => {
+          const box = trigger.current?.closest('ol')?.getBoundingClientRect();
+          const at = trigger.current?.getBoundingClientRect();
+          const height = items.length * 34 + 16;
+          setUp(
+            !!box &&
+              !!at &&
+              at.bottom + height > box.bottom &&
+              at.top - height >= box.top
+          );
           setOpen((v) => !v);
           requestAnimationFrame(() =>
             menu.current
@@ -68,7 +79,7 @@ export const TourStepMenu: React.FC<{
           role="menu"
           aria-label={label}
           onKeyDown={onKeyDown}
-          className="absolute right-0 top-full z-20 mt-1 w-52 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 text-sm text-slate-700 shadow-lg"
+          className={`absolute right-0 z-20 w-52 ${up ? 'bottom-full mb-1' : 'top-full mt-1'} overflow-hidden rounded-xl border border-slate-200 bg-white py-1 text-sm text-slate-700 shadow-lg`}
         >
           {items.map((item) => (
             // no-tour-anchor: repeats on every step
