@@ -46,6 +46,22 @@ export class RecentlySavedWidgetIds {
     return false;
   }
 
+  // Forgets ids the snapshot dropped while this tab still had them, since that removal came from elsewhere.
+  forgetRemovedElsewhere(
+    boardId: string,
+    server: readonly WidgetData[],
+    local: readonly WidgetData[]
+  ): void {
+    const board = this.boards.get(boardId);
+    if (!board) return;
+    const serverIds = new Set(server.map((w) => w.id));
+    for (const lw of local) {
+      // A save still carrying the id can be answered by an older snapshot, so wait for it.
+      if (!serverIds.has(lw.id) && !board.get(lw.id)?.inFlight)
+        board.delete(lw.id);
+    }
+  }
+
   clear(): void {
     this.boards.clear();
   }
