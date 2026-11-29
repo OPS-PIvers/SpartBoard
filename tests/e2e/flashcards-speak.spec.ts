@@ -127,9 +127,7 @@ test('a student practises a Speak set to mastery aloud and the teacher sees it',
   expect(longest).toBeLessThan(200);
 
   await page.getByRole('button', { name: 'Teacher', exact: true }).click();
-  const speaking = page.getByRole('tab', { name: 'Speaking' });
-  await speaking.click();
-  await expect(speaking).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('button', { name: 'Speaking', exact: true }).click();
   await expect(page.getByText('Ana Student')).toBeVisible();
   await expect(page.getByText(/Said well 2 · In progress 0/)).toBeVisible();
 });
