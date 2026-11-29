@@ -941,23 +941,39 @@ export function isLostArchiveError(error: unknown): boolean {
   return details?.artifactLost === true;
 }
 
-/** A refusal no retry can pass: settles a pending entry at 'lost' so the sweep stops; true when it did. */
+/** A refusal no retry can pass: settles a pending entry ('lost', or 'archived' when Drive already holds the copy, leaving the refused Storage object alone). */
 async function settleRefusedArchive(
   deps: ArchiveDeps,
   responseRef: admin.firestore.DocumentReference,
   artifactId: string,
   message: string
-): Promise<boolean> {
+): Promise<'lost' | 'archived' | null> {
   return deps.db.runTransaction(async (tx) => {
     const fresh = await tx.get(responseRef);
     const archive = readArchiveMap(fresh.data());
     const previous = archive[artifactId];
-    if (
-      !previous ||
-      isDeleteTombstoned(previous) ||
-      typeof previous.driveFileId === 'string'
-    ) {
-      return false;
+    if (!previous || isDeleteTombstoned(previous)) return null;
+    if (typeof previous.driveFileId === 'string') {
+      if (previous.archiveStatus === 'archived') return null;
+      archive[artifactId] = { ...previous, archiveStatus: 'archived' };
+      tx.set(
+        responseRef,
+        {
+          artifactArchive: {
+            [artifactId]: {
+              archiveStatus: 'archived',
+              archivedAt: deps.now(),
+              archiveStartedAt: admin.firestore.FieldValue.delete(),
+              lastAttemptAt: admin.firestore.FieldValue.delete(),
+              archiveError: admin.firestore.FieldValue.delete(),
+              awaitingDriveSince: admin.firestore.FieldValue.delete(),
+            },
+          },
+          hasStuckArchive: computeHasStuckArchive(archive),
+        },
+        { merge: true }
+      );
+      return 'archived' as const;
     }
     archive[artifactId] = { ...previous, archiveStatus: 'lost' };
     tx.set(
@@ -974,7 +990,7 @@ async function settleRefusedArchive(
       },
       { merge: true }
     );
-    return true;
+    return 'lost' as const;
   });
 }
 
@@ -1086,7 +1102,12 @@ export async function archiveQuizArtifactCore(
     if (!keptPage) throw missing;
     throw toArchiveFailure(
       missing,
-      await settleRefusedArchive(deps, responseRef, artifactId, missing.message)
+      (await settleRefusedArchive(
+        deps,
+        responseRef,
+        artifactId,
+        missing.message
+      )) === 'lost'
     );
   }
   const kind = artifact.kind;
@@ -1184,7 +1205,12 @@ export async function archiveQuizArtifactCore(
     );
     throw toArchiveFailure(
       refused,
-      await settleRefusedArchive(deps, responseRef, artifactId, refused.message)
+      (await settleRefusedArchive(
+        deps,
+        responseRef,
+        artifactId,
+        refused.message
+      )) === 'lost'
     );
   }
 

@@ -104,7 +104,9 @@ function httpUrl(v: unknown, what: string): string {
   }
   if (u.protocol !== 'https:' && u.protocol !== 'http:') throw malformed(what);
   if (u.username || u.password) throw malformed(what);
-  return raw;
+  // The fragment never reaches a server; query params stay, since signed picture links need them.
+  const hash = raw.indexOf('#');
+  return hash < 0 ? raw : raw.slice(0, hash);
 }
 
 const SECRET_NAMES = new Set([

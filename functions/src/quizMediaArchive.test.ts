@@ -1848,6 +1848,33 @@ describe('handwriting crops', () => {
     expect(deps.deleteObject).not.toHaveBeenCalled();
   });
 
+  it('settles a refused entry that already has a Drive copy, without deleting Storage or mailing a loss', async () => {
+    const seed = cropSeed({ storagePath: VICTIM_PATH });
+    seed.response!.artifactArchive = {
+      [ARTIFACT_ID]: {
+        archiveStatus: 'failed',
+        driveFileId: 'drive-1',
+        attemptCount: 2,
+      },
+    };
+    const { db, response } = makeStubDb(seed);
+    const deps = cropDeps(db);
+    const refusal: unknown = await archiveAs(deps, null).catch(
+      (e: unknown) => e
+    );
+    expect(refusal).toMatchObject({ code: 'permission-denied' });
+    expect(isLostArchiveError(refusal)).toBe(false);
+    expect(deps.deleteObject).not.toHaveBeenCalled();
+    const entry = (response!.artifactArchive as Bag)[ARTIFACT_ID] as Bag;
+    expect(entry.archiveStatus).toBe('archived');
+    expect(entry.driveFileId).toBe('drive-1');
+    expect(response!.hasStuckArchive).toBe(false);
+    await expect(archiveAs(deps, null)).rejects.toMatchObject({
+      code: 'permission-denied',
+    });
+    expect(deps.deleteObject).not.toHaveBeenCalled();
+  });
+
   it('refuses a crop when the response has no server-written seat or scan', async () => {
     for (const mutate of [
       (seed: SeedOptions) => delete seed.response!.paperSeat,
