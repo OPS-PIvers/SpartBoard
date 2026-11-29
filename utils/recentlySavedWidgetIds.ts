@@ -6,6 +6,8 @@ export const RECENTLY_SAVED_WIDGET_TTL_MS = 30_000;
 interface Entry {
   inFlight: number;
   until: number;
+  // A snapshot holding the id arrived after its last save settled.
+  echoed: boolean;
 }
 
 // Widget ids each board save sent, so a snapshot can tell this tab's delete from another device's add.
@@ -19,8 +21,9 @@ export class RecentlySavedWidgetIds {
     const board = this.boards.get(boardId) ?? new Map<string, Entry>();
     this.boards.set(boardId, board);
     for (const id of widgetIds) {
-      const entry = board.get(id) ?? { inFlight: 0, until: 0 };
+      const entry = board.get(id) ?? { inFlight: 0, until: 0, echoed: false };
       entry.inFlight++;
+      entry.echoed = false;
       board.set(id, entry);
     }
     let settled = false;
@@ -46,7 +49,7 @@ export class RecentlySavedWidgetIds {
     return false;
   }
 
-  // Forgets ids the snapshot dropped while this tab still had them, since that removal came from elsewhere.
+  // Forgets echoed ids the snapshot dropped while this tab still had them, since that removal came from elsewhere.
   forgetRemovedElsewhere(
     boardId: string,
     server: readonly WidgetData[],
@@ -55,9 +58,13 @@ export class RecentlySavedWidgetIds {
     const board = this.boards.get(boardId);
     if (!board) return;
     const serverIds = new Set(server.map((w) => w.id));
+    for (const id of serverIds) {
+      const entry = board.get(id);
+      if (entry && entry.inFlight === 0) entry.echoed = true;
+    }
     for (const lw of local) {
-      // A save still carrying the id can be answered by an older snapshot, so wait for it.
-      if (!serverIds.has(lw.id) && !board.get(lw.id)?.inFlight)
+      // Before the server echoes a save, an older snapshot can still lack the id.
+      if (!serverIds.has(lw.id) && board.get(lw.id)?.echoed)
         board.delete(lw.id);
     }
   }

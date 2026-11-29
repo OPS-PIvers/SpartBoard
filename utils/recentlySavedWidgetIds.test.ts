@@ -50,6 +50,7 @@ describe('restore after a removal from elsewhere', () => {
     let now = 0;
     const ids = new RecentlySavedWidgetIds(() => now);
     ids.begin('b1', ['a', 'w'])();
+    ids.forgetRemovedElsewhere('b1', [w('a'), w('w')], [w('a'), w('w')]);
     now = 1_000;
     // Another device removes w; this tab still had it and accepts the snapshot.
     ids.forgetRemovedElsewhere('b1', [w('a')], [w('a'), w('w')]);
@@ -76,6 +77,22 @@ describe('restore after a removal from elsewhere', () => {
   it('waits for a running save before forgetting', () => {
     const ids = new RecentlySavedWidgetIds(() => 0);
     ids.begin('b1', ['w']);
+    ids.forgetRemovedElsewhere('b1', [], [w('w')]);
+    expect(ids.has('b1', 'w')).toBe(true);
+  });
+
+  it('keeps a just-saved id that an older snapshot lacks before the echo', () => {
+    const ids = new RecentlySavedWidgetIds(() => 0);
+    ids.begin('b1', ['a', 'w'])();
+    ids.forgetRemovedElsewhere('b1', [w('a')], [w('a'), w('w')]);
+    expect(ids.has('b1', 'w')).toBe(true);
+  });
+
+  it('needs a fresh echo after each save', () => {
+    const ids = new RecentlySavedWidgetIds(() => 0);
+    ids.begin('b1', ['w'])();
+    ids.forgetRemovedElsewhere('b1', [w('w')], [w('w')]);
+    ids.begin('b1', ['w'])();
     ids.forgetRemovedElsewhere('b1', [], [w('w')]);
     expect(ids.has('b1', 'w')).toBe(true);
   });
