@@ -691,11 +691,11 @@ describe('affected-functions.mjs feature ids', () => {
   });
 
   it('names callers of the variable-id grant helper', () => {
-    const files = fixture(
-      flags(['old-flag', 'new-flag'], ["'old-open': null"])
-    );
-    files['functions/src/featureGrant.ts'] =
-      "import { gate } from './gate';\nexport const isGlobalFeatureGranted = (id: string) => gate(id);";
+    const files: Record<string, string> = {
+      ...fixture(flags(['old-flag', 'new-flag'], ["'old-open': null"])),
+      'functions/src/featureGrant.ts':
+        "import { gate } from './gate';\nexport const isGlobalFeatureGranted = (id: string) => gate(id);",
+    };
     files['functions/src/other.ts'] =
       "import { isGlobalFeatureGranted } from './featureGrant';\nconst ID = 'some-flag';\nexport const other = () => isGlobalFeatureGranted(ID);";
     withFixture(files, (root) =>
