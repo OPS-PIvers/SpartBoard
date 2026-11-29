@@ -956,19 +956,38 @@ export const useVideoActivityAssignments = (
     [userId]
   );
 
+  const readSharedAssignment = useCallback(
+    async (shareId: string): Promise<SharedVideoActivityAssignment | null> => {
+      const snap = await getDoc(
+        doc(db, SHARED_VA_ASSIGNMENTS_COLLECTION, shareId)
+      );
+      if (!snap.exists()) return null;
+      return {
+        id: shareId,
+        ...(snap.data() as Omit<SharedVideoActivityAssignment, 'id'>),
+      };
+    },
+    []
+  );
+
   /** Read-only peek for the importer's URL-paste preview. */
   const peekSharedAssignment = useCallback<
     UseVideoActivityAssignmentsResult['peekSharedAssignment']
-  >(async (shareId) => {
-    const snap = await getDoc(
-      doc(db, SHARED_VA_ASSIGNMENTS_COLLECTION, shareId)
-    );
-    if (!snap.exists()) return null;
-    return {
-      id: shareId,
-      ...(snap.data() as Omit<SharedVideoActivityAssignment, 'id'>),
-    };
-  }, []);
+  >(
+    async (shareId) => {
+      const shared = await readSharedAssignment(shareId);
+      if (!shared?.syncGroupId) return shared;
+      // Hide Synced when the share's author has left the group; joining would be refused.
+      const offerSync = await isSyncedVideoActivityGroupParticipant(
+        shared.syncGroupId,
+        shared.originalAuthor
+      );
+      if (offerSync) return shared;
+      const { syncGroupId: _left, ...copyOnly } = shared;
+      return copyOnly;
+    },
+    [readSharedAssignment]
+  );
 
   /**
    * Import a shared-VA-assignment into the local library. Forks the read-side
@@ -987,7 +1006,7 @@ export const useVideoActivityAssignments = (
   >(
     async (shareId, options) => {
       if (!userId) throw new Error('Not authenticated');
-      const sharedDoc = await peekSharedAssignment(shareId);
+      const sharedDoc = await readSharedAssignment(shareId);
       if (!sharedDoc) {
         throw new Error('Shared video activity not found.');
       }
@@ -1123,7 +1142,7 @@ export const useVideoActivityAssignments = (
         throw err;
       }
     },
-    [userId, peekSharedAssignment, createAssignment]
+    [userId, readSharedAssignment, createAssignment]
   );
 
   const unpublishAssignmentScores = useCallback<
