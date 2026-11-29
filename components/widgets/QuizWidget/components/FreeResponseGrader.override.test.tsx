@@ -146,3 +146,51 @@ describe('FreeResponseGrader score override (D6)', () => {
     await waitFor(() => expect(onClearGrade).toHaveBeenCalledWith('ada', 'q1'));
   });
 });
+
+describe('FreeResponseGrader auto score', () => {
+  const fibQuiz = {
+    id: 'quiz-2',
+    title: 'Translated',
+    questions: [
+      {
+        id: 'q3',
+        text: 'The ___ sat on the mat.',
+        type: 'FIB',
+        correctAnswer: 'cat',
+        incorrectAnswers: [],
+        timeLimit: 0,
+        points: 2,
+      },
+    ],
+  } as unknown as QuizData;
+  const fibResponse = {
+    _responseKey: 'ada',
+    studentUid: 'u-ada',
+    status: 'completed',
+    answers: [{ questionId: 'q3', answer: 'gato', answeredAt: 1 }],
+  } as unknown as QuizResponse;
+
+  it('grades a translated blank the way Results does', async () => {
+    renderGrader({
+      quiz: fibQuiz,
+      responses: [fibResponse],
+      overrideAutoScores: true,
+      initialTarget: { questionId: 'q3', responseKey: 'ada' },
+      fibGrading: {
+        answers: { q3: { es: ['gato'] } },
+        overridesByStudentUid: { 'u-ada': { language: 'es' } },
+      },
+    });
+    expect(await screen.findByText('Auto score: 2 / 2')).toBeTruthy();
+  });
+
+  it('shows 0 for the same answer without the translated keys', async () => {
+    renderGrader({
+      quiz: fibQuiz,
+      responses: [fibResponse],
+      overrideAutoScores: true,
+      initialTarget: { questionId: 'q3', responseKey: 'ada' },
+    });
+    expect(await screen.findByText('Auto score: 0 / 2')).toBeTruthy();
+  });
+});

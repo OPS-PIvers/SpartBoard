@@ -16,6 +16,10 @@ import type {
   SubstituteShareRoster,
 } from '@/types';
 import { hasScheduledReminders } from './groupReminders';
+import {
+  startingRosterId,
+  usesClass,
+} from '@/components/common/useWidgetRoster';
 
 /** Widget-config keys holding remembered roster picks, e.g. `lastRosterIdsByQuizId`. */
 const REMEMBERED_ROSTER_KEY = /^lastRosterIdsBy/;
@@ -106,7 +110,9 @@ export function collectShareRosterIds(
   boards: Dashboard[],
   activeRosterId: string | null | undefined,
   /** per-widget-class: every widget's own class and the board's default class. */
-  perWidgetClass = false
+  perWidgetClass = false,
+  /** per-widget-class: the owner's classes and star, for widgets that show their starting class. */
+  fallback?: { rosters: Pick<ClassRoster, 'id'>[]; starId: string | null }
 ): string[] {
   const ids = new Set<string>();
   if (activeRosterId) ids.add(activeRosterId);
@@ -123,6 +129,15 @@ export function collectShareRosterIds(
         config.rosterId
       ) {
         ids.add(config.rosterId);
+      }
+      // An unstamped widget shows the class the owner would start it on.
+      if (perWidgetClass && fallback && usesClass(widget) && !config.rosterId) {
+        const start = startingRosterId(
+          fallback.rosters,
+          board.defaultRosterId,
+          fallback.starId
+        );
+        if (start) ids.add(start);
       }
       for (const key of Object.keys(config)) {
         if (!REMEMBERED_ROSTER_KEY.test(key)) continue;

@@ -67,6 +67,16 @@ export function resolveBoardClassId(
   return classIds[0] ?? null;
 }
 
+/** S13: the board's class, honoured on a view-only board whatever the viewer's flag. */
+export function boardDefaultClassId(
+  rosters: Pick<RosterLike, 'id' | 'classlinkClassId' | 'testClassId'>[],
+  defaultRosterId: string | null | undefined,
+  { perWidgetClass, readOnly }: { perWidgetClass: boolean; readOnly: boolean }
+): string | null {
+  if (!perWidgetClass && !readOnly) return null;
+  return projectClassIdFor(rosters.find((r) => r.id === defaultRosterId));
+}
+
 export function rosterForClass<T extends RosterLike>(
   rosters: T[],
   classId: string | null | undefined

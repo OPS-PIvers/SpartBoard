@@ -33,7 +33,6 @@ import {
   STEP_STATE_LABELS,
   STEP_STATE_ORDER,
   groupsForClass,
-  projectClassIdFor,
   rosterHasStudentSignIn,
   sortGroupsForBoard,
 } from '../projectSteps';
@@ -43,6 +42,7 @@ import {
   DOT_GROUP_LIMIT,
   boardClassIds,
   boardClassOptions,
+  boardDefaultClassId,
   cellKey,
   resolveBoardClassId,
   reviewCells,
@@ -171,12 +171,12 @@ export const ProjectBoardView: React.FC<ProjectBoardViewProps> = ({
     [classIds, rosters, run?.classNames]
   );
   // S13: a board with no class of its own starts on the board's class.
-  const boardDefaultClassId = perWidgetClass
-    ? projectClassIdFor(
-        rosters.find((r) => r.id === activeDashboard?.defaultRosterId)
-      )
-    : null;
-  const savedClassId = config.boardClassId ?? boardDefaultClassId;
+  const defaultClassId = boardDefaultClassId(
+    rosters,
+    activeDashboard?.defaultRosterId,
+    { perWidgetClass, readOnly }
+  );
+  const savedClassId = config.boardClassId ?? defaultClassId;
   const selectedClassId = resolveBoardClassId(
     readOnly ? (localClassId ?? savedClassId) : savedClassId,
     classIds
