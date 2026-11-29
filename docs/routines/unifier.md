@@ -1,7 +1,7 @@
 # SpartBoard Unifier — Nightly Consistency Memory
 
-_Run count: 160_
-_Last run: 2026-11-28_
+_Run count: 161_
+_Last run: 2026-11-29_
 _Base branch: dev-paul_
 
 ---
@@ -580,6 +580,7 @@ Ordered roughly by severity. Pick the top OPEN item per dimension each night. On
 
 | Date | Branch | Dimension | Action | PR |
 | ---------- | ------------------------------------------------- | --------------------- | --- | --- |
+| 2026-11-29 | `nightly/unifier-log-2026-11-29` | D1/D2/D3/D4/D5 | Aligned (run 161) — light probe of `d12b625e..dev-paul` (38 commits, 170 added/modified non-test client files). Diff-scoped greps over added lines: no cross-directory `'../../'` imports, no `<Toast`/`common/Toast`, no hand-rolled `text-xxs font-bold/black uppercase tracking-widest` labels. One brand hex: `ClaudeUsagePanel.tsx` `const NAVY = '#2d3f89'` as a recharts `<Bar fill>` — data-visualization palette, same class as D2-E6/D2-E13, left alone. One new `Widget.tsx` (`AiResponsibleUse`): empty state is an intentional icon-plus-prompt face with its own cqmin sizing (not a D1 sweep target); its front-face level switcher is `role="group"` + `aria-pressed` on an exclusive choice, outside D3's settings-panel scope — noted as a watch item, not converted. No subagents dispatched, no code shipped; `pnpm run validate` skipped per CLAUDE.md. | — |
 | 2026-11-28 | `claude/kind-johnson-fgjp8i` | D1/D2/D3/D4/D5 | Aligned (run 160) — light probe of `2f7bb1a3^..dev-paul` (67 commits, 77 added/modified non-test client files). Diff-scoped greps over added lines: no cross-directory `'../../'` imports, no `<Toast`/`common/Toast`, no `#2d3f89`/`#ad2122`/`#4356a0`, no hand-rolled `text-xxs font-bold/black uppercase tracking-widest` labels, no `aria-pressed`/`role="group"`, no `items-center justify-center` empty-state shapes, no new `Widget.tsx`/`Settings.tsx`. No subagents dispatched, no code shipped; `pnpm run validate` skipped per CLAUDE.md. | — |
 | 2026-11-27 | `nightly/unifier-log-2026-11-27` | D1/D2/D3/D4/D5 | Aligned (run 159) — light probe of `cbdb19ba^..dev-paul` (29 commits, 56 non-test client files). Diff-scoped greps over added lines: no cross-directory `'../../'` imports, no `<Toast`/`common/Toast`, no `#2d3f89`/`#ad2122`/`#4356a0`, no hand-rolled `text-xxs font-bold/black uppercase tracking-widest` labels, no `aria-pressed`/`role="group"`, no new `Widget.tsx`/`Settings.tsx`. No subagents dispatched, no code shipped; `pnpm run validate` skipped per CLAUDE.md. | — |
 | 2026-11-26 | `nightly/unifier-log-2026-11-26` | D1/D2/D3/D4/D5 | Aligned (run 158) — light probe of `aae1d8cf..dev-paul` (135 commits, 706 non-test client files). Diff-scoped greps over added lines: no cross-directory `'../../'` imports, no `<Toast`. The one `aria-pressed={selectionMode}` is a multi-select toggle, not an exclusive-choice group. `text-xxs font-black/bold uppercase tracking-widest` hits (`PdfLibraryModal.tsx` tab buttons, `Stations/IconOrImageInput.tsx` action button) are buttons, not D3 labels. `#2d3f89`/`#ad2122` in the new `components/common/library/folderColors.ts` are legacy stored-hex to folder-colour-id data keys (identity of persisted values, not styling), so treated as an exception; the other hex hit is a test fixture. 'No … yet' hits are list/modal copy, not widget empty states (D1 out of scope). No subagents dispatched, no code shipped; `pnpm run validate` skipped per CLAUDE.md. | — |
