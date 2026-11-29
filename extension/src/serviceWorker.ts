@@ -355,6 +355,9 @@ const schoology = createSchoologyWorker({
           windowId: t.windowId,
           origin: new URL(t.url as string).origin,
           ready: t.status === 'complete' && !t.discarded,
+          reviewing: new URL(t.url as string).searchParams.has(
+            'schoologyImport'
+          ),
         }))
     );
   },
@@ -395,6 +398,12 @@ chrome.webNavigation.onCommitted.addListener(({ tabId, frameId, url }) => {
 });
 // Resources moves between folders in the page, changing only the part after `#`.
 chrome.webNavigation.onReferenceFragmentUpdated.addListener(
+  ({ tabId, frameId, url }) => {
+    void schoology.navigated(tabId, frameId, url);
+  }
+);
+// Materials moves into a subfolder with pushState, so the checklist is built again.
+chrome.webNavigation.onHistoryStateUpdated.addListener(
   ({ tabId, frameId, url }) => {
     void schoology.navigated(tabId, frameId, url);
   }

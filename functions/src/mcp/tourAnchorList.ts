@@ -2058,7 +2058,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "widgets.pdf.face",
         "kind": "widget",
         "widget_type": "pdf",
-        "path": [],
+        "path": [
+          "pdf.open:pdf#row-1"
+        ],
+        "reveal": "pdf.open:pdf#row-1",
         "needs": [
           "widget-on-stage"
         ]
@@ -2070,6 +2073,26 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "label": "Upload button in PDF",
     "scope": "widget",
     "requires": "widget-restored",
+    "routes": [
+      {
+        "surface": "widgets.pdf.face",
+        "kind": "widget",
+        "widget_type": "pdf",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pdf.open",
+    "label": "Open button on a saved PDF in the PDF library, keyed row-N",
+    "scope": "field",
+    "key_pattern": "pdf#row-[1-9]\\d*",
+    "key_hint": "pdf#row-1 for the first saved PDF",
+    "row_wildcard": true,
+    "row_list": "pdf-library",
     "routes": [
       {
         "surface": "widgets.pdf.face",
@@ -5868,7 +5891,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "label": "Close button in the learning target picker",
     "scope": "board",
     "panel": true,
-    "closes": "own",
+    "closes": "board.target-picker",
+    "closes_path": [],
     "routes": [
       {
         "surface": "board.target-picker",
@@ -5949,7 +5973,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "label": "Cancel button in the learning target picker",
     "scope": "board",
     "panel": true,
-    "closes": "own",
+    "closes": "board.target-picker",
+    "closes_path": [],
     "routes": [
       {
         "surface": "board.target-picker",
@@ -5966,7 +5991,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "label": "Replace tags button in the learning target picker",
     "scope": "board",
     "panel": true,
-    "closes": "own",
+    "closes": "board.target-picker",
+    "closes_path": [],
     "routes": [
       {
         "surface": "board.target-picker",
@@ -5983,7 +6009,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "label": "Add tags or Apply button in the learning target picker",
     "scope": "board",
     "panel": true,
-    "closes": "own",
+    "closes": "board.target-picker",
+    "closes_path": [],
     "routes": [
       {
         "surface": "board.target-picker",
@@ -6025,8 +6052,12 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "schoology-push.add-category",
     "label": "Add category button in the Push to Schoology dialog",
-    "scope": "board",
+    "scope": "field",
     "panel": true,
+    "key_pattern": "schoology-push#row-[1-9]\\d*",
+    "key_hint": "schoology-push#row-1 for the first course listed",
+    "row_wildcard": true,
+    "row_list": "schoology-push-courses",
     "routes": [
       {
         "surface": "board.schoology-push",
@@ -6037,9 +6068,13 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "schoology-push.create-categories",
     "label": "Create categories button in the Push to Schoology dialog",
-    "scope": "board",
+    "scope": "field",
     "panel": true,
     "persists": true,
+    "key_pattern": "schoology-push#row-[1-9]\\d*",
+    "key_hint": "schoology-push#row-1 for the first course listed",
+    "row_wildcard": true,
+    "row_list": "schoology-push-courses",
     "routes": [
       {
         "surface": "board.schoology-push",
@@ -6062,8 +6097,12 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "schoology-push.skip-course",
     "label": "Skip this course button in the Push to Schoology dialog",
-    "scope": "board",
+    "scope": "field",
     "panel": true,
+    "key_pattern": "schoology-push#row-[1-9]\\d*",
+    "key_hint": "schoology-push#row-1 for the first course listed",
+    "row_wildcard": true,
+    "row_list": "schoology-push-courses",
     "routes": [
       {
         "surface": "board.schoology-push",
@@ -55434,55 +55473,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "flashcards.let-in",
-    "label": "Let in now button in Flashcards Study results",
-    "scope": "widget type",
-    "panel": true,
-    "persists": true,
-    "keys": [
-      "flashcards"
-    ],
-    "routes": [
-      {
-        "surface": "library.flashcards.results",
-        "kind": "panel",
-        "path": [
-          "library-shell.tab:flashcards#archive",
-          "library-shell.archive-primary-action:flashcards#row-1"
-        ],
-        "needs": [
-          "student-data",
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "flashcards.reset-student",
-    "label": "Reset this student button in Flashcards Study results",
-    "scope": "widget type",
-    "panel": true,
-    "destructive": true,
-    "persists": true,
-    "keys": [
-      "flashcards"
-    ],
-    "routes": [
-      {
-        "surface": "library.flashcards.results",
-        "kind": "panel",
-        "path": [
-          "library-shell.tab:flashcards#archive",
-          "library-shell.archive-primary-action:flashcards#row-1"
-        ],
-        "needs": [
-          "student-data",
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
     "id": "flashcards.paste-close",
     "label": "Close button in the Flashcards paste drawer",
     "scope": "widget type",
@@ -81383,6 +81373,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "label": "Study and Speaking switch in Flashcards Study results",
     "scope": "field",
     "panel": true,
+    "keys": [
+      "flashcards#speaking"
+    ],
     "routes": [
       {
         "surface": "library.flashcards.results",
@@ -87629,6 +87622,69 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "label": "Shuffle switch in the Flashcards settings panel",
     "scope": "board",
     "panel": true,
+    "routes": [
+      {
+        "surface": "board.flashcards-present",
+        "kind": "shared",
+        "widget_type": "flashcards"
+      }
+    ]
+  },
+  {
+    "id": "flashcards.present-speak-attempts",
+    "label": "Attempts per card menu in the Flashcards Speak settings panel",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.flashcards-present",
+        "kind": "shared",
+        "widget_type": "flashcards"
+      }
+    ]
+  },
+  {
+    "id": "flashcards.present-speak-example",
+    "label": "Play the example first switch in the Flashcards Speak settings panel",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.flashcards-present",
+        "kind": "shared",
+        "widget_type": "flashcards"
+      }
+    ]
+  },
+  {
+    "id": "flashcards.present-speak-auto-continue",
+    "label": "Move on by itself switch in the Flashcards Speak settings panel",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.flashcards-present",
+        "kind": "shared",
+        "widget_type": "flashcards"
+      }
+    ]
+  },
+  {
+    "id": "flashcards.present-speak-hear-it",
+    "label": "Hear it button in Flashcards Speak",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.flashcards-present",
+        "kind": "shared",
+        "widget_type": "flashcards"
+      }
+    ]
+  },
+  {
+    "id": "flashcards.present-speak-mic",
+    "label": "Speak button in Flashcards Speak",
+    "scope": "board",
     "routes": [
       {
         "surface": "board.flashcards-present",

@@ -17,7 +17,7 @@ import { setRecognizerForTests } from '@/utils/pronunciation/recognizer';
 import { LocalFlashcardAdapter } from '@/components/flashcards/adapters';
 import { FlashcardPlayer } from '@/components/flashcards/FlashcardPlayer';
 import { createFakeRecognizer } from '@/components/flashcards/speak/fakeRecognizer';
-import { FlashcardStudyResults } from '@/components/widgets/Flashcards/results/FlashcardStudyResults';
+import { FlashcardMonitor } from '@/components/widgets/Flashcards/results/FlashcardMonitor';
 
 const ref = (
   tokens: string[],
@@ -163,7 +163,18 @@ export const FlashcardsSpeakFlowDevHarness: React.FC = () => {
           />
         ) : (
           <div className="h-full overflow-y-auto pb-4">
-            <FlashcardStudyResults
+            <FlashcardMonitor
+              assignment={{
+                id: session.id,
+                sessionId: session.id,
+                setId: SET.id,
+                setTitle: SET.title,
+                teacherUid: 'teacher-1',
+                kind: 'study',
+                status: 'active',
+                createdAt: 0,
+                updatedAt: 0,
+              }}
               session={session}
               results={[
                 {
@@ -177,9 +188,14 @@ export const FlashcardsSpeakFlowDevHarness: React.FC = () => {
               ]}
               tests={{}}
               nameFor={() => 'Ana Student'}
-              onResetStudent={() => undefined}
               now={2}
               speakLanguage="es"
+              onBack={() => undefined}
+              onResetStudent={() => undefined}
+              onResolveFlag={() => Promise.resolve()}
+              letInFor={() => undefined}
+              classControls={null}
+              launchedBy={null}
             />
           </div>
         )}

@@ -508,6 +508,7 @@ export const SURFACES: TourSurfaceMap = {
     files: [
       'components/flashcards/FlashcardsMode.tsx',
       'components/flashcards/FlashcardPlayer.tsx',
+      'components/flashcards/SpeakMode.tsx',
     ],
     openerMissing: 'Present on a set row in the Flashcards library (onPresent)',
   },
