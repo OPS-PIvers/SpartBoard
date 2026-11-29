@@ -7,7 +7,7 @@ import { Toggle } from '@/components/common/Toggle';
 import { BetaUsersPanel } from '@/components/admin/BetaUsersPanel';
 import { MinTierSelect } from '@/components/admin/MinTierSelect';
 import { PermissionBuildingMultiSelect } from '@/components/admin/PermissionBuildingMultiSelect';
-import { useAdminBuildings } from '@/hooks/useAdminBuildings';
+import { useAdminBuildingsState } from '@/hooks/useAdminBuildings';
 import {
   canonicalBuildingId,
   canonicalizeBuildingIds,
@@ -63,12 +63,18 @@ export const WidgetPermissionCardBody: React.FC<
   subFeatureCount = 0,
 }) => {
   const [expanded, setExpanded] = useState(false);
-  const buildings = useAdminBuildings();
+  const { buildings, isLoading } = useAdminBuildingsState();
   const restrictedTo = canonicalizeBuildingIds(permission.buildings ?? []);
-  const buildingChip = buildings
-    .filter((b) => restrictedTo.includes(canonicalBuildingId(b.id)))
-    .map((b) => b.name)
-    .join(', ');
+  // Deleted buildings still hide the widget, so the chip names them like the picker does.
+  const orphans = isLoading
+    ? []
+    : restrictedTo.filter((id) => !buildings.some((b) => b.id === id));
+  const buildingChip = [
+    ...buildings
+      .filter((b) => restrictedTo.includes(canonicalBuildingId(b.id)))
+      .map((b) => b.name),
+    ...orphans.map((id) => `Unknown building (${id})`),
+  ].join(', ');
   const name = permission.displayName?.trim()
     ? permission.displayName
     : tool.label;

@@ -5,6 +5,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { flashcardAssignmentId } from '@/utils/publicPagePaths';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -90,13 +91,6 @@ const PROGRESS_SUBCOLLECTION = 'progress';
 const FORCED_RETRY_MS = 5000;
 // setTimeout overflows past ~24.8 days, so a far-off boundary re-arms instead.
 const MAX_TIMEOUT_MS = 2_147_483_647;
-
-const getAssignmentId = (): string | null => {
-  const match = window.location.pathname.match(
-    /^\/flashcards\/a\/([^/?#]+)\/?$/u
-  );
-  return match?.[1] ? decodeURIComponent(match[1]) : null;
-};
 
 const isSession = (value: unknown): value is Omit<FlashcardSession, 'id'> => {
   if (typeof value !== 'object' || value === null) return false;
@@ -540,7 +534,9 @@ export const FlashcardAssignmentPage: React.FC<{
 }> = ({ staff }) => {
   const { t } = useTranslation();
   const { pseudonymUid, classIds } = useStudentAuth();
-  const [assignmentId] = useState(getAssignmentId);
+  const [assignmentId] = useState(() =>
+    flashcardAssignmentId(window.location.pathname)
+  );
   const [sessionState, setSessionState] = useState<Loadable<FlashcardSession>>(
     assignmentId ? { kind: 'loading' } : { kind: 'unavailable' }
   );
