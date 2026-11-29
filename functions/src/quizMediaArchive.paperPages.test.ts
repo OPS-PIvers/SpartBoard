@@ -262,6 +262,36 @@ describe('archiving a kept page', () => {
     expect(stub.get(RESPONSE)?.hasStuckArchive).toBe(false);
   });
 
+  it('settles a dropped page with a Drive copy, deleting only its own proven transit object', async () => {
+    for (const [sourcePath, deleted] of [
+      [PATH, true],
+      ['pronunciation-models/model.onnx', false],
+      [`paper_pages/other-teacher/${SCAN}/3/2.webp`, false],
+      [`paper_pages/${TEACHER}/${SCAN}/4/2.webp`, false],
+    ] as const) {
+      const stub = seed({
+        [RESPONSE]: {
+          studentUid: 'p',
+          answers: [],
+          artifactArchive: {
+            [PAGE_ID]: {
+              archiveStatus: 'failed',
+              driveFileId: 'drive-9',
+              sourcePath,
+            },
+          },
+        },
+      });
+      const d = deps(stub.db);
+      await expect(archive(d, TEACHER)).rejects.toMatchObject({
+        code: 'not-found',
+      });
+      expect(entryOf(stub)).toMatchObject({ archiveStatus: 'archived' });
+      if (deleted) expect(d.deleteObject).toHaveBeenCalledWith(sourcePath);
+      else expect(d.deleteObject).not.toHaveBeenCalled();
+    }
+  });
+
   it('never reads a kept page from student-writable answers', async () => {
     const stub = seed({
       [RESPONSE]: {
