@@ -1,4 +1,4 @@
-import { splitGraphemes } from '@/utils/graphemes';
+import { firstGraphemeOf } from '@/utils/graphemes';
 
 export type EmojiGroup = { leaf: string; emoji: ReadonlyArray<string> };
 
@@ -100,5 +100,5 @@ export function firstGrapheme(text: string): string {
     const first = segmenter.segment(trimmed)[Symbol.iterator]().next();
     return first.done ? '' : first.value.segment;
   }
-  return splitGraphemes(trimmed)[0] ?? '';
+  return firstGraphemeOf(trimmed);
 }

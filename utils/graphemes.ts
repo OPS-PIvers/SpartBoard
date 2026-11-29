@@ -6,16 +6,21 @@ const isRegionalIndicator = (cp: number) => cp >= 0x1f1e6 && cp <= 0x1f1ff;
 const isTagChar = (cp: number) => cp >= 0xe0020 && cp <= 0xe007f;
 
 // Manual emoji cluster walk for engines without Intl.Segmenter: base + VS16/VS15 + skin tone + ZWJ joins + keycap + flag pairs + tag sequences.
-function walkEmojiCluster(codePoints: number[]): string {
-  let end = 1;
+function emojiClusterEnd(text: string, start: number): number {
+  const at = (index: number): number | undefined => text.codePointAt(index);
+  const width = (cp: number) => (cp > 0xffff ? 2 : 1);
+  const first = at(start) ?? 0;
+  let end = start + width(first);
+  const second = at(end);
   if (
-    isRegionalIndicator(codePoints[0]) &&
-    isRegionalIndicator(codePoints[1])
+    isRegionalIndicator(first) &&
+    second !== undefined &&
+    isRegionalIndicator(second)
   ) {
-    end = 2;
+    end += width(second);
   }
   for (;;) {
-    const cp = codePoints[end];
+    const cp = at(end);
     if (cp === undefined) break;
     if (
       isVariationSelector(cp) ||
@@ -23,32 +28,38 @@ function walkEmojiCluster(codePoints: number[]): string {
       cp === KEYCAP ||
       isTagChar(cp)
     ) {
-      end += 1;
+      end += width(cp);
       continue;
     }
-    if (cp === ZWJ && codePoints[end + 1] !== undefined) {
-      end += 2;
+    if (cp === ZWJ) {
+      const joined = at(end + 1);
+      if (joined === undefined) break;
+      end += 1 + width(joined);
       continue;
     }
     break;
   }
-  return String.fromCodePoint(...codePoints.slice(0, end));
+  return end;
 }
 
-/** Splits text into grapheme clusters, with a manual emoji walk where Intl.Segmenter is missing. */
-export function splitGraphemes(text: string): string[] {
+/** Lazily yields grapheme clusters, with a manual emoji walk where Intl.Segmenter is missing. */
+export function* iterateGraphemes(text: string): Generator<string> {
   if (typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function') {
     const segmenter = new Intl.Segmenter(undefined, {
       granularity: 'grapheme',
     });
-    return Array.from(segmenter.segment(text), (part) => part.segment);
+    for (const part of segmenter.segment(text)) yield part.segment;
+    return;
   }
-  const codePoints = Array.from(text, (ch) => ch.codePointAt(0) ?? 0);
-  const clusters: string[] = [];
-  for (let at = 0; at < codePoints.length;) {
-    const cluster = walkEmojiCluster(codePoints.slice(at));
-    clusters.push(cluster);
-    at += Array.from(cluster).length;
+  for (let at = 0; at < text.length;) {
+    const end = emojiClusterEnd(text, at);
+    yield text.slice(at, end);
+    at = end;
   }
-  return clusters;
+}
+
+/** The first grapheme cluster of the text, or an empty string. */
+export function firstGraphemeOf(text: string): string {
+  for (const cluster of iterateGraphemes(text)) return cluster;
+  return '';
 }

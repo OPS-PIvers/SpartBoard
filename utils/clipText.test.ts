@@ -38,4 +38,21 @@ describe('clipText', () => {
       'ab' + FAMILY
     );
   });
+
+  it('clips megabyte input quickly, with and without Intl.Segmenter', () => {
+    const big = 'ab😀 '.repeat(250_000);
+    const timed = () => {
+      const start = performance.now();
+      const out = clipText(big, 30_000);
+      expect(performance.now() - start).toBeLessThan(500);
+      expect(out.length).toBeLessThanOrEqual(30_000);
+      expect(big.startsWith(out)).toBe(true);
+    };
+    timed();
+    vi.stubGlobal(
+      'Intl',
+      Object.create(Intl, { Segmenter: { value: undefined } })
+    );
+    timed();
+  });
 });
