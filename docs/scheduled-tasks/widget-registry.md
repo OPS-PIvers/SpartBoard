@@ -3,8 +3,10 @@
 _Audit model: claude-sonnet-4-6_
 _Action model: claude-opus-4-6_
 _Audit cadence: daily_
-_Last audited: 2026-11-28_
+_Last audited: 2026-11-29_
 _Last action: 2026-10-07 — LOW `projects` scaling base updated to 620×560 to match its spawn size. Prior: 2026-09-26 — LOW `WIDGET_DEFAULTS` `as XConfig` trio resolved for `specialist-schedule`/`graphic-organizer`/`reveal-grid`: changed all three from `as` to `satisfies` per the skill's Step 5 guidance, with no field changes needed since every required field was already present. Moved to Completed._
+
+_2026-11-29: Daily audit (Sunday), against `origin/dev-paul` (`15eef0333`) from a worktree (rebase replays ~8.6k commits and conflicts; merge conflicts in ~130 files). `WidgetType` 72; `WIDGET_DEFAULTS` 72/72; `WIDGET_GRADE_LEVELS` covers all 72 (plus `magic`/`record`/`remote`); `WIDGET_COMPONENTS` 71/72 (only `sticker`, documented); `tools.ts` gaps are the 7 documented exclusions. All 69 `lazyNamed()` calls resolve to a real export (scripted, following `export *` chains). 0 new issues._
 
 _2026-11-28: Daily audit (Saturday), run against a `origin/dev-paul` worktree (`d12b625ed`) because rebasing `scheduled-tasks` replays ~8.6k commits and merging conflicts in `utils/rubricPoints.ts`. `WidgetType` 71; `WIDGET_COMPONENTS` 70/71 (only `sticker`, documented); `WIDGET_SETTINGS_COMPONENTS` 68/71 (`sticker`, `blooms-detail`, `onboarding`, documented); `WIDGET_DEFAULTS` 71/71, 0 orphans; `tools.ts` gaps are the 7 documented exclusions, extras `magic`/`record`/`remote` are InternalToolType; `WIDGET_GRADE_LEVELS` covers all 71 plus the 3 internal tools. 68 `lazyNamed()` calls checked against target exports with a simple name search, with 0 real mismatches (PollWidget resolves through its `index.ts`; Catalyst `@/` paths skipped, and type-check passes). 0 new issues; open items unchanged._
 

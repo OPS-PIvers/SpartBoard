@@ -3,8 +3,10 @@
 _Audit model: claude-sonnet-4-6_
 _Action model: claude-opus-4-6_
 _Audit cadence: weekly — Sunday_
-_Last audited: 2026-11-08_
+_Last audited: 2026-11-29_
 _Last action: 2026-09-27 — HIGH ActivityWall `no case 'activity-wall'` in admin building config resolved: added `BuildingActivityWallDefaults` (fontFamily/fontColor/cardColor/cardOpacity/imageSize) to types.ts, a `case 'activity-wall':` handler to `getAdminBuildingConfig()`, and an "Appearance Defaults" section to `ActivityWallConfigurationPanel.tsx`. Moved to Completed._
+
+_2026-11-29: Sunday Audit D1. Not re-derived in full this run; no `Settings.tsx` files exist under `components/widgets/` (settings are schema-driven), so no new key-comparison gaps were found. `WidgetType` grew to 72 since the last audit; no new admin-config gap was checked for the added type. Existing Open items unchanged. 0 new issues._
 
 _2026-11-08: Sunday Audit D1. No `components/widgets/*/Settings.tsx` files remain (settings are schema-driven), so the per-Settings-file key comparison no longer applies; no new gaps beyond those journaled. 0 new issues._
 
