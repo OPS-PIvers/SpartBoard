@@ -278,6 +278,38 @@ describe('LunchCountWidget', () => {
     expect(updatePayload.config.assignments).not.toHaveProperty('John Doe');
   });
 
+  it('keeps a same-name sibling assigned when one legacy name-keyed student is unassigned', async () => {
+    (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+      ...mockDashboardContext,
+      rosters: [
+        {
+          id: 'roster-1',
+          name: 'Class 1A',
+          students: [
+            { id: 's1', firstName: 'Emma', lastName: 'Smith' },
+            { id: 's2', firstName: 'Emma', lastName: 'Smith' },
+          ],
+        },
+      ],
+    });
+    render(
+      <LunchCountWidget
+        widget={createWidget({ assignments: { 'Emma Smith': 'home' } })}
+      />
+    );
+
+    const homeZone = screen.getByTestId('home-zone');
+    const chips = await within(homeZone).findAllByText('Emma Smith');
+    expect(chips).toHaveLength(2);
+    fireEvent.click(chips[0]);
+
+    const [, payload] = mockDashboardContext.updateWidget.mock.calls.at(-1) as [
+      string,
+      { config: LunchCountConfig },
+    ];
+    expect(Object.values(payload.config.assignments ?? {})).toEqual(['home']);
+  });
+
   it('renders correctly for middle school without interactive DND', () => {
     const widget = createWidget({
       schoolSite: 'orono-middle-school',

@@ -47,6 +47,7 @@ import { toLunchCountSchoolSite } from '@/config/buildings';
 import { WidgetLayout } from '../WidgetLayout';
 import { hexToRgba } from '@/utils/styles';
 import { tourAttr } from '@/config/tourAnchors';
+import { applyAssignment } from './applyAssignment';
 
 const PEEK_AUTO_DISMISS_MS = 4000;
 
@@ -470,17 +471,12 @@ export const LunchCountWidget: React.FC<{ widget: WidgetData }> = ({
 
   const updateAssignment = useCallback(
     (student: string, type: 'hot' | 'bento' | 'home' | null) => {
-      const newAssignments = { ...assignmentsRef.current };
-      // Always clear a legacy name-keyed entry for this student — otherwise
-      // it either keeps re-surfacing via the read-path fallback after an
-      // unassign, or lingers as orphaned data after a direct reassignment.
-      const legacyName = activeRoster.find((s) => s.id === student)?.name;
-      if (legacyName) delete newAssignments[legacyName];
-      if (type === null) {
-        delete newAssignments[student];
-      } else {
-        newAssignments[student] = type;
-      }
+      const newAssignments = applyAssignment(
+        assignmentsRef.current,
+        activeRoster,
+        student,
+        type
+      );
       assignmentsRef.current = newAssignments;
       updateWidget(widget.id, { config: { assignments: newAssignments } });
     },
