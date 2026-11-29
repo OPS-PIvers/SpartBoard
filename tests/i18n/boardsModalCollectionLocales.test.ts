@@ -166,15 +166,6 @@ const TEMPLATE_PICKER_TRANSLATED_KEYS: [string[], string][] = [
   [['templatePicker', 'kindCollection'], en.templatePicker.kindCollection],
 ];
 
-/** sidebar.boards keys that were stored as English placeholders */
-const SIDEBAR_BOARDS_TRANSLATED_KEYS: [string[], string][] = [
-  [
-    ['sidebar', 'boards', 'activeCollection'],
-    en.sidebar.boards.activeCollection,
-  ],
-  [['sidebar', 'boards', 'manageAll'], en.sidebar.boards.manageAll],
-];
-
 // ---------------------------------------------------------------------------
 // Helper: walk a dotted path into a nested object
 // ---------------------------------------------------------------------------
@@ -211,12 +202,6 @@ describe('EN locale — boards/collections i18n baseline', () => {
   });
   it('has templatePicker.title', () => {
     expect(en.templatePicker).toHaveProperty('title');
-  });
-  it('has sidebar.boards.activeCollection', () => {
-    expect(en.sidebar.boards).toHaveProperty('activeCollection');
-  });
-  it('has sidebar.boards.manageAll', () => {
-    expect(en.sidebar.boards).toHaveProperty('manageAll');
   });
 });
 
@@ -372,30 +357,6 @@ describe.each(NON_EN)(
   '$code locale — templatePicker translated (not EN placeholder)',
   ({ code, locale }) => {
     for (const [keyPath, enValue] of TEMPLATE_PICKER_TRANSLATED_KEYS) {
-      const dotted = keyPath.join('.');
-      it(`${code}: ${dotted} is not the English placeholder`, () => {
-        const val = get(locale, keyPath);
-        expect(
-          val,
-          `${code}.${dotted} is missing — key must be present in non-EN locale`
-        ).toBeDefined();
-        expect(
-          val,
-          `${code}.${dotted} is still the verbatim English string "${enValue}" — needs a real translation`
-        ).not.toBe(enValue);
-      });
-    }
-  }
-);
-
-// ---------------------------------------------------------------------------
-// Non-EN locales: sidebar.boards must NOT carry EN placeholder strings
-// ---------------------------------------------------------------------------
-
-describe.each(NON_EN)(
-  '$code locale — sidebar.boards translated (not EN placeholder)',
-  ({ code, locale }) => {
-    for (const [keyPath, enValue] of SIDEBAR_BOARDS_TRANSLATED_KEYS) {
       const dotted = keyPath.join('.');
       it(`${code}: ${dotted} is not the English placeholder`, () => {
         const val = get(locale, keyPath);

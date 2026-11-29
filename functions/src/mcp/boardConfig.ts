@@ -27,6 +27,8 @@ export interface WidgetAccessContext {
   selectedBuildings: string[];
   savedWidgetConfigs: Record<string, Doc>;
   materialsPreferences?: Doc;
+  /** The teacher's saved Time Tool starting length in seconds; 0 or missing means the building default. */
+  timeToolStartSeconds?: number;
   /** Filled on first use so a board of gated widgets reads tier and beta grants once. */
   cache?: { tier?: Promise<string>; beta?: Map<string, Promise<boolean>> };
 }
@@ -61,6 +63,9 @@ export async function loadWidgetAccessContext(
         ) as Record<string, Doc>)
       : {},
     ...(isObject(rawMaterials) ? { materialsPreferences: rawMaterials } : {}),
+    ...(typeof data.timeToolStartSeconds === 'number'
+      ? { timeToolStartSeconds: data.timeToolStartSeconds }
+      : {}),
   };
 }
 
@@ -153,6 +158,8 @@ export interface WidgetConfigSources {
   savedAppearance?: Doc;
   /** Account-wide Materials picks, which addWidget seeds under Claude's settings. */
   materialsPreferences?: Doc;
+  /** The teacher's saved Time Tool starting length, layered over the building default. */
+  timerStartSeconds?: number;
 }
 
 /** The two account layers for one widget type, read the same way addWidget reads them. */
@@ -163,6 +170,7 @@ export function widgetConfigSources(
     | 'selectedBuildings'
     | 'savedWidgetConfigs'
     | 'materialsPreferences'
+    | 'timeToolStartSeconds'
   >,
   type: string
 ): WidgetConfigSources {
@@ -175,6 +183,9 @@ export function widgetConfigSources(
     savedAppearance: ctx.savedWidgetConfigs[type],
     ...(type === 'materials' && ctx.materialsPreferences
       ? { materialsPreferences: ctx.materialsPreferences }
+      : {}),
+    ...(type === 'time-tool' && ctx.timeToolStartSeconds
+      ? { timerStartSeconds: ctx.timeToolStartSeconds }
       : {}),
   };
 }
@@ -207,7 +218,14 @@ export function buildWidgetConfig(
   if (!checked.ok) return checked;
   const merged = WIDGET_CONFIG_RUNTIME.mergeWidgetConfig(
     WIDGET_CONFIG_RUNTIME.defaults[type]?.config,
-    sources.buildingDefaults,
+    type === 'time-tool'
+      ? WIDGET_CONFIG_RUNTIME.fitTimeToolClock(
+          WIDGET_CONFIG_RUNTIME.withTimerStartSeconds(
+            sources.buildingDefaults,
+            sources.timerStartSeconds ?? 0
+          )
+        )
+      : sources.buildingDefaults,
     sources.savedAppearance,
     type === 'materials'
       ? {

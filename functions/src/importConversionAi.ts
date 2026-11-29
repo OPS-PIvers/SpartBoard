@@ -330,13 +330,9 @@ const decodeEntities = (text: string): string =>
 export const toPlainText = (raw: string): string =>
   decodeEntities(raw.replace(/<[^>]*>?/g, ' ')).replace(/[<>]/g, ' ');
 
-// A scheme, a protocol-relative path, or a dotted host such as evil.example.
-const LINK_LIKE =
-  /(?:\b(?:https?|ftp|file|data|javascript|vbscript|mailto|blob|tel|sms):|\/\/|www\.|[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}\b)/i;
-
-// Ordinary prose: a scheme needs text right after its colon and a dotted host needs a real TLD, so "Data: facts", Node.js and St.Paul pass.
+// Ordinary prose: a scheme needs text after its colon (javascript: never passes), a dotted host a real TLD; "Data: facts", Node.js pass.
 const TEXT_LINK =
-  /(?:\b(?:https?|ftp|file|data|javascript|vbscript|mailto|blob|tel|sms):(?=\S)|\/\/|\bwww\.|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|org|net|edu|gov|io|co|us|info|biz|ly|me|app|dev|xyz|ru|cn|tk|top|site|online|link|click)\b)/i;
+  /(?:\b(?:https?|ftp|file|data|javascript|vbscript|mailto|blob|tel|sms):(?=\S)|\bjavascript:|\/\/|\bwww\.|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|org|net|edu|gov|io|co|us|info|biz|ly|me|app|dev|xyz|ru|cn|tk|top|site|online|link|click|be|gl|ai|tv|gg|ca|uk|to|cc)\b)/i;
 
 const escapeHtml = (text: string): string =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -350,7 +346,7 @@ export function safeBoardConfig(
     const raw = config[key];
     if (typeof raw !== 'string') continue;
     const value = clean(toPlainText(raw), MAX_BOARD_TEXT_CHARS);
-    if (!value || LINK_LIKE.test(value)) continue;
+    if (!value || TEXT_LINK.test(value)) continue;
     safe[key] = HTML_CONFIG_KEYS.has(`${widgetType}.${key}`)
       ? escapeHtml(value)
       : value;

@@ -3,15 +3,17 @@ import { FileText, Trash2, GripVertical } from 'lucide-react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { PdfItem } from '@/types';
+import { tourFieldAttr } from '@/config/tourAnchors';
 
 interface SortableRowProps {
   pdf: PdfItem;
+  index: number;
   onOpen: (pdf: PdfItem) => void;
   onDelete: (id: string, storagePath: string) => void;
 }
 
 export const SortableRow: React.FC<SortableRowProps> = React.memo(
-  ({ pdf, onOpen, onDelete }) => {
+  ({ pdf, index, onOpen, onDelete }) => {
     const {
       attributes,
       listeners,
@@ -86,7 +88,6 @@ export const SortableRow: React.FC<SortableRowProps> = React.memo(
           className="flex items-center shrink-0"
           style={{ gap: 'min(4px, 1cqmin)' }}
         >
-          {/* no-tour-anchor: one row per saved PDF, generated from the library list */}
           <button
             onClick={() => onOpen(pdf)}
             className="bg-red-600 hover:bg-red-700 text-white rounded-lg font-black uppercase tracking-wider transition-colors"
@@ -95,6 +96,7 @@ export const SortableRow: React.FC<SortableRowProps> = React.memo(
               fontSize: 'min(10px, 2.5cqmin)',
             }}
             title="Open PDF"
+            {...tourFieldAttr('pdf.open', 'pdf', `row-${index + 1}`)}
           >
             Open
           </button>

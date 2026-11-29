@@ -22,7 +22,10 @@ vi.mock('firebase/firestore', () => ({
   serverTimestamp: vi.fn(),
 }));
 
-vi.mock('@/hooks/useAdminBuildings', () => ({ useAdminBuildings: () => [] }));
+vi.mock('@/hooks/useAdminBuildings', () => ({
+  useAdminBuildings: () => [],
+  useAdminBuildingsState: () => ({ buildings: [], isLoading: false }),
+}));
 vi.mock('@/hooks/useStorage', () => ({
   useStorage: () => ({ uploadWeatherImage: vi.fn() }),
 }));

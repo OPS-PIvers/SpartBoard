@@ -425,6 +425,27 @@ describe('dryRunTour authoring checks', () => {
     ]);
   });
 
+  it('keeps the editor open when a target picker Apply closes only the picker', () => {
+    const report = dryRunTour(
+      [
+        step('library-shell.new:quiz', 'click'),
+        step('library-shell.new-menu-item:quiz#item-1', 'click'),
+        step('quiz-editor.add-question:quiz', 'click'),
+        step('target-picker.search', 'click'),
+        step('target-picker.apply', 'click'),
+        step('quiz-editor.add-question:quiz'),
+      ],
+      {
+        widgets: ['quiz'],
+        materials: [{ kind: 'quiz', source: 'created', label: 'A quiz' }],
+      }
+    );
+    expect(report.errors).toEqual([]);
+    expect(messages(report.warnings)).not.toContainEqual(
+      expect.stringContaining('closed')
+    );
+  });
+
   it('warns on settings steps on two widgets back to back', () => {
     const report = dryRunTour(
       [

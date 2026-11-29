@@ -29,6 +29,7 @@ import {
   sheetRowKey,
 } from './lunchCountFormat';
 import { useSentDetails } from '../useSentDetails';
+import { applyAssignment } from '../applyAssignment';
 
 export interface LunchStudent {
   id: string;
@@ -193,14 +194,12 @@ export function useLunchCountModel(widget: WidgetData) {
 
   const updateAssignment = useCallback(
     (student: string, type: LunchZoneId | null) => {
-      const newAssignments = { ...assignmentsRef.current };
-      const legacyName = activeRoster.find((s) => s.id === student)?.name;
-      if (legacyName) delete newAssignments[legacyName];
-      if (type === null) {
-        delete newAssignments[student];
-      } else {
-        newAssignments[student] = type;
-      }
+      const newAssignments = applyAssignment(
+        assignmentsRef.current,
+        activeRoster,
+        student,
+        type
+      );
       assignmentsRef.current = newAssignments;
       updateWidget(widget.id, { config: { assignments: newAssignments } });
     },

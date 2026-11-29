@@ -119,9 +119,7 @@
       "create": "Create",
       "enterBoardData": "Paste your board data here:",
       "imported": "Imported",
-      "activeCollection": "Active Folder",
-      "rootBoards": "Boards",
-      "manageAll": "Manage all boards"
+      "rootBoards": "Boards"
     },
     "classes": {
       "title": "My Classes",
@@ -3178,7 +3176,8 @@
         "lost": "Recording lost",
         "deleting": "Delete pending",
         "deleted": "Deleted",
-        "delete-failed": "Delete failed"
+        "delete-failed": "Delete failed",
+        "unmatched": "Not matched"
       }
     }
   },

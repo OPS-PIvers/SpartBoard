@@ -159,11 +159,6 @@ const KNOWN_COPIES: Record<string, string[]> = {
     'SessionRow',
     'StatTile',
   ],
-  'components/widgets/Flashcards/results/FlashcardStudyResults.tsx': [
-    'SegmentedTabs',
-    'SessionRow',
-    'StatTile',
-  ],
   // AB-258
   'components/widgets/GuidedLearning/components/results/StudentProgressLine.tsx':
     ['StudentProgressLine'],

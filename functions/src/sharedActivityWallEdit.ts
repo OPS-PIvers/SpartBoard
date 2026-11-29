@@ -335,8 +335,8 @@ export async function handleSaveSharedActivityWall(
     const sessionPatch: Record<string, unknown> = { ...input.changes };
     if (typeof patch.allowGuests === 'boolean')
       sessionPatch.driveVisibility = patch.allowGuests ? 'anyone' : 'domain';
-    if (typeof patch.layout === 'string' && patch.layout !== 'timeline')
-      sessionPatch.timelineDates = false;
+    if (typeof patch.layout === 'string')
+      sessionPatch.timelineDates = patch.layout === 'timeline';
 
     let classIds = effectiveWallClassIds(entry);
     if (input.myClassIds) {

@@ -1879,8 +1879,11 @@ export const useQuizAssignments = (
           canonicalFields = {
             ...canonicalFields,
             bankSlots: canonicalFields.bankSlots.map((slot) => {
-              // District library banks are readable by all staff and stay linked.
-              if (slot.districtItemId) return slot;
+              // District slots stay linked but unpinned, so the loader verifies the district item.
+              if (slot.districtItemId) {
+                const { syncOwnerUid: _p, ...district } = slot;
+                return district;
+              }
               const { syncGroupId: _g, syncOwnerUid: _o, ...unbound } = slot;
               return unbound;
             }),

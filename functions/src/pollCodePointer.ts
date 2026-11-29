@@ -85,12 +85,25 @@ function parked(p: ReturnType<typeof pointerFor>) {
   return rest;
 }
 
+/** A deleted or retired session can't be resumed, so its voter salt goes; a resumable one keeps it so a device keeps its voter id. */
+async function dropVoterSaltOfEndedSession(
+  db: Firestore,
+  sessionId: string,
+  change: Change
+): Promise<void> {
+  if (!change.before.exists || !isJoinable(change.before.data())) return;
+  const now = await db.collection('poll_sessions').doc(sessionId).get();
+  if (now.exists && isJoinable(now.data())) return;
+  await db.collection('poll_voter_salts').doc(sessionId).delete();
+}
+
 export async function handlePollSessionWrite(
   db: Firestore,
   sessionId: string,
   change: Change | undefined
 ): Promise<void> {
   if (!change) return;
+  await dropVoterSaltOfEndedSession(db, sessionId, change);
   const code = codeOfSessionId(sessionId);
   if (!code) return;
   const pointerRef = db.collection('poll_codes').doc(code);

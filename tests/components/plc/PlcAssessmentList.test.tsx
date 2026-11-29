@@ -75,6 +75,11 @@ vi.mock('@/hooks/usePaperAnswerSheetsSettings', () => ({
   usePaperAnswerSheetsSettings: () => ({ enabled: mockPaperSheetsOn }),
 }));
 
+let mockGroups = new Map<string, { participants: Record<string, unknown> }>();
+vi.mock('@/hooks/useSyncedQuizGroups', () => ({
+  useSyncedQuizGroupsByIds: () => ({ groups: mockGroups, loading: false }),
+}));
+
 const teammatePrintProps = vi.fn();
 vi.mock('@/components/plc/PlcTeammatePrintModal', () => ({
   PlcTeammatePrintModal: (props: Record<string, unknown>) => {
@@ -283,6 +288,7 @@ function setDefaults() {
   teammatePrintProps.mockClear();
   promptResult = 'Renamed CFA';
   mockMembers = members;
+  mockGroups = new Map();
   mockInLibraryGroups = [];
   mockDriveConnected = true;
   mockLibrary = [
@@ -540,6 +546,29 @@ describe('PlcAssessmentList', () => {
     expect(props.plcQuizId).toBe('lib-1');
     // The caller is never in their own picker.
     expect(props.teammates.map((m) => m.uid)).toEqual(['uid-bob', 'uid-carol']);
+  });
+
+  it('leaves a viewer out of the picker unless already in the quiz group', () => {
+    const viewer = (uid: string): PlcMember => ({
+      ...members[1],
+      uid,
+      email: `${uid}@school.edu`,
+      displayName: uid,
+      role: 'viewer',
+    });
+    mockMembers = [...members, viewer('uid-vera'), viewer('uid-vic')];
+    mockGroups = new Map([['g-lib', { participants: { 'uid-vic': {} } }]]);
+    render(<PlcAssessmentList plc={plc} onCloseDashboard={vi.fn()} />);
+    openKebab(rowByTitle('Ratios warm-up'));
+    fireEvent.click(screen.getByRole('menuitem', { name: printMenuItem }));
+    const props = teammatePrintProps.mock.calls.at(-1)?.[0] as {
+      teammates: PlcMember[];
+    };
+    expect(props.teammates.map((m) => m.uid)).toEqual([
+      'uid-bob',
+      'uid-carol',
+      'uid-vic',
+    ]);
   });
 
   it('hides the teammate print action when a gate is closed', () => {

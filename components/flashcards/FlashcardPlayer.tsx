@@ -1339,6 +1339,7 @@ export const FlashcardPlayer: React.FC<FlashcardPlayerProps> = ({
                 )}
                 <SelectSetting
                   label={t('flashcards.speak.editor.attempts')}
+                  anchor={tourAttr('flashcards.present-speak-attempts')}
                   value={speakSettings.attempts}
                   min={SPEAK_ATTEMPTS_MIN}
                   max={SPEAK_ATTEMPTS_MAX}
@@ -1353,6 +1354,7 @@ export const FlashcardPlayer: React.FC<FlashcardPlayerProps> = ({
                 />
                 <ToggleSetting
                   label={t('flashcards.speak.editor.example')}
+                  anchor={tourAttr('flashcards.present-speak-example')}
                   checked={speakSettings.example}
                   disabled={Boolean(speak?.locked)}
                   dark={dark}
@@ -1360,9 +1362,9 @@ export const FlashcardPlayer: React.FC<FlashcardPlayerProps> = ({
                     setSpeakPrefs((prefs) => ({ ...prefs, example }))
                   }
                 />
-                {/* no-tour-anchor: student player setting */}
                 <ToggleSetting
                   label={t('flashcards.speak.player.autoContinue')}
+                  anchor={tourAttr('flashcards.present-speak-auto-continue')}
                   checked={speakPrefs.autoContinue ?? true}
                   dark={dark}
                   onChange={(autoContinue) =>
@@ -1614,13 +1616,14 @@ const QuestionCountSetting: React.FC<{
 
 const SelectSetting: React.FC<{
   label: string;
+  anchor?: TourAnchorAttrs;
   value: number;
   min: number;
   max: number;
   dark: boolean;
   disabled?: boolean;
   onChange: (value: number) => void;
-}> = ({ label, value, min, max, dark, disabled = false, onChange }) => (
+}> = ({ label, anchor, value, min, max, dark, disabled = false, onChange }) => (
   <label className="flex items-center" style={{ gap: 'min(10px, 2.2cqmin)' }}>
     <span
       className="min-w-0 flex-1 font-bold"
@@ -1628,8 +1631,8 @@ const SelectSetting: React.FC<{
     >
       {label}
     </span>
-    {/* no-tour-anchor: student player */}
     <select
+      {...anchor}
       value={value}
       disabled={disabled}
       onChange={(event) => onChange(Number(event.target.value))}

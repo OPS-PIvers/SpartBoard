@@ -69,6 +69,14 @@ gh pr create --base dev-paul --title "hotfix: <what broke> (back to dev-paul)" -
 
 Don't rebase this branch, even where CLAUDE.md says to rebase onto dev-paul. Merge that PR with a merge commit (`gh pr merge --merge`), never squash, or main stops being an ancestor again.
 
+After it merges, check that main is still an ancestor, since a merge queue can squash it anyway:
+
+```bash
+git fetch origin && git merge-base --is-ancestor origin/main origin/dev-paul && echo ok
+```
+
+No `ok` means the carry-back was squashed: open a new branch from dev-paul, merge `origin/main` again and land it with `--merge`.
+
 ## 7. Tell teachers only if they noticed
 
 If teachers saw the breakage, add a short note in a new `changelog.d/<name>.json` file through the normal release rules (docs/DEV_WORKFLOW.md#how-to-write-a-release-note).

@@ -271,6 +271,16 @@ describe('handleSaveSharedActivityWall', () => {
     expect(docs[SESSION].timelineDates).toBe(false);
   });
 
+  it('turns on dated timelines when a colleague switches to timeline', async () => {
+    const docs = seed({ session: { timelineDates: false } });
+    await handleSaveSharedActivityWall(
+      makeDeps(docs),
+      caller(),
+      input({ changes: { layout: 'timeline' } })
+    );
+    expect(docs[SESSION].timelineDates).toBe(true);
+  });
+
   it('denies viewers, outsiders and non-district accounts', async () => {
     await expectCode(
       handleSaveSharedActivityWall(

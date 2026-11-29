@@ -358,6 +358,9 @@ export const SURFACES: TourSurfaceMap = {
     files: ['components/widgets/PdfWidget/'],
     widgetType: 'pdf',
     needs: ['widget-on-stage'],
+    inner: {
+      'pdf.back-to-library': 'pdf.open:pdf#row-1',
+    },
   },
   'widgets.pdf.settings': {
     label: 'PDF settings',

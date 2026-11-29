@@ -602,12 +602,25 @@ describe('board safety', () => {
     ).toEqual({ content: 'Read' });
     for (const content of [
       'Go to h&#116;tps&#58;//evil',
-      'See evil.example for more',
+      'See evil.com for more',
+      'Watch youtu.be and goo.gl links',
+      'Try chat.ai or twitch.tv or discord.gg',
+      'Open example.co.uk or bit.to or site.cc or shop.ca',
+      'javascript: alert(1)',
       'mailto:someone',
       '&lt;a href=&quot;//x&quot;&gt;hi&lt;/a&gt;',
     ]) {
       expect(safeBoardConfig('text', { content })).toEqual({});
     }
+  });
+
+  it('keeps prose that only looks like a link', () => {
+    expect(
+      safeBoardConfig('text', { content: 'Data: facts about Node.js' })
+    ).toEqual({ content: 'Data: facts about Node.js' });
+    expect(
+      safeBoardConfig('poll', { question: 'Is St.Paul in Minnesota?' })
+    ).toEqual({ question: 'Is St.Paul in Minnesota?' });
   });
 
   it('keeps ordinary text as plain text', () => {

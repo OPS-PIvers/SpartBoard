@@ -116,9 +116,7 @@
       "newBoardTitle": "Neue Tafel",
       "enterName": "Gib einen Namen für deine neue Tafel ein.",
       "boardName": "Tafelname",
-      "activeCollection": "Aktiver Ordner",
       "rootBoards": "Tafeln",
-      "manageAll": "Alle Tafeln verwalten",
       "create": "Erstellen",
       "enterBoardData": "Tafeldaten hier einfügen:",
       "imported": "Importiert"
@@ -1944,7 +1942,8 @@
         "lost": "Aufnahme verloren",
         "deleting": "Löschung ausstehend",
         "deleted": "Gelöscht",
-        "delete-failed": "Löschen fehlgeschlagen"
+        "delete-failed": "Löschen fehlgeschlagen",
+        "unmatched": "Nicht zugeordnet"
       }
     }
   },

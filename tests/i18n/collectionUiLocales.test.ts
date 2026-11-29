@@ -30,9 +30,6 @@ type LocaleFile = typeof en;
 // Each entry is { namespace, key } matching the top-level JSON structure.
 // ---------------------------------------------------------------------------
 
-/** sidebar.boards keys that were untranslated */
-const SIDEBAR_BOARDS_KEYS = ['manageAll'] as const;
-
 /** boardsModal keys that were untranslated (excluding nested menu.*) */
 const BOARDS_MODAL_KEYS = [
   'searchPlaceholder',
@@ -151,8 +148,11 @@ function assertTranslated(
 // ---------------------------------------------------------------------------
 
 describe('EN locale — collection-UI baseline', () => {
-  it('has sidebar.boards.manageAll', () => {
-    expect(en.sidebar.boards).toHaveProperty('manageAll');
+  it('has dropped the unused sidebar.boards keys', () => {
+    for (const l of [en, de, es, fr]) {
+      expect(l.sidebar.boards).not.toHaveProperty('activeCollection');
+      expect(l.sidebar.boards).not.toHaveProperty('manageAll');
+    }
   });
 
   it('has all expected boardsModal keys', () => {
@@ -251,24 +251,6 @@ describe.each([
 ])(
   '$code locale — collection-UI translations must not be verbatim English',
   ({ code, locale }) => {
-    it(`${code}: sidebar.boards.manageAll is translated`, () => {
-      const enBoards = en.sidebar.boards as RecordLike;
-      const langBoards = (locale.sidebar as RecordLike)?.boards as
-        RecordLike | undefined;
-      for (const key of SIDEBAR_BOARDS_KEYS) {
-        // assertTranslated checks presence on langBoards and non-verbatim vs enBoards
-        assertTranslated(
-          locale,
-          en,
-          code,
-          'sidebar',
-          key,
-          enBoards,
-          langBoards
-        );
-      }
-    });
-
     it(`${code}: boardsModal keys are present and translated`, () => {
       const enSection = en.boardsModal as RecordLike;
       const langSection = locale.boardsModal as RecordLike | undefined;
