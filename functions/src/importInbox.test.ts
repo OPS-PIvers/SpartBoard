@@ -652,6 +652,19 @@ describe('receiveSend', () => {
     expect(parsed.images).toEqual([{ url: 'https://cdn.example.org/b.png' }]);
   });
 
+  it('drops only the fragment of a picture address, keeping signed query params', () => {
+    const parsed = parseSendRequest(
+      body({
+        images: [
+          { url: 'https://cdn.example.org/a.png?X-Amz-Signature=s&w=2#frag' },
+        ],
+      })
+    );
+    expect(parsed.images).toEqual([
+      { url: 'https://cdn.example.org/a.png?X-Amz-Signature=s&w=2' },
+    ]);
+  });
+
   it('writes one failure row per teacher, platform and hour', async () => {
     const ids: string[] = [];
     const db = {

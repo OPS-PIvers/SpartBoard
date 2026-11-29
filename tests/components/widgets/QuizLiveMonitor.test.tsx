@@ -190,6 +190,9 @@ interface RenderOpts {
   hideLiveScoreboard?: boolean;
   /** Features the signed-in teacher can use; no provider when absent. */
   features?: string[];
+  /** The signed-in teacher's uid, for owner-only menu items. */
+  userUid?: string;
+  onReleasePaperRow?: (key: string) => Promise<void>;
 }
 
 function renderMonitor(opts: RenderOpts = {}) {
@@ -214,8 +217,9 @@ function renderMonitor(opts: RenderOpts = {}) {
       assessmentOnly={opts.assessmentOnly}
       hideLiveScoreboard={opts.hideLiveScoreboard}
       rosterTargets={{}}
+      onReleasePaperRow={opts.onReleasePaperRow}
     />,
-    opts.features
+    opts.features || opts.userUid
       ? {
           wrapper: ({ children }) => (
             <AuthContext.Provider
@@ -223,6 +227,7 @@ function renderMonitor(opts: RenderOpts = {}) {
                 {
                   canAccessFeature: (id: string) =>
                     opts.features?.includes(id) ?? false,
+                  user: opts.userUid ? { uid: opts.userUid } : null,
                   globalPermissions: [],
                   selectedBuildings: [],
                 } as unknown as AuthContextType
@@ -685,6 +690,45 @@ describe('QuizLiveMonitor (rebuilt)', () => {
     expect(
       screen.getByRole('menuitem', { name: 'Let in now' })
     ).toBeInTheDocument();
+  });
+
+  describe('Let student rejoin', () => {
+    const claimed = () =>
+      makeResponse({
+        pin: '1111',
+        classPeriod: 'Period 1',
+        studentUid: 'anon-1',
+        paperWrittenBatchId: 'b1',
+      });
+    const menuItems = (userUid: string) => {
+      renderMonitor({
+        userUid,
+        responses: [claimed()],
+        config: { monitorBoardView: false },
+        onReleasePaperRow: noopAsync,
+      });
+      openBucket(/Done/);
+      const menu = screen.queryByRole('button', { name: /^Actions for/ });
+      if (menu) fireEvent.click(menu);
+    };
+
+    it('is offered to the teacher who owns the session', () => {
+      menuItems('teacher-1');
+      expect(
+        screen.getByRole('menuitem', { name: 'Let student rejoin' })
+      ).toBeInTheDocument();
+    });
+
+    it('is hidden from a co-teacher or shared viewer, who the server would refuse', () => {
+      menuItems('co-teacher');
+      expect(
+        screen.queryByRole('menuitem', { name: 'Let student rejoin' })
+      ).not.toBeInTheDocument();
+      // It was the row's only action, so no menu is left.
+      expect(
+        screen.queryByRole('button', { name: /^Actions for/ })
+      ).not.toBeInTheDocument();
+    });
   });
 
   it('opens a shared-Pause multi-class session on All classes', () => {

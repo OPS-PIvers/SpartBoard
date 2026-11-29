@@ -10,6 +10,7 @@
  * people's work only.
  */
 
+import { activityWallGalleryShareId } from '@/utils/publicPagePaths';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Loader2, Image as ImageIcon } from 'lucide-react';
 import type { User } from 'firebase/auth';
@@ -122,15 +123,11 @@ interface RawSubmissionDoc {
   data: Partial<ActivityWallSubmission>;
 }
 
-const getShareIdFromPath = (): string | null => {
-  const match = window.location.pathname.match(
-    /^\/activity-wall\/gallery\/([^/?#]+)/
-  );
-  return match ? decodeURIComponent(match[1] ?? '') : null;
-};
-
 export const ActivityWallGalleryView: React.FC = () => {
-  const shareId = useMemo(() => getShareIdFromPath(), []);
+  const shareId = useMemo(
+    () => activityWallGalleryShareId(window.location.pathname),
+    []
+  );
   // Waits for hydration, so a teacher opening the gallery keeps their own sign-in.
   const viewer = useGuestFirebaseUser('ActivityWallGallery').user;
   const [state, setState] = useState<LoadState>(

@@ -939,6 +939,18 @@ const writeDidNotLand = (err: unknown): boolean =>
   isPreconditionFailure(err) ||
   NO_WRITE_CODES.has((err as { code?: unknown })?.code);
 
+/** The board allowance one call reserved, and whether a commit may have landed. */
+interface BoardSpend {
+  reservedAt: number | null;
+  maybeLanded: boolean;
+}
+
+/** Gives the reserved allowance back unless a write may have landed. */
+const refundUnlanded = async (ctx: ToolContext, spend: BoardSpend) => {
+  if (spend.reservedAt !== null && !spend.maybeLanded)
+    await refundBoardOp(ctx, spend.reservedAt).catch(() => undefined);
+};
+
 /** One board write: the previous version, the board, its live share and the log, retried when SpartBoard saved meanwhile. */
 async function commitBoardChange(
   ctx: ToolContext,
@@ -947,8 +959,31 @@ async function commitBoardChange(
   missing: string,
   change: (before: Doc) => Promise<Change>
 ): Promise<EditResult> {
+  const spend: BoardSpend = { reservedAt: null, maybeLanded: false };
+  try {
+    return await commitBoardAttempts(
+      ctx,
+      boardId,
+      action,
+      missing,
+      change,
+      spend
+    );
+  } catch (err) {
+    await refundUnlanded(ctx, spend);
+    throw err;
+  }
+}
+
+async function commitBoardAttempts(
+  ctx: ToolContext,
+  boardId: string,
+  action: 'update' | 'restore',
+  missing: string,
+  change: (before: Doc) => Promise<Change>,
+  spend: BoardSpend
+): Promise<EditResult> {
   const ref = ctx.db.doc(`${boardsPath(ctx.uid)}/${boardId}`);
-  let reservedAt: number | null = null;
   for (let attempt = 1; ; attempt++) {
     const snap = await ref.get();
     const stored = snap.data();
@@ -957,7 +992,8 @@ async function commitBoardChange(
     // Co-teachers' edits live on the share until this teacher opens the board, so Claude starts from there.
     const before = withShareContent(stored, shared.share);
     const next = await change(before);
-    if (next.unchanged)
+    if (next.unchanged) {
+      await refundUnlanded(ctx, spend);
       return {
         board: { ...before, id: boardId },
         before,
@@ -965,13 +1001,14 @@ async function commitBoardChange(
         notes: next.notes ?? [],
         revisionId: null,
       };
+    }
     const { board } = next;
     assertFits(board);
     const revision = revisionData(before);
-    if (reservedAt === null) {
+    if (spend.reservedAt === null) {
       const at = Date.now();
       await reserveBoardOp(ctx, at);
-      reservedAt = at;
+      spend.reservedAt = at;
     }
     const now = Date.now();
     const batch = ctx.db.batch();
@@ -1028,8 +1065,7 @@ async function commitBoardChange(
       await batch.commit();
     } catch (err) {
       if (attempt < COMMIT_ATTEMPTS && isPreconditionFailure(err)) continue;
-      if (writeDidNotLand(err))
-        await refundBoardOp(ctx, reservedAt).catch(() => undefined);
+      if (!writeDidNotLand(err)) spend.maybeLanded = true;
       if (isPreconditionFailure(err))
         throw new ToolError(
           'Nothing was changed: the board kept changing in SpartBoard. Try again in a moment.'

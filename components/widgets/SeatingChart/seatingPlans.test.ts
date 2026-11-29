@@ -142,6 +142,10 @@ describe('seatingPlans', () => {
     const out = cleanPlanName('x'.repeat(39) + '😀tail');
     expect(out).toBe('x'.repeat(39));
   });
+
+  it('drops a space left before the cut', () => {
+    expect(cleanPlanName('x'.repeat(39) + ' tail')).toBe('x'.repeat(39));
+  });
 });
 
 describe('detachPlan', () => {

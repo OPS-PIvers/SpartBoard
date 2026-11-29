@@ -320,6 +320,19 @@ describe('Activity Wall mirror', () => {
     });
   });
 
+  it('mirrors dated timelines only for the timeline layout', () => {
+    const timeline = finalizeWall(
+      { ...defaultWall('w', 1), title: 'T', prompt: 'P', layout: 'timeline' },
+      5
+    );
+    expect(sessionMirror(timeline, 'u', 7).timelineDates).toBe(true);
+    const wall = finalizeWall(
+      { ...defaultWall('w', 1), title: 'T', prompt: 'P', layout: 'wall' },
+      5
+    );
+    expect(sessionMirror(wall, 'u', 7).timelineDates).toBe(false);
+  });
+
   it("adds colleagues' classes to the session only when the owner targets classes", () => {
     const wall = finalizeWall(
       {
