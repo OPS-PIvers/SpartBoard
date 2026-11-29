@@ -67,6 +67,7 @@ const line = (text: string, page = 1, y?: number): DocLine => ({
 });
 
 describe('reading a versioned PDF without AI', () => {
+  // This test pays the cold pdfjs import, which passes 5 s on a loaded CI shard.
   it('splits each version with its own key', async () => {
     const quiz = await readQuizDocument(new Blob([bytes]), {
       fileName: 'Unit 5 Test.pdf',
@@ -111,7 +112,7 @@ describe('reading a versioned PDF without AI', () => {
       { kind: 'parallel', name: 'Unit 5 Test', versions: [0, 1] },
       { kind: 'retake', name: 'Unit 5 Test', versions: [2] },
     ]);
-  });
+  }, 30000);
 
   it('reads the same file as one quiz without the flag', async () => {
     const quiz = await readQuizDocument(new Blob([bytes]), {
