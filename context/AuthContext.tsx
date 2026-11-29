@@ -2945,6 +2945,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     clearTimeout(timer);
   }, []);
 
+  // Send queued profile writes when the tab is closed or hidden.
+  useEffect(() => {
+    const flush = () => {
+      if (debouncedWritesRef.current.size === 0) return;
+      void flushDebouncedWrites();
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') flush();
+    };
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [flushDebouncedWrites]);
+
   const saveWidgetConfig = useCallback(
     (type: WidgetType, config: Partial<WidgetConfig>) => {
       // Appearance keys only. Everything else belongs to the board the widget
