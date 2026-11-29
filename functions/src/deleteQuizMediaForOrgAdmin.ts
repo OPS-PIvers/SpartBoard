@@ -510,7 +510,7 @@ export async function provenKeptPageIds(
 
 const UNMATCHED_STATUS = 'unmatched';
 const SCAN_UNREADABLE_MESSAGE =
-  'The paper scan record could not be read, so this page was kept. Try again later.';
+  'This page was kept. Its scan record could not be read. Try again later.';
 
 /** A settled unmatched page reads as such; a failure or a delete in flight keeps its own status. */
 function listedStatus(
