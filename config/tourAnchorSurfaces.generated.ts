@@ -760,6 +760,8 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'quiz-import.paper-answer-blank': ['quiz.paper-import'],
     'quiz-import.paper-score': ['quiz.paper-import'],
     'quiz-import.paper-score-ungraded': ['quiz.paper-import'],
+    'quiz-import.paper-rubric-level': ['quiz.paper-import'],
+    'quiz-import.paper-rubric-blank': ['quiz.paper-import'],
     'quiz-import.paper-skip-page': ['quiz.paper-import'],
     'quiz-import.paper-retry-upload': ['quiz.paper-import'],
     'quiz-import.paper-keep-pages': ['quiz.paper-import'],

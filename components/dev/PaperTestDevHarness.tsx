@@ -27,6 +27,11 @@ import { resolveQuizAssignment } from '@/utils/questionBanks';
 import { PaperReprintModal } from '@/components/widgets/QuizWidget/components/PaperReprintModal';
 import { PaperGroupReprintModal } from '@/components/widgets/QuizWidget/components/PaperGroupReprintModal';
 import { SCORE_QUIZ, scoreHarnessBatch } from './paperScoreHarnessData';
+import {
+  RUBRIC_QUIZ,
+  rubricHarnessBatch,
+  rubricHarnessScan,
+} from './paperRubricHarnessData';
 import type {
   ClassRoster,
   PaperBatch,
@@ -462,15 +467,23 @@ const PREVIEW_QUIZ: QuizData = {
 };
 
 // ?drive=0 shows the no-Drive hint; ?uploads=fail makes every upload fail.
-// `scores` swaps in a page-map batch with score bubbles.
-const PaperImport: React.FC<{ scores?: boolean }> = ({ scores = false }) => {
+// `scores` swaps in a page-map batch with score bubbles; `rubrics` one ending in a rubric page, read from any file picked.
+const PaperImport: React.FC<{ scores?: boolean; rubrics?: boolean }> = ({
+  scores = false,
+  rubrics = false,
+}) => {
   const { canAccessFeature } = useAuth();
   const params = new URLSearchParams(window.location.search);
   const failUploads = params.get('uploads') === 'fail';
-  const batch = scores ? scoreHarnessBatch(ROSTERS) : BATCH;
+  const batch = rubrics
+    ? rubricHarnessBatch(ROSTERS)
+    : scores
+      ? scoreHarnessBatch(ROSTERS)
+      : BATCH;
   return (
     <PaperImportModal
-      quiz={scores ? SCORE_QUIZ : QUIZ}
+      {...(rubrics ? { rasterize: rubricHarnessScan(batch) } : {})}
+      quiz={rubrics ? RUBRIC_QUIZ : scores ? SCORE_QUIZ : QUIZ}
       uid="mock-user-id"
       batches={[batch]}
       rosters={ROSTERS}
@@ -1032,6 +1045,7 @@ const VIEWS = {
   ),
   import: () => <PaperImport />,
   'import-scores': () => <PaperImport scores />,
+  'import-rubrics': () => <PaperImport rubrics />,
   completed: () => <Manager tab="archive" assignments={COMPLETED} />,
   reprint: () => (
     <PaperReprintModal
