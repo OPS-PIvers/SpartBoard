@@ -499,7 +499,10 @@ async function recordClick(
     },
   };
   if (viaBar && bar.record) {
-    barQueue = barQueue.then(() => addBarStep(bar, capture));
+    // A click that couldn't be made into a step never holds up the ones after it, or Done.
+    barQueue = barQueue
+      .then(() => addBarStep(bar, capture))
+      .catch(() => undefined);
     await barQueue;
     return;
   }

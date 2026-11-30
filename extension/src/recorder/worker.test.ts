@@ -9,19 +9,25 @@ vi.mock('../profile', () => ({
 }));
 
 // The Page bar's picture work needs a canvas; the step it makes is checked without one.
+const fixStep = vi.hoisted(() => ({ failNext: false }));
 vi.mock('./fixStep', () => ({
   fixStepOf: (c: {
     id: string;
     urlPattern: string;
     action: string;
     locator: unknown;
-  }) =>
-    Promise.resolve({
+  }) => {
+    if (fixStep.failNext) {
+      fixStep.failNext = false;
+      return Promise.reject(new Error('no step'));
+    }
+    return Promise.resolve({
       id: c.id,
       urlPattern: c.urlPattern,
       action: c.action,
       locator: c.locator,
-    }),
+    });
+  },
 }));
 
 type Listener = (...args: unknown[]) => unknown;
@@ -893,6 +899,37 @@ describe('recorder worker Page bar', () => {
     await vi.waitFor(() =>
       expect(chromeFake.tabs.update).toHaveBeenLastCalledWith(4, {
         active: true,
+      })
+    );
+  });
+
+  it('keeps recording, and still ends, after a click that could not be made into a step', async () => {
+    panel.open = false;
+    const { worker, chromeFake, store, send } = await setup();
+    const { post, posted } = await attach(worker);
+    post({ type: 'recorder/record', setId: 't1', url: TAB_URL, n: 0 });
+    await vi.waitFor(() => expect(store['recorder.bar']).toBeDefined());
+    const site = { tab: SITE, frameId: 0 };
+    await send({ type: 'rec/barPick' }, site);
+    await vi.waitFor(() => expect(store['recorder.tabId']).toBe(21));
+    chromeFake.tabs.get.mockResolvedValue({
+      id: 21,
+      windowId: 3,
+      active: true,
+      url: TAB_URL,
+    });
+    fixStep.failNext = true;
+    await send(click, site);
+    await send(click, site);
+    await vi.waitFor(() =>
+      expect(posted.filter((m) => m.type === 'recorder/step')).toHaveLength(1)
+    );
+    await send({ type: 'rec/barDone' }, site);
+    await vi.waitFor(() =>
+      expect(posted.at(-1)).toMatchObject({
+        type: 'recorder/record-ended',
+        added: 1,
+        failed: false,
       })
     );
   });
