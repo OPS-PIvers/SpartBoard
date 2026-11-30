@@ -153,9 +153,6 @@ describe('FreeResponseGrader paper scores', () => {
     const onSave = renderGrader(graded(3, PAPER), privateDoc);
     const pts = screen.getByLabelText(/^Score$/);
     fireEvent.change(pts, { target: { value: '2' } });
-    expect(
-      screen.getByText('Paper score: 3 / 4').classList.contains('line-through')
-    ).toBe(true);
     expect(screen.getByRole('button', { name: 'Clear override' })).toBeTruthy();
     fireEvent.keyDown(pts, { key: 'Enter' });
     await waitFor(() => expect(onSave).toHaveBeenCalled());
@@ -166,7 +163,7 @@ describe('FreeResponseGrader paper scores', () => {
 
   it('Clear override puts the paper score back', async () => {
     const onSave = renderGrader(graded(2, PAPER), privateDoc);
-    expect(screen.getByText('Paper score: 3 / 4')).toBeTruthy();
+    expect(screen.queryByText(/Paper score/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Clear override' }));
     expect(screen.getByLabelText<HTMLInputElement>(/^Score$/).value).toBe('3');
     expect(screen.queryByText(/Paper score/)).toBeNull();

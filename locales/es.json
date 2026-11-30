@@ -2927,7 +2927,6 @@
         "retry": "Reintentar",
         "transcribeBlank": "¿No está en blanco? Transcribir",
         "useNewScan": "Usar nuevo escaneo",
-        "paperScore": "Puntuación en papel: {{points}} / {{max}}",
         "clearOverride": "Quitar ajuste manual",
         "awaitingDrive": "Aún no está en Drive",
         "connectDrive": "Conectar Drive",

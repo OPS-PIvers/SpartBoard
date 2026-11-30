@@ -2927,7 +2927,6 @@
         "retry": "Wiederholen",
         "transcribeBlank": "Nicht leer? Transkribieren",
         "useNewScan": "Neuen Scan verwenden",
-        "paperScore": "Papierpunktzahl: {{points}} / {{max}}",
         "clearOverride": "Überschreibung entfernen",
         "awaitingDrive": "Noch nicht in Drive",
         "connectDrive": "Drive verbinden",

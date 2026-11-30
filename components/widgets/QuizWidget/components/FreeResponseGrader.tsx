@@ -2926,11 +2926,7 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
                 </p>
               )}
               {paperScore && paperOverridden && (
-                <PaperScoreNote
-                  score={paperScore.score}
-                  maxPoints={maxPoints}
-                  onClearOverride={handleClearPaperOverride}
-                />
+                <PaperScoreNote onClearOverride={handleClearPaperOverride} />
               )}
               {autoPoints !== null && (
                 <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600">
