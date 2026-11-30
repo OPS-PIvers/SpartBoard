@@ -11448,8 +11448,6 @@ export const TOUR_ANCHORS = {
     panel: true,
     destructive: true,
     persists: true,
-    rows: true,
-    rowList: 'admin-support-staff',
   },
   'admin.sub-presets.add-email': {
     label: 'Add email button in Preset sub emails',
