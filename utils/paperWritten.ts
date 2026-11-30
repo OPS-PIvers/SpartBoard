@@ -54,6 +54,8 @@ export const PAPER_MULTI_PAGE_FEATURE = 'paper-multi-page-answers';
 export const PAPER_PRINT_PREVIEW_FEATURE = 'paper-print-preview';
 /** Score bubbles under written boxes (QUIZ_PAPER_SCORE_BUBBLES.md). */
 export const PAPER_SCORE_BUBBLES_FEATURE = 'paper-score-bubbles';
+/** Rubric pages with level bubbles at the end of each sheet (QUIZ_PAPER_RUBRIC_PAGES.md). */
+export const PAPER_RUBRIC_PAGES_FEATURE = 'paper-rubric-pages';
 /** Prints one student's paper copy from the live monitor's row menu. */
 export const PAPER_STUDENT_COPY_FEATURE = 'paper-student-copy';
 /** Most whole pages one written answer can take. */

@@ -53,6 +53,7 @@ import {
 import {
   changedPaperBoxSetup,
   PAPER_SCORE_BUBBLES_FEATURE,
+  PAPER_RUBRIC_PAGES_FEATURE,
   withPaperBoxSizes,
   withPaperBoxStyles,
 } from '@/utils/paperWritten';
@@ -368,6 +369,7 @@ export const useQuizAssign = ({
         rosters,
         spareCount: stepper.writtenOnPaper.spares,
         scoreBubbles: canAccessFeature(PAPER_SCORE_BUBBLES_FEATURE),
+        rubricPages: canAccessFeature(PAPER_RUBRIC_PAGES_FEATURE),
         batchId: crypto.randomUUID(),
         now: Date.now(),
       });

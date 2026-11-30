@@ -78,9 +78,11 @@ import {
   BoxStyleSelect,
   WrittenBoxRow,
 } from './PaperWrittenBoxControls';
+import { rubricOfQuestion, rubricsJobField } from '@/utils/paperRubricPage';
 import {
   analyzePaperQuiz,
   matchingPairs,
+  paperRubricInputs,
   planPaperBatch,
   type PaperExclusionReason,
   type PaperQuizAnalysis,
@@ -98,6 +100,7 @@ import {
   PAPER_MULTI_PAGE_FEATURE,
   PAPER_PRINT_PREVIEW_FEATURE,
   PAPER_SCORE_BUBBLES_FEATURE,
+  PAPER_RUBRIC_PAGES_FEATURE,
   letteredBlanks,
   changedPaperBoxSetup,
   paperBoxImageChoices,
@@ -294,6 +297,8 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
   // Every free-response box prints score bubbles where the feature is on.
   const scoreBubbles =
     writtenOn && canAccessFeature(PAPER_SCORE_BUBBLES_FEATURE);
+  // Every rubric-graded box gets a rubric page where the feature is on.
+  const rubricPages = writtenOn && canAccessFeature(PAPER_RUBRIC_PAGES_FEATURE);
   const maxPages = canAccessFeature(PAPER_MULTI_PAGE_FEATURE)
     ? PAPER_MAX_BOX_PAGES
     : 1;
@@ -379,13 +384,27 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
       return planPaperVersions(
         quiz,
         resolvedForPrint,
-        { written: writtenOn, fib: true, groups: true, scoreBubbles },
+        {
+          written: writtenOn,
+          fib: true,
+          groups: true,
+          scoreBubbles,
+          rubricPages,
+        },
         { count: formCount, seed: drawSeed }
       );
     } catch {
       return null;
     }
-  }, [resolvedForPrint, quiz, writtenOn, scoreBubbles, formCount, drawSeed]);
+  }, [
+    resolvedForPrint,
+    quiz,
+    writtenOn,
+    scoreBubbles,
+    rubricPages,
+    formCount,
+    drawSeed,
+  ]);
   const analysis = useMemo(() => {
     if (versionPlan) return versionPlan.template;
     return promptAnalysis(
@@ -395,9 +414,10 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
         fib: true,
         groups: true,
         scoreBubbles,
+        rubricPages,
       })
     );
-  }, [versionPlan, quiz, writtenOn, scoreBubbles]);
+  }, [versionPlan, quiz, writtenOn, scoreBubbles, rubricPages]);
   const [printing, setPrinting] = useState(false);
   /** Set once an authored quiz's sheets printed; the test paper comes next. */
 
@@ -698,8 +718,19 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
           ? { stimulusMm: stimuliLayout.stimulusMm }
           : {}),
         ...(Object.keys(headingMm).length > 0 ? { headingMm } : {}),
+        ...(analysis.rubrics.length > 0
+          ? { rubrics: paperRubricInputs(analysis) }
+          : {}),
       }),
-    [grid, choiceCount, stemLines, sheetPromptRows, stimuliLayout, headingMm]
+    [
+      grid,
+      choiceCount,
+      stemLines,
+      sheetPromptRows,
+      stimuliLayout,
+      headingMm,
+      analysis,
+    ]
   );
   // Only a sheet with written boxes, question text or versions prints by page map; every other sheet keeps today's layout.
   const pagePlan = useMemo((): PlanPaperPagesResult | null => {
@@ -1170,6 +1201,9 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
             pageMaps: batch.pageMaps,
             writtenTexts: writtenTextsOf(analysis),
             blankAnswers: blankAnswersOf(analysis),
+            ...rubricsJobField(batch.pageMaps, (id) =>
+              rubricOfQuestion(questionsById.get(id))
+            ),
             ...(boxImages.size > 0
               ? {
                   writtenImages: Object.fromEntries(

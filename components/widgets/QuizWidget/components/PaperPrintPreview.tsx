@@ -148,27 +148,36 @@ export const PaperPrintPreview: React.FC<PaperPrintPreviewProps> = ({
             aria-label="Printed pages"
             className={`space-y-4 pt-4 ${wide ? 'w-max px-4' : ''}`}
           >
-            {shown.map((page, i) => (
-              // Pages keep their place, so an unchanged page never reloads.
-              <li
-                key={i}
-                className="relative mx-auto overflow-hidden bg-white shadow-sm ring-1 ring-slate-200"
-                style={{ width: PAGE_W_PX * scale, height: PAGE_H_PX * scale }}
-              >
-                <iframe
-                  title={`Page ${i + 1}`}
-                  srcDoc={page.doc}
-                  sandbox=""
-                  tabIndex={page.kind === 'test' ? 0 : -1}
-                  className="absolute left-0 top-0 origin-top-left border-0"
-                  style={{
-                    width: PAGE_W_PX,
-                    height: PAGE_H_PX,
-                    transform: `scale(${scale})`,
-                  }}
-                />
-              </li>
-            ))}
+            {shown.map((page, i) => {
+              // A landscape rubric page fits the same width as the upright pages.
+              const w = page.landscape ? PAGE_H_PX : PAGE_W_PX;
+              const h = page.landscape ? PAGE_W_PX : PAGE_H_PX;
+              const s =
+                page.landscape && typeof zoom === 'string'
+                  ? (scale * PAGE_W_PX) / PAGE_H_PX
+                  : scale;
+              return (
+                // Pages keep their place, so an unchanged page never reloads.
+                <li
+                  key={i}
+                  className="relative mx-auto overflow-hidden bg-white shadow-sm ring-1 ring-slate-200"
+                  style={{ width: w * s, height: h * s }}
+                >
+                  <iframe
+                    title={`Page ${i + 1}`}
+                    srcDoc={page.doc}
+                    sandbox=""
+                    tabIndex={page.kind === 'test' ? 0 : -1}
+                    className="absolute left-0 top-0 origin-top-left border-0"
+                    style={{
+                      width: w,
+                      height: h,
+                      transform: `scale(${s})`,
+                    }}
+                  />
+                </li>
+              );
+            })}
           </ol>
         </>
       ) : (

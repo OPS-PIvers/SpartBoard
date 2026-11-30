@@ -18,6 +18,7 @@ import type {
   QuizData,
   PaperRowGroup,
   QuizQuestion,
+  Rubric,
   Student,
 } from '@/types';
 import {
@@ -30,6 +31,7 @@ import {
 } from './paperSheetLayout';
 import { MAX_SEAT } from './paperSheetMarker';
 import type { PaperSheetEntry } from './paperPageMap';
+import type { RubricPageInput } from './paperRubricPage';
 import { paperBoxSizeOf, paperBoxStyleOf } from './paperWritten';
 import {
   inEditorOrder,
@@ -158,6 +160,22 @@ export interface PaperQuizAnalysis {
   entries: PaperSheetEntry[];
   /** Matching, ordering and choose all questions, each printing its own bubble rows; empty unless `groups` is on. */
   groups: PaperGroupPlan[];
+  /** Rubric-graded written questions, each printing a rubric page at the end of the sheet; empty unless `rubricPages` is on. */
+  rubrics: PaperRubricPlan[];
+}
+
+/** A written question whose rubric prints on its own page (docs/plans/QUIZ_PAPER_RUBRIC_PAGES.md D1). */
+export interface PaperRubricPlan {
+  questionId: string;
+  label: string;
+  rubric: Rubric;
+}
+
+/** Planner input for an analysis's rubric pages; levels print highest first, as the grader shows them. */
+export function paperRubricInputs(
+  analysis: Pick<PaperQuizAnalysis, 'rubrics'>
+): RubricPageInput[] {
+  return (analysis.rubrics ?? []).map((r) => ({ ...r, order: 'high-first' }));
 }
 
 /** A matching, ordering or choose all question on the sheet. */
@@ -191,6 +209,8 @@ export interface AnalyzePaperQuizOptions {
   groups?: boolean;
   /** With `written`: free-response boxes print score bubbles (`paper-score-bubbles`). */
   scoreBubbles?: boolean;
+  /** With `written`: a rubric-graded box gets a rubric page instead of score bubbles (`paper-rubric-pages`). */
+  rubricPages?: boolean;
 }
 
 const GROUP_OF: Partial<Record<QuizQuestion['type'], PaperRowGroup>> = {
@@ -328,6 +348,7 @@ export function analyzePaperQuiz(
   const writtenRefusals: PaperExclusion[] = [];
   const entries: PaperSheetEntry[] = [];
   const groups: PaperGroupPlan[] = [];
+  const rubrics: PaperRubricPlan[] = [];
   const questions = quiz.questions ?? [];
   const describe = (question: QuizQuestion): string =>
     `${TYPE_LABELS[question.type] ?? question.type}: ${
@@ -344,13 +365,21 @@ export function analyzePaperQuiz(
       const size = paperBoxSizeOf(question);
       const style = paperBoxStyleOf(question);
       written.push({ questionId: question.id, label, size });
+      // D8: the rubric page is the score, so its box prints no score bubbles.
+      const rubric =
+        options.rubricPages && question.rubricSnapshot?.criteria?.length
+          ? question.rubricSnapshot
+          : null;
+      if (rubric) rubrics.push({ questionId: question.id, label, rubric });
       entries.push({
         kind: 'written',
         questionId: question.id,
         label,
         size,
         ...(style !== 'lines' ? { style } : {}),
-        ...(options.scoreBubbles ? { points: question.points ?? 1 } : {}),
+        ...(options.scoreBubbles && !rubric
+          ? { points: question.points ?? 1 }
+          : {}),
       });
       return;
     }
@@ -425,6 +454,7 @@ export function analyzePaperQuiz(
     writtenRefusals,
     entries,
     groups,
+    rubrics,
   };
 }
 
@@ -619,6 +649,9 @@ export function planPaperBatch(input: PaperBatchInput): PaperBatchPlan {
       m.items.some((item) => item.kind === 'written' && item.score)
     )
       ? { scoreBubbles: true as const }
+      : {}),
+    ...(input.pageMaps?.some((m) => m.items.some((i) => i.kind === 'rubric'))
+      ? { rubricPages: true as const }
       : {}),
     ...(versionCount > 0 ? { versions: input.versions, seatVersions } : {}),
     // Written only when it is not the default, so a batch printed without sheet

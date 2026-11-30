@@ -36,6 +36,7 @@ import type {
   QuizMetadata,
   QuizResponse,
   QuizSession,
+  Rubric,
   QuizStimulus,
 } from '@/types';
 
@@ -628,7 +629,113 @@ const PRINT_SCORE_QUIZ: QuizData = {
   ],
 };
 
+const LEVEL_LABELS = [
+  'Below Proficiency',
+  'Approaching Proficiency',
+  'Meets Proficiency',
+  'Exceeds Proficiency',
+];
+const rubricRow = (
+  id: string,
+  name: string,
+  description: string | undefined,
+  points: number[],
+  texts: string[]
+) => ({
+  id,
+  name,
+  ...(description ? { description } : {}),
+  levels: points.map((p, i) => ({
+    id: `${id}${i}`,
+    label: LEVEL_LABELS[i],
+    points: p,
+    ...(texts[i] ? { description: texts[i] } : {}),
+  })),
+});
+const DREAM_HOME_RUBRIC: Rubric = {
+  id: 'dream-home',
+  title: 'Dream home presentation',
+  createdAt: 0,
+  updatedAt: 0,
+  criteria: [
+    rubricRow(
+      'design',
+      'Physical Design of Dream Home',
+      'Student has spent much time and effort in producing a fantastic home design. Design looks finished and polished, is of high quality, and is easy to read.',
+      [0, 2, 3, 4],
+      [
+        '',
+        'Student has not spent any time or effort producing the home design; it is last minute. Design is difficult to read.',
+        'Student has spent some time and effort producing a home design. Design is lacking details or quality, or may not be easy to read.',
+        'Student has spent much time and effort producing a fantastic home design. Design looks finished and polished, is of high quality, and is easy to read.',
+      ]
+    ),
+    rubricRow(
+      'vocab',
+      'Vocabulary and Grammar Requirements',
+      'At least 6 rooms are included and labeled, with at least 2 items labeled per room. German contains minimal errors.',
+      [0, 5, 8, 10],
+      [
+        '',
+        '2 or fewer rooms are included or labeled. Rooms do not have 2 items included and labeled. German contains many errors.',
+        '3 to 5 rooms are included and labeled, or rooms have fewer than 2 items included and labeled. German contains some errors.',
+        'At least 6 rooms are included and labeled, with at least 2 items per room. German contains minimal errors.',
+      ]
+    ),
+    rubricRow(
+      'oral',
+      'Oral Tour of the Home (pronunciation, fluency and pacing)',
+      undefined,
+      [0, 3, 5, 6],
+      [
+        '',
+        'Frequent pauses; pronunciation often gets in the way.',
+        'Some pauses; mostly clear pronunciation.',
+        'Smooth and clear throughout.',
+      ]
+    ),
+    rubricRow('prep', 'Use of Prepositions', undefined, [0, 2, 4, 5], []),
+  ],
+};
+
+// A rubric-graded written answer, for rubric pages (needs paper-rubric-pages).
+const PRINT_RUBRIC_QUIZ: QuizData = {
+  ...PREVIEW_QUIZ,
+  title: 'Dream home presentation',
+  stimuli: [],
+  questions: [
+    ...PREVIEW_QUIZ.questions.slice(0, 2),
+    {
+      id: 'r1',
+      timeLimit: 0,
+      text: 'Describe your dream home in German. Label each room.',
+      type: 'free-response',
+      correctAnswer: '',
+      incorrectAnswers: [],
+      points: 25,
+      paperBoxSize: 'L',
+      rubricId: 'dream-home',
+      rubricSnapshot: DREAM_HOME_RUBRIC,
+    },
+  ],
+};
+
 const VIEWS = {
+  // Needs the paper-print-preview and paper-rubric-pages flags (admins have them).
+  rubric: () => (
+    <PaperPrintModal
+      quiz={PRINT_RUBRIC_QUIZ}
+      rosters={ROSTERS}
+      assign={{
+        plcs: [],
+        initialSharing: { plcMode: false, plcId: '' },
+        onCreateAssignment: () => Promise.resolve(),
+      }}
+      onSaveBatch={() => Promise.resolve()}
+      onClose={noop}
+      onError={noop}
+    />
+  ),
   // Needs the paper-print-preview and paper-score-bubbles flags (admins have them).
   score: () => (
     <PaperPrintModal
