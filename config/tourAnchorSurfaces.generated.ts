@@ -690,6 +690,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'quiz-editor.section-title': ['quiz.editor'],
     'quiz-editor.section-directions': ['quiz.editor'],
     'quiz-editor.section-choose-count': ['quiz.editor'],
+    'quiz-editor.section-order': ['quiz.editor'],
     'quiz-editor.section-stop': ['quiz.editor'],
     'quiz-editor.section-remove': ['quiz.editor'],
     'quiz-banks.picker-remove-district': ['quiz.editor.bank-picker'],

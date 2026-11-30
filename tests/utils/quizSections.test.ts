@@ -47,14 +47,20 @@ describe('sessionSectionsFor', () => {
         ],
         sections: [
           { id: 'a', title: ' Part A ', directions: '  ' },
-          { id: 'b', title: 'Part B', chooseCount: 1 },
+          { id: 'b', title: 'Part B', chooseCount: 1, keepOrder: true },
         ],
       },
       [{ id: 'slot-1', poolQuestionIds: ['p1', 'p2'] }]
     );
     expect(sections).toEqual([
       { id: 'a', title: 'Part A', questionIds: ['q2', 'p1', 'p2'] },
-      { id: 'b', title: 'Part B', chooseCount: 1, questionIds: ['q3'] },
+      {
+        id: 'b',
+        title: 'Part B',
+        chooseCount: 1,
+        keepOrder: true,
+        questionIds: ['q3'],
+      },
     ]);
   });
 
@@ -133,5 +139,31 @@ describe('shuffleWithinSections', () => {
       reverse
     );
     expect(out.map((x) => x.id)).toEqual(['q1', 'q19', 'q18', 'q17', 'q20']);
+  });
+
+  it('leaves a keep-order section in order and still shuffles the rest', () => {
+    const reverse = <T>(items: T[]) => [...items].reverse();
+    const shuffled: QuizSessionSection = {
+      id: 'mc',
+      title: 'Multiple choice',
+      questionIds: ['q1', 'q2', 'q3'],
+    };
+    const out = shuffleWithinSections(
+      ['q1', 'q2', 'q3', 'q17', 'q18', 'q19', 'q20', 'q21'].map((id) => ({
+        id,
+      })),
+      [shuffled, { ...pickTwo, keepOrder: true }],
+      reverse
+    );
+    expect(out.map((x) => x.id)).toEqual([
+      'q3',
+      'q2',
+      'q1',
+      'q17',
+      'q18',
+      'q19',
+      'q21',
+      'q20',
+    ]);
   });
 });

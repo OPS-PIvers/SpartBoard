@@ -3222,6 +3222,11 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
+  'quiz-editor.section-order': {
+    label: '"Question order" menu, section in the Quiz editor',
+    perWidgetType: true,
+    panel: true,
+  },
   'quiz-editor.section-stop': {
     label: '"After this section" menu in the Quiz editor',
     perWidgetType: true,

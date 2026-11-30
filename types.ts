@@ -5056,6 +5056,8 @@ export interface QuizSection {
   chooseCount?: number;
   /** Self-paced students stop after this section until the teacher opens the next part. */
   stopAfter?: boolean;
+  /** These questions stay in order even when the assignment shuffles questions. */
+  keepOrder?: boolean;
 }
 
 /** Highest part opened past a Stop; part 1 is always open. Absent = only part 1. */
@@ -12235,6 +12237,8 @@ export type GlobalFeature =
   | 'student-live-tours'
   | 'assign-open-check'
   | 'modification-fewer-questions'
+  /** Quiz editor: a section can keep its questions in order when the assignment shuffles. */
+  | 'quiz-section-order'
   /** Quiz monitor "Set a time": one student's own window past a paused class. */
   | 'student-set-time'
   /** Per-student Opens and Closes hold in every student app, and a later close for one student no longer keeps the class open. */
