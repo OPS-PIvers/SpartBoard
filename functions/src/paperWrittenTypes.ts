@@ -48,7 +48,17 @@ export type PaperPageItem =
       /** A later page of a multi-page answer; mirrors root `types.ts`. */
       continued?: true;
       sectionTopMm?: number;
+      /** Mirrors root `types.ts`. */
+      score?: PaperScoreRow;
     };
+
+/** Mirrors `PaperScoreRow` in `types.ts`. */
+export interface PaperScoreRow {
+  originMm: PaperPointMm;
+  tens: number;
+  ones: number;
+  wrap?: number;
+}
 
 export interface PaperPageMap {
   page: number;
@@ -118,6 +128,8 @@ export interface PaperWrittenPayloadBox {
   page: number;
   state: 'ink' | 'blank';
   storagePath: string;
+  /** Bubbled teacher score; absent when nothing was marked or a doubt was left unresolved. */
+  score?: number;
 }
 
 /** Result fields `importPaperResponsesV1` adds for v2 imports. */
