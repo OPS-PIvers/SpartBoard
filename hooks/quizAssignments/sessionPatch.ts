@@ -85,6 +85,8 @@ export function sessionOptionsToSessionPatch(
   if (o.readAloudAll !== undefined) patch.readAloudAll = o.readAloudAll;
   if (o.showScoreOnSubmit !== undefined && gates.scoreOnSubmitOn)
     patch.showScoreOnSubmit = o.showScoreOnSubmit;
+  if (o.showRightWrongOnSubmit !== undefined && gates.scoreOnSubmitOn)
+    patch.showRightWrongOnSubmit = o.showRightWrongOnSubmit;
   if (o.timeLimitMinutes != null && gates.timeLimitOn)
     patch.timeLimitMinutes = clampQuizTimeLimitMinutes(o.timeLimitMinutes);
   else if (
@@ -115,6 +117,7 @@ export function sessionOptionsToSessionPatch(
       ['shuffleAnswerOptions', true],
       ['readAloudAll', true],
       ['showScoreOnSubmit', gates.scoreOnSubmitOn],
+      ['showRightWrongOnSubmit', gates.scoreOnSubmitOn],
     ];
     for (const [key, gateOn] of mirrored)
       if (gateOn && key in o && o[key] == null) patch[key] = deleteField();
