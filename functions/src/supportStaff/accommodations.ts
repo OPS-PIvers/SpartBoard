@@ -737,7 +737,6 @@ async function supportCaller(
   db: Firestore,
   request: CallableRequest
 ): Promise<SupportCaller> {
-  await assertViewAsAllowed(request, { outward: true });
   const token = request.auth?.token;
   if (!request.auth || !token?.email) {
     throw new HttpsError('unauthenticated', 'Sign in required.');
@@ -754,6 +753,7 @@ async function supportCaller(
 export const getSupportAccommodationsV1 = onCall(
   { memory: '256MiB', cors: ALLOWED_ORIGINS, invoker: 'public' },
   async (request) => {
+    await assertViewAsAllowed(request, { read: true });
     const db = admin.firestore();
     const caller = await supportCaller(db, request);
     const raw = (request.data ?? {}) as Record<string, unknown>;
@@ -776,6 +776,7 @@ export const saveSupportAccommodationsV1 = onCall(
     invoker: 'public',
   },
   async (request) => {
+    await assertViewAsAllowed(request, { outward: true });
     const db = admin.firestore();
     const caller = await supportCaller(db, request);
     const input = parseSaveInput(request.data);
