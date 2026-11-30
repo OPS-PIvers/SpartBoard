@@ -3,6 +3,8 @@ import {
   KEEP_MS,
   MAX_BUILDS,
   MAX_MISSING_SHARE,
+  MCP_PREFIX,
+  assetLocation,
   dropMissing,
   gradeMissing,
   isSafeAssetName,
@@ -161,5 +163,36 @@ describe('dropMissing', () => {
     expect(next.builds[0].files).toEqual(['a.js', 'gone.js']);
     expect(next.builds[1].files).toEqual(['b.js']);
     expect(manifest.builds[1].files).toEqual(['gone.js', 'b.js']);
+  });
+});
+
+describe('assetLocation', () => {
+  it('maps card page entries to the mcp-app assets folder', () => {
+    expect(assetLocation(`${MCP_PREFIX}card-A.js`)).toMatchObject({
+      name: 'card-A.js',
+      urlDir: 'mcp-app/assets',
+    });
+    expect(assetLocation('index-A.js')).toMatchObject({
+      name: 'index-A.js',
+      urlDir: 'assets',
+    });
+  });
+
+  it('carries card page assets forward like any other', () => {
+    const previous = {
+      builds: [
+        {
+          id: 'old',
+          deployedAt: ago(1000),
+          files: [`${MCP_PREFIX}card-OLD.js`],
+        },
+      ],
+    };
+    const { toFetch } = planCarryForward(
+      previous,
+      { id: 'new', files: [`${MCP_PREFIX}card-NEW.js`] },
+      NOW
+    );
+    expect(toFetch).toEqual([`${MCP_PREFIX}card-OLD.js`]);
   });
 });

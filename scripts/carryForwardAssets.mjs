@@ -1,6 +1,12 @@
 #!/usr/bin/env node
 // Keeps recent builds' assets live across a deploy so open tabs never hit the stale-chunk reload.
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  writeFileSync,
+} from 'node:fs';
 import path from 'node:path';
 
 export const MANIFEST_FILE = 'asset-manifest.json';
@@ -90,8 +96,21 @@ async function fetchPreviousManifest(siteUrl) {
   }
 }
 
-async function fetchAsset(siteUrl, name, assetsDir) {
-  const res = await fetch(`${siteUrl}/assets/${name}`, {
+export const MCP_PREFIX = 'mcp/';
+
+/** Splits a manifest entry into the site path and dist folder it lives in. */
+export function assetLocation(entry) {
+  return entry.startsWith(MCP_PREFIX)
+    ? {
+        name: entry.slice(MCP_PREFIX.length),
+        urlDir: 'mcp-app/assets',
+        dir: path.join('mcp-app', 'assets'),
+      }
+    : { name: entry, urlDir: 'assets', dir: 'assets' };
+}
+
+async function fetchAsset(siteUrl, urlDir, name, assetsDir) {
+  const res = await fetch(`${siteUrl}/${urlDir}/${name}`, {
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
   });
   const type = res.headers.get('content-type') ?? '';
@@ -119,7 +138,17 @@ async function main() {
   const { buildId } = JSON.parse(
     readFileSync(path.join(dist, 'version.json'), 'utf8')
   );
-  const files = readdirSync(assetsDir).filter(isSafeAssetName).sort();
+  const mcpDir = path.join(dist, 'mcp-app', 'assets');
+  const mcpFiles = existsSync(mcpDir)
+    ? readdirSync(mcpDir)
+        .filter(isSafeAssetName)
+        .sort()
+        .map((f) => MCP_PREFIX + f)
+    : [];
+  const files = [
+    ...readdirSync(assetsDir).filter(isSafeAssetName).sort(),
+    ...mcpFiles,
+  ];
   const previous = await fetchPreviousManifest(siteUrl);
   const { toFetch, manifest } = planCarryForward(
     previous,
@@ -129,13 +158,20 @@ async function main() {
   );
 
   const missing = [];
-  const queue = toFetch.filter(isSafeAssetName);
+  const queue = toFetch.filter((e) => isSafeAssetName(assetLocation(e).name));
   const worker = async () => {
     for (let name = queue.shift(); name; name = queue.shift()) {
       // One retry, so a dropped connection under load doesn't strand an asset.
       let ok = false;
       for (let attempt = 0; attempt < 2 && !ok; attempt++) {
-        ok = await fetchAsset(siteUrl, name, assetsDir).catch(() => false);
+        const loc = assetLocation(name);
+        mkdirSync(path.join(dist, loc.dir), { recursive: true });
+        ok = await fetchAsset(
+          siteUrl,
+          loc.urlDir,
+          loc.name,
+          path.join(dist, loc.dir)
+        ).catch(() => false);
       }
       if (!ok) missing.push(name);
     }

@@ -3,7 +3,7 @@ import { render, waitFor, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { DashboardProvider } from '@/context/DashboardContext';
 import { useDashboard } from '@/context/useDashboard';
-import { Dashboard, WidgetData } from '@/types';
+import { Dashboard, WidgetData, WidgetType } from '@/types';
 
 // ---------------------------------------------------------------------------
 // Mocks
@@ -131,6 +131,9 @@ interface ContextSnapshot {
   activeDashboard: Dashboard | null;
   removeWidget: (id: string) => void;
   removeWidgets: (ids: string[]) => void;
+  addWidget: (type: WidgetType) => void;
+  undoWidgets: () => void;
+  redoWidgets: () => void;
 }
 
 const TestConsumer: React.FC<{
@@ -143,6 +146,9 @@ const TestConsumer: React.FC<{
       activeDashboard: ctx.activeDashboard,
       removeWidget: ctx.removeWidget,
       removeWidgets: ctx.removeWidgets,
+      addWidget: ctx.addWidget,
+      undoWidgets: ctx.undoWidgets,
+      redoWidgets: ctx.redoWidgets,
     };
   });
   return null;
@@ -242,6 +248,33 @@ describe('DashboardContext removeWidgets regression tests', () => {
     });
     window.removeEventListener('spart-widget-removed', onRemoved);
     expect(heard).toEqual(['w1', 'w2']);
+  });
+
+  it('announces a widget whose add is undone, and not one an undo restores', async () => {
+    const stateRef = setup();
+    await pushSnapshot([makeDashboard([makeWidget('w1')])]);
+    const heard: string[] = [];
+    const onRemoved = (e: Event) =>
+      heard.push((e as CustomEvent<{ id: string }>).detail.id);
+    window.addEventListener('spart-widget-removed', onRemoved);
+    act(() => {
+      stateRef.current?.addWidget('clock');
+    });
+    await waitFor(() =>
+      expect(stateRef.current?.activeDashboard?.widgets.length).toBe(2)
+    );
+    const added = stateRef.current?.activeDashboard?.widgets[1].id;
+    act(() => {
+      stateRef.current?.undoWidgets();
+    });
+    await waitFor(() =>
+      expect(stateRef.current?.activeDashboard?.widgets.length).toBe(1)
+    );
+    act(() => {
+      stateRef.current?.redoWidgets();
+    });
+    window.removeEventListener('spart-widget-removed', onRemoved);
+    expect(heard).toEqual([added]);
   });
 
   it('dissolves a group when only one member remains', async () => {
