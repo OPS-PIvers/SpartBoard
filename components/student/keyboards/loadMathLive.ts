@@ -5,11 +5,16 @@ type MathLive = typeof import('mathlive');
 
 let loading: Promise<MathLive> | null = null;
 
+// Claude's preview card runs on another origin, so /mathlive paths start from where this script was served.
+const assetOrigin = /^https?:/.test(import.meta.url)
+  ? new URL(import.meta.url).origin
+  : '';
+
 function linkFonts(): void {
   if (document.querySelector('link[data-mathlive-fonts]')) return;
   const link = document.createElement('link');
   link.rel = 'stylesheet';
-  link.href = '/mathlive/mathlive-fonts.css';
+  link.href = `${assetOrigin}/mathlive/mathlive-fonts.css`;
   link.setAttribute('data-mathlive-fonts', '');
   document.head.append(link);
 }
@@ -38,7 +43,7 @@ export function loadMathLive(): Promise<MathLive> {
   ]).then(([ml]) => {
     linkFonts();
     applyOverrides();
-    ml.MathfieldElement.fontsDirectory = '/mathlive/fonts';
+    ml.MathfieldElement.fontsDirectory = `${assetOrigin}/mathlive/fonts`;
     ml.MathfieldElement.soundsDirectory = null;
     return ml;
   });
