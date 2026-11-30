@@ -1,0 +1,50 @@
+{
+  "entries": [
+    {
+      "version": "2026.11.30.1",
+      "date": "2026-11-30",
+      "title": "Paste images into stimuli and a clearer Weather widget",
+      "overview": [
+        {
+          "type": "improvement",
+          "subtitle": "Quiz",
+          "items": [
+            {
+              "text": "Paste an image into the stimuli picker to add it to a question. Rename a stimulus at the top of the picker's preview."
+            }
+          ]
+        },
+        {
+          "type": "improvement",
+          "subtitle": "Weather",
+          "items": [
+            {
+              "text": "Weather details show one reading per tile. Every reading is the same size and easy to see from the back of the room."
+            }
+          ]
+        }
+      ],
+      "details": []
+    }
+  ],
+  "widgetNotes": [
+    {
+      "id": "quiz-stimuli-paste-rename-2026-11-30",
+      "widget": "quiz",
+      "date": "2026-11-30",
+      "text": "Paste an image into the stimuli picker to add it to a question. Rename a stimulus at the top of the picker's preview."
+    },
+    {
+      "id": "review-stimuli-paste-rename-2026-11-30",
+      "widget": "review",
+      "date": "2026-11-30",
+      "text": "Paste an image into the stimuli picker to add it to a question. Rename a stimulus at the top of the picker's preview."
+    },
+    {
+      "id": "weather-details-tiles-2026-11-30",
+      "widget": "weather",
+      "date": "2026-11-30",
+      "text": "Weather details show one reading per tile. Every reading is the same size and easy to see from the back of the room."
+    }
+  ]
+}
