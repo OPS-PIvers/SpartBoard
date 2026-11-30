@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
@@ -6,6 +8,7 @@ import type { ToolContext } from './activity';
 import { registerQuizTools } from './quizTools';
 import { registerRubricTools } from './rubricTools';
 import {
+  CARD_MARKER,
   CARD_PAGE_PATH,
   PREVIEW_URI,
   cardHtml,
@@ -327,22 +330,24 @@ describe('preview card', () => {
     }
   });
 
-  it('does not cache a page that is not the card', async () => {
+  it('serves a page without the marker but does not cache it', async () => {
     resetCardCacheForTests();
-    const spa = () =>
-      Promise.resolve(
-        new Response('<!doctype html><html><head></head></html>')
-      );
-    expect(await cardHtml(spa)).toContain('This preview could not load');
-    const ok = vi.fn(() =>
-      Promise.resolve(
-        new Response(
-          '<html><head><meta name="spartboard-mcp-card"></head></html>'
-        )
-      )
+    const bare = vi.fn(() =>
+      Promise.resolve(new Response('<html><head></head></html>'))
     );
-    expect(await cardHtml(ok as unknown as typeof fetch)).toContain('<base ');
+    const f = bare as unknown as typeof fetch;
+    expect(await cardHtml(f)).toContain('<base ');
+    await cardHtml(f);
+    expect(bare).toHaveBeenCalledTimes(2);
     resetCardCacheForTests();
+  });
+
+  it('keeps the marker in the real card page', () => {
+    const page = readFileSync(
+      path.resolve(__dirname, '../../../mcpApps/quiz-preview.html'),
+      'utf8'
+    );
+    expect(page).toContain(CARD_MARKER);
   });
 
   it('treats reordered keys as unchanged questions', () => {

@@ -61,11 +61,10 @@ export async function cardHtml(
     const res = await fetcher(`${origin}${CARD_PAGE_PATH}`);
     if (!res.ok) throw new Error(`card page ${res.status}`);
     const page = await res.text();
-    if (!page.includes(CARD_MARKER) || !page.includes('<head>')) {
-      throw new Error('not the card page');
-    }
+    if (!page.includes('<head>')) throw new Error('card page has no head');
     const html = page.replace('<head>', `<head><base href="${origin}/">`);
-    cardCache = { origin, html, at: now };
+    // A page without the marker (live app older than this code, or the SPA fallback) is served but not cached.
+    if (page.includes(CARD_MARKER)) cardCache = { origin, html, at: now };
     return html;
   } catch (err) {
     console.error('[mcpServer] preview card page failed to load', {
