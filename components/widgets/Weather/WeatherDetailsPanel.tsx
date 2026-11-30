@@ -17,6 +17,7 @@ const LINE_HEIGHT = 1.25;
 const STACK_GAIN = 1.1;
 const MAX_GROW = 1.6;
 const MAX_FIT_PASSES = 4;
+const NO_SCALES: Record<string, number> = {};
 
 type Group = 'sun' | 'wind' | 'wet' | 'air' | 'moon';
 
@@ -34,10 +35,13 @@ const GROUPS: {
 ];
 
 // Drawing heights in base-size units.
+const SUN_PATH_EM = 1.7;
+const COMPASS_EM = 2.2;
+const MOON_EM = 2.6;
 const DRAWING_EM: Partial<Record<Group, number>> = {
-  sun: 2.2,
-  wind: 2.6,
-  moon: 2.6,
+  sun: SUN_PATH_EM,
+  wind: COMPASS_EM,
+  moon: MOON_EM,
 };
 const HEADLINE_EM: Record<Group, number> = {
   sun: 0,
@@ -175,23 +179,21 @@ const MoonGlyph: React.FC<{ phase: number; size: number }> = ({
   );
 };
 
-/** How much the fullest instrument can grow (above 1) or must shrink (below 1) to fill its cell. */
-const fitRatio = (grid: HTMLElement) =>
-  Array.from(grid.querySelectorAll<HTMLElement>('[data-cell]')).reduce(
-    (ratio, cell) => {
-      const inner = cell.firstElementChild as HTMLElement | null;
-      if (!inner || !inner.offsetWidth || !inner.offsetHeight) return ratio;
-      const style = getComputedStyle(cell);
-      const padX =
-        parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
-      return Math.min(
-        ratio,
-        (cell.clientHeight * 0.92) / inner.offsetHeight,
-        (cell.clientWidth - padX) / inner.offsetWidth
-      );
-    },
-    Infinity
-  );
+/** How much each instrument can grow (above 1) or must shrink (below 1) to fill its own cell. */
+const fitRatios = (grid: HTMLElement) => {
+  const ratios: Record<string, number> = {};
+  grid.querySelectorAll<HTMLElement>('[data-cell]').forEach((cell) => {
+    const inner = cell.firstElementChild as HTMLElement | null;
+    if (!inner || !inner.offsetWidth || !inner.offsetHeight) return;
+    const style = getComputedStyle(cell);
+    const padX = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+    ratios[cell.dataset.cell ?? ''] = Math.min(
+      (cell.clientHeight * 0.94) / inner.offsetHeight,
+      (cell.clientWidth - padX) / inner.offsetWidth
+    );
+  });
+  return ratios;
+};
 
 /** Puts drawn readings beside the weather face on wide widgets and under it otherwise. */
 export const WeatherDetailsLayout: React.FC<{
@@ -208,7 +210,11 @@ export const WeatherDetailsLayout: React.FC<{
   const ref = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
-  const [fit, setFit] = useState({ key: '', scale: 1, passes: 0 });
+  const [fit, setFit] = useState<{
+    key: string;
+    scales: Record<string, number>;
+    passes: number;
+  }>({ key: '', scales: {}, passes: 0 });
 
   useLayoutEffect(() => {
     const el = ref.current;
@@ -309,16 +315,23 @@ export const WeatherDetailsLayout: React.FC<{
           : { w: width * l.share, h: rowH };
     return { rowH, rowW, heroSize: Math.min(hero.h, hero.w / HERO_ASPECT) };
   };
-  const baseFor = (l: Layout, stacked: boolean) => {
+  // Each instrument fills its own cell, stacking label over value when that makes it clearly bigger.
+  const fitGroup = (g: G, cellH: number, cellW: number) => {
+    const at = (stacked: boolean) =>
+      Math.min(
+        (cellH * 0.9) / heightEm(g, stacked),
+        cellW / widestEm(g, stacked)
+      );
+    const inlineBase = at(false);
+    const stackedBase = at(true);
+    const stacked = stackedBase > inlineBase * STACK_GAIN;
+    return { stacked, base: stacked ? stackedBase : inlineBase };
+  };
+  const fitLayout = (l: Layout) => {
     const { rowH, rowW } = geometry(l);
-    return Math.min(
-      ...l.rows.flatMap((row, i) =>
-        row.map((g) =>
-          Math.min(
-            (rowH * 0.9) / heightEm(g, stacked),
-            rowW(i) / row.length / widestEm(g, stacked)
-          )
-        )
+    return new Map(
+      l.rows.flatMap((row, i) =>
+        row.map((g) => [g.id, fitGroup(g, rowH, rowW(i) / row.length)] as const)
       )
     );
   };
@@ -355,43 +368,50 @@ export const WeatherDetailsLayout: React.FC<{
         .filter((l) => l.kind !== 'inline')
         .map((l) => geometry(l).heroSize)
     );
+  // The layout whose smallest instrument is biggest wins.
   const scored = candidates
     .filter((l) => geometry(l).heroSize >= heroFloor - 0.01)
-    .flatMap((l) => {
-      const inlineBase = baseFor(l, false);
-      const stackedBase = baseFor(l, true);
-      const stacked = stackedBase > inlineBase * STACK_GAIN;
-      return [{ l, stacked, base: stacked ? stackedBase : inlineBase }];
+    .map((l) => {
+      const fits = fitLayout(l);
+      return {
+        l,
+        fits,
+        score: Math.min(...[...fits.values()].map((f) => f.base)),
+      };
     });
   const best = scored.reduce(
-    (a, c) => (c.base > a.base ? c : a),
+    (a, c) => (c.score > a.score ? c : a),
     scored[0] ?? {
       l: { kind: 'top', share: STACKED_HERO_SHARE, rows: [] },
-      stacked: false,
-      base: 0,
+      fits: new Map<Group, { stacked: boolean; base: number }>(),
+      score: 0,
     }
   );
-  const { l: layout, stacked, base } = best;
-  const layoutKey = `${layout.kind}:${layout.rows.map((r) => r.map((g) => g.id).join('+')).join('/')}`;
+  const { l: layout, fits } = best;
+  const layoutKey = `${layout.kind}:${layout.rows.map((r) => r.map((g) => `${g.id}${fits.get(g.id)?.stacked ? 's' : ''}`).join('+')).join('/')}`;
 
-  const fitKey = `${width}x${height}|${layoutKey}|${stacked}|${rows.map((r) => `${r.field}=${displayValue(r)}`).join(',')}`;
-  const scale = fit.key === fitKey ? fit.scale : 1;
+  const fitKey = `${width}x${height}|${layoutKey}|${rows.map((r) => `${r.field}=${displayValue(r)}`).join(',')}`;
+  const scales = fit.key === fitKey ? fit.scales : NO_SCALES;
 
-  // The size estimate is close but not exact; measure, then grow or shrink until the fullest instrument fills its cell.
+  // The size estimate is close but not exact; measure, then grow or shrink each instrument until it fills its cell.
   useLayoutEffect(() => {
     const grid = gridRef.current;
     if (!grid || width === 0) return;
-    const ratio = fitRatio(grid);
-    if (!Number.isFinite(ratio)) return;
+    const ratios = fitRatios(grid);
     const passes = fit.key === fitKey ? fit.passes : 0;
     if (passes >= MAX_FIT_PASSES) return;
-    if (ratio < 0.995 || ratio > 1.03 || fit.key !== fitKey) {
-      const next = scale * Math.min(MAX_GROW, ratio * 0.98);
-      setFit({ key: fitKey, scale: next, passes: passes + 1 });
-    }
-  }, [fitKey, scale, fit.key, fit.passes, width]);
+    const off = Object.values(ratios).some((r) => r < 0.995 || r > 1.03);
+    if (!off && fit.key === fitKey) return;
+    const next = Object.fromEntries(
+      Object.entries(ratios).map(([id, r]) => [
+        id,
+        (scales[id] ?? 1) *
+          (r < 0.995 || r > 1.03 ? Math.min(MAX_GROW, r * 0.98) : 1),
+      ])
+    );
+    setFit({ key: fitKey, scales: next, passes: passes + 1 });
+  }, [fitKey, scales, fit.key, fit.passes, width]);
 
-  const b = base * scale;
   const rule = hexToRgba(color, 0.16);
   const muted = { color: labelColor ?? color, opacity: labelColor ? 1 : 0.7 };
 
@@ -403,147 +423,158 @@ export const WeatherDetailsLayout: React.FC<{
       ? Math.min(1, Math.max(0, (now - rise) / (set - rise)))
       : 0;
 
-  const unitSpan = (unit: string) => (
-    <span
-      className="font-bold"
-      style={{
-        fontSize: NO_SPACE_UNITS.has(unit) ? '1em' : '0.7em',
-        marginLeft: NO_SPACE_UNITS.has(unit) ? 0 : '0.15em',
-      }}
-    >
-      {unit}
-    </span>
-  );
-  const sunLine = (row: DetailRow) => (
-    <div
-      key={row.field}
-      className="whitespace-nowrap"
-      style={{ lineHeight: LINE_HEIGHT }}
-    >
-      <div
-        className="font-medium"
-        style={{ ...muted, fontSize: b * SUN_LABEL_EM }}
+  // Each instrument draws at its own size.
+  const parts = (b: number, stacked: boolean) => {
+    const unitSpan = (unit: string) => (
+      <span
+        className="font-bold"
+        style={{
+          fontSize: NO_SPACE_UNITS.has(unit) ? '1em' : '0.7em',
+          marginLeft: NO_SPACE_UNITS.has(unit) ? 0 : '0.15em',
+        }}
       >
-        {label(row.field)}
-      </div>
+        {unit}
+      </span>
+    );
+    const sunLine = (row: DetailRow) => (
       <div
-        className="font-bold tabular-nums"
-        style={{ fontSize: b * SUN_VALUE_EM }}
+        key={row.field}
+        className="whitespace-nowrap"
+        style={{ lineHeight: LINE_HEIGHT }}
+      >
+        <div
+          className="font-medium"
+          style={{ ...muted, fontSize: b * SUN_LABEL_EM }}
+        >
+          {label(row.field)}
+        </div>
+        <div
+          className="font-bold tabular-nums"
+          style={{ fontSize: b * SUN_VALUE_EM }}
+        >
+          {row.value}
+          {row.unit && unitSpan(row.unit)}
+        </div>
+      </div>
+    );
+    const line = (row: DetailRow) =>
+      stacked ? (
+        <div
+          key={row.field}
+          className="whitespace-nowrap"
+          style={{ fontSize: b * SUB_EM, lineHeight: LINE_HEIGHT }}
+        >
+          <div className="font-medium" style={muted}>
+            {label(row.field)}
+          </div>
+          <div className="font-bold tabular-nums">{displayValue(row)}</div>
+        </div>
+      ) : (
+        <div
+          key={row.field}
+          className="whitespace-nowrap"
+          style={{ fontSize: b * SUB_EM, lineHeight: LINE_HEIGHT }}
+        >
+          <span className="font-medium" style={muted}>
+            {label(row.field)}
+          </span>{' '}
+          <span className="font-bold tabular-nums">{displayValue(row)}</span>
+        </div>
+      );
+    const headline = (row: DetailRow, em: number) => (
+      <div
+        className="font-black tabular-nums leading-none whitespace-nowrap"
+        style={{ fontSize: b * em }}
       >
         {row.value}
         {row.unit && unitSpan(row.unit)}
       </div>
-    </div>
-  );
-  const line = (row: DetailRow) =>
-    stacked ? (
+    );
+    const caption = (field: WeatherDetailField) => (
       <div
-        key={row.field}
-        className="whitespace-nowrap"
-        style={{ fontSize: b * SUB_EM, lineHeight: LINE_HEIGHT }}
+        className="font-medium whitespace-nowrap"
+        style={{ ...muted, fontSize: b * SUB_EM, lineHeight: LINE_HEIGHT }}
       >
-        <div className="font-medium" style={muted}>
-          {label(row.field)}
-        </div>
-        <div className="font-bold tabular-nums">{displayValue(row)}</div>
-      </div>
-    ) : (
-      <div
-        key={row.field}
-        className="whitespace-nowrap"
-        style={{ fontSize: b * SUB_EM, lineHeight: LINE_HEIGHT }}
-      >
-        <span className="font-medium" style={muted}>
-          {label(row.field)}
-        </span>{' '}
-        <span className="font-bold tabular-nums">{displayValue(row)}</span>
+        {label(field)}
       </div>
     );
-  const headline = (row: DetailRow, em: number) => (
-    <div
-      className="font-black tabular-nums leading-none whitespace-nowrap"
-      style={{ fontSize: b * em }}
-    >
-      {row.value}
-      {row.unit && unitSpan(row.unit)}
-    </div>
-  );
-  const caption = (field: WeatherDetailField) => (
-    <div
-      className="font-medium whitespace-nowrap"
-      style={{ ...muted, fontSize: b * SUB_EM, lineHeight: LINE_HEIGHT }}
-    >
-      {label(field)}
-    </div>
-  );
 
-  const instrument = (g: (typeof groups)[number]) => {
-    const h = g.headlineRow;
-    switch (g.id) {
-      case 'sun':
-        return <SunPath progress={progress} size={b * 2.2} rule={rule} />;
-      case 'wind':
-        return (
-          <>
-            <Compass
-              direction={h?.direction}
-              size={b * 2.6}
-              color={color}
-              rule={rule}
-            />
-            {h &&
-              windLines(h).map((r) => (
-                <React.Fragment key={r.value}>
-                  {headline(r, HEADLINE_EM.wind)}
-                </React.Fragment>
-              ))}
-          </>
-        );
-      case 'wet':
-      case 'air':
-        return h ? (
-          <>
-            {headline(h, HEADLINE_EM[g.id])}
-            {caption(h.field)}
-          </>
-        ) : null;
-      case 'moon':
-        return (
-          <>
-            <MoonGlyph phase={h?.phase ?? 0} size={b * 2.6} />
-            {h && (
-              <div
-                className="font-bold whitespace-nowrap"
-                style={{ fontSize: b * HEADLINE_EM.moon }}
-              >
-                {h.value}
-              </div>
-            )}
-          </>
-        );
-    }
+    const instrument = (g: (typeof groups)[number]) => {
+      const h = g.headlineRow;
+      switch (g.id) {
+        case 'sun':
+          return (
+            <SunPath progress={progress} size={b * SUN_PATH_EM} rule={rule} />
+          );
+        case 'wind':
+          return (
+            <>
+              <Compass
+                direction={h?.direction}
+                size={b * COMPASS_EM}
+                color={color}
+                rule={rule}
+              />
+              {h &&
+                windLines(h).map((r) => (
+                  <React.Fragment key={r.value}>
+                    {headline(r, HEADLINE_EM.wind)}
+                  </React.Fragment>
+                ))}
+            </>
+          );
+        case 'wet':
+        case 'air':
+          return h ? (
+            <>
+              {headline(h, HEADLINE_EM[g.id])}
+              {caption(h.field)}
+            </>
+          ) : null;
+        case 'moon':
+          return (
+            <>
+              <MoonGlyph phase={h?.phase ?? 0} size={b * MOON_EM} />
+              {h && (
+                <div
+                  className="font-bold whitespace-nowrap"
+                  style={{ fontSize: b * HEADLINE_EM.moon }}
+                >
+                  {h.value}
+                </div>
+              )}
+            </>
+          );
+      }
+    };
+    return { instrument, line, sunLine };
   };
 
-  const cell = (g: G, i: number) => (
-    <div
-      key={g.id}
-      data-cell
-      data-testid={`weather-instrument-${g.id}`}
-      className="flex flex-col items-center justify-center text-center min-h-0 min-w-0 overflow-hidden"
-      style={{
-        padding: `0 ${0.3 * b}px`,
-        borderLeft: i ? `1px solid ${rule}` : undefined,
-      }}
-    >
+  const cell = (g: G, i: number) => {
+    const own = fits.get(g.id) ?? { stacked: false, base: 0 };
+    const b = own.base * (scales[g.id] ?? 1);
+    const { instrument, line, sunLine } = parts(b, own.stacked);
+    return (
       <div
-        className="flex flex-col items-center w-max"
-        style={{ gap: `${GAP_EM * b}px` }}
+        key={g.id}
+        data-cell={g.id}
+        data-testid={`weather-instrument-${g.id}`}
+        className="flex flex-col items-center justify-center text-center min-h-0 min-w-0 overflow-hidden"
+        style={{
+          padding: `0 ${0.2 * b}px`,
+          borderLeft: i ? `1px solid ${rule}` : undefined,
+        }}
       >
-        {instrument(g)}
-        {g.lineRows.map(g.id === 'sun' ? sunLine : line)}
+        <div
+          className="flex flex-col items-center w-max"
+          style={{ gap: `${GAP_EM * b}px` }}
+        >
+          {instrument(g)}
+          {g.lineRows.map(g.id === 'sun' ? sunLine : line)}
+        </div>
       </div>
-    </div>
-  );
+    );
+  };
   const rowOf = (row: G[]) => (
     <div
       className="grid flex-1 min-h-0 min-w-0"
