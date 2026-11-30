@@ -21,6 +21,7 @@ import { isDistrictStaffEmail } from '../districtStaff';
 import { readSyncSettings } from '../classlinkRosterSync';
 import { mapWithConcurrency } from '../adminActiveStudents';
 import { addLogEntry, assertSupportStaffFeature } from './grants';
+import { compareLastFirst, lastFirst } from '../studentName.gen';
 import {
   deleteCaseloadGrants,
   expandCaseload,
@@ -114,10 +115,6 @@ async function adminCaller(
 const str = (v: unknown, max = 200): string =>
   typeof v === 'string' && v.trim() && v.length <= max ? v.trim() : '';
 
-function nameOf(s: CaseloadStudent): string {
-  return [s.familyName, s.givenName].filter(Boolean).join(', ');
-}
-
 function gradeOf(s: CaseloadStudent): string | null {
   return s.grades[0] ?? null;
 }
@@ -157,11 +154,11 @@ export const findSupportStaffStudentsV1 = onCall(
     const found = await deps().searchStudents(query);
     const students = found
       .filter((s) => scopeCovers(scope, s))
-      .sort((a, b) => nameOf(a).localeCompare(nameOf(b)))
+      .sort(compareLastFirst)
       .slice(0, MAX_SEARCH_RESULTS)
       .map((s) => ({
         sourcedId: s.sourcedId,
-        name: nameOf(s),
+        name: lastFirst(s),
         grade: gradeOf(s),
       }));
     return { students };
@@ -225,7 +222,7 @@ export const listSupportStaffCaseloadV1 = onCall(
         id: doc.id,
         staffEmail: e.staffEmail,
         studentSourcedId: e.studentSourcedId,
-        studentName: student ? nameOf(student) : null,
+        studentName: student ? lastFirst(student) : null,
         grade: student ? gradeOf(student) : null,
         addedByEmail: e.addedByEmail,
         addedAt: e.addedAt,
