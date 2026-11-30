@@ -10,7 +10,7 @@ import { classifyRow, type RowDoubt } from './paperSheetReader';
 /** Bubble size matches the MC rows, so the reader's thresholds carry over. */
 export const SCORE_BUBBLE_MM = BUBBLE_DIAMETER_MM;
 export const SCORE_PITCH_MM = 6.5;
-/** Width of the "Score of N" label before the first bubble. */
+/** Width of the label column before the first bubble. */
 export const SCORE_LABEL_W_MM = 19;
 /** Extra room for the divider between tens, ones and ".5". */
 export const SCORE_DIVIDER_MM = 0.8;
@@ -102,13 +102,28 @@ export function scoreRowLayout(
   };
 }
 
-/** The row under `boxMm`, the box already shortened by `scoreRowLayout(...).heightMm`. */
+/** Width a placed row takes, label included; a wrapped row is as wide as its fullest line. */
+export function scoreRowSpanMm(layout: {
+  tens: number;
+  ones: number;
+  wrap?: number;
+}): number {
+  if (!layout.wrap) return scoreRowWidthMm(layout);
+  return (
+    SCORE_LABEL_W_MM + lineWidthMm(Math.min(layout.wrap, bubbleCount(layout)))
+  );
+}
+
+/** The row under `boxMm`, right-aligned to it; the box is already shortened by `scoreRowLayout(...).heightMm`. */
 export function placeScoreRow(
   layout: { tens: number; ones: number; wrap?: number },
   boxMm: PaperRectMm
 ): PaperScoreRow {
   return {
-    originMm: { x: boxMm.x, y: boxMm.y + boxMm.h + SCORE_GAP_ABOVE_MM },
+    originMm: {
+      x: Math.max(boxMm.x, boxMm.x + boxMm.w - scoreRowSpanMm(layout)),
+      y: boxMm.y + boxMm.h + SCORE_GAP_ABOVE_MM,
+    },
     tens: layout.tens,
     ones: layout.ones,
     ...(layout.wrap ? { wrap: layout.wrap } : {}),
@@ -132,7 +147,7 @@ export function scoreBubbles(row: PaperScoreRow): ScoreBubble[] {
   const first = row.originMm.x + SCORE_LABEL_W_MM + r;
   const list: Omit<ScoreBubble, 'centerMm'>[] = [];
   for (let t = 1; t <= row.tens; t++)
-    list.push({ segment: 'tens', value: t * 10, label: String(t * 10) });
+    list.push({ segment: 'tens', value: t * 10, label: String(t) });
   for (let o = 0; o < row.ones; o++)
     list.push({ segment: 'ones', value: o, label: String(o) });
   list.push({ segment: 'half', value: 0.5, label: '.5' });
