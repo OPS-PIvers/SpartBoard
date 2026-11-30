@@ -55,7 +55,7 @@ describe('readClassicQuiz on the Sample Test/Quiz', () => {
       'choice 4',
     ]);
     expect(q[1].imageIds).toHaveLength(1);
-    expect(q[1].warnings[0]).toMatch(/Choice A had a picture/);
+    expect(q[1].warnings[0]).toMatch(/The image in choice A was added/);
   });
 
   it('puts ordering items in Schoology order', () => {
@@ -88,6 +88,48 @@ describe('readClassicQuiz on the Sample Test/Quiz', () => {
         'Question A:Answer A|Question B:Answer B|Question C:Answer C|Question D:Answer D',
       matchingDistractors: ['Filler Word E', 'Filler Word F'],
     });
+  });
+
+  it('adds images in ordering items and matching pairs to the question', () => {
+    const origin = 'https://orono.schoology.com';
+    const read = readClassicQuiz({
+      title: 'T',
+      origin,
+      questions: [
+        {
+          type: 'ordering',
+          entries: [
+            ['title', 'Order'],
+            ['ordering[choices][0][text]', 'One'],
+            ['ordering[choices][1][text]', '<img src="/file_download/o"> Two'],
+          ],
+        },
+        {
+          type: 'matching',
+          entries: [
+            ['title', 'Match'],
+            ['rows[delta][0][question]', '<img src="/file_download/m">'],
+            ['rows[delta][0][answer]', 'Cat'],
+            [
+              'fillword_rows[delta][0][question]',
+              '<img src="/file_download/f">',
+            ],
+          ],
+        },
+      ],
+    });
+    const [ordering, matching] = read.quiz.questions;
+    expect(ordering.imageIds).toEqual([`${origin}/file_download/o`]);
+    expect(ordering.warnings).toEqual([
+      'Images in the ordering items were added to the question.',
+    ]);
+    expect(matching.imageIds).toEqual([
+      `${origin}/file_download/m`,
+      `${origin}/file_download/f`,
+    ]);
+    expect(matching.warnings).toContain(
+      'Images in the matching pairs were added to the question.'
+    );
   });
 
   it('makes several correct choices a choose-all question', () => {

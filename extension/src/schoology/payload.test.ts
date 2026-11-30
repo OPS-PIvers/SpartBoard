@@ -3,6 +3,7 @@ import {
   MAX_PICTURES,
   collectPictures,
   inboxRequest,
+  shortenInlinePictures,
   sniffPicture,
   toBase64,
 } from './payload';
@@ -42,11 +43,65 @@ describe('collectPictures', () => {
       {
         id: `${origin}/file_download/a`,
         mime: 'image/png',
-        name: 'Picture 1',
+        name: 'Image 1',
         data: toBase64(PNG),
       },
     ]);
     expect(asked).not.toContain('https://elsewhere.test/b.png');
+  });
+});
+
+describe('pasted pictures', () => {
+  it('gives each a short id and decodes it without a download', async () => {
+    const pasted = `data:image/png;base64,${toBase64(PNG)}`;
+    const read = {
+      quiz: {
+        title: 'T',
+        questions: [
+          {
+            number: 1,
+            text: 'Q',
+            type: 'MC',
+            options: [],
+            correctAnswer: '',
+            imageIds: [pasted, `${origin}/file_download/a`],
+            warnings: [],
+          },
+        ],
+        images: [],
+        warnings: [],
+      },
+      imageUrls: [pasted, `${origin}/file_download/a`],
+      unsupported: [],
+      settings: {},
+    } as SchoologyRead;
+    const { read: short, inline } = shortenInlinePictures(read);
+    expect(short.imageUrls).toEqual(['inline:1', `${origin}/file_download/a`]);
+    expect(short.quiz.questions[0].imageIds).toEqual(short.imageUrls);
+    const asked: string[] = [];
+    const pictures = await collectPictures(
+      ['inline:1'],
+      (url) => {
+        asked.push(url);
+        return Promise.reject(new Error('no download'));
+      },
+      origin,
+      inline
+    );
+    expect(asked).toEqual([]);
+    expect(pictures).toEqual([
+      {
+        id: 'inline:1',
+        mime: 'image/png',
+        name: 'Image 1',
+        data: toBase64(PNG),
+      },
+    ]);
+  });
+
+  it('leaves a read with no pasted pictures as it is', () => {
+    const read = { imageUrls: [`${origin}/x`] } as SchoologyRead;
+    expect(shortenInlinePictures(read).read).toBe(read);
   });
 });
 
