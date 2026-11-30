@@ -1375,7 +1375,7 @@ describe('handleImportPaperResponses, handwritten answers (layoutVersion 2)', ()
           pointsAwarded: 3.5,
           gradedBy: UID,
           gradedAt: NOW,
-          paperScore: { scanId: SCAN },
+          paperScore: { scanId: SCAN, score: 3.5 },
         },
       });
       const q2 = (docs[RESP].answers as Doc[]).find(
@@ -1409,7 +1409,7 @@ describe('handleImportPaperResponses, handwritten answers (layoutVersion 2)', ()
       await callV2(docs, [scored(2)]);
       expect(docs[RESP].grading).toMatchObject({
         q4: other,
-        q2: { pointsAwarded: 2, paperScore: { scanId: SCAN } },
+        q2: { pointsAwarded: 2, paperScore: { scanId: SCAN, score: 2 } },
       });
     });
 
@@ -1473,88 +1473,105 @@ describe('handleImportPaperResponses, handwritten answers (layoutVersion 2)', ()
       });
     });
 
-    it("keeps the grader's score on a rescan and records the new one", async () => {
-      const first = await callV2(scoredDocs(), [scored(3)]);
-      const docs = first.docs;
+    const rescan = (docs: Record<string, Doc>, score: unknown) =>
+      handleImportPaperResponses(
+        makeDb(docs).db,
+        teacher,
+        {
+          batchId: BATCH,
+          assignmentId: ASSIGNMENT,
+          layoutVersion: 2,
+          scanId: 'scan-2',
+          sheets: [scored(score)],
+        },
+        NOW + 1
+      );
+    const gradeOf = (docs: Record<string, Doc>) =>
+      (docs[RESP].grading as Record<string, Doc>).q2;
+
+    it('moves a paper grade to the newer bubbled score', async () => {
+      const { docs } = await callV2(scoredDocs(), [scored(3)]);
+      const result = await rescan(docs, 1);
+      expect(result.keptScores).toBeUndefined();
+      expect(gradeOf(docs)).toEqual({
+        pointsAwarded: 1,
+        gradedBy: UID,
+        gradedAt: NOW + 1,
+        paperScore: { scanId: 'scan-2', score: 1 },
+      });
+    });
+
+    it("keeps a teacher's override and saves the newer paper score beside it", async () => {
+      const { docs } = await callV2(scoredDocs(), [scored(3)]);
       (docs[RESP].grading as Record<string, Doc>).q2 = {
         pointsAwarded: 4,
         gradedBy: UID,
         gradedAt: 2,
+        overallComment: 'Good',
+        paperScore: { scanId: SCAN, score: 3 },
       };
-      const { db } = makeDb(docs);
-      const rescan = await handleImportPaperResponses(
-        db,
-        teacher,
-        {
-          batchId: BATCH,
-          assignmentId: ASSIGNMENT,
-          layoutVersion: 2,
-          scanId: 'scan-2',
-          sheets: [scored(1)],
-        },
-        NOW + 1
-      );
-      expect(rescan).toMatchObject({
+      const result = await rescan(docs, 1);
+      expect(result).toMatchObject({
         keptWritten: [{ seat: 1, questionId: 'q2' }],
         keptScores: [{ seat: 1, questionId: 'q2', score: 1 }],
       });
-      expect((docs[RESP].grading as Doc).q2).toEqual({
+      expect(gradeOf(docs)).toEqual({
         pointsAwarded: 4,
         gradedBy: UID,
         gradedAt: 2,
-      });
-      expect(docs[`${RESP}/paperPrivate/q2`]).toMatchObject({
-        scanId: SCAN,
-        newerScan: { scanId: 'scan-2', page: 1, state: 'ink', score: 1 },
+        overallComment: 'Good',
+        paperScore: { scanId: 'scan-2', score: 1 },
       });
     });
 
-    it('does not list a rescan whose bubbles match the grade', async () => {
-      const first = await callV2(scoredDocs(), [scored(3)]);
-      const { db } = makeDb(first.docs);
-      const rescan = await handleImportPaperResponses(
-        db,
-        teacher,
-        {
-          batchId: BATCH,
-          assignmentId: ASSIGNMENT,
-          layoutVersion: 2,
-          scanId: 'scan-2',
-          sheets: [scored(3)],
-        },
-        NOW + 1
-      );
-      expect(rescan.keptScores).toBeUndefined();
-      expect((first.docs[RESP].grading as Doc).q2).toMatchObject({
-        pointsAwarded: 3,
-        paperScore: { scanId: SCAN },
+    it('treats a grade given before any paper score as an override', async () => {
+      const { docs } = await callV2(scoredDocs(), [scored(undefined)]);
+      docs[RESP].grading = {
+        q2: { pointsAwarded: 2, gradedBy: UID, gradedAt: 2 },
+      };
+      const result = await rescan(docs, 3);
+      expect(result.keptScores).toEqual([
+        { seat: 1, questionId: 'q2', score: 3 },
+      ]);
+      expect(gradeOf(docs)).toEqual({
+        pointsAwarded: 2,
+        gradedBy: UID,
+        gradedAt: 2,
+        paperScore: { scanId: 'scan-2', score: 3 },
       });
+    });
+
+    it('does not list an override that matches the newer bubbles', async () => {
+      const { docs } = await callV2(scoredDocs(), [scored(undefined)]);
+      docs[RESP].grading = {
+        q2: { pointsAwarded: 3, gradedBy: UID, gradedAt: 2 },
+      };
+      const result = await rescan(docs, 3);
+      expect(result.keptScores).toBeUndefined();
+      expect(gradeOf(docs)).toMatchObject({
+        pointsAwarded: 3,
+        paperScore: { scanId: 'scan-2', score: 3 },
+      });
+    });
+
+    it('leaves the grade alone when a rescan has no bubbles marked', async () => {
+      const { docs } = await callV2(scoredDocs(), [scored(3)]);
+      const before = gradeOf(docs);
+      await rescan(docs, undefined);
+      expect(gradeOf(docs)).toEqual(before);
     });
 
     it('grades an edited but ungraded answer and keeps its transcript', async () => {
-      const first = await callV2(scoredDocs(), [scored(undefined)]);
-      const docs = first.docs;
+      const { docs } = await callV2(scoredDocs(), [scored(undefined)]);
       docs[`${RESP}/paperPrivate/q2`] = {
         ...docs[`${RESP}/paperPrivate/q2`],
         editedAt: 5,
       };
-      const { db } = makeDb(docs);
-      const rescan = await handleImportPaperResponses(
-        db,
-        teacher,
-        {
-          batchId: BATCH,
-          assignmentId: ASSIGNMENT,
-          layoutVersion: 2,
-          scanId: 'scan-2',
-          sheets: [scored(2)],
-        },
-        NOW + 1
-      );
-      expect(rescan.keptWritten).toEqual([{ seat: 1, questionId: 'q2' }]);
-      expect((docs[RESP].grading as Doc).q2).toMatchObject({
+      const result = await rescan(docs, 2);
+      expect(result.keptWritten).toEqual([{ seat: 1, questionId: 'q2' }]);
+      expect(gradeOf(docs)).toMatchObject({
         pointsAwarded: 2,
-        paperScore: { scanId: 'scan-2' },
+        paperScore: { scanId: 'scan-2', score: 2 },
       });
       const q2 = (docs[RESP].answers as Doc[]).find(
         (a) => a.questionId === 'q2'

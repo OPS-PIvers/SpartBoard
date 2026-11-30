@@ -98,8 +98,6 @@ export interface PaperPrivateAnswer {
     seat?: number;
     /** Fill in the blank: the new scan's write-in lines. */
     blanks?: number;
-    /** The new scan's bubbled score, kept aside because the answer was already graded (score bubbles D7). */
-    score?: number;
   };
   /** A custom image box: graded from the scan, archived but never transcribed. */
   noTranscript?: true;
@@ -137,7 +135,7 @@ export interface PaperWrittenPayloadBox {
 /** Result fields `importPaperResponsesV1` adds for v2 imports. */
 export interface PaperWrittenImportResult {
   keptWritten: { seat: number; questionId: string }[];
-  /** Bubbled scores that differ from the grade already on the answer; the grade was kept (score bubbles D7). */
+  /** Bubbled scores that differ from a teacher's override; the override was kept and the paper score saved beside it. */
   keptScores?: { seat: number; questionId: string; score: number }[];
   jobsCreated: number;
   pagesQueued: number;

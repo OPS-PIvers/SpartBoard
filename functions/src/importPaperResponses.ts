@@ -915,7 +915,7 @@ interface SeatOutcome {
   seat: number;
   collision: ImportPaperCollision | null;
   kept: string[];
-  /** D7: bubbled scores that differ from a grade the answer already had; the grade stays. */
+  /** Bubbled scores that differ from a teacher's override; the override stays. */
   keptScores: { questionId: string; score: number }[];
   jobs: number;
   queued: number;
@@ -1092,7 +1092,7 @@ async function importSeat(
       : e
   );
   const grading = isRecord(existing?.grading) ? existing.grading : {};
-  // D6: bubbled scores for answers with no grade yet; an existing grade is never replaced (D7).
+  // The latest bubbled score is the default grade; a teacher's different score is an override it never replaces.
   const paperGrades: Record<string, Record<string, unknown>> = {};
   const written = sheet.written ?? [];
   const privateRef = (questionId: string) =>
@@ -1128,18 +1128,28 @@ async function importSeat(
     const graded = grade != null;
     const edited = typeof privateData?.editedAt === 'number';
     if (box.score !== undefined) {
-      if (!graded)
+      const paperScore = { scanId, score: box.score };
+      const prev = isRecord(grade) ? grade : null;
+      const prevPaper = isRecord(prev?.paperScore) ? prev.paperScore : null;
+      const overridden =
+        prev !== null &&
+        (prevPaper === null || prev.pointsAwarded !== prevPaper.score);
+      if (!overridden)
         paperGrades[box.questionId] = {
+          ...(prev ?? {}),
           pointsAwarded: box.score,
           gradedBy: ctx.uid,
           gradedAt: ctx.now,
-          paperScore: { scanId },
+          paperScore,
         };
-      else if (!isRecord(grade) || grade.pointsAwarded !== box.score)
-        outcome.keptScores.push({
-          questionId: box.questionId,
-          score: box.score,
-        });
+      else {
+        paperGrades[box.questionId] = { ...prev, paperScore };
+        if (prev.pointsAwarded !== box.score)
+          outcome.keptScores.push({
+            questionId: box.questionId,
+            score: box.score,
+          });
+      }
     }
     if (graded || edited) {
       outcome.kept.push(box.questionId);
@@ -1153,9 +1163,6 @@ async function importSeat(
               state: box.state,
               seat: sheet.seat,
               ...(box.blanks ? { blanks: box.blanks } : {}),
-              ...(graded && box.score !== undefined
-                ? { score: box.score }
-                : {}),
             },
             updatedAt: ctx.now,
           },
