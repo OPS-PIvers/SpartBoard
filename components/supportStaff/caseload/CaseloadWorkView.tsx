@@ -22,6 +22,7 @@ import {
   type CaseloadWorkResult,
   type CaseloadWorkRow,
 } from '@/utils/supportStaff/caseload';
+import { ModifyQuestionsButton } from './ModifyQuestionsButton';
 import { CaseloadMessage } from './CaseloadMessage';
 
 const ALL_BUCKETS: BucketKey[] = ['notStarted', 'inProgress', 'done'];
@@ -105,7 +106,8 @@ export const CaseloadWorkView: React.FC<{
   source: CaseloadSource;
   input: CaseloadWorkInput;
   students: CaseloadStudent[];
-}> = ({ source, input, students }) => {
+  classlinkClassId: string;
+}> = ({ source, input, students, classlinkClassId }) => {
   const { state, reload } = useCaseloadWork(source, input);
   const [openBucket, setOpenBucket] = useState<BucketKey | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -193,6 +195,22 @@ export const CaseloadWorkView: React.FC<{
                 ) : undefined
               }
             >
+              {canExpand && row.status === 'notStarted' && (
+                <ModifyQuestionsButton
+                  student={
+                    byId.get(row.sourcedId) ?? {
+                      sourcedId: row.sourcedId,
+                      givenName: '',
+                      familyName: '',
+                    }
+                  }
+                  teacherUid={input.teacherUid}
+                  classlinkClassId={classlinkClassId}
+                  sessionId={input.sessionId}
+                  source={source}
+                  index={i}
+                />
+              )}
               <RowBadges row={row} />
               {canExpand && row.status === 'done' && (
                 <button

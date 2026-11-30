@@ -2039,6 +2039,46 @@ export const TOUR_ANCHORS = {
     label: 'Add a student dropdown in the Assign dialog modifications view',
     panel: true,
   },
+  'assign-mods.student-version': {
+    label:
+      'Modify questions button on a student in the Assign dialog modifications view',
+    perField: true,
+    panel: true,
+  },
+  'student-version.question': {
+    label: 'Question menu in the Student versions dialog',
+    panel: true,
+  },
+  'student-version.text': {
+    label: 'Wording box in the Student versions dialog',
+    panel: true,
+  },
+  'student-version.add-passage': {
+    label: 'Add passage button in the Student versions dialog',
+    panel: true,
+  },
+  'student-version.remove-stimulus': {
+    label:
+      'Remove button on a picture or passage in the Student versions dialog',
+    panel: true,
+  },
+  'student-version.use': {
+    label: 'Use this button that puts an older Student version back in use',
+    panel: true,
+  },
+  'student-version.remove': {
+    label: 'Remove button on a saved Student version',
+    panel: true,
+    destructive: true,
+  },
+  'student-version.cancel': {
+    label: 'Cancel button in the Student versions dialog',
+    panel: true,
+  },
+  'student-version.save': {
+    label: 'Save button in the Student versions dialog',
+    panel: true,
+  },
   'assign-mods.skip-student': {
     label: 'Skip this student switch in the Assign dialog modifications view',
     perField: true,
@@ -18001,6 +18041,10 @@ export const TOUR_ANCHORS = {
   },
   'caseload.answers-toggle': {
     label: 'Show answers button on a Caseload work row',
+    perField: true,
+  },
+  'caseload.student-version': {
+    label: 'Modify questions button on a student row in a Caseload quiz',
     perField: true,
   },
   'caseload.accommodations-scope': {

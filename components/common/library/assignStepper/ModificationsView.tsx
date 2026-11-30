@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, SlidersHorizontal } from 'lucide-react';
+import { ArrowLeft, FilePen, SlidersHorizontal } from 'lucide-react';
+import { useStudentVersions } from '@/hooks/useStudentVersions';
+import { StudentVersionDialog } from '../StudentVersionEditor';
 import type { Rubric, StudentOverride, StudentTargetRef } from '@/types';
 import {
   effectiveClassOverride,
@@ -40,6 +42,8 @@ export interface ModificationsQuizContext {
   translation?: AssignTranslationContext;
   /** Groups can cut questions; off when bank draws make the served questions unknown at assign. */
   fewerQuestions?: boolean;
+  /** S16: the teacher's Student versions for this quiz; the host passes it only with the `support-staff` flag. */
+  studentVersions?: { teacherUid: string; quizId: string; myEmail: string };
 }
 
 export interface ModificationsListProps extends ModificationsScope {
@@ -69,6 +73,40 @@ export interface ModificationsListProps extends ModificationsScope {
   variant?: 'inline' | 'view';
 }
 
+/** Opens the Student versions dialog for one student (S16); shown only with the flag on a ClassLink Class. */
+const StudentVersionsButton: React.FC<{
+  rowKey: string;
+  count?: number;
+  onClick: () => void;
+  cqScaled?: boolean;
+}> = ({ rowKey, count, onClick, cqScaled }) => {
+  const { t } = useTranslation();
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={
+        cqScaled
+          ? 'flex items-center gap-1.5 rounded-lg px-2 py-1 font-semibold text-emerald-800 hover:bg-emerald-50'
+          : '-ml-2 flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-50'
+      }
+      style={scaledFont(cqScaled, 13, 4.5)}
+      {...tourFieldAttr('assign-mods.student-version', 'assign', rowKey)}
+    >
+      <FilePen className="h-4 w-4" aria-hidden="true" />
+      {count
+        ? t(
+            'assignTargeting.modifyQuestionsCount',
+            'Modify questions ({{count}})',
+            {
+              count,
+            }
+          )
+        : t('assignTargeting.modifyQuestions', 'Modify questions')}
+    </button>
+  );
+};
+
 /** One student row: skip toggle + the shared override editor. */
 const StudentModificationRow: React.FC<{
   row: ClassStudentRow;
@@ -88,6 +126,9 @@ const StudentModificationRow: React.FC<{
   rubrics: Rubric[];
   peers: OverrideEditorPeer[];
   cqScaled?: boolean;
+  /** Saved Student versions for this student; undefined hides the button (not a ClassLink Class). */
+  studentVersionCount?: number;
+  onStudentVersions?: () => void;
 }> = ({
   row,
   override,
@@ -106,6 +147,8 @@ const StudentModificationRow: React.FC<{
   rubrics,
   peers,
   cqScaled,
+  studentVersionCount,
+  onStudentVersions,
 }) => {
   const { t } = useTranslation();
   return (
@@ -159,6 +202,14 @@ const StudentModificationRow: React.FC<{
           rubrics={rubrics}
           peers={peers}
         />
+        {onStudentVersions && (
+          <StudentVersionsButton
+            rowKey={row.key}
+            count={studentVersionCount}
+            onClick={onStudentVersions}
+            cqScaled={cqScaled}
+          />
+        )}
       </div>
     </div>
   );
@@ -190,6 +241,36 @@ export const ModificationsList: React.FC<ModificationsListProps> = ({
   const [showAllState, setShowAllState] = useState(false);
   const showAll = showAllProp ?? showAllState;
   const setShowAll = onShowAllChange ?? setShowAllState;
+
+  const svScope = quizContext?.studentVersions;
+  const studentVersions = useStudentVersions(
+    useMemo(
+      () =>
+        svScope && quizMode
+          ? { teacherUid: svScope.teacherUid, quizId: svScope.quizId }
+          : null,
+      [svScope, quizMode]
+    )
+  );
+  const [versionRowKey, setVersionRowKey] = useState<string | null>(null);
+  const versionCountBySid = useMemo(() => {
+    const out = new Map<string, number>();
+    for (const v of studentVersions.versions) {
+      out.set(v.studentSourcedId, (out.get(v.studentSourcedId) ?? 0) + 1);
+    }
+    return out;
+  }, [studentVersions.versions]);
+  /** S11: ClassLink (or dev mock) Classes only; returns null for a hand-made roster. */
+  const versionTarget = (row: ClassStudentRow) => {
+    const roster = rosters.find((r) => r.id === row.rosterId);
+    const classId = roster?.classlinkClassId ?? roster?.testClassId;
+    if (!svScope || !quizMode || !classId) return null;
+    const sid =
+      row.ref.kind === 'classlink'
+        ? row.ref.sourcedId
+        : `test:${row.ref.email.trim().toLowerCase()}`;
+    return { sid, classId };
+  };
 
   const classRows = useMemo(
     () => modificationRows({ rosters, selectedRosterIds, useRosterDefaults }),
@@ -488,6 +569,15 @@ export const ModificationsList: React.FC<ModificationsListProps> = ({
                         )}
                       />
                     </div>
+                    {versionTarget(row) && (
+                      <StudentVersionsButton
+                        rowKey={row.key}
+                        count={versionCountBySid.get(
+                          versionTarget(row)?.sid ?? ''
+                        )}
+                        onClick={() => setVersionRowKey(row.key)}
+                      />
+                    )}
                     <div className="pt-1">
                       <button
                         type="button"
@@ -609,6 +699,14 @@ export const ModificationsList: React.FC<ModificationsListProps> = ({
                           {},
                       }))}
                     cqScaled={cqScaled}
+                    {...(versionTarget(row)
+                      ? {
+                          studentVersionCount: versionCountBySid.get(
+                            versionTarget(row)?.sid ?? ''
+                          ),
+                          onStudentVersions: () => setVersionRowKey(row.key),
+                        }
+                      : {})}
                   />
                 ))}
               </div>
@@ -635,6 +733,28 @@ export const ModificationsList: React.FC<ModificationsListProps> = ({
           )}
         </>
       )}
+      {(() => {
+        const row = versionRowKey
+          ? classRows.find((r) => r.key === versionRowKey)
+          : undefined;
+        const target = row ? versionTarget(row) : null;
+        if (!row || !target || !svScope) return null;
+        return (
+          <StudentVersionDialog
+            onClose={() => setVersionRowKey(null)}
+            api={studentVersions}
+            studentName={row.name}
+            studentSourcedId={target.sid}
+            classlinkClassId={target.classId}
+            questions={quizContext?.questions ?? []}
+            myEmail={svScope.myEmail}
+            canRemoveAny
+            onPaper={
+              (value.overridesByKey[row.key] ?? row.defaultOverride)?.onPaper
+            }
+          />
+        );
+      })()}
     </>
   );
 };

@@ -17,6 +17,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { SUPPORT_STAFF_FEATURE_ID } from '@/utils/supportStaff/contract';
 import { useQuizTranslations } from '@/hooks/useQuizTranslations';
 import { useTranslation } from 'react-i18next';
 import {
@@ -938,8 +939,9 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
   onAssignOpened,
 }) => {
   const isReview = variant === 'review';
-  const { canAccessFeature } = useAuth();
+  const { canAccessFeature, user } = useAuth();
   const openCheckOn = canAccessFeature('assign-open-check');
+  const supportStaffOn = canAccessFeature(SUPPORT_STAFF_FEATURE_ID);
   // A whole-quiz assignment moves to class rows when reopened for selected students.
   const setTimeOn = canAccessFeature('student-set-time');
   // ASSIGNED_TAB.md D12/D19: Library and Assigned, Quiz only, behind the preview flag.
@@ -2308,6 +2310,15 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
   );
   const assignQuizContext = {
     questions: toOverrideEditorQuestions(assignQuizData),
+    ...(supportStaffOn && assignTarget && user?.uid && user.email
+      ? {
+          studentVersions: {
+            teacherUid: user.uid,
+            quizId: assignTarget.id,
+            myEmail: user.email.toLowerCase(),
+          },
+        }
+      : {}),
     rubrics: assignRubrics,
     // Bank draws and a teacher's own printed test (fixed numbering) can't take a subset.
     fewerQuestions:

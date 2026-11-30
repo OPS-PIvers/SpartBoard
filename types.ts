@@ -4,6 +4,7 @@ import type {
   WritingTurnedInBy,
 } from '@/utils/writingResponseState';
 import type { FocusSite } from '@/utils/focus/contract';
+import type { StudentVersionServed } from '@/utils/supportStaff/contract';
 import type { ImportAttribution } from '@/utils/import/contract';
 import type { TourConditionRef, TourDoneFact } from '@/config/tourConditions';
 
@@ -5811,6 +5812,8 @@ export interface QuizSession
   /** FK back to /users/{teacherUid}/quiz_assignments/{assignmentId}. 1:1 with session. */
   assignmentId: string;
   quizId: string;
+  /** Set by functions when a student has a Student version of this quiz; students then ask for theirs. */
+  hasStudentVersions?: boolean;
   quizTitle: string;
   teacherUid: string;
   /** PLC that pools this session's results (docs/plans/shipped/PLC_ASSESSMENT_DATA.md §3.1). */
@@ -7718,6 +7721,8 @@ export interface StudentOverride {
   supports?: QuizSupport[];
   /** Quiz only: takes a printed copy, so never Missing before the scan (`paper-printed-versions`). */
   onPaper?: boolean;
+  /** Student app only, never stored: this student's Student versions from `getMyStudentVersionsV1`. */
+  studentVersions?: StudentVersionServed;
 }
 
 /** A word bank, a link or a Drive file the teacher gives a student during a quiz. */

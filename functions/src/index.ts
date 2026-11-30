@@ -190,6 +190,15 @@ export {
 export { purgeWritingLogs } from './writingLogPurge';
 export { purgeSupportStaffYear } from './supportStaff/purge';
 export {
+  saveStudentVersionV1,
+  removeStudentVersionV1,
+  chooseStudentVersionV1,
+  listStudentVersionsV1,
+  getStudentVersionQuestionsV1,
+  getMyStudentVersionsV1,
+  markStudentVersionSessionV1,
+} from './supportStaff/studentVersions';
+export {
   getCaseloadV1,
   getCaseloadWorkV1,
 } from './supportStaff/caseloadCallables';
