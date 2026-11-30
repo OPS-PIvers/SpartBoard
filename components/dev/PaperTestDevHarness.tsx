@@ -26,6 +26,7 @@ import type { MonitorStudent } from '@/components/widgets/QuizWidget/components/
 import { resolveQuizAssignment } from '@/utils/questionBanks';
 import { PaperReprintModal } from '@/components/widgets/QuizWidget/components/PaperReprintModal';
 import { PaperGroupReprintModal } from '@/components/widgets/QuizWidget/components/PaperGroupReprintModal';
+import { SCORE_QUIZ, scoreHarnessBatch } from './paperScoreHarnessData';
 import type {
   ClassRoster,
   PaperBatch,
@@ -460,21 +461,32 @@ const PREVIEW_QUIZ: QuizData = {
 };
 
 // ?drive=0 shows the no-Drive hint; ?uploads=fail makes every upload fail.
-const PaperImport: React.FC = () => {
+// `scores` swaps in a page-map batch with score bubbles; its import keeps one grader score.
+const PaperImport: React.FC<{ scores?: boolean }> = ({ scores = false }) => {
   const { canAccessFeature } = useAuth();
   const params = new URLSearchParams(window.location.search);
   const failUploads = params.get('uploads') === 'fail';
+  const batch = scores ? scoreHarnessBatch(ROSTERS) : BATCH;
   return (
     <PaperImportModal
-      quiz={QUIZ}
+      quiz={scores ? SCORE_QUIZ : QUIZ}
       uid="mock-user-id"
-      batches={[BATCH]}
+      batches={[batch]}
       rosters={ROSTERS}
-      assignments={[PAPER]}
+      assignments={[{ ...PAPER, paperBatchId: batch.id }]}
       lockedAssignmentId="qa-paper"
       onCreateAssignment={() => Promise.resolve('qa-paper')}
       onImport={(_batchId, _assignmentId, sheets) =>
-        Promise.resolve({ written: sheets.map((s) => s.seat), collisions: [] })
+        Promise.resolve({
+          written: sheets.map((s) => s.seat),
+          collisions: [],
+          ...(scores
+            ? {
+                keptWritten: [],
+                keptScores: [{ seat: 2, questionId: 'w3', score: 3 }],
+              }
+            : {}),
+        })
       }
       onUploadCrop={(path, blob) => {
         // Lets a screenshot script measure what would upload.
@@ -862,6 +874,7 @@ const VIEWS = {
     />
   ),
   import: () => <PaperImport />,
+  'import-scores': () => <PaperImport scores />,
   completed: () => <Manager tab="archive" assignments={COMPLETED} />,
   reprint: () => (
     <PaperReprintModal

@@ -13,6 +13,7 @@ import { mcItemsOf } from './paperPageMap';
 import { paperBatchTag } from './paperSheetMarker';
 import { seatQuestionId } from './paperSheetVersions';
 import { isPaperKeySeat } from './paperSheetPlan';
+import type { ScoreDoubt } from './paperScoreRow';
 import type {
   PageRead,
   PageReadResult,
@@ -50,6 +51,28 @@ export interface SheetWritten {
   scanIndex: number;
   /** A multi-page answer: every page it arrived on, first page first. */
   pages?: number[];
+  /** The map printed score bubbles under this box (QUIZ_PAPER_SCORE_BUBBLES.md D4). */
+  scoreRow?: true;
+  /** Bubbled teacher score, or the one the teacher picked in review; absent = ungraded. */
+  score?: number;
+  /** Why the bubbles gave no score; cleared once the teacher settles it (D5). */
+  scoreDoubt?: ScoreDoubt;
+  /** The teacher settled a doubtful score in review, so the row stays listed. */
+  scoreReviewed?: true;
+}
+
+/** No writing and no bubbled score: a teacher's 0 on an empty box still imports. */
+export const isBlankWritten = (
+  w: Pick<SheetWritten, 'state' | 'score' | 'scoreDoubt'>
+): boolean => w.state === 'blank' && w.score === undefined && !w.scoreDoubt;
+
+/** A score still waiting on the teacher. */
+export const hasScoreDoubt = (w: Pick<SheetWritten, 'scoreDoubt'>): boolean =>
+  !!w.scoreDoubt;
+
+export interface AssembleOptions {
+  /** Points the seat's question is worth; a bubbled score above it becomes an over-max doubt (D5, D13). */
+  pointsOf?: (questionId: string) => number | undefined;
 }
 
 export type SheetKind = 'student' | 'spare' | 'key';
@@ -141,9 +164,23 @@ function mergeDuplicate(
   return { answers: incoming, conflict };
 }
 
+/** A box's score fields from its read; over-max is judged here, where the seat's question is known. */
+function scoreFieldsOf(
+  read: WrittenBoxRead['score'],
+  points: number | undefined
+): Pick<SheetWritten, 'scoreRow' | 'score' | 'scoreDoubt'> {
+  if (!read) return {};
+  if (read.doubt) return { scoreRow: true, scoreDoubt: read.doubt };
+  if (read.value === null) return { scoreRow: true };
+  if (points !== undefined && read.value > points)
+    return { scoreRow: true, scoreDoubt: 'over-max' };
+  return { scoreRow: true, score: read.value };
+}
+
 export function assemblePaperScan(
   batch: PaperBatch,
-  pages: readonly ScannedPage[]
+  pages: readonly ScannedPage[],
+  options: AssembleOptions = {}
 ): AssembleResult {
   const tag = paperBatchTag(batch.id);
   const grid = paperGridOf(batch);
@@ -187,15 +224,19 @@ export function assemblePaperScan(
       crop: row.crop,
       scanIndex,
     }));
-    const written: SheetWritten[] = read.written.map((w) => ({
+    const written: SheetWritten[] = read.written.map((w) => {
       // The map names version 0's question; this seat may have printed another version.
-      questionId: seatQuestionId(batch, marker.seat, w.questionId),
-      label: w.label,
-      page: w.page,
-      state: w.state,
-      inkMm2: w.inkMm2,
-      scanIndex,
-    }));
+      const questionId = seatQuestionId(batch, marker.seat, w.questionId);
+      return {
+        questionId,
+        label: w.label,
+        page: w.page,
+        state: w.state,
+        inkMm2: w.inkMm2,
+        scanIndex,
+        ...scoreFieldsOf(w.score, options.pointsOf?.(questionId)),
+      };
+    });
     const entry = bySeat.get(marker.seat) ?? {
       pages: new Map<number, SheetAnswer[]>(),
       written: new Map<number, SheetWritten[]>(),
@@ -228,7 +269,7 @@ export function assemblePaperScan(
       pagesSeen.flatMap((p) => entry.written.get(p) ?? [])
     );
     const isBlank =
-      answers.every(isBlankAnswer) && written.every((w) => w.state === 'blank');
+      answers.every(isBlankAnswer) && written.every(isBlankWritten);
     const flags: SheetFlag[] = [];
     if (missingPages.length > 0) flags.push('missing-page');
     if (answers.some((a) => a.doubt)) flags.push('doubtful-rows');
@@ -274,12 +315,22 @@ export function joinWrittenPages(
             state: first.state === 'ink' || w.state === 'ink' ? 'ink' : 'blank',
             inkMm2: first.inkMm2 + w.inkMm2,
             pages: [...(first.pages ?? [first.page]), w.page],
+            // The row prints under one page of the answer; keep whichever page carried it.
+            ...(w.scoreRow && !first.scoreRow ? scoreOnly(w) : {}),
           }
         : w
     );
   }
   return [...byId.values()];
 }
+
+const scoreOnly = (
+  w: SheetWritten
+): Pick<SheetWritten, 'scoreRow' | 'score' | 'scoreDoubt'> => ({
+  ...(w.scoreRow ? { scoreRow: w.scoreRow } : {}),
+  ...(w.score !== undefined ? { score: w.score } : {}),
+  ...(w.scoreDoubt ? { scoreDoubt: w.scoreDoubt } : {}),
+});
 
 /** Every page a written answer printed on or arrived on. */
 function writtenPagesOf(
@@ -340,8 +391,7 @@ export function skipSheetPage(
       skippedRows,
       missingPages,
       isBlank:
-        answers.every(isBlankAnswer) &&
-        (written ?? []).every((w) => w.state === 'blank'),
+        answers.every(isBlankAnswer) && (written ?? []).every(isBlankWritten),
       flags,
     };
   });

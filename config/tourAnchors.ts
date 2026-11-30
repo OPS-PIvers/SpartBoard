@@ -3592,6 +3592,16 @@ export const TOUR_ANCHORS = {
     perField: true,
     panel: true,
   },
+  'quiz-import.paper-score': {
+    label: 'Score field for a doubtful score row in Quiz import, by item',
+    perField: true,
+    panel: true,
+  },
+  'quiz-import.paper-score-ungraded': {
+    label: 'Ungraded button for a doubtful score row in Quiz import, by item',
+    perField: true,
+    panel: true,
+  },
   'quiz-import.paper-skip-page': {
     label: 'Pages to import select (all or skip one page) in Quiz import',
     perWidgetType: true,

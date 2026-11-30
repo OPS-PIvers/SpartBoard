@@ -33,6 +33,7 @@ import {
   type PaperMarkerPayload,
 } from '@/utils/paperSheetMarker';
 import type { RasterPage } from '@/utils/paperSheetReader';
+import { SCORE_LABEL_W_MM, scoreBubbles } from '@/utils/paperScoreRow';
 import { rowsOnPage } from '@/utils/paperSheetReader';
 
 export interface SyntheticMark {
@@ -61,6 +62,15 @@ export interface SyntheticWriting {
   tone?: number;
 }
 
+/** Teacher score bubbles filled under a written box, by bubble value (10, 20, … tens; 0-9 ones; 0.5). */
+export interface SyntheticScoreMark {
+  questionId: string;
+  /** Tens values (10, 20, …), ones values (0-9) and 0.5 name distinct bubbles. */
+  values: number[];
+  /** 0..1 ink coverage; ~0.08 is a faint, half-erased mark. */
+  density?: number;
+}
+
 export interface SyntheticSheetOptions {
   marker: PaperMarkerPayload;
   questionCount: number;
@@ -80,6 +90,8 @@ export interface SyntheticSheetOptions {
    */
   pageMap?: PaperPageMap;
   writing?: SyntheticWriting[];
+  /** Filled score bubbles; every item's printed score row is painted either way. */
+  scoreMarks?: SyntheticScoreMark[];
   /** Grey the outline, rule, grid and axis lines print at; defaults to the sheet's (BUBBLE_LETTER_GREY). */
   ruleGrey?: number;
   marks?: SyntheticMark[];
@@ -267,6 +279,40 @@ export function paintSyntheticSheet(opts: SyntheticSheetOptions): RasterPage {
         hLine(r.centreMm - r.weightMm / 2, r.weightMm);
       for (const c of bands.cols)
         vLine(c.centreMm - c.weightMm / 2, c.weightMm);
+      if (item.score) {
+        // The "Score of N" label, printed black, then the empty rings.
+        fillRect(
+          {
+            x: item.score.originMm.x,
+            y: item.score.originMm.y + 1,
+            w: SCORE_LABEL_W_MM - 3,
+            h: 2.4,
+          },
+          0.55
+        );
+        const bubbles = scoreBubbles(item.score);
+        const rectOf = (c: { x: number; y: number }): RectMm => ({
+          x: c.x - radius,
+          y: c.y - radius,
+          w: radius * 2,
+          h: radius * 2,
+        });
+        for (const b of bubbles) {
+          fillDisc(rectOf(b.centerMm), radius, 1, radius - 0.3);
+          if (opts.printedLetters)
+            fillDisc(rectOf(b.centerMm), radius - 0.4, 1, 0, letterTone);
+        }
+        const marked = opts.scoreMarks?.find(
+          (m) => m.questionId === item.questionId
+        );
+        for (const v of marked?.values ?? []) {
+          const segment = v === 0.5 ? 'half' : v >= 10 ? 'tens' : 'ones';
+          const b = bubbles.find((x) => x.segment === segment && x.value === v);
+          if (!b)
+            throw new Error(`no score bubble ${v} under ${item.questionId}`);
+          fillDisc(rectOf(b.centerMm), radius, marked?.density ?? 1);
+        }
+      }
       const writing = opts.writing?.find(
         (w) => w.questionId === item.questionId
       );
