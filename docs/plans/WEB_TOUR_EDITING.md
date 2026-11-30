@@ -69,8 +69,9 @@ Each is one PR into `dev-paul`.
 1. **Editor only.** E1, E2 (Record from here uses today's recorder; Check from here waits for slice 4; Live tours get Move up, Move down, Add step after and Delete), E3, K1's Check chip, K2's permanent Check tour, and wording that tells the truth about today's Fix on site and where recorded steps go. No extension change.
 2. **Page bar and the round trip.** S1, S5, S5a, S5b and S6 for Fix on site and Retake, on the step's own page, at protocol 17 (`PAGE_BAR_PROTOCOL`, extension 0.1.58). K1's Fix issues chip goes to the site when the opening step wasn't found and has no suggested fix. The editor says when the site couldn't be opened. An older extension keeps the side panel flow.
    Not built: F1 moves to slice 5, written with the editor's Live tour.
-3. **Play up to a step.** S2, S3, S4 without pressing (the author clicks; the run follows), and S7.
-4. **Auto-check.** K3 to K7, Check from here, and S2 pressing for itself with K5 and K6. ADR 0013 takes effect here.
+3. **Record from here on the Page bar.** S7 at protocol 18 (`RECORD_BAR_PROTOCOL`, extension 0.1.59): the bar opens with **Start recording**, each click lands in the tour after the step it started from, the bar counts them, and **Done** returns to SpartBoard with "N steps added." An older extension, or a tour with no page to open yet, keeps the side panel.
+   Not built: Undo removing the whole batch (each recorded step is its own save today), and selecting the batch on return (the last step is selected).
+4. **Play up to a step, and auto-check.** S2, S3, S4, K3 to K7 and Check from here. ADR 0013 takes effect here. Playing up to a step moved here from slice 3 (2026-11-30): without the extension pressing for itself the author would click every earlier step by hand with a tip pointing at each, which is no faster than clicking through unguided before **Pick the control**.
 5. **F1 and F3**, written once the editor has stopped moving.
 
 ## Open

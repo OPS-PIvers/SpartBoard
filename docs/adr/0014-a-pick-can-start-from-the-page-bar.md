@@ -10,4 +10,5 @@ The rule's purpose is kept: a web page, SpartBoard included, still can't start a
 - The picture is not reviewed in the side panel before it leaves the extension. The saved blur settings still blur the page before the picture is taken, and a page that can't be blurred still gets no picture. Blur boxes are drawn afterwards in SpartBoard.
 - A SpartBoard page can now make the extension open and focus an `https:` tab of its choosing with the bar on it. It could already open any `https:` tab by starting a tour.
 - A recording started from the side panel takes over from a bar on the same tab; the fix stays pending in the panel.
+- Amendment (2026-11-30, protocol 18): Record from here uses the same bar. **Start recording** starts it, every click until **Done** is sent to the open tour as it is made, and closing the tab or the tour ends it.
 - Plan: [WEB_TOUR_EDITING.md](../plans/WEB_TOUR_EDITING.md) S5a and S5b.

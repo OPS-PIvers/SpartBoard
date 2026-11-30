@@ -115,6 +115,8 @@ const rec = vi.hoisted(() => ({
   connect: vi.fn(),
   disconnect: vi.fn(),
   repick: vi.fn(),
+  record: vi.fn(),
+  onRecordEnded: null as null | ((added: number, failed: boolean) => void),
   onStep: null as null | ((step: RecordedWebStep) => Promise<void>),
   onRepicked: null as null | ((step: RecordedWebStep) => Promise<void>),
   onFixEnded: null as
@@ -125,7 +127,9 @@ vi.mock('./useWebTourRecorder', () => ({
     onStep: (step: RecordedWebStep) => Promise<void>;
     onRepicked?: (step: RecordedWebStep) => Promise<void>;
     onFixEnded?: (stepId: string, why: 'cancelled' | 'failed') => void;
+    onRecordEnded?: (added: number, failed: boolean) => void;
   }) => {
+    rec.onRecordEnded = opts.onRecordEnded ?? null;
     rec.onStep = opts.onStep;
     rec.onRepicked = opts.onRepicked ?? null;
     rec.onFixEnded = opts.onFixEnded ?? null;
@@ -134,6 +138,7 @@ vi.mock('./useWebTourRecorder', () => ({
       connect: rec.connect,
       disconnect: rec.disconnect,
       repick: rec.repick,
+      record: rec.record,
     };
   },
 }));
@@ -1098,6 +1103,95 @@ describe('WebTourEditor', () => {
         }) ?? Promise.resolve()
     );
     expect(rowIds()).toEqual(['s1', 's2', 'r1', 's3']);
+  });
+
+  it('records on the site after the step asked for, lands each step there, and says how many were added', async () => {
+    ext.protocol = 18;
+    rec.link = 'connected';
+    const set = checked(tour('Biology 7'));
+    set.steps.push({ ...set.steps[0], id: 's2', label: 'Second' });
+    set.steps.push({ ...set.steps[0], id: 's3', label: 'Third' });
+    renderEditor(set);
+    // The extension has answered once Check tour can run.
+    await waitFor(() => expect(main()).toBeEnabled());
+    fireEvent.click(rowItem(2, 'Record from here'));
+    expect(rec.record).toHaveBeenCalledWith('https://orono.schoology.com/', 2);
+    // The side panel recorder is not asked for.
+    expect(rec.connect).not.toHaveBeenCalled();
+    expect(
+      screen.getByText('Recording on the site. New steps go after step 2.')
+    ).toBeInTheDocument();
+    const recorded = (id: string): RecordedWebStep => ({
+      id,
+      urlPattern: 'https://orono.schoology.com/home',
+      action: 'click',
+      locator: { role: 'button', name: id },
+    });
+    await act(() => rec.onStep?.(recorded('r1')) ?? Promise.resolve());
+    await act(() => rec.onStep?.(recorded('r2')) ?? Promise.resolve());
+    expect(rowIds()).toEqual(['s1', 's2', 'r1', 'r2', 's3']);
+    act(() => rec.onRecordEnded?.(2, false));
+    expect(screen.getByTestId('web-tour-status')).toHaveTextContent(
+      '2 steps added.'
+    );
+    expect(screen.queryByText(/Recording on the site/)).not.toBeInTheDocument();
+  });
+
+  it('stops saying it is recording on the site once the link to the extension is gone', async () => {
+    ext.protocol = 18;
+    rec.link = 'connected';
+    const view = renderEditor(checked(tour('Biology 7')));
+    await waitFor(() =>
+      expect(screen.getByTestId('tour-shell-check')).toBeEnabled()
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Record from here' }));
+    expect(screen.getByText(/Recording on the site/)).toBeInTheDocument();
+    rec.link = 'off';
+    view.rerender(
+      <DashboardContext.Provider
+        value={
+          { rosters: [] } as unknown as React.ContextType<
+            typeof DashboardContext
+          >
+        }
+      >
+        <WebTourEditor
+          initial={checked(tour('Biology 7'))}
+          onClose={() => undefined}
+        />
+      </DashboardContext.Provider>
+    );
+    expect(screen.queryByText(/Recording on the site/)).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Record from here' })
+    ).toBeInTheDocument();
+  });
+
+  it('falls back to the side panel, and says so, for a tour with no page to open yet', async () => {
+    ext.protocol = 18;
+    rec.connect.mockImplementationOnce(() => {
+      rec.link = 'connected';
+    });
+    const empty: GuidedLearningSet = { ...tour('Biology 7'), steps: [] };
+    renderEditor(empty);
+    // Lets the extension's answer arrive, so the press asks to record on the site first.
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Record steps' }));
+    expect(rec.record).not.toHaveBeenCalled();
+    expect(rec.connect).toHaveBeenCalledTimes(1);
+    expect(
+      screen.getByRole('button', { name: 'Stop receiving steps' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/open the SpartBoard extension/)
+    ).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Stop receiving steps' })
+    );
+    expect(rec.disconnect).toHaveBeenCalled();
   });
 
   it('keeps a Check tour button once the tour has passed its check', async () => {

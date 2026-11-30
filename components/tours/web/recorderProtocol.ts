@@ -182,6 +182,13 @@ export type RecorderPortMessage =
       setId: string;
       stepId: string;
       why: 'cancelled' | 'failed';
+    }
+  /** A `recorder/record` is over: how many steps it added, or that the site couldn't be opened. */
+  | {
+      type: 'recorder/record-ended';
+      setId: string;
+      added: number;
+      failed: boolean;
     };
 
 /** The recorder port message, or null when it isn't one or its fields are wrong. */
@@ -192,6 +199,19 @@ export function parseRecorderPortMessage(
   if (msg.type === 'recorder/attached' || msg.type === 'recorder/stopped')
     return Object.keys(msg).length === 2
       ? { type: msg.type, setId: msg.setId }
+      : null;
+  if (msg.type === 'recorder/record-ended')
+    return Object.keys(msg).length === 4 &&
+      Number.isInteger(msg.added) &&
+      (msg.added as number) >= 0 &&
+      (msg.added as number) <= 1000 &&
+      typeof msg.failed === 'boolean'
+      ? {
+          type: msg.type,
+          setId: msg.setId,
+          added: msg.added as number,
+          failed: msg.failed,
+        }
       : null;
   if (msg.type === 'recorder/fix-ended')
     return Object.keys(msg).length === 4 &&
@@ -223,6 +243,8 @@ export type RecorderPageMessage =
       n: number;
       retake: boolean;
     }
+  /** Opens `url` in the tour's site tab with the Page bar to record new steps; `n` is the step they go after, 0 for the start. */
+  | { type: 'recorder/record'; setId: string; url: string; n: number }
   /** Sent before attach: the protocol this page reviews; older extensions ignore it. */
   | { type: 'recorder/hello'; setId: string; protocol: number };
 
@@ -275,6 +297,21 @@ export function parseRecorderPageMessage(
       url: msg.url,
       n: msg.n as number,
       retake: msg.retake,
+    };
+  if (
+    msg.type === 'recorder/record' &&
+    hasKeys(msg, ['type', 'setId', 'url', 'n']) &&
+    isStr(msg.url, 2000) &&
+    msg.url.startsWith('https://') &&
+    Number.isInteger(msg.n) &&
+    (msg.n as number) >= 0 &&
+    (msg.n as number) <= 1000
+  )
+    return {
+      type: msg.type,
+      setId: msg.setId,
+      url: msg.url,
+      n: msg.n as number,
     };
   return null;
 }

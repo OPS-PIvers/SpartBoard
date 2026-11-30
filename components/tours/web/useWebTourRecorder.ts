@@ -51,6 +51,7 @@ export function useWebTourRecorder({
   onStep,
   onRepicked,
   onFixEnded,
+  onRecordEnded,
 }: {
   setId: string;
   title: string;
@@ -59,12 +60,16 @@ export function useWebTourRecorder({
   onRepicked?: (step: RecordedWebStep) => Promise<void>;
   /** A fix on the site that ended with no pick. */
   onFixEnded?: (stepId: string, why: 'cancelled' | 'failed') => void;
+  /** A recording on the site ended: how many steps it added, or that the site couldn't be opened. */
+  onRecordEnded?: (added: number, failed: boolean) => void;
 }): {
   link: RecorderLink;
   connect: () => void;
   disconnect: () => void;
   /** With `site`, the extension opens the step's page with the Page bar (PAGE_BAR_PROTOCOL). */
   repick: (stepId: string, site?: FixSite) => void;
+  /** Records on the site from the Page bar (RECORD_BAR_PROTOCOL); `n` is the step new steps go after. */
+  record: (url: string, n: number) => void;
 } {
   const [link, setLink] = useState<RecorderLink>('off');
   const port = useRef<ChromePort | null>(null);
@@ -74,6 +79,7 @@ export function useWebTourRecorder({
   const attachedPost = useRef<((msg: object) => void) | null>(null);
   const pendingRepick = useRef<object | null>(null);
   const onFixEndedRef = useRef(onFixEnded);
+  const onRecordEndedRef = useRef(onRecordEnded);
   const done = useRef(new Set<string>());
   const queue = useRef<Promise<void>>(Promise.resolve());
 
@@ -81,7 +87,8 @@ export function useWebTourRecorder({
     onStepRef.current = onStep;
     onRepickedRef.current = onRepicked;
     onFixEndedRef.current = onFixEnded;
-  }, [onStep, onRepicked, onFixEnded]);
+    onRecordEndedRef.current = onRecordEnded;
+  }, [onStep, onRepicked, onFixEnded, onRecordEnded]);
 
   const wanted = useRef(false);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -160,6 +167,10 @@ export function useWebTourRecorder({
             pendingRepick.current = null;
             if (pending) post(pending);
           }
+          if (msg.type === 'recorder/record-ended') {
+            onRecordEndedRef.current?.(msg.added, msg.failed);
+            return;
+          }
           if (msg.type === 'recorder/fix-ended') {
             onFixEndedRef.current?.(msg.stepId, msg.why);
             return;
@@ -214,11 +225,8 @@ export function useWebTourRecorder({
     open(MAX_RECONNECTS);
   }, [open]);
 
-  const repick = useCallback(
-    (stepId: string, site?: FixSite) => {
-      const msg = site
-        ? { type: 'recorder/fix', setId, stepId, ...site }
-        : { type: 'recorder/repick', setId, stepId };
+  const ask = useCallback(
+    (msg: object) => {
       if (attachedPost.current) {
         attachedPost.current(msg);
         return;
@@ -227,10 +235,25 @@ export function useWebTourRecorder({
       pendingRepick.current = msg;
       if (!port.current) connect();
     },
-    [setId, connect]
+    [connect]
+  );
+
+  const repick = useCallback(
+    (stepId: string, site?: FixSite) =>
+      ask(
+        site
+          ? { type: 'recorder/fix', setId, stepId, ...site }
+          : { type: 'recorder/repick', setId, stepId }
+      ),
+    [setId, ask]
+  );
+
+  const record = useCallback(
+    (url: string, n: number) => ask({ type: 'recorder/record', setId, url, n }),
+    [setId, ask]
   );
 
   useEffect(() => disconnect, [disconnect, setId]);
 
-  return { link, connect, disconnect, repick };
+  return { link, connect, disconnect, repick, record };
 }

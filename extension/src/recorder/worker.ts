@@ -82,6 +82,9 @@ interface BarFix extends RecorderPick {
   retake: boolean;
   /** Pick the control was pressed there. */
   armed: boolean;
+  /** Recording new steps into the tour; `stepId` is empty and `count` is how many it has added. */
+  record?: boolean;
+  count?: number;
 }
 
 const readBar = async (): Promise<BarFix | null> => {
@@ -186,6 +189,7 @@ async function inject(tabId: number, frameIds?: number[]): Promise<void> {
           title: titles.get(bar.setId) ?? '',
           retake: bar.retake,
           armed: bar.armed,
+          ...(bar.record ? { record: true, count: bar.count ?? 0 } : {}),
         }
       : null;
   await chrome.scripting
@@ -223,8 +227,10 @@ const postToEditors = (setId: string, msg: object) =>
     }
   });
 
-/** Takes the Page bar away. With `why`, the fix is over too: SpartBoard is told and comes back to the front. */
-async function endBar(why: 'cancelled' | 'failed' | null): Promise<void> {
+/** Takes the Page bar away. With `why`, the fix or recording is over too: SpartBoard is told and comes back to the front. */
+async function endBar(
+  why: 'cancelled' | 'failed' | 'done' | null
+): Promise<void> {
   const bar = await readBar();
   if (!bar) return;
   await session.remove(BAR_KEY);
@@ -233,7 +239,18 @@ async function endBar(why: 'cancelled' | 'failed' | null): Promise<void> {
     await chrome.tabs
       .sendMessage(bar.tabId, { type: 'rec/stopFrame' })
       .catch(() => undefined);
-  if (why) {
+  if (why && bar.record) {
+    // Clicks still being made into steps are counted before SpartBoard hears how many there were.
+    await barQueue;
+    postToEditors(bar.setId, {
+      type: 'recorder/record-ended',
+      setId: bar.setId,
+      added: (await readBarCount()) ?? bar.count ?? 0,
+      failed: why === 'failed',
+    });
+    await session.remove(BAR_COUNT_KEY);
+    await focusTab(bar.editorTabId);
+  } else if (why && why !== 'done') {
     const pick = await readPick();
     if (pick?.setId === bar.setId && pick.stepId === bar.stepId)
       await session.remove(PICK_KEY);
@@ -248,15 +265,33 @@ async function endBar(why: 'cancelled' | 'failed' | null): Promise<void> {
   notifyPanel();
 }
 
-/** Opens the step's page in the tour's one site tab, in front, with the Page bar on it. */
+// Steps a recording has added, kept apart from the bar so a late click can't bring a finished bar back.
+const BAR_COUNT_KEY = 'recorder.barCount';
+const readBarCount = async (): Promise<number | null> => {
+  const n = (await session.get(BAR_COUNT_KEY))[BAR_COUNT_KEY];
+  return typeof n === 'number' ? n : null;
+};
+// One click at a time, so a recording's steps reach the tour in the order they were clicked.
+let barQueue: Promise<unknown> = Promise.resolve();
+
+/** Opens the step's page in the tour's one site tab, in front, with the Page bar on it; `record` records new steps instead of fixing one. */
 async function openFix(
-  msg: RecorderPick & { url: string; n: number; retake: boolean },
+  msg: RecorderPick & {
+    url: string;
+    n: number;
+    retake: boolean;
+    record?: boolean;
+  },
   editorTabId: number | null
 ): Promise<boolean> {
   if (!toUrlPattern(msg.url)) return false;
   await endBar(null);
   await stopRecording();
-  await session.set({ [PICK_KEY]: { setId: msg.setId, stepId: msg.stepId } });
+  if (msg.record) await session.remove([PICK_KEY, BAR_COUNT_KEY]);
+  else
+    await session.set({
+      [PICK_KEY]: { setId: msg.setId, stepId: msg.stepId },
+    });
   // The fix click must record, not pick something to blur.
   await session.set({ [PICKING_KEY]: false });
   const sites = (await session.get(SITE_TABS_KEY))[SITE_TABS_KEY] as
@@ -289,6 +324,7 @@ async function openFix(
     n: msg.n,
     retake: msg.retake,
     armed: false,
+    ...(msg.record ? { record: true, count: 0 } : {}),
   };
   await session.set({
     [BAR_KEY]: bar,
@@ -310,9 +346,8 @@ async function armBar(sender: chrome.runtime.MessageSender): Promise<void> {
   if (!url?.startsWith('https:') || !toUrlPattern(url)) return;
   const pick = await readPick();
   if (
-    pick?.setId !== bar.setId ||
-    pick.stepId !== bar.stepId ||
-    !ports.has(bar.setId)
+    !ports.has(bar.setId) ||
+    (!bar.record && (pick?.setId !== bar.setId || pick.stepId !== bar.stepId))
   ) {
     await endBar('failed');
     return;
@@ -326,6 +361,23 @@ async function armBar(sender: chrome.runtime.MessageSender): Promise<void> {
     .sendMessage(tabId, { type: 'rec/arm' })
     .catch(() => undefined);
   notifyPanel();
+}
+
+/** Sends one recorded click to the tour as it is made, and shows the new count on the bar. */
+async function addBarStep(bar: BarFix, capture: RawCapture): Promise<void> {
+  const sent = await send(bar.setId, [await fixStepOf(capture)]).catch(
+    () => false
+  );
+  if (!sent || !ports.has(bar.setId)) return;
+  const count = ((await readBarCount()) ?? 0) + 1;
+  await session.set({ [BAR_COUNT_KEY]: count });
+  const now = await readBar();
+  if (now?.record && now.tabId === bar.tabId) {
+    await session.set({ [BAR_KEY]: { ...now, count } });
+    await chrome.tabs
+      .sendMessage(bar.tabId, { type: 'rec/barCount', count }, { frameId: 0 })
+      .catch(() => undefined);
+  }
 }
 
 /** Sends the Page bar's pick as the fix, takes the bar away and brings SpartBoard back to the front. */
@@ -446,6 +498,14 @@ async function recordClick(
       ...(box ? { box } : {}),
     },
   };
+  if (viaBar && bar.record) {
+    // A click that couldn't be made into a step never holds up the ones after it, or Done.
+    barQueue = barQueue
+      .then(() => addBarStep(bar, capture))
+      .catch(() => undefined);
+    await barQueue;
+    return;
+  }
   if (viaBar) {
     await finishBarFix(bar, capture);
     return;
@@ -750,6 +810,18 @@ export function handleRecorderPort(port: chrome.runtime.Port): void {
             stepId: msg.stepId,
             why: 'failed',
           });
+      } else if (msg.type === 'recorder/record' && msg.setId === attached) {
+        const opened = await openFix(
+          { ...msg, stepId: '', retake: false, record: true },
+          port.sender?.tab?.id ?? null
+        );
+        if (!opened)
+          port.postMessage({
+            type: 'recorder/record-ended',
+            setId: msg.setId,
+            added: 0,
+            failed: true,
+          });
       }
     })();
   });
@@ -801,6 +873,12 @@ export function installRecorder(origins: readonly string[] = []): void {
       if (isRecorderInternal(msg, 'rec/barCancel'))
         void readBar().then((bar) =>
           bar && bar.tabId === sender.tab?.id ? endBar('cancelled') : undefined
+        );
+      if (isRecorderInternal(msg, 'rec/barDone'))
+        void readBar().then((bar) =>
+          bar?.record && bar.tabId === sender.tab?.id
+            ? endBar('done')
+            : undefined
         );
       return false;
     }
