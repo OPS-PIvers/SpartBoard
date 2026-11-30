@@ -351,7 +351,7 @@ jobs:
     env:
       SITE: spartboard-${{ needs.plan.outputs.site_suffix }}
     steps:
-      # Skips this job's steps only; cancelling the run could stop this run's backend deploy mid-flight.
+      # Cancels the run unless its backend deploy has started; a running deploy is never stopped.
       - name: Stop if a newer push superseded this one
         env:
           GH_TOKEN: ${{ github.token }}
@@ -360,6 +360,12 @@ jobs:
           if [[ "$status" == ahead ]]; then
             echo "::notice::$GITHUB_REF_NAME has moved past this commit; the newer run deploys its hosting."
             echo "SUPERSEDED=true" >> "$GITHUB_ENV"
+            deploy_status=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" --jq '[.jobs[] | select(.name == "deploy")][0].status // ""') || deploy_status=unknown
+            if [[ "$deploy_status" != in_progress && "$deploy_status" != completed ]]; then
+              gh run cancel "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY"
+              sleep 120
+              exit 1
+            fi
           fi
       - uses: actions/checkout@v6
         if: env.SUPERSEDED != 'true'
@@ -400,6 +406,7 @@ jobs:
   # Shared backend: only changed targets, after every check. One group for the whole project so two
   # branches never deploy functions at the same time.
   deploy:
+    # prettier-ignore
     needs: [plan, lint, type-check, test, functions-test, test-counts, rules, build]
     # Every check this mode runs must pass; reuse skips only what PR Validation passed on this exact tree.
     if: >-

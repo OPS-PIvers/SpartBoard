@@ -208,9 +208,17 @@ describe('firebase-dev-deploy.yml check modes', () => {
     );
   });
 
-  it('never cancels the run from hosting, so a running backend deploy finishes', () => {
+  it('cancels the run from hosting only while the backend deploy has not started', () => {
     const body = job('deploy-hosting');
-    expect(body).not.toContain('gh run cancel');
+    expect(body).toContain('actions/runs/$GITHUB_RUN_ID/jobs');
+    expect(body).toContain('select(.name == "deploy")');
+    expect(body).toContain(
+      '[[ "$deploy_status" != in_progress && "$deploy_status" != completed ]]'
+    );
+    const cancel = body.indexOf('gh run cancel');
+    expect(cancel).toBeGreaterThan(
+      body.indexOf('$deploy_status" != in_progress')
+    );
     expect(body).toContain('echo "SUPERSEDED=true" >> "$GITHUB_ENV"');
     const steps = body.split('\n      - ').slice(2);
     for (const step of steps) {

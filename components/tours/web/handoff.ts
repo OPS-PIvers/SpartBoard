@@ -255,13 +255,17 @@ export function handoffPickAny(
 
 // A control named like one of these does something lasting, so a check stops for the author there unless they say otherwise.
 const LASTING =
-  /\b(submit|send|delete|remove|save|post|assign|pay|publish|purchase|buy|confirm|archive|invite|share|reset|unenroll|drop)\b/i;
+  /\b(submit|send|delete|remove|save|post|assign|pay|publish|purchase|buy|confirm|archive|invite|share|reset|unenroll|enroll|drop|sign out|log out|logout|approve|finalize|withdraw|unsubscribe|checkout|place order|upload|release)\b/i;
 
 /** Whether a check stops on this step for the author: their own choice, or a control that reads like it does something lasting. */
 export const stopsForAuthor = (web: {
   noPress?: boolean;
   locator: WebTourLocator;
-}): boolean => web.noPress ?? LASTING.test(web.locator.name ?? '');
+}): boolean =>
+  web.noPress ??
+  [web.locator.name, web.locator.text, web.locator.attrs?.ariaLabel].some(
+    (label) => LASTING.test(label ?? '')
+  );
 
 /** The steps a check does itself (AUTO_CHECK_PROTOCOL): a click or a look as '', a type or choose with its check value. Others wait for the author. */
 export function handoffPress(

@@ -162,7 +162,7 @@ export function replacedNote(replaced: string[] | undefined): string {
 
 /** How a class stands against the Schoology section its SIS id points at. */
 export type FoundSectionStatus =
-  'ready' | 'linked' | 'none' | 'taken' | 'not-teacher' | 'error';
+  'ready' | 'linked' | 'none' | 'not-teacher' | 'error';
 
 /** One of the caller's ClassLink classes and its Schoology section. */
 export interface FoundSectionRow extends ReplacedLinks {

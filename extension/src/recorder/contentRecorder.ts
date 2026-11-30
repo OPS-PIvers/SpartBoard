@@ -43,7 +43,7 @@ const PILL_CSS = `
 `;
 
 const BAR_CSS = `
-.bar { display: flex; align-items: center; gap: 12px; max-width: min(640px, calc(100vw - 32px));
+.bar { display: flex; align-items: center; gap: 12px; width: max-content; max-width: min(760px, calc(100vw - 32px));
   padding: 10px 12px 10px 16px; border-radius: 16px; background: #1d2a5d; color: #fff;
   font: 500 13px/1.35 "Lexend", ui-sans-serif, system-ui, sans-serif;
   box-shadow: 0 1px 2px rgba(2,6,23,.2), 0 12px 24px -6px rgba(2,6,23,.45); pointer-events: auto; }
@@ -106,7 +106,9 @@ function showPill(): Pill {
   };
 }
 
-const send = (type: 'rec/barPick' | 'rec/barCancel' | 'rec/barDone') => {
+const send = (
+  type: 'rec/barPick' | 'rec/barCancel' | 'rec/barDone' | 'rec/barRestart'
+) => {
   try {
     void chrome.runtime.sendMessage({ type }).catch(() => undefined);
   } catch {
@@ -170,6 +172,7 @@ function showFixBar(fix: FixBarConfig): Pill {
   const arm = () => {
     armed = true;
     go.remove();
+    restart.remove();
     if (fix.record) {
       cancel.textContent = 'Done';
       cancel.className = 'go';
@@ -183,7 +186,15 @@ function showFixBar(fix: FixBarConfig): Pill {
   how.textContent = fix.record
     ? 'Get the page ready. Then press Start recording.'
     : 'Get the control on screen. Then press Pick the control.';
-  bar.append(text, go, cancel);
+  // Shown until the pick or recording starts, for a site the earlier steps didn't leave where it should be.
+  const restart = document.createElement('button');
+  restart.type = 'button';
+  restart.className = 'cancel';
+  restart.textContent = 'Start over';
+  restart.addEventListener('click', (e) => {
+    if (e.isTrusted) send('rec/barRestart');
+  });
+  bar.append(text, go, ...(fix.restart ? [restart] : []), cancel);
   if (fix.armed) arm();
   shadow.append(style, bar);
   document.documentElement.appendChild(host);

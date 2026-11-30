@@ -11,7 +11,7 @@ vi.mock('./firebaseAdmin', () => ({
   }),
 }));
 
-import { runCountDelta } from './tourCounts';
+import { countPublicView, runCountDelta } from './tourCounts';
 
 const run = (startedAt: number, done = false) => ({ startedAt, done });
 
@@ -56,5 +56,20 @@ describe('runCountDelta', () => {
       plays: 0,
       finished: 0,
     });
+  });
+});
+
+describe('countPublicView', () => {
+  it('leaves no timer pending once the write lands', async () => {
+    vi.useFakeTimers();
+    try {
+      const db = {
+        doc: () => ({ set: () => Promise.resolve() }),
+      } as unknown as Parameters<typeof countPublicView>[0];
+      await countPublicView(db, 'set-1');
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

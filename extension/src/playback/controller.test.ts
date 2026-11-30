@@ -907,6 +907,20 @@ describe('playback controller, check mode (C12)', () => {
     expect(h.posts.some((p) => p.type === 'web-tour/check-end')).toBe(false);
   });
 
+  it('resumes at a later step in the tab as it stands, without opening anything', async () => {
+    const h = fakeHost();
+    const c = createPlaybackController(h.host);
+    await c.resume(
+      { ...autoStart(), stepIndex: 1, stopAt: 2 },
+      7,
+      'https://a.example/course/1'
+    );
+    expect(h.navigated).toEqual([]);
+    // It is already looking for step 2 on the page it found the tab on.
+    expect(h.lastSeek().msg).toMatchObject({ stepId: 'b', hurry: true });
+    expect(await c.isPlaying(7)).toBe(true);
+  });
+
   it('reports a clear find as Found, and Next moves on without a click', async () => {
     const h = fakeHost();
     const c = createPlaybackController(h.host);

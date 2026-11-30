@@ -24,6 +24,8 @@ export interface ParsedStart {
   fastTo?: number;
   /** Check mode: the run ends on reaching this step's page and hands its tab over. */
   stopAt?: number;
+  /** Check mode: the editor asked to resume at `stepIndex` in the tour's site tab, if that tab is on that step's page. */
+  resume?: boolean;
 }
 
 /** Turns a checked `web-tour/start` message into what playback keeps. */
@@ -104,6 +106,7 @@ export function toPlayback(
           ...(msg.tour.press ? { auto: true } : {}),
           ...(msg.tour.fastTo !== undefined ? { fastTo: msg.tour.fastTo } : {}),
           ...(msg.tour.stopAt !== undefined ? { stopAt: msg.tour.stopAt } : {}),
+          ...(msg.tour.resume ? { resume: true } : {}),
         }
       : {}),
   };

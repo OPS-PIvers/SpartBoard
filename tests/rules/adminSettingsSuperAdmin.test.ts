@@ -100,6 +100,18 @@ beforeEach(async () => {
   });
 });
 
+describe('admin_settings protected paths with a newline in an id', () => {
+  it('denies a building admin writing under a protected doc through a newline id', async () => {
+    const db = asBuildingAdmin();
+    await assertFails(
+      setDoc(doc(db, 'admin_settings/user_roles/c/d\ne'), { x: 1 })
+    );
+    await assertSucceeds(
+      setDoc(doc(db, 'admin_settings/other_doc/c/d\ne'), { x: 1 })
+    );
+  });
+});
+
 describe('admin_settings/user_roles', () => {
   it('denies a building admin adding themselves to superAdmins', async () => {
     const db = asBuildingAdmin();

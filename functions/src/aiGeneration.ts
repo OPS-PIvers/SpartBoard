@@ -202,7 +202,7 @@ async function resolveOrgIdForToken(
  * Admins never reach this — the admin-exempt branch at each call site short-
  * circuits before any limit is computed, exactly as before.
  */
-async function isExternalCaller(
+export async function isExternalCaller(
   db: admin.firestore.Firestore,
   token: { email?: string; hd?: string; email_verified?: boolean } | undefined
 ): Promise<boolean> {

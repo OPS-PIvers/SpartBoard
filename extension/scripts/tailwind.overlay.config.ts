@@ -21,5 +21,6 @@ export default {
     `${root}components/tours/web/BlurBoxes.tsx`,
     `${root}components/common/Toggle.tsx`,
     `${root}utils/selectMenu.ts`,
+    `${root}components/widgets/GuidedLearning/utils/richText.tsx`,
   ],
 } satisfies Config;

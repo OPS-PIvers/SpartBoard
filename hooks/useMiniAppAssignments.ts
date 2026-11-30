@@ -33,6 +33,7 @@ import {
   stageAssignmentClassEdit,
   type AssignmentClassEdit,
 } from '@/utils/assignmentClassEdit';
+import { viewAsSuppressesBackgroundWrites } from '@/utils/viewAsTab';
 import { invalidateSessionViewCount } from './useSessionViewCount';
 import type {
   AssignmentMode,
@@ -148,13 +149,37 @@ export const useMiniAppAssignments = (
       collection(db, 'users', userId, ASSIGNMENTS_COLLECTION),
       orderBy('createdAt', 'desc')
     );
+    const checked = new Set<string>();
     const unsub = onSnapshot(
       q,
       (snap) => {
-        setAssignments(
-          snap.docs.map((d) => ({ ...d.data(), id: d.id }) as MiniAppAssignment)
+        const rows = snap.docs.map(
+          (d) => ({ ...d.data(), id: d.id }) as MiniAppAssignment
         );
+        setAssignments(rows);
         setLoading(false);
+        // Rows made before the mirror existed take the session's results version.
+        if (viewAsSuppressesBackgroundWrites()) return;
+        for (const row of rows) {
+          if (row.resultsVersion || !row.sessionId || checked.has(row.id))
+            continue;
+          checked.add(row.id);
+          void (async () => {
+            try {
+              const session = await getDoc(
+                doc(db, SESSIONS_COLLECTION, row.sessionId)
+              );
+              if (session.data()?.resultsVersion === 2) {
+                await updateDoc(
+                  doc(db, 'users', userId, ASSIGNMENTS_COLLECTION, row.id),
+                  { resultsVersion: 2 }
+                );
+              }
+            } catch (err) {
+              console.error('[useMiniAppAssignments] backfill failed:', err);
+            }
+          })();
+        }
       },
       (err) => {
         console.error('[useMiniAppAssignments] Firestore error:', err);

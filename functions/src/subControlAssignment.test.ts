@@ -244,6 +244,36 @@ describe('handleControlSubAssignment — ending a quiz', () => {
     );
   });
 
+  it('runs no more than 50 finalize transactions at once', async () => {
+    const responses: Record<string, Record<string, unknown>> = {};
+    for (let i = 0; i < 120; i++) {
+      responses[`r${String(i).padStart(4, '0')}`] = { status: 'in-progress' };
+    }
+    const { db, written } = stubDb({ responses });
+    const real = (
+      db as unknown as { runTransaction: (fn: unknown) => Promise<unknown> }
+    ).runTransaction;
+    let open = 0;
+    let peak = 0;
+    (
+      db as unknown as { runTransaction: (fn: unknown) => Promise<unknown> }
+    ).runTransaction = async (fn) => {
+      open += 1;
+      peak = Math.max(peak, open);
+      await new Promise((resolve) => setTimeout(resolve, 1));
+      try {
+        return await real(fn);
+      } finally {
+        open -= 1;
+      }
+    };
+    await handleControlSubAssignment(db, SUB, input(), deps);
+    expect(peak).toBeLessThanOrEqual(50);
+    expect(written.filter((w) => w.path.includes('/responses/'))).toHaveLength(
+      120
+    );
+  });
+
   it('promotes drafts, clears unlocked and counts the attempt once', async () => {
     const { run, written } = control({
       session: stamped({

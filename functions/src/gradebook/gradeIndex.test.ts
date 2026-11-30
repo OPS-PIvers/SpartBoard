@@ -362,6 +362,26 @@ describe('applyDocWrite', () => {
     });
   });
 
+  it('moves a pre-kind row to its kind-keyed id even when nothing else changed', async () => {
+    const stub = seed({ 'quiz_sessions/qs1/responses/u1': completed() });
+    const w = {
+      kind: 'quiz' as const,
+      sessionId: 'qs1',
+      docId: 'u1',
+      before: undefined,
+      after: completed(),
+    };
+    await applyWrite(stub, w, NOW);
+    const row = stub.get('grade_index/quiz__qs1__u1');
+    stub.store.delete('grade_index/quiz__qs1__u1');
+    stub.store.set('grade_index/qs1__u1', row as never);
+    await applyWrite(stub, w, NOW);
+    expect(stub.has('grade_index/qs1__u1')).toBe(false);
+    expect(stub.get('grade_index/quiz__qs1__u1')).toMatchObject({
+      kind: 'quiz',
+    });
+  });
+
   it('builds one row per project group member', async () => {
     const stub = makeStubFirestore({
       'project_runs/t1_p1': {

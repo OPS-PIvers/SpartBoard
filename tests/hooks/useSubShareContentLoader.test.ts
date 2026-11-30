@@ -142,6 +142,16 @@ describe('useSubShareContentLoader keys', () => {
     expect(mockLogError).not.toHaveBeenCalled();
   });
 
+  it('does not log a refused calendar read, but logs other refused content', async () => {
+    mockGetDoc.mockRejectedValue({ code: 'permission-denied' });
+    const { result } = renderHook(() => useSubShareContentLoader('share-1', 3));
+
+    expect(await result.current?.load('calendar', 'c-1')).toBeNull();
+    expect(mockLogError).not.toHaveBeenCalled();
+    expect(await result.current?.load('quiz', 'q-1')).toBeNull();
+    expect(mockLogError).toHaveBeenCalledTimes(1);
+  });
+
   // A network blip is not "this share is not yours": the widget should say the
   // key is missing, and a reload can still find it.
   it('does not call an ordinary failure denied, and logs it', async () => {
