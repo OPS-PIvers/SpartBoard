@@ -375,7 +375,7 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
 
       <section className="mb-5">
         <h3 className={labelCls}>
-          {t('supportStaff.onThisClass', { defaultValue: 'On this class' })}
+          {t('supportStaff.current', { defaultValue: 'Current support staff' })}
         </h3>
         {loadError ? (
           <p role="alert" className="text-sm text-brand-red-primary">
