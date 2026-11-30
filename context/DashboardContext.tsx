@@ -7532,6 +7532,18 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       lastLocalUpdateAt.current = Date.now();
       // eslint-disable-next-line react-hooks/immutability -- ref mutation outside render
       lastUpdateWasSettingsOnly.current = false;
+      const current = dashboardsRef.current.find((d) => d.id === id);
+      if (current) {
+        const kept = new Set(apply(entry, current.widgets).map((w) => w.id));
+        for (const w of current.widgets) {
+          if (kept.has(w.id)) continue;
+          window.dispatchEvent(
+            new CustomEvent('spart-widget-removed', {
+              detail: { id: w.id, boardId: id },
+            })
+          );
+        }
+      }
       setDashboards((prev) =>
         prev.map((d) => {
           if (d.id !== id) return d;
