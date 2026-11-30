@@ -452,8 +452,13 @@ const handle = createExternalHandler({
   getProfile: getChromeProfile,
   getInstall,
   // Starting ends any other tour first, so its exit reaches its run before a new run begins.
-  startWebTour: async (message) => {
-    const tabId = await playback.start(toPlayback(message));
+  startWebTour: async (message, fromTabId) => {
+    const parsed = toPlayback(message);
+    const tabId = await playback.start(
+      parsed.check && fromTabId !== undefined
+        ? { ...parsed, editorTabId: fromTabId }
+        : parsed
+    );
     await runs.forget(message.tour.setId);
     return tabId;
   },

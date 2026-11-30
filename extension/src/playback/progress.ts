@@ -44,6 +44,8 @@ export interface PlaybackStep {
   message?: true;
   /** The page the admin set for Go and a start here; absent = the address guessed from urlPattern. */
   openUrl?: string;
+  /** An author's check does this step itself: what it types or chooses, '' for a click or a look. Never set on a learner's tour. */
+  press?: string;
 }
 
 /** The page Go opens for a step: the admin's set page, else the address its pattern guesses (X2). */

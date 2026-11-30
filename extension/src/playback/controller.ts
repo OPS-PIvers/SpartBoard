@@ -120,6 +120,10 @@ interface TabRecord {
   wrongPageIndex?: number;
   /** Check mode (C12): posts only check results, never a run's progress. */
   check?: boolean;
+  /** A check that does the steps carrying `press` itself and moves past messages. */
+  auto?: boolean;
+  /** A check's SpartBoard tab, brought back to the front when the run ends. */
+  editorTabId?: number;
   /** Check mode: the page's id for the run, echoed in every result. */
   runId?: string;
   /** Check mode: the latest result posted per step. */
@@ -792,6 +796,9 @@ export function createPlaybackController(host: PlaybackHost) {
         ...suggestPosts(rec),
         end,
       ]);
+      // The results are waiting in SpartBoard, so the author is taken back to them.
+      if (rec.editorTabId !== undefined)
+        void host.focusTab(rec.editorTabId).catch(() => false);
     } else if (kind === 'done') {
       host.post(setId, { type: 'web-tour/done', setId });
     } else if (kind === 'exit') {
@@ -965,6 +972,9 @@ export function createPlaybackController(host: PlaybackHost) {
       stepId: step.id,
       ...(next ? { next } : {}),
       ...(ahead.length > 0 ? { ahead } : {}),
+      ...(rec.check && rec.auto && step.press !== undefined
+        ? { press: step.press }
+        : {}),
     };
   }
 
@@ -1066,6 +1076,14 @@ export function createPlaybackController(host: PlaybackHost) {
       await store(rec);
       // A check run crosses to the next site by itself, so one Check tour covers every site (X5).
       if (rec.check && rec.state.status === 'switch') await goSite(rec);
+      // A check that runs itself has nothing to do on a message but move on.
+      else if (
+        rec.check &&
+        rec.auto &&
+        rec.state.status === 'shown' &&
+        rec.state.tour.steps[rec.state.index]?.message
+      )
+        await dispatch(rec, { type: 'next' });
     }
   }
 
@@ -1154,7 +1172,15 @@ export function createPlaybackController(host: PlaybackHost) {
           ...(later ? { url: later } : {}),
         },
         ...(parsed.check
-          ? { check: true, runId: parsed.runId ?? '', results: {} }
+          ? {
+              check: true,
+              runId: parsed.runId ?? '',
+              results: {},
+              ...(parsed.auto ? { auto: true } : {}),
+              ...(parsed.editorTabId !== undefined
+                ? { editorTabId: parsed.editorTabId }
+                : {}),
+            }
           : {}),
       };
       let room = SESSION_BUDGET - JSON.stringify(rec).length;
@@ -1301,6 +1327,16 @@ export function createPlaybackController(host: PlaybackHost) {
           // The learner did this step, or one after the current, before the tour lit it (P2).
           if (rec.state.tour.steps[report.index]?.id !== report.stepId) return;
           await dispatch(rec, { type: 'ahead', index: report.index });
+        } else if (report.type === 'wt:auto') {
+          // The frame did the step for an author's check; only such a run moves on from it.
+          if (
+            !rec.check ||
+            !rec.auto ||
+            rec.state.status !== 'shown' ||
+            frameId !== rec.targetFrameId
+          )
+            return;
+          await dispatch(rec, { type: 'next' });
         } else if (report.type === 'wt:ambiguous') {
           if (!rec.check || rec.ambiguousToken === report.token) return;
           rec.ambiguousToken = report.token;

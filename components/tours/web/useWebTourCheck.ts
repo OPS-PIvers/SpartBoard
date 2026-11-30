@@ -6,10 +6,12 @@ import type {
 } from '@/types';
 import { startWebTour, watchWebTourCheck } from './extensionClient';
 import {
+  AUTO_CHECK_PROTOCOL,
   CONDITIONS_PROTOCOL,
   OPEN_URL_PROTOCOL,
   PICK_ANY_PROTOCOL,
 } from './extensionProtocol';
+import { handoffPress } from './handoff';
 import { buildHandoff, hubStepsOf, startUrlOf } from './webTourHub';
 import { targetsSignature } from './webStepReview';
 
@@ -131,7 +133,12 @@ export function useWebTourCheck(handlers: WebTourCheckHandlers) {
       protocol >= OPEN_URL_PROTOCOL,
       protocol >= PICK_ANY_PROTOCOL
     );
-    const result = await startWebTour(handoff, url, 0, runId);
+    // A newer extension does the steps it safely can itself and stops for the author on the rest.
+    const tour =
+      protocol >= AUTO_CHECK_PROTOCOL
+        ? { ...handoff, press: handoffPress(hub) }
+        : handoff;
+    const result = await startWebTour(tour, url, 0, runId);
     if (!result.ok && runRef.current === runId)
       end("The check couldn't start.");
   };

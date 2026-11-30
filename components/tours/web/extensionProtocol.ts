@@ -13,7 +13,7 @@ import {
 } from '@/types';
 
 /** Bumped additively when a message type is added; the page checks it before using a feature. */
-export const EXTENSION_PROTOCOL_VERSION = 18;
+export const EXTENSION_PROTOCOL_VERSION = 19;
 
 /** Protocol 4: locators may carry `heading`, `pageTitle` and `attrs`, and steps report `score` matches. */
 export const SCORED_MATCH_PROTOCOL = 4;
@@ -65,6 +65,12 @@ export const PAGE_BAR_PROTOCOL = 17;
 
 /** Protocol 18: `recorder/record` records into an open tour from the Page bar, each click landing as it is made; older extensions need the side panel. */
 export const RECORD_BAR_PROTOCOL = 18;
+
+/** Protocol 19: a check may name the steps it does itself (`press`); older extensions get none and the author drives every step. */
+export const AUTO_CHECK_PROTOCOL = 19;
+
+/** The longest text a check types or chooses on a step. */
+export const MAX_CHECK_VALUE = 200;
 
 /** How Chrome got the extension: pushed by an admin policy, added by the user, or loaded unpacked. */
 export type ExtensionInstall = 'policy' | 'user' | 'dev';
@@ -135,6 +141,8 @@ export interface WebTourStartTour {
   openUrls?: Record<string, string>;
   /** Steps that light every control like their target, by id; sent only to an extension at PICK_ANY_PROTOCOL or later. */
   pickAny?: string[];
+  /** Check runs only (AUTO_CHECK_PROTOCOL): the steps the check does itself, by id, with what it types or chooses ('' for a click or a look). A step left out waits for the author. */
+  press?: Record<string, string>;
 }
 
 /** A control's place in its step picture, as 0-1 of the picture. */
@@ -518,6 +526,7 @@ export function parseWebTourStartTour(raw: unknown): WebTourStartTour | null {
       'targets',
       'openUrls',
       'pickAny',
+      'press',
     ])
   ) {
     return null;
@@ -595,6 +604,9 @@ export function parseWebTourStartTour(raw: unknown): WebTourStartTour | null {
   const pickAny =
     raw.pickAny === undefined ? undefined : parseStepIds(raw.pickAny, ids);
   if (pickAny === null) return null;
+  const press =
+    raw.press === undefined ? undefined : parseStepPress(raw.press, ids);
+  if (press === null) return null;
   return {
     setId,
     version,
@@ -605,7 +617,22 @@ export function parseWebTourStartTour(raw: unknown): WebTourStartTour | null {
     ...(targets ? { targets } : {}),
     ...(openUrls ? { openUrls } : {}),
     ...(pickAny?.length ? { pickAny } : {}),
+    ...(press ? { press } : {}),
   };
+}
+
+/** What a check does itself by targeted step id; null when anything is off. */
+function parseStepPress(
+  v: unknown,
+  stepIds: ReadonlySet<string>
+): Record<string, string> | null {
+  if (!isPlainObject(v)) return null;
+  const out: Record<string, string> = {};
+  for (const [id, value] of Object.entries(v)) {
+    if (!stepIds.has(id) || !str(value, MAX_CHECK_VALUE)) return null;
+    out[id] = value;
+  }
+  return out;
 }
 
 /** Ids of targeted steps the tour has, each once; null when anything is off. */

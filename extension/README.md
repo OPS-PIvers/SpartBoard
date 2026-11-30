@@ -40,6 +40,8 @@ Add it to the `ExtensionMessage` union and `MESSAGE_SPECS` in `extensionProtocol
 
 ## Playback performance
 
+`scripts/bench/autoCheckCheck.ts` runs an author's check that presses for itself, then the same tour as a learner's, and prints which presses the page heard.
+
 `scripts/bench/fixBarCheck.ts` runs one Fix on site through the built bench extension with no side panel (`node scripts/build.ts --bench && node scripts/bench/fixBarCheck.ts`) and prints the step the editor would get.
 
 `scripts/bench/` plays real tours through the built extension in headless Chromium and times every step change. `pnpm -C extension run bench` builds `dist/bench/` (the dev listing with timing marks, which normal builds compile away) and plays the scenarios in `scripts/bench/scenarios.ts`: ten pages served over local https (a 12k-cell gradebook with a ticking clock, a single-page app with late content, Docs-like menus, shadow DOM, iframes, a long scroller, a slow site, controls that render late and move, and a learner who clicks up to three steps ahead). The tours are recorded with the recorder's own clue capture.

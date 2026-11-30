@@ -433,6 +433,9 @@ const WebTourEditorBody: React.FC<{
   const siteRecording =
     onSite && recorder.link !== 'off' && recorder.link !== 'unavailable';
   const panelRecording = viaPanel && recorder.link === 'connected';
+  // A link that is gone ends a side panel recording too, so a later fix's link isn't mistaken for one.
+  if (viaPanel && (recorder.link === 'off' || recorder.link === 'unavailable'))
+    setViaPanel(false);
 
   const steps = set.steps as WebStep[];
   const selectedIndex = Math.max(
