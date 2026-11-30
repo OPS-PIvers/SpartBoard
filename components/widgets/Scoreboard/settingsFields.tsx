@@ -109,6 +109,14 @@ export const ScoreboardSettings: React.FC<{
       )
     : undefined;
 
+  // A Review leader also owns the teams; its next sync overwrites hand edits.
+  const leaderIsReview =
+    !!leaderId &&
+    activeDashboard?.widgets.some(
+      (w) => w.id === leaderId && w.type === 'review'
+    ) === true;
+  const teamsFollowed = !!leaderRandomizer || leaderIsReview;
+
   const editConnection = () => {
     if (!activeDashboard || !leaderRandomizer) return;
     const live = liveConnections(
@@ -467,7 +475,7 @@ export const ScoreboardSettings: React.FC<{
             {t('widgetSettings.scoreboard.editConnection')}
           </Button>
         </div>
-      ) : (
+      ) : leaderIsReview ? null : (
         <div className="p-4 bg-indigo-50 border border-indigo-100 rounded-2xl flex flex-col gap-3">
           <div className="flex justify-between items-center">
             <div className="flex items-center gap-2 text-indigo-900">
@@ -500,7 +508,7 @@ export const ScoreboardSettings: React.FC<{
         </div>
       )}
 
-      {!leaderRandomizer &&
+      {!teamsFollowed &&
         rosterGroupsEnabled &&
         (rosterGroups.length > 0 ||
           (importClass.perWidget &&
@@ -654,7 +662,7 @@ export const ScoreboardSettings: React.FC<{
               <div className="text-xs font-mono text-slate-400 w-8 text-right">
                 {team.score}
               </div>
-              {!leaderRandomizer && (
+              {!teamsFollowed && (
                 <button
                   onClick={() => removeTeam(team.id)}
                   className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
@@ -672,7 +680,7 @@ export const ScoreboardSettings: React.FC<{
           ))}
         </div>
 
-        {!leaderRandomizer && (
+        {!teamsFollowed && (
           <Button
             onClick={addTeam}
             className="w-full py-3 border-2 border-dashed border-slate-200 text-slate-400 hover:border-brand-blue-primary hover:text-brand-blue-primary"
