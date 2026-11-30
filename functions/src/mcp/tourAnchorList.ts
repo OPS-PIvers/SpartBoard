@@ -8200,7 +8200,16 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "id": "student-version.use",
     "label": "Use this button that puts an older Student version back in use",
     "scope": "board",
-    "panel": true
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.student-version",
+        "kind": "modal",
+        "path": [
+          "assign-mods.student-version:assign"
+        ]
+      }
+    ]
   },
   {
     "id": "student-version.remove",
