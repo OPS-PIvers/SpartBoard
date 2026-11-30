@@ -19,8 +19,7 @@ export const BLOCKED_IP_PATTERNS = [
   /^::1$/,
   /^::$/,
   /^f[cd][0-9a-f]{2}:/i,
-  /^fe[89ab][0-9a-f]:/i,
-  /^fec[0-9a-f]:/i,
+  /^fe[89a-f][0-9a-f]:/i,
 ];
 
 // Parses any IPv6 text form (compressed, expanded, dotted tail) into eight 16-bit groups, or null.
