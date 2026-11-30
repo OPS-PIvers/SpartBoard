@@ -236,6 +236,28 @@ describe('CalendarWidget', () => {
       // Fetch ran with the personal calendar id.
       expect(getEventsMock).toHaveBeenCalled();
     });
+    it('refetches the 30-day window once the calendar day rolls over', async () => {
+      vi.setSystemTime(new Date(2026, 5, 13, 23, 30));
+      ensureGoogleScopeMock.mockResolvedValue('calendar-token');
+      render(
+        <CalendarWidget
+          widget={buildWidget({ personalCalendarIds: ['teacher@example.com'] })}
+        />
+      );
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      expect(getEventsMock).toHaveBeenCalledTimes(1);
+      const firstMin = (getEventsMock.mock.calls[0] as string[])[1];
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(60 * 60 * 1000);
+      });
+      expect(getEventsMock).toHaveBeenCalledTimes(2);
+      const secondMin = (getEventsMock.mock.calls[1] as string[])[1];
+      expect(secondMin).not.toBe(firstMin);
+      expect(new Date(secondMin).getDate()).toBe(14);
+    });
   });
 });
 
