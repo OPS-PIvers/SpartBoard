@@ -16,7 +16,7 @@ import {
   STUDENT_PSEUDONYM_HMAC_SECRET,
 } from '../secrets';
 import { loadTaughtClassEnrollment } from '../studentIdentity';
-import { assertViewAsAllowed } from '../viewAsGuard';
+import { assertViewAsAllowed, readViewAsClaim } from '../viewAsGuard';
 import {
   STUDENT_VERSIONS_COLLECTION,
   STUDENT_VERSION_MAX_STIMULI,
@@ -124,11 +124,16 @@ export function servedFor(
       stimuli: d.stimuli.map((s) =>
         s.type === 'image'
           ? {
-              id: s.id,
+              id: `sv_${d.questionId}_${s.id}`,
               type: 'image',
               url: studentVersionImageUrl(s.driveFileId ?? ''),
             }
-          : { id: s.id, type: 'text', url: '', text: s.text ?? '' }
+          : {
+              id: `sv_${d.questionId}_${s.id}`,
+              type: 'text',
+              url: '',
+              text: s.text ?? '',
+            }
       ),
     };
   }
@@ -247,15 +252,16 @@ async function staffStudentsForQuiz(
         ...ids.map((id) => db.collection('quiz_sessions').doc(id))
       )
     : [];
-  const assigned = sessions.some((s) => {
-    const r: unknown = s.get('rosterIds');
-    return (
-      s.get('teacherUid') === teacherUid &&
-      Array.isArray(r) &&
-      r.some((id) => typeof id === 'string' && rosterIds.has(id))
-    );
-  });
-  if (!assigned) {
+  // S4: only students whose own grant roster this quiz is assigned to.
+  const assignedRosters = new Set<string>();
+  for (const sess of sessions) {
+    const r: unknown = sess.get('rosterIds');
+    if (sess.get('teacherUid') !== teacherUid || !Array.isArray(r)) continue;
+    for (const id of r) {
+      if (typeof id === 'string' && rosterIds.has(id)) assignedRosters.add(id);
+    }
+  }
+  if (assignedRosters.size === 0) {
     throw new HttpsError(
       'permission-denied',
       'This quiz is not assigned to your students.'
@@ -263,6 +269,7 @@ async function staffStudentsForQuiz(
   }
   return new Set(
     grants
+      .filter((g) => assignedRosters.has(g.rosterId))
       .map((g) => g.studentSourcedId)
       .filter((sid) => !enrolled || enrolled.has(sid))
   );
@@ -271,15 +278,21 @@ async function staffStudentsForQuiz(
 /** Marks the teacher's sessions of this quiz so their students ask for Student versions. */
 async function markSessions(db: Firestore, teacherUid: string, quizId: string) {
   const ids = await quizSessionIds(db, teacherUid, quizId);
-  const batch = db.batch();
-  for (const id of ids) {
-    batch.set(
-      db.collection('quiz_sessions').doc(id),
-      { hasStudentVersions: true },
-      { merge: true }
-    );
+  if (ids.length === 0) return;
+  const snaps = await db.getAll(
+    ...ids.map((id) => db.collection('quiz_sessions').doc(id))
+  );
+  // Never recreate a deleted session, and skip ones already marked.
+  const todo = snaps.filter(
+    (s) => s.exists && s.get('hasStudentVersions') !== true
+  );
+  for (let i = 0; i < todo.length; i += 400) {
+    const batch = db.batch();
+    for (const snap of todo.slice(i, i + 400)) {
+      batch.update(snap.ref, { hasStudentVersions: true });
+    }
+    await batch.commit();
   }
-  if (ids.length) await batch.commit();
 }
 
 function parseIds(raw: unknown, field: string): string[] {
@@ -470,7 +483,9 @@ export async function handleGetMyStudentVersions(
   studentUid: string,
   sessionId: string,
   hmacSecret: string,
-  now: number
+  now: number,
+  /** View as previews a student; it reads but never freezes their set. */
+  readOnly = false
 ): Promise<{ versions: StudentVersionServed }> {
   const servedRef = versionsCol(db).doc(servedDocId(sessionId, studentUid));
   const session = await db.collection('quiz_sessions').doc(sessionId).get();
@@ -481,39 +496,56 @@ export async function handleGetMyStudentVersions(
     servedRef.get(),
     session.ref.collection('responses').doc(studentUid).get(),
   ]);
-  if (served.exists && served.get('schoolYear') === schoolYearOf(now)) {
-    return { versions: (served.get('versions') as StudentVersionServed) ?? {} };
-  }
-  const snap = await versionsCol(db)
-    .where('teacherUid', '==', teacherUid)
-    .where('quizId', '==', quizId)
-    .get();
   const joinedAt: unknown = response.get('joinedAt');
   const startedAt =
     response.exists && typeof joinedAt === 'number' ? joinedAt : null;
-  const docs = snap.docs
-    .map((d) => liveVersion(d.data(), now))
-    .filter((v): v is StudentVersionDoc => v !== null)
-    .filter((v) => startedAt === null || v.updatedAt <= startedAt)
-    .filter(
-      (v) => computeStudentUid(v.studentSourcedId, hmacSecret) === studentUid
-    );
-  const sid = docs[0]?.studentSourcedId;
-  const versions = sid ? servedFor(docs, sid) : {};
-  if (response.exists) {
-    await servedRef
-      .create({
-        servedFor: sessionId,
-        studentUid,
-        versions,
-        at: now,
-        schoolYear: schoolYearOf(now),
-      })
-      .catch(() => undefined);
-    const again = await servedRef.get();
-    return {
-      versions: (again.get('versions') as StudentVersionServed) ?? versions,
+  const attempt: unknown = response.get('completedAttempts');
+  const attemptNo = typeof attempt === 'number' ? attempt : 0;
+  // A frozen set holds for one attempt; a reset or a new attempt is new work (S18).
+  if (
+    served.exists &&
+    served.get('schoolYear') === schoolYearOf(now) &&
+    served.get('joinedAt') === startedAt &&
+    served.get('attempt') === attemptNo
+  ) {
+    return { versions: (served.get('versions') as StudentVersionServed) ?? {} };
+  }
+  // An attempt already under way when the first ask arrives keeps the class wording.
+  const answers: unknown = response.get('answers');
+  const underWay = Array.isArray(answers) && answers.length > 0;
+  let versions: StudentVersionServed = {};
+  if (!underWay) {
+    const snap = await versionsCol(db)
+      .where('teacherUid', '==', teacherUid)
+      .where('quizId', '==', quizId)
+      .get();
+    const uidBySid = new Map<string, string>();
+    const uidOf = (sid: string) => {
+      let uid = uidBySid.get(sid);
+      if (uid === undefined) {
+        uid = computeStudentUid(sid, hmacSecret);
+        uidBySid.set(sid, uid);
+      }
+      return uid;
     };
+    const docs = snap.docs
+      .map((d) => liveVersion(d.data(), now))
+      .filter((v): v is StudentVersionDoc => v !== null)
+      .filter((v) => startedAt === null || v.updatedAt <= startedAt)
+      .filter((v) => uidOf(v.studentSourcedId) === studentUid);
+    const sid = docs[0]?.studentSourcedId;
+    versions = sid ? servedFor(docs, sid) : {};
+  }
+  if (response.exists && !readOnly) {
+    await servedRef.set({
+      servedFor: sessionId,
+      studentUid,
+      versions,
+      joinedAt: startedAt,
+      attempt: attemptNo,
+      at: now,
+      schoolYear: schoolYearOf(now),
+    });
   }
   return { versions };
 }
@@ -598,7 +630,8 @@ export const getMyStudentVersionsV1 = onCall(
       auth.uid,
       sessionId,
       secret,
-      Date.now()
+      Date.now(),
+      readViewAsClaim(request) !== null
     );
   }
 );

@@ -848,7 +848,10 @@ const QuizJoinFlow: React.FC<{
   // S16: Student versions arrive from a function, never the pointer; they ride on the override from here.
   const studentVersions = useMyStudentVersions(
     session?.id ?? null,
-    isStudentRole && session?.hasStudentVersions === true,
+    // Versions apply only when student-paced, so other modes never ask.
+    isStudentRole &&
+      session?.sessionMode === 'student' &&
+      session.hasStudentVersions === true,
     myResponse ? (myResponse._responseKey ?? myResponse.studentUid) : null
   );
   const myOverride: StudentOverride | undefined = useMemo(

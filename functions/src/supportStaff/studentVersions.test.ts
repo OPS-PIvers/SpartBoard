@@ -294,6 +294,77 @@ describe('getMyStudentVersions', () => {
   });
 });
 
+describe('getMyStudentVersions edge cases (review)', () => {
+  const uid1 = computeStudentUid('s1', SECRET);
+  const resp = `quiz_sessions/a1/responses/${uid1}`;
+
+  it('keeps the class wording for an attempt already under way at the first ask', async () => {
+    const s = seed();
+    await handleSaveStudentVersion(asDb(s), pat, save(), NOW);
+    await s.db
+      .doc(resp)
+      .set({ joinedAt: NOW + 10, answers: [{ questionId: 'qa' }] });
+    const { versions } = await handleGetMyStudentVersions(
+      asDb(s),
+      uid1,
+      'a1',
+      SECRET,
+      NOW + 11
+    );
+    expect(versions).toEqual({});
+  });
+
+  it('a new attempt gets the current versions; View as never freezes', async () => {
+    const s = seed();
+    await s.db.doc(resp).set({ joinedAt: NOW });
+    await handleGetMyStudentVersions(asDb(s), uid1, 'a1', SECRET, NOW + 1);
+    await handleSaveStudentVersion(asDb(s), pat, save(), NOW + 5);
+    await s.db.doc(resp).set({ joinedAt: NOW + 10, completedAttempts: 1 });
+    const read = await handleGetMyStudentVersions(
+      asDb(s),
+      uid1,
+      'a1',
+      SECRET,
+      NOW + 11,
+      true
+    );
+    expect(read.versions.qa?.text).toBe('Short words');
+    expect(s.get(`student_versions/served__a1__${uid1}`)?.attempt).toBe(0);
+    const live = await handleGetMyStudentVersions(
+      asDb(s),
+      uid1,
+      'a1',
+      SECRET,
+      NOW + 12
+    );
+    expect(live.versions.qa?.text).toBe('Short words');
+    expect(s.get(`student_versions/served__a1__${uid1}`)?.attempt).toBe(1);
+  });
+
+  it('namespaces stimulus ids by question so they never replace session stimuli', async () => {
+    const s = seed();
+    await handleSaveStudentVersion(
+      asDb(s),
+      pat,
+      save({
+        content: {
+          text: null,
+          stimuli: [{ id: 'p1', type: 'text', text: 'Passage' }],
+        },
+      }),
+      NOW
+    );
+    const { versions } = await handleGetMyStudentVersions(
+      asDb(s),
+      uid1,
+      'a1',
+      SECRET,
+      NOW + 1
+    );
+    expect(versions.qa?.stimuli[0]?.id).toBe('sv_qa_p1');
+  });
+});
+
 describe('servedFor', () => {
   it('builds picture urls from the Drive id', () => {
     const out = servedFor(
