@@ -175,7 +175,14 @@ export type RecorderPortMessage =
   | { type: 'recorder/step'; setId: string; step: RecordedWebStep }
   /** Answers `recorder/repick`: the step's new target and picture, under the step's own id. */
   | { type: 'recorder/repicked'; setId: string; step: RecordedWebStep }
-  | { type: 'recorder/stopped'; setId: string };
+  | { type: 'recorder/stopped'; setId: string }
+  /** How a `recorder/fix` ended without a pick: the author cancelled it, or the site couldn't be opened. */
+  | {
+      type: 'recorder/fix-ended';
+      setId: string;
+      stepId: string;
+      why: 'cancelled' | 'failed';
+    };
 
 /** The recorder port message, or null when it isn't one or its fields are wrong. */
 export function parseRecorderPortMessage(
@@ -185,6 +192,13 @@ export function parseRecorderPortMessage(
   if (msg.type === 'recorder/attached' || msg.type === 'recorder/stopped')
     return Object.keys(msg).length === 2
       ? { type: msg.type, setId: msg.setId }
+      : null;
+  if (msg.type === 'recorder/fix-ended')
+    return Object.keys(msg).length === 4 &&
+      isStr(msg.stepId, 64) &&
+      STEP_ID.test(msg.stepId) &&
+      (msg.why === 'cancelled' || msg.why === 'failed')
+      ? { type: msg.type, setId: msg.setId, stepId: msg.stepId, why: msg.why }
       : null;
   if (
     (msg.type === 'recorder/step' || msg.type === 'recorder/repicked') &&
@@ -200,6 +214,15 @@ export type RecorderPageMessage =
   | { type: 'recorder/ack'; setId: string; stepId: string }
   /** Puts the side panel in pick mode: the next click replaces this step's target and picture. */
   | { type: 'recorder/repick'; setId: string; stepId: string }
+  /** Opens `url` in the tour's site tab with the Page bar; the pick there replaces step `n`'s target, or only its picture on a retake. */
+  | {
+      type: 'recorder/fix';
+      setId: string;
+      stepId: string;
+      url: string;
+      n: number;
+      retake: boolean;
+    }
   /** Sent before attach: the protocol this page reviews; older extensions ignore it. */
   | { type: 'recorder/hello'; setId: string; protocol: number };
 
@@ -233,6 +256,26 @@ export function parseRecorderPageMessage(
     STEP_ID.test(msg.stepId)
   )
     return { type: msg.type, setId: msg.setId, stepId: msg.stepId };
+  if (
+    msg.type === 'recorder/fix' &&
+    hasKeys(msg, ['type', 'setId', 'stepId', 'url', 'n', 'retake']) &&
+    isStr(msg.stepId, 64) &&
+    STEP_ID.test(msg.stepId) &&
+    isStr(msg.url, 2000) &&
+    msg.url.startsWith('https://') &&
+    Number.isInteger(msg.n) &&
+    (msg.n as number) >= 1 &&
+    (msg.n as number) <= 1000 &&
+    typeof msg.retake === 'boolean'
+  )
+    return {
+      type: msg.type,
+      setId: msg.setId,
+      stepId: msg.stepId,
+      url: msg.url,
+      n: msg.n as number,
+      retake: msg.retake,
+    };
   return null;
 }
 

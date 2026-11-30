@@ -117,14 +117,18 @@ const rec = vi.hoisted(() => ({
   repick: vi.fn(),
   onStep: null as null | ((step: RecordedWebStep) => Promise<void>),
   onRepicked: null as null | ((step: RecordedWebStep) => Promise<void>),
+  onFixEnded: null as
+    null | ((stepId: string, why: 'cancelled' | 'failed') => void),
 }));
 vi.mock('./useWebTourRecorder', () => ({
   useWebTourRecorder: (opts: {
     onStep: (step: RecordedWebStep) => Promise<void>;
     onRepicked?: (step: RecordedWebStep) => Promise<void>;
+    onFixEnded?: (stepId: string, why: 'cancelled' | 'failed') => void;
   }) => {
     rec.onStep = opts.onStep;
     rec.onRepicked = opts.onRepicked ?? null;
+    rec.onFixEnded = opts.onFixEnded ?? null;
     return {
       link: rec.link,
       connect: rec.connect,
@@ -187,7 +191,11 @@ const checked = (set: GuidedLearningSet): GuidedLearningSet => ({
   },
 });
 
-const renderEditor = (set: GuidedLearningSet, startCheck = false) =>
+const renderEditor = (
+  set: GuidedLearningSet,
+  startCheck = false,
+  fixStepId?: string
+) =>
   render(
     <DashboardContext.Provider
       value={
@@ -200,6 +208,8 @@ const renderEditor = (set: GuidedLearningSet, startCheck = false) =>
         initial={set}
         onClose={() => undefined}
         startCheck={startCheck}
+        initialStepId={fixStepId}
+        startFix={!!fixStepId}
       />
     </DashboardContext.Provider>
   );
@@ -640,6 +650,64 @@ describe('WebTourEditor', () => {
       'noopener,noreferrer'
     );
     open.mockRestore();
+  });
+
+  it('has the extension open the site for Fix on site, with no new tab from the page', async () => {
+    ext.protocol = 17;
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    renderEditor(tour('Biology 7'));
+    const fix = screen.getByRole('button', { name: 'Fix on site' });
+    await waitFor(() => expect(fix).toBeEnabled());
+    await waitFor(() => {
+      fireEvent.click(fix);
+      expect(rec.repick).toHaveBeenLastCalledWith('s1', {
+        url: 'https://orono.schoology.com/',
+        n: 1,
+        retake: false,
+      });
+    });
+    expect(open).not.toHaveBeenCalled();
+    expect(screen.getByTestId('web-tour-status')).toHaveTextContent(
+      'Opening the site to fix step 1.'
+    );
+    act(() => rec.onFixEnded?.('s1', 'failed'));
+    expect(screen.getByTestId('web-tour-status')).toHaveTextContent(
+      "The site couldn't be opened."
+    );
+    act(() => rec.onFixEnded?.('s1', 'cancelled'));
+    expect(screen.queryByTestId('web-tour-status')).toBeNull();
+    open.mockRestore();
+  });
+
+  it('goes to the site by itself for a step the check could not find, when the list asked', async () => {
+    ext.protocol = 17;
+    const set = tour('Biology 7');
+    const failed: GuidedLearningSet = {
+      ...set,
+      webTourChecked: {
+        by: 'admin-1',
+        at: 1,
+        sig: targetsSignature(set),
+        results: { s1: 'none' },
+      },
+    };
+    renderEditor(failed, false, 's1');
+    await waitFor(() =>
+      expect(rec.repick).toHaveBeenCalledWith('s1', {
+        url: 'https://orono.schoology.com/',
+        n: 1,
+        retake: false,
+      })
+    );
+  });
+
+  it('stays in the editor when the opening step was found', async () => {
+    ext.protocol = 17;
+    renderEditor(checked(tour('Biology 7')), false, 's1');
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Fix on site' })).toBeEnabled()
+    );
+    expect(rec.repick).not.toHaveBeenCalled();
   });
 
   it('drops Needs checking once Check tour found a page-position step', () => {

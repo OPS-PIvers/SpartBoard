@@ -13,7 +13,7 @@ import {
 } from '@/types';
 
 /** Bumped additively when a message type is added; the page checks it before using a feature. */
-export const EXTENSION_PROTOCOL_VERSION = 16;
+export const EXTENSION_PROTOCOL_VERSION = 17;
 
 /** Protocol 4: locators may carry `heading`, `pageTitle` and `attrs`, and steps report `score` matches. */
 export const SCORED_MATCH_PROTOCOL = 4;
@@ -59,6 +59,9 @@ export const OPEN_URL_PROTOCOL = 15;
 
 /** Protocol 16: a tour may name steps that light every control like their target (`pickAny`); older extensions get none and light one. */
 export const PICK_ANY_PROTOCOL = 16;
+
+/** Protocol 17: `recorder/fix` opens the step's site in the tour's one tab with the Page bar; older extensions need the side panel. */
+export const PAGE_BAR_PROTOCOL = 17;
 
 /** How Chrome got the extension: pushed by an admin policy, added by the user, or loaded unpacked. */
 export type ExtensionInstall = 'policy' | 'user' | 'dev';

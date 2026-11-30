@@ -73,6 +73,7 @@ import { useWebTourRecorder, type RecorderLink } from './useWebTourRecorder';
 import { buildTourUrl } from './tourLinks';
 import { useCopyWebTourLink } from './useCopyWebTourLink';
 import { hubStepsOf, pageUrlOf, startUrlOf, type HubStep } from './webTourHub';
+import { PAGE_BAR_PROTOCOL } from './extensionProtocol';
 import { PageField } from './WebConditionFields';
 import {
   canCheckWebTours,
@@ -176,7 +177,9 @@ export const WebTourEditor: React.FC<{
   initialStepId?: string;
   /** Starts a check as soon as the extension answers, for the list's Check tour. */
   startCheck?: boolean;
-}> = ({ initial, onClose, initialStepId, startCheck }) => {
+  /** Goes to the site to fix the opening step once the extension answers, for the list's Fix issues. */
+  startFix?: boolean;
+}> = ({ initial, onClose, initialStepId, startCheck, startFix }) => {
   // Duplicate swaps the editor onto the copy.
   const [current, setCurrent] = useState(initial);
   return (
@@ -187,6 +190,7 @@ export const WebTourEditor: React.FC<{
       onOpen={setCurrent}
       initialStepId={current.id === initial.id ? initialStepId : undefined}
       startCheck={startCheck && current.id === initial.id}
+      startFix={startFix && current.id === initial.id}
     />
   );
 };
@@ -197,7 +201,8 @@ const WebTourEditorBody: React.FC<{
   onOpen: (set: GuidedLearningSet) => void;
   initialStepId?: string;
   startCheck?: boolean;
-}> = ({ initial, onClose, onOpen, initialStepId, startCheck }) => {
+  startFix?: boolean;
+}> = ({ initial, onClose, onOpen, initialStepId, startCheck, startFix }) => {
   const { user, isAdmin, canAccessFeature } = useAuth();
   const canFresh = useCanFreshservice();
   const access = useTourAuthor();
@@ -400,6 +405,14 @@ const WebTourEditorBody: React.FC<{
     title: set.title,
     onStep,
     onRepicked,
+    onFixEnded: (stepId, why) => {
+      retaking.current.delete(stepId);
+      setStatus(
+        why === 'failed'
+          ? "The site couldn't be opened. Check the step's page and try again."
+          : ''
+      );
+    },
   });
 
   const steps = set.steps as WebStep[];
@@ -570,24 +583,52 @@ const WebTourEditorBody: React.FC<{
     setPictureSelected(false);
   };
 
-  const fixOnSite = (step: WebStep, index: number) => {
+  // The extension opens the site and shows the Page bar; an older one needs the side panel.
+  const goToSite = (step: WebStep, index: number, retake: boolean) => {
     const url = step.web ? pageUrlOf([step as HubStep], 0) : null;
+    const verb = retake ? 'retake' : 'fix';
+    if (playProtocol >= PAGE_BAR_PROTOCOL) {
+      if (!url) {
+        retaking.current.delete(step.id);
+        setStatus("This step's page can't be opened. Set its Step page first.");
+        return;
+      }
+      recorder.repick(step.id, { url, n: index + 1, retake });
+      setStatus(`Opening the site to ${verb} step ${index + 1}.`);
+      return;
+    }
     recorder.repick(step.id);
     if (url) window.open(url, '_blank', 'noopener,noreferrer');
     setStatus(
-      `On the site, open the SpartBoard extension and press Pick on this page to fix step ${index + 1}.`
+      `On the site, open the SpartBoard extension and press Pick on this page to ${verb} step ${index + 1}.`
     );
   };
 
+  const fixOnSite = (step: WebStep, index: number) =>
+    goToSite(step, index, false);
+
   const retakeOnSite = (step: WebStep, index: number) => {
     retaking.current.add(step.id);
-    const url = step.web ? pageUrlOf([step as HubStep], 0) : null;
-    recorder.repick(step.id);
-    if (url) window.open(url, '_blank', 'noopener,noreferrer');
-    setStatus(
-      `On the site, open the SpartBoard extension and press Pick on this page to retake step ${index + 1}.`
-    );
+    goToSite(step, index, true);
   };
+
+  // Fix issues on the list: a step the check couldn't find, with no fix to use here, is fixed on the site.
+  const beginFix = useEffectEvent(() => {
+    const index = steps.findIndex((s) => s.id === initialStepId);
+    const step = steps[index];
+    const result = step ? checkResults?.[step.id] : undefined;
+    if (
+      !step?.web ||
+      (result !== 'none' && result !== 'ambiguous') ||
+      fixes.has(step.id)
+    )
+      return;
+    const url = pageUrlOf([step as HubStep], 0);
+    if (url) recorder.repick(step.id, { url, n: index + 1, retake: false });
+  });
+  useEffect(() => {
+    if (startFix && playProtocol >= PAGE_BAR_PROTOCOL) beginFix();
+  }, [startFix, playProtocol]);
 
   // The help article follows each publish; a site with no FreshService settings skips it quietly.
   const sendAfterPublish = async (setId: string) => {
