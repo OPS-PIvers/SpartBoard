@@ -133,6 +133,38 @@ describe('countedChoices writes', () => {
     );
   });
 
+  it('a site admin who is not the session teacher cannot set or clear it', async () => {
+    const adminEmail = 'site.admin@orono.k12.mn.us';
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), `admins/${adminEmail}`), {});
+      await setDoc(
+        doc(ctx.firestore(), `organizations/orono/members/${adminEmail}`),
+        { email: adminEmail, roleId: 'super_admin', status: 'active' }
+      );
+      await setDoc(doc(ctx.firestore(), RESPONSE_PATH), baseResponse());
+    });
+    const asAdmin = () =>
+      testEnv
+        .authenticatedContext('admin-uid-counted', {
+          email: adminEmail,
+          email_verified: true,
+          firebase: { sign_in_provider: 'google.com' },
+        })
+        .firestore();
+    await assertSucceeds(
+      updateDoc(doc(asAdmin(), RESPONSE_PATH), { score: 80 })
+    );
+    await assertFails(
+      updateDoc(doc(asAdmin(), RESPONSE_PATH), { countedChoices: choices })
+    );
+    await seedChoices();
+    await assertFails(
+      updateDoc(doc(asAdmin(), RESPONSE_PATH), {
+        countedChoices: deleteField(),
+      })
+    );
+  });
+
   it('the student cannot set it on their own response', async () => {
     await assertFails(
       updateDoc(doc(asStudent(), RESPONSE_PATH), { countedChoices: choices })
