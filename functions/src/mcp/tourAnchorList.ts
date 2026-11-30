@@ -16733,6 +16733,15 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "quiz-print.print-what",
+    "label": "Whole test or response sheet only choice in the Quiz widget print",
+    "scope": "widget type",
+    "panel": true,
+    "keys": [
+      "quiz"
+    ]
+  },
+  {
     "id": "quiz-print.spare-count",
     "label": "Spare sheets count input in the Quiz widget",
     "scope": "widget type",
@@ -31640,6 +31649,12 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         ]
       }
     ]
+  },
+  {
+    "id": "plc-print.print-what",
+    "label": "Whole test or response sheet only choice in the teammate print dialog",
+    "scope": "board",
+    "panel": true
   },
   {
     "id": "plc-print.spares",

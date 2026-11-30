@@ -4207,6 +4207,11 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
+  'quiz-print.print-what': {
+    label: 'Whole test or response sheet only choice in the Quiz widget print',
+    perWidgetType: true,
+    panel: true,
+  },
   'quiz-print.spare-count': {
     label: 'Spare sheets count input in the Quiz widget',
     perWidgetType: true,
@@ -7905,6 +7910,11 @@ export const TOUR_ANCHORS = {
     perField: true,
     panel: true,
     rowList: 'plc-print-rosters',
+  },
+  'plc-print.print-what': {
+    label:
+      'Whole test or response sheet only choice in the teammate print dialog',
+    panel: true,
   },
   'plc-print.spares': {
     label: 'Spares field in the teammate print dialog',

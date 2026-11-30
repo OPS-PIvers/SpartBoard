@@ -945,6 +945,21 @@ describe('createTeammatePaperBatchV1 — handwritten boxes (layoutVersion 2)', (
     expect(result.batch.columnsPerPage).toBe(1);
     expect(result.batch.pageMaps?.[0].grid).toBe(1);
   });
+
+  it('records a response-sheet-only stack so reprints match', async () => {
+    const plain = await create(
+      writtenState(),
+      writtenDeps(),
+      WRITTEN_INPUT
+    ).run();
+    expect(plain.batch.answersOnly).toBeUndefined();
+    const { run } = create(writtenState(), writtenDeps(), {
+      ...WRITTEN_INPUT,
+      answersOnly: true,
+    });
+    const result = await run();
+    expect(result.batch.answersOnly).toBe(true);
+  });
 });
 
 describe('withdrawTeammatePaperBatchV1 (D22)', () => {
