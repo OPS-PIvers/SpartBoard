@@ -72,10 +72,17 @@ export async function countPublicView(
       .set({ linkViews: inc(1) }, { merge: true });
     write.catch(() => undefined);
     // A slow write never holds the public page back by more than this.
-    await Promise.race([
-      write,
-      new Promise((resolve) => setTimeout(resolve, COUNT_WAIT_MS)),
-    ]);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      await Promise.race([
+        write,
+        new Promise((resolve) => {
+          timer = setTimeout(resolve, COUNT_WAIT_MS);
+        }),
+      ]);
+    } finally {
+      clearTimeout(timer);
+    }
   } catch (err) {
     logger.warn('[tourCounts] link view not counted', { err: String(err) });
   }

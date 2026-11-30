@@ -70,7 +70,7 @@ service cloud.firestore {
     function isTimestamp(k) { return request.resource.data[k] is timestamp; }
 
     // Server collection-group queries trust any doc in these subcollections, so wildcard admin paths may not create one.
-    function notServerCgPath(p) { return !string(p).matches('(?s)(.*/)?(domains|group_email_alerts|members|rosters|dashboards|responses|submissions|recordings|assessments|aggregates|keys|userProfile|gradebook_classes|paperPrivate|paper_transcription_jobs|guided_learning|claude_revisions|gl_media_tombstones|quizzes|quiz_assignments|miniapps|activity_wall_activities|notebooks|rubrics)/.*'); }
+    function notServerCgPath(p) { return !string(p).matches('(?s)(.*/)?(claude_activity|mcp_grants|assignments|video_activities|domains|group_email_alerts|members|rosters|dashboards|responses|submissions|recordings|assessments|aggregates|keys|userProfile|gradebook_classes|paperPrivate|paper_transcription_jobs|guided_learning|claude_revisions|gl_media_tombstones|quizzes|quiz_assignments|miniapps|activity_wall_activities|notebooks|rubrics)/.*'); }
 
     // True if the caller's email has an /admins/{email} doc.
     // token.get('email','') (not direct .email) avoids a CEL "undefined" throw on
@@ -975,7 +975,7 @@ service cloud.firestore {
     match /admin_settings/{document=**} {
       allow read: if isAdmin();
       allow write: if notServerCgPath(document) &&
-                      ((isAdmin() && !string(document).matches('(.*/)?(user_roles|view_as|lti_config|sub_launch_as_teacher|classlink_sync|verified_classes_fill|focus_sessions|claude_managed_auth|claude_connector_cimd)(/.*)?')) ||
+                      ((isAdmin() && !string(document).matches('(?s)(.*/)?(user_roles|view_as|lti_config|sub_launch_as_teacher|classlink_sync|verified_classes_fill|focus_sessions|claude_managed_auth|claude_connector_cimd)(/.*)?')) ||
                        isSuperAdmin());
     }
 
@@ -3595,7 +3595,7 @@ service cloud.firestore {
           // The teacher can update any field but the student identity the gradebook keys on (a missing class may be filled in); another admin also can't touch the server-written archive, override and paper fields.
           (liveUidPin(sessionTeacherUid()) && !changed(['studentUid']) &&
            (!changed(['classId']) || existing().get('classId', null) in [null, ''])) ||
-          (isSiteAdmin() && !changed(['studentUid', 'artifactArchive', 'hasStuckArchive', 'resultsOverride', 'paperSeat', 'paperBatchId', 'paperWrittenBatchId', 'paperWrittenSeat', 'backTranslations', 'liveView']))
+          (isSiteAdmin() && !changed(['studentUid', 'artifactArchive', 'hasStuckArchive', 'resultsOverride', 'paperSeat', 'paperBatchId', 'paperWrittenBatchId', 'paperWrittenSeat', 'backTranslations', 'liveView', 'countedChoices']))
         );
         allow delete: if signedIn() &&
           (liveUidPin(sessionTeacherUid()) || isSiteAdmin());

@@ -82,6 +82,18 @@ const SCAN_ID_PATTERN = /^[A-Za-z0-9-]{1,64}$/;
 const CROP_MIMES = ['image/webp', 'image/png'] as const;
 type CropMime = (typeof CROP_MIMES)[number];
 
+/** Ids a pick on the completed current attempt brought back from passed; a rescan's cleared pick sets them aside again. */
+function revivedPickIds(existing: Record<string, unknown> | null): Set<string> {
+  const picks = existing?.countedChoices;
+  if (!isRecord(picks) || existing?.status !== 'completed') return new Set();
+  if (picks.attempt !== (existing.completedAttempts ?? 0)) return new Set();
+  return new Set(
+    Array.isArray(picks.revived)
+      ? picks.revived.filter((id): id is string => typeof id === 'string')
+      : []
+  );
+}
+
 /** Local mirror of the `unresponded` reasons paper can emit (root `types.ts`). */
 type PaperUnresponded = 'passed' | 'paper-unclear';
 
@@ -1022,9 +1034,16 @@ async function importSeat(
     return outcome;
   }
 
-  const prior: AnswerEntry[] = Array.isArray(existing?.answers)
-    ? (existing.answers as unknown[]).filter(isRecord)
-    : [];
+  const revivedIds = revivedPickIds(existing);
+  const prior: AnswerEntry[] = (
+    Array.isArray(existing?.answers)
+      ? (existing.answers as unknown[]).filter(isRecord)
+      : []
+  ).map((e) =>
+    typeof e.questionId === 'string' && revivedIds.has(e.questionId)
+      ? { ...e, unresponded: 'passed' }
+      : e
+  );
   const grading = isRecord(existing?.grading) ? existing.grading : {};
   const written = sheet.written ?? [];
   const privateRef = (questionId: string) =>
