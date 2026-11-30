@@ -1034,6 +1034,49 @@ describe('recorder worker Page bar', () => {
     });
   });
 
+  it('uses the site tab as it stands when the editor says it is already at the step', async () => {
+    const { worker, chromeFake, store } = await setup();
+    const { post } = await attach(worker);
+    post(fix);
+    await vi.waitFor(() => expect(store['recorder.bar']).toBeDefined());
+    // The tab has moved on to another page of the site since.
+    chromeFake.tabs.get.mockResolvedValue({
+      id: 21,
+      windowId: 3,
+      active: true,
+      url: 'https://orono.schoology.com/course/123456/gradebook',
+    });
+    post({ ...fix, stepId: 's3', n: 13, keep: true });
+    await vi.waitFor(() =>
+      expect(store['recorder.bar']).toMatchObject({
+        stepId: 's3',
+        played: true,
+      })
+    );
+    // Brought forward, never sent back to the step's recorded page.
+    expect(chromeFake.tabs.update).toHaveBeenLastCalledWith(21, {
+      active: true,
+    });
+  });
+
+  it('asks the editor to play again when Start over is pressed, before a pick has started', async () => {
+    const { worker, store, send } = await setup();
+    const { post, posted } = await attach(worker);
+    post({ ...fix, play: true });
+    await vi.waitFor(() => expect(store['recorder.waiting']).toBeDefined());
+    await worker.arrive(33, 't1');
+    const site = { tab: { id: 33, url: TAB_URL }, frameId: 0 };
+    // Another tab can't restart it.
+    await send({ type: 'rec/barRestart' }, { tab: { id: 9 }, frameId: 0 });
+    await flush();
+    expect(store['recorder.bar']).toBeDefined();
+    await send({ type: 'rec/barRestart' }, site);
+    await vi.waitFor(() =>
+      expect(posted.at(-1)).toEqual({ type: 'recorder/restart', setId: 't1' })
+    );
+    expect(store['recorder.bar']).toBeUndefined();
+  });
+
   it('takes the bar away when its tour closes', async () => {
     const { worker, chromeFake, store } = await setup();
     const { post, close } = await attach(worker);

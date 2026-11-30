@@ -79,6 +79,7 @@ import {
   PICK_IN_CHECK_PROTOCOL,
   PLAY_TO_PROTOCOL,
   RECORD_BAR_PROTOCOL,
+  RESUME_PROTOCOL,
 } from './extensionProtocol';
 import { PageField } from './WebConditionFields';
 import {
@@ -276,6 +277,11 @@ const WebTourEditorBody: React.FC<{
   // The same step, for the banner that says where new steps go.
   const [recordAt, setRecordAt] = useState<string | null>(null);
   const [notice, setNotice] = useState<TourShellNotice | null>(null);
+  // Resume: the step the tour's site tab is ready for ('end' past the last one), or null when that isn't known.
+  const siteAt = useRef<string | null>(null);
+  // The step the run now playing will leave the site at, and how to ask for it again from the start.
+  const headedFor = useRef<string | null>(null);
+  const askAgain = useRef<(() => void) | null>(null);
   // One recording on the site, whose steps undo together.
   const recordBatch = useRef<string | null>(null);
   // Steps fixed from the site since the author last started a check, for its closing line.
@@ -424,6 +430,8 @@ const WebTourEditorBody: React.FC<{
         s.id === recorded.id ? { ...s, web } : s
       ),
     });
+    // The pick was a real click, so the site is now past this step.
+    siteAt.current = afterStep(recorded.id);
     setStatus(
       retake
         ? `Step ${index + 1} has a new picture.`
@@ -436,14 +444,28 @@ const WebTourEditorBody: React.FC<{
     title: set.title,
     onStep,
     onRepicked,
+    onRestart: () => {
+      // Start over on the Page bar: forget where the site was and play from the tour's start page.
+      siteAt.current = null;
+      askAgain.current?.();
+    },
     onRecheck: () => {
       // A step was fixed where the check stopped; the check runs again by itself.
       fixedOnSite.current += 1;
+      siteAt.current = null;
       void checker.start(latest.current, playProtocol);
     },
     onRecordEnded: (added, failed) => {
       setOnSite(false);
       recordBatch.current = null;
+      // The site is past the last recorded step, or still where the run left it when nothing was recorded.
+      siteAt.current = failed
+        ? null
+        : added === 0
+          ? headedFor.current
+          : recordAfter.current
+            ? afterStep(recordAfter.current)
+            : null;
       setStatus(
         failed
           ? "The site couldn't be opened. Check the step's page and try again."
@@ -454,6 +476,8 @@ const WebTourEditorBody: React.FC<{
     },
     onFixEnded: (stepId, why) => {
       retaking.current.delete(stepId);
+      // Cancelled on the bar: the site is still at the step the run played up to.
+      siteAt.current = why === 'cancelled' ? headedFor.current : null;
       setStatus(
         why === 'failed'
           ? "The site couldn't be opened. Check the step's page and try again."
@@ -465,6 +489,8 @@ const WebTourEditorBody: React.FC<{
   // The author's own Check tour; a fix picked on the site needs the recorder link open to land.
   const startCheck = (fromStepId?: string) => {
     fixedOnSite.current = 0;
+    // A check plays from the start page, so where the site was no longer holds.
+    siteAt.current = null;
     if (playProtocol >= PICK_IN_CHECK_PROTOCOL && recorder.link === 'off')
       recorder.connect();
     void checker.start(latest.current, playProtocol, fromStepId);
@@ -607,16 +633,30 @@ const WebTourEditorBody: React.FC<{
     recordBatch.current = crypto.randomUUID();
     // The steps up to here are played first, so recording starts where they leave the site.
     const nextWeb = steps.slice(index + 1).find((s) => s.web);
+    const target = nextWeb?.id ?? 'end';
     if (playProtocol >= PLAY_TO_PROTOCOL && near && index >= 0) {
-      recorder.record(url, index + 1, true);
+      const from = leaveFor(target, () => void recordOnSite(afterId));
+      if (from === target) {
+        // The site is already where the recording starts, so nothing is played.
+        recorder.record(url, index + 1, 'keep');
+        setStatus(`Opening the site to record after step ${index + 1}.`);
+        return true;
+      }
+      recorder.record(url, index + 1, 'play');
       void checker
-        .playTo(latest.current, playProtocol, nextWeb?.id ?? 'end')
+        .playTo(
+          latest.current,
+          playProtocol,
+          target,
+          from && from !== 'end' ? from : undefined
+        )
         .then((playing) => {
           if (!playing) recorder.record(url, index + 1);
         });
       setStatus(`Playing the tour up to step ${index + 1} on the site.`);
       return true;
     }
+    leaveFor(target, () => void recordOnSite(afterId));
     recorder.record(url, index + 1);
     setStatus(
       index >= 0
@@ -708,6 +748,22 @@ const WebTourEditorBody: React.FC<{
     setPictureSelected(false);
   };
 
+  /** The web step after `stepId`, or 'end': where the site stands once that step has been done. */
+  const afterStep = (stepId: string): string => {
+    const all = latest.current.steps;
+    const at = all.findIndex((s) => s.id === stepId);
+    return all.slice(at + 1).find((s) => s.web)?.id ?? 'end';
+  };
+
+  /** Notes where the site is headed and how to ask again; returns where it stands now when a newer extension can resume from there. */
+  const leaveFor = (target: string, again: () => void): string | null => {
+    const from = playProtocol >= RESUME_PROTOCOL ? siteAt.current : null;
+    siteAt.current = null;
+    headedFor.current = target;
+    askAgain.current = again;
+    return from;
+  };
+
   // The extension opens the site and shows the Page bar; an older one needs the side panel.
   const goToSite = (step: WebStep, index: number, retake: boolean) => {
     const url = step.web ? pageUrlOf([step as HubStep], 0) : null;
@@ -724,9 +780,16 @@ const WebTourEditorBody: React.FC<{
         playProtocol >= PLAY_TO_PROTOCOL &&
         hubStepsOf(steps).findIndex((s) => s.id === step.id) > 0
       ) {
+        const from = leaveFor(step.id, () => goToSite(step, index, retake));
+        if (from === step.id) {
+          // The site is already at this step, so nothing is played.
+          recorder.repick(step.id, { ...site, keep: true });
+          setStatus(`Opening the site to ${verb} step ${index + 1}.`);
+          return;
+        }
         recorder.repick(step.id, { ...site, play: true });
         void checker
-          .playTo(latest.current, playProtocol, step.id)
+          .playTo(latest.current, playProtocol, step.id, from ?? undefined)
           .then((playing) => {
             // A tour that can't be played opens the step's own page instead.
             if (!playing) recorder.repick(step.id, site);
@@ -734,6 +797,7 @@ const WebTourEditorBody: React.FC<{
         setStatus(`Playing the tour up to step ${index + 1} on the site.`);
         return;
       }
+      leaveFor(step.id, () => goToSite(step, index, retake));
       recorder.repick(step.id, site);
       setStatus(`Opening the site to ${verb} step ${index + 1}.`);
       return;
