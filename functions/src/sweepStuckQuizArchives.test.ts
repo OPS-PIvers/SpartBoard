@@ -262,6 +262,92 @@ describe('runSweepStuckQuizArchives', () => {
     expect(mailWrites).toHaveLength(1);
   });
 
+  it('keeps sweeping and mailing when settling one response fails', async () => {
+    const pending = (id: string, artifactId: string) => ({
+      sessionId: 's1',
+      id,
+      data: {
+        hasStuckArchive: true,
+        status: 'completed',
+        turnIn: { at: OLD, claimed: OLD },
+        answers: [
+          {
+            questionId: 'q1',
+            artifacts: [
+              { id: artifactId, kind: 'audio', uploadState: 'pending' },
+            ],
+          },
+        ],
+      },
+    });
+    const stub = makeStubDb([pending('r1', 'a1'), pending('r2', 'a2')], {
+      s1: { teacherUid: 't1', quizTitle: 'Unit 3' },
+    });
+    const runTx = stub.db.runTransaction;
+    let calls = 0;
+    stub.db.runTransaction = (fn) =>
+      ++calls === 1 ? Promise.reject(new Error('INVALID_ARGUMENT')) : runTx(fn);
+    const summary = await runSweepStuckQuizArchives(
+      stub.db as unknown as Parameters<typeof runSweepStuckQuizArchives>[0],
+      makeDeps()
+    );
+    expect(summary).toMatchObject({ scanned: 2, lost: 1, stillStuck: 1 });
+    expect(stub.settled.map((s) => s.id)).toEqual(['r2']);
+    expect(stub.mailWrites).toHaveLength(1);
+  });
+
+  it('stops re-queuing a response Firestore permanently rejects, and keeps one it might accept later', async () => {
+    const make = (id: string) => {
+      const update = vi.fn(() => Promise.resolve());
+      return {
+        id,
+        data: () => ({
+          hasStuckArchive: true,
+          status: 'completed',
+          turnIn: { at: OLD, claimed: OLD },
+          answers: [
+            {
+              questionId: 'q1',
+              artifacts: [{ id: 'a1', kind: 'audio', uploadState: 'pending' }],
+            },
+          ],
+        }),
+        ref: { id, path: `x/${id}`, parent: { parent: { id: 's1' } }, update },
+        update,
+      };
+    };
+    const bad = make('r1');
+    const busy = make('r2');
+    const { db } = makeStubDb([], { s1: { teacherUid: 't1' } });
+    db.collectionGroup = () => ({
+      where() {
+        return this;
+      },
+      orderBy() {
+        return this;
+      },
+      limit() {
+        return this;
+      },
+      startAfter() {
+        return this;
+      },
+      get: () => Promise.resolve({ empty: false, docs: [bad, busy], size: 2 }),
+    });
+    let calls = 0;
+    db.runTransaction = () =>
+      Promise.reject(
+        Object.assign(new Error('rejected'), { code: ++calls === 1 ? 3 : 10 })
+      );
+    const summary = await runSweepStuckQuizArchives(
+      db as unknown as Parameters<typeof runSweepStuckQuizArchives>[0],
+      makeDeps()
+    );
+    expect(summary).toMatchObject({ scanned: 2, stillStuck: 2 });
+    expect(bad.update).toHaveBeenCalledWith({ hasStuckArchive: false });
+    expect(busy.update).not.toHaveBeenCalled();
+  });
+
   describe('a pending take that never reached the archive', () => {
     const pendingResponse = (over: Record<string, unknown> = {}) => ({
       sessionId: 's1',
@@ -363,6 +449,29 @@ describe('runSweepStuckQuizArchives', () => {
       expect(await done).toMatchObject({ lost: 0 });
       expect(settled[0].data).toEqual({ hasStuckArchive: false });
     });
+
+    it.each([['x'.repeat(1600)], ['__reserved__'], ['a.b'], ['a/b']])(
+      'never uses a malformed pending id as a map key, and clears the flag (%#)',
+      async (badId) => {
+        const { done, settled, mailWrites } = run(
+          pendingResponse({
+            answers: [
+              {
+                questionId: 'q1',
+                artifacts: [
+                  { id: badId, kind: 'audio', uploadState: 'pending' },
+                ],
+              },
+            ],
+          })
+        );
+        expect(await done).toMatchObject({ lost: 0 });
+        expect(settled).toEqual([
+          { id: 'r1', data: { hasStuckArchive: false } },
+        ]);
+        expect(mailWrites).toHaveLength(0);
+      }
+    );
 
     it('keeps the flag while another artifact is still stuck', async () => {
       const { done, settled } = run(

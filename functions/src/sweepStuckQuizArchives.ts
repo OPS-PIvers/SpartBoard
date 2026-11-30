@@ -455,11 +455,29 @@ export async function runSweepStuckQuizArchives(
       };
 
       // A turned-in take whose upload never reached the archive has nothing for the retry below to find.
-      const unarchived =
+      let unarchived: string[] = [];
+      if (
         pendingArtifactsWithoutArchive(data).length > 0 ||
         !computeHasStuckArchive(archive)
-          ? await settleUnarchivedPendingTakes(db, docSnap.ref, now)
-          : [];
+      ) {
+        // One response that can't be settled must not cost the rest of the run.
+        try {
+          unarchived = await settleUnarchivedPendingTakes(db, docSnap.ref, now);
+        } catch (error) {
+          summary.stillStuck++;
+          console.warn(
+            'Settling pending takes failed',
+            docSnap.ref.path,
+            error
+          );
+          // Firestore will reject the same write every hour, so stop re-queuing it.
+          if ((error as { code?: unknown })?.code === 3) {
+            await docSnap.ref
+              .update({ hasStuckArchive: false })
+              .catch(() => undefined);
+          }
+        }
+      }
       for (const artifactId of unarchived) {
         summary.lost++;
         const questionId = findQuestionIdForArtifact(data.answers, artifactId);
