@@ -3912,6 +3912,8 @@ describe('index barrel — deployed export set', () => {
     'reportTransactionFailureV1',
     'getPseudonymsForAssignmentV1',
     'getGradebookRosterV1',
+    'getCaseloadV1',
+    'getCaseloadWorkV1',
     'commitRosterPinIndexV1',
     'controlSubAssignmentV1',
     'commitProjectGroupsV1',

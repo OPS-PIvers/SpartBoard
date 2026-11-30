@@ -190,6 +190,10 @@ export {
 export { purgeWritingLogs } from './writingLogPurge';
 export { purgeSupportStaffYear } from './supportStaff/purge';
 export {
+  getCaseloadV1,
+  getCaseloadWorkV1,
+} from './supportStaff/caseloadCallables';
+export {
   addSupportStaffV1,
   removeSupportStaffV1,
   listSupportStaffV1,

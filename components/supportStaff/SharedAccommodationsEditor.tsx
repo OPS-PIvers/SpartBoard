@@ -2,6 +2,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Loader2 } from 'lucide-react';
+import { tourAttr } from '@/config/tourAnchors';
 import type { StudentOverride } from '@/types';
 import { StandingAccommodationRules } from '@/components/classes/StandingAccommodationRules';
 import { AccommodationChanges } from '@/components/classes/AccommodationChanges';
@@ -24,6 +25,8 @@ export interface SharedAccommodationsEditorProps {
   studentSourcedId: string;
   /** "Last, First", resolved from ClassLink by the host. */
   studentName: string;
+  /** Heading; defaults to the student's name. */
+  title?: string;
   /** Class id to its display name. */
   classNames: Record<string, string>;
   readAloudAvailable: boolean;
@@ -38,6 +41,7 @@ export const SharedAccommodationsEditor: React.FC<
 > = ({
   studentSourcedId,
   studentName,
+  title = studentName,
   classNames,
   readAloudAvailable,
   speechToTextAvailable,
@@ -123,9 +127,9 @@ export const SharedAccommodationsEditor: React.FC<
             defaultValue: 'Could not load accommodations.',
           })}
         </p>
-        {/* no-tour-anchor: the Caseload page mounts this editor and adds its anchors with its surface. */}
         <button
           type="button"
+          {...tourAttr('caseload.accommodations-retry')}
           onClick={() => setReloadKey((k) => k + 1)}
           className="text-sm font-bold text-brand-blue-primary hover:underline"
         >
@@ -146,15 +150,15 @@ export const SharedAccommodationsEditor: React.FC<
   return (
     <div className="flex min-h-0 flex-1 flex-col rounded-xl border border-slate-200 bg-white">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-slate-200 px-4 py-3">
-        <h3 className="text-sm font-bold text-slate-800">{studentName}</h3>
+        <h3 className="text-sm font-bold text-slate-800">{title}</h3>
         <label className="flex items-center gap-2 text-sm text-slate-600">
           <span className="font-semibold">
             {t('supportStaff.accommodations.appliesTo', {
               defaultValue: 'Applies to',
             })}
           </span>
-          {/* no-tour-anchor: the Caseload page mounts this editor and adds its anchors with its surface. */}
           <select
+            {...tourAttr('caseload.accommodations-scope')}
             value={scope}
             onChange={(e) => selectScope(e.target.value)}
             className="min-h-9 min-w-0 max-w-[16rem] rounded-lg border border-slate-300 bg-white px-2 text-sm font-semibold text-slate-800"
@@ -192,9 +196,9 @@ export const SharedAccommodationsEditor: React.FC<
             })}
           </p>
         )}
-        {/* no-tour-anchor: the Caseload page mounts this editor and adds its anchors with its surface. */}
         <button
           type="button"
+          {...tourAttr('caseload.accommodations-save')}
           onClick={() => void handleSave()}
           disabled={!dirty || saving}
           className="min-w-32 rounded-lg bg-brand-blue-primary px-5 py-2 text-sm font-bold text-white transition-colors hover:bg-brand-blue-dark disabled:opacity-50"
