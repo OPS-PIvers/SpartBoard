@@ -284,7 +284,7 @@ export async function handleScoreQuizOnSubmit(
     // Right/wrong stays off the student-readable doc unless their results show responses.
     const { visibility } = resolveServerResultsVisibility(
       session,
-      data,
+      { ...data, score: result.score, answers: result.answers },
       Date.now()
     );
     tx.update(responseRef, {

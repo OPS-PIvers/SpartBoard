@@ -3516,7 +3516,12 @@
     "target": "Target",
     "dok": "DOK"
   },
+  "quizRightWrongOnSubmit": {
+    "label": "Show per-question result on submit",
+    "hint": "Students see their answers marked correct or incorrect after submitting their quiz attempt. Applies after each allowed attempt."
+  },
   "quizScoreOnSubmit": {
+    "hint": "Students see their earned score (Score / Total) after submitting their quiz.",
     "label": "Show score on submit",
     "on": "Students see their score as soon as they submit.",
     "off": "Students see their score when you publish results.",

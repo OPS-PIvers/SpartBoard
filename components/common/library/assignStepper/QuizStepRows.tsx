@@ -30,7 +30,7 @@ export const StepRow: React.FC<{
       <StepRowLabel text={label} sub={sub} />
       {children}
     </div>
-    {hint && <p className="text-xxs text-slate-500">{hint}</p>}
+    {hint && <p className="pr-16 text-xxs text-slate-500">{hint}</p>}
   </div>
 );
 

@@ -323,6 +323,24 @@ export const StudentQuizDevView: React.FC<{ state: StudentQuizStateKey }> = ({
       />
     );
   }
+  if (state === 'sq-right-wrong-on-submit') {
+    const { session: s, response: r } = attemptsFixture(false);
+    return (
+      <ResultsScreen
+        session={{
+          ...s,
+          scoreVisibility: undefined,
+          revealedAnswers: undefined,
+          showScoreOnSubmit: true,
+          showRightWrongOnSubmit: true,
+        }}
+        myResponse={r}
+        answeredCount={5}
+        totalQuestions={5}
+        pin=""
+      />
+    );
+  }
   if (state === 'sq-results') {
     const { session: s, response: r } = attemptsFixture(false);
     return (

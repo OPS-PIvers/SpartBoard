@@ -12,6 +12,7 @@ import { SidebarClasses } from '@/components/layout/sidebar/SidebarClasses';
 import { SidebarPlcs } from '@/components/layout/sidebar/SidebarPlcs';
 import { CourseLinkingDevFrame } from './CourseLinkingDevFrame';
 import type { ClassRoster, Plc, PlcMember, Student } from '@/types';
+import { primeStaffDirectory } from '@/hooks/useStaffDirectory';
 
 const NOW = Date.UTC(2026, 9, 27);
 const ME = 'mock-user-id';
@@ -40,7 +41,35 @@ const roster = (
   ...extra,
 });
 
+const NAMES: [string, string][] = [
+  ['Ana', 'García'],
+  ['Jordan', 'Lee'],
+  ['Mohammed', 'Al-Rashidi'],
+  ['Bo', 'Nguyen'],
+  ['Elizabeth-Grace', 'Vanderhoff-Montgomery'],
+  ['Kai', 'Øvergaard'],
+  ['Priya', 'Raman'],
+  ['Sam', 'Ochieng'],
+  ['Lucía', 'Fernández'],
+  ['Tyler', 'Brooks'],
+  ['Mei', 'Chen'],
+  ['J', 'Ortiz'],
+];
+
+const classLinkStudents: Student[] = NAMES.map(([firstName, lastName], i) => ({
+  id: `cls-${i}`,
+  firstName,
+  lastName,
+  pin: String(200 + i),
+  classLinkSourcedId: `src-${i + 1}`,
+}));
+
 const ROSTERS: ClassRoster[] = [
+  roster('r6', 'Period 2 - English 9', {
+    students: [...classLinkStudents, ...students(1)],
+    origin: 'classlink',
+    classlinkClassId: 'cl-class-6',
+  }),
   roster('r1', 'Sample - Mock Period 1 (TEST)', {
     students: students(10),
     testClassId: 'mock-period-1',
@@ -135,6 +164,13 @@ const Frame: React.FC<{
     {children}
   </div>
 );
+
+// Support staff dialog names come from the org directory.
+primeStaffDirectory('orono', [
+  { email: 'pat.morgan@orono.k12.mn.us', name: 'Pat Morgan' },
+  { email: 'dana.whitfield@orono.k12.mn.us', name: 'Dana Whitfield' },
+  { email: 'chris.alvarez@orono.k12.mn.us', name: 'Chris Alvarez' },
+]);
 
 export const SidebarListsDevHarness: React.FC = () => (
   <DialogProvider>

@@ -662,6 +662,13 @@ export const SURFACES: TourSurfaceMap = {
         'roster-accommodations.edit:roster-accommodations',
     },
   },
+  'board.support-staff': {
+    label: 'Support staff dialog',
+    kind: 'modal',
+    files: ['components/classes/SupportStaffModal.tsx'],
+    opensWith: 'classes.support-staff:classes',
+    needs: ['class'],
+  },
   'board.roster-groups': {
     label: 'Roster editor Groups tab',
     kind: 'panel',
