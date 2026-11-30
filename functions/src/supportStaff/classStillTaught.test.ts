@@ -66,7 +66,20 @@ describe('classStillTaught', () => {
     ).resolves.toBe(true);
   });
 
-  it('ignores a teacher-written testClassId off the dev project', async () => {
+  it('trusts a real mock class off the dev project', async () => {
+    const { db } = makeStubFirestore({
+      'users/t1/rosters/r1': { testClassId: 'c1' },
+      'organizations/orono/testClasses/c1': { memberEmails: [] },
+    });
+    await expect(
+      classStillTaught(db as unknown as Firestore, grant, {
+        ...deps(null),
+        mockClasses: false,
+      })
+    ).resolves.toBe(true);
+  });
+
+  it('ignores a teacher-written testClassId that names no mock class', async () => {
     const { db } = makeStubFirestore({
       'users/t1/rosters/r1': { testClassId: 'c1' },
     });
