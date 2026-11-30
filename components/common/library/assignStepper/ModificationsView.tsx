@@ -73,6 +73,38 @@ export interface ModificationsListProps extends ModificationsScope {
   variant?: 'inline' | 'view';
 }
 
+/** Opens the Student versions dialog for one student (S16); shown only with the flag on a ClassLink Class. */
+const StudentVersionsButton: React.FC<{
+  rowKey: string;
+  count?: number;
+  onClick: () => void;
+  cqScaled?: boolean;
+}> = ({ rowKey, count, onClick, cqScaled }) => {
+  const { t } = useTranslation();
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={
+        cqScaled
+          ? 'flex items-center gap-1.5 rounded-lg px-2 py-1 font-semibold text-emerald-800 hover:bg-emerald-50'
+          : '-ml-2 flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-50'
+      }
+      style={scaledFont(cqScaled, 13, 4.5)}
+      {...tourFieldAttr('assign-mods.student-version', 'assign', rowKey)}
+    >
+      <FilePen className="h-4 w-4" aria-hidden="true" />
+      {count
+        ? t(
+            'assignTargeting.studentVersionsCount',
+            'Student versions ({{count}})',
+            { count }
+          )
+        : t('assignTargeting.studentVersionsAdd', 'Add a Student version')}
+    </button>
+  );
+};
+
 /** One student row: skip toggle + the shared override editor. */
 const StudentModificationRow: React.FC<{
   row: ClassStudentRow;
@@ -169,31 +201,12 @@ const StudentModificationRow: React.FC<{
           peers={peers}
         />
         {onStudentVersions && (
-          <button
-            type="button"
+          <StudentVersionsButton
+            rowKey={row.key}
+            count={studentVersionCount}
             onClick={onStudentVersions}
-            className={
-              cqScaled
-                ? 'mt-1 flex items-center gap-1.5 rounded-lg px-2 py-1 font-semibold text-emerald-800 hover:bg-emerald-50'
-                : 'mt-1 flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-50'
-            }
-            style={scaledFont(cqScaled, 12, 4.5)}
-            {...tourFieldAttr('assign-mods.student-version', 'assign', row.key)}
-          >
-            <FilePen className="h-3.5 w-3.5" aria-hidden="true" />
-            {studentVersionCount
-              ? t(
-                  'assignTargeting.studentVersionsCount',
-                  'Student versions ({{count}})',
-                  {
-                    count: studentVersionCount,
-                  }
-                )
-              : t(
-                  'assignTargeting.studentVersionsAdd',
-                  'Add a Student version'
-                )}
-          </button>
+            cqScaled={cqScaled}
+          />
         )}
       </div>
     </div>
@@ -554,6 +567,15 @@ export const ModificationsList: React.FC<ModificationsListProps> = ({
                         )}
                       />
                     </div>
+                    {versionTarget(row) && (
+                      <StudentVersionsButton
+                        rowKey={row.key}
+                        count={versionCountBySid.get(
+                          versionTarget(row)?.sid ?? ''
+                        )}
+                        onClick={() => setVersionRowKey(row.key)}
+                      />
+                    )}
                     <div className="pt-1">
                       <button
                         type="button"
