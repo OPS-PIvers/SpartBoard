@@ -1281,8 +1281,7 @@ describe('bundleSubShareContent', () => {
     });
   });
 
-  // A guided learning set carries its answers into `keys/` like the other two,
-  // but a building set is a reference the sub can read for themselves.
+  // A guided learning set carries its answers into `keys/` like the other two.
   describe('guided learning', () => {
     const glWidget = (id: string, setId: string | null) =>
       ({
@@ -1401,12 +1400,21 @@ describe('bundleSubShareContent', () => {
       expect(set.steps[0].audioUrl).toBe('https://storage/audio?token=abc');
     });
 
-    // A building set is world-readable, so bundling it would duplicate a doc
-    // the sub reads anyway — and reporting it would be a lie.
-    it('bundles nothing for a building set and reports no failure', async () => {
+    // A sub with no district member doc cannot read the collection, so the host bundles it.
+    it('bundles a building set without Drive and marks it', async () => {
       mockGetDoc
         .mockResolvedValueOnce({ exists: () => false })
-        .mockResolvedValueOnce({ exists: () => true, data: () => ({}) });
+        .mockResolvedValueOnce({
+          exists: () => true,
+          data: () =>
+            fullSet({
+              authorUid: 'admin-1',
+              authorName: 'Ms Admin',
+              updatedByUid: 'admin-2',
+              updatedByName: 'Mr Editor',
+              imagePaths: ['p/one.png'],
+            }),
+        });
       const loadGuidedLearningSet = vi.fn();
 
       const bundle = await bundleSubShareContent({
@@ -1416,26 +1424,22 @@ describe('bundleSubShareContent', () => {
       });
 
       expect(loadGuidedLearningSet).not.toHaveBeenCalled();
-      expect(bundle.keys).toEqual([]);
       expect(bundle.failures).toEqual([]);
-    });
-
-    // Drive is only needed for a personal set, so a board whose only guided
-    // widget points at a building set must not report a failure when the
-    // share was made without a Drive token.
-    it('reports no failure for a building set when there is no Drive reader', async () => {
-      mockGetDoc
-        .mockResolvedValueOnce({ exists: () => false })
-        .mockResolvedValueOnce({ exists: () => true, data: () => ({}) });
-
-      const bundle = await bundleSubShareContent({
-        hostUid: 'teacher-1',
-        boards: [board('b1', 'Period 2', [glWidget('w1', 'set-1')])],
-        services: {},
-      });
-
-      expect(bundle.keys).toEqual([]);
-      expect(bundle.failures).toEqual([]);
+      expect(bundle.keys).toHaveLength(1);
+      const payload = bundle.keys[0].doc.payload as {
+        set: Record<string, unknown>;
+        building?: boolean;
+      };
+      expect(payload.building).toBe(true);
+      expect(payload.set.title).toBe('Plant cell');
+      for (const key of [
+        'authorUid',
+        'authorName',
+        'updatedByUid',
+        'updatedByName',
+      ])
+        expect(payload.set).not.toHaveProperty(key);
+      expect(payload.set).not.toHaveProperty('imagePaths');
     });
 
     it('reports a personal set when there is no Drive reader', async () => {

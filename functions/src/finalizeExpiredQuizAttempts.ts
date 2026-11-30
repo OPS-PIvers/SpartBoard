@@ -17,6 +17,8 @@ type Doc = Record<string, unknown>;
 /** The shortest limit is a minute, so younger clocks can't have run out. */
 const MIN_LIMIT_MS = 60_000;
 const MAX_READ_PER_RUN = 5000;
+/** Other kinds' responses share the group, so they get their own scan ceiling and can't use up the quiz budget. */
+const MAX_SCAN_PER_RUN = 10_000;
 /** Longest limit (240 min x 2) plus a day of pauses; older open attempts are left to the idle sweep so skips can't fill the read window. */
 const LOOKBACK_MS = 2 * 240 * 60_000 + 24 * 60 * 60_000;
 const MAX_FINALIZE_PER_RUN = 400;
@@ -51,8 +53,11 @@ async function candidates(
   );
   const out: admin.firestore.QueryDocumentSnapshot[] = [];
   let last: admin.firestore.QueryDocumentSnapshot | undefined;
-  // Counts every doc read (other kinds' responses too), and the floor above keeps long-skipped attempts from filling it.
-  for (let read = 0; read < MAX_READ_PER_RUN;) {
+  // The quiz budget counts quiz docs only; the scan ceiling bounds everything read.
+  for (
+    let scanned = 0;
+    out.length < MAX_READ_PER_RUN && scanned < MAX_SCAN_PER_RUN;
+  ) {
     let q = db
       .collectionGroup('responses')
       .where('status', 'in', ['joined', 'in-progress'])
@@ -66,7 +71,7 @@ async function candidates(
       .limit(PAGE);
     if (last) q = q.startAfter(last);
     const page = await q.get();
-    read += page.size;
+    scanned += page.size;
     out.push(
       ...page.docs.filter((d) => d.ref.path.startsWith('quiz_sessions/'))
     );
