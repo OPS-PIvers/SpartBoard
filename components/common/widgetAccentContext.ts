@@ -1,5 +1,5 @@
 import { createContext, useContext, type CSSProperties } from 'react';
-import type { GlobalFeature, WidgetType } from '@/types';
+import type { WidgetType } from '@/types';
 import { LIBRARY_HEADER_ACCENTS } from './library/libraryAccents';
 
 // The accent of the widget a dialog was opened from; undefined keeps brand blue.
@@ -17,11 +17,6 @@ export const widgetAccentVars = (accent: string): CSSProperties =>
     '--brand-blue-lighter': `color-mix(in oklab, ${accent} 9%, white)`,
   }) as CSSProperties;
 
-// The accent a widget's dialogs take, behind the widget-colored-dialogs preview.
-export const widgetDialogAccent = (
-  type: WidgetType,
-  canAccessFeature: (id: GlobalFeature) => boolean
-): string | undefined =>
-  LIBRARY_HEADER_ACCENTS[type] && canAccessFeature('widget-colored-dialogs')
-    ? LIBRARY_HEADER_ACCENTS[type]
-    : undefined;
+// The accent a widget's dialogs take: its library color, if it has one.
+export const widgetDialogAccent = (type: WidgetType): string | undefined =>
+  LIBRARY_HEADER_ACCENTS[type];

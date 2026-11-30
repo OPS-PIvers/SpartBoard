@@ -67,7 +67,6 @@ import {
   Users,
   UserCheck,
   CopyX,
-  Palette,
   ImagePlus,
 } from 'lucide-react';
 import type {
@@ -1417,16 +1416,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: Send,
     description:
       'Classroom and Schoology pushes send the score shown in the gradebook.',
-    stage: 'preview',
-    afterLaunch: 'retire',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  'widget-colored-dialogs': {
-    label: 'Widget colors in dialogs',
-    icon: Palette,
-    description: 'Dialogs opened from a widget use its color.',
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',

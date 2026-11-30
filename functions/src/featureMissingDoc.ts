@@ -115,7 +115,6 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'server-turn-in',
   'share-link-tracking',
   'video-activity-share-sync',
-  'widget-colored-dialogs',
   'plc-update-shared-copy',
 ];
 

@@ -186,7 +186,6 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'web-tours',
   'webcam-ai',
   'whiteboard-pro',
-  'widget-colored-dialogs',
   'writing-peer-review',
 ];
 
@@ -251,6 +250,7 @@ export const TOUR_CONDITION_RETIRED_FEATURES: readonly string[] = [
   'va-score-only-verdicts',
   'video-activity-editor-arrows',
   'video-activity-stops',
+  'widget-colored-dialogs',
   'widget-connections',
   'widget-notes-in-whats-new',
   'widget-settings-defaults',
