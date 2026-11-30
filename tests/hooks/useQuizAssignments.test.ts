@@ -3431,6 +3431,18 @@ describe('useQuizAssignments - createAssignment (PLC index side effect)', () => 
     });
   });
 
+  it('leaves readAloudAll off a staff assignment', async () => {
+    const { result } = renderHook(() => useQuizAssignments(TEACHER_UID));
+    await act(async () => {
+      await result.current.createAssignment(
+        QUIZ,
+        { sessionMode: 'student', sessionOptions: { readAloudAll: true } },
+        { audience: 'staff' }
+      );
+    });
+    expect(findSessionSet()).not.toHaveProperty('readAloudAll');
+  });
+
   it('writes neither readAloudAll nor language when the quiz has no read-aloud settings', async () => {
     const { result } = renderHook(() => useQuizAssignments(TEACHER_UID));
     await act(async () => {

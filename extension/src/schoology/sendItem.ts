@@ -3,7 +3,11 @@
 import { readFromSchoology, type ReadDeps } from './fetchRead';
 import type { SchoologyMessage, SendReply } from './messages';
 import type { SchoologyItem } from './page';
-import { collectPictures, inboxRequest } from './payload';
+import {
+  collectPictures,
+  inboxRequest,
+  shortenInlinePictures,
+} from './payload';
 import { SchoologyReadError } from './readResult';
 import { sendOutcome, type SendOutcome } from './sendOutcome';
 
@@ -39,11 +43,14 @@ export async function sendItem(
   onProgress?: ReadDeps['onProgress']
 ): Promise<SendOutcome & { readError?: string }> {
   try {
-    const read = await readFromSchoology(item, readDeps(onProgress));
+    const { read, inline } = shortenInlinePictures(
+      await readFromSchoology(item, readDeps(onProgress))
+    );
     const pictures = await collectPictures(
       read.imageUrls,
       get,
-      location.origin
+      location.origin,
+      inline
     );
     const reply = await ask<SendReply>({
       type: 'schoology/send',

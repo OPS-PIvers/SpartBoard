@@ -2039,6 +2039,46 @@ export const TOUR_ANCHORS = {
     label: 'Add a student dropdown in the Assign dialog modifications view',
     panel: true,
   },
+  'assign-mods.student-version': {
+    label:
+      'Modify questions button on a student in the Assign dialog modifications view',
+    perField: true,
+    panel: true,
+  },
+  'student-version.question': {
+    label: 'Question menu in the Student versions dialog',
+    panel: true,
+  },
+  'student-version.text': {
+    label: 'Wording box in the Student versions dialog',
+    panel: true,
+  },
+  'student-version.add-passage': {
+    label: 'Add passage button in the Student versions dialog',
+    panel: true,
+  },
+  'student-version.remove-stimulus': {
+    label:
+      'Remove button on a picture or passage in the Student versions dialog',
+    panel: true,
+  },
+  'student-version.use': {
+    label: 'Use this button that puts an older Student version back in use',
+    panel: true,
+  },
+  'student-version.remove': {
+    label: 'Remove button on a saved Student version',
+    panel: true,
+    destructive: true,
+  },
+  'student-version.cancel': {
+    label: 'Cancel button in the Student versions dialog',
+    panel: true,
+  },
+  'student-version.save': {
+    label: 'Save button in the Student versions dialog',
+    panel: true,
+  },
   'assign-mods.skip-student': {
     label: 'Skip this student switch in the Assign dialog modifications view',
     perField: true,
@@ -3612,6 +3652,18 @@ export const TOUR_ANCHORS = {
     perField: true,
     panel: true,
   },
+  'quiz-import.paper-rubric-level': {
+    label:
+      'Level buttons for a doubtful rubric category in Quiz import, by item',
+    perField: true,
+    panel: true,
+  },
+  'quiz-import.paper-rubric-blank': {
+    label:
+      'Blank button for a doubtful rubric category in Quiz import, by item',
+    perField: true,
+    panel: true,
+  },
   'quiz-import.paper-skip-page': {
     label: 'Pages to import select (all or skip one page) in Quiz import',
     perWidgetType: true,
@@ -4335,6 +4387,11 @@ export const TOUR_ANCHORS = {
   },
   'quiz-stimuli.picker-text': {
     label: 'Text or word bank text box in the Quiz widget stimulus picker',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-stimuli.picker-name': {
+    label: 'Stimulus name box in the Quiz widget stimulus picker',
     perWidgetType: true,
     panel: true,
   },
@@ -5213,6 +5270,11 @@ export const TOUR_ANCHORS = {
     label: 'Level order switch on the full rubric table',
     perWidgetType: true,
     persists: true,
+    panel: true,
+  },
+  'quiz-grading.rubric-table-print': {
+    label: 'Print button on the full rubric table',
+    perWidgetType: true,
     panel: true,
   },
   'quiz-grading.rubric-table-edit': {
@@ -7595,6 +7657,95 @@ export const TOUR_ANCHORS = {
     panel: true,
     rows: true,
     rowList: 'classes',
+  },
+  'classes.support-staff': {
+    label: 'Support staff button in My Classes',
+    perField: true,
+    panel: true,
+    rows: true,
+    rowList: 'classes',
+  },
+  'classes.support-staff-note': {
+    label: 'Support staff waiting or new line on a class in My Classes',
+    perField: true,
+    panel: true,
+    rows: true,
+    rowList: 'classes',
+  },
+  'support-staff.staff-email': {
+    label: 'Staff email box in the Support staff dialog',
+    panel: true,
+  },
+  'support-staff.search': {
+    label: 'Search students box in the Support staff dialog',
+    panel: true,
+  },
+  'support-staff.add-staff': {
+    label: 'Add support staff button in the Support staff dialog',
+    panel: true,
+  },
+  'support-staff.cancel-add': {
+    label: 'Cancel button for adding support staff in the Support staff dialog',
+    panel: true,
+  },
+  'support-staff.change-staff': {
+    label: 'Change staff member button in the Support staff dialog',
+    panel: true,
+  },
+  'support-staff.student': {
+    label: 'Student checkbox in the Support staff dialog',
+    perField: true,
+    panel: true,
+    rows: true,
+    rowList: 'support-staff-student',
+  },
+  'support-staff.save': {
+    label: 'Add or Save button in the Support staff dialog',
+    persists: true,
+    panel: true,
+  },
+  'support-staff.cancel-edit': {
+    label: 'Cancel button for editing students in the Support staff dialog',
+    panel: true,
+  },
+  'support-staff.edit': {
+    label: 'Edit students button on a staff row in the Support staff dialog',
+    perField: true,
+    panel: true,
+    rows: true,
+    rowList: 'support-staff',
+  },
+  'support-staff.remove': {
+    label: 'Remove button on a staff row in the Support staff dialog',
+    perField: true,
+    panel: true,
+    destructive: true,
+    persists: true,
+  },
+  'support-staff.approve': {
+    label: 'Approve button on a waiting staff row in the Support staff dialog',
+    perField: true,
+    panel: true,
+    persists: true,
+    rows: true,
+    rowList: 'support-staff-waiting',
+  },
+  'support-staff.decline': {
+    label: 'Decline button on a waiting staff row in the Support staff dialog',
+    perField: true,
+    panel: true,
+    persists: true,
+    rows: true,
+    rowList: 'support-staff-waiting',
+  },
+  'support-staff.history': {
+    label: 'Show history button in the Support staff dialog',
+    panel: true,
+  },
+  'support-staff.done': {
+    label: 'Done button in the Support staff dialog',
+    panel: true,
+    closes: 'own',
   },
   'classes.delete-roster': {
     label: 'Delete class button in My Classes',
@@ -11332,6 +11483,70 @@ export const TOUR_ANCHORS = {
     persists: true,
     panel: true,
   },
+  'admin.support-staff.notice': {
+    label: 'When an admin adds support staff switch in Admin Settings',
+    persists: true,
+    panel: true,
+  },
+  'admin.support-staff.staff-email': {
+    label: 'Staff member box in Admin Settings > Support staff',
+    panel: true,
+  },
+  'admin.support-staff.student-search': {
+    label: 'Student search box in Admin Settings > Support staff',
+    panel: true,
+  },
+  'admin.support-staff.student': {
+    label: 'Student result row in Admin Settings > Support staff',
+    perField: true,
+    panel: true,
+    rows: true,
+    rowList: 'admin-support-staff-student',
+  },
+  'admin.support-staff.edit-students': {
+    label:
+      'Edit students button on a staff row in the add list in Admin Settings > Support staff',
+    perField: true,
+    panel: true,
+    rows: true,
+    rowList: 'admin-support-staff-pending',
+  },
+  'admin.support-staff.drop-staff': {
+    label:
+      'Take off the list button on a staff row in the add list in Admin Settings > Support staff',
+    perField: true,
+    panel: true,
+    rows: true,
+    rowList: 'admin-support-staff-pending',
+  },
+  'admin.support-staff.pick': {
+    label: 'Student checkbox in the add list in Admin Settings > Support staff',
+    perField: true,
+    panel: true,
+    rows: true,
+    rowList: 'admin-support-staff-pick',
+  },
+  'admin.support-staff.select-all': {
+    label:
+      'Select all checkbox in the add list in Admin Settings > Support staff',
+    panel: true,
+  },
+  'admin.support-staff.add': {
+    label: 'Add button in Admin Settings > Support staff',
+    persists: true,
+    panel: true,
+  },
+  'admin.support-staff.filter': {
+    label: 'Filter box for the student list in Admin Settings > Support staff',
+    panel: true,
+  },
+  'admin.support-staff.remove': {
+    label: 'Remove button on a student row in Admin Settings > Support staff',
+    perField: true,
+    panel: true,
+    destructive: true,
+    persists: true,
+  },
   'admin.sub-presets.add-email': {
     label: 'Add email button in Preset sub emails',
     panel: true,
@@ -14905,6 +15120,7 @@ export const TOUR_ANCHORS = {
   'sidebar.quick-link': { label: 'Shorten URL button in the top bar' },
   'sidebar.back': { label: 'Back button in the menu', panel: true },
   'sidebar.gradebook': { label: 'Gradebook item in the menu', panel: true },
+  'sidebar.caseload': { label: 'Caseload item in the menu', panel: true },
   'sidebar.google-drive': {
     label: 'Google Drive item in the menu',
     panel: true,
@@ -17802,6 +18018,44 @@ export const TOUR_ANCHORS = {
     label: 'Grades and Data analysis tabs in the gradebook header',
   },
   'gradebook.close': { label: 'Close button in the gradebook header' },
+  'caseload.close': { label: 'Back to board button in the Caseload header' },
+  'caseload.back': {
+    label: 'Back to Caseload button in the Caseload header',
+  },
+  'caseload.retry': { label: 'Try again button on the Caseload page' },
+  'caseload.student-row': {
+    label: 'Student row on the Caseload page',
+    perField: true,
+  },
+  'caseload.work-row': {
+    label: 'Assigned work row on the Caseload page',
+    perField: true,
+  },
+  'caseload.status-bucket': {
+    label: 'Not started, In progress or Submitted count on Caseload work',
+    perField: true,
+  },
+  'caseload.result-row': {
+    label: 'Student row in Caseload work results',
+    perField: true,
+  },
+  'caseload.answers-toggle': {
+    label: 'Show answers button on a Caseload work row',
+    perField: true,
+  },
+  'caseload.student-version': {
+    label: 'Modify questions button on a student row in a Caseload quiz',
+    perField: true,
+  },
+  'caseload.accommodations-scope': {
+    label: "Applies to class picker for a student's accommodations on Caseload",
+  },
+  'caseload.accommodations-save': {
+    label: "Save button for a student's accommodations on Caseload",
+  },
+  'caseload.accommodations-retry': {
+    label: 'Try again button when Caseload accommodations fail to load',
+  },
   'gradebook.class-select': {
     label: 'Class dropdown in the gradebook toolbar',
   },

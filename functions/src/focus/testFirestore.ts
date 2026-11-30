@@ -136,6 +136,10 @@ export function createMemoryFirestore(): admin.firestore.Firestore & {
     batch: () => {
       const ops: Array<() => Promise<void>> = [];
       const b = {
+        create: (ref: { set: (d: Data) => Promise<void> }, d: Data) => {
+          ops.push(() => ref.set(d));
+          return b;
+        },
         set: (ref: { set: (d: Data) => Promise<void> }, d: Data) => {
           ops.push(() => ref.set(d));
           return b;

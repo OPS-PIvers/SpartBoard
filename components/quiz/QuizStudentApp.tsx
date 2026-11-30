@@ -315,6 +315,8 @@ import {
   applyHiddenOptions,
   applyModifiedRubric,
   applyModifiedWording,
+  applyStudentVersion,
+  withStudentVersionStimuli,
   applyTimeMultiplier,
   serveLocalizedQuestion,
 } from '@/utils/quizOverrideServing';
@@ -381,6 +383,7 @@ import {
   listOpenQuestions,
 } from '@/utils/quizCompleteness';
 import { useStudentAssignmentPointer } from '@/hooks/useStudentAssignmentPointer';
+import { useMyStudentVersions } from '@/hooks/useMyStudentVersions';
 import { AssignmentExcludedNotice } from '@/components/student/AssignmentExcludedNotice';
 import { StudentBrandBackdrop } from '@/components/student/StudentBrandBackdrop';
 import { resolveEffectiveWindow } from '@/utils/assignmentWindow';
@@ -841,7 +844,24 @@ const QuizJoinFlow: React.FC<{
     true,
     { sessionId: session?.id, teacherUid: session?.teacherUid, kind: 'quiz' }
   );
-  const myOverride: StudentOverride | undefined = myPointer?.override;
+  const pointerOverride: StudentOverride | undefined = myPointer?.override;
+  // S16: Student versions arrive from a function, never the pointer; they ride on the override from here.
+  const studentVersions = useMyStudentVersions(
+    session?.id ?? null,
+    // Versions apply only when student-paced, so other modes never ask.
+    isStudentRole &&
+      session?.sessionMode === 'student' &&
+      session.hasStudentVersions === true,
+    myResponse ? (myResponse._responseKey ?? myResponse.studentUid) : null
+  );
+  const myOverride: StudentOverride | undefined = useMemo(
+    () =>
+      studentVersions.versions &&
+      Object.keys(studentVersions.versions).length > 0
+        ? { ...pointerOverride, studentVersions: studentVersions.versions }
+        : pointerOverride,
+    [pointerOverride, studentVersions.versions]
+  );
   // D28/D34: Spanish students get the Spanish shell; the choice is never persisted.
   useEphemeralAppLanguage(myOverride?.language);
   // M17 F2 — the pointer's top-level window IS this student's effective one
@@ -1454,7 +1474,7 @@ const QuizJoinFlow: React.FC<{
     response: myResponse,
     hasError: !!error,
     periodLocked,
-    questionsPending: contentPending || dealPending,
+    questionsPending: contentPending || dealPending || studentVersions.pending,
     hadResponse,
     needsMicCheck:
       !isViewOnly &&
@@ -2425,7 +2445,10 @@ export const ActiveQuiz: React.FC<{
     const served = applyModifiedRubric(
       isStudentPaced
         ? applyHiddenOptions(
-            applyModifiedWording(baseQuestion, override?.modifiedQuestions),
+            applyStudentVersion(
+              applyModifiedWording(baseQuestion, override?.modifiedQuestions),
+              override?.studentVersions
+            ),
             override?.hiddenOptionIdsByQuestion
           )
         : baseQuestion,
@@ -2438,6 +2461,7 @@ export const ActiveQuiz: React.FC<{
     isStudentPaced,
     override?.hiddenOptionIdsByQuestion,
     override?.modifiedQuestions,
+    override?.studentVersions,
     answerOptionShuffleEnabled,
     studentShuffleSeed,
   ]);
@@ -2445,8 +2469,10 @@ export const ActiveQuiz: React.FC<{
   const modifiedServed =
     !!baseQuestion &&
     isStudentPaced &&
-    applyModifiedWording(baseQuestion, override?.modifiedQuestions).text !==
-      baseQuestion.text;
+    applyStudentVersion(
+      applyModifiedWording(baseQuestion, override?.modifiedQuestions),
+      override?.studentVersions
+    ).text !== baseQuestion.text;
   // Live view (QUIZ_LIVE_VIEW.md D12): position is reported only while the teacher's stamp is ahead.
   const liveView = watching ? null : myResponse?.liveView;
   const liveViewUntil = liveView?.until ?? 0;
@@ -2570,8 +2596,12 @@ export const ActiveQuiz: React.FC<{
   // consecutive questions doesn't remount/restart when the student advances
   // within its set.
   const currentStimuli = useMemo(
-    () => resolveStimuli(currentQuestion?.stimulusIds, session.stimuli),
-    [currentQuestion?.stimulusIds, session.stimuli]
+    () =>
+      resolveStimuli(
+        currentQuestion?.stimulusIds,
+        withStudentVersionStimuli(session.stimuli, override?.studentVersions)
+      ),
+    [currentQuestion?.stimulusIds, session.stimuli, override?.studentVersions]
   );
   const stimulusTabsOn = session.stimulusTabs === true;
   const { docShaped: docStimuli, inline: inlineStimuli } = useMemo(() => {
@@ -4103,9 +4133,12 @@ export const ActiveQuiz: React.FC<{
     reviewRows(
       orderedPublicQuestions.map((base) => {
         const q = applyModifiedRubric(
-          applyModifiedWording(
-            base,
-            isStudentPaced && override?.modifiedQuestions
+          applyStudentVersion(
+            applyModifiedWording(
+              base,
+              isStudentPaced && override?.modifiedQuestions
+            ),
+            isStudentPaced ? override?.studentVersions : undefined
           ),
           override?.modifiedQuestions
         );
@@ -6508,11 +6541,16 @@ export const PublishedScoreReview: React.FC<{
         )
   ).map((q) =>
     applyModifiedRubric(
-      applyModifiedWording(
-        pickedCalcKey && q.calcUnfilled
-          ? fillCalcPublicQuestion(q.calcUnfilled, pickedCalcKey)
-          : q,
-        modifiedOn
+      applyStudentVersion(
+        applyModifiedWording(
+          pickedCalcKey && q.calcUnfilled
+            ? fillCalcPublicQuestion(q.calcUnfilled, pickedCalcKey)
+            : q,
+          modifiedOn
+        ),
+        session.sessionMode === 'student'
+          ? override?.studentVersions
+          : undefined
       ),
       override?.modifiedQuestions
     )
@@ -7021,7 +7059,10 @@ export const PublishedScoreReview: React.FC<{
                             <CollapsibleStimuli
                               stimuli={resolveStimuli(
                                 q.stimulusIds,
-                                session.stimuli
+                                withStudentVersionStimuli(
+                                  session.stimuli,
+                                  override?.studentVersions
+                                )
                               )}
                               light={light}
                             />

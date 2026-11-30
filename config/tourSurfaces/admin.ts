@@ -881,6 +881,13 @@ export const SURFACES: TourSurfaceMap = {
     opensWith: 'admin.settings.tab:admin#schoology-categories',
     needs: ['admin'],
   },
+  'admin.support-staff': {
+    label: 'Admin Settings > Support staff',
+    kind: 'panel',
+    files: ['components/admin/SupportStaff/SupportStaffAdminPanel.tsx'],
+    opensWith: 'admin.settings.tab:admin#support-staff',
+    needs: ['admin'],
+  },
   'admin.sub-presets': {
     label: 'Admin Settings > Sub Presets',
     kind: 'panel',

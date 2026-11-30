@@ -1,0 +1,709 @@
+// Caseload page reads (SUPPORT_STAFF.md S3-S6, S23): every row is filtered to the caller's attached students.
+import { HttpsError } from 'firebase-functions/v2/https';
+import { Timestamp, type Firestore } from 'firebase-admin/firestore';
+import {
+  SUPPORT_STAFF_SEEN_COLLECTION,
+  schoolYearOf,
+  type SupportStaffGrant,
+} from './shared.gen';
+import { loadStaffGrants } from './grants';
+import { isForeignPointer } from '../pointerOwnership';
+
+export const CASELOAD_KINDS = [
+  'quiz',
+  'video-activity',
+  'guided-learning',
+  'mini-app',
+  'flashcards',
+  'writing',
+] as const;
+export type CaseloadKind = (typeof CASELOAD_KINDS)[number];
+
+const SESSION_COLLECTION: Record<CaseloadKind, string> = {
+  quiz: 'quiz_sessions',
+  'video-activity': 'video_activity_sessions',
+  'guided-learning': 'guided_learning_sessions',
+  'mini-app': 'mini_app_sessions',
+  flashcards: 'flashcard_sessions',
+  writing: 'writing_assignment_sessions',
+};
+
+/** The per-student subcollection each kind keeps under its session (matches the grade index). */
+const STUDENT_SUBCOLLECTION: Record<CaseloadKind, string> = {
+  quiz: 'responses',
+  'video-activity': 'responses',
+  'guided-learning': 'responses',
+  'mini-app': 'submissions',
+  flashcards: 'progress',
+  writing: 'responses',
+};
+
+/** Kinds whose per-student doc carries a `studentUid` field; the others are keyed by uid. */
+const QUERY_BY_FIELD: ReadonlySet<CaseloadKind> = new Set([
+  'quiz',
+  'video-activity',
+  'mini-app',
+]);
+
+const TITLE_FIELDS: Record<CaseloadKind, string[]> = {
+  quiz: ['quizTitle', 'title'],
+  'video-activity': ['assignmentName', 'activityTitle', 'title'],
+  'guided-learning': ['title'],
+  'mini-app': ['assignmentName', 'appTitle', 'title'],
+  flashcards: ['title'],
+  writing: ['title'],
+};
+
+const SESSION_FIELDS = [
+  'teacherUid',
+  'rosterIds',
+  'classIds',
+  'classId',
+  'periodAccess',
+  'individualTargeting',
+  'studentTargetClassIds',
+  'assignmentId',
+  'createdAt',
+  'startedAt',
+  'openAt',
+  'dueAt',
+  'closeAt',
+  'dueAtByClassId',
+  'workKind',
+  'kind',
+  'widgetKind',
+  ...new Set(Object.values(TITLE_FIELDS).flat()),
+];
+
+type Doc = Record<string, unknown>;
+
+const asRecord = (v: unknown): Doc =>
+  typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Doc) : {};
+const asString = (v: unknown): string => (typeof v === 'string' ? v : '');
+const asStrings = (v: unknown): string[] =>
+  Array.isArray(v)
+    ? v.filter((x): x is string => typeof x === 'string' && x !== '')
+    : [];
+
+/** Epoch ms from a number or a Firestore Timestamp; null otherwise. */
+export function toMillis(v: unknown): number | null {
+  if (typeof v === 'number' && Number.isFinite(v)) return v;
+  const r = asRecord(v);
+  if (typeof r.toMillis === 'function') return (r.toMillis as () => number)();
+  if (typeof r._seconds === 'number') return r._seconds * 1000;
+  if (typeof r.seconds === 'number') return r.seconds * 1000;
+  return null;
+}
+
+/** Deep copy with every Timestamp turned into epoch ms, so the callable returns plain JSON. */
+export function plain(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(plain);
+  if (typeof v !== 'object' || v === null) return v;
+  const ms = typeof (v as Doc).toMillis === 'function' ? toMillis(v) : null;
+  if (ms !== null) return ms;
+  const out: Doc = {};
+  for (const [k, val] of Object.entries(v)) out[k] = plain(val);
+  return out;
+}
+
+/** 1 August, midnight Central, of the current school year (matches `schoolYearOf`). */
+export function schoolYearStart(now: number): number {
+  const start = Number(schoolYearOf(now).slice(0, 4));
+  return Date.UTC(start, 7, 1, 5);
+}
+
+/** The id a student's pointer for this session is keyed by. */
+export function pointerKey(kind: CaseloadKind, id: string, s: Doc): string {
+  const own = kind === 'mini-app' ? asString(s.assignmentId) : '';
+  return own || id;
+}
+
+/** The session reaches this Class through its class channel. */
+export function sessionTargetsClass(
+  s: Doc,
+  classlinkClassId: string,
+  rosterId: string
+): boolean {
+  const classIds = new Set([
+    ...asStrings(s.classIds),
+    ...asStrings([s.classId]),
+  ]);
+  if (classIds.has(classlinkClassId)) return true;
+  if (asStrings(s.rosterIds).includes(rosterId)) return true;
+  const access = asRecord(s.periodAccess);
+  if (classlinkClassId in access) return true;
+  return Object.values(access).some(
+    (p) => asString(asRecord(p).rosterId) === rosterId
+  );
+}
+
+/**
+ * Whether one student was given this session in this Class: their own pointer decides
+ * (a skip hides it, a pointer for this Class gives it), else the class channel does.
+ */
+export function assignedInClass(
+  kind: CaseloadKind,
+  sessionId: string,
+  s: Doc,
+  pointer: Doc | undefined,
+  grant: Pick<SupportStaffGrant, 'teacherUid' | 'classlinkClassId' | 'rosterId'>
+): boolean {
+  const own =
+    pointer &&
+    !isForeignPointer(pointer, { sessionId, teacherUid: grant.teacherUid })
+      ? pointer
+      : undefined;
+  if (own?.excluded === true) return false;
+  const viaClass = sessionTargetsClass(
+    s,
+    grant.classlinkClassId,
+    grant.rosterId
+  );
+  const pointerClass = own ? asString(own.classId) : '';
+  if (own && (!pointerClass || pointerClass === grant.classlinkClassId))
+    return pointerClass ? true : viaClass;
+  if (s.individualTargeting === true) return false;
+  // A narrowed Class reaches only the students with a pointer.
+  if (asStrings(s.studentTargetClassIds).includes(grant.classlinkClassId))
+    return false;
+  void kind;
+  return viaClass;
+}
+
+export interface CaseloadStudent {
+  sourcedId: string;
+  givenName: string;
+  familyName: string;
+}
+
+export interface CaseloadWorkItem {
+  kind: CaseloadKind;
+  sessionId: string;
+  title: string;
+  createdAt: number | null;
+  openAt: number | null;
+  dueAt: number | null;
+  closeAt: number | null;
+  /** The caller's students in this Class who were given it. */
+  studentIds: string[];
+  /** Assigned after the caller was added and not opened yet (S23). */
+  isNew: boolean;
+}
+
+export interface CaseloadClass {
+  teacherUid: string;
+  teacherName: string;
+  rosterId: string;
+  classlinkClassId: string;
+  className: string;
+  students: CaseloadStudent[];
+  work: CaseloadWorkItem[];
+}
+
+export interface CaseloadDeps {
+  now: number;
+  classLive: ClassLive;
+  studentUid: (sourcedId: string) => string;
+  names: (sourcedIds: string[]) => Promise<Map<string, CaseloadStudent>>;
+  teacherName: (uid: string) => Promise<string>;
+}
+
+interface ClassGroup {
+  teacherUid: string;
+  rosterId: string;
+  classlinkClassId: string;
+  studentIds: string[];
+  /** The earliest add in this Class; older work is not marked new. */
+  addedAt: number;
+}
+
+export function groupGrants(grants: SupportStaffGrant[]): ClassGroup[] {
+  const groups = new Map<string, ClassGroup>();
+  for (const g of grants) {
+    const key = `${g.teacherUid}/${g.rosterId}/${g.classlinkClassId}`;
+    const group = groups.get(key) ?? {
+      teacherUid: g.teacherUid,
+      rosterId: g.rosterId,
+      classlinkClassId: g.classlinkClassId,
+      studentIds: [],
+      addedAt: g.addedAt,
+    };
+    if (!group.studentIds.includes(g.studentSourcedId))
+      group.studentIds.push(g.studentSourcedId);
+    group.addedAt = Math.min(group.addedAt, g.addedAt);
+    groups.set(key, group);
+  }
+  return [...groups.values()];
+}
+
+async function loadSeen(db: Firestore, staffEmail: string, now: number) {
+  const snap = await db
+    .collection(SUPPORT_STAFF_SEEN_COLLECTION)
+    .doc(staffEmail)
+    .get();
+  const data = snap.data();
+  if (!data || data.schoolYear !== schoolYearOf(now)) return {};
+  return asRecord(data.seen);
+}
+
+export const seenKey = (kind: CaseloadKind, sessionId: string) =>
+  `${kind}:${sessionId}`;
+
+/** Every pointer a student holds, by pointer key. */
+async function loadPointers(
+  db: Firestore,
+  studentUid: string
+): Promise<Map<string, Doc>> {
+  const snap = await db
+    .collection('student_assignments')
+    .doc(studentUid)
+    .collection('items')
+    .get();
+  return new Map(snap.docs.map((d) => [d.id, d.data()]));
+}
+
+/** Where each kind keeps the teacher's assignment docs; an assignment's `sessionId`, else its id, names the session. */
+const ASSIGNMENT_COLLECTION: Record<CaseloadKind, string> = {
+  quiz: 'quiz_assignments',
+  'video-activity': 'video_activity_assignments',
+  'guided-learning': 'guided_learning_assignments',
+  'mini-app': 'miniapp_assignments',
+  flashcards: 'flashcard_assignments',
+  writing: 'writing_assignment_records',
+};
+
+/** This school year's sessions, found through the teacher's assignment docs so old history is never read. */
+async function loadTeacherSessions(
+  db: Firestore,
+  kind: CaseloadKind,
+  teacherUid: string,
+  since: number
+): Promise<{ id: string; data: Doc }[]> {
+  const col = db
+    .collection('users')
+    .doc(teacherUid)
+    .collection(ASSIGNMENT_COLLECTION[kind]);
+  // Firestore orders values by type, so a number bound and a Timestamp bound each match only their own type.
+  const snaps = await Promise.all(
+    [since, Timestamp.fromMillis(since)].map((bound) =>
+      col.where('createdAt', '>=', bound).select('sessionId', 'createdAt').get()
+    )
+  );
+  const createdBySession = new Map<string, number | null>();
+  for (const d of snaps.flatMap((s) => s.docs)) {
+    const sid = asString(d.get('sessionId')) || d.id;
+    createdBySession.set(sid, toMillis(d.get('createdAt')));
+  }
+  const ids = [...createdBySession.keys()];
+  const sessions = db.collection(SESSION_COLLECTION[kind]);
+  const out: { id: string; data: Doc }[] = [];
+  for (let i = 0; i < ids.length; i += 100) {
+    const chunk = ids.slice(i, i + 100);
+    const docs = await db.getAll(...chunk.map((id) => sessions.doc(id)), {
+      fieldMask: [...SESSION_FIELDS],
+    });
+    for (const d of docs) {
+      const data = d.data();
+      if (!data || data.teacherUid !== teacherUid) continue;
+      // Quiz sessions carry no createdAt; the assignment's stands in.
+      out.push({
+        id: d.id,
+        data:
+          data.createdAt === undefined
+            ? { ...data, createdAt: createdBySession.get(d.id) ?? null }
+            : data,
+      });
+    }
+  }
+  return out;
+}
+
+const titleOf = (kind: CaseloadKind, s: Doc) =>
+  TITLE_FIELDS[kind].map((f) => asString(s[f])).find((t) => t) ?? '';
+
+/** The caller's Classes, their attached students and the work each was given (S3, S4, S23). */
+export async function buildCaseload(
+  db: Firestore,
+  staffEmail: string,
+  deps: CaseloadDeps
+): Promise<{ classes: CaseloadClass[] }> {
+  const grants = await loadStaffGrants(db, staffEmail, deps.now);
+  if (grants.length === 0) return { classes: [] };
+  const live = await Promise.all(
+    groupGrants(grants).map(async (g) => ((await deps.classLive(g)) ? g : null))
+  );
+  const groups = live.filter((g): g is ClassGroup => g !== null);
+  if (groups.length === 0) return { classes: [] };
+  const since = schoolYearStart(deps.now);
+  const allStudentIds = [...new Set(groups.flatMap((g) => g.studentIds))];
+
+  const sessionsByTeacher = new Map<
+    string,
+    Promise<{ kind: CaseloadKind; id: string; data: Doc }[]>
+  >();
+  for (const teacherUid of new Set(groups.map((g) => g.teacherUid))) {
+    sessionsByTeacher.set(
+      teacherUid,
+      Promise.all(
+        CASELOAD_KINDS.map(async (kind) =>
+          (await loadTeacherSessions(db, kind, teacherUid, since)).map((s) => ({
+            kind,
+            ...s,
+          }))
+        )
+      ).then((lists) => lists.flat())
+    );
+  }
+  const pointersByStudent = new Map(
+    await Promise.all(
+      allStudentIds.map(
+        async (sid) =>
+          [sid, await loadPointers(db, deps.studentUid(sid))] as const
+      )
+    )
+  );
+  const [seen, names] = await Promise.all([
+    loadSeen(db, staffEmail, deps.now),
+    deps.names(allStudentIds),
+  ]);
+
+  const classes = await Promise.all(
+    groups.map(async (group): Promise<CaseloadClass> => {
+      const [roster, teacherName, sessions] = await Promise.all([
+        db.doc(`users/${group.teacherUid}/rosters/${group.rosterId}`).get(),
+        deps.teacherName(group.teacherUid),
+        sessionsByTeacher.get(group.teacherUid) ?? Promise.resolve([]),
+      ]);
+      const work: CaseloadWorkItem[] = [];
+      for (const { kind, id, data } of sessions) {
+        const key = pointerKey(kind, id, data);
+        const studentIds = group.studentIds.filter((sid) =>
+          assignedInClass(
+            kind,
+            id,
+            data,
+            pointersByStudent.get(sid)?.get(key),
+            { ...group }
+          )
+        );
+        if (studentIds.length === 0) continue;
+        const createdAt = toMillis(data.createdAt) ?? toMillis(data.startedAt);
+        work.push({
+          kind,
+          sessionId: id,
+          title: titleOf(kind, data),
+          createdAt,
+          openAt: toMillis(data.openAt),
+          dueAt: toMillis(data.dueAt),
+          closeAt: toMillis(data.closeAt),
+          studentIds,
+          isNew:
+            !(seenKey(kind, id) in seen) &&
+            (createdAt === null || createdAt >= group.addedAt),
+        });
+      }
+      work.sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
+      return {
+        teacherUid: group.teacherUid,
+        teacherName,
+        rosterId: group.rosterId,
+        classlinkClassId: group.classlinkClassId,
+        className: asString(roster.get('name')) || 'Class',
+        students: group.studentIds.map(
+          (sid) =>
+            names.get(sid) ?? { sourcedId: sid, givenName: '', familyName: '' }
+        ),
+        work,
+      };
+    })
+  );
+  classes.sort(
+    (a, b) =>
+      a.className.localeCompare(b.className, undefined, { numeric: true }) ||
+      a.teacherName.localeCompare(b.teacherName)
+  );
+  return { classes };
+}
+
+export interface CaseloadWorkInput {
+  teacherUid: string;
+  rosterId: string;
+  kind: CaseloadKind;
+  sessionId: string;
+  /** A poll that already holds the questions skips re-reading them. */
+  skipQuestions?: boolean;
+}
+
+const MAX_ID = 200;
+const cleanId = (v: unknown): string => {
+  const s = typeof v === 'string' ? v.trim() : '';
+  return s && s.length <= MAX_ID && !s.includes('/') ? s : '';
+};
+
+export function parseWorkInput(raw: unknown): CaseloadWorkInput {
+  const r = asRecord(raw);
+  const teacherUid = cleanId(r.teacherUid);
+  const rosterId = cleanId(r.rosterId);
+  const sessionId = cleanId(r.sessionId);
+  const kind = CASELOAD_KINDS.find((k) => k === r.kind);
+  if (!teacherUid || !rosterId || !sessionId || !kind) {
+    throw new HttpsError('invalid-argument', 'Invalid work request.');
+  }
+  return {
+    teacherUid,
+    rosterId,
+    kind,
+    sessionId,
+    ...(r.skipQuestions === true ? { skipQuestions: true } : {}),
+  };
+}
+
+export type CaseloadRowStatus = 'notStarted' | 'inProgress' | 'done';
+
+export interface CaseloadWorkRow {
+  sourcedId: string;
+  status: CaseloadRowStatus;
+  /** Rounded percent; null when there is no score yet. */
+  percent: number | null;
+  /** A written answer still needs the teacher's grade. */
+  awaitingGrade: boolean;
+  submittedAt: number | null;
+  /** Answers saved so far, for live progress. */
+  answered: number | null;
+  /** Quiz: the student's response, timestamps as ms, for the shared answer view. */
+  response: Doc | null;
+}
+
+export interface CaseloadWorkResult {
+  kind: CaseloadKind;
+  sessionId: string;
+  title: string;
+  dueAt: number | null;
+  rows: CaseloadWorkRow[];
+  /** Quiz: every one of the caller's students has submitted, so answers and the key show. */
+  answersShown: boolean;
+  /** Quiz: the questions as frozen at assign time; null when they can't be read or aren't shown yet. */
+  questions: unknown[] | null;
+}
+
+/** The grant's Class is still the teacher's (see classStillTaught). */
+export type ClassLive = (
+  group: Pick<SupportStaffGrant, 'teacherUid' | 'rosterId' | 'classlinkClassId'>
+) => Promise<boolean>;
+
+export interface WorkDeps {
+  now: number;
+  classLive: ClassLive;
+  studentUid: (sourcedId: string) => string;
+  /** Quiz questions from the copy frozen at assign time. */
+  quizQuestions: (
+    teacherUid: string,
+    sessionId: string,
+    session: Doc
+  ) => Promise<unknown[] | null>;
+  /** The gradebook's per-kind scorer, or null for work it doesn't score. */
+  scorer: (
+    kind: CaseloadKind,
+    sessionId: string
+  ) => Promise<
+    | ((
+        uid: string,
+        doc: Doc,
+        docId: string
+      ) => {
+        state: string;
+        rawPct: number | null;
+        submittedAt: number | null;
+      } | null)
+    | null
+  >;
+}
+
+async function studentDoc(
+  db: Firestore,
+  kind: CaseloadKind,
+  sessionId: string,
+  uid: string
+): Promise<{ id: string; data: Doc } | null> {
+  const col = db
+    .collection(SESSION_COLLECTION[kind])
+    .doc(sessionId)
+    .collection(STUDENT_SUBCOLLECTION[kind]);
+  if (!QUERY_BY_FIELD.has(kind)) {
+    const snap = await col.doc(uid).get();
+    return snap.exists ? { id: snap.id, data: snap.data() ?? {} } : null;
+  }
+  const snap = await col.where('studentUid', '==', uid).get();
+  if (snap.empty) return null;
+  const docs = snap.docs.map((d) => ({ id: d.id, data: d.data() }));
+  const rank = (d: Doc) =>
+    toMillis(d.submittedAt) ??
+    toMillis(d.completedAt) ??
+    toMillis(d.lastActivityAt) ??
+    toMillis(d.updatedAt) ??
+    toMillis(d.joinedAt) ??
+    0;
+  return (
+    docs.find((d) => d.id === uid) ??
+    docs.sort((a, b) => rank(b.data) - rank(a.data))[0]
+  );
+}
+
+/** What the shared answer view reads; a join PIN, device signals and recordings never leave the server. */
+const RESPONSE_FIELDS = [
+  'studentUid',
+  'status',
+  'answers',
+  'servedQuestionIds',
+  'grading',
+  'submittedAt',
+  'completedAt',
+  'joinedAt',
+  'completedAttempts',
+  'countedChoices',
+] as const;
+
+const pick = (d: Doc, fields: readonly string[]): Doc =>
+  Object.fromEntries(fields.filter((f) => f in d).map((f) => [f, d[f]]));
+
+const answeredCount = (d: Doc): number | null =>
+  Array.isArray(d.answers) ? d.answers.length : null;
+
+/** Results and live progress for one piece of work, only for the caller's students (S3, S4, S6). */
+export async function buildCaseloadWork(
+  db: Firestore,
+  staffEmail: string,
+  input: CaseloadWorkInput,
+  deps: WorkDeps
+): Promise<CaseloadWorkResult> {
+  const grants = (await loadStaffGrants(db, staffEmail, deps.now)).filter(
+    (g) => g.teacherUid === input.teacherUid && g.rosterId === input.rosterId
+  );
+  const denied = () =>
+    new HttpsError('permission-denied', 'Not assigned to your students.');
+  // A roster re-linked mid-year can hold grants for two classes; each is checked on its own.
+  const groups = groupGrants(grants);
+  if (groups.length === 0) throw denied();
+
+  const sessionRef = db
+    .collection(SESSION_COLLECTION[input.kind])
+    .doc(input.sessionId);
+  const sessionSnap = await sessionRef.get();
+  const session = sessionSnap.data();
+  if (!session || asString(session.teacherUid) !== input.teacherUid)
+    throw denied();
+  const createdAt = toMillis(session.createdAt) ?? toMillis(session.startedAt);
+  if (createdAt !== null && createdAt < schoolYearStart(deps.now))
+    throw denied();
+  const key = pointerKey(input.kind, input.sessionId, session);
+  const live = await Promise.all(
+    groups.map(async (g) => ((await deps.classLive(g)) ? g : null))
+  );
+  const pairs = live.flatMap((g) =>
+    g ? g.studentIds.map((sid) => ({ sid, group: g })) : []
+  );
+  const attached = await Promise.all(
+    pairs.map(async ({ sid, group }) => {
+      const uid = deps.studentUid(sid);
+      const pointer = await db
+        .collection('student_assignments')
+        .doc(uid)
+        .collection('items')
+        .doc(key)
+        .get();
+      return assignedInClass(
+        input.kind,
+        input.sessionId,
+        session,
+        pointer.data(),
+        group
+      )
+        ? { sid, uid }
+        : null;
+    })
+  );
+  const students = attached.filter(
+    (s): s is { sid: string; uid: string } => s !== null
+  );
+  if (students.length === 0) throw denied();
+
+  const score = await deps.scorer(input.kind, input.sessionId);
+  const docs = new Map<string, Doc>();
+  const rows = await Promise.all(
+    students.map(async ({ sid, uid }): Promise<CaseloadWorkRow> => {
+      const found = await studentDoc(db, input.kind, input.sessionId, uid);
+      if (!found)
+        return {
+          sourcedId: sid,
+          status: 'notStarted',
+          percent: null,
+          awaitingGrade: false,
+          submittedAt: null,
+          answered: null,
+          response: null,
+        };
+      docs.set(sid, found.data);
+      const scored = score ? score(uid, found.data, found.id) : null;
+      const submittedAt =
+        scored?.submittedAt ??
+        toMillis(found.data.submittedAt) ??
+        toMillis(found.data.completedAt);
+      const done =
+        scored?.state === 'scored' ||
+        scored?.state === 'awaiting-grade' ||
+        (!scored && submittedAt !== null) ||
+        asString(found.data.status) === 'completed';
+      return {
+        sourcedId: sid,
+        status: done ? 'done' : 'inProgress',
+        percent:
+          done && scored?.rawPct != null ? Math.round(scored.rawPct) : null,
+        awaitingGrade: scored?.state === 'awaiting-grade',
+        submittedAt,
+        answered: answeredCount(found.data),
+        response: null,
+      };
+    })
+  );
+  // The key and answers show only once every one of the caller's students has submitted (S6).
+  const answersShown =
+    input.kind === 'quiz' && rows.every((r) => r.status === 'done');
+  const questions =
+    answersShown && !input.skipQuestions
+      ? await deps.quizQuestions(input.teacherUid, input.sessionId, session)
+      : null;
+  return {
+    kind: input.kind,
+    sessionId: input.sessionId,
+    title: titleOf(input.kind, session),
+    dueAt: toMillis(session.dueAt),
+    rows: answersShown
+      ? rows.map((r) => {
+          const d = docs.get(r.sourcedId);
+          return d
+            ? { ...r, response: plain(pick(d, RESPONSE_FIELDS)) as Doc }
+            : r;
+        })
+      : rows,
+    answersShown,
+    questions,
+  };
+}
+
+/** S23: the caller opened this work; read-only View as sessions skip it. */
+export async function markSeen(
+  db: Firestore,
+  staffEmail: string,
+  input: CaseloadWorkInput,
+  now: number
+): Promise<void> {
+  const ref = db.collection(SUPPORT_STAFF_SEEN_COLLECTION).doc(staffEmail);
+  const year = schoolYearOf(now);
+  const entry = { [seenKey(input.kind, input.sessionId)]: now };
+  // A new school year starts the map over, so it never grows past one year.
+  const sameYear = (await ref.get()).get('schoolYear') === year;
+  await ref.set(
+    { staffEmail, schoolYear: year, seen: entry },
+    { merge: sameYear }
+  );
+}

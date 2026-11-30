@@ -23,6 +23,8 @@ export interface StubQuery {
   orderBy: (field: string, dir?: 'asc' | 'desc') => StubQuery;
   limit: (n: number) => StubQuery;
   startAfter: (snap: { ref: { path: string } }) => StubQuery;
+  /** Field masks are ignored: the stub returns whole docs. */
+  select: (...fields: string[]) => StubQuery;
   get: () => Promise<{ docs: StubDocSnap[]; size: number; empty: boolean }>;
 }
 
@@ -47,6 +49,7 @@ export interface StubDocRef {
 
 export interface StubTx {
   get: (ref: StubDocRef) => Promise<StubDocSnap>;
+  getAll: (...refs: StubDocRef[]) => Promise<StubDocSnap[]>;
   update: (ref: StubDocRef, data: StubData) => void;
   set: (ref: StubDocRef, data: StubData, opts?: { merge?: boolean }) => void;
   create: (ref: StubDocRef, data: StubData) => void;
@@ -80,6 +83,14 @@ function matches(data: StubData, w: StubQueryOpts['where'][number]): boolean {
     case '>':
       return (
         typeof v === 'number' && typeof w.value === 'number' && v > w.value
+      );
+    case '<=':
+      return (
+        typeof v === 'number' && typeof w.value === 'number' && v <= w.value
+      );
+    case '>=':
+      return (
+        typeof v === 'number' && typeof w.value === 'number' && v >= w.value
       );
     case 'array-contains':
       return Array.isArray(v) && v.includes(w.value);
@@ -168,6 +179,7 @@ export function makeStubFirestore(
     limit: (n) => makeQuery(label, candidates, { ...opts, limit: n }),
     startAfter: (snap) =>
       makeQuery(label, candidates, { ...opts, after: snap.ref.path }),
+    select: () => makeQuery(label, candidates, opts),
     get: async () => {
       await hooks.beforeQuery?.(label);
       const docs = runQuery(candidates, opts);
@@ -263,6 +275,7 @@ export function makeStubFirestore(
     const pending: Array<() => Promise<void>> = [];
     const result = await fn({
       get: (ref) => ref.get(),
+      getAll: (...refs) => Promise.all(refs.map((r) => r.get())),
       update: (ref, data) => {
         pending.push(() => ref.update(data));
       },
@@ -293,6 +306,40 @@ export function makeStubFirestore(
           }),
         { where: [] }
       ),
+    // A trailing read-options object (fieldMask) is ignored.
+    getAll: (...refs: unknown[]) =>
+      Promise.all(
+        refs
+          .filter(
+            (r): r is StubDocRef => typeof (r as StubDocRef).get === 'function'
+          )
+          .map((r) => r.get())
+      ),
+    batch: () => {
+      const ops: Array<() => Promise<void>> = [];
+      const b = {
+        set: (ref: StubDocRef, data: StubData, o?: { merge?: boolean }) => {
+          ops.push(() => ref.set(data, o));
+          return b;
+        },
+        create: (ref: StubDocRef, data: StubData) => {
+          ops.push(() => ref.create(data));
+          return b;
+        },
+        update: (ref: StubDocRef, data: StubData) => {
+          ops.push(() => ref.update(data));
+          return b;
+        },
+        delete: (ref: StubDocRef) => {
+          ops.push(() => ref.delete());
+          return b;
+        },
+        commit: async () => {
+          for (const op of ops) await op();
+        },
+      };
+      return b;
+    },
     runTransaction: <T>(fn: (tx: StubTx) => Promise<T>): Promise<T> => {
       if (!serial) return runTx(fn);
       const run = txQueue.then(() => runTx(fn));

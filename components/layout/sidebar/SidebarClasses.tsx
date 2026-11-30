@@ -28,6 +28,9 @@ import {
 import { useTeacherBellPeriodOptions } from '@/hooks/useTeacherBellPeriods';
 import { auth, functions } from '@/config/firebase';
 import { RosterEditorModal } from '@/components/classes/RosterEditorModal';
+import { isDevProject } from './DevSyncFromProdButton';
+import { SupportStaffModal } from '@/components/classes/SupportStaffModal';
+import { useSupportStaffClassNotes } from '@/hooks/useSupportStaffClassNotes';
 import { Modal } from '@/components/common/Modal';
 import {
   ensureGis,
@@ -116,6 +119,11 @@ interface SidebarClassesProps {
   isVisible: boolean;
 }
 
+/** S11: only ClassLink Classes can have support staff; mock test classes stand in on dev and for admins. */
+const supportStaffClass = (r: ClassRoster, mockOpen: boolean): boolean =>
+  (r.origin === 'classlink' && !!r.classlinkClassId) ||
+  (mockOpen && !!r.testClassId);
+
 /**
  * "My Classes" sidebar page.
  *
@@ -137,7 +145,7 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
     setActiveRoster,
     addToast,
   } = useDashboard();
-  const { user, selectedBuildings, canAccessFeature } = useAuth();
+  const { user, selectedBuildings, canAccessFeature, isAdmin } = useAuth();
   const groupRemindersEnabled = canAccessFeature('group-reminders');
   const groupReminderEmails = useGroupReminderEmailsSettings(
     groupRemindersEnabled
@@ -148,6 +156,10 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
   const [editingRosterId, setEditingRosterId] = useState<string | null>(null);
   const studentPageOn = canAccessFeature('class-student-page');
   const coursesOn = canAccessFeature('course-agenda');
+  const supportStaffOn = canAccessFeature('support-staff');
+  const [supportStaffRoster, setSupportStaffRoster] =
+    useState<ClassRoster | null>(null);
+  const supportStaffNotes = useSupportStaffClassNotes(supportStaffOn);
   const { courses: spartCourses, saveCourse } = useCourses(coursesOn);
   const [studentPage, setStudentPage] = useState<{
     roster: ClassRoster;
@@ -486,6 +498,12 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
           : undefined
       }
       onDelete={() => void handleDelete(r)}
+      onSupportStaff={
+        supportStaffOn && supportStaffClass(r, isDevProject || isAdmin === true)
+          ? () => setSupportStaffRoster(r)
+          : undefined
+      }
+      supportStaffNote={supportStaffNotes.notes.get(r.id)}
       inCourse={inCourse}
     />
   );
@@ -653,6 +671,15 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
         </div>
       </div>
 
+      {supportStaffRoster && (
+        <SupportStaffModal
+          roster={supportStaffRoster}
+          onClose={() => {
+            setSupportStaffRoster(null);
+            supportStaffNotes.refresh();
+          }}
+        />
+      )}
       {editingRosterId !== null && (
         <RosterEditorModal
           key={editingRosterId}

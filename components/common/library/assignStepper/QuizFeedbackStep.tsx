@@ -38,6 +38,10 @@ export const QuizFeedbackStep: React.FC<QuizFeedbackStepProps> = ({
   const patch = (next: Parameters<typeof patchQuizSessionOptions>[1]) =>
     onChange(patchQuizSessionOptions(value, next));
   const rightWrong = o.showResultToStudent ?? false;
+  const scoreOn = !hasManualGrading && o.showScoreOnSubmit === true;
+  // Per-answer rows show for Quiz only while an old assignment still has them on.
+  const onSubmitRows = scoreOnSubmitOn && !flashcards;
+  const perAnswerRows = !onSubmitRows || rightWrong;
 
   return (
     <div className="space-y-1.5">
@@ -49,7 +53,7 @@ export const QuizFeedbackStep: React.FC<QuizFeedbackStepProps> = ({
             'assign',
             'score-on-submit'
           )}
-          checked={!hasManualGrading && o.showScoreOnSubmit === true}
+          checked={scoreOn}
           disabled={hasManualGrading}
           hint={
             hasManualGrading
@@ -57,36 +61,88 @@ export const QuizFeedbackStep: React.FC<QuizFeedbackStepProps> = ({
                   'quizScoreOnSubmit.unavailable',
                   'Not available with free-response questions.'
                 )
-              : undefined
+              : flashcards
+                ? undefined
+                : t(
+                    'quizScoreOnSubmit.hint',
+                    'Students see their earned score (Score / Total) after submitting their quiz.'
+                  )
           }
-          onChange={(showScoreOnSubmit) => patch({ showScoreOnSubmit })}
+          onChange={(showScoreOnSubmit) =>
+            patch(
+              showScoreOnSubmit
+                ? { showScoreOnSubmit }
+                : { showScoreOnSubmit, showRightWrongOnSubmit: false }
+            )
+          }
         />
       )}
-      <StepToggleRow
-        label="Show right or wrong after each answer"
-        anchor={tourFieldAttr(
-          'assign-rule.toggle',
-          'assign',
-          'show-right-wrong'
-        )}
-        checked={rightWrong}
-        onChange={(showResultToStudent) =>
-          patch(
-            showResultToStudent
-              ? { showResultToStudent }
-              : { showResultToStudent, showCorrectAnswerToStudent: false }
-          )
-        }
-      />
-      <StepToggleRow
-        label="Show the correct answer when wrong"
-        anchor={tourFieldAttr('assign-rule.toggle', 'assign', 'reveal-correct')}
-        checked={rightWrong && (o.showCorrectAnswerToStudent ?? false)}
-        disabled={!rightWrong}
-        onChange={(showCorrectAnswerToStudent) =>
-          patch({ showCorrectAnswerToStudent })
-        }
-      />
+      {onSubmitRows && (
+        <StepToggleRow
+          label={t(
+            'quizRightWrongOnSubmit.label',
+            'Show per-question result on submit'
+          )}
+          hint={
+            hasManualGrading
+              ? t(
+                  'quizScoreOnSubmit.unavailable',
+                  'Not available with free-response questions.'
+                )
+              : t(
+                  'quizRightWrongOnSubmit.hint',
+                  'Students see their answers marked correct or incorrect after submitting their quiz attempt. Applies after each allowed attempt.'
+                )
+          }
+          anchor={tourFieldAttr(
+            'assign-rule.toggle',
+            'assign',
+            'right-wrong-on-submit'
+          )}
+          checked={scoreOn && o.showRightWrongOnSubmit === true}
+          disabled={hasManualGrading}
+          onChange={(showRightWrongOnSubmit) =>
+            patch(
+              showRightWrongOnSubmit
+                ? { showRightWrongOnSubmit, showScoreOnSubmit: true }
+                : { showRightWrongOnSubmit }
+            )
+          }
+        />
+      )}
+      {perAnswerRows && (
+        <StepToggleRow
+          label="Show right or wrong after each answer"
+          anchor={tourFieldAttr(
+            'assign-rule.toggle',
+            'assign',
+            'show-right-wrong'
+          )}
+          checked={rightWrong}
+          onChange={(showResultToStudent) =>
+            patch(
+              showResultToStudent
+                ? { showResultToStudent }
+                : { showResultToStudent, showCorrectAnswerToStudent: false }
+            )
+          }
+        />
+      )}
+      {perAnswerRows && (
+        <StepToggleRow
+          label="Show the correct answer when wrong"
+          anchor={tourFieldAttr(
+            'assign-rule.toggle',
+            'assign',
+            'reveal-correct'
+          )}
+          checked={rightWrong && (o.showCorrectAnswerToStudent ?? false)}
+          disabled={!rightWrong}
+          onChange={(showCorrectAnswerToStudent) =>
+            patch({ showCorrectAnswerToStudent })
+          }
+        />
+      )}
       {!flashcards && (
         <StepToggleRow
           label="Group results by learning target"
@@ -118,15 +174,7 @@ export const QuizFeedbackStep: React.FC<QuizFeedbackStepProps> = ({
       {handRaiseMode === 'teacher-choice' && !hideHandRaise && (
         <HandRaiseRow value={value} onChange={onChange} />
       )}
-      {readAloudAvailable && (
-        <StepToggleRow
-          label={t('quizReadAloud.label', 'Read aloud')}
-          anchor={tourFieldAttr('assign-rule.toggle', 'assign', 'read-aloud')}
-          checked={o.readAloudAll ?? false}
-          hint={t('quizReadAloud.help', 'Signed-in students only.')}
-          onChange={(readAloudAll) => patch({ readAloudAll })}
-        />
-      )}
+      {readAloudAvailable && <ReadAloudRow value={value} onChange={onChange} />}
     </div>
   );
 };
@@ -143,6 +191,24 @@ export const HandRaiseRow: React.FC<
       checked={value.sessionOptions.handRaiseEnabled ?? false}
       onChange={(handRaiseEnabled) =>
         onChange(patchQuizSessionOptions(value, { handRaiseEnabled }))
+      }
+    />
+  );
+};
+
+/** The whole-class "Read aloud" switch; a student's own read aloud still applies when it is off. */
+export const ReadAloudRow: React.FC<
+  Pick<QuizRuleStepProps, 'value' | 'onChange'>
+> = ({ value, onChange }) => {
+  const { t } = useTranslation();
+  return (
+    <StepToggleRow
+      label={t('quizReadAloud.classLabel', 'Read aloud for entire class')}
+      anchor={tourFieldAttr('assign-rule.toggle', 'assign', 'read-aloud')}
+      checked={value.sessionOptions.readAloudAll ?? false}
+      hint={t('quizReadAloud.help', 'Signed-in students only.')}
+      onChange={(readAloudAll) =>
+        onChange(patchQuizSessionOptions(value, { readAloudAll }))
       }
     />
   );

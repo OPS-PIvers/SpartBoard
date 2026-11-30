@@ -52,6 +52,14 @@ export interface ImportPaperWrittenPayload {
   score?: number;
 }
 
+/** Client mirror of `PaperRubricPayload` (functions/src/paperWrittenTypes.ts). */
+export interface ImportPaperRubricPayload {
+  questionId: string;
+  page: number;
+  /** Categories left blank, or in doubt and unsettled, are absent. */
+  levels: { criterionId: string; levelId: string }[];
+}
+
 /** Client mirror of the function's `ImportPaperSheet`. */
 export interface ImportPaperSheetPayload {
   seat: number;
@@ -61,6 +69,8 @@ export interface ImportPaperSheetPayload {
   answers: ImportPaperAnswerPayload[];
   /** Handwritten boxes on a page-map batch, blank ones included (D22); written questions never appear in `answers`. */
   written?: ImportPaperWrittenPayload[];
+  /** Scanned rubric pages (`paper-rubric-pages`); mirrors `PaperRubricPayload`. */
+  rubrics?: ImportPaperRubricPayload[];
   replaceExisting?: boolean;
 }
 
@@ -500,6 +510,19 @@ export function buildImportPayload(input: BuildImportInput): BuildImportResult {
               : {}),
           }))
         : null;
+    // D5, D6: settled categories only; a doubt left unsettled stays unscored, as a blank does.
+    const rubrics: ImportPaperRubricPayload[] = (sheet.rubrics ?? []).flatMap(
+      (r) => {
+        const levels = r.picks.flatMap((p) =>
+          p.levelId !== null && !p.doubt
+            ? [{ criterionId: p.criterionId, levelId: p.levelId }]
+            : []
+        );
+        return levels.length
+          ? [{ questionId: r.questionId, page: r.page, levels }]
+          : [];
+      }
+    );
     payload.push({
       seat: sheet.seat,
       rosterId: ref.rosterId,
@@ -507,6 +530,7 @@ export function buildImportPayload(input: BuildImportInput): BuildImportResult {
       classPeriod: found.roster.name,
       answers,
       ...(written ? { written } : {}),
+      ...(rubrics.length ? { rubrics } : {}),
     });
   }
 

@@ -7,6 +7,7 @@
  */
 
 import React, { useContext, useEffect, useEffectEvent, useState } from 'react';
+import { SUPPORT_STAFF_FEATURE_ID } from '@/utils/supportStaff/contract';
 import { ClipboardCheck, Loader2, Pause, Save, Share2 } from 'lucide-react';
 import type {
   QuizAssignment,
@@ -550,6 +551,18 @@ export const QuizAssignmentSettingsModal: React.FC<
                 quizContext: {
                   questions: toOverrideEditorQuestions(quizData),
                   rubrics: [],
+                  ...(auth?.canAccessFeature?.(SUPPORT_STAFF_FEATURE_ID) ===
+                    true &&
+                  auth.user?.uid &&
+                  auth.user.email
+                    ? {
+                        studentVersions: {
+                          teacherUid: auth.user.uid,
+                          quizId: assignment.quizId,
+                          myEmail: auth.user.email.toLowerCase(),
+                        },
+                      }
+                    : {}),
                   fewerQuestions:
                     !quizData.bankSlots?.length &&
                     !quizData.questions.some((q) => q.paperOwnTest),
@@ -600,6 +613,7 @@ export const QuizAssignmentSettingsModal: React.FC<
               }
             : {}),
           submitIcon: Save,
+          staff: isStaffAudience(assignment),
           disabled:
             availabilityBackwards ||
             (classRequired && selectedRostersForDue.length === 0),

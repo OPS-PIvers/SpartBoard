@@ -2,6 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   GraduationCap,
+  HandHeart,
   MoreVertical,
   Pencil,
   RefreshCw,
@@ -29,6 +30,10 @@ interface SidebarClassRowProps {
   /** Absent when the class has no student page or the feature is off. */
   onViewStudentPage?: () => void;
   onDelete: () => void;
+  /** Absent unless the support-staff flag is on and the class comes from ClassLink. */
+  onSupportStaff?: () => void;
+  /** Admin-added support staff waiting on this teacher, or new since they last opened the dialog. */
+  supportStaffNote?: 'waiting' | 'new';
   /** A section of a linked Course: syncing and the student page move to the Course menu. */
   inCourse?: boolean;
 }
@@ -45,6 +50,8 @@ export const SidebarClassRow: React.FC<SidebarClassRowProps> = ({
   onLinkClassroom,
   onViewStudentPage,
   onDelete,
+  onSupportStaff,
+  supportStaffNote,
   inCourse = false,
 }) => {
   const { t } = useTranslation();
@@ -98,6 +105,17 @@ export const SidebarClassRow: React.FC<SidebarClassRowProps> = ({
       icon: ScanEye,
       onClick: onViewStudentPage,
       anchor: tourFieldAttr('classes.view-student-page', 'classes', rowKey),
+    });
+  }
+  if (onSupportStaff) {
+    items.push({
+      id: 'support-staff',
+      label: t('sidebar.classes.supportStaff', {
+        defaultValue: 'Support staff',
+      }),
+      icon: HandHeart,
+      onClick: onSupportStaff,
+      anchor: tourFieldAttr('classes.support-staff', 'classes', rowKey),
     });
   }
   items.push({
@@ -166,6 +184,22 @@ export const SidebarClassRow: React.FC<SidebarClassRowProps> = ({
               </span>
             )}
           </div>
+        )}
+        {supportStaffNote && onSupportStaff && (
+          <button
+            type="button"
+            onClick={onSupportStaff}
+            {...tourFieldAttr('classes.support-staff-note', 'classes', rowKey)}
+            className="mt-0.5 text-xs font-semibold text-brand-blue-primary hover:underline text-left"
+          >
+            {supportStaffNote === 'waiting'
+              ? t('sidebar.classes.supportStaffWaiting', {
+                  defaultValue: 'Support staff waiting for you',
+                })
+              : t('sidebar.classes.supportStaffNew', {
+                  defaultValue: 'New support staff',
+                })}
+          </button>
         )}
       </div>
       <button

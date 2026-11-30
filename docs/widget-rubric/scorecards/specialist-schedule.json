@@ -1,16 +1,16 @@
 {
   "$schema": "../scorecard.schema.json",
   "widgetType": "specialist-schedule",
-  "rubricVersion": "1.1.0",
-  "gradedAt": "2026-10-18T15:06:29.399Z",
+  "rubricVersion": "1.2.0",
+  "gradedAt": "2026-11-30T05:06:42.876Z",
   "stale": false,
   "criteria": {
     "I5": {
       "score": null,
       "source": "script",
       "note": "N/A by rule",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:06:29.399Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:42.876Z",
       "stale": false
     },
     "S1": {
@@ -22,16 +22,16 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-specialist-schedule-2026-10-18-after/screenshots/specialist-schedule/envelope-min__empty.png",
-          "scripts/widget-grader/out/loop-specialist-schedule-2026-10-18-after/screenshots/specialist-schedule/envelope-min__typical.png",
-          "scripts/widget-grader/out/loop-specialist-schedule-2026-10-18-after/screenshots/specialist-schedule/envelope-min__stress.png"
+          "scripts/widget-grader/out/loop-specialist-schedule-2026-11-30/screenshots/specialist-schedule/envelope-min__empty.png",
+          "scripts/widget-grader/out/loop-specialist-schedule-2026-11-30/screenshots/specialist-schedule/envelope-min__typical.png",
+          "scripts/widget-grader/out/loop-specialist-schedule-2026-11-30/screenshots/specialist-schedule/envelope-min__stress.png"
         ],
-        "runId": "loop-specialist-schedule-2026-10-18-after"
+        "runId": "loop-specialist-schedule-2026-11-30"
       },
-      "note": "At 150×100 the header, rows, check and timer icons all shrink together to near-illegible text (2.29 px minimum, 8.8 px tap targets), the stress fixture becomes an unreadable smear, and nothing collapses to keep the primary item dominant.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:06:29.399Z",
-      "stale": true
+      "note": "At 150×100 the header, date and rows all shrink together to about 2.7 px text and 8.8 px tap targets, so nothing is readable or tappable and the empty state is invisible.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:42.876Z",
+      "stale": false
     },
     "S2": {
       "score": 2,
@@ -42,15 +42,15 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-specialist-schedule-2026-10-18-after/screenshots/specialist-schedule/default__typical.png",
-          "scripts/widget-grader/out/loop-specialist-schedule-2026-10-18-after/screenshots/specialist-schedule/large-1400x900__typical.png",
-          "scripts/widget-grader/out/loop-specialist-schedule-2026-10-18-after/screenshots/specialist-schedule/large-1400x900__stress.png"
+          "scripts/widget-grader/out/loop-specialist-schedule-2026-11-30/screenshots/specialist-schedule/default__typical.png",
+          "scripts/widget-grader/out/loop-specialist-schedule-2026-11-30/screenshots/specialist-schedule/large-1400x900__typical.png",
+          "scripts/widget-grader/out/loop-specialist-schedule-2026-11-30/screenshots/specialist-schedule/large-1400x900__stress.png"
         ],
-        "runId": "loop-specialist-schedule-2026-10-18-after"
+        "runId": "loop-specialist-schedule-2026-11-30"
       },
-      "note": "At 1400×900 the rows stretch to full width with a huge gap between the label and the timer icon, while text barely grows (1.34×) and more than half the card below the five rows stays empty.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:06:29.399Z",
+      "note": "At 1400×900 the rows stretch full width with a giant gap between the label and the timer icon, text only reaches 28 px, and five rows leave over half the card empty.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:42.876Z",
       "stale": false
     },
     "S3": {
@@ -62,16 +62,16 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-specialist-schedule-2026-10-18-after/screenshots/specialist-schedule/widest-aspect__typical.png",
-          "scripts/widget-grader/out/loop-specialist-schedule-2026-10-18-after/screenshots/specialist-schedule/widest-aspect__stress.png",
-          "scripts/widget-grader/out/loop-specialist-schedule-2026-10-18-after/screenshots/specialist-schedule/tallest-aspect__typical.png",
-          "scripts/widget-grader/out/loop-specialist-schedule-2026-10-18-after/screenshots/specialist-schedule/tallest-aspect__stress.png"
+          "scripts/widget-grader/out/loop-specialist-schedule-2026-11-30/screenshots/specialist-schedule/widest-aspect__typical.png",
+          "scripts/widget-grader/out/loop-specialist-schedule-2026-11-30/screenshots/specialist-schedule/widest-aspect__stress.png",
+          "scripts/widget-grader/out/loop-specialist-schedule-2026-11-30/screenshots/specialist-schedule/tallest-aspect__typical.png",
+          "scripts/widget-grader/out/loop-specialist-schedule-2026-11-30/screenshots/specialist-schedule/tallest-aspect__stress.png"
         ],
-        "runId": "loop-specialist-schedule-2026-10-18-after"
+        "runId": "loop-specialist-schedule-2026-11-30"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:06:29.399Z",
-      "stale": true
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:42.876Z",
+      "stale": false
     },
     "S4": {
       "score": 2,
@@ -81,12 +81,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-specialist-schedule-2026-10-18-after/screenshots/specialist-schedule/default__typical.png"
+          "scripts/widget-grader/out/loop-specialist-schedule-2026-11-30/screenshots/specialist-schedule/default__typical.png"
         ],
-        "runId": "loop-specialist-schedule-2026-10-18-after"
+        "runId": "loop-specialist-schedule-2026-11-30"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:06:29.399Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:42.876Z",
       "stale": false
     },
     "S5": {
@@ -97,14 +97,14 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-specialist-schedule-2026-10-18-after/screenshots/specialist-schedule/default__empty.png",
-          "scripts/widget-grader/out/loop-specialist-schedule-2026-10-18-after/screenshots/specialist-schedule/default__typical.png",
-          "scripts/widget-grader/out/loop-specialist-schedule-2026-10-18-after/screenshots/specialist-schedule/default__stress.png"
+          "scripts/widget-grader/out/loop-specialist-schedule-2026-11-30/screenshots/specialist-schedule/default__empty.png",
+          "scripts/widget-grader/out/loop-specialist-schedule-2026-11-30/screenshots/specialist-schedule/default__typical.png",
+          "scripts/widget-grader/out/loop-specialist-schedule-2026-11-30/screenshots/specialist-schedule/default__stress.png"
         ],
-        "runId": "loop-specialist-schedule-2026-10-18-after"
+        "runId": "loop-specialist-schedule-2026-11-30"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:06:29.399Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:42.876Z",
       "stale": false
     },
     "S6": {
@@ -115,17 +115,17 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-specialist-schedule-2026-10-18-after/screenshots/specialist-schedule/envelope-min__typical.png",
-          "scripts/widget-grader/out/loop-specialist-schedule-2026-10-18-after/screenshots/specialist-schedule/widest-aspect__typical.png",
-          "scripts/widget-grader/out/loop-specialist-schedule-2026-10-18-after/screenshots/specialist-schedule/envelope-min__stress.png",
-          "scripts/widget-grader/out/loop-specialist-schedule-2026-10-18-after/screenshots/specialist-schedule/default__stress.png",
-          "scripts/widget-grader/out/loop-specialist-schedule-2026-10-18-after/screenshots/specialist-schedule/large-1400x900__stress.png",
-          "scripts/widget-grader/out/loop-specialist-schedule-2026-10-18-after/screenshots/specialist-schedule/maximized-1920x1080__stress.png"
+          "scripts/widget-grader/out/loop-specialist-schedule-2026-11-30/screenshots/specialist-schedule/envelope-min__typical.png",
+          "scripts/widget-grader/out/loop-specialist-schedule-2026-11-30/screenshots/specialist-schedule/widest-aspect__typical.png",
+          "scripts/widget-grader/out/loop-specialist-schedule-2026-11-30/screenshots/specialist-schedule/envelope-min__stress.png",
+          "scripts/widget-grader/out/loop-specialist-schedule-2026-11-30/screenshots/specialist-schedule/default__stress.png",
+          "scripts/widget-grader/out/loop-specialist-schedule-2026-11-30/screenshots/specialist-schedule/large-1400x900__stress.png",
+          "scripts/widget-grader/out/loop-specialist-schedule-2026-11-30/screenshots/specialist-schedule/maximized-1920x1080__stress.png"
         ],
-        "runId": "loop-specialist-schedule-2026-10-18-after"
+        "runId": "loop-specialist-schedule-2026-11-30"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:06:29.399Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:42.876Z",
       "stale": false
     },
     "S7": {
@@ -137,14 +137,14 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-specialist-schedule-2026-10-18-after/screenshots/specialist-schedule/envelope-min__typical.png",
-          "scripts/widget-grader/out/loop-specialist-schedule-2026-10-18-after/screenshots/specialist-schedule/default__typical.png"
+          "scripts/widget-grader/out/loop-specialist-schedule-2026-11-30/screenshots/specialist-schedule/envelope-min__typical.png",
+          "scripts/widget-grader/out/loop-specialist-schedule-2026-11-30/screenshots/specialist-schedule/default__typical.png"
         ],
-        "runId": "loop-specialist-schedule-2026-10-18-after"
+        "runId": "loop-specialist-schedule-2026-11-30"
       },
-      "note": "The 150×100 floor is the global minimum and a time-and-name list genuinely needs about that much room, so the envelope fits the content.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:06:29.399Z",
+      "note": "The minimum sits at the global 150×100 floor rather than being raised above what the content needs, so small-size problems are fully exposed.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:42.876Z",
       "stale": false
     },
     "S8": {
@@ -156,15 +156,15 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-specialist-schedule-2026-10-18-after/screenshots/specialist-schedule/maximized-1920x1080__empty.png",
-          "scripts/widget-grader/out/loop-specialist-schedule-2026-10-18-after/screenshots/specialist-schedule/maximized-1920x1080__typical.png",
-          "scripts/widget-grader/out/loop-specialist-schedule-2026-10-18-after/screenshots/specialist-schedule/maximized-1920x1080__stress.png"
+          "scripts/widget-grader/out/loop-specialist-schedule-2026-11-30/screenshots/specialist-schedule/maximized-1920x1080__empty.png",
+          "scripts/widget-grader/out/loop-specialist-schedule-2026-11-30/screenshots/specialist-schedule/maximized-1920x1080__typical.png",
+          "scripts/widget-grader/out/loop-specialist-schedule-2026-11-30/screenshots/specialist-schedule/maximized-1920x1080__stress.png"
         ],
-        "runId": "loop-specialist-schedule-2026-10-18-after"
+        "runId": "loop-specialist-schedule-2026-11-30"
       },
-      "note": "Maximized shows the same full-width rows at small type across the top of a mostly empty screen, which reads as an enlarged card rather than a presenting layout.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:06:29.399Z",
+      "note": "Maximized fills the screen width but is the same card enlarged, with small 28 px rows at the top and most of the 1920×1080 screen empty.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:42.876Z",
       "stale": false
     },
     "I1": {
@@ -175,12 +175,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-specialist-schedule-2026-10-18-after/screenshots/specialist-schedule/default__typical.png"
+          "scripts/widget-grader/out/loop-specialist-schedule-2026-11-30/screenshots/specialist-schedule/default__typical.png"
         ],
-        "runId": "loop-specialist-schedule-2026-10-18-after"
+        "runId": "loop-specialist-schedule-2026-11-30"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:06:29.399Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:42.876Z",
       "stale": false
     },
     "I2": {
@@ -191,12 +191,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-specialist-schedule-2026-10-18-after/screenshots/specialist-schedule/default__typical.png"
+          "scripts/widget-grader/out/loop-specialist-schedule-2026-11-30/screenshots/specialist-schedule/default__typical.png"
         ],
-        "runId": "loop-specialist-schedule-2026-10-18-after"
+        "runId": "loop-specialist-schedule-2026-11-30"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:06:29.399Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:42.876Z",
       "stale": false
     },
     "I3": {
@@ -208,12 +208,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-specialist-schedule-2026-10-18-after/screenshots/specialist-schedule/default__typical.png"
+          "scripts/widget-grader/out/loop-specialist-schedule-2026-11-30/screenshots/specialist-schedule/default__typical.png"
         ],
-        "runId": "loop-specialist-schedule-2026-10-18-after"
+        "runId": "loop-specialist-schedule-2026-11-30"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:06:29.399Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:42.876Z",
       "stale": false
     },
     "I4": {
@@ -224,12 +224,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-specialist-schedule-2026-10-18-after/screenshots/specialist-schedule/default__typical.png"
+          "scripts/widget-grader/out/loop-specialist-schedule-2026-11-30/screenshots/specialist-schedule/default__typical.png"
         ],
-        "runId": "loop-specialist-schedule-2026-10-18-after"
+        "runId": "loop-specialist-schedule-2026-11-30"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:06:29.399Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:42.876Z",
       "stale": false
     },
     "I6": {
@@ -241,13 +241,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-specialist-schedule-2026-10-18-after/screenshots/specialist-schedule/default__typical.png"
+          "scripts/widget-grader/out/loop-specialist-schedule-2026-11-30/screenshots/specialist-schedule/default__typical.png"
         ],
-        "runId": "loop-specialist-schedule-2026-10-18-after"
+        "runId": "loop-specialist-schedule-2026-11-30"
       },
-      "note": "Done rows show strikethrough and a green check, but the timer buttons show no visible pressed or active state.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:06:29.399Z",
+      "note": "The default face shows only resting teal outline circles and timer icons, with no visible active, current or pressed state on any row.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:42.876Z",
       "stale": false
     },
     "I7": {
@@ -258,16 +258,16 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-specialist-schedule-2026-10-18-after/screenshots/specialist-schedule/envelope-min__typical__selected.png",
-          "scripts/widget-grader/out/loop-specialist-schedule-2026-10-18-after/screenshots/specialist-schedule/default__typical__selected.png",
-          "scripts/widget-grader/out/loop-specialist-schedule-2026-10-18-after/screenshots/specialist-schedule/large-1400x900__typical__selected.png",
-          "scripts/widget-grader/out/loop-specialist-schedule-2026-10-18-after/screenshots/specialist-schedule/widest-aspect__typical__selected.png",
-          "scripts/widget-grader/out/loop-specialist-schedule-2026-10-18-after/screenshots/specialist-schedule/tallest-aspect__typical__selected.png"
+          "scripts/widget-grader/out/loop-specialist-schedule-2026-11-30/screenshots/specialist-schedule/envelope-min__typical__selected.png",
+          "scripts/widget-grader/out/loop-specialist-schedule-2026-11-30/screenshots/specialist-schedule/default__typical__selected.png",
+          "scripts/widget-grader/out/loop-specialist-schedule-2026-11-30/screenshots/specialist-schedule/large-1400x900__typical__selected.png",
+          "scripts/widget-grader/out/loop-specialist-schedule-2026-11-30/screenshots/specialist-schedule/widest-aspect__typical__selected.png",
+          "scripts/widget-grader/out/loop-specialist-schedule-2026-11-30/screenshots/specialist-schedule/tallest-aspect__typical__selected.png"
         ],
-        "runId": "loop-specialist-schedule-2026-10-18-after"
+        "runId": "loop-specialist-schedule-2026-11-30"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:06:29.399Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:42.876Z",
       "stale": false
     },
     "V1": {
@@ -279,14 +279,14 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-specialist-schedule-2026-10-18-after/screenshots/specialist-schedule/default__typical.png"
+          "scripts/widget-grader/out/loop-specialist-schedule-2026-11-30/screenshots/specialist-schedule/default__typical.png"
         ],
-        "runId": "loop-specialist-schedule-2026-10-18-after"
+        "runId": "loop-specialist-schedule-2026-11-30"
       },
-      "note": "Clean rounded glass styling, but every row is boxed in a bordered pill and the faded gray-on-gray struck-through labels are hard to read.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:06:29.399Z",
-      "stale": true
+      "note": "Every row is boxed in its own white shadowed card on a gray panel and the date is tiny, which reads clean but card-heavy and a little dated.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:42.876Z",
+      "stale": false
     },
     "V2": {
       "score": 3,
@@ -297,14 +297,14 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-specialist-schedule-2026-10-18-after/screenshots/specialist-schedule/default__typical.png",
-          "scripts/widget-grader/out/loop-specialist-schedule-2026-10-18-after/screenshots/specialist-schedule/default__stress.png"
+          "scripts/widget-grader/out/loop-specialist-schedule-2026-11-30/screenshots/specialist-schedule/default__typical.png",
+          "scripts/widget-grader/out/loop-specialist-schedule-2026-11-30/screenshots/specialist-schedule/default__stress.png"
         ],
-        "runId": "loop-specialist-schedule-2026-10-18-after"
+        "runId": "loop-specialist-schedule-2026-11-30"
       },
-      "note": "The face passes the 3-second test (a day's specialist schedule with times) and its controls, colors and font sizes are modest.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:06:29.399Z",
+      "note": "The face reads at a glance as a list of times and specials, with only a circle and a timer icon per row and modest counts for words, colors and font sizes.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:42.876Z",
       "stale": false
     },
     "V3": {
@@ -316,14 +316,14 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-specialist-schedule-2026-10-18-after/screenshots/specialist-schedule/default__typical.png"
+          "scripts/widget-grader/out/loop-specialist-schedule-2026-11-30/screenshots/specialist-schedule/default__typical.png"
         ],
-        "runId": "loop-specialist-schedule-2026-10-18-after"
+        "runId": "loop-specialist-schedule-2026-11-30"
       },
-      "note": "The day-type title leads, and below it each row steps down cleanly from item name to time to icons, though with every item past nothing stands out as current.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:06:29.399Z",
-      "stale": true
+      "note": "Class names are the heaviest text, times step down above them, the date is smallest, and the thin teal icons do not compete.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:42.876Z",
+      "stale": false
     },
     "V4": {
       "score": 2,
@@ -334,13 +334,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-specialist-schedule-2026-10-18-after/screenshots/specialist-schedule/default__typical.png"
+          "scripts/widget-grader/out/loop-specialist-schedule-2026-11-30/screenshots/specialist-schedule/default__typical.png"
         ],
-        "runId": "loop-specialist-schedule-2026-10-18-after"
+        "runId": "loop-specialist-schedule-2026-11-30"
       },
-      "note": "Only ScaledEmptyState is shared; the rows, check button and timer button are one-off styling with a raw control and one-off colors.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:06:29.399Z",
+      "note": "Only ScaledEmptyState is imported from the shared set, and the face uses a raw control and three one-off colors for its rows.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:42.876Z",
       "stale": false
     },
     "V5": {
@@ -351,12 +351,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-specialist-schedule-2026-10-18-after/screenshots/specialist-schedule/default__typical.png"
+          "scripts/widget-grader/out/loop-specialist-schedule-2026-11-30/screenshots/specialist-schedule/default__typical.png"
         ],
-        "runId": "loop-specialist-schedule-2026-10-18-after"
+        "runId": "loop-specialist-schedule-2026-11-30"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:06:29.399Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:42.876Z",
       "stale": false
     },
     "V6": {
@@ -368,14 +368,14 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-specialist-schedule-2026-10-18-after/screenshots/specialist-schedule/default__typical.png"
+          "scripts/widget-grader/out/loop-specialist-schedule-2026-11-30/screenshots/specialist-schedule/default__typical.png"
         ],
-        "runId": "loop-specialist-schedule-2026-10-18-after"
+        "runId": "loop-specialist-schedule-2026-11-30"
       },
-      "note": "Short, plain labels (Non-School Day, the specials names, times) and lucide icons throughout, though the stopwatch icon's meaning is not obvious without a label.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:06:29.399Z",
-      "stale": true
+      "note": "Labels are short and plain (times, class names, \"Non-School Day\"), with one lucide icon style and no copy guard violations.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:42.876Z",
+      "stale": false
     },
     "C1": {
       "score": 3,
@@ -386,13 +386,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-specialist-schedule-2026-10-18-after/screenshots/specialist-schedule/default__typical.png"
+          "scripts/widget-grader/out/loop-specialist-schedule-2026-11-30/screenshots/specialist-schedule/default__typical.png"
         ],
-        "runId": "loop-specialist-schedule-2026-10-18-after"
+        "runId": "loop-specialist-schedule-2026-11-30"
       },
-      "note": "Day type, block letter, specials and times all vary by configuration, which covers the plausible choices; the drawer itself was not visible to confirm the details.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:06:29.399Z",
+      "note": "The times, names, rotation days, every-day and weekday items are all teacher-set, with a separate Style tab, and nothing a teacher would vary looks hardcoded on the face.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:42.876Z",
       "stale": false
     },
     "C2": {
@@ -422,13 +422,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-specialist-schedule-2026-10-18-after/screenshots/specialist-schedule/default__empty.png"
+          "scripts/widget-grader/out/loop-specialist-schedule-2026-11-30/screenshots/specialist-schedule/default__empty.png"
         ],
-        "runId": "loop-specialist-schedule-2026-10-18-after"
+        "runId": "loop-specialist-schedule-2026-11-30"
       },
-      "note": "A fresh drop shows only a header and a near-invisible \"Empty Schedule\" mark, so the widget does nothing until a schedule is set up.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:06:29.399Z",
+      "note": "With no items the card is a blank gray panel under a \"Non-School Day\" header, and the empty-state text is too faint to read.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:42.876Z",
       "stale": false
     },
     "C4": {
@@ -439,12 +439,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-specialist-schedule-2026-10-18-after/screenshots/specialist-schedule/default__typical__settings.png"
+          "scripts/widget-grader/out/loop-specialist-schedule-2026-11-30/screenshots/specialist-schedule/default__typical__settings.png"
         ],
-        "runId": "loop-specialist-schedule-2026-10-18-after"
+        "runId": "loop-specialist-schedule-2026-11-30"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:06:29.399Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:42.876Z",
       "stale": false
     },
     "C5": {
@@ -456,13 +456,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-specialist-schedule-2026-10-18-after/screenshots/specialist-schedule/default__empty.png"
+          "scripts/widget-grader/out/loop-specialist-schedule-2026-11-30/screenshots/specialist-schedule/default__empty.png"
         ],
-        "runId": "loop-specialist-schedule-2026-10-18-after"
+        "runId": "loop-specialist-schedule-2026-11-30"
       },
-      "note": "An empty state exists, but its icon and text are so faint they almost disappear, and no next action is legible at default size.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:06:29.399Z",
+      "note": "An empty state with an icon, title and a line of text exists, but it is near-invisible white on light gray and offers no button to add items.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:42.876Z",
       "stale": false
     },
     "C6": {
@@ -473,12 +473,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-specialist-schedule-2026-10-18-after/screenshots/specialist-schedule/default__typical__settings.png"
+          "scripts/widget-grader/out/loop-specialist-schedule-2026-11-30/screenshots/specialist-schedule/default__typical__settings.png"
         ],
-        "runId": "loop-specialist-schedule-2026-10-18-after"
+        "runId": "loop-specialist-schedule-2026-11-30"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:06:29.399Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:42.876Z",
       "stale": false
     },
     "R1": {
@@ -490,14 +490,14 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-specialist-schedule-2026-10-18-after/screenshots/specialist-schedule/default__empty.png",
-          "scripts/widget-grader/out/loop-specialist-schedule-2026-10-18-after/screenshots/specialist-schedule/default__typical.png"
+          "scripts/widget-grader/out/loop-specialist-schedule-2026-11-30/screenshots/specialist-schedule/default__empty.png",
+          "scripts/widget-grader/out/loop-specialist-schedule-2026-11-30/screenshots/specialist-schedule/default__typical.png"
         ],
-        "runId": "loop-specialist-schedule-2026-10-18-after"
+        "runId": "loop-specialist-schedule-2026-11-30"
       },
-      "note": "Empty and populated views are designed, but the empty view is nearly invisible and the loading, error and offline states show nothing distinct in the screenshots.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:06:29.399Z",
+      "note": "The empty state uses the shared component but is illegible, and no loading, error or offline view is shown.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:42.876Z",
       "stale": false
     },
     "R3": {
@@ -508,12 +508,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-specialist-schedule-2026-10-18-after/screenshots/specialist-schedule/default__typical.png"
+          "scripts/widget-grader/out/loop-specialist-schedule-2026-11-30/screenshots/specialist-schedule/default__typical.png"
         ],
-        "runId": "loop-specialist-schedule-2026-10-18-after"
+        "runId": "loop-specialist-schedule-2026-11-30"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:06:29.399Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:42.876Z",
       "stale": false
     },
     "R4": {
@@ -525,31 +525,31 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-specialist-schedule-2026-10-18-after/screenshots/specialist-schedule/default__typical.png"
+          "scripts/widget-grader/out/loop-specialist-schedule-2026-11-30/screenshots/specialist-schedule/default__typical.png"
         ],
-        "runId": "loop-specialist-schedule-2026-10-18-after"
+        "runId": "loop-specialist-schedule-2026-11-30"
       },
-      "note": "The face shows only specials names and times, with no student data on screen.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:06:29.399Z",
+      "note": "The face shows only times, class names and the day label, with no student data.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:42.876Z",
       "stale": false
     },
     "E1": {
-      "score": 2,
+      "score": 3,
       "source": "judge",
       "candidates": {
         "script": null,
-        "judge": 2
+        "judge": 3
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-specialist-schedule-2026-10-18-after/screenshots/specialist-schedule/default__typical.png"
+          "scripts/widget-grader/out/loop-specialist-schedule-2026-11-30/screenshots/specialist-schedule/default__typical.png"
         ],
-        "runId": "loop-specialist-schedule-2026-10-18-after"
+        "runId": "loop-specialist-schedule-2026-11-30"
       },
-      "note": "The timer link on each row is a useful connection, but high-value candidates are missing (the main Schedule widget, a Clock showing the current block, a Countdown to the next special). Proposals: add a Schedule sync and a next-special countdown; remove nothing.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:06:29.399Z",
+      "note": "Each row has a timer icon that starts a timer for that block and the header shows the rotation day, but the face does not show any linked state.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:42.876Z",
       "stale": false
     },
     "E3": {
@@ -561,12 +561,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-specialist-schedule-2026-10-18-after/screenshots/specialist-schedule/default__typical.png"
+          "scripts/widget-grader/out/loop-specialist-schedule-2026-11-30/screenshots/specialist-schedule/default__typical.png"
         ],
-        "runId": "loop-specialist-schedule-2026-10-18-after"
+        "runId": "loop-specialist-schedule-2026-11-30"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:06:29.399Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:42.876Z",
       "stale": false
     }
   },
@@ -574,30 +574,30 @@
     "G1": {
       "pass": true,
       "evidence": {
-        "runId": "loop-specialist-schedule-2026-10-18-after"
+        "runId": "loop-specialist-schedule-2026-11-30"
       },
-      "gradedAt": "2026-10-18T15:06:29.399Z"
+      "gradedAt": "2026-11-30T05:06:42.876Z"
     },
     "G2": {
       "pass": true,
       "evidence": {
-        "runId": "loop-specialist-schedule-2026-10-18-after"
+        "runId": "loop-specialist-schedule-2026-11-30"
       },
-      "gradedAt": "2026-10-18T15:06:29.399Z"
+      "gradedAt": "2026-11-30T05:06:42.876Z"
     },
     "G3": {
       "pass": true,
       "evidence": {
-        "runId": "loop-specialist-schedule-2026-10-18-after"
+        "runId": "loop-specialist-schedule-2026-11-30"
       },
-      "gradedAt": "2026-10-18T15:06:29.399Z"
+      "gradedAt": "2026-11-30T05:06:42.876Z"
     },
     "G4": {
       "pass": true,
       "evidence": {
-        "runId": "loop-specialist-schedule-2026-10-18-after"
+        "runId": "loop-specialist-schedule-2026-11-30"
       },
-      "gradedAt": "2026-10-18T15:06:29.399Z"
+      "gradedAt": "2026-11-30T05:06:42.876Z"
     }
   }
 }

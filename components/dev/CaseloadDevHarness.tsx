@@ -1,0 +1,375 @@
+// DEV-ONLY: the Caseload page against fixtures (/caseload-dev, auth bypass). `?empty=1` shows the empty state.
+import React, { useMemo, useRef } from 'react';
+import { AuthProvider } from '@/context/AuthContext';
+import { DialogProvider } from '@/context/DialogContext';
+import type { StaffSharedSets } from '@/utils/supportStaff/sharedAccommodations';
+import type { QuizQuestion, QuizResponse } from '@/types';
+import { CaseloadPage } from '@/components/supportStaff/caseload/CaseloadPage';
+import type {
+  CaseloadClass,
+  CaseloadSource,
+  CaseloadWorkResult,
+} from '@/utils/supportStaff/caseload';
+import type { StudentVersionCalls } from '@/hooks/useStudentVersions';
+import type { StudentVersionRow } from '@/utils/supportStaff/contract';
+
+const NOW = Date.UTC(2026, 10, 30, 18);
+const DAY = 86_400_000;
+
+const QUESTIONS: QuizQuestion[] = [
+  {
+    id: 'q1',
+    type: 'MC',
+    text: 'Which fraction is equal to 1/2?',
+    correctAnswer: '2/4',
+    incorrectAnswers: ['1/3', '3/4', '2/3'],
+    timeLimit: 0,
+    points: 1,
+  },
+  {
+    id: 'q2',
+    type: 'FIB',
+    text: '3/4 + 1/4 = ___',
+    correctAnswer: '1',
+    incorrectAnswers: [],
+    timeLimit: 0,
+    points: 1,
+  },
+  {
+    id: 'q3',
+    type: 'MC',
+    text: 'Which is the largest?',
+    correctAnswer: '7/8',
+    incorrectAnswers: ['3/4', '5/8', '1/2'],
+    timeLimit: 0,
+    points: 1,
+  },
+] as QuizQuestion[];
+
+const response = (
+  uid: string,
+  answers: [string, string][],
+  done: boolean
+): QuizResponse =>
+  ({
+    studentUid: uid,
+    joinedAt: NOW - 3_600_000,
+    status: done ? 'completed' : 'in-progress',
+    answers: answers.map(([questionId, answer], i) => ({
+      questionId,
+      answer,
+      answeredAt: NOW - 3_000_000 + i * 60_000,
+    })),
+    score: null,
+    ...(done ? { submittedAt: NOW - 2_400_000 } : {}),
+  }) as unknown as QuizResponse;
+
+const CLASSES: CaseloadClass[] = [
+  {
+    teacherUid: 't1',
+    teacherName: 'Jordan Lee',
+    rosterId: 'r1',
+    classlinkClassId: 'c1',
+    className: 'Period 3 Math 7',
+    students: [
+      { sourcedId: 's1', givenName: 'Ana', familyName: 'Rivera' },
+      {
+        sourcedId: 's2',
+        givenName: 'Mohammed',
+        familyName: 'Abdul-Rahman Castellanos-Whitfield',
+      },
+      { sourcedId: 's3', givenName: 'Jo', familyName: 'Ng' },
+    ],
+    work: [
+      {
+        kind: 'quiz',
+        sessionId: 'quiz-1',
+        title: 'Fractions check',
+        createdAt: NOW - DAY,
+        openAt: null,
+        dueAt: NOW + 2 * DAY,
+        closeAt: null,
+        studentIds: ['s1', 's2', 's3'],
+        isNew: true,
+      },
+      {
+        kind: 'quiz',
+        sessionId: 'quiz-2',
+        title: 'Fractions warm-up',
+        createdAt: NOW - 2 * DAY,
+        openAt: null,
+        dueAt: NOW - DAY,
+        closeAt: null,
+        studentIds: ['s1', 's2', 's3'],
+        isNew: false,
+      },
+      {
+        kind: 'video-activity',
+        sessionId: 'va-1',
+        title: 'Equivalent fractions video',
+        createdAt: NOW - 2 * DAY,
+        openAt: null,
+        dueAt: NOW + DAY,
+        closeAt: null,
+        studentIds: ['s1', 's3'],
+        isNew: false,
+      },
+      {
+        kind: 'guided-learning',
+        sessionId: 'gl-1',
+        title: 'Number line walk-through',
+        createdAt: NOW - 3 * DAY,
+        openAt: NOW + 3 * DAY,
+        dueAt: null,
+        closeAt: null,
+        studentIds: ['s1', 's2', 's3'],
+        isNew: true,
+      },
+      {
+        kind: 'writing',
+        sessionId: 'wr-1',
+        title:
+          'Explain how you compare two fractions with different denominators',
+        createdAt: NOW - 6 * DAY,
+        openAt: null,
+        dueAt: NOW - DAY,
+        closeAt: null,
+        studentIds: ['s2'],
+        isNew: false,
+      },
+    ],
+  },
+  {
+    teacherUid: 't2',
+    teacherName: 'Sam Okafor',
+    rosterId: 'r2',
+    classlinkClassId: 'c2',
+    className: 'Biology 9 (Section 2)',
+    students: [{ sourcedId: 's1', givenName: 'Ana', familyName: 'Rivera' }],
+    work: [],
+  },
+];
+
+const WORK: Record<string, CaseloadWorkResult> = {
+  'quiz-1': {
+    kind: 'quiz',
+    sessionId: 'quiz-1',
+    title: 'Fractions check',
+    dueAt: NOW + 2 * DAY,
+    answersShown: false,
+    questions: null,
+    rows: [
+      {
+        sourcedId: 's1',
+        status: 'done',
+        percent: 67,
+        awaitingGrade: false,
+        submittedAt: NOW - 2_400_000,
+        answered: 3,
+        response: response(
+          'u1',
+          [
+            ['q1', '2/4'],
+            ['q2', '1'],
+            ['q3', '3/4'],
+          ],
+          true
+        ),
+      },
+      {
+        sourcedId: 's2',
+        status: 'inProgress',
+        percent: null,
+        awaitingGrade: false,
+        submittedAt: null,
+        answered: 1,
+        response: response('u2', [['q1', '1/3']], false),
+      },
+      {
+        sourcedId: 's3',
+        status: 'notStarted',
+        percent: null,
+        awaitingGrade: false,
+        submittedAt: null,
+        answered: null,
+        response: null,
+      },
+    ],
+  },
+};
+
+WORK['quiz-2'] = {
+  kind: 'quiz',
+  sessionId: 'quiz-2',
+  title: 'Fractions warm-up',
+  dueAt: NOW - DAY,
+  answersShown: true,
+  questions: QUESTIONS,
+  rows: [
+    {
+      ...WORK['quiz-1'].rows[0],
+    },
+    {
+      sourcedId: 's2',
+      status: 'done',
+      percent: 33,
+      awaitingGrade: false,
+      submittedAt: NOW - 2_000_000,
+      answered: 3,
+      response: response(
+        'u2',
+        [
+          ['q1', '1/3'],
+          ['q2', '1'],
+          ['q3', '1/2'],
+        ],
+        true
+      ),
+    },
+    {
+      sourcedId: 's3',
+      status: 'done',
+      percent: 100,
+      awaitingGrade: false,
+      submittedAt: NOW - 1_800_000,
+      answered: 3,
+      response: response(
+        'u3',
+        [
+          ['q1', '2/4'],
+          ['q2', '1'],
+          ['q3', '7/8'],
+        ],
+        true
+      ),
+    },
+  ],
+};
+
+const fallbackWork = (sessionId: string): CaseloadWorkResult => ({
+  kind: 'video-activity',
+  sessionId,
+  title: '',
+  dueAt: null,
+  answersShown: false,
+  questions: null,
+  rows: [
+    {
+      sourcedId: 's1',
+      status: 'done',
+      percent: 90,
+      awaitingGrade: false,
+      submittedAt: NOW - DAY,
+      answered: 5,
+      response: null,
+    },
+    {
+      sourcedId: 's3',
+      status: 'inProgress',
+      percent: null,
+      awaitingGrade: false,
+      submittedAt: null,
+      answered: 2,
+      response: null,
+    },
+  ],
+});
+
+const HOUR = 3_600_000;
+const ACCOMMODATIONS: StaffSharedSets = {
+  wide: {
+    override: { timeMultiplier: 1.5, readAloud: true },
+    cleared: [],
+    changes: {
+      timeMultiplier: {
+        byEmail: 'casey.manager@orono.k12.mn.us',
+        at: NOW - 26 * HOUR,
+      },
+      readAloud: {
+        byEmail: 'casey.manager@orono.k12.mn.us',
+        at: NOW - 26 * HOUR,
+      },
+    },
+    carriedIn: false,
+  },
+  classes: [
+    {
+      teacherUid: 't1',
+      classlinkClassId: 'c1',
+      cls: {
+        override: { answerChoices: 3 },
+        cleared: [],
+        changes: {
+          answerChoices: {
+            byEmail: 'jordan.lee@orono.k12.mn.us',
+            at: NOW - 3 * HOUR,
+          },
+        },
+        carriedIn: false,
+      },
+    },
+  ],
+};
+
+const VERSIONS: StudentVersionRow[] = [
+  {
+    id: 'v1',
+    questionId: 'q1',
+    studentSourcedId: 's1',
+    classlinkClassId: 'c1',
+    authorEmail: 'jordan.lee@orono.k12.mn.us',
+    updatedAt: NOW - 3 * HOUR,
+    inUse: true,
+    text: 'Which one is the same as one half?',
+    stimuli: [],
+  },
+];
+
+export const CaseloadDevHarness: React.FC = () => (
+  <DialogProvider>
+    <AuthProvider>
+      <Harness />
+    </AuthProvider>
+  </DialogProvider>
+);
+
+const Harness: React.FC = () => {
+  const empty = new URLSearchParams(window.location.search).has('empty');
+  const versions = useRef<StudentVersionRow[]>(VERSIONS);
+  const source = useMemo<CaseloadSource>(
+    () => ({
+      loadCaseload: () => Promise.resolve(empty ? [] : CLASSES),
+      loadWork: (input) =>
+        Promise.resolve(
+          WORK[input.sessionId] ?? {
+            ...fallbackWork(input.sessionId),
+            kind: input.kind,
+          }
+        ),
+      accommodations: {
+        load: () => Promise.resolve(ACCOMMODATIONS),
+        save: () => Promise.resolve(),
+      },
+      studentVersions: {
+        questions: () =>
+          Promise.resolve({
+            quizId: 'quiz',
+            questions: QUESTIONS.map((q) => ({ id: q.id, text: q.text })),
+          }),
+        calls: {
+          list: () => Promise.resolve(versions.current),
+          save: () => Promise.resolve(),
+          choose: () => Promise.resolve(),
+          remove: (id) => {
+            versions.current = versions.current.filter((v) => v.id !== id);
+            return Promise.resolve();
+          },
+        } satisfies StudentVersionCalls,
+      },
+    }),
+    [empty]
+  );
+  return (
+    <CaseloadPage source={source} enabled now={NOW} onClose={() => undefined} />
+  );
+};

@@ -50,8 +50,11 @@ export const PlcQuizPickupStepper: React.FC<PlcQuizPickupStepperProps> = ({
       bellAvailable: !!periodAccess,
       manualAvailable: true,
     });
-  const [behavior, setBehavior] =
-    useState<QuizBehaviorSettings>(initialBehavior);
+  // Whole-class read aloud starts off, as on every other assign.
+  const [behavior, setBehavior] = useState<QuizBehaviorSettings>(() => ({
+    ...initialBehavior,
+    sessionOptions: { ...initialBehavior.sessionOptions, readAloudAll: false },
+  }));
   const submittingRef = useRef(false);
 
   const handleSubmit = async () => {

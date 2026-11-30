@@ -19,6 +19,7 @@ import type {
   Student,
 } from '@/types';
 import { analyzePaperQuiz } from '@/utils/paperSheetPlan';
+import { rubricOfQuestion, rubricsJobField } from '@/utils/paperRubricPage';
 import { paperGridOf } from '@/utils/paperSheetLayout';
 import { printPaperSheets } from '@/utils/paperSheetPrint';
 import { stimulusLoadErrorMessage } from '@/utils/paperSheetStimulusImages';
@@ -376,6 +377,9 @@ export const PaperStacksReprintDialog: React.FC<ReprintDialogProps> = ({
           ? {
               pageMaps: batch.pageMaps,
               writtenTexts,
+              ...rubricsJobField(batch.pageMaps, (id) =>
+                rubricOfQuestion(versionQuestions.get(id))
+              ),
               ...(forSet && stimuli
                 ? {
                     ...(promptIds.size > 0

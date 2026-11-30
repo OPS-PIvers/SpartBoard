@@ -1,0 +1,470 @@
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('./grants', async (orig) => ({
+  ...(await orig<typeof import('./grants')>()),
+  assertSupportStaffFeature: vi.fn(),
+}));
+
+import { makeStubFirestore } from '../testing/stubFirestore';
+import { computeStudentUid } from '../classlinkShared';
+import {
+  handleChooseStudentVersion,
+  handleGetMyStudentVersions,
+  handleListStudentVersions,
+  handleRemoveStudentVersion,
+  handleSaveStudentVersion,
+  handleStudentVersionQuestions,
+  sanitizeStudentVersionContent,
+  servedFor,
+} from './studentVersions';
+import { schoolYearOf, studentVersionId } from './shared.gen';
+
+const NOW = Date.UTC(2026, 10, 30, 18);
+const YEAR = schoolYearOf(NOW);
+const SECRET = 'hmac';
+const T = 't1';
+const teacher = { uid: T, email: 'teach@x.org' };
+const pat = { uid: 'pat-uid', email: 'pat@x.org' };
+const lee = { uid: 'lee-uid', email: 'lee@x.org' };
+
+const grant = (staffEmail: string, sid: string) => ({
+  staffEmail,
+  teacherUid: T,
+  rosterId: 'r1',
+  classlinkClassId: 'c1',
+  studentSourcedId: sid,
+  route: 'teacher',
+  approval: 'approved',
+  caseloadId: null,
+  addedByEmail: teacher.email,
+  addedAt: NOW,
+  schoolYear: YEAR,
+});
+
+function seed(extra: Record<string, Record<string, unknown>> = {}) {
+  return makeStubFirestore({
+    [`users/${T}/rosters/r1`]: { classlinkClassId: 'c1' },
+    [`users/${T}/quiz_assignments/a1`]: { quizId: 'q1' },
+    'quiz_sessions/a1': { teacherUid: T, quizId: 'q1', rosterIds: ['r1'] },
+    'support_staff_grants/g1': grant(pat.email, 's1'),
+    'support_staff_grants/g2': grant(lee.email, 's1'),
+    'support_staff_grants/g3': grant(lee.email, 's2'),
+    ...extra,
+  });
+}
+
+const save = (over: Record<string, unknown> = {}) => ({
+  teacherUid: T,
+  classlinkClassId: 'c1',
+  quizId: 'q1',
+  questionId: 'qa',
+  studentSourcedIds: ['s1'],
+  content: { text: 'Short words', stimuli: [] },
+  ...over,
+});
+
+// The stub only models the Admin SDK surface these handlers use.
+type Db = Parameters<typeof handleSaveStudentVersion>[0];
+const asDb = (s: ReturnType<typeof makeStubFirestore>) => s.db as unknown as Db;
+
+describe('sanitizeStudentVersionContent', () => {
+  it('keeps text and valid stimuli, refuses empty and bad input', () => {
+    expect(
+      sanitizeStudentVersionContent({
+        text: '  Hi ',
+        stimuli: [
+          { id: 'p1', type: 'image', driveFileId: 'abcdefghijk' },
+          { id: 'p2', type: 'text', text: ' A passage ' },
+        ],
+      })
+    ).toEqual({
+      text: 'Hi',
+      stimuli: [
+        { id: 'p1', type: 'image', driveFileId: 'abcdefghijk' },
+        { id: 'p2', type: 'text', text: 'A passage' },
+      ],
+    });
+    expect(() =>
+      sanitizeStudentVersionContent({ text: ' ', stimuli: [] })
+    ).toThrow();
+    expect(() =>
+      sanitizeStudentVersionContent({
+        text: 'x',
+        stimuli: [{ id: 'p', type: 'image', driveFileId: 'bad/../id' }],
+      })
+    ).toThrow();
+    expect(() =>
+      sanitizeStudentVersionContent({
+        text: 'x',
+        stimuli: [{ id: 'p', type: 'video', url: 'https://evil' }],
+      })
+    ).toThrow();
+  });
+});
+
+describe('save, list and remove', () => {
+  it('staff save for an attached student, with a record entry and the session marker', async () => {
+    const s = seed();
+    await handleSaveStudentVersion(asDb(s), pat, save(), NOW);
+    const id = studentVersionId('q1', 'qa', 's1', pat.email);
+    expect(s.get(`student_versions/${id}`)).toMatchObject({
+      text: 'Short words',
+      authorEmail: pat.email,
+      schoolYear: YEAR,
+    });
+    expect(s.writes.some((w) => w.path.startsWith('support_staff_log/'))).toBe(
+      true
+    );
+    expect(s.get('quiz_sessions/a1')?.hasStudentVersions).toBe(true);
+  });
+
+  it('refuses staff for a student they are not attached to', async () => {
+    const s = seed();
+    await expect(
+      handleSaveStudentVersion(
+        asDb(s),
+        pat,
+        save({ studentSourcedIds: ['s2'] }),
+        NOW
+      )
+    ).rejects.toThrow(/Not attached/);
+  });
+
+  it('refuses staff when the quiz is not assigned to their roster', async () => {
+    const s = seed({
+      'quiz_sessions/a1': { teacherUid: T, quizId: 'q1', rosterIds: ['r9'] },
+    });
+    await expect(
+      handleSaveStudentVersion(asDb(s), pat, save(), NOW)
+    ).rejects.toThrow(/not assigned/);
+  });
+
+  it('refuses a teacher uid that does not own the Class', async () => {
+    const s = seed();
+    await expect(
+      handleSaveStudentVersion(
+        asDb(s),
+        { uid: 'other', email: 'o@x.org' },
+        save({ teacherUid: 'other' }),
+        NOW
+      )
+    ).rejects.toThrow(/Not your Class/);
+  });
+
+  it('two staff never overwrite each other; the latest is in use; staff list only attached students', async () => {
+    const s = seed();
+    await handleSaveStudentVersion(asDb(s), pat, save(), NOW);
+    await handleSaveStudentVersion(
+      asDb(s),
+      lee,
+      save({ content: { text: 'Lee', stimuli: [] } }),
+      NOW + 5
+    );
+    await handleSaveStudentVersion(
+      asDb(s),
+      lee,
+      save({ studentSourcedIds: ['s2'] }),
+      NOW + 6
+    );
+    const forTeacher = await handleListStudentVersions(
+      asDb(s),
+      teacher,
+      { teacherUid: T, quizId: 'q1' },
+      NOW + 9
+    );
+    expect(forTeacher.versions).toHaveLength(3);
+    expect(
+      forTeacher.versions.find((v) => v.inUse && v.studentSourcedId === 's1')
+        ?.authorEmail
+    ).toBe(lee.email);
+    const forPat = await handleListStudentVersions(
+      asDb(s),
+      pat,
+      { teacherUid: T, quizId: 'q1', classlinkClassId: 'c1' },
+      NOW + 9
+    );
+    expect(forPat.versions.map((v) => v.studentSourcedId)).toEqual([
+      's1',
+      's1',
+    ]);
+  });
+
+  it('the teacher puts an older version back in use; staff cannot', async () => {
+    const s = seed();
+    await handleSaveStudentVersion(asDb(s), pat, save(), NOW);
+    await handleSaveStudentVersion(
+      asDb(s),
+      lee,
+      save({ content: { text: 'Lee', stimuli: [] } }),
+      NOW + 5
+    );
+    const patId = studentVersionId('q1', 'qa', 's1', pat.email);
+    await expect(
+      handleChooseStudentVersion(asDb(s), lee, { versionId: patId }, NOW + 6)
+    ).rejects.toThrow(/Only the teacher/);
+    await handleChooseStudentVersion(
+      asDb(s),
+      teacher,
+      { versionId: patId },
+      NOW + 7
+    );
+    const { versions } = await handleListStudentVersions(
+      asDb(s),
+      teacher,
+      { teacherUid: T, quizId: 'q1' },
+      NOW + 8
+    );
+    expect(versions.find((v) => v.inUse)?.authorEmail).toBe(pat.email);
+  });
+
+  it('staff remove only their own; the teacher removes any', async () => {
+    const s = seed();
+    await handleSaveStudentVersion(asDb(s), lee, save(), NOW);
+    const id = studentVersionId('q1', 'qa', 's1', lee.email);
+    await expect(
+      handleRemoveStudentVersion(asDb(s), pat, { versionId: id }, NOW)
+    ).rejects.toThrow();
+    expect(
+      await handleRemoveStudentVersion(asDb(s), teacher, { versionId: id }, NOW)
+    ).toEqual({ removed: true });
+    expect(s.has(`student_versions/${id}`)).toBe(false);
+  });
+});
+
+describe('staff re-checks (slice 1 review)', () => {
+  it('denies when the roster is gone', async () => {
+    const s = seed();
+    await s.db.doc(`users/${T}/rosters/r1`).delete();
+    await expect(
+      handleSaveStudentVersion(asDb(s), pat, save(), NOW)
+    ).rejects.toThrow(/Not attached/);
+  });
+
+  it('denies when ClassLink no longer lists the teacher, and drops students it no longer lists', async () => {
+    const s = seed();
+    await expect(
+      handleSaveStudentVersion(asDb(s), pat, save(), NOW, () =>
+        Promise.resolve(null)
+      )
+    ).rejects.toThrow(/Not attached/);
+    await expect(
+      handleSaveStudentVersion(asDb(s), pat, save(), NOW, () =>
+        Promise.resolve(new Set(['s9']))
+      )
+    ).rejects.toThrow(/Not attached to this student/);
+    await expect(
+      handleSaveStudentVersion(asDb(s), pat, save(), NOW, () =>
+        Promise.resolve(new Set(['s1']))
+      )
+    ).resolves.toEqual({ saved: 1 });
+  });
+});
+
+describe('getMyStudentVersions', () => {
+  const uid1 = computeStudentUid('s1', SECRET);
+
+  it('serves only the caller’s versions, without the author', async () => {
+    const s = seed();
+    await handleSaveStudentVersion(asDb(s), pat, save(), NOW);
+    await handleSaveStudentVersion(
+      asDb(s),
+      lee,
+      save({
+        studentSourcedIds: ['s2'],
+        content: { text: 'Other', stimuli: [] },
+      }),
+      NOW
+    );
+    const { versions } = await handleGetMyStudentVersions(
+      asDb(s),
+      uid1,
+      'a1',
+      SECRET,
+      NOW + 1
+    );
+    expect(versions).toEqual({ qa: { text: 'Short words', stimuli: [] } });
+    expect(JSON.stringify(versions)).not.toContain('@');
+  });
+
+  it('freezes at the first call after joining, so later edits never reach work in progress', async () => {
+    const s = seed();
+    await handleSaveStudentVersion(asDb(s), pat, save(), NOW);
+    await s.db
+      .doc(`quiz_sessions/a1/responses/${uid1}`)
+      .set({ joinedAt: NOW + 10 });
+    await handleGetMyStudentVersions(asDb(s), uid1, 'a1', SECRET, NOW + 11);
+    await handleSaveStudentVersion(
+      asDb(s),
+      pat,
+      save({ content: { text: 'Changed', stimuli: [] } }),
+      NOW + 20
+    );
+    const { versions } = await handleGetMyStudentVersions(
+      asDb(s),
+      uid1,
+      'a1',
+      SECRET,
+      NOW + 21
+    );
+    expect(versions.qa?.text).toBe('Short words');
+  });
+
+  it('leaves out a version saved after the student joined', async () => {
+    const s = seed();
+    await s.db.doc(`quiz_sessions/a1/responses/${uid1}`).set({ joinedAt: NOW });
+    await handleSaveStudentVersion(asDb(s), pat, save(), NOW + 5);
+    const { versions } = await handleGetMyStudentVersions(
+      asDb(s),
+      uid1,
+      'a1',
+      SECRET,
+      NOW + 6
+    );
+    expect(versions).toEqual({});
+  });
+});
+
+describe('getMyStudentVersions edge cases (review)', () => {
+  const uid1 = computeStudentUid('s1', SECRET);
+  const resp = `quiz_sessions/a1/responses/${uid1}`;
+
+  it('keeps the class wording for an attempt already under way at the first ask', async () => {
+    const s = seed();
+    await handleSaveStudentVersion(asDb(s), pat, save(), NOW);
+    await s.db
+      .doc(resp)
+      .set({ joinedAt: NOW + 10, answers: [{ questionId: 'qa' }] });
+    const { versions } = await handleGetMyStudentVersions(
+      asDb(s),
+      uid1,
+      'a1',
+      SECRET,
+      NOW + 11
+    );
+    expect(versions).toEqual({});
+  });
+
+  it('a new attempt gets the current versions; View as never freezes', async () => {
+    const s = seed();
+    await s.db.doc(resp).set({ joinedAt: NOW });
+    await handleGetMyStudentVersions(asDb(s), uid1, 'a1', SECRET, NOW + 1);
+    await handleSaveStudentVersion(asDb(s), pat, save(), NOW + 5);
+    await s.db.doc(resp).set({ joinedAt: NOW + 10, completedAttempts: 1 });
+    const read = await handleGetMyStudentVersions(
+      asDb(s),
+      uid1,
+      'a1',
+      SECRET,
+      NOW + 11,
+      true
+    );
+    expect(read.versions.qa?.text).toBe('Short words');
+    expect(s.get(`student_versions/served__a1__${uid1}`)?.attempt).toBe(0);
+    const live = await handleGetMyStudentVersions(
+      asDb(s),
+      uid1,
+      'a1',
+      SECRET,
+      NOW + 12
+    );
+    expect(live.versions.qa?.text).toBe('Short words');
+    expect(s.get(`student_versions/served__a1__${uid1}`)?.attempt).toBe(1);
+  });
+
+  it('namespaces stimulus ids by question so they never replace session stimuli', async () => {
+    const s = seed();
+    await handleSaveStudentVersion(
+      asDb(s),
+      pat,
+      save({
+        content: {
+          text: null,
+          stimuli: [{ id: 'p1', type: 'text', text: 'Passage' }],
+        },
+      }),
+      NOW
+    );
+    const { versions } = await handleGetMyStudentVersions(
+      asDb(s),
+      uid1,
+      'a1',
+      SECRET,
+      NOW + 1
+    );
+    expect(versions.qa?.stimuli[0]?.id).toBe('sv_qa_p1');
+  });
+});
+
+describe('handleStudentVersionQuestions', () => {
+  const load = vi.fn(() =>
+    Promise.resolve([
+      { id: 'qa', text: 'Prompt A', correctAnswer: 'secret' },
+      { id: 'qb', text: 'Prompt B' },
+      { nope: true },
+    ])
+  );
+  const ask = { teacherUid: T, classlinkClassId: 'c1', sessionId: 'a1' };
+
+  it('gives staff the prompts of an assigned quiz without the key', async () => {
+    const out = await handleStudentVersionQuestions(
+      asDb(seed()),
+      pat,
+      ask,
+      NOW,
+      load
+    );
+    expect(out).toEqual({
+      quizId: 'q1',
+      questions: [
+        { id: 'qa', text: 'Prompt A' },
+        { id: 'qb', text: 'Prompt B' },
+      ],
+    });
+  });
+
+  it('refuses staff when the quiz is not assigned to their students', async () => {
+    const s = seed({
+      'quiz_sessions/a1': { teacherUid: T, quizId: 'q1', rosterIds: ['r9'] },
+    });
+    await expect(
+      handleStudentVersionQuestions(asDb(s), pat, ask, NOW, load)
+    ).rejects.toThrow(/not assigned/);
+  });
+
+  it('refuses a session of another teacher', async () => {
+    await expect(
+      handleStudentVersionQuestions(
+        asDb(seed()),
+        pat,
+        { ...ask, teacherUid: 'other' },
+        NOW,
+        load
+      )
+    ).rejects.toThrow(/not found/);
+  });
+});
+
+describe('servedFor', () => {
+  it('builds picture urls from the Drive id', () => {
+    const out = servedFor(
+      [
+        {
+          teacherUid: T,
+          quizId: 'q1',
+          questionId: 'qa',
+          studentSourcedId: 's1',
+          classlinkClassId: 'c1',
+          authorEmail: pat.email,
+          updatedAt: NOW,
+          schoolYear: YEAR,
+          text: null,
+          stimuli: [{ id: 'p', type: 'image', driveFileId: 'abcdefghijk' }],
+        },
+      ],
+      's1'
+    );
+    expect(out.qa?.stimuli[0]?.url).toBe(
+      'https://lh3.googleusercontent.com/d/abcdefghijk'
+    );
+  });
+});

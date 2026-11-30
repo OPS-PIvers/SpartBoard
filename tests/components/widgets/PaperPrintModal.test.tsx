@@ -469,7 +469,9 @@ describe('PaperPrintModal', () => {
     expect(job.columnsPerPage).toBe('questions');
     expect(job.testPaper).toBeUndefined();
     expect(Object.keys(job.sectionHeadings ?? {})).toEqual(['q2']);
-    const items = job.pageMaps?.flatMap((m) => m.items) ?? [];
+    const items = (job.pageMaps?.flatMap((m) => m.items) ?? []).filter(
+      (i) => i.kind !== 'rubric'
+    );
     expect(
       items.find((i) => i.questionId === 'q2')?.sectionTopMm
     ).toBeDefined();
