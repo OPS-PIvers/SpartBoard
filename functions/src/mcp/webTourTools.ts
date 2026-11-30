@@ -78,6 +78,8 @@ interface WebBinding {
   doneWhen?: StoredCondition;
   openUrl?: unknown;
   pickAny?: unknown;
+  noPress?: unknown;
+  checkValue?: unknown;
 }
 type StoredCondition = { kind: 'target' } | { kind: 'url'; pattern: string };
 export interface WebStep {
@@ -141,7 +143,7 @@ const sortKeys = (_key: string, value: unknown): unknown =>
       )
     : value;
 
-/** What teachers see of a web tour; the goal, notes and Claude's questions never count. */
+/** What teachers see of a web tour; the goal, notes, Claude's questions and check settings never count. */
 export function publishedFingerprint(set: unknown): string | null {
   const s = (set ?? {}) as Record<string, unknown>;
   if (!Array.isArray(s.steps)) return null;
@@ -149,6 +151,8 @@ export function publishedFingerprint(set: unknown): string | null {
     const web: WebBinding | undefined = step.web ? { ...step.web } : undefined;
     delete web?.note;
     delete web?.claudeQuestion;
+    delete web?.noPress;
+    delete web?.checkValue;
     return { id: step.id, label: str(step.label), text: str(step.text), web };
   });
   return JSON.stringify(
