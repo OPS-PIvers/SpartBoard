@@ -23,6 +23,8 @@ export interface StubQuery {
   orderBy: (field: string, dir?: 'asc' | 'desc') => StubQuery;
   limit: (n: number) => StubQuery;
   startAfter: (snap: { ref: { path: string } }) => StubQuery;
+  /** Field masks are ignored: the stub returns whole docs. */
+  select: (...fields: string[]) => StubQuery;
   get: () => Promise<{ docs: StubDocSnap[]; size: number; empty: boolean }>;
 }
 
@@ -168,6 +170,7 @@ export function makeStubFirestore(
     limit: (n) => makeQuery(label, candidates, { ...opts, limit: n }),
     startAfter: (snap) =>
       makeQuery(label, candidates, { ...opts, after: snap.ref.path }),
+    select: () => makeQuery(label, candidates, opts),
     get: async () => {
       await hooks.beforeQuery?.(label);
       const docs = runQuery(candidates, opts);

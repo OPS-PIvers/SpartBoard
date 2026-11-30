@@ -198,6 +198,10 @@ export {
   markStudentVersionSessionV1,
 } from './supportStaff/studentVersions';
 export {
+  getCaseloadV1,
+  getCaseloadWorkV1,
+} from './supportStaff/caseloadCallables';
+export {
   addSupportStaffV1,
   removeSupportStaffV1,
   listSupportStaffV1,

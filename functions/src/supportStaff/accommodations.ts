@@ -44,6 +44,7 @@ import {
   liveGrant,
   loadStaffGrants,
 } from './grants';
+import { CLASS_LIVE_SECRETS, classLive, type ClassLive } from './classLive';
 
 const KEY_SET = new Set<string>(SUPPORT_ACCOMMODATION_KEYS);
 const MAX_ID = 200;
@@ -232,6 +233,23 @@ async function liveGrantsForStudent(
       .map((d) => liveGrant(d.data(), now))
       .filter((g): g is SupportStaffGrant => g !== null)
   );
+}
+
+/** Keeps grants whose teacher ClassLink still lists on the Class; one check per Class. */
+async function liveOnly(
+  grants: SupportStaffGrant[],
+  isLive: ClassLive
+): Promise<SupportStaffGrant[]> {
+  const checks = new Map<string, Promise<boolean>>();
+  const keep = await Promise.all(
+    grants.map((g) => {
+      const k = `${g.teacherUid}\u0000${g.rosterId}\u0000${g.classlinkClassId}`;
+      const hit = checks.get(k) ?? isLive(g);
+      checks.set(k, hit);
+      return hit;
+    })
+  );
+  return grants.filter((_, i) => keep[i]);
 }
 
 const pairKey = (teacherUid: string, classId: string) =>
@@ -504,13 +522,17 @@ export async function handleGetStaffAccommodations(
   db: Firestore,
   caller: SupportCaller,
   studentSourcedId: string,
-  now: number
+  now: number,
+  isLive: ClassLive = () => Promise.resolve(true)
 ): Promise<StaffAccommodationsResult> {
-  const grants = await withRosters(
-    db,
-    (await loadStaffGrants(db, caller.email, now)).filter(
-      (g) => g.studentSourcedId === studentSourcedId
-    )
+  const grants = await liveOnly(
+    await withRosters(
+      db,
+      (await loadStaffGrants(db, caller.email, now)).filter(
+        (g) => g.studentSourcedId === studentSourcedId
+      )
+    ),
+    isLive
   );
   if (grants.length === 0) {
     throw new HttpsError('permission-denied', 'Not attached to this student.');
@@ -597,7 +619,8 @@ async function authorizeSave(
   db: Firestore,
   caller: SupportCaller,
   input: SaveAccommodationsInput,
-  now: number
+  now: number,
+  isLive: ClassLive
 ): Promise<{
   role: 'teacher' | 'staff';
   teacherUid: string | null;
@@ -624,7 +647,10 @@ async function authorizeSave(
   if (input.carryIn) {
     throw new HttpsError('permission-denied', 'Only the teacher carries in.');
   }
-  const mine = grants.filter((g) => g.staffEmail === caller.email);
+  const mine = await liveOnly(
+    grants.filter((g) => g.staffEmail === caller.email),
+    isLive
+  );
   const ok =
     input.classlinkClassId === null
       ? mine.length > 0
@@ -644,9 +670,10 @@ export async function handleSaveAccommodations(
   caller: SupportCaller,
   input: SaveAccommodationsInput,
   now: number,
-  refan: (changed: SupportAccommodationKey[]) => Promise<unknown>
+  refan: (changed: SupportAccommodationKey[]) => Promise<unknown>,
+  isLive: ClassLive = () => Promise.resolve(true)
 ): Promise<{ changed: SupportAccommodationKey[] }> {
-  const auth = await authorizeSave(db, caller, input, now);
+  const auth = await authorizeSave(db, caller, input, now, isLive);
   const ref = db
     .collection(SUPPORT_ACCOMMODATIONS_COLLECTION)
     .doc(
@@ -751,7 +778,12 @@ async function supportCaller(
 
 /** `{}` returns the teacher's view; `{studentSourcedId}` returns the staff view of that student. */
 export const getSupportAccommodationsV1 = onCall(
-  { memory: '256MiB', cors: ALLOWED_ORIGINS, invoker: 'public' },
+  {
+    memory: '256MiB',
+    cors: ALLOWED_ORIGINS,
+    secrets: CLASS_LIVE_SECRETS,
+    invoker: 'public',
+  },
   async (request) => {
     await assertViewAsAllowed(request, { read: true });
     const db = admin.firestore();
@@ -763,7 +795,7 @@ export const getSupportAccommodationsV1 = onCall(
     }
     const sid = idString(raw.studentSourcedId);
     if (!sid) throw new HttpsError('invalid-argument', 'Invalid student.');
-    return handleGetStaffAccommodations(db, caller, sid, now);
+    return handleGetStaffAccommodations(db, caller, sid, now, classLive(db));
   }
 );
 
@@ -772,7 +804,7 @@ export const saveSupportAccommodationsV1 = onCall(
     memory: '256MiB',
     timeoutSeconds: 120,
     cors: ALLOWED_ORIGINS,
-    secrets: [STUDENT_PSEUDONYM_HMAC_SECRET],
+    secrets: [STUDENT_PSEUDONYM_HMAC_SECRET, ...CLASS_LIVE_SECRETS],
     invoker: 'public',
   },
   async (request) => {
@@ -785,19 +817,25 @@ export const saveSupportAccommodationsV1 = onCall(
       throw new HttpsError('internal', 'Server configuration missing.');
     }
     const now = Date.now();
-    return handleSaveAccommodations(db, caller, input, now, (changed) =>
-      refanSupportAccommodations(
-        db,
-        { hmacSecret },
-        input.studentSourcedId,
-        changed,
-        now,
-        input.classlinkClassId
-      ).catch((err: unknown) => {
-        logger.error('[supportAccommodations] re-fan failed', {
-          error: err instanceof Error ? err.message : String(err),
-        });
-      })
+    return handleSaveAccommodations(
+      db,
+      caller,
+      input,
+      now,
+      (changed) =>
+        refanSupportAccommodations(
+          db,
+          { hmacSecret },
+          input.studentSourcedId,
+          changed,
+          now,
+          input.classlinkClassId
+        ).catch((err: unknown) => {
+          logger.error('[supportAccommodations] re-fan failed', {
+            error: err instanceof Error ? err.message : String(err),
+          });
+        }),
+      classLive(db)
     );
   }
 );

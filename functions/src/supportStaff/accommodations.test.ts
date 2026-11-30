@@ -386,6 +386,32 @@ describe('who can read', () => {
   });
 });
 
+describe('a Class the teacher no longer teaches', () => {
+  const dead = () => Promise.resolve(false);
+
+  it('hides it from staff reads and refuses staff saves', async () => {
+    const stub = makeStubFirestore({ ...grant() });
+    await expect(
+      handleGetStaffAccommodations(asDb(stub.db), STAFF, 's1', NOW, dead)
+    ).rejects.toThrow(/Not attached/);
+    for (const o of [
+      { teacherUid: 't1', set: { readAloud: true } },
+      { classlinkClassId: null, set: { readAloud: true } },
+    ]) {
+      await expect(
+        handleSaveAccommodations(
+          asDb(stub.db),
+          STAFF,
+          patchInput(o),
+          NOW,
+          () => Promise.resolve(),
+          dead
+        )
+      ).rejects.toThrow(/Not attached/);
+    }
+  });
+});
+
 describe('re-fan to unstarted work', () => {
   const uid = uidForRef({ kind: 'classlink', sourcedId: 's1' }, SECRET);
   const pointer = (id: string, o: Record<string, unknown>) => ({

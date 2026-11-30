@@ -174,6 +174,8 @@ export interface PaperWrittenImportResult {
   keptScores?: { seat: number; questionId: string; score: number }[];
   /** Bubbled rubrics that differ from a teacher's override; the override was kept and the paper rubric saved beside it. */
   keptRubrics?: { seat: number; questionId: string }[];
+  /** Bubbled categories the student's own rubric lacks (D9); they were skipped. */
+  skippedRubrics?: { seat: number; questionId: string; criterionId: string }[];
   jobsCreated: number;
   pagesQueued: number;
   pagesOverQuota: number;
