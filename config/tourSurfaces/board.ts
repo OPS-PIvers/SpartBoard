@@ -73,6 +73,7 @@ export const SURFACES: TourSurfaceMap = {
       'sidebar.boards': MENU,
       'sidebar.backgrounds': MENU,
       'sidebar.gradebook': MENU,
+      'sidebar.caseload': MENU,
       'sidebar.assignments': MENU,
       'sidebar.classes': MENU,
       'sidebar.profile-settings': MENU,
@@ -207,6 +208,19 @@ export const SURFACES: TourSurfaceMap = {
     opensWith: 'assignments-hub.row:assignments-hub#row-1',
     parent: 'board.assignments-hub',
     needs: ['class'],
+  },
+  'board.caseload': {
+    label: 'Caseload page for support staff (sidebar Caseload; URL /caseload)',
+    kind: 'page',
+    opensWith: 'sidebar.caseload',
+    needs: ['student-data'],
+    files: ['components/supportStaff/caseload/'],
+    inner: {
+      'caseload.back': 'caseload.work-row:caseload#row-0',
+      'caseload.status-bucket': 'caseload.work-row:caseload#row-0',
+      'caseload.result-row': 'caseload.work-row:caseload#row-0',
+      'caseload.answers-toggle': 'caseload.work-row:caseload#row-0',
+    },
   },
   // The substitute portal; subs see its tours from Help, admins record them there.
   'board.subs-portal': {

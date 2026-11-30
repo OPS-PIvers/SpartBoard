@@ -190,6 +190,10 @@ export {
 export { purgeWritingLogs } from './writingLogPurge';
 export { purgeSupportStaffYear } from './supportStaff/purge';
 export {
+  getCaseloadV1,
+  getCaseloadWorkV1,
+} from './supportStaff/caseloadCallables';
+export {
   setWritingPeerReviewV1,
   writingPeerReviewV1,
 } from './writingPeerReview';

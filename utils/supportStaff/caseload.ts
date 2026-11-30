@@ -1,0 +1,143 @@
+// Client shapes and loaders for the Caseload page (SUPPORT_STAFF.md slice 2); mirrors functions/src/supportStaff/caseload.ts.
+import { httpsCallable } from 'firebase/functions';
+import { functions } from '@/config/firebase';
+import type { QuizQuestion, QuizResponse } from '@/types';
+
+export type CaseloadKind =
+  | 'quiz'
+  | 'video-activity'
+  | 'guided-learning'
+  | 'mini-app'
+  | 'flashcards'
+  | 'writing';
+
+export interface CaseloadStudent {
+  sourcedId: string;
+  givenName: string;
+  familyName: string;
+}
+
+export interface CaseloadWorkItem {
+  kind: CaseloadKind;
+  sessionId: string;
+  title: string;
+  createdAt: number | null;
+  openAt: number | null;
+  dueAt: number | null;
+  closeAt: number | null;
+  studentIds: string[];
+  isNew: boolean;
+}
+
+export interface CaseloadClass {
+  teacherUid: string;
+  teacherName: string;
+  rosterId: string;
+  classlinkClassId: string;
+  className: string;
+  students: CaseloadStudent[];
+  work: CaseloadWorkItem[];
+}
+
+export interface CaseloadWorkInput {
+  teacherUid: string;
+  rosterId: string;
+  kind: CaseloadKind;
+  sessionId: string;
+  /** A poll that already holds the questions skips re-reading them. */
+  skipQuestions?: boolean;
+}
+
+export type CaseloadRowStatus = 'notStarted' | 'inProgress' | 'done';
+
+export interface CaseloadWorkRow {
+  sourcedId: string;
+  status: CaseloadRowStatus;
+  percent: number | null;
+  awaitingGrade: boolean;
+  submittedAt: number | null;
+  answered: number | null;
+  response: QuizResponse | null;
+}
+
+export interface CaseloadWorkResult {
+  kind: CaseloadKind;
+  sessionId: string;
+  title: string;
+  dueAt: number | null;
+  rows: CaseloadWorkRow[];
+  /** Quiz: every one of the caller's students has submitted, so answers show. */
+  answersShown: boolean;
+  questions: QuizQuestion[] | null;
+}
+
+/** Where the page gets its data; the dev harness swaps in fixtures. */
+export interface CaseloadSource {
+  loadCaseload: () => Promise<CaseloadClass[]>;
+  /** `opening` marks the work as seen; polls pass false. */
+  loadWork: (
+    input: CaseloadWorkInput,
+    opening: boolean
+  ) => Promise<CaseloadWorkResult>;
+}
+
+export const callableCaseloadSource: CaseloadSource = {
+  loadCaseload: async () => {
+    const call = httpsCallable<
+      Record<string, never>,
+      { classes: CaseloadClass[] }
+    >(functions, 'getCaseloadV1');
+    return (await call({})).data.classes;
+  },
+  loadWork: async (input, opening) => {
+    const call = httpsCallable<
+      CaseloadWorkInput & { opening: boolean },
+      CaseloadWorkResult
+    >(functions, 'getCaseloadWorkV1');
+    return (await call({ ...input, opening })).data;
+  },
+};
+
+/** "Last, First"; a student ClassLink can't name shows as "Student". */
+export function caseloadStudentName(s: CaseloadStudent | undefined): string {
+  if (!s) return 'Student';
+  const last = s.familyName.trim();
+  const first = s.givenName.trim();
+  if (last && first) return `${last}, ${first}`;
+  return last || first || 'Student';
+}
+
+export function compareCaseloadStudents(
+  a: CaseloadStudent,
+  b: CaseloadStudent
+): number {
+  return caseloadStudentName(a).localeCompare(
+    caseloadStudentName(b),
+    undefined,
+    { sensitivity: 'base' }
+  );
+}
+
+const DATE = new Intl.DateTimeFormat(undefined, {
+  month: 'short',
+  day: 'numeric',
+});
+const DATE_TIME = new Intl.DateTimeFormat(undefined, {
+  month: 'short',
+  day: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit',
+});
+
+/** One short line under a work row: when it opens if scheduled, else when it is due. */
+export function caseloadWorkWhen(
+  item: Pick<CaseloadWorkItem, 'openAt' | 'dueAt'>,
+  now: number
+): string {
+  if (item.openAt !== null && item.openAt > now)
+    return `Opens ${DATE.format(item.openAt)}`;
+  if (item.dueAt !== null) return `Due ${DATE.format(item.dueAt)}`;
+  return '';
+}
+
+export const formatCaseloadTime = (ms: number): string => DATE_TIME.format(ms);
