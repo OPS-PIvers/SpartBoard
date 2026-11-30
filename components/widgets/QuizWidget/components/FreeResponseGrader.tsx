@@ -1124,9 +1124,9 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
   const hasReplay = !!writingPlayback || recordView != null;
   const showPlayback = hasReplay && playbackOpenKey === targetKey;
   const isPaperAnswer = !!textEntry && isPaperWrittenAnswer(textEntry);
-  // A landed or edited transcript rewrites the snapshot server-side; rehydrate so stale highlights never save back.
+  // A landed transcript or newer bubbled score rewrites the grade server-side; rehydrate so stale values never save back.
   const hydrateKey = isPaperAnswer
-    ? `${targetKey}::${textEntry?.paperScanId ?? ''}::${textEntry?.paperTranscript ?? ''}::${textEntry?.answer ?? ''}`
+    ? `${targetKey}::${textEntry?.paperScanId ?? ''}::${textEntry?.paperTranscript ?? ''}::${textEntry?.answer ?? ''}::${savedGrade?.paperScore?.scanId ?? ''}`
     : targetKey;
   if (hydrateKey !== hydrationKey) {
     setHydrationKey(hydrateKey);

@@ -919,6 +919,17 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  // Print button on the full rubric table.
+  'rubric-print': {
+    label: 'Print rubrics',
+    icon: Printer,
+    description: 'Teachers print a rubric from the full rubric table.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   // Web tours played on other websites by the Chrome extension (CHROME_EXTENSION.md T12); will gate authoring and /tour/{setId}.
   'web-tours': {
     label: 'Web tours',
@@ -2090,6 +2101,17 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: RefreshCw,
     description:
       'SpartBoard refreshes itself after an important update. It waits until no one is using the page.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'class-read-aloud': {
+    label: 'Quiz: read aloud for the whole class',
+    icon: Volume2,
+    description:
+      'A Read aloud switch in the quiz Assign steps. It reads the quiz aloud to every student.',
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',

@@ -39,6 +39,7 @@ import {
 } from './paperBatchPlan';
 import {
   PAPER_HANDWRITTEN_FEATURE,
+  PAPER_SCORE_BUBBLES_FEATURE,
   type PaperRowGroup,
 } from './paperWrittenTypes';
 import {
@@ -407,6 +408,9 @@ function toPaperQuestion(raw: unknown): PaperQuestion | null {
         }
       : {}),
     ...(typeof raw.maxWords === 'number' ? { maxWords: raw.maxWords } : {}),
+    ...(typeof raw.points === 'number' && Number.isFinite(raw.points)
+      ? { points: raw.points }
+      : {}),
     ...(isPaperBoxSize(raw.paperBoxSize)
       ? { paperBoxSize: raw.paperBoxSize }
       : {}),
@@ -701,8 +705,17 @@ export async function handleCreateTeammatePaperBatch(
       actor.email ?? null,
       actor.uid
     ));
+  const scoreOn =
+    writtenOn &&
+    !!deps.isFeatureGranted &&
+    (await deps.isFeatureGranted(
+      PAPER_SCORE_BUBBLES_FEATURE,
+      actor.email ?? null,
+      actor.uid
+    ));
   const analysis = analyzePaperQuiz(questions, {
     written: writtenOn,
+    scoreBubbles: scoreOn,
     fib: true,
     sections: content.sections,
     order: content.order,

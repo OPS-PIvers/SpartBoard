@@ -365,9 +365,20 @@ function planVersions(
         ? e.size
         : size;
     }, 'S');
-  const entries = first.entries.map((e, i) =>
-    e.kind === 'written' ? { ...e, size: sizeAt(i) } : e
-  );
+  // A score row is sized to the most points any version asks at that slot (QUIZ_PAPER_SCORE_BUBBLES.md D13).
+  const pointsAt = (i: number): number =>
+    Math.max(
+      0,
+      ...versions.map((v) => {
+        const e = v.analysis.entries[i];
+        return e.kind === 'written' ? (e.points ?? 0) : 0;
+      })
+    );
+  const entries = first.entries.map((e, i) => {
+    if (e.kind !== 'written') return e;
+    const points = pointsAt(i);
+    return { ...e, size: sizeAt(i), ...(points > 0 ? { points } : {}) };
+  });
   const sizeById = new Map(
     entries.flatMap((e) =>
       e.kind === 'written' ? [[e.questionId, e.size]] : []
