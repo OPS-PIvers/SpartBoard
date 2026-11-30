@@ -9,7 +9,11 @@ import {
   CLASSLINK_CLIENT_SECRET,
   CLASSLINK_TENANT_URL,
 } from '../secrets';
-import { loadTaughtClassEnrollment } from '../studentIdentity';
+import {
+  loadClassStudentIds,
+  loadTaughtClassEnrollment,
+  loadTeacherClassIds,
+} from '../studentIdentity';
 import { assertViewAsAllowed } from '../viewAsGuard';
 import {
   handleAddSupportStaff,
@@ -17,19 +21,41 @@ import {
   handleListSupportStaffLog,
   handleRemoveSupportStaff,
   handleRosterDeleted,
+  handleSuggestSupportStaffStudents,
   type SupportStaffCaller,
   type SupportStaffDeps,
 } from './teacherRoute';
 
+const creds = () => ({
+  classlinkClientId: CLASSLINK_CLIENT_ID.value(),
+  classlinkClientSecret: CLASSLINK_CLIENT_SECRET.value(),
+  tenantUrl: CLASSLINK_TENANT_URL.value(),
+});
+
+// Caps ClassLink requests for staff who teach many sections.
+const MAX_STAFF_CLASSES = 30;
+
+async function staffClassStudents(
+  staffEmail: string,
+  skipClassId: string
+): Promise<Set<string> | null> {
+  const classIds = await loadTeacherClassIds(staffEmail, creds());
+  if (!classIds) return null;
+  const ids = [...classIds].filter((id) => id !== skipClassId);
+  const lists = await Promise.all(
+    ids
+      .slice(0, MAX_STAFF_CLASSES)
+      .map((id) => loadClassStudentIds(id, creds()))
+  );
+  return new Set(lists.flatMap((l) => [...l]));
+}
+
 const liveDeps: SupportStaffDeps = {
   now: () => Date.now(),
   taughtClassEnrollment: (email, classId) =>
-    loadTaughtClassEnrollment(email, classId, {
-      classlinkClientId: CLASSLINK_CLIENT_ID.value(),
-      classlinkClientSecret: CLASSLINK_CLIENT_SECRET.value(),
-      tenantUrl: CLASSLINK_TENANT_URL.value(),
-    }),
+    loadTaughtClassEnrollment(email, classId, creds()),
   mockClassesOpen: () => process.env.GCLOUD_PROJECT === 'spartboard-dev',
+  staffClassStudents,
 };
 
 function callerOf(request: CallableRequest): SupportStaffCaller | null {
@@ -74,6 +100,19 @@ export const removeSupportStaffV1 = onCall(OPTIONS, async (request) => {
     liveDeps
   );
 });
+
+export const suggestSupportStaffStudentsV1 = onCall(
+  OPTIONS,
+  async (request) => {
+    await assertViewAsAllowed(request, { read: true });
+    return handleSuggestSupportStaffStudents(
+      admin.firestore(),
+      callerOf(request),
+      request.data,
+      liveDeps
+    );
+  }
+);
 
 export const listSupportStaffV1 = onCall(OPTIONS, async (request) => {
   await assertViewAsAllowed(request, { read: true });

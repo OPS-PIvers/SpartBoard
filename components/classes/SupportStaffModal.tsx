@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FirebaseError } from 'firebase/app';
-import { History, Lock, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { History, Lock, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import { SearchField } from '@/components/common/SearchField';
 import { StaffEmailInput } from '@/components/common/StaffEmailInput';
@@ -19,6 +19,7 @@ import {
   listSupportStaff,
   listSupportStaffLog,
   removeSupportStaff,
+  suggestSupportStaffStudents,
   supportStaffStudentKey,
 } from '@/utils/supportStaff/api';
 import type {
@@ -26,13 +27,9 @@ import type {
   SupportStaffLogRow,
 } from '@/utils/supportStaff/contract';
 
-/** Layout options shown to Paul; one is kept once he picks. */
-export type SupportStaffLayout = 'steps' | 'inline' | 'grid';
-
 interface SupportStaffModalProps {
   roster: ClassRoster;
   onClose: () => void;
-  layout?: SupportStaffLayout;
 }
 
 interface Row {
@@ -66,16 +63,7 @@ const labelCls =
 export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
   roster,
   onClose,
-  layout: layoutProp = 'steps',
 }) => {
-  // Temporary: lets the dev harness show each layout option.
-  const layoutParam = import.meta.env.DEV
-    ? new URLSearchParams(window.location.search).get('layout')
-    : null;
-  const layout: SupportStaffLayout =
-    layoutParam === 'inline' || layoutParam === 'grid'
-      ? layoutParam
-      : layoutProp;
   const { t } = useTranslation();
   const { orgId, user } = useAuth();
   const myEmail = user?.email?.toLowerCase() ?? '';
@@ -94,13 +82,15 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
   const [drafts, setDrafts] = useState<Record<string, Set<string>>>({});
   // Staff picked in this dialog who have no saved students yet.
   const [added, setAdded] = useState<string[]>([]);
-  // The one staff member being added or edited (steps and inline layouts).
+  // The one staff member being added or edited.
   const [active, setActive] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [email, setEmail] = useState('');
   const [search, setSearch] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Students pre-selected from each new staff member's own ClassLink classes; null while checking.
+  const [suggested, setSuggested] = useState<Record<string, number | null>>({});
 
   const errorText = (err: unknown): string => {
     if (err instanceof FirebaseError && USER_ERRORS.has(err.code))
@@ -245,6 +235,20 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
     setAdded((prev) => [...prev, e]);
     setDrafts((prev) => ({ ...prev, [e]: new Set() }));
     setActive(e);
+    if (!isTestClass) {
+      setSuggested((prev) => ({ ...prev, [e]: null }));
+      const inClass = new Set(rows.map((r) => r.key));
+      suggestSupportStaffStudents({ rosterId: roster.id, staffEmail: e })
+        .then((ids) => {
+          const keys = ids.filter((k) => inClass.has(k));
+          setDrafts((prev) =>
+            prev[e] ? { ...prev, [e]: new Set([...prev[e], ...keys]) } : prev
+          );
+          setSuggested((prev) => ({ ...prev, [e]: keys.length }));
+        })
+        // Suggestions are optional; the teacher can still select by hand.
+        .catch(() => setSuggested((prev) => ({ ...prev, [e]: 0 })));
+    }
     setEmail('');
     setSearch('');
     setError(null);
@@ -502,6 +506,25 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
     );
   };
 
+  const suggestNote = (staff: string) => {
+    const n = suggested[staff];
+    if (n === undefined || n === 0) return null;
+    return (
+      <p className="text-xs text-slate-500 mb-2">
+        {n === null
+          ? t('supportStaff.suggestChecking', {
+              defaultValue: 'Checking ClassLink for {{name}}’s students…',
+              name: staffName(staff),
+            })
+          : t('supportStaff.suggested', {
+              defaultValue:
+                'Students in {{name}}’s ClassLink classes are already selected.',
+              name: staffName(staff),
+            })}
+      </p>
+    );
+  };
+
   const saveButtons = (staff: string, isNew: boolean) => (
     <div className="flex justify-center gap-2 mt-3">
       <button
@@ -621,8 +644,6 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
     </button>
   );
 
-  // --- Layout A: pick a person, then their students ------------------------
-
   const stepsBody = () => {
     const newStaff = added.find((a) => a === active);
     const editingSaved =
@@ -702,6 +723,7 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
                     name: staffName(active),
                   })}
                 </h3>
+                {newStaff && suggestNote(active)}
                 {checklist(active)}
                 {errorLine}
                 {saveButtons(active, !editingSaved)}
@@ -713,215 +735,6 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
       </>
     );
   };
-
-  // --- Layout B: each person's students open under their row ---------------
-
-  const inlineBody = () => (
-    <>
-      {statusLine ?? (
-        <ul className="divide-y divide-slate-100 border-y border-slate-100">
-          {staffColumns.map((staff, i) => {
-            const entry = listed.find((e) => e.staffEmail === staff);
-            const open = active === staff;
-            return (
-              <li key={staff} className="py-2.5">
-                <div className="flex flex-wrap items-start gap-x-3 gap-y-1">
-                  <div className="flex-1 min-w-48">
-                    {personHead(staff)}
-                    {entry && !open && studentSummary(entry)}
-                  </div>
-                  {!open && rowButtons(staff, `row-${i + 1}`, true)}
-                  {open && !entry && (
-                    <button
-                      type="button"
-                      onClick={() => close(staff)}
-                      aria-label={t('common.cancel', {
-                        defaultValue: 'Cancel',
-                      })}
-                      {...tourAttr('support-staff.cancel-add')}
-                      className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  )}
-                </div>
-                {open && (
-                  <div className="mt-2">
-                    <h3 className={labelCls}>
-                      {t('supportStaff.studentsFor', {
-                        defaultValue: 'Students {{name}} can see',
-                        name: staffName(staff),
-                      })}
-                    </h3>
-                    {checklist(staff)}
-                    {errorLine}
-                    {saveButtons(staff, !entry)}
-                  </div>
-                )}
-              </li>
-            );
-          })}
-          {!active && (
-            <li className="py-3">
-              {staffInput(
-                t('supportStaff.addPlaceholder', {
-                  defaultValue: 'Add support staff by name or email',
-                })
-              )}
-            </li>
-          )}
-        </ul>
-      )}
-      {!active && errorLine}
-    </>
-  );
-
-  // --- Layout C: students down the side, staff across the top --------------
-
-  const gridDirty = staffColumns.some(changed);
-  const gridBody = () => (
-    <>
-      {statusLine ?? (
-        <>
-          <div className="mb-3">
-            {staffInput(
-              t('supportStaff.addPlaceholder', {
-                defaultValue: 'Add support staff by name or email',
-              })
-            )}
-          </div>
-          {staffColumns.length === 0 ? (
-            emptyLine
-          ) : (
-            <>
-              {searchBox}
-              <div className="border border-slate-200 rounded-xl max-h-96 overflow-auto scroll-inset pb-1">
-                <table className="w-full text-sm border-collapse">
-                  <thead className="sticky top-0 bg-white z-10">
-                    <tr className="border-b border-slate-200">
-                      <th className="text-left font-bold text-xxs text-slate-500 uppercase tracking-widest px-3 py-2 align-bottom">
-                        {t('supportStaff.studentColumn', {
-                          defaultValue: 'Student',
-                        })}
-                      </th>
-                      {staffColumns.map((staff, i) => {
-                        const entry = listed.find(
-                          (e) => e.staffEmail === staff
-                        );
-                        const removable =
-                          !entry ||
-                          entry.students.some((s) => s.route === 'teacher');
-                        return (
-                          <th
-                            key={staff}
-                            className="px-2 py-2 align-bottom w-28 font-bold text-xs text-slate-800"
-                          >
-                            <div className="flex flex-col items-center gap-0.5">
-                              <span
-                                className="wrap-break-word hyphens-auto text-center leading-tight"
-                                title={staff}
-                              >
-                                {staffName(staff)}
-                              </span>
-                              {removable && (
-                                <button
-                                  type="button"
-                                  onClick={() => void remove(staff)}
-                                  disabled={busy}
-                                  {...tourFieldAttr(
-                                    'support-staff.remove',
-                                    'support-staff',
-                                    `row-${i + 1}`
-                                  )}
-                                  className="text-xxs font-bold text-brand-red-primary hover:underline disabled:opacity-50"
-                                >
-                                  {t('supportStaff.remove', {
-                                    defaultValue: 'Remove',
-                                  })}
-                                </button>
-                              )}
-                            </div>
-                          </th>
-                        );
-                      })}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {shownRows.map((r, ri) => (
-                      <tr
-                        key={r.key}
-                        className="border-b border-slate-100 last:border-b-0 hover:bg-slate-50"
-                      >
-                        <td className="px-3 py-1.5 text-slate-800">{r.name}</td>
-                        {staffColumns.map((staff) => {
-                          const isLocked = lockedOf(staff).has(r.key);
-                          return (
-                            <td key={staff} className="text-center py-1.5">
-                              <input
-                                type="checkbox"
-                                checked={pickedOf(staff).has(r.key)}
-                                disabled={isLocked || busy}
-                                onChange={() => toggle(staff, r.key)}
-                                aria-label={`${staffName(staff)}: ${r.name}`}
-                                title={
-                                  isLocked
-                                    ? t('supportStaff.adminLocked', {
-                                        defaultValue:
-                                          'An admin added this student.',
-                                      })
-                                    : undefined
-                                }
-                                {...tourFieldAttr(
-                                  'support-staff.student',
-                                  'support-staff',
-                                  `row-${ri + 1}`
-                                )}
-                                className="rounded-sm border-slate-300 text-brand-blue-primary focus:ring-brand-blue-primary disabled:opacity-50"
-                              />
-                            </td>
-                          );
-                        })}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              {handMadeNote}
-              {errorLine}
-              <div className="flex justify-center gap-2 mt-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDrafts({});
-                    setAdded([]);
-                    setError(null);
-                  }}
-                  disabled={busy || !gridDirty}
-                  {...tourAttr('support-staff.cancel-edit')}
-                  className={`${btnQuiet} disabled:opacity-50`}
-                >
-                  {t('supportStaff.discard', {
-                    defaultValue: 'Undo changes',
-                  })}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void save(staffColumns.filter(changed))}
-                  disabled={busy || !gridDirty}
-                  {...tourAttr('support-staff.save')}
-                  className={btnPrimary}
-                >
-                  {t('supportStaff.saveChanges', {
-                    defaultValue: 'Save changes',
-                  })}
-                </button>
-              </div>
-            </>
-          )}
-        </>
-      )}
-    </>
-  );
 
   const footer = (
     <div className="flex justify-center">
@@ -956,13 +769,7 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
         })}
       </p>
 
-      <section className="mb-5">
-        {layout === 'grid'
-          ? gridBody()
-          : layout === 'inline'
-            ? inlineBody()
-            : stepsBody()}
-      </section>
+      <section className="mb-5">{stepsBody()}</section>
 
       <section>
         <button

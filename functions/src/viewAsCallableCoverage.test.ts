@@ -29,6 +29,7 @@ const CALLABLE_MODES: Record<string, Mode> = {
   getQuizArtifactPlaybackUrl: 'read',
   getStudentClassDirectoryV1: 'read',
   listSupportStaffV1: 'read',
+  suggestSupportStaffStudentsV1: 'read',
   listSupportStaffLogV1: 'read',
   reportStudentLoadIssueV1: 'read',
   reportTransactionFailureV1: 'read',
