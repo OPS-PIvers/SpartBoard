@@ -59,6 +59,13 @@ export interface PlaybackHost {
   openTab(url: string): Promise<number>;
   /** Brings an open tab and its window to the front; false when the tab is gone. */
   focusTab(tabId: number): Promise<boolean>;
+  /** Starts a pick for this check's step in its own tab; false when nothing can take the fix. Absent = no Pick in a check. */
+  pickHere?(
+    tabId: number,
+    setId: string,
+    stepId: string,
+    n: number
+  ): Promise<boolean>;
   /** An open tab's top address, or null when the tab is gone. */
   tabUrl(tabId: number): Promise<string | null>;
   navigate(tabId: number, url: string): Promise<void>;
@@ -331,6 +338,7 @@ export function createPlaybackController(host: PlaybackHost) {
             check: (settled && rec.results?.[step.id]) || ('pending' as const),
           }
         : {}),
+      ...checkExtras(rec, step, settled),
     };
     const next = shownIn === 0 && !rec.check ? aheadOf(rec) : undefined;
     const back = takeBackFor(rec) !== null;
@@ -631,6 +639,26 @@ export function createPlaybackController(host: PlaybackHost) {
       postProgress(rec, before);
       return moveRun(rec, toTabId, { url: 'about:blank' });
     });
+  }
+
+  /** What a check that runs itself adds to the tip: why it stopped on a found step, or that a problem step can be picked here. */
+  function checkExtras(
+    rec: TabRecord,
+    step: PlaybackStep,
+    settled: boolean
+  ): { checkWait?: 'press' | 'value'; canPick?: true } {
+    if (!rec.check || !rec.auto || !settled || step.message) return {};
+    const result = rec.results?.[step.id];
+    if (result === 'found')
+      return step.press === undefined
+        ? {
+            checkWait:
+              step.action === 'type' || step.action === 'select'
+                ? 'value'
+                : 'press',
+          }
+        : {};
+    return result && host.pickHere ? { canPick: true } : {};
   }
 
   /** Go to {host} (X2, X3, X6): finishes a message before a switch, then reuses the run's tab on that site or opens one. */
@@ -1379,6 +1407,21 @@ export function createPlaybackController(host: PlaybackHost) {
         }
         if (action === 'go') {
           await goSite(rec);
+          return;
+        }
+        if (action === 'pick') {
+          const step = rec.state.tour.steps[rec.state.index];
+          if (!rec.check || !rec.auto || !step || !host.pickHere) return;
+          const taken = await host.pickHere(
+            tabId,
+            rec.state.tour.id,
+            step.id,
+            rec.state.index + 1
+          );
+          if (!taken) return;
+          // The author stays on the site to pick; the check runs again once the fix lands.
+          delete rec.editorTabId;
+          await dispatch(rec, { type: 'exit' });
           return;
         }
         await dispatch(rec, { type: action });

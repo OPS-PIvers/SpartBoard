@@ -183,6 +183,8 @@ export type RecorderPortMessage =
       stepId: string;
       why: 'cancelled' | 'failed';
     }
+  /** A step was fixed from a check on the site, and saved: the editor checks the tour again. */
+  | { type: 'recorder/recheck'; setId: string }
   /** A `recorder/record` is over: how many steps it added, or that the site couldn't be opened. */
   | {
       type: 'recorder/record-ended';
@@ -196,7 +198,11 @@ export function parseRecorderPortMessage(
   msg: unknown
 ): RecorderPortMessage | null {
   if (!isObj(msg) || !isStr(msg.setId, 128)) return null;
-  if (msg.type === 'recorder/attached' || msg.type === 'recorder/stopped')
+  if (
+    msg.type === 'recorder/attached' ||
+    msg.type === 'recorder/stopped' ||
+    msg.type === 'recorder/recheck'
+  )
     return Object.keys(msg).length === 2
       ? { type: msg.type, setId: msg.setId }
       : null;

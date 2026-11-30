@@ -72,7 +72,12 @@ Each is one PR into `dev-paul`.
 3. **Record from here on the Page bar.** S7 at protocol 18 (`RECORD_BAR_PROTOCOL`, extension 0.1.59): the bar opens with **Start recording**, each click lands in the tour after the step it started from, the bar counts them, and **Done** returns to SpartBoard with "N steps added." An older extension, or a tour with no page to open yet, keeps the side panel.
    Not built: Undo removing the whole batch (each recorded step is its own save today), and selecting the batch on return (the last step is selected).
 4. **The check runs itself.** K3, K5, K6 and K7's return to SpartBoard, at protocol 19 (`AUTO_CHECK_PROTOCOL`, extension 0.1.60). ADR 0013 takes effect here. The editor sends the steps the check does itself (`press`); the frame that finds a step clearly shows it for 700 ms, does it, and the run moves on. A weak or missing step, a step set to **Stop for me**, and a Type or Choose step with no check value wait for the author as before. Only `web-tour/check` carries `press`: the editor strips it from a learner start and the extension ignores it there.
-   Not built, now slice 4b: K4 (pick the right control in place), Check from here, S2 to S4 (playing up to a step for a fix or a recording), K7's summary line, and words on the site that say why the check stopped.
+   4b. **The check says why it stopped, and a missing step is fixed where it stopped.** K4 and K7's summary line, at protocol 20 (`PICK_IN_CHECK_PROTOCOL`, extension 0.1.61).
+   - A check plays in the tour's one site tab (S1), the tab its fixes and recordings use.
+   - A found step the run leaves to the author says so on the tip: "The check stops here. Press it yourself, or press Next to skip it."
+   - A step that is Not found, Weak or Matches more than one offers **Pick the right control**. That press starts the pick in the check's own tab, with the menu or dialog the earlier steps opened still there. The click fixes the step, and the editor runs the check again by itself (`recorder/recheck`), because a changed Target expires the old results (C13). The author stays on the site throughout.
+   - The check ends with what it found: "All 14 steps found. 2 fixed on the site." or "12 of 14 steps found."
+     4c. **Not built:** Check from here, and S2 to S4 (playing up to a step for Fix on site and Record from here).
 5. **F1 and F3**, written once the editor has stopped moving.
 
 ## Open

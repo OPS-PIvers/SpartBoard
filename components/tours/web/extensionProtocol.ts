@@ -13,7 +13,7 @@ import {
 } from '@/types';
 
 /** Bumped additively when a message type is added; the page checks it before using a feature. */
-export const EXTENSION_PROTOCOL_VERSION = 19;
+export const EXTENSION_PROTOCOL_VERSION = 20;
 
 /** Protocol 4: locators may carry `heading`, `pageTitle` and `attrs`, and steps report `score` matches. */
 export const SCORED_MATCH_PROTOCOL = 4;
@@ -68,6 +68,9 @@ export const RECORD_BAR_PROTOCOL = 18;
 
 /** Protocol 19: a check may name the steps it does itself (`press`); older extensions get none and the author drives every step. */
 export const AUTO_CHECK_PROTOCOL = 19;
+
+/** Protocol 20: a check plays in the tour's one site tab, says why it stopped, and offers Pick the right control, after which `recorder/recheck` asks the editor to check again. */
+export const PICK_IN_CHECK_PROTOCOL = 20;
 
 /** The longest text a check types or chooses on a step. */
 export const MAX_CHECK_VALUE = 200;

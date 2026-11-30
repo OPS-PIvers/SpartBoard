@@ -30,8 +30,11 @@ import {
 } from '@/components/tours/web/recorderProtocol';
 import {
   handleIntakePort,
+  fixHere,
   handleRecorderPort,
   installRecorder,
+  setSiteTab,
+  siteTabOf,
 } from './recorder/worker';
 import { isTrustedSender } from './sender';
 import { chromeHost, PLAYBACK_ALARM } from './playback/chromeHost';
@@ -123,7 +126,10 @@ const post = (setId: string, msg: WebTourPortPost) => {
   }
 };
 
-const playback = createPlaybackController(chromeHost(post));
+const playback = createPlaybackController({
+  ...chromeHost(post),
+  pickHere: fixHere,
+});
 const tourLoads = createTourLoadCache(() => Date.now());
 
 /** Loads a published tour and arms it, in `tab` when that's already on the tour's site (H5). */
@@ -454,11 +460,26 @@ const handle = createExternalHandler({
   // Starting ends any other tour first, so its exit reaches its run before a new run begins.
   startWebTour: async (message, fromTabId) => {
     const parsed = toPlayback(message);
+    // A check plays in the tour's one site tab, the same one its fixes and recordings use.
+    const site = parsed.check ? await siteTabOf(message.tour.setId) : null;
     const tabId = await playback.start(
       parsed.check && fromTabId !== undefined
         ? { ...parsed, editorTabId: fromTabId }
-        : parsed
+        : parsed,
+      site ?? undefined
     );
+    if (parsed.check) {
+      await setSiteTab(message.tour.setId, tabId);
+      if (site !== null) {
+        const tab = await chrome.tabs
+          .update(tabId, { active: true })
+          .catch(() => null);
+        if (tab)
+          await chrome.windows
+            .update(tab.windowId, { focused: true })
+            .catch(() => undefined);
+      }
+    }
     await runs.forget(message.tour.setId);
     return tabId;
   },

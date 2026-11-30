@@ -45,6 +45,10 @@ export interface OverlayState {
   picture: WebTourPictureBytes | null;
   /** Set only in check mode (C12). */
   check?: OverlayCheck;
+  /** A check that runs itself left this found step to the author: to press it, or to type or choose in it. */
+  checkWait?: 'press' | 'value';
+  /** A check's problem step can be fixed here: the tip offers Pick the right control. */
+  canPick?: true;
   /** Armed only: offer a button that opens the tour's start page. */
   goStart?: boolean;
   /** The next step, shown as soon as this frame finds its target under `token`, before the service worker says so. */
@@ -71,7 +75,7 @@ export interface OverlayAhead {
 }
 
 export type OverlayAction =
-  'next' | 'back' | 'exit' | 'start' | 'takeBack' | 'go';
+  'next' | 'back' | 'exit' | 'start' | 'takeBack' | 'go' | 'pick';
 
 const MAX_TEXT = 4000;
 const STATUSES: readonly OverlayStatus[] = [
@@ -170,6 +174,8 @@ export function parseOverlayState(raw: unknown): OverlayState | null {
   const aimed = 'target' in raw;
   const messaging = 'message' in raw;
   const going = 'go' in raw;
+  const waiting = 'checkWait' in raw;
+  const picking = 'canPick' in raw;
   const keys = [
     ...KEYS,
     ...(checking ? ['check'] : []),
@@ -181,6 +187,8 @@ export function parseOverlayState(raw: unknown): OverlayState | null {
     ...(aimed ? ['target'] : []),
     ...(messaging ? ['message'] : []),
     ...(going ? ['go'] : []),
+    ...(waiting ? ['checkWait'] : []),
+    ...(picking ? ['canPick'] : []),
   ];
   if (!hasExactKeys(raw, keys)) return null;
   const r = raw as Record<string, unknown>;
@@ -188,6 +196,12 @@ export function parseOverlayState(raw: unknown): OverlayState | null {
     return null;
   const check = CHECKS.find((c) => c === r.check);
   if (checking && !check) return null;
+  if (
+    waiting &&
+    (!check || (r.checkWait !== 'press' && r.checkWait !== 'value'))
+  )
+    return null;
+  if (picking && (!check || r.canPick !== true)) return null;
   const ahead = looking ? parseAhead(r.ahead) : null;
   if (looking && !ahead) return null;
   const skipped = r.skipped;
@@ -236,6 +250,8 @@ export function parseOverlayState(raw: unknown): OverlayState | null {
     observe: r.observe,
     picture,
     ...(check ? { check } : {}),
+    ...(waiting ? { checkWait: r.checkWait as 'press' | 'value' } : {}),
+    ...(picking ? { canPick: true as const } : {}),
     ...(offering ? { goStart: r.goStart as boolean } : {}),
     ...(ahead ? { ahead } : {}),
     ...(skipping ? { skipped: skipped as number[] } : {}),

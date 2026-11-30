@@ -40,6 +40,8 @@ Add it to the `ExtensionMessage` union and `MESSAGE_SPECS` in `extensionProtocol
 
 ## Playback performance
 
+`scripts/bench/pickInCheck.ts` runs a check whose second step can't be found, presses Pick the right control and clicks the real control, and prints the fix and the ask to check again.
+
 `scripts/bench/autoCheckCheck.ts` runs an author's check that presses for itself, then the same tour as a learner's, and prints which presses the page heard.
 
 `scripts/bench/fixBarCheck.ts` runs one Fix on site through the built bench extension with no side panel (`node scripts/build.ts --bench && node scripts/bench/fixBarCheck.ts`) and prints the step the editor would get.

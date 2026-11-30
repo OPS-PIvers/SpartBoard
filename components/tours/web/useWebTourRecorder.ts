@@ -52,6 +52,7 @@ export function useWebTourRecorder({
   onRepicked,
   onFixEnded,
   onRecordEnded,
+  onRecheck,
 }: {
   setId: string;
   title: string;
@@ -62,6 +63,8 @@ export function useWebTourRecorder({
   onFixEnded?: (stepId: string, why: 'cancelled' | 'failed') => void;
   /** A recording on the site ended: how many steps it added, or that the site couldn't be opened. */
   onRecordEnded?: (added: number, failed: boolean) => void;
+  /** A fix made from a check on the site has been saved; the tour is ready to be checked again. */
+  onRecheck?: () => void;
 }): {
   link: RecorderLink;
   connect: () => void;
@@ -80,6 +83,7 @@ export function useWebTourRecorder({
   const pendingRepick = useRef<object | null>(null);
   const onFixEndedRef = useRef(onFixEnded);
   const onRecordEndedRef = useRef(onRecordEnded);
+  const onRecheckRef = useRef(onRecheck);
   const done = useRef(new Set<string>());
   const queue = useRef<Promise<void>>(Promise.resolve());
 
@@ -88,7 +92,8 @@ export function useWebTourRecorder({
     onRepickedRef.current = onRepicked;
     onFixEndedRef.current = onFixEnded;
     onRecordEndedRef.current = onRecordEnded;
-  }, [onStep, onRepicked, onFixEnded, onRecordEnded]);
+    onRecheckRef.current = onRecheck;
+  }, [onStep, onRepicked, onFixEnded, onRecordEnded, onRecheck]);
 
   const wanted = useRef(false);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -166,6 +171,13 @@ export function useWebTourRecorder({
             const pending = pendingRepick.current;
             pendingRepick.current = null;
             if (pending) post(pending);
+          }
+          if (msg.type === 'recorder/recheck') {
+            // Queued behind the fix it follows, so that fix is saved first.
+            queue.current = queue.current.then(() => {
+              if (port.current === p) onRecheckRef.current?.();
+            });
+            return;
           }
           if (msg.type === 'recorder/record-ended') {
             onRecordEndedRef.current?.(msg.added, msg.failed);

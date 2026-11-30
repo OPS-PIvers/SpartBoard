@@ -85,6 +85,8 @@ interface BarFix extends RecorderPick {
   /** Recording new steps into the tour; `stepId` is empty and `count` is how many it has added. */
   record?: boolean;
   count?: number;
+  /** Picked from a check on the site: the author stays there and the editor runs the check again. */
+  recheck?: boolean;
 }
 
 const readBar = async (): Promise<BarFix | null> => {
@@ -336,6 +338,61 @@ async function openFix(
   return true;
 }
 
+const readSites = async (): Promise<Record<string, number>> => {
+  const sites = (await session.get(SITE_TABS_KEY))[SITE_TABS_KEY] as
+    Record<string, number> | undefined;
+  return sites && typeof sites === 'object' ? sites : {};
+};
+
+/** The tour's one site tab if it is still open, so a check plays in it too. */
+export async function siteTabOf(setId: string): Promise<number | null> {
+  const known = (await readSites())[setId];
+  if (known === undefined) return null;
+  const tab = await chrome.tabs.get(known).catch(() => null);
+  return tab?.id ?? null;
+}
+
+/** Makes `tabId` the tour's site tab, e.g. the one its check just played in. */
+export async function setSiteTab(setId: string, tabId: number): Promise<void> {
+  await session.set({
+    [SITE_TABS_KEY]: { ...(await readSites()), [setId]: tabId },
+  });
+}
+
+/** A check's Pick the right control: the next click in the check's own tab fixes that step. False when nothing can take the fix. */
+export async function fixHere(
+  tabId: number,
+  setId: string,
+  stepId: string,
+  n: number
+): Promise<boolean> {
+  if ((await getChromeProfile()) !== 'staff' || !ports.has(setId)) return false;
+  const tab = await chrome.tabs.get(tabId).catch(() => null);
+  if (!tab?.url?.startsWith('https:') || !toUrlPattern(tab.url)) return false;
+  await endBar(null);
+  await stopRecording();
+  await session.remove([PICKS_KEY, PICKING_KEY]);
+  const bar: BarFix = {
+    setId,
+    stepId,
+    tabId,
+    editorTabId: null,
+    n,
+    retake: false,
+    armed: true,
+    recheck: true,
+  };
+  await session.set({
+    [PICK_KEY]: { setId, stepId },
+    [RECORDING_KEY]: tabId,
+    [BAR_KEY]: bar,
+  });
+  await setSiteTab(setId, tabId);
+  await inject(tabId);
+  notifyPanel();
+  return true;
+}
+
 /** Pick the control on the Page bar: the next click on that tab is the fix. */
 async function armBar(sender: chrome.runtime.MessageSender): Promise<void> {
   const bar = await readBar();
@@ -388,7 +445,10 @@ async function finishBarFix(bar: BarFix, capture: RawCapture): Promise<void> {
   ).catch(() => false);
   await session.remove(BAR_KEY);
   await stopRecording();
-  if (sent) await focusTab(bar.editorTabId);
+  if (sent && bar.recheck)
+    // After the fix itself, so the editor has saved it before it checks again.
+    postToEditors(bar.setId, { type: 'recorder/recheck', setId: bar.setId });
+  else if (sent) await focusTab(bar.editorTabId);
   else
     postToEditors(bar.setId, {
       type: 'recorder/fix-ended',

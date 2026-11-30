@@ -117,6 +117,7 @@ const rec = vi.hoisted(() => ({
   repick: vi.fn(),
   record: vi.fn(),
   onRecordEnded: null as null | ((added: number, failed: boolean) => void),
+  onRecheck: null as null | (() => void),
   onStep: null as null | ((step: RecordedWebStep) => Promise<void>),
   onRepicked: null as null | ((step: RecordedWebStep) => Promise<void>),
   onFixEnded: null as
@@ -128,7 +129,9 @@ vi.mock('./useWebTourRecorder', () => ({
     onRepicked?: (step: RecordedWebStep) => Promise<void>;
     onFixEnded?: (stepId: string, why: 'cancelled' | 'failed') => void;
     onRecordEnded?: (added: number, failed: boolean) => void;
+    onRecheck?: () => void;
   }) => {
+    rec.onRecheck = opts.onRecheck ?? null;
     rec.onRecordEnded = opts.onRecordEnded ?? null;
     rec.onStep = opts.onStep;
     rec.onRepicked = opts.onRepicked ?? null;
@@ -444,7 +447,8 @@ describe('WebTourEditor', () => {
         done: true,
       })
     );
-    expect(screen.getByText('Check finished.')).toBeInTheDocument();
+    // The closing line says what the check found.
+    expect(screen.getByText('All 1 step found.')).toBeInTheDocument();
     // Results save on their own, never as an edit that bumps the draft.
     expect(storage.setWebTourCheckRun).toHaveBeenLastCalledWith(
       't1',
@@ -1192,6 +1196,80 @@ describe('WebTourEditor', () => {
       screen.getByRole('button', { name: 'Stop receiving steps' })
     );
     expect(rec.disconnect).toHaveBeenCalled();
+  });
+
+  it('checks again by itself after a step is fixed from the site, and counts the fix in the closing line', async () => {
+    ext.protocol = 20;
+    renderEditor(tour('Biology 7'));
+    const button = screen.getByRole('button', { name: 'Check tour' });
+    await waitFor(() => expect(button).toBeEnabled());
+    fireEvent.click(button);
+    await waitFor(() => expect(ext.startWebTour).toHaveBeenCalledTimes(1));
+    // The link a fix from the site comes back on is open for the check.
+    expect(rec.connect).toHaveBeenCalledTimes(1);
+    act(() => rec.onRecheck?.());
+    await waitFor(() => expect(ext.startWebTour).toHaveBeenCalledTimes(2));
+    const runId = (ext.startWebTour.mock.calls[1] as unknown as string[])[3];
+    act(() =>
+      ext.onCheck?.({
+        type: 'web-tour/check-step',
+        setId: 't1',
+        runId,
+        stepIndex: 0,
+        stepId: 's1',
+        result: 'found',
+      })
+    );
+    act(() =>
+      ext.onCheck?.({
+        type: 'web-tour/check-end',
+        setId: 't1',
+        runId,
+        stepIndex: 0,
+        done: true,
+      })
+    );
+    expect(
+      screen.getByText('All 1 step found. 1 fixed on the site.')
+    ).toBeInTheDocument();
+  });
+
+  it('says how many steps a finished check did not find', async () => {
+    ext.protocol = 6;
+    const set = tour('Biology 7');
+    set.steps.push({ ...set.steps[0], id: 's2', label: 'Second' });
+    renderEditor(set);
+    const button = screen.getByRole('button', { name: 'Check tour' });
+    await waitFor(() => expect(button).toBeEnabled());
+    fireEvent.click(button);
+    await waitFor(() => expect(ext.startWebTour).toHaveBeenCalled());
+    const runId = (ext.startWebTour.mock.calls[0] as unknown as string[])[3];
+    for (const [stepId, result] of [
+      ['s1', 'found'],
+      ['s2', 'none'],
+    ] as const)
+      act(() =>
+        ext.onCheck?.({
+          type: 'web-tour/check-step',
+          setId: 't1',
+          runId,
+          stepIndex: 0,
+          stepId,
+          result,
+        })
+      );
+    act(() =>
+      ext.onCheck?.({
+        type: 'web-tour/check-end',
+        setId: 't1',
+        runId,
+        stepIndex: 1,
+        done: true,
+      })
+    );
+    expect(screen.getByText('1 of 2 steps found.')).toBeInTheDocument();
+    // An older extension is never asked to hold the fix link open.
+    expect(rec.connect).not.toHaveBeenCalled();
   });
 
   it('keeps a Check tour button once the tour has passed its check', async () => {

@@ -28,6 +28,8 @@ export interface WebTourCheckHandlers {
   /** A better candidate's clues for a step this run missed or found weakly (C14). */
   onSuggest?: (sig: string, stepId: string, locator: WebTourLocator) => void;
   onStatus: (message: string) => void;
+  /** What to say when a run finishes, e.g. how many steps it found; "Check finished." when absent. */
+  summary?: () => string;
 }
 
 /** Plays a draft in check mode (C12) and hands back only this run's results, reconnecting while the extension's worker restarts. */
@@ -85,7 +87,11 @@ export function useWebTourCheck(handlers: WebTourCheckHandlers) {
           latest.current.onSuggest?.(sig, event.stepId, event.locator);
           return;
         }
-        end(event.done ? 'Check finished.' : 'Check stopped.');
+        end(
+          event.done
+            ? (latest.current.summary?.() ?? 'Check finished.')
+            : 'Check stopped.'
+        );
       },
       () => {
         stop.current = null;
