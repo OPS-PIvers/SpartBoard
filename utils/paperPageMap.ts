@@ -214,8 +214,7 @@ function writtenBlock(
 export function withScoreRow(item: WrittenItem, points: number): WrittenItem {
   const layout = scoreRowLayout(points, item.boxMm.w);
   if (!layout) return item;
-  const lines =
-    item.lines - Math.ceil(layout.heightMm / WRITTEN_LINE_PITCH_MM);
+  const lines = item.lines - Math.ceil(layout.heightMm / WRITTEN_LINE_PITCH_MM);
   if (lines < 1) return item;
   const boxMm = { ...item.boxMm, h: lines * WRITTEN_LINE_PITCH_MM };
   return {

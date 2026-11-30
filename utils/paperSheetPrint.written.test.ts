@@ -472,9 +472,7 @@ describe('test paper in a student packet', () => {
 
 describe('score bubbles under written boxes', () => {
   const scoredMixed: PaperSheetEntry[] = mixed.map((e) =>
-    e.kind === 'written'
-      ? { ...e, points: e.questionId === 'q4' ? 12 : 4 }
-      : e
+    e.kind === 'written' ? { ...e, points: e.questionId === 'q4' ? 12 : 4 } : e
   );
   const scoreBubbleTexts = (pageHtml: string): string[] =>
     [
@@ -515,7 +513,11 @@ describe('score bubbles under written boxes', () => {
       filled: [],
       key: [],
       written: {
-        q4: { crop: 'data:image/png;base64,AA', points: '11.5/12', score: 11.5 },
+        q4: {
+          crop: 'data:image/png;base64,AA',
+          points: '11.5/12',
+          score: 11.5,
+        },
         q7: { crop: null, points: '0/4', score: 0 },
       },
     });

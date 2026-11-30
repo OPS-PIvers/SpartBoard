@@ -36,8 +36,10 @@ import {
   paperTestPacketCopies,
   type PaperTestQuestion,
 } from '@/utils/paperTestPrint';
-import { PAPER_HANDWRITTEN_FEATURE,
-  PAPER_SCORE_BUBBLES_FEATURE } from '@/utils/paperWritten';
+import {
+  PAPER_HANDWRITTEN_FEATURE,
+  PAPER_SCORE_BUBBLES_FEATURE,
+} from '@/utils/paperWritten';
 import { logError } from '@/utils/logError';
 import {
   buildPrintSelections,
