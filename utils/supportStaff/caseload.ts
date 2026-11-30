@@ -2,6 +2,10 @@
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '@/config/firebase';
 import type { QuizQuestion, QuizResponse } from '@/types';
+import type {
+  SaveSharedInput,
+  StaffSharedSets,
+} from '@/utils/supportStaff/sharedAccommodations';
 
 export type CaseloadKind =
   | 'quiz'
@@ -79,6 +83,11 @@ export interface CaseloadSource {
     input: CaseloadWorkInput,
     opening: boolean
   ) => Promise<CaseloadWorkResult>;
+  /** Accommodations editor data; absent means the live callables. */
+  accommodations?: {
+    load: (studentSourcedId: string) => Promise<StaffSharedSets>;
+    save: (input: SaveSharedInput) => Promise<void>;
+  };
 }
 
 export const callableCaseloadSource: CaseloadSource = {

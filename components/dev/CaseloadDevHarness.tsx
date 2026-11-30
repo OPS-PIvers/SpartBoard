@@ -1,5 +1,8 @@
 // DEV-ONLY: the Caseload page against fixtures (/caseload-dev, auth bypass). `?empty=1` shows the empty state.
 import React, { useMemo } from 'react';
+import { AuthProvider } from '@/context/AuthContext';
+import { DialogProvider } from '@/context/DialogContext';
+import type { StaffSharedSets } from '@/utils/supportStaff/sharedAccommodations';
 import type { QuizQuestion, QuizResponse } from '@/types';
 import { CaseloadPage } from '@/components/supportStaff/caseload/CaseloadPage';
 import type {
@@ -270,7 +273,51 @@ const fallbackWork = (sessionId: string): CaseloadWorkResult => ({
   ],
 });
 
-export const CaseloadDevHarness: React.FC = () => {
+const HOUR = 3_600_000;
+const ACCOMMODATIONS: StaffSharedSets = {
+  wide: {
+    override: { timeMultiplier: 1.5, readAloud: true },
+    cleared: [],
+    changes: {
+      timeMultiplier: {
+        byEmail: 'casey.manager@orono.k12.mn.us',
+        at: NOW - 26 * HOUR,
+      },
+      readAloud: {
+        byEmail: 'casey.manager@orono.k12.mn.us',
+        at: NOW - 26 * HOUR,
+      },
+    },
+    carriedIn: false,
+  },
+  classes: [
+    {
+      teacherUid: 't1',
+      classlinkClassId: 'c1',
+      cls: {
+        override: { answerChoices: 3 },
+        cleared: [],
+        changes: {
+          answerChoices: {
+            byEmail: 'jordan.lee@orono.k12.mn.us',
+            at: NOW - 3 * HOUR,
+          },
+        },
+        carriedIn: false,
+      },
+    },
+  ],
+};
+
+export const CaseloadDevHarness: React.FC = () => (
+  <DialogProvider>
+    <AuthProvider>
+      <Harness />
+    </AuthProvider>
+  </DialogProvider>
+);
+
+const Harness: React.FC = () => {
   const empty = new URLSearchParams(window.location.search).has('empty');
   const source = useMemo<CaseloadSource>(
     () => ({
@@ -282,6 +329,10 @@ export const CaseloadDevHarness: React.FC = () => {
             kind: input.kind,
           }
         ),
+      accommodations: {
+        load: () => Promise.resolve(ACCOMMODATIONS),
+        save: () => Promise.resolve(),
+      },
     }),
     [empty]
   );

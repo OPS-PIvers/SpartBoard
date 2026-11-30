@@ -9,15 +9,19 @@ export const AccommodationsPanel: React.FC<CaseloadStudentPanelProps> = ({
   student,
   classlinkClassId,
   className,
+  source,
 }) => {
   const { canAccessFeature } = useAuth();
   return (
     <SharedAccommodationsEditor
       studentSourcedId={student.sourcedId}
       studentName={caseloadStudentName(student)}
+      title="Accommodations"
       classNames={{ [classlinkClassId]: className }}
       readAloudAvailable={canAccessFeature('quiz-read-aloud')}
       speechToTextAvailable={canAccessFeature(SPEECH_TO_TEXT_FEATURE)}
+      load={source.accommodations?.load}
+      save={source.accommodations?.save}
     />
   );
 };

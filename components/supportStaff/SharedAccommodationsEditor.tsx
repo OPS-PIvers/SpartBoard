@@ -25,6 +25,8 @@ export interface SharedAccommodationsEditorProps {
   studentSourcedId: string;
   /** "Last, First", resolved from ClassLink by the host. */
   studentName: string;
+  /** Heading; defaults to the student's name. */
+  title?: string;
   /** Class id to its display name. */
   classNames: Record<string, string>;
   readAloudAvailable: boolean;
@@ -39,6 +41,7 @@ export const SharedAccommodationsEditor: React.FC<
 > = ({
   studentSourcedId,
   studentName,
+  title = studentName,
   classNames,
   readAloudAvailable,
   speechToTextAvailable,
@@ -147,7 +150,7 @@ export const SharedAccommodationsEditor: React.FC<
   return (
     <div className="flex min-h-0 flex-1 flex-col rounded-xl border border-slate-200 bg-white">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-slate-200 px-4 py-3">
-        <h3 className="text-sm font-bold text-slate-800">{studentName}</h3>
+        <h3 className="text-sm font-bold text-slate-800">{title}</h3>
         <label className="flex items-center gap-2 text-sm text-slate-600">
           <span className="font-semibold">
             {t('supportStaff.accommodations.appliesTo', {

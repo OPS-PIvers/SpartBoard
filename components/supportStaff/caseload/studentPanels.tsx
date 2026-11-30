@@ -1,5 +1,8 @@
 import type React from 'react';
-import type { CaseloadStudent } from '@/utils/supportStaff/caseload';
+import type {
+  CaseloadSource,
+  CaseloadStudent,
+} from '@/utils/supportStaff/caseload';
 import { AccommodationsPanel } from './AccommodationsPanel';
 
 export interface CaseloadStudentPanelProps {
@@ -8,6 +11,7 @@ export interface CaseloadStudentPanelProps {
   rosterId: string;
   classlinkClassId: string;
   className: string;
+  source: CaseloadSource;
 }
 
 /** Editors shown under a student on the Caseload page; slice 4 (Student versions) adds its own here. */
