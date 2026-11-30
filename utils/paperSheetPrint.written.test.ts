@@ -484,8 +484,8 @@ describe('score bubbles under written boxes', () => {
   for (const grid of [2, 'questions'] as const) {
     it(`prints a labelled row under each box (grid ${grid})`, () => {
       const html = buildPaperSheetsHtml(job(mapsFor(scoredMixed, grid)));
-      expect(html).toContain('Score of 12');
-      expect(html).toContain('Score of 4');
+      expect(html).toContain('Total (12 possible):');
+      expect(html).toContain('Total (4 possible):');
       expect(html.match(/class="sc-div"/g)?.length).toBe(3);
       expect(scoreBubbleTexts(html)).toEqual(
         expect.arrayContaining(['10', '9', '.5'])
@@ -502,7 +502,7 @@ describe('score bubbles under written boxes', () => {
         ],
       })
     );
-    expect(html).toContain('Score of 12');
+    expect(html).toContain('Total (12 possible):');
     expect(scoreBubbleTexts(html).some((t) => t.endsWith('*'))).toBe(false);
   });
 

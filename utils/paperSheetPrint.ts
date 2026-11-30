@@ -930,6 +930,9 @@ export function filledScoreBubbles(
   return out;
 }
 
+/** Room a one-line "Total (N possible):" label may take left of the bubbles. */
+const SCORE_LABEL_MAX_W_MM = 40;
+
 const formatPoints = (n: number): string =>
   Number.isInteger(n) ? String(n) : n.toFixed(1);
 
@@ -939,11 +942,18 @@ function scoreRowHtml(row: PaperScoreRow, score?: number): string {
   const filled = filledScoreBubbles(row, score);
   const r = SCORE_BUBBLE_MM / 2;
   const label =
-    row.points !== undefined ? `Score of ${formatPoints(row.points)}` : 'Score';
+    row.points !== undefined
+      ? `Total (${formatPoints(row.points)} possible):`
+      : 'Total:';
+  // One line: the label runs left from the first bubble. Wrapped rows have the height for two lines in the label column.
+  const labelW = row.wrap ? SCORE_LABEL_W_MM - 1 : SCORE_LABEL_MAX_W_MM;
+  const labelRight = row.originMm.x + SCORE_LABEL_W_MM - 2;
   const parts = [
-    `<div class="sc-label" style="left:${mm(row.originMm.x)};top:${mm(row.originMm.y)};width:${mm(
-      SCORE_LABEL_W_MM - 2
-    )};height:${mm(SCORE_BUBBLE_MM)}">${escapeHtml(label)}</div>`,
+    `<div class="sc-label${row.wrap ? ' wrap' : ''}" style="left:${mm(
+      row.wrap ? row.originMm.x : labelRight - labelW
+    )};top:${mm(row.originMm.y)};width:${mm(labelW)};height:${mm(
+      row.wrap ? 2 * SCORE_BUBBLE_MM : SCORE_BUBBLE_MM
+    )}">${escapeHtml(label)}</div>`,
   ];
   bubbles.forEach((b, i) => {
     const prev = bubbles[i - 1];
@@ -1473,6 +1483,7 @@ const SHEET_STYLES = `
   .wr-img { object-fit: contain; opacity: 0.35; filter: grayscale(1); }
   .wr-outline { box-sizing: border-box; border: ${WRITTEN_OUTLINE_MM}mm solid ${letterGrey()}; }
   .sc-label { position: absolute; font-size: 8pt; font-weight: 700; line-height: ${SCORE_BUBBLE_MM}mm; white-space: nowrap; text-align: right; }
+  .sc-label.wrap { font-size: 7pt; line-height: 3.5mm; white-space: normal; text-align: left; }
   .sc-div { position: absolute; background: #000; }
   .wr-key {
     background: #e5e5e5;

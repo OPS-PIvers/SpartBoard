@@ -10,7 +10,7 @@ import { classifyRow, type RowDoubt } from './paperSheetReader';
 /** Bubble size matches the MC rows, so the reader's thresholds carry over. */
 export const SCORE_BUBBLE_MM = BUBBLE_DIAMETER_MM;
 export const SCORE_PITCH_MM = 6.5;
-/** Width of the "Score of N" label before the first bubble. */
+/** Width of the label column before the first bubble. */
 export const SCORE_LABEL_W_MM = 19;
 /** Extra room for the divider between tens, ones and ".5". */
 export const SCORE_DIVIDER_MM = 0.8;

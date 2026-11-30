@@ -6905,7 +6905,7 @@ export interface PaperScoreRow {
   ones: number;
   /** Narrow box: bubbles per line; tens, ones and ".5" flow onto further lines under the first. */
   wrap?: number;
-  /** The question's points, printed as "Score of N"; the most any printed version asks. */
+  /** The question's points, printed as "Total (N possible):"; the most any printed version asks. */
   points?: number;
 }
 
