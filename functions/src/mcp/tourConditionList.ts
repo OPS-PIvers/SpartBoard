@@ -117,6 +117,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'paper-pages-student-view',
   'paper-print-preview',
   'paper-reword-sync',
+  'paper-score-bubbles',
   'paper-student-copy',
   'paper-written-hybrid',
   'per-widget-class',
