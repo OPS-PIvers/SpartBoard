@@ -7596,6 +7596,64 @@ export const TOUR_ANCHORS = {
     rows: true,
     rowList: 'classes',
   },
+  'classes.support-staff': {
+    label: 'Support staff button in My Classes',
+    perField: true,
+    panel: true,
+    rows: true,
+    rowList: 'classes',
+  },
+  'support-staff.staff-email': {
+    label: 'Staff email box in the Support staff dialog',
+    panel: true,
+  },
+  'support-staff.search': {
+    label: 'Search students box in the Support staff dialog',
+    panel: true,
+  },
+  'support-staff.select-all': {
+    label: 'Select all checkbox in the Support staff dialog',
+    panel: true,
+  },
+  'support-staff.student': {
+    label: 'Student checkbox in the Support staff dialog',
+    perField: true,
+    panel: true,
+    rows: true,
+    rowList: 'support-staff-student',
+  },
+  'support-staff.save': {
+    label: 'Add or Save button in the Support staff dialog',
+    persists: true,
+    panel: true,
+  },
+  'support-staff.cancel-edit': {
+    label: 'Cancel button for editing students in the Support staff dialog',
+    panel: true,
+  },
+  'support-staff.edit': {
+    label: 'Edit students button on a staff row in the Support staff dialog',
+    perField: true,
+    panel: true,
+    rows: true,
+    rowList: 'support-staff',
+  },
+  'support-staff.remove': {
+    label: 'Remove button on a staff row in the Support staff dialog',
+    perField: true,
+    panel: true,
+    destructive: true,
+    persists: true,
+  },
+  'support-staff.history': {
+    label: 'Show history button in the Support staff dialog',
+    panel: true,
+  },
+  'support-staff.done': {
+    label: 'Done button in the Support staff dialog',
+    panel: true,
+    closes: 'own',
+  },
   'classes.delete-roster': {
     label: 'Delete class button in My Classes',
     perField: true,
