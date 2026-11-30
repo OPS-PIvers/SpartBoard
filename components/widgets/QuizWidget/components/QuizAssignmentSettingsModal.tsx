@@ -424,7 +424,9 @@ export const QuizAssignmentSettingsModal: React.FC<
       assignment.openAt == null &&
       ((assignment.closeAt == null &&
         (assignment.dueAt == null || assignment.dueLocks != null)) ||
-        assignment.closeAt === assignment.dueAt);
+        (assignment.closeAt != null &&
+          assignment.closeAt === assignment.dueAt &&
+          assignment.dueLocks === true));
     // A Manual due date locks each class at the due (`dueLocks`), or `false` when late work is allowed.
     const manualDue =
       manualStart && assignment.dueLocks != null && assignment.dueAt != null
