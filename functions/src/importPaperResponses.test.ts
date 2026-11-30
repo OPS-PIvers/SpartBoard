@@ -1589,6 +1589,495 @@ describe('handleImportPaperResponses, handwritten answers (layoutVersion 2)', ()
     });
   });
 
+  describe('rubric pages', () => {
+    const level = (id: string, points: number) => ({ id, label: id, points });
+    const RUBRIC = {
+      id: 'rub',
+      title: 'Essay',
+      createdAt: 0,
+      updatedAt: 0,
+      criteria: [
+        { id: 'c1', name: 'Ideas', levels: [level('c1a', 1), level('c1b', 2)] },
+        { id: 'c2', name: 'Voice', levels: [level('c2a', 0), level('c2b', 3)] },
+        { id: 'c3', name: 'Form', levels: [level('c3a', 1), level('c3b', 4)] },
+      ],
+    };
+    const bubble = (levelId: string, points: number) => ({
+      levelId,
+      points,
+      centerMm: { x: 0, y: 0 },
+    });
+    const criterionItem = (c: (typeof RUBRIC.criteria)[number]) => ({
+      criterionId: c.id,
+      rowMm: { x: 0, y: 0, w: 1, h: 1 },
+      levels: c.levels.map((l) => bubble(l.id, l.points)),
+    });
+    const rubricItem = (
+      criteria: typeof RUBRIC.criteria,
+      continued = false
+    ) => ({
+      kind: 'rubric',
+      questionId: 'q2',
+      label: '2',
+      tableMm: { x: 0, y: 0, w: 1, h: 1 },
+      headerMm: 10,
+      criteriaColMm: 50,
+      textPt: 9,
+      criteria: criteria.map(criterionItem),
+      ...(continued ? { continued: true } : {}),
+    });
+    // q2's rubric prints on pages 3 (Ideas, Voice) and 4 (Form, continued).
+    const rubricDocs = (): Record<string, Doc> => {
+      const docs = v2Docs();
+      docs[`quiz_sessions/${ASSIGNMENT}`] = {
+        teacherUid: UID,
+        publicQuestions: [
+          { id: 'q1' },
+          { id: 'q2', points: 9, rubricSnapshot: RUBRIC },
+          { id: 'q3' },
+          { id: 'q4' },
+        ],
+      };
+      const batch = docs[`users/${UID}/paper_batches/${BATCH}`];
+      docs[`users/${UID}/paper_batches/${BATCH}`] = {
+        ...batch,
+        rubricPages: true,
+        pagesPerSheet: 4,
+        pageMaps: [
+          ...(batch.pageMaps as Doc[]),
+          {
+            page: 3,
+            grid: 2,
+            orientation: 'landscape',
+            items: [rubricItem(RUBRIC.criteria.slice(0, 2))],
+          },
+          {
+            page: 4,
+            grid: 2,
+            orientation: 'landscape',
+            items: [rubricItem(RUBRIC.criteria.slice(2), true)],
+          },
+        ],
+      };
+      return docs;
+    };
+    type Pick = [string, string];
+    const page = (n: number, picks: Pick[], questionId = 'q2') => ({
+      questionId,
+      page: n,
+      levels: picks.map(([criterionId, levelId]) => ({ criterionId, levelId })),
+    });
+    const withRubrics = (rubrics: unknown[]) => v2Sheet(1, { rubrics });
+    const gradeOf = (docs: Record<string, Doc>) =>
+      (docs[RESP].grading as Record<string, Doc> | undefined)?.q2;
+    const rescan = (
+      docs: Record<string, Doc>,
+      rubrics: unknown[],
+      scanId = 'scan-2'
+    ) =>
+      handleImportPaperResponses(
+        makeDb(docs).db,
+        teacher,
+        {
+          batchId: BATCH,
+          assignmentId: ASSIGNMENT,
+          layoutVersion: 2,
+          scanId,
+          sheets: [withRubrics(rubrics)],
+        },
+        NOW + 1
+      );
+    const BOTH_PAGES = [
+      page(3, [
+        ['c1', 'c1b'],
+        ['c2', 'c2a'],
+      ]),
+      page(4, [['c3', 'c3b']]),
+    ];
+
+    it('grades an ungraded answer with the bubbled levels and their points', async () => {
+      const { result, docs } = await callV2(rubricDocs(), [
+        withRubrics(BOTH_PAGES),
+      ]);
+      expect(result.keptRubrics).toBeUndefined();
+      expect(result.skippedRubrics).toBeUndefined();
+      const levels = [
+        { criterionId: 'c1', levelId: 'c1b' },
+        { criterionId: 'c2', levelId: 'c2a' },
+        { criterionId: 'c3', levelId: 'c3b' },
+      ];
+      expect(gradeOf(docs)).toEqual({
+        rubricScores: [
+          { criterionId: 'c1', levelId: 'c1b', points: 2 },
+          { criterionId: 'c2', levelId: 'c2a', points: 0 },
+          { criterionId: 'c3', levelId: 'c3b', points: 4 },
+        ],
+        pointsAwarded: 6,
+        gradedBy: UID,
+        gradedAt: NOW,
+        paperRubric: { scanId: SCAN, levels },
+      });
+      // The written answer itself still imports as a fresh crop.
+      const q2 = (docs[RESP].answers as Doc[]).find(
+        (a) => a.questionId === 'q2'
+      );
+      expect(q2).toMatchObject({ paperScanId: SCAN });
+    });
+
+    it('takes points from the rubric, never the payload', async () => {
+      const docs = rubricDocs();
+      const sheet = withRubrics([
+        {
+          ...page(3, [['c1', 'c1a']]),
+          levels: [{ criterionId: 'c1', levelId: 'c1a', points: 99 }],
+        },
+      ]);
+      await callV2(docs, [sheet]);
+      expect(gradeOf(docs)).toMatchObject({
+        rubricScores: [{ criterionId: 'c1', levelId: 'c1a', points: 1 }],
+        pointsAwarded: 1,
+      });
+    });
+
+    it('leaves blank categories unscored and an all-blank rubric ungraded', async () => {
+      const { docs } = await callV2(rubricDocs(), [
+        withRubrics([page(3, [['c2', 'c2b']]), page(4, [])]),
+      ]);
+      expect(gradeOf(docs)).toMatchObject({
+        rubricScores: [{ criterionId: 'c2', levelId: 'c2b', points: 3 }],
+        pointsAwarded: 3,
+      });
+      const none = await callV2(rubricDocs(), [
+        withRubrics([page(3, []), page(4, [])]),
+      ]);
+      expect(none.docs[RESP].grading).toBeUndefined();
+    });
+
+    it.each([
+      [
+        'a page the rubric did not print on',
+        [page(1, [['c1', 'c1a']])],
+        'not a rubric page',
+      ],
+      [
+        'a category printed on the other page',
+        [page(3, [['c3', 'c3a']])],
+        'not printed on that rubric page',
+      ],
+      [
+        'an unknown category',
+        [page(3, [['cX', 'c1a']])],
+        'not printed on that rubric page',
+      ],
+      [
+        'an unknown level',
+        [page(3, [['c1', 'c2a']])],
+        'not printed on that rubric page',
+      ],
+      [
+        'a question with no rubric page',
+        [page(3, [['c1', 'c1a']], 'q4')],
+        'not a rubric page',
+      ],
+      [
+        'a question not in the session',
+        [page(3, [['c1', 'c1a']], 'qX')],
+        'not in this session',
+      ],
+      ['a repeated page', [page(3, []), page(3, [])], 'repeats a rubric page'],
+      [
+        'a category marked twice',
+        [
+          page(3, [
+            ['c1', 'c1a'],
+            ['c1', 'c1b'],
+          ]),
+        ],
+        'marked twice',
+      ],
+      ['a page number out of range', [page(0, [])], 'needs a page number'],
+    ])('rejects %s before writing anything', async (_l, rubrics, msg) => {
+      const docs = rubricDocs();
+      await expect(callV2(docs, [withRubrics(rubrics)])).rejects.toThrow(msg);
+      expect(docs[RESP]).toBeUndefined();
+    });
+
+    it('refuses rubric pages on a batch printed without them', async () => {
+      const docs = v2Docs();
+      await expect(
+        callV2(docs, [withRubrics([page(1, [['c1', 'c1a']])])])
+      ).rejects.toThrow('not a rubric page');
+    });
+
+    it('refuses rubric pages without layoutVersion 2', () => {
+      expect(() =>
+        parseImportPaperResponsesInput({
+          batchId: BATCH,
+          assignmentId: ASSIGNMENT,
+          sheets: [sheet(1, { rubrics: [page(3, [])] })],
+        })
+      ).toThrow('layoutVersion 2');
+    });
+
+    it('skips levels the student’s own rubric lacks and lists them', async () => {
+      const docs = rubricDocs();
+      const own = {
+        ...RUBRIC,
+        id: 'own',
+        criteria: [
+          {
+            id: 'c1',
+            name: 'Ideas',
+            levels: [level('c1a', 5), level('c1b', 6)],
+          },
+        ],
+      };
+      docs[`users/${UID}/quiz_assignments/${ASSIGNMENT}`] = {
+        quizId: 'quiz-1',
+        overridesByStudentUid: {
+          'pin-period_1-01': { rubricOverrideByQuestion: { q2: own } },
+        },
+      };
+      const { result } = await callV2(docs, [withRubrics(BOTH_PAGES)]);
+      expect(result.skippedRubrics).toEqual([
+        { seat: 1, questionId: 'q2', criterionId: 'c2' },
+        { seat: 1, questionId: 'q2', criterionId: 'c3' },
+      ]);
+      expect(gradeOf(docs)).toMatchObject({
+        rubricScores: [{ criterionId: 'c1', levelId: 'c1b', points: 6 }],
+        pointsAwarded: 6,
+        paperRubric: {
+          scanId: SCAN,
+          levels: [{ criterionId: 'c1', levelId: 'c1b' }],
+        },
+      });
+    });
+
+    it('grades a modified group on its modified rubric', async () => {
+      const docs = rubricDocs();
+      const modified = {
+        ...RUBRIC,
+        criteria: RUBRIC.criteria.map((c) => ({
+          ...c,
+          levels: c.levels.map((l) => ({ ...l, points: l.points + 10 })),
+        })),
+      };
+      const session = docs[`quiz_sessions/${ASSIGNMENT}`];
+      (session.publicQuestions as Doc[])[1] = {
+        id: 'q2',
+        rubricSnapshot: RUBRIC,
+        modifiedRubricSnapshot: modified,
+      };
+      docs[`users/${UID}/quiz_assignments/${ASSIGNMENT}`] = {
+        quizId: 'quiz-1',
+        overridesByStudentUid: {
+          'pin-period_1-01': { modifiedQuestions: true },
+        },
+      };
+      await callV2(docs, [withRubrics([page(4, [['c3', 'c3a']])])]);
+      expect(gradeOf(docs)).toMatchObject({ pointsAwarded: 11 });
+    });
+
+    it('skips every level for a student graded by points', async () => {
+      const docs = rubricDocs();
+      docs[`users/${UID}/quiz_assignments/${ASSIGNMENT}`] = {
+        quizId: 'quiz-1',
+        overridesByStudentUid: {
+          'pin-period_1-01': { rubricOverrideByQuestion: { q2: 'points' } },
+        },
+      };
+      const { result } = await callV2(docs, [
+        withRubrics([page(4, [['c3', 'c3a']])]),
+      ]);
+      expect(result.skippedRubrics).toEqual([
+        { seat: 1, questionId: 'q2', criterionId: 'c3' },
+      ]);
+      expect(docs[RESP].grading).toBeUndefined();
+    });
+
+    it("checks levels against the version's swapped-in question", async () => {
+      const docs = rubricDocs();
+      const other = { ...RUBRIC, criteria: [RUBRIC.criteria[0]] };
+      (docs[`quiz_sessions/${ASSIGNMENT}`].publicQuestions as Doc[]).push({
+        id: 'q2b',
+        rubricSnapshot: other,
+      });
+      docs[`users/${UID}/paper_batches/${BATCH}`] = {
+        ...docs[`users/${UID}/paper_batches/${BATCH}`],
+        versions: [
+          { servedQuestionIds: ['q1', 'q2', 'q3', 'q4'], swaps: {} },
+          {
+            servedQuestionIds: ['q1', 'q2b', 'q3', 'q4'],
+            swaps: { q2: 'q2b' },
+          },
+        ],
+        seatVersions: { 1: 1 },
+      };
+      const sheet = v2Sheet(1, {
+        written: [],
+        rubrics: [
+          page(
+            3,
+            [
+              ['c1', 'c1a'],
+              ['c2', 'c2b'],
+            ],
+            'q2b'
+          ),
+        ],
+      });
+      const { result } = await callV2(docs, [sheet]);
+      expect(result.skippedRubrics).toEqual([
+        { seat: 1, questionId: 'q2b', criterionId: 'c2' },
+      ]);
+      expect((docs[RESP].grading as Record<string, Doc>).q2b).toMatchObject({
+        pointsAwarded: 1,
+      });
+    });
+
+    it('moves a paper grade to the newer bubbled levels', async () => {
+      const { docs } = await callV2(rubricDocs(), [withRubrics(BOTH_PAGES)]);
+      const result = await rescan(docs, [
+        page(3, [
+          ['c1', 'c1a'],
+          ['c2', 'c2b'],
+        ]),
+        page(4, [['c3', 'c3a']]),
+      ]);
+      expect(result.keptRubrics).toBeUndefined();
+      expect(result.keptWritten).toEqual([]);
+      expect(gradeOf(docs)).toMatchObject({
+        pointsAwarded: 5,
+        gradedAt: NOW + 1,
+        paperRubric: { scanId: 'scan-2' },
+      });
+    });
+
+    it('keeps categories from a page the rescan did not cover', async () => {
+      const { docs } = await callV2(rubricDocs(), [withRubrics(BOTH_PAGES)]);
+      await rescan(docs, [page(4, [['c3', 'c3a']])]);
+      expect(gradeOf(docs)).toMatchObject({
+        rubricScores: [
+          { criterionId: 'c1', levelId: 'c1b', points: 2 },
+          { criterionId: 'c2', levelId: 'c2a', points: 0 },
+          { criterionId: 'c3', levelId: 'c3a', points: 1 },
+        ],
+        pointsAwarded: 3,
+      });
+    });
+
+    it("keeps a teacher's override and saves the newer paper levels beside it", async () => {
+      const { docs } = await callV2(rubricDocs(), [withRubrics(BOTH_PAGES)]);
+      const grade = gradeOf(docs) as Doc;
+      const override = {
+        ...grade,
+        rubricScores: [
+          { criterionId: 'c1', levelId: 'c1a', points: 1 },
+          { criterionId: 'c2', levelId: 'c2a', points: 0 },
+          { criterionId: 'c3', levelId: 'c3b', points: 4 },
+        ],
+        pointsAwarded: 5,
+        gradedAt: 2,
+      };
+      (docs[RESP].grading as Record<string, Doc>).q2 = override;
+      const result = await rescan(docs, [page(4, [['c3', 'c3a']])]);
+      expect(result.keptRubrics).toEqual([{ seat: 1, questionId: 'q2' }]);
+      expect(result.keptWritten).toEqual([{ seat: 1, questionId: 'q2' }]);
+      expect(gradeOf(docs)).toEqual({
+        ...override,
+        paperRubric: {
+          scanId: 'scan-2',
+          levels: [
+            { criterionId: 'c1', levelId: 'c1b' },
+            { criterionId: 'c2', levelId: 'c2a' },
+            { criterionId: 'c3', levelId: 'c3a' },
+          ],
+        },
+      });
+    });
+
+    it('treats a grade given before any paper rubric as an override', async () => {
+      const docs = rubricDocs();
+      docs[RESP] = {
+        studentUid: 'pin-period_1-01',
+        paperBatchId: BATCH,
+        answers: [],
+        grading: { q2: { pointsAwarded: 7, gradedBy: UID, gradedAt: 2 } },
+      };
+      const result = await rescan(docs, BOTH_PAGES);
+      expect(result.keptRubrics).toEqual([{ seat: 1, questionId: 'q2' }]);
+      expect(gradeOf(docs)).toMatchObject({
+        pointsAwarded: 7,
+        paperRubric: { scanId: 'scan-2' },
+      });
+      expect(gradeOf(docs)?.rubricScores).toBeUndefined();
+    });
+
+    it('does not list an override that matches the newer bubbles', async () => {
+      const docs = rubricDocs();
+      docs[RESP] = {
+        studentUid: 'pin-period_1-01',
+        paperBatchId: BATCH,
+        answers: [],
+        grading: {
+          q2: {
+            rubricScores: [{ criterionId: 'c3', levelId: 'c3b', points: 4 }],
+            pointsAwarded: 4,
+            gradedBy: UID,
+            gradedAt: 2,
+          },
+        },
+      };
+      const result = await rescan(docs, [page(4, [['c3', 'c3b']])]);
+      expect(result.keptRubrics).toBeUndefined();
+      expect(gradeOf(docs)).toMatchObject({ gradedAt: 2 });
+    });
+
+    it('keeps a category note when its level is unchanged', async () => {
+      const { docs } = await callV2(rubricDocs(), [withRubrics(BOTH_PAGES)]);
+      const grade = gradeOf(docs) as Doc;
+      (grade.rubricScores as Doc[])[0].note = 'Clear thesis';
+      const result = await rescan(docs, BOTH_PAGES);
+      expect(result.keptRubrics).toBeUndefined();
+      expect((gradeOf(docs)?.rubricScores as Doc[])[0]).toEqual({
+        criterionId: 'c1',
+        levelId: 'c1b',
+        points: 2,
+        note: 'Clear thesis',
+      });
+      // A noted grade is the teacher's work, so the answer is kept.
+      expect(result.keptWritten).toEqual([{ seat: 1, questionId: 'q2' }]);
+    });
+
+    it('leaves the grade alone when a rescan has nothing bubbled', async () => {
+      const { docs } = await callV2(rubricDocs(), [withRubrics(BOTH_PAGES)]);
+      const before = structuredClone(gradeOf(docs));
+      await rescan(docs, [page(3, []), page(4, [])]);
+      expect(gradeOf(docs)).toEqual(before);
+    });
+
+    it('changes nothing when the same scan is replayed', async () => {
+      const { docs } = await callV2(rubricDocs(), [withRubrics(BOTH_PAGES)]);
+      const before = structuredClone(docs[RESP]);
+      const result = await rescan(docs, BOTH_PAGES, SCAN);
+      expect(result.keptRubrics).toBeUndefined();
+      expect(docs[RESP].grading).toEqual(before.grading);
+    });
+
+    it('grades rubric pages in a hybrid stack too', async () => {
+      const docs = rubricDocs();
+      docs[`users/${UID}/quiz_assignments/${ASSIGNMENT}`] = {
+        quizId: 'quiz-1',
+        writtenOnPaper: true,
+        paperBatchId: BATCH,
+      };
+      await callV2(docs, [
+        v2Sheet(1, { answers: [], rubrics: [page(4, [['c3', 'c3b']])] }),
+      ]);
+      expect(gradeOf(docs)).toMatchObject({ pointsAwarded: 4 });
+    });
+  });
+
   describe('written answers on paper (hybrid)', () => {
     const DEVICE = `quiz_sessions/${ASSIGNMENT}/responses/pseudo-s2`;
     const hybridDocs = (): Record<string, Doc> => {
