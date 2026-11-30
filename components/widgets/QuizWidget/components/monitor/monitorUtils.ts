@@ -1,8 +1,7 @@
 // Pure helpers for the quiz live monitor. Kept free of React/Firestore so the
 // stuck heuristic, sort/filter, and banding logic are unit-testable.
 
-import { GlobalFeaturePermission, QuizResponse } from '@/types';
-import { canonicalizeBuildingIds } from '@/config/buildings';
+import { QuizResponse } from '@/types';
 import { compareNameText } from '@/utils/studentName';
 
 /** In-progress students with no answer write for this long count as stuck. */
@@ -111,18 +110,7 @@ export function matchesFilter(
   }
 }
 
-/** False when a building-restricted join-code permission leaves out every building the teacher picked, admins included. */
-export const joinCodesAllowedForBuildings = (
-  permission:
-    Pick<GlobalFeaturePermission, 'enabled' | 'buildings'> | undefined,
-  selectedBuildings: readonly string[]
-): boolean => {
-  if (!permission) return true;
-  if (!permission.enabled) return false;
-  if (!permission.buildings || permission.buildings.length === 0) return true;
-  const allowed = new Set(canonicalizeBuildingIds(permission.buildings));
-  return selectedBuildings.some((b) => allowed.has(b));
-};
+export { joinCodesAllowedForBuildings } from '@/utils/anonymousJoin';
 
 /** Filters (when the toolbar shows) and sorts roster rows by the toolbar's choices. */
 export function orderRoster<T>(

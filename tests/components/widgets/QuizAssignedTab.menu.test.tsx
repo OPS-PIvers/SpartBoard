@@ -14,8 +14,20 @@ const classActions = {
   moveToDone: vi.fn(() => Promise.resolve()),
 };
 
+const auth = vi.hoisted(() => ({
+  joinPermission: undefined as
+    | { featureId: 'anonymous-join'; enabled: boolean; buildings?: string[] }
+    | undefined,
+  selectedBuildings: [] as string[],
+}));
 vi.mock('@/context/useAuth', () => ({
-  useAuth: () => ({ user: { uid: 't1' }, featurePermissions: [] }),
+  useAuth: () => ({
+    user: { uid: 't1' },
+    featurePermissions: [],
+    canAccessFeature: () => true,
+    globalPermissions: auth.joinPermission ? [auth.joinPermission] : [],
+    selectedBuildings: auth.selectedBuildings,
+  }),
 }));
 vi.mock('@/context/useDashboard', () => ({
   useDashboard: () => ({ addToast: vi.fn() }),
@@ -288,5 +300,51 @@ describe('Quiz Assigned row menu', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Reopen' }));
     expect(pickStudents).toHaveBeenCalled();
     expect(classActions.reopenClass).not.toHaveBeenCalled();
+  });
+});
+
+describe('QuizAssignedTab join code', () => {
+  beforeEach(() => {
+    auth.joinPermission = undefined;
+    auth.selectedBuildings = [];
+  });
+  const live = () =>
+    quiz({
+      code: 'I3T13F',
+      classIds: ['p1'],
+      periodAccess: { p1: pa('Period 1', { state: 'open' }) },
+    });
+
+  it('shows the code with no building limit', () => {
+    renderTab([live()]);
+    fireEvent.click(screen.getByLabelText('Details for Fractions'));
+    expect(screen.getByText(/Assigned/)).toBeTruthy();
+    expect(screen.getByText(/I3T13F/)).toBeTruthy();
+  });
+
+  it('hides the code outside the allowed buildings, admins included', () => {
+    auth.joinPermission = {
+      featureId: 'anonymous-join',
+      enabled: true,
+      buildings: ['schumann'],
+    };
+    auth.selectedBuildings = ['high'];
+    renderTab([live()]);
+    fireEvent.click(screen.getByLabelText('Details for Fractions'));
+    expect(screen.getByText(/Assigned/)).toBeTruthy();
+    expect(screen.queryByText(/I3T13F/)).toBeNull();
+  });
+
+  it('shows the code inside an allowed building', () => {
+    auth.joinPermission = {
+      featureId: 'anonymous-join',
+      enabled: true,
+      buildings: ['schumann'],
+    };
+    auth.selectedBuildings = ['schumann'];
+    renderTab([live()]);
+    fireEvent.click(screen.getByLabelText('Details for Fractions'));
+    expect(screen.getByText(/Assigned/)).toBeTruthy();
+    expect(screen.getByText(/I3T13F/)).toBeTruthy();
   });
 });
