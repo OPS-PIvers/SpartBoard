@@ -131,8 +131,6 @@ export interface PaperImportRequestExtra extends PaperKeptPagesRequestField {
 /** Handwritten-answer additions to the import result (handwritten plan §3.6); absent on v1. */
 export interface PaperImportWrittenResult {
   keptWritten?: { seat: number; questionId: string }[];
-  /** Bubbled scores that differ from a grade already given; the grade stayed (score bubbles D7). */
-  keptScores?: { seat: number; questionId: string; score: number }[];
   jobsCreated?: number;
   pagesQueued?: number;
   pagesOverQuota?: number;
@@ -1132,7 +1130,6 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
     const written: number[] = [];
     const collisions: ImportPaperCollision[] = [];
     const keptWritten: { seat: number; questionId: string }[] = [];
-    const keptScores: NonNullable<ImportResult['keptScores']> = [];
     let jobsCreated = 0;
     let pagesQueued = 0;
     let pagesOverQuota = 0;
@@ -1160,7 +1157,6 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
       written.push(...part.written);
       collisions.push(...part.collisions);
       keptWritten.push(...(part.keptWritten ?? []));
-      keptScores.push(...(part.keptScores ?? []));
       jobsCreated += part.jobsCreated ?? 0;
       pagesQueued += part.pagesQueued ?? 0;
       pagesOverQuota += part.pagesOverQuota ?? 0;
@@ -1169,7 +1165,6 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
       written,
       collisions,
       keptWritten,
-      keptScores,
       jobsCreated,
       pagesQueued,
       pagesOverQuota,
@@ -1331,7 +1326,6 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
           ...(result.keptWritten ?? []),
           ...(part.keptWritten ?? []),
         ],
-        keptScores: [...(result.keptScores ?? []), ...(part.keptScores ?? [])],
         jobsCreated: (result.jobsCreated ?? 0) + (part.jobsCreated ?? 0),
         pagesQueued: (result.pagesQueued ?? 0) + (part.pagesQueued ?? 0),
         pagesOverQuota:
@@ -2213,26 +2207,6 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                   <li key={`${kept.seat}:${kept.questionId}`}>
                     {sheet ? sheetLabel(sheet, rosters) : `Seat ${kept.seat}`}
                     {` · question ${writtenLabelOf(kept.questionId)}`}
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        )}
-        {(result.keptScores?.length ?? 0) > 0 && (
-          <section className="rounded-xl border border-slate-200 p-3">
-            <p className="text-sm font-bold text-slate-900">
-              {"Kept the grader's score"}
-            </p>
-            <ul className="mt-2 space-y-0.5 text-sm text-slate-700">
-              {(result.keptScores ?? []).map((kept) => {
-                const sheet = assembled?.sheets.find(
-                  (s) => s.seat === kept.seat
-                );
-                return (
-                  <li key={`${kept.seat}:${kept.questionId}`}>
-                    {sheet ? sheetLabel(sheet, rosters) : `Seat ${kept.seat}`}
-                    {` · question ${writtenLabelOf(kept.questionId)} · paper score ${kept.score}`}
                   </li>
                 );
               })}

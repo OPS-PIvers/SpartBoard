@@ -461,7 +461,7 @@ const PREVIEW_QUIZ: QuizData = {
 };
 
 // ?drive=0 shows the no-Drive hint; ?uploads=fail makes every upload fail.
-// `scores` swaps in a page-map batch with score bubbles; its import keeps one grader score.
+// `scores` swaps in a page-map batch with score bubbles.
 const PaperImport: React.FC<{ scores?: boolean }> = ({ scores = false }) => {
   const { canAccessFeature } = useAuth();
   const params = new URLSearchParams(window.location.search);
@@ -480,12 +480,6 @@ const PaperImport: React.FC<{ scores?: boolean }> = ({ scores = false }) => {
         Promise.resolve({
           written: sheets.map((s) => s.seat),
           collisions: [],
-          ...(scores
-            ? {
-                keptWritten: [],
-                keptScores: [{ seat: 2, questionId: 'w3', score: 3 }],
-              }
-            : {}),
         })
       }
       onUploadCrop={(path, blob) => {

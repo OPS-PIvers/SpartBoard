@@ -149,7 +149,6 @@ const setup = (pages: RasterizedPage['page'][]) => {
       written: sheets.map((s) => s.seat),
       collisions: [],
       keptWritten: [],
-      keptScores: [{ seat: 1, questionId: 's3', score: 3 }],
       jobsCreated: 1,
       pagesQueued: 1,
       pagesOverQuota: 0,
@@ -211,10 +210,6 @@ describe('PaperImportModal with score bubbles', () => {
     const bySeat = await importAll(onImport);
     expect(bySeat.get(1)?.written?.[0].score).toBe(3);
     expect(bySeat.get(2)?.written?.[0].score).toBe(2.5);
-    // A rescan that met a grade already given lists the kept score.
-    await waitFor(() =>
-      expect(screen.getByText("Kept the grader's score")).toBeInTheDocument()
-    );
   });
 
   it('lists a doubtful score for review and sends what the teacher enters', async () => {
