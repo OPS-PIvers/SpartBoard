@@ -1265,6 +1265,8 @@ function mapPageBodyHtml(
   const parts: string[] = [];
   const slices = fill ? cropSlices(job.pageMaps) : undefined;
   for (const item of map.items) {
+    // Rubric pages draw elsewhere (QUIZ_PAPER_RUBRIC_PAGES.md S1).
+    if (item.kind === 'rubric') continue;
     const heading =
       item.sectionTopMm !== undefined
         ? job.sectionHeadings?.[item.questionId]

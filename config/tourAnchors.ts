@@ -4338,6 +4338,11 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
+  'quiz-stimuli.picker-name': {
+    label: 'Stimulus name box in the Quiz widget stimulus picker',
+    perWidgetType: true,
+    panel: true,
+  },
   'quiz-stimuli.picker-word-bank-columns': {
     label: 'Word bank Columns switch in the Quiz widget stimulus picker',
     perWidgetType: true,
