@@ -32,7 +32,7 @@ Agreed with Paul on 2026-11-29 in a grilling session (19 questions). Decisions b
 
 - **S1. One site tab per tour.** Fix on site, Retake, Record from here and Check reuse the tour's site tab and bring it to the front, instead of a new tab per click.
 - **S2. Play up to the step.** The extension plays the tour on the site and stops at the step being worked on, so menus, dialogs and typed values are really there.
-- **S3. Carry on from where the tab is.** If the tour's tab is still on a run and behind the wanted step, the run continues forward. Otherwise, or on **Start over**, it reloads the start page and plays from step 1.
+- **S3. Resume.** If the tour's tab is still on a run and behind the wanted step, the run resumes from there. Otherwise, or on **Start over**, it reloads the start page and plays from step 1.
 - **S4. A broken step on the way is fixed in place.** "Step 7 can't be found, and step 12 comes after it. Pick it now." The author picks it and the run continues. **Get there myself** hands the site over to click through by hand, and the fix at step 12 still works.
 - **S5. The controls are on the page.** A SpartBoard bar on the site (the **Page bar**) says what is happening and what to do, with Cancel, Skip and Done as the moment needs. Fix, Retake, Record from here and Check need no side panel. The side panel stays for starting a new recording.
 - **S5a. A pick starts with a press on the bar.** The bar opens with **Pick the control**; nothing on the page is recorded before that press. The author needs those clicks to get a menu or dialog on screen, and the extension's rule that a page message never starts a capture stays true ([ADR 0014](../../adr/0014-a-pick-can-start-from-the-page-bar.md)). The bar sits at the foot of the page.
@@ -83,7 +83,7 @@ Each is one PR into `dev-paul`.
    - **Check from here** on a row is a whole check that hurries through the steps before that row (`fastTo`). Every step is still checked, so it can pass the publish gate.
    - A tour that can't be played (no start page, an older extension) opens the step's own page as before.
      Changed from the decisions:
-   - S3 (carry on from where the tab is) is not built. Every play starts at the tour's start page; hurrying keeps that short.
+   - S3 (Resume) is not built. Every play starts at the tour's start page; hurrying keeps that short.
    - S4: a step that can't be found on the way stops the run there, as a check would. The author presses it or Next and the run goes on to the step they asked for. Pick the right control there fixes that step and re-checks the tour; the original fix is asked for again afterwards.
 5. **F1, and S7's one Undo per recording.** F3 is AB-440.
 
@@ -91,7 +91,7 @@ Each is one PR into `dev-paul`.
 
 Built 2026-11-29 to 2026-11-30 in #6925 to #6930 and the PR after them. What is left is in the backlogs:
 
-- **AB-439:** S3 (carry on from where the tab is), the rest of S4, words for a step the check couldn't do, typing checked on framework forms, and selecting a whole recorded batch.
+- **AB-439:** S3 (Resume), the rest of S4, words for a step the check couldn't do, typing checked on framework forms, and selecting a whole recorded batch.
 - **AB-440:** F3, the Live tour of the editor.
 - **PT-347:** the Web Store upload and Paul's run on a real site. Nothing here has been tried on a real site or a signed-in staff profile; every end-to-end run used the bench build on local test pages.
 
