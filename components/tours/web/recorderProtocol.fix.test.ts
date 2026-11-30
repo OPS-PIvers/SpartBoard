@@ -39,6 +39,23 @@ describe('recorder/fix', () => {
     expect(parseRecorderPageMessage({ ...fix, play: 'yes' })).toBeNull();
   });
 
+  it('takes keep only as true, and never with play', () => {
+    expect(parseRecorderPageMessage({ ...fix, keep: true })).toEqual({
+      ...fix,
+      keep: true,
+    });
+    expect(parseRecorderPageMessage({ ...fix, keep: false })).toBeNull();
+    expect(
+      parseRecorderPageMessage({ ...fix, keep: true, play: true })
+    ).toBeNull();
+  });
+
+  it('reads Start over from the bar', () => {
+    expect(
+      parseRecorderPortMessage({ type: 'recorder/restart', setId: 't1' })
+    ).toEqual({ type: 'recorder/restart', setId: 't1' });
+  });
+
   it('reads how a fix ended, and nothing else under that name', () => {
     const ended = {
       type: 'recorder/fix-ended',

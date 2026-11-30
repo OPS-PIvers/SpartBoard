@@ -83,7 +83,7 @@ Each is one PR into `dev-paul`.
    - **Check from here** on a row is a whole check that hurries through the steps before that row (`fastTo`). Every step is still checked, so it can pass the publish gate.
    - A tour that can't be played (no start page, an older extension) opens the step's own page as before.
      Changed from the decisions:
-   - S3 (Resume) is not built. Every play starts at the tour's start page; hurrying keeps that short.
+   - S3 (Resume) was left out of this slice and built straight after, at protocol 22 (`RESUME_PROTOCOL`, extension 0.1.63), when Paul asked why it had been skipped. The editor remembers the step the site tab is ready for: the one after a fix or a retake (the pick is a real click), the one after the last recorded step, or the one a cancelled run played up to. The next fix or recording resumes from there in the same page, or uses the tab as it stands when it is already at the step. A check, or anything that fails, forgets it. The Page bar offers **Start over** until the pick or recording starts, which plays from the tour's start page again.
    - S4: a step that can't be found on the way stops the run there, as a check would. The author presses it or Next and the run goes on to the step they asked for. Pick the right control there fixes that step and re-checks the tour; the original fix is asked for again afterwards.
 5. **F1, and S7's one Undo per recording.** F3 is AB-440.
 
@@ -91,7 +91,7 @@ Each is one PR into `dev-paul`.
 
 Built 2026-11-29 to 2026-11-30 in #6925 to #6930 and the PR after them. What is left is in the backlogs:
 
-- **AB-439:** S3 (Resume), the rest of S4, words for a step the check couldn't do, typing checked on framework forms, and selecting a whole recorded batch.
+- **AB-439:** the rest of S4, words for a step the check couldn't do, typing checked on framework forms, and selecting a whole recorded batch.
 - **AB-440:** F3, the Live tour of the editor.
 - **PT-347:** the Web Store upload and Paul's run on a real site. Nothing here has been tried on a real site or a signed-in staff profile; every end-to-end run used the bench build on local test pages.
 

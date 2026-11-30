@@ -118,6 +118,7 @@ const rec = vi.hoisted(() => ({
   record: vi.fn(),
   onRecordEnded: null as null | ((added: number, failed: boolean) => void),
   onRecheck: null as null | (() => void),
+  onRestart: null as null | (() => void),
   onStep: null as null | ((step: RecordedWebStep) => Promise<void>),
   onRepicked: null as null | ((step: RecordedWebStep) => Promise<void>),
   onFixEnded: null as
@@ -130,8 +131,10 @@ vi.mock('./useWebTourRecorder', () => ({
     onFixEnded?: (stepId: string, why: 'cancelled' | 'failed') => void;
     onRecordEnded?: (added: number, failed: boolean) => void;
     onRecheck?: () => void;
+    onRestart?: () => void;
   }) => {
     rec.onRecheck = opts.onRecheck ?? null;
+    rec.onRestart = opts.onRestart ?? null;
     rec.onRecordEnded = opts.onRecordEnded ?? null;
     rec.onStep = opts.onStep;
     rec.onRepicked = opts.onRepicked ?? null;
@@ -1355,7 +1358,7 @@ describe('WebTourEditor', () => {
     expect(rec.record).toHaveBeenLastCalledWith(
       'https://orono.schoology.com/',
       1,
-      true
+      'play'
     );
     await waitFor(() => expect(ext.startWebTour).toHaveBeenCalledTimes(1));
     expect(sentTour().stopAt).toBe(1);
@@ -1365,6 +1368,97 @@ describe('WebTourEditor', () => {
     fireEvent.click(rowItem(2, 'Record from here'));
     await waitFor(() => expect(ext.startWebTour).toHaveBeenCalledTimes(2));
     expect(sentTour(1).stopAt).toBe(2);
+  });
+
+  const threeSteps = () => {
+    const set = twoSteps();
+    set.steps.push({ ...set.steps[0], id: 's3', label: 'Third' });
+    return set;
+  };
+  const sentIndex = (call: number) =>
+    (ext.startWebTour.mock.calls[call] as unknown as number[])[2];
+  const fixRow = (index: number) => {
+    selectRow(index);
+    fireEvent.click(screen.getByRole('button', { name: 'Fix on site' }));
+  };
+  const repicked = (id: string): RecordedWebStep => ({
+    id,
+    urlPattern: 'https://orono.schoology.com/home',
+    action: 'click',
+    locator: { role: 'button', name: id },
+  });
+
+  it('resumes from where the last fix left the site instead of playing from the start', async () => {
+    ext.protocol = 22;
+    renderEditor(threeSteps());
+    await waitFor(() => expect(main()).toBeEnabled());
+    fixRow(1);
+    await waitFor(() => expect(ext.startWebTour).toHaveBeenCalledTimes(1));
+    // Nothing is known about the site yet, so the first run starts at the start.
+    expect(sentTour(0)).toMatchObject({ stopAt: 1 });
+    expect(sentTour(0)).not.toHaveProperty('resume');
+    expect(sentIndex(0)).toBe(0);
+    // The pick was a real click on step 2, so the site is now ready for step 3.
+    await act(() => rec.onRepicked?.(repicked('s2')) ?? Promise.resolve());
+    fixRow(2);
+    // Step 3 is exactly where the site is: nothing is played, and the tab is used as it stands.
+    expect(rec.repick).toHaveBeenLastCalledWith('s3', {
+      url: 'https://orono.schoology.com/',
+      n: 3,
+      retake: false,
+      keep: true,
+    });
+    expect(ext.startWebTour).toHaveBeenCalledTimes(1);
+  });
+
+  it('resumes part-way when the step asked for is further on, and plays from the start after Start over', async () => {
+    ext.protocol = 22;
+    const set = threeSteps();
+    set.steps.push({ ...set.steps[0], id: 's4', label: 'Fourth' });
+    renderEditor(set);
+    await waitFor(() => expect(main()).toBeEnabled());
+    fixRow(1);
+    await waitFor(() => expect(ext.startWebTour).toHaveBeenCalledTimes(1));
+    // Cancelled on the bar: the site is still at step 2.
+    act(() => rec.onFixEnded?.('s2', 'cancelled'));
+    fixRow(3);
+    await waitFor(() => expect(ext.startWebTour).toHaveBeenCalledTimes(2));
+    expect(sentTour(1)).toMatchObject({ stopAt: 3, resume: true });
+    expect(sentIndex(1)).toBe(1);
+    // Start over on the bar asks for the same step again, from the start page.
+    act(() => rec.onRestart?.());
+    await waitFor(() => expect(ext.startWebTour).toHaveBeenCalledTimes(3));
+    expect(sentTour(2)).toMatchObject({ stopAt: 3 });
+    expect(sentTour(2)).not.toHaveProperty('resume');
+    expect(sentIndex(2)).toBe(0);
+  });
+
+  it('never resumes after a check, which leaves the site somewhere else', async () => {
+    ext.protocol = 22;
+    renderEditor(threeSteps());
+    await waitFor(() => expect(main()).toBeEnabled());
+    fixRow(1);
+    await waitFor(() => expect(ext.startWebTour).toHaveBeenCalledTimes(1));
+    act(() => rec.onFixEnded?.('s2', 'cancelled'));
+    fireEvent.click(main());
+    await waitFor(() => expect(ext.startWebTour).toHaveBeenCalledTimes(2));
+    fixRow(2);
+    await waitFor(() => expect(ext.startWebTour).toHaveBeenCalledTimes(3));
+    expect(sentTour(2)).not.toHaveProperty('resume');
+    expect(sentIndex(2)).toBe(0);
+  });
+
+  it('plays from the start on an extension that cannot resume', async () => {
+    ext.protocol = 21;
+    renderEditor(threeSteps());
+    await waitFor(() => expect(main()).toBeEnabled());
+    fixRow(1);
+    await waitFor(() => expect(ext.startWebTour).toHaveBeenCalledTimes(1));
+    act(() => rec.onFixEnded?.('s2', 'cancelled'));
+    fixRow(2);
+    await waitFor(() => expect(ext.startWebTour).toHaveBeenCalledTimes(2));
+    expect(sentTour(1)).not.toHaveProperty('resume');
+    expect(sentIndex(1)).toBe(0);
   });
 
   it('checks from a step by hurrying through the ones before it, as a full check', async () => {

@@ -68,6 +68,7 @@ import {
   type SaveBaseline,
 } from '@/utils/dashboardSaveMerge';
 import { stableStringify } from '@/utils/stableStringify';
+import { duplicatedWidgetConfig } from '@/utils/duplicatedWidgetConfig';
 import { keepLocalUseStamps, withoutUseStamps } from '@/utils/widgetUse';
 import {
   mergePendingSnapshotWidgets,
@@ -8155,7 +8156,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
             z: maxZ + 1,
             version: 1,
             groupId: undefined, // Duplicated widgets are independent
-            config: structuredClone(target.config),
+            config: duplicatedWidgetConfig(target),
           };
           return { ...d, widgets: [...d.widgets, duplicated] };
         })

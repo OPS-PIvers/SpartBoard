@@ -187,6 +187,66 @@ describe('runFinalizeExpiredQuizAttempts', () => {
     for (const f of floors) expect(f).toBeGreaterThan(NOW - 3 * 24 * 60 * MIN);
   });
 
+  it('reaches a quiz attempt behind more than one read budget of other kinds', async () => {
+    const quizRef = {
+      id: 's1',
+      get: () => Promise.resolve({ exists: true, data: () => session }),
+    };
+    const snap = (
+      id: string,
+      startedAt: number,
+      path: string,
+      parent: unknown
+    ) => ({
+      id,
+      data: () => ({ status: 'in-progress', attemptStartedAt: ts(startedAt) }),
+      ref: { id, path, parent: { parent } },
+    });
+    // 5,100 flashcard attempts sort ahead of the one quiz attempt that expired.
+    const all = [
+      ...Array.from({ length: 5100 }, (_, i) =>
+        snap(
+          `f${i}`,
+          NOW - 300 * MIN + i,
+          `flashcard_sessions/x/responses/f${i}`,
+          null
+        )
+      ),
+      snap('late', NOW - 20 * MIN, 'quiz_sessions/s1/responses/late', quizRef),
+    ];
+    const updates: Record<string, Record<string, unknown>> = {};
+    const query = (from: number) => {
+      const q = {
+        where: () => q,
+        orderBy: () => q,
+        limit: () => q,
+        startAfter: (d: { id: string }) =>
+          query(all.findIndex((s) => s.id === d.id) + 1),
+        get: () => {
+          const docs = all.slice(from, from + 500);
+          return Promise.resolve({ docs, size: docs.length });
+        },
+      };
+      return q;
+    };
+    const db = {
+      collectionGroup: () => query(0),
+      runTransaction: async (fn: (tx: unknown) => Promise<boolean>) =>
+        fn({
+          get: (ref: { id: string }) =>
+            Promise.resolve({
+              data: () => all.find((s) => s.id === ref.id)?.data(),
+            }),
+          update: (ref: { id: string }, d: Record<string, unknown>) => {
+            updates[ref.id] = d;
+          },
+        }),
+    };
+    const res = await runFinalizeExpiredQuizAttempts(db as never, NOW);
+    expect(res.candidates).toBe(1);
+    expect(Object.keys(updates)).toEqual(['late']);
+  });
+
   it('skips a paused session', async () => {
     const { db, updates } = makeDb(
       { ...session, status: 'paused' },
