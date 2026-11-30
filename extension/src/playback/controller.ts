@@ -1164,9 +1164,11 @@ export function createPlaybackController(host: PlaybackHost) {
     await trackTab(rec.tabId, false);
   }
 
+  /** `inPlace`: the tab is already where the run starts, so nothing is opened; the caller reports its page. */
   async function startNow(
     parsed: ParsedStart,
-    inTab?: number
+    inTab?: number,
+    inPlace = false
   ): Promise<number> {
     for (const other of (await host.load<number[]>(TABS_KEY)) ?? []) {
       await serial(other, async () => {
@@ -1259,17 +1261,24 @@ export function createPlaybackController(host: PlaybackHost) {
           await host.closeTab(tabId).catch(() => undefined);
         throw err;
       }
-      await host.navigate(tabId, armUrl);
+      if (!inPlace) await host.navigate(tabId, armUrl);
       host.backstop();
       host.setTimer(ARM_MS, () => void expireArmed());
       return tabId;
     });
   }
 
-  return {
+  const controller = {
     /** Opens the tour's first page in a new tab, or `inTab` (H5), and starts playing there; one tour plays at a time. */
     start(parsed: ParsedStart, inTab?: number): Promise<number> {
       return serial(START_QUEUE, () => startNow(parsed, inTab));
+    },
+
+    /** Starts at `parsed.stepIndex` in `inTab` as it stands, without opening anything: an author's run resuming where the last one left the site. */
+    async resume(parsed: ParsedStart, inTab: number, url: string) {
+      await serial(START_QUEUE, () => startNow(parsed, inTab, true));
+      await controller.committed(inTab, 0, url);
+      return inTab;
     },
 
     /** A new document committed in a frame of the tab (navigation, reload or a new frame). */
@@ -1522,6 +1531,7 @@ export function createPlaybackController(host: PlaybackHost) {
       return (await load(tabId)) !== undefined;
     },
   };
+  return controller;
 }
 
 export type PlaybackController = ReturnType<typeof createPlaybackController>;

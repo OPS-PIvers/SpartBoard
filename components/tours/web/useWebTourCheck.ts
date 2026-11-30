@@ -8,6 +8,7 @@ import { startWebTour, watchWebTourCheck } from './extensionClient';
 import {
   AUTO_CHECK_PROTOCOL,
   PLAY_TO_PROTOCOL,
+  RESUME_PROTOCOL,
   CONDITIONS_PROTOCOL,
   OPEN_URL_PROTOCOL,
   PICK_ANY_PROTOCOL,
@@ -140,7 +141,9 @@ export function useWebTourCheck(handlers: WebTourCheckHandlers) {
   const playTo = async (
     set: GuidedLearningSet,
     protocol: number,
-    stepId: string
+    stepId: string,
+    /** The step the site tab is already at: the run resumes there when the extension finds the tab on its page. */
+    resumeAt?: string
   ): Promise<boolean> => {
     if (protocol < PLAY_TO_PROTOCOL) return false;
     const hub = hubStepsOf(set.steps);
@@ -150,10 +153,16 @@ export function useWebTourCheck(handlers: WebTourCheckHandlers) {
     if (!url || at <= 0) return false;
     halt();
     setChecking(false);
+    const from = resumeAt ? hub.findIndex((s) => s.id === resumeAt) : -1;
+    const resume = protocol >= RESUME_PROTOCOL && from > 0 && from <= at;
     const result = await startWebTour(
-      { ...tourFor(set, hub, protocol), stopAt: at },
+      {
+        ...tourFor(set, hub, protocol),
+        stopAt: at,
+        ...(resume ? { resume: true as const } : {}),
+      },
       url,
-      0,
+      resume ? from : 0,
       crypto.randomUUID()
     );
     return result.ok;

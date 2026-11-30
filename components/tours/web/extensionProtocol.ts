@@ -13,7 +13,7 @@ import {
 } from '@/types';
 
 /** Bumped additively when a message type is added; the page checks it before using a feature. */
-export const EXTENSION_PROTOCOL_VERSION = 21;
+export const EXTENSION_PROTOCOL_VERSION = 22;
 
 /** Protocol 4: locators may carry `heading`, `pageTitle` and `attrs`, and steps report `score` matches. */
 export const SCORED_MATCH_PROTOCOL = 4;
@@ -74,6 +74,9 @@ export const PICK_IN_CHECK_PROTOCOL = 20;
 
 /** Protocol 21: a check may hurry through its first steps (`fastTo`) or stop at one and hand the tab to a fix or recording (`stopAt`, with `play` on `recorder/fix` and `recorder/record`). */
 export const PLAY_TO_PROTOCOL = 21;
+
+/** Protocol 22: a run that plays up to a step may resume in the tour's site tab from the step it is already at (`resume`), and the Page bar offers Start over (`recorder/restart`). */
+export const RESUME_PROTOCOL = 22;
 
 /** The longest text a check types or chooses on a step. */
 export const MAX_CHECK_VALUE = 200;
@@ -153,6 +156,8 @@ export interface WebTourStartTour {
   fastTo?: number;
   /** Check runs only (PLAY_TO_PROTOCOL): the run ends on reaching this step's page and hands its tab to the fix or recording waiting for it. */
   stopAt?: number;
+  /** Check runs only (RESUME_PROTOCOL): start at the message's `stepIndex` in the tour's site tab as it stands, when that tab is on that step's page; otherwise from the start. */
+  resume?: true;
 }
 
 /** A control's place in its step picture, as 0-1 of the picture. */
@@ -539,6 +544,7 @@ export function parseWebTourStartTour(raw: unknown): WebTourStartTour | null {
       'press',
       'fastTo',
       'stopAt',
+      'resume',
     ])
   ) {
     return null;
@@ -626,6 +632,7 @@ export function parseWebTourStartTour(raw: unknown): WebTourStartTour | null {
     return null;
   if (raw.stopAt !== undefined && !stepIndex(raw.stopAt, steps.length))
     return null;
+  if (raw.resume !== undefined && raw.resume !== true) return null;
   return {
     setId,
     version,
@@ -639,6 +646,7 @@ export function parseWebTourStartTour(raw: unknown): WebTourStartTour | null {
     ...(press ? { press } : {}),
     ...(raw.fastTo !== undefined ? { fastTo: raw.fastTo } : {}),
     ...(raw.stopAt !== undefined ? { stopAt: raw.stopAt } : {}),
+    ...(raw.resume === true ? { resume: true as const } : {}),
   };
 }
 

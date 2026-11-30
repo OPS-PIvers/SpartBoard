@@ -164,6 +164,35 @@ describe('web-tour/start', () => {
     expect(played.fastTo).toBeUndefined();
   });
 
+  it('takes a resume only on a check', () => {
+    const check = parseExtensionMessage({
+      ...valid(),
+      type: 'web-tour/check',
+      runId: 'r1',
+      tour: { ...valid().tour, press: {}, stopAt: 1, resume: true },
+    });
+    if (check.kind !== 'ok') throw new Error('not ok');
+    expect(toPlayback(check.message as WebTourCheckStartMessage)).toMatchObject(
+      { resume: true, stepIndex: 1 }
+    );
+    const learner = parseExtensionMessage({
+      ...valid(),
+      tour: { ...valid().tour, resume: true },
+    });
+    if (learner.kind !== 'ok') throw new Error('not ok');
+    expect(
+      toPlayback(learner.message as WebTourStartMessage).resume
+    ).toBeUndefined();
+    expect(
+      parseExtensionMessage({
+        ...valid(),
+        type: 'web-tour/check',
+        runId: 'r1',
+        tour: { ...valid().tour, resume: false },
+      }).kind
+    ).not.toBe('ok');
+  });
+
   it('clamps the step index to the tour', () => {
     const p = toPlayback({
       ...(valid() as WebTourStartMessage),

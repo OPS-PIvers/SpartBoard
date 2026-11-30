@@ -110,7 +110,7 @@ await site.waitForTimeout(Number(process.env.WAIT_MS ?? 3000));
 await site.screenshot({ path: path.join(OUT, 'playto-1-arrived.png') });
 // The bar sits in a closed shadow root, so Pick the control is pressed by position.
 {
-  const [x, y] = (process.env.PICK_XY ?? '823,728').split(',').map(Number);
+  const [x, y] = (process.env.PICK_XY ?? '772,724').split(',').map(Number);
   await site.mouse.click(x, y);
   await site.waitForTimeout(1200);
   await site.screenshot({ path: path.join(OUT, 'playto-2-picking.png') });
