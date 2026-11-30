@@ -154,6 +154,7 @@ describe('countedChoices writes', () => {
     await assertSucceeds(
       updateDoc(doc(asAdmin(), RESPONSE_PATH), { score: 80 })
     );
+    // These denials also come from the 1000-expression limit, not only the new exclusion; the test pins that an admin cannot write the pick.
     await assertFails(
       updateDoc(doc(asAdmin(), RESPONSE_PATH), { countedChoices: choices })
     );

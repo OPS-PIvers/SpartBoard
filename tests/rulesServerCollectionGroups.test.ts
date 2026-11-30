@@ -15,21 +15,48 @@ const serverGroups = (): string[] => {
   return fn[1].split('|');
 };
 
+const walk = (dir: string): string[] =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory()
+      ? walk(join(dir, e.name))
+      : e.name.endsWith('.ts') && !e.name.endsWith('.test.ts')
+        ? [join(dir, e.name)]
+        : []
+  );
+
 const functionSources = (): string[] =>
-  readdirSync(FUNCTIONS_SRC)
-    .filter((f) => f.endsWith('.ts') && !/\.test\.ts$/.test(f))
-    .map((f) => readFileSync(join(FUNCTIONS_SRC, f), 'utf8'));
+  walk(FUNCTIONS_SRC).map((f) => readFileSync(f, 'utf8'));
+
+// Groups queried through a helper's argument, which no literal scan sees.
+const VIA_HELPERS = [
+  'claude_activity',
+  'mcp_grants',
+  'assignments',
+  'video_activities',
+];
 
 describe('notServerCgPath', () => {
-  it('names every collection group a function queries by a literal name', () => {
+  it('names every collection group a function queries by a literal or a file-level string constant', () => {
     const listed = new Set(serverGroups());
     const used = new Set<string>();
     for (const src of functionSources()) {
-      for (const m of src.matchAll(/collectionGroup\(\s*'([^']+)'\s*\)/g)) {
-        used.add(m[1]);
+      const consts = new Map<string, string>();
+      for (const m of src.matchAll(/const (\w+) = '([^']+)'/g)) {
+        consts.set(m[1], m[2]);
+      }
+      for (const m of src.matchAll(
+        /collectionGroup\(\s*(?:'([^']+)'|(\w+))\s*\)/g
+      )) {
+        const name = m[1] ?? consts.get(m[2]);
+        if (name) used.add(name);
       }
     }
     expect(used.size).toBeGreaterThan(0);
     expect([...used].filter((name) => !listed.has(name)).sort()).toEqual([]);
+  });
+
+  it('names the groups queried through helper arguments', () => {
+    const listed = new Set(serverGroups());
+    expect(VIA_HELPERS.filter((name) => !listed.has(name))).toEqual([]);
   });
 });
