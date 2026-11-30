@@ -1272,6 +1272,114 @@ describe('WebTourEditor', () => {
     expect(rec.connect).not.toHaveBeenCalled();
   });
 
+  const selectRow = (index: number) =>
+    fireEvent.click(
+      within(screen.getAllByTestId('tour-editor-step')[index]).getAllByRole(
+        'button'
+      )[0]
+    );
+  const twoSteps = () => {
+    const set = checked(tour('Biology 7'));
+    set.steps.push({ ...set.steps[0], id: 's2', label: 'Second' });
+    return set;
+  };
+  const sentTour = (call = 0) =>
+    (
+      ext.startWebTour.mock.calls[call] as unknown as [
+        { stopAt?: number; fastTo?: number; press?: unknown },
+      ]
+    )[0];
+
+  it('plays the tour up to a later step before fixing it, and only opens the page for the first step', async () => {
+    ext.protocol = 21;
+    renderEditor(twoSteps());
+    await waitFor(() => expect(main()).toBeEnabled());
+    selectRow(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Fix on site' }));
+    expect(rec.repick).toHaveBeenLastCalledWith('s2', {
+      url: 'https://orono.schoology.com/',
+      n: 2,
+      retake: false,
+      play: true,
+    });
+    await waitFor(() => expect(ext.startWebTour).toHaveBeenCalledTimes(1));
+    expect(sentTour()).toMatchObject({ stopAt: 1, press: { s1: '', s2: '' } });
+    expect(screen.getByTestId('web-tour-status')).toHaveTextContent(
+      'Playing the tour up to step 2 on the site.'
+    );
+    // Playing up to a step is not a check: no run is recorded.
+    expect(storage.setWebTourCheckRun).not.toHaveBeenCalled();
+
+    selectRow(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Fix on site' }));
+    expect(rec.repick).toHaveBeenLastCalledWith('s1', {
+      url: 'https://orono.schoology.com/',
+      n: 1,
+      retake: false,
+    });
+    expect(ext.startWebTour).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the step page after all when the tour cannot be played', async () => {
+    ext.protocol = 21;
+    ext.startWebTour.mockResolvedValueOnce({ ok: false, tabId: 0 });
+    renderEditor(twoSteps());
+    await waitFor(() => expect(main()).toBeEnabled());
+    selectRow(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Fix on site' }));
+    await waitFor(() =>
+      expect(rec.repick).toHaveBeenLastCalledWith('s2', {
+        url: 'https://orono.schoology.com/',
+        n: 2,
+        retake: false,
+      })
+    );
+  });
+
+  it('plays the tour to where a recording starts, to the end when it starts after the last step', async () => {
+    ext.protocol = 21;
+    rec.link = 'connected';
+    renderEditor(twoSteps());
+    await waitFor(() => expect(main()).toBeEnabled());
+    fireEvent.click(rowItem(1, 'Record from here'));
+    expect(rec.record).toHaveBeenLastCalledWith(
+      'https://orono.schoology.com/',
+      1,
+      true
+    );
+    await waitFor(() => expect(ext.startWebTour).toHaveBeenCalledTimes(1));
+    expect(sentTour().stopAt).toBe(1);
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Stop receiving steps' })
+    );
+    fireEvent.click(rowItem(2, 'Record from here'));
+    await waitFor(() => expect(ext.startWebTour).toHaveBeenCalledTimes(2));
+    expect(sentTour(1).stopAt).toBe(2);
+  });
+
+  it('checks from a step by hurrying through the ones before it, as a full check', async () => {
+    ext.protocol = 21;
+    renderEditor(twoSteps());
+    await waitFor(() => expect(main()).toBeEnabled());
+    // The first step has nothing before it to hurry through.
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for step 1' }));
+    expect(
+      screen.queryByRole('menuitem', { name: 'Check from here' })
+    ).toBeNull();
+    fireEvent.keyDown(document.activeElement ?? document.body, {
+      key: 'Escape',
+    });
+    fireEvent.click(rowItem(2, 'Check from here'));
+    await waitFor(() => expect(ext.startWebTour).toHaveBeenCalledTimes(1));
+    expect(sentTour()).toMatchObject({ fastTo: 1 });
+    expect(sentTour().stopAt).toBeUndefined();
+    // It is a real check run with an id the editor watches.
+    expect((ext.startWebTour.mock.calls[0] as unknown as string[])[3]).toEqual(
+      expect.any(String)
+    );
+    expect(storage.setWebTourCheckRun).toHaveBeenCalled();
+  });
+
   it('keeps a Check tour button once the tour has passed its check', async () => {
     ext.protocol = 6;
     renderEditor(checked(tour('Biology 7')));

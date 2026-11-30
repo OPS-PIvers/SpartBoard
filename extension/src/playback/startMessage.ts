@@ -20,6 +20,10 @@ export interface ParsedStart {
   auto?: boolean;
   /** Check mode: the SpartBoard tab that asked, brought back to the front when the run ends. */
   editorTabId?: number;
+  /** Check mode: steps before this index are done without the pause that shows them. */
+  fastTo?: number;
+  /** Check mode: the run ends on reaching this step's page and hands its tab over. */
+  stopAt?: number;
 }
 
 /** Turns a checked `web-tour/start` message into what playback keeps. */
@@ -98,6 +102,8 @@ export function toPlayback(
           check: true,
           runId: msg.runId,
           ...(msg.tour.press ? { auto: true } : {}),
+          ...(msg.tour.fastTo !== undefined ? { fastTo: msg.tour.fastTo } : {}),
+          ...(msg.tour.stopAt !== undefined ? { stopAt: msg.tour.stopAt } : {}),
         }
       : {}),
   };

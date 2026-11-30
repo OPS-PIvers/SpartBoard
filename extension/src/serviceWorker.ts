@@ -30,6 +30,7 @@ import {
 } from '@/components/tours/web/recorderProtocol';
 import {
   handleIntakePort,
+  arrive,
   fixHere,
   handleRecorderPort,
   installRecorder,
@@ -129,6 +130,7 @@ const post = (setId: string, msg: WebTourPortPost) => {
 const playback = createPlaybackController({
   ...chromeHost(post),
   pickHere: fixHere,
+  arrived: arrive,
 });
 const tourLoads = createTourLoadCache(() => Date.now());
 
@@ -463,7 +465,8 @@ const handle = createExternalHandler({
     // A check plays in the tour's one site tab, the same one its fixes and recordings use.
     const site = parsed.check ? await siteTabOf(message.tour.setId) : null;
     const tabId = await playback.start(
-      parsed.check && fromTabId !== undefined
+      // A run that only plays up to a step ends on the site, so it has no tab to go back to.
+      parsed.check && fromTabId !== undefined && parsed.stopAt === undefined
         ? { ...parsed, editorTabId: fromTabId }
         : parsed,
       site ?? undefined

@@ -59,6 +59,8 @@ export interface PlaybackHost {
   openTab(url: string): Promise<number>;
   /** Brings an open tab and its window to the front; false when the tab is gone. */
   focusTab(tabId: number): Promise<boolean>;
+  /** A check started with `stopAt` reached that step's page and ended there: the tab is ready for the fix or recording waiting on it. */
+  arrived?(tabId: number, setId: string): Promise<void>;
   /** Starts a pick for this check's step in its own tab; false when nothing can take the fix. Absent = no Pick in a check. */
   pickHere?(
     tabId: number,
@@ -131,6 +133,10 @@ interface TabRecord {
   auto?: boolean;
   /** A check's SpartBoard tab, brought back to the front when the run ends. */
   editorTabId?: number;
+  /** A check hurries through the steps before this index. */
+  fastTo?: number;
+  /** A check ends on reaching this step's page and hands its tab over. */
+  stopAt?: number;
   /** Check mode: the page's id for the run, echoed in every result. */
   runId?: string;
   /** Check mode: the latest result posted per step. */
@@ -1003,6 +1009,9 @@ export function createPlaybackController(host: PlaybackHost) {
       ...(rec.check && rec.auto && step.press !== undefined
         ? { press: step.press }
         : {}),
+      ...(state.index < Math.max(rec.fastTo ?? 0, rec.stopAt ?? 0)
+        ? { hurry: true as const }
+        : {}),
     };
   }
 
@@ -1096,6 +1105,20 @@ export function createPlaybackController(host: PlaybackHost) {
       }
     } else if (moved) {
       await seek(rec);
+    }
+    // A run that was only playing up to a step ends on that step's page, and its tab goes to the fix or recording.
+    if (
+      rec.check &&
+      rec.stopAt !== undefined &&
+      (rec.state.status === 'done' ||
+        (rec.state.index >= rec.stopAt &&
+          (rec.state.status === 'seeking' ||
+            rec.state.status === 'shown' ||
+            rec.state.status === 'fallback')))
+    ) {
+      await stopTab(rec);
+      await host.arrived?.(rec.tabId, rec.state.tour.id);
+      return;
     }
     await render(rec);
     if (rec.state.status === 'exited') {
@@ -1208,6 +1231,8 @@ export function createPlaybackController(host: PlaybackHost) {
               ...(parsed.editorTabId !== undefined
                 ? { editorTabId: parsed.editorTabId }
                 : {}),
+              ...(parsed.fastTo !== undefined ? { fastTo: parsed.fastTo } : {}),
+              ...(parsed.stopAt !== undefined ? { stopAt: parsed.stopAt } : {}),
             }
           : {}),
       };

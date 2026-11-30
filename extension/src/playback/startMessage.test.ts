@@ -137,6 +137,33 @@ describe('web-tour/start', () => {
     expect(withPress({ a: 'Period 3' })).toBe('ok');
   });
 
+  it('takes where a check hurries to and stops only on a check, within the tour', () => {
+    const check = (extra: object) =>
+      parseExtensionMessage({
+        ...valid(),
+        type: 'web-tour/check',
+        runId: 'r1',
+        tour: { ...valid().tour, press: {}, ...extra },
+      });
+    const ok = check({ fastTo: 1, stopAt: 2 });
+    if (ok.kind !== 'ok') throw new Error('not ok');
+    expect(toPlayback(ok.message as WebTourCheckStartMessage)).toMatchObject({
+      fastTo: 1,
+      stopAt: 2,
+    });
+    expect(check({ stopAt: 3 }).kind).not.toBe('ok');
+    expect(check({ fastTo: 2 }).kind).not.toBe('ok');
+    expect(check({ stopAt: -1 }).kind).not.toBe('ok');
+    const learner = parseExtensionMessage({
+      ...valid(),
+      tour: { ...valid().tour, stopAt: 1, fastTo: 1 },
+    });
+    if (learner.kind !== 'ok') throw new Error('not ok');
+    const played = toPlayback(learner.message as WebTourStartMessage);
+    expect(played.stopAt).toBeUndefined();
+    expect(played.fastTo).toBeUndefined();
+  });
+
   it('clamps the step index to the tour', () => {
     const p = toPlayback({
       ...(valid() as WebTourStartMessage),

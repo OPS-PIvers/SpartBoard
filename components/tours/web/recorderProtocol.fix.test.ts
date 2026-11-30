@@ -30,6 +30,15 @@ describe('recorder/fix', () => {
     expect(parseRecorderPageMessage({ ...fix, ...change })).toBeNull();
   });
 
+  it('takes play only as true', () => {
+    expect(parseRecorderPageMessage({ ...fix, play: true })).toEqual({
+      ...fix,
+      play: true,
+    });
+    expect(parseRecorderPageMessage({ ...fix, play: false })).toBeNull();
+    expect(parseRecorderPageMessage({ ...fix, play: 'yes' })).toBeNull();
+  });
+
   it('reads how a fix ended, and nothing else under that name', () => {
     const ended = {
       type: 'recorder/fix-ended',

@@ -33,6 +33,8 @@ const PICKS_KEY = 'recorder.blurPicks';
 const PICKING_KEY = 'recorder.blurPicking';
 // The fix SpartBoard asked for on the site, shown there as the Page bar.
 const BAR_KEY = 'recorder.bar';
+// A fix or recording waiting for a run that is playing the tour up to its step.
+const WAITING_KEY = 'recorder.waiting';
 // The one site tab each tour's fixes reuse, by set id.
 const SITE_TABS_KEY = 'recorder.siteTabs';
 const CONTENT_FILE = 'recorder.js';
@@ -289,6 +291,7 @@ async function openFix(
   if (!toUrlPattern(msg.url)) return false;
   await endBar(null);
   await stopRecording();
+  await session.remove(WAITING_KEY);
   if (msg.record) await session.remove([PICK_KEY, BAR_COUNT_KEY]);
   else
     await session.set({
@@ -357,6 +360,50 @@ export async function setSiteTab(setId: string, tabId: number): Promise<void> {
   await session.set({
     [SITE_TABS_KEY]: { ...(await readSites()), [setId]: tabId },
   });
+}
+
+type Waiting = Omit<BarFix, 'tabId' | 'armed'>;
+
+const readWaiting = async (): Promise<Waiting | null> => {
+  const got = (await session.get(WAITING_KEY))[WAITING_KEY] as
+    Waiting | undefined;
+  return got && typeof got.setId === 'string' ? got : null;
+};
+
+/** Holds a fix or recording until the run playing up to its step gets there; nothing opens and no bar shows yet. */
+async function waitForPlay(
+  msg: RecorderPick & { n: number; retake: boolean; record?: boolean },
+  editorTabId: number | null
+): Promise<void> {
+  await endBar(null);
+  await stopRecording();
+  if (msg.record) await session.remove([PICK_KEY, BAR_COUNT_KEY]);
+  else
+    await session.set({
+      [PICK_KEY]: { setId: msg.setId, stepId: msg.stepId },
+    });
+  const waiting: Waiting = {
+    setId: msg.setId,
+    stepId: msg.stepId,
+    editorTabId,
+    n: msg.n,
+    retake: msg.retake,
+    ...(msg.record ? { record: true, count: 0 } : {}),
+  };
+  await session.set({ [WAITING_KEY]: waiting, [PICKING_KEY]: false });
+}
+
+/** The run playing up to a step got there in `tabId`: the fix or recording that was waiting gets its Page bar on that tab, as the page stands. */
+export async function arrive(tabId: number, setId: string): Promise<void> {
+  const waiting = await readWaiting();
+  if (waiting?.setId !== setId) return;
+  await session.remove(WAITING_KEY);
+  if ((await getChromeProfile()) !== 'staff' || !ports.has(setId)) return;
+  const bar: BarFix = { ...waiting, tabId, armed: false };
+  await session.set({ [BAR_KEY]: bar });
+  await setSiteTab(setId, tabId);
+  await inject(tabId);
+  notifyPanel();
 }
 
 /** A check's Pick the right control: the next click in the check's own tab fixes that step. False when nothing can take the fix. */
@@ -861,6 +908,17 @@ export function handleRecorderPort(port: chrome.runtime.Port): void {
         });
         // The fix click must record, not pick something to blur.
         await setBlurPicking(false);
+      } else if (
+        (msg.type === 'recorder/fix' || msg.type === 'recorder/record') &&
+        msg.setId === attached &&
+        msg.play
+      ) {
+        await waitForPlay(
+          msg.type === 'recorder/fix'
+            ? msg
+            : { ...msg, stepId: '', retake: false, record: true },
+          port.sender?.tab?.id ?? null
+        );
       } else if (msg.type === 'recorder/fix' && msg.setId === attached) {
         const opened = await openFix(msg, port.sender?.tab?.id ?? null);
         if (!opened)
@@ -901,6 +959,11 @@ export function handleRecorderPort(port: chrome.runtime.Port): void {
       );
       void readBar().then((bar) =>
         bar?.setId === closed && !ports.has(closed) ? endBar(null) : undefined
+      );
+      void readWaiting().then((waiting) =>
+        waiting?.setId === closed && !ports.has(closed)
+          ? session.remove(WAITING_KEY)
+          : undefined
       );
     }
     notifyPanel();
