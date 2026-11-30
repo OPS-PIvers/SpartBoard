@@ -147,7 +147,7 @@ export const ReadAloudRow: React.FC<
   const { t } = useTranslation();
   return (
     <StepToggleRow
-      label={t('quizReadAloud.classLabel', 'Read aloud to every student')}
+      label={t('quizReadAloud.classLabel', 'Read aloud for entire class')}
       anchor={tourFieldAttr('assign-rule.toggle', 'assign', 'read-aloud')}
       checked={value.sessionOptions.readAloudAll ?? false}
       hint={t('quizReadAloud.help', 'Signed-in students only.')}

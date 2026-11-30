@@ -86,7 +86,7 @@ describe('QuizAssignStepper whole-class read aloud', () => {
     render(<Harness onBehavior={onBehavior} />);
     openLast();
     fireEvent.click(
-      screen.getByRole('switch', { name: 'Read aloud to every student' })
+      screen.getByRole('switch', { name: 'Read aloud for entire class' })
     );
     const next = onBehavior.mock.calls.at(-1)?.[0] as QuizBehaviorSettings;
     expect(next.sessionOptions.readAloudAll).toBe(true);
@@ -102,7 +102,7 @@ describe('QuizAssignStepper whole-class read aloud', () => {
     render(<Harness />);
     fireEvent.click(screen.getByRole('button', { name: /^\dResults/ }));
     expect(
-      screen.queryByRole('switch', { name: 'Read aloud to every student' })
+      screen.queryByRole('switch', { name: 'Read aloud for entire class' })
     ).toBeNull();
   });
 
@@ -112,7 +112,7 @@ describe('QuizAssignStepper whole-class read aloud', () => {
       render(<Harness features={features} />);
       openLast();
       expect(
-        screen.queryByRole('switch', { name: 'Read aloud to every student' })
+        screen.queryByRole('switch', { name: 'Read aloud for entire class' })
       ).toBeNull();
     }
   );
@@ -120,7 +120,7 @@ describe('QuizAssignStepper whole-class read aloud', () => {
   it('is left out for staff', () => {
     render(<Harness staff />);
     expect(
-      screen.queryByRole('switch', { name: 'Read aloud to every student' })
+      screen.queryByRole('switch', { name: 'Read aloud for entire class' })
     ).toBeNull();
     expect(screen.queryByText(/Read aloud/)).toBeNull();
   });
@@ -130,7 +130,7 @@ describe('QuizAssignStepper whole-class read aloud', () => {
     render(<Harness edit onBehavior={onBehavior} />);
     openLast();
     fireEvent.click(
-      screen.getByRole('switch', { name: 'Read aloud to every student' })
+      screen.getByRole('switch', { name: 'Read aloud for entire class' })
     );
     const next = onBehavior.mock.calls.at(-1)?.[0] as QuizBehaviorSettings;
     expect(next.sessionOptions.readAloudAll).toBe(true);
