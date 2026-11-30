@@ -53,7 +53,8 @@ const grantsCol = (db: Firestore) =>
   db.collection(SUPPORT_STAFF_GRANTS_COLLECTION);
 
 const EMAIL = /^[^\s@/]+@[^\s@/]+\.[^\s@/]+$/;
-const ID = /^[^/]{1,200}$/;
+// No "/", no "__" (the grant id separator) and not "." or "..".
+const ID = /^(?!\.\.?$)(?!.*__)[^/]{1,200}$/;
 
 function readId(v: unknown, label: string): string {
   if (typeof v !== 'string' || !ID.test(v)) bad(`Missing ${label}.`);
@@ -129,9 +130,14 @@ async function loadOwnedClass(
     };
   }
   if (typeof r.testClassId === 'string' && ID.test(r.testClassId)) {
+    // As focus F3: the caller must be an org member, and mock classes are open on dev or to admins.
+    const member = await db
+      .doc(`organizations/${orgId}/members/${email}`)
+      .get();
     if (
-      !deps.mockClassesOpen() &&
-      !(await isLiveAdmin(db, email, caller.claims))
+      !member.exists ||
+      (!deps.mockClassesOpen() &&
+        !(await isLiveAdmin(db, email, caller.claims)))
     )
       denied('Only ClassLink classes.');
     return {
@@ -188,13 +194,13 @@ export async function handleAddSupportStaff(
   caller: SupportStaffCaller | null,
   input: unknown,
   deps: SupportStaffDeps
-): Promise<{ added: number }> {
+): Promise<{ added: number; skipped: string[] }> {
   const email = await requireStaffCaller(db, caller);
   const c = caller as SupportStaffCaller;
   const data = (input ?? {}) as Record<string, unknown>;
   const rosterId = readId(data.rosterId, 'class');
   const staffEmail = readEmail(data.staffEmail);
-  const studentIds = readStudentIds(data.studentIds, true) as string[];
+  const requested = readStudentIds(data.studentIds, true) as string[];
   if (staffEmail === email) bad('You already see this class.');
 
   const cls = await loadOwnedClass(db, c, email, rosterId, deps);
@@ -206,8 +212,10 @@ export async function handleAddSupportStaff(
     bad('That email is not a staff member in your district.');
 
   const enrolled = await classEnrollment(db, email, cls, deps);
-  if (studentIds.some((id) => !enrolled.has(id)))
-    bad('A selected student is not in this class.');
+  // A student ClassLink no longer lists is skipped and named back by id; the client has the names.
+  const skipped = requested.filter((id) => !enrolled.has(id));
+  const studentIds = requested.filter((id) => enrolled.has(id));
+  if (studentIds.length === 0) return { added: 0, skipped };
 
   const now = deps.now();
   const year = schoolYearOf(now);
@@ -219,8 +227,10 @@ export async function handleAddSupportStaff(
   let added = 0;
   existing.forEach((snap, i) => {
     const prev = snap.data() as Partial<SupportStaffGrant> | undefined;
-    // A grant already there this year (either route, any approval) is left as it is.
-    if (snap.exists && prev?.schoolYear === year) return;
+    const current = snap.exists && prev?.schoolYear === year;
+    // A teacher grant already there is left as it is; an admin one (any approval) becomes the teacher's own.
+    if (current && prev?.route === 'teacher') return;
+    const fromAdmin = current && prev?.route === 'admin';
     const sid = studentIds[i];
     const grant: SupportStaffGrant = {
       staffEmail,
@@ -244,12 +254,14 @@ export async function handleAddSupportStaff(
       teacherUid: c.uid,
       classlinkClassId: cls.classId,
       studentSourcedId: sid,
-      detail: { route: 'teacher' },
+      detail: fromAdmin
+        ? { route: 'teacher', from: 'admin', was: prev?.approval ?? null }
+        : { route: 'teacher' },
     });
     added++;
   });
   if (added > 0) await batch.commit();
-  return { added };
+  return { added, skipped };
 }
 
 export async function handleRemoveSupportStaff(
@@ -288,9 +300,12 @@ export async function handleRemoveSupportStaff(
 
   const batch = db.batch();
   for (const g of allowed) {
-    batch.delete(g.ref);
+    // Staff leaving an admin grant decline it, so the nightly caseload sync doesn't recreate it.
+    const decline = isSelf && !isAdmin && g.data.route === 'admin';
+    if (decline) batch.update(g.ref, { approval: 'declined' });
+    else batch.delete(g.ref);
     addLogEntry(db, batch, {
-      action: 'grant-removed',
+      action: decline ? 'grant-declined' : 'grant-removed',
       actorEmail: email,
       at: now,
       staffEmail,
@@ -378,4 +393,38 @@ export async function handleListSupportStaffLog(
     .sort((a, b) => b.at - a.at)
     .slice(0, LOG_LIMIT);
   return { entries };
+}
+
+/** A deleted roster takes its grants with it, so staff never keep access to a class the teacher can no longer see. */
+export async function handleRosterDeleted(
+  db: Firestore,
+  teacherUid: string,
+  rosterId: string,
+  actorEmail: string,
+  now: number
+): Promise<number> {
+  const snap = await grantsCol(db)
+    .where('teacherUid', '==', teacherUid)
+    .where('rosterId', '==', rosterId)
+    .get();
+  // Each grant is a delete plus a record entry; stay under the 500-write batch cap.
+  for (let i = 0; i < snap.docs.length; i += 200) {
+    const batch = db.batch();
+    for (const d of snap.docs.slice(i, i + 200)) {
+      const g = d.data() as SupportStaffGrant;
+      batch.delete(d.ref);
+      addLogEntry(db, batch, {
+        action: 'grant-removed',
+        actorEmail,
+        at: now,
+        staffEmail: g.staffEmail,
+        teacherUid,
+        classlinkClassId: g.classlinkClassId,
+        studentSourcedId: g.studentSourcedId,
+        detail: { route: g.route, reason: 'class-deleted' },
+      });
+    }
+    await batch.commit();
+  }
+  return snap.size;
 }

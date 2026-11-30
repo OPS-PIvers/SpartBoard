@@ -16,9 +16,9 @@ export const addSupportStaff = (input: {
   staffEmail: string;
   studentIds: string[];
 }) =>
-  call<typeof input, { added: number }>('addSupportStaffV1')(input).then(
-    (r) => r.data
-  );
+  call<typeof input, { added: number; skipped: string[] }>('addSupportStaffV1')(
+    input
+  ).then((r) => r.data);
 
 export const removeSupportStaff = (input: {
   rosterId: string;

@@ -194,6 +194,7 @@ export {
   removeSupportStaffV1,
   listSupportStaffV1,
   listSupportStaffLogV1,
+  supportStaffRosterDeleted,
 } from './supportStaff/callables';
 export {
   setWritingPeerReviewV1,

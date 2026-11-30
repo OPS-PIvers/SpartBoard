@@ -5,6 +5,7 @@ import {
   handleListSupportStaff,
   handleListSupportStaffLog,
   handleRemoveSupportStaff,
+  handleRosterDeleted,
   type SupportStaffCaller,
   type SupportStaffDeps,
 } from './teacherRoute';
@@ -100,7 +101,7 @@ const add = (over: Record<string, unknown> = {}, caller = teacher) =>
 
 describe('addSupportStaffV1', () => {
   it('writes one approved teacher-route grant per student with schoolYear, and a record entry each', async () => {
-    await expect(add()).resolves.toEqual({ added: 2 });
+    await expect(add()).resolves.toEqual({ added: 2, skipped: [] });
     const id = supportStaffGrantId(STAFF, 't1', 'r1', 's1');
     expect(db.dump().get(`${SUPPORT_STAFF_GRANTS_COLLECTION}/${id}`)).toEqual({
       staffEmail: STAFF,
@@ -130,15 +131,24 @@ describe('addSupportStaffV1', () => {
     await add();
     await expect(add({ studentIds: ['s1', 's2', 's3'] })).resolves.toEqual({
       added: 1,
+      skipped: [],
     });
     expect(logs()).toHaveLength(3);
   });
 
-  it('refuses a student ClassLink does not list in the class', async () => {
-    await expect(add({ studentIds: ['s1', 'intruder'] })).rejects.toThrow(
-      /not in this class/
+  it('skips a student ClassLink does not list in the class and names it back', async () => {
+    await expect(add({ studentIds: ['s1', 'intruder'] })).resolves.toEqual({
+      added: 1,
+      skipped: ['intruder'],
+    });
+    expect(grants()).toHaveLength(1);
+  });
+
+  it('refuses odd ids', async () => {
+    await expect(add({ rosterId: '..' })).rejects.toThrow(/Missing class/);
+    await expect(add({ studentIds: ['a__b'] })).rejects.toThrow(
+      /Missing student/
     );
-    expect(grants()).toHaveLength(0);
   });
 
   it('refuses a hand-made roster (S11) and a roster the caller does not own', async () => {
@@ -185,10 +195,12 @@ describe('addSupportStaffV1', () => {
     };
     await expect(add(mock)).rejects.toThrow(/ClassLink/);
     mockOpen = true;
-    await expect(add(mock)).resolves.toEqual({ added: 1 });
+    await expect(add(mock)).resolves.toEqual({ added: 1, skipped: [] });
     await expect(
       add({ rosterId: 'mock', studentIds: ['test:kid2@orono.k12.mn.us'] })
-    ).rejects.toThrow(/not in this class/);
+    ).resolves.toEqual({ added: 0, skipped: ['test:kid2@orono.k12.mn.us'] });
+    await db.doc(`organizations/${ORG}/members/${T}`).delete();
+    await expect(add(mock)).rejects.toThrow(/ClassLink/);
   });
 });
 
@@ -243,7 +255,7 @@ describe('removeSupportStaffV1', () => {
     ).rejects.toThrow(/admin/);
   });
 
-  it('lets staff remove themselves, admin-added included', async () => {
+  it('lets staff remove themselves; an admin grant is declined, not deleted', async () => {
     await expect(
       handleRemoveSupportStaff(
         db,
@@ -252,6 +264,32 @@ describe('removeSupportStaffV1', () => {
         deps
       )
     ).resolves.toEqual({ removed: 1, kept: 0 });
+    const id = supportStaffGrantId(OTHER, 't1', 'r1', 's1');
+    expect(
+      db.dump().get(`${SUPPORT_STAFF_GRANTS_COLLECTION}/${id}`)
+    ).toMatchObject({ route: 'admin', approval: 'declined' });
+    expect(logs().some((l) => l.action === 'grant-declined')).toBe(true);
+  });
+
+  it('turns an admin grant into the teacher’s own when the teacher adds the same student', async () => {
+    for (const approval of ['approved', 'declined']) {
+      const id = supportStaffGrantId(OTHER, 't1', 'r1', 's1');
+      await db.doc(`${SUPPORT_STAFF_GRANTS_COLLECTION}/${id}`).update({
+        route: 'admin',
+        approval,
+        caseloadId: 'c1',
+      });
+      await expect(
+        add({ staffEmail: OTHER, studentIds: ['s1'] })
+      ).resolves.toEqual({ added: 1, skipped: [] });
+      expect(
+        db.dump().get(`${SUPPORT_STAFF_GRANTS_COLLECTION}/${id}`)
+      ).toMatchObject({
+        route: 'teacher',
+        approval: 'approved',
+        caseloadId: null,
+      });
+    }
   });
 
   it('does not let another teacher or staff member remove anyone else', async () => {
@@ -349,5 +387,20 @@ describe('listSupportStaffLogV1', () => {
     await expect(
       handleListSupportStaffLog(db, otherTeacher, { rosterId: 'r1' }, deps)
     ).rejects.toThrow(/gone/);
+  });
+});
+
+describe('supportStaffRosterDeleted', () => {
+  it('removes the deleted class’s grants and records each removal', async () => {
+    await add();
+    await expect(handleRosterDeleted(db, 't1', 'r1', T, NOW)).resolves.toBe(2);
+    expect(grants()).toHaveLength(0);
+    expect(
+      logs().filter(
+        (l) =>
+          l.action === 'grant-removed' &&
+          (l.detail as Record<string, unknown>).reason === 'class-deleted'
+      )
+    ).toHaveLength(2);
   });
 });

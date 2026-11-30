@@ -1,5 +1,6 @@
 // onCall wrappers for the support staff teacher route; the logic is in teacherRoute.ts.
 import { onCall, type CallableRequest } from 'firebase-functions/v2/https';
+import { onDocumentDeleted } from 'firebase-functions/v2/firestore';
 import * as admin from '../firebaseAdmin';
 import '../functionsInit';
 import { ALLOWED_ORIGINS } from '../classlinkShared';
@@ -15,6 +16,7 @@ import {
   handleListSupportStaff,
   handleListSupportStaffLog,
   handleRemoveSupportStaff,
+  handleRosterDeleted,
   type SupportStaffCaller,
   type SupportStaffDeps,
 } from './teacherRoute';
@@ -92,3 +94,23 @@ export const listSupportStaffLogV1 = onCall(OPTIONS, async (request) => {
     liveDeps
   );
 });
+
+// Grants on a deleted class go with it (S13: the teacher can't see or remove them any more).
+export const supportStaffRosterDeleted = onDocumentDeleted(
+  { document: 'users/{uid}/rosters/{rosterId}', maxInstances: 10 },
+  async (event) => {
+    const { uid, rosterId } = event.params;
+    const email = await admin
+      .auth()
+      .getUser(uid)
+      .then((u) => (u.email ?? '').toLowerCase())
+      .catch(() => '');
+    await handleRosterDeleted(
+      admin.firestore(),
+      uid,
+      rosterId,
+      email,
+      Date.now()
+    );
+  }
+);

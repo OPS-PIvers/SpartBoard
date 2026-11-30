@@ -63,9 +63,13 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
   onClose,
 }) => {
   const { t } = useTranslation();
-  const { orgId } = useAuth();
+  const { orgId, user } = useAuth();
+  const myEmail = user?.email?.toLowerCase() ?? '';
   const { staff: directory, load: loadDirectory } = useStaffDirectory(orgId);
-  const isTestClass = !roster.classlinkClassId && !!roster.testClassId;
+  // Same rule as the server: a ClassLink roster wins over a mock test class.
+  const isTestClass =
+    !(roster.origin === 'classlink' && roster.classlinkClassId) &&
+    !!roster.testClassId;
 
   const [entries, setEntries] = useState<SupportStaffListEntry[] | null>(null);
   const [log, setLog] = useState<SupportStaffLogRow[] | null>(null);
@@ -190,18 +194,21 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
       });
   }, [rows, t]);
 
+  // Slice 5 adds approve and decline rows for pending admin adds; only approved grants list here.
+  const listed = (entries ?? [])
+    .map((e) => ({
+      ...e,
+      students: e.students.filter((s) => s.approval === 'approved'),
+    }))
+    .filter((e) => e.students.length > 0);
   const editingEntry = editing
-    ? entries?.find((e) => e.staffEmail === editing)
+    ? listed.find((e) => e.staffEmail === editing)
     : undefined;
   // Admin-added students can't be unticked here (S13).
-  const lockedKeys = useMemo(
-    () =>
-      new Set(
-        (editingEntry?.students ?? [])
-          .filter((s) => s.route === 'admin')
-          .map((s) => s.studentSourcedId)
-      ),
-    [editingEntry]
+  const lockedKeys = new Set(
+    (editingEntry?.students ?? [])
+      .filter((s) => s.route === 'admin')
+      .map((s) => s.studentSourcedId)
   );
 
   const query = search.trim().toLowerCase();
@@ -264,12 +271,13 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
     setBusy(true);
     setError(null);
     try {
+      let skipped: string[] = [];
       if (toAdd.length > 0)
-        await addSupportStaff({
+        ({ skipped } = await addSupportStaff({
           rosterId: roster.id,
           staffEmail,
           studentIds: toAdd,
-        });
+        }));
       if (toRemove.length > 0)
         await removeSupportStaff({
           rosterId: roster.id,
@@ -277,11 +285,19 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
           studentIds: toRemove,
         });
       resetForm();
-      setReload((n) => n + 1);
+      if (skipped.length > 0)
+        setError(
+          t('supportStaff.skipped', {
+            defaultValue:
+              'Skipped {{names}}. ClassLink no longer lists them in this class.',
+            names: skipped.map(nameOf).sort(compareNameText).join('; '),
+          })
+        );
     } catch (err) {
       setError(errorText(err));
     } finally {
       setBusy(false);
+      setReload((n) => n + 1);
     }
   };
 
@@ -294,11 +310,11 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
         staffEmail: entry.staffEmail,
       });
       if (editing === entry.staffEmail) resetForm();
-      setReload((n) => n + 1);
     } catch (err) {
       setError(errorText(err));
     } finally {
       setBusy(false);
+      setReload((n) => n + 1);
     }
   };
 
@@ -340,13 +356,6 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
     () => new Set((entries ?? []).map((e) => e.staffEmail)),
     [entries]
   );
-  // Pending admin adds list under "Waiting for you"; declined ones are not shown.
-  const listed = (entries ?? [])
-    .map((e) => ({
-      ...e,
-      students: e.students.filter((s) => s.approval === 'approved'),
-    }))
-    .filter((e) => e.students.length > 0);
 
   const formatAt = (ms: number) =>
     new Date(ms).toLocaleString(undefined, {
@@ -357,7 +366,10 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
     });
   const logLine = (row: SupportStaffLogRow): string => {
     const vars = {
-      actor: staffName(row.actorEmail),
+      actor:
+        row.actorEmail === myEmail
+          ? t('supportStaff.log.you', { defaultValue: 'You' })
+          : staffName(row.actorEmail),
       staff: row.staffEmail ? staffName(row.staffEmail) : '',
       student: nameOf(row.studentSourcedId),
     };
@@ -378,6 +390,11 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
           ...vars,
         });
       case 'grant-declined':
+        if (row.actorEmail === row.staffEmail)
+          return t('supportStaff.log.left', {
+            defaultValue: '{{staff}} removed themselves from {{student}}.',
+            ...vars,
+          });
         return t('supportStaff.log.declined', {
           defaultValue: '{{actor}} declined {{staff}} for {{student}}.',
           ...vars,
@@ -532,9 +549,10 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
               const names = entry.students
                 .map((s) => nameOf(s.studentSourcedId))
                 .sort(compareNameText);
-              const adminAdded = entry.students.some(
-                (s) => s.route === 'admin'
-              );
+              const adminNames = entry.students
+                .filter((s) => s.route === 'admin')
+                .map((s) => nameOf(s.studentSourcedId))
+                .sort(compareNameText);
               const teacherAdded = entry.students.some(
                 (s) => s.route === 'teacher'
               );
@@ -567,11 +585,11 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
                     <div className="text-xs text-slate-600 mt-1">
                       {names.join('; ')}
                     </div>
-                    {adminAdded && (
+                    {adminNames.length > 0 && (
                       <div className="text-xs text-slate-500 mt-0.5">
                         {t('supportStaff.adminAdded', {
-                          defaultValue:
-                            'An admin added some of these students. Only an admin can remove them.',
+                          defaultValue: 'Only an admin can remove {{names}}.',
+                          names: adminNames.join('; '),
                         })}
                       </div>
                     )}
