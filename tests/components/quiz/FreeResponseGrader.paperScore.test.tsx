@@ -143,11 +143,9 @@ beforeEach(() => window.localStorage.clear());
 const PAPER = { scanId: 'scan1', score: 3 };
 
 describe('FreeResponseGrader paper scores', () => {
-  it('shows the paper score, not struck, while the score matches', () => {
+  it('shows only the standard score while the score matches', () => {
     renderGrader(graded(3, PAPER), privateDoc);
-    expect(
-      screen.getByText('Paper score: 3 / 4').classList.contains('line-through')
-    ).toBe(false);
+    expect(screen.queryByText(/Paper score/)).toBeNull();
     expect(screen.queryByRole('button', { name: 'Clear override' })).toBeNull();
   });
 
@@ -171,7 +169,7 @@ describe('FreeResponseGrader paper scores', () => {
     expect(screen.getByText('Paper score: 3 / 4')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Clear override' }));
     expect(screen.getByLabelText<HTMLInputElement>(/^Score$/).value).toBe('3');
-    expect(screen.queryByRole('button', { name: 'Clear override' })).toBeNull();
+    expect(screen.queryByText(/Paper score/)).toBeNull();
     await waitFor(() => expect(onSave).toHaveBeenCalled(), { timeout: 3000 });
     const grade = onSave.mock.calls[0][2];
     expect(grade.pointsAwarded).toBe(3);

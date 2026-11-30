@@ -2925,11 +2925,10 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
                   {tg('errors.range', { max: maxPoints })}
                 </p>
               )}
-              {paperScore && (
+              {paperScore && paperOverridden && (
                 <PaperScoreNote
                   score={paperScore.score}
                   maxPoints={maxPoints}
-                  overridden={paperOverridden}
                   onClearOverride={handleClearPaperOverride}
                 />
               )}
