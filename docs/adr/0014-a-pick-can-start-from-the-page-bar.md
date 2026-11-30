@@ -12,4 +12,4 @@ The rule's purpose is kept: a web page, SpartBoard included, still can't start a
 - A recording started from the side panel takes over from a bar on the same tab; the fix stays pending in the panel.
 - Amendment (2026-11-30, protocol 18): Record from here uses the same bar. **Start recording** starts it, every click until **Done** is sent to the open tour as it is made, and closing the tab or the tour ends it.
 - Amendment (2026-11-30, protocol 20): **Pick the right control** on a check's tip is a third such press. It is drawn by the extension's own overlay in the check's tab, starts a one-click pick there, and is offered only in an author's check that runs itself.
-- Plan: [WEB_TOUR_EDITING.md](../plans/WEB_TOUR_EDITING.md) S5a and S5b.
+- Plan: [WEB_TOUR_EDITING.md](../plans/shipped/WEB_TOUR_EDITING.md) S5a and S5b.

@@ -9,4 +9,4 @@ When a web tour author checks a tour, or asks to be taken to a step in the middl
 - A Type or Choose step can carry a Check value the run fills in. It is stored with the draft, readable by the tour's other authors and never published, so it must never be a password.
 - Built 2026-11-30 at protocol 19. The list of what to press travels only in a check's start message; a learner's start has it stripped by the editor and ignored by the extension, and `extension/scripts/bench/autoCheckCheck.ts` shows both in a real browser.
 - An unmarked step that does something lasting will do it on every check. Authors check against a test course or account where that matters.
-- Plan: [WEB_TOUR_EDITING.md](../plans/WEB_TOUR_EDITING.md).
+- Plan: [WEB_TOUR_EDITING.md](../plans/shipped/WEB_TOUR_EDITING.md).

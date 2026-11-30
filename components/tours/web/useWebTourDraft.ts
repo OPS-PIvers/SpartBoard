@@ -87,7 +87,10 @@ export function useWebTourDraft(
   // Every picture an earlier version in this session used; once the editor closes, undo can't bring them back.
   const replaced = useRef(new Set<string>());
 
+  // The batch of saves that already has its one undo entry, e.g. one recording on the site.
+  const batch = useRef<string | null>(null);
   const pushHistory = (prev: GuidedLearningSet, coalesce?: string) => {
+    batch.current = null;
     picturePaths(prev).forEach((p) => replaced.current.add(p));
     const h = pushTourEdit(history.current, prev, coalesce, Date.now());
     history.current = h;
@@ -244,8 +247,16 @@ export function useWebTourDraft(
   );
 
   /** Saves `next` now, as an undoable edit unless `edit` is false. */
-  const saveNow = async (next: GuidedLearningSet, edit = true) => {
-    if (edit && next !== latest.current) pushHistory(latest.current);
+  /** `inBatch`: saves that share it undo as one, as long as nothing else was edited between them. */
+  const saveNow = async (
+    next: GuidedLearningSet,
+    edit = true,
+    inBatch?: string
+  ) => {
+    if (edit && next !== latest.current) {
+      if (!inBatch || batch.current !== inBatch) pushHistory(latest.current);
+      batch.current = inBatch ?? null;
+    }
     latest.current = next;
     dirty.current = false;
     setSet(next);
