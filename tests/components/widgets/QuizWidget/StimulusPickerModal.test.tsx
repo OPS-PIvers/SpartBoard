@@ -1,3 +1,4 @@
+import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -122,6 +123,25 @@ describe('stimulus picker dialog', () => {
     expect(name).toHaveAttribute('placeholder', 'Text 2');
     await userEvent.type(name, 'M');
     expect(state.updateStimulus).toHaveBeenLastCalledWith('e2', { label: 'M' });
+  });
+
+  it('keeps a typed name that starts with a default label', async () => {
+    const Live = () => {
+      const [list, setList] = React.useState(stimuli);
+      const state = {
+        ...makeState(),
+        stimuli: list,
+        updateStimulus: (id: string, u: Partial<QuizStimulus>) =>
+          setList((p) => p.map((s) => (s.id === id ? { ...s, ...u } : s))),
+      };
+      return <QuestionStimulusSection state={state} questionId="q1" metaList />;
+    };
+    render(<Live />);
+    await userEvent.click(screen.getByRole('button', { name: 'Stimuli' }));
+    await userEvent.click(screen.getByText('Text 2'));
+    const name = screen.getByRole('textbox', { name: 'Name' });
+    await userEvent.type(name, 'Text 2b');
+    expect(name).toHaveValue('Text 2b');
   });
 
   it('sets word bank columns in place', async () => {
