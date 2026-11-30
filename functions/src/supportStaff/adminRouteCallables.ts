@@ -56,6 +56,8 @@ const SECRETS = [
 const EMAIL_RE = /^[^\s@/]+@[^\s@/]+\.[^\s@/]+$/;
 const MAX_SEARCH_RESULTS = 25;
 const MAX_LISTED = 500;
+// A building admin's rows are filtered after the read, so they scan a wider slice.
+const MAX_SCANNED_FOR_BUILDING = 3000;
 const MAX_RESPOND = 200;
 const SYNC_BUDGET_MS = 8 * 60 * 1000;
 
@@ -176,7 +178,9 @@ export const listSupportStaffCaseloadV1 = onCall(
       db
         .collection(SUPPORT_STAFF_CASELOAD_COLLECTION)
         .where('schoolYear', '==', schoolYearOf(now))
-        .limit(MAX_LISTED)
+        .limit(
+          scope.kind === 'building' ? MAX_SCANNED_FOR_BUILDING : MAX_LISTED
+        )
         .get(),
       db
         .collection(SUPPORT_STAFF_GRANTS_COLLECTION)
@@ -205,6 +209,7 @@ export const listSupportStaffCaseloadV1 = onCall(
     const d = deps();
     const rows: SupportStaffCaseloadRow[] = [];
     await mapWithConcurrency(entries.docs, 8, async (doc) => {
+      if (rows.length >= MAX_LISTED) return;
       const e = doc.data() as SupportStaffCaseloadEntry;
       let student: CaseloadStudent | null = null;
       try {
@@ -218,6 +223,7 @@ export const listSupportStaffCaseloadV1 = onCall(
         (!student || !scopeCovers(scope, student))
       )
         return;
+      if (rows.length >= MAX_LISTED) return;
       rows.push({
         id: doc.id,
         staffEmail: e.staffEmail,
