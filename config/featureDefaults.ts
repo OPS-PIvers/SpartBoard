@@ -30,6 +30,7 @@ import {
   Link2,
   ListChecks,
   Hash,
+  Shuffle,
   Mic,
   Music,
   Music2,
@@ -1858,6 +1859,19 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: Hash,
     description:
       'Fill in the Blank questions with random numbers. Each student gets their own numbers.',
+    group: 'questions',
+    stage: 'preview',
+    afterLaunch: 'keep',
+    widget: 'quiz',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'quiz-keep-option-order': {
+    label: 'Answer order per question',
+    icon: Shuffle,
+    description:
+      'A multiple choice question can keep its answer options in order. The other questions still shuffle.',
     group: 'questions',
     stage: 'preview',
     afterLaunch: 'keep',

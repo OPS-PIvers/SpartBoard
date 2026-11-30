@@ -31,7 +31,11 @@ import {
 import { MAX_SEAT } from './paperSheetMarker';
 import type { PaperSheetEntry } from './paperPageMap';
 import { paperBoxSizeOf, paperBoxStyleOf } from './paperWritten';
-import { rowsFromQuestion } from './quizChoiceRows';
+import {
+  inEditorOrder,
+  keepsOptionOrder,
+  rowsFromQuestion,
+} from './quizChoiceRows';
 import { multiAnswerOptions } from './quizMultiAnswer';
 import { fibBlankCount } from './quizFibBlanks';
 import { lastFirstOrUnnamed } from '@/utils/studentName';
@@ -78,7 +82,12 @@ export const isPlaceholderLetterChoices = (
  */
 export function paperChoiceOrder(
   question: Pick<QuizQuestion, 'correctAnswer' | 'incorrectAnswers'> &
-    Partial<Pick<QuizQuestion, 'type' | 'optionOrder' | 'paperOwnTest'>>
+    Partial<
+      Pick<
+        QuizQuestion,
+        'type' | 'optionOrder' | 'paperOwnTest' | 'keepOptionOrder'
+      >
+    >
 ): string[] {
   const choices = [
     question.correctAnswer,
@@ -94,6 +103,8 @@ export function paperChoiceOrder(
       .map((r) => r.text)
       .slice(0, MAX_CHOICE_COUNT);
   }
+  if (question.keepOptionOrder === true)
+    return inEditorOrder({ type: 'MC', ...question }, choices);
   if (isTrueFalse(choices)) {
     return [...choices].sort((a) =>
       a.trim().toLowerCase() === 'true' ? -1 : 1
@@ -238,9 +249,15 @@ function paperGroupOptions(
  */
 export function paperGroupOrder(
   question: Pick<QuizQuestion, 'type' | 'correctAnswer' | 'incorrectAnswers'> &
-    Partial<Pick<QuizQuestion, 'matchingDistractors'>>
+    Partial<
+      Pick<
+        QuizQuestion,
+        'matchingDistractors' | 'optionOrder' | 'keepOptionOrder'
+      >
+    >
 ): string[] {
   const options = paperGroupOptions(question);
+  if (keepsOptionOrder(question)) return inEditorOrder(question, options);
   const sorted = [...options].sort();
   const rand = seededRandom(`${question.type}\u0001${sorted.join('\u0001')}`);
   const shuffle = (): string[] => {

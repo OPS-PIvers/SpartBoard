@@ -11,6 +11,7 @@ import type {
 } from '@/types';
 import { toOverrideEditorQuestions } from '@/components/common/library/toOverrideEditorQuestions';
 import { multiAnswerOptions } from '@/utils/quizMultiAnswer';
+import { withoutIncorrect } from '@/utils/quizChoiceRows';
 import { matchingPairs } from '@/utils/paperSheetPlan';
 import type { ResolvedQuizAssignment } from '@/utils/questionBanks';
 import { QUIZ_TRANSLATION_LANGUAGES } from '@/config/quizTranslation';
@@ -21,6 +22,17 @@ import {
 } from '@/components/common/library/assignStepper/modificationGroups';
 
 const INCORRECT_ID = /-incorrect-(\d+)$/;
+
+/** Applies trimmed options, dropping `optionOrder` when the editor order is answer-first again. */
+function withOrder(
+  q: QuizQuestion,
+  fields: Pick<QuizQuestion, 'incorrectAnswers' | 'optionOrder'>
+): QuizQuestion {
+  const { optionOrder: _order, ...rest } = q;
+  return fields.optionOrder
+    ? { ...rest, ...fields }
+    : { ...rest, incorrectAnswers: fields.incorrectAnswers };
+}
 
 /** The quiz as this group's students see it: fewer answer choices, modified wording and stimuli. */
 export function printedGroupQuiz(
@@ -54,11 +66,10 @@ export function printedGroupQuiz(
           return m ? [Number(m[1])] : [];
         })
       );
-      const { optionOrder: _order, ...rest } = next;
-      next = {
-        ...rest,
-        incorrectAnswers: next.incorrectAnswers.filter((_, i) => !drop.has(i)),
-      };
+      next = withOrder(
+        next,
+        withoutIncorrect(next, (_, i) => drop.has(i))
+      );
     }
     const hiddenText = q.paperOwnTest ? undefined : hiddenChoices?.[q.id];
     if (hiddenText?.length) {
@@ -66,8 +77,10 @@ export function printedGroupQuiz(
       // One wrong answer always stays, as on the student's device.
       const kept = next.incorrectAnswers.filter((a) => !drop.has(a));
       if (kept.length > 0 && kept.length < next.incorrectAnswers.length) {
-        const { optionOrder: _order, ...rest } = next;
-        next = { ...rest, incorrectAnswers: kept };
+        next = withOrder(
+          next,
+          withoutIncorrect(next, (a) => drop.has(a))
+        );
       }
     }
     return next;

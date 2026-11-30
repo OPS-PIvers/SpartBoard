@@ -346,6 +346,67 @@ describe('toStoredQuestion', () => {
   });
 });
 
+describe('keep_choice_order', () => {
+  const existing: StoredQuestion = {
+    id: 'q1',
+    timeLimit: 0,
+    text: 'Even numbers?',
+    type: 'MC',
+    correctAnswer: '6',
+    incorrectAnswers: ['2', '4', 'All of the above'],
+    optionOrder: [1, 2, 0, 3],
+    keepOptionOrder: true,
+  };
+  const mc = {
+    type: 'multiple_choice' as const,
+    text: 'Even numbers?',
+    correct_answer: '6',
+    incorrect_answers: ['2', '4', 'All of the above'],
+  };
+
+  it('reads back the lock and the order students see', () => {
+    const out = toFriendlyQuestion(existing);
+    expect(out.keep_choice_order).toBe(true);
+    expect(out.choices_in_order).toEqual(['2', '4', '6', 'All of the above']);
+  });
+
+  it('keeps the lock and the saved order when an edit keeps the same choices', () => {
+    const q = store(mc, existing);
+    expect(q.keepOptionOrder).toBe(true);
+    expect(q.optionOrder).toEqual([1, 2, 0, 3]);
+  });
+
+  it('sets the order from choices_in_order and can unlock', () => {
+    const q = store(
+      {
+        ...mc,
+        keep_choice_order: true,
+        choices_in_order: ['All of the above', '6', '4', '2'],
+      },
+      undefined
+    );
+    expect(q.keepOptionOrder).toBe(true);
+    expect(q.optionOrder).toEqual([3, 0, 2, 1]);
+    expect(
+      store({ ...mc, keep_choice_order: false }, existing).keepOptionOrder
+    ).toBeUndefined();
+  });
+
+  it('refuses a choices_in_order that is not the same choices', () => {
+    expect(() =>
+      store({ ...mc, choices_in_order: ['2', '4', '6'] }, existing)
+    ).toThrow(/every choice exactly once/);
+  });
+
+  it('drops the lock when the question stops being multiple choice', () => {
+    const q = store(
+      { type: 'fill_in_blank', text: 'Even: ___', correct_answer: '2' },
+      existing
+    );
+    expect(q.keepOptionOrder).toBeUndefined();
+  });
+});
+
 describe('metadata mirrors', () => {
   const q = (
     id: string,

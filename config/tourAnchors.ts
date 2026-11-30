@@ -2680,6 +2680,11 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
+  'quiz-editor.choice-shuffle': {
+    label: 'Allow shuffled answer options checkbox in the Quiz editor',
+    perWidgetType: true,
+    panel: true,
+  },
   'quiz-editor.fib-blank': {
     label: 'Blank N answer input in the Quiz editor',
     perField: true,

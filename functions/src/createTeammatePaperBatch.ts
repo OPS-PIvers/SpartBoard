@@ -369,6 +369,7 @@ function toPaperQuestion(raw: unknown): PaperQuestion | null {
       ? { optionOrder: raw.optionOrder }
       : {}),
     ...(raw.paperOwnTest === true ? { paperOwnTest: true } : {}),
+    ...(raw.keepOptionOrder === true ? { keepOptionOrder: true } : {}),
     ...(Array.isArray(raw.matchingDistractors)
       ? {
           matchingDistractors: raw.matchingDistractors.filter(

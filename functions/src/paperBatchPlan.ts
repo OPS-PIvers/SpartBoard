@@ -17,6 +17,7 @@ import type {
   PaperRowGroup,
 } from './paperWrittenTypes';
 import { lastFirstOrUnnamed } from './studentName.gen';
+import { inEditorOrder, keepsOptionOrder } from './quizChoiceOrder';
 
 /** Mirrors `PaperColumns` in `types.ts`. */
 export type PaperColumns = 1 | 2;
@@ -41,6 +42,8 @@ export interface PaperQuestion {
   optionOrder?: number[];
   /** Mirrors `QuizQuestion.paperOwnTest`: letters follow `optionOrder`, never shuffled. */
   paperOwnTest?: boolean;
+  /** Mirrors `QuizQuestion.keepOptionOrder`: MC/MA letters follow the editor order. */
+  keepOptionOrder?: boolean;
   /** Any truthy value marks a recording question, which never prints. */
   recording?: unknown;
   /** Mirrors `QuizQuestion.answerImages`; only the test paper reads it. */
@@ -305,7 +308,11 @@ export const isPlaceholderLetterChoices = (
 export function paperChoiceOrder(
   question: Pick<
     PaperQuestion,
-    'correctAnswer' | 'incorrectAnswers' | 'optionOrder' | 'paperOwnTest'
+    | 'correctAnswer'
+    | 'incorrectAnswers'
+    | 'optionOrder'
+    | 'paperOwnTest'
+    | 'keepOptionOrder'
   >
 ): string[] {
   const choices = [
@@ -333,6 +340,8 @@ export function paperChoiceOrder(
       MAX_CHOICE_COUNT
     );
   }
+  if (question.keepOptionOrder === true)
+    return inEditorOrder({ ...question, type: 'MC' }, choices);
   if (isTrueFalse(choices)) {
     return [...choices].sort((a) =>
       a.trim().toLowerCase() === 'true' ? -1 : 1
@@ -350,6 +359,7 @@ export function paperChoiceOrder(
 /** Mirrors `paperGroupOrder` in `utils/paperSheetPlan.ts`; ordering never prints already in order. */
 export function paperGroupOrder(question: PaperQuestion): string[] {
   const options = paperGroupOptions(question);
+  if (keepsOptionOrder(question)) return inEditorOrder(question, options);
   const sorted = [...options].sort();
   const rand = seededRandom(`${question.type}\u0001${sorted.join('\u0001')}`);
   const shuffle = (): string[] => {

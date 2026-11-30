@@ -583,6 +583,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'quiz-editor.option-add': ['quiz.editor'],
     'quiz-editor.multi-correct': ['quiz.editor'],
     'quiz-editor.choice-partial-credit': ['quiz.editor'],
+    'quiz-editor.choice-shuffle': ['quiz.editor'],
     'quiz-editor.fib-blank': ['quiz.editor'],
     'quiz-editor.fib-alternate': ['quiz.editor'],
     'quiz-editor.fib-alternate-remove': ['quiz.editor'],
