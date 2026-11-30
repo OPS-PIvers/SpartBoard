@@ -276,6 +276,8 @@ const WebTourEditorBody: React.FC<{
   // The same step, for the banner that says where new steps go.
   const [recordAt, setRecordAt] = useState<string | null>(null);
   const [notice, setNotice] = useState<TourShellNotice | null>(null);
+  // One recording on the site, whose steps undo together.
+  const recordBatch = useRef<string | null>(null);
   // Steps fixed from the site since the author last started a check, for its closing line.
   const fixedOnSite = useRef(0);
   // A recording is under way on the site, from its Page bar.
@@ -366,14 +368,18 @@ const WebTourEditorBody: React.FC<{
     // A step that lands after Delete must not re-create the draft.
     if (draft.deleted.current) throw new Error('Tour deleted');
     const after = recordAfter.current;
-    await saveNow({
-      ...latest.current,
-      steps: insertAfter(
-        latest.current.steps,
-        after,
-        toWebStep(recorded, picture)
-      ),
-    });
+    await saveNow(
+      {
+        ...latest.current,
+        steps: insertAfter(
+          latest.current.steps,
+          after,
+          toWebStep(recorded, picture)
+        ),
+      },
+      true,
+      recordBatch.current ?? undefined
+    );
     // Each recorded step goes after the one before it, so a run keeps its order.
     if (after) {
       recordAfter.current = recorded.id;
@@ -437,6 +443,7 @@ const WebTourEditorBody: React.FC<{
     },
     onRecordEnded: (added, failed) => {
       setOnSite(false);
+      recordBatch.current = null;
       setStatus(
         failed
           ? "The site couldn't be opened. Check the step's page and try again."
@@ -597,6 +604,7 @@ const WebTourEditorBody: React.FC<{
       startUrlOf(hubStepsOf(steps), set.webStartUrl);
     if (!url) return false;
     setOnSite(true);
+    recordBatch.current = crypto.randomUUID();
     // The steps up to here are played first, so recording starts where they leave the site.
     const nextWeb = steps.slice(index + 1).find((s) => s.web);
     if (playProtocol >= PLAY_TO_PROTOCOL && near && index >= 0) {
@@ -943,6 +951,31 @@ const WebTourEditorBody: React.FC<{
             },
           }
         : computed;
+  // One sentence that says what to do next; nothing when the next thing is already plain.
+  const firstProblem = steps.findIndex((step) => {
+    const result = checkResults?.[step.id];
+    return (
+      result === 'none' ||
+      result === 'ambiguous' ||
+      (result === 'weak' && !confirmed.has(step.id))
+    );
+  });
+  const nextStep =
+    steps.length === 0
+      ? ''
+      : checking
+        ? 'The check is running on the website.'
+        : firstProblem >= 0
+          ? `Step ${firstProblem + 1} needs fixing. Open it and press Fix on site.`
+          : main.state === 'write'
+            ? 'Some steps have no words yet. Press Write text.'
+            : main.state === 'check'
+              ? canCheck && !main.disabled
+                ? 'Press Check tour to try every step on the website.'
+                : ''
+              : main.state === 'publish' && !main.disabled
+                ? `Every step was found. Press ${pub === 'changed' ? 'Publish changes' : 'Publish'}.`
+                : '';
   const mainAnchor =
     main.state === 'write'
       ? tourAttr('web-tour-editor.write-with-claude')
@@ -1262,6 +1295,14 @@ const WebTourEditorBody: React.FC<{
               }
             />
             <WebWritingStrip writing={writing} />
+            {nextStep && (
+              <p
+                data-testid="web-tour-next-step"
+                className="border-b border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-600"
+              >
+                {nextStep}
+              </p>
+            )}
             {status && (
               <p
                 role="status"

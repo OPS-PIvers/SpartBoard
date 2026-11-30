@@ -2,7 +2,7 @@
 
 Goal: an author can change any step in the middle of a web tour, and check a whole tour, without hunting for the next click. The website comes to the front when it is needed, already at the right step, with the controls on the page; SpartBoard comes back when the job is done. It has to work for a first tour with no guidance and for someone's fiftieth.
 
-Agreed with Paul on 2026-11-29 in a grilling session (19 questions). Decisions below are settled unless marked open. It builds on [WEB_TOURS_UX.md](shipped/WEB_TOURS_UX.md) and [WEB_TOURS_CLAUDE.md](shipped/WEB_TOURS_CLAUDE.md), and reverses one rule from each of [CHROME_EXTENSION.md](CHROME_EXTENSION.md) and WEB_TOURS_CLAUDE.md C12; see [ADR 0013](../adr/0013-an-authors-check-presses-real-controls.md).
+Agreed with Paul on 2026-11-29 in a grilling session (19 questions). Decisions below are settled unless marked open. It builds on [WEB_TOURS_UX.md](WEB_TOURS_UX.md) and [WEB_TOURS_CLAUDE.md](WEB_TOURS_CLAUDE.md), and reverses one rule from each of [CHROME_EXTENSION.md](../CHROME_EXTENSION.md) and WEB_TOURS_CLAUDE.md C12; see [ADR 0013](../../adr/0013-an-authors-check-presses-real-controls.md).
 
 **Code references** were taken at `dev-paul` `05d7cef`. Symbol names are authoritative; line numbers are hints.
 
@@ -32,10 +32,10 @@ Agreed with Paul on 2026-11-29 in a grilling session (19 questions). Decisions b
 
 - **S1. One site tab per tour.** Fix on site, Retake, Record from here and Check reuse the tour's site tab and bring it to the front, instead of a new tab per click.
 - **S2. Play up to the step.** The extension plays the tour on the site and stops at the step being worked on, so menus, dialogs and typed values are really there.
-- **S3. Carry on from where the tab is.** If the tour's tab is still on a run and behind the wanted step, the run continues forward. Otherwise, or on **Start over**, it reloads the start page and plays from step 1.
+- **S3. Resume.** If the tour's tab is still on a run and behind the wanted step, the run resumes from there. Otherwise, or on **Start over**, it reloads the start page and plays from step 1.
 - **S4. A broken step on the way is fixed in place.** "Step 7 can't be found, and step 12 comes after it. Pick it now." The author picks it and the run continues. **Get there myself** hands the site over to click through by hand, and the fix at step 12 still works.
 - **S5. The controls are on the page.** A SpartBoard bar on the site (the **Page bar**) says what is happening and what to do, with Cancel, Skip and Done as the moment needs. Fix, Retake, Record from here and Check need no side panel. The side panel stays for starting a new recording.
-- **S5a. A pick starts with a press on the bar.** The bar opens with **Pick the control**; nothing on the page is recorded before that press. The author needs those clicks to get a menu or dialog on screen, and the extension's rule that a page message never starts a capture stays true ([ADR 0014](../adr/0014-a-pick-can-start-from-the-page-bar.md)). The bar sits at the foot of the page.
+- **S5a. A pick starts with a press on the bar.** The bar opens with **Pick the control**; nothing on the page is recorded before that press. The author needs those clicks to get a menu or dialog on screen, and the extension's rule that a page message never starts a capture stays true ([ADR 0014](../../adr/0014-a-pick-can-start-from-the-page-bar.md)). The bar sits at the foot of the page.
 - **S5b. A pick from the bar is sent at once.** There is no review in the side panel first. The page is blurred with the saved blur settings before its picture, as in any recording; drawn blur boxes are added in SpartBoard's Blur tool, and Publish still asks about pictures.
 - **S6. SpartBoard comes back.** After a fix or a retake the SpartBoard tab returns to the front on that step, with the new picture showing.
 - **S7. Record from here lands live.** Each recorded step drops into the tour after the step the recording started from, as it is clicked; the Page bar counts them ("Added step 13"). One **Done** ends it and returns to SpartBoard with the new steps selected. Undo removes the whole batch. There is no Send, Save to or Save.
@@ -70,7 +70,7 @@ Each is one PR into `dev-paul`.
 2. **Page bar and the round trip.** S1, S5, S5a, S5b and S6 for Fix on site and Retake, on the step's own page, at protocol 17 (`PAGE_BAR_PROTOCOL`, extension 0.1.58). K1's Fix issues chip goes to the site when the opening step wasn't found and has no suggested fix. The editor says when the site couldn't be opened. An older extension keeps the side panel flow.
    Not built: F1 moves to slice 5, written with the editor's Live tour.
 3. **Record from here on the Page bar.** S7 at protocol 18 (`RECORD_BAR_PROTOCOL`, extension 0.1.59): the bar opens with **Start recording**, each click lands in the tour after the step it started from, the bar counts them, and **Done** returns to SpartBoard with "N steps added." An older extension, or a tour with no page to open yet, keeps the side panel.
-   Not built: Undo removing the whole batch (each recorded step is its own save today), and selecting the batch on return (the last step is selected).
+   Undo removing the whole batch came in slice 5. Selecting the batch on return is not built (the last step is selected).
 4. **The check runs itself.** K3, K5, K6 and K7's return to SpartBoard, at protocol 19 (`AUTO_CHECK_PROTOCOL`, extension 0.1.60). ADR 0013 takes effect here. The editor sends the steps the check does itself (`press`); the frame that finds a step clearly shows it for 700 ms, does it, and the run moves on. A weak or missing step, a step set to **Stop for me**, and a Type or Choose step with no check value wait for the author as before. Only `web-tour/check` carries `press`: the editor strips it from a learner start and the extension ignores it there.
    4b. **The check says why it stopped, and a missing step is fixed where it stopped.** K4 and K7's summary line, at protocol 20 (`PICK_IN_CHECK_PROTOCOL`, extension 0.1.61).
    - A check plays in the tour's one site tab (S1), the tab its fixes and recordings use.
@@ -83,11 +83,21 @@ Each is one PR into `dev-paul`.
    - **Check from here** on a row is a whole check that hurries through the steps before that row (`fastTo`). Every step is still checked, so it can pass the publish gate.
    - A tour that can't be played (no start page, an older extension) opens the step's own page as before.
      Changed from the decisions:
-   - S3 (carry on from where the tab is) is not built. Every play starts at the tour's start page; hurrying keeps that short.
+   - S3 (Resume) is not built. Every play starts at the tour's start page; hurrying keeps that short.
    - S4: a step that can't be found on the way stops the run there, as a check would. The author presses it or Next and the run goes on to the step they asked for. Pick the right control there fixes that step and re-checks the tour; the original fix is asked for again afterwards.
-5. **F1 and F3**, written once the editor has stopped moving.
+5. **F1, and S7's one Undo per recording.** F3 is AB-440.
 
-## Open
+## Left for later
+
+Built 2026-11-29 to 2026-11-30 in #6925 to #6930 and the PR after them. What is left is in the backlogs:
+
+- **AB-439:** S3 (Resume), the rest of S4, words for a step the check couldn't do, typing checked on framework forms, and selecting a whole recorded batch.
+- **AB-440:** F3, the Live tour of the editor.
+- **PT-347:** the Web Store upload and Paul's run on a real site. Nothing here has been tried on a real site or a signed-in staff profile; every end-to-end run used the bench build on local test pages.
+
+F1 is built as one sentence under the header that shows only when something is left to do. S7 is built except for selecting the batch: one Undo takes a whole site recording out.
+
+## Notes
 
 - **Whether a page click can open the side panel** no longer matters for these flows (S5), so it is not being looked into.
 - **How "reads like Submit" is decided** (K5): whole words in the control's name, in English: submit, send, delete, remove, save, post, assign, pay, publish, purchase, buy, confirm, archive, invite, share, reset, unenroll, drop (`stopsForAuthor` in `handoff.ts`). The author's own choice on the step wins either way.

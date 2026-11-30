@@ -87,7 +87,10 @@ export function useWebTourDraft(
   // Every picture an earlier version in this session used; once the editor closes, undo can't bring them back.
   const replaced = useRef(new Set<string>());
 
+  // The batch of saves that already has its one undo entry, e.g. one recording on the site.
+  const batch = useRef<string | null>(null);
   const pushHistory = (prev: GuidedLearningSet, coalesce?: string) => {
+    batch.current = null;
     picturePaths(prev).forEach((p) => replaced.current.add(p));
     const h = pushTourEdit(history.current, prev, coalesce, Date.now());
     history.current = h;
@@ -117,6 +120,8 @@ export function useWebTourDraft(
   const restore = (from: 'past' | 'future') => {
     const stepped = stepTourHistory(history.current, from, latest.current);
     if (!stepped) return;
+    // A step recorded after an Undo or Redo starts a new entry of its own.
+    batch.current = null;
     history.current = stepped.history;
     setDepth({
       past: stepped.history.past.length,
@@ -243,9 +248,16 @@ export function useWebTourDraft(
     []
   );
 
-  /** Saves `next` now, as an undoable edit unless `edit` is false. */
-  const saveNow = async (next: GuidedLearningSet, edit = true) => {
-    if (edit && next !== latest.current) pushHistory(latest.current);
+  /** Saves `next` now, as an undoable edit unless `edit` is false; saves sharing `inBatch` undo as one. */
+  const saveNow = async (
+    next: GuidedLearningSet,
+    edit = true,
+    inBatch?: string
+  ) => {
+    if (edit && next !== latest.current) {
+      if (!inBatch || batch.current !== inBatch) pushHistory(latest.current);
+      batch.current = inBatch ?? null;
+    }
     latest.current = next;
     dirty.current = false;
     setSet(next);

@@ -1134,6 +1134,16 @@ describe('WebTourEditor', () => {
     await act(() => rec.onStep?.(recorded('r1')) ?? Promise.resolve());
     await act(() => rec.onStep?.(recorded('r2')) ?? Promise.resolve());
     expect(rowIds()).toEqual(['s1', 's2', 'r1', 'r2', 's3']);
+    // One Undo takes the whole recording back out.
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(rowIds()).toEqual(['s1', 's2', 's3']);
+    fireEvent.click(screen.getByRole('button', { name: 'Redo' }));
+    expect(rowIds()).toEqual(['s1', 's2', 'r1', 'r2', 's3']);
+    // A step that arrives after an Undo or Redo can be undone by itself.
+    await act(() => rec.onStep?.(recorded('r3')) ?? Promise.resolve());
+    expect(rowIds()).toEqual(['s1', 's2', 'r1', 'r2', 'r3', 's3']);
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(rowIds()).toEqual(['s1', 's2', 'r1', 'r2', 's3']);
     act(() => rec.onRecordEnded?.(2, false));
     expect(screen.getByTestId('web-tour-status')).toHaveTextContent(
       '2 steps added.'
@@ -1378,6 +1388,52 @@ describe('WebTourEditor', () => {
       expect.any(String)
     );
     expect(storage.setWebTourCheckRun).toHaveBeenCalled();
+  });
+
+  it('says in one sentence what to do next, from first words to Publish', async () => {
+    ext.protocol = 6;
+    const next = () => screen.queryByTestId('web-tour-next-step');
+    const unchecked = tour('Biology 7');
+    const view = renderEditor(unchecked);
+    await waitFor(() =>
+      expect(next()).toHaveTextContent(
+        'Press Check tour to try every step on the website.'
+      )
+    );
+    view.unmount();
+
+    const failed: GuidedLearningSet = {
+      ...unchecked,
+      webTourChecked: {
+        by: 'admin-1',
+        at: 1,
+        sig: targetsSignature(unchecked),
+        results: { s1: 'none' },
+      },
+    };
+    const second = renderEditor(failed);
+    expect(next()).toHaveTextContent(
+      'Step 1 needs fixing. Open it and press Fix on site.'
+    );
+    second.unmount();
+
+    const wordless = checked(tour('Biology 7'));
+    wordless.steps[0] = { ...wordless.steps[0], label: '', text: '' };
+    const third = renderEditor(wordless);
+    expect(next()).toHaveTextContent(
+      'Some steps have no words yet. Press Write text.'
+    );
+    third.unmount();
+
+    renderEditor(checked(tour('Biology 7')));
+    await waitFor(() =>
+      expect(next()).toHaveTextContent('Every step was found. Press Publish.')
+    );
+  });
+
+  it('says nothing next for an empty tour, where the stage already does', () => {
+    renderEditor({ ...tour('Biology 7'), steps: [] });
+    expect(screen.queryByTestId('web-tour-next-step')).toBeNull();
   });
 
   it('keeps a Check tour button once the tour has passed its check', async () => {
