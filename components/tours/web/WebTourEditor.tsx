@@ -554,7 +554,9 @@ const WebTourEditorBody: React.FC<{
       field ? `${id}:${field}` : undefined
     );
 
-  const moveStep = (id: string, to: number) =>
+  // Reordering means the site tab no longer sits after a known step, so a fix starts over.
+  const moveStep = (id: string, to: number) => {
+    siteAt.current = null;
     change((cur) => {
       const from = cur.steps.findIndex((s) => s.id === id);
       const at = Math.min(Math.max(to, 0), cur.steps.length - 1);
@@ -564,11 +566,13 @@ const WebTourEditorBody: React.FC<{
       next.splice(at, 0, moved);
       return { ...cur, steps: next };
     });
+  };
 
   const deleteStep = (id: string) => {
     const i = steps.findIndex((s) => s.id === id);
     const removed = steps[i];
     if (!removed) return;
+    siteAt.current = null;
     select(steps[i + 1]?.id ?? steps[i - 1]?.id ?? null);
     change((cur) => ({
       ...cur,
@@ -596,6 +600,7 @@ const WebTourEditorBody: React.FC<{
     const i = steps.findIndex((s) => s.id === id);
     const source = steps[i];
     if (!source) return;
+    siteAt.current = null;
     const created = { ...source, id: crypto.randomUUID() };
     change((cur) => ({ ...cur, steps: insertAt(cur.steps, i + 1, created) }));
     setTab('steps');
@@ -603,6 +608,7 @@ const WebTourEditorBody: React.FC<{
   };
 
   const addStepAt = (index: number) => {
+    siteAt.current = null;
     // A new step starts on the page of the nearest recorded step before it.
     const created = newWebStep(
       steps
@@ -677,6 +683,7 @@ const WebTourEditorBody: React.FC<{
   };
 
   const addMessage = (index: number) => {
+    siteAt.current = null;
     const created = newMessageStep();
     change((cur) => ({ ...cur, steps: insertAt(cur.steps, index, created) }));
     setTab('steps');
