@@ -295,7 +295,7 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
     : 1;
   // Handwritten box sizes are a print choice, so they are picked here rather than in the editor.
   const [boxSizes, setBoxSizes] = useState<Record<string, PaperBoxSize>>({});
-  // Response sheet only prints bubbles and boxes, with no question text, stimuli or test paper.
+  // Responses only prints bubbles and boxes, with no question text, stimuli or test paper.
   const [answersOnly, setAnswersOnly] = useState(false);
   const [boxStyles, setBoxStyles] = useState<Record<string, PaperBoxStylePick>>(
     {}
@@ -430,11 +430,11 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
   const promptSets = useMemo(
     () => [
       promptPages,
-      ...(versionPlan
+      ...(versionPlan && !answersOnly
         ? printVersionsFor(versionPlan, {}, false).map((v) => v.prompts ?? {})
         : []),
     ],
-    [promptPages, versionPlan]
+    [promptPages, versionPlan, answersOnly]
   );
   // Each prompt prints above its box on one page, so the box page reserves its height.
   const promptRows = useMemo(
@@ -1701,11 +1701,14 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
           ariaLabel="Print"
           fullWidth
           value={answersOnly ? 'sheet' : 'test'}
-          onChange={(v) => setAnswersOnly(v === 'sheet')}
+          // Once the assignment exists its saved stack is what prints, so the choice stays put.
+          onChange={(v) => {
+            if (lockedFormCount === null) setAnswersOnly(v === 'sheet');
+          }}
           anchor={tourTypeAttr('quiz-print.print-what', 'quiz')}
           options={[
-            { value: 'test', label: 'Whole test' },
-            { value: 'sheet', label: 'Response sheet only' },
+            { value: 'test', label: 'Questions & Responses' },
+            { value: 'sheet', label: 'Responses only' },
           ]}
         />
       </div>

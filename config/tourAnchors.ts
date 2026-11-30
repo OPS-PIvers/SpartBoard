@@ -4208,7 +4208,8 @@ export const TOUR_ANCHORS = {
     panel: true,
   },
   'quiz-print.print-what': {
-    label: 'Whole test or response sheet only choice in the Quiz widget print',
+    label:
+      'Questions & Responses or Responses only choice in the Quiz widget print',
     perWidgetType: true,
     panel: true,
   },
@@ -7913,7 +7914,7 @@ export const TOUR_ANCHORS = {
   },
   'plc-print.print-what': {
     label:
-      'Whole test or response sheet only choice in the teammate print dialog',
+      'Questions & Responses or Responses only choice in the teammate print dialog',
     panel: true,
   },
   'plc-print.spares': {

@@ -463,7 +463,7 @@ describe('PlcTeammatePrintModal — printing', () => {
     open();
     pick('Bob Teacher');
     fireEvent.click(screen.getByRole('checkbox', { name: 'Period 1' }));
-    fireEvent.click(screen.getByRole('radio', { name: 'Response sheet only' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Responses only' }));
     fireEvent.click(screen.getByRole('button', { name: /^Print$/ }));
     await waitFor(() => expect(print).toHaveBeenCalled());
     expect(createBatch.mock.calls[0][0]).toMatchObject({ answersOnly: true });

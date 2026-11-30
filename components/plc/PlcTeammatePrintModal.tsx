@@ -674,13 +674,13 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
                 {
                   value: 'test',
                   label: t('plcDashboard.teammatePrint.wholeTest', {
-                    defaultValue: 'Whole test',
+                    defaultValue: 'Questions & Responses',
                   }),
                 },
                 {
                   value: 'sheet',
                   label: t('plcDashboard.teammatePrint.sheetOnly', {
-                    defaultValue: 'Response sheet only',
+                    defaultValue: 'Responses only',
                   }),
                 },
               ]}

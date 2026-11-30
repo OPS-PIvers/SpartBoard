@@ -510,11 +510,10 @@ describe('PaperPrintModal', () => {
       questions: Array.from({ length: 10 }, (_, i) => mc(`q${i}`)),
     });
     const { print, onSaveBatch } = setup({ quiz: tenQuestions });
-    expect(screen.getByRole('radio', { name: 'Whole test' })).toHaveAttribute(
-      'aria-checked',
-      'true'
-    );
-    fireEvent.click(screen.getByRole('radio', { name: 'Response sheet only' }));
+    expect(
+      screen.getByRole('radio', { name: 'Questions & Responses' })
+    ).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(screen.getByRole('radio', { name: 'Responses only' }));
     fireEvent.click(screen.getByRole('button', { name: /^Print$/ }));
     await waitFor(() => expect(print).toHaveBeenCalled());
     const batch = onSaveBatch.mock.calls[0][0];
@@ -1043,7 +1042,7 @@ describe('PaperPrintModal with handwritten answers', () => {
     const { onSaveBatch, print } = setup({
       quiz: quiz({ questions: [mc('q1'), fr('w1'), mc('q2')] }),
     });
-    fireEvent.click(screen.getByRole('radio', { name: 'Response sheet only' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Responses only' }));
     await printIt(print);
     expect(onSaveBatch.mock.calls[0][0].answersOnly).toBe(true);
     const job = print.mock.calls[0][0];
