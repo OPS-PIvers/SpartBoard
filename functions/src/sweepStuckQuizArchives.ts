@@ -34,6 +34,7 @@ import {
 import './functionsInit';
 import { pendingArtifactsWithoutArchive, turnedInAtMs } from './pendingTakes';
 import { provenGoogleEmailForUid } from './mailRecipients';
+import { safeErr } from './safeLog';
 
 type Firestore = admin.firestore.Firestore;
 
@@ -468,7 +469,7 @@ export async function runSweepStuckQuizArchives(
           console.warn(
             'Settling pending takes failed',
             docSnap.ref.path,
-            error
+            safeErr(error)
           );
           // Firestore will reject the same write every hour; stop re-queuing unless a real retry is still owed.
           if (
