@@ -152,9 +152,13 @@ describe('paper', () => {
       updatedAt: 0,
       questions: [mc],
     };
-    const printed = printedGroupQuiz(quiz, { answerChoices: 'all' }, {
-      hiddenChoices: { [mc.id]: ['4'] },
-    });
+    const printed = printedGroupQuiz(
+      quiz,
+      { answerChoices: 'all' },
+      {
+        hiddenChoices: { [mc.id]: ['4'] },
+      }
+    );
     expect(clientChoiceOrder(printed.questions[0])).toEqual([
       '2',
       '6',
