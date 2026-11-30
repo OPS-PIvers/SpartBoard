@@ -265,6 +265,8 @@ const WebTourEditorBody: React.FC<{
   const [notice, setNotice] = useState<TourShellNotice | null>(null);
   // A recording is under way on the site, from its Page bar.
   const [onSite, setOnSite] = useState(false);
+  // With the Page bar, the side panel was asked to record instead, for a tour with no page to open yet.
+  const [viaPanel, setViaPanel] = useState(false);
   // Steps asked to Retake: the site's answer replaces only their picture, not their target.
   const retaking = useRef(new Set<string>());
 
@@ -430,6 +432,7 @@ const WebTourEditorBody: React.FC<{
   // A link that is gone for good ends a recording on the site, even if its end message never came.
   const siteRecording =
     onSite && recorder.link !== 'off' && recorder.link !== 'unavailable';
+  const panelRecording = viaPanel && recorder.link === 'connected';
 
   const steps = set.steps as WebStep[];
   const selectedIndex = Math.max(
@@ -567,6 +570,7 @@ const WebTourEditorBody: React.FC<{
     setTab('steps');
     select(id);
     if (recordOnSite(id)) return;
+    setViaPanel(true);
     if (recorder.link !== 'connected') recorder.connect();
   };
 
@@ -596,26 +600,32 @@ const WebTourEditorBody: React.FC<{
   };
 
   const record = () => {
-    if (siteRecording) {
-      // Closing the link takes the Page bar away; steps already added stay.
-      recorder.disconnect();
-      setOnSite(false);
-      return;
-    }
     const after = selected?.id ?? null;
-    if (playProtocol >= RECORD_BAR_PROTOCOL) {
+    const startAt = () => {
       recordAfter.current = after;
       setRecordAt(after);
       setTab('steps');
+    };
+    if (playProtocol >= RECORD_BAR_PROTOCOL) {
+      if (siteRecording || panelRecording) {
+        // Closing the link takes the Page bar away; steps already added stay.
+        recorder.disconnect();
+        setOnSite(false);
+        setViaPanel(false);
+        return;
+      }
+      startAt();
       if (recordOnSite(after)) return;
+      // No page to open yet: the side panel records, over a link a fix may have left open.
+      setViaPanel(true);
+      if (recorder.link !== 'connected') recorder.connect();
+      return;
     }
     if (recorder.link === 'connected') {
       recorder.disconnect();
       return;
     }
-    recordAfter.current = after;
-    setRecordAt(after);
-    setTab('steps');
+    startAt();
     recorder.connect();
   };
 
@@ -920,7 +930,7 @@ const WebTourEditorBody: React.FC<{
 
   // With the Page bar, an open link only means a fix or recording was asked for; steps arrive while one records.
   const receiving = canSiteRecord
-    ? siteRecording
+    ? siteRecording || panelRecording
     : recorder.link === 'connected';
 
   const adapter: TourShellAdapter = {
@@ -1108,7 +1118,7 @@ const WebTourEditorBody: React.FC<{
     siteRecording
       ? `Recording on the site. New steps go ${where}.`
       : recorder.link === 'connected'
-        ? canSiteRecord
+        ? canSiteRecord && !panelRecording
           ? ''
           : `${LINK_COPY.connected} New steps go ${where}.`
         : LINK_COPY[recorder.link],

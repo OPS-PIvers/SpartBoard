@@ -1167,6 +1167,33 @@ describe('WebTourEditor', () => {
     ).toBeInTheDocument();
   });
 
+  it('falls back to the side panel, and says so, for a tour with no page to open yet', async () => {
+    ext.protocol = 18;
+    rec.connect.mockImplementationOnce(() => {
+      rec.link = 'connected';
+    });
+    const empty: GuidedLearningSet = { ...tour('Biology 7'), steps: [] };
+    renderEditor(empty);
+    // Lets the extension's answer arrive, so the press asks to record on the site first.
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Record steps' }));
+    expect(rec.record).not.toHaveBeenCalled();
+    expect(rec.connect).toHaveBeenCalledTimes(1);
+    expect(
+      screen.getByRole('button', { name: 'Stop receiving steps' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/open the SpartBoard extension/)
+    ).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Stop receiving steps' })
+    );
+    expect(rec.disconnect).toHaveBeenCalled();
+  });
+
   it('keeps a Check tour button once the tour has passed its check', async () => {
     ext.protocol = 6;
     renderEditor(checked(tour('Biology 7')));
