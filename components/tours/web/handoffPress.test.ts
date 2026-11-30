@@ -35,13 +35,32 @@ describe('what a check does itself', () => {
     ).toEqual({ a: '', b: '', d: 'Test class', e: 'Period 3' });
   });
 
-  it.each(['Submit', 'Send message', 'Delete course', 'Save', 'Publish'])(
-    'stops for the author on a control named %s',
-    (name) => {
-      expect(stopsForAuthor(step('a', 'click', name).web)).toBe(true);
-      expect(handoffPress([step('a', 'click', name)])).toEqual({});
-    }
-  );
+  it.each([
+    'Submit',
+    'Send message',
+    'Delete course',
+    'Save',
+    'Publish',
+    'Sign out',
+    'Log out',
+    'Approve',
+    'Finalize grades',
+    'Withdraw',
+    'Place order',
+  ])('stops for the author on a control named %s', (name) => {
+    expect(stopsForAuthor(step('a', 'click', name).web)).toBe(true);
+    expect(handoffPress([step('a', 'click', name)])).toEqual({});
+  });
+
+  it('reads the control text and aria label too, not just its name', () => {
+    const named = (locator: HandoffTargetStep['web']['locator']) =>
+      stopsForAuthor({ ...step('a', 'click', '').web, locator });
+    expect(named({ role: 'button', text: 'Delete' })).toBe(true);
+    expect(named({ css: 'button.x', attrs: { ariaLabel: 'Sign out' } })).toBe(
+      true
+    );
+    expect(named({ role: 'button', text: 'Open menu' })).toBe(false);
+  });
 
   it('does not read a lasting word inside another word', () => {
     expect(stopsForAuthor(step('a', 'click', 'Saved items').web)).toBe(false);
