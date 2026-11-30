@@ -1,0 +1,2 @@
+release-fix/rules-cg-tests (release 2026.11.30b fix, #6956)
+claude/project-thread-wyo41o (release 2026.11.30b pinned release branch, #6955)
