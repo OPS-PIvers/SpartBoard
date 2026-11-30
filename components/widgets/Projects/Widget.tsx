@@ -10,7 +10,6 @@ import { useDashboard } from '@/context/useDashboard';
 import { useStartingRosterId } from '@/components/common/useWidgetRoster';
 import { useProjectLibrary } from '@/hooks/useProjectLibrary';
 import { useProjectRun } from '@/hooks/useProjectRun';
-import { useProjectsWidgetSettings } from '@/hooks/useProjectsWidgetSettings';
 import { useInSubShare } from '@/hooks/useShareContent';
 import { WidgetLayout } from '@/components/widgets/WidgetLayout';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
@@ -34,7 +33,6 @@ export const ProjectsWidget: React.FC<{ widget: WidgetData }> = ({
 }) => {
   const config = widget.config as ProjectsConfig;
   const { updateWidget } = useDashboard();
-  const { enabled } = useProjectsWidgetSettings();
   const inShare = useInSubShare();
 
   const [setupProjectId, setSetupProjectId] = useState<string | null>(null);
@@ -43,10 +41,6 @@ export const ProjectsWidget: React.FC<{ widget: WidgetData }> = ({
 
   const update = (updates: Partial<ProjectsConfig>): void =>
     updateWidget(widget.id, { config: { ...config, ...updates } });
-
-  if (!enabled) {
-    return <ScaledEmptyState icon={ClipboardList} title="Projects is off" />;
-  }
 
   // In a sub share the library is the substitute's own, and there is nothing in
   // it: the widget shows the teacher's project or says it did not come along.

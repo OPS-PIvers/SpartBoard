@@ -1927,7 +1927,6 @@
     "projects": {
       "library": "Project library",
       "goToLibrary": "Go to library",
-      "rolloutOff": "Projects is off for your district.",
       "groupRows": "Group rows"
     },
     "activity-wall": {

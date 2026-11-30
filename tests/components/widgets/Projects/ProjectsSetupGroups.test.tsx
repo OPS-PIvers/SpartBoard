@@ -6,14 +6,12 @@ import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
 import { useProjectLibrary } from '@/hooks/useProjectLibrary';
 import { useProjectRun } from '@/hooks/useProjectRun';
-import { useProjectsWidgetSettings } from '@/hooks/useProjectsWidgetSettings';
 import { ProjectsWidget } from '@/components/widgets/Projects/Widget';
 
 vi.mock('@/context/useAuth');
 vi.mock('@/context/useDashboard');
 vi.mock('@/hooks/useProjectLibrary');
 vi.mock('@/hooks/useProjectRun');
-vi.mock('@/hooks/useProjectsWidgetSettings');
 
 // Stands in for a library card's "Set up groups" click.
 vi.mock('@/components/widgets/Projects/components/ProjectsManager', () => ({
@@ -114,9 +112,6 @@ describe('Projects — setting up groups', () => {
       activeRosterId: 'roster-1',
       activeDashboard: { globalStyle: { fontFamily: 'sans' } },
     });
-    (
-      useProjectsWidgetSettings as unknown as ReturnType<typeof vi.fn>
-    ).mockReturnValue({ enabled: true });
     (useProjectLibrary as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
       projects: [projectA],
     });

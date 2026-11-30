@@ -17,10 +17,6 @@ import {
   normalizeRosterGroupsIntegrationSettings,
 } from '@/config/rosterGroupsIntegration';
 import {
-  PROJECTS_WIDGET_SETTINGS_DOC,
-  normalizeProjectsWidgetSettings,
-} from '@/config/projectsWidget';
-import {
   QUIZ_DOCUMENT_IMPORT_SETTINGS_DOC,
   normalizeQuizDocumentImportSettings,
 } from '@/config/quizDocumentImport';
@@ -125,12 +121,6 @@ export const ROLLOUT_SWITCHES: readonly RolloutSwitch[] = [
     title: 'Class groups in widgets',
     description: 'Target a class group from a widget.',
     normalize: normalizeRosterGroupsIntegrationSettings,
-  },
-  {
-    docId: PROJECTS_WIDGET_SETTINGS_DOC,
-    title: 'Projects widget',
-    description: 'Group project tracker. Student view needs ClassLink rosters.',
-    normalize: normalizeProjectsWidgetSettings,
   },
   {
     docId: QUIZ_DOCUMENT_IMPORT_SETTINGS_DOC,

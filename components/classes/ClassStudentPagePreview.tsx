@@ -7,7 +7,6 @@ import { useAuth } from '@/context/useAuth';
 import { useDialog } from '@/context/useDialog';
 import { useServerNow } from '@/hooks/useServerNow';
 import { useStudentBellSchedules } from '@/hooks/useStudentBellSchedules';
-import { useProjectsWidgetSettings } from '@/hooks/useProjectsWidgetSettings';
 import {
   useClassStudentPagePreview,
   type ClassPreviewStatus,
@@ -62,11 +61,9 @@ export const ClassStudentPagePreview: React.FC<
   const { user, canAccessFeature, canAccessWidget } = useAuth();
   const [pickedId, setPickedId] = useState(initial.id);
   const roster = sections?.find((s) => s.id === pickedId) ?? initial;
-  const { enabled: projectsEnabled } = useProjectsWidgetSettings();
   const { status, assignments } = useClassStudentPagePreview(
     user?.uid,
     studentPageClassId(roster) ?? '',
-    projectsEnabled,
     canAccessWidget('writing')
   );
   // Only this teacher's own copy, as the preview leaves out a co-teacher's work.
