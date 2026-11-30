@@ -20,22 +20,26 @@ export interface StudentVersionSave {
   content: StudentVersionContent;
 }
 
-const listFn = httpsCallable<
-  StudentVersionsScope,
-  { versions: StudentVersionRow[] }
->(functions, 'listStudentVersionsV1');
-const saveFn = httpsCallable<
-  StudentVersionSave & { teacherUid: string; quizId: string },
-  { saved: number }
->(functions, 'saveStudentVersionV1');
-const chooseFn = httpsCallable<{ versionId: string }, { chosen: boolean }>(
-  functions,
-  'chooseStudentVersionV1'
-);
-const removeFn = httpsCallable<{ versionId: string }, { removed: boolean }>(
-  functions,
-  'removeStudentVersionV1'
-);
+const listFn = () =>
+  httpsCallable<StudentVersionsScope, { versions: StudentVersionRow[] }>(
+    functions,
+    'listStudentVersionsV1'
+  );
+const saveFn = () =>
+  httpsCallable<
+    StudentVersionSave & { teacherUid: string; quizId: string },
+    { saved: number }
+  >(functions, 'saveStudentVersionV1');
+const chooseFn = () =>
+  httpsCallable<{ versionId: string }, { chosen: boolean }>(
+    functions,
+    'chooseStudentVersionV1'
+  );
+const removeFn = () =>
+  httpsCallable<{ versionId: string }, { removed: boolean }>(
+    functions,
+    'removeStudentVersionV1'
+  );
 
 export interface StudentVersionsApi {
   versions: StudentVersionRow[];
@@ -64,7 +68,7 @@ export function useStudentVersions(
   useEffect(() => {
     if (!key || !scope) return;
     let cancelled = false;
-    listFn(scope)
+    listFn()(scope)
       .then((res) => {
         if (!cancelled)
           setState({ key, versions: res.data.versions, error: null });
@@ -88,7 +92,7 @@ export function useStudentVersions(
   const save = useCallback(
     async (input: StudentVersionSave) => {
       if (!scope) return;
-      await saveFn({
+      await saveFn()({
         ...input,
         teacherUid: scope.teacherUid,
         quizId: scope.quizId,
@@ -98,12 +102,12 @@ export function useStudentVersions(
     [scope]
   );
   const remove = useCallback(async (versionId: string) => {
-    await removeFn({ versionId });
+    await removeFn()({ versionId });
     setReload((n) => n + 1);
   }, []);
 
   const choose = useCallback(async (versionId: string) => {
-    await chooseFn({ versionId });
+    await chooseFn()({ versionId });
     setReload((n) => n + 1);
   }, []);
 

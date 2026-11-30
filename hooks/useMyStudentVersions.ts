@@ -3,10 +3,12 @@ import { httpsCallable } from 'firebase/functions';
 import { functions } from '@/config/firebase';
 import type { StudentVersionServed } from '@/utils/supportStaff/contract';
 
-const getMine = httpsCallable<
-  { sessionId: string },
-  { versions: StudentVersionServed }
->(functions, 'getMyStudentVersionsV1', { timeout: 8000 });
+const getMine = () =>
+  httpsCallable<{ sessionId: string }, { versions: StudentVersionServed }>(
+    functions,
+    'getMyStudentVersionsV1',
+    { timeout: 8000 }
+  );
 
 /**
  * S16: this student's Student versions for a session marked `hasStudentVersions`.
@@ -30,7 +32,7 @@ export function useMyStudentVersions(
   useEffect(() => {
     if (!key || !sessionId) return;
     let cancelled = false;
-    getMine({ sessionId })
+    getMine()({ sessionId })
       .then((res) => {
         if (!cancelled) setLoaded({ key, versions: res.data.versions ?? {} });
       })

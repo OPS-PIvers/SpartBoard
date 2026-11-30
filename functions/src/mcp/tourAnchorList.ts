@@ -8124,6 +8124,131 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "assign-mods.student-version",
+    "label": "Student versions button on a student in the Assign dialog modifications view",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "student-version.question",
+    "label": "Question menu in the Student versions dialog",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.student-version",
+        "kind": "modal",
+        "path": [
+          "assign-mods.student-version:assign"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-version.text",
+    "label": "Wording box in the Student versions dialog",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.student-version",
+        "kind": "modal",
+        "path": [
+          "assign-mods.student-version:assign"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-version.add-passage",
+    "label": "Add passage button in the Student versions dialog",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.student-version",
+        "kind": "modal",
+        "path": [
+          "assign-mods.student-version:assign"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-version.remove-stimulus",
+    "label": "Remove button on a picture or passage in the Student versions dialog",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.student-version",
+        "kind": "modal",
+        "path": [
+          "assign-mods.student-version:assign"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-version.use",
+    "label": "Use this button that puts an older Student version back in use",
+    "scope": "board",
+    "panel": true
+  },
+  {
+    "id": "student-version.remove",
+    "label": "Remove button on a saved Student version",
+    "scope": "board",
+    "panel": true,
+    "destructive": true,
+    "routes": [
+      {
+        "surface": "library.student-version",
+        "kind": "modal",
+        "path": [
+          "assign-mods.student-version:assign"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-version.cancel",
+    "label": "Cancel button in the Student versions dialog",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.student-version",
+        "kind": "modal",
+        "path": [
+          "assign-mods.student-version:assign"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-version.save",
+    "label": "Save button in the Student versions dialog",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.student-version",
+        "kind": "modal",
+        "path": [
+          "assign-mods.student-version:assign"
+        ]
+      }
+    ]
+  },
+  {
     "id": "assign-mods.skip-student",
     "label": "Skip this student switch in the Assign dialog modifications view",
     "scope": "field",

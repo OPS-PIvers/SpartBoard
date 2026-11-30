@@ -1,6 +1,7 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ImagePlus, Loader2, TextQuote, Trash2 } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
+import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 import { LIBRARY_HEADER_ACCENTS } from './libraryAccents';
 import type { OverrideEditorQuestion } from './OverrideEditorRow';
 import { tourAttr } from '@/config/tourAnchors';
@@ -98,7 +99,6 @@ export const StudentVersionEditor: React.FC<StudentVersionEditorProps> = ({
   }
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
   const question = questions.find((q) => q.id === questionId);
   const canAdd = draft.stimuli.length < STUDENT_VERSION_MAX_STIMULI;
   const empty =
@@ -142,22 +142,6 @@ export const StudentVersionEditor: React.FC<StudentVersionEditorProps> = ({
       await onChoose(id);
     } catch {
       setError('Student version not put in use. Try again.');
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const addPicture = async (file: File) => {
-    setBusy('upload');
-    setError(null);
-    try {
-      const driveFileId = await uploadPicture(file);
-      setDraft((d) => ({
-        ...d,
-        stimuli: [...d.stimuli, { id: newId(), type: 'image', driveFileId }],
-      }));
-    } catch {
-      setError('Picture not added. Try again.');
     } finally {
       setBusy(null);
     }
@@ -368,20 +352,49 @@ export const StudentVersionEditor: React.FC<StudentVersionEditorProps> = ({
           </ul>
         )}
         <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
+          <ImagePicker
+            layout="button"
+            label="Add picture"
             disabled={!canAdd || busy !== null}
-            onClick={() => fileRef.current?.click()}
-            className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
-            {...tourAttr('student-version.add-picture')}
-          >
-            {busy === 'upload' ? (
-              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-            ) : (
-              <ImagePlus className="w-4 h-4" aria-hidden="true" />
+            tourScope={{ type: 'student-version', field: 'picture' }}
+            upload={async (file) => {
+              setBusy('upload');
+              setError(null);
+              try {
+                return studentVersionImageUrl(await uploadPicture(file));
+              } catch {
+                setError('Picture not added. Try again.');
+                return null;
+              } finally {
+                setBusy(null);
+              }
+            }}
+            onChange={(url) => {
+              const driveFileId = /\/d\/([\w-]+)$/.exec(url)?.[1];
+              if (!driveFileId) return;
+              setDraft((d) => ({
+                ...d,
+                stimuli: [
+                  ...d.stimuli,
+                  { id: newId(), type: 'image', driveFileId },
+                ],
+              }));
+            }}
+            buttonClassName="flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+            buttonContent={(uploading) => (
+              <>
+                {uploading ? (
+                  <Loader2
+                    className="w-4 h-4 animate-spin"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <ImagePlus className="w-4 h-4" aria-hidden="true" />
+                )}
+                Add picture
+              </>
             )}
-            Add picture
-          </button>
+          />
           <button
             type="button"
             disabled={!canAdd || busy !== null}
@@ -400,17 +413,6 @@ export const StudentVersionEditor: React.FC<StudentVersionEditorProps> = ({
             <TextQuote className="w-4 h-4" aria-hidden="true" />
             Add passage
           </button>
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              e.target.value = '';
-              if (file) void addPicture(file);
-            }}
-          />
         </div>
       </div>
 

@@ -2053,10 +2053,6 @@ export const TOUR_ANCHORS = {
     label: 'Wording box in the Student versions dialog',
     panel: true,
   },
-  'student-version.add-picture': {
-    label: 'Add picture button in the Student versions dialog',
-    panel: true,
-  },
   'student-version.add-passage': {
     label: 'Add passage button in the Student versions dialog',
     panel: true,
