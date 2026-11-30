@@ -6,6 +6,7 @@ import * as admin from './firebaseAdmin';
 import { ALLOWED_ORIGINS } from './classlinkShared';
 import {
   enforceAiFeatureAccess,
+  isExternalCaller,
   recordAiUsage,
   refundAiUsage,
   resolveCallerIsAdminFor,
@@ -50,7 +51,10 @@ export const IMPORT_CONVERSION_SETTINGS_DOC = 'import_conversion';
 export interface ConversionDeps {
   db: Firestore;
   /** This widget's AI switch and daily limit (`admin_settings/import_conversion`). */
-  aiAccess: (target: ConversionRequest['target']) => Promise<ImportAiAccess>;
+  aiAccess: (
+    target: ConversionRequest['target'],
+    token: Token
+  ) => Promise<ImportAiAccess>;
   isAdmin: (token: Token) => Promise<boolean>;
   /** Neither `gemini-functions` nor `universal-import` is switched off. */
   flagsOn: () => Promise<boolean>;
@@ -84,7 +88,7 @@ export async function runConversion(
   token: Token,
   deps: ConversionDeps
 ): Promise<ConversionResult> {
-  const access = await deps.aiAccess(req.target);
+  const access = await deps.aiAccess(req.target, token);
   if (!access.on) {
     throw new HttpsError(
       'failed-precondition',
@@ -219,8 +223,8 @@ function defaultDeps(): ConversionDeps {
   const db = admin.firestore();
   return {
     db,
-    aiAccess: async (target) => {
-      const [settings, flag] = await Promise.all([
+    aiAccess: async (target, token) => {
+      const [settings, flag, external] = await Promise.all([
         db
           .collection('admin_settings')
           .doc(IMPORT_CONVERSION_SETTINGS_DOC)
@@ -229,13 +233,24 @@ function defaultDeps(): ConversionDeps {
           .collection('global_permissions')
           .doc(UNIVERSAL_IMPORT_FEATURE_ID)
           .get(),
+        isExternalCaller(db, token),
       ]);
-      return importAiAccess(
-        settings.data(),
-        target,
-        (flag.data() as { config?: { dailyLimit?: unknown } } | undefined)
-          ?.config?.dailyLimit
-      );
+      const config = (
+        flag.data() as
+          | {
+              config?: {
+                dailyLimit?: unknown;
+                externalDailyLimit?: unknown;
+                dailyLimitEnabled?: unknown;
+              };
+            }
+          | undefined
+      )?.config;
+      return importAiAccess(settings.data(), target, config?.dailyLimit, {
+        external,
+        externalDailyLimit: config?.externalDailyLimit,
+        dailyLimitEnabled: config?.dailyLimitEnabled,
+      });
     },
     isAdmin: (token) =>
       resolveCallerIsAdminFor(db, token, [

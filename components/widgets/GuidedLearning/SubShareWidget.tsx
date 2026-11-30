@@ -11,9 +11,8 @@
  * no `onAnswer` or `onStepEvent` is passed. A sub can also start it for one of
  * the shared classes, which runs in the teacher's own account (plan §3.6, D8).
  *
- * A building set is the exception the plan calls a reference: it lives in a
- * top-level collection any signed-in user can read, so it is never bundled and
- * the sub reads it themselves, exactly as they do today.
+ * A building set is bundled too, because a sub with no district member doc
+ * cannot read that collection. Shares made before that still read it directly.
  */
 
 import React, { Suspense, lazy, useEffect, useState } from 'react';
@@ -120,9 +119,8 @@ export const SubShareGuidedLearningWidget: React.FC<{ widget: WidgetData }> = ({
             />
           </Suspense>
         </div>
-        {/* A building set is never bundled, so there is no key to start it
-            from and no Launch to offer. */}
-        {payload?.set && (
+        {/* A building set has no library copy to start from, so no Launch. */}
+        {payload?.set && !payload.building && (
           <SubLaunchPanel
             kind="guidedLearning"
             widgetId={widget.id}

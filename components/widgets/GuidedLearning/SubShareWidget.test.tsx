@@ -243,4 +243,30 @@ describe('SubShareGuidedLearningWidget launching', () => {
     await screen.findByTestId('gl-player');
     expect(screen.queryByTestId('sub-launch')).not.toBeInTheDocument();
   });
+
+  // A sub with no district member doc cannot read the collection, so the share carries the set.
+  it('plays a bundled building set without reading the collection or offering Launch', async () => {
+    render(
+      <SubShareGuidedLearningWidget
+        widget={widget({ playerSetId: 'set-1' })}
+      />,
+      {
+        wrapper: inShare(() =>
+          Promise.resolve({
+            payload: {
+              set: { id: 'set-1', title: 'Fire drill', steps: [] },
+              building: true,
+            },
+            denied: false,
+          })
+        ),
+      }
+    );
+
+    expect(await screen.findByTestId('gl-player')).toHaveTextContent(
+      'Fire drill'
+    );
+    expect(getDoc).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('sub-launch')).not.toBeInTheDocument();
+  });
 });

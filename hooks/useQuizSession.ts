@@ -3323,8 +3323,11 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
 
         // A draft over a submitted answer is skipped, except a changed Live view revisit, which stays submitted.
         const keepSubmitted = isUnsafeStatusDowngrade(isDraft, priorEntry);
+        // A blank prior has nothing to lose, so a retyped choose-N answer saves as a draft.
+        const blankPrior = priorEntry?.answer === '' && answer !== '';
         if (
           keepSubmitted &&
+          !(blankPrior && opts?.liveRevisit !== true) &&
           (opts?.liveRevisit !== true || priorEntry?.answer === answer)
         ) {
           return { skip: true, snapshot };
@@ -3342,7 +3345,10 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
           questionId,
           answer,
           answeredAt: Date.now(),
-          status: isDraft && !keepSubmitted ? 'draft' : 'submitted',
+          status:
+            isDraft && !(keepSubmitted && opts?.liveRevisit === true)
+              ? 'draft'
+              : 'submitted',
         };
         delete newAnswer.speedBonus;
         delete newAnswer.isCorrect;

@@ -132,10 +132,8 @@ export function canonicalBuildingId(id: string): string {
  * `buildingDefaults`) so legacy stored keys (`orono-high-school`) resolve
  * against canonical lookup IDs (`high`).
  *
- * If two source keys collapse to the same canonical ID, the later entry
- * in `Object.entries` iteration order wins. In practice this doesn't
- * occur today — the admin panel writes canonical keys only — but the
- * alias is deterministic regardless.
+ * If a legacy alias and its canonical key both exist, the canonical key
+ * wins regardless of iteration order; two aliases collapse last-wins.
  */
 export function canonicalizeBuildingKeyedRecord<T>(
   record: Readonly<Record<string, T>>
@@ -145,7 +143,9 @@ export function canonicalizeBuildingKeyedRecord<T>(
   // trigger the __proto__ setter.
   const out = Object.create(null) as Record<string, T>;
   for (const [rawKey, value] of Object.entries(record)) {
-    out[canonicalBuildingId(rawKey)] = value;
+    const key = canonicalBuildingId(rawKey);
+    if (key !== rawKey && key in out) continue;
+    out[key] = value;
   }
   return out;
 }

@@ -16,7 +16,7 @@ const trimmed = (cells: string[]) => cells.map((c) => c.trim());
 
 /** Quote a cell if it has a comma, quote or newline; defuse formula-leading text with a `'`. */
 function quoteCell(value: string): string {
-  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  const safe = /^'*[=+\-@\t\r]/.test(value) ? `'${value}` : value;
   if (/[",\n\r]/.test(safe)) {
     return `"${safe.replace(/"/g, '""')}"`;
   }
@@ -25,7 +25,7 @@ function quoteCell(value: string): string {
 
 /** Inverse of the formula guard in `quoteCell`. */
 const unguardCell = (value: string | undefined): string =>
-  (value ?? '').replace(/^'(?=[=+\-@\t\r])/, '');
+  (value ?? '').replace(/^'(?='*[=+\-@\t\r])/, '');
 
 // ---------------------------------------------------------------------------
 // Parser

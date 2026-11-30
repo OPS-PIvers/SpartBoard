@@ -552,34 +552,35 @@ function stepForSub(step: GuidedLearningStep): SubShareGuidedLearningStep {
  * which only the subs this share names may read, and a sub covering the lesson
  * needs to know what is right — the same call the Quiz and Video Activity
  * slices make. Firestore holds only metadata, so the set itself comes from the
- * teacher's Drive. A building set is not bundled at all: it lives in a
- * top-level collection any signed-in user can read, so the sub reads it
- * directly as they do today.
+ * teacher's Drive. A building set is read here, as the host, because a sub
+ * without a district member doc cannot read that collection.
  */
 async function bundleGuidedLearning(
   hostUid: string,
   setId: string,
   loadSet: SubShareBundleServices['loadGuidedLearningSet']
-): Promise<SubShareGuidedLearningPayload | null> {
+): Promise<SubShareGuidedLearningPayload> {
   const snap = await getDoc(
     doc(db, 'users', hostUid, 'guided_learning', setId)
   );
   if (!snap.exists()) {
     const building = await getDoc(doc(db, 'building_guided_learning', setId));
-    if (building.exists()) return null;
-    throw new Error('guided learning set not found');
+    if (!building.exists()) throw new Error('guided learning set not found');
+    const data = normalizeGuidedLearningSet(
+      building.data() as GuidedLearningSet
+    );
+    return { set: guidedLearningShareView(setId, data), building: true };
   }
   const meta = snap.data() as Partial<GuidedLearningSetMetadata>;
   if (!meta.driveFileId)
     throw new Error('guided learning set has no Drive file');
-  // Only a personal set needs Drive, so this is where a missing reader is a
-  // failure: a building set has already returned above.
+  // Only a personal set needs Drive; a building set has already returned above.
   if (!loadSet) throw new Error('no Drive reader for guided learning');
   const data = normalizeGuidedLearningSet(await loadSet(meta.driveFileId));
   return { set: guidedLearningShareView(snap.id, data, meta.title) };
 }
 
-/** A set without the author's uid, raw Storage paths or tour bindings. */
+/** A set without the author's uid, raw Storage paths, tour bindings or web tour admin notes. */
 export function guidedLearningShareView(
   id: string,
   data: GuidedLearningSet,
@@ -587,9 +588,19 @@ export function guidedLearningShareView(
 ): SubShareGuidedLearningView {
   const {
     authorUid: _authorUid,
+    authorName: _authorName,
+    updatedByUid: _updatedByUid,
+    updatedByName: _updatedByName,
     imagePaths: _imagePaths,
     driveFileIds: _driveFileIds,
+    updatedByAt: _updatedByAt,
     tourSetup: _tourSetup,
+    webPicturesChecked: _webPicturesChecked,
+    webGoal: _webGoal,
+    webTourChecked: _webTourChecked,
+    webSuggestions: _webSuggestions,
+    webFixDismissed: _webFixDismissed,
+    webRevisionPictures: _webRevisionPictures,
     steps,
     ...rest
   } = data;
@@ -856,8 +867,6 @@ export async function bundleSubShareContent({
           id,
           services?.loadGuidedLearningSet
         );
-        // A building set bundles to nothing on purpose; the sub reads it.
-        if (!payload) continue;
         keys.push({
           id: contentId,
           doc: { kind: 'guidedLearning', itemId: id, bundledAt, payload },

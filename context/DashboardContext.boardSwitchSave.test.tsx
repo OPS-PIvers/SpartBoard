@@ -682,6 +682,93 @@ describe('DashboardContext board switch save', () => {
     expect(aSaves).toHaveLength(0);
   });
 
+  it('pagehide writes a parked board whose switch flush is waiting to retry', async () => {
+    const stateRef = setup();
+    await settle(stateRef);
+    act(() => {
+      stateRef.current?.updateWidget('a1', { config: { text: 'unsaved-a' } });
+    });
+    await tick(100);
+    saveDashboardMock.mockRejectedValueOnce(new Error('network'));
+    act(() => {
+      stateRef.current?.loadDashboard('dash-b');
+    });
+    await tick(0);
+    expect(savedIds()).toEqual(['dash-a']);
+
+    await act(async () => {
+      window.dispatchEvent(new Event('pagehide'));
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(savedIds()).toEqual(['dash-a', 'dash-a']);
+    const blind = saveDashboardMock.mock.calls[1];
+    expect(blind[1]).toBeUndefined();
+    expect(
+      ((blind[0] as Dashboard).widgets[0].config as { text: string }).text
+    ).toBe('unsaved-a');
+  });
+
+  it('pagehide keeps a remote edit held back while the board was parked, and writes once', async () => {
+    const stateRef = setup();
+    await settle(stateRef);
+    act(() => {
+      stateRef.current?.updateWidget('a1', { config: { text: 'unsaved-a' } });
+    });
+    await tick(100);
+    saveDashboardMock.mockRejectedValueOnce(new Error('network'));
+    act(() => {
+      stateRef.current?.loadDashboard('dash-b');
+    });
+    await tick(0);
+    await pushSnapshot([
+      makeDashboard([makeWidget('a1'), makeWidget('a2')], 'dash-a', 4000),
+      boardB(),
+    ]);
+    await tick(0);
+
+    await act(async () => {
+      window.dispatchEvent(new Event('beforeunload'));
+      window.dispatchEvent(new Event('pagehide'));
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(savedIds()).toEqual(['dash-a', 'dash-a']);
+    const blind = saveDashboardMock.mock.calls[1];
+    const written = blind[0] as Dashboard;
+    expect(written.widgets.map((w) => w.id).sort()).toEqual(['a1', 'a2']);
+    expect(
+      (written.widgets.find((w) => w.id === 'a1')?.config as { text: string })
+        .text
+    ).toBe('unsaved-a');
+  });
+
+  it('the hidden-tab flush restarts a parked flush that is waiting to retry', async () => {
+    const stateRef = setup();
+    await settle(stateRef);
+    act(() => {
+      stateRef.current?.updateWidget('a1', { config: { text: 'unsaved-a' } });
+    });
+    await tick(100);
+    saveDashboardMock.mockRejectedValueOnce(new Error('network'));
+    act(() => {
+      stateRef.current?.loadDashboard('dash-b');
+    });
+    await tick(0);
+    expect(savedIds()).toEqual(['dash-a']);
+
+    const visibility = vi
+      .spyOn(document, 'visibilityState', 'get')
+      .mockReturnValue('hidden');
+    try {
+      await act(async () => {
+        document.dispatchEvent(new Event('visibilitychange'));
+        await vi.advanceTimersByTimeAsync(0);
+      });
+    } finally {
+      visibility.mockRestore();
+    }
+    expect(savedIds()).toEqual(['dash-a', 'dash-a']);
+  });
+
   it('a switch flush that never settles is retried', async () => {
     const stateRef = setup();
     await settle(stateRef);

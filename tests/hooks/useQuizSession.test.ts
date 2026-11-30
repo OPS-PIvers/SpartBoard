@@ -2703,6 +2703,82 @@ describe('useQuizSessionStudent — submitAnswer field ownership (RR-08 sd-9)', 
     expect(payload).toHaveProperty('lastWriteAt');
   });
 
+  it('saves a retyped draft over a blank submitted answer as a draft', async () => {
+    const result = await joinAndSeedPrior({
+      questionId: 'q1',
+      answer: '',
+      answeredAt: 100,
+      status: 'submitted',
+    });
+    const updateMock = firestore.updateDoc as unknown as ReturnType<
+      typeof vi.fn
+    >;
+    updateMock.mockClear();
+
+    await act(async () => {
+      await result.current.submitAnswer('q1', 'Right', undefined, {
+        isDraft: true,
+      });
+    });
+
+    const payload = updateMock.mock.calls[0][1] as {
+      answers: Record<string, unknown>[];
+    };
+    expect(payload.answers[0]).toMatchObject({
+      answer: 'Right',
+      status: 'draft',
+    });
+  });
+
+  it('skips a blank draft over a blank submitted answer', async () => {
+    const result = await joinAndSeedPrior({
+      questionId: 'q1',
+      answer: '',
+      answeredAt: 100,
+      status: 'submitted',
+    });
+    const updateMock = firestore.updateDoc as unknown as ReturnType<
+      typeof vi.fn
+    >;
+    updateMock.mockClear();
+
+    await act(async () => {
+      await result.current.submitAnswer('q1', '', undefined, {
+        isDraft: true,
+      });
+    });
+
+    expect(updateMock).not.toHaveBeenCalled();
+  });
+
+  it('keeps a blank submitted answer submitted when retyped on a Live view revisit', async () => {
+    const result = await joinAndSeedPrior({
+      questionId: 'q1',
+      answer: '',
+      answeredAt: 100,
+      status: 'submitted',
+    });
+    const updateMock = firestore.updateDoc as unknown as ReturnType<
+      typeof vi.fn
+    >;
+    updateMock.mockClear();
+
+    await act(async () => {
+      await result.current.submitAnswer('q1', 'Right', undefined, {
+        isDraft: true,
+        liveRevisit: true,
+      });
+    });
+
+    const payload = updateMock.mock.calls[0][1] as {
+      answers: Record<string, unknown>[];
+    };
+    expect(payload.answers[0]).toMatchObject({
+      answer: 'Right',
+      status: 'submitted',
+    });
+  });
+
   it('skips a draft that repeats a submitted answer', async () => {
     const result = await joinAndSeedPrior({
       questionId: 'q1',

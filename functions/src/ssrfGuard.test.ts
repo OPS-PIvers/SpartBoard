@@ -112,3 +112,12 @@ describe('isBlockedIp non-global ranges', () => {
     }
   );
 });
+
+describe('isBlockedIp site-local fec0::/10', () => {
+  it.each(['fec0::1', 'fed0::1', 'fee0::1', 'fef0::1', 'feff::1'])(
+    'blocks %s',
+    (address) => {
+      expect(isBlockedIp(address)).toBe(true);
+    }
+  );
+});

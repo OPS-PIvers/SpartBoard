@@ -333,6 +333,35 @@ describe('handleImportPaperResponses', () => {
     ).toBe(NOW);
   });
 
+  it('sets revived picks aside as passed again when a rescan clears the pick', async () => {
+    const docs = baseDocs();
+    const key = `quiz_sessions/${ASSIGNMENT}/responses/pin-period_1-0001`;
+    docs[key] = {
+      studentUid: 'pin-period_1-0001',
+      paperBatchId: BATCH,
+      status: 'completed',
+      completedAttempts: 1,
+      countedChoices: {
+        attempt: 1,
+        bySection: { s1: ['q1'] },
+        revived: ['q1'],
+      },
+      answers: [
+        { questionId: 'q1', answer: 'A' },
+        { questionId: 'q2', answer: 'B' },
+      ],
+    };
+    await call(docs, [
+      sheet(1, { answers: [{ questionId: 'q3', answer: 'C' }] }),
+    ]);
+    const byId = new Map(
+      (docs[key].answers as Doc[]).map((a) => [a.questionId as string, a])
+    );
+    expect(byId.get('q1')?.unresponded).toBe('passed');
+    expect(byId.get('q2')?.unresponded).toBeUndefined();
+    expect(docs[key].countedChoices).toBeUndefined();
+  });
+
   it('flags a response from another paper batch as such', async () => {
     const docs = baseDocs();
     docs[`quiz_sessions/${ASSIGNMENT}/responses/pin-period_1-0001`] = {

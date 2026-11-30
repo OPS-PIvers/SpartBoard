@@ -13774,6 +13774,8 @@ export type SubShareGuidedLearningView = Omit<
 
 export interface SubShareGuidedLearningPayload {
   set: SubShareGuidedLearningView;
+  /** A district building set: it has no teacher library copy, so a sub cannot start it. */
+  building?: boolean;
 }
 
 /** A `content/{kind}_{itemId}` doc: what the sub sees in place of their own. */

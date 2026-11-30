@@ -4,7 +4,10 @@ import {
   sliceByChoice,
 } from '@/utils/quizDocumentImport/parseQuestions';
 import { boxFromKey } from '@/utils/quizDocumentImport/pdfFigures';
-import { resolveChoicePictures } from '@/utils/quizDocumentImport/pdfPictures';
+import {
+  PDF_PICTURES_FAILED,
+  resolveChoicePictures,
+} from '@/utils/quizDocumentImport/pdfPictures';
 import { toQuizQuestion } from '@/utils/quizDocumentImport/toQuizData';
 import { attachDocumentImages } from '@/utils/quizDocumentImport/attachImages';
 import type { DocLine } from '@/utils/quizDocumentImport/types';
@@ -177,6 +180,17 @@ describe('choices printed only as pictures', () => {
     expect(back.imageIds).toEqual(['whole']);
     expect(back.warnings.join(' ')).toContain('named by their letters');
     expect(back.choiceFallbackId).toBeUndefined();
+  });
+
+  it('notes the failed pictures, not a whole-question picture, when the whole-question crop failed too', () => {
+    const [q] = parseDocument(stacked(), { answerPictures: true }).questions;
+    const ids = new Map(
+      q.options.slice(0, 3).map((o, i) => [o.imageId ?? '', `img-${i}`])
+    );
+    const back = resolveChoicePictures(q, ids);
+    expect(back.options.map((o) => o.text)).toEqual(['A', 'B', 'C', 'D']);
+    expect(back.warnings).toContain(PDF_PICTURES_FAILED);
+    expect(back.warnings.join(' ')).not.toContain('named by their letters');
   });
 
   it('saves each picture as its choice’s image after upload', async () => {

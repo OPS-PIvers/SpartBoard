@@ -37,4 +37,25 @@ describe('rubricToCsv formula guard', () => {
     expect(c?.levels[0].label).toBe('+Strong');
     expect(c?.levels[0].description).toBe('-note');
   });
+
+  it('round-trips text that already starts with an apostrophe', () => {
+    const r: Rubric = {
+      ...rubric,
+      criteria: [
+        {
+          id: 'c1',
+          name: 'Errors',
+          description: "'-1 per error",
+          levels: [
+            { id: 'l1', label: "''=x", points: 4 },
+            { id: 'l2', label: "'plain", points: 1 },
+          ],
+        },
+      ],
+    };
+    const c = parseRubricCsv(rubricToCsv(r)).rubric?.criteria[0];
+    expect(c?.description).toBe("'-1 per error");
+    expect(c?.levels[0].label).toBe("''=x");
+    expect(c?.levels[1].label).toBe("'plain");
+  });
 });
