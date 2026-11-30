@@ -25,7 +25,6 @@ interface SchoologyFindCoursesProps {
 const STATUS_TEXT: Record<Exclude<FoundSectionStatus, 'ready'>, string> = {
   linked: 'Linked',
   none: 'No Schoology course',
-  taken: 'Linked by another teacher',
   'not-teacher': 'You aren’t a teacher of this Schoology course',
   error: 'Couldn’t check',
 };
