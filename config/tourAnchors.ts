@@ -11451,6 +11451,22 @@ export const TOUR_ANCHORS = {
     rows: true,
     rowList: 'admin-support-staff-student',
   },
+  'admin.support-staff.edit-students': {
+    label:
+      'Edit students button on a staff row in the add list in Admin Settings > Support staff',
+    perField: true,
+    panel: true,
+    rows: true,
+    rowList: 'admin-support-staff-pending',
+  },
+  'admin.support-staff.drop-staff': {
+    label:
+      'Take off the list button on a staff row in the add list in Admin Settings > Support staff',
+    perField: true,
+    panel: true,
+    rows: true,
+    rowList: 'admin-support-staff-pending',
+  },
   'admin.support-staff.pick': {
     label: 'Student checkbox in the add list in Admin Settings > Support staff',
     perField: true,

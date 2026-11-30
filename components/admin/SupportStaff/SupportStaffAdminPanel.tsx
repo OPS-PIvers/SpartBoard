@@ -1,7 +1,7 @@
 import React, { useContext, useEffect, useMemo, useState } from 'react';
 import { FirebaseError } from 'firebase/app';
 import { doc, onSnapshot } from 'firebase/firestore';
-import { Trash2 } from 'lucide-react';
+import { Pencil, Trash2, X } from 'lucide-react';
 import { db } from '@/config/firebase';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { AuthContext } from '@/context/AuthContextValue';
@@ -27,6 +27,17 @@ import {
 import { compareNameText } from '@/utils/studentName';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const NONE: ReadonlySet<string> = new Set();
+
+interface PendingStaff {
+  email: string;
+  state: 'loading' | 'ready';
+  /** False when ClassLink doesn't list them as staff. */
+  classLink: boolean;
+  students: CaseloadStudentHit[];
+  picked: Set<string>;
+  error: string | null;
+}
 const USER_ERRORS = new Set([
   'functions/invalid-argument',
   'functions/permission-denied',
@@ -87,14 +98,10 @@ export const SupportStaffAdminPanel: React.FC = () => {
   const [query, setQuery] = useState('');
   const [hits, setHits] = useState<CaseloadStudentHit[] | null>(null);
   const [searching, setSearching] = useState(false);
-  // The add list: the staff member's ClassLink students plus any found by search, and which are ticked.
-  const [suggested, setSuggested] = useState<{
-    email: string;
-    students: CaseloadStudentHit[];
-  } | null>(null);
-  const [suggestError, setSuggestError] = useState<string | null>(null);
-  const [extra, setExtra] = useState<CaseloadStudentHit[]>([]);
-  const [picked, setPicked] = useState<Set<string>>(new Set());
+  // Staff waiting to be saved, each with their ClassLink caseload ticked.
+  const [pending, setPending] = useState<PendingStaff[]>([]);
+  const [openEmail, setOpenEmail] = useState<string | null>(null);
+  const [skipped, setSkipped] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
@@ -157,33 +164,6 @@ export const SupportStaffAdminPanel: React.FC = () => {
     };
   }, [trimmed]);
 
-  // Staff first: once a staff email is entered, list and tick the students in their own ClassLink classes.
-  const email = staffEmail.trim().toLowerCase();
-  const validEmail = EMAIL.test(email);
-  useEffect(() => {
-    if (!validEmail) return;
-    let live = true;
-    const timer = window.setTimeout(() => {
-      suggestCaseload(email).then(
-        (res) => {
-          if (!live) return;
-          setSuggested({ email, students: res.students });
-          setSuggestError(null);
-          setPicked(new Set(res.students.map((st) => st.sourcedId)));
-        },
-        (err: unknown) => {
-          if (!live) return;
-          setSuggested({ email, students: [] });
-          setSuggestError(errorText(err));
-        }
-      );
-    }, 400);
-    return () => {
-      live = false;
-      window.clearTimeout(timer);
-    };
-  }, [email, validEmail]);
-
   const staffName = (email: string): string =>
     directory.find((d) => d.email === email)?.name ?? email;
 
@@ -196,83 +176,149 @@ export const SupportStaffAdminPanel: React.FC = () => {
     }
   };
 
-  const ready = validEmail && suggested?.email === email;
-  // Students this staff member already has from an admin can't be added twice.
-  const already = useMemo(
-    () =>
-      new Set(
-        (entries ?? [])
-          .filter((e) => e.staffEmail === email)
-          .map((e) => e.studentSourcedId)
-      ),
-    [entries, email]
-  );
-  const addList = useMemo(() => {
-    if (!ready || !suggested) return [];
-    const seen = new Set(suggested.students.map((st) => st.sourcedId));
-    return [
-      ...suggested.students,
-      ...extra.filter((st) => !seen.has(st.sourcedId)),
-    ];
-  }, [ready, suggested, extra]);
-  const pickable = addList.filter((st) => !already.has(st.sourcedId));
-  const toAdd = pickable.filter((st) => picked.has(st.sourcedId));
-  const allPicked =
-    pickable.length > 0 && pickable.every((st) => picked.has(st.sourcedId));
-  const canAdd = !busy && ready && toAdd.length > 0;
+  // Students each staff member already has from an admin; they show as Added.
+  const already = useMemo(() => {
+    const out = new Map<string, Set<string>>();
+    for (const e of entries ?? [])
+      out.set(
+        e.staffEmail,
+        (out.get(e.staffEmail) ?? new Set<string>()).add(e.studentSourcedId)
+      );
+    return out;
+  }, [entries]);
+  const alreadyOf = (email: string): ReadonlySet<string> =>
+    already.get(email) ?? NONE;
 
-  const toggle = (id: string) =>
-    setPicked((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  const toggleAll = () =>
-    setPicked(
-      allPicked ? new Set() : new Set(pickable.map((st) => st.sourcedId))
+  const patch = (email: string, fn: (p: PendingStaff) => PendingStaff) =>
+    setPending((prev) => prev.map((p) => (p.email === email ? fn(p) : p)));
+
+  // Adds staff to the list and ticks every student in their own ClassLink classes.
+  const addStaff = (raw: string[]) => {
+    const emails = [...new Set(raw.map((e) => e.trim().toLowerCase()))];
+    const fresh = emails.filter(
+      (e) => EMAIL.test(e) && !pending.some((p) => p.email === e)
     );
-  const addFound = (hit: CaseloadStudentHit) => {
-    setExtra((prev) =>
-      prev.some((st) => st.sourcedId === hit.sourcedId) ? prev : [...prev, hit]
-    );
-    setPicked((prev) => new Set(prev).add(hit.sourcedId));
-    setQuery('');
-    setHits(null);
+    setSkipped(emails.filter((e) => !EMAIL.test(e)));
+    setDone(null);
+    setError(null);
+    if (fresh.length === 0) return;
+    setPending((prev) => [
+      ...prev,
+      ...fresh.map((email): PendingStaff => ({
+        email,
+        state: 'loading',
+        classLink: true,
+        students: [],
+        picked: new Set(),
+        error: null,
+      })),
+    ]);
+    for (const email of fresh) {
+      suggestCaseload(email).then(
+        (res) =>
+          patch(email, (p) => ({
+            ...p,
+            state: 'ready',
+            classLink: res.classLink,
+            students: [
+              ...res.students,
+              ...p.students.filter(
+                (st) => !res.students.some((r) => r.sourcedId === st.sourcedId)
+              ),
+            ],
+            picked: new Set([
+              ...res.students.map((st) => st.sourcedId),
+              ...p.picked,
+            ]),
+          })),
+        (err: unknown) =>
+          patch(email, (p) => ({ ...p, state: 'ready', error: errorText(err) }))
+      );
+    }
   };
 
-  const resetForm = () => {
+  // A pasted list of emails adds every staff member in it at once.
+  const onStaffPaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    const found = e.clipboardData
+      .getData('text')
+      .split(/[\s,;]+/)
+      .filter(Boolean);
+    if (found.length < 2) return;
+    e.preventDefault();
+    addStaff(found);
     setStaffEmail('');
-    setSuggested(null);
-    setSuggestError(null);
-    setExtra([]);
-    setPicked(new Set());
+  };
+
+  const removeStaff = (email: string) => {
+    setPending((prev) => prev.filter((p) => p.email !== email));
+    if (openEmail === email) setOpenEmail(null);
+  };
+
+  const toggle = (email: string, id: string) =>
+    patch(email, (p) => {
+      const picked = new Set(p.picked);
+      if (picked.has(id)) picked.delete(id);
+      else picked.add(id);
+      return { ...p, picked };
+    });
+
+  const pickableOf = (p: PendingStaff) =>
+    p.students.filter((st) => !alreadyOf(p.email).has(st.sourcedId));
+  const toAddOf = (p: PendingStaff) =>
+    pickableOf(p).filter((st) => p.picked.has(st.sourcedId));
+
+  const toggleAll = (p: PendingStaff) => {
+    const pickable = pickableOf(p);
+    const all = pickable.every((st) => p.picked.has(st.sourcedId));
+    patch(p.email, (q) => ({
+      ...q,
+      picked: all ? new Set() : new Set(pickable.map((st) => st.sourcedId)),
+    }));
+  };
+
+  const addFound = (hit: CaseloadStudentHit) => {
+    if (!openEmail) return;
+    patch(openEmail, (p) => ({
+      ...p,
+      students: p.students.some((st) => st.sourcedId === hit.sourcedId)
+        ? p.students
+        : [...p.students, hit],
+      picked: new Set(p.picked).add(hit.sourcedId),
+    }));
     setQuery('');
     setHits(null);
   };
 
-  const add = async () => {
-    if (!canAdd) return;
+  const jobs = pending.flatMap((p) =>
+    toAddOf(p).map((st) => ({ email: p.email, id: st.sourcedId }))
+  );
+  const staffWithJobs = new Set(jobs.map((j) => j.email)).size;
+  const canSave =
+    !busy && jobs.length > 0 && pending.every((p) => p.state === 'ready');
+
+  const saveAll = async () => {
+    if (!canSave) return;
     setBusy(true);
     setError(null);
     setDone(null);
-    const who = staffName(email);
+    const failedStaff = new Set<string>();
     let added = 0;
-    let later = false;
     let failed = 0;
+    let later = false;
     let lastError: unknown = null;
-    const queue = [...toAdd];
+    const queue = [...jobs];
     const worker = async () => {
-      for (let st = queue.shift(); st; st = queue.shift()) {
+      for (let job = queue.shift(); job; job = queue.shift()) {
         try {
           const res = await addCaseload({
-            staffEmail: email,
-            studentSourcedId: st.sourcedId,
+            staffEmail: job.email,
+            studentSourcedId: job.id,
           });
           added += 1;
           if (!res.expanded) later = true;
         } catch (err) {
           failed += 1;
+          failedStaff.add(job.email);
           lastError = err;
         }
       }
@@ -281,9 +327,7 @@ export const SupportStaffAdminPanel: React.FC = () => {
     if (added > 0)
       setDone(
         [
-          added === 1
-            ? `Added ${who} for 1 student.`
-            : `Added ${who} for ${added} students.`,
+          added === 1 ? 'Added 1 student.' : `Added ${added} students.`,
           later ? 'Some classes are added overnight.' : '',
         ]
           .filter(Boolean)
@@ -291,11 +335,13 @@ export const SupportStaffAdminPanel: React.FC = () => {
       );
     if (failed > 0)
       setError(
-        failed === toAdd.length
+        failed === jobs.length
           ? errorText(lastError)
-          : `${failed} of ${toAdd.length} students were not added. Try again.`
+          : `${failed} of ${jobs.length} students were not added. Select Save all to try again.`
       );
-    if (failed === 0) resetForm();
+    // Staff who saved cleanly leave the list; anyone with a failure stays to retry.
+    setPending((prev) => prev.filter((p) => failedStaff.has(p.email)));
+    setOpenEmail(null);
     setBusy(false);
     setReload((n) => n + 1);
   };
@@ -344,7 +390,7 @@ export const SupportStaffAdminPanel: React.FC = () => {
     'block text-xxs font-bold text-slate-500 uppercase tracking-widest mb-1.5';
   const hint = NOTICE_OPTIONS.find((o) => o.value === notice)?.hint;
   const results = trimmed.length < 2 ? null : hits;
-  const who = staffName(email);
+  const pendingEmails = new Set(pending.map((p) => p.email));
   // Remove buttons are numbered down the whole list for tour row keys.
   const offsets = groups.reduce<number[]>(
     (acc, g, i) => [
@@ -379,140 +425,231 @@ export const SupportStaffAdminPanel: React.FC = () => {
       <section className="mb-7">
         <h3 className={labelCls}>Add support staff</h3>
         <label className="text-xs font-semibold text-slate-700 mb-1 block">
-          Staff member
+          Staff members
         </label>
         <StaffEmailInput
           orgId={orgId}
           value={staffEmail}
-          onValueChange={(v) => {
-            setStaffEmail(v);
-            setExtra([]);
-            setDone(null);
-            setError(null);
+          onValueChange={setStaffEmail}
+          onPick={(picked) => {
+            addStaff([picked]);
+            setStaffEmail('');
           }}
+          onPaste={onStaffPaste}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter' || !EMAIL.test(staffEmail.trim())) return;
+            e.preventDefault();
+            addStaff([staffEmail]);
+            setStaffEmail('');
+          }}
+          exclude={pendingEmails}
           disabled={busy}
           aria-label="Staff email"
-          placeholder="Staff name or email"
+          placeholder="Search staff or paste a list of emails"
           wrapperClassName="relative max-w-md"
           className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary focus:border-brand-blue-primary"
           {...tourAttr('admin.support-staff.staff-email')}
         />
-
-        {validEmail && !ready && (
-          <p className="text-sm text-slate-500 mt-3">
-            Finding {who}&rsquo;s students…
+        {skipped.length > 0 && (
+          <p role="alert" className="text-xs text-brand-red-primary mt-1.5">
+            Not an email: {skipped.join(', ')}
           </p>
         )}
 
-        {ready && (
-          <>
-            <div className="mt-4 border border-slate-200 rounded-xl">
-              <div className="flex items-center justify-between gap-3 px-3 py-2 border-b border-slate-100">
-                <span className="text-xs font-bold text-slate-700 wrap-anywhere">
-                  Students {who} can see
-                </span>
-                {pickable.length > 0 && (
-                  <label className="flex items-center gap-1.5 text-xxs font-bold text-slate-500 whitespace-nowrap cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={allPicked}
-                      onChange={toggleAll}
-                      disabled={busy}
-                      {...tourAttr('admin.support-staff.select-all')}
-                      className="rounded-sm border-slate-300 text-brand-blue-primary focus:ring-brand-blue-primary"
-                    />
-                    Select all
-                  </label>
-                )}
-              </div>
-              <ul className="max-h-72 overflow-y-auto scroll-inset py-1 pb-2">
-                {addList.map((st, i) => {
-                  const done = already.has(st.sourcedId);
-                  return (
-                    <li key={st.sourcedId}>
-                      <label
-                        className={`flex items-center gap-2 px-3 py-1.5 ${
-                          done
-                            ? 'cursor-not-allowed'
-                            : 'cursor-pointer hover:bg-slate-50'
-                        }`}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={done || picked.has(st.sourcedId)}
-                          disabled={done || busy}
-                          onChange={() => toggle(st.sourcedId)}
-                          {...tourFieldAttr(
-                            'admin.support-staff.pick',
-                            'admin',
-                            `row-${i + 1}`
-                          )}
-                          className="rounded-sm border-slate-300 text-brand-blue-primary focus:ring-brand-blue-primary disabled:opacity-50"
-                        />
-                        <span className="flex-1 min-w-0 text-sm text-slate-800 wrap-anywhere">
-                          {st.name}
-                        </span>
-                        <span className="shrink-0 text-xs text-slate-500">
-                          {done ? 'Added' : gradeLabel(st.grade)}
-                        </span>
-                      </label>
-                    </li>
-                  );
-                })}
-                {addList.length === 0 && (
-                  <li className="px-3 py-2 text-sm text-slate-500">
-                    {suggestError ??
-                      `No students in ${who}’s ClassLink classes. Search for a student below.`}
-                  </li>
-                )}
-              </ul>
-            </div>
-
-            <div className="mt-3 max-w-md">
-              <SearchField
-                value={query}
-                onChange={setQuery}
-                placeholder="Search for another student"
-                size="md"
-                disabled={busy}
-                anchor={tourAttr('admin.support-staff.student-search')}
-              />
-            </div>
-            {results !== null && (
-              <div className="mt-2 max-w-md border border-slate-200 rounded-xl">
-                <ul className="max-h-60 overflow-y-auto scroll-inset py-1 pb-2">
-                  {results.map((hit, i) => (
-                    <li key={hit.sourcedId}>
-                      <button
-                        type="button"
-                        onClick={() => addFound(hit)}
-                        {...tourFieldAttr(
-                          'admin.support-staff.student',
-                          'admin',
-                          `row-${i + 1}`
-                        )}
-                        className="w-full flex items-center justify-between gap-3 px-3 py-2 text-left text-sm text-slate-800 hover:bg-slate-50 transition-colors"
-                      >
-                        <span className="min-w-0 wrap-anywhere font-semibold">
-                          {hit.name}
-                        </span>
-                        {gradeLabel(hit.grade) && (
-                          <span className="shrink-0 text-xs text-slate-500">
-                            {gradeLabel(hit.grade)}
+        {pending.length > 0 && (
+          <ul className="mt-4 border-t border-slate-200">
+            {pending.map((p, i) => {
+              const rowKey = `row-${i + 1}`;
+              const pickable = pickableOf(p);
+              const count = toAddOf(p).length;
+              const isOpen = openEmail === p.email;
+              const allPicked =
+                pickable.length > 0 &&
+                pickable.every((st) => p.picked.has(st.sourcedId));
+              const summary =
+                p.state === 'loading'
+                  ? 'Finding their students…'
+                  : (p.error ??
+                    (!p.classLink && p.students.length === 0
+                      ? 'Not in ClassLink. Add students with Edit students.'
+                      : p.students.length === 0
+                        ? 'No students in their ClassLink classes.'
+                        : count === 1
+                          ? '1 student selected'
+                          : `${count} students selected`));
+              return (
+                <li key={p.email} className="border-b border-slate-200 py-2.5">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <div className="flex-1 min-w-48">
+                      <div className="text-sm font-bold text-slate-900 wrap-anywhere">
+                        {staffName(p.email)}
+                        {staffName(p.email) !== p.email && (
+                          <span className="ml-2 text-xs font-normal text-slate-500">
+                            {p.email}
                           </span>
                         )}
+                      </div>
+                      <div
+                        className={`text-xs mt-0.5 ${p.error ? 'text-brand-red-primary' : 'text-slate-600'}`}
+                      >
+                        {summary}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOpenEmail(isOpen ? null : p.email);
+                          setQuery('');
+                          setHits(null);
+                        }}
+                        disabled={busy || p.state === 'loading'}
+                        aria-expanded={isOpen}
+                        {...tourFieldAttr(
+                          'admin.support-staff.edit-students',
+                          'admin',
+                          rowKey
+                        )}
+                        className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold text-slate-600 hover:text-brand-blue-primary hover:bg-brand-blue-lighter rounded-lg transition-colors disabled:opacity-50"
+                      >
+                        <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                        {isOpen ? 'Done' : 'Edit students'}
                       </button>
-                    </li>
-                  ))}
-                  {results.length === 0 && (
-                    <li className="px-3 py-2 text-sm text-slate-500">
-                      {searching ? 'Searching…' : 'No students match.'}
-                    </li>
+                      <button
+                        type="button"
+                        onClick={() => removeStaff(p.email)}
+                        disabled={busy}
+                        aria-label={`Take ${staffName(p.email)} off the list`}
+                        title="Take off the list"
+                        {...tourFieldAttr(
+                          'admin.support-staff.drop-staff',
+                          'admin',
+                          rowKey
+                        )}
+                        className="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-colors disabled:opacity-50"
+                      >
+                        <X className="w-4 h-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {isOpen && (
+                    <div className="mt-2.5">
+                      <div className="border border-slate-200 rounded-xl">
+                        {pickable.length > 0 && (
+                          <div className="flex justify-end px-3 py-2 border-b border-slate-100">
+                            <label className="flex items-center gap-1.5 text-xxs font-bold text-slate-500 whitespace-nowrap cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={allPicked}
+                                onChange={() => toggleAll(p)}
+                                disabled={busy}
+                                {...tourAttr('admin.support-staff.select-all')}
+                                className="rounded-sm border-slate-300 text-brand-blue-primary focus:ring-brand-blue-primary"
+                              />
+                              Select all
+                            </label>
+                          </div>
+                        )}
+                        <ul className="max-h-72 overflow-y-auto scroll-inset py-1 pb-2">
+                          {p.students.map((st, j) => {
+                            const saved = alreadyOf(p.email).has(st.sourcedId);
+                            return (
+                              <li key={st.sourcedId}>
+                                <label
+                                  className={`flex items-center gap-2 px-3 py-1.5 ${
+                                    saved
+                                      ? 'cursor-not-allowed'
+                                      : 'cursor-pointer hover:bg-slate-50'
+                                  }`}
+                                >
+                                  <input
+                                    type="checkbox"
+                                    checked={
+                                      saved || p.picked.has(st.sourcedId)
+                                    }
+                                    disabled={saved || busy}
+                                    onChange={() =>
+                                      toggle(p.email, st.sourcedId)
+                                    }
+                                    {...tourFieldAttr(
+                                      'admin.support-staff.pick',
+                                      'admin',
+                                      `row-${j + 1}`
+                                    )}
+                                    className="rounded-sm border-slate-300 text-brand-blue-primary focus:ring-brand-blue-primary disabled:opacity-50"
+                                  />
+                                  <span className="flex-1 min-w-0 text-sm text-slate-800 wrap-anywhere">
+                                    {st.name}
+                                  </span>
+                                  <span className="shrink-0 text-xs text-slate-500">
+                                    {saved ? 'Added' : gradeLabel(st.grade)}
+                                  </span>
+                                </label>
+                              </li>
+                            );
+                          })}
+                          {p.students.length === 0 && (
+                            <li className="px-3 py-2 text-sm text-slate-500">
+                              No students yet. Search for a student below.
+                            </li>
+                          )}
+                        </ul>
+                      </div>
+                      <div className="mt-2 max-w-md">
+                        <SearchField
+                          value={query}
+                          onChange={setQuery}
+                          placeholder="Search for another student"
+                          size="md"
+                          disabled={busy}
+                          anchor={tourAttr(
+                            'admin.support-staff.student-search'
+                          )}
+                        />
+                      </div>
+                      {results !== null && (
+                        <div className="mt-2 max-w-md border border-slate-200 rounded-xl">
+                          <ul className="max-h-60 overflow-y-auto scroll-inset py-1 pb-2">
+                            {results.map((hit, k) => (
+                              <li key={hit.sourcedId}>
+                                <button
+                                  type="button"
+                                  onClick={() => addFound(hit)}
+                                  {...tourFieldAttr(
+                                    'admin.support-staff.student',
+                                    'admin',
+                                    `row-${k + 1}`
+                                  )}
+                                  className="w-full flex items-center justify-between gap-3 px-3 py-2 text-left text-sm text-slate-800 hover:bg-slate-50 transition-colors"
+                                >
+                                  <span className="min-w-0 wrap-anywhere font-semibold">
+                                    {hit.name}
+                                  </span>
+                                  {gradeLabel(hit.grade) && (
+                                    <span className="shrink-0 text-xs text-slate-500">
+                                      {gradeLabel(hit.grade)}
+                                    </span>
+                                  )}
+                                </button>
+                              </li>
+                            ))}
+                            {results.length === 0 && (
+                              <li className="px-3 py-2 text-sm text-slate-500">
+                                {searching
+                                  ? 'Searching…'
+                                  : 'No students match.'}
+                              </li>
+                            )}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
                   )}
-                </ul>
-              </div>
-            )}
-          </>
+                </li>
+              );
+            })}
+          </ul>
         )}
 
         {error && (
@@ -525,20 +662,20 @@ export const SupportStaffAdminPanel: React.FC = () => {
             {done}
           </p>
         )}
-        {ready && (
+        {pending.length > 0 && (
           <div className="flex justify-center mt-3">
             <button
               type="button"
-              onClick={() => void add()}
-              disabled={!canAdd}
+              onClick={() => void saveAll()}
+              disabled={!canSave}
               {...tourAttr('admin.support-staff.add')}
               className="px-5 py-2 bg-brand-blue-primary hover:bg-brand-blue-dark text-white text-sm font-bold rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {busy
-                ? 'Adding…'
-                : toAdd.length === 1
-                  ? 'Add 1 student'
-                  : `Add ${toAdd.length} students`}
+                ? 'Saving…'
+                : staffWithJobs > 1
+                  ? `Save all (${jobs.length} students, ${staffWithJobs} staff)`
+                  : 'Save all'}
             </button>
           </div>
         )}
