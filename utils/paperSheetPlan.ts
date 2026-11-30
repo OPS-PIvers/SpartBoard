@@ -104,7 +104,7 @@ export function paperChoiceOrder(
       .slice(0, MAX_CHOICE_COUNT);
   }
   if (question.keepOptionOrder === true)
-    return inEditorOrder({ type: 'MC', ...question }, choices);
+    return inEditorOrder({ ...question, type: 'MC' }, choices);
   if (isTrueFalse(choices)) {
     return [...choices].sort((a) =>
       a.trim().toLowerCase() === 'true' ? -1 : 1

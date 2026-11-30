@@ -284,6 +284,15 @@ function applyChoiceOrder(
       );
     }
   }
+  // A locked question would otherwise fall back to answer-first for every student.
+  if (!order && base.keepOptionOrder === true && existing?.keepOptionOrder) {
+    const same = orderFor(storedChoiceRows(existing), rows);
+    if (!same) {
+      throw new ToolError(
+        `Question ${n}: its choices keep their order, so send choices_in_order with the new choices.`
+      );
+    }
+  }
   if (order) {
     if (order.some((v, i) => v !== i)) base.optionOrder = order;
     else delete base.optionOrder;

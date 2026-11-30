@@ -398,6 +398,24 @@ describe('keep_choice_order', () => {
     ).toThrow(/every choice exactly once/);
   });
 
+  it('asks for the order when a locked question gets new choices', () => {
+    expect(() =>
+      store(
+        { ...mc, incorrect_answers: ['2', '8', 'All of the above'] },
+        existing
+      )
+    ).toThrow(/send choices_in_order/);
+    const q = store(
+      {
+        ...mc,
+        incorrect_answers: ['2', '8', 'All of the above'],
+        choices_in_order: ['2', '8', '6', 'All of the above'],
+      },
+      existing
+    );
+    expect(q.optionOrder).toEqual([1, 2, 0, 3]);
+  });
+
   it('drops the lock when the question stops being multiple choice', () => {
     const q = store(
       { type: 'fill_in_blank', text: 'Even: ___', correct_answer: '2' },

@@ -1,4 +1,4 @@
-// Mirrors keepsOptionOrder, rowsFromQuestion and inEditorOrder in utils/quizChoiceRows.ts; tests/utils/quizChoiceOrderParity.test.ts keeps them in step.
+// Mirrors keepsOptionOrder, rowsFromQuestion and inEditorOrder in utils/quizChoiceRows.ts; utils/quizKeepOptionOrder.test.ts keeps them in step.
 
 export interface ChoiceOrderFields {
   type?: string;
