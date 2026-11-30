@@ -1556,3 +1556,31 @@ describe('bundleSubShareContent', () => {
     });
   });
 });
+
+describe('guidedLearningShareView', () => {
+  it('drops web tour admin notes and editor fields', async () => {
+    const { guidedLearningShareView } =
+      await import('@/utils/bundleSubShareContent');
+    const view = guidedLearningShareView('set-1', {
+      title: 'Tour',
+      steps: [],
+      authorUid: 'u1',
+      updatedByAt: 5,
+      webGoal: 'goal',
+      webSuggestions: {},
+      webFixDismissed: {},
+      webRevisionPictures: [],
+    } as unknown as Parameters<typeof guidedLearningShareView>[1]);
+    for (const key of [
+      'authorUid',
+      'updatedByAt',
+      'webGoal',
+      'webSuggestions',
+      'webFixDismissed',
+      'webRevisionPictures',
+    ]) {
+      expect(view).not.toHaveProperty(key);
+    }
+    expect(view).toMatchObject({ id: 'set-1', title: 'Tour', steps: [] });
+  });
+});
