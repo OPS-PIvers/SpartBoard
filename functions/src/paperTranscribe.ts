@@ -103,6 +103,7 @@ For every box, return one entry with that questionId:
 - uncertainSpans: each word or short phrase in text you are unsure of, copied exactly as it appears in text, in order.
 - illegible: true only when nothing in the box can be read.
 - Ignore printed rule lines, box borders and stray marks. If the box is empty, return empty text.
+- A teacher may have graded the box in pen. Skip the teacher's marks: checkmarks, crosses, circles, underlines, scores and comments. Transcribe only the student's writing, including any words the teacher circled or underlined.
 - When a box says it has write-in lines, return exactly that many lines in text, top to bottom, one answer per line. Write ${BLANK_LINE_MARK} for a line with nothing written on it, and never join lines.`;
 
 export function buildTranscribeParts(

@@ -89,6 +89,8 @@ export interface CreateTeammatePaperBatchInput {
   written: boolean;
   /** The caller's client can print matching, ordering and choose all rows. */
   groups?: boolean;
+  /** Response sheet only: the client prints no test paper, and reprints match. */
+  answersOnly?: boolean;
   /** Question ids whose custom box image the client loaded; any other image box prints lines. */
   boxImageQuestionIds?: string[];
 }
@@ -254,6 +256,7 @@ export function parseCreateTeammatePaperBatchInput(
     spareCount,
     written: raw.written === true,
     groups: raw.groups === true,
+    answersOnly: raw.answersOnly === true,
     boxImageQuestionIds: Array.isArray(raw.boxImageQuestionIds)
       ? raw.boxImageQuestionIds
           .filter((id): id is string => typeof id === 'string')
@@ -792,6 +795,7 @@ export async function handleCreateTeammatePaperBatch(
       // answer column — the same rule the owner's own print follows.
       ...(columnsPerPage === 1 ? { columnsPerPage: 1 as const } : {}),
       ...(pageMaps ? { pageMaps } : {}),
+      ...(input.answersOnly ? { answersOnly: true as const } : {}),
       createdAt: now,
     });
   } catch (err) {

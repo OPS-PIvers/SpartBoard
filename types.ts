@@ -6985,6 +6985,8 @@ export interface PaperBatch {
   columnsPerPage?: PaperColumns;
   /** Set when each row printed with its question text beside the bubbles; overrides `columnsPerPage`. */
   sheetLayout?: 'questions';
+  /** Printed as the response sheet only: no question text, stimuli or test paper, so reprints match. */
+  answersOnly?: true;
   /** Present iff `pageMaps` is: every reader and planner then reads positions from the maps. */
   layoutVersion?: 2;
   /** Written boxes printed score bubbles (`paper-score-bubbles`); each item's `score` holds its row. */
@@ -7105,8 +7107,8 @@ export interface WrittenAnswerGrade {
    * in Firestore rules once rules can look up the question by id.
    */
   pointsAwarded: number;
-  /** Set when the score came from bubbles on a scanned sheet; cleared when the teacher edits the score. */
-  paperScore?: { scanId: string };
+  /** The latest bubbled score from a scanned sheet; a different `pointsAwarded` is the teacher's override. */
+  paperScore?: { scanId: string; score: number };
   /** Optional summary comment the teacher leaves on the response. */
   overallComment?: string;
   /**
