@@ -16733,6 +16733,38 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "quiz-print.preview-zoom",
+    "label": "Preview size select in the Quiz widget print",
+    "scope": "widget type",
+    "panel": true,
+    "keys": [
+      "quiz"
+    ]
+  },
+  {
+    "id": "quiz-print.print-what",
+    "label": "Questions & Responses or Responses only choice in the Quiz widget print",
+    "scope": "widget type",
+    "panel": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.paper-print",
+        "kind": "modal",
+        "path": [
+          "library-shell.card-primary-action:quiz#row-1",
+          "quiz-library.assign-paper:quiz"
+        ],
+        "needs": [
+          "library-item",
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "quiz-print.spare-count",
     "label": "Spare sheets count input in the Quiz widget",
     "scope": "widget type",
@@ -31622,6 +31654,30 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "scope": "field",
     "panel": true,
     "row_list": "plc-print-rosters",
+    "routes": [
+      {
+        "surface": "plc.assessments.teammate-print",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.plcs",
+          "plcs.open-plc:plcs",
+          "plc-dashboard.section-tab:plc#assessments",
+          "plc-assessments.menu:plc",
+          "plc-assessments.menu-item:plc#print-teammate"
+        ],
+        "needs": [
+          "plc",
+          "library-item"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "plc-print.print-what",
+    "label": "Questions & Responses or Responses only choice in the teammate print dialog",
+    "scope": "board",
+    "panel": true,
     "routes": [
       {
         "surface": "plc.assessments.teammate-print",

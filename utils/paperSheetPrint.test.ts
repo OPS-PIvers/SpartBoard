@@ -287,7 +287,8 @@ describe('buildPaperSheetsHtml', () => {
       job({ questionCount: 5, choiceCount: 2 })
     );
     expect(html.match(/class="bub"/g)).toHaveLength(10);
-    expect(html.match(/class="legend"/g)).toHaveLength(2);
+    // Each bubble carries its own letter, so no column headers print.
+    expect(html).not.toContain('class="legend"');
   });
 
   it('clamps a choice count outside the printable range', () => {

@@ -6985,6 +6985,8 @@ export interface PaperBatch {
   columnsPerPage?: PaperColumns;
   /** Set when each row printed with its question text beside the bubbles; overrides `columnsPerPage`. */
   sheetLayout?: 'questions';
+  /** Printed as the response sheet only: no question text, stimuli or test paper, so reprints match. */
+  answersOnly?: true;
   /** Present iff `pageMaps` is: every reader and planner then reads positions from the maps. */
   layoutVersion?: 2;
   /** Written boxes printed score bubbles (`paper-score-bubbles`); each item's `score` holds its row. */

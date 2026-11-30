@@ -454,6 +454,27 @@ describe('PlcTeammatePrintModal — printing', () => {
     });
   });
 
+  it('prints the response sheet only, with no test paper or stems', async () => {
+    features.add('paper-handwritten-responses');
+    createBatch.mockResolvedValue({
+      ...PRINTED,
+      batch: { ...PRINTED.batch, answersOnly: true },
+    });
+    open();
+    pick('Bob Teacher');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Period 1' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Responses only' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Print$/ }));
+    await waitFor(() => expect(print).toHaveBeenCalled());
+    expect(createBatch.mock.calls[0][0]).toMatchObject({ answersOnly: true });
+    const job = print.mock.calls[0][0];
+    expect(job.testPaper).toBeUndefined();
+    expect(job.writtenTexts).toBeUndefined();
+    expect(
+      await screen.findByText('Only the response sheets printed.')
+    ).toBeInTheDocument();
+  });
+
   it('opens each packet with the matching test paper', async () => {
     await printBobsPeriod1();
     await waitFor(() => expect(print).toHaveBeenCalled());

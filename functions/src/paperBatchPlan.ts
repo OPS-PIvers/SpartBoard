@@ -102,6 +102,8 @@ export interface PaperBatchDoc {
   choiceOrder?: Record<string, string[]>;
   pagesPerSheet: number;
   columnsPerPage?: PaperColumns;
+  /** Response sheet only: no question text, stimuli or test paper. */
+  answersOnly?: true;
   layoutVersion?: 2;
   pageMaps?: PaperPageMap[];
   createdAt: number;
@@ -117,6 +119,7 @@ export interface PaperBatchInput {
   includeKeySheet: boolean;
   questions?: readonly PaperQuestion[];
   columnsPerPage?: PaperColumns;
+  answersOnly?: true;
   /** From `planPaperPages`; stamps the batch layoutVersion 2 so every reader uses the maps. */
   pageMaps?: PaperPageMap[];
   createdAt: number;
@@ -1087,6 +1090,7 @@ export function planPaperBatch(input: PaperBatchInput): PaperBatchPlan {
       ? { layoutVersion: 2 as const, pageMaps: input.pageMaps }
       : {}),
     ...(columnsPerPage === DEFAULT_COLUMNS_PER_PAGE ? {} : { columnsPerPage }),
+    ...(input.answersOnly ? { answersOnly: true as const } : {}),
     createdAt: input.createdAt,
   };
 

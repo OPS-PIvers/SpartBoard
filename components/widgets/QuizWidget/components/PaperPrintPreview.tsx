@@ -7,6 +7,8 @@ import { blobUrlsOf, inlineBlobUrls } from '@/utils/paperPreviewInline';
 const PX_PER_MM = 96 / 25.4;
 const PAGE_W_PX = PAGE_WIDTH_MM * PX_PER_MM;
 const PAGE_H_PX = PAGE_HEIGHT_MM * PX_PER_MM;
+/** How big a page draws: fit the whole page, fit its width, or a share of real size. */
+export type PaperPreviewZoom = 'page' | 'width' | 1 | 1.5 | 2;
 /** Room around each page in the pane. */
 const GAP_PX = 16;
 /** The box's size, kept current as the dialog resizes. */
@@ -98,6 +100,8 @@ export interface PaperPrintPreviewProps {
   loading?: boolean;
   /** Shown in place of the pages when there are none. */
   emptyText: string;
+  /** Defaults to the page's width. */
+  zoom?: PaperPreviewZoom;
   className?: string;
 }
 
@@ -105,6 +109,7 @@ export const PaperPrintPreview: React.FC<PaperPrintPreviewProps> = ({
   pages,
   loading = false,
   emptyText,
+  zoom = 'width',
   className = '',
 }) => {
   const [boxRef, box] = useBoxSize();
@@ -112,17 +117,23 @@ export const PaperPrintPreview: React.FC<PaperPrintPreviewProps> = ({
   if (pages && pages !== last) setLast(pages);
   const held = pages ?? (loading ? last : null);
   const shown = useInlinedPages(held);
-  // A whole page shows at once; the rest scroll below it.
+  const widthScale = (box.width - 2 * GAP_PX) / PAGE_W_PX;
   const scale =
-    box.width > 0 && box.height > 0
-      ? Math.min(
-          (box.width - 2 * GAP_PX) / PAGE_W_PX,
-          (box.height - 2 * GAP_PX) / PAGE_H_PX
-        )
-      : 0;
+    box.width <= 0 || box.height <= 0
+      ? 0
+      : zoom === 'page'
+        ? Math.min(widthScale, (box.height - 2 * GAP_PX) / PAGE_H_PX)
+        : zoom === 'width'
+          ? widthScale
+          : zoom;
+  // Past the pane's width the pages scroll sideways too.
+  const wide = scale > widthScale;
 
   return (
-    <div ref={boxRef} className={`min-h-0 overflow-y-auto pb-4 ${className}`}>
+    <div
+      ref={boxRef}
+      className={`min-h-0 ${wide ? 'overflow-auto' : 'overflow-y-auto'} pb-4 ${className}`}
+    >
       {shown?.length && scale > 0 ? (
         <>
           {loading && !pages ? (
@@ -133,7 +144,10 @@ export const PaperPrintPreview: React.FC<PaperPrintPreviewProps> = ({
               Loading the pages.
             </p>
           ) : null}
-          <ol aria-label="Printed pages" className="space-y-4 pt-4">
+          <ol
+            aria-label="Printed pages"
+            className={`space-y-4 pt-4 ${wide ? 'w-max px-4' : ''}`}
+          >
             {shown.map((page, i) => (
               // Pages keep their place, so an unchanged page never reloads.
               <li

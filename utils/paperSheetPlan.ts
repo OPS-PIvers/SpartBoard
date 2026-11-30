@@ -449,6 +449,8 @@ export interface PaperBatchInput {
   columnsPerPage?: PaperColumns;
   /** Print each row's question text beside its bubbles; overrides `columnsPerPage`. */
   sheetLayout?: 'questions';
+  /** Response sheet only: no question text, stimuli or test paper. */
+  answersOnly?: true;
   /** From `planPaperPages`; stamps the batch layoutVersion 2 so every reader uses the maps. */
   pageMaps?: PaperPageMap[];
   /** Balanced bank-slot versions, dealt in seat order within each class and across the spares (V24). */
@@ -592,6 +594,7 @@ export function planPaperBatch(input: PaperBatchInput): PaperBatchPlan {
       ? { layoutVersion: 2 as const, pageMaps: input.pageMaps }
       : {}),
     ...(input.sheetLayout ? { sheetLayout: input.sheetLayout } : {}),
+    ...(input.answersOnly ? { answersOnly: true as const } : {}),
     ...(versionCount > 0 ? { versions: input.versions, seatVersions } : {}),
     // Written only when it is not the default, so a batch printed without sheet
     // stimuli is the same document it was before this field existed.
