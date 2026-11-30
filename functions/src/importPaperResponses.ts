@@ -84,6 +84,20 @@ const SCAN_ID_PATTERN = /^[A-Za-z0-9-]{1,64}$/;
 const CROP_MIMES = ['image/webp', 'image/png'] as const;
 type CropMime = (typeof CROP_MIMES)[number];
 
+const IMPORT_GRADE_KEYS = new Set([
+  'pointsAwarded',
+  'gradedBy',
+  'gradedAt',
+  'paperScore',
+]);
+
+/** A grade only a bubbled score wrote: a rescan may still replace its answer. */
+function isImportOnlyGrade(grade: unknown): boolean {
+  if (!isRecord(grade) || !isRecord(grade.paperScore)) return false;
+  if (grade.pointsAwarded !== grade.paperScore.score) return false;
+  return Object.keys(grade).every((k) => IMPORT_GRADE_KEYS.has(k));
+}
+
 /** Ids a pick on the completed current attempt brought back from passed; a rescan's cleared pick sets them aside again. */
 function revivedPickIds(existing: Record<string, unknown> | null): Set<string> {
   const picks = existing?.countedChoices;
@@ -650,8 +664,8 @@ export async function handleImportPaperResponses(
         // D6: only a row this seat's sheet printed, and never above the served question's points (D13).
         if (!seatIndex?.scored.has(box.questionId))
           invalid('A score is not a score row on this batch.');
-        if (box.score > (pointsById.get(box.questionId) ?? 1))
-          invalid('A score is more than the question is worth.');
+        // Points edited after the sheet printed: the box imports ungraded rather than failing the chunk.
+        if (box.score > (pointsById.get(box.questionId) ?? 1)) delete box.score;
       }
       const blanks = seatIndex?.blanks.get(box.questionId);
       if (blanks) box.blanks = blanks;
@@ -1125,7 +1139,7 @@ async function importSeat(
     if (priorEntries.some((e) => e.paperScanId === scanId)) return;
     const privateData = privateSnaps[i]?.exists ? privateSnaps[i].data() : null;
     const grade = grading[box.questionId];
-    const graded = grade != null;
+    const graded = grade != null && !isImportOnlyGrade(grade);
     const edited = typeof privateData?.editedAt === 'number';
     if (box.score !== undefined) {
       const paperScore = { scanId, score: box.score };
