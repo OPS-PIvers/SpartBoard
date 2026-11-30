@@ -63,6 +63,26 @@ const session = (over: StubData = {}): StubData => ({
   ...over,
 });
 
+const ASSIGNMENTS: Record<string, string> = {
+  quiz_sessions: 'quiz_assignments',
+  video_activity_sessions: 'video_activity_assignments',
+};
+
+/** Gives each top-level session fixture the assignment doc the Caseload list starts from. */
+function withAssignments(
+  s: Record<string, StubData>
+): Record<string, StubData> {
+  const out = { ...s };
+  for (const [path, data] of Object.entries(s)) {
+    const [col, id, ...rest] = path.split('/');
+    if (rest.length > 0 || !ASSIGNMENTS[col]) continue;
+    out[`users/${String(data.teacherUid)}/${ASSIGNMENTS[col]}/${id}`] = {
+      createdAt: data.createdAt,
+    };
+  }
+  return out;
+}
+
 function seed(): Record<string, StubData> {
   return Object.fromEntries([
     grant('s1'),
@@ -159,7 +179,7 @@ const workDeps = {
 
 describe('buildCaseload', () => {
   it('lists only attached students and the work each was given', async () => {
-    const { db } = makeStubFirestore(seed());
+    const { db } = makeStubFirestore(withAssignments(seed()));
     const { classes } = await buildCaseload(
       db as unknown as Firestore,
       STAFF,
@@ -180,8 +200,42 @@ describe('buildCaseload', () => {
     expect(c.work.every((w) => w.isNew)).toBe(true);
   });
 
+  it("finds work through this year's assignment docs only", async () => {
+    const s = withAssignments(seed());
+    // A quiz session has no createdAt; its assignment's date stands in.
+    s['quiz_sessions/q-no-date'] = session({ createdAt: undefined });
+    s[`users/${T}/quiz_assignments/q-no-date`] = { createdAt: NOW - 5000 };
+    // A mini-app session is named by its assignment's sessionId.
+    s['mini_app_sessions/m-sess'] = {
+      teacherUid: T,
+      title: 'Fraction game',
+      classIds: [C],
+    };
+    s[`users/${T}/miniapp_assignments/m-assign`] = {
+      createdAt: NOW - 3000,
+      sessionId: 'm-sess',
+    };
+    // A session with no assignment doc, and one whose assignment is from last year.
+    s['quiz_sessions/q-orphan'] = session();
+    s['quiz_sessions/q-stale'] = session({ createdAt: NOW - 1000 });
+    s[`users/${T}/quiz_assignments/q-stale`] = {
+      createdAt: schoolYearStart(NOW) - 1,
+    };
+    const { db } = makeStubFirestore(s);
+    const { classes } = await buildCaseload(
+      db as unknown as Firestore,
+      STAFF,
+      deps
+    );
+    const work = new Map(classes[0].work.map((w) => [w.sessionId, w]));
+    expect(work.get('q-no-date')?.createdAt).toBe(NOW - 5000);
+    expect(work.has('m-sess')).toBe(true);
+    expect(work.has('q-orphan')).toBe(false);
+    expect(work.has('q-stale')).toBe(false);
+  });
+
   it('returns nothing for staff with no live grant', async () => {
-    const { db } = makeStubFirestore(seed());
+    const { db } = makeStubFirestore(withAssignments(seed()));
     const { classes } = await buildCaseload(
       db as unknown as Firestore,
       'nobody@orono.k12.mn.us',
@@ -193,7 +247,7 @@ describe('buildCaseload', () => {
   it('clears the new mark once opened, and never marks work older than the add', async () => {
     const s = seed();
     s['quiz_sessions/q-early'] = session({ createdAt: NOW - 20 * 86_400_000 });
-    const { db } = makeStubFirestore(s);
+    const { db } = makeStubFirestore(withAssignments(s));
     await markSeen(
       db as unknown as Firestore,
       STAFF,
@@ -223,7 +277,7 @@ describe('buildCaseloadWork', () => {
   };
 
   it('returns rows for attached students only, never a classmate', async () => {
-    const { db } = makeStubFirestore(seed());
+    const { db } = makeStubFirestore(withAssignments(seed()));
     const res = await buildCaseloadWork(
       db as unknown as Firestore,
       STAFF,
@@ -252,7 +306,7 @@ describe('buildCaseloadWork', () => {
       answers: [],
       submittedAt: NOW - 100,
     };
-    const { db } = makeStubFirestore(s);
+    const { db } = makeStubFirestore(withAssignments(s));
     const res = await buildCaseloadWork(
       db as unknown as Firestore,
       STAFF,
@@ -275,7 +329,7 @@ describe('buildCaseloadWork', () => {
   });
 
   it("refuses last year's work and a Class the teacher no longer has", async () => {
-    const { db } = makeStubFirestore(seed());
+    const { db } = makeStubFirestore(withAssignments(seed()));
     await expect(
       buildCaseloadWork(
         db as unknown as Firestore,
@@ -298,7 +352,7 @@ describe('buildCaseloadWork', () => {
   });
 
   it('shows only the students a piece of work was given to', async () => {
-    const { db } = makeStubFirestore(seed());
+    const { db } = makeStubFirestore(withAssignments(seed()));
     const res = await buildCaseloadWork(
       db as unknown as Firestore,
       STAFF,
@@ -324,7 +378,7 @@ describe('buildCaseloadWork', () => {
     ],
     ['a missing session', { sessionId: 'nope' }],
   ])('refuses %s', async (_label, over) => {
-    const { db } = makeStubFirestore(seed());
+    const { db } = makeStubFirestore(withAssignments(seed()));
     await expect(
       buildCaseloadWork(
         db as unknown as Firestore,
@@ -336,7 +390,7 @@ describe('buildCaseloadWork', () => {
   });
 
   it('gives a second staff member only their own student', async () => {
-    const { db } = makeStubFirestore(seed());
+    const { db } = makeStubFirestore(withAssignments(seed()));
     const res = await buildCaseloadWork(
       db as unknown as Firestore,
       'other@orono.k12.mn.us',

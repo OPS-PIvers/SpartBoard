@@ -1,6 +1,6 @@
 // Caseload page reads (SUPPORT_STAFF.md S3-S6, S23): every row is filtered to the caller's attached students.
 import { HttpsError } from 'firebase-functions/v2/https';
-import type { Firestore } from 'firebase-admin/firestore';
+import { Timestamp, type Firestore } from 'firebase-admin/firestore';
 import {
   SUPPORT_STAFF_SEEN_COLLECTION,
   schoolYearOf,
@@ -263,24 +263,60 @@ async function loadPointers(
 }
 
 /** This school year's sessions of one teacher, one kind. */
+/** Where each kind keeps the teacher's assignment docs; an assignment's `sessionId`, else its id, names the session. */
+const ASSIGNMENT_COLLECTION: Record<CaseloadKind, string> = {
+  quiz: 'quiz_assignments',
+  'video-activity': 'video_activity_assignments',
+  'guided-learning': 'guided_learning_assignments',
+  'mini-app': 'miniapp_assignments',
+  flashcards: 'flashcard_assignments',
+  writing: 'writing_assignment_records',
+};
+
+/** This school year's sessions, found through the teacher's assignment docs so old history is never read. */
 async function loadTeacherSessions(
   db: Firestore,
   kind: CaseloadKind,
   teacherUid: string,
   since: number
 ): Promise<{ id: string; data: Doc }[]> {
-  // Reads the teacher's whole history: createdAt mixes numbers and Timestamps, so no single range query bounds it.
-  const snap = await db
-    .collection(SESSION_COLLECTION[kind])
-    .where('teacherUid', '==', teacherUid)
-    .select(...SESSION_FIELDS)
-    .get();
-  return snap.docs
-    .map((d) => ({ id: d.id, data: d.data() }))
-    .filter(({ data }) => {
-      const at = toMillis(data.createdAt) ?? toMillis(data.startedAt);
-      return at === null || at >= since;
+  const col = db
+    .collection('users')
+    .doc(teacherUid)
+    .collection(ASSIGNMENT_COLLECTION[kind]);
+  // Firestore orders values by type, so a number bound and a Timestamp bound each match only their own type.
+  const snaps = await Promise.all(
+    [since, Timestamp.fromMillis(since)].map((bound) =>
+      col.where('createdAt', '>=', bound).select('sessionId', 'createdAt').get()
+    )
+  );
+  const createdBySession = new Map<string, number | null>();
+  for (const d of snaps.flatMap((s) => s.docs)) {
+    const sid = asString(d.get('sessionId')) || d.id;
+    createdBySession.set(sid, toMillis(d.get('createdAt')));
+  }
+  const ids = [...createdBySession.keys()];
+  const sessions = db.collection(SESSION_COLLECTION[kind]);
+  const out: { id: string; data: Doc }[] = [];
+  for (let i = 0; i < ids.length; i += 100) {
+    const chunk = ids.slice(i, i + 100);
+    const docs = await db.getAll(...chunk.map((id) => sessions.doc(id)), {
+      fieldMask: [...SESSION_FIELDS],
     });
+    for (const d of docs) {
+      const data = d.data();
+      if (!data || data.teacherUid !== teacherUid) continue;
+      // Quiz sessions carry no createdAt; the assignment's stands in.
+      out.push({
+        id: d.id,
+        data:
+          data.createdAt === undefined
+            ? { ...data, createdAt: createdBySession.get(d.id) ?? null }
+            : data,
+      });
+    }
+  }
+  return out;
 }
 
 const titleOf = (kind: CaseloadKind, s: Doc) =>
