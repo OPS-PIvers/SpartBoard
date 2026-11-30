@@ -136,6 +136,10 @@ import { RubricStrandPills } from './RubricStrandChips';
 import { PaperCropPanel } from '@/components/quiz/paper/PaperCropPanel';
 import { PaperScoreNote } from './PaperScoreNote';
 import {
+  paperRubricScores,
+  rubricMatchesPaper,
+} from '@/utils/paperRubricGrade';
+import {
   handwritingArtifact,
   isPaperFibOwed,
   isPaperWrittenAnswer,
@@ -1034,6 +1038,8 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
   const [draftRubricScores, setDraftRubricScores] = useState<
     WrittenAnswerRubricScore[]
   >([]);
+  // Bumped by Clear override so the rubric panel remounts on the paper levels.
+  const [rubricReset, setRubricReset] = useState(0);
   const [pinnedTakeIndex, setPinnedTakeIndex] = useState<number | null>(null);
   const [adjudication, setAdjudication] = useState<Adjudication>('none');
   const [hydrationKey, setHydrationKey] = useState('');
@@ -1113,6 +1119,9 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
               },
             }
           : {}),
+        ...(savedGrade?.paperRubric
+          ? { paperRubric: savedGrade.paperRubric }
+          : {}),
       }
     : null;
 
@@ -1126,7 +1135,7 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
   const isPaperAnswer = !!textEntry && isPaperWrittenAnswer(textEntry);
   // A landed transcript or newer bubbled score rewrites the grade server-side; rehydrate so stale values never save back.
   const hydrateKey = isPaperAnswer
-    ? `${targetKey}::${textEntry?.paperScanId ?? ''}::${textEntry?.paperTranscript ?? ''}::${textEntry?.answer ?? ''}::${savedGrade?.paperScore?.scanId ?? ''}`
+    ? `${targetKey}::${textEntry?.paperScanId ?? ''}::${textEntry?.paperTranscript ?? ''}::${textEntry?.answer ?? ''}::${savedGrade?.paperScore?.scanId ?? ''}::${savedGrade?.paperRubric?.scanId ?? ''}`
     : targetKey;
   if (hydrateKey !== hydrationKey) {
     setHydrationKey(hydrateKey);
@@ -1135,6 +1144,7 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
     setComment(hydrated.comment);
     setDraftAnnotations(hydrated.annotations);
     setDraftRubricScores(hydrated.rubricScores);
+    setRubricReset(0);
     setActiveAnnotationId(null);
     setSeek({ ms: 0, nonce: 0 });
     // eslint-disable-next-line react-hooks/refs -- reset alongside the hydrate state adjust
@@ -1384,8 +1394,12 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
       !rubricScoreListsEqual(draftRubricScores, savedGrade?.rubricScores) ||
       markupDirty;
   const paperScore = savedGrade?.paperScore;
+  const paperRubric =
+    effectiveRubric && !isUnavailable ? savedGrade?.paperRubric : undefined;
   const paperOverridden =
-    !!paperScore && parsePoints(pointsInput, maxPoints) !== paperScore.score;
+    (!!paperScore &&
+      parsePoints(pointsInput, maxPoints) !== paperScore.score) ||
+    (!!paperRubric && !rubricMatchesPaper(draftRubricScores, paperRubric));
   const complete = draftCtx ? isGradeComplete(draft, draftCtx) : false;
   const pointsOutOfRange =
     pointsInput.trim() !== '' && parsePoints(pointsInput, maxPoints) === null;
@@ -1823,6 +1837,22 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
   const privateDoc = isPaperAnswer ? paperDocFor(responseKey) : null;
   const paperCrop = textEntry ? handwritingArtifact(textEntry) : null;
   const handleClearPaperOverride = () => {
+    if (paperRubric && effectiveRubric) {
+      const scores = paperRubricScores(
+        effectiveRubric,
+        paperRubric,
+        draftRubricScores
+      );
+      const total = String(
+        clampPoints(sumRubricScorePoints(scores), maxPoints)
+      );
+      editSourceRef.current = 'rubric';
+      setDraftRubricScores(scores);
+      setRubricReset((n) => n + 1);
+      lastAutoFilledPointsRef.current = total;
+      setPointsInput(total);
+      return;
+    }
     if (!paperScore) return;
     editSourceRef.current = 'points';
     setPointsInput(String(paperScore.score));
@@ -2920,7 +2950,7 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
                   <span className="whitespace-nowrap font-mono text-base text-slate-500">
                     / {maxPoints}
                   </span>
-                  {paperScore && paperOverridden && (
+                  {paperOverridden && (
                     <PaperScoreNote
                       onClearOverride={handleClearPaperOverride}
                     />
@@ -2987,10 +3017,14 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
                 slot?.slot !== 'addendum' && (
                   <div className="mt-4">
                     <RubricScoringPanel
-                      key={`${targetKey}::${effectiveRubric.criteria.map((c) => c.levels.map((l) => l.points).join(',')).join('|')}`}
+                      key={`${targetKey}::${effectiveRubric.criteria.map((c) => c.levels.map((l) => l.points).join(',')).join('|')}::${savedGrade?.paperRubric?.scanId ?? ''}::${rubricReset}`}
                       rubric={effectiveRubric}
                       maxPoints={maxPoints}
-                      initialScores={savedGrade?.rubricScores}
+                      initialScores={
+                        rubricReset > 0
+                          ? draftRubricScores
+                          : savedGrade?.rubricScores
+                      }
                       onChange={handleRubricScoresChange}
                       overrideNote={
                         resolvedRubric.overrideMode === 'rubric'
