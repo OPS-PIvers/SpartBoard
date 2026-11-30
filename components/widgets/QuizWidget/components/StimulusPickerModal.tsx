@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Check, FileText, ListPlus, Plus } from 'lucide-react';
 import { fileAddButtonClass } from '@/components/common/fileAdd/FileAddSources';
+import { usePasteFiles } from '@/components/common/fileAdd/usePasteFiles';
 import { PICKER_ADD } from './stimulusPickerSelection';
 import type {
   QuizStimulus,
@@ -53,6 +54,8 @@ export const StimulusPickerModal: React.FC<{
   /** Upload, Drive, link and calculator sources, with the picker's own buttons in the row. */
   addArea: (extraSources: React.ReactNode) => React.ReactNode;
   busy: boolean;
+  /** Adds files pasted anywhere in the picker, as the Stimuli tab does. */
+  onPasteFiles: (files: File[]) => void;
   onAddText: () => void;
   /** Absent when word banks are off. */
   onAddWordBank?: () => void;
@@ -77,6 +80,7 @@ export const StimulusPickerModal: React.FC<{
   onSelect: setSelectedId,
   addArea,
   busy,
+  onPasteFiles,
   onAddText,
   onAddWordBank,
   onPaperPlacement,
@@ -95,6 +99,12 @@ export const StimulusPickerModal: React.FC<{
 
   const title = `Stimuli for this ${ownerNoun}`;
   const autosave = useEditorAutosave();
+  // Focus stays inside the picker, so a paste lands here even after a click on blank space.
+  const bodyRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    bodyRef.current?.focus({ preventScroll: true });
+  }, []);
+  usePasteFiles(onPasteFiles, busy, bodyRef);
 
   return (
     <Modal
@@ -138,7 +148,12 @@ export const StimulusPickerModal: React.FC<{
       maxWidth="max-w-5xl"
       contentClassName="p-0 rounded-b-2xl"
     >
-      <div className="flex h-[min(calc(90vh-4.5rem),680px)] flex-col sm:flex-row">
+      <div
+        ref={bodyRef}
+        tabIndex={-1}
+        data-testid="stimulus-picker-body"
+        className="flex h-[min(calc(90vh-4.5rem),680px)] flex-col outline-hidden sm:flex-row"
+      >
         <div className="flex max-h-[50%] shrink-0 flex-col border-b border-slate-200 bg-slate-100 sm:max-h-none sm:w-80 sm:border-b-0 sm:border-r">
           <div className="flex items-baseline justify-between gap-2 px-4 pb-2 pt-3">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
