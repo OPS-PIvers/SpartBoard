@@ -188,6 +188,7 @@ export {
   saveWritingFeedbackV1,
 } from './writingResponses';
 export { purgeWritingLogs } from './writingLogPurge';
+export { purgeSupportStaffYear } from './supportStaff/purge';
 export {
   setWritingPeerReviewV1,
   writingPeerReviewV1,
