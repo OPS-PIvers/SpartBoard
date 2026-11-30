@@ -44,6 +44,8 @@ export interface FixSite {
   retake: boolean;
   /** The bar waits for a run that is playing up to the step (PLAY_TO_PROTOCOL). */
   play?: true;
+  /** The site tab is already at the step and is used as it stands (RESUME_PROTOCOL). */
+  keep?: true;
 }
 
 /** Opens the recorder port for one web tour draft; each recorded step is saved by `onStep`, then acknowledged. */
@@ -55,6 +57,7 @@ export function useWebTourRecorder({
   onFixEnded,
   onRecordEnded,
   onRecheck,
+  onRestart,
 }: {
   setId: string;
   title: string;
@@ -67,6 +70,8 @@ export function useWebTourRecorder({
   onRecordEnded?: (added: number, failed: boolean) => void;
   /** A fix made from a check on the site has been saved; the tour is ready to be checked again. */
   onRecheck?: () => void;
+  /** Start over was pressed on the Page bar. */
+  onRestart?: () => void;
 }): {
   link: RecorderLink;
   connect: () => void;
@@ -74,7 +79,7 @@ export function useWebTourRecorder({
   /** With `site`, the extension opens the step's page with the Page bar (PAGE_BAR_PROTOCOL). */
   repick: (stepId: string, site?: FixSite) => void;
   /** Records on the site from the Page bar (RECORD_BAR_PROTOCOL); `n` is the step new steps go after. */
-  record: (url: string, n: number, play?: true) => void;
+  record: (url: string, n: number, how?: 'play' | 'keep') => void;
 } {
   const [link, setLink] = useState<RecorderLink>('off');
   const port = useRef<ChromePort | null>(null);
@@ -86,6 +91,7 @@ export function useWebTourRecorder({
   const onFixEndedRef = useRef(onFixEnded);
   const onRecordEndedRef = useRef(onRecordEnded);
   const onRecheckRef = useRef(onRecheck);
+  const onRestartRef = useRef(onRestart);
   const done = useRef(new Set<string>());
   const queue = useRef<Promise<void>>(Promise.resolve());
 
@@ -95,7 +101,8 @@ export function useWebTourRecorder({
     onFixEndedRef.current = onFixEnded;
     onRecordEndedRef.current = onRecordEnded;
     onRecheckRef.current = onRecheck;
-  }, [onStep, onRepicked, onFixEnded, onRecordEnded, onRecheck]);
+    onRestartRef.current = onRestart;
+  }, [onStep, onRepicked, onFixEnded, onRecordEnded, onRecheck, onRestart]);
 
   const wanted = useRef(false);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -181,6 +188,10 @@ export function useWebTourRecorder({
             });
             return;
           }
+          if (msg.type === 'recorder/restart') {
+            onRestartRef.current?.();
+            return;
+          }
           if (msg.type === 'recorder/record-ended') {
             onRecordEndedRef.current?.(msg.added, msg.failed);
             return;
@@ -263,13 +274,13 @@ export function useWebTourRecorder({
   );
 
   const record = useCallback(
-    (url: string, n: number, play?: true) =>
+    (url: string, n: number, how?: 'play' | 'keep') =>
       ask({
         type: 'recorder/record',
         setId,
         url,
         n,
-        ...(play ? { play } : {}),
+        ...(how ? { [how]: true } : {}),
       }),
     [setId, ask]
   );

@@ -106,16 +106,35 @@ export function createKeptPageLoader(deps: KeptPageLoaderDeps): KeptPageLoader {
   };
 }
 
-/** A Drive reader that hands back object URLs, turned into one that hands back Blobs. */
+/** How long one Drive page may take, download included, before it counts as missing. */
+export const DRIVE_PAGE_TIMEOUT_MS = 60_000;
+
+/** A Drive reader that hands back object URLs, turned into one that hands back Blobs; the whole read is time-limited. */
 export function driveBlobReader(
   resolveDriveFile: (driveFileId: string) => Promise<string>
 ): (driveFileId: string) => Promise<Blob> {
   return async (driveFileId) => {
-    const url = await resolveDriveFile(driveFileId);
+    const abort = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timedOut = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        abort.abort();
+        reject(new Error('Drive page timed out'));
+      }, DRIVE_PAGE_TIMEOUT_MS);
+    });
+    const read = (async () => {
+      const url = await resolveDriveFile(driveFileId);
+      try {
+        return await (await fetch(url, { signal: abort.signal })).blob();
+      } finally {
+        if (url.startsWith('blob:')) URL.revokeObjectURL(url);
+      }
+    })();
+    read.catch(() => undefined);
     try {
-      return await (await fetch(url)).blob();
+      return await Promise.race([read, timedOut]);
     } finally {
-      if (url.startsWith('blob:')) URL.revokeObjectURL(url);
+      clearTimeout(timer);
     }
   };
 }

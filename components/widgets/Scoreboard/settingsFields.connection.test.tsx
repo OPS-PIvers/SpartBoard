@@ -49,7 +49,8 @@ const follow: WidgetConnection = {
 
 const renderWith = (
   connectionsOn: boolean,
-  connections: WidgetConnection[]
+  connections: WidgetConnection[],
+  leader: WidgetData = randomizer
 ) => {
   vi.mocked(useDashboard).mockReturnValue({
     updateWidget: vi.fn(),
@@ -59,7 +60,7 @@ const renderWith = (
     activeRosterId: null,
     activeDashboard: {
       id: 'board',
-      widgets: [randomizer, scoreboard],
+      widgets: [leader, scoreboard],
       connections,
     },
   } as unknown as ReturnType<typeof useDashboard>);
@@ -91,5 +92,22 @@ describe('ScoreboardSettings connected to a Randomizer', () => {
   it('keeps the old Import card when nothing is connected', () => {
     renderWith(true, []);
     expect(screen.getByTestId('import-groups-btn')).toBeInTheDocument();
+  });
+
+  it('hides Import and team add/delete when a Review leads the teams', () => {
+    const review = {
+      ...randomizer,
+      id: 'rev',
+      type: 'review',
+      config: {},
+    } as unknown as WidgetData;
+    renderWith(
+      true,
+      [{ id: 'f2', kind: 'follow', leaderId: 'rev', followerId: 'sb' }],
+      review
+    );
+    expect(screen.queryByTestId('import-groups-btn')).toBeNull();
+    expect(screen.queryByText('Add Team')).toBeNull();
+    expect(screen.queryByText('Edit connection')).toBeNull();
   });
 });

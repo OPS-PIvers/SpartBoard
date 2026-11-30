@@ -533,6 +533,8 @@ export const TimeToolWidget: React.FC<{
     inCorners: true,
   });
 
+  const isVisual = config.visualType === 'visual';
+
   // The control row is horizontal, so only a narrow widget drops the +/- steppers.
   useEffect(() => {
     const el = rootRef.current;
@@ -541,6 +543,7 @@ export const TimeToolWidget: React.FC<{
       const { width, height } = entry.contentRect;
       setIsCompact(Math.min(width, height) < 180);
       setIsNarrow(width < 180);
+      if (!isVisual) return;
       const next = ringCtrlSizes(width, height);
       setRingSizes((prev) =>
         prev.center === next.center &&
@@ -552,9 +555,7 @@ export const TimeToolWidget: React.FC<{
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
-
-  const isVisual = config.visualType === 'visual';
+  }, [isVisual]);
 
   const {
     themeColor = STANDARD_COLORS.slate,

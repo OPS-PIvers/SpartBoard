@@ -357,6 +357,9 @@ async function claimRow(
   return null;
 }
 
+/** Docs `previousRow` read from a pre-kind id. */
+const legacyDocs = new WeakSet<object>();
+
 /** A pre-kind row of this same kind and session, which the kind-keyed row replaces. */
 function ownLegacy(
   data: Doc | undefined,
@@ -376,7 +379,9 @@ async function writeRow(
   row: IndexRow,
   previous: Doc | undefined
 ): Promise<boolean> {
-  if (sameRow(row, previous)) return false;
+  // A pre-kind row still has to move to the kind-keyed id.
+  if (!(previous && legacyDocs.has(previous)) && sameRow(row, previous))
+    return false;
   const ref = db
     .collection(GRADE_INDEX)
     .doc(rowId(row.kind, row.sessionId, row.studentUid));
@@ -660,7 +665,9 @@ async function previousRow(
       .collection(GRADE_INDEX)
       .doc(legacyRowId(sessionId, studentUid))
       .get();
-    return ownLegacy(legacy.data(), kind, sessionId);
+    const own = ownLegacy(legacy.data(), kind, sessionId);
+    if (own) legacyDocs.add(own);
+    return own;
   }
   return claimRow(db, { kind, sessionId, studentUid }, snap.data());
 }

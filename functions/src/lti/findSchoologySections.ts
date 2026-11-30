@@ -50,8 +50,7 @@ export const LINK_FIND_BUDGET_MS = 75_000;
 export const LINK_DEADLINE_MS = 105_000;
 const ROSTER_ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
 
-export type FoundStatus =
-  'ready' | 'linked' | 'none' | 'taken' | 'not-teacher' | 'error';
+export type FoundStatus = 'ready' | 'linked' | 'none' | 'not-teacher' | 'error';
 
 export interface FoundRow {
   rosterId: string;
@@ -406,13 +405,10 @@ export const ltiFindSchoologySectionsV1 = onCall(
           'sis'
         );
         results.push({ ...row, status: 'linked', ...replaced });
-      } catch (err) {
+      } catch {
         results.push({
           ...row,
-          status:
-            err instanceof HttpsError && err.code === 'already-exists'
-              ? 'taken'
-              : 'error',
+          status: 'error',
         });
       }
     }

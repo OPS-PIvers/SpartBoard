@@ -111,6 +111,9 @@ async function listAllResponses(
   }
 }
 
+/** Transactions run at once when ending a quiz. */
+const FINALIZE_CHUNK = 50;
+
 /** Mirror of the teacher's End: each unfinished response is finalized in its own transaction. */
 export async function finalizeQuizResponses(
   db: admin.firestore.Firestore,
@@ -130,23 +133,27 @@ export async function finalizeQuizResponses(
         : 0,
   };
   const docs = await listAllResponses(db, sessionId);
-  const results = await Promise.allSettled(
-    docs
-      .filter((doc) => {
-        const status: unknown = doc.data().status;
-        return status === 'in-progress' || status === 'joined';
-      })
-      .map((doc) =>
-        db.runTransaction(async (tx) => {
-          const fresh = await tx.get(doc.ref);
-          const update = fresh.exists
-            ? buildQuizFinalizeUpdate(fresh.data() ?? {}, meta, now)
-            : null;
-          if (update) tx.update(doc.ref, withServerTurnIn(update, now));
-          return update !== null;
-        })
-      )
-  );
+  const open = docs.filter((doc) => {
+    const status: unknown = doc.data().status;
+    return status === 'in-progress' || status === 'joined';
+  });
+  const results: Array<PromiseSettledResult<boolean>> = [];
+  for (let i = 0; i < open.length; i += FINALIZE_CHUNK) {
+    results.push(
+      ...(await Promise.allSettled(
+        open.slice(i, i + FINALIZE_CHUNK).map((doc) =>
+          db.runTransaction(async (tx) => {
+            const fresh = await tx.get(doc.ref);
+            const update = fresh.exists
+              ? buildQuizFinalizeUpdate(fresh.data() ?? {}, meta, now)
+              : null;
+            if (update) tx.update(doc.ref, withServerTurnIn(update, now));
+            return update !== null;
+          })
+        )
+      ))
+    );
+  }
   let count = 0;
   for (const result of results) {
     if (result.status === 'fulfilled') {

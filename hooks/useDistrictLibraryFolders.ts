@@ -5,7 +5,9 @@ import {
   doc,
   onSnapshot,
   runTransaction,
+  type Transaction,
   setDoc,
+  writeBatch,
 } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import { logError } from '@/utils/logError';
@@ -120,11 +122,27 @@ export async function renameDistrictFolder(
   folderId: string,
   name: string
 ): Promise<void> {
-  await setDoc(
-    foldersRef(),
-    { folders: { [folderId]: { name: name.trim() } }, updatedAt: Date.now() },
-    { merge: true }
-  );
+  await runTransaction(db, async (tx) => {
+    await requireFolder(tx, folderId);
+    tx.set(
+      foldersRef(),
+      { folders: { [folderId]: { name: name.trim() } }, updatedAt: Date.now() },
+      { merge: true }
+    );
+  });
+}
+
+/** Throws when another admin deleted the folder, so a merge write cannot bring it back nameless. */
+async function requireFolder(
+  tx: Transaction,
+  folderId: string
+): Promise<FolderMap> {
+  const snap = await tx.get(foldersRef());
+  const folders = snap.exists()
+    ? (snap.data() as DistrictLibraryFolders).folders
+    : undefined;
+  if (!folders?.[folderId]) throw new Error('This folder no longer exists.');
+  return folders;
 }
 
 /** Deletes an empty folder; a folder with items or subfolders is refused. */
@@ -139,16 +157,19 @@ export async function deleteDistrictFolder(
   ) {
     throw new Error('Move or delete what is inside this folder first.');
   }
-  await setDoc(
+  const batch = writeBatch(db);
+  const now = Date.now();
+  batch.set(
     foldersRef(),
-    { folders: { [folderId]: deleteField() }, updatedAt: Date.now() },
+    { folders: { [folderId]: deleteField() }, updatedAt: now },
     { merge: true }
   );
-  await setDoc(
+  batch.set(
     audiencesRef(),
-    { folders: { [folderId]: deleteField() }, updatedAt: Date.now() },
+    { folders: { [folderId]: deleteField() }, updatedAt: now },
     { merge: true }
   );
+  await batch.commit();
 }
 
 /** Index entry patch for one item after its targeting changed. */
@@ -211,6 +232,7 @@ async function applyFolderAudiences(
   uid: string,
   rootId: string | null
 ): Promise<void> {
+  const failures: unknown[] = [];
   for (const item of items) {
     if (item.ownTargeting) continue;
     const home = itemFolderId(folders, item);
@@ -220,9 +242,15 @@ async function applyFolderAudiences(
       folderAudienceFor(folders, audiences, home)?.audience ??
       NO_FOLDER_AUDIENCE;
     if (!sameAudience(audience, item)) {
-      await writeItem(item.id, { audience }, uid);
+      try {
+        await writeItem(item.id, { audience }, uid);
+      } catch (err) {
+        logError('applyFolderAudiences', err);
+        failures.push(err);
+      }
     }
   }
+  if (failures.length > 0) throw failures[0];
 }
 
 /** Saves who a folder reaches, then gives it to every item in it that follows its folder. */
@@ -288,24 +316,28 @@ export async function moveDistrictFolder(
     uid: string;
   }
 ): Promise<void> {
-  if (folderId === parentId || wouldNestInSelf(ctx.folders, folderId, parentId))
+  if (folderId === parentId)
     throw new Error('A folder cannot go inside itself.');
-  await setDoc(
-    foldersRef(),
-    {
-      folders: {
-        [folderId]: {
-          parentId,
-          order: nextFolderOrder(ctx.folders, parentId),
+  const latest = await runTransaction(db, async (tx) => {
+    const current = await requireFolder(tx, folderId);
+    if (parentId !== null) await requireFolder(tx, parentId);
+    if (wouldNestInSelf(current, folderId, parentId))
+      throw new Error('A folder cannot go inside itself.');
+    tx.set(
+      foldersRef(),
+      {
+        folders: {
+          [folderId]: { parentId, order: nextFolderOrder(current, parentId) },
         },
+        updatedAt: Date.now(),
       },
-      updatedAt: Date.now(),
-    },
-    { merge: true }
-  );
+      { merge: true }
+    );
+    return current;
+  });
   const moved: FolderMap = {
-    ...ctx.folders,
-    [folderId]: { ...ctx.folders[folderId], parentId },
+    ...latest,
+    [folderId]: { ...latest[folderId], parentId },
   };
   await applyFolderAudiences(
     ctx.items,

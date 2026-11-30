@@ -12,8 +12,15 @@ import {
 
 /** Bottom bar for widgets picked with Ctrl+drag: pin or group them in one step. */
 export const BoxSelectionBar: React.FC = () => {
-  const { t } = useTranslation();
   const ids = useBoxSelection();
+  if (ids.length === 0) return null;
+  return <BoxSelectionBarContent ids={ids} />;
+};
+
+const BoxSelectionBarContent: React.FC<{ ids: readonly string[] }> = ({
+  ids,
+}) => {
+  const { t } = useTranslation();
   const widgets = useDashboardCanvasSelector((s) => s.activeDashboard?.widgets);
   const { updateWidgets, groupWidgets, addToast } = useDashboardActions();
 

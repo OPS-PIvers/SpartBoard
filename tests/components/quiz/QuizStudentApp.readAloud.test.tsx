@@ -343,3 +343,29 @@ describe('QuizStudentApp — read-aloud eligibility', () => {
     ).toHaveLength(4);
   });
 });
+
+describe('QuizStudentApp — picture answer names', () => {
+  it('numbers a shuffled picture answer by the session order, as read-aloud says it', async () => {
+    const names = ['a', 'b', 'c', 'd', 'e', 'f'].map((l) => `Picture ${l}`);
+    const images = names.map((_n, i) => `https://x.test/${i}.png`);
+    hookState.session = buildSession({
+      shuffleAnswerOptions: true,
+      publicQuestions: [
+        {
+          ...QUESTIONS[0],
+          choices: names,
+          choiceImages: images,
+          imageOnlyAnswers: names.map((text) => ({ text })),
+        },
+        QUESTIONS[1],
+      ],
+    });
+    const { container } = render(<QuizStudentApp />);
+    await waitForQuestion();
+    images.forEach((src, i) => {
+      const img = container.querySelector(`img[src="${src}"]`);
+      const row = img?.closest('button');
+      expect(row?.textContent).toContain(`Picture ${i + 1}`);
+    });
+  });
+});
