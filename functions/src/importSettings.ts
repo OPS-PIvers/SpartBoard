@@ -31,6 +31,15 @@ const validLimit = (v: unknown): number | undefined =>
     ? v
     : undefined;
 
+/** The Import flag's org limits and whether the caller is outside the org. */
+export interface ImportFlagLimits {
+  external: boolean;
+  externalDailyLimit?: unknown;
+  dailyLimitEnabled?: unknown;
+}
+
+export const DEFAULT_IMPORT_EXTERNAL_DAILY_LIMIT = 5;
+
 export interface ImportAiAccess {
   on: boolean;
   limit: number;
@@ -42,7 +51,8 @@ export interface ImportAiAccess {
 export function importAiAccess(
   settings: unknown,
   target: ImportAiTarget,
-  legacyLimit: unknown
+  legacyLimit: unknown,
+  flag?: ImportFlagLimits
 ): ImportAiAccess {
   const doc = isObject(settings) ? settings : {};
   const ai = isObject(doc.ai) && isObject(doc.ai[target]) ? doc.ai[target] : {};
@@ -56,10 +66,14 @@ export function importAiAccess(
       s.enabled !== false && !(Array.isArray(s.off) && s.off.includes(target))
     );
   });
+  const orgLimit = flag?.external
+    ? (validLimit(flag.externalDailyLimit) ??
+      DEFAULT_IMPORT_EXTERNAL_DAILY_LIMIT)
+    : (validLimit(legacyLimit) ?? DEFAULT_IMPORT_AI_DAILY_LIMIT);
+  const uncapped = flag?.dailyLimitEnabled === false;
   const limit =
     validLimit(ai.dailyLimit) ??
-    validLimit(legacyLimit) ??
-    DEFAULT_IMPORT_AI_DAILY_LIMIT;
+    (uncapped ? Number.POSITIVE_INFINITY : orgLimit);
   return {
     on: switchOn && offered,
     limit,
