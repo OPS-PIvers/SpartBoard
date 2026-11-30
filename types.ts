@@ -6901,16 +6901,18 @@ export type PaperPageItem =
       score?: PaperScoreRow;
     };
 
-/** One written box's score bubbles: tens (10, 20, …), ones (0 up), then ".5"; geometry in `utils/paperScoreRow.ts`. */
+/** One written box's score bubbles: tens (printed 1, 2, … for 10, 20, …), ones (0 up), then ".5"; geometry in `utils/paperScoreRow.ts`. */
 export interface PaperScoreRow {
   /** Top-left of the row's "Score" label. */
   originMm: PaperPointMm;
-  /** Tens bubbles printed, labelled 10, 20, …; 0 when the question is worth under 10. */
+  /** Tens bubbles printed, labelled 1, 2, … (worth 10, 20, …); 0 when the question is worth under 10. */
   tens: number;
   /** Ones bubbles printed, labelled 0 up to `ones - 1`. */
   ones: number;
   /** Narrow box: bubbles per line; tens, ones and ".5" flow onto further lines under the first. */
   wrap?: number;
+  /** The question's points, printed as "Total (N possible):"; the most any printed version asks. */
+  points?: number;
 }
 
 /** How a matching, ordering or choose all question reads its bubbles: `all` fills several in one row, `match` one row per term, `order` one row per position (or per item, bubbling its position, when `across`). */

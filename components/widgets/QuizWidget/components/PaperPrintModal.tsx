@@ -97,6 +97,7 @@ import {
   PAPER_MAX_BOX_PAGES,
   PAPER_MULTI_PAGE_FEATURE,
   PAPER_PRINT_PREVIEW_FEATURE,
+  PAPER_SCORE_BUBBLES_FEATURE,
   letteredBlanks,
   changedPaperBoxSetup,
   paperBoxImageChoices,
@@ -290,6 +291,9 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
   // The caller already checked the paper sheets rollout and gate; this adds the written-box flag.
   const writtenOn = canAccessFeature(PAPER_HANDWRITTEN_FEATURE);
   const previewOn = canAccessFeature(PAPER_PRINT_PREVIEW_FEATURE);
+  // Every free-response box prints score bubbles where the feature is on.
+  const scoreBubbles =
+    writtenOn && canAccessFeature(PAPER_SCORE_BUBBLES_FEATURE);
   const maxPages = canAccessFeature(PAPER_MULTI_PAGE_FEATURE)
     ? PAPER_MAX_BOX_PAGES
     : 1;
@@ -375,20 +379,25 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
       return planPaperVersions(
         quiz,
         resolvedForPrint,
-        { written: writtenOn, fib: true, groups: true },
+        { written: writtenOn, fib: true, groups: true, scoreBubbles },
         { count: formCount, seed: drawSeed }
       );
     } catch {
       return null;
     }
-  }, [resolvedForPrint, quiz, writtenOn, formCount, drawSeed]);
+  }, [resolvedForPrint, quiz, writtenOn, scoreBubbles, formCount, drawSeed]);
   const analysis = useMemo(() => {
     if (versionPlan) return versionPlan.template;
     return promptAnalysis(
       quiz,
-      analyzePaperQuiz(quiz, { written: writtenOn, fib: true, groups: true })
+      analyzePaperQuiz(quiz, {
+        written: writtenOn,
+        fib: true,
+        groups: true,
+        scoreBubbles,
+      })
     );
-  }, [versionPlan, quiz, writtenOn]);
+  }, [versionPlan, quiz, writtenOn, scoreBubbles]);
   const [printing, setPrinting] = useState(false);
   /** Set once an authored quiz's sheets printed; the test paper comes next. */
 

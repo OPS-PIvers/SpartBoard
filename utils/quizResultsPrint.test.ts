@@ -507,7 +507,7 @@ describe('buildResultsPrintHtml — handwritten paper answers', () => {
         showWrittenFeedback: true,
       })
     ).toEqual({
-      w: { crop: 'data:x', points: '3/4', comment: 'Add a reason.' },
+      w: { crop: 'data:x', points: '3/4', score: 3, comment: 'Add a reason.' },
     });
     expect(
       writtenSheetFill(s, reprint, {
