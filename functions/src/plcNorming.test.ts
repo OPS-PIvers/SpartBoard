@@ -314,7 +314,7 @@ describe('extractNormingContent', () => {
     };
     expect(() =>
       extractNormingContent(session, image, SESSION, KEY, 'q1', 'primary')
-    ).toThrow('graded on paper');
+    ).toThrow('Graded on paper.');
   });
 });
 
