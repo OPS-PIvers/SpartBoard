@@ -7,10 +7,13 @@ import { sunTimes, type DetailRow } from './details';
 const WIDE_RATIO = 1.3;
 const WIDE_HERO_SHARE = 0.36;
 const STACKED_HERO_SHARE = 0.42;
-const MAX_BASE_PX = 34;
 const GAP_EM = 0.3;
-const SUB_EM = 0.72;
+const SUB_EM = 0.85;
 const LINE_HEIGHT = 1.25;
+// Stack label over value only when that makes the text clearly bigger.
+const STACK_GAIN = 1.1;
+const MAX_GROW = 1.6;
+const MAX_FIT_PASSES = 4;
 
 type Group = 'sun' | 'wind' | 'wet' | 'air' | 'moon';
 
@@ -155,16 +158,22 @@ const MoonGlyph: React.FC<{ phase: number; size: number }> = ({
   );
 };
 
-/** How far the fullest instrument cell must shrink to show everything; 1 when it all fits. */
+/** How much the fullest instrument can grow (above 1) or must shrink (below 1) to fill its cell. */
 const fitRatio = (grid: HTMLElement) =>
   Array.from(grid.querySelectorAll<HTMLElement>('[data-cell]')).reduce(
-    (ratio, cell) =>
-      Math.min(
+    (ratio, cell) => {
+      const inner = cell.firstElementChild as HTMLElement | null;
+      if (!inner || !inner.offsetWidth || !inner.offsetHeight) return ratio;
+      const style = getComputedStyle(cell);
+      const padX =
+        parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+      return Math.min(
         ratio,
-        cell.clientHeight / cell.scrollHeight,
-        cell.clientWidth / cell.scrollWidth
-      ),
-    1
+        (cell.clientHeight * 0.92) / inner.offsetHeight,
+        (cell.clientWidth - padX) / inner.offsetWidth
+      );
+    },
+    Infinity
   );
 
 /** Puts drawn readings beside the weather face on wide widgets and under it otherwise. */
@@ -182,7 +191,7 @@ export const WeatherDetailsLayout: React.FC<{
   const ref = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
-  const [fit, setFit] = useState({ key: '', scale: 1 });
+  const [fit, setFit] = useState({ key: '', scale: 1, passes: 0 });
 
   useLayoutEffect(() => {
     const el = ref.current;
@@ -223,50 +232,64 @@ export const WeatherDetailsLayout: React.FC<{
   );
   const cellH = areaH / rowsOfGroups.length;
 
-  const heightEm = (g: (typeof groups)[number]) => {
+  // Stacked puts each reading's label above its value, trading height for width.
+  const heightEm = (g: (typeof groups)[number], stacked: boolean) => {
     const items = [
       DRAWING_EM[g.id] ?? 0,
       g.headlineRow ? HEADLINE_EM[g.id] : 0,
       g.headlineRow && (g.id === 'wet' || g.id === 'air')
         ? SUB_EM * LINE_HEIGHT
         : 0,
-      ...g.lineRows.map(() => SUB_EM * LINE_HEIGHT),
+      ...g.lineRows.map(() => SUB_EM * LINE_HEIGHT * (stacked ? 2 : 1)),
     ].filter((h) => h > 0);
     return items.reduce((a, b) => a + b, 0) + GAP_EM * (items.length - 1) + 0.6;
   };
-  const widestEm = (g: (typeof groups)[number]) =>
+  const widestEm = (g: (typeof groups)[number], stacked: boolean) =>
     Math.max(
       2.6,
-      ...g.lineRows.map(
-        (r) =>
-          (label(r.field).length + 1 + displayValue(r).length) * 0.6 * SUB_EM
-      ),
+      ...g.lineRows.map((r) => {
+        const labelLen = label(r.field).length;
+        const valueLen = displayValue(r).length;
+        return (
+          (stacked ? Math.max(labelLen, valueLen) : labelLen + 1 + valueLen) *
+          0.6 *
+          SUB_EM
+        );
+      }),
       g.headlineRow
         ? displayValue(g.headlineRow).length *
             0.62 *
             (HEADLINE_EM[g.id] > 0 ? HEADLINE_EM[g.id] : 1)
         : 0
     ) + 0.8;
-  const base = Math.min(
-    MAX_BASE_PX,
-    ...groups.map((g) => (cellH * 0.9) / heightEm(g)),
-    ...rowsOfGroups.flatMap((row) =>
-      row.map((g) => areaW / row.length / widestEm(g))
-    )
-  );
+  const baseFor = (stacked: boolean) =>
+    Math.min(
+      ...groups.map((g) => (cellH * 0.9) / heightEm(g, stacked)),
+      ...rowsOfGroups.flatMap((row) =>
+        row.map((g) => areaW / row.length / widestEm(g, stacked))
+      )
+    );
+  const inlineBase = baseFor(false);
+  const stackedBase = baseFor(true);
+  const stacked = stackedBase > inlineBase * STACK_GAIN;
+  const base = stacked ? stackedBase : inlineBase;
 
-  const fitKey = `${width}x${height}|${rows.map((r) => `${r.field}=${displayValue(r)}`).join(',')}`;
+  const fitKey = `${width}x${height}|${stacked}|${rows.map((r) => `${r.field}=${displayValue(r)}`).join(',')}`;
   const scale = fit.key === fitKey ? fit.scale : 1;
 
-  // The size estimate is close but not exact; shrink once more if any instrument overflows.
+  // The size estimate is close but not exact; measure, then grow or shrink until the fullest instrument fills its cell.
   useLayoutEffect(() => {
     const grid = gridRef.current;
     if (!grid || width === 0) return;
     const ratio = fitRatio(grid);
-    if (ratio < 0.995 || fit.key !== fitKey) {
-      setFit({ key: fitKey, scale: scale * Math.min(1, ratio * 0.98) });
+    if (!Number.isFinite(ratio)) return;
+    const passes = fit.key === fitKey ? fit.passes : 0;
+    if (passes >= MAX_FIT_PASSES) return;
+    if (ratio < 0.995 || ratio > 1.03 || fit.key !== fitKey) {
+      const next = scale * Math.min(MAX_GROW, ratio * 0.98);
+      setFit({ key: fitKey, scale: next, passes: passes + 1 });
     }
-  }, [fitKey, scale, fit.key, width]);
+  }, [fitKey, scale, fit.key, fit.passes, width]);
 
   const b = base * scale;
   const rule = hexToRgba(color, 0.16);
@@ -280,18 +303,30 @@ export const WeatherDetailsLayout: React.FC<{
       ? Math.min(1, Math.max(0, (now - rise) / (set - rise)))
       : 0;
 
-  const line = (row: DetailRow) => (
-    <div
-      key={row.field}
-      className="whitespace-nowrap"
-      style={{ fontSize: b * SUB_EM, lineHeight: LINE_HEIGHT }}
-    >
-      <span className="font-medium" style={muted}>
-        {label(row.field)}
-      </span>{' '}
-      <span className="font-bold tabular-nums">{displayValue(row)}</span>
-    </div>
-  );
+  const line = (row: DetailRow) =>
+    stacked ? (
+      <div
+        key={row.field}
+        className="whitespace-nowrap"
+        style={{ fontSize: b * SUB_EM, lineHeight: LINE_HEIGHT }}
+      >
+        <div className="font-medium" style={muted}>
+          {label(row.field)}
+        </div>
+        <div className="font-bold tabular-nums">{displayValue(row)}</div>
+      </div>
+    ) : (
+      <div
+        key={row.field}
+        className="whitespace-nowrap"
+        style={{ fontSize: b * SUB_EM, lineHeight: LINE_HEIGHT }}
+      >
+        <span className="font-medium" style={muted}>
+          {label(row.field)}
+        </span>{' '}
+        <span className="font-bold tabular-nums">{displayValue(row)}</span>
+      </div>
+    );
   const headline = (row: DetailRow, em: number) => (
     <div
       className="font-black tabular-nums leading-none whitespace-nowrap"
@@ -302,7 +337,7 @@ export const WeatherDetailsLayout: React.FC<{
         <span
           className="font-bold"
           style={{
-            fontSize: NO_SPACE_UNITS.has(row.unit) ? '1em' : '0.55em',
+            fontSize: NO_SPACE_UNITS.has(row.unit) ? '1em' : '0.7em',
             marginLeft: NO_SPACE_UNITS.has(row.unit) ? 0 : '0.15em',
           }}
         >
@@ -404,13 +439,17 @@ export const WeatherDetailsLayout: React.FC<{
                   data-testid={`weather-instrument-${g.id}`}
                   className="flex flex-col items-center justify-center text-center min-h-0 min-w-0 overflow-hidden"
                   style={{
-                    gap: `${GAP_EM * b}px`,
                     padding: `0 ${0.3 * b}px`,
                     borderLeft: i ? `1px solid ${rule}` : undefined,
                   }}
                 >
-                  {instrument(g)}
-                  {g.lineRows.map(line)}
+                  <div
+                    className="flex flex-col items-center w-max"
+                    style={{ gap: `${GAP_EM * b}px` }}
+                  >
+                    {instrument(g)}
+                    {g.lineRows.map(line)}
+                  </div>
                 </div>
               ))}
             </div>
