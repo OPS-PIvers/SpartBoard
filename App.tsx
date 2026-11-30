@@ -505,6 +505,13 @@ const FamilyLinkDevHarness = import.meta.env.DEV
       }))
     )
   : null;
+const SupportStaffDevHarness = import.meta.env.DEV
+  ? lazy(() =>
+      import('./components/dev/SupportStaffDevHarness').then((module) => ({
+        default: module.SupportStaffDevHarness,
+      }))
+    )
+  : null;
 const ClassStudentPageDevHarness = import.meta.env.DEV
   ? lazy(() =>
       import('./components/dev/ClassStudentPageDevHarness').then((module) => ({
@@ -1650,6 +1657,22 @@ const App: React.FC = () => {
       <Suspense fallback={<FullPageLoader />}>
         <FamilyLinkDevHarness />
       </Suspense>
+    );
+  }
+
+  // Support staff teacher views on a fixture class; auth-bypass only.
+  if (
+    SupportStaffDevHarness &&
+    isAuthBypass &&
+    pathname === '/support-staff-dev'
+  ) {
+    return (
+      <DialogProvider>
+        <Suspense fallback={<FullPageLoader />}>
+          <SupportStaffDevHarness />
+        </Suspense>
+        <DialogContainer />
+      </DialogProvider>
     );
   }
 

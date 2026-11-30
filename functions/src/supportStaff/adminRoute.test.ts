@@ -71,6 +71,7 @@ function fakeDeps(over: Partial<AdminRouteDeps> = {}): AdminRouteDeps {
 }
 
 const rosters = {
+  [`support_staff_caseload/${CASELOAD}`]: { ...entry },
   'users/tMath/rosters/r1': { classlinkClassId: 'math-7' },
   'users/tSci/rosters/r2': { classlinkClassId: 'sci-7' },
   // A teacher who copied someone else's class id: ClassLink doesn't confirm them.
@@ -197,11 +198,13 @@ describe('expandCaseload', () => {
         route: 'teacher',
         approval: 'approved',
         caseloadId: null,
+        schoolYear: YEAR,
       },
       [grantPath('tSci', 'r2')]: {
         route: 'admin',
         approval: 'declined',
         caseloadId: CASELOAD,
+        schoolYear: YEAR,
       },
     });
     const r = await expandCaseload(
@@ -274,7 +277,11 @@ describe('expandCaseload', () => {
   });
 
   it('never attaches staff to a Class they teach themselves', async () => {
-    const stub = makeStubFirestore({ ...rosters });
+    const stub = makeStubFirestore({
+      ...rosters,
+      [`support_staff_caseload/${supportStaffCaseloadId('math@orono.k12.mn.us', SID)}`]:
+        { ...entry, staffEmail: 'math@orono.k12.mn.us' },
+    });
     await expandCaseload(
       asDb(stub.db),
       fakeDeps(),
@@ -289,6 +296,91 @@ describe('expandCaseload', () => {
         `support_staff_grants/${supportStaffGrantId('math@orono.k12.mn.us', 'tMath', 'r1', SID)}`
       )
     ).toBe(false);
+  });
+});
+
+describe('expandCaseload guards', () => {
+  it('writes nothing once the entry is removed mid-expansion', async () => {
+    const stub = makeStubFirestore({ ...rosters });
+    const d = fakeDeps({
+      studentClassIds: async () => {
+        await stub.db.doc(`support_staff_caseload/${CASELOAD}`).delete();
+        return ['math-7', 'sci-7'];
+      },
+    });
+    const r = await expandCaseload(
+      asDb(stub.db),
+      d,
+      CASELOAD,
+      entry,
+      'notice',
+      'x',
+      NOW
+    );
+    expect(r).toEqual({ added: 0, removed: 0 });
+    expect(stub.has(grantPath('tMath', 'r1'))).toBe(false);
+  });
+
+  it('refuses to prune everything when ClassLink lists no classes for a known student', async () => {
+    const stub = makeStubFirestore({ ...rosters });
+    await expandCaseload(
+      asDb(stub.db),
+      fakeDeps(),
+      CASELOAD,
+      entry,
+      'notice',
+      'x',
+      NOW
+    );
+    await expect(
+      expandCaseload(
+        asDb(stub.db),
+        fakeDeps({ studentClassIds: () => Promise.resolve([]) }),
+        CASELOAD,
+        entry,
+        'notice',
+        'x',
+        NOW
+      )
+    ).rejects.toThrow('no classes');
+    expect(stub.has(grantPath('tMath', 'r1'))).toBe(true);
+    const gone = await expandCaseload(
+      asDb(stub.db),
+      fakeDeps({
+        studentClassIds: () => Promise.resolve([]),
+        fetchStudent: () => Promise.resolve(null),
+      }),
+      CASELOAD,
+      entry,
+      'notice',
+      'x',
+      NOW
+    );
+    expect(gone).toEqual({ added: 0, removed: 2 });
+  });
+
+  it('replaces a grant left over from last school year', async () => {
+    const stub = makeStubFirestore({
+      ...rosters,
+      [grantPath('tMath', 'r1')]: {
+        route: 'teacher',
+        approval: 'approved',
+        schoolYear: '2025-26',
+      },
+    });
+    await expandCaseload(
+      asDb(stub.db),
+      fakeDeps(),
+      CASELOAD,
+      entry,
+      'notice',
+      'x',
+      NOW
+    );
+    expect(stub.get(grantPath('tMath', 'r1'))).toMatchObject({
+      route: 'admin',
+      schoolYear: YEAR,
+    });
   });
 });
 
@@ -452,6 +544,20 @@ describe('runCaseloadSync', () => {
     );
     expect(summary).toMatchObject({ entries: 2, added: 1, errors: 1 });
   });
+
+  it('deletes admin grants whose entry is gone', async () => {
+    const orphan = `support_staff_grants/${supportStaffGrantId(STAFF, 'tX', 'rX', 'stu-9')}`;
+    const stub = makeStubFirestore({
+      [orphan]: {
+        route: 'admin',
+        caseloadId: 'gone',
+        addedAt: NOW - 1000,
+        schoolYear: YEAR,
+      },
+    });
+    await runCaseloadSync(asDb(stub.db), fakeDeps(), () => NOW);
+    expect(stub.has(orphan)).toBe(false);
+  });
 });
 
 describe('withMockClasses', () => {
@@ -462,6 +568,10 @@ describe('withMockClasses', () => {
         memberEmails: ['Kid1@orono.k12.mn.us'],
       },
       'users/tMath/rosters/r5': { testClassId: 'mock-a' },
+      [`support_staff_caseload/${supportStaffCaseloadId(STAFF, key)}`]: {
+        ...entry,
+        studentSourcedId: key,
+      },
     });
     const d = withMockClasses(asDb(stub.db), fakeDeps());
     expect((await d.searchStudents('kid1')).map((s) => s.sourcedId)).toEqual([

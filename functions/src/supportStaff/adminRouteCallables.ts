@@ -22,6 +22,7 @@ import { readSyncSettings } from '../classlinkRosterSync';
 import { mapWithConcurrency } from '../adminActiveStudents';
 import { addLogEntry, assertSupportStaffFeature } from './grants';
 import {
+  deleteCaseloadGrants,
   expandCaseload,
   liveAdminRouteDeps,
   readNoticeSetting,
@@ -37,6 +38,7 @@ import {
 import {
   SUPPORT_STAFF_CASELOAD_COLLECTION,
   SUPPORT_STAFF_GRANTS_COLLECTION,
+  SUPPORT_STAFF_SETTINGS_DOC,
   schoolYearOf,
   supportStaffCaseloadId,
   type SupportStaffCaseloadEntry,
@@ -74,8 +76,11 @@ function deps(): AdminRouteDeps {
       try {
         const u = await admin.auth().getUser(uid);
         return u.email?.toLowerCase() ?? null;
-      } catch {
-        return null;
+      } catch (err) {
+        // Only a missing account means "no teacher"; any other error must not prune.
+        if ((err as { code?: unknown }).code === 'auth/user-not-found')
+          return null;
+        throw err;
       }
     }
   );
@@ -312,8 +317,9 @@ export const addSupportStaffCaseloadV1 = onCall(
         id,
         stored,
         await readNoticeSetting(db),
-        stored.addedByEmail,
-        now
+        email,
+        now,
+        'add'
       );
     } catch (err) {
       // The entry stands; the nightly refresh expands it once ClassLink answers.
@@ -340,12 +346,45 @@ export const removeSupportStaffCaseloadV1 = onCall(
     if (!snap.exists) return { removed: 0 };
     if (scope.kind === 'building') {
       const e = snap.data() as SupportStaffCaseloadEntry;
-      await studentInScope(deps(), scope, e.studentSourcedId);
+      // A student ClassLink no longer knows falls back to the building the entry was added for.
+      const student = await deps().fetchStudent(e.studentSourcedId);
+      const covered = student
+        ? scopeCovers(scope, student)
+        : e.buildingId !== null && scope.buildingIds.includes(e.buildingId);
+      if (!covered) {
+        throw new HttpsError(
+          'permission-denied',
+          'Student is not in your building.'
+        );
+      }
     }
     const removed = await removeCaseload(db, id, email, Date.now());
     return { removed };
   }
 );
+
+/** S10 org setting; district admins only (rules keep building admins from writing it directly). */
+export const setSupportStaffNoticeV1 = onCall(callableOpts, async (request) => {
+  await assertViewAsAllowed(request);
+  const db = admin.firestore();
+  const { email, scope } = await adminCaller(db, request);
+  if (scope.kind !== 'district') {
+    throw new HttpsError('permission-denied', 'District admins only.');
+  }
+  const raw = (request.data as { teacherNotice?: unknown } | null)
+    ?.teacherNotice;
+  if (raw !== 'notice' && raw !== 'approval' && raw !== 'silent') {
+    throw new HttpsError('invalid-argument', 'Unknown setting.');
+  }
+  await db
+    .collection('admin_settings')
+    .doc(SUPPORT_STAFF_SETTINGS_DOC)
+    .set(
+      { teacherNotice: raw, updatedBy: email, updatedAt: Date.now() },
+      { merge: true }
+    );
+  return { teacherNotice: raw };
+});
 
 /** S10: the calling teacher's admin-added grants that wait on approval or carry an undismissed notice. */
 export const listSupportStaffRequestsV1 = onCall(
@@ -471,6 +510,41 @@ export async function runCaseloadSync(
         id: doc.id,
         err: String(err),
       });
+    }
+  }
+  // Backstop for S13: admin grants whose entry is gone (a removal that raced an expansion).
+  if (!summary.budgetExhausted) {
+    const live = new Set(snap.docs.map((d) => d.id));
+    const admins = await db
+      .collection(SUPPORT_STAFF_GRANTS_COLLECTION)
+      .where('route', '==', 'admin')
+      .get();
+    const orphans = new Set<string>();
+    for (const g of admins.docs) {
+      const caseloadId: unknown = g.get('caseloadId');
+      const addedAt: unknown = g.get('addedAt');
+      if (
+        typeof caseloadId === 'string' &&
+        !live.has(caseloadId) &&
+        typeof addedAt === 'number' &&
+        addedAt < started
+      )
+        orphans.add(caseloadId);
+    }
+    for (const id of orphans) {
+      // A just-created entry isn't in this run's snapshot; re-check before deleting.
+      const entry = await db
+        .collection(SUPPORT_STAFF_CASELOAD_COLLECTION)
+        .doc(id)
+        .get();
+      if (entry.exists) continue;
+      summary.removed += await deleteCaseloadGrants(
+        db,
+        id,
+        'classlink-sync',
+        now(),
+        'caseload-missing'
+      );
     }
   }
   return summary;

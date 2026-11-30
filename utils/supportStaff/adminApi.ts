@@ -57,3 +57,8 @@ export const respondSupportStaffRequests = (input: {
   call<typeof input, { changed: number }>('respondSupportStaffRequestsV1')(
     input
   ).then((r) => r.data);
+
+export const setTeacherNotice = (teacherNotice: SupportStaffTeacherNotice) =>
+  call<{ teacherNotice: SupportStaffTeacherNotice }, unknown>(
+    'setSupportStaffNoticeV1'
+  )({ teacherNotice });

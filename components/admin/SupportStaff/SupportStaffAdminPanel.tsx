@@ -1,6 +1,6 @@
 import React, { useContext, useEffect, useMemo, useState } from 'react';
 import { FirebaseError } from 'firebase/app';
-import { doc, onSnapshot, setDoc } from 'firebase/firestore';
+import { doc, onSnapshot } from 'firebase/firestore';
 import { Trash2 } from 'lucide-react';
 import { db } from '@/config/firebase';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
@@ -14,6 +14,7 @@ import {
   findCaseloadStudents,
   listCaseload,
   removeCaseload,
+  setTeacherNotice,
   type CaseloadStudentHit,
 } from '@/utils/supportStaff/adminApi';
 import {
@@ -154,11 +155,7 @@ export const SupportStaffAdminPanel: React.FC = () => {
   const saveNotice = async (next: SupportStaffTeacherNotice) => {
     setNotice(next);
     try {
-      await setDoc(
-        doc(db, 'admin_settings', SUPPORT_STAFF_SETTINGS_DOC),
-        { teacherNotice: next },
-        { merge: true }
-      );
+      await setTeacherNotice(next);
     } catch (err) {
       setError(errorText(err));
     }
@@ -222,6 +219,7 @@ export const SupportStaffAdminPanel: React.FC = () => {
       )
       .sort(
         (a, b) =>
+          Number(a.studentName === null) - Number(b.studentName === null) ||
           compareNameText(a.studentName ?? '', b.studentName ?? '') ||
           a.staffEmail.localeCompare(b.staffEmail)
       );

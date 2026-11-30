@@ -1,7 +1,7 @@
 // Support staff admin route (S7-S10, S13): by-student caseload entries, their expansion into grants, and the nightly refresh.
 import axios from 'axios';
 import { HttpsError } from 'firebase-functions/v2/https';
-import type { Firestore } from 'firebase-admin/firestore';
+import type { Firestore, Transaction } from 'firebase-admin/firestore';
 import {
   OPERATOR_ORG_ID,
   isRevokedMemberStatus,
@@ -26,6 +26,7 @@ import {
   supportStaffGrantId,
   type SupportStaffCaseloadEntry,
   type SupportStaffGrant,
+  type SupportStaffLogEntry,
   type SupportStaffTeacherNotice,
 } from './shared.gen';
 
@@ -213,6 +214,42 @@ async function desiredGrants(
   return out;
 }
 
+type TxOp = (tx: Transaction) => void;
+
+/** Commits ops in transactions of at most 200 ops (400 writes), each aborting if the caseload entry is gone or replaced. */
+async function commitWhileEntryLive(
+  db: Firestore,
+  caseloadId: string,
+  entry: SupportStaffCaseloadEntry,
+  ops: TxOp[]
+): Promise<boolean> {
+  const ref = db.collection(SUPPORT_STAFF_CASELOAD_COLLECTION).doc(caseloadId);
+  for (let i = 0; i < ops.length; i += 200) {
+    const chunk = ops.slice(i, i + 200);
+    const live = await db.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      if (
+        !snap.exists ||
+        snap.get('addedAt') !== entry.addedAt ||
+        snap.get('schoolYear') !== entry.schoolYear
+      )
+        return false;
+      chunk.forEach((op) => op(tx));
+      return true;
+    });
+    if (!live) return false;
+  }
+  return true;
+}
+
+const logOp =
+  (db: Firestore, entry: Omit<SupportStaffLogEntry, 'schoolYear'>): TxOp =>
+  (tx) =>
+    tx.create(db.collection(SUPPORT_STAFF_LOG_COLLECTION).doc(), {
+      ...entry,
+      schoolYear: schoolYearOf(entry.at),
+    });
+
 /** Brings one caseload entry's admin grants in line with ClassLink. Throws before any write when a lookup fails, so an outage never prunes. */
 export async function expandCaseload(
   db: Firestore,
@@ -221,23 +258,35 @@ export async function expandCaseload(
   entry: SupportStaffCaseloadEntry,
   notice: SupportStaffTeacherNotice,
   actorEmail: string,
-  now: number
+  now: number,
+  via: 'add' | 'sync' = 'sync'
 ): Promise<ExpandResult> {
   const desired = await desiredGrants(db, deps, entry);
+  const year = schoolYearOf(now);
   const grants = db.collection(SUPPORT_STAFF_GRANTS_COLLECTION);
-  const [existing, targets] = await Promise.all([
+  const [existingSnap, targets] = await Promise.all([
     grants.where('caseloadId', '==', caseloadId).get(),
     desired.size > 0
       ? db.getAll(...[...desired.keys()].map((id) => grants.doc(id)))
       : Promise.resolve([]),
   ]);
-  const via = actorEmail === entry.addedByEmail ? 'add' : 'sync';
-  const batch = db.batch();
+  const existing = existingSnap.docs.filter(
+    (d) => d.get('schoolYear') === year
+  );
+  // An empty class list is only believed when ClassLink no longer knows the student.
+  if (
+    desired.size === 0 &&
+    existing.length > 0 &&
+    (await deps.fetchStudent(entry.studentSourcedId)) !== null
+  ) {
+    throw new Error('ClassLink listed no classes for a known student');
+  }
+  const ops: TxOp[] = [];
   let added = 0;
   let removed = 0;
   for (const snap of targets) {
-    // A teacher-added grant for the same student wins; a declined admin grant stays declined.
-    if (snap.exists) continue;
+    // A teacher-added grant wins and a declined or self-removed admin grant stays; last year's doc counts as absent.
+    if (snap.exists && snap.get('schoolYear') === year) continue;
     const g = desired.get(snap.id);
     if (!g) continue;
     const grant: SupportStaffGrant = {
@@ -246,43 +295,48 @@ export async function expandCaseload(
       caseloadId,
       addedByEmail: entry.addedByEmail,
       addedAt: now,
-      schoolYear: schoolYearOf(now),
+      schoolYear: year,
       ...adminGrantApproval(notice),
     };
-    batch.create(snap.ref, grant);
-    addLogEntry(db, batch, {
-      action: 'grant-added',
-      actorEmail,
-      at: now,
-      staffEmail: g.staffEmail,
-      teacherUid: g.teacherUid,
-      classlinkClassId: g.classlinkClassId,
-      studentSourcedId: g.studentSourcedId,
-      detail: { route: 'admin', approval: grant.approval, via },
-    });
+    ops.push((tx) => tx.set(snap.ref, grant));
+    ops.push(
+      logOp(db, {
+        action: 'grant-added',
+        actorEmail,
+        at: now,
+        staffEmail: g.staffEmail,
+        teacherUid: g.teacherUid,
+        classlinkClassId: g.classlinkClassId,
+        studentSourcedId: g.studentSourcedId,
+        detail: { route: 'admin', approval: grant.approval, via },
+      })
+    );
     added += 1;
   }
-  for (const snap of existing.docs) {
+  for (const snap of existing) {
     if (desired.has(snap.id)) continue;
     const g = snap.data() as Partial<SupportStaffGrant>;
-    batch.delete(snap.ref);
-    addLogEntry(db, batch, {
-      action: 'grant-removed',
-      actorEmail,
-      at: now,
-      staffEmail: g.staffEmail ?? entry.staffEmail,
-      teacherUid: g.teacherUid ?? null,
-      classlinkClassId: g.classlinkClassId ?? null,
-      studentSourcedId: entry.studentSourcedId,
-      detail: { route: 'admin', reason: 'class-dropped', via },
-    });
+    ops.push((tx) => tx.delete(snap.ref));
+    ops.push(
+      logOp(db, {
+        action: 'grant-removed',
+        actorEmail,
+        at: now,
+        staffEmail: g.staffEmail ?? entry.staffEmail,
+        teacherUid: g.teacherUid ?? null,
+        classlinkClassId: g.classlinkClassId ?? null,
+        studentSourcedId: entry.studentSourcedId,
+        detail: { route: 'admin', reason: 'class-dropped', via },
+      })
+    );
     removed += 1;
   }
-  if (added + removed > 0) await batch.commit();
-  return { added, removed };
+  if (ops.length === 0) return { added, removed };
+  const live = await commitWhileEntryLive(db, caseloadId, entry, ops);
+  return live ? { added, removed } : { added: 0, removed: 0 };
 }
 
-/** S13: removing a caseload entry removes every grant expanded from it. */
+/** S13: removing a caseload entry removes every grant expanded from it. The entry goes first, so a running expansion aborts. */
 export async function removeCaseload(
   db: Firestore,
   caseloadId: string,
@@ -290,55 +344,64 @@ export async function removeCaseload(
   now: number
 ): Promise<number> {
   const ref = db.collection(SUPPORT_STAFF_CASELOAD_COLLECTION).doc(caseloadId);
-  const [entrySnap, grantSnap] = await Promise.all([
-    ref.get(),
-    db
-      .collection(SUPPORT_STAFF_GRANTS_COLLECTION)
-      .where('caseloadId', '==', caseloadId)
-      .get(),
-  ]);
-  if (!entrySnap.exists) return 0;
-  const entry = entrySnap.data() as SupportStaffCaseloadEntry;
-  // 2 writes per grant plus 2 for the entry stay under the 500-write batch cap.
-  const batches = [db.batch()];
-  let writes = 0;
-  const current = () => {
-    if (writes >= 480) {
-      batches.push(db.batch());
-      writes = 0;
-    }
-    writes += 2;
-    return batches[batches.length - 1];
-  };
-  for (const snap of grantSnap.docs) {
-    const g = snap.data() as Partial<SupportStaffGrant>;
-    const b = current();
-    b.delete(snap.ref);
-    addLogEntry(db, b, {
-      action: 'grant-removed',
+  const entry = await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) return null;
+    const e = snap.data() as SupportStaffCaseloadEntry;
+    tx.delete(ref);
+    logOp(db, {
+      action: 'caseload-removed',
       actorEmail,
       at: now,
-      staffEmail: entry.staffEmail,
-      teacherUid: g.teacherUid ?? null,
-      classlinkClassId: g.classlinkClassId ?? null,
-      studentSourcedId: entry.studentSourcedId,
-      detail: { route: 'admin', reason: 'caseload-removed' },
-    });
-  }
-  const last = current();
-  last.delete(ref);
-  addLogEntry(db, last, {
-    action: 'caseload-removed',
-    actorEmail,
-    at: now,
-    staffEmail: entry.staffEmail,
-    teacherUid: null,
-    classlinkClassId: null,
-    studentSourcedId: entry.studentSourcedId,
-    detail: { grants: grantSnap.size },
+      staffEmail: e.staffEmail,
+      teacherUid: null,
+      classlinkClassId: null,
+      studentSourcedId: e.studentSourcedId,
+      detail: {},
+    })(tx);
+    return e;
   });
-  for (const b of batches) await b.commit();
-  return grantSnap.size;
+  if (!entry) return 0;
+  return deleteCaseloadGrants(
+    db,
+    caseloadId,
+    actorEmail,
+    now,
+    'caseload-removed'
+  );
+}
+
+/** Deletes every grant carrying `caseloadId`, 200 at a time, with a record entry each. */
+export async function deleteCaseloadGrants(
+  db: Firestore,
+  caseloadId: string,
+  actorEmail: string,
+  now: number,
+  reason: string
+): Promise<number> {
+  const snap = await db
+    .collection(SUPPORT_STAFF_GRANTS_COLLECTION)
+    .where('caseloadId', '==', caseloadId)
+    .get();
+  for (let i = 0; i < snap.docs.length; i += 200) {
+    const batch = db.batch();
+    for (const d of snap.docs.slice(i, i + 200)) {
+      const g = d.data() as Partial<SupportStaffGrant>;
+      batch.delete(d.ref);
+      addLogEntry(db, batch, {
+        action: 'grant-removed',
+        actorEmail,
+        at: now,
+        staffEmail: g.staffEmail ?? null,
+        teacherUid: g.teacherUid ?? null,
+        classlinkClassId: g.classlinkClassId ?? null,
+        studentSourcedId: g.studentSourcedId ?? null,
+        detail: { route: 'admin', reason },
+      });
+    }
+    await batch.commit();
+  }
+  return snap.size;
 }
 
 export async function readNoticeSetting(
@@ -482,8 +545,7 @@ export function liveAdminRouteDeps(
       const classes = await fetchOneRosterPages<{ sourcedId?: string }>(
         `${base}/students/${encodeURIComponent(sourcedId)}/classes`,
         'classes',
-        creds,
-        true
+        creds
       );
       if (!classes) throw new Error('student class list truncated');
       return classes

@@ -531,5 +531,6 @@ export {
   listSupportStaffRequestsV1,
   removeSupportStaffCaseloadV1,
   respondSupportStaffRequestsV1,
+  setSupportStaffNoticeV1,
   syncSupportStaffCaseloads,
 } from './supportStaff/adminRouteCallables';

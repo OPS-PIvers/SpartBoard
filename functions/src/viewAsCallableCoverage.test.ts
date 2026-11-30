@@ -51,6 +51,7 @@ const CALLABLE_MODES: Record<string, Mode> = {
   addSupportStaffCaseloadV1: 'write',
   removeSupportStaffCaseloadV1: 'write',
   respondSupportStaffRequestsV1: 'write',
+  setSupportStaffNoticeV1: 'write',
   applyPaperNewerScanV1: 'write',
   removeSupportStaffV1: 'write',
   openWritingV1: 'write',
