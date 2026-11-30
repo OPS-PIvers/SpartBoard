@@ -113,7 +113,7 @@ import {
   driveStimulusUploader,
   type ExtractedImage,
 } from '@/utils/quizDocumentImport';
-import { MAX_DOCUMENT_PAGES } from '@/utils/quizDocumentImport/limits';
+import { needsWordExport } from '@/utils/quizDocumentImport/limits';
 import { readTestAndKey } from '@/utils/quizDocumentImport/readTestAndKey';
 import { fetchImageThroughServer } from '@/utils/quizDocumentImport/remoteImageFetcher';
 import { CartridgeBankImportModal } from './components/CartridgeBankImportModal';
@@ -482,8 +482,8 @@ const TeacherQuizWidget: React.FC<{
     ) {
       const { pdfPageCount } =
         await import('@/utils/quizDocumentImport/pdfBrowserDeps');
-      const pages = await pdfPageCount(downloaded.blob).catch(() => 0);
-      if (pages > MAX_DOCUMENT_PAGES) {
+      const { blob } = downloaded;
+      if (await needsWordExport(() => pdfPageCount(blob))) {
         downloaded = await getDriveDocumentAsBlob(picked.id, 'docx');
       }
     }

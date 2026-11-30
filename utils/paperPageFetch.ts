@@ -106,15 +106,22 @@ export function createKeptPageLoader(deps: KeptPageLoaderDeps): KeptPageLoader {
   };
 }
 
+/** How long one Drive page may take before it counts as missing. */
+export const DRIVE_PAGE_TIMEOUT_MS = 30_000;
+
 /** A Drive reader that hands back object URLs, turned into one that hands back Blobs. */
 export function driveBlobReader(
   resolveDriveFile: (driveFileId: string) => Promise<string>
 ): (driveFileId: string) => Promise<Blob> {
   return async (driveFileId) => {
     const url = await resolveDriveFile(driveFileId);
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), DRIVE_PAGE_TIMEOUT_MS);
     try {
-      return await (await fetch(url)).blob();
+      const res = await fetch(url, { signal: abort.signal });
+      return await res.blob();
     } finally {
+      clearTimeout(timer);
       if (url.startsWith('blob:')) URL.revokeObjectURL(url);
     }
   };
