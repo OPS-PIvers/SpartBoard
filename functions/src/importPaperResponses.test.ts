@@ -1533,7 +1533,7 @@ describe('handleImportPaperResponses, handwritten answers (layoutVersion 2)', ()
       });
     });
 
-    it("keeps the answer when the teacher graded by rubric on a score-row question", async () => {
+    it('keeps the answer when the teacher graded by rubric on a score-row question', async () => {
       const { docs } = await callV2(scoredDocs(), [scored(3)]);
       (docs[RESP].grading as Record<string, Doc>).q2 = {
         pointsAwarded: 3,
