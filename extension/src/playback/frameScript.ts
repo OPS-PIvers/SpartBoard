@@ -81,6 +81,8 @@ export function perform(
     changed(el);
     return true;
   }
+  // A check never types a password, whatever its step was given.
+  if (el instanceof HTMLInputElement && el.type === 'password') return false;
   if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
     el.focus();
     setNative(el, value);

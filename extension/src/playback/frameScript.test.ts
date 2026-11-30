@@ -103,6 +103,13 @@ describe("an author's check doing a step", () => {
     expect(select.value).toBe('p3');
   });
 
+  it('never types into a password field', () => {
+    document.body.innerHTML = '<input type="password">';
+    const field = document.querySelector('input')!;
+    expect(perform(field, 'type', 'hunter2')).toBe(false);
+    expect(field.value).toBe('');
+  });
+
   it('does nothing for a step that is only looked at', () => {
     document.body.innerHTML = '<button>Load more</button>';
     const clicked = vi.fn();
