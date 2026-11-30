@@ -3,8 +3,10 @@
 _Audit model: claude-sonnet-4-6_
 _Action model: claude-opus-4-6_
 _Audit cadence: weekly — Monday_
-_Last audited: 2026-11-23_
+_Last audited: 2026-11-30_
 _Last action: 2026-10-19 — Claude MCP connector: added `functions/src/mcp/tools.test.ts` (34 tests); the HIGH item is resolved and moved to Completed. Prior: 2026-10-12 — `quizTools.test.ts`; 2026-10-05 — `videoTools.test.ts`; 2026-09-28 — auth gate, write-budget/revision infra._
+
+_2026-11-30: Weekly audit (Monday) vs dev-paul `ff7e07f29`. Full `pnpm test` NOT run (CLAUDE.md forbids full-repo test runs locally; CI shards it). Filename-based gap scan (no `tests/<dir>/<name>.test.*` or colocated test) lists many utils/hooks without a same-named test (e.g. utils: `quizScoreOnSubmit`, `studentResponseDoc`, `miniAppGrading`, `stableStringify`; hooks: `useQuiz`, `useWritingPiece`, `useQuizSession`, `useVideoActivitySession`, `usePlcMeetings`); many are likely covered indirectly via integration tests, so this is a heuristic. Widget directories without tests: BlendingBoard, CarRiderPro, MathToolInstance, MathTools, Onboarding, WorkSymbols. No new Open items filed (heuristic only; high-value candidates: `useQuizSession`, `useWritingPiece`, `useVideoActivitySession`)._
 
 _2026-11-23: Weekly audit (Monday). `pnpm test --run` hit the 560s sandbox timeout with no FAIL lines in ~940 completed lines, so the result is inconclusive; CI runs the full gate. Coverage gap items unchanged. 0 new issues._
 

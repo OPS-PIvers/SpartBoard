@@ -3,8 +3,10 @@
 _Audit model: claude-sonnet-4-6_
 _Action model: claude-opus-4-6_
 _Audit cadence: weekly — Monday_
-_Last audited: 2026-11-23_
+_Last audited: 2026-11-30_
 _Last action: 2026-08-30 (starterPacks `notDeactivated()` gate, via nightly debugger routine)_
+
+_2026-11-30: Weekly audit (Monday) vs dev-paul `ff7e07f29` (`firestore.rules` 6026 lines). Of 125 collection names found in code, 11 never appear in the rules (`ai_usage_refunds`, `focus_class_locks`, `mcp_oauth_codes`, `notesJobs`, `paper_reword_log`, `peer_links`, `plcCreators`, `plc_recompute_failures`, `poll_voter_salts`, `recompute_failures`, `student_sections`) — same set as prior audits: server-only (Admin SDK) collections covered by the default-deny catch-all, so not exposed. No HIGH findings._
 
 _2026-11-23: Weekly audit (Monday). 119 distinct collection()/collectionGroup() names in components/context/hooks/utils/functions src each map to a match block in `firestore.rules`; none unprotected. 0 new issues._
 

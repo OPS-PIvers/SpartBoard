@@ -3,8 +3,10 @@
 _Audit model: claude-sonnet-4-6_
 _Action model: claude-opus-4-6_
 _Audit cadence: daily_
-_Last audited: 2026-11-29_
+_Last audited: 2026-11-30_
 _Last action: never_
+
+_2026-11-30: Daily audit (Monday) vs dev-paul `ff7e07f29`. `pnpm type-check` exit 0. `pnpm lint`: `lint:app` and `lint:functions` clean; `lint:extension` reported 1736 errors, all `no-unsafe-*` in `extension/` — an artifact of the audit worktree having no `extension/node_modules` ("node_modules missing"), not a code regression; extension lint not independently verified. 0 new issues._
 
 _2026-11-29: Daily audit (Sunday), against `origin/dev-paul` (`15eef0333`) worktree with root and `functions/` node_modules symlinked in. `pnpm type-check` exit 0. `pnpm lint`: `lint:app` passed and `lint:functions` exit 0 (an initial run without `functions/node_modules` showed ~5.5k unsafe-any errors that were all unresolved-module artifacts, not code issues). 0 new issues._
 
