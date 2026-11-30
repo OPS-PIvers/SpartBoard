@@ -17,6 +17,9 @@ const LINE_HEIGHT = 1.25;
 const STACK_GAIN = 1.1;
 const MAX_GROW = 1.6;
 const MAX_FIT_PASSES = 4;
+// Each instrument leaves this much of its cell clear around it.
+const FILL_H = 0.84;
+const FILL_W = 0.9;
 const NO_SCALES: Record<string, number> = {};
 
 type Group = 'sun' | 'wind' | 'wet' | 'air' | 'moon';
@@ -46,8 +49,8 @@ const DRAWING_EM: Partial<Record<Group, number>> = {
 const HEADLINE_EM: Record<Group, number> = {
   sun: 0,
   wind: 1.3,
-  wet: 1.5,
-  air: 1.2,
+  wet: 1.9,
+  air: 1.7,
   moon: 0.8,
 };
 
@@ -188,8 +191,8 @@ const fitRatios = (grid: HTMLElement) => {
     const style = getComputedStyle(cell);
     const padX = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
     ratios[cell.dataset.cell ?? ''] = Math.min(
-      (cell.clientHeight * 0.94) / inner.offsetHeight,
-      (cell.clientWidth - padX) / inner.offsetWidth
+      (cell.clientHeight * FILL_H) / inner.offsetHeight,
+      ((cell.clientWidth - padX) * FILL_W) / inner.offsetWidth
     );
   });
   return ratios;
@@ -250,16 +253,18 @@ export const WeatherDetailsLayout: React.FC<{
   // Stacked puts each reading's label above its value, trading height for width.
   const lineHeightEm = (g: Group, stacked: boolean) =>
     g === 'sun'
-      ? (SUN_LABEL_EM + SUN_VALUE_EM) * LINE_HEIGHT
+      ? (stacked ? SUN_LABEL_EM + SUN_VALUE_EM : SUN_VALUE_EM) * LINE_HEIGHT
       : SUB_EM * LINE_HEIGHT * (stacked ? 2 : 1);
   const lineWidthEm = (g: Group, r: DetailRow, stacked: boolean) => {
     const labelLen = label(r.field).length;
     const valueLen = displayValue(r).length;
     if (g === 'sun')
-      return Math.max(
-        labelLen * 0.6 * SUN_LABEL_EM,
-        valueLen * 0.62 * SUN_VALUE_EM
-      );
+      return stacked
+        ? Math.max(
+            labelLen * 0.6 * SUN_LABEL_EM,
+            valueLen * 0.62 * SUN_VALUE_EM
+          )
+        : labelLen * 0.6 * SUN_LABEL_EM + 0.3 + valueLen * 0.62 * SUN_VALUE_EM;
     return (
       (stacked ? Math.max(labelLen, valueLen) : labelLen + 1 + valueLen) *
       0.6 *
@@ -439,8 +444,8 @@ export const WeatherDetailsLayout: React.FC<{
     const sunLine = (row: DetailRow) => (
       <div
         key={row.field}
-        className="whitespace-nowrap"
-        style={{ lineHeight: LINE_HEIGHT }}
+        className={`whitespace-nowrap ${stacked ? '' : 'flex items-baseline'}`}
+        style={{ lineHeight: LINE_HEIGHT, gap: `${0.3 * b}px` }}
       >
         <div
           className="font-medium"
@@ -561,7 +566,7 @@ export const WeatherDetailsLayout: React.FC<{
         data-testid={`weather-instrument-${g.id}`}
         className="flex flex-col items-center justify-center text-center min-h-0 min-w-0 overflow-hidden"
         style={{
-          padding: `0 ${0.2 * b}px`,
+          padding: `0 ${0.5 * b}px`,
           borderLeft: i ? `1px solid ${rule}` : undefined,
         }}
       >
