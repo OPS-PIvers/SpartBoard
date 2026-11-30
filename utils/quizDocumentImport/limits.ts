@@ -57,3 +57,14 @@ export function assertWithinPageLimit(
     );
   }
 }
+
+/** Whether a Google Doc's PDF export is too long, or unreadable, for the plain reader; the Word export has no page limit. */
+export async function needsWordExport(
+  countPages: () => Promise<number>
+): Promise<boolean> {
+  try {
+    return (await countPages()) > MAX_DOCUMENT_PAGES;
+  } catch {
+    return true;
+  }
+}
