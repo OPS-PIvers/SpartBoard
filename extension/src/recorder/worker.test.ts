@@ -844,6 +844,74 @@ describe('recorder worker Page bar', () => {
     expect(chromeFake.tabs.create).not.toHaveBeenCalled();
   });
 
+  it('records clicks into the tour as they are made, then Done goes back to SpartBoard with the count', async () => {
+    panel.open = false;
+    const { worker, chromeFake, store, send } = await setup();
+    const { post, posted } = await attach(worker);
+    post({ type: 'recorder/record', setId: 't1', url: TAB_URL, n: 2 });
+    await vi.waitFor(() =>
+      expect(store['recorder.bar']).toMatchObject({ record: true, n: 2 })
+    );
+    // A recording fixes nothing.
+    expect(store['recorder.pick']).toBeUndefined();
+    const site = { tab: SITE, frameId: 0 };
+    // Done before Start recording does nothing.
+    await send({ type: 'rec/barDone' }, { tab: { id: 9 }, frameId: 0 });
+    await send({ type: 'rec/barPick' }, site);
+    await vi.waitFor(() => expect(store['recorder.tabId']).toBe(21));
+    chromeFake.tabs.get.mockResolvedValue({
+      id: 21,
+      windowId: 3,
+      active: true,
+      url: TAB_URL,
+    });
+    await send(click, site);
+    await send(click, site);
+    await vi.waitFor(() =>
+      expect(posted.filter((m) => m.type === 'recorder/step')).toHaveLength(2)
+    );
+    // Still recording after each step, with the count shown on the bar.
+    expect(store['recorder.tabId']).toBe(21);
+    await vi.waitFor(() =>
+      expect(chromeFake.tabs.sendMessage).toHaveBeenCalledWith(
+        21,
+        { type: 'rec/barCount', count: 2 },
+        { frameId: 0 }
+      )
+    );
+    await send({ type: 'rec/barDone' }, site);
+    await vi.waitFor(() =>
+      expect(posted.at(-1)).toEqual({
+        type: 'recorder/record-ended',
+        setId: 't1',
+        added: 2,
+        failed: false,
+      })
+    );
+    expect(store['recorder.bar']).toBeUndefined();
+    expect(store['recorder.tabId']).toBeUndefined();
+    await vi.waitFor(() =>
+      expect(chromeFake.tabs.update).toHaveBeenLastCalledWith(4, {
+        active: true,
+      })
+    );
+  });
+
+  it('says so when the page to record on cannot be opened', async () => {
+    const { worker, chromeFake } = await setup();
+    const { post, posted } = await attach(worker);
+    chromeFake.tabs.create.mockRejectedValueOnce(new Error('no'));
+    post({ type: 'recorder/record', setId: 't1', url: TAB_URL, n: 0 });
+    await vi.waitFor(() =>
+      expect(posted.at(-1)).toEqual({
+        type: 'recorder/record-ended',
+        setId: 't1',
+        added: 0,
+        failed: true,
+      })
+    );
+  });
+
   it('takes the bar away when its tour closes', async () => {
     const { worker, chromeFake, store } = await setup();
     const { post, close } = await attach(worker);

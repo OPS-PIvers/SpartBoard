@@ -62,6 +62,8 @@ button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 interface Pill {
   /** Shows that the next click is the pick; a plain Recording pill ignores it. */
   arm?: () => void;
+  /** Shows how many steps a recording has added. */
+  count?: (n: number) => void;
   remove: () => void;
   /** Resolves once the change has painted, so a screenshot taken after it is right. */
   setShown: (shown: boolean) => Promise<void>;
@@ -104,7 +106,7 @@ function showPill(): Pill {
   };
 }
 
-const send = (type: 'rec/barPick' | 'rec/barCancel') => {
+const send = (type: 'rec/barPick' | 'rec/barCancel' | 'rec/barDone') => {
   try {
     void chrome.runtime.sendMessage({ type }).catch(() => undefined);
   } catch {
@@ -112,7 +114,7 @@ const send = (type: 'rec/barPick' | 'rec/barCancel') => {
   }
 };
 
-/** The top frame's Page bar for a fix: what is being fixed, what to do now, and Pick the control or Cancel. */
+/** The top frame's Page bar: what is being fixed or recorded, what to do now, and the buttons for it. */
 function showFixBar(fix: FixBarConfig): Pill {
   if (window !== window.top)
     return { remove: () => undefined, setShown: () => Promise.resolve() };
@@ -132,14 +134,19 @@ function showFixBar(fix: FixBarConfig): Pill {
   const what = document.createElement('span');
   what.className = 'what';
   const name = fix.title.trim();
-  what.textContent = `${fix.retake ? 'Retake' : 'Fix'} step ${fix.n}${name ? ` in ${name}` : ''}`;
+  const tour = name ? ` in ${name}` : '';
+  what.textContent = fix.record
+    ? fix.n > 0
+      ? `Record after step ${fix.n}${tour}`
+      : `Record steps${tour}`
+    : `${fix.retake ? 'Retake' : 'Fix'} step ${fix.n}${tour}`;
   const how = document.createElement('span');
   how.className = 'how';
   text.append(what, how);
   const go = document.createElement('button');
   go.type = 'button';
   go.className = 'go';
-  go.textContent = 'Pick the control';
+  go.textContent = fix.record ? 'Start recording' : 'Pick the control';
   // Only a real press starts the pick; the page can't press this for the author.
   go.addEventListener('click', (e) => {
     if (e.isTrusted) send('rec/barPick');
@@ -148,22 +155,41 @@ function showFixBar(fix: FixBarConfig): Pill {
   cancel.type = 'button';
   cancel.className = 'cancel';
   cancel.textContent = 'Cancel';
+  let armed = false;
+  // Once a recording has started its steps are already in the tour, so the button ends it.
   cancel.addEventListener('click', (e) => {
-    if (e.isTrusted) send('rec/barCancel');
+    if (e.isTrusted)
+      send(fix.record && armed ? 'rec/barDone' : 'rec/barCancel');
   });
+  const count = (n: number) => {
+    how.textContent =
+      n === 0
+        ? 'Click through the steps on the page.'
+        : `Added ${n} ${n === 1 ? 'step' : 'steps'}.`;
+  };
   const arm = () => {
+    armed = true;
+    go.remove();
+    if (fix.record) {
+      cancel.textContent = 'Done';
+      cancel.className = 'go';
+      count(fix.count ?? 0);
+      return;
+    }
     how.textContent = fix.retake
       ? 'Click the same control on the page.'
       : 'Click the right control on the page.';
-    go.remove();
   };
-  how.textContent = 'Get the control on screen. Then press Pick the control.';
+  how.textContent = fix.record
+    ? 'Get the page ready. Then press Start recording.'
+    : 'Get the control on screen. Then press Pick the control.';
   bar.append(text, go, cancel);
   if (fix.armed) arm();
   shadow.append(style, bar);
   document.documentElement.appendChild(host);
   return {
     arm,
+    count: fix.record ? count : undefined,
     remove: () => host.remove(),
     setShown: (shown) => {
       host.setAttribute(
@@ -271,7 +297,8 @@ function start(): () => void {
     else if (isRecorderInternal(msg, 'rec/arm')) {
       armed = true;
       pill.arm?.();
-    } else if (isRecorderInternal(msg, 'rec/blurMode'))
+    } else if (isRecorderInternal(msg, 'rec/barCount')) pill.count?.(msg.count);
+    else if (isRecorderInternal(msg, 'rec/blurMode'))
       shooter.setPicking(msg.on, msg.picks);
     else if (isRecorderInternal(msg, 'rec/shoot')) {
       void shooter.shoot(msg.blur, msg.picks).then(() => reply(true));

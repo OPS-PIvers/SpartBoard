@@ -42,3 +42,40 @@ describe('recorder/fix', () => {
     expect(parseRecorderPortMessage({ ...ended, extra: 1 })).toBeNull();
   });
 });
+
+describe('recorder/record', () => {
+  const record = {
+    type: 'recorder/record',
+    setId: 't1',
+    url: 'https://example.com/course/1',
+    n: 0,
+  };
+
+  it('reads a recording the editor asks for, from the start or after a step', () => {
+    expect(parseRecorderPageMessage(record)).toEqual(record);
+    expect(parseRecorderPageMessage({ ...record, n: 7 })).toEqual({
+      ...record,
+      n: 7,
+    });
+  });
+
+  it.each([
+    ['a page that is not https', { url: 'http://example.com/' }],
+    ['a step number below 0', { n: -1 }],
+    ['an extra field', { stepId: 's1' }],
+  ])('refuses %s', (_name, change) => {
+    expect(parseRecorderPageMessage({ ...record, ...change })).toBeNull();
+  });
+
+  it('reads how a recording ended', () => {
+    const ended = {
+      type: 'recorder/record-ended',
+      setId: 't1',
+      added: 3,
+      failed: false,
+    };
+    expect(parseRecorderPortMessage(ended)).toEqual(ended);
+    expect(parseRecorderPortMessage({ ...ended, added: -1 })).toBeNull();
+    expect(parseRecorderPortMessage({ ...ended, failed: 'no' })).toBeNull();
+  });
+});

@@ -73,7 +73,7 @@ import { useWebTourRecorder, type RecorderLink } from './useWebTourRecorder';
 import { buildTourUrl } from './tourLinks';
 import { useCopyWebTourLink } from './useCopyWebTourLink';
 import { hubStepsOf, pageUrlOf, startUrlOf, type HubStep } from './webTourHub';
-import { PAGE_BAR_PROTOCOL } from './extensionProtocol';
+import { PAGE_BAR_PROTOCOL, RECORD_BAR_PROTOCOL } from './extensionProtocol';
 import { PageField } from './WebConditionFields';
 import {
   canCheckWebTours,
@@ -263,6 +263,8 @@ const WebTourEditorBody: React.FC<{
   // The same step, for the banner that says where new steps go.
   const [recordAt, setRecordAt] = useState<string | null>(null);
   const [notice, setNotice] = useState<TourShellNotice | null>(null);
+  // A recording is under way on the site, from its Page bar.
+  const [onSite, setOnSite] = useState(false);
   // Steps asked to Retake: the site's answer replaces only their picture, not their target.
   const retaking = useRef(new Set<string>());
 
@@ -405,6 +407,16 @@ const WebTourEditorBody: React.FC<{
     title: set.title,
     onStep,
     onRepicked,
+    onRecordEnded: (added, failed) => {
+      setOnSite(false);
+      setStatus(
+        failed
+          ? "The site couldn't be opened. Check the step's page and try again."
+          : added > 0
+            ? `${added} ${added === 1 ? 'step' : 'steps'} added.`
+            : ''
+      );
+    },
     onFixEnded: (stepId, why) => {
       retaking.current.delete(stepId);
       setStatus(
@@ -522,11 +534,35 @@ const WebTourEditorBody: React.FC<{
     focusStepTitle(created.id);
   };
 
+  // Records on the site from its Page bar; false when this extension or tour can't, so the side panel is used.
+  const recordOnSite = (afterId: string | null): boolean => {
+    if (playProtocol < RECORD_BAR_PROTOCOL) return false;
+    const index = afterId ? steps.findIndex((s) => s.id === afterId) : -1;
+    // The page of the nearest recorded step at or before where the new steps go.
+    const near = steps
+      .slice(0, index + 1)
+      .reverse()
+      .find((s) => s.web);
+    const url =
+      (near ? pageUrlOf([near as HubStep], 0) : null) ??
+      startUrlOf(hubStepsOf(steps), set.webStartUrl);
+    if (!url) return false;
+    recorder.record(url, index + 1);
+    setOnSite(true);
+    setStatus(
+      index >= 0
+        ? `Opening the site to record after step ${index + 1}.`
+        : 'Opening the site to record.'
+    );
+    return true;
+  };
+
   const recordFrom = (id: string) => {
     recordAfter.current = id;
     setRecordAt(id);
     setTab('steps');
     select(id);
+    if (recordOnSite(id)) return;
     if (recorder.link !== 'connected') recorder.connect();
   };
 
@@ -556,12 +592,25 @@ const WebTourEditorBody: React.FC<{
   };
 
   const record = () => {
+    if (onSite) {
+      // Closing the link takes the Page bar away; steps already added stay.
+      recorder.disconnect();
+      setOnSite(false);
+      return;
+    }
+    const after = selected?.id ?? null;
+    if (playProtocol >= RECORD_BAR_PROTOCOL) {
+      recordAfter.current = after;
+      setRecordAt(after);
+      setTab('steps');
+      if (recordOnSite(after)) return;
+    }
     if (recorder.link === 'connected') {
       recorder.disconnect();
       return;
     }
-    recordAfter.current = selected?.id ?? null;
-    setRecordAt(selected?.id ?? null);
+    recordAfter.current = after;
+    setRecordAt(after);
     setTab('steps');
     recorder.connect();
   };
@@ -767,6 +816,7 @@ const WebTourEditorBody: React.FC<{
         : null);
   const canCheck = seed?.canCheck ?? extensionCanCheck;
   const canFix = seed?.canFix ?? extensionCanFix;
+  const canSiteRecord = playProtocol >= RECORD_BAR_PROTOCOL;
   const hasLive =
     !!live ||
     (seed?.publish !== undefined
@@ -863,6 +913,9 @@ const WebTourEditorBody: React.FC<{
         ]
       : []),
   ];
+
+  // With the Page bar, an open link only means a fix or recording was asked for; steps arrive while one records.
+  const receiving = canSiteRecord ? onSite : recorder.link === 'connected';
 
   const adapter: TourShellAdapter = {
     kind: 'web',
@@ -999,13 +1052,12 @@ const WebTourEditorBody: React.FC<{
     onAddMessage: addMessage,
     addMessageLabel: 'Add a message',
     onRecord: record,
-    recordLabel:
-      recorder.link === 'connected'
-        ? 'Stop receiving steps'
-        : steps.length > 0
-          ? 'Record from here'
-          : 'Record steps',
-    recording: recorder.link === 'connected',
+    recordLabel: receiving
+      ? 'Stop receiving steps'
+      : steps.length > 0
+        ? 'Record from here'
+        : 'Record steps',
+    recording: receiving,
     anchors: {
       main: mainAnchor,
       play: tourAttr('web-tour-editor.play'),
@@ -1044,12 +1096,16 @@ const WebTourEditorBody: React.FC<{
   });
 
   const recordIndex = recordAt ? steps.findIndex((s) => s.id === recordAt) : -1;
+  const where =
+    recordIndex >= 0 ? `after step ${recordIndex + 1}` : 'at the end';
   const notices = [
-    recorder.link === 'connected'
-      ? `${LINK_COPY.connected} New steps go ${
-          recordIndex >= 0 ? `after step ${recordIndex + 1}` : 'at the end'
-        }.`
-      : LINK_COPY[recorder.link],
+    onSite
+      ? `Recording on the site. New steps go ${where}.`
+      : recorder.link === 'connected'
+        ? canSiteRecord
+          ? ''
+          : `${LINK_COPY.connected} New steps go ${where}.`
+        : LINK_COPY[recorder.link],
     matcher
       ? ''
       : "No class rosters are loaded, so student names can't be found automatically.",

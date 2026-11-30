@@ -50,6 +50,10 @@ export interface FixBarConfig {
   retake: boolean;
   /** Pick the control was pressed, so the next click on the page is the pick. */
   armed: boolean;
+  /** Recording new steps after step `n` (0 for the start) instead of fixing one; every click is a step until Done. */
+  record?: boolean;
+  /** Steps this recording has added so far. */
+  count?: number;
 }
 
 /** A step SpartBoard asked to fix: the next click replaces its target and picture. */
@@ -110,6 +114,10 @@ type InternalSpec = {
   /** The Page bar's Pick the control press, from the top frame. */
   'rec/barPick': Record<string, never>;
   'rec/barCancel': Record<string, never>;
+  /** The Page bar's Done press, ending a recording. */
+  'rec/barDone': Record<string, never>;
+  /** Tells the top frame how many steps the recording has added. */
+  'rec/barCount': { count: number };
   /** Tells every frame the next click is the pick. */
   'rec/arm': Record<string, never>;
   'rec/captured': { capture: RawCapture };
@@ -188,6 +196,8 @@ const CHECKS: {
   'rec/cancelPick': () => true,
   'rec/barPick': () => true,
   'rec/barCancel': () => true,
+  'rec/barDone': () => true,
+  'rec/barCount': (m) => Number.isInteger(m.count) && (m.count as number) >= 0,
   'rec/arm': () => true,
   'rec/captured': (m) => isObj(m.capture),
   'rec/changed': () => true,
