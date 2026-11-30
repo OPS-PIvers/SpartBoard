@@ -10,6 +10,7 @@ import { promptLabel } from '@/utils/quizPromptText';
 import { choicePictureFields } from '@/utils/quizAnswerImages';
 import { plainPromptText } from '@/utils/promptMath';
 import { tourTypeAttr } from '@/config/tourAnchors';
+import { SegmentedControl } from '@/components/common/SegmentedControl';
 import React, {
   useCallback,
   useEffect,
@@ -70,7 +71,7 @@ import {
 import { stimulusLoadErrorMessage } from '@/utils/paperSheetStimulusImages';
 import { shareSheetImagesPrompt } from '@/utils/paperSheetStimulusSharing';
 import { PaperSheetStimuliSection } from './PaperSheetStimuliSection';
-import { PaperPrintPreview } from './PaperPrintPreview';
+import { PaperPrintPreview, type PaperPreviewZoom } from './PaperPrintPreview';
 import {
   BoxImageSelect,
   BoxSizeSelect,
@@ -96,6 +97,7 @@ import {
   PAPER_MAX_BOX_PAGES,
   PAPER_MULTI_PAGE_FEATURE,
   PAPER_PRINT_PREVIEW_FEATURE,
+  PAPER_SCORE_BUBBLES_FEATURE,
   letteredBlanks,
   changedPaperBoxSetup,
   paperBoxImageChoices,
@@ -289,11 +291,17 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
   // The caller already checked the paper sheets rollout and gate; this adds the written-box flag.
   const writtenOn = canAccessFeature(PAPER_HANDWRITTEN_FEATURE);
   const previewOn = canAccessFeature(PAPER_PRINT_PREVIEW_FEATURE);
+  // Every free-response box prints score bubbles where the feature is on.
+  const scoreBubbles =
+    writtenOn && canAccessFeature(PAPER_SCORE_BUBBLES_FEATURE);
   const maxPages = canAccessFeature(PAPER_MULTI_PAGE_FEATURE)
     ? PAPER_MAX_BOX_PAGES
     : 1;
   // Handwritten box sizes are a print choice, so they are picked here rather than in the editor.
   const [boxSizes, setBoxSizes] = useState<Record<string, PaperBoxSize>>({});
+  // Responses only prints bubbles and boxes, with no question text, stimuli or test paper.
+  const [answersOnly, setAnswersOnly] = useState(false);
+  const [previewZoom, setPreviewZoom] = useState<PaperPreviewZoom>('width');
   const [boxStyles, setBoxStyles] = useState<Record<string, PaperBoxStylePick>>(
     {}
   );
@@ -371,20 +379,25 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
       return planPaperVersions(
         quiz,
         resolvedForPrint,
-        { written: writtenOn, fib: true, groups: true },
+        { written: writtenOn, fib: true, groups: true, scoreBubbles },
         { count: formCount, seed: drawSeed }
       );
     } catch {
       return null;
     }
-  }, [resolvedForPrint, quiz, writtenOn, formCount, drawSeed]);
+  }, [resolvedForPrint, quiz, writtenOn, scoreBubbles, formCount, drawSeed]);
   const analysis = useMemo(() => {
     if (versionPlan) return versionPlan.template;
     return promptAnalysis(
       quiz,
-      analyzePaperQuiz(quiz, { written: writtenOn, fib: true, groups: true })
+      analyzePaperQuiz(quiz, {
+        written: writtenOn,
+        fib: true,
+        groups: true,
+        scoreBubbles,
+      })
     );
-  }, [versionPlan, quiz, writtenOn]);
+  }, [versionPlan, quiz, writtenOn, scoreBubbles]);
   const [printing, setPrinting] = useState(false);
   /** Set once an authored quiz's sheets printed; the test paper comes next. */
 
@@ -400,6 +413,7 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
   );
   // Stimuli a printed question uses, fetched now so the test paper prints them on the click.
   const testStimuli = useMemo(() => {
+    if (answersOnly) return [];
     const entries = versionPlan
       ? versionPlan.versions.flatMap((v) => v.analysis.entries)
       : analysis.entries;
@@ -407,14 +421,16 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
       entries.flatMap((e) => questionsById.get(e.questionId)?.stimulusIds ?? [])
     );
     return quizStimuli.filter((s) => used.has(s.id));
-  }, [versionPlan, analysis.entries, questionsById, quizStimuli]);
+  }, [answersOnly, versionPlan, analysis.entries, questionsById, quizStimuli]);
   const testStimulusFiles = usePaperTestStimulusFiles(testStimuli);
   // A long written prompt and its figures print whole above its box, on the box's page.
   const promptIds = useMemo(
     () =>
-      versionPlan?.promptIds ??
-      promptQuestionIds(analysis, questionsById, quizStimuli),
-    [versionPlan, analysis, questionsById, quizStimuli]
+      answersOnly
+        ? new Set<string>()
+        : (versionPlan?.promptIds ??
+          promptQuestionIds(analysis, questionsById, quizStimuli)),
+    [answersOnly, versionPlan, analysis, questionsById, quizStimuli]
   );
   const promptPages = useMemo(
     () => promptPagesFor(promptIds, questionsById, quizStimuli),
@@ -424,11 +440,11 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
   const promptSets = useMemo(
     () => [
       promptPages,
-      ...(versionPlan
+      ...(versionPlan && !answersOnly
         ? printVersionsFor(versionPlan, {}, false).map((v) => v.prompts ?? {})
         : []),
     ],
-    [promptPages, versionPlan]
+    [promptPages, versionPlan, answersOnly]
   );
   // Each prompt prints above its box on one page, so the box page reserves its height.
   const promptRows = useMemo(
@@ -513,7 +529,7 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
       ));
   // Stimuli on the sheet send the questions to a separate test paper.
   const questionTextLayout =
-    sheetStimuli.length === 0 && !headingsNeedTestPaper;
+    !answersOnly && sheetStimuli.length === 0 && !headingsNeedTestPaper;
   const grid = questionTextLayout ? 'questions' : columnsPerPage;
   const printLanguage = group?.translation?.language;
   const printWords = useMemo(
@@ -648,15 +664,17 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
     );
   /** Stem per written question, for the header above its box. */
   const writtenTextsOf = (a: typeof analysis): Record<string, string> =>
-    Object.fromEntries(
-      a.written.flatMap((w) => {
-        const q = questionsById.get(w.questionId);
-        const text = q?.type === 'FIB' ? letteredBlanks(q.text) : q?.text;
-        return text && !sheetPromptIds.has(w.questionId)
-          ? [[w.questionId, text]]
-          : [];
-      })
-    );
+    answersOnly
+      ? {}
+      : Object.fromEntries(
+          a.written.flatMap((w) => {
+            const q = questionsById.get(w.questionId);
+            const text = q?.type === 'FIB' ? letteredBlanks(q.text) : q?.text;
+            return text && !sheetPromptIds.has(w.questionId)
+              ? [[w.questionId, text]]
+              : [];
+          })
+        );
   // Each question-text row is sized to its own stem, so those sheets always print by page map.
   const stemLines = useMemo(() => {
     if (!questionTextLayout) return undefined;
@@ -1093,9 +1111,10 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
     quizTitle: string
   ): PaperPrintJob => {
     // With no question text, each student's packet opens with the test paper, lettered to match their sheet.
-    const testCopies = !stimuliLayout
-      ? paperTestPacketCopies(testPaperJobFor(batch))
-      : null;
+    const testCopies =
+      !stimuliLayout && !answersOnly
+        ? paperTestPacketCopies(testPaperJobFor(batch))
+        : null;
     return {
       batchId: batch.id,
       quizTitle,
@@ -1190,6 +1209,7 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
               batch.choiceOrder ?? {},
               batch.sheetLayout === 'questions'
             ).map((v, k) => {
+              if (answersOnly) return { ...v, writtenTexts: {}, prompts: {} };
               const forSet = stimuliLayout?.sets[k];
               const set = stimuliSets?.[k];
               if (!forSet || !set)
@@ -1272,6 +1292,7 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
         questions: versionPlan ? versionSheetQuestions(versionPlan) : lettered,
         ...(columnsPerPage === 1 ? { columnsPerPage: 1 as const } : {}),
         ...(questionTextLayout ? { sheetLayout: 'questions' as const } : {}),
+        ...(answersOnly ? { answersOnly: true as const } : {}),
         ...(pagePlan?.ok ? { pageMaps: pagePlan.pageMaps } : {}),
         ...(versionPlan
           ? {
@@ -1317,6 +1338,7 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
     printLanguage,
     blockMeasure,
     sheetStimuli,
+    answersOnly,
   ]);
 
   const handlePrint = async () => {
@@ -1354,6 +1376,7 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
         questions: versionPlan ? versionSheetQuestions(versionPlan) : lettered,
         ...(columnsPerPage === 1 ? { columnsPerPage: 1 as const } : {}),
         ...(questionTextLayout ? { sheetLayout: 'questions' as const } : {}),
+        ...(answersOnly ? { answersOnly: true as const } : {}),
         ...(pageMaps ? { pageMaps } : {}),
         ...(versionPlan
           ? {
@@ -1373,6 +1396,7 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
         boxSizes,
         boxStyles,
         questionTextLayout,
+        answersOnly,
       ]);
       const saved = assign ? committedRef.current : null;
       // A saved stack is reused only for the same picks and setup, or once its assignment exists.
@@ -1678,6 +1702,27 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
         </div>
       )}
 
+      <div className="flex flex-col gap-1">
+        <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+          Print
+        </span>
+        <SegmentedControl
+          role="radiogroup"
+          ariaLabel="Print"
+          fullWidth
+          value={answersOnly ? 'sheet' : 'test'}
+          // Once the assignment exists its saved stack is what prints, so the choice stays put.
+          onChange={(v) => {
+            if (lockedFormCount === null) setAnswersOnly(v === 'sheet');
+          }}
+          anchor={tourTypeAttr('quiz-print.print-what', 'quiz')}
+          options={[
+            { value: 'test', label: 'Questions & Responses' },
+            { value: 'sheet', label: 'Responses only' },
+          ]}
+        />
+      </div>
+
       <div
         className={`grid gap-3 ${showChoiceCount ? 'grid-cols-2' : 'grid-cols-1'}`}
       >
@@ -1832,10 +1877,32 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
         : 'Add a question to see the pages.';
   const previewPane = (
     <>
-      <div className="flex items-baseline justify-between gap-3 px-5 pt-4">
-        <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-          Preview
-        </p>
+      <div className="flex items-center justify-between gap-3 px-5 pt-4">
+        <div className="flex items-center gap-2">
+          <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+            Preview
+          </p>
+          <select
+            aria-label="Preview size"
+            value={String(previewZoom)}
+            onChange={(e) => {
+              const v = e.target.value;
+              setPreviewZoom(
+                v === 'page' || v === 'width'
+                  ? v
+                  : (Number(v) as Exclude<PaperPreviewZoom, 'page' | 'width'>)
+              );
+            }}
+            {...tourTypeAttr('quiz-print.preview-zoom', 'quiz')}
+            className="rounded-md border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700"
+          >
+            <option value="page">Whole page</option>
+            <option value="width">Page width</option>
+            <option value="1">100%</option>
+            <option value="1.5">150%</option>
+            <option value="2">200%</option>
+          </select>
+        </div>
         <p className="min-w-0 truncate text-xs text-slate-500">
           {previewFirst
             ? [
@@ -1851,6 +1918,7 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
         pages={previewPages}
         loading={stimuliLoading || sheetImages.loading}
         emptyText={previewEmptyText}
+        zoom={previewZoom}
         className="mt-1 flex-1"
       />
     </>

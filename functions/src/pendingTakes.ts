@@ -23,6 +23,12 @@ function representativeAnswers(answers: unknown[]): Doc[] {
   return [...best.values()];
 }
 
+/** An id shaped like the ones clients mint (UUIDs), safe to use as a Firestore map key. */
+export const isMintedArtifactId = (id: unknown): id is string =>
+  typeof id === 'string' &&
+  /^[A-Za-z0-9_-]{1,128}$/.test(id) &&
+  !/^__.*__$/.test(id);
+
 /** Ids of artifacts in each question's standing take of a completed response still `pending` with no `artifactArchive` entry; a replaced take is the student's to drop. */
 export function pendingArtifactsWithoutArchive(
   data: Doc | undefined
@@ -36,7 +42,7 @@ export function pendingArtifactsWithoutArchive(
     if (!Array.isArray(artifacts)) continue;
     for (const a of artifacts as unknown[]) {
       if (!isDoc(a) || a.uploadState !== 'pending') continue;
-      if (typeof a.id === 'string' && a.id && !(a.id in archive))
+      if (isMintedArtifactId(a.id) && !Object.hasOwn(archive, a.id))
         ids.push(a.id);
     }
   }

@@ -69,6 +69,7 @@ function cleanSection(section: QuizSection): QuizSection {
       ? { chooseCount: count }
       : {}),
     ...(section.stopAfter === true ? { stopAfter: true } : {}),
+    ...(section.keepOrder === true ? { keepOrder: true } : {}),
   };
 }
 
@@ -394,7 +395,7 @@ export function chooseLineFor(
     : `Answer any ${count} of these ${total} questions.`;
 }
 
-/** Shuffles questions inside each section and leaves sectionless runs to shuffle among themselves. */
+/** Shuffles questions inside each section, except a keep-order section, and shuffles sectionless runs among themselves. */
 export function shuffleWithinSections<T extends { id: string }>(
   questions: readonly T[],
   sections: readonly QuizSessionSection[] | undefined,
@@ -408,7 +409,12 @@ export function shuffleWithinSections<T extends { id: string }>(
     if (last && last.key === key) last.items.push(q);
     else groups.push({ key, items: [q] });
   }
-  return groups.flatMap((g, i) => shuffle(g.items, `${g.key}:${i}`));
+  const kept = new Set(
+    sections.filter((s) => s.keepOrder === true).map((s) => s.id)
+  );
+  return groups.flatMap((g, i) =>
+    kept.has(g.key) ? g.items : shuffle(g.items, `${g.key}:${i}`)
+  );
 }
 
 /** Questions each section row owns in `order`: fixed questions plus each bank slot's draw count. */

@@ -4239,6 +4239,7 @@
         "retry": "Retry",
         "transcribeBlank": "Not blank? Transcribe",
         "useNewScan": "Use new scan",
+        "clearOverride": "Clear override",
         "awaitingDrive": "Not in Drive yet",
         "connectDrive": "Connect Drive",
         "edit": "Edit transcript",

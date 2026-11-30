@@ -75,12 +75,28 @@ const SEAT_TX_CONCURRENCY = 10;
 // Keeps a seat's transaction (response, private docs, jobs) far below Firestore's 500 writes.
 const MAX_WRITTEN_PER_SHEET = 100;
 const MAX_PAGE = 63;
+// D15: a question worth more prints no score row.
+const MAX_BUBBLED_SCORE = 99.5;
 // Runaway guard on one chunk's kept pages; entries past it are dropped.
 const MAX_KEPT_PAGES_PER_CALL = MAX_SHEETS_PER_CALL * 10;
 const SCAN_ID_PATTERN = /^[A-Za-z0-9-]{1,64}$/;
 // Mirrors storage.rules for the crop path; older Safari uploads PNG under the same name.
 const CROP_MIMES = ['image/webp', 'image/png'] as const;
 type CropMime = (typeof CROP_MIMES)[number];
+
+const IMPORT_GRADE_KEYS = new Set([
+  'pointsAwarded',
+  'gradedBy',
+  'gradedAt',
+  'paperScore',
+]);
+
+/** A grade only a bubbled score wrote: a rescan may still replace its answer. */
+function isImportOnlyGrade(grade: unknown): boolean {
+  if (!isRecord(grade) || !isRecord(grade.paperScore)) return false;
+  if (grade.pointsAwarded !== grade.paperScore.score) return false;
+  return Object.keys(grade).every((k) => IMPORT_GRADE_KEYS.has(k));
+}
 
 /** Ids a pick on the completed current attempt brought back from passed; a rescan's cleared pick sets them aside again. */
 function revivedPickIds(existing: Record<string, unknown> | null): Set<string> {
@@ -213,12 +229,27 @@ function parseWrittenBox(raw: unknown): ParsedWrittenBox {
   const mimeType = raw.mimeType ?? 'image/webp';
   if (!(CROP_MIMES as readonly unknown[]).includes(mimeType))
     invalid('Unsupported crop type.');
+  const score = raw.score;
+  if (score !== undefined && !isBubbledScore(score))
+    invalid('A written answer has an unreadable score.');
   return {
     questionId: parseId(raw.questionId, 'questionId'),
     page: page as number,
     state: raw.state,
     mimeType: mimeType as CropMime,
+    ...(score !== undefined ? { score } : {}),
   };
+}
+
+/** D6: a whole or half point the bubbles can print; the question's own points are checked once the session is read. */
+function isBubbledScore(value: unknown): value is number {
+  return (
+    typeof value === 'number' &&
+    Number.isFinite(value) &&
+    value >= 0 &&
+    value <= MAX_BUBBLED_SCORE &&
+    Number.isInteger(value * 2)
+  );
 }
 
 function parseWritten(
@@ -454,6 +485,7 @@ function seatMapIndex(
       [...index.written].map(([id, pages]) => [swap(id), pages] as const)
     ),
     image: new Set([...index.image].map(swap)),
+    scored: new Set([...index.scored].map(swap)),
     blanks: new Map([...index.blanks].map(([id, n]) => [swap(id), n] as const)),
   };
 }
@@ -464,6 +496,8 @@ interface BatchMapIndex {
   written: Map<string, number[]>;
   /** Written boxes that printed a custom image: graded from the scan, never transcribed. */
   image: Set<string>;
+  /** Written boxes that printed a score row (`paper-score-bubbles`). */
+  scored: Set<string>;
   /** Fill-in-the-blank boxes: questionId -> write-in lines. */
   blanks: Map<string, number>;
 }
@@ -473,6 +507,7 @@ function indexPageMaps(pageMaps: unknown): BatchMapIndex {
     mc: new Set(),
     written: new Map(),
     image: new Set(),
+    scored: new Set(),
     blanks: new Map(),
   };
   if (!Array.isArray(pageMaps)) return index;
@@ -488,6 +523,7 @@ function indexPageMaps(pageMaps: unknown): BatchMapIndex {
           map.page,
         ]);
         if (item.style === 'image') index.image.add(item.questionId);
+        if (isRecord(item.score)) index.scored.add(item.questionId);
         const blanks = cleanBlanks(item.blanks);
         if (blanks) index.blanks.set(item.questionId, blanks);
       }
@@ -573,11 +609,23 @@ export async function handleImportPaperResponses(
     assignment.writtenOnPaper === true &&
     assignment.paperBatchId === input.batchId;
 
+  const publicQuestions: unknown[] = Array.isArray(session.publicQuestions)
+    ? session.publicQuestions
+    : [];
   const questionIds = new Set(
-    (Array.isArray(session.publicQuestions) ? session.publicQuestions : [])
+    publicQuestions
       .map((q: unknown) => (isRecord(q) ? q.id : undefined))
       .filter((id: unknown): id is string => typeof id === 'string')
   );
+  // A written question's max score; mirrors the grader's `question.points ?? 1`.
+  const pointsById = new Map<string, number>();
+  for (const q of publicQuestions) {
+    if (isRecord(q) && typeof q.id === 'string')
+      pointsById.set(
+        q.id,
+        typeof q.points === 'number' && Number.isFinite(q.points) ? q.points : 1
+      );
+  }
   const mapIndex = batchV2 ? indexPageMaps(batch.pageMaps) : null;
 
   const versionBySeat = new Map<number, SeatVersion>();
@@ -612,6 +660,13 @@ export async function handleImportPaperResponses(
       if (!seatIndex?.written.get(box.questionId)?.includes(box.page))
         invalid('A written answer is not a box on that page of this batch.');
       if (seatIndex?.image.has(box.questionId)) box.noTranscript = true;
+      if (box.score !== undefined) {
+        // D6: only a row this seat's sheet printed, and never above the served question's points (D13).
+        if (!seatIndex?.scored.has(box.questionId))
+          invalid('A score is not a score row on this batch.');
+        // Points edited after the sheet printed: the box imports ungraded rather than failing the chunk.
+        if (box.score > (pointsById.get(box.questionId) ?? 1)) delete box.score;
+      }
       const blanks = seatIndex?.blanks.get(box.questionId);
       if (blanks) box.blanks = blanks;
     }
@@ -776,6 +831,7 @@ export async function handleImportPaperResponses(
   const written: number[] = [];
   const collisions: ImportPaperCollision[] = [];
   const keptWritten: PaperWrittenImportResult['keptWritten'] = [];
+  const keptScores: NonNullable<PaperWrittenImportResult['keptScores']> = [];
   let jobsCreated = 0;
   let pagesQueued = 0;
   let pagesOverQuota = 0;
@@ -790,6 +846,7 @@ export async function handleImportPaperResponses(
     keptWritten.push(
       ...o.kept.map((questionId) => ({ seat: o.seat, questionId }))
     );
+    keptScores.push(...o.keptScores.map((k) => ({ seat: o.seat, ...k })));
     jobsCreated += o.jobs;
     pagesQueued += o.queued;
     pagesOverQuota += o.overQuota;
@@ -834,6 +891,7 @@ export async function handleImportPaperResponses(
     collisions,
     ...kept,
     keptWritten,
+    ...(keptScores.length > 0 ? { keptScores } : {}),
     jobsCreated,
     pagesQueued,
     pagesOverQuota,
@@ -871,6 +929,8 @@ interface SeatOutcome {
   seat: number;
   collision: ImportPaperCollision | null;
   kept: string[];
+  /** Bubbled scores that differ from a teacher's override; the override stays. */
+  keptScores: { questionId: string; score: number }[];
   jobs: number;
   queued: number;
   overQuota: number;
@@ -1010,6 +1070,7 @@ async function importSeat(
     seat: sheet.seat,
     collision: null,
     kept: [],
+    keptScores: [],
     jobs: 0,
     queued: 0,
     overQuota: 0,
@@ -1045,6 +1106,8 @@ async function importSeat(
       : e
   );
   const grading = isRecord(existing?.grading) ? existing.grading : {};
+  // The latest bubbled score is the default grade; a teacher's different score is an override it never replaces.
+  const paperGrades: Record<string, Record<string, unknown>> = {};
   const written = sheet.written ?? [];
   const privateRef = (questionId: string) =>
     ctx.ref.collection(PAPER_PRIVATE_SUBCOLLECTION).doc(questionId);
@@ -1075,8 +1138,33 @@ async function importSeat(
     // A replay of this same scan (a retried call) leaves its own answers and jobs alone.
     if (priorEntries.some((e) => e.paperScanId === scanId)) return;
     const privateData = privateSnaps[i]?.exists ? privateSnaps[i].data() : null;
-    const graded = grading[box.questionId] != null;
+    const grade = grading[box.questionId];
+    const graded = grade != null && !isImportOnlyGrade(grade);
     const edited = typeof privateData?.editedAt === 'number';
+    if (box.score !== undefined) {
+      const paperScore = { scanId, score: box.score };
+      const prev = isRecord(grade) ? grade : null;
+      const prevPaper = isRecord(prev?.paperScore) ? prev.paperScore : null;
+      const overridden =
+        prev !== null &&
+        (prevPaper === null || prev.pointsAwarded !== prevPaper.score);
+      if (!overridden)
+        paperGrades[box.questionId] = {
+          ...(prev ?? {}),
+          pointsAwarded: box.score,
+          gradedBy: ctx.uid,
+          gradedAt: ctx.now,
+          paperScore,
+        };
+      else {
+        paperGrades[box.questionId] = { ...prev, paperScore };
+        if (prev.pointsAwarded !== box.score)
+          outcome.keptScores.push({
+            questionId: box.questionId,
+            score: box.score,
+          });
+      }
+    }
     if (graded || edited) {
       outcome.kept.push(box.questionId);
       if (privateData)
@@ -1168,17 +1256,23 @@ async function importSeat(
     ctx.coveredPages
   );
   outcome.pagesRecorded = ctx.keptPages?.length ?? 0;
+  const gradeFields =
+    Object.keys(paperGrades).length > 0
+      ? { grading: { ...grading, ...paperGrades } }
+      : {};
   tx.set(
     ctx.ref,
     ctx.hybrid
       ? {
           ...hybridResponseFields(ctx, existing, answers),
           ...pageFields,
+          ...gradeFields,
           // New answers from a scan; the teacher picks which count again.
           countedChoices: admin.firestore.FieldValue.delete(),
         }
       : {
           ...pageFields,
+          ...gradeFields,
           countedChoices: admin.firestore.FieldValue.delete(),
           studentUid,
           pin: sheet.pin,

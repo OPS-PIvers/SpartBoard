@@ -2680,6 +2680,11 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
+  'quiz-editor.choice-shuffle': {
+    label: 'Allow shuffled answer options checkbox in the Quiz editor',
+    perWidgetType: true,
+    panel: true,
+  },
   'quiz-editor.fib-blank': {
     label: 'Blank N answer input in the Quiz editor',
     perField: true,
@@ -3222,6 +3227,11 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
+  'quiz-editor.section-order': {
+    label: '"Question order" menu, section in the Quiz editor',
+    perWidgetType: true,
+    panel: true,
+  },
   'quiz-editor.section-stop': {
     label: '"After this section" menu in the Quiz editor',
     perWidgetType: true,
@@ -3589,6 +3599,16 @@ export const TOUR_ANCHORS = {
   },
   'quiz-import.paper-answer-blank': {
     label: 'Blank answer in Quiz import, by item',
+    perField: true,
+    panel: true,
+  },
+  'quiz-import.paper-score': {
+    label: 'Score field for a doubtful score row in Quiz import, by item',
+    perField: true,
+    panel: true,
+  },
+  'quiz-import.paper-score-ungraded': {
+    label: 'Ungraded button for a doubtful score row in Quiz import, by item',
     perField: true,
     panel: true,
   },
@@ -4204,6 +4224,17 @@ export const TOUR_ANCHORS = {
   },
   'quiz-print.sheet-stimulus-template-field': {
     label: 'Template field checkbox-or-number input in the Quiz widget',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-print.preview-zoom': {
+    label: 'Preview size select in the Quiz widget print',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-print.print-what': {
+    label:
+      'Questions & Responses or Responses only choice in the Quiz widget print',
     perWidgetType: true,
     panel: true,
   },
@@ -5091,6 +5122,12 @@ export const TOUR_ANCHORS = {
   },
   'quiz-grading.full-credit': {
     label: 'Full credit in the Quiz grader',
+    perWidgetType: true,
+    persists: true,
+    panel: true,
+  },
+  'quiz-grading.clear-paper-override': {
+    label: 'Clear override of a paper score in the Quiz grader',
     perWidgetType: true,
     persists: true,
     panel: true,
@@ -7905,6 +7942,11 @@ export const TOUR_ANCHORS = {
     perField: true,
     panel: true,
     rowList: 'plc-print-rosters',
+  },
+  'plc-print.print-what': {
+    label:
+      'Questions & Responses or Responses only choice in the teammate print dialog',
+    panel: true,
   },
   'plc-print.spares': {
     label: 'Spares field in the teammate print dialog',

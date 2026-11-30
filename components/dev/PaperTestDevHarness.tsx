@@ -26,6 +26,7 @@ import type { MonitorStudent } from '@/components/widgets/QuizWidget/components/
 import { resolveQuizAssignment } from '@/utils/questionBanks';
 import { PaperReprintModal } from '@/components/widgets/QuizWidget/components/PaperReprintModal';
 import { PaperGroupReprintModal } from '@/components/widgets/QuizWidget/components/PaperGroupReprintModal';
+import { SCORE_QUIZ, scoreHarnessBatch } from './paperScoreHarnessData';
 import type {
   ClassRoster,
   PaperBatch,
@@ -460,21 +461,26 @@ const PREVIEW_QUIZ: QuizData = {
 };
 
 // ?drive=0 shows the no-Drive hint; ?uploads=fail makes every upload fail.
-const PaperImport: React.FC = () => {
+// `scores` swaps in a page-map batch with score bubbles.
+const PaperImport: React.FC<{ scores?: boolean }> = ({ scores = false }) => {
   const { canAccessFeature } = useAuth();
   const params = new URLSearchParams(window.location.search);
   const failUploads = params.get('uploads') === 'fail';
+  const batch = scores ? scoreHarnessBatch(ROSTERS) : BATCH;
   return (
     <PaperImportModal
-      quiz={QUIZ}
+      quiz={scores ? SCORE_QUIZ : QUIZ}
       uid="mock-user-id"
-      batches={[BATCH]}
+      batches={[batch]}
       rosters={ROSTERS}
-      assignments={[PAPER]}
+      assignments={[{ ...PAPER, paperBatchId: batch.id }]}
       lockedAssignmentId="qa-paper"
       onCreateAssignment={() => Promise.resolve('qa-paper')}
       onImport={(_batchId, _assignmentId, sheets) =>
-        Promise.resolve({ written: sheets.map((s) => s.seat), collisions: [] })
+        Promise.resolve({
+          written: sheets.map((s) => s.seat),
+          collisions: [],
+        })
       }
       onUploadCrop={(path, blob) => {
         // Lets a screenshot script measure what would upload.
@@ -581,7 +587,63 @@ const GROUPS_QUIZ: QuizData = {
   ],
 };
 
+// Written answers worth 4, 12 and 20 points, for score bubbles (needs paper-score-bubbles).
+const PRINT_SCORE_QUIZ: QuizData = {
+  ...PREVIEW_QUIZ,
+  title: 'Cells unit test',
+  stimuli: [],
+  questions: [
+    ...PREVIEW_QUIZ.questions.slice(0, 3),
+    {
+      id: 's1',
+      timeLimit: 0,
+      text: 'Explain how the nucleus controls the cell.',
+      type: 'free-response',
+      correctAnswer: '',
+      incorrectAnswers: [],
+      points: 4,
+      paperBoxSize: 'M',
+    },
+    PREVIEW_QUIZ.questions[3],
+    {
+      id: 's2',
+      timeLimit: 0,
+      text: 'Compare plant and animal cells. Name three differences.',
+      type: 'free-response',
+      correctAnswer: '',
+      incorrectAnswers: [],
+      points: 12,
+      paperBoxSize: 'L',
+    },
+    {
+      id: 's3',
+      timeLimit: 0,
+      text: 'Write a paragraph about how a cell gets energy.',
+      type: 'free-response',
+      correctAnswer: '',
+      incorrectAnswers: [],
+      points: 20,
+      paperBoxSize: 'full',
+    },
+  ],
+};
+
 const VIEWS = {
+  // Needs the paper-print-preview and paper-score-bubbles flags (admins have them).
+  score: () => (
+    <PaperPrintModal
+      quiz={PRINT_SCORE_QUIZ}
+      rosters={ROSTERS}
+      assign={{
+        plcs: [],
+        initialSharing: { plcMode: false, plcId: '' },
+        onCreateAssignment: () => Promise.resolve(),
+      }}
+      onSaveBatch={() => Promise.resolve()}
+      onClose={noop}
+      onError={noop}
+    />
+  ),
   // Needs the paper-print-preview flag (admins have it).
   groups: () => (
     <PaperPrintModal
@@ -862,6 +924,7 @@ const VIEWS = {
     />
   ),
   import: () => <PaperImport />,
+  'import-scores': () => <PaperImport scores />,
   completed: () => <Manager tab="archive" assignments={COMPLETED} />,
   reprint: () => (
     <PaperReprintModal

@@ -1,6 +1,7 @@
 // Registry of every global feature: runtime defaults plus its admin row (docs/plans/shipped/ADMIN_ACCESS_PAGES.md D5).
 import type React from 'react';
 import {
+  CircleDot,
   ClipboardList,
   Copy,
   MonitorPlay,
@@ -30,6 +31,7 @@ import {
   Link2,
   ListChecks,
   Hash,
+  Shuffle,
   Mic,
   Music,
   Music2,
@@ -894,6 +896,22 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     afterLaunch: 'keep',
     widget: 'quiz',
     modalLabel: 'Mark up handwritten answers',
+    group: 'questions',
+    requires: 'paper-handwritten-responses',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  // Score bubbles under written boxes, read on scan import (docs/plans/QUIZ_PAPER_SCORE_BUBBLES.md).
+  'paper-score-bubbles': {
+    label: 'Score bubbles on paper',
+    icon: CircleDot,
+    description:
+      'Teachers bubble a score under each written answer on the printed sheet. Scanning the stack fills in those scores.',
+    stage: 'preview',
+    afterLaunch: 'keep',
+    widget: 'quiz',
+    modalLabel: 'Score bubbles on paper',
     group: 'questions',
     requires: 'paper-handwritten-responses',
     defaultAccessLevel: 'admin',
@@ -1866,6 +1884,19 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'quiz-keep-option-order': {
+    label: 'Answer order per question',
+    icon: Shuffle,
+    description:
+      'A multiple choice question can keep its answer options in order. The other questions still shuffle.',
+    group: 'questions',
+    stage: 'preview',
+    afterLaunch: 'keep',
+    widget: 'quiz',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'assigned-tab': {
     label: 'Assigned tab',
     icon: ClipboardList,
@@ -1936,6 +1967,17 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: ListChecks,
     description:
       'A quiz modification group can answer fewer questions. Scores count only those questions.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'quiz-section-order': {
+    label: 'Quiz: section question order',
+    icon: ListChecks,
+    description:
+      'A quiz section can keep its questions in order when the assignment shuffles questions.',
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',

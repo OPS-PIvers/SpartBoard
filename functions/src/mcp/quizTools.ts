@@ -139,6 +139,19 @@ const questionSchema = z.object({
     .boolean()
     .optional()
     .describe('matching, ordering, choose_all and fill_in_blank with blanks.'),
+  keep_choice_order: z
+    .boolean()
+    .optional()
+    .describe(
+      'multiple_choice and choose_all: true keeps the choices in choices_in_order even when the assignment shuffles answer options (for "All of the above" or ordered numbers). false lets them shuffle; omit to keep the saved setting.'
+    ),
+  choices_in_order: z
+    .array(z.string().max(1000))
+    .max(MA_MAX_OPTIONS * 2)
+    .optional()
+    .describe(
+      'multiple_choice and choose_all: every choice exactly once, in the order students see it. Omit to keep the saved order.'
+    ),
   placeholder: z
     .string()
     .max(200)
@@ -605,7 +618,10 @@ export function registerQuizTools(server: McpServer, ctx: ToolContext): void {
             ...(sections.length > 0
               ? {
                   sections: sections.map(
-                    (s: { title?: string }) => s.title ?? ''
+                    (s: { title?: string; keepOrder?: boolean }) =>
+                      s.keepOrder === true
+                        ? `${s.title ?? ''} (questions stay in order)`
+                        : (s.title ?? '')
                   ),
                   note: 'Sections and question order within them are managed in SpartBoard.',
                 }

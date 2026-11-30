@@ -31,7 +31,11 @@ import {
 import { MAX_SEAT } from './paperSheetMarker';
 import type { PaperSheetEntry } from './paperPageMap';
 import { paperBoxSizeOf, paperBoxStyleOf } from './paperWritten';
-import { rowsFromQuestion } from './quizChoiceRows';
+import {
+  inEditorOrder,
+  keepsOptionOrder,
+  rowsFromQuestion,
+} from './quizChoiceRows';
 import { multiAnswerOptions } from './quizMultiAnswer';
 import { fibBlankCount } from './quizFibBlanks';
 import { lastFirstOrUnnamed } from '@/utils/studentName';
@@ -78,7 +82,12 @@ export const isPlaceholderLetterChoices = (
  */
 export function paperChoiceOrder(
   question: Pick<QuizQuestion, 'correctAnswer' | 'incorrectAnswers'> &
-    Partial<Pick<QuizQuestion, 'type' | 'optionOrder' | 'paperOwnTest'>>
+    Partial<
+      Pick<
+        QuizQuestion,
+        'type' | 'optionOrder' | 'paperOwnTest' | 'keepOptionOrder'
+      >
+    >
 ): string[] {
   const choices = [
     question.correctAnswer,
@@ -94,6 +103,8 @@ export function paperChoiceOrder(
       .map((r) => r.text)
       .slice(0, MAX_CHOICE_COUNT);
   }
+  if (question.keepOptionOrder === true)
+    return inEditorOrder({ ...question, type: 'MC' }, choices);
   if (isTrueFalse(choices)) {
     return [...choices].sort((a) =>
       a.trim().toLowerCase() === 'true' ? -1 : 1
@@ -178,6 +189,8 @@ export interface AnalyzePaperQuizOptions {
   fib?: boolean;
   /** Matching, ordering and choose all print as bubble rows; the sheet then needs page maps. */
   groups?: boolean;
+  /** With `written`: free-response boxes print score bubbles (`paper-score-bubbles`). */
+  scoreBubbles?: boolean;
 }
 
 const GROUP_OF: Partial<Record<QuizQuestion['type'], PaperRowGroup>> = {
@@ -238,9 +251,15 @@ function paperGroupOptions(
  */
 export function paperGroupOrder(
   question: Pick<QuizQuestion, 'type' | 'correctAnswer' | 'incorrectAnswers'> &
-    Partial<Pick<QuizQuestion, 'matchingDistractors'>>
+    Partial<
+      Pick<
+        QuizQuestion,
+        'matchingDistractors' | 'optionOrder' | 'keepOptionOrder'
+      >
+    >
 ): string[] {
   const options = paperGroupOptions(question);
+  if (keepsOptionOrder(question)) return inEditorOrder(question, options);
   const sorted = [...options].sort();
   const rand = seededRandom(`${question.type}\u0001${sorted.join('\u0001')}`);
   const shuffle = (): string[] => {
@@ -331,6 +350,7 @@ export function analyzePaperQuiz(
         label,
         size,
         ...(style !== 'lines' ? { style } : {}),
+        ...(options.scoreBubbles ? { points: question.points ?? 1 } : {}),
       });
       return;
     }
@@ -449,6 +469,8 @@ export interface PaperBatchInput {
   columnsPerPage?: PaperColumns;
   /** Print each row's question text beside its bubbles; overrides `columnsPerPage`. */
   sheetLayout?: 'questions';
+  /** Response sheet only: no question text, stimuli or test paper. */
+  answersOnly?: true;
   /** From `planPaperPages`; stamps the batch layoutVersion 2 so every reader uses the maps. */
   pageMaps?: PaperPageMap[];
   /** Balanced bank-slot versions, dealt in seat order within each class and across the spares (V24). */
@@ -592,6 +614,12 @@ export function planPaperBatch(input: PaperBatchInput): PaperBatchPlan {
       ? { layoutVersion: 2 as const, pageMaps: input.pageMaps }
       : {}),
     ...(input.sheetLayout ? { sheetLayout: input.sheetLayout } : {}),
+    ...(input.answersOnly ? { answersOnly: true as const } : {}),
+    ...(input.pageMaps?.some((m) =>
+      m.items.some((item) => item.kind === 'written' && item.score)
+    )
+      ? { scoreBubbles: true as const }
+      : {}),
     ...(versionCount > 0 ? { versions: input.versions, seatVersions } : {}),
     // Written only when it is not the default, so a batch printed without sheet
     // stimuli is the same document it was before this field existed.

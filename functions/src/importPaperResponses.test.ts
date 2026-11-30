@@ -1337,6 +1337,258 @@ describe('handleImportPaperResponses, handwritten answers (layoutVersion 2)', ()
     ]);
   });
 
+  describe('score bubbles', () => {
+    const ROW = { originMm: { x: 10, y: 100 }, tens: 0, ones: 5 };
+    const scoredDocs = (): Record<string, Doc> => {
+      const docs = v2Docs();
+      docs[`quiz_sessions/${ASSIGNMENT}`] = {
+        teacherUid: UID,
+        publicQuestions: [
+          { id: 'q1' },
+          { id: 'q2', points: 4 },
+          { id: 'q3' },
+          { id: 'q4' },
+        ],
+      };
+      const batch = docs[`users/${UID}/paper_batches/${BATCH}`];
+      const maps = batch.pageMaps as Array<{ items: Doc[] }>;
+      maps[0].items[1] = { ...maps[0].items[1], score: ROW };
+      docs[`users/${UID}/paper_batches/${BATCH}`] = {
+        ...batch,
+        scoreBubbles: true,
+      };
+      return docs;
+    };
+    const scored = (score: unknown, q4: Doc = {}) =>
+      v2Sheet(1, {
+        written: [
+          { questionId: 'q2', page: 1, state: 'ink', score },
+          { questionId: 'q4', page: 2, state: 'blank', ...q4 },
+        ],
+      });
+
+    it('grades an ungraded answer with its bubbled score', async () => {
+      const { result, docs } = await callV2(scoredDocs(), [scored(3.5)]);
+      expect(result.keptScores).toBeUndefined();
+      expect(docs[RESP].grading).toEqual({
+        q2: {
+          pointsAwarded: 3.5,
+          gradedBy: UID,
+          gradedAt: NOW,
+          paperScore: { scanId: SCAN, score: 3.5 },
+        },
+      });
+      const q2 = (docs[RESP].answers as Doc[]).find(
+        (a) => a.questionId === 'q2'
+      );
+      expect(q2).toMatchObject({
+        paperScanId: SCAN,
+        paperTranscript: 'pending',
+      });
+    });
+
+    it('grades a 0 score and leaves an unmarked box ungraded', async () => {
+      const { docs } = await callV2(scoredDocs(), [scored(0)]);
+      expect(Object.keys(docs[RESP].grading as Doc)).toEqual(['q2']);
+      expect((docs[RESP].grading as Doc).q2).toMatchObject({
+        pointsAwarded: 0,
+      });
+      const none = await callV2(scoredDocs(), [scored(undefined)]);
+      expect(none.docs[RESP].grading).toBeUndefined();
+    });
+
+    it("keeps other questions' grades when it adds one", async () => {
+      const docs = scoredDocs();
+      const other = { pointsAwarded: 1, gradedBy: UID, gradedAt: 1 };
+      docs[RESP] = {
+        studentUid: 'pin-period_1-01',
+        paperBatchId: BATCH,
+        answers: [],
+        grading: { q4: other },
+      };
+      await callV2(docs, [scored(2)]);
+      expect(docs[RESP].grading).toMatchObject({
+        q4: other,
+        q2: { pointsAwarded: 2, paperScore: { scanId: SCAN, score: 2 } },
+      });
+    });
+
+    it.each([
+      ['negative', -1, 'unreadable score'],
+      ['not a half point', 2.25, 'unreadable score'],
+      ['not a number', '3', 'unreadable score'],
+      ['over 99', 100, 'unreadable score'],
+    ])('rejects a score %s before writing anything', async (_l, score, msg) => {
+      const docs = scoredDocs();
+      await expect(callV2(docs, [scored(score)])).rejects.toThrow(msg);
+      expect(docs[RESP]).toBeUndefined();
+    });
+
+    it('imports a score over the question points as ungraded', async () => {
+      const docs = scoredDocs();
+      await callV2(docs, [scored(4.5)]);
+      expect((docs[RESP].grading as Doc | undefined)?.q2).toBeUndefined();
+    });
+
+    it('rejects a score on a box the batch printed without a row', async () => {
+      const docs = scoredDocs();
+      await expect(callV2(docs, [scored(1, { score: 1 })])).rejects.toThrow(
+        'not a score row'
+      );
+      expect(docs[RESP]).toBeUndefined();
+      // An older batch with no rows at all refuses scores the same way.
+      await expect(callV2(v2Docs(), [scored(1)])).rejects.toThrow(
+        'not a score row'
+      );
+    });
+
+    it('checks the row and points against the version the seat printed', async () => {
+      const docs = scoredDocs();
+      docs[`quiz_sessions/${ASSIGNMENT}`] = {
+        teacherUid: UID,
+        publicQuestions: [
+          { id: 'q1' },
+          { id: 'q2', points: 4 },
+          { id: 'q3' },
+          { id: 'q4' },
+          { id: 'q2b', points: 2 },
+        ],
+      };
+      docs[`users/${UID}/paper_batches/${BATCH}`] = {
+        ...docs[`users/${UID}/paper_batches/${BATCH}`],
+        versions: [
+          { servedQuestionIds: ['q1', 'q2', 'q3', 'q4'], swaps: {} },
+          {
+            servedQuestionIds: ['q1', 'q2b', 'q3', 'q4'],
+            swaps: { q2: 'q2b' },
+          },
+        ],
+        seatVersions: { 1: 1 },
+      };
+      const sheet = (score: number) =>
+        v2Sheet(1, {
+          written: [{ questionId: 'q2b', page: 1, state: 'ink', score }],
+        });
+      const { docs: over } = await callV2(structuredClone(docs), [sheet(3)]);
+      expect((over[RESP].grading as Doc | undefined)?.q2b).toBeUndefined();
+      const { docs: after } = await callV2(docs, [sheet(2)]);
+      expect((after[RESP].grading as Doc).q2b).toMatchObject({
+        pointsAwarded: 2,
+      });
+    });
+
+    const rescan = (docs: Record<string, Doc>, score: unknown) =>
+      handleImportPaperResponses(
+        makeDb(docs).db,
+        teacher,
+        {
+          batchId: BATCH,
+          assignmentId: ASSIGNMENT,
+          layoutVersion: 2,
+          scanId: 'scan-2',
+          sheets: [scored(score)],
+        },
+        NOW + 1
+      );
+    const gradeOf = (docs: Record<string, Doc>) =>
+      (docs[RESP].grading as Record<string, Doc>).q2;
+
+    it('moves a paper grade to the newer bubbled score', async () => {
+      const { docs } = await callV2(scoredDocs(), [scored(3)]);
+      const result = await rescan(docs, 1);
+      expect(result.keptScores).toBeUndefined();
+      expect(gradeOf(docs)).toEqual({
+        pointsAwarded: 1,
+        gradedBy: UID,
+        gradedAt: NOW + 1,
+        paperScore: { scanId: 'scan-2', score: 1 },
+      });
+      expect(result.keptWritten).toEqual([]);
+      const q2 = (docs[RESP].answers as Doc[]).find(
+        (a) => a.questionId === 'q2'
+      );
+      expect(q2?.paperScanId).toBe('scan-2');
+    });
+
+    it("keeps a teacher's override and saves the newer paper score beside it", async () => {
+      const { docs } = await callV2(scoredDocs(), [scored(3)]);
+      (docs[RESP].grading as Record<string, Doc>).q2 = {
+        pointsAwarded: 4,
+        gradedBy: UID,
+        gradedAt: 2,
+        overallComment: 'Good',
+        paperScore: { scanId: SCAN, score: 3 },
+      };
+      const result = await rescan(docs, 1);
+      expect(result).toMatchObject({
+        keptWritten: [{ seat: 1, questionId: 'q2' }],
+        keptScores: [{ seat: 1, questionId: 'q2', score: 1 }],
+      });
+      expect(gradeOf(docs)).toEqual({
+        pointsAwarded: 4,
+        gradedBy: UID,
+        gradedAt: 2,
+        overallComment: 'Good',
+        paperScore: { scanId: 'scan-2', score: 1 },
+      });
+    });
+
+    it('treats a grade given before any paper score as an override', async () => {
+      const { docs } = await callV2(scoredDocs(), [scored(undefined)]);
+      docs[RESP].grading = {
+        q2: { pointsAwarded: 2, gradedBy: UID, gradedAt: 2 },
+      };
+      const result = await rescan(docs, 3);
+      expect(result.keptScores).toEqual([
+        { seat: 1, questionId: 'q2', score: 3 },
+      ]);
+      expect(gradeOf(docs)).toEqual({
+        pointsAwarded: 2,
+        gradedBy: UID,
+        gradedAt: 2,
+        paperScore: { scanId: 'scan-2', score: 3 },
+      });
+    });
+
+    it('does not list an override that matches the newer bubbles', async () => {
+      const { docs } = await callV2(scoredDocs(), [scored(undefined)]);
+      docs[RESP].grading = {
+        q2: { pointsAwarded: 3, gradedBy: UID, gradedAt: 2 },
+      };
+      const result = await rescan(docs, 3);
+      expect(result.keptScores).toBeUndefined();
+      expect(gradeOf(docs)).toMatchObject({
+        pointsAwarded: 3,
+        paperScore: { scanId: 'scan-2', score: 3 },
+      });
+    });
+
+    it('leaves the grade alone when a rescan has no bubbles marked', async () => {
+      const { docs } = await callV2(scoredDocs(), [scored(3)]);
+      const before = gradeOf(docs);
+      await rescan(docs, undefined);
+      expect(gradeOf(docs)).toEqual(before);
+    });
+
+    it('grades an edited but ungraded answer and keeps its transcript', async () => {
+      const { docs } = await callV2(scoredDocs(), [scored(undefined)]);
+      docs[`${RESP}/paperPrivate/q2`] = {
+        ...docs[`${RESP}/paperPrivate/q2`],
+        editedAt: 5,
+      };
+      const result = await rescan(docs, 2);
+      expect(result.keptWritten).toEqual([{ seat: 1, questionId: 'q2' }]);
+      expect(gradeOf(docs)).toMatchObject({
+        pointsAwarded: 2,
+        paperScore: { scanId: 'scan-2', score: 2 },
+      });
+      const q2 = (docs[RESP].answers as Doc[]).find(
+        (a) => a.questionId === 'q2'
+      );
+      expect(q2?.paperScanId).toBe(SCAN);
+    });
+  });
+
   describe('written answers on paper (hybrid)', () => {
     const DEVICE = `quiz_sessions/${ASSIGNMENT}/responses/pseudo-s2`;
     const hybridDocs = (): Record<string, Doc> => {

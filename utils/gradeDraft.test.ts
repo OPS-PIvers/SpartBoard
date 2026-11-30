@@ -271,3 +271,24 @@ describe('buildGradeFromDraft', () => {
     });
   });
 });
+
+describe('paper score', () => {
+  const paper = { scanId: 'scan1', score: 4 };
+  const paperCtx = ctx({ paperScore: paper });
+
+  it('keeps paperScore when the score matches', () => {
+    const built = buildGradeFromDraft(draft({ pointsInput: '4' }), paperCtx);
+    expect(built.ok && built.grade.paperScore).toEqual(paper);
+  });
+
+  it('keeps paperScore on an override', () => {
+    const built = buildGradeFromDraft(draft({ pointsInput: '3' }), paperCtx);
+    expect(built.ok && built.grade.pointsAwarded).toBe(3);
+    expect(built.ok && built.grade.paperScore).toEqual(paper);
+  });
+
+  it('never adds paperScore without a paper score', () => {
+    const built = buildGradeFromDraft(draft({ pointsInput: '4' }), ctx());
+    expect(built.ok && 'paperScore' in built.grade).toBe(false);
+  });
+});

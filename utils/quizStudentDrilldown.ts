@@ -20,6 +20,7 @@ import {
   parseMultiAnswer,
 } from '@/utils/quizMultiAnswer';
 import { seededShuffle } from '@/utils/quizShuffle';
+import { inEditorOrder, keepsOptionOrder } from '@/utils/quizChoiceRows';
 import { orderServedQuestions } from '@/utils/questionBanks';
 import { sanitizeQuizResponse } from '@/utils/security';
 import {
@@ -178,13 +179,15 @@ function multiAnswerOptionLines(
   const key = new Set(
     multiAnswerCorrectOptions(q.correctAnswer).map(normalizeAnswer)
   );
-  return seededShuffle(multiAnswerOptions(q), `results-print:${q.id}`).map(
-    (text) => ({
-      text,
-      picked: picked.has(normalizeAnswer(text)),
-      correct: key.has(normalizeAnswer(text)),
-    })
-  );
+  const options = multiAnswerOptions(q);
+  const ordered = keepsOptionOrder(q)
+    ? inEditorOrder(q, options)
+    : seededShuffle(options, `results-print:${q.id}`);
+  return ordered.map((text) => ({
+    text,
+    picked: picked.has(normalizeAnswer(text)),
+    correct: key.has(normalizeAnswer(text)),
+  }));
 }
 
 const splitPair = (pair: string): [string, string] => {

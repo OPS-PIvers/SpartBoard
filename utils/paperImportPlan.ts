@@ -48,6 +48,8 @@ export interface ImportPaperWrittenPayload {
   storagePath: string;
   /** The uploaded crop's type; the modal fills it from the encoded blob. */
   mimeType?: 'image/webp' | 'image/png';
+  /** Bubbled teacher score (`paper-score-bubbles`). */
+  score?: number;
 }
 
 /** Client mirror of the function's `ImportPaperSheet`. */
@@ -492,6 +494,10 @@ export function buildImportPayload(input: BuildImportInput): BuildImportResult {
               sheet.seat,
               w.questionId
             ),
+            // A doubt left unsettled sends no score, so the answer stays ungraded (D5).
+            ...(w.score !== undefined && !w.scoreDoubt
+              ? { score: w.score }
+              : {}),
           }))
         : null;
     payload.push({

@@ -48,7 +48,18 @@ export type PaperPageItem =
       /** A later page of a multi-page answer; mirrors root `types.ts`. */
       continued?: true;
       sectionTopMm?: number;
+      /** Mirrors root `types.ts`. */
+      score?: PaperScoreRow;
     };
+
+/** Mirrors `PaperScoreRow` in `types.ts`. */
+export interface PaperScoreRow {
+  originMm: PaperPointMm;
+  tens: number;
+  ones: number;
+  wrap?: number;
+  points?: number;
+}
 
 export interface PaperPageMap {
   page: number;
@@ -118,11 +129,15 @@ export interface PaperWrittenPayloadBox {
   page: number;
   state: 'ink' | 'blank';
   storagePath: string;
+  /** Bubbled teacher score; absent when nothing was marked or a doubt was left unresolved. */
+  score?: number;
 }
 
 /** Result fields `importPaperResponsesV1` adds for v2 imports. */
 export interface PaperWrittenImportResult {
   keptWritten: { seat: number; questionId: string }[];
+  /** Bubbled scores that differ from a teacher's override; the override was kept and the paper score saved beside it. */
+  keptScores?: { seat: number; questionId: string; score: number }[];
   jobsCreated: number;
   pagesQueued: number;
   pagesOverQuota: number;
@@ -165,6 +180,7 @@ export type GetPaperPageResponse =
 
 export const PAPER_HANDWRITTEN_FEATURE = 'paper-handwritten-responses';
 export const PAPER_KEPT_PAGES_FEATURE = 'paper-kept-pages';
+export const PAPER_SCORE_BUBBLES_FEATURE = 'paper-score-bubbles';
 /** Students see their own kept pages with their results (K1 lifted behind this flag). */
 export const PAPER_PAGES_STUDENT_VIEW_FEATURE = 'paper-pages-student-view';
 export const PAPER_IMAGE_MARKUP_FEATURE = 'paper-image-markup';

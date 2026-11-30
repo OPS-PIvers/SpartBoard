@@ -2927,6 +2927,7 @@
         "retry": "Wiederholen",
         "transcribeBlank": "Nicht leer? Transkribieren",
         "useNewScan": "Neuen Scan verwenden",
+        "clearOverride": "Überschreibung entfernen",
         "awaitingDrive": "Noch nicht in Drive",
         "connectDrive": "Drive verbinden",
         "edit": "Transkript bearbeiten",

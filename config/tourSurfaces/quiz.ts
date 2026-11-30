@@ -383,6 +383,7 @@ export const SURFACES: TourSurfaceMap = {
     needs: ['student-data'],
     files: [
       `${C}FreeResponseGrader.tsx`,
+      `${C}PaperScoreNote.tsx`,
       `${C}AnnotatedResponseView.tsx`,
       `${C}AudioAnnotatedResponseView.tsx`,
       `${C}BackTranslationPanel.tsx`,

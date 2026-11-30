@@ -17,6 +17,7 @@ const Harness: React.FC<{ initial: QuizQuestion }> = ({ initial }) => {
         seen.q = next;
         setQ(next);
       }}
+      showShuffleToggle
     />
   );
 };
@@ -31,6 +32,17 @@ const base: QuizQuestion = {
 };
 
 describe('ChoiceOptionsEditor', () => {
+  it('lets one question keep its options in order', () => {
+    render(<Harness initial={base} />);
+    const box = screen.getByLabelText('Allow shuffled answer options');
+    expect(box).toBeChecked();
+    fireEvent.click(box);
+    expect(seen.q?.keepOptionOrder).toBe(true);
+    expect(box).not.toBeChecked();
+    fireEvent.click(box);
+    expect(seen.q?.keepOptionOrder).toBeUndefined();
+  });
+
   it('marks a different option correct from any position', () => {
     render(<Harness initial={base} />);
     fireEvent.click(screen.getByRole('radio', { name: 'Option C is correct' }));

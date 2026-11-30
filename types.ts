@@ -4728,6 +4728,8 @@ export interface QuizQuestion {
   optionOrder?: number[];
   /** MC from the teacher's own test paper: answer sheets letter options in the editor order above, never shuffled. */
   paperOwnTest?: boolean;
+  /** MC/MA: options always show in the editor order above, even when the assignment shuffles answer options. Absent = shuffle. */
+  keepOptionOrder?: boolean;
   /**
    * Set by a document import that read the question but not its key
    * (docs/plans/shipped/QUIZ_DOCUMENT_IMPORT.md D5). The question saves and prints
@@ -5056,6 +5058,8 @@ export interface QuizSection {
   chooseCount?: number;
   /** Self-paced students stop after this section until the teacher opens the next part. */
   stopAfter?: boolean;
+  /** These questions stay in order even when the assignment shuffles questions. */
+  keepOrder?: boolean;
 }
 
 /** Highest part opened past a Stop; part 1 is always open. Absent = only part 1. */
@@ -5537,8 +5541,10 @@ export interface QuizPublicQuestion {
   /** Projected verbatim from {@link QuizQuestion.modifiedPromptAudio}. */
   modifiedPromptAudio?: QuestionAudio;
   timeLimit: number;
-  /** MC/MA: all answer choices pre-shuffled (correct identity unknown) */
+  /** MC/MA: all answer choices pre-shuffled (correct identity unknown), or in editor order with `keepOptionOrder` */
   choices?: string[];
+  /** MC/MA: `choices` are in the teacher's order; never re-shuffled per student. */
+  keepOptionOrder?: boolean;
   /** FIB only: number of blanks to fill, set only when there are two or more. */
   blankCount?: number;
   /** FIB only: set for dropdown and drag blanks; absent = typed. */
@@ -6891,7 +6897,23 @@ export type PaperPageItem =
       continued?: true;
       /** Question-text sheets: top of the section heading printed above this question. */
       sectionTopMm?: number;
+      /** Teacher score bubbles under the box (`paper-score-bubbles`, QUIZ_PAPER_SCORE_BUBBLES.md D2). */
+      score?: PaperScoreRow;
     };
+
+/** One written box's score bubbles: tens (printed 1, 2, … for 10, 20, …), ones (0 up), then ".5"; geometry in `utils/paperScoreRow.ts`. */
+export interface PaperScoreRow {
+  /** Top-left of the row's "Score" label. */
+  originMm: PaperPointMm;
+  /** Tens bubbles printed, labelled 1, 2, … (worth 10, 20, …); 0 when the question is worth under 10. */
+  tens: number;
+  /** Ones bubbles printed, labelled 0 up to `ones - 1`. */
+  ones: number;
+  /** Narrow box: bubbles per line; tens, ones and ".5" flow onto further lines under the first. */
+  wrap?: number;
+  /** The question's points, printed as "Total (N possible):"; the most any printed version asks. */
+  points?: number;
+}
 
 /** How a matching, ordering or choose all question reads its bubbles: `all` fills several in one row, `match` one row per term, `order` one row per position (or per item, bubbling its position, when `across`). */
 export type PaperRowGroup = 'all' | 'match' | 'order';
@@ -6971,8 +6993,12 @@ export interface PaperBatch {
   columnsPerPage?: PaperColumns;
   /** Set when each row printed with its question text beside the bubbles; overrides `columnsPerPage`. */
   sheetLayout?: 'questions';
+  /** Printed as the response sheet only: no question text, stimuli or test paper, so reprints match. */
+  answersOnly?: true;
   /** Present iff `pageMaps` is: every reader and planner then reads positions from the maps. */
   layoutVersion?: 2;
+  /** Written boxes printed score bubbles (`paper-score-bubbles`); each item's `score` holds its row. */
+  scoreBubbles?: true;
   /** One per physical page of a student sheet; `pagesPerSheet` equals its length when present. */
   pageMaps?: PaperPageMap[];
   /** Present iff `seatVersions` is; version 0 is what `pageMaps` carries. */
@@ -7064,6 +7090,13 @@ export interface PaperPendingWrittenBox {
   uploaded: boolean;
   /** The crop's upload type; absent when the crop could not be made. */
   mimeType?: 'image/webp' | 'image/png';
+  /** Score bubbles printed under the box (`paper-score-bubbles`). */
+  scoreRow?: true;
+  /** Bubbled or teacher-picked score; absent = ungraded. */
+  score?: number;
+  /** Why the bubbles gave no score, until the teacher settles it. */
+  scoreDoubt?: 'multiple' | 'unclear' | 'over-max';
+  scoreReviewed?: true;
 }
 
 export interface PaperPendingWritten {
@@ -7082,6 +7115,8 @@ export interface WrittenAnswerGrade {
    * in Firestore rules once rules can look up the question by id.
    */
   pointsAwarded: number;
+  /** The latest bubbled score from a scanned sheet; a different `pointsAwarded` is the teacher's override. */
+  paperScore?: { scanId: string; score: number };
   /** Optional summary comment the teacher leaves on the response. */
   overallComment?: string;
   /**
@@ -12057,6 +12092,8 @@ export type GlobalFeature =
   | 'paper-pages-student-view'
   /** Highlights, shapes, stamps and pinned comments on handwritten answers, printed on the work. */
   | 'paper-image-markup'
+  /** Score bubbles under written boxes on printed sheets, read on scan import as the grade. */
+  | 'paper-score-bubbles'
   /** Claude connector: teachers connect Claude to their library (docs/plans/shipped/CLAUDE_CONNECTOR.md). */
   | 'claude-connector'
   /** Guided Learning tools inside the Claude connector; building and Help Center sets stay admin-only. */
@@ -12201,11 +12238,14 @@ export type GlobalFeature =
   /** Teachers record their voice for a quiz question prompt. */
   | 'quiz-question-audio'
   | 'quiz-random-numbers'
+  | 'quiz-keep-option-order'
   /** Live tours on the /subs portal: the help button subs see and the Substitutes audience. */
   | 'subs-live-tours'
   | 'student-live-tours'
   | 'assign-open-check'
   | 'modification-fewer-questions'
+  /** Quiz editor: a section can keep its questions in order when the assignment shuffles. */
+  | 'quiz-section-order'
   /** Quiz monitor "Set a time": one student's own window past a paused class. */
   | 'student-set-time'
   /** Per-student Opens and Closes hold in every student app, and a later close for one student no longer keeps the class open. */
