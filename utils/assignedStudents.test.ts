@@ -163,7 +163,14 @@ describe('pickedStudents', () => {
         [c1, c2]
       ) ?? fail();
     expect(picked.classes.map((c) => c.names)).toEqual([['Brooks, Ann']]);
-    expect(picked.wholeRosterIds).toEqual(['r2']);
+    expect(picked.wholeClasses).toEqual([
+      { rosterId: 'r2', label: 'Period 2' },
+    ]);
+    expect(pickedGroups(picked)).toEqual([
+      { label: 'Period 2', names: ['All students'] },
+      { rosterId: 'r1', label: 'Period 1', names: ['Brooks, Ann'] },
+    ]);
+    expect(namesByClassKey(picked, undefined)).toEqual({});
     expect(
       pickedClassSizes(picked, { r1: {}, r2: {} }, { r1: 4, r2: 2 })
     ).toEqual({ r1: 1, r2: 2 });

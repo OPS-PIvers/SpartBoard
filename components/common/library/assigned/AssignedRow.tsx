@@ -22,6 +22,7 @@ import { useAssignedRowSelect } from './assignedBulkContext';
 import { AssignedFocusClassContext } from './assignedFilterContext';
 import {
   namesByClassKey,
+  hasWholeClasses,
   studentCountLabel,
   unnamedLabel,
   unplacedGroups,
@@ -388,7 +389,9 @@ export const AssignedRow: React.FC<AssignedRowProps> = ({
                 </div>
               )}
               {greyText && <span className="min-w-0">{greyText}</span>}
-              {picked && <span>{studentCountLabel(picked.count)}</span>}
+              {picked && !hasWholeClasses(picked) && (
+                <span>{studentCountLabel(picked.count)}</span>
+              )}
               {meta}
             </div>
           </div>
@@ -524,7 +527,9 @@ export const AssignedRow: React.FC<AssignedRowProps> = ({
                   }}
                 >
                   {c.label ||
-                    (picked ? studentCountLabel(picked.count) : 'All students')}
+                    (picked && !hasWholeClasses(picked)
+                      ? studentCountLabel(picked.count)
+                      : 'All students')}
                 </div>
                 <div
                   className={STATUS_CELLS}
