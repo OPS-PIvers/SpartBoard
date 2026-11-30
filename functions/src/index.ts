@@ -198,6 +198,10 @@ export {
   supportStaffRosterDeleted,
 } from './supportStaff/callables';
 export {
+  getSupportAccommodationsV1,
+  saveSupportAccommodationsV1,
+} from './supportStaff/accommodations';
+export {
   setWritingPeerReviewV1,
   writingPeerReviewV1,
 } from './writingPeerReview';
