@@ -1,4 +1,5 @@
 import type {
+  PaperRubricScore,
   WrittenAnswerAnnotation,
   WrittenAnswerGrade,
   WrittenAnswerRubricScore,
@@ -37,6 +38,8 @@ export interface GradeDraftContext {
   override?: boolean;
   /** The bubbled paper score; it stays on the grade, and a different score overrides it. */
   paperScore?: { scanId: string; score: number };
+  /** The bubbled rubric levels; they stay on the grade, and other picked levels override them. */
+  paperRubric?: PaperRubricScore;
 }
 
 export type GradeDraftError =
@@ -181,6 +184,7 @@ export function buildGradeFromDraft(
       rubricScores,
       ...(ctx.override ? { override: true as const } : {}),
       ...(ctx.paperScore ? { paperScore: ctx.paperScore } : {}),
+      ...(ctx.paperRubric ? { paperRubric: ctx.paperRubric } : {}),
       gradedBy: ctx.teacherUid,
       gradedAt: now,
     },
