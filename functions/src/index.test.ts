@@ -3953,6 +3953,8 @@ describe('index barrel — deployed export set', () => {
     'saveWritingFeedbackV1',
     'purgeWritingLogs',
     'purgeSupportStaffYear',
+    'getSupportAccommodationsV1',
+    'saveSupportAccommodationsV1',
     'setWritingPeerReviewV1',
     'writingPeerReviewV1',
     // Substitute shares

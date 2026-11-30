@@ -194,6 +194,10 @@ export {
   getCaseloadWorkV1,
 } from './supportStaff/caseloadCallables';
 export {
+  getSupportAccommodationsV1,
+  saveSupportAccommodationsV1,
+} from './supportStaff/accommodations';
+export {
   setWritingPeerReviewV1,
   writingPeerReviewV1,
 } from './writingPeerReview';

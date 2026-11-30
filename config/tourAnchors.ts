@@ -17833,6 +17833,15 @@ export const TOUR_ANCHORS = {
     label: 'Show answers button on a Caseload work row',
     perField: true,
   },
+  'caseload.accommodations-scope': {
+    label: "Applies to class picker for a student's accommodations on Caseload",
+  },
+  'caseload.accommodations-save': {
+    label: "Save button for a student's accommodations on Caseload",
+  },
+  'caseload.accommodations-retry': {
+    label: 'Try again button when Caseload accommodations fail to load',
+  },
   'gradebook.class-select': {
     label: 'Class dropdown in the gradebook toolbar',
   },

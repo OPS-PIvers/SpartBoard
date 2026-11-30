@@ -15,14 +15,13 @@ import {
 import { ALLOWED_ORIGINS, computeStudentUid } from '../classlinkShared';
 import { assertViewAsAllowed } from '../viewAsGuard';
 import { assertSupportStaffFeature } from './grants';
-import { cachedTeacherClassIds, classStillTaught } from './classStillTaught';
+import { classLive } from './classLive';
 import {
   buildCaseload,
   buildCaseloadWork,
   markSeen,
   parseWorkInput,
   type CaseloadKind,
-  type ClassLive,
   type CaseloadStudent,
 } from './caseload';
 
@@ -156,36 +155,6 @@ async function quizQuestions(
     ...q,
     ...(keyById.get(q.id as string) ?? {}),
   }));
-}
-
-const teacherClassIds = cachedTeacherClassIds(async (email) => {
-  const { loadTeacherClassIds } = await import('../studentIdentity');
-  return loadTeacherClassIds(email, {
-    classlinkClientId: CLASSLINK_CLIENT_ID.value(),
-    classlinkClientSecret: CLASSLINK_CLIENT_SECRET.value(),
-    tenantUrl: CLASSLINK_TENANT_URL.value(),
-  });
-});
-
-/** Fails closed: a ClassLink outage hides the Class rather than serving a stale grant. */
-function classLive(db: admin.firestore.Firestore): ClassLive {
-  return async (group) => {
-    try {
-      return await classStillTaught(db, group, {
-        teacherEmail: async (uid) =>
-          (
-            await admin
-              .auth()
-              .getUser(uid)
-              .catch(() => null)
-          )?.email ?? null,
-        teacherClassIds,
-      });
-    } catch (err) {
-      console.warn('[caseload] class check failed:', (err as Error).message);
-      return false;
-    }
-  };
 }
 
 export const getCaseloadV1 = onCall(

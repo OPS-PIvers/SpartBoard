@@ -274,6 +274,7 @@ export const CaseloadPage: React.FC<{
             teacherUid={cls.teacherUid}
             rosterId={cls.rosterId}
             classlinkClassId={cls.classlinkClassId}
+            className={cls.className}
           />
         ))}
       </div>

@@ -214,12 +214,18 @@ export const SURFACES: TourSurfaceMap = {
     kind: 'page',
     opensWith: 'sidebar.caseload',
     needs: ['student-data'],
-    files: ['components/supportStaff/caseload/'],
+    files: [
+      'components/supportStaff/caseload/',
+      'components/supportStaff/SharedAccommodationsEditor.tsx',
+    ],
     inner: {
       'caseload.back': 'caseload.work-row:caseload#row-0',
       'caseload.status-bucket': 'caseload.work-row:caseload#row-0',
       'caseload.result-row': 'caseload.work-row:caseload#row-0',
       'caseload.answers-toggle': 'caseload.work-row:caseload#row-0',
+      'caseload.accommodations-scope': 'caseload.student-row:caseload#row-0',
+      'caseload.accommodations-save': 'caseload.student-row:caseload#row-0',
+      'caseload.accommodations-retry': 'caseload.student-row:caseload#row-0',
     },
   },
   // The substitute portal; subs see its tours from Help, admins record them there.
