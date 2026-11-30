@@ -33,6 +33,7 @@ interface StaffEmailInputProps extends InputProps {
 }
 
 const NO_EXCLUDE: ReadonlySet<string> = new Set();
+const FULL_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Email input that suggests staff from the org directory as you type. */
 export const StaffEmailInput: React.FC<StaffEmailInputProps> = ({
@@ -103,7 +104,8 @@ export const StaffEmailInput: React.FC<StaffEmailInputProps> = ({
         setActiveIndex((active - 1 + matches.length) % matches.length);
         return;
       }
-      if (e.key === 'Enter') {
+      // A typed full email is added as typed, never swapped for a lookalike.
+      if (e.key === 'Enter' && !(onPick && FULL_EMAIL.test(value.trim()))) {
         const choice = matches[active];
         if (choice) {
           e.preventDefault();
