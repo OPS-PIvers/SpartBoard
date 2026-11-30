@@ -581,7 +581,63 @@ const GROUPS_QUIZ: QuizData = {
   ],
 };
 
+// Written answers worth 4, 12 and 20 points, for score bubbles (needs paper-score-bubbles).
+const SCORE_QUIZ: QuizData = {
+  ...PREVIEW_QUIZ,
+  title: 'Cells unit test',
+  stimuli: [],
+  questions: [
+    ...PREVIEW_QUIZ.questions.slice(0, 3),
+    {
+      id: 's1',
+      timeLimit: 0,
+      text: 'Explain how the nucleus controls the cell.',
+      type: 'free-response',
+      correctAnswer: '',
+      incorrectAnswers: [],
+      points: 4,
+      paperBoxSize: 'M',
+    },
+    PREVIEW_QUIZ.questions[3],
+    {
+      id: 's2',
+      timeLimit: 0,
+      text: 'Compare plant and animal cells. Name three differences.',
+      type: 'free-response',
+      correctAnswer: '',
+      incorrectAnswers: [],
+      points: 12,
+      paperBoxSize: 'L',
+    },
+    {
+      id: 's3',
+      timeLimit: 0,
+      text: 'Write a paragraph about how a cell gets energy.',
+      type: 'free-response',
+      correctAnswer: '',
+      incorrectAnswers: [],
+      points: 20,
+      paperBoxSize: 'full',
+    },
+  ],
+};
+
 const VIEWS = {
+  // Needs the paper-print-preview and paper-score-bubbles flags (admins have them).
+  score: () => (
+    <PaperPrintModal
+      quiz={SCORE_QUIZ}
+      rosters={ROSTERS}
+      assign={{
+        plcs: [],
+        initialSharing: { plcMode: false, plcId: '' },
+        onCreateAssignment: () => Promise.resolve(),
+      }}
+      onSaveBatch={() => Promise.resolve()}
+      onClose={noop}
+      onError={noop}
+    />
+  ),
   // Needs the paper-print-preview flag (admins have it).
   groups: () => (
     <PaperPrintModal
