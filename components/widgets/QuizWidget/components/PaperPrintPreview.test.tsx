@@ -42,6 +42,23 @@ describe('PaperPrintPreview', () => {
     expect(frames[1].getAttribute('srcdoc')).toBe('<img src="">');
   });
 
+  it('sizes each page to the picked zoom', () => {
+    const pages = [page('<p>one</p>')];
+    const widthOf = () =>
+      parseFloat(
+        (screen.getByTitle('Page 1').parentElement as HTMLElement).style.width
+      );
+    const { rerender } = render(
+      <PaperPrintPreview pages={pages} emptyText="none" zoom="page" />
+    );
+    // The 1200px-tall pane holds a whole page at full width.
+    expect(widthOf()).toBeCloseTo(900 - 32);
+    rerender(<PaperPrintPreview pages={pages} emptyText="none" />);
+    expect(widthOf()).toBeCloseTo(900 - 32);
+    rerender(<PaperPrintPreview pages={pages} emptyText="none" zoom={2} />);
+    expect(widthOf()).toBeCloseTo((2 * 215.9 * 96) / 25.4, 0);
+  });
+
   it('keeps the same frames while the pages are null and loading', () => {
     const pages = [page('<p>one</p>'), page('<p>two</p>')];
     const { rerender } = render(

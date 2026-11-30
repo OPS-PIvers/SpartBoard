@@ -870,6 +870,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'quiz-print.sheet-stimulus-quadrants': ['quiz.paper-print'],
     'quiz-print.sheet-stimulus-remove': ['quiz.paper-print'],
     'quiz-print.sheet-stimulus-template-field': ['quiz.paper-print'],
+    'quiz-print.preview-zoom': ['quiz.paper-print'],
     'quiz-print.print-what': ['quiz.paper-print'],
     'quiz-print.spare-count': ['quiz.paper-print'],
     'quiz-print.written-box-size': ['quiz.paper-print'],

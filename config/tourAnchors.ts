@@ -4207,6 +4207,11 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
+  'quiz-print.preview-zoom': {
+    label: 'Preview size select in the Quiz widget print',
+    perWidgetType: true,
+    panel: true,
+  },
   'quiz-print.print-what': {
     label:
       'Questions & Responses or Responses only choice in the Quiz widget print',

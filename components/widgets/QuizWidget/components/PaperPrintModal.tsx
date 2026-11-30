@@ -71,7 +71,7 @@ import {
 import { stimulusLoadErrorMessage } from '@/utils/paperSheetStimulusImages';
 import { shareSheetImagesPrompt } from '@/utils/paperSheetStimulusSharing';
 import { PaperSheetStimuliSection } from './PaperSheetStimuliSection';
-import { PaperPrintPreview } from './PaperPrintPreview';
+import { PaperPrintPreview, type PaperPreviewZoom } from './PaperPrintPreview';
 import {
   BoxImageSelect,
   BoxSizeSelect,
@@ -297,6 +297,7 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
   const [boxSizes, setBoxSizes] = useState<Record<string, PaperBoxSize>>({});
   // Responses only prints bubbles and boxes, with no question text, stimuli or test paper.
   const [answersOnly, setAnswersOnly] = useState(false);
+  const [previewZoom, setPreviewZoom] = useState<PaperPreviewZoom>('width');
   const [boxStyles, setBoxStyles] = useState<Record<string, PaperBoxStylePick>>(
     {}
   );
@@ -1867,10 +1868,32 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
         : 'Add a question to see the pages.';
   const previewPane = (
     <>
-      <div className="flex items-baseline justify-between gap-3 px-5 pt-4">
-        <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-          Preview
-        </p>
+      <div className="flex items-center justify-between gap-3 px-5 pt-4">
+        <div className="flex items-center gap-2">
+          <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+            Preview
+          </p>
+          <select
+            aria-label="Preview size"
+            value={String(previewZoom)}
+            onChange={(e) => {
+              const v = e.target.value;
+              setPreviewZoom(
+                v === 'page' || v === 'width'
+                  ? v
+                  : (Number(v) as Exclude<PaperPreviewZoom, 'page' | 'width'>)
+              );
+            }}
+            {...tourTypeAttr('quiz-print.preview-zoom', 'quiz')}
+            className="rounded-md border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700"
+          >
+            <option value="page">Whole page</option>
+            <option value="width">Page width</option>
+            <option value="1">100%</option>
+            <option value="1.5">150%</option>
+            <option value="2">200%</option>
+          </select>
+        </div>
         <p className="min-w-0 truncate text-xs text-slate-500">
           {previewFirst
             ? [
@@ -1886,6 +1909,7 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
         pages={previewPages}
         loading={stimuliLoading || sheetImages.loading}
         emptyText={previewEmptyText}
+        zoom={previewZoom}
         className="mt-1 flex-1"
       />
     </>

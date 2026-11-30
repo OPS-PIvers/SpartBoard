@@ -16733,6 +16733,15 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "quiz-print.preview-zoom",
+    "label": "Preview size select in the Quiz widget print",
+    "scope": "widget type",
+    "panel": true,
+    "keys": [
+      "quiz"
+    ]
+  },
+  {
     "id": "quiz-print.print-what",
     "label": "Questions & Responses or Responses only choice in the Quiz widget print",
     "scope": "widget type",
