@@ -20,6 +20,7 @@ const ROWS: DetailRow[] = [
 ];
 
 describe('WeatherDetailsLayout instruments', () => {
+  let box = { width: 900, height: 460 };
   const OriginalObserver = global.ResizeObserver;
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
@@ -27,10 +28,7 @@ describe('WeatherDetailsLayout instruments', () => {
     global.ResizeObserver = class {
       constructor(private cb: ResizeObserverCallback) {}
       observe() {
-        this.cb(
-          [{ contentRect: { width: 900, height: 460 } } as ResizeObserverEntry],
-          this
-        );
+        this.cb([{ contentRect: box } as ResizeObserverEntry], this);
       }
       unobserve() {
         return undefined;
@@ -41,6 +39,7 @@ describe('WeatherDetailsLayout instruments', () => {
     };
   });
   afterEach(() => {
+    box = { width: 900, height: 460 };
     vi.useRealTimers();
     global.ResizeObserver = OriginalObserver;
   });
@@ -81,5 +80,43 @@ describe('WeatherDetailsLayout instruments', () => {
     expect(Number(dot?.getAttribute('cx'))).toBeGreaterThan(50);
     expect(Number(dot?.getAttribute('cy'))).toBeLessThan(10);
     expect(container.textContent).toContain('Waning gibbous');
+  });
+
+  it.each([
+    [650, 390, 'inline'],
+    [1300, 400, 'side'],
+    [520, 760, 'top'],
+  ])(
+    'picks the arrangement with the biggest readings at %ix%i',
+    (w, h, kind) => {
+      box = { width: w, height: h };
+      render(
+        <WeatherDetailsLayout
+          rows={ROWS}
+          {...ORONO}
+          now={Date.parse('2026-10-27T18:30:00Z')}
+          color="#334155"
+        >
+          <div>face</div>
+        </WeatherDetailsLayout>
+      );
+      expect(screen.getByTestId('weather-details').dataset.layout).toBe(kind);
+    }
+  );
+
+  it('puts the wind direction and speed on separate lines', () => {
+    render(
+      <WeatherDetailsLayout
+        rows={ROWS}
+        {...ORONO}
+        now={Date.parse('2026-10-27T18:30:00Z')}
+        color="#334155"
+      >
+        <div>face</div>
+      </WeatherDetailsLayout>
+    );
+    const wind = screen.getByTestId('weather-instrument-wind');
+    expect(screen.getByText('ENE')).toBeTruthy();
+    expect(wind.textContent).toContain('10mph');
   });
 });

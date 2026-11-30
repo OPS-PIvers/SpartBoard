@@ -4,9 +4,12 @@ import type { WeatherDetailField } from '@/types';
 import { hexToRgba } from '@/utils/styles';
 import { sunTimes, type DetailRow } from './details';
 
-const WIDE_RATIO = 1.3;
 const WIDE_HERO_SHARE = 0.36;
 const STACKED_HERO_SHARE = 0.42;
+// A layout may shrink the temperature to this share of the side or top layout's size, no more.
+const MIN_HERO_KEEP = 0.85;
+// The temperature face is about this many times wider than tall.
+const HERO_ASPECT = 2.2;
 const GAP_EM = 0.3;
 const SUB_EM = 0.85;
 const LINE_HEIGHT = 1.25;
@@ -38,17 +41,31 @@ const DRAWING_EM: Partial<Record<Group, number>> = {
 };
 const HEADLINE_EM: Record<Group, number> = {
   sun: 0,
-  wind: 1,
+  wind: 1.3,
   wet: 1.5,
   air: 1.2,
   moon: 0.8,
 };
+
+// Sun times read big under a small label.
+const SUN_LABEL_EM = 0.6;
+const SUN_VALUE_EM = 1.05;
 
 const NO_SPACE_UNITS = new Set(['%', '"']);
 const displayValue = (row: DetailRow) =>
   row.unit
     ? `${row.value}${NO_SPACE_UNITS.has(row.unit) ? '' : ' '}${row.unit}`
     : row.value;
+
+/** Wind as two lines: the direction, then the speed. */
+const windLines = (row: DetailRow): DetailRow[] => {
+  const cut = row.value.lastIndexOf(' ');
+  if (row.direction === undefined || cut < 0) return [row];
+  return [
+    { field: row.field, value: row.value.slice(0, cut) },
+    { ...row, value: row.value.slice(cut + 1) },
+  ];
+};
 
 const SunPath: React.FC<{ progress: number; size: number; rule: string }> = ({
   progress,
@@ -218,63 +235,146 @@ export const WeatherDetailsLayout: React.FC<{
   }));
 
   const { width, height } = size;
-  const wide = height > 0 && width / height >= WIDE_RATIO;
-  const areaW = wide ? width * (1 - WIDE_HERO_SHARE) : width;
-  const areaH = wide ? height : height * (1 - STACKED_HERO_SHARE);
   const count = groups.length;
-  const cols = wide
-    ? count <= 3
-      ? count
-      : Math.ceil(count / 2)
-    : Math.min(count, 2);
-  const rowsOfGroups = Array.from({ length: Math.ceil(count / cols) }, (_, i) =>
-    groups.slice(i * cols, i * cols + cols)
-  );
-  const cellH = areaH / rowsOfGroups.length;
-
+  type G = (typeof groups)[number];
+  const chunk = (list: G[], cols: number) =>
+    Array.from({ length: Math.ceil(list.length / cols) }, (_, i) =>
+      list.slice(i * cols, i * cols + cols)
+    );
   // Stacked puts each reading's label above its value, trading height for width.
-  const heightEm = (g: (typeof groups)[number], stacked: boolean) => {
+  const lineHeightEm = (g: Group, stacked: boolean) =>
+    g === 'sun'
+      ? (SUN_LABEL_EM + SUN_VALUE_EM) * LINE_HEIGHT
+      : SUB_EM * LINE_HEIGHT * (stacked ? 2 : 1);
+  const lineWidthEm = (g: Group, r: DetailRow, stacked: boolean) => {
+    const labelLen = label(r.field).length;
+    const valueLen = displayValue(r).length;
+    if (g === 'sun')
+      return Math.max(
+        labelLen * 0.6 * SUN_LABEL_EM,
+        valueLen * 0.62 * SUN_VALUE_EM
+      );
+    return (
+      (stacked ? Math.max(labelLen, valueLen) : labelLen + 1 + valueLen) *
+      0.6 *
+      SUB_EM
+    );
+  };
+  const headlineLines = (g: G) =>
+    !g.headlineRow
+      ? []
+      : g.id === 'wind'
+        ? windLines(g.headlineRow)
+        : [g.headlineRow];
+  const heightEm = (g: G, stacked: boolean) => {
     const items = [
       DRAWING_EM[g.id] ?? 0,
-      g.headlineRow ? HEADLINE_EM[g.id] : 0,
+      ...headlineLines(g).map(() => HEADLINE_EM[g.id]),
       g.headlineRow && (g.id === 'wet' || g.id === 'air')
         ? SUB_EM * LINE_HEIGHT
         : 0,
-      ...g.lineRows.map(() => SUB_EM * LINE_HEIGHT * (stacked ? 2 : 1)),
+      ...g.lineRows.map(() => lineHeightEm(g.id, stacked)),
     ].filter((h) => h > 0);
     return items.reduce((a, b) => a + b, 0) + GAP_EM * (items.length - 1) + 0.6;
   };
-  const widestEm = (g: (typeof groups)[number], stacked: boolean) =>
+  const widestEm = (g: G, stacked: boolean) =>
     Math.max(
       2.6,
-      ...g.lineRows.map((r) => {
-        const labelLen = label(r.field).length;
-        const valueLen = displayValue(r).length;
-        return (
-          (stacked ? Math.max(labelLen, valueLen) : labelLen + 1 + valueLen) *
-          0.6 *
-          SUB_EM
-        );
-      }),
-      g.headlineRow
-        ? displayValue(g.headlineRow).length *
-            0.62 *
-            (HEADLINE_EM[g.id] > 0 ? HEADLINE_EM[g.id] : 1)
-        : 0
+      ...g.lineRows.map((r) => lineWidthEm(g.id, r, stacked)),
+      ...headlineLines(g).map(
+        (r) =>
+          displayValue(r).length *
+          0.62 *
+          (HEADLINE_EM[g.id] > 0 ? HEADLINE_EM[g.id] : 1)
+      )
     ) + 0.8;
-  const baseFor = (stacked: boolean) =>
-    Math.min(
-      ...groups.map((g) => (cellH * 0.9) / heightEm(g, stacked)),
-      ...rowsOfGroups.flatMap((row) =>
-        row.map((g) => areaW / row.length / widestEm(g, stacked))
+  // Each layout is the temperature's spot plus rows of instruments; the one with the biggest text wins.
+  type Layout = {
+    kind: 'side' | 'top' | 'inline';
+    share: number;
+    rows: G[][];
+  };
+  const geometry = (l: Layout) => {
+    const r = l.rows.length;
+    const rowH = l.kind === 'top' ? (height * (1 - l.share)) / r : height / r;
+    const rowW = (i: number) =>
+      l.kind === 'side' || (l.kind === 'inline' && i === 0)
+        ? width * (1 - l.share)
+        : width;
+    const hero =
+      l.kind === 'side'
+        ? { w: width * l.share, h: height }
+        : l.kind === 'top'
+          ? { w: width, h: height * l.share }
+          : { w: width * l.share, h: rowH };
+    return { rowH, rowW, heroSize: Math.min(hero.h, hero.w / HERO_ASPECT) };
+  };
+  const baseFor = (l: Layout, stacked: boolean) => {
+    const { rowH, rowW } = geometry(l);
+    return Math.min(
+      ...l.rows.flatMap((row, i) =>
+        row.map((g) =>
+          Math.min(
+            (rowH * 0.9) / heightEm(g, stacked),
+            rowW(i) / row.length / widestEm(g, stacked)
+          )
+        )
       )
     );
-  const inlineBase = baseFor(false);
-  const stackedBase = baseFor(true);
-  const stacked = stackedBase > inlineBase * STACK_GAIN;
-  const base = stacked ? stackedBase : inlineBase;
+  };
+  const candidates: Layout[] = [];
+  for (let cols = 1; cols <= count; cols++) {
+    candidates.push({
+      kind: 'side',
+      share: WIDE_HERO_SHARE,
+      rows: chunk(groups, cols),
+    });
+    candidates.push({
+      kind: 'top',
+      share: STACKED_HERO_SHARE,
+      rows: chunk(groups, cols),
+    });
+  }
+  // Inline sets the temperature in the first row beside the last few instruments, lined up with the columns below.
+  for (let k = 1; k < count && k <= 2; k++) {
+    const rest = groups.slice(0, count - k);
+    for (let below = 1; below <= 2; below++) {
+      const cols = Math.ceil(rest.length / below);
+      if (cols <= k) continue;
+      candidates.push({
+        kind: 'inline',
+        share: (cols - k) / cols,
+        rows: [groups.slice(count - k), ...chunk(rest, cols)],
+      });
+    }
+  }
+  const heroFloor =
+    MIN_HERO_KEEP *
+    Math.max(
+      ...candidates
+        .filter((l) => l.kind !== 'inline')
+        .map((l) => geometry(l).heroSize)
+    );
+  const scored = candidates
+    .filter((l) => geometry(l).heroSize >= heroFloor - 0.01)
+    .flatMap((l) => {
+      const inlineBase = baseFor(l, false);
+      const stackedBase = baseFor(l, true);
+      const stacked = stackedBase > inlineBase * STACK_GAIN;
+      return [{ l, stacked, base: stacked ? stackedBase : inlineBase }];
+    });
+  const best = scored.reduce(
+    (a, c) => (c.base > a.base ? c : a),
+    scored[0] ?? {
+      l: { kind: 'top', share: STACKED_HERO_SHARE, rows: [] },
+      stacked: false,
+      base: 0,
+    }
+  );
+  const { l: layout, stacked, base } = best;
+  const layoutKey = `${layout.kind}:${layout.rows.map((r) => r.map((g) => g.id).join('+')).join('/')}`;
 
-  const fitKey = `${width}x${height}|${stacked}|${rows.map((r) => `${r.field}=${displayValue(r)}`).join(',')}`;
+  const fitKey = `${width}x${height}|${layoutKey}|${stacked}|${rows.map((r) => `${r.field}=${displayValue(r)}`).join(',')}`;
   const scale = fit.key === fitKey ? fit.scale : 1;
 
   // The size estimate is close but not exact; measure, then grow or shrink until the fullest instrument fills its cell.
@@ -303,6 +403,38 @@ export const WeatherDetailsLayout: React.FC<{
       ? Math.min(1, Math.max(0, (now - rise) / (set - rise)))
       : 0;
 
+  const unitSpan = (unit: string) => (
+    <span
+      className="font-bold"
+      style={{
+        fontSize: NO_SPACE_UNITS.has(unit) ? '1em' : '0.7em',
+        marginLeft: NO_SPACE_UNITS.has(unit) ? 0 : '0.15em',
+      }}
+    >
+      {unit}
+    </span>
+  );
+  const sunLine = (row: DetailRow) => (
+    <div
+      key={row.field}
+      className="whitespace-nowrap"
+      style={{ lineHeight: LINE_HEIGHT }}
+    >
+      <div
+        className="font-medium"
+        style={{ ...muted, fontSize: b * SUN_LABEL_EM }}
+      >
+        {label(row.field)}
+      </div>
+      <div
+        className="font-bold tabular-nums"
+        style={{ fontSize: b * SUN_VALUE_EM }}
+      >
+        {row.value}
+        {row.unit && unitSpan(row.unit)}
+      </div>
+    </div>
+  );
   const line = (row: DetailRow) =>
     stacked ? (
       <div
@@ -333,17 +465,7 @@ export const WeatherDetailsLayout: React.FC<{
       style={{ fontSize: b * em }}
     >
       {row.value}
-      {row.unit && (
-        <span
-          className="font-bold"
-          style={{
-            fontSize: NO_SPACE_UNITS.has(row.unit) ? '1em' : '0.7em',
-            marginLeft: NO_SPACE_UNITS.has(row.unit) ? 0 : '0.15em',
-          }}
-        >
-          {row.unit}
-        </span>
-      )}
+      {row.unit && unitSpan(row.unit)}
     </div>
   );
   const caption = (field: WeatherDetailField) => (
@@ -369,7 +491,12 @@ export const WeatherDetailsLayout: React.FC<{
               color={color}
               rule={rule}
             />
-            {h && headline(h, HEADLINE_EM.wind)}
+            {h &&
+              windLines(h).map((r) => (
+                <React.Fragment key={r.value}>
+                  {headline(r, HEADLINE_EM.wind)}
+                </React.Fragment>
+              ))}
           </>
         );
       case 'wet':
@@ -397,61 +524,87 @@ export const WeatherDetailsLayout: React.FC<{
     }
   };
 
+  const cell = (g: G, i: number) => (
+    <div
+      key={g.id}
+      data-cell
+      data-testid={`weather-instrument-${g.id}`}
+      className="flex flex-col items-center justify-center text-center min-h-0 min-w-0 overflow-hidden"
+      style={{
+        padding: `0 ${0.3 * b}px`,
+        borderLeft: i ? `1px solid ${rule}` : undefined,
+      }}
+    >
+      <div
+        className="flex flex-col items-center w-max"
+        style={{ gap: `${GAP_EM * b}px` }}
+      >
+        {instrument(g)}
+        {g.lineRows.map(g.id === 'sun' ? sunLine : line)}
+      </div>
+    </div>
+  );
+  const rowOf = (row: G[]) => (
+    <div
+      className="grid flex-1 min-h-0 min-w-0"
+      style={{ gridTemplateColumns: `repeat(${row.length}, minmax(0, 1fr))` }}
+    >
+      {row.map(cell)}
+    </div>
+  );
+  const hero = (style: React.CSSProperties) => (
+    <div className="shrink-0 min-h-0 min-w-0 @container-size" style={style}>
+      {children}
+    </div>
+  );
+  const inline = layout.kind === 'inline';
+
   return (
     <div
       ref={ref}
       data-testid="weather-details"
-      className={`flex h-full w-full ${wide ? 'flex-row' : 'flex-col'} ${className}`}
+      data-layout={layout.kind}
+      className={`flex h-full w-full ${layout.kind === 'side' ? 'flex-row' : 'flex-col'} ${className}`}
     >
-      <div
-        className="shrink-0 min-h-0 min-w-0 @container-size"
-        style={
-          wide
-            ? { width: `${WIDE_HERO_SHARE * 100}%` }
-            : { height: `${STACKED_HERO_SHARE * 100}%` }
-        }
-      >
-        {children}
-      </div>
+      {!inline &&
+        hero(
+          layout.kind === 'side'
+            ? { width: `${layout.share * 100}%` }
+            : { height: `${layout.share * 100}%` }
+        )}
       {width > 0 && (
         <div
           ref={gridRef}
           className="flex-1 min-h-0 min-w-0 grid"
           style={{
-            gridTemplateRows: `repeat(${rowsOfGroups.length}, minmax(0, 1fr))`,
-            [wide ? 'borderLeft' : 'borderTop']: `1px solid ${rule}`,
+            gridTemplateRows: `repeat(${layout.rows.length}, minmax(0, 1fr))`,
+            ...(inline
+              ? {}
+              : {
+                  [layout.kind === 'side' ? 'borderLeft' : 'borderTop']:
+                    `1px solid ${rule}`,
+                }),
             color,
           }}
         >
-          {rowsOfGroups.map((row, r) => (
+          {layout.rows.map((row, r) => (
             <div
               key={row.map((g) => g.id).join('-')}
-              className="grid min-h-0 min-w-0"
-              style={{
-                gridTemplateColumns: `repeat(${row.length}, minmax(0, 1fr))`,
-                borderTop: r ? `1px solid ${rule}` : undefined,
-              }}
+              className="flex min-h-0 min-w-0"
+              style={{ borderTop: r ? `1px solid ${rule}` : undefined }}
             >
-              {row.map((g, i) => (
-                <div
-                  key={g.id}
-                  data-cell
-                  data-testid={`weather-instrument-${g.id}`}
-                  className="flex flex-col items-center justify-center text-center min-h-0 min-w-0 overflow-hidden"
-                  style={{
-                    padding: `0 ${0.3 * b}px`,
-                    borderLeft: i ? `1px solid ${rule}` : undefined,
-                  }}
-                >
+              {inline && r === 0 && (
+                <>
+                  {hero({ width: `${layout.share * 100}%`, color: 'inherit' })}
                   <div
-                    className="flex flex-col items-center w-max"
-                    style={{ gap: `${GAP_EM * b}px` }}
+                    className="flex flex-1 min-w-0"
+                    style={{ borderLeft: `1px solid ${rule}` }}
                   >
-                    {instrument(g)}
-                    {g.lineRows.map(line)}
+                    {rowOf(row)}
                   </div>
-                </div>
-              ))}
+                </>
+              )}
+              {!(inline && r === 0) && rowOf(row)}
             </div>
           ))}
         </div>
