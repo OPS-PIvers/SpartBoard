@@ -44,7 +44,7 @@ describe('WeatherDetailsLayout instruments', () => {
     global.ResizeObserver = OriginalObserver;
   });
 
-  it('groups readings into instruments and points the wind arrow downwind', () => {
+  it('gives each reading its own tile and points the wind arrow downwind', () => {
     const { container } = render(
       <WeatherDetailsLayout
         rows={ROWS}
@@ -55,35 +55,16 @@ describe('WeatherDetailsLayout instruments', () => {
         <div>face</div>
       </WeatherDetailsLayout>
     );
-    expect(screen.getByTestId('weather-instrument-sun')).toBeTruthy();
-    expect(screen.getByTestId('weather-instrument-wind')).toBeTruthy();
-    expect(screen.getByTestId('weather-instrument-wet')).toBeTruthy();
-    expect(screen.getByTestId('weather-instrument-moon')).toBeTruthy();
-    expect(screen.queryByTestId('weather-instrument-air')).toBeNull();
+    for (const field of ['sunrise', 'sunset', 'windAvg', 'humidity', 'moon']) {
+      expect(screen.getByTestId(`weather-reading-${field}`)).toBeTruthy();
+    }
+    expect(screen.queryByTestId('weather-reading-pressure')).toBeNull();
     expect(container.querySelector('g[transform="rotate(247)"]')).toBeTruthy();
-  });
-
-  it('places the sun along its path by the time of day', () => {
-    const { container } = render(
-      <WeatherDetailsLayout
-        rows={ROWS}
-        {...ORONO}
-        now={Date.parse('2026-10-27T18:30:00Z')}
-        color="#334155"
-      >
-        <div>face</div>
-      </WeatherDetailsLayout>
-    );
-    const sun = screen.getByTestId('weather-instrument-sun');
-    const dot = sun.querySelector('circle');
-    // 1:30 PM is a little past the middle of a 7:47 AM to 6:11 PM day, so right of center.
-    expect(Number(dot?.getAttribute('cx'))).toBeGreaterThan(50);
-    expect(Number(dot?.getAttribute('cy'))).toBeLessThan(10);
-    expect(container.textContent).toContain('Waning gibbous');
+    expect(container.textContent).toContain('Waning');
   });
 
   it.each([
-    [650, 390, 'inline'],
+    [650, 390, 'top'],
     [1300, 400, 'side'],
     [520, 760, 'top'],
   ])(
@@ -104,7 +85,7 @@ describe('WeatherDetailsLayout instruments', () => {
     }
   );
 
-  it('puts the wind direction and speed on separate lines', () => {
+  it('moves the wind direction into the label so the value is the speed', () => {
     render(
       <WeatherDetailsLayout
         rows={ROWS}
@@ -115,8 +96,8 @@ describe('WeatherDetailsLayout instruments', () => {
         <div>face</div>
       </WeatherDetailsLayout>
     );
-    const wind = screen.getByTestId('weather-instrument-wind');
-    expect(screen.getByText('ENE')).toBeTruthy();
+    const wind = screen.getByTestId('weather-reading-windAvg');
+    expect(wind.textContent).toContain('windAvg ENE');
     expect(wind.textContent).toContain('10mph');
   });
 });
