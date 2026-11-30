@@ -4728,6 +4728,8 @@ export interface QuizQuestion {
   optionOrder?: number[];
   /** MC from the teacher's own test paper: answer sheets letter options in the editor order above, never shuffled. */
   paperOwnTest?: boolean;
+  /** MC/MA: options always show in the editor order above, even when the assignment shuffles answer options. Absent = shuffle. */
+  keepOptionOrder?: boolean;
   /**
    * Set by a document import that read the question but not its key
    * (docs/plans/shipped/QUIZ_DOCUMENT_IMPORT.md D5). The question saves and prints
@@ -5539,8 +5541,10 @@ export interface QuizPublicQuestion {
   /** Projected verbatim from {@link QuizQuestion.modifiedPromptAudio}. */
   modifiedPromptAudio?: QuestionAudio;
   timeLimit: number;
-  /** MC/MA: all answer choices pre-shuffled (correct identity unknown) */
+  /** MC/MA: all answer choices pre-shuffled (correct identity unknown), or in editor order with `keepOptionOrder` */
   choices?: string[];
+  /** MC/MA: `choices` are in the teacher's order; never re-shuffled per student. */
+  keepOptionOrder?: boolean;
   /** FIB only: number of blanks to fill, set only when there are two or more. */
   blankCount?: number;
   /** FIB only: set for dropdown and drag blanks; absent = typed. */
@@ -12232,6 +12236,7 @@ export type GlobalFeature =
   /** Teachers record their voice for a quiz question prompt. */
   | 'quiz-question-audio'
   | 'quiz-random-numbers'
+  | 'quiz-keep-option-order'
   /** Live tours on the /subs portal: the help button subs see and the Substitutes audience. */
   | 'subs-live-tours'
   | 'student-live-tours'

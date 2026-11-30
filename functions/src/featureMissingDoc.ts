@@ -101,6 +101,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'writing-peer-review',
   'quiz-question-audio',
   'quiz-random-numbers',
+  'quiz-keep-option-order',
   'subs-live-tours',
   'student-live-tours',
   'assign-open-check',

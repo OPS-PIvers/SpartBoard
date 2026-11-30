@@ -1346,6 +1346,7 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
               question={q}
               onChange={(updates) => updateQuestion(q.id, updates)}
               onUploadImage={uploadAnswerImage}
+              showShuffleToggle={canAccessFeature('quiz-keep-option-order')}
               onExplanationsChange={(optionExplanations) =>
                 updateQuestion(q.id, { optionExplanations })
               }
