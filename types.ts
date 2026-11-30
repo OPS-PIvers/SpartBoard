@@ -5456,6 +5456,8 @@ export interface QuizSessionOptions extends BaseSessionOptions {
   handRaiseEnabled?: boolean;
   /** Score each attempt on submit and show it; ignored when a question needs manual grading. */
   showScoreOnSubmit?: boolean;
+  /** With score on submit, students also see which answers were right or wrong. */
+  showRightWrongOnSubmit?: boolean;
   /** Overall time limit per attempt in minutes, self-paced only; null/absent = none. */
   timeLimitMinutes?: number | null;
   /** Review: leaderboard rows on the board; absent keeps the legacy top 3. */
@@ -5943,6 +5945,8 @@ export interface QuizSession
   showExplanations?: boolean;
   /** Students see their score as soon as the server grades a submitted attempt. */
   showScoreOnSubmit?: boolean;
+  /** With `showScoreOnSubmit`, students also see right/wrong per question before any publish. */
+  showRightWrongOnSubmit?: boolean;
   /** Overall time limit per attempt in minutes, counted from `QuizResponse.attemptStartedAt`. */
   timeLimitMinutes?: number | null;
   /**
@@ -12312,6 +12316,8 @@ export type GlobalFeature =
   /** Live tours on the /subs portal: the help button subs see and the Substitutes audience. */
   | 'subs-live-tours'
   | 'student-live-tours'
+  /** Support staff attached to chosen students, and their Caseload page (docs/plans/SUPPORT_STAFF.md). */
+  | 'support-staff'
   | 'assign-open-check'
   | 'modification-fewer-questions'
   /** Quiz editor: a section can keep its questions in order when the assignment shuffles. */

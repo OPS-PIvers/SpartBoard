@@ -23,6 +23,8 @@ export interface StubQuery {
   orderBy: (field: string, dir?: 'asc' | 'desc') => StubQuery;
   limit: (n: number) => StubQuery;
   startAfter: (snap: { ref: { path: string } }) => StubQuery;
+  /** Field masks are ignored: the stub returns whole docs. */
+  select: (...fields: string[]) => StubQuery;
   get: () => Promise<{ docs: StubDocSnap[]; size: number; empty: boolean }>;
 }
 
@@ -168,6 +170,7 @@ export function makeStubFirestore(
     limit: (n) => makeQuery(label, candidates, { ...opts, limit: n }),
     startAfter: (snap) =>
       makeQuery(label, candidates, { ...opts, after: snap.ref.path }),
+    select: () => makeQuery(label, candidates, opts),
     get: async () => {
       await hooks.beforeQuery?.(label);
       const docs = runQuery(candidates, opts);
@@ -293,6 +296,32 @@ export function makeStubFirestore(
           }),
         { where: [] }
       ),
+    getAll: (...refs: StubDocRef[]) => Promise.all(refs.map((r) => r.get())),
+    batch: () => {
+      const ops: Array<() => Promise<void>> = [];
+      const b = {
+        set: (ref: StubDocRef, data: StubData, o?: { merge?: boolean }) => {
+          ops.push(() => ref.set(data, o));
+          return b;
+        },
+        create: (ref: StubDocRef, data: StubData) => {
+          ops.push(() => ref.create(data));
+          return b;
+        },
+        update: (ref: StubDocRef, data: StubData) => {
+          ops.push(() => ref.update(data));
+          return b;
+        },
+        delete: (ref: StubDocRef) => {
+          ops.push(() => ref.delete());
+          return b;
+        },
+        commit: async () => {
+          for (const op of ops) await op();
+        },
+      };
+      return b;
+    },
     runTransaction: <T>(fn: (tx: StubTx) => Promise<T>): Promise<T> => {
       if (!serial) return runTx(fn);
       const run = txQueue.then(() => runTx(fn));

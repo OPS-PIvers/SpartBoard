@@ -13,6 +13,8 @@ import {
 } from '@/utils/rosterAccommodationSources';
 import { StandingAccommodationRules } from './StandingAccommodationRules';
 import { ROW_BUTTON, lastFirst, sortByLastName } from './rosterGroupsShared';
+import { AccommodationChanges } from './AccommodationChanges';
+import type { ChangesByKey } from '@/utils/supportStaff/sharedAccommodations';
 
 export interface RosterAccommodationsByStudentProps {
   students: Student[];
@@ -25,6 +27,8 @@ export interface RosterAccommodationsByStudentProps {
   >;
   onAddStudents: () => void;
   onSharingChange?: (sharing: boolean) => void;
+  /** Support staff students only: who last changed each shared setting (S17). */
+  changesByStudent?: Record<string, ChangesByKey>;
 }
 
 const COLUMNS =
@@ -87,6 +91,7 @@ export const RosterAccommodationsByStudent: React.FC<
   onChange,
   onAddStudents,
   onSharingChange,
+  changesByStudent,
 }) => {
   const { t } = useTranslation();
   const [openId, setOpenId] = useState<string | null>(null);
@@ -148,6 +153,9 @@ export const RosterAccommodationsByStudent: React.FC<
               speechToTextAvailable={speechToTextAvailable}
               onSharingChange={onSharingChange}
             />
+            {changesByStudent?.[open.id] && (
+              <AccommodationChanges changes={changesByStudent[open.id]} />
+            )}
           </div>
         </div>
         <div className="flex justify-center px-3 py-3 border-t border-slate-200">

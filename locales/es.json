@@ -98,6 +98,7 @@
       "backgrounds": "Fondos",
       "assignments": "Tareas",
       "gradebook": "Libro de calificaciones",
+      "caseload": "Estudiantes a cargo",
       "classes": "Mis Clases",
       "plcs": "Mis Comunidades",
       "widgets": "Widgets",
@@ -2207,7 +2208,12 @@
     "target": "Objetivo",
     "dok": "DOK"
   },
+  "quizRightWrongOnSubmit": {
+    "label": "Mostrar el resultado de cada pregunta al entregar",
+    "hint": "Los estudiantes ven sus respuestas marcadas como correctas o incorrectas al entregar su intento. Se aplica después de cada intento permitido."
+  },
   "quizScoreOnSubmit": {
+    "hint": "Los estudiantes ven su calificación obtenida (Puntos / Total) al entregar el cuestionario.",
     "label": "Mostrar la calificación al entregar",
     "on": "Los estudiantes ven su calificación en cuanto entregan.",
     "off": "Los estudiantes ven su calificación cuando publicas los resultados.",

@@ -179,6 +179,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'sub-share-dates',
   'subs-live-tours',
   'substitute-sharing',
+  'support-staff',
   'tab-away-timer',
   'unified-image-picker',
   'universal-import',
