@@ -4134,7 +4134,6 @@ describe('index barrel — deployed export set', () => {
     'focusSweepSessions',
     'saveCourseV1',
     'courseRosterDeleted',
-    'purgeSupportStaffYear',
     'addSupportStaffV1',
     'removeSupportStaffV1',
     'listSupportStaffV1',
