@@ -76962,6 +76962,26 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "caseload.student-version",
+    "label": "Quiz row under Student versions for a student on Caseload",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.student-row:caseload#row-0"
+        ],
+        "reveal": "caseload.student-row:caseload#row-0",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
     "id": "caseload.accommodations-scope",
     "label": "Applies to class picker for a student's accommodations on Caseload",
     "scope": "board",

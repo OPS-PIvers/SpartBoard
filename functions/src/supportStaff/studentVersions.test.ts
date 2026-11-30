@@ -13,6 +13,7 @@ import {
   handleListStudentVersions,
   handleRemoveStudentVersion,
   handleSaveStudentVersion,
+  handleStudentVersionQuestions,
   sanitizeStudentVersionContent,
   servedFor,
 } from './studentVersions';
@@ -391,6 +392,55 @@ describe('getMyStudentVersions edge cases (review)', () => {
       NOW + 1
     );
     expect(versions.qa?.stimuli[0]?.id).toBe('sv_qa_p1');
+  });
+});
+
+describe('handleStudentVersionQuestions', () => {
+  const load = vi.fn(() =>
+    Promise.resolve([
+      { id: 'qa', text: 'Prompt A', correctAnswer: 'secret' },
+      { id: 'qb', text: 'Prompt B' },
+      { nope: true },
+    ])
+  );
+  const ask = { teacherUid: T, classlinkClassId: 'c1', sessionId: 'a1' };
+
+  it('gives staff the prompts of an assigned quiz without the key', async () => {
+    const out = await handleStudentVersionQuestions(
+      asDb(seed()),
+      pat,
+      ask,
+      NOW,
+      load
+    );
+    expect(out).toEqual({
+      quizId: 'q1',
+      questions: [
+        { id: 'qa', text: 'Prompt A' },
+        { id: 'qb', text: 'Prompt B' },
+      ],
+    });
+  });
+
+  it('refuses staff when the quiz is not assigned to their students', async () => {
+    const s = seed({
+      'quiz_sessions/a1': { teacherUid: T, quizId: 'q1', rosterIds: ['r9'] },
+    });
+    await expect(
+      handleStudentVersionQuestions(asDb(s), pat, ask, NOW, load)
+    ).rejects.toThrow(/not assigned/);
+  });
+
+  it('refuses a session of another teacher', async () => {
+    await expect(
+      handleStudentVersionQuestions(
+        asDb(seed()),
+        pat,
+        { ...ask, teacherUid: 'other' },
+        NOW,
+        load
+      )
+    ).rejects.toThrow(/not found/);
   });
 });
 

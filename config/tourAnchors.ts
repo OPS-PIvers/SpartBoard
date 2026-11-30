@@ -17944,6 +17944,10 @@ export const TOUR_ANCHORS = {
     label: 'Show answers button on a Caseload work row',
     perField: true,
   },
+  'caseload.student-version': {
+    label: 'Quiz row under Student versions for a student on Caseload',
+    perField: true,
+  },
   'caseload.accommodations-scope': {
     label: "Applies to class picker for a student's accommodations on Caseload",
   },

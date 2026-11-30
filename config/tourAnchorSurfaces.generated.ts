@@ -4130,6 +4130,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'caseload.status-bucket': ['board.caseload'],
     'caseload.result-row': ['board.caseload'],
     'caseload.answers-toggle': ['board.caseload'],
+    'caseload.student-version': ['board.caseload'],
     'caseload.accommodations-scope': ['board.caseload'],
     'caseload.accommodations-save': ['board.caseload'],
     'caseload.accommodations-retry': ['board.caseload'],

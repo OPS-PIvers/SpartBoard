@@ -20,26 +20,38 @@ export interface StudentVersionSave {
   content: StudentVersionContent;
 }
 
-const listFn = () =>
-  httpsCallable<StudentVersionsScope, { versions: StudentVersionRow[] }>(
-    functions,
-    'listStudentVersionsV1'
-  );
-const saveFn = () =>
-  httpsCallable<
-    StudentVersionSave & { teacherUid: string; quizId: string },
-    { saved: number }
-  >(functions, 'saveStudentVersionV1');
-const chooseFn = () =>
-  httpsCallable<{ versionId: string }, { chosen: boolean }>(
-    functions,
-    'chooseStudentVersionV1'
-  );
-const removeFn = () =>
-  httpsCallable<{ versionId: string }, { removed: boolean }>(
-    functions,
-    'removeStudentVersionV1'
-  );
+/** The callables behind the hook; the dev harness swaps in fixtures. */
+export interface StudentVersionCalls {
+  list: (scope: StudentVersionsScope) => Promise<StudentVersionRow[]>;
+  save: (
+    input: StudentVersionSave & { teacherUid: string; quizId: string }
+  ) => Promise<void>;
+  choose: (versionId: string) => Promise<void>;
+  remove: (versionId: string) => Promise<void>;
+}
+
+// Created on call, not at import: tests that mock firebase/functions import this module.
+export const callableStudentVersionCalls: StudentVersionCalls = {
+  list: async (scope) =>
+    (
+      await httpsCallable<
+        StudentVersionsScope,
+        { versions: StudentVersionRow[] }
+      >(
+        functions,
+        'listStudentVersionsV1'
+      )(scope)
+    ).data.versions,
+  save: async (input) => {
+    await httpsCallable(functions, 'saveStudentVersionV1')(input);
+  },
+  choose: async (versionId) => {
+    await httpsCallable(functions, 'chooseStudentVersionV1')({ versionId });
+  },
+  remove: async (versionId) => {
+    await httpsCallable(functions, 'removeStudentVersionV1')({ versionId });
+  },
+};
 
 export interface StudentVersionsApi {
   versions: StudentVersionRow[];
@@ -53,7 +65,8 @@ export interface StudentVersionsApi {
 
 /** S16/S17: the Student versions of one quiz the caller may see, with save and remove. Null scope = off. */
 export function useStudentVersions(
-  scope: StudentVersionsScope | null
+  scope: StudentVersionsScope | null,
+  calls: StudentVersionCalls = callableStudentVersionCalls
 ): StudentVersionsApi {
   const key = scope
     ? `${scope.teacherUid}|${scope.quizId}|${scope.classlinkClassId ?? ''}`
@@ -68,10 +81,10 @@ export function useStudentVersions(
   useEffect(() => {
     if (!key || !scope) return;
     let cancelled = false;
-    listFn()(scope)
-      .then((res) => {
-        if (!cancelled)
-          setState({ key, versions: res.data.versions, error: null });
+    calls
+      .list(scope)
+      .then((versions) => {
+        if (!cancelled) setState({ key, versions, error: null });
       })
       .catch((err: unknown) => {
         console.warn('[useStudentVersions] list failed', err);
@@ -87,29 +100,35 @@ export function useStudentVersions(
     };
     // `scope` is captured by `key`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, reload]);
+  }, [key, reload, calls]);
 
   const save = useCallback(
     async (input: StudentVersionSave) => {
       if (!scope) return;
-      await saveFn()({
+      await calls.save({
         ...input,
         teacherUid: scope.teacherUid,
         quizId: scope.quizId,
       });
       setReload((n) => n + 1);
     },
-    [scope]
+    [scope, calls]
   );
-  const remove = useCallback(async (versionId: string) => {
-    await removeFn()({ versionId });
-    setReload((n) => n + 1);
-  }, []);
+  const remove = useCallback(
+    async (versionId: string) => {
+      await calls.remove(versionId);
+      setReload((n) => n + 1);
+    },
+    [calls]
+  );
 
-  const choose = useCallback(async (versionId: string) => {
-    await chooseFn()({ versionId });
-    setReload((n) => n + 1);
-  }, []);
+  const choose = useCallback(
+    async (versionId: string) => {
+      await calls.choose(versionId);
+      setReload((n) => n + 1);
+    },
+    [calls]
+  );
 
   const current = state.key === key;
   return {

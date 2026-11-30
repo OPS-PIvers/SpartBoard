@@ -98,7 +98,7 @@ async function teacherName(uid: string): Promise<string> {
 }
 
 /** The quiz as frozen at assign time: PLC copy, then the frozen Drive file, then the session's own copy with its key. */
-async function quizQuestions(
+export async function frozenQuizQuestions(
   db: admin.firestore.Firestore,
   teacherUid: string,
   sessionId: string,
@@ -203,7 +203,7 @@ export const getCaseloadWorkV1 = onCall(
       classLive: classLive(db),
       studentUid: (sid) => computeStudentUid(sid, secret),
       quizQuestions: (teacherUid, sessionId, session) =>
-        quizQuestions(db, teacherUid, sessionId, session),
+        frozenQuizQuestions(db, teacherUid, sessionId, session),
       scorer: async (kind: CaseloadKind, sessionId: string) => {
         const ctx = await loadSessionContext(db, kind, sessionId).catch(
           () => null

@@ -500,6 +500,55 @@ export async function handleListStudentVersions(
   };
 }
 
+/** Question prompts (no key) of the copy frozen at assign time; staff need them to write a version. */
+export type FrozenQuizQuestions = (
+  teacherUid: string,
+  sessionId: string,
+  session: Record<string, unknown>
+) => Promise<unknown[] | null>;
+
+export async function handleStudentVersionQuestions(
+  db: Firestore,
+  caller: Caller,
+  data: Record<string, unknown>,
+  now: number,
+  loadQuestions: FrozenQuizQuestions,
+  enrollment?: ClassEnrollment
+): Promise<{ quizId: string; questions: { id: string; text: string }[] }> {
+  const teacherUid = needStr(data.teacherUid, 'teacherUid');
+  const classlinkClassId = needStr(data.classlinkClassId, 'classlinkClassId');
+  const sessionId = needStr(data.sessionId, 'sessionId');
+  const session: Record<string, unknown> | undefined = (
+    await db.collection('quiz_sessions').doc(sessionId).get()
+  ).data();
+  const quizId: unknown = session?.quizId;
+  if (!session || session.teacherUid !== teacherUid || !str(quizId)) {
+    throw new HttpsError('not-found', 'Quiz not found.');
+  }
+  if (caller.uid === teacherUid) {
+    await assertTeacherClass(db, teacherUid, classlinkClassId);
+  } else {
+    await staffStudentsForQuiz(
+      db,
+      caller.email,
+      teacherUid,
+      classlinkClassId,
+      quizId,
+      now,
+      enrollment
+    );
+  }
+  const raw = (await loadQuestions(teacherUid, sessionId, session)) ?? [];
+  const questions: { id: string; text: string }[] = [];
+  for (const q of raw) {
+    const r = q as { id?: unknown; text?: unknown } | null;
+    if (r && str(r.id) && typeof r.text === 'string') {
+      questions.push({ id: r.id, text: r.text });
+    }
+  }
+  return { quizId, questions };
+}
+
 const servedDocId = (sessionId: string, uid: string) =>
   `served__${sessionId}__${uid}`;
 
@@ -651,6 +700,25 @@ export const listStudentVersionsV1 = onCall(staffOpts, async (request) => {
     liveEnrollment
   );
 });
+
+export const getStudentVersionQuestionsV1 = onCall(
+  staffOpts,
+  async (request) => {
+    await assertViewAsAllowed(request, { read: true });
+    const caller = await staffCaller(request);
+    const db = admin.firestore();
+    const { frozenQuizQuestions } = await import('./caseloadCallables');
+    return handleStudentVersionQuestions(
+      db,
+      caller,
+      dataOf(request),
+      Date.now(),
+      (teacherUid, sessionId, session) =>
+        frozenQuizQuestions(db, teacherUid, sessionId, session),
+      liveEnrollment
+    );
+  }
+);
 
 export const getMyStudentVersionsV1 = onCall(
   { ...callableOpts, secrets: [STUDENT_PSEUDONYM_HMAC_SECRET] },

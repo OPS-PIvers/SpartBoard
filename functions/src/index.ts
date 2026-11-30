@@ -194,6 +194,7 @@ export {
   removeStudentVersionV1,
   chooseStudentVersionV1,
   listStudentVersionsV1,
+  getStudentVersionQuestionsV1,
   getMyStudentVersionsV1,
   markStudentVersionSessionV1,
 } from './supportStaff/studentVersions';

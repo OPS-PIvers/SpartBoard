@@ -223,6 +223,7 @@ export const SURFACES: TourSurfaceMap = {
       'caseload.status-bucket': 'caseload.work-row:caseload#row-0',
       'caseload.result-row': 'caseload.work-row:caseload#row-0',
       'caseload.answers-toggle': 'caseload.work-row:caseload#row-0',
+      'caseload.student-version': 'caseload.student-row:caseload#row-0',
       'caseload.accommodations-scope': 'caseload.student-row:caseload#row-0',
       'caseload.accommodations-save': 'caseload.student-row:caseload#row-0',
       'caseload.accommodations-retry': 'caseload.student-row:caseload#row-0',

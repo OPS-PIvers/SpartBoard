@@ -276,6 +276,7 @@ export const CaseloadPage: React.FC<{
             classlinkClassId={cls.classlinkClassId}
             className={cls.className}
             source={source}
+            work={items}
           />
         ))}
       </div>

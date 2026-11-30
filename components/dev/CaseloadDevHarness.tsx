@@ -1,5 +1,5 @@
 // DEV-ONLY: the Caseload page against fixtures (/caseload-dev, auth bypass). `?empty=1` shows the empty state.
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef } from 'react';
 import { AuthProvider } from '@/context/AuthContext';
 import { DialogProvider } from '@/context/DialogContext';
 import type { StaffSharedSets } from '@/utils/supportStaff/sharedAccommodations';
@@ -10,6 +10,8 @@ import type {
   CaseloadSource,
   CaseloadWorkResult,
 } from '@/utils/supportStaff/caseload';
+import type { StudentVersionCalls } from '@/hooks/useStudentVersions';
+import type { StudentVersionRow } from '@/utils/supportStaff/contract';
 
 const NOW = Date.UTC(2026, 10, 30, 18);
 const DAY = 86_400_000;
@@ -309,6 +311,20 @@ const ACCOMMODATIONS: StaffSharedSets = {
   ],
 };
 
+const VERSIONS: StudentVersionRow[] = [
+  {
+    id: 'v1',
+    questionId: 'q1',
+    studentSourcedId: 's1',
+    classlinkClassId: 'c1',
+    authorEmail: 'jordan.lee@orono.k12.mn.us',
+    updatedAt: NOW - 3 * HOUR,
+    inUse: true,
+    text: 'Which one is the same as one half?',
+    stimuli: [],
+  },
+];
+
 export const CaseloadDevHarness: React.FC = () => (
   <DialogProvider>
     <AuthProvider>
@@ -319,6 +335,7 @@ export const CaseloadDevHarness: React.FC = () => (
 
 const Harness: React.FC = () => {
   const empty = new URLSearchParams(window.location.search).has('empty');
+  const versions = useRef<StudentVersionRow[]>(VERSIONS);
   const source = useMemo<CaseloadSource>(
     () => ({
       loadCaseload: () => Promise.resolve(empty ? [] : CLASSES),
@@ -332,6 +349,22 @@ const Harness: React.FC = () => {
       accommodations: {
         load: () => Promise.resolve(ACCOMMODATIONS),
         save: () => Promise.resolve(),
+      },
+      studentVersions: {
+        questions: () =>
+          Promise.resolve({
+            quizId: 'quiz',
+            questions: QUESTIONS.map((q) => ({ id: q.id, text: q.text })),
+          }),
+        calls: {
+          list: () => Promise.resolve(versions.current),
+          save: () => Promise.resolve(),
+          choose: () => Promise.resolve(),
+          remove: (id) => {
+            versions.current = versions.current.filter((v) => v.id !== id);
+            return Promise.resolve();
+          },
+        } satisfies StudentVersionCalls,
       },
     }),
     [empty]

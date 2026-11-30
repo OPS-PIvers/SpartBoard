@@ -3957,6 +3957,7 @@ describe('index barrel — deployed export set', () => {
     'removeStudentVersionV1',
     'chooseStudentVersionV1',
     'listStudentVersionsV1',
+    'getStudentVersionQuestionsV1',
     'getMyStudentVersionsV1',
     'markStudentVersionSessionV1',
     'getSupportAccommodationsV1',

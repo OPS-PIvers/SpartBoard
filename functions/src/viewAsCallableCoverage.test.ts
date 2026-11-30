@@ -33,6 +33,7 @@ const CALLABLE_MODES: Record<string, Mode> = {
   getStudentClassDirectoryV1: 'read',
   getMyStudentVersionsV1: 'read',
   listStudentVersionsV1: 'read',
+  getStudentVersionQuestionsV1: 'read',
   listSupportStaffV1: 'read',
   suggestSupportStaffStudentsV1: 'read',
   listSupportStaffLogV1: 'read',

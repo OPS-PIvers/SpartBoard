@@ -6,6 +6,7 @@ import type {
   SaveSharedInput,
   StaffSharedSets,
 } from '@/utils/supportStaff/sharedAccommodations';
+import type { StudentVersionCalls } from '@/hooks/useStudentVersions';
 
 export type CaseloadKind =
   | 'quiz'
@@ -88,6 +89,35 @@ export interface CaseloadSource {
     load: (studentSourcedId: string) => Promise<StaffSharedSets>;
     save: (input: SaveSharedInput) => Promise<void>;
   };
+  /** Student versions editor data; absent means the live callables. */
+  studentVersions?: {
+    questions: (
+      input: StudentVersionQuestionsInput
+    ) => Promise<StudentVersionQuestions>;
+    calls: StudentVersionCalls;
+  };
+}
+
+export interface StudentVersionQuestionsInput {
+  teacherUid: string;
+  classlinkClassId: string;
+  sessionId: string;
+}
+
+/** The prompts of the copy frozen at assign time, without the key. */
+export interface StudentVersionQuestions {
+  quizId: string;
+  questions: { id: string; text: string }[];
+}
+
+export async function loadStudentVersionQuestions(
+  input: StudentVersionQuestionsInput
+): Promise<StudentVersionQuestions> {
+  const call = httpsCallable<
+    StudentVersionQuestionsInput,
+    StudentVersionQuestions
+  >(functions, 'getStudentVersionQuestionsV1');
+  return (await call(input)).data;
 }
 
 export const callableCaseloadSource: CaseloadSource = {
