@@ -580,7 +580,7 @@ async function bundleGuidedLearning(
   return { set: guidedLearningShareView(snap.id, data, meta.title) };
 }
 
-/** A set without the author's uid, raw Storage paths or tour bindings. */
+/** A set without the author's uid, raw Storage paths, tour bindings or web tour admin notes. */
 export function guidedLearningShareView(
   id: string,
   data: GuidedLearningSet,
@@ -593,7 +593,14 @@ export function guidedLearningShareView(
     updatedByName: _updatedByName,
     imagePaths: _imagePaths,
     driveFileIds: _driveFileIds,
+    updatedByAt: _updatedByAt,
     tourSetup: _tourSetup,
+    webPicturesChecked: _webPicturesChecked,
+    webGoal: _webGoal,
+    webTourChecked: _webTourChecked,
+    webSuggestions: _webSuggestions,
+    webFixDismissed: _webFixDismissed,
+    webRevisionPictures: _webRevisionPictures,
     steps,
     ...rest
   } = data;
