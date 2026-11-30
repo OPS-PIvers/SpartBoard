@@ -1,10 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const fs = vi.hoisted(() => ({
-  getDoc: vi.fn(),
-  doc: vi.fn(),
-  setDoc: vi.fn(),
-}));
+const fs = vi.hoisted(() => ({ getDoc: vi.fn(), doc: vi.fn() }));
 vi.mock('firebase/firestore', () => fs);
 vi.mock('@/config/firebase', () => ({ db: {} }));
 
@@ -12,7 +8,6 @@ import {
   assertNextUpQueueFile,
   isNextUpQueueFile,
   nextUpSessionId,
-  rebindNextUpQueueFile,
   resetNextUpQueueFileCache,
 } from './nextUpDriveFile';
 
@@ -89,43 +84,5 @@ describe('isNextUpQueueFile per account', () => {
     expect(await isNextUpQueueFile(second, 'queueFileId123', SESSION)).toBe(
       false
     );
-  });
-});
-
-describe('rebindNextUpQueueFile', () => {
-  const copy = { sessionName: 'Help Queue', createdAt: 5 };
-
-  it('writes the record for a copied widget when the file is in the NextUp folder', async () => {
-    sessionNames(null);
-    const drive = { isInAppFolder: vi.fn().mockResolvedValue(true) };
-    expect(
-      await rebindNextUpQueueFile(drive, 'queueFileId123', 'me', 'w2', copy)
-    ).toBe(true);
-    expect(fs.setDoc).toHaveBeenCalledWith(
-      undefined,
-      expect.objectContaining({
-        teacherUid: 'me',
-        activeDriveFileId: 'queueFileId123',
-        isActive: true,
-      })
-    );
-  });
-
-  it('leaves an existing record alone, even one naming another file', async () => {
-    sessionNames('otherFileId123');
-    const drive = { isInAppFolder: vi.fn().mockResolvedValue(true) };
-    expect(
-      await rebindNextUpQueueFile(drive, 'queueFileId123', 'me', 'w2', copy)
-    ).toBe(false);
-    expect(fs.setDoc).not.toHaveBeenCalled();
-  });
-
-  it('refuses a file outside the NextUp folder', async () => {
-    sessionNames(null);
-    const drive = { isInAppFolder: vi.fn().mockResolvedValue(false) };
-    expect(
-      await rebindNextUpQueueFile(drive, 'foreignFileId1', 'me', 'w2', copy)
-    ).toBe(false);
-    expect(fs.setDoc).not.toHaveBeenCalled();
   });
 });

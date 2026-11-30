@@ -573,6 +573,11 @@ export const QuizGamePlay: React.FC<QuizGamePlayProps> = ({
       <GameQuestion
         key={`${current.id}:${current.servedAt}`}
         question={shownQuestion}
+        // Same number the read-aloud says: the session's order, not this student's shuffle.
+        pictureNumbers={displayQuestion?.choices?.map((c, i) => {
+          const at = question?.choices?.indexOf(c) ?? -1;
+          return at >= 0 ? at + 1 : i + 1;
+        })}
         stimuli={resolveStimuli(shownQuestion.stimulusIds, session.stimuli)}
         draft={draft}
         onDraft={setDraft}
@@ -691,6 +696,7 @@ const GameHeader: React.FC<{
 
 const GameQuestion: React.FC<{
   question: QuizPublicQuestion;
+  pictureNumbers?: number[];
   stimuli: ReturnType<typeof resolveStimuli>;
   draft: string;
   onDraft: (next: string) => void;
@@ -700,6 +706,7 @@ const GameQuestion: React.FC<{
   questionLeftMs: number | null;
 }> = ({
   question,
+  pictureNumbers,
   stimuli,
   draft,
   onDraft,
@@ -723,7 +730,13 @@ const GameQuestion: React.FC<{
       : undefined;
   const picked = new Set(parseMultiAnswer(draft));
   const choiceName = (i: number) =>
-    pictureOnlyName(t, question, choices[i], choiceImages?.[i], i + 1);
+    pictureOnlyName(
+      t,
+      question,
+      choices[i],
+      choiceImages?.[i],
+      pictureNumbers?.[i] ?? i + 1
+    );
 
   return (
     <div className="flex flex-1 flex-col gap-4 px-4 pt-4">

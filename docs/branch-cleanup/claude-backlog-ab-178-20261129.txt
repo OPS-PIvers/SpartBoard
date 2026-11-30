@@ -1,1 +1,1 @@
-claude/backlog-ab-178-20261129 (AB-178, AB-225, AB-230, AB-231: picture-name numbering, building sets in the sub share, expired-attempt sweep budget, Next Up copied-board rebind; AB-226 left open)
+claude/backlog-ab-178-20261129 (AB-178, AB-225, AB-230, AB-231: picture-name numbering, building sets in the sub share, expired-attempt sweep budget, copied Next Up starts empty; AB-226 left open)

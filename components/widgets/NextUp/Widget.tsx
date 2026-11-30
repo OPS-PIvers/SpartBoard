@@ -34,10 +34,7 @@ import {
   releaseNextUpDrain,
   trackNextUpController,
 } from './nextUpDrainLease';
-import {
-  assertNextUpQueueFile,
-  rebindNextUpQueueFile,
-} from './nextUpDriveFile';
+import { assertNextUpQueueFile } from './nextUpDriveFile';
 import {
   collection,
   onSnapshot,
@@ -80,7 +77,6 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
   const { updateWidget, activeDashboard } = useDashboard();
   const { showConfirm } = useDialog();
   const { user } = useAuth();
-  const uid = user?.uid;
   const connectionsOn = useConnectionsEnabled();
   const useLegacy = usesLegacyToggles(connectionsOn, config);
   // A sub reads the queue the teacher's client bundled into the share's names
@@ -142,34 +138,10 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
     if (!driveService || !activeDriveFileId || !sessionId) {
       throw new Error('Google Drive is not connected');
     }
-    try {
-      await assertNextUpQueueFile(driveService, activeDriveFileId, sessionId);
-    } catch (error) {
-      // A copied board's widget has no session record yet; its owner binds the file again.
-      const rebound =
-        !!uid &&
-        !viewAsSuppressesBackgroundWrites() &&
-        (await rebindNextUpQueueFile(
-          driveService,
-          activeDriveFileId,
-          uid,
-          widget.id,
-          { sessionName: config.sessionName, createdAt }
-        ));
-      if (!rebound) throw error;
-      await assertNextUpQueueFile(driveService, activeDriveFileId, sessionId);
-    }
+    await assertNextUpQueueFile(driveService, activeDriveFileId, sessionId);
     const blob = await driveService.downloadFile(activeDriveFileId);
     return JSON.parse(await blob.text()) as NextUpQueueItem[];
-  }, [
-    driveService,
-    activeDriveFileId,
-    sessionId,
-    uid,
-    widget.id,
-    config.sessionName,
-    createdAt,
-  ]);
+  }, [driveService, activeDriveFileId, sessionId]);
 
   // Sync from Drive when triggered by Firestore
   useEffect(() => {

@@ -32,9 +32,6 @@ const mockUpdateWidget = vi.fn();
 const mockUpdateDoc = vi.fn((..._args: unknown[]) => Promise.resolve());
 // The file the owner's session record binds to every widget here; 'queue-file' unless a test says otherwise.
 let sessionFile = 'queue-file';
-// False until the owner's client writes the record, as on a copied board.
-let sessionExists = true;
-const mockSetDoc = vi.fn((..._args: unknown[]) => undefined);
 
 vi.mock('@/context/useDashboard', () => ({
   useDashboard: () => ({
@@ -72,16 +69,9 @@ vi.mock('firebase/firestore', () => ({
   doc: (_db: unknown, ...path: string[]) => ({ path: path.join('/') }),
   getDoc: () =>
     Promise.resolve({
-      exists: () => sessionExists,
+      exists: () => true,
       data: () => ({ activeDriveFileId: sessionFile }),
     }),
-  setDoc: (...args: unknown[]) => {
-    mockSetDoc(...args);
-    const data = args[1] as { activeDriveFileId: string };
-    sessionFile = data.activeDriveFileId;
-    sessionExists = true;
-    return Promise.resolve();
-  },
   updateDoc: (...args: unknown[]) => mockUpdateDoc(...args),
   deleteField: () => 'deleteField',
   getDocsFromServer: () => Promise.resolve({ docs: [] }),
@@ -359,63 +349,6 @@ describe('NextUpWidget taking in student joins', () => {
     expect(isInAppFolder).toHaveBeenCalledWith('foreign-file-1', ['NextUp']);
     expect(downloadFile).not.toHaveBeenCalled();
     expect(updateFileContent).not.toHaveBeenCalled();
-  });
-
-  it('binds a copied board widget to its queue file again, then loads it', async () => {
-    downloadFile.mockClear();
-    mockSetDoc.mockClear();
-    downloadFile.mockResolvedValue(
-      new Blob([
-        JSON.stringify([
-          { id: 'x', name: 'Kept student', status: 'waiting', joinedAt: 1 },
-        ]),
-      ])
-    );
-    sessionExists = false;
-    sessionFile = 'unset';
-    const { findByText } = render(
-      <NextUpWidget
-        widget={{
-          ...buildWidget({
-            isActive: true,
-            activeDriveFileId: 'copied-queue-file',
-            createdAt: Date.now(),
-          }),
-          id: 'nextup-copy',
-        }}
-      />
-    );
-    expect(await findByText('Kept student')).toBeInTheDocument();
-    expect(mockSetDoc).toHaveBeenCalledTimes(1);
-    expect(mockSetDoc.mock.calls[0][1]).toMatchObject({
-      teacherUid: 'teacher-1',
-      activeDriveFileId: 'copied-queue-file',
-    });
-    sessionExists = true;
-  });
-
-  it('does not bind a copied widget to a file outside the NextUp folder', async () => {
-    downloadFile.mockClear();
-    mockSetDoc.mockClear();
-    sessionExists = false;
-    render(
-      <NextUpWidget
-        widget={{
-          ...buildWidget({
-            isActive: true,
-            activeDriveFileId: 'foreign-file-1',
-            createdAt: Date.now(),
-          }),
-          id: 'nextup-copy-foreign',
-        }}
-      />
-    );
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 0));
-    });
-    expect(mockSetDoc).not.toHaveBeenCalled();
-    expect(downloadFile).not.toHaveBeenCalled();
-    sessionExists = true;
   });
 
   it('never reads or writes a queue file the session record does not bind to the widget', async () => {

@@ -588,6 +588,9 @@ export function guidedLearningShareView(
 ): SubShareGuidedLearningView {
   const {
     authorUid: _authorUid,
+    authorName: _authorName,
+    updatedByUid: _updatedByUid,
+    updatedByName: _updatedByName,
     imagePaths: _imagePaths,
     driveFileIds: _driveFileIds,
     tourSetup: _tourSetup,

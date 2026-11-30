@@ -1,4 +1,4 @@
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { doc, getDoc } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import type { GoogleDriveService } from '@/utils/googleDriveService';
 
@@ -55,32 +55,6 @@ export async function assertNextUpQueueFile(
 ): Promise<void> {
   if (!(await isNextUpQueueFile(drive, fileId, sessionId)))
     throw new Error('Queue file is not bound to this Next Up session');
-}
-
-/** A copied widget has a new id and no session record: bind the file it still names when it is in the owner's own NextUp folder. */
-export async function rebindNextUpQueueFile(
-  drive: FolderCheck,
-  fileId: string,
-  uid: string,
-  widgetId: string,
-  session: { sessionName?: string | null; createdAt?: number }
-): Promise<boolean> {
-  const sessionId = nextUpSessionId(uid, widgetId);
-  if (!/^[A-Za-z0-9_-]+$/.test(fileId)) return false;
-  const ref = doc(db, 'nextup_sessions', sessionId);
-  if ((await getDoc(ref)).exists()) return false;
-  if (!(await drive.isInAppFolder(fileId, [NEXTUP_FOLDER_NAME]))) return false;
-  const now = Date.now();
-  await setDoc(ref, {
-    id: widgetId,
-    teacherUid: uid,
-    sessionName: session.sessionName ?? '',
-    activeDriveFileId: fileId,
-    isActive: true,
-    createdAt: session.createdAt ?? now,
-    lastUpdated: now,
-  });
-  return true;
 }
 
 // Test hook.

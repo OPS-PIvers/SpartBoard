@@ -1407,7 +1407,13 @@ describe('bundleSubShareContent', () => {
         .mockResolvedValueOnce({
           exists: () => true,
           data: () =>
-            fullSet({ authorUid: 'admin-1', imagePaths: ['p/one.png'] }),
+            fullSet({
+              authorUid: 'admin-1',
+              authorName: 'Ms Admin',
+              updatedByUid: 'admin-2',
+              updatedByName: 'Mr Editor',
+              imagePaths: ['p/one.png'],
+            }),
         });
       const loadGuidedLearningSet = vi.fn();
 
@@ -1426,7 +1432,13 @@ describe('bundleSubShareContent', () => {
       };
       expect(payload.building).toBe(true);
       expect(payload.set.title).toBe('Plant cell');
-      expect(payload.set).not.toHaveProperty('authorUid');
+      for (const key of [
+        'authorUid',
+        'authorName',
+        'updatedByUid',
+        'updatedByName',
+      ])
+        expect(payload.set).not.toHaveProperty(key);
       expect(payload.set).not.toHaveProperty('imagePaths');
     });
 
