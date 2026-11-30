@@ -494,6 +494,10 @@ export function buildImportPayload(input: BuildImportInput): BuildImportResult {
               sheet.seat,
               w.questionId
             ),
+            // A doubt left unsettled sends no score, so the answer stays ungraded (D5).
+            ...(w.score !== undefined && !w.scoreDoubt
+              ? { score: w.score }
+              : {}),
           }))
         : null;
     payload.push({

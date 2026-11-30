@@ -1,5 +1,7 @@
 import { tourFieldAttr } from '@/config/tourAnchors';
-import React from 'react';
+import React, { useContext, useMemo, useState } from 'react';
+import { AuthContext } from '@/context/AuthContextValue';
+import { StaffEmailInput } from '@/components/common/StaffEmailInput';
 import { Video, Pencil, Check, X, Tag, Plus, Trash2, Star } from 'lucide-react';
 import { Toggle } from '@/components/common/Toggle';
 import { SettingsLabel } from '@/components/common/SettingsLabel';
@@ -32,6 +34,16 @@ export const GridPresetCard: React.FC<PresetCardProps> = ({
 }) => {
   const BUILDINGS = useAdminBuildings();
   const isVideo = Boolean(extractYouTubeId(preset.url));
+  const orgId = useContext(AuthContext)?.orgId ?? null;
+  const [betaDraft, setBetaDraft] = useState('');
+  const listedBeta = useMemo(
+    () => new Set(preset.betaUsers.map((e) => e.toLowerCase())),
+    [preset.betaUsers]
+  );
+  const submitBeta = (email: string) => {
+    void addBetaUser(preset.id, email);
+    setBetaDraft('');
+  };
 
   return (
     <div className="bg-white border border-slate-200 rounded-xl overflow-hidden hover:border-brand-blue-light transition-all flex flex-col h-auto">
@@ -370,23 +382,25 @@ export const GridPresetCard: React.FC<PresetCardProps> = ({
               className="flex gap-1 shrink-0"
               onSubmit={(e) => {
                 e.preventDefault();
-                const input = e.currentTarget.elements.namedItem(
-                  'betaEmail'
-                ) as HTMLInputElement;
-                void addBetaUser(preset.id, input.value);
-                input.value = '';
+                submitBeta(betaDraft);
               }}
             >
-              <input
+              <StaffEmailInput
                 {...tourFieldAttr(
                   'admin.backgrounds.beta-user-input',
                   'admin',
                   preset.id
                 )}
+                wrapperClassName="flex-1 min-w-0 relative"
+                orgId={orgId}
+                exclude={listedBeta}
+                value={betaDraft}
+                onValueChange={setBetaDraft}
+                onPick={submitBeta}
                 name="betaEmail"
-                type="email"
-                placeholder="Add email..."
-                className="flex-1 px-2 py-1 border border-slate-200 rounded-sm text-xxs focus:outline-hidden focus:ring-1 focus:ring-brand-blue-primary"
+                placeholder="Add email"
+                aria-label="Add beta user email"
+                className="w-full px-2 py-1 border border-slate-200 rounded-sm text-xxs focus:outline-hidden focus:ring-1 focus:ring-brand-blue-primary"
               />
               <button
                 {...tourFieldAttr(

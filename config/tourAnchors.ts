@@ -3222,6 +3222,11 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
+  'quiz-editor.section-order': {
+    label: '"Question order" menu, section in the Quiz editor',
+    perWidgetType: true,
+    panel: true,
+  },
   'quiz-editor.section-stop': {
     label: '"After this section" menu in the Quiz editor',
     perWidgetType: true,
@@ -3589,6 +3594,16 @@ export const TOUR_ANCHORS = {
   },
   'quiz-import.paper-answer-blank': {
     label: 'Blank answer in Quiz import, by item',
+    perField: true,
+    panel: true,
+  },
+  'quiz-import.paper-score': {
+    label: 'Score field for a doubtful score row in Quiz import, by item',
+    perField: true,
+    panel: true,
+  },
+  'quiz-import.paper-score-ungraded': {
+    label: 'Ungraded button for a doubtful score row in Quiz import, by item',
     perField: true,
     panel: true,
   },

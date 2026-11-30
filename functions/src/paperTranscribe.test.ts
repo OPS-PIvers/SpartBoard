@@ -166,6 +166,12 @@ describe('parseTranscribeResponse', () => {
 });
 
 describe('buildTranscribeParts and schema', () => {
+  it("tells the model to skip a teacher's grading marks", () => {
+    const [prompt] = buildTranscribeParts([]);
+    expect(prompt.text).toMatch(/Skip the teacher's marks/);
+    expect(prompt.text).toMatch(/only the student's writing/);
+  });
+
   it('sends the prompt then each box id before its image', () => {
     const parts = buildTranscribeParts([
       {

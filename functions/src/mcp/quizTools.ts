@@ -605,7 +605,10 @@ export function registerQuizTools(server: McpServer, ctx: ToolContext): void {
             ...(sections.length > 0
               ? {
                   sections: sections.map(
-                    (s: { title?: string }) => s.title ?? ''
+                    (s: { title?: string; keepOrder?: boolean }) =>
+                      s.keepOrder === true
+                        ? `${s.title ?? ''} (questions stay in order)`
+                        : (s.title ?? '')
                   ),
                   note: 'Sections and question order within them are managed in SpartBoard.',
                 }

@@ -136,6 +136,8 @@ export interface PaperWrittenPayloadBox {
 /** Result fields `importPaperResponsesV1` adds for v2 imports. */
 export interface PaperWrittenImportResult {
   keptWritten: { seat: number; questionId: string }[];
+  /** Bubbled scores that differ from a teacher's override; the override was kept and the paper score saved beside it. */
+  keptScores?: { seat: number; questionId: string; score: number }[];
   jobsCreated: number;
   pagesQueued: number;
   pagesOverQuota: number;

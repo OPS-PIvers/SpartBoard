@@ -7,7 +7,7 @@
  * fed upside down are all corrected rather than trusted.
  */
 
-import type { PaperPageItem, PaperPageMap } from '@/types';
+import type { PaperPageItem, PaperPageMap, PaperScoreRow } from '@/types';
 import {
   itemBubbleRectMm,
   itemChoiceCount,
@@ -38,6 +38,12 @@ import {
   type PaperMarkerPayload,
 } from './paperSheetMarker';
 import { PAPER_KEPT_PAGE_DPI } from './paperWritten';
+import {
+  SCORE_BUBBLE_MM,
+  readScoreRow,
+  scoreBubbles,
+  type ScoreDoubt,
+} from './paperScoreRow';
 
 /** RGBA pixels, the shape of a canvas `ImageData`. */
 export interface RasterPage {
@@ -483,6 +489,19 @@ export interface WrittenBoxRead {
   inkMm2: number;
   /** Axis-aligned bounds on the source page, for a quick thumbnail; the upload uses `cropWrittenBox`. */
   crop: RectPx;
+  /** Teacher score bubbles under the box; present when the map printed a row (QUIZ_PAPER_SCORE_BUBBLES.md D4, D5). */
+  score?: ScoreRead;
+}
+
+/** A score row as read, before the question's points are known; over-max is judged at assembly. */
+export interface ScoreRead {
+  /** Bubbled score, or null when nothing was marked or the row is in doubt. */
+  value: number | null;
+  doubt?: ScoreDoubt;
+  /** Fill ratio per bubble, in `scoreBubbles` order. */
+  fills: number[];
+  /** Where the row sits on the source page, for the review crop. */
+  crop: RectPx;
 }
 
 export interface PageRead {
@@ -853,6 +872,44 @@ export function readPaperPage(
     };
   };
 
+  // Points are not known here, so over-max waits for assembly.
+  const readScore = (row: PaperScoreRow): ScoreRead => {
+    const bubbles = scoreBubbles(row);
+    const r = SCORE_BUBBLE_MM / 2;
+    const fills = bubbles.map((b) =>
+      fillRatio(
+        bubbleDark,
+        width,
+        height,
+        map,
+        shrink(
+          { x: b.centerMm.x - r, y: b.centerMm.y - r, w: r * 2, h: r * 2 },
+          READER_THRESHOLDS.bubbleSampleRadius
+        ),
+        true
+      )
+    );
+    const xs = bubbles.map((b) => b.centerMm.x);
+    const ys = bubbles.map((b) => b.centerMm.y);
+    const read = readScoreRow(row, fills, Number.POSITIVE_INFINITY);
+    return {
+      value: read.score,
+      ...(read.doubt ? { doubt: read.doubt } : {}),
+      fills,
+      crop: pixelBounds(
+        map,
+        {
+          x: row.originMm.x - 1,
+          y: Math.min(...ys) - r - 1.5,
+          w: Math.max(...xs) + r + 2 - row.originMm.x,
+          h: Math.max(...ys) - Math.min(...ys) + r * 2 + 3,
+        },
+        width,
+        height
+      ),
+    };
+  };
+
   const rows: RowRead[] = [];
   const written: WrittenBoxRead[] = [];
   if (pageMap) {
@@ -876,6 +933,7 @@ export function readPaperPage(
       for (const item of writtenItemsOf(pageMap)) {
         const inkMm2 = writtenInkMm2(gray, width, height, map, item, inkCut);
         const m = READER_THRESHOLDS.writtenCropMarginMm;
+        const score = item.score ? readScore(item.score) : null;
         written.push({
           questionId: item.questionId,
           label: item.label,
@@ -899,6 +957,7 @@ export function readPaperPage(
             width,
             height
           ),
+          ...(score ? { score } : {}),
         });
       }
     }

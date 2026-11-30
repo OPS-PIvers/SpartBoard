@@ -1959,6 +1959,17 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'quiz-section-order': {
+    label: 'Quiz: section question order',
+    icon: ListChecks,
+    description:
+      'A quiz section can keep its questions in order when the assignment shuffles questions.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'student-set-time': {
     label: 'Quiz: schedule one student',
     icon: CalendarClock,

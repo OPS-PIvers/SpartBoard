@@ -116,4 +116,52 @@ describe('StaffEmailInput', () => {
     fireEvent.keyDown(input, { key: 'Enter' });
     expect(onEnter).toHaveBeenCalledTimes(1);
   });
+
+  it('hands a picked email to onPick instead of filling the field', async () => {
+    const onPick = vi.fn();
+    const Picker: React.FC = () => {
+      const [value, setValue] = useState('');
+      return (
+        <StaffEmailInput
+          aria-label="Invite"
+          orgId="org-a"
+          value={value}
+          onValueChange={setValue}
+          onPick={onPick}
+        />
+      );
+    };
+    render(<Picker />);
+    const input = await typeInto('mark');
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onPick).toHaveBeenCalledWith('mark.johnson@orono.k12.mn.us');
+    expect(input.value).toBe('mark');
+  });
+
+  it('lets Enter add a typed full email instead of a lookalike suggestion', async () => {
+    const onPick = vi.fn();
+    const onEnter = vi.fn();
+    const Picker: React.FC = () => {
+      const [value, setValue] = useState('');
+      return (
+        <StaffEmailInput
+          aria-label="Invite"
+          orgId="org-a"
+          value={value}
+          onValueChange={setValue}
+          onPick={onPick}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') onEnter();
+          }}
+        />
+      );
+    };
+    render(<Picker />);
+    // Contained in paul.ivers@orono.k12.mn.us, so it still shows as a suggestion.
+    const input = await typeInto('ivers@orono.k12.mn.us');
+    expect(await screen.findAllByRole('option')).toHaveLength(1);
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onPick).not.toHaveBeenCalled();
+    expect(onEnter).toHaveBeenCalledTimes(1);
+  });
 });
