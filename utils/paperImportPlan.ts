@@ -52,6 +52,14 @@ export interface ImportPaperWrittenPayload {
   score?: number;
 }
 
+/** Client mirror of `PaperRubricPayload` (functions/src/paperWrittenTypes.ts). */
+export interface ImportPaperRubricPayload {
+  questionId: string;
+  page: number;
+  /** Categories left blank, or in doubt and unsettled, are absent. */
+  levels: { criterionId: string; levelId: string }[];
+}
+
 /** Client mirror of the function's `ImportPaperSheet`. */
 export interface ImportPaperSheetPayload {
   seat: number;
@@ -61,6 +69,8 @@ export interface ImportPaperSheetPayload {
   answers: ImportPaperAnswerPayload[];
   /** Handwritten boxes on a page-map batch, blank ones included (D22); written questions never appear in `answers`. */
   written?: ImportPaperWrittenPayload[];
+  /** Scanned rubric pages (`paper-rubric-pages`); mirrors `PaperRubricPayload`. */
+  rubrics?: ImportPaperRubricPayload[];
   replaceExisting?: boolean;
 }
 

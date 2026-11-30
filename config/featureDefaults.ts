@@ -918,6 +918,22 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  // Rubric pages with level bubbles on paper tests, read on scan import (docs/plans/QUIZ_PAPER_RUBRIC_PAGES.md).
+  'paper-rubric-pages': {
+    label: 'Rubric pages on paper',
+    icon: ClipboardCheck,
+    description:
+      'Paper tests print a rubric page for each student. Teachers fill one bubble per category. Scanning the stack fills in the rubric.',
+    stage: 'preview',
+    afterLaunch: 'keep',
+    widget: 'quiz',
+    modalLabel: 'Rubric pages on paper',
+    group: 'questions',
+    requires: 'paper-handwritten-responses',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   // Print button on the full rubric table.
   'rubric-print': {
     label: 'Print rubrics',
