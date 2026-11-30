@@ -262,7 +262,6 @@ async function loadPointers(
   return new Map(snap.docs.map((d) => [d.id, d.data()]));
 }
 
-/** This school year's sessions of one teacher, one kind. */
 /** Where each kind keeps the teacher's assignment docs; an assignment's `sessionId`, else its id, names the session. */
 const ASSIGNMENT_COLLECTION: Record<CaseloadKind, string> = {
   quiz: 'quiz_assignments',
