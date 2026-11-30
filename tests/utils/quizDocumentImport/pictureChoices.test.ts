@@ -179,6 +179,16 @@ describe('choices printed only as pictures', () => {
     expect(back.choiceFallbackId).toBeUndefined();
   });
 
+  it('adds no "added as a picture" note when the whole-question crop failed too', () => {
+    const [q] = parseDocument(stacked(), { answerPictures: true }).questions;
+    const ids = new Map(
+      q.options.slice(0, 3).map((o, i) => [o.imageId ?? '', `img-${i}`])
+    );
+    const back = resolveChoicePictures(q, ids);
+    expect(back.options.map((o) => o.text)).toEqual(['A', 'B', 'C', 'D']);
+    expect(back.warnings.join(' ')).not.toContain('named by their letters');
+  });
+
   it('saves each picture as its choice’s image after upload', async () => {
     const [q] = parseDocument(stacked(), { answerPictures: true }).questions;
     const ids = new Map(q.options.map((o, i) => [o.imageId ?? '', `img-${i}`]));

@@ -682,6 +682,32 @@ describe('DashboardContext board switch save', () => {
     expect(aSaves).toHaveLength(0);
   });
 
+  it('pagehide writes a parked board whose switch flush is waiting to retry', async () => {
+    const stateRef = setup();
+    await settle(stateRef);
+    act(() => {
+      stateRef.current?.updateWidget('a1', { config: { text: 'unsaved-a' } });
+    });
+    await tick(100);
+    saveDashboardMock.mockRejectedValueOnce(new Error('network'));
+    act(() => {
+      stateRef.current?.loadDashboard('dash-b');
+    });
+    await tick(0);
+    expect(savedIds()).toEqual(['dash-a']);
+
+    await act(async () => {
+      window.dispatchEvent(new Event('pagehide'));
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(savedIds()).toEqual(['dash-a', 'dash-a']);
+    const blind = saveDashboardMock.mock.calls[1];
+    expect(blind[1]).toBeUndefined();
+    expect(
+      ((blind[0] as Dashboard).widgets[0].config as { text: string }).text
+    ).toBe('unsaved-a');
+  });
+
   it('a switch flush that never settles is retried', async () => {
     const stateRef = setup();
     await settle(stateRef);

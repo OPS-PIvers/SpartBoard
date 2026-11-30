@@ -46,6 +46,7 @@ import {
 } from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
 import { registerReloadBlocker } from '@/utils/reloadBlockers';
+import { heldCopyIsCurrent } from '@/utils/heldCopyIsCurrent';
 import {
   fetchShareHost,
   type ShareHostInfo,
@@ -719,16 +720,9 @@ interface ParkedBoard {
   serverCopy?: Dashboard;
   // `updatedAt` of this tab's last write of the board while parked.
   lastWriteAt?: number;
+  // Snapshot arrivals counted for the board when that write resolved.
+  lastWriteSeenCount?: number;
 }
-
-/** The held-back server copy is current once snapshots have shown this tab's own last write. */
-const heldCopyIsCurrent = (
-  entry: ParkedBoard,
-  seenUpdatedAts: readonly number[] | undefined
-): boolean =>
-  entry.serverCopy !== undefined &&
-  (entry.lastWriteAt === undefined ||
-    (seenUpdatedAts?.includes(entry.lastWriteAt) ?? false));
 
 // Recent `updatedAt` values seen per board; only a write still in flight can be missing from them.
 const SEEN_UPDATED_AT_LIMIT = 20;
@@ -1965,6 +1959,8 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
   const parkedBoardsRef = useRef(new Map<string, ParkedBoard>());
   // Recent server `updatedAt` values per board, from snapshots.
   const seenUpdatedAtsRef = useRef(new Map<string, number[]>());
+  // How many distinct `updatedAt` values each board's snapshots have shown, in arrival order.
+  const seenCountsRef = useRef(new Map<string, number>());
   // Older generations a resumed board's baseline still answers to, valid while the generation stays at `anchor`.
   const resumedGenerationsRef = useRef<{
     anchor: number;
@@ -2626,7 +2622,8 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         returning &&
         heldCopyIsCurrent(
           returning,
-          seenUpdatedAtsRef.current.get(active.id)
+          seenUpdatedAtsRef.current.get(active.id),
+          seenCountsRef.current.get(active.id)
         ) &&
         !hasDeferredSave?.(active.id) &&
         serializeDashboard(active) === returning.data
@@ -2796,6 +2793,10 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
           seenUpdatedAtsRef.current.set(
             db.id,
             [...seen, db.updatedAt].slice(-SEEN_UPDATED_AT_LIMIT)
+          );
+          seenCountsRef.current.set(
+            db.id,
+            (seenCountsRef.current.get(db.id) ?? 0) + 1
           );
         }
 
@@ -3517,7 +3518,11 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       if (parked?.generations.has(generationAtSave)) {
         parked.data = savedData;
         parked.fields = savedFields;
-        if (writtenAt !== undefined) parked.lastWriteAt = writtenAt;
+        if (writtenAt !== undefined) {
+          parked.lastWriteAt = writtenAt;
+          parked.lastWriteSeenCount =
+            seenCountsRef.current.get(dashboardId) ?? 0;
+        }
       }
     },
     []
@@ -3566,7 +3571,8 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
             !serverCopy ||
             !heldCopyIsCurrent(
               entry,
-              seenUpdatedAtsRef.current.get(dashboardId)
+              seenUpdatedAtsRef.current.get(dashboardId),
+              seenCountsRef.current.get(dashboardId)
             ) ||
             hasDeferredSave?.(dashboardId)
           )
@@ -3619,6 +3625,8 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
                 entry.data = saved.serializedData;
                 entry.fields = saved.fields;
                 entry.lastWriteAt = saved.writtenAt;
+                entry.lastWriteSeenCount =
+                  seenCountsRef.current.get(dashboardId) ?? 0;
               }
               entry.failures = 0;
               const board = dashboardsRef.current.find(
@@ -3672,11 +3680,13 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
   useEffect(() => {
     const parkedBoards = parkedBoardsRef.current;
     const seenUpdatedAts = seenUpdatedAtsRef.current;
+    const seenCounts = seenCountsRef.current;
     const recentlySaved = recentlySavedWidgetIds.current;
     return () => {
       for (const entry of parkedBoards.values()) clearTimeout(entry.retryTimer);
       parkedBoards.clear();
       seenUpdatedAts.clear();
+      seenCounts.clear();
       recentlySaved.clear();
     };
   }, [user?.uid]);
@@ -4117,6 +4127,20 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
   // a backgrounded tab reliably gets) run the same flush.
   useEffect(() => {
     const flushPendingSave = (mode: 'teardown' | 'hidden') => {
+      // Boards switched away from may still be queued or waiting to retry.
+      if (user && !loading) {
+        for (const [parkedId, entry] of parkedBoardsRef.current) {
+          const board = dashboardsRef.current.find((d) => d.id === parkedId);
+          if (!board || serializeDashboard(board) === entry.data) continue;
+          if (mode === 'teardown') {
+            void saveDashboard(board, undefined, { skipDrive: true }).catch(
+              (err: unknown) => console.error('Flush save failed:', err)
+            );
+          } else if (entry.flush !== 'queued') {
+            flushParkedBoard(parkedId);
+          }
+        }
+      }
       // oldestUnsavedEditAtRef tracks "content differs from what was saved";
       // saveTimerRef only tracks "a timer happens to be scheduled right now",
       // which the effect's cleanup clears on every re-render.
@@ -4207,6 +4231,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     saveDashboard,
     buildSaveBaseline,
     chainSave,
+    flushParkedBoard,
     advanceSavedBaseline,
     saveGenerationFor,
   ]);

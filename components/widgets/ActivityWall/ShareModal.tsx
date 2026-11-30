@@ -217,16 +217,16 @@ export const ActivityWallShareModal: React.FC<ActivityWallShareModalProps> = ({
         setCreatedUrl(fake);
         return;
       }
-      // Unlock viewer reads first, or every gallery submission read denies.
-      await updateDoc(doc(db, 'activity_wall_sessions', sessionId), {
-        publiclyShared: true,
-        latestShareId: shareId,
-      });
-
+      // Share doc first, so the hourly relock sweep never sees an unlocked session with no live share.
       await setDoc(
         doc(db, 'shared_activity_walls', shareId),
         sharedDoc as unknown as Record<string, unknown>
       );
+
+      await updateDoc(doc(db, 'activity_wall_sessions', sessionId), {
+        publiclyShared: true,
+        latestShareId: shareId,
+      });
 
       const origin = window.location.origin;
       const gallery = buildGalleryLink(origin, shareId);
