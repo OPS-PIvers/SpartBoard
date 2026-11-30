@@ -12135,8 +12135,6 @@ export type GlobalFeature =
   | 'server-turn-in'
   /** Embed: a Reload button on the floating toolbar that reloads just the embedded page. */
   | 'embed-reload'
-  /** Dialogs opened from a widget take its library color for the header and brand-blue buttons. */
-  | 'widget-colored-dialogs'
   /** One shared image picker everywhere an image is added: upload, paste, drop, Google Drive or an image link. */
   | 'unified-image-picker'
   /** Annotation Select tool lets clicks that miss ink reach the widgets beneath (docs/plans/shipped/ANNOTATION_OVERLAY_PR3.md). */

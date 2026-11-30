@@ -180,6 +180,7 @@ import { useFolders } from '@/hooks/useFolders';
 import { useSessionViewCount } from '@/hooks/useSessionViewCount';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { useAuth } from '@/context/useAuth';
+import { canShowJoinCode } from '@/utils/anonymousJoin';
 import { useQuizHandRaiseMode } from '@/hooks/useQuizHandRaiseMode';
 import { QUIZ_TRANSLATION_FEATURE } from '@/config/quizTranslation';
 import { useDialog } from '@/context/useDialog';
@@ -3921,10 +3922,9 @@ const QuizArchiveRow: React.FC<QuizArchiveRowProps> = ({
   // Admin-only by default — view-count display fires one Firestore
   // aggregation per visible card per dashboard tab-focus, gated behind the
   // `share-link-tracking` global permission.
-  const { canAccessFeature } = useAuth();
-  const trackingEnabled = canAccessFeature('share-link-tracking');
-  const showJoinCode =
-    urlLive && !a.paper && canAccessFeature('anonymous-join');
+  const auth = useAuth();
+  const trackingEnabled = auth.canAccessFeature('share-link-tracking');
+  const showJoinCode = urlLive && !a.paper && canShowJoinCode(auth);
   const { count } = useSessionViewCount(
     'quiz_sessions',
     // Quiz assignment id is also the underlying session id (1:1 — see the

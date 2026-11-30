@@ -14,6 +14,8 @@ export interface PickedTargetFields {
   targetMode?: 'class' | 'students';
   targetStudents?: StudentTargetRef[];
   rosterIds?: string[];
+  /** Session class ids a class run narrowed to its picked students (Assign's per-class picks). */
+  studentTargetClassIds?: string[];
 }
 
 export interface PickedClass {
@@ -31,6 +33,64 @@ export interface PickedStudents {
   elsewhere: string[];
   /** Picked students no class list names any more. */
   unnamed: number;
+  /** Run classes that went to every student, beside narrowed ones in a class run. */
+  wholeClasses?: { rosterId: string; label: string }[];
+}
+
+export const ALL_STUDENTS_LABEL = 'All students';
+
+/** True when some of the run's classes went to every student, so picks are not the run's total. */
+export const hasWholeClasses = (picked: PickedStudents): boolean =>
+  (picked.wholeClasses?.length ?? 0) > 0;
+
+const sessionClassIds = (r: ClassRoster): string[] =>
+  [r.classlinkClassId, r.testClassId]
+    .map((id) => id?.trim() ?? '')
+    .filter((id) => id.length > 0);
+
+/** A class run's narrowed classes: only their picked students, named from those class lists. */
+function narrowedPicks(
+  a: PickedTargetFields,
+  rosters: readonly ClassRoster[]
+): PickedStudents | null {
+  const narrowed = new Set(a.studentTargetClassIds ?? []);
+  if (narrowed.size === 0 || !a.targetStudents?.length) return null;
+  const wanted = new Set(a.targetStudents.map(studentTargetRefKey));
+  const runIds = a.rosterIds ?? [];
+  const found = new Set<string>();
+  const classes: PickedClass[] = [];
+  const wholeClasses: { rosterId: string; label: string }[] = [];
+  for (const id of runIds) {
+    const roster = rosters.find((r) => r.id === id);
+    if (!roster) continue;
+    if (!sessionClassIds(roster).some((c) => narrowed.has(c))) {
+      wholeClasses.push({ rosterId: id, label: roster.name });
+      continue;
+    }
+    const rows: Student[] = [];
+    for (const s of roster.students) {
+      const ref = resolveStudentTargetRef(s, roster);
+      if (!ref) continue;
+      const key = studentTargetRefKey(ref);
+      if (!wanted.has(key) || found.has(key)) continue;
+      found.add(key);
+      rows.push(s);
+    }
+    if (rows.length > 0)
+      classes.push({
+        rosterId: id,
+        label: roster.name,
+        names: sortNames(rows),
+      });
+  }
+  if (classes.length === 0) return null;
+  return {
+    count: found.size,
+    classes,
+    elsewhere: [],
+    unnamed: 0,
+    wholeClasses,
+  };
 }
 
 const sortNames = (rows: Student[]): string[] =>
@@ -41,7 +101,8 @@ export function pickedStudents(
   a: PickedTargetFields,
   rosters: readonly ClassRoster[]
 ): PickedStudents | null {
-  if (a.targetMode !== 'students' || !a.targetStudents?.length) return null;
+  if (a.targetMode !== 'students') return narrowedPicks(a, rosters);
+  if (!a.targetStudents?.length) return null;
   const wanted = new Set(a.targetStudents.map(studentTargetRefKey));
   const runIds = a.rosterIds ?? [];
   const ordered = [
@@ -90,9 +151,14 @@ export const ELSEWHERE_LABEL = 'Not in these classes';
 export function pickedGroups(
   picked: PickedStudents
 ): { label: string; names: string[] }[] {
+  const whole = (picked.wholeClasses ?? []).map((c) => ({
+    label: c.label,
+    names: [ALL_STUDENTS_LABEL],
+  }));
+  const groups = [...whole, ...picked.classes];
   return picked.elsewhere.length > 0
-    ? [...picked.classes, { label: ELSEWHERE_LABEL, names: picked.elsewhere }]
-    : picked.classes;
+    ? [...groups, { label: ELSEWHERE_LABEL, names: picked.elsewhere }]
+    : groups;
 }
 
 /** "2 students not on your class lists", for picks no roster names. */
@@ -106,6 +172,8 @@ export function namesByClassKey(
 ): Record<string, string[]> {
   const entries = Object.entries(periodAccess ?? {});
   if (entries.length === 0) {
+    // One line covers whole classes too, so it names no one.
+    if (hasWholeClasses(picked)) return {};
     const all = picked.classes.flatMap((c) => c.names);
     return { '': all.sort(compareNameText) };
   }
@@ -117,12 +185,18 @@ export function namesByClassKey(
   return out;
 }
 
-/** Class sizes for a picked-only run: the picks placed in each class, or every pick on a single line. */
+/** Class sizes for a picked run: the picks placed in each class, or every pick on a single line; whole classes keep `classSizes`. */
 export function pickedClassSizes(
   picked: PickedStudents,
-  periodAccess: Record<string, { rosterId?: string }> | undefined
+  periodAccess: Record<string, { rosterId?: string }> | undefined,
+  classSizes: Record<string, number> = {}
 ): Record<string, number> {
-  const out: Record<string, number> = { '': picked.count };
+  const whole = new Set((picked.wholeClasses ?? []).map((c) => c.rosterId));
+  const out: Record<string, number> = {};
+  for (const [key, row] of Object.entries(periodAccess ?? {}))
+    if (whole.has(row.rosterId ?? key) && key in classSizes)
+      out[key] = classSizes[key];
+  if (whole.size === 0) out[''] = picked.count;
   for (const [key, names] of Object.entries(
     namesByClassKey(picked, periodAccess)
   ))

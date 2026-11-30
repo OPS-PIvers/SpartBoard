@@ -15,7 +15,6 @@ const snapshotData: Record<string, Record<string, unknown> | undefined> = {
   paper_answer_sheets: undefined,
   plc_delegated_printing: undefined,
   roster_groups_integration: undefined,
-  projects_widget: undefined,
   quiz_document_import: undefined,
   sub_launch_as_teacher: undefined,
   view_as: undefined,
@@ -81,7 +80,7 @@ const renderPanel = async () => {
   render(<PreviewsPanel />);
   await screen.findByRole(
     'switch',
-    { name: 'Projects widget district switch' },
+    { name: 'Print response sheets for a PLC teammate district switch' },
     { timeout: 5000 }
   );
 };
@@ -285,20 +284,20 @@ describe('PreviewsPanel', () => {
 
   it('graduates a district switch to Features and retires one by issue', async () => {
     await renderPanel();
-    openMenu('projects_widget');
-    const retire = screen.getByTestId('retire-projects_widget');
+    openMenu('plc_delegated_printing');
+    const retire = screen.getByTestId('retire-plc_delegated_printing');
     const url = new URL(retire.getAttribute('href') ?? '');
     expect(url.searchParams.get('title')).toBe(
-      'Retire district switch: Projects widget'
+      'Retire district switch: Print response sheets for a PLC teammate'
     );
     expect(url.searchParams.get('body')).toContain('is off and staying');
-    fireEvent.click(screen.getByTestId('graduate-projects_widget'));
+    fireEvent.click(screen.getByTestId('graduate-plc_delegated_printing'));
     await waitFor(() => expect(setDocMock).toHaveBeenCalledOnce());
     expect(setDocMock.mock.calls[0][0].path).toBe(
       'admin_settings/graduated_switches'
     );
     expect(setDocMock.mock.calls[0][1]).toEqual({
-      keys: { arrayUnion: ['projects_widget'] },
+      keys: { arrayUnion: ['plc_delegated_printing'] },
     });
   });
 
@@ -356,17 +355,9 @@ describe('PreviewsPanel', () => {
     expect(district('PLC collaborative notes')).toBeChecked();
     expect(district('Paper response sheets')).not.toBeChecked();
     expect(district('Class groups in widgets')).not.toBeChecked();
-    expect(district('Projects widget')).not.toBeChecked();
-  });
-
-  it('writes to the projects-widget doc from its own row', async () => {
-    await renderPanel();
-    fireEvent.click(district('Projects widget'));
-    await waitFor(() => expect(setDocMock).toHaveBeenCalledOnce());
-    expect(setDocMock.mock.calls[0][0].path).toBe(
-      'admin_settings/projects_widget'
-    );
-    expect(setDocMock.mock.calls[0][1]).toEqual({ enabled: true });
+    expect(
+      district('Print response sheets for a PLC teammate')
+    ).not.toBeChecked();
   });
 
   it('writes to the roster-groups doc from its own row', async () => {

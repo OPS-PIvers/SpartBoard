@@ -846,6 +846,7 @@ Other references: roadmaps and design docs (`docs/nexus.md`, `docs/wide-distro-p
 
 ### Known limits (accepted; no work unless Paul asks)
 
+- Release 2026.11.30b (#6955): the Mini App results-version backfill (`hooks/useMiniAppAssignments.ts`) reads the session once per mount for each older assignment whose session is not version 2, since nothing marks those rows done; the teardown blind write of a parked board (`context/DashboardContext.tsx`) is still last-writer-wins against an edit from another tab whose snapshot hasn't arrived.
 - Paper and Quiz Drive reads (release 2026.11.30): a Drive page read that times out after 60 s keeps downloading in the background, and a Google Doc over 20 pages whose Word export fails shows the page-limit message instead of a download error.
 - Version check (#6883): after a newer build is found, `hooks/useAppVersion.ts` keeps reading `/version.json` every 5 minutes, and a must-reload release re-shows the update toast to a teacher who dismissed that build's ordinary one. Both happen with `force-reload-stale` off; one tiny request every 5 minutes (2026-11-28 sweep).
 - PLC `plcDetached` markers (#4692) outlive deleted groups; tiny and hold no names (AB-60, 2026-11-17).

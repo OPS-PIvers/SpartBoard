@@ -18,6 +18,11 @@ export default defineConfig({
   plugins,
   base: '/mcp-app/',
   publicDir: false,
+  // Lazy chunks load relative to the script, since the card's page runs on Claude's origin.
+  experimental: {
+    renderBuiltUrl: (_file, { hostType }) =>
+      hostType === 'js' ? { relative: true } : undefined,
+  },
   build: {
     outDir: 'dist/mcp-app',
     emptyOutDir: true,

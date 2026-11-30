@@ -350,7 +350,7 @@ export const VideoActivityAssignedTab: React.FC<
         const picked = pickedStudents(a, rosters);
         const sizes =
           picked && showPicked
-            ? pickedClassSizes(picked, a.periodAccess)
+            ? pickedClassSizes(picked, a.periodAccess, classSizes)
             : classSizes;
         const status = deriveAssignedStatus(
           videoActivityAssignedInput(a, {

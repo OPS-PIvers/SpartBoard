@@ -16,7 +16,6 @@ import {
 } from '@/utils/studentClassOrder';
 import { useStudentTurnIns } from '@/hooks/useStudentTurnIns';
 import { useCourseLinkClass } from '@/hooks/useCourseLinkClass';
-import { useProjectsWidgetSettings } from '@/hooks/useProjectsWidgetSettings';
 import { getServerNow, syncServerTime } from '@/utils/serverTime';
 import { StudentPageShell } from './StudentPageShell';
 import { useStudentGradebookEnabled } from '@/hooks/useStudentGrades';
@@ -49,29 +48,12 @@ const MyAssignmentsPage: React.FC = () => {
     () => sortClassesByBell(directory.classes, bell.scheduleFor),
     [directory.classes, bell.scheduleFor]
   );
-  const {
-    loadState,
-    assignments: allAssignments,
-    hasErrors,
-    hasClassErrors,
-    retry,
-  } = useStudentAssignments({
-    classIds,
-    studentUid: pseudonymUid,
-    pinLogin,
-  });
-
-  // The Projects rollout switch is the kill switch: with it off, an existing
-  // run must stop being listed here, not just stop being created. The query
-  // still runs — SESSION_KINDS is static — but a dead row never shows.
-  const { enabled: projectsEnabled } = useProjectsWidgetSettings();
-  const assignments = useMemo(
-    () =>
-      projectsEnabled
-        ? allAssignments
-        : allAssignments.filter((row) => row.kind !== 'projects'),
-    [allAssignments, projectsEnabled]
-  );
+  const { loadState, assignments, hasErrors, hasClassErrors, retry } =
+    useStudentAssignments({
+      classIds,
+      studentUid: pseudonymUid,
+      pinLogin,
+    });
 
   const turnIns = useStudentTurnIns(assignments, pseudonymUid);
   const [checksReady, setChecksReady] = useState(false);
