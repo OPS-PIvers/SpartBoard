@@ -6295,7 +6295,13 @@ export interface PaperPrivateAnswer {
   editedBy?: string;
   editedAt?: number;
   /** A rescan whose box was not applied because this answer was graded or edited (D28). */
-  newerScan?: { scanId: string; page: number; state: 'ink' | 'blank' };
+  newerScan?: {
+    scanId: string;
+    page: number;
+    state: 'ink' | 'blank';
+    /** Bubbled score the rescan read but did not apply (`paper-score-bubbles` D7). */
+    score?: number;
+  };
   /** A custom image box: graded from the scan, archived but never transcribed. */
   noTranscript?: true;
   updatedAt: number;

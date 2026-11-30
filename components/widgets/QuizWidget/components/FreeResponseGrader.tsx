@@ -107,6 +107,7 @@ import {
   buildGradeFromDraft,
   clampPoints,
   isGradeComplete,
+  keptPaperScore,
   parsePoints,
   type Adjudication,
   type GradeDraft,
@@ -1023,6 +1024,11 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
   const rubricCriteriaCount = effectiveRubric?.criteria.length ?? 0;
 
   const [pointsInput, setPointsInput] = useState('');
+  // A rescan's bubbled score the teacher applied with Use paper score.
+  const [appliedPaperScore, setAppliedPaperScore] = useState<{
+    scanId: string;
+    points: number;
+  } | null>(null);
   const [comment, setComment] = useState('');
   const [draftAnnotations, setDraftAnnotations] = useState<
     WrittenAnswerAnnotation[]
@@ -1092,6 +1098,14 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
     return selectGradedTake(slot);
   }, [slot, pinnedTakeIndex]);
 
+  const paperScoreSource =
+    appliedPaperScore ??
+    (savedGrade?.paperScore
+      ? {
+          scanId: savedGrade.paperScore.scanId,
+          points: savedGrade.pointsAwarded,
+        }
+      : undefined);
   const draftCtx: GradeDraftContext | null = target
     ? {
         kind: target.kind,
@@ -1104,6 +1118,7 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
         gradedTakeIndex: activeTake?.takeIndex,
         ...(scoreless ? { scoreless: true } : {}),
         ...(autoTarget ? { override: true } : {}),
+        ...(paperScoreSource ? { paperScore: paperScoreSource } : {}),
       }
     : null;
 
@@ -1123,6 +1138,7 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
     setHydrationKey(hydrateKey);
     const hydrated = draftFromGrade(savedGrade);
     setPointsInput(hydrated.pointsInput);
+    setAppliedPaperScore(null);
     setComment(hydrated.comment);
     setDraftAnnotations(hydrated.annotations);
     setDraftRubricScores(hydrated.rubricScores);
@@ -1249,7 +1265,6 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
   }
 
   const handleRubricScoresChange = useCallback(
-    // eslint-disable-next-line react-hooks/preserve-manual-memoization -- deps kept as written
     (scores: WrittenAnswerRubricScore[], derivedPoints: number) => {
       editSourceRef.current = 'rubric';
       setDraftRubricScores(scores);
@@ -1374,6 +1389,7 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
       !annotationListsEqual(draftAnnotations, savedGrade?.annotations) ||
       !rubricScoreListsEqual(draftRubricScores, savedGrade?.rubricScores) ||
       markupDirty;
+  const scoredOnPaper = draftCtx ? !!keptPaperScore(draft, draftCtx) : false;
   const complete = draftCtx ? isGradeComplete(draft, draftCtx) : false;
   const pointsOutOfRange =
     pointsInput.trim() !== '' && parsePoints(pointsInput, maxPoints) === null;
@@ -1810,6 +1826,21 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
     key ? (paperPrivate?.get(paperPrivateKey(key, question.id)) ?? null) : null;
   const privateDoc = isPaperAnswer ? paperDocFor(responseKey) : null;
   const paperCrop = textEntry ? handwritingArtifact(textEntry) : null;
+  const newerScan = privateDoc?.newerScan;
+  const newerPaperScore =
+    newerScan &&
+    typeof newerScan.score === 'number' &&
+    newerScan.score >= 0 &&
+    newerScan.score <= maxPoints &&
+    parsePoints(pointsInput, maxPoints) !== newerScan.score
+      ? newerScan.score
+      : null;
+  const handleUsePaperScore = () => {
+    if (!newerScan || newerPaperScore === null) return;
+    editSourceRef.current = 'points';
+    setAppliedPaperScore({ scanId: newerScan.scanId, points: newerPaperScore });
+    setPointsInput(String(newerPaperScore));
+  };
   const headerVocabulary = row?.notCounted
     ? NOT_COUNTED_VOCABULARY
     : targetVocabulary(target, privateDoc?.status, autoTarget);
@@ -2907,6 +2938,27 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
                 <p className="mt-1.5 text-xs font-bold text-brand-red-dark">
                   {tg('errors.range', { max: maxPoints })}
                 </p>
+              )}
+              {(scoredOnPaper || newerPaperScore !== null) && (
+                <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600">
+                  {scoredOnPaper && (
+                    <span className="inline-flex items-center gap-1.5 font-semibold">
+                      <FileScan aria-hidden className="h-4 w-4" />
+                      {tg('paper.scoredOnPaper')}
+                    </span>
+                  )}
+                  {newerPaperScore !== null && (
+                    <button
+                      type="button"
+                      onClick={handleUsePaperScore}
+                      {...tourTypeAttr('quiz-grading.use-paper-score', 'quiz')}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2"
+                    >
+                      <FileScan aria-hidden className="h-3.5 w-3.5" />
+                      {tg('paper.usePaperScore', { points: newerPaperScore })}
+                    </button>
+                  )}
+                </div>
               )}
               {autoPoints !== null && (
                 <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600">

@@ -271,3 +271,25 @@ describe('buildGradeFromDraft', () => {
     });
   });
 });
+
+describe('paper score', () => {
+  const paperCtx = ctx({ paperScore: { scanId: 'scan1', points: 4 } });
+
+  it('keeps paperScore while the score still equals the bubbled score', () => {
+    const built = buildGradeFromDraft(
+      draft({ pointsInput: '4', comment: 'Nice' }),
+      paperCtx
+    );
+    expect(built.ok && built.grade.paperScore).toEqual({ scanId: 'scan1' });
+  });
+
+  it('drops paperScore once the teacher changes the score', () => {
+    const built = buildGradeFromDraft(draft({ pointsInput: '3' }), paperCtx);
+    expect(built.ok && 'paperScore' in built.grade).toBe(false);
+  });
+
+  it('never adds paperScore without a paper score', () => {
+    const built = buildGradeFromDraft(draft({ pointsInput: '4' }), ctx());
+    expect(built.ok && 'paperScore' in built.grade).toBe(false);
+  });
+});

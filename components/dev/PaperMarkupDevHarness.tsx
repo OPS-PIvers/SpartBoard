@@ -224,6 +224,8 @@ const TEXT: Record<string, string[]> = {
     'groundwater then flow into the lake.',
   ],
 };
+TEXT.sam = TEXT.grace;
+TEXT.june = TEXT.ada;
 
 function seeded(seed: number) {
   let s = seed;
@@ -434,6 +436,7 @@ const STUDENTS: {
   seat: number;
   transcribed: boolean;
   grade?: WrittenAnswerGrade;
+  newerScore?: number;
 }[] = [
   { key: 'ada', name: 'Ada Lindqvist', seat: 1, transcribed: true },
   { key: 'grace', name: 'Grace Okafor', seat: 2, transcribed: false },
@@ -466,6 +469,23 @@ const STUDENTS: {
     seat: 7,
     transcribed: false,
     grade: grade(PRIYA_ITEMS, 'scan-0'),
+  },
+  // Score bubbled on paper and read on import.
+  {
+    key: 'sam',
+    name: 'Sam Oduya',
+    seat: 8,
+    transcribed: true,
+    grade: { ...grade(), paperScore: { scanId: 'scan-1' } },
+  },
+  // Graded in SpartBoard; a rescan read a different bubbled score.
+  {
+    key: 'june',
+    name: 'June Castellanos-Moreau',
+    seat: 9,
+    transcribed: true,
+    grade: { ...grade(), pointsAwarded: 2 },
+    newerScore: 4,
   },
 ];
 
@@ -521,6 +541,16 @@ const PRIVATE = new Map<string, PaperPrivateAnswer>(
       attempts: 1,
       charged: s.transcribed,
       updatedAt: 0,
+      ...(s.newerScore !== undefined
+        ? {
+            newerScan: {
+              scanId: 'scan-2',
+              page: 1,
+              state: 'ink' as const,
+              score: s.newerScore,
+            },
+          }
+        : {}),
     },
   ])
 );

@@ -5095,6 +5095,12 @@ export const TOUR_ANCHORS = {
     persists: true,
     panel: true,
   },
+  'quiz-grading.use-paper-score': {
+    label: 'Use paper score in the Quiz grader',
+    perWidgetType: true,
+    persists: true,
+    panel: true,
+  },
   'quiz-grading.no-credit': {
     label: 'No credit in the Quiz grader',
     perWidgetType: true,
