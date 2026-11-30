@@ -77,6 +77,14 @@ describe('district folder writes', () => {
     expect(h.txSet).not.toHaveBeenCalled();
   });
 
+  it('refuses a move into a parent another admin deleted', async () => {
+    const ctx = { folders: {}, audiences: {}, items: [], uid: 'u' };
+    await expect(moveDistrictFolder('f1', 'gone', ctx)).rejects.toThrow(
+      'no longer exists'
+    );
+    expect(h.txSet).not.toHaveBeenCalled();
+  });
+
   it('deletes the folder and its audience in one batch', async () => {
     await deleteDistrictFolder(
       { f1: { name: 'One', parentId: null, order: 0 } },

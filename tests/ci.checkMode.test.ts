@@ -213,11 +213,12 @@ describe('firebase-dev-deploy.yml check modes', () => {
     expect(body).toContain('actions/runs/$GITHUB_RUN_ID/jobs');
     expect(body).toContain('select(.name == "deploy")');
     expect(body).toContain(
-      '[[ "$deploy_status" == queued || "$deploy_status" == waiting || "$deploy_status" == pending ]]'
+      '[[ "$deploy_status" != in_progress && "$deploy_status" != completed ]]'
     );
-    expect(body).not.toContain('in_progress');
     const cancel = body.indexOf('gh run cancel');
-    expect(cancel).toBeGreaterThan(body.indexOf('$deploy_status" == queued'));
+    expect(cancel).toBeGreaterThan(
+      body.indexOf('$deploy_status" != in_progress')
+    );
     expect(body).toContain('echo "SUPERSEDED=true" >> "$GITHUB_ENV"');
     const steps = body.split('\n      - ').slice(2);
     for (const step of steps) {

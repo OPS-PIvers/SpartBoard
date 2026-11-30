@@ -1014,7 +1014,10 @@ export function resolveChoicePictures(
             .map((part) => letterOf.get(part) ?? part)
             .join('|'),
           imageIds: whole ? [whole] : q.imageIds,
-          warnings: whole ? [...q.warnings, CHOICES_AS_LETTERS] : q.warnings,
+          warnings: [
+            ...q.warnings,
+            whole ? CHOICES_AS_LETTERS : PDF_PICTURES_FAILED,
+          ],
         }
       : {}),
     options: q.options.map(({ imageId, ...o }) => {

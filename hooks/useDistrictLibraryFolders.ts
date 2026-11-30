@@ -139,6 +139,7 @@ async function requireFolder(tx: Transaction, folderId: string): Promise<void> {
     ? (snap.data() as DistrictLibraryFolders).folders
     : undefined;
   if (!folders?.[folderId]) throw new Error('This folder no longer exists.');
+  return folders;
 }
 
 /** Deletes an empty folder; a folder with items or subfolders is refused. */
@@ -312,18 +313,18 @@ export async function moveDistrictFolder(
     uid: string;
   }
 ): Promise<void> {
-  if (folderId === parentId || wouldNestInSelf(ctx.folders, folderId, parentId))
+  if (folderId === parentId)
     throw new Error('A folder cannot go inside itself.');
   await runTransaction(db, async (tx) => {
-    await requireFolder(tx, folderId);
+    const current = await requireFolder(tx, folderId);
+    if (parentId !== null) await requireFolder(tx, parentId);
+    if (wouldNestInSelf(current, folderId, parentId))
+      throw new Error('A folder cannot go inside itself.');
     tx.set(
       foldersRef(),
       {
         folders: {
-          [folderId]: {
-            parentId,
-            order: nextFolderOrder(ctx.folders, parentId),
-          },
+          [folderId]: { parentId, order: nextFolderOrder(current, parentId) },
         },
         updatedAt: Date.now(),
       },

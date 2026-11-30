@@ -62,6 +62,7 @@ import {
 } from '@/utils/viewAsBoards';
 import {
   DASHBOARD_FIELDS,
+  mergeDashboardForSave,
   serializeDashboardField,
   type MergedDashboardField,
   type SaveBaseline,
@@ -722,6 +723,8 @@ interface ParkedBoard {
   lastWriteAt?: number;
   // Snapshot arrivals counted for the board when that write resolved.
   lastWriteSeenCount?: number;
+  // Serialized board last written by the teardown flush.
+  teardownData?: string;
 }
 
 // Recent `updatedAt` values seen per board; only a write still in flight can be missing from them.
@@ -4133,8 +4136,23 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
           const board = dashboardsRef.current.find((d) => d.id === parkedId);
           if (!board || serializeDashboard(board) === entry.data) continue;
           if (mode === 'teardown') {
-            void saveDashboard(board, undefined, { skipDrive: true }).catch(
-              (err: unknown) => console.error('Flush save failed:', err)
+            const data = serializeDashboard(board);
+            // beforeunload and pagehide both fire; write each state once.
+            if (entry.teardownData === data) continue;
+            entry.teardownData = data;
+            // Fold held-back remote edits in so the blind write keeps them.
+            const toWrite = entry.serverCopy
+              ? mergeDashboardForSave(
+                  board,
+                  entry.serverCopy,
+                  saveBaselineFromFields(entry.fields)
+                )
+              : board;
+            void saveDashboard(toWrite, undefined, { skipDrive: true }).catch(
+              (err: unknown) => {
+                entry.teardownData = undefined;
+                console.error('Flush save failed:', err);
+              }
             );
           } else if (entry.flush !== 'queued') {
             flushParkedBoard(parkedId);
