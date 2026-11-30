@@ -46,6 +46,8 @@ export interface AdminRouteDeps {
   /** Classes ClassLink says this address teaches; null when it is not a ClassLink staff user. */
   teacherClassIds: (email: string) => Promise<ReadonlySet<string> | null>;
   searchStudents: (query: string) => Promise<CaseloadStudent[]>;
+  /** Students ClassLink enrolls in a class. Throws on an outage or a truncated list. */
+  classStudents: (classId: string) => Promise<CaseloadStudent[]>;
   emailForUid: (uid: string) => Promise<string | null>;
   /** spartboard-dev only: mock classes whose members include this `test:` key's email. */
   testClassIds?: (studentKey: string) => Promise<string[]>;
@@ -139,6 +141,30 @@ export function scopeCovers(
   return (
     scope.kind === 'district' || studentInGrades(student.grades, scope.ranges)
   );
+}
+
+// ---------- Staff first ----------
+
+/** Caps ClassLink requests for staff who teach many sections. */
+export const MAX_STAFF_CLASSES = 30;
+
+/** Students in the staff member's own ClassLink classes that this admin may add; null when they aren't ClassLink staff. */
+export async function staffClassLinkStudents(
+  deps: AdminRouteDeps,
+  scope: AdminScope,
+  staffEmail: string
+): Promise<CaseloadStudent[] | null> {
+  const classIds = await deps.teacherClassIds(staffEmail);
+  if (!classIds) return null;
+  const lists = await Promise.all(
+    [...classIds]
+      .slice(0, MAX_STAFF_CLASSES)
+      .map((id) => deps.classStudents(id))
+  );
+  const byId = new Map<string, CaseloadStudent>();
+  for (const s of lists.flat())
+    if (scopeCovers(scope, s)) byId.set(s.sourcedId, s);
+  return [...byId.values()];
 }
 
 // ---------- Expansion (S8) ----------
@@ -574,6 +600,18 @@ export function liveAdminRouteDeps(
           const name = `${s.givenName} ${s.familyName}`.toLowerCase();
           return lower.every((w) => name.includes(w));
         });
+    },
+    classStudents: async (classId) => {
+      const users = await fetchOneRosterPages<OneRosterStudentUser>(
+        `${base}/classes/${encodeURIComponent(classId)}/students`,
+        'users',
+        creds,
+        true
+      );
+      if (!users) throw new Error('class student list truncated');
+      return users
+        .map(toStudent)
+        .filter((s): s is CaseloadStudent => s !== null);
     },
     emailForUid: getEmailForUid,
   };

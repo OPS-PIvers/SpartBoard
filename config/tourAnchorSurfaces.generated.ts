@@ -2592,6 +2592,8 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'admin.support-staff.staff-email': ['admin.support-staff'],
     'admin.support-staff.student-search': ['admin.support-staff'],
     'admin.support-staff.student': ['admin.support-staff'],
+    'admin.support-staff.pick': ['admin.support-staff'],
+    'admin.support-staff.select-all': ['admin.support-staff'],
     'admin.support-staff.add': ['admin.support-staff'],
     'admin.support-staff.filter': ['admin.support-staff'],
     'admin.support-staff.remove': ['admin.support-staff'],

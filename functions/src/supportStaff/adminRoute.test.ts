@@ -9,6 +9,7 @@ import {
   respondToRequests,
   safeNameQuery,
   scopeCovers,
+  staffClassLinkStudents,
   studentInGrades,
   withMockClasses,
   type AdminRouteDeps,
@@ -56,6 +57,7 @@ function fakeDeps(over: Partial<AdminRouteDeps> = {}): AdminRouteDeps {
             : null
       ),
     searchStudents: () => Promise.resolve([]),
+    classStudents: () => Promise.resolve([]),
     emailForUid: (uid) =>
       Promise.resolve(
         (
@@ -593,5 +595,60 @@ describe('withMockClasses', () => {
         `support_staff_grants/${supportStaffGrantId(STAFF, 'tMath', 'r5', key)}`
       )
     ).toMatchObject({ classlinkClassId: 'mock-a', studentSourcedId: key });
+  });
+});
+
+describe('staffClassLinkStudents', () => {
+  const kid = (id: string, grade: string): CaseloadStudent => ({
+    sourcedId: id,
+    givenName: id,
+    familyName: 'Kid',
+    grades: [grade],
+  });
+  const d = fakeDeps({
+    classStudents: (classId) =>
+      Promise.resolve(
+        classId === 'math-7'
+          ? [kid('a', '07'), kid('b', '02')]
+          : [kid('a', '07'), kid('c', '08')]
+      ),
+  });
+
+  it("lists each student in the staff member's classes once", async () => {
+    const found = await staffClassLinkStudents(
+      d,
+      { kind: 'district' },
+      'math@orono.k12.mn.us'
+    );
+    expect(found?.map((s) => s.sourcedId)).toEqual(['a', 'b']);
+  });
+
+  it("keeps a building admin to their buildings' grades", async () => {
+    const found = await staffClassLinkStudents(
+      d,
+      { kind: 'building', buildingIds: ['ms'], ranges: [[6, 8]] },
+      'math@orono.k12.mn.us'
+    );
+    expect(found?.map((s) => s.sourcedId)).toEqual(['a']);
+  });
+
+  it('returns null for someone ClassLink does not list as staff', async () => {
+    expect(
+      await staffClassLinkStudents(
+        d,
+        { kind: 'district' },
+        'nobody@orono.k12.mn.us'
+      )
+    ).toBeNull();
+  });
+
+  it('throws on an outage rather than returning an empty list', async () => {
+    await expect(
+      staffClassLinkStudents(
+        fakeDeps({ classStudents: () => Promise.reject(new Error('down')) }),
+        { kind: 'district' },
+        'math@orono.k12.mn.us'
+      )
+    ).rejects.toThrow('down');
   });
 });

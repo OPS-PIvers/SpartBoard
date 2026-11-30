@@ -31,6 +31,7 @@ import {
   respondToRequests,
   resolveAdminScope,
   scopeCovers,
+  staffClassLinkStudents,
   withMockClasses,
   type AdminRouteDeps,
   type AdminScope,
@@ -55,6 +56,7 @@ const SECRETS = [
 ];
 const EMAIL_RE = /^[^\s@/]+@[^\s@/]+\.[^\s@/]+$/;
 const MAX_SEARCH_RESULTS = 25;
+const MAX_SUGGESTED = 300;
 const MAX_LISTED = 500;
 // A building admin's rows are filtered after the read, so they scan a wider slice.
 const MAX_SCANNED_FOR_BUILDING = 3000;
@@ -164,6 +166,33 @@ export const findSupportStaffStudentsV1 = onCall(
         grade: gradeOf(s),
       }));
     return { students };
+  }
+);
+
+/** Staff first: the students in the staff member's own ClassLink classes, to pre-select them. */
+export const suggestSupportStaffCaseloadV1 = onCall(
+  callableOpts,
+  async (request) => {
+    await assertViewAsAllowed(request, { read: true });
+    const db = admin.firestore();
+    const { scope } = await adminCaller(db, request);
+    const staffEmail = str(
+      (request.data as { staffEmail?: unknown } | null)?.staffEmail,
+      320
+    ).toLowerCase();
+    if (!EMAIL_RE.test(staffEmail))
+      throw new HttpsError('invalid-argument', 'Enter a staff email.');
+    const found = await staffClassLinkStudents(deps(), scope, staffEmail);
+    if (!found) return { students: [], classLink: false };
+    const students = found
+      .sort(compareLastFirst)
+      .slice(0, MAX_SUGGESTED)
+      .map((s) => ({
+        sourcedId: s.sourcedId,
+        name: lastFirst(s),
+        grade: gradeOf(s),
+      }));
+    return { students, classLink: true };
   }
 );
 

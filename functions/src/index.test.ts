@@ -3998,6 +3998,7 @@ describe('index barrel — deployed export set', () => {
     'getActiveStudentsV1',
     'addSupportStaffCaseloadV1',
     'findSupportStaffStudentsV1',
+    'suggestSupportStaffCaseloadV1',
     'listSupportStaffCaseloadV1',
     'listSupportStaffRequestsV1',
     'removeSupportStaffCaseloadV1',

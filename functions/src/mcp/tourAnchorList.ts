@@ -48460,6 +48460,46 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "admin.support-staff.pick",
+    "label": "Student checkbox in the add list in Admin Settings > Support staff",
+    "scope": "field",
+    "panel": true,
+    "row_wildcard": true,
+    "row_list": "admin-support-staff-pick",
+    "routes": [
+      {
+        "surface": "admin.support-staff",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#support-staff"
+        ],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "admin.support-staff.select-all",
+    "label": "Select all checkbox in the add list in Admin Settings > Support staff",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "admin.support-staff",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#support-staff"
+        ],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
     "id": "admin.support-staff.add",
     "label": "Add button in Admin Settings > Support staff",
     "scope": "board",

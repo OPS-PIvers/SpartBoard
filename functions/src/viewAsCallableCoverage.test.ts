@@ -16,6 +16,7 @@ const CALLABLE_MODES: Record<string, Mode> = {
   focusOpenV1: 'read',
   getActiveStudentsV1: 'read',
   findSupportStaffStudentsV1: 'read',
+  suggestSupportStaffCaseloadV1: 'read',
   listSupportStaffCaseloadV1: 'read',
   listSupportStaffRequestsV1: 'read',
   getSupportAccommodationsV1: 'read',

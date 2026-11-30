@@ -11446,6 +11446,18 @@ export const TOUR_ANCHORS = {
     rows: true,
     rowList: 'admin-support-staff-student',
   },
+  'admin.support-staff.pick': {
+    label: 'Student checkbox in the add list in Admin Settings > Support staff',
+    perField: true,
+    panel: true,
+    rows: true,
+    rowList: 'admin-support-staff-pick',
+  },
+  'admin.support-staff.select-all': {
+    label:
+      'Select all checkbox in the add list in Admin Settings > Support staff',
+    panel: true,
+  },
   'admin.support-staff.add': {
     label: 'Add button in Admin Settings > Support staff',
     persists: true,

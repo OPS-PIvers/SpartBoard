@@ -21,6 +21,12 @@ export const findCaseloadStudents = (query: string) =>
     'findSupportStaffStudentsV1'
   )({ query }).then((r) => r.data.students);
 
+export const suggestCaseload = (staffEmail: string) =>
+  call<
+    { staffEmail: string },
+    { students: CaseloadStudentHit[]; classLink: boolean }
+  >('suggestSupportStaffCaseloadV1')({ staffEmail }).then((r) => r.data);
+
 export const listCaseload = () =>
   call<
     Record<string, never>,
