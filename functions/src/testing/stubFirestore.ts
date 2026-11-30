@@ -47,6 +47,7 @@ export interface StubDocRef {
 
 export interface StubTx {
   get: (ref: StubDocRef) => Promise<StubDocSnap>;
+  getAll: (...refs: StubDocRef[]) => Promise<StubDocSnap[]>;
   update: (ref: StubDocRef, data: StubData) => void;
   set: (ref: StubDocRef, data: StubData, opts?: { merge?: boolean }) => void;
   create: (ref: StubDocRef, data: StubData) => void;
@@ -263,6 +264,7 @@ export function makeStubFirestore(
     const pending: Array<() => Promise<void>> = [];
     const result = await fn({
       get: (ref) => ref.get(),
+      getAll: (...refs) => Promise.all(refs.map((r) => r.get())),
       update: (ref, data) => {
         pending.push(() => ref.update(data));
       },
@@ -293,6 +295,28 @@ export function makeStubFirestore(
           }),
         { where: [] }
       ),
+    getAll: (...refs: StubDocRef[]) => Promise.all(refs.map((r) => r.get())),
+    /** Applies its writes in order on commit, as a WriteBatch does. */
+    batch: () => {
+      const pending: Array<() => Promise<void>> = [];
+      return {
+        create: (ref: StubDocRef, data: StubData) => {
+          pending.push(() => ref.create(data));
+        },
+        set: (ref: StubDocRef, data: StubData, o?: { merge?: boolean }) => {
+          pending.push(() => ref.set(data, o));
+        },
+        update: (ref: StubDocRef, data: StubData) => {
+          pending.push(() => ref.update(data));
+        },
+        delete: (ref: StubDocRef) => {
+          pending.push(() => ref.delete());
+        },
+        commit: async () => {
+          for (const p of pending) await p();
+        },
+      };
+    },
     runTransaction: <T>(fn: (tx: StubTx) => Promise<T>): Promise<T> => {
       if (!serial) return runTx(fn);
       const run = txQueue.then(() => runTx(fn));

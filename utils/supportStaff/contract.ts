@@ -47,6 +47,54 @@ export interface SupportStaffGrant {
   addedByEmail: string;
   addedAt: number;
   schoolYear: string;
+  /** S10 Notice: an admin add the teacher has not dismissed yet. */
+  teacherNoticePending?: boolean;
+}
+
+/** S10: how an admin add lands on a teacher's Class. */
+export function adminGrantApproval(
+  notice: SupportStaffTeacherNotice
+): Pick<SupportStaffGrant, 'approval' | 'teacherNoticePending'> {
+  return notice === 'approval'
+    ? { approval: 'pending', teacherNoticePending: false }
+    : { approval: 'approved', teacherNoticePending: notice === 'notice' };
+}
+
+/** Reads `admin_settings/support_staff`; anything unknown is the Notice default. */
+export function readTeacherNotice(data: unknown): SupportStaffTeacherNotice {
+  const v =
+    typeof data === 'object' && data !== null
+      ? (data as { teacherNotice?: unknown }).teacherNotice
+      : undefined;
+  return v === 'approval' || v === 'silent' ? v : 'notice';
+}
+
+/** listSupportStaffRequestsV1: an admin-added grant waiting on the teacher, or a Notice they haven't dismissed. */
+export interface SupportStaffRequestRow {
+  grantId: string;
+  staffEmail: string;
+  rosterId: string;
+  classlinkClassId: string;
+  studentSourcedId: string;
+  approval: SupportStaffApproval;
+  addedByEmail: string;
+  addedAt: number;
+}
+
+/** listSupportStaffCaseloadV1: one by-student entry as the admin tool lists it. */
+export interface SupportStaffCaseloadRow {
+  id: string;
+  staffEmail: string;
+  studentSourcedId: string;
+  /** "Last, First" from ClassLink at read time; null when ClassLink can't name the student. */
+  studentName: string | null;
+  grade: string | null;
+  addedByEmail: string;
+  addedAt: number;
+  /** Classes where the grant is approved, waiting on the teacher, or declined. */
+  classes: number;
+  waiting: number;
+  declined: number;
 }
 
 export interface SupportStaffCaseloadEntry {
