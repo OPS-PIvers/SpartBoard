@@ -133,7 +133,10 @@ export async function renameDistrictFolder(
 }
 
 /** Throws when another admin deleted the folder, so a merge write cannot bring it back nameless. */
-async function requireFolder(tx: Transaction, folderId: string): Promise<void> {
+async function requireFolder(
+  tx: Transaction,
+  folderId: string
+): Promise<FolderMap> {
   const snap = await tx.get(foldersRef());
   const folders = snap.exists()
     ? (snap.data() as DistrictLibraryFolders).folders
@@ -315,7 +318,7 @@ export async function moveDistrictFolder(
 ): Promise<void> {
   if (folderId === parentId)
     throw new Error('A folder cannot go inside itself.');
-  await runTransaction(db, async (tx) => {
+  const latest = await runTransaction(db, async (tx) => {
     const current = await requireFolder(tx, folderId);
     if (parentId !== null) await requireFolder(tx, parentId);
     if (wouldNestInSelf(current, folderId, parentId))
@@ -330,10 +333,11 @@ export async function moveDistrictFolder(
       },
       { merge: true }
     );
+    return current;
   });
   const moved: FolderMap = {
-    ...ctx.folders,
-    [folderId]: { ...ctx.folders[folderId], parentId },
+    ...latest,
+    [folderId]: { ...latest[folderId], parentId },
   };
   await applyFolderAudiences(
     ctx.items,
