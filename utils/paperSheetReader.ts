@@ -876,7 +876,8 @@ export function readPaperPage(
   options: ReadPageOptions
 ): PageReadResult {
   // D2: a copier that turns a landscape page upright delivers it wider than tall.
-  if (page.width > page.height) {
+  // A Letter page lying either way is 1.29 times as long one way; near-square rasters stay as given.
+  if (page.width > page.height * 1.1) {
     const read = readUprightPage(turnRasterClockwise(page), options);
     return read.status === 'ok' ? unturnRead(read, page.height) : read;
   }
@@ -982,7 +983,7 @@ function readUprightPage(
   // would drag the page-wide Otsu cut until grey choice letters read as marks;
   // re-cut without them.
   const ignoreMm: RectMm[] = [];
-  if (grid === 1) ignoreMm.push(stimulusOtsuBand());
+  if (grid === 1 && !found.landscape) ignoreMm.push(stimulusOtsuBand());
   if (pageMap) {
     for (const w of writtenItemsOf(pageMap)) ignoreMm.push(w.headerMm, w.boxMm);
   }

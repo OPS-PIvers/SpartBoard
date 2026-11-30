@@ -1053,7 +1053,10 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
             }
           }
           // A doubtful rubric category gets an upright crop of its row (rubric pages D5).
-          if (!isPaperKeySeat(batch, read.marker.seat)) {
+          if (
+            read.marker.batchTag === tag &&
+            !isPaperKeySeat(batch, read.marker.seat)
+          ) {
             for (const r of read.rubrics ?? []) {
               const id = seatQuestionId(batch, read.marker.seat, r.questionId);
               for (const c of r.criteria) {
