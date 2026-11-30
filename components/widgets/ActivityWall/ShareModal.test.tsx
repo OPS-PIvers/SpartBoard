@@ -258,6 +258,15 @@ describe('ActivityWallShareModal gallery link creation', () => {
     );
   });
 
+  it('creates the share doc before unlocking the session', async () => {
+    renderModal();
+    await clickCreate();
+
+    const shareOrder = mockSetDoc.mock.invocationCallOrder[0];
+    const unlockOrder = mockUpdateDoc.mock.invocationCallOrder[0];
+    expect(shareOrder).toBeLessThan(unlockOrder);
+  });
+
   it('copies the wall-level engagement flags onto the share doc', async () => {
     renderModal({
       allowLikes: true,
