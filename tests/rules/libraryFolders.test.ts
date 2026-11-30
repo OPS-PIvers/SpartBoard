@@ -39,14 +39,6 @@ const FOLDER_COLLECTIONS = [
   'activity_wall_folders',
 ];
 
-// Collections whose rule is ownsUserTeacher, so a student-role token is denied even on its own uid.
-const TEACHER_ONLY_FOLDER_COLLECTIONS = [
-  'flashcard_folders',
-  'projects_folders',
-  'writing_folders',
-  'activity_wall_folders',
-];
-
 let testEnv: RulesTestEnvironment;
 
 const asTeacher = (uid: string) =>
@@ -136,7 +128,7 @@ describe.each(FOLDER_COLLECTIONS)('users/{uid}/%s colour', (collection) => {
   });
 });
 
-describe.each(TEACHER_ONLY_FOLDER_COLLECTIONS)(
+describe.each(FOLDER_COLLECTIONS)(
   'users/{uid}/%s student role',
   (collection) => {
     const path = `users/${STUDENT_UID}/${collection}/f1`;
