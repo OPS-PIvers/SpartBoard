@@ -6904,16 +6904,18 @@ export type PaperPageItem =
       score?: PaperScoreRow;
     };
 
-/** One written box's score bubbles: tens (10, 20, …), ones (0 up), then ".5"; geometry in `utils/paperScoreRow.ts`. */
+/** One written box's score bubbles: tens (printed 1, 2, … for 10, 20, …), ones (0 up), then ".5"; geometry in `utils/paperScoreRow.ts`. */
 export interface PaperScoreRow {
   /** Top-left of the row's "Score" label. */
   originMm: PaperPointMm;
-  /** Tens bubbles printed, labelled 10, 20, …; 0 when the question is worth under 10. */
+  /** Tens bubbles printed, labelled 1, 2, … (worth 10, 20, …); 0 when the question is worth under 10. */
   tens: number;
   /** Ones bubbles printed, labelled 0 up to `ones - 1`. */
   ones: number;
   /** Narrow box: bubbles per line; tens, ones and ".5" flow onto further lines under the first. */
   wrap?: number;
+  /** The question's points, printed as "Total (N possible):"; the most any printed version asks. */
+  points?: number;
 }
 
 /** How a matching, ordering or choose all question reads its bubbles: `all` fills several in one row, `match` one row per term, `order` one row per position (or per item, bubbling its position, when `across`). */
@@ -12097,6 +12099,8 @@ export type GlobalFeature =
   | 'paper-image-markup'
   /** Score bubbles under written boxes on printed sheets, read on scan import as the grade. */
   | 'paper-score-bubbles'
+  /** Print button on the full rubric table. */
+  | 'rubric-print'
   /** Claude connector: teachers connect Claude to their library (docs/plans/shipped/CLAUDE_CONNECTOR.md). */
   | 'claude-connector'
   /** Guided Learning tools inside the Claude connector; building and Help Center sets stay admin-only. */
@@ -12260,7 +12264,9 @@ export type GlobalFeature =
   /** Share with a sub: the teacher picks the days the share opens, and it ends up to 48 hours after. */
   | 'sub-share-dates'
   /** Tabs on a build older than a must-reload release's minimum build reload at a safe moment. */
-  | 'force-reload-stale';
+  | 'force-reload-stale'
+  /** Quiz Assign: a whole-class Read aloud switch; also needs `quiz-read-aloud`. */
+  | 'class-read-aloud';
 
 /** Which paid dictation extras a student's page may use, from `getSpeechToTextAccessV1`. */
 export interface SpeechToTextSettings {

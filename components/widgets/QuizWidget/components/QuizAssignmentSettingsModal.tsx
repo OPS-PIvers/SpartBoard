@@ -613,6 +613,7 @@ export const QuizAssignmentSettingsModal: React.FC<
               }
             : {}),
           submitIcon: Save,
+          staff: isStaffAudience(assignment),
           disabled:
             availabilityBackwards ||
             (classRequired && selectedRostersForDue.length === 0),

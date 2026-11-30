@@ -1071,6 +1071,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'quiz-grading.rubric-view-full': ['quiz.rubric-scoring'],
     'quiz-grading.rubric-table-close': ['quiz.rubric-scoring'],
     'quiz-grading.rubric-table-order': ['quiz.rubric-scoring'],
+    'quiz-grading.rubric-table-print': ['quiz.rubric-scoring'],
     'quiz-grading.rubric-table-edit': ['quiz.rubric-scoring'],
     'quiz-grading.rubric-table-save': ['quiz.rubric-scoring'],
     'quiz-grading.rubric-table-cancel': ['quiz.rubric-scoring'],

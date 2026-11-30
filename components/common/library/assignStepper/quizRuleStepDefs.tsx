@@ -20,6 +20,7 @@ export function quizRuleStepDefs({
   hasManualGrading = false,
   handRaiseMode,
   hideHandRaise = false,
+  readAloudAvailable = false,
   flashcards = false,
 }: {
   value: QuizBehaviorSettings;
@@ -28,6 +29,8 @@ export function quizRuleStepDefs({
   hasManualGrading?: boolean;
   handRaiseMode?: QuizHandRaiseMode;
   hideHandRaise?: boolean;
+  /** Shows the whole-class "Read aloud" switch in the results step. */
+  readAloudAvailable?: boolean;
   /** Flashcards Check: the same steps without quiz-only rows (see QuizRuleStepProps). */
   flashcards?: boolean;
 }): AssignStepDef[] {
@@ -76,6 +79,7 @@ export function quizRuleStepDefs({
           hasManualGrading={hasManualGrading}
           handRaiseMode={handRaiseMode}
           hideHandRaise={hideHandRaise}
+          readAloudAvailable={readAloudAvailable && !flashcards}
           flashcards={flashcards}
         />
       ),

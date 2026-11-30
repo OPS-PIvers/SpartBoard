@@ -799,6 +799,7 @@ export function writtenSheetFill(
         line.mark === 'ungraded'
           ? 'Not graded'
           : `${formatExportPoints(line.pointsEarned)}/${formatExportPoints(line.pointsMax)}`;
+      if (line.mark !== 'ungraded') fill.score = line.pointsEarned;
     }
     const comment = line?.writtenGrade?.overallComment?.trim();
     if (options.showWrittenFeedback && comment) fill.comment = comment;

@@ -5255,6 +5255,11 @@ export const TOUR_ANCHORS = {
     persists: true,
     panel: true,
   },
+  'quiz-grading.rubric-table-print': {
+    label: 'Print button on the full rubric table',
+    perWidgetType: true,
+    panel: true,
+  },
   'quiz-grading.rubric-table-edit': {
     label: 'Edit button on the full rubric table',
     perWidgetType: true,

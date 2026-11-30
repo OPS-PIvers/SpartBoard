@@ -85,7 +85,10 @@ describe('scoreRowLayout', () => {
 
   it('places the row under the shortened box, clear of the crop margin', () => {
     const row = rowFor(4);
-    expect(row.originMm).toEqual({ x: 35, y: 95 + 56 + 3 });
+    expect(row.originMm.y).toBe(95 + 56 + 3);
+    // Right-aligned: the last bubble ends at the box's right edge.
+    const last = scoreBubbles(row).at(-1);
+    expect((last?.centerMm.x ?? 0) + SCORE_BUBBLE_MM / 2).toBeCloseTo(35 + 146);
     expect(row.originMm.y - (95 + 56)).toBeGreaterThan(
       READER_THRESHOLDS.writtenCropMarginMm
     );
@@ -96,7 +99,7 @@ describe('scoreBubbles', () => {
   it('lists tens, ones, then .5 with labels', () => {
     const labels = scoreBubbles(rowFor(12)).map((b) => b.label);
     expect(labels).toEqual([
-      '10',
+      '1',
       '0',
       '1',
       '2',

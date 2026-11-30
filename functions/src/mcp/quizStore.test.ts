@@ -392,6 +392,12 @@ describe('keep_choice_order', () => {
     ).toBeUndefined();
   });
 
+  it('needs choices_in_order to lock a new question', () => {
+    expect(() => store({ ...mc, keep_choice_order: true }, undefined)).toThrow(
+      /send choices_in_order/
+    );
+  });
+
   it('refuses a choices_in_order that is not the same choices', () => {
     expect(() =>
       store({ ...mc, choices_in_order: ['2', '4', '6'] }, existing)
