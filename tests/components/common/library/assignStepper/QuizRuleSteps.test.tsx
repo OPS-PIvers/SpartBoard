@@ -221,7 +221,9 @@ describe('QuizFeedbackStep', () => {
     expect(
       screen.queryByText('Allow students to raise a hand')
     ).not.toBeInTheDocument();
-    expect(screen.queryByText('Read aloud')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Read aloud to every student')
+    ).not.toBeInTheDocument();
     const onChange = changeSpy();
     rerender(
       <QuizFeedbackStep
@@ -235,6 +237,6 @@ describe('QuizFeedbackStep', () => {
       screen.getByRole('switch', { name: 'Allow students to raise a hand' })
     );
     expect(lastOptions(onChange)?.handRaiseEnabled).toBe(true);
-    expect(screen.getByText('Read aloud')).toBeInTheDocument();
+    expect(screen.getByText('Read aloud to every student')).toBeInTheDocument();
   });
 });

@@ -45,6 +45,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'assignment-modes',
   'assignments-hub',
   'blooms-ai',
+  'class-read-aloud',
   'class-student-page',
   'classlink-clean-names',
   'claude-connector',

@@ -112,6 +112,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'library-duplicate-more',
   'activity-wall-library-face',
   'force-reload-stale',
+  'class-read-aloud',
   'sub-share-dates',
   'help-center-ai',
   'lms-push-final-scores',

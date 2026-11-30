@@ -2083,6 +2083,17 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'class-read-aloud': {
+    label: 'Quiz: read aloud for the whole class',
+    icon: Volume2,
+    description:
+      'A Read aloud switch in the quiz Assign steps. It reads the quiz aloud to every student.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'assignments-hub': {
     label: 'Assignments hub',
     icon: ClipboardList,

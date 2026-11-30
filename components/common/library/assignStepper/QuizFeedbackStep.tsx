@@ -118,15 +118,7 @@ export const QuizFeedbackStep: React.FC<QuizFeedbackStepProps> = ({
       {handRaiseMode === 'teacher-choice' && !hideHandRaise && (
         <HandRaiseRow value={value} onChange={onChange} />
       )}
-      {readAloudAvailable && (
-        <StepToggleRow
-          label={t('quizReadAloud.label', 'Read aloud')}
-          anchor={tourFieldAttr('assign-rule.toggle', 'assign', 'read-aloud')}
-          checked={o.readAloudAll ?? false}
-          hint={t('quizReadAloud.help', 'Signed-in students only.')}
-          onChange={(readAloudAll) => patch({ readAloudAll })}
-        />
-      )}
+      {readAloudAvailable && <ReadAloudRow value={value} onChange={onChange} />}
     </div>
   );
 };
@@ -143,6 +135,24 @@ export const HandRaiseRow: React.FC<
       checked={value.sessionOptions.handRaiseEnabled ?? false}
       onChange={(handRaiseEnabled) =>
         onChange(patchQuizSessionOptions(value, { handRaiseEnabled }))
+      }
+    />
+  );
+};
+
+/** The whole-class "Read aloud" switch; a student's own read aloud still applies when it is off. */
+export const ReadAloudRow: React.FC<
+  Pick<QuizRuleStepProps, 'value' | 'onChange'>
+> = ({ value, onChange }) => {
+  const { t } = useTranslation();
+  return (
+    <StepToggleRow
+      label={t('quizReadAloud.classLabel', 'Read aloud to every student')}
+      anchor={tourFieldAttr('assign-rule.toggle', 'assign', 'read-aloud')}
+      checked={value.sessionOptions.readAloudAll ?? false}
+      hint={t('quizReadAloud.help', 'Signed-in students only.')}
+      onChange={(readAloudAll) =>
+        onChange(patchQuizSessionOptions(value, { readAloudAll }))
       }
     />
   );
