@@ -6891,7 +6891,21 @@ export type PaperPageItem =
       continued?: true;
       /** Question-text sheets: top of the section heading printed above this question. */
       sectionTopMm?: number;
+      /** Teacher score bubbles under the box (`paper-score-bubbles`, QUIZ_PAPER_SCORE_BUBBLES.md D2). */
+      score?: PaperScoreRow;
     };
+
+/** One written box's score bubbles: tens (10, 20, …), ones (0 up), then ".5"; geometry in `utils/paperScoreRow.ts`. */
+export interface PaperScoreRow {
+  /** Top-left of the row's "Score" label. */
+  originMm: PaperPointMm;
+  /** Tens bubbles printed, labelled 10, 20, …; 0 when the question is worth under 10. */
+  tens: number;
+  /** Ones bubbles printed, labelled 0 up to `ones - 1`. */
+  ones: number;
+  /** Narrow box: bubbles per line; tens, ones and ".5" flow onto further lines under the first. */
+  wrap?: number;
+}
 
 /** How a matching, ordering or choose all question reads its bubbles: `all` fills several in one row, `match` one row per term, `order` one row per position (or per item, bubbling its position, when `across`). */
 export type PaperRowGroup = 'all' | 'match' | 'order';
@@ -6973,6 +6987,8 @@ export interface PaperBatch {
   sheetLayout?: 'questions';
   /** Present iff `pageMaps` is: every reader and planner then reads positions from the maps. */
   layoutVersion?: 2;
+  /** Written boxes printed score bubbles (`paper-score-bubbles`); each item's `score` holds its row. */
+  scoreBubbles?: true;
   /** One per physical page of a student sheet; `pagesPerSheet` equals its length when present. */
   pageMaps?: PaperPageMap[];
   /** Present iff `seatVersions` is; version 0 is what `pageMaps` carries. */
@@ -7082,6 +7098,8 @@ export interface WrittenAnswerGrade {
    * in Firestore rules once rules can look up the question by id.
    */
   pointsAwarded: number;
+  /** Set when the score came from bubbles on a scanned sheet; cleared when the teacher edits the score. */
+  paperScore?: { scanId: string };
   /** Optional summary comment the teacher leaves on the response. */
   overallComment?: string;
   /**
@@ -12057,6 +12075,8 @@ export type GlobalFeature =
   | 'paper-pages-student-view'
   /** Highlights, shapes, stamps and pinned comments on handwritten answers, printed on the work. */
   | 'paper-image-markup'
+  /** Score bubbles under written boxes on printed sheets, read on scan import as the grade. */
+  | 'paper-score-bubbles'
   /** Claude connector: teachers connect Claude to their library (docs/plans/shipped/CLAUDE_CONNECTOR.md). */
   | 'claude-connector'
   /** Guided Learning tools inside the Claude connector; building and Help Center sets stay admin-only. */

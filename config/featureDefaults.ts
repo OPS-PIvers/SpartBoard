@@ -1,6 +1,7 @@
 // Registry of every global feature: runtime defaults plus its admin row (docs/plans/shipped/ADMIN_ACCESS_PAGES.md D5).
 import type React from 'react';
 import {
+  CircleDot,
   ClipboardList,
   Copy,
   MonitorPlay,
@@ -894,6 +895,22 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     afterLaunch: 'keep',
     widget: 'quiz',
     modalLabel: 'Mark up handwritten answers',
+    group: 'questions',
+    requires: 'paper-handwritten-responses',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  // Score bubbles under written boxes, read on scan import (docs/plans/QUIZ_PAPER_SCORE_BUBBLES.md).
+  'paper-score-bubbles': {
+    label: 'Score bubbles on paper',
+    icon: CircleDot,
+    description:
+      'Teachers bubble a score under each written answer on the printed sheet. Scanning the stack fills in those scores.',
+    stage: 'preview',
+    afterLaunch: 'keep',
+    widget: 'quiz',
+    modalLabel: 'Score bubbles on paper',
     group: 'questions',
     requires: 'paper-handwritten-responses',
     defaultAccessLevel: 'admin',
