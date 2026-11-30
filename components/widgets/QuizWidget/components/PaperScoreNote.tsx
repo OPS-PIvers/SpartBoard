@@ -7,22 +7,22 @@ interface PaperScoreNoteProps {
   onClearOverride: () => void;
 }
 
-/** Under the grader's Score box once the teacher overrides a bubbled paper score. */
+/** Beside the grader's Score box once the teacher overrides a bubbled paper score. */
 export const PaperScoreNote: React.FC<PaperScoreNoteProps> = ({
   onClearOverride,
 }) => {
   const { t } = useTranslation();
+  const label = t('quizMediaResponse.grading.paper.clearOverride');
   return (
-    <div className="mt-2">
-      <button
-        type="button"
-        onClick={onClearOverride}
-        {...tourTypeAttr('quiz-grading.clear-paper-override', 'quiz')}
-        className="touch-target-expand relative inline-flex items-center gap-1 rounded-sm text-sm font-bold text-brand-red-primary hover:text-brand-red-dark hover:underline focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2"
-      >
-        <Undo2 aria-hidden className="h-3.5 w-3.5" />
-        {t('quizMediaResponse.grading.paper.clearOverride')}
-      </button>
-    </div>
+    <button
+      type="button"
+      onClick={onClearOverride}
+      {...tourTypeAttr('quiz-grading.clear-paper-override', 'quiz')}
+      aria-label={label}
+      title={label}
+      className="touch-target-expand relative rounded-sm p-1 text-brand-red-primary transition-colors hover:bg-brand-red-lighter/40 hover:text-brand-red-dark focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2"
+    >
+      <Undo2 aria-hidden className="h-5 w-5" />
+    </button>
   );
 };

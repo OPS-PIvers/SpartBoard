@@ -2887,46 +2887,50 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
         >
           {target && showPoints && (
             <div>
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                 <label
                   htmlFor="grade-points"
                   className="text-lg font-bold uppercase tracking-wider text-slate-500"
                 >
                   {tg('points')}
                 </label>
-                <input
-                  id="grade-points"
-                  type="number"
-                  inputMode="decimal"
-                  step="0.5"
-                  min={0}
-                  max={maxPoints}
-                  value={pointsInput}
-                  onChange={(e) => {
-                    editSourceRef.current = 'points';
-                    setPointsInput(e.target.value);
-                  }}
-                  onKeyDown={handlePointsKeyDown}
-                  {...tourTypeAttr('quiz-grading.points', 'quiz')}
-                  aria-invalid={pointsOutOfRange || undefined}
-                  className="w-28 rounded-lg border-2 border-emerald-500/30 bg-white px-3 py-2 text-lg font-bold text-emerald-800 focus:border-emerald-500 focus:outline-hidden aria-[invalid]:border-brand-red-primary/60"
-                  placeholder={
-                    autoPoints !== null
-                      ? String(Math.round(autoPoints * 100) / 100)
-                      : '0'
-                  }
-                />
-                <span className="whitespace-nowrap font-mono text-base text-slate-500">
-                  / {maxPoints}
-                </span>
+                <div className="flex min-w-0 max-w-full items-center gap-3">
+                  <input
+                    id="grade-points"
+                    type="number"
+                    inputMode="decimal"
+                    step="0.5"
+                    min={0}
+                    max={maxPoints}
+                    value={pointsInput}
+                    onChange={(e) => {
+                      editSourceRef.current = 'points';
+                      setPointsInput(e.target.value);
+                    }}
+                    onKeyDown={handlePointsKeyDown}
+                    {...tourTypeAttr('quiz-grading.points', 'quiz')}
+                    aria-invalid={pointsOutOfRange || undefined}
+                    className="w-28 min-w-0 shrink rounded-lg border-2 border-emerald-500/30 bg-white px-3 py-2 text-lg font-bold text-emerald-800 focus:border-emerald-500 focus:outline-hidden aria-[invalid]:border-brand-red-primary/60"
+                    placeholder={
+                      autoPoints !== null
+                        ? String(Math.round(autoPoints * 100) / 100)
+                        : '0'
+                    }
+                  />
+                  <span className="whitespace-nowrap font-mono text-base text-slate-500">
+                    / {maxPoints}
+                  </span>
+                  {paperScore && paperOverridden && (
+                    <PaperScoreNote
+                      onClearOverride={handleClearPaperOverride}
+                    />
+                  )}
+                </div>
               </div>
               {pointsOutOfRange && (
                 <p className="mt-1.5 text-xs font-bold text-brand-red-dark">
                   {tg('errors.range', { max: maxPoints })}
                 </p>
-              )}
-              {paperScore && paperOverridden && (
-                <PaperScoreNote onClearOverride={handleClearPaperOverride} />
               )}
               {autoPoints !== null && (
                 <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600">
