@@ -846,6 +846,12 @@
 | 2026-11-29 | State & Data | `AuthContext` 1 s debounced profile writes (pen colors, configs, presets) were flushed only on sign-out; a tab close or hide dropped them. `pagehide`/hidden listener flushes (same as #6870). Test fails before, passes after. PR: [#6917](https://github.com/OPS-PIvers/SpartBoard/pull/6917) |
 | 2026-11-29 | Admin & Config | Number Line admin default marker and jump fields wiped a typed leading minus (NaN written back), so no negative marker or jump. Now `DraftNumberField` with a new `onInvalid` prop. Test fails before, passes after. PR: [#6918](https://github.com/OPS-PIvers/SpartBoard/pull/6918) |
 | 2026-11-29 | Build & Tooling | NRPS `rel="next"` was fetched as given with the bearer token: a relative link truncated the roster, a cross-origin link would receive the token. Now resolved against the current page and refused on another origin. Test fails before, passes after. PR: [#6919](https://github.com/OPS-PIvers/SpartBoard/pull/6919) |
+| 2026-11-30 | Baseline | Not run up front (five parallel subagents would OOM it); the merged-tree `validate` + `build:all` is the gate, green. `dev-paul` at `953a7dee`. |
+| 2026-11-30 | Widgets | Calendar personal-events fetch built its 30-day window from `new Date()` but depended only on the token, so a board open past midnight kept a stale window. Now keyed on `todayMidnightMs`. Test fails before, passes after. PR: [#6946](https://github.com/OPS-PIvers/SpartBoard/pull/6946) |
+| 2026-11-30 | Dashboard & Layout | `Dock` drag-to-collapse cancelled by sideways motion cleared `isDragCollapsing` but not `dragOffset`, leaving the dock shifted and faded. Test fails before, passes after. PR: [#6947](https://github.com/OPS-PIvers/SpartBoard/pull/6947) |
+| 2026-11-30 | State & Data | clean (read pollSession, liveSession, graphemes, snapshotWidgetMerge and the open leads; all fixed or unreachable) |
+| 2026-11-30 | Admin & Config | Announcements poll-results CSV export had no spreadsheet-formula guard; now reuses `csvField` from `utils/pollResults.ts`. Test fails before, passes after. PR: [#6948](https://github.com/OPS-PIvers/SpartBoard/pull/6948) |
+| 2026-11-30 | Build & Tooling | SSRF guard blocked only `fec0`-`fecf` of site-local `fec0::/10`; one pattern now covers `fe80`-`feff`. Test fails before, passes after. PR: [#6949](https://github.com/OPS-PIvers/SpartBoard/pull/6949) |
 
 ## Backlog
 
@@ -1392,7 +1398,11 @@
 | Admin & Config | 2026-11-22: `SmartNotebookConfigurationPanel` `storageLimitMb` snaps back when cleared (clear means reset to default, needs a product call); `NumberLineConfigurationPanel` `valueAsNumber` gives NaN on empty; `StarterPackConfigurationModal` ~1113/1313 unchecked | 2026-11-22 | open |
 | Dashboard & Layout | 2026-11-22, unverified: `ImageLightbox` Escape on `document` capture also closes a `captureEscape` Modal beneath it and lacks `isEscapeFromWidgetInput`; `useMountedBoardCache` may not keep never-visited pinned live boards mounted; `StepSlider` unbounded `steps[index]`, `TabAwayClock` NaN at `limitMs` 0 (both unreachable today) | 2026-11-22 | open |
 | State & Data | 2026-11-22: `applyFinalScoresToEntries` ignores late deductions on raw-source scores while `buildGradebookPushPlan` pushes the deducted pct (needs a product call); `SCORE_DISTRIBUTION_BANDS` integer maxes drop fractional scores (latent); `rubricCsv.unguardCell` strips a real leading `'`; `useMountedBoardCache` default `new Set()` defeats its memo; `pruneRosterFileContent` leaves dangling `restrictedStudentIds` after a ClassLink resync | 2026-11-22 | open |
-| Widgets | 2026-11-22: Calendar personal events fetched once per token, 30-day window goes stale across midnight; Embed `sandbox` `allow-same-origin` omits `youtube-nocookie.com` (may be intentional, needs a decision); Dice `roll()` unmount leaves `rollingRef` true (harmless) | 2026-11-22 | open |
+| Widgets | 2026-11-22: Embed `sandbox` `allow-same-origin` omits `youtube-nocookie.com` (may be intentional, needs a decision); Dice `roll()` unmount leaves `rollingRef` true (harmless) | 2026-11-22 | open |
+| Dashboard & Layout | 2026-11-30: `App.tsx` `isPlcRoute` is false for `/plc/` (trailing slash); `useBoardMarqueeSelect` Ctrl+click one-shot `pointerup` listener leaks on pointercancel; `DashboardView.tsx`, `DraggableWindow.tsx` still unread |
+| Admin & Config | 2026-11-30: `FeaturePermissionsManager.savePermission` has no in-flight counter; `useSpeechToTextMonthlyUsage` computes month once at mount |
+| Build & Tooling | 2026-11-30: `parseGeminiJson` returns `[1]` for `See [1] then {"a":1}`; `quizFibMatch` (functions and utils) misses typographic `’` in `l'`/`un'` |
+| State & Data | 2026-11-30: unread: `useBankSources` second half, `useFlashcardSets`, `useFlashcardAssignments`, `miniAppGrading`; no tests for `imageProcessing`, `studentPagePreviewLoad`, `viewAsSession` |
 
 ## Notes & Gotchas
 
@@ -1906,3 +1916,6 @@
 
 - Run count: **138** | Last run: **2026-11-29**
 - 2026-11-29: five fixes (#6915-#6919), no area clean. Subagents ran scoped checks only. I swapped each source file back to `origin/dev-paul` to confirm each new test fails before and passes after, then ran one merged-tree `validate` + `build:all`. The first gate failed on a type error in the Widgets helper (`Record<string, Zone | null | undefined>` is not assignable to the config type), which the subagent's scoped checks missed; fixed by making `applyAssignment` generic. Run `tsc` on the widget config types after any helper that takes a config record. A `run_in_background` Bash call's shell dies when it returns; launch the gate with `setsid nohup` and watch the log for `EXIT`. `dev-paul` did not move.
+- 2026-11-30: four fixes (#6946-#6949), State & Data clean. Subagents ran scoped checks only. I swapped each source file back to `origin/dev-paul` to confirm each new test fails before and passes after, then ran one merged-tree `validate` + `build:all` (green, about 40 min). `dev-paul` did not move.
+
+- Run count: **139** | Last run: **2026-11-30**
