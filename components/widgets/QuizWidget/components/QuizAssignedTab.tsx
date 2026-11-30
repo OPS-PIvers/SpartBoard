@@ -23,6 +23,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
+import { canShowJoinCode } from '@/utils/anonymousJoin';
 import { useShowPickedStudents } from '@/hooks/useShowPickedStudents';
 import { useDashboard } from '@/context/useDashboard';
 import type {
@@ -541,7 +542,9 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
   selectAnchor,
 }) => {
   const { assignment: a, status, needsGrading, bells, picked } = row;
-  const { user } = useAuth();
+  const auth = useAuth();
+  const { user } = auth;
+  const showJoinCode = canShowJoinCode(auth);
   const { addToast } = useDashboard();
   const [heldNotice, setHeldNotice] = useState<{
     classLabel: string | null;
@@ -735,7 +738,9 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
   const footer = [
     endsAtBell ? 'Closes at the end of each class' : 'Closes manually',
     `Assigned ${new Date(a.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`,
-    ...(a.code && a.status !== 'inactive' && !a.paper ? [a.code] : []),
+    ...(a.code && a.status !== 'inactive' && !a.paper && showJoinCode
+      ? [a.code]
+      : []),
   ];
 
   return (
