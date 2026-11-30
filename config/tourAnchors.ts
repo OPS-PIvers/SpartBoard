@@ -3612,6 +3612,18 @@ export const TOUR_ANCHORS = {
     perField: true,
     panel: true,
   },
+  'quiz-import.paper-rubric-level': {
+    label:
+      'Level buttons for a doubtful rubric category in Quiz import, by item',
+    perField: true,
+    panel: true,
+  },
+  'quiz-import.paper-rubric-blank': {
+    label:
+      'Blank button for a doubtful rubric category in Quiz import, by item',
+    perField: true,
+    panel: true,
+  },
   'quiz-import.paper-skip-page': {
     label: 'Pages to import select (all or skip one page) in Quiz import',
     perWidgetType: true,
