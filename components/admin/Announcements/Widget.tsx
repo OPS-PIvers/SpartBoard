@@ -47,6 +47,7 @@ import { TOOLS } from '@/config/tools';
 import { WIDGET_COMPONENTS } from '@/components/widgets/WidgetRegistry';
 import { getLocalIsoDate, combineDateAndTime } from '@/utils/localDate';
 import { getPollQuestions } from '@/utils/pollQuestions';
+import { csvField } from '@/utils/pollResults';
 import {
   getAnnouncementLiveStatus,
   type AnnouncementLiveStatus,
@@ -555,9 +556,7 @@ export const PollResponsesPanel: React.FC<{
   const total = options.reduce((sum, _, i) => sum + (votes[i] ?? 0), 0);
 
   const exportCsv = () => {
-    const rows = options.map(
-      (o, i) => `"${o.label.replace(/"/g, '""')}",${votes[i] ?? 0}`
-    );
+    const rows = options.map((o, i) => `${csvField(o.label)},${votes[i] ?? 0}`);
     const csv = `Option,Votes\n${rows.join('\n')}`;
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);

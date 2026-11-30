@@ -446,6 +446,7 @@ export const Dock: React.FC = () => {
     if (!hasCaptured.current) {
       if (secondaryDelta > 10 && secondaryDelta > primaryDelta) {
         setIsDragCollapsing(false);
+        setDragOffset(0);
         return;
       }
       if (primaryDelta > 10) {

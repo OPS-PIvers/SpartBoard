@@ -144,16 +144,16 @@ export const CalendarWidget: React.FC<{ widget: WidgetData }> = ({
 
     const fetchPersonal = async () => {
       try {
-        const now = new Date();
+        const day = new Date(todayMidnightMs);
         const timeMin = new Date(
-          now.getFullYear(),
-          now.getMonth(),
-          now.getDate()
+          day.getFullYear(),
+          day.getMonth(),
+          day.getDate()
         ).toISOString();
         const timeMax = new Date(
-          now.getFullYear(),
-          now.getMonth(),
-          now.getDate() + 30
+          day.getFullYear(),
+          day.getMonth(),
+          day.getDate() + 30
         ).toISOString();
 
         const allPromises = personalIds.map((id) =>
@@ -181,7 +181,7 @@ export const CalendarWidget: React.FC<{ widget: WidgetData }> = ({
     return () => {
       cancelled = true;
     };
-  }, [calendarService, personalIds]);
+  }, [calendarService, personalIds, todayMidnightMs]);
 
   // Connect CTA handler — INTERACTIVE (driven by a user click), so a popup is
   // allowed. On success we store the token, which triggers the fetch effect.

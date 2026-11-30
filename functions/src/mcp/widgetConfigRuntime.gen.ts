@@ -64,8 +64,11 @@ function canonicalBuildingId(id) {
 }
 function canonicalizeBuildingKeyedRecord(record) {
   const out = Object.create(null);
-  for (const [rawKey, value] of Object.entries(record))
-    out[canonicalBuildingId(rawKey)] = value;
+  for (const [rawKey, value] of Object.entries(record)) {
+    const key = canonicalBuildingId(rawKey);
+    if (key !== rawKey && key in out) continue;
+    out[key] = value;
+  }
   return out;
 }
 new Map(BUILDINGS.map((b) => [b.id, b]));
