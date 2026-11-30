@@ -28,6 +28,18 @@ import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { ChecklistSelect } from '@/components/common/ChecklistSelect';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { useViewAs } from '@/context/useViewAs';
+import { AuthContext } from '@/context/AuthContextValue';
+import {
+  refreshTeacherSharedSets,
+  useTeacherSharedAccommodations,
+} from '@/hooks/useTeacherSharedAccommodations';
+import {
+  pushTeacherEdits,
+  rosterSupportClassId,
+  sharedChanges,
+  studentSupportKey,
+  type ChangesByKey,
+} from '@/utils/supportStaff/sharedAccommodations';
 import { useRosterRowsState, DraftRow } from './useRosterRowsState';
 import {
   RestrictionsPicker,
@@ -186,6 +198,19 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
   const [sharesInFlight, setSharesInFlight] = useState(0);
   const viewAs = useViewAs();
   const dialog = useContext(DialogContext);
+  const authUid = useContext(AuthContext)?.user?.uid ?? null;
+  const sharedSets = useTeacherSharedAccommodations(authUid);
+  const sharedChangesByStudent = useMemo(() => {
+    const classId = roster ? rosterSupportClassId(roster) : null;
+    const byStudent = classId ? sharedSets?.[classId] : undefined;
+    if (!roster || !byStudent) return null;
+    const out: Record<string, ChangesByKey> = {};
+    for (const st of roster.students) {
+      const key = studentSupportKey(st, roster);
+      if (key && byStudent[key]) out[st.id] = sharedChanges(byStudent[key]);
+    }
+    return out;
+  }, [roster, sharedSets]);
 
   const saveFailedMessage = () =>
     viewAs?.readOnly
@@ -239,6 +264,23 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
       await onSave(rosterName, students, keptGroups);
     } else {
       await onSave(rosterName, students);
+    }
+    // S15: an attached student's settings are shared with support staff, so they save there too.
+    if (overridesChanged && roster && authUid && sharedSets) {
+      const { sent, failed } = await pushTeacherEdits(
+        roster,
+        sharedSets,
+        savedOverridesRef.current,
+        keptOverrides
+      );
+      if (sent > 0) void refreshTeacherSharedSets(authUid);
+      if (failed > 0)
+        setSaveError(
+          t('supportStaff.accommodations.shareFailed', {
+            defaultValue:
+              'Class saved. Accommodations for students with support staff did not save. Try again.',
+          })
+        );
     }
     if (overridesChanged) savedOverridesRef.current = keptOverrides;
   };
@@ -551,6 +593,7 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
             onChange={setDefaultOverrides}
             onAddStudents={() => setActiveTab('students')}
             onSharingChange={sharingChange}
+            changesByStudent={sharedChangesByStudent ?? undefined}
           />
         ) : (
           <>
