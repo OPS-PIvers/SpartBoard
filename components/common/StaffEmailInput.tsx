@@ -28,6 +28,8 @@ interface StaffEmailInputProps extends InputProps {
   wrapperClassName?: string;
   /** Rendered inside the wrapper before the input, e.g. a leading icon. */
   leading?: React.ReactNode;
+  /** Called with a picked suggestion instead of filling the field with it. */
+  onPick?: (email: string) => void;
 }
 
 const NO_EXCLUDE: ReadonlySet<string> = new Set();
@@ -40,6 +42,7 @@ export const StaffEmailInput: React.FC<StaffEmailInputProps> = ({
   exclude = NO_EXCLUDE,
   wrapperClassName = 'relative',
   leading,
+  onPick,
   onFocus,
   onBlur,
   onKeyDown,
@@ -82,7 +85,8 @@ export const StaffEmailInput: React.FC<StaffEmailInputProps> = ({
   }, [showList]);
 
   const pick = (email: string) => {
-    onValueChange(email);
+    if (onPick) onPick(email);
+    else onValueChange(email);
     setOpen(false);
   };
 

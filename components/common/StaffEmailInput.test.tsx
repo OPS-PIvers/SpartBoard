@@ -116,4 +116,25 @@ describe('StaffEmailInput', () => {
     fireEvent.keyDown(input, { key: 'Enter' });
     expect(onEnter).toHaveBeenCalledTimes(1);
   });
+
+  it('hands a picked email to onPick instead of filling the field', async () => {
+    const onPick = vi.fn();
+    const Picker: React.FC = () => {
+      const [value, setValue] = useState('');
+      return (
+        <StaffEmailInput
+          aria-label="Invite"
+          orgId="org-a"
+          value={value}
+          onValueChange={setValue}
+          onPick={onPick}
+        />
+      );
+    };
+    render(<Picker />);
+    const input = await typeInto('mark');
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onPick).toHaveBeenCalledWith('mark.johnson@orono.k12.mn.us');
+    expect(input.value).toBe('mark');
+  });
 });
