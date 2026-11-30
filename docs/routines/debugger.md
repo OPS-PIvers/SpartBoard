@@ -1399,10 +1399,10 @@
 | Dashboard & Layout | 2026-11-22, unverified: `ImageLightbox` Escape on `document` capture also closes a `captureEscape` Modal beneath it and lacks `isEscapeFromWidgetInput`; `useMountedBoardCache` may not keep never-visited pinned live boards mounted; `StepSlider` unbounded `steps[index]`, `TabAwayClock` NaN at `limitMs` 0 (both unreachable today) | 2026-11-22 | open |
 | State & Data | 2026-11-22: `applyFinalScoresToEntries` ignores late deductions on raw-source scores while `buildGradebookPushPlan` pushes the deducted pct (needs a product call); `SCORE_DISTRIBUTION_BANDS` integer maxes drop fractional scores (latent); `rubricCsv.unguardCell` strips a real leading `'`; `useMountedBoardCache` default `new Set()` defeats its memo; `pruneRosterFileContent` leaves dangling `restrictedStudentIds` after a ClassLink resync | 2026-11-22 | open |
 | Widgets | 2026-11-22: Embed `sandbox` `allow-same-origin` omits `youtube-nocookie.com` (may be intentional, needs a decision); Dice `roll()` unmount leaves `rollingRef` true (harmless) | 2026-11-22 | open |
-| Dashboard & Layout | 2026-11-30: `App.tsx` `isPlcRoute` is false for `/plc/` (trailing slash); `useBoardMarqueeSelect` Ctrl+click one-shot `pointerup` listener leaks on pointercancel; `DashboardView.tsx`, `DraggableWindow.tsx` still unread |
-| Admin & Config | 2026-11-30: `FeaturePermissionsManager.savePermission` has no in-flight counter; `useSpeechToTextMonthlyUsage` computes month once at mount |
-| Build & Tooling | 2026-11-30: `parseGeminiJson` returns `[1]` for `See [1] then {"a":1}`; `quizFibMatch` (functions and utils) misses typographic `’` in `l'`/`un'` |
-| State & Data | 2026-11-30: unread: `useBankSources` second half, `useFlashcardSets`, `useFlashcardAssignments`, `miniAppGrading`; no tests for `imageProcessing`, `studentPagePreviewLoad`, `viewAsSession` |
+| Dashboard & Layout | 2026-11-30: `App.tsx` `isPlcRoute` is false for `/plc/` (trailing slash); `useBoardMarqueeSelect` Ctrl+click one-shot `pointerup` listener leaks on pointercancel; `DashboardView.tsx`, `DraggableWindow.tsx` still unread | 2026-11-30 | open |
+| Admin & Config | 2026-11-30: `FeaturePermissionsManager.savePermission` has no in-flight counter; `useSpeechToTextMonthlyUsage` computes month once at mount | 2026-11-30 | open |
+| Build & Tooling | 2026-11-30: `parseGeminiJson` returns `[1]` for `See [1] then {"a":1}`; `quizFibMatch` (functions and utils) misses typographic `’` in `l'`/`un'` | 2026-11-30 | open |
+| State & Data | 2026-11-30: unread: `useBankSources` second half, `useFlashcardSets`, `useFlashcardAssignments`, `miniAppGrading`; no tests for `imageProcessing`, `studentPagePreviewLoad`, `viewAsSession` | 2026-11-30 | open |
 
 ## Notes & Gotchas
 
