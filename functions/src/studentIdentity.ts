@@ -1384,7 +1384,7 @@ const ONEROSTER_PAGE_LIMIT = 200;
 const ONEROSTER_MAX_PAGES = 10;
 
 /** Every page of a OneRoster list endpoint, or null if it ran past the page cap. */
-async function fetchOneRosterPages<T>(
+export async function fetchOneRosterPages<T>(
   url: string,
   key: string,
   creds: { classlinkClientId: string; classlinkClientSecret: string },

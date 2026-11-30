@@ -534,3 +534,14 @@ export {
 export { mcpServer } from './mcp/mcpEndpoint';
 export { mcpOAuth } from './mcp/oauthEndpoints';
 export { mcpAuthorizeV1, revokeMcpGrantV1 } from './mcp/authorizeCallables';
+export {
+  addSupportStaffCaseloadV1,
+  findSupportStaffStudentsV1,
+  suggestSupportStaffCaseloadV1,
+  listSupportStaffCaseloadV1,
+  listSupportStaffRequestsV1,
+  removeSupportStaffCaseloadV1,
+  respondSupportStaffRequestsV1,
+  setSupportStaffNoticeV1,
+  syncSupportStaffCaseloads,
+} from './supportStaff/adminRouteCallables';

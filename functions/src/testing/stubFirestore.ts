@@ -49,6 +49,7 @@ export interface StubDocRef {
 
 export interface StubTx {
   get: (ref: StubDocRef) => Promise<StubDocSnap>;
+  getAll: (...refs: StubDocRef[]) => Promise<StubDocSnap[]>;
   update: (ref: StubDocRef, data: StubData) => void;
   set: (ref: StubDocRef, data: StubData, opts?: { merge?: boolean }) => void;
   create: (ref: StubDocRef, data: StubData) => void;
@@ -274,6 +275,7 @@ export function makeStubFirestore(
     const pending: Array<() => Promise<void>> = [];
     const result = await fn({
       get: (ref) => ref.get(),
+      getAll: (...refs) => Promise.all(refs.map((r) => r.get())),
       update: (ref, data) => {
         pending.push(() => ref.update(data));
       },

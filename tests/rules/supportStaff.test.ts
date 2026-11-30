@@ -6,6 +6,7 @@ import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import {
   initializeTestEnvironment,
   assertFails,
+  assertSucceeds,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import {
@@ -83,4 +84,64 @@ describe('support staff collections', () => {
       }
     });
   }
+});
+
+// S10 org setting: admins read it; only the district callable or a super admin writes it.
+describe('admin_settings/support_staff', () => {
+  const asAdmin = (uid: string, email: string) =>
+    testEnv
+      .authenticatedContext(uid, {
+        email,
+        email_verified: true,
+        firebase: { sign_in_provider: 'google.com' },
+      })
+      .firestore();
+
+  beforeEach(async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, 'admins', 'building.admin@orono.k12.mn.us'), {
+        roleId: 'building_admin',
+        orgId: 'orono',
+      });
+      await setDoc(doc(db, 'admins', 'super@orono.k12.mn.us'), {});
+      await setDoc(
+        doc(db, 'organizations/orono/members', 'super@orono.k12.mn.us'),
+        { roleId: 'super_admin', status: 'active' }
+      );
+      await setDoc(doc(db, 'admin_settings', 'support_staff'), {
+        teacherNotice: 'approval',
+      });
+    });
+  });
+
+  it('a building admin reads it but cannot change it', async () => {
+    const db = asAdmin('ba-uid', 'building.admin@orono.k12.mn.us');
+    await assertSucceeds(getDoc(doc(db, 'admin_settings', 'support_staff')));
+    await assertFails(
+      setDoc(doc(db, 'admin_settings', 'support_staff'), {
+        teacherNotice: 'silent',
+      })
+    );
+  });
+
+  it('staff and students neither read nor write it', async () => {
+    for (const db of [asStaff(), asStudent()]) {
+      await assertFails(getDoc(doc(db, 'admin_settings', 'support_staff')));
+      await assertFails(
+        setDoc(doc(db, 'admin_settings', 'support_staff'), {
+          teacherNotice: 'silent',
+        })
+      );
+    }
+  });
+
+  it('a super admin can still write it', async () => {
+    const db = asAdmin('sa-uid', 'super@orono.k12.mn.us');
+    await assertSucceeds(
+      setDoc(doc(db, 'admin_settings', 'support_staff'), {
+        teacherNotice: 'notice',
+      })
+    );
+  });
 });
