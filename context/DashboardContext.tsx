@@ -4142,13 +4142,11 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
             if (entry.teardownData === data) continue;
             entry.teardownData = data;
             // Fold held-back remote edits in so the blind write keeps them.
-            const toWrite = entry.serverCopy
-              ? mergeDashboardForSave(
-                  board,
-                  entry.serverCopy,
-                  saveBaselineFromFields(entry.fields)
-                )
-              : board;
+            const baseline = saveBaselineFromFields(entry.fields);
+            const toWrite =
+              entry.serverCopy && baseline
+                ? mergeDashboardForSave(board, entry.serverCopy, baseline)
+                : board;
             void saveDashboard(toWrite, undefined, { skipDrive: true }).catch(
               (err: unknown) => {
                 entry.teardownData = undefined;
