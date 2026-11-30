@@ -1163,24 +1163,23 @@ describe('a deactivated teacher', () => {
   });
 });
 
-describe('the projects_widget rollout switch', () => {
+describe('the retired projects_widget rollout switch', () => {
   const path = 'admin_settings/projects_widget';
 
-  it('is readable by any signed-in teacher and writable only by an admin', async () => {
+  it('is readable and writable only by an admin', async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(doc(ctx.firestore(), path), { enabled: true });
       await setDoc(doc(ctx.firestore(), `admins/${ADMIN_EMAIL}`), {});
     });
-    // The whole feature hangs off this read: deny it and every teacher who is
-    // not an admin sees Projects switched off whatever the admin set.
-    await assertSucceeds(getDoc(doc(asTeacher(OTHER_TEACHER_UID), path)));
-    await assertSucceeds(getDoc(doc(asStudent(MEMBER_UID, [CLASS_ID]), path)));
+    await assertFails(getDoc(doc(asTeacher(OTHER_TEACHER_UID), path)));
+    await assertFails(getDoc(doc(asStudent(MEMBER_UID, [CLASS_ID]), path)));
     await assertFails(
       setDoc(doc(asTeacher(OTHER_TEACHER_UID), path), { enabled: false })
     );
     await assertFails(
       setDoc(doc(asStudent(MEMBER_UID, [CLASS_ID]), path), { enabled: false })
     );
+    await assertSucceeds(getDoc(doc(asAdmin(), path)));
     await assertSucceeds(setDoc(doc(asAdmin(), path), { enabled: false }));
   });
 

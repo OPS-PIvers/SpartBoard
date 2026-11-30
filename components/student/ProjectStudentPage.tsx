@@ -11,7 +11,6 @@ import { useStudentAuth } from '@/context/useStudentAuth';
 import { useDialog } from '@/context/useDialog';
 import { submitProjectGroup } from '@/utils/projectRunWrites';
 import { useStudentProjectRun } from '@/hooks/useStudentProjectRun';
-import { useProjectsWidgetSettings } from '@/hooks/useProjectsWidgetSettings';
 import { useProjectUploads } from '@/hooks/useProjectUploads';
 import {
   stepStateOf,
@@ -72,10 +71,6 @@ export const ProjectStudentPage: React.FC = () => {
     pseudonymUid ?? undefined,
     'student'
   );
-
-  // The rollout switch is the kill switch (§7): with it off, a run that
-  // already exists must stop being reachable here, not just stop being made.
-  const { enabled } = useProjectsWidgetSettings();
 
   const [notice, setNotice] = useState<string | null>(null);
   const [rubricOpen, setRubricOpen] = useState(false);
@@ -148,15 +143,6 @@ export const ProjectStudentPage: React.FC = () => {
   };
 
   const body = () => {
-    if (!enabled) {
-      return (
-        <Centered
-          icon={AlertCircle}
-          title="Projects is not switched on"
-          body="Your school has this turned off right now. Check My Assignments for your other work."
-        />
-      );
-    }
     if (!runId) {
       return (
         <Centered

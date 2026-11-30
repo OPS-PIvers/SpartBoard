@@ -48,9 +48,6 @@ vi.mock('@/hooks/useStudentProjectRun', () => ({
     removeWorkLink: vi.fn(),
   }),
 }));
-vi.mock('@/hooks/useProjectsWidgetSettings', () => ({
-  useProjectsWidgetSettings: () => ({ enabled: true }),
-}));
 vi.mock('@/hooks/useProjectUploads', () => ({
   useProjectUploads: () => ({
     uploads: [],

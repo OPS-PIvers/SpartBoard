@@ -10,7 +10,6 @@ import {
   useDashboardActions,
   type DashboardActions,
 } from '@/context/dashboardCanvasStore';
-import { useProjectsWidgetSettings } from '@/hooks/useProjectsWidgetSettings';
 import type { GlobalStyle, WidgetData, WidgetType } from '@/types';
 import activityWallSchema from './ActivityWall/settings.schema';
 import projectsSchema from './Projects/settings.schema';
@@ -29,7 +28,6 @@ vi.mock('@/hooks/useHelpResources', () => ({
 vi.mock('@/components/common/WidgetBuildingToggle', () => ({
   WidgetBuildingToggle: () => null,
 }));
-vi.mock('@/hooks/useProjectsWidgetSettings');
 vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({
     isAdmin: false,
@@ -97,7 +95,6 @@ describe('notice-widget settings-drawer migrations', () => {
     vi.mocked(useDashboardActions).mockReturnValue({
       updateWidget,
     } as unknown as DashboardActions);
-    vi.mocked(useProjectsWidgetSettings).mockReturnValue({ enabled: true });
   });
 
   it.each(Object.entries(migratedSchemas))(
@@ -151,15 +148,6 @@ describe('notice-widget settings-drawer migrations', () => {
   });
 
   describe('drawer panels', () => {
-    it('Projects says so when the rollout switch is off', async () => {
-      vi.mocked(useProjectsWidgetSettings).mockReturnValue({ enabled: false });
-      renderDrawer(makeWidget('projects'));
-      expect(await screen.findByRole('note')).toBeInTheDocument();
-      expect(
-        screen.queryByRole('button', { name: 'Go to library' })
-      ).not.toBeInTheDocument();
-    });
-
     it('Projects sends the teacher back to the library', async () => {
       const widget = makeWidget('projects', {
         view: 'board',
