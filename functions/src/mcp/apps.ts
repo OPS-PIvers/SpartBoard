@@ -25,6 +25,8 @@ export const PREVIEW_URI = 'ui://spartboard/preview-v3';
 export const APP_MIME = 'text/html;profile=mcp-app';
 /** Where `vite.mcp-app.config.ts` puts the card page on the app's own hosting. */
 export const CARD_PAGE_PATH = '/mcp-app/mcpApps/quiz-preview.html';
+/** Present only in the card page, so the SPA fallback is never cached as the card. */
+export const CARD_MARKER = 'spartboard-mcp-card';
 const CARD_CACHE_MS = 5 * 60 * 1000;
 
 /** Google Fonts (Lexend), plus the hosts quiz pictures are served from. */
@@ -59,7 +61,9 @@ export async function cardHtml(
     const res = await fetcher(`${origin}${CARD_PAGE_PATH}`);
     if (!res.ok) throw new Error(`card page ${res.status}`);
     const page = await res.text();
-    if (!page.includes('<head>')) throw new Error('card page has no head');
+    if (!page.includes(CARD_MARKER) || !page.includes('<head>')) {
+      throw new Error('not the card page');
+    }
     const html = page.replace('<head>', `<head><base href="${origin}/">`);
     cardCache = { origin, html, at: now };
     return html;
@@ -203,14 +207,25 @@ export function rubricView(rubric: Rubric) {
 const questionPoints = (q: StoredQuestion): number =>
   typeof q.points === 'number' ? q.points : 1;
 
+/** JSON with object keys sorted, so key order never reads as a change. */
+function stableStringify(value: unknown): string {
+  return JSON.stringify(value, (_k, v: unknown) =>
+    v && typeof v === 'object' && !Array.isArray(v)
+      ? Object.fromEntries(
+          Object.entries(v).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+        )
+      : v
+  );
+}
+
 /** Question ids that are new or differ from the saved version before this edit. */
 export function changedQuestionIds(
   previous: StoredQuestion[],
   next: StoredQuestion[]
 ): string[] {
-  const before = new Map(previous.map((q) => [q.id, JSON.stringify(q)]));
+  const before = new Map(previous.map((q) => [q.id, stableStringify(q)]));
   return next
-    .filter((q) => before.get(q.id) !== JSON.stringify(q))
+    .filter((q) => before.get(q.id) !== stableStringify(q))
     .map((q) => q.id);
 }
 

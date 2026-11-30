@@ -23,4 +23,9 @@ describe('isSpotlightLive', () => {
       false
     );
   });
+  it('comes back when the minimized widget is restored', () => {
+    const settings = { spotlightWidgetId: 'a' };
+    expect(isSpotlightLive(settings, [w('a', true)])).toBe(false);
+    expect(isSpotlightLive(settings, [w('a', false)])).toBe(true);
+  });
 });

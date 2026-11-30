@@ -9,10 +9,12 @@ import {
   CARD_PAGE_PATH,
   PREVIEW_URI,
   cardHtml,
+  changedQuestionIds,
   registerAppResources,
   resetCardCacheForTests,
 } from './apps';
 import { slimToolListing } from './toolKit';
+import type { StoredQuestion } from './quizStore';
 
 const drive = vi.hoisted(() => ({ files: new Map<string, unknown>() }));
 vi.mock('./drive', () => ({
@@ -287,7 +289,9 @@ describe('preview card', () => {
     resetCardCacheForTests();
     const fetcher = vi.fn(() =>
       Promise.resolve(
-        new Response('<!doctype html><html><head></head><body></body></html>')
+        new Response(
+          '<!doctype html><html><head><meta name="spartboard-mcp-card"></head><body></body></html>'
+        )
       )
     );
     vi.stubGlobal('fetch', fetcher);
@@ -321,6 +325,32 @@ describe('preview card', () => {
       delete process.env.MCP_PUBLIC_ORIGIN;
       resetCardCacheForTests();
     }
+  });
+
+  it('does not cache a page that is not the card', async () => {
+    resetCardCacheForTests();
+    const spa = () =>
+      Promise.resolve(
+        new Response('<!doctype html><html><head></head></html>')
+      );
+    expect(await cardHtml(spa)).toContain('This preview could not load');
+    const ok = vi.fn(() =>
+      Promise.resolve(
+        new Response(
+          '<html><head><meta name="spartboard-mcp-card"></head></html>'
+        )
+      )
+    );
+    expect(await cardHtml(ok as unknown as typeof fetch)).toContain('<base ');
+    resetCardCacheForTests();
+  });
+
+  it('treats reordered keys as unchanged questions', () => {
+    const a = { id: 'q1', text: 'x', type: 'MC' } as unknown as StoredQuestion;
+    const b = { type: 'MC', text: 'x', id: 'q1' } as unknown as StoredQuestion;
+    const c = { ...b, text: 'y' } as unknown as StoredQuestion;
+    expect(changedQuestionIds([a], [b])).toEqual([]);
+    expect(changedQuestionIds([a], [c, b])).toEqual(['q1']);
   });
 
   it('serves a message page when the hosted card cannot load', async () => {
