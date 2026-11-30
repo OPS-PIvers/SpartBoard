@@ -83,6 +83,14 @@ function matches(data: StubData, w: StubQueryOpts['where'][number]): boolean {
       return (
         typeof v === 'number' && typeof w.value === 'number' && v > w.value
       );
+    case '<=':
+      return (
+        typeof v === 'number' && typeof w.value === 'number' && v <= w.value
+      );
+    case '>=':
+      return (
+        typeof v === 'number' && typeof w.value === 'number' && v >= w.value
+      );
     case 'array-contains':
       return Array.isArray(v) && v.includes(w.value);
     case 'array-contains-any':
@@ -296,7 +304,15 @@ export function makeStubFirestore(
           }),
         { where: [] }
       ),
-    getAll: (...refs: StubDocRef[]) => Promise.all(refs.map((r) => r.get())),
+    // A trailing read-options object (fieldMask) is ignored.
+    getAll: (...refs: unknown[]) =>
+      Promise.all(
+        refs
+          .filter(
+            (r): r is StubDocRef => typeof (r as StubDocRef).get === 'function'
+          )
+          .map((r) => r.get())
+      ),
     batch: () => {
       const ops: Array<() => Promise<void>> = [];
       const b = {
