@@ -6295,13 +6295,7 @@ export interface PaperPrivateAnswer {
   editedBy?: string;
   editedAt?: number;
   /** A rescan whose box was not applied because this answer was graded or edited (D28). */
-  newerScan?: {
-    scanId: string;
-    page: number;
-    state: 'ink' | 'blank';
-    /** Bubbled score the rescan read but did not apply (`paper-score-bubbles` D7). */
-    score?: number;
-  };
+  newerScan?: { scanId: string; page: number; state: 'ink' | 'blank' };
   /** A custom image box: graded from the scan, archived but never transcribed. */
   noTranscript?: true;
   updatedAt: number;
@@ -7104,8 +7098,8 @@ export interface WrittenAnswerGrade {
    * in Firestore rules once rules can look up the question by id.
    */
   pointsAwarded: number;
-  /** Set when the score came from bubbles on a scanned sheet; cleared when the teacher edits the score. */
-  paperScore?: { scanId: string };
+  /** Bubbled score from the latest scan; `pointsAwarded` differing from `points` is a teacher override. */
+  paperScore?: { scanId: string; score: number };
   /** Optional summary comment the teacher leaves on the response. */
   overallComment?: string;
   /**

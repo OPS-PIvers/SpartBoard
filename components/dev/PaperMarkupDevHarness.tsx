@@ -436,7 +436,6 @@ const STUDENTS: {
   seat: number;
   transcribed: boolean;
   grade?: WrittenAnswerGrade;
-  newerScore?: number;
 }[] = [
   { key: 'ada', name: 'Ada Lindqvist', seat: 1, transcribed: true },
   { key: 'grace', name: 'Grace Okafor', seat: 2, transcribed: false },
@@ -476,16 +475,19 @@ const STUDENTS: {
     name: 'Sam Oduya',
     seat: 8,
     transcribed: true,
-    grade: { ...grade(), paperScore: { scanId: 'scan-1' } },
+    grade: { ...grade(), paperScore: { scanId: 'scan-1', score: 3 } },
   },
-  // Graded in SpartBoard; a rescan read a different bubbled score.
+  // Bubbled 4 on paper; the teacher changed it to 2.
   {
     key: 'june',
     name: 'June Castellanos-Moreau',
     seat: 9,
     transcribed: true,
-    grade: { ...grade(), pointsAwarded: 2 },
-    newerScore: 4,
+    grade: {
+      ...grade(),
+      pointsAwarded: 2,
+      paperScore: { scanId: 'scan-1', score: 4 },
+    },
   },
 ];
 
@@ -541,16 +543,6 @@ const PRIVATE = new Map<string, PaperPrivateAnswer>(
       attempts: 1,
       charged: s.transcribed,
       updatedAt: 0,
-      ...(s.newerScore !== undefined
-        ? {
-            newerScan: {
-              scanId: 'scan-2',
-              page: 1,
-              state: 'ink' as const,
-              score: s.newerScore,
-            },
-          }
-        : {}),
     },
   ])
 );

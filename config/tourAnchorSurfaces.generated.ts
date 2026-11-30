@@ -1041,7 +1041,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'quiz-grading.excuse': ['quiz.grader'],
     'quiz-grading.undo-excuse': ['quiz.grader'],
     'quiz-grading.full-credit': ['quiz.grader'],
-    'quiz-grading.use-paper-score': ['quiz.grader'],
+    'quiz-grading.clear-paper-override': ['quiz.grader'],
     'quiz-grading.no-credit': ['quiz.grader'],
     'quiz-grading.reset-to-auto': ['quiz.grader'],
     'quiz-grading.highlight-select': ['quiz.grader'],

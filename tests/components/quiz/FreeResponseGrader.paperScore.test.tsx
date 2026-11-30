@@ -78,7 +78,10 @@ const response = (key: string, answer: QuizResponseAnswer): QuizResponse => ({
   completedAttempts: 1,
 });
 
-const graded = (points: number, paperScore?: { scanId: string }) => ({
+const graded = (
+  points: number,
+  paperScore?: { scanId: string; score: number }
+) => ({
   ...response(
     'ada',
     paperAnswer({ paperTranscript: 'done', answer: '<p>Hi</p>' })
@@ -93,23 +96,13 @@ const graded = (points: number, paperScore?: { scanId: string }) => ({
   },
 });
 
-const privateDoc = (newerScore?: number): PaperPrivateAnswer => ({
+const privateDoc: PaperPrivateAnswer = {
   scanId: 'scan1',
   status: 'done',
   attempts: 1,
   charged: false,
   updatedAt: 0,
-  ...(newerScore !== undefined
-    ? {
-        newerScan: {
-          scanId: 'scan2',
-          page: 1,
-          state: 'ink',
-          score: newerScore,
-        },
-      }
-    : {}),
-});
+};
 
 const renderGrader = (
   r: QuizResponse,
@@ -147,54 +140,44 @@ const renderGrader = (
 
 beforeEach(() => window.localStorage.clear());
 
-describe('FreeResponseGrader paper scores', () => {
-  it('notes a bubbled score and clears the note when the score changes', async () => {
-    const onSave = renderGrader(graded(3, { scanId: 'scan1' }), privateDoc());
-    expect(screen.getByText('Scored on paper')).toBeTruthy();
-    expect(
-      screen.queryByRole('button', { name: /Use paper score/ })
-    ).toBeNull();
+const PAPER = { scanId: 'scan1', score: 3 };
 
+describe('FreeResponseGrader paper scores', () => {
+  it('shows Scored on paper while the score matches the bubbles', () => {
+    renderGrader(graded(3, PAPER), privateDoc);
+    expect(screen.getByText('Scored on paper')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Clear override' })).toBeNull();
+  });
+
+  it('keeps the paper score when the teacher overrides it', async () => {
+    const onSave = renderGrader(graded(3, PAPER), privateDoc);
     const pts = screen.getByLabelText(/^Score$/);
     fireEvent.change(pts, { target: { value: '2' } });
     expect(screen.queryByText('Scored on paper')).toBeNull();
+    expect(screen.getByText('Paper score: 3 / 4')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Clear override' })).toBeTruthy();
     fireEvent.keyDown(pts, { key: 'Enter' });
     await waitFor(() => expect(onSave).toHaveBeenCalled());
     const grade = onSave.mock.calls[0][2];
     expect(grade.pointsAwarded).toBe(2);
-    expect('paperScore' in grade).toBe(false);
+    expect(grade.paperScore).toEqual(PAPER);
   });
 
-  it('keeps the paper score when only the comment changes', async () => {
-    const onSave = renderGrader(graded(3, { scanId: 'scan1' }), privateDoc());
-    fireEvent.change(document.getElementById('grade-comment') as HTMLElement, {
-      target: { value: 'Good start' },
-    });
-    await waitFor(() => expect(onSave).toHaveBeenCalled(), { timeout: 3000 });
-    expect(onSave.mock.calls[0][2].paperScore).toEqual({ scanId: 'scan1' });
-  });
-
-  it('applies a rescan score with Use paper score', async () => {
-    const onSave = renderGrader(graded(2), privateDoc(4));
-    expect(screen.queryByText('Scored on paper')).toBeNull();
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Use paper score (4)' })
-    );
-    expect(screen.getByLabelText<HTMLInputElement>(/^Score$/).value).toBe('4');
+  it('Clear override puts the paper score back', async () => {
+    const onSave = renderGrader(graded(2, PAPER), privateDoc);
+    expect(screen.getByText('Paper score: 3 / 4')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear override' }));
+    expect(screen.getByLabelText<HTMLInputElement>(/^Score$/).value).toBe('3');
     expect(screen.getByText('Scored on paper')).toBeTruthy();
-    expect(
-      screen.queryByRole('button', { name: /Use paper score/ })
-    ).toBeNull();
     await waitFor(() => expect(onSave).toHaveBeenCalled(), { timeout: 3000 });
     const grade = onSave.mock.calls[0][2];
-    expect(grade.pointsAwarded).toBe(4);
-    expect(grade.paperScore).toEqual({ scanId: 'scan2' });
+    expect(grade.pointsAwarded).toBe(3);
+    expect(grade.paperScore).toEqual(PAPER);
   });
 
-  it('hides Use paper score when the rescan score is over the points', () => {
-    renderGrader(graded(2), privateDoc(9));
-    expect(
-      screen.queryByRole('button', { name: /Use paper score/ })
-    ).toBeNull();
+  it('shows nothing for a grade without a paper score', () => {
+    renderGrader(graded(2), privateDoc);
+    expect(screen.queryByText('Scored on paper')).toBeNull();
+    expect(screen.queryByText(/Paper score/)).toBeNull();
   });
 });

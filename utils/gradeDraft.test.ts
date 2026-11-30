@@ -273,19 +273,18 @@ describe('buildGradeFromDraft', () => {
 });
 
 describe('paper score', () => {
-  const paperCtx = ctx({ paperScore: { scanId: 'scan1', points: 4 } });
+  const paper = { scanId: 'scan1', score: 4 };
+  const paperCtx = ctx({ paperScore: paper });
 
-  it('keeps paperScore while the score still equals the bubbled score', () => {
-    const built = buildGradeFromDraft(
-      draft({ pointsInput: '4', comment: 'Nice' }),
-      paperCtx
-    );
-    expect(built.ok && built.grade.paperScore).toEqual({ scanId: 'scan1' });
+  it('keeps paperScore when the score matches', () => {
+    const built = buildGradeFromDraft(draft({ pointsInput: '4' }), paperCtx);
+    expect(built.ok && built.grade.paperScore).toEqual(paper);
   });
 
-  it('drops paperScore once the teacher changes the score', () => {
+  it('keeps paperScore on an override', () => {
     const built = buildGradeFromDraft(draft({ pointsInput: '3' }), paperCtx);
-    expect(built.ok && 'paperScore' in built.grade).toBe(false);
+    expect(built.ok && built.grade.pointsAwarded).toBe(3);
+    expect(built.ok && built.grade.paperScore).toEqual(paper);
   });
 
   it('never adds paperScore without a paper score', () => {

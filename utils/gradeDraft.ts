@@ -35,20 +35,8 @@ export interface GradeDraftContext {
   scoreless?: boolean;
   /** An auto-scored question: the saved score replaces the computed one (D6). */
   override?: boolean;
-  /** A bubbled paper score; it stays on the grade only while the score still equals `points`. */
-  paperScore?: { scanId: string; points: number };
-}
-
-/** The paper score a draft keeps, or undefined once the teacher changed the score. */
-export function keptPaperScore(
-  draft: GradeDraft,
-  ctx: GradeDraftContext
-): { scanId: string } | undefined {
-  if (!ctx.paperScore || ctx.kind !== 'text' || ctx.scoreless) return undefined;
-  const trimmed = draft.pointsInput.trim();
-  if (trimmed === '' || Number(trimmed) !== ctx.paperScore.points)
-    return undefined;
-  return { scanId: ctx.paperScore.scanId };
+  /** The bubbled paper score; it stays on the grade, and a different score overrides it. */
+  paperScore?: { scanId: string; score: number };
 }
 
 export type GradeDraftError =
@@ -179,7 +167,6 @@ export function buildGradeFromDraft(
 
   // The snapshot freezes on the first annotated save so offsets stay anchored.
   const hasAnnotations = draft.annotations.length > 0;
-  const paperScore = keptPaperScore(draft, ctx);
   if (hasAnnotations && !ctx.existingSnapshot && !ctx.answerText.trim())
     return { ok: false, error: 'emptyAnnotations' };
   return {
@@ -193,7 +180,7 @@ export function buildGradeFromDraft(
         : ctx.existingSnapshot,
       rubricScores,
       ...(ctx.override ? { override: true as const } : {}),
-      ...(paperScore ? { paperScore } : {}),
+      ...(ctx.paperScore ? { paperScore: ctx.paperScore } : {}),
       gradedBy: ctx.teacherUid,
       gradedAt: now,
     },
