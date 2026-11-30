@@ -18,7 +18,6 @@ import {
   COLUMN_X_MM,
   DEFAULT_COLUMNS_PER_PAGE,
   FOOTER_RECT_MM,
-  GRID_TOP_MM,
   HEADER_RECT_MM,
   MARKER_CELL_COUNT,
   MAX_CHOICE_COUNT,
@@ -35,7 +34,6 @@ import {
   PT_LINE_MM,
   REGISTRATION_MARK_CENTERS_MM,
   REGISTRATION_MARK_SIZE_MM,
-  ROWS_PER_COLUMN,
   STIMULUS_RECT_MM,
   QUESTION_CHOICE_TEXT_GAP_MM,
   QUESTION_CHOICE_TOP_MM,
@@ -45,7 +43,6 @@ import {
   ACROSS_TERM_W_MM,
   ROW_PITCH_MM,
   bubbleRectAtOriginMm,
-  bubbleRectMm,
   markerCellRectMm,
   mcRowOriginMm,
   pageCountForQuestions,
@@ -63,7 +60,6 @@ import {
   WRITTEN_RULE_LINE_MM,
   isStimulusFreePage,
   itemBubbleRectMm,
-  mcItemsOf,
   writtenBoxBandsMm,
   writtenItemsOf,
   writtenRuleYsMm,
@@ -375,29 +371,6 @@ function headerHtml(
     </div>`;
 }
 
-/** "A B C D E" above each answer column, repeating the letter each bubble carries. */
-function columnLegendsHtml(
-  choiceCount: number,
-  columns: number,
-  columnsPerPage: PaperGrid
-): string {
-  // Every bubble on the question-text grid sits beside its own choice.
-  if (columnsPerPage === 'questions') return '';
-  const parts: string[] = [];
-  for (let column = 0; column < columns; column += 1) {
-    for (let choice = 0; choice < choiceCount; choice += 1) {
-      // Read the x straight off the bubble it labels so the two cannot drift.
-      const r = bubbleRectMm(column * ROWS_PER_COLUMN, choice, columnsPerPage);
-      parts.push(
-        `<div class="legend" style="left:${mm(r.x)};top:${mm(
-          GRID_TOP_MM - 5
-        )};width:${mm(r.w)}">${CHOICE_LETTERS[choice]}</div>`
-      );
-    }
-  }
-  return parts.join('');
-}
-
 /** A section heading above its first question; its height already counts the gap below it. */
 function sectionHeadingHtml(block: SheetStimulusBlock, y: number): string {
   return `<div class="sb" style="left:${mm(QUESTION_STEM_X_MM)};top:${mm(y)};width:${mm(
@@ -533,12 +506,6 @@ function groupRowHtml(
       parts.push(
         `<div class="grp-title" style="left:${mm(first.x)};top:${mm(o.y - ROW_PITCH_MM + 0.4)}">${escapeHtml(words.groupTitle(group))}</div>`
       );
-      for (let c = 0; c < Math.min(choices, item.wrap ?? choices); c += 1) {
-        const r = itemBubbleRectMm(item, c, grid);
-        parts.push(
-          `<div class="legend" style="left:${mm(r.x)};top:${mm(o.y - 4.2)};width:${mm(r.w)}">${CHOICE_LETTERS[c]}</div>`
-        );
-      }
     }
     for (let c = 0; c < choices; c += 1)
       parts.push(bubble(c, CHOICE_LETTERS[c]));
@@ -1126,27 +1093,6 @@ function writtenItemHtml(
   return parts.join('');
 }
 
-/** "A B C D E" over each column that starts at the grid top, as the arithmetic layout prints. */
-function mapLegendsHtml(map: PaperPageMap, choiceCount: number): string {
-  if (map.grid === 'questions') return '';
-  const xs = new Set<number>();
-  for (const item of mcItemsOf(map)) {
-    if (item.originMm.y === GRID_TOP_MM) xs.add(item.originMm.x);
-  }
-  const parts: string[] = [];
-  for (const x of xs) {
-    for (let choice = 0; choice < choiceCount; choice += 1) {
-      const r = bubbleRectAtOriginMm({ x, y: GRID_TOP_MM }, choice, map.grid);
-      parts.push(
-        `<div class="legend" style="left:${mm(r.x)};top:${mm(
-          GRID_TOP_MM - 5
-        )};width:${mm(r.w)}">${CHOICE_LETTERS[choice]}</div>`
-      );
-    }
-  }
-  return parts.join('');
-}
-
 /** Point sizes a prompt tries, largest first, until its text fits the column. */
 const PROMPT_SIZES_PT = [11, 10, 9, 8, 7] as const;
 
@@ -1214,7 +1160,7 @@ function mapPageBodyHtml(
       job.stimulusImageSrc
     );
   }
-  const parts = [mapLegendsHtml(map, choiceCount)];
+  const parts: string[] = [];
   const slices = fill ? cropSlices(job.pageMaps) : undefined;
   for (const item of map.items) {
     const heading =
@@ -1351,7 +1297,7 @@ function sheetPageList(
         job.questionTexts,
         job.rowLabels
       );
-      body = `${columnLegendsHtml(choiceCount, rows.columns, columnsPerPage)}${rows.html}`;
+      body = rows.html;
     }
     const scanMarks = fill
       ? ''
@@ -1428,7 +1374,7 @@ const SHEET_STYLES = `
     color: #000;
   }
   .sheet:last-child { page-break-after: auto; }
-  .reg, .cell, .hdr, .num, .bub, .legend, .foot, .stim, .stim-cap, .qt-stem, .qt-stem-box, .qt-choice, .wr-rule, .wr-outline, .wr-img, .wr-key, .wr-blank, .wr-blank-key { position: absolute; }
+  .reg, .cell, .hdr, .num, .bub, .foot, .stim, .stim-cap, .qt-stem, .qt-stem-box, .qt-choice, .wr-rule, .wr-outline, .wr-img, .wr-key, .wr-blank, .wr-blank-key { position: absolute; }
   .wr-blank { font-size: 10pt; font-weight: 700; text-align: right; color: #000; }
   .wr-blank-key { font-size: 11pt; font-weight: 700; color: #000; white-space: nowrap; overflow: hidden; }
   .wr-rule { background: ${letterGrey()}; }
@@ -1524,7 +1470,6 @@ const SHEET_STYLES = `
   }
   .num.qnum { font-size: 9pt; font-weight: 700; line-height: 3.6mm; }
   .num.wr-num { line-height: 3.6mm; }
-  .legend { font-size: 7pt; text-align: center; color: #444; }
   .grp-title { position: absolute; font-size: 7pt; color: #444; white-space: nowrap; }
   .grp-inst { position: absolute; font-size: 9pt; font-style: italic; line-height: 4mm; color: #222; }
   .bub {
