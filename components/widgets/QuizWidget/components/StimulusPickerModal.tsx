@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import { Check, FileText, ListPlus, Plus } from 'lucide-react';
 import { fileAddButtonClass } from '@/components/common/fileAdd/FileAddSources';
 import { usePasteFiles } from '@/components/common/fileAdd/usePasteFiles';
@@ -102,9 +102,21 @@ export const StimulusPickerModal: React.FC<{
   // Focus stays inside the picker, so a paste lands here even after a click on blank space.
   const bodyRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    const opener =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
     bodyRef.current?.focus({ preventScroll: true });
+    return () => opener?.focus({ preventScroll: true });
   }, []);
-  usePasteFiles(onPasteFiles, busy, bodyRef);
+  // Stays on while uploading, so a second paste is dropped instead of reaching the board.
+  const onPaste = useCallback(
+    (files: File[]) => {
+      if (!busy) onPasteFiles(files);
+    },
+    [busy, onPasteFiles]
+  );
+  usePasteFiles(onPaste, false, bodyRef);
 
   return (
     <Modal

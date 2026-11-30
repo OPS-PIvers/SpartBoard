@@ -337,6 +337,15 @@ describe('Stimuli tab sources', () => {
     );
   });
 
+  it('returns focus to the Stimuli button when the picker closes', async () => {
+    render(<Harness perQuestion />);
+    const opener = screen.getByRole('button', { name: /Stimuli/ });
+    await userEvent.click(opener);
+    expect(screen.getByTestId('stimulus-picker-body')).toHaveFocus();
+    await userEvent.click(screen.getByRole('button', { name: 'Back to quiz' }));
+    expect(opener).toHaveFocus();
+  });
+
   it('leaves a text paste into a picker field alone', async () => {
     render(<Harness perQuestion />);
     await userEvent.click(screen.getByRole('button', { name: /Stimuli/ }));
