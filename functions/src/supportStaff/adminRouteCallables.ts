@@ -364,17 +364,17 @@ export const listSupportStaffRequestsV1 = onCall(
     const requests: SupportStaffRequestRow[] = [];
     for (const d of snap.docs) {
       const g = d.data() as Partial<SupportStaffGrant>;
-      const open =
-        g.approval === 'pending' ||
-        (g.approval === 'approved' && g.teacherNoticePending === true);
-      if (g.schoolYear !== year || !open) continue;
+      const approval = g.approval;
+      if (g.schoolYear !== year || !approval) continue;
+      if (approval === 'declined') continue;
+      if (approval === 'approved' && g.teacherNoticePending !== true) continue;
       requests.push({
         grantId: d.id,
         staffEmail: g.staffEmail ?? '',
         rosterId: g.rosterId ?? '',
         classlinkClassId: g.classlinkClassId ?? '',
         studentSourcedId: g.studentSourcedId ?? '',
-        approval: g.approval,
+        approval,
         addedByEmail: g.addedByEmail ?? '',
         addedAt: g.addedAt ?? 0,
       });
