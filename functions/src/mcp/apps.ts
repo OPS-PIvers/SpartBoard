@@ -62,7 +62,10 @@ export async function cardHtml(
     if (!res.ok) throw new Error(`card page ${res.status}`);
     const page = await res.text();
     if (!page.includes('<head>')) throw new Error('card page has no head');
-    const html = page.replace('<head>', `<head><base href="${origin}/">`);
+    // Absolute asset URLs, so the card still loads in a host that ignores the base URL.
+    const html = page
+      .replace(/\b(src|href)="\/(?!\/)/g, `$1="${origin}/`)
+      .replace('<head>', `<head><base href="${origin}/">`);
     // A page without the marker (live app older than this code, or the SPA fallback) is served but not cached.
     if (page.includes(CARD_MARKER)) cardCache = { origin, html, at: now };
     return html;

@@ -293,7 +293,7 @@ describe('preview card', () => {
     const fetcher = vi.fn(() =>
       Promise.resolve(
         new Response(
-          '<!doctype html><html><head><meta name="spartboard-mcp-card"></head><body></body></html>'
+          '<!doctype html><html><head><meta name="spartboard-mcp-card"><link rel="stylesheet" href="https://fonts.example/x.css"><script type="module" src="/mcp-app/assets/card.js"></script><link rel="stylesheet" href="/mcp-app/assets/card.css"></head><body></body></html>'
         )
       )
     );
@@ -311,6 +311,13 @@ describe('preview card', () => {
         `https://app.example${CARD_PAGE_PATH}`
       );
       expect(page.text).toContain('<head><base href="https://app.example/">');
+      expect(page.text).toContain(
+        'src="https://app.example/mcp-app/assets/card.js"'
+      );
+      expect(page.text).toContain(
+        'href="https://app.example/mcp-app/assets/card.css"'
+      );
+      expect(page.text).toContain('href="https://fonts.example/x.css"');
       expect(page._meta).toMatchObject({
         ui: {
           csp: {
