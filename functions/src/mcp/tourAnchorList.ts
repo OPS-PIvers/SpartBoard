@@ -6463,6 +6463,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "assign#require-fullscreen",
       "assign#reveal-correct",
       "assign#rewind-on-wrong",
+      "assign#right-wrong-on-submit",
       "assign#score-on-submit",
       "assign#show-explanations",
       "assign#show-right-wrong",
@@ -10578,6 +10579,28 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "quiz-editor.choice-shuffle",
+    "label": "Allow shuffled answer options checkbox in the Quiz editor",
+    "scope": "widget type",
+    "panel": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.editor",
+        "kind": "editor",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "quiz-editor.fib-blank",
     "label": "Blank N answer input in the Quiz editor",
     "scope": "field",
@@ -12755,6 +12778,28 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "quiz-editor.section-order",
+    "label": "\"Question order\" menu, section in the Quiz editor",
+    "scope": "widget type",
+    "panel": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.editor",
+        "kind": "editor",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "quiz-editor.section-stop",
     "label": "\"After this section\" menu in the Quiz editor",
     "scope": "widget type",
@@ -14161,6 +14206,46 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "quiz-import.paper-answer-blank",
     "label": "Blank answer in Quiz import, by item",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "quiz.paper-import",
+        "kind": "modal",
+        "path": [
+          "library-shell.tab:quiz#active",
+          "quiz-library.import-responses:quiz"
+        ],
+        "needs": [
+          "library-item",
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-import.paper-score",
+    "label": "Score field for a doubtful score row in Quiz import, by item",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "quiz.paper-import",
+        "kind": "modal",
+        "path": [
+          "library-shell.tab:quiz#active",
+          "quiz-library.import-responses:quiz"
+        ],
+        "needs": [
+          "library-item",
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-import.paper-score-ungraded",
+    "label": "Ungraded button for a doubtful score row in Quiz import, by item",
     "scope": "field",
     "panel": true,
     "routes": [
@@ -16733,6 +16818,52 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "quiz-print.preview-zoom",
+    "label": "Preview size select in the Quiz widget print",
+    "scope": "widget type",
+    "panel": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.paper-print",
+        "kind": "modal",
+        "path": [
+          "library-shell.card-primary-action:quiz#row-1",
+          "quiz-library.assign-paper:quiz"
+        ],
+        "needs": [
+          "library-item",
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-print.print-what",
+    "label": "Questions & Responses or Responses only choice in the Quiz widget print",
+    "scope": "widget type",
+    "panel": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.paper-print",
+        "kind": "modal",
+        "path": [
+          "library-shell.card-primary-action:quiz#row-1",
+          "quiz-library.assign-paper:quiz"
+        ],
+        "needs": [
+          "library-item",
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "quiz-print.spare-count",
     "label": "Spare sheets count input in the Quiz widget",
     "scope": "widget type",
@@ -17150,6 +17281,29 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "quiz-stimuli.picker-text",
     "label": "Text or word bank text box in the Quiz widget stimulus picker",
+    "scope": "widget type",
+    "panel": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.editor.stimulus-picker",
+        "kind": "modal",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-stimuli.attach-toggle:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-stimuli.picker-name",
+    "label": "Stimulus name box in the Quiz widget stimulus picker",
     "scope": "widget type",
     "panel": true,
     "keys": [
@@ -20771,6 +20925,32 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "quiz-grading.clear-paper-override",
+    "label": "Clear override of a paper score in the Quiz grader",
+    "scope": "widget type",
+    "panel": true,
+    "persists": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.grader",
+        "kind": "modal",
+        "path": [
+          "library-shell.tab:quiz#archive",
+          "library-shell.archive-primary-action:quiz#row-1",
+          "quiz-grading.open:quiz"
+        ],
+        "needs": [
+          "student-data",
+          "library-item",
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "quiz-grading.no-credit",
     "label": "No credit in the Quiz grader",
     "scope": "widget type",
@@ -21019,6 +21199,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "scope": "widget type",
     "panel": true,
     "persists": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.rubric-scoring",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "quiz-grading.rubric-table-print",
+    "label": "Print button on the full rubric table",
+    "scope": "widget type",
+    "panel": true,
     "keys": [
       "quiz"
     ],
@@ -30283,6 +30479,272 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "classes.support-staff",
+    "label": "Support staff button in My Classes",
+    "scope": "field",
+    "panel": true,
+    "row_wildcard": true,
+    "row_list": "classes",
+    "routes": [
+      {
+        "surface": "board.sidebar-classes",
+        "kind": "sidebar",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "support-staff.staff-email",
+    "label": "Staff email box in the Support staff dialog",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.support-staff",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.support-staff:classes"
+        ],
+        "needs": [
+          "class"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "support-staff.search",
+    "label": "Search students box in the Support staff dialog",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.support-staff",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.support-staff:classes"
+        ],
+        "needs": [
+          "class"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "support-staff.add-staff",
+    "label": "Add support staff button in the Support staff dialog",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.support-staff",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.support-staff:classes"
+        ],
+        "needs": [
+          "class"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "support-staff.cancel-add",
+    "label": "Cancel button for adding support staff in the Support staff dialog",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.support-staff",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.support-staff:classes"
+        ],
+        "needs": [
+          "class"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "support-staff.change-staff",
+    "label": "Change staff member button in the Support staff dialog",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.support-staff",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.support-staff:classes"
+        ],
+        "needs": [
+          "class"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "support-staff.student",
+    "label": "Student checkbox in the Support staff dialog",
+    "scope": "field",
+    "panel": true,
+    "row_wildcard": true,
+    "row_list": "support-staff-student",
+    "routes": [
+      {
+        "surface": "board.support-staff",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.support-staff:classes"
+        ],
+        "needs": [
+          "class"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "support-staff.save",
+    "label": "Add or Save button in the Support staff dialog",
+    "scope": "board",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "board.support-staff",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.support-staff:classes"
+        ],
+        "needs": [
+          "class"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "support-staff.cancel-edit",
+    "label": "Cancel button for editing students in the Support staff dialog",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.support-staff",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.support-staff:classes"
+        ],
+        "needs": [
+          "class"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "support-staff.edit",
+    "label": "Edit students button on a staff row in the Support staff dialog",
+    "scope": "field",
+    "panel": true,
+    "row_wildcard": true,
+    "row_list": "support-staff",
+    "routes": [
+      {
+        "surface": "board.support-staff",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.support-staff:classes"
+        ],
+        "needs": [
+          "class"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "support-staff.remove",
+    "label": "Remove button on a staff row in the Support staff dialog",
+    "scope": "field",
+    "panel": true,
+    "destructive": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "board.support-staff",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.support-staff:classes"
+        ],
+        "needs": [
+          "class"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "support-staff.history",
+    "label": "Show history button in the Support staff dialog",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.support-staff",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.support-staff:classes"
+        ],
+        "needs": [
+          "class"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "support-staff.done",
+    "label": "Done button in the Support staff dialog",
+    "scope": "board",
+    "panel": true,
+    "closes": "own",
+    "routes": [
+      {
+        "surface": "board.support-staff",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.support-staff:classes"
+        ],
+        "needs": [
+          "class"
+        ]
+      }
+    ]
+  },
+  {
     "id": "classes.delete-roster",
     "label": "Delete class button in My Classes",
     "scope": "field",
@@ -31622,6 +32084,30 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "scope": "field",
     "panel": true,
     "row_list": "plc-print-rosters",
+    "routes": [
+      {
+        "surface": "plc.assessments.teammate-print",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.plcs",
+          "plcs.open-plc:plcs",
+          "plc-dashboard.section-tab:plc#assessments",
+          "plc-assessments.menu:plc",
+          "plc-assessments.menu-item:plc#print-teammate"
+        ],
+        "needs": [
+          "plc",
+          "library-item"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "plc-print.print-what",
+    "label": "Questions & Responses or Responses only choice in the teammate print dialog",
+    "scope": "board",
+    "panel": true,
     "routes": [
       {
         "surface": "plc.assessments.teammate-print",
@@ -56386,9 +56872,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "widget",
         "widget_type": "miniApp",
         "path": [
-          "library-shell.archive-menu:miniApp#row-1"
+          "library-shell.assigned-publish:miniApp#row-1"
         ],
-        "reveal": "library-shell.archive-menu:miniApp#row-1",
+        "reveal": "library-shell.assigned-publish:miniApp#row-1",
         "needs": [
           "widget-on-stage"
         ]
@@ -85203,9 +85689,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "widget",
         "widget_type": "quiz",
         "path": [
-          "library-shell.archive-menu:quiz#row-1"
+          "library-shell.assigned-publish:quiz#row-1"
         ],
-        "reveal": "library-shell.archive-menu:quiz#row-1",
+        "reveal": "library-shell.assigned-publish:quiz#row-1",
         "needs": [
           "widget-on-stage"
         ]
@@ -85227,9 +85713,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "widget",
         "widget_type": "quiz",
         "path": [
-          "library-shell.archive-menu:quiz#row-1"
+          "library-shell.assigned-publish:quiz#row-1"
         ],
-        "reveal": "library-shell.archive-menu:quiz#row-1",
+        "reveal": "library-shell.assigned-publish:quiz#row-1",
         "needs": [
           "widget-on-stage"
         ]

@@ -3,6 +3,7 @@ import { Z_INDEX } from '@/config/zIndex';
 import { BadgePopover } from '@/components/common/BadgePopover';
 import { classCountLabel, uniqueClassNames } from './assignmentClassLabels';
 import {
+  hasWholeClasses,
   studentCountLabel,
   type PickedStudents,
 } from '@/utils/assignedStudents';
@@ -23,11 +24,12 @@ export const AssignmentClassNames: React.FC<AssignmentClassNamesProps> = ({
   const picked = useShowPickedStudents() ? pickedIn : null;
   const list = uniqueClassNames(names);
   if (list.length === 0 && !picked) return null;
-  const label = !picked
-    ? classCountLabel(list.length)
-    : list.length > 0
-      ? `${classCountLabel(list.length)} · ${studentCountLabel(picked.count)}`
-      : studentCountLabel(picked.count);
+  const label =
+    !picked || hasWholeClasses(picked)
+      ? classCountLabel(list.length)
+      : list.length > 0
+        ? `${classCountLabel(list.length)} · ${studentCountLabel(picked.count)}`
+        : studentCountLabel(picked.count);
   if (picked)
     return (
       <BadgePopover

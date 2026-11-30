@@ -45,6 +45,7 @@ type ChoiceUpdates = Partial<
     | 'incorrectAnswers'
     | 'optionOrder'
     | 'allowPartialCredit'
+    | 'keepOptionOrder'
     | 'answerImages'
     | 'imageOnlyAnswers'
   >
@@ -55,6 +56,8 @@ interface ChoiceOptionsEditorProps {
   onChange: (updates: ChoiceUpdates) => void;
   /** Uploads one picture and resolves to its URL; absent leaves only removing a saved one. */
   onUploadImage?: UploadAnswerImage;
+  /** Shows the per-question "Allow shuffled answer options" checkbox. */
+  showShuffleToggle?: boolean;
   /** Shows a per-option explanation button; absent hides it. */
   onExplanationsChange?: (
     optionExplanations: Record<string, string> | undefined
@@ -167,6 +170,7 @@ export const ChoiceOptionsEditor: React.FC<ChoiceOptionsEditorProps> = ({
   question,
   onChange,
   onUploadImage,
+  showShuffleToggle = false,
   onExplanationsChange,
 }) => {
   const { t } = useTranslation();
@@ -505,6 +509,27 @@ export const ChoiceOptionsEditor: React.FC<ChoiceOptionsEditorProps> = ({
             />
             <span className="font-bold text-xs text-slate-700">
               Partial credit
+            </span>
+          </label>
+        )}
+        {showShuffleToggle && (
+          <label
+            className="flex items-center gap-2 px-3 py-2 bg-white border border-slate-300 rounded-lg cursor-pointer select-none"
+            title="Turn off to keep these options in this order for every student."
+          >
+            <input
+              type="checkbox"
+              checked={question.keepOptionOrder !== true}
+              onChange={(e) =>
+                onChange({
+                  keepOptionOrder: e.target.checked ? undefined : true,
+                })
+              }
+              {...tourTypeAttr('quiz-editor.choice-shuffle', 'quiz')}
+              className="w-4 h-4 accent-brand-blue-primary"
+            />
+            <span className="font-bold text-xs text-slate-700">
+              Allow shuffled answer options
             </span>
           </label>
         )}

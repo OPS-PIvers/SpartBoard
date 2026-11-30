@@ -2207,7 +2207,12 @@
     "target": "Ziel",
     "dok": "DOK"
   },
+  "quizRightWrongOnSubmit": {
+    "label": "Ergebnis pro Frage nach Abgabe zeigen",
+    "hint": "Schüler sehen ihre Antworten als richtig oder falsch markiert, nachdem sie ihren Versuch abgegeben haben. Gilt nach jedem erlaubten Versuch."
+  },
   "quizScoreOnSubmit": {
+    "hint": "Schüler sehen ihre erreichte Punktzahl (Punkte / Gesamt) nach Abgabe des Quiz.",
     "label": "Punktzahl nach Abgabe zeigen",
     "on": "Schüler/innen sehen ihre Punktzahl direkt nach der Abgabe.",
     "off": "Schüler/innen sehen ihre Punktzahl, wenn du die Ergebnisse veröffentlichst.",
@@ -2927,6 +2932,7 @@
         "retry": "Wiederholen",
         "transcribeBlank": "Nicht leer? Transkribieren",
         "useNewScan": "Neuen Scan verwenden",
+        "clearOverride": "Überschreibung entfernen",
         "awaitingDrive": "Noch nicht in Drive",
         "connectDrive": "Drive verbinden",
         "edit": "Transkript bearbeiten",

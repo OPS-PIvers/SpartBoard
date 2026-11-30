@@ -41,7 +41,10 @@ import { useQuizRuleGates } from '@/components/common/library/assignStepper/Quiz
 import { quizRuleStepDefs } from '@/components/common/library/assignStepper/quizRuleStepDefs';
 import { SharingStep } from '@/components/common/library/assignStepper/SharingStep';
 import { WrittenAnswersStep } from '@/components/common/library/assignStepper/WrittenAnswersStep';
-import { HandRaiseRow } from '@/components/common/library/assignStepper/QuizFeedbackStep';
+import {
+  HandRaiseRow,
+  ReadAloudRow,
+} from '@/components/common/library/assignStepper/QuizFeedbackStep';
 import { formatWrittenAnswersValue } from '@/components/common/library/assignStepper/WrittenAnswersStep.format';
 import { AlertCircle, Printer } from 'lucide-react';
 import { AuthContext } from '@/context/AuthContextValue';
@@ -147,6 +150,8 @@ export interface QuizAssignStepperEdit {
   sharing?: Omit<AssignStepDef, 'id' | 'title'>;
   submitIcon?: LucideIcon;
   disabled?: boolean;
+  /** The assignment went to staff, who never hear read aloud. */
+  staff?: boolean;
 }
 
 const SELECT_A_CLASS_FIRST = 'Select a class first';
@@ -367,47 +372,64 @@ export const QuizAssignStepper: React.FC<QuizAssignStepperProps> = ({
     }).map((step) => [step.id, step])
   );
 
-  // The last step holds written answers, raise a hand and PLC sharing.
-  const handRaiseShown = handRaiseMode === 'teacher-choice';
-  const extrasShown = !!written || handRaiseShown;
-  const lastTitle =
-    extrasShown && inPlc
+  // The last step holds written answers, raise a hand, read aloud and PLC sharing.
+  const handRaiseShown = !edit && handRaiseMode === 'teacher-choice';
+  // Whole-class read aloud; only signed-in students hear it, so staff assignments leave it out.
+  const readAloudShown =
+    !staff &&
+    edit?.staff !== true &&
+    auth?.canAccessFeature('quiz-read-aloud') === true &&
+    auth.canAccessFeature('class-read-aloud');
+  const writtenShown = !edit && !!written;
+  const extrasShown = writtenShown || handRaiseShown || readAloudShown;
+  const lastInPlc = edit ? !!edit.sharing : inPlc;
+  const sharingTitle =
+    extrasShown && lastInPlc
       ? 'Additional settings and sharing'
       : extrasShown
         ? 'Additional settings'
         : getAssignStepTitle('sharing', 'quiz', ctx);
-  const sharingTitle = edit
-    ? getAssignStepTitle('sharing', 'quiz', ctx)
-    : lastTitle;
   const handRaiseOn = behavior.sessionOptions.handRaiseEnabled === true;
-  const onPaperWritten = written?.value.where === 'paper';
+  const readAloudOn = behavior.sessionOptions.readAloudAll === true;
+  const onPaperWritten = writtenShown && written?.value.where === 'paper';
   const lastParts = [
-    onPaperWritten
+    onPaperWritten && written
       ? formatWrittenAnswersValue(written.value, written.count)
       : null,
     handRaiseShown && handRaiseOn ? 'Raise hand on' : null,
-    sharing && inPlc
-      ? needsPlc
-        ? PICK_A_PLC
-        : formatSharingValue(sharing.value, { plcs })
-      : null,
+    readAloudShown && readAloudOn ? 'Read aloud on' : null,
+    edit
+      ? (edit.sharing?.value ?? null)
+      : sharing && inPlc
+        ? needsPlc
+          ? PICK_A_PLC
+          : formatSharingValue(sharing.value, { plcs })
+        : null,
   ].filter((part): part is string => !!part);
   // Only what differs from the defaults is named, so the summary stays short.
   const lastValue =
     lastParts.join(', ') ||
-    (written ? 'Written answers on the device' : 'Raise hand off');
-  if (edit) {
+    (writtenShown
+      ? 'Written answers on the device'
+      : handRaiseShown
+        ? 'Raise hand off'
+        : 'Read aloud off');
+  if (edit && !extrasShown) {
     if (edit.sharing) bodies.sharing = edit.sharing;
   } else if (extrasShown || inPlc) {
     bodies.sharing = {
       value: lastValue,
       body: (
         <div className="space-y-1.5">
-          {written && <WrittenAnswersStep {...written} />}
+          {writtenShown && written && <WrittenAnswersStep {...written} />}
           {handRaiseShown && (
             <HandRaiseRow value={behavior} onChange={onBehaviorChange} />
           )}
-          {sharing && inPlc && (
+          {readAloudShown && (
+            <ReadAloudRow value={behavior} onChange={onBehaviorChange} />
+          )}
+          {edit?.sharing?.body}
+          {!edit && sharing && inPlc && (
             <SharingStep
               value={sharing.value}
               onChange={sharing.onChange}

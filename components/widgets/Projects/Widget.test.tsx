@@ -18,7 +18,6 @@ import { noSubShareKey } from '@/tests/testHelpers/subShareContent';
 import { useDashboard } from '@/context/useDashboard';
 import { useAuth } from '@/context/useAuth';
 import { useProjectRun } from '@/hooks/useProjectRun';
-import { useProjectsWidgetSettings } from '@/hooks/useProjectsWidgetSettings';
 import { useProjectGroupWork } from '@/hooks/useProjectGroupWork';
 import { useProjectUploads } from '@/hooks/useProjectUploads';
 import { useProjectGroupEvents } from '@/hooks/useProjectGroupEvents';
@@ -31,7 +30,6 @@ import { subShareContextValue } from '@/tests/helpers/subShareContext';
 vi.mock('@/context/useDashboard');
 vi.mock('@/context/useAuth');
 vi.mock('@/hooks/useProjectRun');
-vi.mock('@/hooks/useProjectsWidgetSettings');
 vi.mock('@/hooks/useProjectGroupWork');
 vi.mock('@/hooks/useProjectUploads');
 vi.mock('@/hooks/useProjectGroupEvents');
@@ -168,9 +166,6 @@ describe('ProjectsWidget', () => {
       error: null,
       saveGrade: vi.fn(),
     });
-    (
-      useProjectsWidgetSettings as unknown as ReturnType<typeof vi.fn>
-    ).mockReturnValue({ enabled: true });
     mockRun();
     (
       useProjectGroupWork as unknown as ReturnType<typeof vi.fn>
@@ -193,14 +188,6 @@ describe('ProjectsWidget', () => {
       targetRefKeyByStudentUid: new Map(),
       targetRefKeyByAssignmentPseudonym: new Map(),
     });
-  });
-
-  it('says so when the rollout switch is off', () => {
-    (
-      useProjectsWidgetSettings as unknown as ReturnType<typeof vi.fn>
-    ).mockReturnValue({ enabled: false });
-    render(<ProjectsWidget widget={widget()} />);
-    expect(screen.getByText('Projects is off')).toBeInTheDocument();
   });
 
   it('opens on the library when nothing is picked yet', () => {

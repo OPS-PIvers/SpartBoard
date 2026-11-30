@@ -2207,7 +2207,12 @@
     "target": "Objectif",
     "dok": "DOK"
   },
+  "quizRightWrongOnSubmit": {
+    "label": "Afficher le résultat de chaque question à la remise",
+    "hint": "Les élèves voient leurs réponses marquées justes ou fausses après avoir remis leur tentative. S’applique après chaque tentative autorisée."
+  },
   "quizScoreOnSubmit": {
+    "hint": "Les élèves voient leur score obtenu (Score / Total) après avoir remis le quiz.",
     "label": "Afficher le score à la remise",
     "on": "Les élèves voient leur score dès qu'ils remettent.",
     "off": "Les élèves voient leur score quand tu publies les résultats.",
@@ -2927,6 +2932,7 @@
         "retry": "Réessayer",
         "transcribeBlank": "Pas vide ? Transcrire",
         "useNewScan": "Utiliser le nouveau scan",
+        "clearOverride": "Annuler la modification",
         "awaitingDrive": "Pas encore dans Drive",
         "connectDrive": "Connecter Drive",
         "edit": "Modifier la transcription",

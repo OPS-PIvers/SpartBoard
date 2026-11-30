@@ -320,6 +320,41 @@ describe('Stimuli tab sources', () => {
     expect(mocks.uploadFile).not.toHaveBeenCalled();
   });
 
+  it('attaches an image pasted in the open stimuli picker and shows it', async () => {
+    render(<Harness perQuestion />);
+    await userEvent.click(screen.getByRole('button', { name: /Stimuli/ }));
+    const body = screen.getByTestId('stimulus-picker-body');
+    expect(body).toHaveFocus();
+    const event = pasteEvent([png()], ['Files']);
+    body.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    await waitFor(() => expect(latest).toHaveLength(1));
+    expect(mocks.uploadFile).toHaveBeenCalledTimes(1);
+    expect(toggle).toHaveBeenCalledTimes(1);
+    expect(toggle).toHaveBeenCalledWith(latest[0].id, 'q1');
+    await waitFor(() =>
+      expect(screen.getByTestId('attach-stimulus-preview')).toBeInTheDocument()
+    );
+  });
+
+  it('returns focus to the Stimuli button when the picker closes', async () => {
+    render(<Harness perQuestion />);
+    const opener = screen.getByRole('button', { name: /Stimuli/ });
+    await userEvent.click(opener);
+    expect(screen.getByTestId('stimulus-picker-body')).toHaveFocus();
+    await userEvent.click(screen.getByRole('button', { name: 'Back to quiz' }));
+    expect(opener).toHaveFocus();
+  });
+
+  it('leaves a text paste into a picker field alone', async () => {
+    render(<Harness perQuestion />);
+    await userEvent.click(screen.getByRole('button', { name: /Stimuli/ }));
+    const event = pasteEvent([png()], ['Files', 'text/plain']);
+    screen.getByPlaceholderText('Paste a link').dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
+    expect(mocks.uploadFile).not.toHaveBeenCalled();
+  });
+
   it('adds and attaches a calculator from the per-question section', async () => {
     render(<Harness perQuestion calculator />);
     await userEvent.click(screen.getByRole('button', { name: /Stimuli/ }));

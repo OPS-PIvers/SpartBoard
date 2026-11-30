@@ -118,6 +118,11 @@ import {
 import { normalizeQuizSession } from '@/utils/quizQuestionNormalize';
 import { multiAnswerOptions, scoreMultiAnswer } from '@/utils/quizMultiAnswer';
 import {
+  keepsOptionOrder,
+  permutationLike,
+  rowsFromQuestion,
+} from '@/utils/quizChoiceRows';
+import {
   mergeQuizSessionContent,
   QUIZ_CONTENT_COLLECTION,
   QUIZ_CONTENT_DOC,
@@ -319,6 +324,15 @@ function rubricForScoredResults(rubric: Rubric): Rubric {
 export const projectRubricForStudents = (rubric: Rubric, hidden: boolean) =>
   hidden ? rubricForScoredResults(rubric) : stripRubricExamples(rubric);
 
+/** A locked question keeps its editor order; every other one is shuffled so the key's position never leaks. */
+function choicePermutation(q: QuizQuestion, english: string[]): number[] {
+  if (!keepsOptionOrder(q)) return randomPermutation(english.length);
+  return permutationLike(
+    english,
+    rowsFromQuestion(q).map((r) => r.text)
+  );
+}
+
 /**
  * Convert a full QuizQuestion (with correctAnswer) to a student-safe
  * QuizPublicQuestion. Each shuffle permutation is computed ONCE and applied to
@@ -356,9 +370,10 @@ export function toPublicQuestion(
     base.calcVariables = q.calc.variables.map((v) => ({ ...v }));
     base.calcSeed = q.calc.seed;
   }
+  if (keepsOptionOrder(q)) base.keepOptionOrder = true;
   if (q.type === 'MC') {
     const english = [q.correctAnswer, ...q.incorrectAnswers.filter(Boolean)];
-    const permutation = randomPermutation(english.length);
+    const permutation = choicePermutation(q, english);
     base.choices = permutation.map((i) => english[i]);
     const images = imagesForLabels(base.choices, q.answerImages);
     if (images) base.choiceImages = images;
@@ -369,7 +384,7 @@ export function toPublicQuestion(
     }
   } else if (q.type === 'MA') {
     const english = multiAnswerOptions(q);
-    const permutation = randomPermutation(english.length);
+    const permutation = choicePermutation(q, english);
     base.choices = permutation.map((i) => english[i]);
     const images = imagesForLabels(base.choices, q.answerImages);
     if (images) base.choiceImages = images;
@@ -3324,7 +3339,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         // A draft over a submitted answer is skipped, except a changed Live view revisit, which stays submitted.
         const keepSubmitted = isUnsafeStatusDowngrade(isDraft, priorEntry);
         // A blank prior has nothing to lose, so a retyped choose-N answer saves as a draft.
-        const blankPrior = priorEntry?.answer === '';
+        const blankPrior = priorEntry?.answer === '' && answer !== '';
         if (
           keepSubmitted &&
           !(blankPrior && opts?.liveRevisit !== true) &&

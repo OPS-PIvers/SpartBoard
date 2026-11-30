@@ -60,6 +60,10 @@ describe('admin wildcard collections cannot hold a nested server collection-grou
     'admin_settings/x\n/group_email_alerts/y',
     'admin_settings/x/domains/y\n',
     'global_permissions/x\n/members/y',
+    'admin_settings/x/assignments/y',
+    'admin_settings/x/video_activities/y',
+    'global_permissions/x/claude_activity/y',
+    'global_weather/x/mcp_grants/y',
   ])('denies an admin write to %s', async (path) => {
     await assertFails(setDoc(doc(asAdmin(), path), forged));
   });

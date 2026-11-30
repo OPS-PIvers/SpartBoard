@@ -1,0 +1,3 @@
+claude/project-thread-ngw62h-fix1 (release 2026.11.30c fix, #6965)
+claude/project-thread-ngw62h (release 2026.11.30c pinned release branch, #6963)
+claude/project-thread-ngw62h-followups (release 2026.11.30c follow-ups)

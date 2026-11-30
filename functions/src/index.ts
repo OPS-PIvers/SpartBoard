@@ -188,6 +188,19 @@ export {
   saveWritingFeedbackV1,
 } from './writingResponses';
 export { purgeWritingLogs } from './writingLogPurge';
+export { purgeSupportStaffYear } from './supportStaff/purge';
+export {
+  addSupportStaffV1,
+  removeSupportStaffV1,
+  listSupportStaffV1,
+  suggestSupportStaffStudentsV1,
+  listSupportStaffLogV1,
+  supportStaffRosterDeleted,
+} from './supportStaff/callables';
+export {
+  getSupportAccommodationsV1,
+  saveSupportAccommodationsV1,
+} from './supportStaff/accommodations';
 export {
   setWritingPeerReviewV1,
   writingPeerReviewV1,

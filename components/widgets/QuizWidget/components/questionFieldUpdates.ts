@@ -99,6 +99,9 @@ export function questionTypeChangeUpdates(
     blankAlternates: undefined,
     calc: undefined,
     optionOrder: undefined,
+    ...(nextType === 'MC' || nextType === 'MA'
+      ? {}
+      : { keepOptionOrder: undefined }),
     correctAnswer:
       nextType === 'FIB' && countTextBlanks(q.text) >= 2
         ? joinBlanks(Array(countTextBlanks(q.text)).fill(''))

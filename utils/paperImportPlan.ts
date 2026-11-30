@@ -48,6 +48,16 @@ export interface ImportPaperWrittenPayload {
   storagePath: string;
   /** The uploaded crop's type; the modal fills it from the encoded blob. */
   mimeType?: 'image/webp' | 'image/png';
+  /** Bubbled teacher score (`paper-score-bubbles`). */
+  score?: number;
+}
+
+/** Client mirror of `PaperRubricPayload` (functions/src/paperWrittenTypes.ts). */
+export interface ImportPaperRubricPayload {
+  questionId: string;
+  page: number;
+  /** Categories left blank, or in doubt and unsettled, are absent. */
+  levels: { criterionId: string; levelId: string }[];
 }
 
 /** Client mirror of the function's `ImportPaperSheet`. */
@@ -59,6 +69,8 @@ export interface ImportPaperSheetPayload {
   answers: ImportPaperAnswerPayload[];
   /** Handwritten boxes on a page-map batch, blank ones included (D22); written questions never appear in `answers`. */
   written?: ImportPaperWrittenPayload[];
+  /** Scanned rubric pages (`paper-rubric-pages`); mirrors `PaperRubricPayload`. */
+  rubrics?: ImportPaperRubricPayload[];
   replaceExisting?: boolean;
 }
 
@@ -492,6 +504,10 @@ export function buildImportPayload(input: BuildImportInput): BuildImportResult {
               sheet.seat,
               w.questionId
             ),
+            // A doubt left unsettled sends no score, so the answer stays ungraded (D5).
+            ...(w.score !== undefined && !w.scoreDoubt
+              ? { score: w.score }
+              : {}),
           }))
         : null;
     payload.push({

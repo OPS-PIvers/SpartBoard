@@ -1,6 +1,7 @@
-import React from 'react';
-import { Check, FileText, ListPlus, Plus } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Check, FileText, ListPlus, Pencil, Plus } from 'lucide-react';
 import { fileAddButtonClass } from '@/components/common/fileAdd/FileAddSources';
+import { usePasteFiles } from '@/components/common/fileAdd/usePasteFiles';
 import { PICKER_ADD } from './stimulusPickerSelection';
 import type {
   QuizStimulus,
@@ -18,6 +19,7 @@ import { StimulusRenderer } from '@/components/quiz/QuizStimulusView';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import {
   STIMULUS_TYPE_LABELS,
+  isDefaultStimulusLabel,
   isEmptyTextStimulus,
   stimulusPickerTitle,
 } from '@/utils/quizStimuli';
@@ -53,6 +55,8 @@ export const StimulusPickerModal: React.FC<{
   /** Upload, Drive, link and calculator sources, with the picker's own buttons in the row. */
   addArea: (extraSources: React.ReactNode) => React.ReactNode;
   busy: boolean;
+  /** Adds files pasted anywhere in the picker, as the Stimuli tab does. */
+  onPasteFiles: (files: File[]) => void;
   onAddText: () => void;
   /** Absent when word banks are off. */
   onAddWordBank?: () => void;
@@ -77,6 +81,7 @@ export const StimulusPickerModal: React.FC<{
   onSelect: setSelectedId,
   addArea,
   busy,
+  onPasteFiles,
   onAddText,
   onAddWordBank,
   onPaperPlacement,
@@ -95,6 +100,24 @@ export const StimulusPickerModal: React.FC<{
 
   const title = `Stimuli for this ${ownerNoun}`;
   const autosave = useEditorAutosave();
+  // Focus stays inside the picker, so a paste lands here even after a click on blank space.
+  const bodyRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const opener =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    bodyRef.current?.focus({ preventScroll: true });
+    return () => opener?.focus({ preventScroll: true });
+  }, []);
+  // Stays on while uploading, so a second paste is dropped instead of reaching the board.
+  const onPaste = useCallback(
+    (files: File[]) => {
+      if (!busy) onPasteFiles(files);
+    },
+    [busy, onPasteFiles]
+  );
+  usePasteFiles(onPaste, false, bodyRef);
 
   return (
     <Modal
@@ -138,7 +161,12 @@ export const StimulusPickerModal: React.FC<{
       maxWidth="max-w-5xl"
       contentClassName="p-0 rounded-b-2xl"
     >
-      <div className="flex h-[min(calc(90vh-4.5rem),680px)] flex-col sm:flex-row">
+      <div
+        ref={bodyRef}
+        tabIndex={-1}
+        data-testid="stimulus-picker-body"
+        className="flex h-[min(calc(90vh-4.5rem),680px)] flex-col outline-hidden sm:flex-row"
+      >
         <div className="flex max-h-[50%] shrink-0 flex-col border-b border-slate-200 bg-slate-100 sm:max-h-none sm:w-80 sm:border-b-0 sm:border-r">
           <div className="flex items-baseline justify-between gap-2 px-4 pb-2 pt-3">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
@@ -247,10 +275,21 @@ export const StimulusPickerModal: React.FC<{
           {selected ? (
             <>
               <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-slate-200 px-5 py-3">
-                <div className="min-w-0">
-                  <h3 className="break-words text-base font-bold text-slate-800">
-                    {stimulusPickerTitle(selected, stimuli)}
-                  </h3>
+                <div className="min-w-0 flex-1">
+                  {onUpdateStimulus ? (
+                    <StimulusNameField
+                      key={selected.id}
+                      stimulus={selected}
+                      placeholder={stimulusPickerTitle(selected, stimuli)}
+                      onRename={(label) =>
+                        onUpdateStimulus(selected.id, { label })
+                      }
+                    />
+                  ) : (
+                    <h3 className="break-words text-base font-bold text-slate-800">
+                      {stimulusPickerTitle(selected, stimuli)}
+                    </h3>
+                  )}
                   <p className="text-xs text-slate-500">
                     {STIMULUS_TYPE_LABELS[selected.type]} ·{' '}
                     {usageText(selected.id)}
@@ -356,6 +395,39 @@ export const StimulusPickerModal: React.FC<{
         </div>
       </div>
     </Modal>
+  );
+};
+
+/** Rename box; a default label starts empty so the list's name shows as the placeholder. */
+const StimulusNameField: React.FC<{
+  stimulus: QuizStimulus;
+  placeholder: string;
+  onRename: (label: string) => void;
+}> = ({ stimulus, placeholder, onRename }) => {
+  // Only the label it opened with is hidden, so typing "Text 2" never blanks at "Text".
+  const [hideDefault, setHideDefault] = useState(() =>
+    isDefaultStimulusLabel(stimulus.type, stimulus.label)
+  );
+  return (
+    <label className="group flex max-w-md items-center gap-1.5 rounded-md border border-transparent px-1.5 -mx-1.5 hover:border-slate-300 focus-within:border-brand-blue-primary">
+      <span className="sr-only">Name</span>
+      <input
+        type="text"
+        value={hideDefault ? '' : stimulus.label}
+        onChange={(e) => {
+          setHideDefault(false);
+          onRename(e.target.value);
+        }}
+        placeholder={placeholder}
+        title="Rename"
+        {...tourTypeAttr('quiz-stimuli.picker-name', 'quiz')}
+        className="min-w-0 flex-1 bg-transparent py-0.5 text-base font-bold text-slate-800 placeholder:text-slate-800 focus:outline-hidden"
+      />
+      <Pencil
+        className="h-3.5 w-3.5 shrink-0 text-slate-400 group-hover:text-slate-600"
+        aria-hidden
+      />
+    </label>
   );
 };
 

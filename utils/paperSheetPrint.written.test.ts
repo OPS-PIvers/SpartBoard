@@ -13,7 +13,13 @@ import {
 } from './paperSheetLayout';
 import { decodePaperMarker } from './paperSheetMarker';
 import type { PaperSheetPlan } from './paperSheetPlan';
-import { buildPaperSheetsHtml, type PaperPrintJob } from './paperSheetPrint';
+import {
+  buildFilledSheetHtml,
+  buildPaperSheetsHtml,
+  filledScoreBubbles,
+  type PaperPrintJob,
+} from './paperSheetPrint';
+import { scoreBubbles } from './paperScoreRow';
 
 const sheet = (over: Partial<PaperSheetPlan> = {}): PaperSheetPlan => ({
   seat: 3,
@@ -461,5 +467,82 @@ describe('test paper in a student packet', () => {
     expect(
       parts.map((p) => (p.startsWith('<div class="tp">') ? 'T' : 'S'))
     ).toEqual(['T', 'S', 'T', 'S', 'S']);
+  });
+});
+
+describe('score bubbles under written boxes', () => {
+  const scoredMixed: PaperSheetEntry[] = mixed.map((e) =>
+    e.kind === 'written' ? { ...e, points: e.questionId === 'q4' ? 12 : 4 } : e
+  );
+  const scoreBubbleTexts = (pageHtml: string): string[] =>
+    [
+      ...pageHtml.matchAll(
+        /<div class="bub( filled)?" style="[^"]*">([^<]*)<\/div>/g
+      ),
+    ].map((m) => `${m[2]}${m[1] ? '*' : ''}`);
+
+  for (const grid of [2, 'questions'] as const) {
+    it(`prints a labelled row under each box (grid ${grid})`, () => {
+      const html = buildPaperSheetsHtml(job(mapsFor(scoredMixed, grid)));
+      expect(html).toContain('Total (12 possible):');
+      expect(html).toContain('Total (4 possible):');
+      expect(html.match(/class="sc-div"/g)?.length).toBe(3);
+      expect(scoreBubbleTexts(html)).toEqual(
+        expect.arrayContaining(['1', '9', '.5'])
+      );
+      expect(html).toMatchSnapshot();
+    });
+  }
+
+  it('prints the row empty on the answer key', () => {
+    const html = buildPaperSheetsHtml(
+      job(mapsFor(scoredMixed), {
+        sheets: [
+          sheet({ student: null, displayName: 'ANSWER KEY', isKeySheet: true }),
+        ],
+      })
+    );
+    expect(html).toContain('Total (12 possible):');
+    expect(scoreBubbleTexts(html).some((t) => t.endsWith('*'))).toBe(false);
+  });
+
+  it('fills a graded score on a reprint', () => {
+    const maps = mapsFor(scoredMixed);
+    const html = buildFilledSheetHtml(sheet(), job(maps), maps.length, {
+      marks: [],
+      filled: [],
+      key: [],
+      written: {
+        q4: {
+          crop: 'data:image/png;base64,AA',
+          points: '11.5/12',
+          score: 11.5,
+        },
+        q7: { crop: null, points: '0/4', score: 0 },
+      },
+    });
+    const filled = scoreBubbleTexts(html).filter((t) => t.endsWith('*'));
+    expect(filled).toEqual(['1*', '1*', '.5*', '0*']);
+  });
+});
+
+describe('filledScoreBubbles', () => {
+  const row = { originMm: { x: 0, y: 0 }, tens: 2, ones: 10, points: 25 };
+  const values = (score: number | undefined) => {
+    const set = filledScoreBubbles(row, score);
+    return scoreBubbles(row)
+      .filter((_, i) => set.has(i))
+      .map((b) => b.label);
+  };
+  it('splits a score into tens, ones and a half', () => {
+    expect(values(25)).toEqual(['2', '5']);
+    expect(values(10)).toEqual(['1', '0']);
+    expect(values(0.5)).toEqual(['0', '.5']);
+    expect(values(0)).toEqual(['0']);
+  });
+  it('fills nothing for an ungraded or unprintable score', () => {
+    expect(values(undefined)).toEqual([]);
+    expect(values(31)).toEqual([]);
+    expect(values(1.25)).toEqual([]);
   });
 });

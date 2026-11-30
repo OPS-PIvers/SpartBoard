@@ -946,7 +946,8 @@ async function settleRefusedArchive(
   deps: ArchiveDeps,
   responseRef: admin.firestore.DocumentReference,
   artifactId: string,
-  message: string
+  message: string,
+  ownsSource: (path: string) => Promise<boolean>
 ): Promise<'lost' | 'archived' | null> {
   let recordedSource: string | null = null;
   const outcome = await deps.db.runTransaction(async (tx) => {
@@ -995,10 +996,13 @@ async function settleRefusedArchive(
     );
     return 'lost' as const;
   });
-  // Only the object recorded at upload goes; the refused path was never ours.
+  // `sourcePath` is teacher-writable: only this response's own proven transit object goes.
   if (outcome === 'archived' && recordedSource) {
     try {
-      if (await deps.statObject(recordedSource))
+      if (
+        (await ownsSource(recordedSource)) &&
+        (await deps.statObject(recordedSource))
+      )
         await deps.deleteObject(recordedSource);
     } catch {
       await markStorageCleanupPending(deps.db, responseRef, artifactId);
@@ -1120,7 +1124,15 @@ export async function archiveQuizArtifactCore(
         deps,
         responseRef,
         artifactId,
-        missing.message
+        missing.message,
+        (path) =>
+          isOwnPaperPagePath(db, {
+            teacherUid,
+            sessionId,
+            responseKey,
+            artifactId,
+            storagePath: path,
+          })
       )) === 'lost'
     );
   }
@@ -1223,7 +1235,21 @@ export async function archiveQuizArtifactCore(
         deps,
         responseRef,
         artifactId,
-        refused.message
+        refused.message,
+        (path) =>
+          isArtifactStoragePathOwned({
+            kind,
+            storagePath: path,
+            sessionId,
+            responseKey,
+            studentUid,
+            teacherUid,
+            questionId,
+            responseRef,
+            response,
+            artifactId,
+            db,
+          })
       )) === 'lost'
     );
   }

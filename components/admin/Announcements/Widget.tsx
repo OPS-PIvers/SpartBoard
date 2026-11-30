@@ -1,5 +1,12 @@
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
-import React, { useState, useEffect, useCallback, Suspense } from 'react';
+import React, {
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+  Suspense,
+} from 'react';
+import { StaffEmailInput } from '@/components/common/StaffEmailInput';
 import {
   collection,
   onSnapshot,
@@ -47,6 +54,7 @@ import { TOOLS } from '@/config/tools';
 import { WIDGET_COMPONENTS } from '@/components/widgets/WidgetRegistry';
 import { getLocalIsoDate, combineDateAndTime } from '@/utils/localDate';
 import { getPollQuestions } from '@/utils/pollQuestions';
+import { csvField } from '@/utils/pollResults';
 import {
   getAnnouncementLiveStatus,
   type AnnouncementLiveStatus,
@@ -555,9 +563,7 @@ export const PollResponsesPanel: React.FC<{
   const total = options.reduce((sum, _, i) => sum + (votes[i] ?? 0), 0);
 
   const exportCsv = () => {
-    const rows = options.map(
-      (o, i) => `"${o.label.replace(/"/g, '""')}",${votes[i] ?? 0}`
-    );
+    const rows = options.map((o, i) => `${csvField(o.label)},${votes[i] ?? 0}`);
     const csv = `Option,Votes\n${rows.join('\n')}`;
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -767,8 +773,13 @@ export const AnnouncementsManager: React.FC = () => {
 
   const [targetEmailInput, setTargetEmailInput] = useState('');
 
-  const addTargetUser = () => {
-    const email = targetEmailInput.trim().toLowerCase();
+  const targetUserSet = useMemo(
+    () => new Set(form.targetUsers),
+    [form.targetUsers]
+  );
+
+  const addTargetUser = (raw: string = targetEmailInput) => {
+    const email = raw.trim().toLowerCase();
     if (!email) return;
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       addToast('Please enter a valid email address.', 'error');
@@ -1624,11 +1635,15 @@ export const AnnouncementsManager: React.FC = () => {
                 Adds these users to any building targets.
               </p>
               <div className="flex gap-2">
-                <input
-                  type="email"
+                <StaffEmailInput
                   {...tourAttr('admin.announcements.target-email')}
+                  wrapperClassName="flex-1 min-w-0 relative"
+                  orgId={orgId}
+                  exclude={targetUserSet}
                   value={targetEmailInput}
-                  onChange={(e) => setTargetEmailInput(e.target.value)}
+                  onValueChange={setTargetEmailInput}
+                  onPick={addTargetUser}
+                  aria-label="Add target user email"
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') {
                       e.preventDefault();
@@ -1636,12 +1651,12 @@ export const AnnouncementsManager: React.FC = () => {
                     }
                   }}
                   placeholder="teacher@example.com"
-                  className="flex-1 px-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
+                  className="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
                 />
                 <button
                   type="button"
                   {...tourAttr('admin.announcements.target-add')}
-                  onClick={addTargetUser}
+                  onClick={() => addTargetUser()}
                   className="px-3 py-1.5 text-sm font-medium text-white bg-brand-blue-primary hover:bg-brand-blue-dark rounded-lg transition-colors"
                 >
                   Add

@@ -4728,6 +4728,8 @@ export interface QuizQuestion {
   optionOrder?: number[];
   /** MC from the teacher's own test paper: answer sheets letter options in the editor order above, never shuffled. */
   paperOwnTest?: boolean;
+  /** MC/MA: options always show in the editor order above, even when the assignment shuffles answer options. Absent = shuffle. */
+  keepOptionOrder?: boolean;
   /**
    * Set by a document import that read the question but not its key
    * (docs/plans/shipped/QUIZ_DOCUMENT_IMPORT.md D5). The question saves and prints
@@ -5056,6 +5058,8 @@ export interface QuizSection {
   chooseCount?: number;
   /** Self-paced students stop after this section until the teacher opens the next part. */
   stopAfter?: boolean;
+  /** These questions stay in order even when the assignment shuffles questions. */
+  keepOrder?: boolean;
 }
 
 /** Highest part opened past a Stop; part 1 is always open. Absent = only part 1. */
@@ -5452,6 +5456,8 @@ export interface QuizSessionOptions extends BaseSessionOptions {
   handRaiseEnabled?: boolean;
   /** Score each attempt on submit and show it; ignored when a question needs manual grading. */
   showScoreOnSubmit?: boolean;
+  /** With score on submit, students also see which answers were right or wrong. */
+  showRightWrongOnSubmit?: boolean;
   /** Overall time limit per attempt in minutes, self-paced only; null/absent = none. */
   timeLimitMinutes?: number | null;
   /** Review: leaderboard rows on the board; absent keeps the legacy top 3. */
@@ -5537,8 +5543,10 @@ export interface QuizPublicQuestion {
   /** Projected verbatim from {@link QuizQuestion.modifiedPromptAudio}. */
   modifiedPromptAudio?: QuestionAudio;
   timeLimit: number;
-  /** MC/MA: all answer choices pre-shuffled (correct identity unknown) */
+  /** MC/MA: all answer choices pre-shuffled (correct identity unknown), or in editor order with `keepOptionOrder` */
   choices?: string[];
+  /** MC/MA: `choices` are in the teacher's order; never re-shuffled per student. */
+  keepOptionOrder?: boolean;
   /** FIB only: number of blanks to fill, set only when there are two or more. */
   blankCount?: number;
   /** FIB only: set for dropdown and drag blanks; absent = typed. */
@@ -5937,6 +5945,8 @@ export interface QuizSession
   showExplanations?: boolean;
   /** Students see their score as soon as the server grades a submitted attempt. */
   showScoreOnSubmit?: boolean;
+  /** With `showScoreOnSubmit`, students also see right/wrong per question before any publish. */
+  showRightWrongOnSubmit?: boolean;
   /** Overall time limit per attempt in minutes, counted from `QuizResponse.attemptStartedAt`. */
   timeLimitMinutes?: number | null;
   /**
@@ -6891,7 +6901,57 @@ export type PaperPageItem =
       continued?: true;
       /** Question-text sheets: top of the section heading printed above this question. */
       sectionTopMm?: number;
+      /** Teacher score bubbles under the box (`paper-score-bubbles`, QUIZ_PAPER_SCORE_BUBBLES.md D2). */
+      score?: PaperScoreRow;
+    }
+  | {
+      /** A written question's rubric with a bubble per level (`paper-rubric-pages`, QUIZ_PAPER_RUBRIC_PAGES.md D3). */
+      kind: 'rubric';
+      questionId: string;
+      label: string;
+      /** The table's outer edge; the header row is its top `headerMm` mm. */
+      tableMm: PaperRectMm;
+      headerMm: number;
+      /** Width of the category column at the table's left. */
+      criteriaColMm: number;
+      /** Level text size the rows were measured at; the printer sets the same. */
+      textPt: number;
+      /** Criteria printed on this page, top to bottom. */
+      criteria: PaperRubricCriterionItem[];
+      /** A later page of the same rubric: the table carries on from the page before. */
+      continued?: true;
     };
+
+/** One rubric category's printed row; every bubble position is stored, so readers never re-plan. */
+export interface PaperRubricCriterionItem {
+  criterionId: string;
+  rowMm: PaperRectMm;
+  /** Printed level bubbles, left to right; a teacher fills one. */
+  levels: PaperRubricLevelBubble[];
+}
+
+export interface PaperRubricLevelBubble {
+  levelId: string;
+  /** The level's points, printed in the bubble. */
+  points: number;
+  /** The level's cell; a scoring guide row has none (its bubbles share one cell). */
+  cellMm?: PaperRectMm;
+  centerMm: PaperPointMm;
+}
+
+/** One written box's score bubbles: tens (printed 1, 2, … for 10, 20, …), ones (0 up), then ".5"; geometry in `utils/paperScoreRow.ts`. */
+export interface PaperScoreRow {
+  /** Top-left of the row's "Score" label. */
+  originMm: PaperPointMm;
+  /** Tens bubbles printed, labelled 1, 2, … (worth 10, 20, …); 0 when the question is worth under 10. */
+  tens: number;
+  /** Ones bubbles printed, labelled 0 up to `ones - 1`. */
+  ones: number;
+  /** Narrow box: bubbles per line; tens, ones and ".5" flow onto further lines under the first. */
+  wrap?: number;
+  /** The question's points, printed as "Total (N possible):"; the most any printed version asks. */
+  points?: number;
+}
 
 /** How a matching, ordering or choose all question reads its bubbles: `all` fills several in one row, `match` one row per term, `order` one row per position (or per item, bubbling its position, when `across`). */
 export type PaperRowGroup = 'all' | 'match' | 'order';
@@ -6903,6 +6963,8 @@ export interface PaperPageMap {
   items: PaperPageItem[];
   /** Question id whose prompt and figures this item-free page prints, before its box (QUIZ_IMPORT_VERSIONS.md V25). */
   prompt?: string;
+  /** Printed landscape; item positions are landscape millimetres (`utils/paperRubricPage.ts`). */
+  orientation?: 'landscape';
 }
 
 /** One version a stack printed when balanced bank slots were dealt at print time (QUIZ_IMPORT_VERSIONS.md V24). */
@@ -6971,8 +7033,14 @@ export interface PaperBatch {
   columnsPerPage?: PaperColumns;
   /** Set when each row printed with its question text beside the bubbles; overrides `columnsPerPage`. */
   sheetLayout?: 'questions';
+  /** Printed as the response sheet only: no question text, stimuli or test paper, so reprints match. */
+  answersOnly?: true;
   /** Present iff `pageMaps` is: every reader and planner then reads positions from the maps. */
   layoutVersion?: 2;
+  /** Written boxes printed score bubbles (`paper-score-bubbles`); each item's `score` holds its row. */
+  scoreBubbles?: true;
+  /** Each sheet ends with a rubric page per rubric-graded written question (`paper-rubric-pages`). */
+  rubricPages?: true;
   /** One per physical page of a student sheet; `pagesPerSheet` equals its length when present. */
   pageMaps?: PaperPageMap[];
   /** Present iff `seatVersions` is; version 0 is what `pageMaps` carries. */
@@ -7064,11 +7132,39 @@ export interface PaperPendingWrittenBox {
   uploaded: boolean;
   /** The crop's upload type; absent when the crop could not be made. */
   mimeType?: 'image/webp' | 'image/png';
+  /** Score bubbles printed under the box (`paper-score-bubbles`). */
+  scoreRow?: true;
+  /** Bubbled or teacher-picked score; absent = ungraded. */
+  score?: number;
+  /** Why the bubbles gave no score, until the teacher settles it. */
+  scoreDoubt?: 'multiple' | 'unclear' | 'over-max';
+  scoreReviewed?: true;
+}
+
+/** One category of a scanned rubric page, read but not yet imported. */
+export interface PaperPendingRubricPick {
+  criterionId: string;
+  /** Bubbled or teacher-picked level; null = left blank, so the category stays unscored. */
+  levelId: string | null;
+  /** Why the bubbles gave no level, until the teacher settles it. */
+  doubt?: 'multiple' | 'unclear';
+  reviewed?: true;
+}
+
+/** A rubric page of one seat's sheet (`paper-rubric-pages`). */
+export interface PaperPendingRubric {
+  seat: number;
+  questionId: string;
+  /** Printed sheet page the rubric was read from. */
+  page: number;
+  picks: PaperPendingRubricPick[];
 }
 
 export interface PaperPendingWritten {
   scanId: string;
   boxes: PaperPendingWrittenBox[];
+  /** Rubric pages read from the scan. */
+  rubrics?: PaperPendingRubric[];
 }
 
 /**
@@ -7082,6 +7178,10 @@ export interface WrittenAnswerGrade {
    * in Firestore rules once rules can look up the question by id.
    */
   pointsAwarded: number;
+  /** The latest bubbled score from a scanned sheet; a different `pointsAwarded` is the teacher's override. */
+  paperScore?: { scanId: string; score: number };
+  /** The latest bubbled rubric levels from a scanned rubric page; `rubricScores` picking other levels is the teacher's override (QUIZ_PAPER_RUBRIC_PAGES.md D7). */
+  paperRubric?: PaperRubricScore;
   /** Optional summary comment the teacher leaves on the response. */
   overallComment?: string;
   /**
@@ -7200,6 +7300,12 @@ export interface WrittenAnswerAnnotation {
   rubricCriteria?: { criterionId: string; name: string }[];
   authorUid: string;
   createdAt: number;
+}
+
+/** Rubric levels bubbled on one scanned rubric page; categories left blank are absent. */
+export interface PaperRubricScore {
+  scanId: string;
+  levels: { criterionId: string; levelId: string }[];
 }
 
 /**
@@ -12057,6 +12163,11 @@ export type GlobalFeature =
   | 'paper-pages-student-view'
   /** Highlights, shapes, stamps and pinned comments on handwritten answers, printed on the work. */
   | 'paper-image-markup'
+  /** Score bubbles under written boxes on printed sheets, read on scan import as the grade. */
+  | 'paper-score-bubbles'
+  | 'paper-rubric-pages'
+  /** Print button on the full rubric table. */
+  | 'rubric-print'
   /** Claude connector: teachers connect Claude to their library (docs/plans/shipped/CLAUDE_CONNECTOR.md). */
   | 'claude-connector'
   /** Guided Learning tools inside the Claude connector; building and Help Center sets stay admin-only. */
@@ -12135,8 +12246,6 @@ export type GlobalFeature =
   | 'server-turn-in'
   /** Embed: a Reload button on the floating toolbar that reloads just the embedded page. */
   | 'embed-reload'
-  /** Dialogs opened from a widget take its library color for the header and brand-blue buttons. */
-  | 'widget-colored-dialogs'
   /** One shared image picker everywhere an image is added: upload, paste, drop, Google Drive or an image link. */
   | 'unified-image-picker'
   /** Annotation Select tool lets clicks that miss ink reach the widgets beneath (docs/plans/shipped/ANNOTATION_OVERLAY_PR3.md). */
@@ -12203,11 +12312,16 @@ export type GlobalFeature =
   /** Teachers record their voice for a quiz question prompt. */
   | 'quiz-question-audio'
   | 'quiz-random-numbers'
+  | 'quiz-keep-option-order'
   /** Live tours on the /subs portal: the help button subs see and the Substitutes audience. */
   | 'subs-live-tours'
   | 'student-live-tours'
+  /** Support staff attached to chosen students, and their Caseload page (docs/plans/SUPPORT_STAFF.md). */
+  | 'support-staff'
   | 'assign-open-check'
   | 'modification-fewer-questions'
+  /** Quiz editor: a section can keep its questions in order when the assignment shuffles. */
+  | 'quiz-section-order'
   /** Quiz monitor "Set a time": one student's own window past a paused class. */
   | 'student-set-time'
   /** Per-student Opens and Closes hold in every student app, and a later close for one student no longer keeps the class open. */
@@ -12217,7 +12331,9 @@ export type GlobalFeature =
   /** Share with a sub: the teacher picks the days the share opens, and it ends up to 48 hours after. */
   | 'sub-share-dates'
   /** Tabs on a build older than a must-reload release's minimum build reload at a safe moment. */
-  | 'force-reload-stale';
+  | 'force-reload-stale'
+  /** Quiz Assign: a whole-class Read aloud switch; also needs `quiz-read-aloud`. */
+  | 'class-read-aloud';
 
 /** Which paid dictation extras a student's page may use, from `getSpeechToTextAccessV1`. */
 export interface SpeechToTextSettings {

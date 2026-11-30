@@ -39,6 +39,7 @@ import {
 } from './paperBatchPlan';
 import {
   PAPER_HANDWRITTEN_FEATURE,
+  PAPER_SCORE_BUBBLES_FEATURE,
   type PaperRowGroup,
 } from './paperWrittenTypes';
 import {
@@ -89,6 +90,8 @@ export interface CreateTeammatePaperBatchInput {
   written: boolean;
   /** The caller's client can print matching, ordering and choose all rows. */
   groups?: boolean;
+  /** Response sheet only: the client prints no test paper, and reprints match. */
+  answersOnly?: boolean;
   /** Question ids whose custom box image the client loaded; any other image box prints lines. */
   boxImageQuestionIds?: string[];
 }
@@ -254,6 +257,7 @@ export function parseCreateTeammatePaperBatchInput(
     spareCount,
     written: raw.written === true,
     groups: raw.groups === true,
+    answersOnly: raw.answersOnly === true,
     boxImageQuestionIds: Array.isArray(raw.boxImageQuestionIds)
       ? raw.boxImageQuestionIds
           .filter((id): id is string => typeof id === 'string')
@@ -369,6 +373,7 @@ function toPaperQuestion(raw: unknown): PaperQuestion | null {
       ? { optionOrder: raw.optionOrder }
       : {}),
     ...(raw.paperOwnTest === true ? { paperOwnTest: true } : {}),
+    ...(raw.keepOptionOrder === true ? { keepOptionOrder: true } : {}),
     ...(Array.isArray(raw.matchingDistractors)
       ? {
           matchingDistractors: raw.matchingDistractors.filter(
@@ -403,6 +408,9 @@ function toPaperQuestion(raw: unknown): PaperQuestion | null {
         }
       : {}),
     ...(typeof raw.maxWords === 'number' ? { maxWords: raw.maxWords } : {}),
+    ...(typeof raw.points === 'number' && Number.isFinite(raw.points)
+      ? { points: raw.points }
+      : {}),
     ...(isPaperBoxSize(raw.paperBoxSize)
       ? { paperBoxSize: raw.paperBoxSize }
       : {}),
@@ -697,8 +705,17 @@ export async function handleCreateTeammatePaperBatch(
       actor.email ?? null,
       actor.uid
     ));
+  const scoreOn =
+    writtenOn &&
+    !!deps.isFeatureGranted &&
+    (await deps.isFeatureGranted(
+      PAPER_SCORE_BUBBLES_FEATURE,
+      actor.email ?? null,
+      actor.uid
+    ));
   const analysis = analyzePaperQuiz(questions, {
     written: writtenOn,
+    scoreBubbles: scoreOn,
     fib: true,
     sections: content.sections,
     order: content.order,
@@ -792,6 +809,7 @@ export async function handleCreateTeammatePaperBatch(
       // answer column — the same rule the owner's own print follows.
       ...(columnsPerPage === 1 ? { columnsPerPage: 1 as const } : {}),
       ...(pageMaps ? { pageMaps } : {}),
+      ...(input.answersOnly ? { answersOnly: true as const } : {}),
       createdAt: now,
     });
   } catch (err) {

@@ -68,3 +68,4 @@ When the script lists nothing outside **Deferred**, say so in the final message 
 | 2026-10-07 | #3947 | 5 | 2 | Dev only; prod queue empty. PLC tab rail and per-item assignee select left for a human. |
 | 2026-10-13 | #4190 | 1 | 0 | Dev only; prod queue empty. Calendar ID box in Calendar settings. |
 | 2026-11-07 | claude/tour-anchors-2026-11-07 | 2 | 0 | Dev only; prod queue empty. Create button and name box in the shared prompt dialog. |
+| 2026-11-30 | claude/tour-anchors-2026-11-30 | 1 | 0 | Prod only; dev queue empty. Scores chip "Published" option: re-routed publish/unpublish scores anchors (quiz, Mini App) through the Scores chip. |

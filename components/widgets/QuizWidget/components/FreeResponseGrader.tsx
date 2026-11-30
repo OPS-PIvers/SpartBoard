@@ -134,6 +134,7 @@ import { RubricScoringPanel } from './RubricScoringPanel';
 import { useForgetOpenCriteriaOnUnmount } from '@/hooks/useRubricOpenCriteriaMemory';
 import { RubricStrandPills } from './RubricStrandChips';
 import { PaperCropPanel } from '@/components/quiz/paper/PaperCropPanel';
+import { PaperScoreNote } from './PaperScoreNote';
 import {
   handwritingArtifact,
   isPaperFibOwed,
@@ -1104,6 +1105,14 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
         gradedTakeIndex: activeTake?.takeIndex,
         ...(scoreless ? { scoreless: true } : {}),
         ...(autoTarget ? { override: true } : {}),
+        ...(savedGrade?.paperScore
+          ? {
+              paperScore: {
+                scanId: savedGrade.paperScore.scanId,
+                score: savedGrade.paperScore.score,
+              },
+            }
+          : {}),
       }
     : null;
 
@@ -1115,9 +1124,9 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
   const hasReplay = !!writingPlayback || recordView != null;
   const showPlayback = hasReplay && playbackOpenKey === targetKey;
   const isPaperAnswer = !!textEntry && isPaperWrittenAnswer(textEntry);
-  // A landed or edited transcript rewrites the snapshot server-side; rehydrate so stale highlights never save back.
+  // A landed transcript or newer bubbled score rewrites the grade server-side; rehydrate so stale values never save back.
   const hydrateKey = isPaperAnswer
-    ? `${targetKey}::${textEntry?.paperScanId ?? ''}::${textEntry?.paperTranscript ?? ''}::${textEntry?.answer ?? ''}`
+    ? `${targetKey}::${textEntry?.paperScanId ?? ''}::${textEntry?.paperTranscript ?? ''}::${textEntry?.answer ?? ''}::${savedGrade?.paperScore?.scanId ?? ''}`
     : targetKey;
   if (hydrateKey !== hydrationKey) {
     setHydrationKey(hydrateKey);
@@ -1374,6 +1383,9 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
       !annotationListsEqual(draftAnnotations, savedGrade?.annotations) ||
       !rubricScoreListsEqual(draftRubricScores, savedGrade?.rubricScores) ||
       markupDirty;
+  const paperScore = savedGrade?.paperScore;
+  const paperOverridden =
+    !!paperScore && parsePoints(pointsInput, maxPoints) !== paperScore.score;
   const complete = draftCtx ? isGradeComplete(draft, draftCtx) : false;
   const pointsOutOfRange =
     pointsInput.trim() !== '' && parsePoints(pointsInput, maxPoints) === null;
@@ -1810,6 +1822,11 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
     key ? (paperPrivate?.get(paperPrivateKey(key, question.id)) ?? null) : null;
   const privateDoc = isPaperAnswer ? paperDocFor(responseKey) : null;
   const paperCrop = textEntry ? handwritingArtifact(textEntry) : null;
+  const handleClearPaperOverride = () => {
+    if (!paperScore) return;
+    editSourceRef.current = 'points';
+    setPointsInput(String(paperScore.score));
+  };
   const headerVocabulary = row?.notCounted
     ? NOT_COUNTED_VOCABULARY
     : targetVocabulary(target, privateDoc?.status, autoTarget);
@@ -2870,38 +2887,45 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
         >
           {target && showPoints && (
             <div>
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                 <label
                   htmlFor="grade-points"
                   className="text-lg font-bold uppercase tracking-wider text-slate-500"
                 >
                   {tg('points')}
                 </label>
-                <input
-                  id="grade-points"
-                  type="number"
-                  inputMode="decimal"
-                  step="0.5"
-                  min={0}
-                  max={maxPoints}
-                  value={pointsInput}
-                  onChange={(e) => {
-                    editSourceRef.current = 'points';
-                    setPointsInput(e.target.value);
-                  }}
-                  onKeyDown={handlePointsKeyDown}
-                  {...tourTypeAttr('quiz-grading.points', 'quiz')}
-                  aria-invalid={pointsOutOfRange || undefined}
-                  className="w-28 rounded-lg border-2 border-emerald-500/30 bg-white px-3 py-2 text-lg font-bold text-emerald-800 focus:border-emerald-500 focus:outline-hidden aria-[invalid]:border-brand-red-primary/60"
-                  placeholder={
-                    autoPoints !== null
-                      ? String(Math.round(autoPoints * 100) / 100)
-                      : '0'
-                  }
-                />
-                <span className="whitespace-nowrap font-mono text-base text-slate-500">
-                  / {maxPoints}
-                </span>
+                <div className="flex min-w-0 max-w-full items-center gap-3">
+                  <input
+                    id="grade-points"
+                    type="number"
+                    inputMode="decimal"
+                    step="0.5"
+                    min={0}
+                    max={maxPoints}
+                    value={pointsInput}
+                    onChange={(e) => {
+                      editSourceRef.current = 'points';
+                      setPointsInput(e.target.value);
+                    }}
+                    onKeyDown={handlePointsKeyDown}
+                    {...tourTypeAttr('quiz-grading.points', 'quiz')}
+                    aria-invalid={pointsOutOfRange || undefined}
+                    className="w-28 min-w-0 shrink rounded-lg border-2 border-emerald-500/30 bg-white px-3 py-2 text-lg font-bold text-emerald-800 focus:border-emerald-500 focus:outline-hidden aria-[invalid]:border-brand-red-primary/60"
+                    placeholder={
+                      autoPoints !== null
+                        ? String(Math.round(autoPoints * 100) / 100)
+                        : '0'
+                    }
+                  />
+                  <span className="whitespace-nowrap font-mono text-base text-slate-500">
+                    / {maxPoints}
+                  </span>
+                  {paperScore && paperOverridden && (
+                    <PaperScoreNote
+                      onClearOverride={handleClearPaperOverride}
+                    />
+                  )}
+                </div>
               </div>
               {pointsOutOfRange && (
                 <p className="mt-1.5 text-xs font-bold text-brand-red-dark">

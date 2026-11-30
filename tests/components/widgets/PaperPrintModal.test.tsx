@@ -469,7 +469,9 @@ describe('PaperPrintModal', () => {
     expect(job.columnsPerPage).toBe('questions');
     expect(job.testPaper).toBeUndefined();
     expect(Object.keys(job.sectionHeadings ?? {})).toEqual(['q2']);
-    const items = job.pageMaps?.flatMap((m) => m.items) ?? [];
+    const items = (job.pageMaps?.flatMap((m) => m.items) ?? []).filter(
+      (i) => i.kind !== 'rubric'
+    );
     expect(
       items.find((i) => i.questionId === 'q2')?.sectionTopMm
     ).toBeDefined();
@@ -503,6 +505,27 @@ describe('PaperPrintModal', () => {
       choices: batch.choiceOrder?.q0,
     });
     expect(job.questionTexts).toHaveLength(10);
+  });
+
+  it('prints the response sheet only, with no question text or test paper', async () => {
+    const tenQuestions = quiz({
+      questions: Array.from({ length: 10 }, (_, i) => mc(`q${i}`)),
+    });
+    const { print, onSaveBatch } = setup({ quiz: tenQuestions });
+    expect(
+      screen.getByRole('radio', { name: 'Questions & Responses' })
+    ).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(screen.getByRole('radio', { name: 'Responses only' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Print$/ }));
+    await waitFor(() => expect(print).toHaveBeenCalled());
+    const batch = onSaveBatch.mock.calls[0][0];
+    expect(batch.answersOnly).toBe(true);
+    expect(batch.sheetLayout).toBeUndefined();
+    const job = print.mock.calls[0][0];
+    expect(job.questionTexts).toBeUndefined();
+    expect(job.testPaper).toBeUndefined();
+    expect(job.resourcePages).toBeUndefined();
+    expect(buildPaperSheetsHtml(job)).not.toContain('Question q0');
   });
 
   describe('answer sheet stimuli', () => {
@@ -1015,6 +1038,20 @@ describe('PaperPrintModal with handwritten answers', () => {
       m.items.map((i) => `${i.kind}:${i.label}`)
     );
     expect(labels).toEqual(['mc:1', 'written:2', 'mc:3']);
+  });
+
+  it('prints written boxes with no question text on a response sheet only', async () => {
+    const { onSaveBatch, print } = setup({
+      quiz: quiz({ questions: [mc('q1'), fr('w1'), mc('q2')] }),
+    });
+    fireEvent.click(screen.getByRole('radio', { name: 'Responses only' }));
+    await printIt(print);
+    expect(onSaveBatch.mock.calls[0][0].answersOnly).toBe(true);
+    const job = print.mock.calls[0][0];
+    expect(job.writtenTexts).toEqual({});
+    expect(job.prompts).toBeUndefined();
+    expect(job.testPaper).toBeUndefined();
+    expect(buildPaperSheetsHtml(job)).not.toContain('Explain w1');
   });
 
   it('hides the choice count when the quiz has only written questions', () => {

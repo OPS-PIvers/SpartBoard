@@ -92,3 +92,44 @@ describe('PollResponsesPanel — CSV export filename timezone', () => {
     expect(anchors[0].download).toBe('Poll_Lunch_Choice_2026-06-15.csv');
   });
 });
+
+describe('PollResponsesPanel — CSV export formula guard', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('REGRESSION: option labels a spreadsheet would run as formulas are defused', async () => {
+    let blob: Blob | undefined;
+    vi.stubGlobal('URL', {
+      ...global.URL,
+      createObjectURL: vi.fn((b: Blob) => {
+        blob = b;
+        return 'blob:test-url';
+      }),
+      revokeObjectURL: vi.fn(),
+    });
+    const announcement = buildAnnouncement({
+      question: 'Lunch?',
+      options: [
+        { id: 'opt-1', label: '=HYPERLINK("http://x","y")', votes: 0 },
+        { id: 'opt-2', label: 'Pizza', votes: 0 },
+      ],
+    });
+    render(
+      <PollResponsesPanel
+        announcement={announcement}
+        onClose={() => undefined}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Export CSV/i }));
+
+    const csv = await new Promise<string>((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as string);
+      reader.readAsText(blob as Blob);
+    });
+    expect(csv).toContain(`"'=HYPERLINK(""http://x"",""y"")",0`);
+    expect(csv).toContain('"Pizza",0');
+  });
+});

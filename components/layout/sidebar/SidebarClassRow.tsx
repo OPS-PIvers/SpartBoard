@@ -2,6 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   GraduationCap,
+  HandHeart,
   MoreVertical,
   Pencil,
   RefreshCw,
@@ -29,6 +30,8 @@ interface SidebarClassRowProps {
   /** Absent when the class has no student page or the feature is off. */
   onViewStudentPage?: () => void;
   onDelete: () => void;
+  /** Absent unless the support-staff flag is on and the class comes from ClassLink. */
+  onSupportStaff?: () => void;
   /** A section of a linked Course: syncing and the student page move to the Course menu. */
   inCourse?: boolean;
 }
@@ -45,6 +48,7 @@ export const SidebarClassRow: React.FC<SidebarClassRowProps> = ({
   onLinkClassroom,
   onViewStudentPage,
   onDelete,
+  onSupportStaff,
   inCourse = false,
 }) => {
   const { t } = useTranslation();
@@ -98,6 +102,17 @@ export const SidebarClassRow: React.FC<SidebarClassRowProps> = ({
       icon: ScanEye,
       onClick: onViewStudentPage,
       anchor: tourFieldAttr('classes.view-student-page', 'classes', rowKey),
+    });
+  }
+  if (onSupportStaff) {
+    items.push({
+      id: 'support-staff',
+      label: t('sidebar.classes.supportStaff', {
+        defaultValue: 'Support staff',
+      }),
+      icon: HandHeart,
+      onClick: onSupportStaff,
+      anchor: tourFieldAttr('classes.support-staff', 'classes', rowKey),
     });
   }
   items.push({

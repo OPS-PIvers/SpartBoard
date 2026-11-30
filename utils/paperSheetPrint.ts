@@ -18,7 +18,6 @@ import {
   COLUMN_X_MM,
   DEFAULT_COLUMNS_PER_PAGE,
   FOOTER_RECT_MM,
-  GRID_TOP_MM,
   HEADER_RECT_MM,
   MARKER_CELL_COUNT,
   MAX_CHOICE_COUNT,
@@ -35,7 +34,6 @@ import {
   PT_LINE_MM,
   REGISTRATION_MARK_CENTERS_MM,
   REGISTRATION_MARK_SIZE_MM,
-  ROWS_PER_COLUMN,
   STIMULUS_RECT_MM,
   QUESTION_CHOICE_TEXT_GAP_MM,
   QUESTION_CHOICE_TOP_MM,
@@ -45,7 +43,6 @@ import {
   ACROSS_TERM_W_MM,
   ROW_PITCH_MM,
   bubbleRectAtOriginMm,
-  bubbleRectMm,
   markerCellRectMm,
   mcRowOriginMm,
   pageCountForQuestions,
@@ -63,7 +60,6 @@ import {
   WRITTEN_RULE_LINE_MM,
   isStimulusFreePage,
   itemBubbleRectMm,
-  mcItemsOf,
   writtenBoxBandsMm,
   writtenItemsOf,
   writtenRuleYsMm,
@@ -96,6 +92,11 @@ import {
 import { SPARTRON_TAGLINE, spartronLogoSvg } from './spartronLogo';
 import { paperPrintWords, type PaperPrintWords } from './paperPrintWords';
 import {
+  SCORE_BUBBLE_MM,
+  SCORE_LABEL_W_MM,
+  scoreBubbles,
+} from './paperScoreRow';
+import {
   cropViewportMm,
   markupCommentRows,
   markupNumberChipHtml,
@@ -105,6 +106,7 @@ import type {
   PaperMarkupItem,
   PaperPageItem,
   PaperPageMap,
+  PaperScoreRow,
   PaperSheetStimulus,
 } from '@/types';
 
@@ -241,6 +243,8 @@ export interface SheetWrittenFill {
   crop?: string | null;
   /** Printed at the right of the box's header, e.g. "3/4". */
   points?: string;
+  /** The graded score, filled into the box's score bubbles. */
+  score?: number;
   /** The teacher's comment, in a strip along the bottom of the box. */
   comment?: string;
   /** Image markup drawn on the crop; its numbered comments join the strip. */
@@ -373,29 +377,6 @@ function headerHtml(
         score ? `\n      <div class="hdr-score">${escapeHtml(score)}</div>` : ''
       }
     </div>`;
-}
-
-/** "A B C D E" above each answer column, repeating the letter each bubble carries. */
-function columnLegendsHtml(
-  choiceCount: number,
-  columns: number,
-  columnsPerPage: PaperGrid
-): string {
-  // Every bubble on the question-text grid sits beside its own choice.
-  if (columnsPerPage === 'questions') return '';
-  const parts: string[] = [];
-  for (let column = 0; column < columns; column += 1) {
-    for (let choice = 0; choice < choiceCount; choice += 1) {
-      // Read the x straight off the bubble it labels so the two cannot drift.
-      const r = bubbleRectMm(column * ROWS_PER_COLUMN, choice, columnsPerPage);
-      parts.push(
-        `<div class="legend" style="left:${mm(r.x)};top:${mm(
-          GRID_TOP_MM - 5
-        )};width:${mm(r.w)}">${CHOICE_LETTERS[choice]}</div>`
-      );
-    }
-  }
-  return parts.join('');
 }
 
 /** A section heading above its first question; its height already counts the gap below it. */
@@ -533,12 +514,6 @@ function groupRowHtml(
       parts.push(
         `<div class="grp-title" style="left:${mm(first.x)};top:${mm(o.y - ROW_PITCH_MM + 0.4)}">${escapeHtml(words.groupTitle(group))}</div>`
       );
-      for (let c = 0; c < Math.min(choices, item.wrap ?? choices); c += 1) {
-        const r = itemBubbleRectMm(item, c, grid);
-        parts.push(
-          `<div class="legend" style="left:${mm(r.x)};top:${mm(o.y - 4.2)};width:${mm(r.w)}">${CHOICE_LETTERS[c]}</div>`
-        );
-      }
     }
     for (let c = 0; c < choices; c += 1)
       parts.push(bubble(c, CHOICE_LETTERS[c]));
@@ -933,8 +908,102 @@ function cropSlices(
   return out;
 }
 
-/** A written question: number and stem in its header, then ruled lines to write on (D9, D12). */
+/** Score bubbles a reprint fills for `score`; empty when the row cannot show it. */
+export function filledScoreBubbles(
+  row: PaperScoreRow,
+  score: number | undefined
+): Set<number> {
+  const out = new Set<number>();
+  if (score === undefined || !Number.isInteger(score * 2) || score < 0)
+    return out;
+  const tens = Math.floor(score / 10);
+  const ones = Math.floor(score) - tens * 10;
+  if (tens > row.tens || ones >= row.ones) return out;
+  scoreBubbles(row).forEach((b, i) => {
+    if (
+      (b.segment === 'tens' && b.value === tens * 10) ||
+      (b.segment === 'ones' && b.value === ones) ||
+      (b.segment === 'half' && score % 1 === 0.5)
+    )
+      out.add(i);
+  });
+  return out;
+}
+
+/** Room a one-line "Total (N possible):" label may take left of the bubbles. */
+const SCORE_LABEL_MAX_W_MM = 40;
+
+const formatPoints = (n: number): string =>
+  Number.isInteger(n) ? String(n) : n.toFixed(1);
+
+/** The score row under a written box (QUIZ_PAPER_SCORE_BUBBLES.md D2): label, tens, ones and ".5", with dividers. */
+function scoreRowHtml(row: PaperScoreRow, score?: number): string {
+  const bubbles = scoreBubbles(row);
+  const filled = filledScoreBubbles(row, score);
+  const r = SCORE_BUBBLE_MM / 2;
+  const label =
+    row.points !== undefined
+      ? `Total (${formatPoints(row.points)} possible):`
+      : 'Total:';
+  // One line: the label runs left from the first bubble. Wrapped rows have the height for two lines in the label column.
+  const labelW = row.wrap ? SCORE_LABEL_W_MM - 1 : SCORE_LABEL_MAX_W_MM;
+  const labelRight = row.originMm.x + SCORE_LABEL_W_MM - 2;
+  const parts = [
+    `<div class="sc-label${row.wrap ? ' wrap' : ''}" style="left:${mm(
+      row.wrap ? row.originMm.x : labelRight - labelW
+    )};top:${mm(row.originMm.y)};width:${mm(labelW)};height:${mm(
+      row.wrap ? 2 * SCORE_BUBBLE_MM : SCORE_BUBBLE_MM
+    )}">${escapeHtml(label)}</div>`,
+  ];
+  bubbles.forEach((b, i) => {
+    const prev = bubbles[i - 1];
+    if (!row.wrap && prev && prev.segment !== b.segment) {
+      const x = (prev.centerMm.x + r + b.centerMm.x - r) / 2;
+      parts.push(
+        `<div class="sc-div" style="left:${mm(x - 0.15)};top:${mm(b.centerMm.y - r)};width:${mm(0.3)};height:${mm(SCORE_BUBBLE_MM)}"></div>`
+      );
+    }
+    parts.push(
+      `<div class="bub${filled.has(i) ? ' filled' : ''}" style="left:${mm(b.centerMm.x - r)};top:${mm(
+        b.centerMm.y - r
+      )};width:${mm(SCORE_BUBBLE_MM)};height:${mm(SCORE_BUBBLE_MM)}">${escapeHtml(b.label)}</div>`
+    );
+  });
+  return parts.join('');
+}
+
+/** A written question's box, then its score row when the plan printed one. */
 function writtenItemHtml(
+  item: WrittenPageItem,
+  grid: PaperGrid,
+  isKeySheet: boolean,
+  stem?: string,
+  fill?: SheetWrittenFill,
+  prompt?: WrittenPrompt,
+  imageSrc?: string,
+  blankAnswers?: readonly string[],
+  slice?: CropSlice,
+  block?: SheetStimulusBlock
+): string {
+  const box = writtenBoxHtml(
+    item,
+    grid,
+    isKeySheet,
+    stem,
+    fill,
+    prompt,
+    imageSrc,
+    blankAnswers,
+    slice,
+    block
+  );
+  return item.score
+    ? box + scoreRowHtml(item.score, isKeySheet ? undefined : fill?.score)
+    : box;
+}
+
+/** A written question: number and stem in its header, then ruled lines to write on (D9, D12). */
+function writtenBoxHtml(
   item: WrittenPageItem,
   grid: PaperGrid,
   isKeySheet: boolean,
@@ -1126,27 +1195,6 @@ function writtenItemHtml(
   return parts.join('');
 }
 
-/** "A B C D E" over each column that starts at the grid top, as the arithmetic layout prints. */
-function mapLegendsHtml(map: PaperPageMap, choiceCount: number): string {
-  if (map.grid === 'questions') return '';
-  const xs = new Set<number>();
-  for (const item of mcItemsOf(map)) {
-    if (item.originMm.y === GRID_TOP_MM) xs.add(item.originMm.x);
-  }
-  const parts: string[] = [];
-  for (const x of xs) {
-    for (let choice = 0; choice < choiceCount; choice += 1) {
-      const r = bubbleRectAtOriginMm({ x, y: GRID_TOP_MM }, choice, map.grid);
-      parts.push(
-        `<div class="legend" style="left:${mm(r.x)};top:${mm(
-          GRID_TOP_MM - 5
-        )};width:${mm(r.w)}">${CHOICE_LETTERS[choice]}</div>`
-      );
-    }
-  }
-  return parts.join('');
-}
-
 /** Point sizes a prompt tries, largest first, until its text fits the column. */
 const PROMPT_SIZES_PT = [11, 10, 9, 8, 7] as const;
 
@@ -1214,9 +1262,11 @@ function mapPageBodyHtml(
       job.stimulusImageSrc
     );
   }
-  const parts = [mapLegendsHtml(map, choiceCount)];
+  const parts: string[] = [];
   const slices = fill ? cropSlices(job.pageMaps) : undefined;
   for (const item of map.items) {
+    // Rubric pages draw elsewhere (QUIZ_PAPER_RUBRIC_PAGES.md S1).
+    if (item.kind === 'rubric') continue;
     const heading =
       item.sectionTopMm !== undefined
         ? job.sectionHeadings?.[item.questionId]
@@ -1351,7 +1401,7 @@ function sheetPageList(
         job.questionTexts,
         job.rowLabels
       );
-      body = `${columnLegendsHtml(choiceCount, rows.columns, columnsPerPage)}${rows.html}`;
+      body = rows.html;
     }
     const scanMarks = fill
       ? ''
@@ -1428,12 +1478,15 @@ const SHEET_STYLES = `
     color: #000;
   }
   .sheet:last-child { page-break-after: auto; }
-  .reg, .cell, .hdr, .num, .bub, .legend, .foot, .stim, .stim-cap, .qt-stem, .qt-stem-box, .qt-choice, .wr-rule, .wr-outline, .wr-img, .wr-key, .wr-blank, .wr-blank-key { position: absolute; }
+  .reg, .cell, .hdr, .num, .bub, .foot, .stim, .stim-cap, .qt-stem, .qt-stem-box, .qt-choice, .wr-rule, .wr-outline, .wr-img, .wr-key, .wr-blank, .wr-blank-key { position: absolute; }
   .wr-blank { font-size: 10pt; font-weight: 700; text-align: right; color: #000; }
   .wr-blank-key { font-size: 11pt; font-weight: 700; color: #000; white-space: nowrap; overflow: hidden; }
   .wr-rule { background: ${letterGrey()}; }
   .wr-img { object-fit: contain; opacity: 0.35; filter: grayscale(1); }
   .wr-outline { box-sizing: border-box; border: ${WRITTEN_OUTLINE_MM}mm solid ${letterGrey()}; }
+  .sc-label { position: absolute; font-size: 8pt; font-weight: 700; line-height: ${SCORE_BUBBLE_MM}mm; white-space: nowrap; text-align: right; }
+  .sc-label.wrap { font-size: 7pt; line-height: 3.5mm; white-space: normal; text-align: left; }
+  .sc-div { position: absolute; background: #000; }
   .wr-key {
     background: #e5e5e5;
     display: flex;
@@ -1524,7 +1577,6 @@ const SHEET_STYLES = `
   }
   .num.qnum { font-size: 9pt; font-weight: 700; line-height: 3.6mm; }
   .num.wr-num { line-height: 3.6mm; }
-  .legend { font-size: 7pt; text-align: center; color: #444; }
   .grp-title { position: absolute; font-size: 7pt; color: #444; white-space: nowrap; }
   .grp-inst { position: absolute; font-size: 9pt; font-style: italic; line-height: 4mm; color: #222; }
   .bub {

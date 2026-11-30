@@ -7,6 +7,7 @@
 // allowlist. Rationale for not re-deriving the whole session: see the PR.
 
 import { parseCalcSpec } from './quizCalculated';
+import { inEditorOrder, keepsOptionOrder } from './quizChoiceOrder';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import { randomUUID } from 'crypto';
@@ -319,6 +320,8 @@ interface KeyQuestion {
   timeLimit?: number;
   correctAnswer?: string;
   incorrectAnswers?: string[];
+  optionOrder?: unknown;
+  keepOptionOrder?: unknown;
   matchingDistractors?: string[];
   orderingImages?: string[];
   answerImages?: { text?: unknown; url?: unknown }[];
@@ -492,19 +495,26 @@ export function publicQuestionFromKey(q: KeyQuestion): Record<string, unknown> {
   };
   const promptAudio = publicPromptAudio(q.promptAudio);
   if (promptAudio) base.promptAudio = promptAudio;
+  if (keepsOptionOrder(q)) base.keepOptionOrder = true;
   if (q.type === 'MC') {
     const english = [q.correctAnswer ?? '', ...(q.incorrectAnswers ?? [])];
-    const choices = shuffled(english.filter(Boolean));
+    const options = english.filter(Boolean);
+    const choices = keepsOptionOrder(q)
+      ? inEditorOrder(q, options)
+      : shuffled(options);
     base.choices = choices;
     const images = imagesForLabels(choices, q.answerImages);
     if (images) base.choiceImages = images;
   } else if (q.type === 'MA') {
     // Right options then wrong (utils/quizMultiAnswer multiAnswerOptions), shuffled so neither side shows.
     const nonBlank = (s: string) => s.trim().length > 0;
-    const choices = shuffled([
+    const options = [
       ...(q.correctAnswer ?? '').split('|').filter(nonBlank),
       ...(q.incorrectAnswers ?? []).filter((s) => !!s && nonBlank(s)),
-    ]);
+    ];
+    const choices = keepsOptionOrder(q)
+      ? inEditorOrder(q, options)
+      : shuffled(options);
     base.choices = choices;
     const images = imagesForLabels(choices, q.answerImages);
     if (images) base.choiceImages = images;

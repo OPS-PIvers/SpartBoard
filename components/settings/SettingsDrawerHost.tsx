@@ -519,9 +519,7 @@ export const SettingsDrawerHost: React.FC = () => {
           ? t(placement.announcementKey)
           : ''}
       </div>
-      <WidgetAccentContext
-        value={widgetDialogAccent(widget.type, canAccessFeature)}
-      >
+      <WidgetAccentContext value={widgetDialogAccent(widget.type)}>
         <SettingsDrawer
           widget={widget}
           title={getTitle(widget, permission)}

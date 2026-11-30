@@ -1,23 +1,10 @@
 import React from 'react';
 import type { CustomRenderCtx } from '@/components/settings/schema/types';
-import { ManagedNotice } from '@/components/settings/ManagedNotice';
-import { useProjectsWidgetSettings } from '@/hooks/useProjectsWidgetSettings';
 import { tourAttr } from '@/config/tourAnchors';
 
 export const ProjectsLibraryField: React.FC<{ ctx: CustomRenderCtx }> = ({
   ctx,
 }) => {
-  const { enabled } = useProjectsWidgetSettings();
-
-  if (!enabled) {
-    return (
-      <ManagedNotice
-        ctx={ctx}
-        text={ctx.t('widgetSettings.projects.rolloutOff')}
-      />
-    );
-  }
-
   return (
     <button
       id={ctx.id}

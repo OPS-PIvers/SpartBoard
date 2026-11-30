@@ -2680,6 +2680,11 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
+  'quiz-editor.choice-shuffle': {
+    label: 'Allow shuffled answer options checkbox in the Quiz editor',
+    perWidgetType: true,
+    panel: true,
+  },
   'quiz-editor.fib-blank': {
     label: 'Blank N answer input in the Quiz editor',
     perField: true,
@@ -3222,6 +3227,11 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
+  'quiz-editor.section-order': {
+    label: '"Question order" menu, section in the Quiz editor',
+    perWidgetType: true,
+    panel: true,
+  },
   'quiz-editor.section-stop': {
     label: '"After this section" menu in the Quiz editor',
     perWidgetType: true,
@@ -3589,6 +3599,16 @@ export const TOUR_ANCHORS = {
   },
   'quiz-import.paper-answer-blank': {
     label: 'Blank answer in Quiz import, by item',
+    perField: true,
+    panel: true,
+  },
+  'quiz-import.paper-score': {
+    label: 'Score field for a doubtful score row in Quiz import, by item',
+    perField: true,
+    panel: true,
+  },
+  'quiz-import.paper-score-ungraded': {
+    label: 'Ungraded button for a doubtful score row in Quiz import, by item',
     perField: true,
     panel: true,
   },
@@ -4207,6 +4227,17 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
+  'quiz-print.preview-zoom': {
+    label: 'Preview size select in the Quiz widget print',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-print.print-what': {
+    label:
+      'Questions & Responses or Responses only choice in the Quiz widget print',
+    perWidgetType: true,
+    panel: true,
+  },
   'quiz-print.spare-count': {
     label: 'Spare sheets count input in the Quiz widget',
     perWidgetType: true,
@@ -4304,6 +4335,11 @@ export const TOUR_ANCHORS = {
   },
   'quiz-stimuli.picker-text': {
     label: 'Text or word bank text box in the Quiz widget stimulus picker',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-stimuli.picker-name': {
+    label: 'Stimulus name box in the Quiz widget stimulus picker',
     perWidgetType: true,
     panel: true,
   },
@@ -5095,6 +5131,12 @@ export const TOUR_ANCHORS = {
     persists: true,
     panel: true,
   },
+  'quiz-grading.clear-paper-override': {
+    label: 'Clear override of a paper score in the Quiz grader',
+    perWidgetType: true,
+    persists: true,
+    panel: true,
+  },
   'quiz-grading.no-credit': {
     label: 'No credit in the Quiz grader',
     perWidgetType: true,
@@ -5176,6 +5218,11 @@ export const TOUR_ANCHORS = {
     label: 'Level order switch on the full rubric table',
     perWidgetType: true,
     persists: true,
+    panel: true,
+  },
+  'quiz-grading.rubric-table-print': {
+    label: 'Print button on the full rubric table',
+    perWidgetType: true,
     panel: true,
   },
   'quiz-grading.rubric-table-edit': {
@@ -7559,6 +7606,72 @@ export const TOUR_ANCHORS = {
     rows: true,
     rowList: 'classes',
   },
+  'classes.support-staff': {
+    label: 'Support staff button in My Classes',
+    perField: true,
+    panel: true,
+    rows: true,
+    rowList: 'classes',
+  },
+  'support-staff.staff-email': {
+    label: 'Staff email box in the Support staff dialog',
+    panel: true,
+  },
+  'support-staff.search': {
+    label: 'Search students box in the Support staff dialog',
+    panel: true,
+  },
+  'support-staff.add-staff': {
+    label: 'Add support staff button in the Support staff dialog',
+    panel: true,
+  },
+  'support-staff.cancel-add': {
+    label: 'Cancel button for adding support staff in the Support staff dialog',
+    panel: true,
+  },
+  'support-staff.change-staff': {
+    label: 'Change staff member button in the Support staff dialog',
+    panel: true,
+  },
+  'support-staff.student': {
+    label: 'Student checkbox in the Support staff dialog',
+    perField: true,
+    panel: true,
+    rows: true,
+    rowList: 'support-staff-student',
+  },
+  'support-staff.save': {
+    label: 'Add or Save button in the Support staff dialog',
+    persists: true,
+    panel: true,
+  },
+  'support-staff.cancel-edit': {
+    label: 'Cancel button for editing students in the Support staff dialog',
+    panel: true,
+  },
+  'support-staff.edit': {
+    label: 'Edit students button on a staff row in the Support staff dialog',
+    perField: true,
+    panel: true,
+    rows: true,
+    rowList: 'support-staff',
+  },
+  'support-staff.remove': {
+    label: 'Remove button on a staff row in the Support staff dialog',
+    perField: true,
+    panel: true,
+    destructive: true,
+    persists: true,
+  },
+  'support-staff.history': {
+    label: 'Show history button in the Support staff dialog',
+    panel: true,
+  },
+  'support-staff.done': {
+    label: 'Done button in the Support staff dialog',
+    panel: true,
+    closes: 'own',
+  },
   'classes.delete-roster': {
     label: 'Delete class button in My Classes',
     perField: true,
@@ -7905,6 +8018,11 @@ export const TOUR_ANCHORS = {
     perField: true,
     panel: true,
     rowList: 'plc-print-rosters',
+  },
+  'plc-print.print-what': {
+    label:
+      'Questions & Responses or Responses only choice in the teammate print dialog',
+    panel: true,
   },
   'plc-print.spares': {
     label: 'Spares field in the teammate print dialog',

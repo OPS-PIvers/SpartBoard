@@ -188,6 +188,25 @@ describe('handleScoreQuizOnSubmit', () => {
     }
   );
 
+  it('keeps right/wrong when the quiz shows right or wrong on submit', async () => {
+    const docs = world({
+      session: { showRightWrongOnSubmit: true },
+      response: {
+        answers: [
+          { questionId: 'q1', answer: 'Rome', answeredAt: 1 },
+          { questionId: 'q2', answer: 'Azure', answeredAt: 2 },
+        ],
+      },
+    });
+    await expect(
+      handleScoreQuizOnSubmit(makeDb(docs), 'stu', { sessionId: 's1' })
+    ).resolves.toEqual({ score: 50 });
+    expect((docs[RESPONSE].answers as Doc[]).map((a) => a.isCorrect)).toEqual([
+      false,
+      true,
+    ]);
+  });
+
   it('follows a per-student override over the class level', async () => {
     const shown = world({
       response: {

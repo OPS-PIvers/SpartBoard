@@ -400,9 +400,7 @@ const WidgetRendererComponent: React.FC<WidgetRendererProps> = ({
         )
       }
     >
-      <WidgetAccentContext
-        value={widgetDialogAccent(widget.type, canAccessFeature)}
-      >
+      <WidgetAccentContext value={widgetDialogAccent(widget.type)}>
         {finalContent}
       </WidgetAccentContext>
     </DraggableWindow>

@@ -1897,6 +1897,28 @@ describe('handwriting crops', () => {
     expect(entry.sourcePath).toBe(CROP_PATH);
   });
 
+  it.each([
+    'pronunciation-models/model.onnx',
+    `paper_written_crops/other-teacher/${SCAN_ID}/3/${QUESTION_ID}.webp`,
+    `quiz_response_media/other-session/${RESPONSE_KEY}/take.webm`,
+  ])('never deletes a forged sourcePath %s when settling', async (forged) => {
+    const seed = cropSeed({ storagePath: VICTIM_PATH });
+    seed.response!.artifactArchive = {
+      [ARTIFACT_ID]: {
+        archiveStatus: 'failed',
+        driveFileId: 'drive-1',
+        sourcePath: forged,
+      },
+    };
+    const { db } = makeStubDb(seed);
+    const deps = cropDeps(db);
+    await expect(archiveAs(deps, TEACHER_UID)).rejects.toMatchObject({
+      code: 'permission-denied',
+    });
+    expect(deps.statObject).not.toHaveBeenCalledWith(forged);
+    expect(deps.deleteObject).not.toHaveBeenCalled();
+  });
+
   it('refuses a crop when the response has no server-written seat or scan', async () => {
     for (const mutate of [
       (seed: SeedOptions) => delete seed.response!.paperSeat,

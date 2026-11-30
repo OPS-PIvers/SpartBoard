@@ -1,6 +1,7 @@
 // Registry of every global feature: runtime defaults plus its admin row (docs/plans/shipped/ADMIN_ACCESS_PAGES.md D5).
 import type React from 'react';
 import {
+  CircleDot,
   ClipboardList,
   Copy,
   MonitorPlay,
@@ -21,6 +22,7 @@ import {
   Gauge,
   Globe,
   GraduationCap,
+  HandHeart,
   Footprints,
   Languages,
   Layers,
@@ -30,6 +32,7 @@ import {
   Link2,
   ListChecks,
   Hash,
+  Shuffle,
   Mic,
   Music,
   Music2,
@@ -67,7 +70,6 @@ import {
   Users,
   UserCheck,
   CopyX,
-  Palette,
   ImagePlus,
 } from 'lucide-react';
 import type {
@@ -901,6 +903,49 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  // Score bubbles under written boxes, read on scan import (docs/plans/QUIZ_PAPER_SCORE_BUBBLES.md).
+  'paper-score-bubbles': {
+    label: 'Score bubbles on paper',
+    icon: CircleDot,
+    description:
+      'Teachers bubble a score under each written answer on the printed sheet. Scanning the stack fills in those scores.',
+    stage: 'preview',
+    afterLaunch: 'keep',
+    widget: 'quiz',
+    modalLabel: 'Score bubbles on paper',
+    group: 'questions',
+    requires: 'paper-handwritten-responses',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  // Rubric pages with level bubbles on paper tests, read on scan import (docs/plans/QUIZ_PAPER_RUBRIC_PAGES.md).
+  'paper-rubric-pages': {
+    label: 'Rubric pages on paper',
+    icon: ClipboardCheck,
+    description:
+      'Paper tests print a rubric page for each student. Teachers fill one bubble per category. Scanning the stack fills in the rubric.',
+    stage: 'preview',
+    afterLaunch: 'keep',
+    widget: 'quiz',
+    modalLabel: 'Rubric pages on paper',
+    group: 'questions',
+    requires: 'paper-handwritten-responses',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  // Print button on the full rubric table.
+  'rubric-print': {
+    label: 'Print rubrics',
+    icon: Printer,
+    description: 'Teachers print a rubric from the full rubric table.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   // Web tours played on other websites by the Chrome extension (CHROME_EXTENSION.md T12); will gate authoring and /tour/{setId}.
   'web-tours': {
     label: 'Web tours',
@@ -1423,16 +1468,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  'widget-colored-dialogs': {
-    label: 'Widget colors in dialogs',
-    icon: Palette,
-    description: 'Dialogs opened from a widget use its color.',
-    stage: 'preview',
-    afterLaunch: 'retire',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
   'embed-reload': {
     label: 'Embed: Reload button',
     icon: RefreshCw,
@@ -1877,6 +1912,19 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'quiz-keep-option-order': {
+    label: 'Answer order per question',
+    icon: Shuffle,
+    description:
+      'A multiple choice question can keep its answer options in order. The other questions still shuffle.',
+    group: 'questions',
+    stage: 'preview',
+    afterLaunch: 'keep',
+    widget: 'quiz',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'assigned-tab': {
     label: 'Assigned tab',
     icon: ClipboardList,
@@ -1920,6 +1968,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'support-staff': {
+    label: 'Support staff',
+    icon: HandHeart,
+    description:
+      'Teachers add support staff to chosen students in a class. Staff see that work on a Caseload page.',
+    stage: 'preview',
+    afterLaunch: 'keep',
+    category: 'students',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'student-live-tours': {
     label: 'Live tours for students',
     icon: GraduationCap,
@@ -1947,6 +2007,17 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: ListChecks,
     description:
       'A quiz modification group can answer fewer questions. Scores count only those questions.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'quiz-section-order': {
+    label: 'Quiz: section question order',
+    icon: ListChecks,
+    description:
+      'A quiz section can keep its questions in order when the assignment shuffles questions.',
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',
@@ -2046,6 +2117,17 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: RefreshCw,
     description:
       'SpartBoard refreshes itself after an important update. It waits until no one is using the page.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'class-read-aloud': {
+    label: 'Quiz: read aloud for the whole class',
+    icon: Volume2,
+    description:
+      'A Read aloud switch in the quiz Assign steps. It reads the quiz aloud to every student.',
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',
