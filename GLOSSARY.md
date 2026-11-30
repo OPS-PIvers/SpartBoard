@@ -50,6 +50,18 @@ _Avoid_: PLC (for Teams in general), Group (that means joined widgets), My PLCs
 A set of students split up for class work, as in the Randomizer or a roster's saved groups. Always say "student team" when it could be mistaken for a Team.
 _Avoid_: Team (unqualified, when talking about students)
 
+**Support staff**:
+A staff member added to chosen students in another teacher's Class, such as a case manager, EL teacher or para. They see those students' assigned work and results and can set their accommodations and Student versions, and nothing about the Class's other students.
+_Avoid_: co-teacher (that is a second ClassLink teacher of the section, who sees the whole Class), case manager (too narrow), aide, collaborator
+
+**Caseload**:
+The page listing a Support staff member's students across every Class, with each student's assigned work and accommodations.
+_Avoid_: My students, roster (that is a Class's student list)
+
+**Student version**:
+A Support staff member's rewrite of a question's text or stimuli for one or more of their students. It sits over the teacher's modified version and never changes the original question.
+_Avoid_: modified version (that is the teacher's one shared version), modification, alternate question
+
 **District library**:
 Quizzes and question banks that admins publish to chosen buildings, grades or teachers. A teacher's copy stays linked to it, so an admin's correction reaches every copy.
 _Avoid_: assessment library, shared library, admin library
