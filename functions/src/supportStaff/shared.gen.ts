@@ -126,3 +126,86 @@ export function schoolYearOf(ms: number): string {
   const start = d.getUTCMonth() >= 7 ? y : y - 1;
   return `${start}-${String((start + 1) % 100).padStart(2, '0')}`;
 }
+
+/** S16: a picture (in the author's own Drive, shared by link) or a reading passage. */
+export interface StudentVersionStimulus {
+  id: string;
+  type: 'image' | 'text';
+  /** image only; the url is rebuilt from it server-side. */
+  driveFileId?: string;
+  /** text only: the passage. */
+  text?: string;
+}
+
+/** What a Student version replaces; `text` null keeps the wording, empty `stimuli` keeps the stimuli. */
+export interface StudentVersionContent {
+  text: string | null;
+  stimuli: StudentVersionStimulus[];
+}
+
+/** One doc per (quiz, question, student, author) at `studentVersionId`. Functions write it; clients never read it. */
+export interface StudentVersionDoc extends StudentVersionContent {
+  teacherUid: string;
+  quizId: string;
+  questionId: string;
+  studentSourcedId: string;
+  /** The Class the author acted through (staff grants are per Class). */
+  classlinkClassId: string;
+  authorEmail: string;
+  updatedAt: number;
+  schoolYear: string;
+}
+
+export const STUDENT_VERSION_MAX_TEXT = 4000;
+export const STUDENT_VERSION_MAX_STIMULI = 4;
+
+/** S16: when two authors wrote one student's question, the latest save wins (ties go to the lower email). */
+export function pickStudentVersions<
+  T extends Pick<
+    StudentVersionDoc,
+    'questionId' | 'studentSourcedId' | 'authorEmail' | 'updatedAt'
+  >,
+>(docs: readonly T[]): Map<string, T> {
+  const out = new Map<string, T>();
+  for (const d of docs) {
+    const key = `${d.studentSourcedId}\u0000${d.questionId}`;
+    const cur = out.get(key);
+    if (
+      !cur ||
+      d.updatedAt > cur.updatedAt ||
+      (d.updatedAt === cur.updatedAt && d.authorEmail < cur.authorEmail)
+    ) {
+      out.set(key, d);
+    }
+  }
+  return out;
+}
+
+export interface StudentVersionServedStimulus {
+  id: string;
+  type: 'image' | 'text';
+  url: string;
+  text?: string;
+}
+
+/** What the student app gets, by question id: no author, no ids beyond the stimulus ids. */
+export type StudentVersionServed = Record<
+  string,
+  { text: string | null; stimuli: StudentVersionServedStimulus[] }
+>;
+
+/** Direct-render url of a link-shared Drive picture (as `driveImageUrl` builds it). */
+export const studentVersionImageUrl = (driveFileId: string) =>
+  `https://lh3.googleusercontent.com/d/${driveFileId}`;
+
+/** One Student version as the teacher or staff editor lists it. */
+export interface StudentVersionRow extends StudentVersionContent {
+  id: string;
+  questionId: string;
+  studentSourcedId: string;
+  classlinkClassId: string;
+  authorEmail: string;
+  updatedAt: number;
+  /** The one the student gets (latest wins). */
+  inUse: boolean;
+}

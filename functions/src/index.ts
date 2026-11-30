@@ -190,6 +190,13 @@ export {
 export { purgeWritingLogs } from './writingLogPurge';
 export { purgeSupportStaffYear } from './supportStaff/purge';
 export {
+  saveStudentVersionV1,
+  removeStudentVersionV1,
+  listStudentVersionsV1,
+  getMyStudentVersionsV1,
+  markStudentVersionSessionV1,
+} from './supportStaff/studentVersions';
+export {
   setWritingPeerReviewV1,
   writingPeerReviewV1,
 } from './writingPeerReview';

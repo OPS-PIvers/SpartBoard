@@ -293,6 +293,32 @@ export function makeStubFirestore(
           }),
         { where: [] }
       ),
+    getAll: (...refs: StubDocRef[]) => Promise.all(refs.map((r) => r.get())),
+    batch: () => {
+      const pending: Array<() => Promise<void>> = [];
+      const b = {
+        set: (ref: StubDocRef, data: StubData, opts?: { merge?: boolean }) => {
+          pending.push(() => ref.set(data, opts));
+          return b;
+        },
+        create: (ref: StubDocRef, data: StubData) => {
+          pending.push(() => ref.create(data));
+          return b;
+        },
+        update: (ref: StubDocRef, data: StubData) => {
+          pending.push(() => ref.update(data));
+          return b;
+        },
+        delete: (ref: StubDocRef) => {
+          pending.push(() => ref.delete());
+          return b;
+        },
+        commit: async () => {
+          for (const p of pending) await p();
+        },
+      };
+      return b;
+    },
     runTransaction: <T>(fn: (tx: StubTx) => Promise<T>): Promise<T> => {
       if (!serial) return runTx(fn);
       const run = txQueue.then(() => runTx(fn));

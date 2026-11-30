@@ -1,0 +1,552 @@
+// S16-S18, S20: Student versions on Quiz. Only these functions read or write `student_versions`.
+import {
+  onCall,
+  HttpsError,
+  type CallableRequest,
+} from 'firebase-functions/v2/https';
+import { onDocumentCreated } from 'firebase-functions/v2/firestore';
+import type { Firestore } from 'firebase-admin/firestore';
+import * as admin from '../firebaseAdmin';
+import '../functionsInit';
+import { ALLOWED_ORIGINS, computeStudentUid } from '../classlinkShared';
+import { STUDENT_PSEUDONYM_HMAC_SECRET } from '../secrets';
+import { assertViewAsAllowed } from '../viewAsGuard';
+import {
+  STUDENT_VERSIONS_COLLECTION,
+  STUDENT_VERSION_MAX_STIMULI,
+  STUDENT_VERSION_MAX_TEXT,
+  pickStudentVersions,
+  schoolYearOf,
+  studentVersionId,
+  studentVersionImageUrl,
+  type StudentVersionContent,
+  type StudentVersionDoc,
+  type StudentVersionRow,
+  type StudentVersionServed,
+  type StudentVersionStimulus,
+} from './shared.gen';
+import {
+  addLogEntry,
+  assertSupportStaffFeature,
+  loadStaffGrants,
+} from './grants';
+
+const MAX_STUDENTS_PER_SAVE = 40;
+const MAX_PASSAGE = 8000;
+const ID_RE = /^[\w-]{1,64}$/;
+const DRIVE_ID_RE = /^[\w-]{10,200}$/;
+const str = (v: unknown): v is string => typeof v === 'string' && v !== '';
+
+/** Validates editor content; throws on anything else so a bad payload never half-saves. */
+export function sanitizeStudentVersionContent(
+  raw: unknown
+): StudentVersionContent {
+  const bad = (why: string) => new HttpsError('invalid-argument', why);
+  if (typeof raw !== 'object' || raw === null) throw bad('Missing content.');
+  const r = raw as { text?: unknown; stimuli?: unknown };
+  let text: string | null = null;
+  if (r.text !== null && r.text !== undefined) {
+    if (typeof r.text !== 'string') throw bad('Text must be a string.');
+    const t = r.text.trim();
+    if (t.length > STUDENT_VERSION_MAX_TEXT) throw bad('Text is too long.');
+    text = t === '' ? null : t;
+  }
+  const list = r.stimuli ?? [];
+  if (!Array.isArray(list) || list.length > STUDENT_VERSION_MAX_STIMULI) {
+    throw bad('Too many stimuli.');
+  }
+  const seen = new Set<string>();
+  const stimuli: StudentVersionStimulus[] = list.map((s: unknown) => {
+    if (typeof s !== 'object' || s === null) throw bad('Bad stimulus.');
+    const o = s as Record<string, unknown>;
+    if (typeof o.id !== 'string' || !ID_RE.test(o.id) || seen.has(o.id)) {
+      throw bad('Bad stimulus id.');
+    }
+    seen.add(o.id);
+    if (o.type === 'image') {
+      if (
+        typeof o.driveFileId !== 'string' ||
+        !DRIVE_ID_RE.test(o.driveFileId)
+      ) {
+        throw bad('Bad picture.');
+      }
+      return { id: o.id, type: 'image', driveFileId: o.driveFileId };
+    }
+    if (o.type === 'text') {
+      const t = typeof o.text === 'string' ? o.text.trim() : '';
+      if (!t || t.length > MAX_PASSAGE) throw bad('Bad passage.');
+      return { id: o.id, type: 'text', text: t };
+    }
+    throw bad('Bad stimulus type.');
+  });
+  if (text === null && stimuli.length === 0) throw bad('Nothing to save.');
+  return { text, stimuli };
+}
+
+/** A live stored version, or null for malformed or last-year docs. */
+export function liveVersion(
+  data: unknown,
+  now: number
+): StudentVersionDoc | null {
+  if (typeof data !== 'object' || data === null) return null;
+  const d = data as Partial<StudentVersionDoc>;
+  if (
+    !str(d.teacherUid) ||
+    !str(d.quizId) ||
+    !str(d.questionId) ||
+    !str(d.studentSourcedId) ||
+    !str(d.authorEmail) ||
+    typeof d.updatedAt !== 'number' ||
+    d.schoolYear !== schoolYearOf(now) ||
+    !Array.isArray(d.stimuli)
+  ) {
+    return null;
+  }
+  return d as StudentVersionDoc;
+}
+
+/** S16: the versions one student gets, latest per question, with no author. */
+export function servedFor(
+  docs: readonly StudentVersionDoc[],
+  studentSourcedId: string
+): StudentVersionServed {
+  const out: StudentVersionServed = {};
+  const mine = docs.filter((d) => d.studentSourcedId === studentSourcedId);
+  for (const d of pickStudentVersions(mine).values()) {
+    out[d.questionId] = {
+      text: d.text,
+      stimuli: d.stimuli.map((s) =>
+        s.type === 'image'
+          ? {
+              id: s.id,
+              type: 'image',
+              url: studentVersionImageUrl(s.driveFileId ?? ''),
+            }
+          : { id: s.id, type: 'text', url: '', text: s.text ?? '' }
+      ),
+    };
+  }
+  return out;
+}
+
+interface Caller {
+  uid: string;
+  email: string;
+}
+
+async function staffCaller(request: CallableRequest): Promise<Caller> {
+  await assertViewAsAllowed(request, { outward: true });
+  const auth = request.auth;
+  if (!auth) throw new HttpsError('unauthenticated', 'Sign in required.');
+  const email = auth.token.email;
+  // Students share the staff domain, so the role claim is what keeps them out.
+  if (
+    !email ||
+    auth.token.studentRole === true ||
+    auth.token.email_verified !== true
+  ) {
+    throw new HttpsError('permission-denied', 'Staff account required.');
+  }
+  const db = admin.firestore();
+  await assertSupportStaffFeature(db, email, auth.uid);
+  return { uid: auth.uid, email: email.trim().toLowerCase() };
+}
+
+const versionsCol = (db: Firestore) =>
+  db.collection(STUDENT_VERSIONS_COLLECTION);
+
+async function quizSessionIds(
+  db: Firestore,
+  teacherUid: string,
+  quizId: string
+): Promise<string[]> {
+  const snap = await db
+    .collection('users')
+    .doc(teacherUid)
+    .collection('quiz_assignments')
+    .where('quizId', '==', quizId)
+    .get();
+  return snap.docs.map((d) => d.id);
+}
+
+/** The teacher owns a ClassLink (or dev mock) roster for this Class. */
+async function assertTeacherClass(
+  db: Firestore,
+  teacherUid: string,
+  classlinkClassId: string
+): Promise<void> {
+  const rosters = db.collection('users').doc(teacherUid).collection('rosters');
+  const [a, b] = await Promise.all([
+    rosters.where('classlinkClassId', '==', classlinkClassId).limit(1).get(),
+    rosters.where('testClassId', '==', classlinkClassId).limit(1).get(),
+  ]);
+  if (a.empty && b.empty) {
+    throw new HttpsError('permission-denied', 'Not your Class.');
+  }
+}
+
+/**
+ * Staff (S3, S4): the students they hold live grants for in this Class, and only when
+ * this quiz is assigned to one of those grants' rosters.
+ */
+async function staffStudentsForQuiz(
+  db: Firestore,
+  staffEmail: string,
+  teacherUid: string,
+  classlinkClassId: string,
+  quizId: string,
+  now: number
+): Promise<Set<string>> {
+  const grants = (await loadStaffGrants(db, staffEmail, now)).filter(
+    (g) =>
+      g.teacherUid === teacherUid && g.classlinkClassId === classlinkClassId
+  );
+  if (grants.length === 0) {
+    throw new HttpsError('permission-denied', 'Not attached to this Class.');
+  }
+  const rosterIds = new Set(grants.map((g) => g.rosterId));
+  const ids = await quizSessionIds(db, teacherUid, quizId);
+  const sessions = ids.length
+    ? await db.getAll(
+        ...ids.map((id) => db.collection('quiz_sessions').doc(id))
+      )
+    : [];
+  const assigned = sessions.some((s) => {
+    const r: unknown = s.get('rosterIds');
+    return (
+      s.get('teacherUid') === teacherUid &&
+      Array.isArray(r) &&
+      r.some((id) => typeof id === 'string' && rosterIds.has(id))
+    );
+  });
+  if (!assigned) {
+    throw new HttpsError(
+      'permission-denied',
+      'This quiz is not assigned to your students.'
+    );
+  }
+  return new Set(grants.map((g) => g.studentSourcedId));
+}
+
+/** Marks the teacher's sessions of this quiz so their students ask for Student versions. */
+async function markSessions(db: Firestore, teacherUid: string, quizId: string) {
+  const ids = await quizSessionIds(db, teacherUid, quizId);
+  const batch = db.batch();
+  for (const id of ids) {
+    batch.set(
+      db.collection('quiz_sessions').doc(id),
+      { hasStudentVersions: true },
+      { merge: true }
+    );
+  }
+  if (ids.length) await batch.commit();
+}
+
+function parseIds(raw: unknown, field: string): string[] {
+  if (
+    !Array.isArray(raw) ||
+    raw.length === 0 ||
+    raw.length > MAX_STUDENTS_PER_SAVE
+  ) {
+    throw new HttpsError('invalid-argument', `Bad ${field}.`);
+  }
+  const out = [...new Set(raw)];
+  if (
+    !out.every(
+      (s): s is string => typeof s === 'string' && s !== '' && s.length < 300
+    )
+  ) {
+    throw new HttpsError('invalid-argument', `Bad ${field}.`);
+  }
+  return out;
+}
+
+function needStr(raw: unknown, field: string): string {
+  if (typeof raw !== 'string' || raw === '' || raw.length > 300) {
+    throw new HttpsError('invalid-argument', `Bad ${field}.`);
+  }
+  return raw;
+}
+
+export async function handleSaveStudentVersion(
+  db: Firestore,
+  caller: Caller,
+  data: Record<string, unknown>,
+  now: number
+): Promise<{ saved: number }> {
+  const teacherUid = needStr(data.teacherUid, 'teacherUid');
+  const classlinkClassId = needStr(data.classlinkClassId, 'classlinkClassId');
+  const quizId = needStr(data.quizId, 'quizId');
+  const questionId = needStr(data.questionId, 'questionId');
+  const students = parseIds(data.studentSourcedIds, 'studentSourcedIds');
+  const content = sanitizeStudentVersionContent(data.content);
+  if (caller.uid === teacherUid) {
+    await assertTeacherClass(db, teacherUid, classlinkClassId);
+  } else {
+    const attached = await staffStudentsForQuiz(
+      db,
+      caller.email,
+      teacherUid,
+      classlinkClassId,
+      quizId,
+      now
+    );
+    if (!students.every((s) => attached.has(s))) {
+      throw new HttpsError(
+        'permission-denied',
+        'Not attached to this student.'
+      );
+    }
+  }
+  const batch = db.batch();
+  for (const sid of students) {
+    const doc: StudentVersionDoc = {
+      ...content,
+      teacherUid,
+      quizId,
+      questionId,
+      studentSourcedId: sid,
+      classlinkClassId,
+      authorEmail: caller.email,
+      updatedAt: now,
+      schoolYear: schoolYearOf(now),
+    };
+    batch.set(
+      versionsCol(db).doc(
+        studentVersionId(quizId, questionId, sid, caller.email)
+      ),
+      doc
+    );
+    addLogEntry(db, batch, {
+      action: 'student-version-saved',
+      actorEmail: caller.email,
+      at: now,
+      staffEmail: caller.uid === teacherUid ? null : caller.email,
+      teacherUid,
+      classlinkClassId,
+      studentSourcedId: sid,
+      detail: { quizId, questionId },
+    });
+  }
+  await batch.commit();
+  await markSessions(db, teacherUid, quizId);
+  return { saved: students.length };
+}
+
+export async function handleRemoveStudentVersion(
+  db: Firestore,
+  caller: Caller,
+  data: Record<string, unknown>,
+  now: number
+): Promise<{ removed: boolean }> {
+  const id = needStr(data.versionId, 'versionId');
+  const ref = versionsCol(db).doc(id);
+  const snap = await ref.get();
+  const v = liveVersion(snap.data(), now);
+  if (!v) return { removed: false };
+  // S17: the teacher removes any version on their quiz; staff remove their own.
+  if (v.teacherUid !== caller.uid && v.authorEmail !== caller.email) {
+    throw new HttpsError('permission-denied', 'Not yours to remove.');
+  }
+  const batch = db.batch();
+  batch.delete(ref);
+  addLogEntry(db, batch, {
+    action: 'student-version-removed',
+    actorEmail: caller.email,
+    at: now,
+    staffEmail:
+      v.teacherUid === caller.uid
+        ? v.authorEmail === caller.email
+          ? null
+          : v.authorEmail
+        : caller.email,
+    teacherUid: v.teacherUid,
+    classlinkClassId: v.classlinkClassId,
+    studentSourcedId: v.studentSourcedId,
+    detail: { quizId: v.quizId, questionId: v.questionId },
+  });
+  await batch.commit();
+  return { removed: true };
+}
+
+export async function handleListStudentVersions(
+  db: Firestore,
+  caller: Caller,
+  data: Record<string, unknown>,
+  now: number
+): Promise<{ versions: StudentVersionRow[] }> {
+  const teacherUid = needStr(data.teacherUid, 'teacherUid');
+  const quizId = needStr(data.quizId, 'quizId');
+  let visible: (sid: string) => boolean = () => true;
+  if (caller.uid !== teacherUid) {
+    const attached = await staffStudentsForQuiz(
+      db,
+      caller.email,
+      teacherUid,
+      needStr(data.classlinkClassId, 'classlinkClassId'),
+      quizId,
+      now
+    );
+    visible = (sid) => attached.has(sid);
+  }
+  const snap = await versionsCol(db)
+    .where('teacherUid', '==', teacherUid)
+    .where('quizId', '==', quizId)
+    .get();
+  const docs: { id: string; v: StudentVersionDoc }[] = [];
+  for (const d of snap.docs) {
+    const v = liveVersion(d.data(), now);
+    if (v && visible(v.studentSourcedId)) docs.push({ id: d.id, v });
+  }
+  const winners = new Set(pickStudentVersions(docs.map((d) => d.v)).values());
+  return {
+    versions: docs.map(({ id, v }) => ({
+      id,
+      questionId: v.questionId,
+      studentSourcedId: v.studentSourcedId,
+      classlinkClassId: v.classlinkClassId,
+      authorEmail: v.authorEmail,
+      updatedAt: v.updatedAt,
+      text: v.text,
+      stimuli: v.stimuli,
+      inUse: winners.has(v),
+    })),
+  };
+}
+
+const servedDocId = (sessionId: string, uid: string) =>
+  `served__${sessionId}__${uid}`;
+
+/**
+ * The calling student's versions for one session. S18: frozen at the first call after
+ * they join, so work in progress never changes; versions saved after they joined are left out.
+ */
+export async function handleGetMyStudentVersions(
+  db: Firestore,
+  studentUid: string,
+  sessionId: string,
+  hmacSecret: string,
+  now: number
+): Promise<{ versions: StudentVersionServed }> {
+  const servedRef = versionsCol(db).doc(servedDocId(sessionId, studentUid));
+  const session = await db.collection('quiz_sessions').doc(sessionId).get();
+  const teacherUid: unknown = session.get('teacherUid');
+  const quizId: unknown = session.get('quizId');
+  if (!str(teacherUid) || !str(quizId)) return { versions: {} };
+  const [served, response] = await Promise.all([
+    servedRef.get(),
+    session.ref.collection('responses').doc(studentUid).get(),
+  ]);
+  if (served.exists && served.get('schoolYear') === schoolYearOf(now)) {
+    return { versions: (served.get('versions') as StudentVersionServed) ?? {} };
+  }
+  const snap = await versionsCol(db)
+    .where('teacherUid', '==', teacherUid)
+    .where('quizId', '==', quizId)
+    .get();
+  const joinedAt: unknown = response.get('joinedAt');
+  const startedAt =
+    response.exists && typeof joinedAt === 'number' ? joinedAt : null;
+  const docs = snap.docs
+    .map((d) => liveVersion(d.data(), now))
+    .filter((v): v is StudentVersionDoc => v !== null)
+    .filter((v) => startedAt === null || v.updatedAt <= startedAt)
+    .filter(
+      (v) => computeStudentUid(v.studentSourcedId, hmacSecret) === studentUid
+    );
+  const sid = docs[0]?.studentSourcedId;
+  const versions = sid ? servedFor(docs, sid) : {};
+  if (response.exists) {
+    await servedRef
+      .create({
+        servedFor: sessionId,
+        studentUid,
+        versions,
+        at: now,
+        schoolYear: schoolYearOf(now),
+      })
+      .catch(() => undefined);
+    const again = await servedRef.get();
+    return {
+      versions: (again.get('versions') as StudentVersionServed) ?? versions,
+    };
+  }
+  return { versions };
+}
+
+const callableOpts = {
+  cors: ALLOWED_ORIGINS,
+  memory: '256MiB' as const,
+  invoker: 'public',
+};
+
+export const saveStudentVersionV1 = onCall(callableOpts, async (request) => {
+  const caller = await staffCaller(request);
+  return handleSaveStudentVersion(
+    admin.firestore(),
+    caller,
+    (request.data ?? {}) as Record<string, unknown>,
+    Date.now()
+  );
+});
+
+export const removeStudentVersionV1 = onCall(callableOpts, async (request) => {
+  const caller = await staffCaller(request);
+  return handleRemoveStudentVersion(
+    admin.firestore(),
+    caller,
+    (request.data ?? {}) as Record<string, unknown>,
+    Date.now()
+  );
+});
+
+export const listStudentVersionsV1 = onCall(callableOpts, async (request) => {
+  const caller = await staffCaller(request);
+  return handleListStudentVersions(
+    admin.firestore(),
+    caller,
+    (request.data ?? {}) as Record<string, unknown>,
+    Date.now()
+  );
+});
+
+export const getMyStudentVersionsV1 = onCall(
+  { ...callableOpts, secrets: [STUDENT_PSEUDONYM_HMAC_SECRET] },
+  async (request) => {
+    const auth = request.auth;
+    // Only ClassLink students have a pseudonym uid a version can be matched to.
+    if (!auth || auth.token.studentRole !== true) return { versions: {} };
+    const sessionId = needStr(
+      (request.data as { sessionId?: unknown })?.sessionId,
+      'sessionId'
+    );
+    const secret = STUDENT_PSEUDONYM_HMAC_SECRET.value();
+    if (!secret)
+      throw new HttpsError('internal', 'Server configuration missing.');
+    return handleGetMyStudentVersions(
+      admin.firestore(),
+      auth.uid,
+      sessionId,
+      secret,
+      Date.now()
+    );
+  }
+);
+
+/** A new run of a quiz that already has Student versions gets the marker too. */
+export const markStudentVersionSessionV1 = onDocumentCreated(
+  { document: 'quiz_sessions/{sessionId}', memory: '256MiB' },
+  async (event) => {
+    const data = event.data?.data();
+    if (!data || !str(data.teacherUid) || !str(data.quizId)) return;
+    const db = admin.firestore();
+    const hit = await versionsCol(db)
+      .where('teacherUid', '==', data.teacherUid)
+      .where('quizId', '==', data.quizId)
+      .limit(1)
+      .get();
+    if (!hit.empty) {
+      await event.data?.ref.set({ hasStudentVersions: true }, { merge: true });
+    }
+  }
+);
