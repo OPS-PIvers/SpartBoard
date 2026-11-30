@@ -248,9 +248,17 @@ export type RecorderPageMessage =
       url: string;
       n: number;
       retake: boolean;
+      /** The Page bar waits for a check started with `stopAt` to reach the step, instead of opening `url` now. */
+      play?: true;
     }
   /** Opens `url` in the tour's site tab with the Page bar to record new steps; `n` is the step they go after, 0 for the start. */
-  | { type: 'recorder/record'; setId: string; url: string; n: number }
+  | {
+      type: 'recorder/record';
+      setId: string;
+      url: string;
+      n: number;
+      play?: true;
+    }
   /** Sent before attach: the protocol this page reviews; older extensions ignore it. */
   | { type: 'recorder/hello'; setId: string; protocol: number };
 
@@ -284,9 +292,15 @@ export function parseRecorderPageMessage(
     STEP_ID.test(msg.stepId)
   )
     return { type: msg.type, setId: msg.setId, stepId: msg.stepId };
+  // `play` is the one optional key: present only as true.
+  const play = msg.play === true;
+  const keysOf = (keys: readonly string[]) =>
+    'play' in msg
+      ? play && hasKeys(msg, [...keys, 'play'])
+      : hasKeys(msg, keys);
   if (
     msg.type === 'recorder/fix' &&
-    hasKeys(msg, ['type', 'setId', 'stepId', 'url', 'n', 'retake']) &&
+    keysOf(['type', 'setId', 'stepId', 'url', 'n', 'retake']) &&
     isStr(msg.stepId, 64) &&
     STEP_ID.test(msg.stepId) &&
     isStr(msg.url, 2000) &&
@@ -303,10 +317,11 @@ export function parseRecorderPageMessage(
       url: msg.url,
       n: msg.n as number,
       retake: msg.retake,
+      ...(play ? { play } : {}),
     };
   if (
     msg.type === 'recorder/record' &&
-    hasKeys(msg, ['type', 'setId', 'url', 'n']) &&
+    keysOf(['type', 'setId', 'url', 'n']) &&
     isStr(msg.url, 2000) &&
     msg.url.startsWith('https://') &&
     Number.isInteger(msg.n) &&
@@ -318,6 +333,7 @@ export function parseRecorderPageMessage(
       setId: msg.setId,
       url: msg.url,
       n: msg.n as number,
+      ...(play ? { play } : {}),
     };
   return null;
 }

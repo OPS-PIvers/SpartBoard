@@ -138,7 +138,7 @@ export async function startWebTour(
   checkRunId?: string
 ): Promise<StartResult> {
   // Only a check may press for itself; a learner's tour never carries what to press.
-  const { press: _press, ...plain } = tour;
+  const { press: _press, fastTo: _fastTo, stopAt: _stopAt, ...plain } = tour;
   const reply = await send(
     checkRunId
       ? {

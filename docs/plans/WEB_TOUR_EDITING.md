@@ -77,7 +77,14 @@ Each is one PR into `dev-paul`.
    - A found step the run leaves to the author says so on the tip: "The check stops here. Press it yourself, or press Next to skip it."
    - A step that is Not found, Weak or Matches more than one offers **Pick the right control**. That press starts the pick in the check's own tab, with the menu or dialog the earlier steps opened still there. The click fixes the step, and the editor runs the check again by itself (`recorder/recheck`), because a changed Target expires the old results (C13). The author stays on the site throughout.
    - The check ends with what it found: "All 14 steps found. 2 fixed on the site." or "12 of 14 steps found."
-     4c. **Not built:** Check from here, and S2 to S4 (playing up to a step for Fix on site and Record from here).
+     4c. **Play up to a step, and Check from here.** S2, and K2's Check from here, at protocol 21 (`PLAY_TO_PROTOCOL`, extension 0.1.62).
+   - Fix on site and Retake on any step after the first play the tour up to it: the fix waits (`play` on `recorder/fix`), a run starts with `stopAt`, hurries through the earlier steps (150 ms each instead of 700) and ends on the step's page, where the Page bar appears on the tab as it stands. Record from here does the same up to the step it records after, or to the tour's end.
+   - Such a run is not a check: nothing is saved as a check run and SpartBoard is not brought forward when it ends.
+   - **Check from here** on a row is a whole check that hurries through the steps before that row (`fastTo`). Every step is still checked, so it can pass the publish gate.
+   - A tour that can't be played (no start page, an older extension) opens the step's own page as before.
+     Changed from the decisions:
+   - S3 (carry on from where the tab is) is not built. Every play starts at the tour's start page; hurrying keeps that short.
+   - S4: a step that can't be found on the way stops the run there, as a check would. The author presses it or Next and the run goes on to the step they asked for. Pick the right control there fixes that step and re-checks the tour; the original fix is asked for again afterwards.
 5. **F1 and F3**, written once the editor has stopped moving.
 
 ## Open

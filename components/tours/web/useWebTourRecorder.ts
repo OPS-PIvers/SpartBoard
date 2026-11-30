@@ -42,6 +42,8 @@ export interface FixSite {
   url: string;
   n: number;
   retake: boolean;
+  /** The bar waits for a run that is playing up to the step (PLAY_TO_PROTOCOL). */
+  play?: true;
 }
 
 /** Opens the recorder port for one web tour draft; each recorded step is saved by `onStep`, then acknowledged. */
@@ -72,7 +74,7 @@ export function useWebTourRecorder({
   /** With `site`, the extension opens the step's page with the Page bar (PAGE_BAR_PROTOCOL). */
   repick: (stepId: string, site?: FixSite) => void;
   /** Records on the site from the Page bar (RECORD_BAR_PROTOCOL); `n` is the step new steps go after. */
-  record: (url: string, n: number) => void;
+  record: (url: string, n: number, play?: true) => void;
 } {
   const [link, setLink] = useState<RecorderLink>('off');
   const port = useRef<ChromePort | null>(null);
@@ -261,7 +263,14 @@ export function useWebTourRecorder({
   );
 
   const record = useCallback(
-    (url: string, n: number) => ask({ type: 'recorder/record', setId, url, n }),
+    (url: string, n: number, play?: true) =>
+      ask({
+        type: 'recorder/record',
+        setId,
+        url,
+        n,
+        ...(play ? { play } : {}),
+      }),
     [setId, ask]
   );
 

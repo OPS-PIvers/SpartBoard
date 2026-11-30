@@ -989,6 +989,51 @@ describe('recorder worker Page bar', () => {
     expect(store['recorder.bar']).toBeUndefined();
   });
 
+  it('holds a fix until the run playing up to its step arrives, then shows the bar on that tab as it stands', async () => {
+    const { worker, chromeFake, store } = await setup();
+    const { post } = await attach(worker);
+    post({ ...fix, play: true });
+    await vi.waitFor(() => expect(store['recorder.waiting']).toBeDefined());
+    // Nothing opens and no bar shows while the tour plays.
+    expect(chromeFake.tabs.create).not.toHaveBeenCalled();
+    expect(store['recorder.bar']).toBeUndefined();
+    expect(store['recorder.pick']).toEqual({ setId: 't1', stepId: 's2' });
+    // Another tour's run arriving is not this fix's.
+    await worker.arrive(33, 'other');
+    expect(store['recorder.bar']).toBeUndefined();
+    await worker.arrive(33, 't1');
+    expect(store['recorder.bar']).toMatchObject({
+      tabId: 33,
+      stepId: 's2',
+      n: 12,
+      armed: false,
+      editorTabId: 4,
+    });
+    expect(store['recorder.waiting']).toBeUndefined();
+    expect(chromeFake.tabs.update).not.toHaveBeenCalled();
+    expect(await worker.siteTabOf('t1')).not.toBeNull();
+  });
+
+  it('holds a recording the same way', async () => {
+    const { worker, store } = await setup();
+    const { post } = await attach(worker);
+    post({
+      type: 'recorder/record',
+      setId: 't1',
+      url: TAB_URL,
+      n: 3,
+      play: true,
+    });
+    await vi.waitFor(() => expect(store['recorder.waiting']).toBeDefined());
+    await worker.arrive(33, 't1');
+    expect(store['recorder.bar']).toMatchObject({
+      tabId: 33,
+      record: true,
+      n: 3,
+      armed: false,
+    });
+  });
+
   it('takes the bar away when its tour closes', async () => {
     const { worker, chromeFake, store } = await setup();
     const { post, close } = await attach(worker);

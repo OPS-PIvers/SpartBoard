@@ -859,6 +859,54 @@ describe('playback controller, check mode (C12)', () => {
     }
   });
 
+  it('hurries through the steps before the one a check was asked to start from', async () => {
+    const h = fakeHost();
+    const c = createPlaybackController(h.host);
+    await c.start({ ...autoStart(), fastTo: 1 });
+    await c.committed(7, 0, 'https://a.example/home');
+    const first = h.lastSeek();
+    expect(first.msg).toMatchObject({ hurry: true });
+    const token = first.msg.token as string;
+    await c.frameReport(7, 0, {
+      type: 'wt:found',
+      token,
+      weak: false,
+      url: '',
+    });
+    await c.frameReport(7, 0, { type: 'wt:auto', token });
+    await c.committed(7, 0, 'https://a.example/course/1');
+    expect(h.lastSeek().msg.hurry).toBeUndefined();
+  });
+
+  it('ends on the page of the step it was playing up to and hands the tab over', async () => {
+    const h = fakeHost();
+    const arrived: unknown[][] = [];
+    const c = createPlaybackController({
+      ...h.host,
+      arrived: (...args) => {
+        arrived.push(args);
+        return Promise.resolve();
+      },
+    });
+    await c.start({ ...autoStart(), stopAt: 1 });
+    await c.committed(7, 0, 'https://a.example/home');
+    const token = h.lastSeek().msg.token as string;
+    await c.frameReport(7, 0, {
+      type: 'wt:found',
+      token,
+      weak: false,
+      url: '',
+    });
+    await c.frameReport(7, 0, { type: 'wt:auto', token });
+    // Step 2 is on another page: nothing is handed over until the site is there.
+    expect(arrived).toEqual([]);
+    await c.committed(7, 0, 'https://a.example/course/1');
+    expect(arrived).toEqual([[7, 'set1']]);
+    expect(await c.isPlaying(7)).toBe(false);
+    // The run was never a check the editor is waiting on.
+    expect(h.posts.some((p) => p.type === 'web-tour/check-end')).toBe(false);
+  });
+
   it('reports a clear find as Found, and Next moves on without a click', async () => {
     const h = fakeHost();
     const c = createPlaybackController(h.host);

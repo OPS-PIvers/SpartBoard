@@ -33,6 +33,8 @@ export interface AheadStep {
 
 /** How long an author's check shows the control it found before doing the step. */
 const AUTO_PRESS_MS = 700;
+/** The pause on a step the run is only passing through. */
+const HURRY_PRESS_MS = 150;
 
 const setNative = (
   el: HTMLInputElement | HTMLTextAreaElement,
@@ -111,6 +113,8 @@ export type FrameCommand =
       ahead?: AheadStep[];
       /** An author's check does this step itself once it is clearly found: what to type or choose, '' for a click or a look. */
       press?: string;
+      /** The step is only on the way to the one the author wants, so it is done with a shorter pause. */
+      hurry?: true;
     } & SeekStep)
   | { type: 'wt:stop' };
 
@@ -323,13 +327,16 @@ export function installFrameSeeker(
   /** Does a clearly found step for an author's check after a moment in which they can see what it is about to press. */
   const autoPress = (el: Element, token: string, value: string) => {
     if (autoTimer !== null) clearTimeout(autoTimer);
-    autoTimer = setTimeout(() => {
-      autoTimer = null;
-      const now = shared.target;
-      if (seek?.token !== token || now?.token !== token || !el.isConnected)
-        return;
-      if (perform(el, seek.action, value)) send({ type: 'wt:auto', token });
-    }, AUTO_PRESS_MS);
+    autoTimer = setTimeout(
+      () => {
+        autoTimer = null;
+        const now = shared.target;
+        if (seek?.token !== token || now?.token !== token || !el.isConnected)
+          return;
+        if (perform(el, seek.action, value)) send({ type: 'wt:auto', token });
+      },
+      seek?.hurry ? HURRY_PRESS_MS : AUTO_PRESS_MS
+    );
   };
 
   const attach = (

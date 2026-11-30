@@ -15,6 +15,7 @@ import {
   ListEnd,
   ListStart,
   RefreshCw,
+  ScanSearch,
   Trash2,
   X,
 } from 'lucide-react';
@@ -76,6 +77,7 @@ import { hubStepsOf, pageUrlOf, startUrlOf, type HubStep } from './webTourHub';
 import {
   PAGE_BAR_PROTOCOL,
   PICK_IN_CHECK_PROTOCOL,
+  PLAY_TO_PROTOCOL,
   RECORD_BAR_PROTOCOL,
 } from './extensionProtocol';
 import { PageField } from './WebConditionFields';
@@ -454,14 +456,14 @@ const WebTourEditorBody: React.FC<{
   });
 
   // The author's own Check tour; a fix picked on the site needs the recorder link open to land.
-  const startCheck = () => {
+  const startCheck = (fromStepId?: string) => {
     fixedOnSite.current = 0;
     if (playProtocol >= PICK_IN_CHECK_PROTOCOL && recorder.link === 'off')
       recorder.connect();
-    void checker.start(latest.current, playProtocol);
+    void checker.start(latest.current, playProtocol, fromStepId);
   };
   // The list's Check tour starts the check once the extension has answered.
-  const beginCheck = useEffectEvent(startCheck);
+  const beginCheck = useEffectEvent(() => startCheck());
   useEffect(() => {
     if (startCheckOnOpen && extensionCanCheck) beginCheck();
   }, [startCheckOnOpen, extensionCanCheck]);
@@ -594,8 +596,20 @@ const WebTourEditorBody: React.FC<{
       (near ? pageUrlOf([near as HubStep], 0) : null) ??
       startUrlOf(hubStepsOf(steps), set.webStartUrl);
     if (!url) return false;
-    recorder.record(url, index + 1);
     setOnSite(true);
+    // The steps up to here are played first, so recording starts where they leave the site.
+    const nextWeb = steps.slice(index + 1).find((s) => s.web);
+    if (playProtocol >= PLAY_TO_PROTOCOL && near && index >= 0) {
+      recorder.record(url, index + 1, true);
+      void checker
+        .playTo(latest.current, playProtocol, nextWeb?.id ?? 'end')
+        .then((playing) => {
+          if (!playing) recorder.record(url, index + 1);
+        });
+      setStatus(`Playing the tour up to step ${index + 1} on the site.`);
+      return true;
+    }
+    recorder.record(url, index + 1);
     setStatus(
       index >= 0
         ? `Opening the site to record after step ${index + 1}.`
@@ -696,7 +710,23 @@ const WebTourEditorBody: React.FC<{
         setStatus("This step's page can't be opened. Set its Step page first.");
         return;
       }
-      recorder.repick(step.id, { url, n: index + 1, retake });
+      const site = { url, n: index + 1, retake };
+      // With earlier steps to do, the tour is played up to this one so its menu or dialog is really there.
+      if (
+        playProtocol >= PLAY_TO_PROTOCOL &&
+        hubStepsOf(steps).findIndex((s) => s.id === step.id) > 0
+      ) {
+        recorder.repick(step.id, { ...site, play: true });
+        void checker
+          .playTo(latest.current, playProtocol, step.id)
+          .then((playing) => {
+            // A tour that can't be played opens the step's own page instead.
+            if (!playing) recorder.repick(step.id, site);
+          });
+        setStatus(`Playing the tour up to step ${index + 1} on the site.`);
+        return;
+      }
+      recorder.repick(step.id, site);
       setStatus(`Opening the site to ${verb} step ${index + 1}.`);
       return;
     }
@@ -1036,6 +1066,18 @@ const WebTourEditorBody: React.FC<{
         icon: Circle,
         onSelect: () => recordFrom(stepId),
       },
+      // The steps before it are hurried through, and every step is still checked.
+      ...(playProtocol >= PLAY_TO_PROTOCOL && index > 0 && canCheck
+        ? [
+            {
+              id: 'check-from',
+              label: 'Check from here',
+              icon: ScanSearch,
+              disabled: checking || busy,
+              onSelect: () => startCheck(stepId),
+            },
+          ]
+        : []),
       {
         id: 'delete',
         label: 'Delete step',
@@ -1045,7 +1087,7 @@ const WebTourEditorBody: React.FC<{
       },
     ],
     notice,
-    onCheck: startCheck,
+    onCheck: () => startCheck(),
     checkDisabled:
       !canCheck || checking || busy || noTarget || steps.length === 0,
     checkHint: canCheck
