@@ -49,10 +49,9 @@ describe('Modal widget accent', () => {
 });
 
 describe('widgetDialogAccent', () => {
-  it('needs the preview flag and a library color', () => {
-    expect(widgetDialogAccent('flashcards', () => true)).toBe('#be185d');
-    expect(widgetDialogAccent('flashcards', () => false)).toBeUndefined();
-    expect(widgetDialogAccent('clock', () => true)).toBeUndefined();
+  it('uses the library color when the widget has one', () => {
+    expect(widgetDialogAccent('flashcards')).toBe('#be185d');
+    expect(widgetDialogAccent('clock')).toBeUndefined();
   });
 });
 
