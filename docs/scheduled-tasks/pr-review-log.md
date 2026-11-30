@@ -5248,3 +5248,13 @@ rather than "no data") is also still open.
   - Ready: #6911, #6916, #6919, #6920 (after the fix).
   - Ready with minor notes: #6915 (no test for the redesign path or for a same-name student hidden by a roster pool group), #6917 (only the `pagehide` trigger has a test), #6918 (the test finds the field by its position among the number fields).
 - Notes: The fix was docs only, so `prettier --check` was the gate; type-check, lint and tests didn't apply.
+
+## 2026-11-30
+
+- PRs reviewed: #6941 (unifier: run 162 log), #6946 (fix(calendar): refetch personal events when the day rolls over), #6947 (fix(dock): reset drag offset when drag-to-collapse is cancelled sideways), #6948 (fix(admin): defuse spreadsheet formulas in poll responses CSV export), #6949 (fix(functions): block all of IPv6 site-local fec0::/10 in the SSRF guard), #6950 (docs: debugger run 139 log).
+- Comments processed: 3, none needing a fix. They were the `claude[bot]` "no issues" summaries on #6946, #6947 and #6949. They're issue comments with no change request, so there was nothing to reply to.
+- Fixes pushed: 0 net. On #6950 (`nightly/debugger-log-2026-11-30`) the four new 2026-11-30 backlog rows lacked the Found and Status cells. I committed the fix (9258869e), but the push was rejected because 770146900 had just landed with the same fix. I merged (d125a08a), and the tree is identical to 770146900. I corrected my PR comment to say so.
+- Reviews posted: 6
+  - Ready: #6946, #6948, #6949.
+  - Ready with minor notes: #6941 (the history row names `claude/kind-johnson-gjtq4o`, not the PR branch), #6947 (the new test copies about 250 lines of Dock mocks and has a stale multi-line comment; no `onPointerCancel` handler, which is out of scope), #6950 (backlog row cells, already fixed on the branch).
+- Notes: Only docs changed, so `prettier --check` was the gate; type-check, lint and tests didn't apply. Next time, fetch the PR branch right before committing a fix.
