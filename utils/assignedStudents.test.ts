@@ -126,4 +126,60 @@ describe('pickedStudents', () => {
       '': ['Adams, Zoe', 'Brooks, Ann', 'Diaz, Dev'],
     });
   });
+
+  it('names the picks of a class run narrowed to one student', () => {
+    const c1 = { ...p1, classlinkClassId: 'cl-1' };
+    const c2 = { ...p2, classlinkClassId: 'cl-2' };
+    const run = {
+      targetMode: 'class' as const,
+      targetStudents: [ref('c')],
+      studentTargetClassIds: ['cl-1'],
+      rosterIds: ['r1'],
+    };
+    const picked = pickedStudents(run, [c1, c2]) ?? fail();
+    expect(picked.classes).toEqual([
+      { rosterId: 'r1', label: 'Period 1', names: ['Brooks, Ann'] },
+    ]);
+    expect(picked.count).toBe(1);
+    expect(pickedClassSizes(picked, undefined, { '': 4 })).toEqual({ '': 1 });
+    const pa = { r1: {} };
+    expect(pickedClassSizes(picked, pa, { r1: 4, '': 4 })).toEqual({
+      '': 1,
+      r1: 1,
+    });
+  });
+
+  it('keeps whole classes whole beside a narrowed one', () => {
+    const c1 = { ...p1, classlinkClassId: 'cl-1' };
+    const c2 = { ...p2, classlinkClassId: 'cl-2' };
+    const picked =
+      pickedStudents(
+        {
+          targetMode: 'class',
+          targetStudents: [ref('c'), ref('d')],
+          studentTargetClassIds: ['cl-1'],
+          rosterIds: ['r1', 'r2'],
+        },
+        [c1, c2]
+      ) ?? fail();
+    expect(picked.classes.map((c) => c.names)).toEqual([['Brooks, Ann']]);
+    expect(picked.wholeRosterIds).toEqual(['r2']);
+    expect(
+      pickedClassSizes(picked, { r1: {}, r2: {} }, { r1: 4, r2: 2 })
+    ).toEqual({ r1: 1, r2: 2 });
+  });
+
+  it('is null for a class run that narrowed nothing', () => {
+    expect(
+      pickedStudents(
+        {
+          targetMode: 'class',
+          targetStudents: [ref('a')],
+          studentTargetClassIds: [],
+          rosterIds: ['r1'],
+        },
+        [p1]
+      )
+    ).toBeNull();
+  });
 });

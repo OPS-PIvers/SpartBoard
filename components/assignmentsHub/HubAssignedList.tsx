@@ -373,7 +373,7 @@ export const HubAssignedList: React.FC<HubAssignedListProps> = ({
           needsGrading: counted?.needsGrading ?? null,
           classSizes:
             picked && showPicked
-              ? pickedClassSizes(picked, run.periodAccess)
+              ? pickedClassSizes(picked, run.periodAccess, classSizes)
               : classSizes,
           bellFor: (access) =>
             todaysBell(access, rosters, featurePermissions, now),
