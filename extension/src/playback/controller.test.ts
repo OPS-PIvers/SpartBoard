@@ -785,6 +785,80 @@ describe('playback controller, check mode (C12)', () => {
     expect(h.focused).toContain(4);
   });
 
+  it('says on the tip why a check that runs itself stopped on a found step', async () => {
+    const h = fakeHost();
+    const c = createPlaybackController(h.host);
+    const start = autoStart();
+    delete start.tour.steps[0].press;
+    await c.start(start);
+    await c.committed(7, 0, 'https://a.example/home');
+    await c.frameReport(7, 0, {
+      type: 'wt:found',
+      token: h.lastSeek().msg.token as string,
+      weak: false,
+      url: '',
+    });
+    expect(h.lastRender()).toMatchObject({
+      check: 'found',
+      checkWait: 'press',
+    });
+  });
+
+  it('offers Pick on a step the check could not find, hands it over and leaves the author on the site', async () => {
+    const h = fakeHost();
+    const picks: unknown[][] = [];
+    const c = createPlaybackController({
+      ...h.host,
+      pickHere: (...args) => {
+        picks.push(args);
+        return Promise.resolve(true);
+      },
+    });
+    await c.start(autoStart());
+    await c.committed(7, 0, 'https://a.example/home');
+    await timeOut(h, c);
+    expect(h.lastRender()).toMatchObject({ check: 'none', canPick: true });
+    await c.overlayAction(7, 0, 'pick');
+    await flush();
+    expect(picks).toEqual([[7, 'set1', 'a', 1]]);
+    expect(await c.isPlaying(7)).toBe(false);
+    // The author is picking on the site, so SpartBoard is not brought forward.
+    expect(h.focused).not.toContain(4);
+  });
+
+  it('keeps the check going when nothing can take a pick', async () => {
+    const h = fakeHost();
+    const c = createPlaybackController({
+      ...h.host,
+      pickHere: () => Promise.resolve(false),
+    });
+    await c.start(autoStart());
+    await c.committed(7, 0, 'https://a.example/home');
+    await timeOut(h, c);
+    await c.overlayAction(7, 0, 'pick');
+    expect(await c.isPlaying(7)).toBe(true);
+  });
+
+  it('never offers Pick in a check the author drives, or on a learner tour', async () => {
+    for (const start of [checkStart(), parsed()]) {
+      const h = fakeHost();
+      const picks: unknown[] = [];
+      const c = createPlaybackController({
+        ...h.host,
+        pickHere: () => {
+          picks.push(1);
+          return Promise.resolve(true);
+        },
+      });
+      await c.start(start);
+      await c.committed(7, 0, 'https://a.example/home');
+      await timeOut(h, c);
+      expect(h.lastRender().canPick).toBeUndefined();
+      await c.overlayAction(7, 0, 'pick');
+      expect(picks).toEqual([]);
+    }
+  });
+
   it('reports a clear find as Found, and Next moves on without a click', async () => {
     const h = fakeHost();
     const c = createPlaybackController(h.host);

@@ -4568,6 +4568,9 @@
     "webCheckWeak": "Coincidencia débil",
     "webCheckAmbiguous": "Coincide con más de uno",
     "webCheckNone": "No encontrado",
+    "webCheckLeft": "La comprobación se detiene aquí. Púlsalo tú o pulsa Siguiente para omitirlo.",
+    "webCheckValue": "La comprobación se detiene aquí. Escríbelo o elígelo tú, o pulsa Siguiente para omitirlo.",
+    "webCheckPick": "Elegir el control correcto",
     "shell": {
       "menu": "Más acciones",
       "play": "Reproducir",

@@ -949,6 +949,46 @@ describe('recorder worker Page bar', () => {
     );
   });
 
+  it('takes a pick from a check in its own tab, then asks the editor to check again', async () => {
+    panel.open = false;
+    const { worker, chromeFake, store, send } = await setup();
+    const { posted } = await attach(worker);
+    chromeFake.tabs.get.mockResolvedValue({
+      id: 21,
+      windowId: 3,
+      active: true,
+      url: TAB_URL,
+    });
+    expect(await worker.fixHere(21, 't1', 's2', 7)).toBe(true);
+    // Pick the right control was the press, so the next click is the fix.
+    expect(store['recorder.bar']).toMatchObject({
+      tabId: 21,
+      stepId: 's2',
+      n: 7,
+      armed: true,
+      recheck: true,
+    });
+    expect(store['recorder.tabId']).toBe(21);
+    expect(await worker.siteTabOf('t1')).toBe(21);
+    await send(click, { tab: SITE, frameId: 0 });
+    await vi.waitFor(() =>
+      expect(posted.at(-1)).toEqual({ type: 'recorder/recheck', setId: 't1' })
+    );
+    expect(posted.at(-2)).toMatchObject({
+      type: 'recorder/repicked',
+      step: { id: 's2' },
+    });
+    expect(store['recorder.bar']).toBeUndefined();
+    // The author stays on the site for the check that follows.
+    expect(chromeFake.tabs.update).not.toHaveBeenCalled();
+  });
+
+  it('takes no pick from a check for a tour no editor has open', async () => {
+    const { worker, store } = await setup();
+    expect(await worker.fixHere(21, 't1', 's2', 7)).toBe(false);
+    expect(store['recorder.bar']).toBeUndefined();
+  });
+
   it('takes the bar away when its tour closes', async () => {
     const { worker, chromeFake, store } = await setup();
     const { post, close } = await attach(worker);

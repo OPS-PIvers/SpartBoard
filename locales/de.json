@@ -4568,6 +4568,9 @@
     "webCheckWeak": "Schwache Übereinstimmung",
     "webCheckAmbiguous": "Passt auf mehr als eines",
     "webCheckNone": "Nicht gefunden",
+    "webCheckLeft": "Die Prüfung hält hier an. Drücke es selbst oder wähle Weiter, um es zu überspringen.",
+    "webCheckValue": "Die Prüfung hält hier an. Gib es selbst ein oder wähle Weiter, um es zu überspringen.",
+    "webCheckPick": "Richtiges Element auswählen",
     "shell": {
       "menu": "Weitere Aktionen",
       "play": "Abspielen",

@@ -5806,6 +5806,9 @@
     "webCheckWeak": "Weak match",
     "webCheckAmbiguous": "Matches more than one",
     "webCheckNone": "Not found",
+    "webCheckLeft": "The check stops here. Press it yourself, or press Next to skip it.",
+    "webCheckValue": "The check stops here. Type or choose it yourself, or press Next to skip it.",
+    "webCheckPick": "Pick the right control",
     "shell": {
       "menu": "More actions",
       "play": "Play",

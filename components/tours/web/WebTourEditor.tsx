@@ -73,7 +73,11 @@ import { useWebTourRecorder, type RecorderLink } from './useWebTourRecorder';
 import { buildTourUrl } from './tourLinks';
 import { useCopyWebTourLink } from './useCopyWebTourLink';
 import { hubStepsOf, pageUrlOf, startUrlOf, type HubStep } from './webTourHub';
-import { PAGE_BAR_PROTOCOL, RECORD_BAR_PROTOCOL } from './extensionProtocol';
+import {
+  PAGE_BAR_PROTOCOL,
+  PICK_IN_CHECK_PROTOCOL,
+  RECORD_BAR_PROTOCOL,
+} from './extensionProtocol';
 import { PageField } from './WebConditionFields';
 import {
   canCheckWebTours,
@@ -202,7 +206,14 @@ const WebTourEditorBody: React.FC<{
   initialStepId?: string;
   startCheck?: boolean;
   startFix?: boolean;
-}> = ({ initial, onClose, onOpen, initialStepId, startCheck, startFix }) => {
+}> = ({
+  initial,
+  onClose,
+  onOpen,
+  initialStepId,
+  startCheck: startCheckOnOpen,
+  startFix,
+}) => {
   const { user, isAdmin, canAccessFeature } = useAuth();
   const canFresh = useCanFreshservice();
   const access = useTourAuthor();
@@ -263,6 +274,8 @@ const WebTourEditorBody: React.FC<{
   // The same step, for the banner that says where new steps go.
   const [recordAt, setRecordAt] = useState<string | null>(null);
   const [notice, setNotice] = useState<TourShellNotice | null>(null);
+  // Steps fixed from the site since the author last started a check, for its closing line.
+  const fixedOnSite = useRef(0);
   // A recording is under way on the site, from its Page bar.
   const [onSite, setOnSite] = useState(false);
   // With the Page bar, the side panel was asked to record instead, for a tour with no page to open yet.
@@ -310,15 +323,21 @@ const WebTourEditorBody: React.FC<{
         recordCheckSuggestion(s, sig, stepId, locator, Date.now(), matcher)
       ),
     onStatus: setStatus,
+    summary: () => {
+      const results = currentCheckResults(latest.current) ?? {};
+      const targeted = latest.current.steps.filter((s) => s.web);
+      const found = targeted.filter((s) => results[s.id] === 'found').length;
+      const fixed = fixedOnSite.current;
+      return [
+        found === targeted.length
+          ? `All ${found} ${found === 1 ? 'step' : 'steps'} found.`
+          : `${found} of ${targeted.length} steps found.`,
+        fixed > 0 ? `${fixed} fixed on the site.` : '',
+      ]
+        .filter(Boolean)
+        .join(' ');
+    },
   });
-
-  // The list's Check tour starts the check once the extension has answered.
-  const beginCheck = useEffectEvent(() => {
-    void checker.start(latest.current, playProtocol);
-  });
-  useEffect(() => {
-    if (startCheck && extensionCanCheck) beginCheck();
-  }, [startCheck, extensionCanCheck]);
 
   const writing = useWebTourWriting({
     set,
@@ -409,6 +428,11 @@ const WebTourEditorBody: React.FC<{
     title: set.title,
     onStep,
     onRepicked,
+    onRecheck: () => {
+      // A step was fixed where the check stopped; the check runs again by itself.
+      fixedOnSite.current += 1;
+      void checker.start(latest.current, playProtocol);
+    },
     onRecordEnded: (added, failed) => {
       setOnSite(false);
       setStatus(
@@ -428,6 +452,19 @@ const WebTourEditorBody: React.FC<{
       );
     },
   });
+
+  // The author's own Check tour; a fix picked on the site needs the recorder link open to land.
+  const startCheck = () => {
+    fixedOnSite.current = 0;
+    if (playProtocol >= PICK_IN_CHECK_PROTOCOL && recorder.link === 'off')
+      recorder.connect();
+    void checker.start(latest.current, playProtocol);
+  };
+  // The list's Check tour starts the check once the extension has answered.
+  const beginCheck = useEffectEvent(startCheck);
+  useEffect(() => {
+    if (startCheckOnOpen && extensionCanCheck) beginCheck();
+  }, [startCheckOnOpen, extensionCanCheck]);
 
   // A link that is gone for good ends a recording on the site, even if its end message never came.
   const siteRecording =
@@ -949,8 +986,7 @@ const WebTourEditorBody: React.FC<{
         const at = steps.findIndex(webStepNeedsText);
         if (at >= 0) select(steps[at].id);
         void writing.run('blanks');
-      } else if (state === 'check')
-        void checker.start(latest.current, playProtocol);
+      } else if (state === 'check') startCheck();
       else if (state === 'publish') publish();
     },
     // Play runs the published tour, so it shows once there is one.
@@ -1009,7 +1045,7 @@ const WebTourEditorBody: React.FC<{
       },
     ],
     notice,
-    onCheck: () => void checker.start(latest.current, playProtocol),
+    onCheck: startCheck,
     checkDisabled:
       !canCheck || checking || busy || noTarget || steps.length === 0,
     checkHint: canCheck

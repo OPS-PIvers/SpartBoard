@@ -9,6 +9,7 @@ const ACTIONS: readonly OverlayAction[] = [
   'start',
   'takeBack',
   'go',
+  'pick',
 ];
 
 /** A frame's clues for a fix: a valid locator without frames, which the step keeps. */
