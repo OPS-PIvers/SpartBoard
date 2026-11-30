@@ -4239,7 +4239,6 @@
         "retry": "Retry",
         "transcribeBlank": "Not blank? Transcribe",
         "useNewScan": "Use new scan",
-        "scoredOnPaper": "Scored on paper",
         "paperScore": "Paper score: {{points}} / {{max}}",
         "clearOverride": "Clear override",
         "awaitingDrive": "Not in Drive yet",
