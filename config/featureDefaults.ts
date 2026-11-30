@@ -22,6 +22,7 @@ import {
   Gauge,
   Globe,
   GraduationCap,
+  HandHeart,
   Footprints,
   Languages,
   Layers,
@@ -914,6 +915,17 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     modalLabel: 'Score bubbles on paper',
     group: 'questions',
     requires: 'paper-handwritten-responses',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  // Print button on the full rubric table.
+  'rubric-print': {
+    label: 'Print rubrics',
+    icon: Printer,
+    description: 'Teachers print a rubric from the full rubric table.',
+    stage: 'preview',
+    afterLaunch: 'retire',
     defaultAccessLevel: 'admin',
     defaultEnabled: true,
     missingDocPublic: false,
@@ -1940,6 +1952,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'support-staff': {
+    label: 'Support staff',
+    icon: HandHeart,
+    description:
+      'Teachers add support staff to chosen students in a class. Staff see that work on a Caseload page.',
+    stage: 'preview',
+    afterLaunch: 'keep',
+    category: 'students',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'student-live-tours': {
     label: 'Live tours for students',
     icon: GraduationCap,
@@ -2077,6 +2101,17 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: RefreshCw,
     description:
       'SpartBoard refreshes itself after an important update. It waits until no one is using the page.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'class-read-aloud': {
+    label: 'Quiz: read aloud for the whole class',
+    icon: Volume2,
+    description:
+      'A Read aloud switch in the quiz Assign steps. It reads the quiz aloud to every student.',
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',

@@ -48,6 +48,7 @@ describe('getQuizAssignPrefill', () => {
       sessionOptions: {
         ...DEFAULT_QUIZ_BEHAVIOR.sessionOptions,
         handRaiseEnabled: false,
+        readAloudAll: false,
       },
     });
   });

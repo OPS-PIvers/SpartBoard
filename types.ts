@@ -12098,6 +12098,8 @@ export type GlobalFeature =
   | 'paper-image-markup'
   /** Score bubbles under written boxes on printed sheets, read on scan import as the grade. */
   | 'paper-score-bubbles'
+  /** Print button on the full rubric table. */
+  | 'rubric-print'
   /** Claude connector: teachers connect Claude to their library (docs/plans/shipped/CLAUDE_CONNECTOR.md). */
   | 'claude-connector'
   /** Guided Learning tools inside the Claude connector; building and Help Center sets stay admin-only. */
@@ -12246,6 +12248,8 @@ export type GlobalFeature =
   /** Live tours on the /subs portal: the help button subs see and the Substitutes audience. */
   | 'subs-live-tours'
   | 'student-live-tours'
+  /** Support staff attached to chosen students, and their Caseload page (docs/plans/SUPPORT_STAFF.md). */
+  | 'support-staff'
   | 'assign-open-check'
   | 'modification-fewer-questions'
   /** Quiz editor: a section can keep its questions in order when the assignment shuffles. */
@@ -12259,7 +12263,9 @@ export type GlobalFeature =
   /** Share with a sub: the teacher picks the days the share opens, and it ends up to 48 hours after. */
   | 'sub-share-dates'
   /** Tabs on a build older than a must-reload release's minimum build reload at a safe moment. */
-  | 'force-reload-stale';
+  | 'force-reload-stale'
+  /** Quiz Assign: a whole-class Read aloud switch; also needs `quiz-read-aloud`. */
+  | 'class-read-aloud';
 
 /** Which paid dictation extras a student's page may use, from `getSpeechToTextAccessV1`. */
 export interface SpeechToTextSettings {
