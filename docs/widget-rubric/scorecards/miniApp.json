@@ -1,16 +1,16 @@
 {
   "$schema": "../scorecard.schema.json",
   "widgetType": "miniApp",
-  "rubricVersion": "1.1.0",
-  "gradedAt": "2026-10-18T15:27:51.812Z",
+  "rubricVersion": "1.2.0",
+  "gradedAt": "2026-11-30T05:06:43.593Z",
   "stale": false,
   "criteria": {
     "I5": {
       "score": null,
       "source": "script",
       "note": "N/A by rule",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:27:51.812Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:43.593Z",
       "stale": false
     },
     "S1": {
@@ -22,106 +22,98 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-miniApp-2026-10-18-after/screenshots/miniApp/envelope-min__empty.png",
-          "scripts/widget-grader/out/loop-miniApp-2026-10-18-after/screenshots/miniApp/envelope-min__typical.png",
-          "scripts/widget-grader/out/loop-miniApp-2026-10-18-after/screenshots/miniApp/envelope-min__stress.png"
+          "scripts/widget-grader/out/loop-miniApp-2026-11-30/screenshots/miniApp/envelope-min__empty.png",
+          "scripts/widget-grader/out/loop-miniApp-2026-11-30/screenshots/miniApp/envelope-min__typical.png",
+          "scripts/widget-grader/out/loop-miniApp-2026-11-30/screenshots/miniApp/envelope-min__stress.png"
         ],
-        "runId": "loop-miniApp-2026-10-18-after"
+        "runId": "loop-miniApp-2026-11-30"
       },
-      "note": "At 150x100 the empty library keeps its full toolbar shrunk to 2.7 px text and 6.84 px tap targets, and the running app shows only a cropped title with its button cut off.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:27:51.812Z",
-      "stale": true
+      "note": "At 150×100 the empty library keeps every toolbar control but shrinks them uniformly to 2.7 px text and 6.8 px tap targets, and the running app shows only a clipped title.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:43.593Z",
+      "stale": false
     },
     "S2": {
-      "score": 1,
+      "score": 3,
       "source": "judge",
       "candidates": {
         "script": null,
-        "judge": 1
+        "judge": 3
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-miniApp-2026-10-18-after/screenshots/miniApp/default__typical.png",
-          "scripts/widget-grader/out/loop-miniApp-2026-10-18-after/screenshots/miniApp/large-1400x900__typical.png",
-          "scripts/widget-grader/out/loop-miniApp-2026-10-18-after/screenshots/miniApp/large-1400x900__stress.png"
+          "scripts/widget-grader/out/loop-miniApp-2026-11-30/screenshots/miniApp/default__typical.png",
+          "scripts/widget-grader/out/loop-miniApp-2026-11-30/screenshots/miniApp/large-1400x900__typical.png",
+          "scripts/widget-grader/out/loop-miniApp-2026-11-30/screenshots/miniApp/large-1400x900__stress.png"
         ],
-        "runId": "loop-miniApp-2026-10-18-after"
+        "runId": "loop-miniApp-2026-11-30"
       },
-      "note": "At 1400x900 the Fraction Tiles title and button stay at default size in the top-left corner and leave the rest of the card blank.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:27:51.812Z",
+      "note": "The app frame fills the whole 1400×900 card and the stress app shows 24 rows instead of 18 at readable line lengths, though the typical app's title and button stay small in the top-left corner.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:43.593Z",
       "stale": false
     },
     "S3": {
-      "score": 1,
+      "score": 2,
       "source": "judge",
       "candidates": {
         "script": null,
-        "judge": 1
+        "judge": 2
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-miniApp-2026-10-18-after/screenshots/miniApp/widest-aspect__typical.png",
-          "scripts/widget-grader/out/loop-miniApp-2026-10-18-after/screenshots/miniApp/widest-aspect__stress.png",
-          "scripts/widget-grader/out/loop-miniApp-2026-10-18-after/screenshots/miniApp/tallest-aspect__typical.png",
-          "scripts/widget-grader/out/loop-miniApp-2026-10-18-after/screenshots/miniApp/tallest-aspect__stress.png"
+          "scripts/widget-grader/out/loop-miniApp-2026-11-30/screenshots/miniApp/widest-aspect__typical.png",
+          "scripts/widget-grader/out/loop-miniApp-2026-11-30/screenshots/miniApp/widest-aspect__stress.png",
+          "scripts/widget-grader/out/loop-miniApp-2026-11-30/screenshots/miniApp/tallest-aspect__typical.png",
+          "scripts/widget-grader/out/loop-miniApp-2026-11-30/screenshots/miniApp/tallest-aspect__stress.png"
         ],
-        "runId": "loop-miniApp-2026-10-18-after"
+        "runId": "loop-miniApp-2026-11-30"
       },
-      "note": "The app keeps the same top-left layout at 1400x350 and 225x900, so the tall shape leaves a large blank band and the stress text clips at the right edge.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:27:51.812Z",
-      "stale": true
+      "note": "The frame fills the wide and tall shapes with no dead bands, but the layout is the same top-left flow at every aspect and the long word clips at 225 px wide.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:43.593Z",
+      "stale": false
     },
     "S4": {
-      "score": 1,
+      "score": 2,
       "source": "script",
       "candidates": {
-        "script": 1
+        "script": 2
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-miniApp-2026-10-18-after/screenshots/miniApp/default__typical.png"
+          "scripts/widget-grader/out/loop-miniApp-2026-11-30/screenshots/miniApp/default__typical.png"
         ],
-        "runId": "loop-miniApp-2026-10-18-after"
+        "runId": "loop-miniApp-2026-11-30"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:27:51.812Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:43.593Z",
       "stale": false
     },
     "S5": {
-      "score": 1,
+      "score": 2,
       "source": "script",
       "candidates": {
-        "script": 1
+        "script": 2
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-miniApp-2026-10-18-after/screenshots/miniApp/default__empty.png",
-          "scripts/widget-grader/out/loop-miniApp-2026-10-18-after/screenshots/miniApp/default__typical.png",
-          "scripts/widget-grader/out/loop-miniApp-2026-10-18-after/screenshots/miniApp/default__stress.png"
+          "scripts/widget-grader/out/loop-miniApp-2026-11-30/screenshots/miniApp/default__empty.png",
+          "scripts/widget-grader/out/loop-miniApp-2026-11-30/screenshots/miniApp/default__typical.png",
+          "scripts/widget-grader/out/loop-miniApp-2026-11-30/screenshots/miniApp/default__stress.png"
         ],
-        "runId": "loop-miniApp-2026-10-18-after"
+        "runId": "loop-miniApp-2026-11-30"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:27:51.812Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:43.593Z",
       "stale": false
     },
     "S6": {
-      "score": 4,
+      "score": null,
       "source": "script",
-      "candidates": {
-        "script": 4
-      },
-      "evidence": {
-        "screenshots": [
-          "scripts/widget-grader/out/loop-miniApp-2026-10-18-after/screenshots/miniApp/envelope-min__empty.png"
-        ],
-        "runId": "loop-miniApp-2026-10-18-after"
-      },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:27:51.812Z",
+      "note": "N/A by rule",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:43.593Z",
       "stale": false
     },
     "S7": {
@@ -133,34 +125,34 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-miniApp-2026-10-18-after/screenshots/miniApp/envelope-min__typical.png",
-          "scripts/widget-grader/out/loop-miniApp-2026-10-18-after/screenshots/miniApp/default__typical.png"
+          "scripts/widget-grader/out/loop-miniApp-2026-11-30/screenshots/miniApp/envelope-min__typical.png",
+          "scripts/widget-grader/out/loop-miniApp-2026-11-30/screenshots/miniApp/default__typical.png"
         ],
-        "runId": "loop-miniApp-2026-10-18-after"
+        "runId": "loop-miniApp-2026-11-30"
       },
-      "note": "The minimum sits at the global 150x100 floor, so the envelope is not set higher than what the content needs.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:27:51.812Z",
+      "note": "The minimum is the global 150×100 floor, so it is not set higher than the content needs, and a running app still shows its title there.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:43.593Z",
       "stale": false
     },
     "S8": {
-      "score": 1,
+      "score": 2,
       "source": "judge",
       "candidates": {
         "script": null,
-        "judge": 1
+        "judge": 2
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-miniApp-2026-10-18-after/screenshots/miniApp/maximized-1920x1080__empty.png",
-          "scripts/widget-grader/out/loop-miniApp-2026-10-18-after/screenshots/miniApp/maximized-1920x1080__typical.png",
-          "scripts/widget-grader/out/loop-miniApp-2026-10-18-after/screenshots/miniApp/maximized-1920x1080__stress.png"
+          "scripts/widget-grader/out/loop-miniApp-2026-11-30/screenshots/miniApp/maximized-1920x1080__empty.png",
+          "scripts/widget-grader/out/loop-miniApp-2026-11-30/screenshots/miniApp/maximized-1920x1080__typical.png",
+          "scripts/widget-grader/out/loop-miniApp-2026-11-30/screenshots/miniApp/maximized-1920x1080__stress.png"
         ],
-        "runId": "loop-miniApp-2026-10-18-after"
+        "runId": "loop-miniApp-2026-11-30"
       },
-      "note": "Maximized shows the same small title and default button in the corner of a blank 1920x1080 screen, with nothing changed for presenting.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:27:51.812Z",
+      "note": "Maximized fills the 1920×1080 screen, but the app title, button and list text stay at card size, so it reads as an enlarged card.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:43.593Z",
       "stale": false
     },
     "I1": {
@@ -171,28 +163,28 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-miniApp-2026-10-18-after/screenshots/miniApp/default__typical.png"
+          "scripts/widget-grader/out/loop-miniApp-2026-11-30/screenshots/miniApp/default__typical.png"
         ],
-        "runId": "loop-miniApp-2026-10-18-after"
+        "runId": "loop-miniApp-2026-11-30"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:27:51.812Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:43.593Z",
       "stale": false
     },
     "I2": {
-      "score": 2,
+      "score": 1,
       "source": "script",
       "candidates": {
-        "script": 2
+        "script": 1
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-miniApp-2026-10-18-after/screenshots/miniApp/default__typical.png"
+          "scripts/widget-grader/out/loop-miniApp-2026-11-30/screenshots/miniApp/default__typical.png"
         ],
-        "runId": "loop-miniApp-2026-10-18-after"
+        "runId": "loop-miniApp-2026-11-30"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:27:51.812Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:43.593Z",
       "stale": false
     },
     "I3": {
@@ -204,13 +196,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-miniApp-2026-10-18-after/screenshots/miniApp/default__typical.png"
+          "scripts/widget-grader/out/loop-miniApp-2026-11-30/screenshots/miniApp/default__typical.png"
         ],
-        "runId": "loop-miniApp-2026-10-18-after"
+        "runId": "loop-miniApp-2026-11-30"
       },
-      "note": "The library controls and the selected-state action bar are all tap targets, and the script found nothing that needs hover or a precise drag.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:27:51.812Z",
+      "note": "The script found no hover-only controls or double-clicks, and the face shows plain tap buttons.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:43.593Z",
       "stale": false
     },
     "I6": {
@@ -222,13 +214,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-miniApp-2026-10-18-after/screenshots/miniApp/default__typical.png"
+          "scripts/widget-grader/out/loop-miniApp-2026-11-30/screenshots/miniApp/default__typical.png"
         ],
-        "runId": "loop-miniApp-2026-10-18-after"
+        "runId": "loop-miniApp-2026-11-30"
       },
-      "note": "The running face shows only an unstyled browser button with no designed pressed or active state, although the library tabs do show a selected state.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:27:51.812Z",
+      "note": "The running app's \"Add a tile\" is an unstyled browser button with no visible pressed or active state from the shared components.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:43.593Z",
       "stale": false
     },
     "I7": {
@@ -239,16 +231,16 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-miniApp-2026-10-18-after/screenshots/miniApp/envelope-min__typical__selected.png",
-          "scripts/widget-grader/out/loop-miniApp-2026-10-18-after/screenshots/miniApp/default__typical__selected.png",
-          "scripts/widget-grader/out/loop-miniApp-2026-10-18-after/screenshots/miniApp/large-1400x900__typical__selected.png",
-          "scripts/widget-grader/out/loop-miniApp-2026-10-18-after/screenshots/miniApp/widest-aspect__typical__selected.png",
-          "scripts/widget-grader/out/loop-miniApp-2026-10-18-after/screenshots/miniApp/tallest-aspect__typical__selected.png"
+          "scripts/widget-grader/out/loop-miniApp-2026-11-30/screenshots/miniApp/envelope-min__typical__selected.png",
+          "scripts/widget-grader/out/loop-miniApp-2026-11-30/screenshots/miniApp/default__typical__selected.png",
+          "scripts/widget-grader/out/loop-miniApp-2026-11-30/screenshots/miniApp/large-1400x900__typical__selected.png",
+          "scripts/widget-grader/out/loop-miniApp-2026-11-30/screenshots/miniApp/widest-aspect__typical__selected.png",
+          "scripts/widget-grader/out/loop-miniApp-2026-11-30/screenshots/miniApp/tallest-aspect__typical__selected.png"
         ],
-        "runId": "loop-miniApp-2026-10-18-after"
+        "runId": "loop-miniApp-2026-11-30"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:27:51.812Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:43.593Z",
       "stale": false
     },
     "V1": {
@@ -260,14 +252,14 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-miniApp-2026-10-18-after/screenshots/miniApp/default__typical.png"
+          "scripts/widget-grader/out/loop-miniApp-2026-11-30/screenshots/miniApp/default__typical.png"
         ],
-        "runId": "loop-miniApp-2026-10-18-after"
+        "runId": "loop-miniApp-2026-11-30"
       },
-      "note": "The library chrome looks modern, but the running face is a default browser button under a plain bold system-font title on bare white, which reads as dated.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:27:51.812Z",
-      "stale": true
+      "note": "The typical face is a bare white card with a default browser button and plain system type, which is clean but dated.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:43.593Z",
+      "stale": false
     },
     "V2": {
       "score": 3,
@@ -278,14 +270,14 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-miniApp-2026-10-18-after/screenshots/miniApp/default__typical.png",
-          "scripts/widget-grader/out/loop-miniApp-2026-10-18-after/screenshots/miniApp/default__stress.png"
+          "scripts/widget-grader/out/loop-miniApp-2026-11-30/screenshots/miniApp/default__typical.png",
+          "scripts/widget-grader/out/loop-miniApp-2026-11-30/screenshots/miniApp/default__stress.png"
         ],
-        "runId": "loop-miniApp-2026-10-18-after"
+        "runId": "loop-miniApp-2026-11-30"
       },
-      "note": "The face is just a title and one Add a tile button, so its purpose is clear at a glance, and every proxy is near zero.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:27:51.812Z",
+      "note": "The face shows only the app title and one button with every proxy near zero, though the stress app is a wall of 18 identical text rows.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:43.593Z",
       "stale": false
     },
     "V3": {
@@ -297,14 +289,14 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-miniApp-2026-10-18-after/screenshots/miniApp/default__typical.png"
+          "scripts/widget-grader/out/loop-miniApp-2026-11-30/screenshots/miniApp/default__typical.png"
         ],
-        "runId": "loop-miniApp-2026-10-18-after"
+        "runId": "loop-miniApp-2026-11-30"
       },
-      "note": "The Fraction Tiles title is clearly primary and the smaller button steps down below it.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:27:51.812Z",
-      "stale": true
+      "note": "The bold app title is the one clear primary element and the small \"Add a tile\" button steps down below it.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:43.593Z",
+      "stale": false
     },
     "V4": {
       "score": 2,
@@ -315,13 +307,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-miniApp-2026-10-18-after/screenshots/miniApp/default__typical.png"
+          "scripts/widget-grader/out/loop-miniApp-2026-11-30/screenshots/miniApp/default__typical.png"
         ],
-        "runId": "loop-miniApp-2026-10-18-after"
+        "runId": "loop-miniApp-2026-11-30"
       },
-      "note": "The library uses shared components with no one-off colors or radii, but the running face shows raw browser controls and the script counts 56 raw controls.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:27:51.812Z",
+      "note": "The library uses the shared LibraryShell set with no one-off colors or radii, but the script counts 55 raw controls and the running app face shows an unstyled native button.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:43.593Z",
       "stale": false
     },
     "V5": {
@@ -332,12 +324,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-miniApp-2026-10-18-after/screenshots/miniApp/default__typical.png"
+          "scripts/widget-grader/out/loop-miniApp-2026-11-30/screenshots/miniApp/default__typical.png"
         ],
-        "runId": "loop-miniApp-2026-10-18-after"
+        "runId": "loop-miniApp-2026-11-30"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:27:51.812Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:43.593Z",
       "stale": false
     },
     "V6": {
@@ -349,14 +341,14 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-miniApp-2026-10-18-after/screenshots/miniApp/default__typical.png"
+          "scripts/widget-grader/out/loop-miniApp-2026-11-30/screenshots/miniApp/default__typical.png"
         ],
-        "runId": "loop-miniApp-2026-10-18-after"
+        "runId": "loop-miniApp-2026-11-30"
       },
-      "note": "There are no copy violations, only lucide icons, and short plain labels such as Import, New App and Add a tile.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:27:51.812Z",
-      "stale": true
+      "note": "Labels are short and plain (Library, In Progress, Completed, Import, Export, New App, Select) with one icon library and no copy violations.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:43.593Z",
+      "stale": false
     },
     "C1": {
       "score": 2,
@@ -367,13 +359,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-miniApp-2026-10-18-after/screenshots/miniApp/default__typical.png"
+          "scripts/widget-grader/out/loop-miniApp-2026-11-30/screenshots/miniApp/default__typical.png"
         ],
-        "runId": "loop-miniApp-2026-10-18-after"
+        "runId": "loop-miniApp-2026-11-30"
       },
-      "note": "The app content is fully teacher-authored, but the face has no visible options for how the app is framed, scaled or presented, and the settings capture shows no drawer to confirm what else can be set.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:27:51.812Z",
+      "note": "The app itself is fully teacher-authored, but the drawer's Settings tab holds only the line \"Manage apps in the main view\" with no choices for how the app runs or shows.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:43.593Z",
       "stale": false
     },
     "C2": {
@@ -381,7 +373,7 @@
       "source": "paul",
       "candidates": {
         "script": null,
-        "judge": 1,
+        "judge": 3,
         "paul": 1
       },
       "evidence": {
@@ -395,21 +387,21 @@
       "stale": false
     },
     "C3": {
-      "score": 3,
+      "score": 2,
       "source": "judge",
       "candidates": {
         "script": null,
-        "judge": 3
+        "judge": 2
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-miniApp-2026-10-18-after/screenshots/miniApp/default__empty.png"
+          "scripts/widget-grader/out/loop-miniApp-2026-11-30/screenshots/miniApp/default__empty.png"
         ],
-        "runId": "loop-miniApp-2026-10-18-after"
+        "runId": "loop-miniApp-2026-11-30"
       },
-      "note": "On first drop the library opens with search, sort, folders and a clean empty state, so it is usable and looks finished.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:27:51.812Z",
+      "note": "The empty widget opens to a finished-looking library, but it has no apps and does nothing until the teacher imports or creates one.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:43.593Z",
       "stale": false
     },
     "C5": {
@@ -421,32 +413,32 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-miniApp-2026-10-18-after/screenshots/miniApp/default__empty.png"
+          "scripts/widget-grader/out/loop-miniApp-2026-11-30/screenshots/miniApp/default__empty.png"
         ],
-        "runId": "loop-miniApp-2026-10-18-after"
+        "runId": "loop-miniApp-2026-11-30"
       },
-      "note": "A scaled empty state shows a box icon, the title No apps saved yet and one sentence pointing to Import or create, with New App and Import buttons in the header.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:27:51.812Z",
+      "note": "The empty state has an icon, the title \"No apps saved yet\" and one sentence naming the next action, with Import and New App buttons on the face.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:43.593Z",
       "stale": false
     },
     "R1": {
-      "score": 2,
+      "score": 3,
       "source": "judge",
       "candidates": {
         "script": null,
-        "judge": 2
+        "judge": 3
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-miniApp-2026-10-18-after/screenshots/miniApp/default__empty.png",
-          "scripts/widget-grader/out/loop-miniApp-2026-10-18-after/screenshots/miniApp/default__typical.png"
+          "scripts/widget-grader/out/loop-miniApp-2026-11-30/screenshots/miniApp/default__empty.png",
+          "scripts/widget-grader/out/loop-miniApp-2026-11-30/screenshots/miniApp/default__typical.png"
         ],
-        "runId": "loop-miniApp-2026-10-18-after"
+        "runId": "loop-miniApp-2026-11-30"
       },
-      "note": "The empty library state is designed, but no loading, error, offline or no-roster views were among the screenshots, so their quality cannot be confirmed.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:27:51.812Z",
+      "note": "The script forced loading, error, offline and no-roster states, and the empty view is a designed shared empty state, with no recovery actions shown.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:43.593Z",
       "stale": false
     },
     "R3": {
@@ -457,12 +449,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-miniApp-2026-10-18-after/screenshots/miniApp/default__typical.png"
+          "scripts/widget-grader/out/loop-miniApp-2026-11-30/screenshots/miniApp/default__typical.png"
         ],
-        "runId": "loop-miniApp-2026-10-18-after"
+        "runId": "loop-miniApp-2026-11-30"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:27:51.812Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:43.593Z",
       "stale": false
     },
     "R4": {
@@ -474,13 +466,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-miniApp-2026-10-18-after/screenshots/miniApp/default__typical.png"
+          "scripts/widget-grader/out/loop-miniApp-2026-11-30/screenshots/miniApp/default__typical.png"
         ],
-        "runId": "loop-miniApp-2026-10-18-after"
+        "runId": "loop-miniApp-2026-11-30"
       },
-      "note": "No student names or protected data appear on the face in the typical fixture.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:27:51.812Z",
+      "note": "The typical face shows only the app title and a button, with no student names or scores.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:43.593Z",
       "stale": false
     },
     "E1": {
@@ -492,13 +484,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-miniApp-2026-10-18-after/screenshots/miniApp/default__typical.png"
+          "scripts/widget-grader/out/loop-miniApp-2026-11-30/screenshots/miniApp/default__typical.png"
         ],
-        "runId": "loop-miniApp-2026-10-18-after"
+        "runId": "loop-miniApp-2026-11-30"
       },
-      "note": "The selected-state bar shows QR and Save As, but nothing on the face shows links to other widgets or to a class roster; proposals: add a link to the active class or Randomizer for student-facing apps, and remove nothing.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:27:51.812Z",
+      "note": "The face shows no link to another widget or to a class, so nothing tells the teacher what the app is connected to.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:43.593Z",
       "stale": false
     },
     "E3": {
@@ -510,12 +502,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-miniApp-2026-10-18-after/screenshots/miniApp/default__typical.png"
+          "scripts/widget-grader/out/loop-miniApp-2026-11-30/screenshots/miniApp/default__typical.png"
         ],
-        "runId": "loop-miniApp-2026-10-18-after"
+        "runId": "loop-miniApp-2026-11-30"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:27:51.812Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:43.593Z",
       "stale": false
     }
   },
@@ -523,30 +515,30 @@
     "G1": {
       "pass": true,
       "evidence": {
-        "runId": "loop-miniApp-2026-10-18-after"
+        "runId": "loop-miniApp-2026-11-30"
       },
-      "gradedAt": "2026-10-18T15:27:51.812Z"
+      "gradedAt": "2026-11-30T05:06:43.593Z"
     },
     "G2": {
       "pass": true,
       "evidence": {
-        "runId": "loop-miniApp-2026-10-18-after"
+        "runId": "loop-miniApp-2026-11-30"
       },
-      "gradedAt": "2026-10-18T15:27:51.812Z"
+      "gradedAt": "2026-11-30T05:06:43.593Z"
     },
     "G3": {
       "pass": true,
       "evidence": {
-        "runId": "loop-miniApp-2026-10-18-after"
+        "runId": "loop-miniApp-2026-11-30"
       },
-      "gradedAt": "2026-10-18T15:27:51.812Z"
+      "gradedAt": "2026-11-30T05:06:43.593Z"
     },
     "G4": {
       "pass": true,
       "evidence": {
-        "runId": "loop-miniApp-2026-10-18-after"
+        "runId": "loop-miniApp-2026-11-30"
       },
-      "gradedAt": "2026-10-18T15:27:51.812Z"
+      "gradedAt": "2026-11-30T05:06:43.593Z"
     }
   }
 }

@@ -6463,6 +6463,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "assign#require-fullscreen",
       "assign#reveal-correct",
       "assign#rewind-on-wrong",
+      "assign#right-wrong-on-submit",
       "assign#score-on-submit",
       "assign#show-explanations",
       "assign#show-right-wrong",
@@ -17320,6 +17321,29 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "quiz-stimuli.picker-text",
     "label": "Text or word bank text box in the Quiz widget stimulus picker",
+    "scope": "widget type",
+    "panel": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.editor.stimulus-picker",
+        "kind": "modal",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-stimuli.attach-toggle:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-stimuli.picker-name",
+    "label": "Stimulus name box in the Quiz widget stimulus picker",
     "scope": "widget type",
     "panel": true,
     "keys": [
@@ -30490,6 +30514,272 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "classes.support-staff",
+    "label": "Support staff button in My Classes",
+    "scope": "field",
+    "panel": true,
+    "row_wildcard": true,
+    "row_list": "classes",
+    "routes": [
+      {
+        "surface": "board.sidebar-classes",
+        "kind": "sidebar",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "support-staff.staff-email",
+    "label": "Staff email box in the Support staff dialog",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.support-staff",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.support-staff:classes"
+        ],
+        "needs": [
+          "class"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "support-staff.search",
+    "label": "Search students box in the Support staff dialog",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.support-staff",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.support-staff:classes"
+        ],
+        "needs": [
+          "class"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "support-staff.add-staff",
+    "label": "Add support staff button in the Support staff dialog",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.support-staff",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.support-staff:classes"
+        ],
+        "needs": [
+          "class"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "support-staff.cancel-add",
+    "label": "Cancel button for adding support staff in the Support staff dialog",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.support-staff",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.support-staff:classes"
+        ],
+        "needs": [
+          "class"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "support-staff.change-staff",
+    "label": "Change staff member button in the Support staff dialog",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.support-staff",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.support-staff:classes"
+        ],
+        "needs": [
+          "class"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "support-staff.student",
+    "label": "Student checkbox in the Support staff dialog",
+    "scope": "field",
+    "panel": true,
+    "row_wildcard": true,
+    "row_list": "support-staff-student",
+    "routes": [
+      {
+        "surface": "board.support-staff",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.support-staff:classes"
+        ],
+        "needs": [
+          "class"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "support-staff.save",
+    "label": "Add or Save button in the Support staff dialog",
+    "scope": "board",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "board.support-staff",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.support-staff:classes"
+        ],
+        "needs": [
+          "class"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "support-staff.cancel-edit",
+    "label": "Cancel button for editing students in the Support staff dialog",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.support-staff",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.support-staff:classes"
+        ],
+        "needs": [
+          "class"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "support-staff.edit",
+    "label": "Edit students button on a staff row in the Support staff dialog",
+    "scope": "field",
+    "panel": true,
+    "row_wildcard": true,
+    "row_list": "support-staff",
+    "routes": [
+      {
+        "surface": "board.support-staff",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.support-staff:classes"
+        ],
+        "needs": [
+          "class"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "support-staff.remove",
+    "label": "Remove button on a staff row in the Support staff dialog",
+    "scope": "field",
+    "panel": true,
+    "destructive": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "board.support-staff",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.support-staff:classes"
+        ],
+        "needs": [
+          "class"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "support-staff.history",
+    "label": "Show history button in the Support staff dialog",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.support-staff",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.support-staff:classes"
+        ],
+        "needs": [
+          "class"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "support-staff.done",
+    "label": "Done button in the Support staff dialog",
+    "scope": "board",
+    "panel": true,
+    "closes": "own",
+    "routes": [
+      {
+        "surface": "board.support-staff",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.support-staff:classes"
+        ],
+        "needs": [
+          "class"
         ]
       }
     ]
@@ -64972,6 +65262,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "sidebar.caseload",
+    "label": "Caseload item in the menu",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board",
+        "kind": "board",
+        "path": [
+          "sidebar.open-menu"
+        ],
+        "reveal": "sidebar.open-menu"
+      }
+    ]
+  },
+  {
     "id": "sidebar.google-drive",
     "label": "Google Drive item in the menu",
     "scope": "board",
@@ -76405,6 +76711,218 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         ],
         "needs": [
           "class"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.close",
+    "label": "Back to board button in the Caseload header",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload"
+        ],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.back",
+    "label": "Back to Caseload button in the Caseload header",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.work-row:caseload#row-0"
+        ],
+        "reveal": "caseload.work-row:caseload#row-0",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.retry",
+    "label": "Try again button on the Caseload page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload"
+        ],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.student-row",
+    "label": "Student row on the Caseload page",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload"
+        ],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.work-row",
+    "label": "Assigned work row on the Caseload page",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload"
+        ],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.status-bucket",
+    "label": "Not started, In progress or Submitted count on Caseload work",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.work-row:caseload#row-0"
+        ],
+        "reveal": "caseload.work-row:caseload#row-0",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.result-row",
+    "label": "Student row in Caseload work results",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.work-row:caseload#row-0"
+        ],
+        "reveal": "caseload.work-row:caseload#row-0",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.answers-toggle",
+    "label": "Show answers button on a Caseload work row",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.work-row:caseload#row-0"
+        ],
+        "reveal": "caseload.work-row:caseload#row-0",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.accommodations-scope",
+    "label": "Applies to class picker for a student's accommodations on Caseload",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.student-row:caseload#row-0"
+        ],
+        "reveal": "caseload.student-row:caseload#row-0",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.accommodations-save",
+    "label": "Save button for a student's accommodations on Caseload",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.student-row:caseload#row-0"
+        ],
+        "reveal": "caseload.student-row:caseload#row-0",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.accommodations-retry",
+    "label": "Try again button when Caseload accommodations fail to load",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.student-row:caseload#row-0"
+        ],
+        "reveal": "caseload.student-row:caseload#row-0",
+        "needs": [
+          "student-data"
         ]
       }
     ]

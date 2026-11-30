@@ -31,6 +31,7 @@ type SessionPublication = Pick<
   | 'scorePublishedAt'
   | 'revealedAnswers'
   | 'showScoreOnSubmit'
+  | 'showRightWrongOnSubmit'
   | 'protection'
 >;
 type ResponsePublication = Pick<
@@ -40,7 +41,9 @@ type ResponsePublication = Pick<
   | 'revealedRubricExamples'
   | 'revealedExplanations'
 > &
-  Partial<Pick<QuizResponse, 'score' | 'status'>>;
+  Partial<Pick<QuizResponse, 'score' | 'status'>> & {
+    answers?: ReadonlyArray<{ isCorrect?: boolean | null }>;
+  };
 
 export const isResultsOverrideExpired = (
   override: QuizResultsOverride,
@@ -89,6 +92,11 @@ export function answersWithoutVerdicts<T extends { isCorrect?: boolean }>(
   });
 }
 
+// An attempt scored before right/wrong on submit was switched on carries no verdicts to show.
+const hasVerdicts = (
+  answers: ReadonlyArray<{ isCorrect?: boolean | null }> | undefined
+) => !!answers?.some((a) => typeof a.isCorrect === 'boolean');
+
 /** What one student may see: an unexpired override wins, else the class setting. */
 export const resolveResultsVisibility = (
   session: SessionPublication | null | undefined,
@@ -126,7 +134,15 @@ export const resolveResultsVisibility = (
       session?.showScoreOnSubmit === true &&
       response?.status === 'completed' &&
       typeof response.score === 'number';
-    return { visibility: scored ? 'score-only' : 'none', source: 'class' };
+    if (!scored) return { visibility: 'none', source: 'class' };
+    return {
+      visibility:
+        session?.showRightWrongOnSubmit === true &&
+        hasVerdicts(response?.answers)
+          ? 'score-and-responses'
+          : 'score-only',
+      source: 'class',
+    };
   }
   return {
     visibility,

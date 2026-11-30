@@ -4350,6 +4350,11 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
+  'quiz-stimuli.picker-name': {
+    label: 'Stimulus name box in the Quiz widget stimulus picker',
+    perWidgetType: true,
+    panel: true,
+  },
   'quiz-stimuli.picker-word-bank-columns': {
     label: 'Word bank Columns switch in the Quiz widget stimulus picker',
     perWidgetType: true,
@@ -7612,6 +7617,72 @@ export const TOUR_ANCHORS = {
     panel: true,
     rows: true,
     rowList: 'classes',
+  },
+  'classes.support-staff': {
+    label: 'Support staff button in My Classes',
+    perField: true,
+    panel: true,
+    rows: true,
+    rowList: 'classes',
+  },
+  'support-staff.staff-email': {
+    label: 'Staff email box in the Support staff dialog',
+    panel: true,
+  },
+  'support-staff.search': {
+    label: 'Search students box in the Support staff dialog',
+    panel: true,
+  },
+  'support-staff.add-staff': {
+    label: 'Add support staff button in the Support staff dialog',
+    panel: true,
+  },
+  'support-staff.cancel-add': {
+    label: 'Cancel button for adding support staff in the Support staff dialog',
+    panel: true,
+  },
+  'support-staff.change-staff': {
+    label: 'Change staff member button in the Support staff dialog',
+    panel: true,
+  },
+  'support-staff.student': {
+    label: 'Student checkbox in the Support staff dialog',
+    perField: true,
+    panel: true,
+    rows: true,
+    rowList: 'support-staff-student',
+  },
+  'support-staff.save': {
+    label: 'Add or Save button in the Support staff dialog',
+    persists: true,
+    panel: true,
+  },
+  'support-staff.cancel-edit': {
+    label: 'Cancel button for editing students in the Support staff dialog',
+    panel: true,
+  },
+  'support-staff.edit': {
+    label: 'Edit students button on a staff row in the Support staff dialog',
+    perField: true,
+    panel: true,
+    rows: true,
+    rowList: 'support-staff',
+  },
+  'support-staff.remove': {
+    label: 'Remove button on a staff row in the Support staff dialog',
+    perField: true,
+    panel: true,
+    destructive: true,
+    persists: true,
+  },
+  'support-staff.history': {
+    label: 'Show history button in the Support staff dialog',
+    panel: true,
+  },
+  'support-staff.done': {
+    label: 'Done button in the Support staff dialog',
+    panel: true,
+    closes: 'own',
   },
   'classes.delete-roster': {
     label: 'Delete class button in My Classes',
@@ -14922,6 +14993,7 @@ export const TOUR_ANCHORS = {
   'sidebar.quick-link': { label: 'Shorten URL button in the top bar' },
   'sidebar.back': { label: 'Back button in the menu', panel: true },
   'sidebar.gradebook': { label: 'Gradebook item in the menu', panel: true },
+  'sidebar.caseload': { label: 'Caseload item in the menu', panel: true },
   'sidebar.google-drive': {
     label: 'Google Drive item in the menu',
     panel: true,
@@ -17819,6 +17891,40 @@ export const TOUR_ANCHORS = {
     label: 'Grades and Data analysis tabs in the gradebook header',
   },
   'gradebook.close': { label: 'Close button in the gradebook header' },
+  'caseload.close': { label: 'Back to board button in the Caseload header' },
+  'caseload.back': {
+    label: 'Back to Caseload button in the Caseload header',
+  },
+  'caseload.retry': { label: 'Try again button on the Caseload page' },
+  'caseload.student-row': {
+    label: 'Student row on the Caseload page',
+    perField: true,
+  },
+  'caseload.work-row': {
+    label: 'Assigned work row on the Caseload page',
+    perField: true,
+  },
+  'caseload.status-bucket': {
+    label: 'Not started, In progress or Submitted count on Caseload work',
+    perField: true,
+  },
+  'caseload.result-row': {
+    label: 'Student row in Caseload work results',
+    perField: true,
+  },
+  'caseload.answers-toggle': {
+    label: 'Show answers button on a Caseload work row',
+    perField: true,
+  },
+  'caseload.accommodations-scope': {
+    label: "Applies to class picker for a student's accommodations on Caseload",
+  },
+  'caseload.accommodations-save': {
+    label: "Save button for a student's accommodations on Caseload",
+  },
+  'caseload.accommodations-retry': {
+    label: 'Try again button when Caseload accommodations fail to load',
+  },
   'gradebook.class-select': {
     label: 'Class dropdown in the gradebook toolbar',
   },

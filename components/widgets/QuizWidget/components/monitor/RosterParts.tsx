@@ -203,6 +203,8 @@ export const RosterRow: React.FC<{
   rowAttrs?: TourAnchorAttrs;
   /** Grays the name, e.g. a roster student who hasn't joined. */
   muted?: boolean;
+  /** Wraps a long name instead of cutting it off. */
+  wrapName?: boolean;
 }> = ({
   name,
   tint = 'bg-white',
@@ -211,6 +213,7 @@ export const RosterRow: React.FC<{
   below,
   rowAttrs,
   muted = false,
+  wrapName = false,
 }) => {
   const line = (
     <>
@@ -219,7 +222,7 @@ export const RosterRow: React.FC<{
         style={{ gap: 'min(6px, 1.5cqmin)' }}
       >
         <p
-          className={`font-sans font-medium truncate ${muted ? 'text-brand-gray-primary' : 'text-brand-gray-dark'}`}
+          className={`font-sans font-medium ${wrapName ? 'min-w-0 wrap-break-word' : 'truncate'} ${muted ? 'text-brand-gray-primary' : 'text-brand-gray-dark'}`}
           style={{ fontSize: 'min(13px, 4.5cqmin)' }}
         >
           {name}
