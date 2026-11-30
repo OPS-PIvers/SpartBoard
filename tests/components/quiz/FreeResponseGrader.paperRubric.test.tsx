@@ -117,7 +117,8 @@ const PAPER_SCORES = [
 const graded = (
   points: number,
   rubricScores: WrittenAnswerGrade['rubricScores'],
-  paperRubric?: typeof PAPER
+  paperRubric?: typeof PAPER,
+  paperScore?: { scanId: string; score: number }
 ) => ({
   ...response(
     'ada',
@@ -130,6 +131,7 @@ const graded = (
       gradedBy: 'teacher-1',
       gradedAt: 1,
       ...(paperRubric ? { paperRubric } : {}),
+      ...(paperScore ? { paperScore } : {}),
     },
   },
 });
@@ -235,6 +237,37 @@ describe('FreeResponseGrader paper rubrics', () => {
         { ...PAPER_SCORES[1], levelId: 'c2b', points: 2 },
       ])
     );
+    expect(screen.queryByRole('button', { name: 'Clear override' })).toBeNull();
+  });
+
+  it('filling a category left blank on paper is not an override', () => {
+    renderGrader(
+      graded(2, [PAPER_SCORES[0]], {
+        scanId: 'scan1',
+        levels: [PAPER.levels[0]],
+      })
+    );
+    expect(screen.queryByRole('button', { name: 'Clear override' })).toBeNull();
+    pickLevel('Solid');
+    expect(screen.queryByRole('button', { name: 'Clear override' })).toBeNull();
+  });
+
+  it('ignores paper levels the rubric no longer has', () => {
+    renderGrader(
+      graded(
+        4,
+        [PAPER_SCORES[0], { ...PAPER_SCORES[1], levelId: 'c2b', points: 2 }],
+        {
+          scanId: 'scan1',
+          levels: [{ criterionId: 'c1', levelId: 'gone' }],
+        }
+      )
+    );
+    expect(screen.queryByRole('button', { name: 'Clear override' })).toBeNull();
+  });
+
+  it('an older paper score never keeps the icon on a rubric question', () => {
+    renderGrader(graded(3, PAPER_SCORES, PAPER, { scanId: 'old', score: 1 }));
     expect(screen.queryByRole('button', { name: 'Clear override' })).toBeNull();
   });
 });

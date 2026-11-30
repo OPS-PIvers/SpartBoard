@@ -137,6 +137,7 @@ import { PaperCropPanel } from '@/components/quiz/paper/PaperCropPanel';
 import { PaperScoreNote } from './PaperScoreNote';
 import {
   paperRubricScores,
+  resolvePaperRubric,
   rubricMatchesPaper,
 } from '@/utils/paperRubricGrade';
 import {
@@ -1394,12 +1395,13 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
       !rubricScoreListsEqual(draftRubricScores, savedGrade?.rubricScores) ||
       markupDirty;
   const paperScore = savedGrade?.paperScore;
-  const paperRubric =
-    effectiveRubric && !isUnavailable ? savedGrade?.paperRubric : undefined;
-  const paperOverridden =
-    (!!paperScore &&
-      parsePoints(pointsInput, maxPoints) !== paperScore.score) ||
-    (!!paperRubric && !rubricMatchesPaper(draftRubricScores, paperRubric));
+  // On a rubric question the bubbled levels are the paper grade; an older bubbled score is ignored.
+  const paperRubric = isUnavailable
+    ? undefined
+    : resolvePaperRubric(effectiveRubric, savedGrade?.paperRubric);
+  const paperOverridden = paperRubric
+    ? !rubricMatchesPaper(draftRubricScores, paperRubric)
+    : !!paperScore && parsePoints(pointsInput, maxPoints) !== paperScore.score;
   const complete = draftCtx ? isGradeComplete(draft, draftCtx) : false;
   const pointsOutOfRange =
     pointsInput.trim() !== '' && parsePoints(pointsInput, maxPoints) === null;

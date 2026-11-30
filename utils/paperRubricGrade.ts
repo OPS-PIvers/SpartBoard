@@ -4,34 +4,44 @@ import type {
   WrittenAnswerRubricScore,
 } from '@/types';
 
-/** True when the picked levels are exactly the bubbled ones, category by category. */
+/** The bubbled levels this rubric still has; undefined when none are left. */
+export function resolvePaperRubric(
+  rubric: Rubric | undefined,
+  paper: PaperRubricScore | undefined
+): PaperRubricScore | undefined {
+  if (!rubric || !paper) return undefined;
+  const levels = paper.levels.filter((l) =>
+    rubric.criteria.some(
+      (c) => c.id === l.criterionId && c.levels.some((x) => x.id === l.levelId)
+    )
+  );
+  return levels.length > 0 ? { scanId: paper.scanId, levels } : undefined;
+}
+
+/** True when every bubbled category still has its bubbled level; categories left blank on paper are the teacher's. */
 export function rubricMatchesPaper(
   scores: readonly WrittenAnswerRubricScore[] | undefined,
   paper: PaperRubricScore
 ): boolean {
-  const picked = scores ?? [];
-  if (picked.length !== paper.levels.length) return false;
-  const bubbled = new Map(paper.levels.map((l) => [l.criterionId, l.levelId]));
-  return picked.every((s) => bubbled.get(s.criterionId) === s.levelId);
+  const picked = new Map((scores ?? []).map((s) => [s.criterionId, s.levelId]));
+  return paper.levels.every((l) => picked.get(l.criterionId) === l.levelId);
 }
 
-/** The bubbled levels as rubric scores in rubric order, keeping any category notes. */
+/** The current scores with each bubbled category put back to its paper level, in rubric order, keeping notes. */
 export function paperRubricScores(
   rubric: Rubric,
   paper: PaperRubricScore,
   current: readonly WrittenAnswerRubricScore[] = []
 ): WrittenAnswerRubricScore[] {
   const bubbled = new Map(paper.levels.map((l) => [l.criterionId, l.levelId]));
-  const notes = new Map(
-    current.filter((s) => s.note).map((s) => [s.criterionId, s.note])
-  );
+  const byCriterion = new Map(current.map((s) => [s.criterionId, s]));
   const out: WrittenAnswerRubricScore[] = [];
   for (const criterion of rubric.criteria) {
-    const level = criterion.levels.find(
-      (l) => l.id === bubbled.get(criterion.id)
-    );
+    const existing = byCriterion.get(criterion.id);
+    const levelId = bubbled.get(criterion.id) ?? existing?.levelId;
+    const level = criterion.levels.find((l) => l.id === levelId);
     if (!level) continue;
-    const note = notes.get(criterion.id);
+    const note = existing?.note;
     out.push({
       criterionId: criterion.id,
       levelId: level.id,

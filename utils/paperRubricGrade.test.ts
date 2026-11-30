@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { Rubric } from '@/types';
-import { paperRubricScores, rubricMatchesPaper } from './paperRubricGrade';
+import {
+  paperRubricScores,
+  resolvePaperRubric,
+  rubricMatchesPaper,
+} from './paperRubricGrade';
 
 const rubric: Rubric = {
   id: 'r1',
@@ -60,7 +64,17 @@ describe('rubricMatchesPaper', () => {
     ).toBe(false);
   });
 
-  it('is an override when a category is added or cleared', () => {
+  it('is an override when a bubbled category is cleared', () => {
+    expect(
+      rubricMatchesPaper(
+        [{ criterionId: 'c2', levelId: 'c2a', points: 1 }],
+        paper
+      )
+    ).toBe(false);
+    expect(rubricMatchesPaper(undefined, paper)).toBe(false);
+  });
+
+  it('leaves categories blank on paper to the teacher', () => {
     const one = { scanId: 's', levels: [paper.levels[0]] };
     expect(
       rubricMatchesPaper(
@@ -70,11 +84,32 @@ describe('rubricMatchesPaper', () => {
         ],
         one
       )
-    ).toBe(false);
-    expect(rubricMatchesPaper([], paper)).toBe(false);
-    expect(rubricMatchesPaper(undefined, { scanId: 's', levels: [] })).toBe(
-      true
-    );
+    ).toBe(true);
+  });
+});
+
+describe('resolvePaperRubric', () => {
+  it('keeps only levels the rubric still has', () => {
+    expect(
+      resolvePaperRubric(rubric, {
+        scanId: 's',
+        levels: [
+          { criterionId: 'c1', levelId: 'gone' },
+          { criterionId: 'c2', levelId: 'c2b' },
+          { criterionId: 'x', levelId: 'c2b' },
+        ],
+      })
+    ).toEqual({ scanId: 's', levels: [{ criterionId: 'c2', levelId: 'c2b' }] });
+  });
+
+  it('is undefined when nothing resolves', () => {
+    expect(
+      resolvePaperRubric(rubric, {
+        scanId: 's',
+        levels: [{ criterionId: 'c1', levelId: 'gone' }],
+      })
+    ).toBeUndefined();
+    expect(resolvePaperRubric(undefined, paper)).toBeUndefined();
   });
 });
 
@@ -86,20 +121,18 @@ describe('paperRubricScores', () => {
     ]);
   });
 
-  it('keeps category notes and drops levels the rubric no longer has', () => {
+  it("puts bubbled categories back and keeps the teacher's other levels and notes", () => {
     expect(
       paperRubricScores(
         rubric,
-        {
-          scanId: 's',
-          levels: [
-            { criterionId: 'c1', levelId: 'gone' },
-            { criterionId: 'c2', levelId: 'c2b' },
-          ],
-        },
-        [{ criterionId: 'c2', levelId: 'c2a', points: 1, note: 'Cite more' }]
+        { scanId: 's', levels: [{ criterionId: 'c2', levelId: 'c2b' }] },
+        [
+          { criterionId: 'c1', levelId: 'c1a', points: 1 },
+          { criterionId: 'c2', levelId: 'c2a', points: 1, note: 'Cite more' },
+        ]
       )
     ).toEqual([
+      { criterionId: 'c1', levelId: 'c1a', points: 1 },
       { criterionId: 'c2', levelId: 'c2b', points: 3, note: 'Cite more' },
     ]);
   });
