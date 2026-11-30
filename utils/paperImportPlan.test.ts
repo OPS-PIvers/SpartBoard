@@ -547,6 +547,39 @@ describe('page-map batches (layoutVersion 2)', () => {
     }
   });
 
+  it('sends a settled bubbled score and holds back one still in doubt', () => {
+    const withScore = (
+      extra: Partial<
+        NonNullable<ReturnType<typeof writtenSheet>['written']>[number]
+      >
+    ) => {
+      const base = writtenSheet('ink');
+      return {
+        ...base,
+        written: base.written?.map((w) => ({
+          ...w,
+          scoreRow: true as const,
+          ...extra,
+        })),
+      };
+    };
+    const send = (sheetIn: ReturnType<typeof withScore>) =>
+      buildImportPayload({
+        batch: v2,
+        quiz: authored,
+        rosters,
+        sheets: [sheetIn],
+        spareAssignments: {},
+        scan: { uid: 'teacher-1', scanId: 'scan-9' },
+      }).payload[0].written?.[0];
+    expect(send(withScore({ score: 2.5 }))).toMatchObject({ score: 2.5 });
+    expect(send(withScore({ score: 0 }))).toMatchObject({ score: 0 });
+    expect(send(withScore({ scoreDoubt: 'multiple' }))).not.toHaveProperty(
+      'score'
+    );
+    expect(send(withScore({}))).not.toHaveProperty('score');
+  });
+
   it('leaves written out when no scan is named, as a review summary does', () => {
     const { payload } = buildImportPayload({
       batch: v2,

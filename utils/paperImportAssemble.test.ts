@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { PaperBatch } from '@/types';
 import {
   assemblePaperScan,
+  joinWrittenPages,
   sheetRowOf,
   skipSheetPage,
   type ScannedPage,
@@ -384,6 +385,87 @@ describe('assemblePaperScan on a page-map batch (layoutVersion 2)', () => {
       { scanIndex: 0, read: { status: 'needs-map' } },
     ]);
     expect(result.unreadablePages).toEqual([0]);
+  });
+
+  const scored = (
+    state: WrittenBoxRead['state'],
+    score: NonNullable<WrittenBoxRead['score']>
+  ): WrittenBoxRead => ({ ...box('q2', state), score });
+  const scoreRead = (
+    value: number | null,
+    doubt?: 'multiple' | 'unclear'
+  ): NonNullable<WrittenBoxRead['score']> => ({
+    value,
+    ...(doubt ? { doubt } : {}),
+    fills: [],
+    crop: { x: 0, y: 0, w: 1, h: 1 },
+  });
+  const assembleScore = (w: WrittenBoxRead, points = 4) =>
+    assemblePaperScan(
+      v2,
+      [
+        v2Page(0, 1, 1, [mapRow(0, 0, null)], [w]),
+        v2Page(1, 1, 2, [mapRow(0, 1, null), mapRow(1, 2, null)], []),
+      ],
+      { pointsOf: (id) => (id === 'q2' ? points : undefined) }
+    ).sheets[0];
+
+  it('carries a bubbled score onto the written answer', () => {
+    const sheet = assembleScore(scored('ink', scoreRead(3.5)));
+    expect(sheet.written?.[0]).toMatchObject({ scoreRow: true, score: 3.5 });
+    expect(sheet.written?.[0]).not.toHaveProperty('scoreDoubt');
+  });
+
+  it('turns a score over the question’s points into a doubt (D5)', () => {
+    const sheet = assembleScore(scored('ink', scoreRead(5)));
+    expect(sheet.written?.[0]).toMatchObject({ scoreDoubt: 'over-max' });
+    expect(sheet.written?.[0]).not.toHaveProperty('score');
+  });
+
+  it('keeps a reader doubt and leaves an unmarked row ungraded', () => {
+    expect(
+      assembleScore(scored('ink', scoreRead(null, 'multiple'))).written?.[0]
+    ).toMatchObject({ scoreRow: true, scoreDoubt: 'multiple' });
+    const blankRow = assembleScore(scored('ink', scoreRead(null))).written?.[0];
+    expect(blankRow).toMatchObject({ scoreRow: true });
+    expect(blankRow).not.toHaveProperty('score');
+    expect(blankRow).not.toHaveProperty('scoreDoubt');
+  });
+
+  it('imports a teacher’s 0 on an empty box instead of calling the sheet blank', () => {
+    const sheet = assembleScore(scored('blank', scoreRead(0)));
+    expect(sheet.isBlank).toBe(false);
+    expect(sheet.written?.[0].score).toBe(0);
+    expect(assembleScore(scored('blank', scoreRead(null))).isBlank).toBe(true);
+  });
+
+  it('joins a multi-page answer’s score from whichever page printed the row', () => {
+    const joined = joinWrittenPages([
+      {
+        questionId: 'q2',
+        label: '2',
+        page: 1,
+        state: 'ink',
+        inkMm2: 5,
+        scanIndex: 0,
+      },
+      {
+        questionId: 'q2',
+        label: '2',
+        page: 2,
+        state: 'blank',
+        inkMm2: 0,
+        scanIndex: 1,
+        scoreRow: true,
+        score: 2,
+      },
+    ]);
+    expect(joined).toHaveLength(1);
+    expect(joined[0]).toMatchObject({
+      scoreRow: true,
+      score: 2,
+      pages: [1, 2],
+    });
   });
 
   it('adds no written list to an older batch', () => {

@@ -61,8 +61,10 @@ import {
   sheetPageCount,
   sheetRowOf,
   skipSheetPage,
+  hasScoreDoubt,
   type AssembledSheet,
   type AssembleResult,
+  type SheetWritten,
   type ScannedPage,
 } from '@/utils/paperImportAssemble';
 import {
@@ -95,6 +97,7 @@ import {
 } from '@/utils/paperScanRaster';
 import { CHOICE_LETTERS, paperGridOf } from '@/utils/paperSheetLayout';
 import { mcItemsOf } from '@/utils/paperPageMap';
+import { seatQuestionId } from '@/utils/paperSheetVersions';
 import { paperBatchTag } from '@/utils/paperSheetMarker';
 import { isPaperKeySeat } from '@/utils/paperSheetPlan';
 import { STUDENT_COPY_LABEL } from '@/utils/paperPrintedVersions';
@@ -193,6 +196,9 @@ const NEW_ADMINISTRATION = '__new__';
 // Keyed by seat and question, not scan position, so a resumed review
 // still finds the crops parked for it.
 const cropKey = (seat: number, question: number) => `${seat}:${question}`;
+/** A score row's review crop, kept beside the MC row crops. */
+const scoreCropKey = (seat: number, questionId: string) =>
+  `score:${seat}:${questionId}`;
 
 const newScanId = () =>
   typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
@@ -246,6 +252,109 @@ const formatDate = (ms: number) =>
     day: 'numeric',
     year: 'numeric',
   });
+
+const SCORE_DOUBT_TEXT = {
+  multiple: 'More than one bubble',
+  unclear: 'Unclear mark',
+} as const;
+
+/** One doubtful score row: the scanned bubbles, then a number or Ungraded (score bubbles D5). */
+const ScoreReviewRow: React.FC<{
+  seat: number;
+  written: SheetWritten;
+  label: string;
+  points: number | undefined;
+  crop: string | undefined;
+  onScore: (score: number | null | 'invalid') => void;
+}> = ({ seat, written, label, points, crop, onScore }) => {
+  const [draft, setDraft] = useState(
+    written.score === undefined ? '' : String(written.score)
+  );
+  const ungraded =
+    !!written.scoreReviewed && written.score === undefined && draft === '';
+  // A typed number out of range shows only the red border, not the scan's reason.
+  const reason =
+    draft !== '' && written.scoreReviewed
+      ? null
+      : written.scoreDoubt === 'over-max'
+        ? `More than ${points ?? ''} points`
+        : written.scoreDoubt
+          ? SCORE_DOUBT_TEXT[written.scoreDoubt]
+          : null;
+  const valid = (n: number) =>
+    Number.isFinite(n) &&
+    n >= 0 &&
+    (points === undefined || n <= points) &&
+    Number.isInteger(n * 2);
+  const invalid = draft !== '' && !valid(Number(draft));
+  return (
+    <li className="rounded-lg bg-slate-50 p-2">
+      <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
+        <span className="font-semibold text-slate-700">{label}. Score</span>
+        {reason && <span className="text-xs text-slate-500">{reason}</span>}
+      </p>
+      {crop && (
+        <img
+          src={crop}
+          alt={`Question ${label} score as scanned`}
+          className="mt-1.5 h-10 max-w-full rounded-sm border border-slate-200 bg-white object-contain object-left"
+        />
+      )}
+      <div className="mt-1.5 flex flex-wrap items-center gap-2">
+        <span className="flex items-center gap-1.5">
+          <input
+            type="number"
+            {...tourFieldAttr(
+              'quiz-import.paper-score',
+              'quiz',
+              `${seat}-${written.questionId}`
+            )}
+            aria-label={`Question ${label} score`}
+            min={0}
+            {...(points !== undefined ? { max: points } : {})}
+            step={0.5}
+            inputMode="decimal"
+            value={draft}
+            onChange={(e) => {
+              setDraft(e.target.value);
+              const n = Number(e.target.value);
+              // An out-of-range number stays in doubt until it is fixed.
+              onScore(e.target.value === '' ? null : valid(n) ? n : 'invalid');
+            }}
+            aria-invalid={invalid}
+            className={`h-7 w-16 rounded-md border px-2 text-sm text-slate-900 ${
+              invalid ? 'border-brand-red-primary' : 'border-slate-300'
+            }`}
+          />
+          {points !== undefined && (
+            <span className="text-xs text-slate-500">of {points}</span>
+          )}
+        </span>
+        <button
+          type="button"
+          {...tourFieldAttr(
+            'quiz-import.paper-score-ungraded',
+            'quiz',
+            `${seat}-${written.questionId}`
+          )}
+          aria-label={`Question ${label}: ungraded`}
+          aria-pressed={ungraded}
+          onClick={() => {
+            setDraft('');
+            onScore(null);
+          }}
+          className={`h-7 rounded-full border px-2 text-xs font-semibold ${
+            ungraded
+              ? 'border-slate-900 bg-slate-900 text-white'
+              : 'border-slate-300 text-slate-600 hover:bg-slate-100'
+          }`}
+        >
+          Ungraded
+        </button>
+      </div>
+    </li>
+  );
+};
 
 const sheetLabel = (
   sheet: AssembledSheet,
@@ -406,6 +515,13 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
     return out;
   }, [batch]);
   const quizSections = useMemo(() => sessionSectionsFor(quiz), [quiz]);
+  // A bank-pulled question is not on the quiz: the smallest slot value keeps a sent score in range (D13).
+  const pointsOf = useMemo(() => {
+    const byId = new Map(quiz.questions.map((q) => [q.id, q.points ?? 1]));
+    const slotPoints = (quiz.bankSlots ?? []).map((b) => b.points ?? 1);
+    const fallback = slotPoints.length ? Math.min(...slotPoints) : undefined;
+    return (questionId: string) => byId.get(questionId) ?? fallback;
+  }, [quiz]);
   // The sheets that import: a skipped page drops out as if it were never scanned.
   const importSheets = useMemo(
     () =>
@@ -442,6 +558,10 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
           ...(cropMime.has(writtenCropKey(s.seat, w.questionId))
             ? { mimeType: cropMime.get(writtenCropKey(s.seat, w.questionId)) }
             : {}),
+          ...(w.scoreRow ? { scoreRow: true as const } : {}),
+          ...(w.score !== undefined ? { score: w.score } : {}),
+          ...(w.scoreDoubt ? { scoreDoubt: w.scoreDoubt } : {}),
+          ...(w.scoreReviewed ? { scoreReviewed: true as const } : {}),
         }))
       ),
     };
@@ -624,6 +744,10 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
               state: b.state,
               inkMm2: 0,
               scanIndex: -1,
+              ...(b.scoreRow ? { scoreRow: true as const } : {}),
+              ...(b.score !== undefined ? { score: b.score } : {}),
+              ...(b.scoreDoubt ? { scoreDoubt: b.scoreDoubt } : {}),
+              ...(b.scoreReviewed ? { scoreReviewed: true as const } : {}),
             })),
         })),
       };
@@ -739,6 +863,22 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
               );
             }
           }
+          // A doubtful score row gets a review crop, as a doubtful MC row does (D5).
+          for (const box of read.written) {
+            if (!box.score) continue;
+            const id = seatQuestionId(batch, read.marker.seat, box.questionId);
+            const points = pointsOf(id);
+            const value = box.score.value;
+            if (
+              box.score.doubt ||
+              (value !== null && points !== undefined && value > points)
+            ) {
+              nextCrops.set(
+                scoreCropKey(read.marker.seat, id),
+                page.crop(box.score.crop)
+              );
+            }
+          }
           // Blank boxes are cropped too: they are archived as the record of an empty answer (D22).
           if (byMap && !isPaperKeySeat(batch, read.marker.seat)) {
             for (const box of read.written) {
@@ -815,7 +955,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
       const keptPages = (await Promise.all(kept.values())).filter(
         (p): p is KeptPage => p !== null
       );
-      const next = assemblePaperScan(batch, pages);
+      const next = assemblePaperScan(batch, pages, { pointsOf });
       setAssembled(next);
       setCrops(nextCrops);
       setKey(next.keySheet ? keySheetChoices(next.keySheet, quiz, batch) : {});
@@ -913,6 +1053,36 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                   fills: a.fills,
                   crop: a.crop,
                   scanIndex: a.scanIndex,
+                };
+              }),
+            };
+      return { ...prev, sheets: prev.sheets.map(patch) };
+    });
+  };
+
+  /** Settle a doubtful score: a number, null for ungraded, or 'invalid' to keep it in doubt (D5). */
+  const setScore = (
+    seat: number,
+    questionId: string,
+    score: number | null | 'invalid'
+  ) => {
+    setAssembled((prev) => {
+      if (!prev) return prev;
+      const patch = (s: AssembledSheet): AssembledSheet =>
+        s.seat !== seat
+          ? s
+          : {
+              ...s,
+              written: s.written?.map((w) => {
+                if (w.questionId !== questionId) return w;
+                const { score: _was, scoreDoubt: _doubt, ...rest } = w;
+                return {
+                  ...rest,
+                  ...(typeof score === 'number' ? { score } : {}),
+                  ...(score === 'invalid'
+                    ? { scoreDoubt: 'over-max' as const }
+                    : {}),
+                  scoreReviewed: true,
                 };
               }),
             };
@@ -1217,6 +1387,10 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
         .length,
       doubtful: importSheets.reduce(
         (n, s) => n + s.answers.filter((a) => a.doubt).length,
+        0
+      ),
+      doubtfulScores: importSheets.reduce(
+        (n, s) => n + (s.written ?? []).filter(hasScoreDoubt).length,
         0
       ),
     };
@@ -1552,8 +1726,13 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
         ),
       ])
     );
+    // Settled scores stay listed, so a typed number never makes its row vanish.
+    const scoreRows = (sheet.written ?? []).filter(
+      (w) => !!w.scoreDoubt || !!w.scoreReviewed
+    );
     const needsAttention =
       doubtful.length > 0 ||
+      scoreRows.length > 0 ||
       sheet.flags.length > 0 ||
       overAnswered.length > 0 ||
       (sheet.kind === 'spare' && !sheet.isBlank);
@@ -1712,6 +1891,21 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
             })}
           </ul>
         )}
+        {scoreRows.length > 0 && (
+          <ul className="mt-2 space-y-2">
+            {scoreRows.map((w) => (
+              <ScoreReviewRow
+                key={w.questionId}
+                seat={sheet.seat}
+                written={w}
+                label={writtenLabelOf(w.questionId, w.label)}
+                points={pointsOf(w.questionId)}
+                crop={crops.get(scoreCropKey(sheet.seat, w.questionId))}
+                onScore={(score) => setScore(sheet.seat, w.questionId, score)}
+              />
+            ))}
+          </ul>
+        )}
       </section>
     );
   };
@@ -1815,10 +2009,16 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                       )}
                       <figcaption className="mt-0.5 flex justify-between text-xs text-slate-600">
                         <span>{label}.</span>
-                        {blank && (
-                          <span className="font-semibold text-slate-500">
-                            Blank
+                        {w.score !== undefined && !w.scoreDoubt ? (
+                          <span className="font-semibold text-slate-700">
+                            {`Score ${w.score}`}
                           </span>
+                        ) : (
+                          blank && (
+                            <span className="font-semibold text-slate-500">
+                              Blank
+                            </span>
+                          )
                         )}
                       </figcaption>
                     </figure>
@@ -1894,6 +2094,12 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
             <>
               , <strong>{summary.doubtful}</strong> row
               {summary.doubtful === 1 ? '' : 's'} to check
+            </>
+          )}
+          {summary.doubtfulScores > 0 && (
+            <>
+              , <strong>{summary.doubtfulScores}</strong> score
+              {summary.doubtfulScores === 1 ? '' : 's'} to review
             </>
           )}
           {summary.blank > 0 && (

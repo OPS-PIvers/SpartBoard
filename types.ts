@@ -7082,6 +7082,13 @@ export interface PaperPendingWrittenBox {
   uploaded: boolean;
   /** The crop's upload type; absent when the crop could not be made. */
   mimeType?: 'image/webp' | 'image/png';
+  /** Score bubbles printed under the box (`paper-score-bubbles`). */
+  scoreRow?: true;
+  /** Bubbled or teacher-picked score; absent = ungraded. */
+  score?: number;
+  /** Why the bubbles gave no score, until the teacher settles it. */
+  scoreDoubt?: 'multiple' | 'unclear' | 'over-max';
+  scoreReviewed?: true;
 }
 
 export interface PaperPendingWritten {
