@@ -56,8 +56,11 @@ export function useCaseloadWork(
     const key = { teacherUid, rosterId, kind, sessionId };
     // Questions are read once; later polls keep the copy already held.
     let held: CaseloadWorkResult['questions'] = null;
+    // Once answers show, one read of the questions is enough, even when it found none.
+    let asked = false;
     const apply = (data: CaseloadWorkResult) => {
       if (data.questions) held = data.questions;
+      if (data.answersShown) asked = true;
       setState({
         status: 'ready',
         data: data.answersShown ? { ...data, questions: held } : data,
@@ -66,25 +69,27 @@ export function useCaseloadWork(
     const poll = () => {
       timer = setTimeout(() => {
         if (document.visibilityState !== 'visible') return poll();
-        source.loadWork({ ...key, skipQuestions: held !== null }, false).then(
-          (data) => {
-            if (!live) return;
-            apply(data);
-            poll();
-          },
-          (err: unknown) => {
-            logError('caseload.poll', err);
-            if (!live) return;
-            // A removed grant won't come back on its own, so stop polling.
-            if (
-              (err as { code?: string } | null)?.code?.endsWith(
-                'permission-denied'
+        source
+          .loadWork({ ...key, skipQuestions: held !== null || asked }, false)
+          .then(
+            (data) => {
+              if (!live) return;
+              apply(data);
+              poll();
+            },
+            (err: unknown) => {
+              logError('caseload.poll', err);
+              if (!live) return;
+              // A removed grant won't come back on its own, so stop polling.
+              if (
+                (err as { code?: string } | null)?.code?.endsWith(
+                  'permission-denied'
+                )
               )
-            )
-              setState({ status: 'error' });
-            else poll();
-          }
-        );
+                setState({ status: 'error' });
+              else poll();
+            }
+          );
       }, CASELOAD_POLL_MS);
     };
     source.loadWork(key, true).then(

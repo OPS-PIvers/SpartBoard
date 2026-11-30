@@ -269,6 +269,7 @@ async function loadTeacherSessions(
   teacherUid: string,
   since: number
 ): Promise<{ id: string; data: Doc }[]> {
+  // Reads the teacher's whole history: createdAt mixes numbers and Timestamps, so no single range query bounds it.
   const snap = await db
     .collection(SESSION_COLLECTION[kind])
     .where('teacherUid', '==', teacherUid)
