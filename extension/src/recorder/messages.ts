@@ -54,6 +54,8 @@ export interface FixBarConfig {
   record?: boolean;
   /** Steps this recording has added so far. */
   count?: number;
+  /** The tour was played up to here, so the bar offers Start over for a site that isn't where it should be. */
+  restart?: true;
 }
 
 /** A step SpartBoard asked to fix: the next click replaces its target and picture. */
@@ -114,6 +116,8 @@ type InternalSpec = {
   /** The Page bar's Pick the control press, from the top frame. */
   'rec/barPick': Record<string, never>;
   'rec/barCancel': Record<string, never>;
+  /** The Page bar's Start over press: play the tour again from its start page. */
+  'rec/barRestart': Record<string, never>;
   /** The Page bar's Done press, ending a recording. */
   'rec/barDone': Record<string, never>;
   /** Tells the top frame how many steps the recording has added. */
@@ -196,6 +200,7 @@ const CHECKS: {
   'rec/cancelPick': () => true,
   'rec/barPick': () => true,
   'rec/barCancel': () => true,
+  'rec/barRestart': () => true,
   'rec/barDone': () => true,
   'rec/barCount': (m) => Number.isInteger(m.count) && (m.count as number) >= 0,
   'rec/arm': () => true,

@@ -89,6 +89,8 @@ interface BarFix extends RecorderPick {
   count?: number;
   /** Picked from a check on the site: the author stays there and the editor runs the check again. */
   recheck?: boolean;
+  /** The tour was played up to this bar, so it offers Start over. */
+  played?: boolean;
 }
 
 const readBar = async (): Promise<BarFix | null> => {
@@ -194,6 +196,7 @@ async function inject(tabId: number, frameIds?: number[]): Promise<void> {
           retake: bar.retake,
           armed: bar.armed,
           ...(bar.record ? { record: true, count: bar.count ?? 0 } : {}),
+          ...(bar.played ? { restart: true as const } : {}),
         }
       : null;
   await chrome.scripting
@@ -285,6 +288,8 @@ async function openFix(
     n: number;
     retake: boolean;
     record?: boolean;
+    /** The editor says the site tab is already at the step, so it is used as it stands. */
+    keep?: boolean;
   },
   editorTabId: number | null
 ): Promise<boolean> {
@@ -305,7 +310,7 @@ async function openFix(
   const open =
     known === undefined ? null : await chrome.tabs.get(known).catch(() => null);
   // A tab already on the step's page keeps what the author set up there.
-  const same = open?.url === msg.url;
+  const same = msg.keep ? !!open : open?.url === msg.url;
   const tab = await (
     open?.id !== undefined
       ? chrome.tabs.update(
@@ -330,6 +335,8 @@ async function openFix(
     retake: msg.retake,
     armed: false,
     ...(msg.record ? { record: true, count: 0 } : {}),
+    // A tab kept from an earlier run can be played again from the start.
+    ...(msg.keep && same ? { played: true } : {}),
   };
   await session.set({
     [BAR_KEY]: bar,
@@ -399,7 +406,7 @@ export async function arrive(tabId: number, setId: string): Promise<void> {
   if (waiting?.setId !== setId) return;
   await session.remove(WAITING_KEY);
   if ((await getChromeProfile()) !== 'staff' || !ports.has(setId)) return;
-  const bar: BarFix = { ...waiting, tabId, armed: false };
+  const bar: BarFix = { ...waiting, tabId, armed: false, played: true };
   await session.set({ [BAR_KEY]: bar });
   await setSiteTab(setId, tabId);
   await inject(tabId);
@@ -997,6 +1004,16 @@ export function installRecorder(origins: readonly string[] = []): void {
         void readBar().then((bar) =>
           bar && bar.tabId === sender.tab?.id ? endBar('cancelled') : undefined
         );
+      // Start over: the bar goes, and the editor plays the tour again from its start page.
+      if (isRecorderInternal(msg, 'rec/barRestart'))
+        void readBar().then(async (bar) => {
+          if (!bar?.played || bar.armed || bar.tabId !== sender.tab?.id) return;
+          await endBar(null);
+          postToEditors(bar.setId, {
+            type: 'recorder/restart',
+            setId: bar.setId,
+          });
+        });
       if (isRecorderInternal(msg, 'rec/barDone'))
         void readBar().then((bar) =>
           bar?.record && bar.tabId === sender.tab?.id
