@@ -34,6 +34,7 @@ import {
 import './functionsInit';
 import { pendingArtifactsWithoutArchive, turnedInAtMs } from './pendingTakes';
 import { provenGoogleEmailForUid } from './mailRecipients';
+import { safeErr } from './safeLog';
 
 type Firestore = admin.firestore.Firestore;
 
@@ -455,11 +456,32 @@ export async function runSweepStuckQuizArchives(
       };
 
       // A turned-in take whose upload never reached the archive has nothing for the retry below to find.
-      const unarchived =
+      let unarchived: string[] = [];
+      if (
         pendingArtifactsWithoutArchive(data).length > 0 ||
         !computeHasStuckArchive(archive)
-          ? await settleUnarchivedPendingTakes(db, docSnap.ref, now)
-          : [];
+      ) {
+        // One response that can't be settled must not cost the rest of the run.
+        try {
+          unarchived = await settleUnarchivedPendingTakes(db, docSnap.ref, now);
+        } catch (error) {
+          summary.stillStuck++;
+          console.warn(
+            'Settling pending takes failed',
+            docSnap.ref.path,
+            safeErr(error)
+          );
+          // Firestore will reject the same write every hour; stop re-queuing unless a real retry is still owed.
+          if (
+            (error as { code?: unknown })?.code === 3 &&
+            !computeHasStuckArchive(archive)
+          ) {
+            await docSnap.ref
+              .update({ hasStuckArchive: false })
+              .catch(() => undefined);
+          }
+        }
+      }
       for (const artifactId of unarchived) {
         summary.lost++;
         const questionId = findQuestionIdForArtifact(data.answers, artifactId);
