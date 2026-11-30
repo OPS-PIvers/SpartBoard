@@ -265,19 +265,22 @@ const ScoreReviewRow: React.FC<{
   label: string;
   points: number | undefined;
   crop: string | undefined;
-  onScore: (score: number | null) => void;
+  onScore: (score: number | null | 'invalid') => void;
 }> = ({ seat, written, label, points, crop, onScore }) => {
   const [draft, setDraft] = useState(
     written.score === undefined ? '' : String(written.score)
   );
   const ungraded =
     !!written.scoreReviewed && written.score === undefined && draft === '';
+  // A typed number out of range shows only the red border, not the scan's reason.
   const reason =
-    written.scoreDoubt === 'over-max'
-      ? `More than ${points ?? ''} points`
-      : written.scoreDoubt
-        ? SCORE_DOUBT_TEXT[written.scoreDoubt]
-        : null;
+    draft !== '' && written.scoreReviewed
+      ? null
+      : written.scoreDoubt === 'over-max'
+        ? `More than ${points ?? ''} points`
+        : written.scoreDoubt
+          ? SCORE_DOUBT_TEXT[written.scoreDoubt]
+          : null;
   const valid = (n: number) =>
     Number.isFinite(n) &&
     n >= 0 &&
@@ -315,8 +318,8 @@ const ScoreReviewRow: React.FC<{
             onChange={(e) => {
               setDraft(e.target.value);
               const n = Number(e.target.value);
-              // An out-of-range number imports nothing until it is fixed.
-              onScore(e.target.value !== '' && valid(n) ? n : null);
+              // An out-of-range number stays in doubt until it is fixed.
+              onScore(e.target.value === '' ? null : valid(n) ? n : 'invalid');
             }}
             aria-invalid={invalid}
             className={`h-7 w-16 rounded-md border px-2 text-sm text-slate-900 ${
@@ -1057,8 +1060,12 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
     });
   };
 
-  /** Settle a doubtful score: a number, or null to leave the answer ungraded (D5). */
-  const setScore = (seat: number, questionId: string, score: number | null) => {
+  /** Settle a doubtful score: a number, null for ungraded, or 'invalid' to keep it in doubt (D5). */
+  const setScore = (
+    seat: number,
+    questionId: string,
+    score: number | null | 'invalid'
+  ) => {
     setAssembled((prev) => {
       if (!prev) return prev;
       const patch = (s: AssembledSheet): AssembledSheet =>
@@ -1071,7 +1078,10 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                 const { score: _was, scoreDoubt: _doubt, ...rest } = w;
                 return {
                   ...rest,
-                  ...(score === null ? {} : { score }),
+                  ...(typeof score === 'number' ? { score } : {}),
+                  ...(score === 'invalid'
+                    ? { scoreDoubt: 'over-max' as const }
+                    : {}),
                   scoreReviewed: true,
                 };
               }),
@@ -2089,7 +2099,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
           {summary.doubtfulScores > 0 && (
             <>
               , <strong>{summary.doubtfulScores}</strong> score
-              {summary.doubtfulScores === 1 ? '' : 's'} to check
+              {summary.doubtfulScores === 1 ? '' : 's'} to review
             </>
           )}
           {summary.blank > 0 && (

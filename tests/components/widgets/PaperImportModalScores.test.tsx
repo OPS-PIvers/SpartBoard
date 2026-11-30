@@ -205,7 +205,7 @@ describe('PaperImportModal with score bubbles', () => {
     );
     expect(screen.getByText('Score 3')).toBeInTheDocument();
     expect(screen.getByText('Score 2.5')).toBeInTheDocument();
-    expect(screen.queryByText(/to check/)).toBeNull();
+    expect(screen.queryByText(/to review/)).toBeNull();
 
     const bySeat = await importAll(onImport);
     expect(bySeat.get(1)?.written?.[0].score).toBe(3);
@@ -220,7 +220,7 @@ describe('PaperImportModal with score bubbles', () => {
     await waitFor(() =>
       expect(screen.getByText('More than one bubble')).toBeInTheDocument()
     );
-    expect(screen.getByText(/score to check/)).toBeInTheDocument();
+    expect(screen.getByText(/score to review/)).toBeInTheDocument();
     expect(
       screen.getByAltText('Question 3 score as scanned')
     ).toBeInTheDocument();
@@ -229,11 +229,12 @@ describe('PaperImportModal with score bubbles', () => {
     // Over the question's points: nothing is sent until it is fixed.
     fireEvent.change(field, { target: { value: '5' } });
     expect(field).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByText(/score to review/)).toBeInTheDocument();
     fireEvent.change(field, { target: { value: '1.5' } });
     expect(field).toHaveAttribute('aria-invalid', 'false');
     // The row stays listed while the teacher types.
     expect(screen.getByLabelText('Question 3 score')).toBe(field);
-    expect(screen.queryByText(/score to check/)).toBeNull();
+    expect(screen.queryByText(/score to review/)).toBeNull();
 
     const bySeat = await importAll(onImport);
     expect(bySeat.get(1)?.written?.[0].score).toBe(1.5);
