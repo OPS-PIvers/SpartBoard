@@ -224,6 +224,8 @@ const TEXT: Record<string, string[]> = {
     'groundwater then flow into the lake.',
   ],
 };
+TEXT.sam = TEXT.grace;
+TEXT.june = TEXT.ada;
 
 function seeded(seed: number) {
   let s = seed;
@@ -466,6 +468,26 @@ const STUDENTS: {
     seat: 7,
     transcribed: false,
     grade: grade(PRIYA_ITEMS, 'scan-0'),
+  },
+  // Score bubbled on paper and read on import.
+  {
+    key: 'sam',
+    name: 'Sam Oduya',
+    seat: 8,
+    transcribed: true,
+    grade: { ...grade(), paperScore: { scanId: 'scan-1', score: 3 } },
+  },
+  // Bubbled 4 on paper; the teacher changed it to 2.
+  {
+    key: 'june',
+    name: 'June Castellanos-Moreau',
+    seat: 9,
+    transcribed: true,
+    grade: {
+      ...grade(),
+      pointsAwarded: 2,
+      paperScore: { scanId: 'scan-1', score: 4 },
+    },
   },
 ];
 

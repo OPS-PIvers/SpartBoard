@@ -5126,6 +5126,12 @@ export const TOUR_ANCHORS = {
     persists: true,
     panel: true,
   },
+  'quiz-grading.clear-paper-override': {
+    label: 'Clear override of a paper score in the Quiz grader',
+    perWidgetType: true,
+    persists: true,
+    panel: true,
+  },
   'quiz-grading.no-credit': {
     label: 'No credit in the Quiz grader',
     perWidgetType: true,

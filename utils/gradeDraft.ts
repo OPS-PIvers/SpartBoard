@@ -35,6 +35,8 @@ export interface GradeDraftContext {
   scoreless?: boolean;
   /** An auto-scored question: the saved score replaces the computed one (D6). */
   override?: boolean;
+  /** The bubbled paper score; it stays on the grade, and a different score overrides it. */
+  paperScore?: { scanId: string; score: number };
 }
 
 export type GradeDraftError =
@@ -178,6 +180,7 @@ export function buildGradeFromDraft(
         : ctx.existingSnapshot,
       rubricScores,
       ...(ctx.override ? { override: true as const } : {}),
+      ...(ctx.paperScore ? { paperScore: ctx.paperScore } : {}),
       gradedBy: ctx.teacherUid,
       gradedAt: now,
     },
