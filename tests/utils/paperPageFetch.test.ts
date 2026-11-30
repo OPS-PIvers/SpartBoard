@@ -186,19 +186,10 @@ describe('fetchKeptPages', () => {
 });
 
 describe('driveBlobReader', () => {
-  it('aborts a fetch that never answers', async () => {
+  it('gives up on a Drive download that never answers', async () => {
     vi.useFakeTimers();
-    const fetchMock = vi.fn(
-      (_url: string, init?: RequestInit) =>
-        new Promise<Response>((_res, rej) => {
-          init?.signal?.addEventListener('abort', () =>
-            rej(new Error('aborted'))
-          );
-        })
-    );
-    vi.stubGlobal('fetch', fetchMock);
     try {
-      const read = driveBlobReader(() => Promise.resolve('https://x/y'));
+      const read = driveBlobReader(() => new Promise<string>(() => undefined));
       const out = read('f1').then(
         () => 'ok',
         () => 'failed'
@@ -206,7 +197,6 @@ describe('driveBlobReader', () => {
       await vi.advanceTimersByTimeAsync(DRIVE_PAGE_TIMEOUT_MS + 1);
       await expect(out).resolves.toBe('failed');
     } finally {
-      vi.unstubAllGlobals();
       vi.useRealTimers();
     }
   });

@@ -484,7 +484,9 @@ const TeacherQuizWidget: React.FC<{
         await import('@/utils/quizDocumentImport/pdfBrowserDeps');
       const { blob } = downloaded;
       if (await needsWordExport(() => pdfPageCount(blob))) {
-        downloaded = await getDriveDocumentAsBlob(picked.id, 'docx');
+        downloaded =
+          (await getDriveDocumentAsBlob(picked.id, 'docx').catch(() => null)) ??
+          downloaded;
       }
     }
     if (!downloaded)
