@@ -108,6 +108,22 @@ describe('stimulus picker dialog', () => {
     expect(state.updateStimulus).toHaveBeenLastCalledWith('e2', { text: 'A' });
   });
 
+  it('renames the selected stimulus from the preview header', async () => {
+    const state = {
+      ...makeState(),
+      updateStimulus: vi.fn(),
+    } as unknown as QuizEditorController;
+    render(<QuestionStimulusSection state={state} questionId="q1" metaList />);
+    await userEvent.click(screen.getByRole('button', { name: 'Stimuli' }));
+    await userEvent.click(screen.getByText('Text 2'));
+    const name = screen.getByRole('textbox', { name: 'Name' });
+    // A default label shows as the list's name, not as text in the box.
+    expect(name).toHaveValue('');
+    expect(name).toHaveAttribute('placeholder', 'Text 2');
+    await userEvent.type(name, 'M');
+    expect(state.updateStimulus).toHaveBeenLastCalledWith('e2', { label: 'M' });
+  });
+
   it('sets word bank columns in place', async () => {
     const state = {
       ...makeState(),

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef } from 'react';
-import { Check, FileText, ListPlus, Plus } from 'lucide-react';
+import { Check, FileText, ListPlus, Pencil, Plus } from 'lucide-react';
 import { fileAddButtonClass } from '@/components/common/fileAdd/FileAddSources';
 import { usePasteFiles } from '@/components/common/fileAdd/usePasteFiles';
 import { PICKER_ADD } from './stimulusPickerSelection';
@@ -19,6 +19,7 @@ import { StimulusRenderer } from '@/components/quiz/QuizStimulusView';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import {
   STIMULUS_TYPE_LABELS,
+  isDefaultStimulusLabel,
   isEmptyTextStimulus,
   stimulusPickerTitle,
 } from '@/utils/quizStimuli';
@@ -274,10 +275,37 @@ export const StimulusPickerModal: React.FC<{
           {selected ? (
             <>
               <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-slate-200 px-5 py-3">
-                <div className="min-w-0">
-                  <h3 className="break-words text-base font-bold text-slate-800">
-                    {stimulusPickerTitle(selected, stimuli)}
-                  </h3>
+                <div className="min-w-0 flex-1">
+                  {onUpdateStimulus ? (
+                    <label className="group flex max-w-md items-center gap-1.5 rounded-md border border-transparent px-1.5 -mx-1.5 hover:border-slate-300 focus-within:border-brand-blue-primary">
+                      <span className="sr-only">Name</span>
+                      <input
+                        type="text"
+                        value={
+                          isDefaultStimulusLabel(selected.type, selected.label)
+                            ? ''
+                            : selected.label
+                        }
+                        onChange={(e) =>
+                          onUpdateStimulus(selected.id, {
+                            label: e.target.value,
+                          })
+                        }
+                        placeholder={stimulusPickerTitle(selected, stimuli)}
+                        title="Rename"
+                        {...tourTypeAttr('quiz-stimuli.picker-name', 'quiz')}
+                        className="min-w-0 flex-1 bg-transparent py-0.5 text-base font-bold text-slate-800 placeholder:text-slate-800 focus:outline-hidden"
+                      />
+                      <Pencil
+                        className="h-3.5 w-3.5 shrink-0 text-slate-400 group-hover:text-slate-600"
+                        aria-hidden
+                      />
+                    </label>
+                  ) : (
+                    <h3 className="break-words text-base font-bold text-slate-800">
+                      {stimulusPickerTitle(selected, stimuli)}
+                    </h3>
+                  )}
                   <p className="text-xs text-slate-500">
                     {STIMULUS_TYPE_LABELS[selected.type]} ·{' '}
                     {usageText(selected.id)}

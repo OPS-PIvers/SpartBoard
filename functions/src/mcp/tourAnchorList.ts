@@ -17301,6 +17301,15 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "quiz-stimuli.picker-name",
+    "label": "Stimulus name box in the Quiz widget stimulus picker",
+    "scope": "widget type",
+    "panel": true,
+    "keys": [
+      "quiz"
+    ]
+  },
+  {
     "id": "quiz-stimuli.picker-word-bank-columns",
     "label": "Word bank Columns switch in the Quiz widget stimulus picker",
     "scope": "widget type",
