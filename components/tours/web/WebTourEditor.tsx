@@ -427,6 +427,10 @@ const WebTourEditorBody: React.FC<{
     },
   });
 
+  // A link that is gone for good ends a recording on the site, even if its end message never came.
+  const siteRecording =
+    onSite && recorder.link !== 'off' && recorder.link !== 'unavailable';
+
   const steps = set.steps as WebStep[];
   const selectedIndex = Math.max(
     0,
@@ -592,7 +596,7 @@ const WebTourEditorBody: React.FC<{
   };
 
   const record = () => {
-    if (onSite) {
+    if (siteRecording) {
       // Closing the link takes the Page bar away; steps already added stay.
       recorder.disconnect();
       setOnSite(false);
@@ -915,7 +919,9 @@ const WebTourEditorBody: React.FC<{
   ];
 
   // With the Page bar, an open link only means a fix or recording was asked for; steps arrive while one records.
-  const receiving = canSiteRecord ? onSite : recorder.link === 'connected';
+  const receiving = canSiteRecord
+    ? siteRecording
+    : recorder.link === 'connected';
 
   const adapter: TourShellAdapter = {
     kind: 'web',
@@ -1099,7 +1105,7 @@ const WebTourEditorBody: React.FC<{
   const where =
     recordIndex >= 0 ? `after step ${recordIndex + 1}` : 'at the end';
   const notices = [
-    onSite
+    siteRecording
       ? `Recording on the site. New steps go ${where}.`
       : recorder.link === 'connected'
         ? canSiteRecord

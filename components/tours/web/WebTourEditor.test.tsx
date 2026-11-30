@@ -1107,6 +1107,7 @@ describe('WebTourEditor', () => {
 
   it('records on the site after the step asked for, lands each step there, and says how many were added', async () => {
     ext.protocol = 18;
+    rec.link = 'connected';
     const set = checked(tour('Biology 7'));
     set.steps.push({ ...set.steps[0], id: 's2', label: 'Second' });
     set.steps.push({ ...set.steps[0], id: 's3', label: 'Third' });
@@ -1134,6 +1135,36 @@ describe('WebTourEditor', () => {
       '2 steps added.'
     );
     expect(screen.queryByText(/Recording on the site/)).not.toBeInTheDocument();
+  });
+
+  it('stops saying it is recording on the site once the link to the extension is gone', async () => {
+    ext.protocol = 18;
+    rec.link = 'connected';
+    const view = renderEditor(checked(tour('Biology 7')));
+    await waitFor(() =>
+      expect(screen.getByTestId('tour-shell-check')).toBeEnabled()
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Record from here' }));
+    expect(screen.getByText(/Recording on the site/)).toBeInTheDocument();
+    rec.link = 'off';
+    view.rerender(
+      <DashboardContext.Provider
+        value={
+          { rosters: [] } as unknown as React.ContextType<
+            typeof DashboardContext
+          >
+        }
+      >
+        <WebTourEditor
+          initial={checked(tour('Biology 7'))}
+          onClose={() => undefined}
+        />
+      </DashboardContext.Provider>
+    );
+    expect(screen.queryByText(/Recording on the site/)).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Record from here' })
+    ).toBeInTheDocument();
   });
 
   it('keeps a Check tour button once the tour has passed its check', async () => {
