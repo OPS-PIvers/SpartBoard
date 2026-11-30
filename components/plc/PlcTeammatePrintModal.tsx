@@ -286,6 +286,7 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
               ...(result.blankAnswers
                 ? { blankAnswers: result.blankAnswers }
                 : {}),
+              ...(result.rubrics ? { rubrics: result.rubrics } : {}),
               ...(Object.keys(writtenImages).length > 0
                 ? { writtenImages }
                 : {}),

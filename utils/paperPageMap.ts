@@ -71,6 +71,7 @@ import {
 } from './paperSheetLayout';
 import { MAX_SHEET_PAGE } from './paperSheetMarker';
 import { placeScoreRow, scoreRowLayout } from './paperScoreRow';
+import { planRubricPages, type RubricPageInput } from './paperRubricPage';
 
 /** One thing the sheet prints, in test order. */
 export type PaperSheetEntry =
@@ -111,6 +112,8 @@ export interface PlanPaperPagesInput {
   stimulusMm?: Readonly<Record<string, number>>;
   /** Question-text sheets: height in mm of the section heading printed above a question. */
   headingMm?: Readonly<Record<string, number>>;
+  /** Rubric pages printed after the answer pages, one or more per rubric (QUIZ_PAPER_RUBRIC_PAGES.md D1). */
+  rubrics?: readonly RubricPageInput[];
 }
 
 /** Room a stimulus block adds to a question-text row: the block and a gap on each side, less the gap the row had. */
@@ -357,6 +360,27 @@ export function questionSlotsFor(size: PaperBoxSize): number {
 export function planPaperPages(
   input: PlanPaperPagesInput
 ): PlanPaperPagesResult {
+  const answers = planAnswerPages(input);
+  if (!answers.ok || !input.rubrics?.length) return answers;
+  const rubricItems = input.rubrics.flatMap((r) => planRubricPages(r));
+  const pageCount = answers.pageMaps.length + rubricItems.length;
+  if (pageCount > MAX_SHEET_PAGE)
+    return { ok: false, reason: 'too-many-pages', pageCount };
+  return {
+    ok: true,
+    pageMaps: [
+      ...answers.pageMaps,
+      ...rubricItems.map((item, i) => ({
+        page: answers.pageMaps.length + i + 1,
+        grid: input.grid,
+        orientation: 'landscape' as const,
+        items: [item],
+      })),
+    ],
+  };
+}
+
+function planAnswerPages(input: PlanPaperPagesInput): PlanPaperPagesResult {
   if (input.grid === 'questions') return planQuestionTextPages(input);
   const { entries, stems } = input;
   const grid = input.grid;

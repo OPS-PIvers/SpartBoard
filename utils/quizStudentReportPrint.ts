@@ -863,6 +863,7 @@ function sheetReprintHtml(
       ...(reprint.pageMaps
         ? { pageMaps: reprint.pageMaps, writtenTexts: reprint.writtenTexts }
         : {}),
+      ...(reprint.rubrics ? { rubrics: reprint.rubrics } : {}),
       ...(reprint.groupTexts ? { groupTexts: reprint.groupTexts } : {}),
     },
     reprint.pageCount,
