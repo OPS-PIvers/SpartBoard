@@ -7100,8 +7100,8 @@ export interface WrittenAnswerGrade {
    * in Firestore rules once rules can look up the question by id.
    */
   pointsAwarded: number;
-  /** Set when the score came from bubbles on a scanned sheet; cleared when the teacher edits the score. */
-  paperScore?: { scanId: string };
+  /** The latest bubbled score from a scanned sheet; a different `pointsAwarded` is the teacher's override. */
+  paperScore?: { scanId: string; score: number };
   /** Optional summary comment the teacher leaves on the response. */
   overallComment?: string;
   /**
