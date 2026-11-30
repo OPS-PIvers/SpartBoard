@@ -302,6 +302,19 @@ describe('extractNormingContent', () => {
     expect(() =>
       extractNormingContent(session, pending, SESSION, KEY, 'q1', 'primary')
     ).toThrow('still being transcribed');
+    const image = {
+      answers: [
+        {
+          questionId: 'q1',
+          answer: '',
+          paperTranscript: 'image',
+          artifacts: [crop],
+        },
+      ],
+    };
+    expect(() =>
+      extractNormingContent(session, image, SESSION, KEY, 'q1', 'primary')
+    ).toThrow('Graded on paper.');
   });
 });
 
