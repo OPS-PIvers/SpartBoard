@@ -201,6 +201,35 @@ describe('save, list and remove', () => {
   });
 });
 
+describe('staff re-checks (slice 1 review)', () => {
+  it('denies when the roster is gone', async () => {
+    const s = seed();
+    await s.db.doc(`users/${T}/rosters/r1`).delete();
+    await expect(
+      handleSaveStudentVersion(asDb(s), pat, save(), NOW)
+    ).rejects.toThrow(/Not attached/);
+  });
+
+  it('denies when ClassLink no longer lists the teacher, and drops students it no longer lists', async () => {
+    const s = seed();
+    await expect(
+      handleSaveStudentVersion(asDb(s), pat, save(), NOW, () =>
+        Promise.resolve(null)
+      )
+    ).rejects.toThrow(/Not attached/);
+    await expect(
+      handleSaveStudentVersion(asDb(s), pat, save(), NOW, () =>
+        Promise.resolve(new Set(['s9']))
+      )
+    ).rejects.toThrow(/Not attached to this student/);
+    await expect(
+      handleSaveStudentVersion(asDb(s), pat, save(), NOW, () =>
+        Promise.resolve(new Set(['s1']))
+      )
+    ).resolves.toEqual({ saved: 1 });
+  });
+});
+
 describe('getMyStudentVersions', () => {
   const uid1 = computeStudentUid('s1', SECRET);
 

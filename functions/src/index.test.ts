@@ -3950,6 +3950,12 @@ describe('index barrel — deployed export set', () => {
     'returnWritingForRevisionV1',
     'saveWritingFeedbackV1',
     'purgeWritingLogs',
+    'purgeSupportStaffYear',
+    'saveStudentVersionV1',
+    'removeStudentVersionV1',
+    'listStudentVersionsV1',
+    'getMyStudentVersionsV1',
+    'markStudentVersionSessionV1',
     'setWritingPeerReviewV1',
     'writingPeerReviewV1',
     // Substitute shares

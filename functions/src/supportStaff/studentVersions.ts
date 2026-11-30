@@ -9,7 +9,13 @@ import type { Firestore } from 'firebase-admin/firestore';
 import * as admin from '../firebaseAdmin';
 import '../functionsInit';
 import { ALLOWED_ORIGINS, computeStudentUid } from '../classlinkShared';
-import { STUDENT_PSEUDONYM_HMAC_SECRET } from '../secrets';
+import {
+  CLASSLINK_CLIENT_ID,
+  CLASSLINK_CLIENT_SECRET,
+  CLASSLINK_TENANT_URL,
+  STUDENT_PSEUDONYM_HMAC_SECRET,
+} from '../secrets';
+import { loadTaughtClassEnrollment } from '../studentIdentity';
 import { assertViewAsAllowed } from '../viewAsGuard';
 import {
   STUDENT_VERSIONS_COLLECTION,
@@ -135,7 +141,6 @@ interface Caller {
 }
 
 async function staffCaller(request: CallableRequest): Promise<Caller> {
-  await assertViewAsAllowed(request, { outward: true });
   const auth = request.auth;
   if (!auth) throw new HttpsError('unauthenticated', 'Sign in required.');
   const email = auth.token.email;
@@ -185,9 +190,16 @@ async function assertTeacherClass(
   }
 }
 
+/** Students ClassLink enrolls in the teacher's class now, or null when ClassLink no longer lists that teacher on it. */
+export type ClassEnrollment = (
+  teacherUid: string,
+  classlinkClassId: string
+) => Promise<Set<string> | null>;
+
 /**
  * Staff (S3, S4): the students they hold live grants for in this Class, and only when
- * this quiz is assigned to one of those grants' rosters.
+ * this quiz is assigned to one of those grants' rosters. The roster must still exist,
+ * and for a ClassLink Class, ClassLink must still list the teacher and the student.
  */
 async function staffStudentsForQuiz(
   db: Firestore,
@@ -195,14 +207,38 @@ async function staffStudentsForQuiz(
   teacherUid: string,
   classlinkClassId: string,
   quizId: string,
-  now: number
+  now: number,
+  enrollment: ClassEnrollment | undefined
 ): Promise<Set<string>> {
-  const grants = (await loadStaffGrants(db, staffEmail, now)).filter(
+  const denied = () =>
+    new HttpsError('permission-denied', 'Not attached to this Class.');
+  const all = (await loadStaffGrants(db, staffEmail, now)).filter(
     (g) =>
       g.teacherUid === teacherUid && g.classlinkClassId === classlinkClassId
   );
-  if (grants.length === 0) {
-    throw new HttpsError('permission-denied', 'Not attached to this Class.');
+  if (all.length === 0) throw denied();
+  const rosterSnaps = await db.getAll(
+    ...[...new Set(all.map((g) => g.rosterId))].map((id) =>
+      db.collection('users').doc(teacherUid).collection('rosters').doc(id)
+    )
+  );
+  const liveRosters = rosterSnaps.filter(
+    (r) =>
+      r.exists &&
+      (r.get('classlinkClassId') === classlinkClassId ||
+        r.get('testClassId') === classlinkClassId)
+  );
+  const grants = all.filter((g) =>
+    liveRosters.some((r) => r.id === g.rosterId)
+  );
+  if (grants.length === 0) throw denied();
+  const isClassLink = liveRosters.some(
+    (r) => r.get('classlinkClassId') === classlinkClassId
+  );
+  let enrolled: Set<string> | null = null;
+  if (isClassLink && enrollment) {
+    enrolled = await enrollment(teacherUid, classlinkClassId);
+    if (!enrolled) throw denied();
   }
   const rosterIds = new Set(grants.map((g) => g.rosterId));
   const ids = await quizSessionIds(db, teacherUid, quizId);
@@ -225,7 +261,11 @@ async function staffStudentsForQuiz(
       'This quiz is not assigned to your students.'
     );
   }
-  return new Set(grants.map((g) => g.studentSourcedId));
+  return new Set(
+    grants
+      .map((g) => g.studentSourcedId)
+      .filter((sid) => !enrolled || enrolled.has(sid))
+  );
 }
 
 /** Marks the teacher's sessions of this quiz so their students ask for Student versions. */
@@ -272,7 +312,8 @@ export async function handleSaveStudentVersion(
   db: Firestore,
   caller: Caller,
   data: Record<string, unknown>,
-  now: number
+  now: number,
+  enrollment?: ClassEnrollment
 ): Promise<{ saved: number }> {
   const teacherUid = needStr(data.teacherUid, 'teacherUid');
   const classlinkClassId = needStr(data.classlinkClassId, 'classlinkClassId');
@@ -289,7 +330,8 @@ export async function handleSaveStudentVersion(
       teacherUid,
       classlinkClassId,
       quizId,
-      now
+      now,
+      enrollment
     );
     if (!students.every((s) => attached.has(s))) {
       throw new HttpsError(
@@ -373,7 +415,8 @@ export async function handleListStudentVersions(
   db: Firestore,
   caller: Caller,
   data: Record<string, unknown>,
-  now: number
+  now: number,
+  enrollment?: ClassEnrollment
 ): Promise<{ versions: StudentVersionRow[] }> {
   const teacherUid = needStr(data.teacherUid, 'teacherUid');
   const quizId = needStr(data.quizId, 'quizId');
@@ -385,7 +428,8 @@ export async function handleListStudentVersions(
       teacherUid,
       needStr(data.classlinkClassId, 'classlinkClassId'),
       quizId,
-      now
+      now,
+      enrollment
     );
     visible = (sid) => attached.has(sid);
   }
@@ -479,40 +523,66 @@ const callableOpts = {
   memory: '256MiB' as const,
   invoker: 'public',
 };
+// The ClassLink class check can take several sequential requests.
+const staffOpts = {
+  ...callableOpts,
+  timeoutSeconds: 120,
+  secrets: [CLASSLINK_CLIENT_ID, CLASSLINK_CLIENT_SECRET, CLASSLINK_TENANT_URL],
+};
 
-export const saveStudentVersionV1 = onCall(callableOpts, async (request) => {
+const liveEnrollment: ClassEnrollment = async (teacherUid, classId) => {
+  const teacher = await admin.auth().getUser(teacherUid);
+  if (!teacher.email) return null;
+  return loadTaughtClassEnrollment(teacher.email, classId, {
+    classlinkClientId: CLASSLINK_CLIENT_ID.value(),
+    classlinkClientSecret: CLASSLINK_CLIENT_SECRET.value(),
+    tenantUrl: CLASSLINK_TENANT_URL.value(),
+  });
+};
+
+const dataOf = (request: CallableRequest) =>
+  (request.data ?? {}) as Record<string, unknown>;
+
+// A saved version changes what a student is served, so View as needs it unlocked (outward).
+export const saveStudentVersionV1 = onCall(staffOpts, async (request) => {
+  await assertViewAsAllowed(request, { outward: true });
   const caller = await staffCaller(request);
   return handleSaveStudentVersion(
     admin.firestore(),
     caller,
-    (request.data ?? {}) as Record<string, unknown>,
-    Date.now()
+    dataOf(request),
+    Date.now(),
+    liveEnrollment
   );
 });
 
 export const removeStudentVersionV1 = onCall(callableOpts, async (request) => {
+  await assertViewAsAllowed(request);
   const caller = await staffCaller(request);
   return handleRemoveStudentVersion(
     admin.firestore(),
     caller,
-    (request.data ?? {}) as Record<string, unknown>,
+    dataOf(request),
     Date.now()
   );
 });
 
-export const listStudentVersionsV1 = onCall(callableOpts, async (request) => {
+export const listStudentVersionsV1 = onCall(staffOpts, async (request) => {
+  await assertViewAsAllowed(request, { read: true });
   const caller = await staffCaller(request);
   return handleListStudentVersions(
     admin.firestore(),
     caller,
-    (request.data ?? {}) as Record<string, unknown>,
-    Date.now()
+    dataOf(request),
+    Date.now(),
+    liveEnrollment
   );
 });
 
 export const getMyStudentVersionsV1 = onCall(
   { ...callableOpts, secrets: [STUDENT_PSEUDONYM_HMAC_SECRET] },
   async (request) => {
+    await assertViewAsAllowed(request, { read: true });
     const auth = request.auth;
     // Only ClassLink students have a pseudonym uid a version can be matched to.
     if (!auth || auth.token.studentRole !== true) return { versions: {} };

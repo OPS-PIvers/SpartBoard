@@ -292,9 +292,7 @@ describe('applyStudentVersion', () => {
     text: 'Original words',
     modifiedText: 'Teacher modified',
     stimulusIds: ['s1'],
-    promptAudio: {
-      url: 'https://x/a.mp3',
-    } as QuizPublicQuestion['promptAudio'],
+    promptAudio: { driveFileId: 'a', durationSec: 3, mimeType: 'audio/mpeg' },
     localized: { es: { text: 'Palabras' } },
   };
 

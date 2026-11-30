@@ -28,6 +28,8 @@ const CALLABLE_MODES: Record<string, Mode> = {
   getPseudonymsForAssignmentV1: 'read',
   getQuizArtifactPlaybackUrl: 'read',
   getStudentClassDirectoryV1: 'read',
+  getMyStudentVersionsV1: 'read',
+  listStudentVersionsV1: 'read',
   reportStudentLoadIssueV1: 'read',
   reportTransactionFailureV1: 'read',
   getTeammatePrintContextV1: 'read',
@@ -44,6 +46,7 @@ const CALLABLE_MODES: Record<string, Mode> = {
   tourPublicLinkStartV1: 'read',
   // Writes: need an unlocked View as session.
   applyPaperNewerScanV1: 'write',
+  removeStudentVersionV1: 'write',
   openWritingV1: 'write',
   takeBackWritingV1: 'write',
   turnInTimedWritingV1: 'write',
@@ -115,6 +118,7 @@ const CALLABLE_MODES: Record<string, Mode> = {
   updatePaperTranscriptV1: 'write',
   // Outward actions (assign, share, invite, AI, export): unlocked and confirmed.
   archiveQuizMediaArtifact: 'outward',
+  saveStudentVersionV1: 'outward',
   assignToClassroomV1: 'outward',
   controlSubAssignmentV1: 'outward',
   focusAddSiteV1: 'outward',
