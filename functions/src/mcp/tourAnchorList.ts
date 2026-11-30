@@ -56386,9 +56386,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "widget",
         "widget_type": "miniApp",
         "path": [
-          "library-shell.archive-menu:miniApp#row-1"
+          "library-shell.assigned-publish:miniApp#row-1"
         ],
-        "reveal": "library-shell.archive-menu:miniApp#row-1",
+        "reveal": "library-shell.assigned-publish:miniApp#row-1",
         "needs": [
           "widget-on-stage"
         ]
@@ -85203,9 +85203,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "widget",
         "widget_type": "quiz",
         "path": [
-          "library-shell.archive-menu:quiz#row-1"
+          "library-shell.assigned-publish:quiz#row-1"
         ],
-        "reveal": "library-shell.archive-menu:quiz#row-1",
+        "reveal": "library-shell.assigned-publish:quiz#row-1",
         "needs": [
           "widget-on-stage"
         ]
@@ -85227,9 +85227,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "widget",
         "widget_type": "quiz",
         "path": [
-          "library-shell.archive-menu:quiz#row-1"
+          "library-shell.assigned-publish:quiz#row-1"
         ],
-        "reveal": "library-shell.archive-menu:quiz#row-1",
+        "reveal": "library-shell.assigned-publish:quiz#row-1",
         "needs": [
           "widget-on-stage"
         ]
