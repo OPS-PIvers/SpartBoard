@@ -151,7 +151,7 @@ const ClassSection: React.FC<{
           </ul>
         </div>
         <div>
-          <SectionLabel>Work</SectionLabel>
+          <SectionLabel>Assignments</SectionLabel>
           <WorkList
             cls={cls}
             items={cls.work}
@@ -240,6 +240,7 @@ export const CaseloadPage: React.FC<{
             sessionId: work.sessionId,
           }}
           students={cls.students}
+          classlinkClassId={cls.classlinkClassId}
         />
       </div>
     );
@@ -258,7 +259,7 @@ export const CaseloadPage: React.FC<{
           </p>
         </div>
         <div>
-          <SectionLabel>Work</SectionLabel>
+          <SectionLabel>Assignments</SectionLabel>
           <WorkList
             cls={cls}
             items={items}
@@ -276,7 +277,6 @@ export const CaseloadPage: React.FC<{
             classlinkClassId={cls.classlinkClassId}
             className={cls.className}
             source={source}
-            work={items}
           />
         ))}
       </div>

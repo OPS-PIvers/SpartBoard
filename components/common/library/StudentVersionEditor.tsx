@@ -116,7 +116,7 @@ export const StudentVersionEditor: React.FC<StudentVersionEditorProps> = ({
         ),
       });
     } catch {
-      setError('Student version not saved. Try again.');
+      setError('Question not saved. Try again.');
     } finally {
       setBusy(null);
     }
@@ -128,7 +128,7 @@ export const StudentVersionEditor: React.FC<StudentVersionEditorProps> = ({
     try {
       await onRemove(id);
     } catch {
-      setError('Student version not removed. Try again.');
+      setError('Version not removed. Try again.');
     } finally {
       setBusy(null);
     }
@@ -141,7 +141,7 @@ export const StudentVersionEditor: React.FC<StudentVersionEditorProps> = ({
     try {
       await onChoose(id);
     } catch {
-      setError('Student version not put in use. Try again.');
+      setError('Version not put in use. Try again.');
     } finally {
       setBusy(null);
     }
@@ -176,7 +176,7 @@ export const StudentVersionEditor: React.FC<StudentVersionEditorProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Student version"
+      title="Modify questions"
       accent={LIBRARY_HEADER_ACCENTS.quiz}
       maxWidth="max-w-xl"
       contentClassName="px-5 pt-3 pb-4 space-y-4"

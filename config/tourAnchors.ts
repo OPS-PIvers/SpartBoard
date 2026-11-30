@@ -17945,7 +17945,7 @@ export const TOUR_ANCHORS = {
     perField: true,
   },
   'caseload.student-version': {
-    label: 'Quiz row under Student versions for a student on Caseload',
+    label: 'Modify questions button on a student row in a Caseload quiz',
     perField: true,
   },
   'caseload.accommodations-scope': {

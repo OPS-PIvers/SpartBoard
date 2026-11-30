@@ -76963,7 +76963,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "caseload.student-version",
-    "label": "Quiz row under Student versions for a student on Caseload",
+    "label": "Modify questions button on a student row in a Caseload quiz",
     "scope": "field",
     "routes": [
       {
@@ -76972,9 +76972,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
-          "caseload.student-row:caseload#row-0"
+          "caseload.work-row:caseload#row-0"
         ],
-        "reveal": "caseload.student-row:caseload#row-0",
+        "reveal": "caseload.work-row:caseload#row-0",
         "needs": [
           "student-data"
         ]
