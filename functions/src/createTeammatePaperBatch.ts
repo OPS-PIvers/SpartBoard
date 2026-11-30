@@ -92,8 +92,6 @@ export interface CreateTeammatePaperBatchInput {
   groups?: boolean;
   /** Response sheet only: the client prints no test paper, and reprints match. */
   answersOnly?: boolean;
-  /** Score bubbles under written boxes; honored only if the caller has the feature. */
-  scoreBubbles?: boolean;
   /** Question ids whose custom box image the client loaded; any other image box prints lines. */
   boxImageQuestionIds?: string[];
 }
@@ -260,7 +258,6 @@ export function parseCreateTeammatePaperBatchInput(
     written: raw.written === true,
     groups: raw.groups === true,
     answersOnly: raw.answersOnly === true,
-    scoreBubbles: raw.scoreBubbles === true,
     boxImageQuestionIds: Array.isArray(raw.boxImageQuestionIds)
       ? raw.boxImageQuestionIds
           .filter((id): id is string => typeof id === 'string')
@@ -709,7 +706,6 @@ export async function handleCreateTeammatePaperBatch(
     ));
   const scoreOn =
     writtenOn &&
-    input.scoreBubbles === true &&
     !!deps.isFeatureGranted &&
     (await deps.isFeatureGranted(
       PAPER_SCORE_BUBBLES_FEATURE,

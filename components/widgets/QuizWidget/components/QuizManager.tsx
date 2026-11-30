@@ -163,7 +163,6 @@ import {
 import {
   PAPER_MAX_BOX_PAGES,
   PAPER_MULTI_PAGE_FEATURE,
-  PAPER_SCORE_BUBBLES_FEATURE,
   paperBoxImageChoices,
   withPaperBoxSizes,
   withPaperBoxStyles,
@@ -227,7 +226,6 @@ export interface QuizStepperAssign {
     spares: number;
     boxSizes: Record<string, PaperBoxSize>;
     boxStyles: Record<string, PaperBoxStylePick>;
-    scoreBubbles?: boolean;
   };
   /** Modification groups that print their version at assign. */
   printedGroups?: PrintedGroupPick[];
@@ -2441,7 +2439,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
                 spares: assignWritten.spares,
                 boxSizes: assignWritten.boxSizes,
                 boxStyles: assignWritten.boxStyles,
-                scoreBubbles: assignWritten.scoreBubbles,
               },
             }
           : {}),
@@ -3371,7 +3368,6 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
                   maxPages: canAccessFeature(PAPER_MULTI_PAGE_FEATURE)
                     ? PAPER_MAX_BOX_PAGES
                     : 1,
-                  scoreBubblesOn: canAccessFeature(PAPER_SCORE_BUBBLES_FEATURE),
                 },
               }
             : {})}

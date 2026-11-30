@@ -942,7 +942,7 @@ function scoreRowHtml(row: PaperScoreRow, score?: number): string {
     row.points !== undefined ? `Score of ${formatPoints(row.points)}` : 'Score';
   const parts = [
     `<div class="sc-label" style="left:${mm(row.originMm.x)};top:${mm(row.originMm.y)};width:${mm(
-      SCORE_LABEL_W_MM - 1
+      SCORE_LABEL_W_MM - 2
     )};height:${mm(SCORE_BUBBLE_MM)}">${escapeHtml(label)}</div>`,
   ];
   bubbles.forEach((b, i) => {
@@ -1472,7 +1472,7 @@ const SHEET_STYLES = `
   .wr-rule { background: ${letterGrey()}; }
   .wr-img { object-fit: contain; opacity: 0.35; filter: grayscale(1); }
   .wr-outline { box-sizing: border-box; border: ${WRITTEN_OUTLINE_MM}mm solid ${letterGrey()}; }
-  .sc-label { position: absolute; font-size: 8pt; font-weight: 700; line-height: ${SCORE_BUBBLE_MM}mm; white-space: nowrap; }
+  .sc-label { position: absolute; font-size: 8pt; font-weight: 700; line-height: ${SCORE_BUBBLE_MM}mm; white-space: nowrap; text-align: right; }
   .sc-div { position: absolute; background: #000; }
   .wr-key {
     background: #e5e5e5;

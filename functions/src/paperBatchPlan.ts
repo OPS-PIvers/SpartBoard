@@ -652,7 +652,13 @@ const MAX_SCORE_ROW_POINTS = 99;
 function scoreRowLayout(
   points: number,
   widthMm: number
-): { tens: number; ones: number; wrap?: number; heightMm: number } | null {
+): {
+  tens: number;
+  ones: number;
+  wrap?: number;
+  heightMm: number;
+  spanMm: number;
+} | null {
   if (!Number.isFinite(points) || points <= 0 || points > MAX_SCORE_ROW_POINTS)
     return null;
   const tens = Math.floor(points / 10);
@@ -677,6 +683,11 @@ function scoreRowLayout(
     tens,
     ones,
     ...(wrap ? { wrap } : {}),
+    spanMm: wrap
+      ? SCORE_LABEL_W_MM +
+        (Math.min(wrap, count) - 1) * SCORE_PITCH_MM +
+        BUBBLE_DIAMETER_MM
+      : width,
     heightMm:
       SCORE_GAP_ABOVE_MM +
       lines * BUBBLE_DIAMETER_MM +
@@ -696,7 +707,10 @@ function withScoreRow(item: WrittenItem, points: number): WrittenItem {
     boxMm,
     lines,
     score: {
-      originMm: { x: boxMm.x, y: boxMm.y + boxMm.h + SCORE_GAP_ABOVE_MM },
+      originMm: {
+        x: Math.max(boxMm.x, boxMm.x + boxMm.w - layout.spanMm),
+        y: boxMm.y + boxMm.h + SCORE_GAP_ABOVE_MM,
+      },
       tens: layout.tens,
       ones: layout.ones,
       ...(layout.wrap ? { wrap: layout.wrap } : {}),

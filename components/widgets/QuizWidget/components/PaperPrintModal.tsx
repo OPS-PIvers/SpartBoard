@@ -291,10 +291,9 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
   // The caller already checked the paper sheets rollout and gate; this adds the written-box flag.
   const writtenOn = canAccessFeature(PAPER_HANDWRITTEN_FEATURE);
   const previewOn = canAccessFeature(PAPER_PRINT_PREVIEW_FEATURE);
-  const scoreBubblesOn =
+  // Every free-response box prints score bubbles where the feature is on.
+  const scoreBubbles =
     writtenOn && canAccessFeature(PAPER_SCORE_BUBBLES_FEATURE);
-  const [scoreBubblesPicked, setScoreBubblesPicked] = useState(true);
-  const scoreBubbles = scoreBubblesOn && scoreBubblesPicked;
   const maxPages = canAccessFeature(PAPER_MULTI_PAGE_FEATURE)
     ? PAPER_MAX_BOX_PAGES
     : 1;
@@ -1796,19 +1795,6 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
               </WrittenBoxRow>
             ))}
           </ul>
-          {scoreBubblesOn && (
-            <label className="mt-2 flex items-center gap-2 text-sm font-medium text-slate-700">
-              <input
-                type="checkbox"
-                checked={scoreBubblesPicked}
-                disabled={lockedFormCount !== null}
-                onChange={(e) => setScoreBubblesPicked(e.target.checked)}
-                className="h-4 w-4 rounded-sm border-slate-300 text-brand-blue-primary focus:ring-brand-blue-primary/40"
-                {...tourTypeAttr('quiz-print.score-bubbles', 'quiz')}
-              />
-              Score bubbles
-            </label>
-          )}
           {/* no-tour-anchor: hidden file input, opened from the image menu */}
           <input
             ref={boxImageInput}

@@ -6475,8 +6475,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "assign#writing-block-print",
       "assign#writing-recording-notice",
       "assign#writing-spell-check",
-      "assign#writing-student-record",
-      "assign#written-score-bubbles"
+      "assign#writing-student-record"
     ],
     "routes": [
       {
@@ -16759,29 +16758,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "quiz-print.print-what",
     "label": "Questions & Responses or Responses only choice in the Quiz widget print",
-    "scope": "widget type",
-    "panel": true,
-    "keys": [
-      "quiz"
-    ],
-    "routes": [
-      {
-        "surface": "quiz.paper-print",
-        "kind": "modal",
-        "path": [
-          "library-shell.card-primary-action:quiz#row-1",
-          "quiz-library.assign-paper:quiz"
-        ],
-        "needs": [
-          "library-item",
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "quiz-print.score-bubbles",
-    "label": "Score bubbles checkbox in the Quiz widget print",
     "scope": "widget type",
     "panel": true,
     "keys": [
@@ -31714,30 +31690,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "plc-print.print-what",
     "label": "Questions & Responses or Responses only choice in the teammate print dialog",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "plc.assessments.teammate-print",
-        "kind": "modal",
-        "path": [
-          "sidebar.open-menu",
-          "sidebar.plcs",
-          "plcs.open-plc:plcs",
-          "plc-dashboard.section-tab:plc#assessments",
-          "plc-assessments.menu:plc",
-          "plc-assessments.menu-item:plc#print-teammate"
-        ],
-        "needs": [
-          "plc",
-          "library-item"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "plc-print.score-bubbles",
-    "label": "Score bubbles checkbox in the teammate print dialog",
     "scope": "board",
     "panel": true,
     "routes": [

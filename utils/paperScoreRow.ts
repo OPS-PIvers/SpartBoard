@@ -102,13 +102,28 @@ export function scoreRowLayout(
   };
 }
 
-/** The row under `boxMm`, the box already shortened by `scoreRowLayout(...).heightMm`. */
+/** Width a placed row takes, label included; a wrapped row is as wide as its fullest line. */
+export function scoreRowSpanMm(layout: {
+  tens: number;
+  ones: number;
+  wrap?: number;
+}): number {
+  if (!layout.wrap) return scoreRowWidthMm(layout);
+  return (
+    SCORE_LABEL_W_MM + lineWidthMm(Math.min(layout.wrap, bubbleCount(layout)))
+  );
+}
+
+/** The row under `boxMm`, right-aligned to it; the box is already shortened by `scoreRowLayout(...).heightMm`. */
 export function placeScoreRow(
   layout: { tens: number; ones: number; wrap?: number },
   boxMm: PaperRectMm
 ): PaperScoreRow {
   return {
-    originMm: { x: boxMm.x, y: boxMm.y + boxMm.h + SCORE_GAP_ABOVE_MM },
+    originMm: {
+      x: Math.max(boxMm.x, boxMm.x + boxMm.w - scoreRowSpanMm(layout)),
+      y: boxMm.y + boxMm.h + SCORE_GAP_ABOVE_MM,
+    },
     tens: layout.tens,
     ones: layout.ones,
     ...(layout.wrap ? { wrap: layout.wrap } : {}),

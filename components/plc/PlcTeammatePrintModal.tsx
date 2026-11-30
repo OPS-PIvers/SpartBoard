@@ -36,10 +36,7 @@ import {
   paperTestPacketCopies,
   type PaperTestQuestion,
 } from '@/utils/paperTestPrint';
-import {
-  PAPER_HANDWRITTEN_FEATURE,
-  PAPER_SCORE_BUBBLES_FEATURE,
-} from '@/utils/paperWritten';
+import { PAPER_HANDWRITTEN_FEATURE } from '@/utils/paperWritten';
 import { logError } from '@/utils/logError';
 import {
   buildPrintSelections,
@@ -105,9 +102,6 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
   const { t } = useTranslation();
   const { canAccessFeature } = useAuth();
   const writtenOn = canAccessFeature(PAPER_HANDWRITTEN_FEATURE);
-  const scoreBubblesOn =
-    writtenOn && canAccessFeature(PAPER_SCORE_BUBBLES_FEATURE);
-  const [scoreBubbles, setScoreBubbles] = useState(true);
   const [targetUid, setTargetUid] = useState<string | null>(null);
   const [selectedRosterIds, setSelectedRosterIds] = useState<Set<string>>(
     new Set()
@@ -246,7 +240,6 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
         written: writtenOn,
         groups: true,
         ...(answersOnly ? { answersOnly: true } : {}),
-        ...(scoreBubblesOn && scoreBubbles ? { scoreBubbles: true } : {}),
         ...(Object.keys(writtenImages).length > 0
           ? { boxImageQuestionIds: Object.keys(writtenImages) }
           : {}),
@@ -692,20 +685,6 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
                 },
               ]}
             />
-            {scoreBubblesOn && (
-              <label className="mt-1 flex items-center gap-2 text-sm text-slate-700">
-                <input
-                  type="checkbox"
-                  checked={scoreBubbles}
-                  onChange={(e) => setScoreBubbles(e.target.checked)}
-                  className="h-4 w-4 rounded-sm border-slate-300 text-brand-blue-primary focus:ring-brand-blue-primary/40"
-                  {...tourAttr('plc-print.score-bubbles')}
-                />
-                {t('plcDashboard.teammatePrint.scoreBubbles', {
-                  defaultValue: 'Score bubbles',
-                })}
-              </label>
-            )}
           </div>
           <div className="flex items-center justify-between gap-3">
             <label

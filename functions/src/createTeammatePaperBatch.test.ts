@@ -977,11 +977,12 @@ describe('createTeammatePaperBatchV1 — handwritten boxes (layoutVersion 2)', (
       ],
     };
 
-    it('prints a row sized to the points when the caller has the feature and asked', async () => {
-      const result = await create(writtenState(essay4), writtenDeps(), {
-        ...WRITTEN_INPUT,
-        scoreBubbles: true,
-      }).run();
+    it('prints a row sized to the points when the caller has the feature', async () => {
+      const result = await create(
+        writtenState(essay4),
+        writtenDeps(),
+        WRITTEN_INPUT
+      ).run();
       expect(granted).toHaveBeenCalledWith(
         'paper-score-bubbles',
         null,
@@ -991,16 +992,6 @@ describe('createTeammatePaperBatchV1 — handwritten boxes (layoutVersion 2)', (
       expect(result.batch.scoreBubbles).toBe(true);
     });
 
-    it('prints no row without the opt-in', async () => {
-      const result = await create(
-        writtenState(essay4),
-        writtenDeps(),
-        WRITTEN_INPUT
-      ).run();
-      expect(scoreRow(result)).toBeUndefined();
-      expect(result.batch.scoreBubbles).toBeUndefined();
-    });
-
     it('prints no row when the caller does not have the feature', async () => {
       const result = await create(
         writtenState(essay4),
@@ -1008,7 +999,7 @@ describe('createTeammatePaperBatchV1 — handwritten boxes (layoutVersion 2)', (
           isFeatureGranted: (id: string) =>
             Promise.resolve(id !== 'paper-score-bubbles'),
         }),
-        { ...WRITTEN_INPUT, scoreBubbles: true }
+        WRITTEN_INPUT
       ).run();
       expect(scoreRow(result)).toBeUndefined();
     });

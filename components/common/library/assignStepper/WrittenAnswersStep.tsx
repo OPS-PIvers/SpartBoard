@@ -9,12 +9,7 @@ import {
   BoxStyleSelect,
   WrittenBoxRow,
 } from '@/components/widgets/QuizWidget/components/PaperWrittenBoxControls';
-import {
-  StepRow,
-  StepNumberField,
-  StepSegmented,
-  StepToggleRow,
-} from './QuizStepRows';
+import { StepRow, StepNumberField, StepSegmented } from './QuizStepRows';
 import type {
   WrittenAnswersValue,
   WrittenAnswersWhere,
@@ -35,17 +30,7 @@ export const WrittenAnswersStep: React.FC<{
   images?: readonly PaperSheetStimulus[];
   /** Most pages one written answer can take. */
   maxPages?: number;
-  /** Offer score bubbles under each box. */
-  scoreBubblesOn?: boolean;
-}> = ({
-  value,
-  onChange,
-  count,
-  rows = [],
-  images = [],
-  maxPages = 1,
-  scoreBubblesOn = false,
-}) => {
+}> = ({ value, onChange, count, rows = [], images = [], maxPages = 1 }) => {
   const setStyle = (
     row: PaperWrittenBoxRow,
     style: PaperWrittenBoxRow['style']
@@ -120,19 +105,6 @@ export const WrittenAnswersStep: React.FC<{
             </WrittenBoxRow>
           ))}
         </ul>
-      )}
-      {value.where === 'paper' && scoreBubblesOn && (
-        <StepToggleRow
-          label="Score bubbles"
-          sub
-          checked={value.scoreBubbles}
-          onChange={(scoreBubbles) => onChange({ ...value, scoreBubbles })}
-          anchor={tourFieldAttr(
-            'assign-rule.toggle',
-            'assign',
-            'written-score-bubbles'
-          )}
-        />
       )}
       {value.where === 'paper' && (
         <StepRow
