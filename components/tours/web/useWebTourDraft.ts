@@ -248,8 +248,7 @@ export function useWebTourDraft(
     []
   );
 
-  /** Saves `next` now, as an undoable edit unless `edit` is false. */
-  /** `inBatch`: saves that share it undo as one, as long as nothing else was edited between them. */
+  /** Saves `next` now, as an undoable edit unless `edit` is false; saves sharing `inBatch` undo as one. */
   const saveNow = async (
     next: GuidedLearningSet,
     edit = true,
