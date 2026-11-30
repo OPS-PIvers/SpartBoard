@@ -12094,6 +12094,8 @@ export type GlobalFeature =
   | 'paper-image-markup'
   /** Score bubbles under written boxes on printed sheets, read on scan import as the grade. */
   | 'paper-score-bubbles'
+  /** Print button on the full rubric table. */
+  | 'rubric-print'
   /** Claude connector: teachers connect Claude to their library (docs/plans/shipped/CLAUDE_CONNECTOR.md). */
   | 'claude-connector'
   /** Guided Learning tools inside the Claude connector; building and Help Center sets stay admin-only. */
