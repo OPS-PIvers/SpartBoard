@@ -30531,8 +30531,48 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "support-staff.select-all",
-    "label": "Select all checkbox in the Support staff dialog",
+    "id": "support-staff.add-staff",
+    "label": "Add support staff button in the Support staff dialog",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.support-staff",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.support-staff:classes"
+        ],
+        "needs": [
+          "class"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "support-staff.cancel-add",
+    "label": "Cancel button for adding support staff in the Support staff dialog",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.support-staff",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.support-staff:classes"
+        ],
+        "needs": [
+          "class"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "support-staff.change-staff",
+    "label": "Change staff member button in the Support staff dialog",
     "scope": "board",
     "panel": true,
     "routes": [

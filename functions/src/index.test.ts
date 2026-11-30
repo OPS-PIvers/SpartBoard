@@ -4147,6 +4147,7 @@ describe('index barrel — deployed export set', () => {
     'addSupportStaffV1',
     'removeSupportStaffV1',
     'listSupportStaffV1',
+    'suggestSupportStaffStudentsV1',
     'listSupportStaffLogV1',
     'supportStaffRosterDeleted',
     'expireActivityWallShares',

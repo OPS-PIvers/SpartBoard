@@ -6,6 +6,7 @@ import {
   handleListSupportStaffLog,
   handleRemoveSupportStaff,
   handleRosterDeleted,
+  handleSuggestSupportStaffStudents,
   type SupportStaffCaller,
   type SupportStaffDeps,
 } from './teacherRoute';
@@ -48,6 +49,10 @@ const deps: SupportStaffDeps = {
       email === T && classId === CLASS ? new Set(['s1', 's2', 's3']) : null
     ),
   mockClassesOpen: () => mockOpen,
+  staffClassStudents: (email, skip) =>
+    Promise.resolve(
+      email === STAFF && skip === CLASS ? new Set(['s2', 's3', 'x9']) : null
+    ),
 };
 
 let db: ReturnType<typeof createMemoryFirestore>;
@@ -201,6 +206,37 @@ describe('addSupportStaffV1', () => {
     ).resolves.toEqual({ added: 0, skipped: ['test:kid2@orono.k12.mn.us'] });
     await db.doc(`organizations/${ORG}/members/${T}`).delete();
     await expect(add(mock)).rejects.toThrow(/ClassLink/);
+  });
+});
+
+describe('suggestSupportStaffStudentsV1', () => {
+  const suggest = (over: Record<string, unknown> = {}, caller = teacher) =>
+    handleSuggestSupportStaffStudents(
+      db,
+      caller,
+      { rosterId: 'r1', staffEmail: STAFF, ...over },
+      deps
+    );
+
+  it('returns only this Class’s students who are in the staff member’s own classes', async () => {
+    await expect(suggest()).resolves.toEqual({ studentIds: ['s2', 's3'] });
+    await expect(suggest({ staffEmail: OTHER })).resolves.toEqual({
+      studentIds: [],
+    });
+  });
+
+  it('suggests nothing on a mock class and refuses what add refuses', async () => {
+    mockOpen = true;
+    await expect(suggest({ rosterId: 'mock' })).resolves.toEqual({
+      studentIds: [],
+    });
+    await expect(suggest({ rosterId: 'local' })).rejects.toThrow(
+      'Only ClassLink classes.'
+    );
+    await expect(suggest({}, otherTeacher)).rejects.toThrow();
+    await expect(
+      suggest({ staffEmail: 'kid@orono.k12.mn.us' })
+    ).rejects.toThrow('not a staff member');
   });
 });
 

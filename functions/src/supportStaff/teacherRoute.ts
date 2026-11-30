@@ -40,6 +40,11 @@ export interface SupportStaffDeps {
   ) => Promise<Set<string> | null>;
   /** Dev: any teacher who owns a mock-class roster may use it; elsewhere only admins (as focus F3). */
   mockClassesOpen: () => boolean;
+  /** ClassLink sourcedIds of the students in the staff member's own classes, except `skipClassId`; null when not ClassLink staff. */
+  staffClassStudents: (
+    staffEmail: string,
+    skipClassId: string
+  ) => Promise<Set<string> | null>;
 }
 
 const bad = (message: string): never => {
@@ -189,6 +194,49 @@ async function rosterGrants(
     .filter((g) => g.data.schoolYear === year);
 }
 
+/** Staff email from input, checked to be district staff in the Class's org. */
+async function readClassStaff(
+  db: Firestore,
+  raw: unknown,
+  callerEmail: string,
+  cls: OwnedClass
+): Promise<string> {
+  const staffEmail = readEmail(raw);
+  if (staffEmail === callerEmail) bad('You already see this class.');
+  const staffDomain = normalizeEmailDomain(staffEmail);
+  const staffOrg = staffDomain
+    ? await resolveOrgIdForDomain(db, staffDomain)
+    : null;
+  if (staffOrg !== cls.orgId || !(await isDistrictStaffEmail(db, staffEmail)))
+    bad('That email is not a staff member in your district.');
+  return staffEmail;
+}
+
+/** Students in this Class who are also in the staff member's own ClassLink classes, to pre-select them. */
+export async function handleSuggestSupportStaffStudents(
+  db: Firestore,
+  caller: SupportStaffCaller | null,
+  input: unknown,
+  deps: SupportStaffDeps
+): Promise<{ studentIds: string[] }> {
+  const email = await requireStaffCaller(db, caller);
+  const data = (input ?? {}) as Record<string, unknown>;
+  const rosterId = readId(data.rosterId, 'class');
+  const cls = await loadOwnedClass(
+    db,
+    caller as SupportStaffCaller,
+    email,
+    rosterId,
+    deps
+  );
+  const staffEmail = await readClassStaff(db, data.staffEmail, email, cls);
+  if (cls.kind === 'test') return { studentIds: [] };
+  const enrolled = await classEnrollment(db, email, cls, deps);
+  const theirs = await deps.staffClassStudents(staffEmail, cls.classId);
+  if (!theirs) return { studentIds: [] };
+  return { studentIds: [...enrolled].filter((id) => theirs.has(id)).sort() };
+}
+
 export async function handleAddSupportStaff(
   db: Firestore,
   caller: SupportStaffCaller | null,
@@ -199,17 +247,9 @@ export async function handleAddSupportStaff(
   const c = caller as SupportStaffCaller;
   const data = (input ?? {}) as Record<string, unknown>;
   const rosterId = readId(data.rosterId, 'class');
-  const staffEmail = readEmail(data.staffEmail);
   const requested = readStudentIds(data.studentIds, true) as string[];
-  if (staffEmail === email) bad('You already see this class.');
-
   const cls = await loadOwnedClass(db, c, email, rosterId, deps);
-  const staffDomain = normalizeEmailDomain(staffEmail);
-  const staffOrg = staffDomain
-    ? await resolveOrgIdForDomain(db, staffDomain)
-    : null;
-  if (staffOrg !== cls.orgId || !(await isDistrictStaffEmail(db, staffEmail)))
-    bad('That email is not a staff member in your district.');
+  const staffEmail = await readClassStaff(db, data.staffEmail, email, cls);
 
   const enrolled = await classEnrollment(db, email, cls, deps);
   // A student ClassLink no longer lists is skipped and named back by id; the client has the names.

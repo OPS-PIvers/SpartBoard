@@ -30,6 +30,15 @@ export const removeSupportStaff = (input: {
     input
   ).then((r) => r.data);
 
+/** Students in this Class who are also in the staff member's own ClassLink classes. */
+export const suggestSupportStaffStudents = (input: {
+  rosterId: string;
+  staffEmail: string;
+}) =>
+  call<typeof input, { studentIds: string[] }>('suggestSupportStaffStudentsV1')(
+    input
+  ).then((r) => r.data.studentIds);
+
 export const listSupportStaff = (rosterId: string) =>
   call<{ rosterId: string }, { staff: SupportStaffListEntry[] }>(
     'listSupportStaffV1'
