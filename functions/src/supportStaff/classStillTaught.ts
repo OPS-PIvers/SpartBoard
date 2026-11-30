@@ -1,12 +1,16 @@
 // A grant's Class is still live: the teacher's roster doc exists for it and ClassLink still lists the teacher on it.
 import type { Firestore } from 'firebase-admin/firestore';
 import type { SupportStaffGrant } from './shared.gen';
+import { IS_DEV_PROJECT } from '../devDriveWriteGuard';
+import { OPERATOR_ORG_ID } from '../authz';
 
 export interface ClassStillTaughtDeps {
   /** The teacher's sign-in email, or null for a deleted account. */
   teacherEmail: (teacherUid: string) => Promise<string | null>;
   /** The ClassLink class ids this address teaches, or null when ClassLink doesn't list them as staff. Throws on an outage. */
   teacherClassIds: (email: string) => Promise<Set<string> | null>;
+  /** Trust any roster testClassId; otherwise it must name a real mock class doc. */
+  mockClasses?: boolean;
 }
 
 type GrantClass = Pick<
@@ -25,7 +29,15 @@ export async function classStillTaught(
     .get();
   if (!roster.exists) return false;
   // Mock classes on spartboard-dev have no ClassLink record; the roster is the authority.
-  if (roster.get('testClassId') === grant.classlinkClassId) return true;
+  if (roster.get('testClassId') === grant.classlinkClassId) {
+    if (deps.mockClasses ?? IS_DEV_PROJECT) return true;
+    const mock = await db
+      .doc(
+        `organizations/${OPERATOR_ORG_ID}/testClasses/${grant.classlinkClassId}`
+      )
+      .get();
+    if (mock.exists) return true;
+  }
   if (roster.get('classlinkClassId') !== grant.classlinkClassId) return false;
   const email = await deps.teacherEmail(grant.teacherUid);
   if (!email) return false;

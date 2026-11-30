@@ -1,8 +1,7 @@
-import React, { useMemo, useState } from 'react';
+import React, { Suspense, lazy, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, FilePen, SlidersHorizontal } from 'lucide-react';
 import { useStudentVersions } from '@/hooks/useStudentVersions';
-import { StudentVersionDialog } from '../StudentVersionEditor';
 import type { Rubric, StudentOverride, StudentTargetRef } from '@/types';
 import {
   effectiveClassOverride,
@@ -34,6 +33,12 @@ import {
   type ModificationsScope,
 } from './ModificationsView.helpers';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+
+const StudentVersionDialog = lazy(() =>
+  import('../StudentVersionEditor').then((m) => ({
+    default: m.StudentVersionDialog,
+  }))
+);
 
 export interface ModificationsQuizContext {
   questions: OverrideEditorQuestion[];
@@ -740,19 +745,21 @@ export const ModificationsList: React.FC<ModificationsListProps> = ({
         const target = row ? versionTarget(row) : null;
         if (!row || !target || !svScope) return null;
         return (
-          <StudentVersionDialog
-            onClose={() => setVersionRowKey(null)}
-            api={studentVersions}
-            studentName={row.name}
-            studentSourcedId={target.sid}
-            classlinkClassId={target.classId}
-            questions={quizContext?.questions ?? []}
-            myEmail={svScope.myEmail}
-            canRemoveAny
-            onPaper={
-              (value.overridesByKey[row.key] ?? row.defaultOverride)?.onPaper
-            }
-          />
+          <Suspense fallback={null}>
+            <StudentVersionDialog
+              onClose={() => setVersionRowKey(null)}
+              api={studentVersions}
+              studentName={row.name}
+              studentSourcedId={target.sid}
+              classlinkClassId={target.classId}
+              questions={quizContext?.questions ?? []}
+              myEmail={svScope.myEmail}
+              canRemoveAny
+              onPaper={
+                (value.overridesByKey[row.key] ?? row.defaultOverride)?.onPaper
+              }
+            />
+          </Suspense>
         );
       })()}
     </>
