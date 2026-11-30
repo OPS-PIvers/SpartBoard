@@ -6463,6 +6463,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "assign#require-fullscreen",
       "assign#reveal-correct",
       "assign#rewind-on-wrong",
+      "assign#right-wrong-on-submit",
       "assign#score-on-submit",
       "assign#show-explanations",
       "assign#show-right-wrong",
@@ -17280,6 +17281,29 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "quiz-stimuli.picker-text",
     "label": "Text or word bank text box in the Quiz widget stimulus picker",
+    "scope": "widget type",
+    "panel": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.editor.stimulus-picker",
+        "kind": "modal",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1",
+          "quiz-stimuli.attach-toggle:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-stimuli.picker-name",
+    "label": "Stimulus name box in the Quiz widget stimulus picker",
     "scope": "widget type",
     "panel": true,
     "keys": [

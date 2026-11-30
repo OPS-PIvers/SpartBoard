@@ -39,6 +39,7 @@ const VIEW_ONLY_SESSION_OPTIONS: Required<
   // No live teacher present on a view-only share, so raising a hand goes nowhere.
   handRaiseEnabled: false,
   showScoreOnSubmit: false,
+  showRightWrongOnSubmit: false,
   timeLimitMinutes: null,
   // No submissions, so nothing is rendered per student.
   shuffleQuestions: false,
