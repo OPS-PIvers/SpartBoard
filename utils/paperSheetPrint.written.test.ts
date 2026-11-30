@@ -488,7 +488,7 @@ describe('score bubbles under written boxes', () => {
       expect(html).toContain('Total (4 possible):');
       expect(html.match(/class="sc-div"/g)?.length).toBe(3);
       expect(scoreBubbleTexts(html)).toEqual(
-        expect.arrayContaining(['10', '9', '.5'])
+        expect.arrayContaining(['1', '9', '.5'])
       );
       expect(html).toMatchSnapshot();
     });
@@ -522,7 +522,7 @@ describe('score bubbles under written boxes', () => {
       },
     });
     const filled = scoreBubbleTexts(html).filter((t) => t.endsWith('*'));
-    expect(filled).toEqual(['10*', '1*', '.5*', '0*']);
+    expect(filled).toEqual(['1*', '1*', '.5*', '0*']);
   });
 });
 
@@ -535,8 +535,8 @@ describe('filledScoreBubbles', () => {
       .map((b) => b.label);
   };
   it('splits a score into tens, ones and a half', () => {
-    expect(values(25)).toEqual(['20', '5']);
-    expect(values(10)).toEqual(['10', '0']);
+    expect(values(25)).toEqual(['2', '5']);
+    expect(values(10)).toEqual(['1', '0']);
     expect(values(0.5)).toEqual(['0', '.5']);
     expect(values(0)).toEqual(['0']);
   });

@@ -99,7 +99,7 @@ describe('scoreBubbles', () => {
   it('lists tens, ones, then .5 with labels', () => {
     const labels = scoreBubbles(rowFor(12)).map((b) => b.label);
     expect(labels).toEqual([
-      '10',
+      '1',
       '0',
       '1',
       '2',

@@ -147,7 +147,7 @@ export function scoreBubbles(row: PaperScoreRow): ScoreBubble[] {
   const first = row.originMm.x + SCORE_LABEL_W_MM + r;
   const list: Omit<ScoreBubble, 'centerMm'>[] = [];
   for (let t = 1; t <= row.tens; t++)
-    list.push({ segment: 'tens', value: t * 10, label: String(t * 10) });
+    list.push({ segment: 'tens', value: t * 10, label: String(t) });
   for (let o = 0; o < row.ones; o++)
     list.push({ segment: 'ones', value: o, label: String(o) });
   list.push({ segment: 'half', value: 0.5, label: '.5' });

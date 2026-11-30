@@ -6895,11 +6895,11 @@ export type PaperPageItem =
       score?: PaperScoreRow;
     };
 
-/** One written box's score bubbles: tens (10, 20, …), ones (0 up), then ".5"; geometry in `utils/paperScoreRow.ts`. */
+/** One written box's score bubbles: tens (printed 1, 2, … for 10, 20, …), ones (0 up), then ".5"; geometry in `utils/paperScoreRow.ts`. */
 export interface PaperScoreRow {
   /** Top-left of the row's "Score" label. */
   originMm: PaperPointMm;
-  /** Tens bubbles printed, labelled 10, 20, …; 0 when the question is worth under 10. */
+  /** Tens bubbles printed, labelled 1, 2, … (worth 10, 20, …); 0 when the question is worth under 10. */
   tens: number;
   /** Ones bubbles printed, labelled 0 up to `ones - 1`. */
   ones: number;
