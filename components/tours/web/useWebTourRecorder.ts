@@ -37,23 +37,34 @@ const runtime = (): ChromeRuntime | null =>
   (globalThis as { chrome?: { runtime?: ChromeRuntime } }).chrome?.runtime ??
   null;
 
+/** Where a fix happens: the step's page, its number for the Page bar, and whether only its picture changes. */
+export interface FixSite {
+  url: string;
+  n: number;
+  retake: boolean;
+}
+
 /** Opens the recorder port for one web tour draft; each recorded step is saved by `onStep`, then acknowledged. */
 export function useWebTourRecorder({
   setId,
   title,
   onStep,
   onRepicked,
+  onFixEnded,
 }: {
   setId: string;
   title: string;
   onStep: (step: RecordedWebStep) => Promise<void>;
   /** A step picked again on the site; it carries the id of the step it replaces. */
   onRepicked?: (step: RecordedWebStep) => Promise<void>;
+  /** A fix on the site that ended with no pick. */
+  onFixEnded?: (stepId: string, why: 'cancelled' | 'failed') => void;
 }): {
   link: RecorderLink;
   connect: () => void;
   disconnect: () => void;
-  repick: (stepId: string) => void;
+  /** With `site`, the extension opens the step's page with the Page bar (PAGE_BAR_PROTOCOL). */
+  repick: (stepId: string, site?: FixSite) => void;
 } {
   const [link, setLink] = useState<RecorderLink>('off');
   const port = useRef<ChromePort | null>(null);
@@ -61,14 +72,16 @@ export function useWebTourRecorder({
   const onRepickedRef = useRef(onRepicked);
   // Posts on the attached port; null until the extension answers the attach.
   const attachedPost = useRef<((msg: object) => void) | null>(null);
-  const pendingRepick = useRef<string | null>(null);
+  const pendingRepick = useRef<object | null>(null);
+  const onFixEndedRef = useRef(onFixEnded);
   const done = useRef(new Set<string>());
   const queue = useRef<Promise<void>>(Promise.resolve());
 
   useLayoutEffect(() => {
     onStepRef.current = onStep;
     onRepickedRef.current = onRepicked;
-  }, [onStep, onRepicked]);
+    onFixEndedRef.current = onFixEnded;
+  }, [onStep, onRepicked, onFixEnded]);
 
   const wanted = useRef(false);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -143,9 +156,13 @@ export function useWebTourRecorder({
             attached = true;
             attachedPost.current = post;
             setLink('connected');
-            const stepId = pendingRepick.current;
+            const pending = pendingRepick.current;
             pendingRepick.current = null;
-            if (stepId) post({ type: 'recorder/repick', setId, stepId });
+            if (pending) post(pending);
+          }
+          if (msg.type === 'recorder/fix-ended') {
+            onFixEndedRef.current?.(msg.stepId, msg.why);
+            return;
           }
           if (msg.type === 'recorder/repicked') {
             const step = msg.step;
@@ -198,13 +215,16 @@ export function useWebTourRecorder({
   }, [open]);
 
   const repick = useCallback(
-    (stepId: string) => {
+    (stepId: string, site?: FixSite) => {
+      const msg = site
+        ? { type: 'recorder/fix', setId, stepId, ...site }
+        : { type: 'recorder/repick', setId, stepId };
       if (attachedPost.current) {
-        attachedPost.current({ type: 'recorder/repick', setId, stepId });
+        attachedPost.current(msg);
         return;
       }
       // Sent once the extension answers the attach.
-      pendingRepick.current = stepId;
+      pendingRepick.current = msg;
       if (!port.current) connect();
     },
     [setId, connect]

@@ -35,6 +35,8 @@ Agreed with Paul on 2026-11-29 in a grilling session (19 questions). Decisions b
 - **S3. Carry on from where the tab is.** If the tour's tab is still on a run and behind the wanted step, the run continues forward. Otherwise, or on **Start over**, it reloads the start page and plays from step 1.
 - **S4. A broken step on the way is fixed in place.** "Step 7 can't be found, and step 12 comes after it. Pick it now." The author picks it and the run continues. **Get there myself** hands the site over to click through by hand, and the fix at step 12 still works.
 - **S5. The controls are on the page.** A SpartBoard bar on the site (the **Page bar**) says what is happening and what to do, with Cancel, Skip and Done as the moment needs. Fix, Retake, Record from here and Check need no side panel. The side panel stays for starting a new recording.
+- **S5a. A pick starts with a press on the bar.** The bar opens with **Pick the control**; nothing on the page is recorded before that press. The author needs those clicks to get a menu or dialog on screen, and the extension's rule that a page message never starts a capture stays true ([ADR 0014](../adr/0014-a-pick-can-start-from-the-page-bar.md)). The bar sits at the foot of the page.
+- **S5b. A pick from the bar is sent at once.** There is no review in the side panel first. The page is blurred with the saved blur settings before its picture, as in any recording; drawn blur boxes are added in SpartBoard's Blur tool, and Publish still asks about pictures.
 - **S6. SpartBoard comes back.** After a fix or a retake the SpartBoard tab returns to the front on that step, with the new picture showing.
 - **S7. Record from here lands live.** Each recorded step drops into the tour after the step the recording started from, as it is clicked; the Page bar counts them ("Added step 13"). One **Done** ends it and returns to SpartBoard with the new steps selected. Undo removes the whole batch. There is no Send, Save to or Save.
 
@@ -65,10 +67,11 @@ Agreed with Paul on 2026-11-29 in a grilling session (19 questions). Decisions b
 Each is one PR into `dev-paul`.
 
 1. **Editor only.** E1, E2 (Record from here uses today's recorder; Check from here waits for slice 4; Live tours get Move up, Move down, Add step after and Delete), E3, K1's Check chip, K2's permanent Check tour, and wording that tells the truth about today's Fix on site and where recorded steps go. No extension change.
-2. **Page bar and the round trip.** S1, S5, S6 for Fix on site and Retake, on the step's own page. K1's Fix issues chip, F1, and messages for a non-staff Chrome profile and a tab that couldn't open (the editor can't see either while it opens the site with `window.open`).
+2. **Page bar and the round trip.** S1, S5, S5a, S5b and S6 for Fix on site and Retake, on the step's own page, at protocol 17 (`PAGE_BAR_PROTOCOL`, extension 0.1.58). K1's Fix issues chip goes to the site when the opening step wasn't found and has no suggested fix. The editor says when the site couldn't be opened. An older extension keeps the side panel flow.
+   Not built: F1 moves to slice 5, written with the editor's Live tour.
 3. **Play up to a step.** S2, S3, S4 without pressing (the author clicks; the run follows), and S7.
 4. **Auto-check.** K3 to K7, Check from here, and S2 pressing for itself with K5 and K6. ADR 0013 takes effect here.
-5. **F3**, written once the editor has stopped moving.
+5. **F1 and F3**, written once the editor has stopped moving.
 
 ## Open
 

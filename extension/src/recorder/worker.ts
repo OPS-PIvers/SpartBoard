@@ -11,6 +11,7 @@ import { framePath, offsetRect, toBox, type Rect, type Size } from './geometry';
 import {
   isRecorderInternal,
   PANEL_PORT,
+  type FixBarConfig,
   type FrameRectReply,
   type FrameRef,
   type RawCapture,
@@ -20,6 +21,7 @@ import {
 } from './messages';
 import { createIntake, type Intake } from './intake';
 import { MAX_PICKS_PER_PAGE, readBlurSettings } from './blurSettings';
+import { fixStepOf } from './fixStep';
 
 const RECORDING_KEY = 'recorder.tabId';
 const OUTBOX_KEY = 'recorder.outbox';
@@ -29,6 +31,10 @@ const PICK_KEY = 'recorder.pick';
 // Click to blur picks for this recording, by page url pattern.
 const PICKS_KEY = 'recorder.blurPicks';
 const PICKING_KEY = 'recorder.blurPicking';
+// The fix SpartBoard asked for on the site, shown there as the Page bar.
+const BAR_KEY = 'recorder.bar';
+// The one site tab each tour's fixes reuse, by set id.
+const SITE_TABS_KEY = 'recorder.siteTabs';
 const CONTENT_FILE = 'recorder.js';
 // captureVisibleTab allows two calls a second.
 const MIN_CAPTURE_GAP_MS = 550;
@@ -65,6 +71,24 @@ const readPick = async (): Promise<RecorderPick | null> => {
     typeof pick.setId === 'string' &&
     typeof pick.stepId === 'string'
     ? pick
+    : null;
+};
+
+/** A fix under way on the site: the tab it is in, and the SpartBoard tab to go back to. */
+interface BarFix extends RecorderPick {
+  tabId: number;
+  editorTabId: number | null;
+  n: number;
+  retake: boolean;
+  /** Pick the control was pressed there. */
+  armed: boolean;
+}
+
+const readBar = async (): Promise<BarFix | null> => {
+  const got = await session.get(BAR_KEY);
+  const bar = got[BAR_KEY] as BarFix | undefined;
+  return bar && typeof bar.tabId === 'number' && typeof bar.setId === 'string'
+    ? bar
     : null;
 };
 
@@ -123,6 +147,8 @@ async function startRecording(tabId: number): Promise<boolean> {
   const tab = await chrome.tabs.get(tabId).catch(() => null);
   if (!tab?.url?.startsWith('https:') || !toUrlPattern(tab.url)) return false;
   if (!(await panelOpen())) return false;
+  // A recording from the side panel takes over from a Page bar; the fix it was for stays pending.
+  await endBar(null);
   // Picks belong to one recording.
   await session.remove([PICKS_KEY, PICKING_KEY]);
   await session.set({ [RECORDING_KEY]: tabId });
@@ -149,13 +175,176 @@ async function stopRecording(): Promise<void> {
   notifyPanel();
 }
 
-const inject = (tabId: number, frameIds?: number[]) =>
-  chrome.scripting
+/** Injects the recorder; each frame is first told whether it shows a fix's Page bar or a plain recording. */
+async function inject(tabId: number, frameIds?: number[]): Promise<void> {
+  const target = frameIds ? { tabId, frameIds } : { tabId, allFrames: true };
+  const bar = await readBar();
+  const config: FixBarConfig | null =
+    bar && bar.tabId === tabId
+      ? {
+          n: bar.n,
+          title: titles.get(bar.setId) ?? '',
+          retake: bar.retake,
+          armed: bar.armed,
+        }
+      : null;
+  await chrome.scripting
     .executeScript({
-      target: frameIds ? { tabId, frameIds } : { tabId, allFrames: true },
-      files: [CONTENT_FILE],
+      target,
+      func: (c: FixBarConfig | null) => {
+        (globalThis as { __spartFixBar?: FixBarConfig | null }).__spartFixBar =
+          c;
+      },
+      args: [config],
     })
     .catch(() => undefined);
+  await chrome.scripting
+    .executeScript({ target, files: [CONTENT_FILE] })
+    .catch(() => undefined);
+}
+
+const focusTab = async (tabId: number | null): Promise<void> => {
+  if (tabId === null) return;
+  const tab = await chrome.tabs
+    .update(tabId, { active: true })
+    .catch(() => null);
+  if (tab)
+    await chrome.windows
+      .update(tab.windowId, { focused: true })
+      .catch(() => undefined);
+};
+
+const postToEditors = (setId: string, msg: object) =>
+  ports.get(setId)?.forEach((p) => {
+    try {
+      p.postMessage(msg);
+    } catch {
+      // A closed editor just misses it.
+    }
+  });
+
+/** Takes the Page bar away. With `why`, the fix is over too: SpartBoard is told and comes back to the front. */
+async function endBar(why: 'cancelled' | 'failed' | null): Promise<void> {
+  const bar = await readBar();
+  if (!bar) return;
+  await session.remove(BAR_KEY);
+  if ((await recordingTab()) === bar.tabId) await stopRecording();
+  else
+    await chrome.tabs
+      .sendMessage(bar.tabId, { type: 'rec/stopFrame' })
+      .catch(() => undefined);
+  if (why) {
+    const pick = await readPick();
+    if (pick?.setId === bar.setId && pick.stepId === bar.stepId)
+      await session.remove(PICK_KEY);
+    postToEditors(bar.setId, {
+      type: 'recorder/fix-ended',
+      setId: bar.setId,
+      stepId: bar.stepId,
+      why,
+    });
+    await focusTab(bar.editorTabId);
+  }
+  notifyPanel();
+}
+
+/** Opens the step's page in the tour's one site tab, in front, with the Page bar on it. */
+async function openFix(
+  msg: RecorderPick & { url: string; n: number; retake: boolean },
+  editorTabId: number | null
+): Promise<boolean> {
+  if (!toUrlPattern(msg.url)) return false;
+  await endBar(null);
+  await stopRecording();
+  await session.set({ [PICK_KEY]: { setId: msg.setId, stepId: msg.stepId } });
+  // The fix click must record, not pick something to blur.
+  await session.set({ [PICKING_KEY]: false });
+  const sites = (await session.get(SITE_TABS_KEY))[SITE_TABS_KEY] as
+    Record<string, number> | undefined;
+  const known = sites?.[msg.setId];
+  const open =
+    known === undefined ? null : await chrome.tabs.get(known).catch(() => null);
+  // A tab already on the step's page keeps what the author set up there.
+  const same = open?.url === msg.url;
+  const tab = await (
+    open?.id !== undefined
+      ? chrome.tabs.update(
+          open.id,
+          same ? { active: true } : { active: true, url: msg.url }
+        )
+      : chrome.tabs.create({ url: msg.url, active: true })
+  ).catch(() => null);
+  if (tab?.id === undefined) {
+    await session.remove(PICK_KEY);
+    return false;
+  }
+  await chrome.windows
+    .update(tab.windowId, { focused: true })
+    .catch(() => undefined);
+  const bar: BarFix = {
+    setId: msg.setId,
+    stepId: msg.stepId,
+    tabId: tab.id,
+    editorTabId,
+    n: msg.n,
+    retake: msg.retake,
+    armed: false,
+  };
+  await session.set({
+    [BAR_KEY]: bar,
+    [SITE_TABS_KEY]: { ...(sites ?? {}), [msg.setId]: tab.id },
+  });
+  // A page that is already loaded gets its bar now; a loading one gets it when it is ready.
+  if (same) await inject(tab.id);
+  notifyPanel();
+  return true;
+}
+
+/** Pick the control on the Page bar: the next click on that tab is the fix. */
+async function armBar(sender: chrome.runtime.MessageSender): Promise<void> {
+  const bar = await readBar();
+  const tabId = sender.tab?.id;
+  if (!bar || bar.armed || tabId !== bar.tabId || sender.frameId !== 0) return;
+  if ((await getChromeProfile()) !== 'staff') return;
+  const url = sender.tab?.url;
+  if (!url?.startsWith('https:') || !toUrlPattern(url)) return;
+  const pick = await readPick();
+  if (
+    pick?.setId !== bar.setId ||
+    pick.stepId !== bar.stepId ||
+    !ports.has(bar.setId)
+  ) {
+    await endBar('failed');
+    return;
+  }
+  await session.remove([PICKS_KEY, PICKING_KEY]);
+  await session.set({
+    [RECORDING_KEY]: tabId,
+    [BAR_KEY]: { ...bar, armed: true },
+  });
+  await chrome.tabs
+    .sendMessage(tabId, { type: 'rec/arm' })
+    .catch(() => undefined);
+  notifyPanel();
+}
+
+/** Sends the Page bar's pick as the fix, takes the bar away and brings SpartBoard back to the front. */
+async function finishBarFix(bar: BarFix, capture: RawCapture): Promise<void> {
+  const sent = await sendFix(
+    { setId: bar.setId, stepId: bar.stepId },
+    await fixStepOf(capture)
+  ).catch(() => false);
+  await session.remove(BAR_KEY);
+  await stopRecording();
+  if (sent) await focusTab(bar.editorTabId);
+  else
+    postToEditors(bar.setId, {
+      type: 'recorder/fix-ended',
+      setId: bar.setId,
+      stepId: bar.stepId,
+      why: 'failed',
+    });
+}
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -218,7 +407,10 @@ async function recordClick(
   const urlPattern = clickedUrl ? toUrlPattern(clickedUrl) : null;
   if (tabId === undefined || !urlPattern) return;
   if (tabId !== (await recordingTab())) return;
-  if (!(await panelOpen())) {
+  const bar = await readBar();
+  // A pick from the Page bar needs no side panel.
+  const viaBar = !!bar && bar.armed && bar.tabId === tabId;
+  if (!viaBar && !(await panelOpen())) {
     await stopRecording();
     return;
   }
@@ -254,6 +446,10 @@ async function recordClick(
       ...(box ? { box } : {}),
     },
   };
+  if (viaBar) {
+    await finishBarFix(bar, capture);
+    return;
+  }
   await chrome.runtime
     .sendMessage({ type: 'rec/captured', capture })
     .catch(() => undefined);
@@ -545,6 +741,15 @@ export function handleRecorderPort(port: chrome.runtime.Port): void {
         });
         // The fix click must record, not pick something to blur.
         await setBlurPicking(false);
+      } else if (msg.type === 'recorder/fix' && msg.setId === attached) {
+        const opened = await openFix(msg, port.sender?.tab?.id ?? null);
+        if (!opened)
+          port.postMessage({
+            type: 'recorder/fix-ended',
+            setId: msg.setId,
+            stepId: msg.stepId,
+            why: 'failed',
+          });
       }
     })();
   });
@@ -561,6 +766,9 @@ export function handleRecorderPort(port: chrome.runtime.Port): void {
         pick?.setId === closed && !ports.has(closed)
           ? session.remove(PICK_KEY)
           : undefined
+      );
+      void readBar().then((bar) =>
+        bar?.setId === closed && !ports.has(closed) ? endBar(null) : undefined
       );
     }
     notifyPanel();
@@ -588,6 +796,12 @@ export function installRecorder(origins: readonly string[] = []): void {
       }
       if (isRecorderInternal(msg, 'rec/blurPick'))
         void onBlurPick(msg.selector, msg.on, sender);
+      // The Page bar's own buttons, pressed in the fix's tab.
+      if (isRecorderInternal(msg, 'rec/barPick')) void armBar(sender);
+      if (isRecorderInternal(msg, 'rec/barCancel'))
+        void readBar().then((bar) =>
+          bar && bar.tabId === sender.tab?.id ? endBar('cancelled') : undefined
+        );
       return false;
     }
     if (!isPanel(sender)) return false;
@@ -659,20 +873,24 @@ export function installRecorder(origins: readonly string[] = []): void {
   });
 
   // A worker that restarted with no panel open never resumes an old recording.
-  void panelOpen().then((open) => {
-    if (!open) void stopRecording();
+  void Promise.all([panelOpen(), readBar()]).then(([open, bar]) => {
+    if (!open && !bar?.armed) void stopRecording();
   });
 
   // Recording lasts only while the side panel is open.
   chrome.runtime.onConnect.addListener((port) => {
     if (port.name !== PANEL_PORT || !isPanel(port.sender ?? {})) return;
-    port.onDisconnect.addListener(() => void stopRecording());
+    // A pick started from the Page bar carries on without the panel.
+    port.onDisconnect.addListener(
+      () =>
+        void readBar().then((bar) => (bar?.armed ? undefined : stopRecording()))
+    );
   });
 
   // New documents and frames added later get the click listener again.
   chrome.webNavigation.onDOMContentLoaded.addListener((d) => {
-    void recordingTab().then((tabId) => {
-      if (tabId === d.tabId)
+    void Promise.all([recordingTab(), readBar()]).then(([tabId, bar]) => {
+      if (tabId === d.tabId || bar?.tabId === d.tabId)
         void inject(d.tabId, [d.frameId]).then(() =>
           syncBlurMode(d.tabId, [d.frameId])
         );
@@ -683,5 +901,9 @@ export function installRecorder(origins: readonly string[] = []): void {
     void recordingTab().then((id) => {
       if (id === tabId) void stopRecording();
     });
+    // Closing the site tab ends its fix.
+    void readBar().then((bar) =>
+      bar?.tabId === tabId ? endBar('cancelled') : undefined
+    );
   });
 }

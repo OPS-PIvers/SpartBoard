@@ -42,6 +42,16 @@ export interface RecorderTour {
   title: string;
 }
 
+/** What the Page bar says while a step is fixed on the site; set on the frame before its recorder script. */
+export interface FixBarConfig {
+  /** The step's number in its tour. */
+  n: number;
+  title: string;
+  retake: boolean;
+  /** Pick the control was pressed, so the next click on the page is the pick. */
+  armed: boolean;
+}
+
 /** A step SpartBoard asked to fix: the next click replaces its target and picture. */
 export interface RecorderPick {
   setId: string;
@@ -97,6 +107,11 @@ type InternalSpec = {
   'rec/intakeRetry': Record<string, never>;
   'rec/intakeIdle': Record<string, never>;
   'rec/cancelPick': Record<string, never>;
+  /** The Page bar's Pick the control press, from the top frame. */
+  'rec/barPick': Record<string, never>;
+  'rec/barCancel': Record<string, never>;
+  /** Tells every frame the next click is the pick. */
+  'rec/arm': Record<string, never>;
   'rec/captured': { capture: RawCapture };
   'rec/changed': Record<string, never>;
 };
@@ -171,6 +186,9 @@ const CHECKS: {
   'rec/intakeRetry': () => true,
   'rec/intakeIdle': () => true,
   'rec/cancelPick': () => true,
+  'rec/barPick': () => true,
+  'rec/barCancel': () => true,
+  'rec/arm': () => true,
   'rec/captured': (m) => isObj(m.capture),
   'rec/changed': () => true,
 };

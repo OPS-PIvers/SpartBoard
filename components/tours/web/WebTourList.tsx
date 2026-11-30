@@ -424,7 +424,7 @@ const ShareMenu: React.FC<{
 
 const WebTourRow: React.FC<{
   set: GuidedLearningSet;
-  onEdit: (set: GuidedLearningSet, stepId?: string) => void;
+  onEdit: (set: GuidedLearningSet, stepId?: string, fix?: boolean) => void;
   onCheck: (set: GuidedLearningSet) => void;
   onRename: (set: GuidedLearningSet, title: string) => Promise<boolean>;
   copyLink: (setId: string, title: string) => Promise<boolean>;
@@ -533,7 +533,7 @@ const WebTourRow: React.FC<{
           name: `Fix issues in ${title}`,
           hint: problems.map(stepName).join('\n'),
           tone: 'bg-red-50 text-red-800 ring-1 ring-inset ring-red-300 hover:bg-red-100',
-          go: () => onEdit(set, problems[0]?.stepId),
+          go: () => onEdit(set, problems[0]?.stepId, true),
           anchor: tourFieldAttr('web-tours.status', 'web-tours', set.id),
         }
       : publish === 'published'
@@ -742,7 +742,7 @@ export const WebTourList: React.FC<{
   /** Ids to hide; rows stay mounted so their facts keep reporting. */
   hiddenIds?: ReadonlySet<string>;
   sort?: TourSort;
-  onEdit: (set: GuidedLearningSet, stepId?: string) => void;
+  onEdit: (set: GuidedLearningSet, stepId?: string, fix?: boolean) => void;
   onCheck: (set: GuidedLearningSet) => void;
   onRename: (set: GuidedLearningSet, title: string) => Promise<boolean>;
   onNotice: (n: Notice) => void;

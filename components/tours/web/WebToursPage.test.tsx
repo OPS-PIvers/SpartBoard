@@ -65,16 +65,19 @@ vi.mock('./WebTourEditor', () => ({
     onClose,
     initialStepId,
     startCheck,
+    startFix,
   }: {
     initial: GuidedLearningSet;
     onClose: () => void;
     initialStepId?: string;
     startCheck?: boolean;
+    startFix?: boolean;
   }) => (
     <div data-testid="editor">
       {initial.id}
       {initialStepId ? ` at ${initialStepId}` : ''}
       {startCheck ? ' checking' : ''}
+      {startFix ? ' fixing' : ''}
       <button onClick={onClose}>close editor</button>
     </div>
   ),
@@ -563,7 +566,7 @@ describe('WebToursPage', () => {
     expect(visible()).toHaveLength(1);
   });
 
-  it('shows Fix issues for a failed check and opens the editor on the first bad step', async () => {
+  it('shows Fix issues for a failed check and opens the editor on the first bad step, ready to fix it', async () => {
     const set = tour('a', 'Tour A');
     const { targetsSignature } = await import('./webStepReview');
     const checked = {
@@ -578,7 +581,9 @@ describe('WebToursPage', () => {
     render(<WebToursPage />);
     showDrafts([checked]);
     fireEvent.click(screen.getByRole('button', { name: /Fix issues/ }));
-    expect(await screen.findByTestId('editor')).toHaveTextContent('a at a-s1');
+    expect(await screen.findByTestId('editor')).toHaveTextContent(
+      'a at a-s1 fixing'
+    );
   });
 
   it('opens the tour named in ?edit-web-tour and takes it off the address', async () => {
