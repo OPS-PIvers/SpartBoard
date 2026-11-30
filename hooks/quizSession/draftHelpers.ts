@@ -176,7 +176,13 @@ export function isUnsafeStatusDowngrade(
   // with `status === undefined` (predate the draft flag — treated as
   // submitted everywhere else via `isAnswerSubmitted`) are also
   // protected from being silently downgraded to draft.
-  return isDraft && priorEntry !== undefined && priorEntry.status !== 'draft';
+  // A blank prior has nothing to lose, so a retyped choose-N answer saves at once.
+  return (
+    isDraft &&
+    priorEntry !== undefined &&
+    priorEntry.status !== 'draft' &&
+    priorEntry.answer !== ''
+  );
 }
 
 /**

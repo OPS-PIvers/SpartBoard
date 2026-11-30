@@ -798,6 +798,12 @@ describe('isUnsafeStatusDowngrade (review fix)', () => {
     expect(isUnsafeStatusDowngrade(true, draftPrior)).toBe(false);
   });
 
+  it('allows a draft autosave over a blank submitted entry, so a retyped choose-N answer saves', () => {
+    expect(
+      isUnsafeStatusDowngrade(true, { ...submittedPrior, answer: '' })
+    ).toBe(false);
+  });
+
   it('allows a draft autosave when no prior entry exists', () => {
     expect(isUnsafeStatusDowngrade(true, undefined)).toBe(false);
   });
