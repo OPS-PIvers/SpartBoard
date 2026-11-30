@@ -9542,6 +9542,10 @@ export interface WebTourBinding {
   openUrl?: string;
   /** Lights every control like the recorded one, and the learner may pick any of them. */
   pickAny?: true;
+  /** A check stops here for the author to press or skip; absent = decided from the control's name. Never published. */
+  noPress?: boolean;
+  /** What a check types or chooses here; never a password, never published. */
+  checkValue?: string;
 }
 
 export interface WebTourStudentDataCheck {

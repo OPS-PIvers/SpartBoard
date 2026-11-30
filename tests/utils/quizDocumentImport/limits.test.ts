@@ -7,6 +7,8 @@ import {
   MAX_DOCUMENT_BYTES,
   DocumentTooLargeError,
   assertWithinByteLimit,
+  MAX_DOCUMENT_PAGES,
+  needsWordExport,
 } from '@/utils/quizDocumentImport/limits';
 
 /** A blob of a given size without allocating one; only `size` is read. */
@@ -51,5 +53,25 @@ describe('assertWithinByteLimit', () => {
         sized(MAX_DOCUMENT_BYTES)
       )
     ).toThrow(/answer key/);
+  });
+});
+
+describe('needsWordExport', () => {
+  it('keeps the PDF within the page limit', async () => {
+    expect(
+      await needsWordExport(() => Promise.resolve(MAX_DOCUMENT_PAGES))
+    ).toBe(false);
+  });
+
+  it('switches to Word past the limit', async () => {
+    expect(
+      await needsWordExport(() => Promise.resolve(MAX_DOCUMENT_PAGES + 1))
+    ).toBe(true);
+  });
+
+  it('switches to Word when the PDF cannot be counted', async () => {
+    expect(await needsWordExport(() => Promise.reject(new Error('bad')))).toBe(
+      true
+    );
   });
 });

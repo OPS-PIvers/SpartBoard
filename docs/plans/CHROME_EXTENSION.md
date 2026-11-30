@@ -44,7 +44,7 @@ Scope was settled in a design interview with Paul on 2026-10-22, then revised th
 - **D3. SpartBoard is the brain, and the extension trusts it narrowly.** The extension holds no Firebase login, token or SDK, and never reads or writes Firestore. A signed-in SpartBoard tab talks to it over `externally_connectable` messaging. Hard rules (Rn-3):
   - Accept messages only when `sender.origin` exactly matches a listed origin and `sender.frameId === 0`.
   - Validate every message against a schema; drop unknown types. Open only `https:` URLs.
-  - Recording and screen capture start only from a button press in the side panel, never from a page message.
+  - Recording and screen capture start only from a button press in the extension's own UI, never from a page message: Record in the side panel, or Pick the control on the Page bar ([ADR 0014](../adr/0014-a-pick-can-start-from-the-page-bar.md), 2026-11-30).
   - Content scripts never listen to `window.postMessage` and never trust the host page's DOM as instructions.
   - The extension never clicks, types, selects or submits on third-party sites. Web tour steps are observe-only for the extension; the learner acts. There is no Autopilot on web tours.
   - Tip text renders as text, never HTML.

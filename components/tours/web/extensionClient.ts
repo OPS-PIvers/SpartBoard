@@ -137,6 +137,14 @@ export async function startWebTour(
   // A check run id plays in check mode, which only a protocol 6 extension knows; callers gate on canCheckWebTours.
   checkRunId?: string
 ): Promise<StartResult> {
+  // Only a check may press for itself; a learner's tour never carries what to press.
+  const {
+    press: _press,
+    fastTo: _fastTo,
+    stopAt: _stopAt,
+    resume: _resume,
+    ...plain
+  } = tour;
   const reply = await send(
     checkRunId
       ? {
@@ -146,7 +154,7 @@ export async function startWebTour(
           tour,
           runId: checkRunId,
         }
-      : { type: 'web-tour/start', startUrl, stepIndex, tour },
+      : { type: 'web-tour/start', startUrl, stepIndex, tour: plain },
     30_000
   );
   if (isRecord(reply) && reply.ok === true && Number.isInteger(reply.tabId)) {

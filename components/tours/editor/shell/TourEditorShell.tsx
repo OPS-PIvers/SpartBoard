@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useEffectEvent, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   DndContext,
@@ -19,6 +19,8 @@ import { restrictToVerticalAxis } from '@dnd-kit/modifiers';
 import { CSS } from '@dnd-kit/utilities';
 import {
   AlertTriangle,
+  ArrowDown,
+  ArrowUp,
   Check,
   Circle,
   GripVertical,
@@ -32,6 +34,7 @@ import {
   ScanSearch,
   Send,
   Undo2,
+  X,
 } from 'lucide-react';
 import { tourAttr } from '@/config/tourAnchors';
 import { secondaryBtn } from '@/components/tours/tourButtons';
@@ -45,8 +48,14 @@ import {
   warnChip,
 } from '@/components/common/lightChrome';
 import { TourShellMenu } from './TourShellMenu';
+import { OverflowMenu } from '@/components/common/OverflowMenu';
 import type { TourBlocker, TourMainState } from './tourMainAction';
-import type { TourShellAdapter, TourShellStep } from './types';
+import type {
+  TourShellAdapter,
+  TourShellNotice,
+  TourShellStep,
+  TourShellStepMenuItem,
+} from './types';
 
 const MAIN_ICON: Record<TourMainState, typeof Play> = {
   write: PenLine,
@@ -230,6 +239,20 @@ export const TourShellHeader: React.FC<{
             <Play className="h-4 w-4" aria-hidden="true" />
           </button>
         )}
+        {adapter.onCheck && adapter.main.state !== 'check' && (
+          <button
+            type="button"
+            onClick={adapter.onCheck}
+            disabled={adapter.checkDisabled}
+            aria-label={t('tours.shell.main_check')}
+            title={adapter.checkHint ?? t('tours.shell.main_check')}
+            data-testid="tour-shell-check"
+            className="flex h-8 w-9 shrink-0 items-center justify-center rounded-lg bg-white/10 text-white hover:bg-white/20 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/60 disabled:opacity-40"
+            {...(adapter.anchors?.check ?? tourAttr('tour-editor.check-again'))}
+          >
+            <ScanSearch className="h-4 w-4" aria-hidden="true" />
+          </button>
+        )}
         <TourShellMainButton adapter={adapter} />
         <TourShellMenu
           items={adapter.menu}
@@ -251,50 +274,96 @@ export const TourShellOutlineFoot: React.FC<{
     !adapter.onAddStep &&
     !adapter.onAddMessage &&
     !adapter.onRecord &&
+    !adapter.notice &&
     !extra
   )
     return null;
   return (
+    <>
+      {adapter.notice && (
+        <ShellNotice key={adapter.notice.key} notice={adapter.notice} />
+      )}
+      <div
+        data-testid="tour-shell-outline-foot"
+        className="flex flex-wrap items-center gap-0.5 border-t border-slate-200 bg-slate-50 px-1 py-1"
+      >
+        {adapter.onAddStep && (
+          <button
+            type="button"
+            onClick={adapter.onAddStep}
+            className={`${secondaryBtn} flex items-center gap-1 whitespace-nowrap px-2`}
+            {...(adapter.anchors?.['add-step'] ??
+              tourAttr('tour-editor.add-step'))}
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            {t('tourPicker.addStep')}
+          </button>
+        )}
+        {adapter.onAddMessage && (
+          <button
+            type="button"
+            onClick={() => adapter.onAddMessage?.(adapter.steps.length)}
+            className={`${secondaryBtn} flex items-center gap-1 whitespace-nowrap px-2`}
+            {...adapter.anchors?.['add-message']}
+          >
+            <MessageSquarePlus className="h-4 w-4" aria-hidden="true" />
+            {adapter.addMessageLabel}
+          </button>
+        )}
+        {adapter.onRecord && (
+          <button
+            type="button"
+            onClick={adapter.onRecord}
+            aria-pressed={adapter.recording}
+            className={`${secondaryBtn} flex items-center gap-1 whitespace-nowrap px-2`}
+            {...(adapter.anchors?.record ?? tourAttr('tour-editor.record'))}
+          >
+            <Circle className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+            {adapter.recordLabel ?? t('tourPicker.recordFromHere')}
+          </button>
+        )}
+        {extra}
+      </div>
+    </>
+  );
+};
+
+const NOTICE_MS = 10_000;
+
+/** A line that goes away by itself, with one action such as Undo. */
+const ShellNotice: React.FC<{ notice: TourShellNotice }> = ({ notice }) => {
+  const { t } = useTranslation();
+  const dismiss = useEffectEvent(() => notice.onDismiss());
+  useEffect(() => {
+    const timer = window.setTimeout(dismiss, NOTICE_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
+  return (
     <div
-      data-testid="tour-shell-outline-foot"
-      className="flex flex-wrap items-center gap-0.5 border-t border-slate-200 bg-slate-50 px-1 py-1"
+      role="status"
+      data-testid="tour-shell-notice"
+      className="flex items-center gap-2 border-t border-slate-200 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-white"
     >
-      {adapter.onAddStep && (
+      <span className="min-w-0 flex-1 truncate">{notice.text}</span>
+      {notice.actionLabel && notice.onAction && (
+        // no-tour-anchor: shows for a few seconds after a step is deleted
         <button
           type="button"
-          onClick={adapter.onAddStep}
-          className={`${secondaryBtn} flex items-center gap-1 whitespace-nowrap px-2`}
-          {...(adapter.anchors?.['add-step'] ??
-            tourAttr('tour-editor.add-step'))}
+          onClick={notice.onAction}
+          className="rounded-md px-2 py-0.5 text-brand-blue-lighter underline-offset-2 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/60"
         >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          {t('tourPicker.addStep')}
+          {notice.actionLabel}
         </button>
       )}
-      {adapter.onAddMessage && (
-        <button
-          type="button"
-          onClick={() => adapter.onAddMessage?.(adapter.steps.length)}
-          className={`${secondaryBtn} flex items-center gap-1 whitespace-nowrap px-2`}
-          {...adapter.anchors?.['add-message']}
-        >
-          <MessageSquarePlus className="h-4 w-4" aria-hidden="true" />
-          {adapter.addMessageLabel}
-        </button>
-      )}
-      {adapter.onRecord && (
-        <button
-          type="button"
-          onClick={adapter.onRecord}
-          aria-pressed={adapter.recording}
-          className={`${secondaryBtn} flex items-center gap-1 whitespace-nowrap px-2`}
-          {...(adapter.anchors?.record ?? tourAttr('tour-editor.record'))}
-        >
-          <Circle className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-          {adapter.recordLabel ?? t('tourPicker.recordFromHere')}
-        </button>
-      )}
-      {extra}
+      {/* no-tour-anchor: shows for a few seconds after a step is deleted */}
+      <button
+        type="button"
+        onClick={notice.onDismiss}
+        aria-label={t('common.close')}
+        className="rounded-md p-0.5 text-slate-300 hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white/60"
+      >
+        <X className="h-3.5 w-3.5" aria-hidden="true" />
+      </button>
     </div>
   );
 };
@@ -451,6 +520,28 @@ const OutlineRow: React.FC<{
     isDragging,
   } = useSortable({ id: step.id, disabled: !adapter.onMove });
   const sub = step.subtitle;
+  const { onMove } = adapter;
+  const menu: TourShellStepMenuItem[] = [
+    ...(onMove
+      ? [
+          {
+            id: 'move-up',
+            label: t('tours.editor.moveUp'),
+            icon: ArrowUp,
+            disabled: index === 0,
+            onSelect: () => onMove(step.id, index - 1),
+          },
+          {
+            id: 'move-down',
+            label: t('tours.editor.moveDown'),
+            icon: ArrowDown,
+            disabled: index === adapter.steps.length - 1,
+            onSelect: () => onMove(step.id, index + 1),
+          },
+        ]
+      : []),
+    ...(adapter.stepMenu?.(step.id, index) ?? []),
+  ];
   return (
     <li
       ref={setNodeRef}
@@ -519,6 +610,24 @@ const OutlineRow: React.FC<{
           </span>
         </button>
         {selected && adapter.rowAction?.(step.id)}
+        {menu.length > 0 && (
+          // no-tour-anchor: repeats on every step
+          <OverflowMenu
+            ariaLabel={t('tours.editor.stepMenu', { n: index + 1 })}
+            triggerTestId="tour-step-menu"
+            triggerClassName={`mt-1.5 rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700 ${focusRing}`}
+            triggerStyle={{ width: 24, height: 24 }}
+            iconStyle={{ width: 16, height: 16 }}
+            items={menu.map((item) => ({
+              id: item.id,
+              label: item.label,
+              icon: item.icon,
+              onClick: item.onSelect,
+              disabled: item.disabled,
+              destructive: item.danger,
+            }))}
+          />
+        )}
         {adapter.onMove && (
           <button
             type="button"
@@ -527,7 +636,7 @@ const OutlineRow: React.FC<{
             {...listeners}
             aria-label={t('tours.editor.reorder', { n: index + 1 })}
             title={t('tours.editor.reorder', { n: index + 1 })}
-            className={`mr-1 mt-1.5 cursor-grab touch-none rounded-md p-1 text-slate-400 opacity-0 hover:bg-slate-100 hover:text-slate-700 focus-visible:opacity-100 active:cursor-grabbing group-hover:opacity-100 touch:opacity-100 ${focusRing}`}
+            className={`mr-1 mt-1.5 cursor-grab touch-none rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 active:cursor-grabbing ${focusRing}`}
           >
             <GripVertical className="h-4 w-4" aria-hidden="true" />
           </button>

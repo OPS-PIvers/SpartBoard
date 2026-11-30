@@ -5,10 +5,19 @@ import {
 import type { Rect } from '../recorder/geometry';
 import { MAX_PICTURE_CHARS } from '@/components/tours/web/recorderProtocol';
 
-/** Pictures wider than this are scaled down before they leave the panel. */
+/** Pictures wider than this are scaled down before they leave the extension. */
 const MAX_WIDTH = 1600;
 
+type Canvas = HTMLCanvasElement | OffscreenCanvas;
+
+// The worker has no document, so a fix made from the Page bar draws on an OffscreenCanvas.
 const canvasOf = (w: number, h: number) => {
+  if (typeof document === 'undefined') {
+    const canvas = new OffscreenCanvas(w, h);
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) throw new Error('Canvas is not available.');
+    return { canvas, ctx };
+  }
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
@@ -17,14 +26,16 @@ const canvasOf = (w: number, h: number) => {
   return { canvas, ctx };
 };
 
-const toBlob = (canvas: HTMLCanvasElement, type: string, quality?: number) =>
-  new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob(
-      (b) => (b ? resolve(b) : reject(new Error('Could not encode.'))),
-      type,
-      quality
-    )
-  );
+const toBlob = (canvas: Canvas, type: string, quality?: number) =>
+  'convertToBlob' in canvas
+    ? canvas.convertToBlob({ type, quality })
+    : new Promise<Blob>((resolve, reject) =>
+        canvas.toBlob(
+          (b) => (b ? resolve(b) : reject(new Error('Could not encode.'))),
+          type,
+          quality
+        )
+      );
 
 /** Cuts the screenshot down to the target and its surroundings; the full screenshot is dropped after this. */
 export async function cropScreenshot(

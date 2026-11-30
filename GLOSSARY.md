@@ -220,6 +220,18 @@ _Avoid_: redirect, hop, handoff
 The control a tour step points at, in a Live tour or a Web tour.
 _Avoid_: anchor (in anything an author reads; it is the developer word for a Live tour's registered control), element, hotspot
 
+**Page bar**:
+The SpartBoard bar an author sees on the website while fixing a step, recording into a tour or checking one. It says what is happening and what to do next. A learner never sees it.
+_Avoid_: toolbar, overlay, author panel
+
+**Check**:
+A run of a Web tour on its real site that reports, step by step, whether each Target was found. An author's Check presses the site's real controls; a learner's tour never does.
+_Avoid_: test, validate, dry run (that is the connector's word for a Live tour)
+
+**Check value**:
+What a Check types or chooses on a Type or Choose step, set by the author and never shown to a learner. Never a password.
+_Avoid_: sample text, test data, default value
+
 **Steps view**:
 The read-only version of a Live tour or Web tour: every step with its picture and words, opened with "View steps" and readable without running the tour.
 _Avoid_: reader, guide, article

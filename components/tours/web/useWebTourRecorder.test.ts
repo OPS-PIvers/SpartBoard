@@ -199,6 +199,36 @@ describe('useWebTourRecorder', () => {
     });
   });
 
+  it('asks the extension to open the site for a fix, and reports one that ended without a pick', () => {
+    const onFixEnded = vi.fn();
+    const { result } = renderHook(() =>
+      useWebTourRecorder({
+        setId: 't1',
+        title: 'Tour',
+        onStep: vi.fn(),
+        onFixEnded,
+      })
+    );
+    const site = { url: 'https://example.com/a', n: 3, retake: true };
+    act(() => result.current.repick('a', site));
+    act(() => port.emit({ type: 'recorder/attached', setId: 't1' }));
+    expect(port.posted).toContainEqual({
+      type: 'recorder/fix',
+      setId: 't1',
+      stepId: 'a',
+      ...site,
+    });
+    act(() =>
+      port.emit({
+        type: 'recorder/fix-ended',
+        setId: 't1',
+        stepId: 'a',
+        why: 'cancelled',
+      })
+    );
+    expect(onFixEnded).toHaveBeenCalledWith('a', 'cancelled');
+  });
+
   it('reports no extension', () => {
     delete (globalThis as { chrome?: unknown }).chrome;
     const { result } = renderHook(() =>

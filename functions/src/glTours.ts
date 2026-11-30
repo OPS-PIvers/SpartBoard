@@ -92,6 +92,8 @@ export function glTourFingerprint(
     const publicWeb = { ...web };
     delete publicWeb.note;
     delete publicWeb.claudeQuestion;
+    delete publicWeb.noPress;
+    delete publicWeb.checkValue;
     return {
       ...step,
       imageIndex: Math.min(Math.max(idx, 0), imageUrls.length > 0 ? last : 0),

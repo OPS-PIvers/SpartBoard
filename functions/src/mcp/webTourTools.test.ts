@@ -471,6 +471,22 @@ describe('web tour connector tools', () => {
     expect(steps[1].web).toHaveProperty('claudeQuestion', 'Why?');
   });
 
+  it('stays published when only check settings changed', () => {
+    const published = { at: 10, set: tour() };
+    const draft = {
+      ...tour(),
+      updatedAt: 30,
+      steps: [
+        {
+          ...STEP_A,
+          web: { ...STEP_A.web, noPress: true, checkValue: 'Period 3' },
+        },
+        STEP_B,
+      ],
+    };
+    expect(publishState(draft, published)).toBe('published');
+  });
+
   it('stays published when only the goal, notes or questions changed', () => {
     const published = { at: 10, set: tour() };
     const draft = {

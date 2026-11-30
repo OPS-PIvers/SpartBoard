@@ -9,6 +9,7 @@ import {
 } from '@/types';
 import {
   isOpenableUrl,
+  MAX_CHECK_VALUE,
   MAX_PICTURE_CHARS,
   MAX_PICTURE_TOTAL_CHARS,
   parseMarkupShapes,
@@ -35,6 +36,8 @@ export interface HandoffTargetStep {
     openUrl?: string;
     /** Lights every control like the target, and any of them moves on. */
     pickAny?: true;
+    noPress?: boolean;
+    checkValue?: string;
     /** Only its markup is handed over; the picture itself travels as bytes. */
     picture?: { markup?: readonly TourMarkupShape[]; target?: unknown };
   };
@@ -248,6 +251,35 @@ export function handoffPickAny(
     .filter((step) => step.web.pickAny === true)
     .map((step) => step.id);
   return out.length > 0 ? out : undefined;
+}
+
+// A control named like one of these does something lasting, so a check stops for the author there unless they say otherwise.
+const LASTING =
+  /\b(submit|send|delete|remove|save|post|assign|pay|publish|purchase|buy|confirm|archive|invite|share|reset|unenroll|enroll|drop|sign out|log out|logout|approve|finalize|withdraw|unsubscribe|checkout|place order|upload|release)\b/i;
+
+/** Whether a check stops on this step for the author: their own choice, or a control that reads like it does something lasting. */
+export const stopsForAuthor = (web: {
+  noPress?: boolean;
+  locator: WebTourLocator;
+}): boolean =>
+  web.noPress ??
+  [web.locator.name, web.locator.text, web.locator.attrs?.ariaLabel].some(
+    (label) => LASTING.test(label ?? '')
+  );
+
+/** The steps a check does itself (AUTO_CHECK_PROTOCOL): a click or a look as '', a type or choose with its check value. Others wait for the author. */
+export function handoffPress(
+  steps: readonly HandoffStep[]
+): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const step of targetsOf(steps).slice(0, MAX_STEPS)) {
+    if (stopsForAuthor(step.web)) continue;
+    const { action } = step.web;
+    if (action === 'click' || action === 'observe') out[step.id] = '';
+    else if (step.web.checkValue?.trim())
+      out[step.id] = step.web.checkValue.trim().slice(0, MAX_CHECK_VALUE);
+  }
+  return out;
 }
 
 /** The tour as the extension takes it, with pictures until the per-picture and total caps. */

@@ -64,14 +64,20 @@ vi.mock('./WebTourEditor', () => ({
     initial,
     onClose,
     initialStepId,
+    startCheck,
+    startFix,
   }: {
     initial: GuidedLearningSet;
     onClose: () => void;
     initialStepId?: string;
+    startCheck?: boolean;
+    startFix?: boolean;
   }) => (
     <div data-testid="editor">
       {initial.id}
       {initialStepId ? ` at ${initialStepId}` : ''}
+      {startCheck ? ' checking' : ''}
+      {startFix ? ' fixing' : ''}
       <button onClick={onClose}>close editor</button>
     </div>
   ),
@@ -327,14 +333,16 @@ describe('WebToursPage', () => {
     }
   });
 
-  it('opens the editor from Edit and from Check tour', async () => {
+  it('opens the editor from Edit, and starts the check from Check tour', async () => {
     render(<WebToursPage />);
     showDrafts([tour('a', 'Tour A')]);
     fireEvent.click(screen.getByRole('button', { name: 'Edit Tour A' }));
-    expect(await screen.findByTestId('editor')).toHaveTextContent('a');
+    expect(await screen.findByTestId('editor')).not.toHaveTextContent(
+      'checking'
+    );
     fireEvent.click(screen.getByText('close editor'));
     fireEvent.click(screen.getByRole('button', { name: 'Check Tour A' }));
-    expect(await screen.findByTestId('editor')).toHaveTextContent('a');
+    expect(await screen.findByTestId('editor')).toHaveTextContent('a checking');
   });
 
   it('shares the tour URL with a toast', async () => {
@@ -558,7 +566,7 @@ describe('WebToursPage', () => {
     expect(visible()).toHaveLength(1);
   });
 
-  it('shows Fix issues for a failed check and opens the editor on the first bad step', async () => {
+  it('shows Fix issues for a failed check and opens the editor on the first bad step, ready to fix it', async () => {
     const set = tour('a', 'Tour A');
     const { targetsSignature } = await import('./webStepReview');
     const checked = {
@@ -573,7 +581,9 @@ describe('WebToursPage', () => {
     render(<WebToursPage />);
     showDrafts([checked]);
     fireEvent.click(screen.getByRole('button', { name: /Fix issues/ }));
-    expect(await screen.findByTestId('editor')).toHaveTextContent('a at a-s1');
+    expect(await screen.findByTestId('editor')).toHaveTextContent(
+      'a at a-s1 fixing'
+    );
   });
 
   it('opens the tour named in ?edit-web-tour and takes it off the address', async () => {

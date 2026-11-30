@@ -10,6 +10,8 @@ export interface TourWaiting {
   picture?: React.ReactNode;
   /** Takes the learner back to where the step plays; absent where that isn't known (P5). */
   onTakeBack?: () => void;
+  /** One more way forward beside the others, e.g. a check's Pick the right control. */
+  action?: { label: string; onSelect: () => void };
 }
 
 /** The tip folded into a calm chip under the step bar while a step's control isn't on screen (TOURS_10X.md P4). */
@@ -17,6 +19,7 @@ export const TourWaitingChip: React.FC<TourWaiting> = ({
   step,
   picture,
   onTakeBack,
+  action,
 }) => {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -56,6 +59,17 @@ export const TourWaitingChip: React.FC<TourWaiting> = ({
               className={secondaryBtn}
             >
               {t('tours.takeMeBack')}
+            </button>
+          )}
+          {action && (
+            // no-tour-anchor: tour playback chrome, never a tour's own target
+            <button
+              type="button"
+              data-testid="tour-waiting-action"
+              onClick={action.onSelect}
+              className={secondaryBtn}
+            >
+              {action.label}
             </button>
           )}
         </div>

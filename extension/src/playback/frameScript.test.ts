@@ -2,6 +2,7 @@ import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import {
   installFrameSeeker as installSeeker,
   isFrameCommand,
+  perform,
   type FrameReport,
 } from './frameScript';
 import { shareOwnRoot } from '../ownRoots';
@@ -39,6 +40,84 @@ const seek = {
 
 afterAll(() => {
   Element.prototype.getBoundingClientRect = orig;
+});
+
+describe("an author's check doing a step", () => {
+  it('presses a clearly found control after a moment, then says so', async () => {
+    vi.useFakeTimers();
+    document.body.innerHTML = '<button>Load more</button>';
+    const clicked = vi.fn();
+    document.querySelector('button')!.addEventListener('click', clicked);
+    const reports: FrameReport[] = [];
+    const run = installFrameSeeker(document, (r) => reports.push(r));
+    run({ ...seek, press: '' });
+    expect(reports[0]).toMatchObject({ type: 'wt:found', weak: false });
+    // The author sees what is about to be pressed first.
+    await vi.advanceTimersByTimeAsync(300);
+    expect(clicked).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(500);
+    expect(clicked).toHaveBeenCalledTimes(1);
+    expect(reports.at(-1)).toEqual({ type: 'wt:auto', token: 't1' });
+  });
+
+  it('presses nothing on a learner tour or a step left to the author', async () => {
+    vi.useFakeTimers();
+    document.body.innerHTML = '<button>Load more</button>';
+    const clicked = vi.fn();
+    document.querySelector('button')!.addEventListener('click', clicked);
+    const reports: FrameReport[] = [];
+    const run = installFrameSeeker(document, (r) => reports.push(r));
+    run(seek);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(clicked).not.toHaveBeenCalled();
+    expect(reports.some((r) => r.type === 'wt:auto')).toBe(false);
+  });
+
+  it('presses nothing once the step is stopped before its moment is up', async () => {
+    vi.useFakeTimers();
+    document.body.innerHTML = '<button>Load more</button>';
+    const clicked = vi.fn();
+    document.querySelector('button')!.addEventListener('click', clicked);
+    const run = installFrameSeeker(document, () => undefined);
+    run({ ...seek, press: '' });
+    run({ type: 'wt:stop' });
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(clicked).not.toHaveBeenCalled();
+  });
+
+  it('types into a field so the page hears it, and chooses an option by its words', () => {
+    document.body.innerHTML =
+      '<input id="i"><select id="s"><option value="p1">Period 1</option><option value="p3">Period 3</option></select>';
+    const input = document.querySelector<HTMLInputElement>('#i')!;
+    const heard: string[] = [];
+    input.addEventListener('input', () => heard.push('input'));
+    input.addEventListener('change', () => heard.push('change'));
+    expect(perform(input, 'type', 'Test class')).toBe(true);
+    expect(input.value).toBe('Test class');
+    expect(heard).toEqual(['input', 'change']);
+    const select = document.querySelector<HTMLSelectElement>('#s')!;
+    expect(perform(select, 'select', 'period 3')).toBe(true);
+    expect(select.value).toBe('p3');
+    // A choice the list doesn't have is left for the author.
+    expect(perform(select, 'select', 'Period 9')).toBe(false);
+    expect(select.value).toBe('p3');
+  });
+
+  it('never types into a password field', () => {
+    document.body.innerHTML = '<input type="password">';
+    const field = document.querySelector('input')!;
+    expect(perform(field, 'type', 'hunter2')).toBe(false);
+    expect(field.value).toBe('');
+  });
+
+  it('does nothing for a step that is only looked at', () => {
+    document.body.innerHTML = '<button>Load more</button>';
+    const clicked = vi.fn();
+    const button = document.querySelector('button')!;
+    button.addEventListener('click', clicked);
+    expect(perform(button, 'observe', '')).toBe(true);
+    expect(clicked).not.toHaveBeenCalled();
+  });
 });
 
 describe('frame seeker', () => {

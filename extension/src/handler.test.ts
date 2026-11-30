@@ -22,7 +22,7 @@ describe('createExternalHandler', () => {
     const { handle } = handlerWith('none');
     await expect(handle({ type: 'ping' }, top)).resolves.toEqual({
       ok: true,
-      protocol: 16,
+      protocol: 22,
       version: '0.1.0',
       profile: 'none',
     });
@@ -99,7 +99,8 @@ describe('web-tour/start', () => {
       startWebTour,
     });
     await expect(handle(start, top)).resolves.toEqual({ ok: true, tabId: 12 });
-    expect(startWebTour).toHaveBeenCalledWith(start);
+    // The asking tab goes with it, so a check can return there.
+    expect(startWebTour).toHaveBeenCalledWith(start, top.tab?.id);
   });
 
   it('refuses a student or signed-out profile without opening anything', async () => {

@@ -59,6 +59,15 @@ export interface PlaybackHost {
   openTab(url: string): Promise<number>;
   /** Brings an open tab and its window to the front; false when the tab is gone. */
   focusTab(tabId: number): Promise<boolean>;
+  /** A check started with `stopAt` reached that step's page and ended there: the tab is ready for the fix or recording waiting on it. */
+  arrived?(tabId: number, setId: string): Promise<void>;
+  /** Starts a pick for this check's step in its own tab; false when nothing can take the fix. Absent = no Pick in a check. */
+  pickHere?(
+    tabId: number,
+    setId: string,
+    stepId: string,
+    n: number
+  ): Promise<boolean>;
   /** An open tab's top address, or null when the tab is gone. */
   tabUrl(tabId: number): Promise<string | null>;
   navigate(tabId: number, url: string): Promise<void>;
@@ -120,6 +129,14 @@ interface TabRecord {
   wrongPageIndex?: number;
   /** Check mode (C12): posts only check results, never a run's progress. */
   check?: boolean;
+  /** A check that does the steps carrying `press` itself and moves past messages. */
+  auto?: boolean;
+  /** A check's SpartBoard tab, brought back to the front when the run ends. */
+  editorTabId?: number;
+  /** A check hurries through the steps before this index. */
+  fastTo?: number;
+  /** A check ends on reaching this step's page and hands its tab over. */
+  stopAt?: number;
   /** Check mode: the page's id for the run, echoed in every result. */
   runId?: string;
   /** Check mode: the latest result posted per step. */
@@ -327,6 +344,7 @@ export function createPlaybackController(host: PlaybackHost) {
             check: (settled && rec.results?.[step.id]) || ('pending' as const),
           }
         : {}),
+      ...checkExtras(rec, step, settled),
     };
     const next = shownIn === 0 && !rec.check ? aheadOf(rec) : undefined;
     const back = takeBackFor(rec) !== null;
@@ -629,6 +647,26 @@ export function createPlaybackController(host: PlaybackHost) {
     });
   }
 
+  /** What a check that runs itself adds to the tip: why it stopped on a found step, or that a problem step can be picked here. */
+  function checkExtras(
+    rec: TabRecord,
+    step: PlaybackStep,
+    settled: boolean
+  ): { checkWait?: 'press' | 'value'; canPick?: true } {
+    if (!rec.check || !rec.auto || !settled || step.message) return {};
+    const result = rec.results?.[step.id];
+    if (result === 'found')
+      return step.press === undefined
+        ? {
+            checkWait:
+              step.action === 'type' || step.action === 'select'
+                ? 'value'
+                : 'press',
+          }
+        : {};
+    return result && host.pickHere ? { canPick: true } : {};
+  }
+
   /** Go to {host} (X2, X3, X6): finishes a message before a switch, then reuses the run's tab on that site or opens one. */
   async function goSite(given: TabRecord): Promise<void> {
     let rec = given;
@@ -792,6 +830,9 @@ export function createPlaybackController(host: PlaybackHost) {
         ...suggestPosts(rec),
         end,
       ]);
+      // The results are waiting in SpartBoard, so the author is taken back to them.
+      if (rec.editorTabId !== undefined)
+        void host.focusTab(rec.editorTabId).catch(() => false);
     } else if (kind === 'done') {
       host.post(setId, { type: 'web-tour/done', setId });
     } else if (kind === 'exit') {
@@ -965,6 +1006,12 @@ export function createPlaybackController(host: PlaybackHost) {
       stepId: step.id,
       ...(next ? { next } : {}),
       ...(ahead.length > 0 ? { ahead } : {}),
+      ...(rec.check && rec.auto && step.press !== undefined
+        ? { press: step.press }
+        : {}),
+      ...(state.index < Math.max(rec.fastTo ?? 0, rec.stopAt ?? 0)
+        ? { hurry: true as const }
+        : {}),
     };
   }
 
@@ -1059,6 +1106,20 @@ export function createPlaybackController(host: PlaybackHost) {
     } else if (moved) {
       await seek(rec);
     }
+    // A run that was only playing up to a step ends on that step's page, and its tab goes to the fix or recording.
+    if (
+      rec.check &&
+      rec.stopAt !== undefined &&
+      (rec.state.status === 'done' ||
+        (rec.state.index >= rec.stopAt &&
+          (rec.state.status === 'seeking' ||
+            rec.state.status === 'shown' ||
+            rec.state.status === 'fallback')))
+    ) {
+      await stopTab(rec);
+      await host.arrived?.(rec.tabId, rec.state.tour.id);
+      return;
+    }
     await render(rec);
     if (rec.state.status === 'exited') {
       await forget(rec);
@@ -1066,6 +1127,14 @@ export function createPlaybackController(host: PlaybackHost) {
       await store(rec);
       // A check run crosses to the next site by itself, so one Check tour covers every site (X5).
       if (rec.check && rec.state.status === 'switch') await goSite(rec);
+      // A check that runs itself has nothing to do on a message but move on.
+      else if (
+        rec.check &&
+        rec.auto &&
+        rec.state.status === 'shown' &&
+        rec.state.tour.steps[rec.state.index]?.message
+      )
+        await dispatch(rec, { type: 'next' });
     }
   }
 
@@ -1095,9 +1164,11 @@ export function createPlaybackController(host: PlaybackHost) {
     await trackTab(rec.tabId, false);
   }
 
+  /** `inPlace`: the tab is already where the run starts, so nothing is opened; the caller reports its page. */
   async function startNow(
     parsed: ParsedStart,
-    inTab?: number
+    inTab?: number,
+    inPlace = false
   ): Promise<number> {
     for (const other of (await host.load<number[]>(TABS_KEY)) ?? []) {
       await serial(other, async () => {
@@ -1154,7 +1225,17 @@ export function createPlaybackController(host: PlaybackHost) {
           ...(later ? { url: later } : {}),
         },
         ...(parsed.check
-          ? { check: true, runId: parsed.runId ?? '', results: {} }
+          ? {
+              check: true,
+              runId: parsed.runId ?? '',
+              results: {},
+              ...(parsed.auto ? { auto: true } : {}),
+              ...(parsed.editorTabId !== undefined
+                ? { editorTabId: parsed.editorTabId }
+                : {}),
+              ...(parsed.fastTo !== undefined ? { fastTo: parsed.fastTo } : {}),
+              ...(parsed.stopAt !== undefined ? { stopAt: parsed.stopAt } : {}),
+            }
           : {}),
       };
       let room = SESSION_BUDGET - JSON.stringify(rec).length;
@@ -1180,17 +1261,24 @@ export function createPlaybackController(host: PlaybackHost) {
           await host.closeTab(tabId).catch(() => undefined);
         throw err;
       }
-      await host.navigate(tabId, armUrl);
+      if (!inPlace) await host.navigate(tabId, armUrl);
       host.backstop();
       host.setTimer(ARM_MS, () => void expireArmed());
       return tabId;
     });
   }
 
-  return {
+  const controller = {
     /** Opens the tour's first page in a new tab, or `inTab` (H5), and starts playing there; one tour plays at a time. */
     start(parsed: ParsedStart, inTab?: number): Promise<number> {
       return serial(START_QUEUE, () => startNow(parsed, inTab));
+    },
+
+    /** Starts at `parsed.stepIndex` in `inTab` as it stands, without opening anything: an author's run resuming where the last one left the site. */
+    async resume(parsed: ParsedStart, inTab: number, url: string) {
+      await serial(START_QUEUE, () => startNow(parsed, inTab, true));
+      await controller.committed(inTab, 0, url);
+      return inTab;
     },
 
     /** A new document committed in a frame of the tab (navigation, reload or a new frame). */
@@ -1301,6 +1389,16 @@ export function createPlaybackController(host: PlaybackHost) {
           // The learner did this step, or one after the current, before the tour lit it (P2).
           if (rec.state.tour.steps[report.index]?.id !== report.stepId) return;
           await dispatch(rec, { type: 'ahead', index: report.index });
+        } else if (report.type === 'wt:auto') {
+          // The frame did the step for an author's check; only such a run moves on from it.
+          if (
+            !rec.check ||
+            !rec.auto ||
+            rec.state.status !== 'shown' ||
+            frameId !== rec.targetFrameId
+          )
+            return;
+          await dispatch(rec, { type: 'next' });
         } else if (report.type === 'wt:ambiguous') {
           if (!rec.check || rec.ambiguousToken === report.token) return;
           rec.ambiguousToken = report.token;
@@ -1343,6 +1441,21 @@ export function createPlaybackController(host: PlaybackHost) {
         }
         if (action === 'go') {
           await goSite(rec);
+          return;
+        }
+        if (action === 'pick') {
+          const step = rec.state.tour.steps[rec.state.index];
+          if (!rec.check || !rec.auto || !step || !host.pickHere) return;
+          const taken = await host.pickHere(
+            tabId,
+            rec.state.tour.id,
+            step.id,
+            rec.state.index + 1
+          );
+          if (!taken) return;
+          // The author stays on the site to pick; the check runs again once the fix lands.
+          delete rec.editorTabId;
+          await dispatch(rec, { type: 'exit' });
           return;
         }
         await dispatch(rec, { type: action });
@@ -1418,6 +1531,7 @@ export function createPlaybackController(host: PlaybackHost) {
       return (await load(tabId)) !== undefined;
     },
   };
+  return controller;
 }
 
 export type PlaybackController = ReturnType<typeof createPlaybackController>;

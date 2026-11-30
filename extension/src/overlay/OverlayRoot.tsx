@@ -320,6 +320,15 @@ const TopOverlay: React.FC<Omit<Props, 'i18n'>> = ({
                 ...(state.takeBack
                   ? { onTakeBack: () => onAction('takeBack') }
                   : {}),
+                // A check's step that wasn't found is fixed from here.
+                ...(state.canPick
+                  ? {
+                      action: {
+                        label: t('tours.webCheckPick'),
+                        onSelect: () => onAction('pick'),
+                      },
+                    }
+                  : {}),
               },
             }
           : {})}
@@ -379,6 +388,29 @@ const TopOverlay: React.FC<Omit<Props, 'i18n'>> = ({
                   <p className="whitespace-pre-line text-sm text-slate-700">
                     {renderStepText(state.text.trim())}
                   </p>
+                )}
+                {!done && state.checkWait && (
+                  <p
+                    data-testid="web-tour-check-wait"
+                    className="mt-2 text-sm font-semibold text-slate-700"
+                  >
+                    {t(
+                      state.checkWait === 'value'
+                        ? 'tours.webCheckValue'
+                        : 'tours.webCheckLeft'
+                    )}
+                  </p>
+                )}
+                {!done && state.canPick && (
+                  // no-tour-anchor: tour playback chrome on a website, never a tour's own target
+                  <button
+                    type="button"
+                    data-testid="web-tour-check-pick"
+                    onClick={() => onAction('pick')}
+                    className={`${secondaryBtn} mt-2 -ml-3`}
+                  >
+                    {t('tours.webCheckPick')}
+                  </button>
                 )}
                 {state.status === 'wrong-page' && (
                   <p

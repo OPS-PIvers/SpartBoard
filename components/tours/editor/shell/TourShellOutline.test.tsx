@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { TourShellOutline } from './TourEditorShell';
+import { Trash2 } from 'lucide-react';
+import { TourShellOutline, TourShellOutlineFoot } from './TourEditorShell';
 import type { TourShellAdapter } from './types';
 
 const ROW = 40;
@@ -85,5 +86,70 @@ describe('TourShellOutline', () => {
     expect(scrollBy).toHaveBeenCalledWith(
       expect.objectContaining({ behavior: 'auto' })
     );
+  });
+
+  it('moves a step up and down from its row menu, and stops at the ends', () => {
+    const adapter = adapterFor(0);
+    render(<TourShellOutline adapter={adapter} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for step 3' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Move up' }));
+    expect(adapter.onMove).toHaveBeenCalledWith('s2', 1);
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for step 3' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Move down' }));
+    expect(adapter.onMove).toHaveBeenCalledWith('s2', 3);
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for step 1' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Move up' }));
+    expect(adapter.onMove).toHaveBeenCalledTimes(2);
+  });
+
+  it("lists the kind's own row actions after the moves", () => {
+    const onDelete = vi.fn();
+    const adapter: TourShellAdapter = {
+      ...adapterFor(0),
+      stepMenu: (stepId) => [
+        {
+          id: 'delete',
+          label: 'Delete step',
+          icon: Trash2,
+          onSelect: () => {
+            onDelete(stepId);
+          },
+        },
+      ],
+    };
+    render(<TourShellOutline adapter={adapter} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for step 2' }));
+    expect(screen.getAllByRole('menuitem').map((el) => el.textContent)).toEqual(
+      ['Move up', 'Move down', 'Delete step']
+    );
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete step' }));
+    expect(onDelete).toHaveBeenCalledWith('s1');
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+
+  it('shows a notice with its action, and lets it go after a while', () => {
+    vi.useFakeTimers();
+    const onAction = vi.fn();
+    const onDismiss = vi.fn();
+    render(
+      <TourShellOutlineFoot
+        adapter={{
+          ...adapterFor(0),
+          notice: {
+            key: 's3',
+            text: 'Step 4 deleted.',
+            actionLabel: 'Undo',
+            onAction,
+            onDismiss,
+          },
+        }}
+      />
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('Step 4 deleted.');
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(onAction).toHaveBeenCalledTimes(1);
+    act(() => void vi.advanceTimersByTime(10_000));
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
   });
 });
