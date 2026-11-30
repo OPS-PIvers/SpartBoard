@@ -49,6 +49,7 @@ import {
 } from '@/hooks/usePlcTeammatePrintContext';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { lastFirst } from '@/utils/studentName';
+import { SegmentedControl } from '@/components/common/SegmentedControl';
 
 const MAX_SPARES = 20;
 
@@ -110,6 +111,7 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
   );
   const [expandedRosterId, setExpandedRosterId] = useState<string | null>(null);
   const [spareCount, setSpareCount] = useState(2);
+  const [answersOnly, setAnswersOnly] = useState(false);
   const [printing, setPrinting] = useState(false);
   const [printError, setPrintError] = useState<string | null>(null);
   const [printed, setPrinted] = useState<CreateTeammatePaperBatchResult | null>(
@@ -185,6 +187,7 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
     !testStimulusFiles.loading;
 
   const backToPicker = () => {
+    setAnswersOnly(false);
     setTargetUid(null);
     setSelectedRosterIds(new Set());
     setExcludedStudentIds(new Set());
@@ -236,6 +239,7 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
         spareCount,
         written: writtenOn,
         groups: true,
+        ...(answersOnly ? { answersOnly: true } : {}),
         ...(Object.keys(writtenImages).length > 0
           ? { boxImageQuestionIds: Object.keys(writtenImages) }
           : {}),
@@ -271,10 +275,14 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
         ...(result.batch.pageMaps
           ? {
               pageMaps: result.batch.pageMaps,
-              writtenTexts: writtenTextsFor(
-                result.batch.pageMaps,
-                result.testPaper
-              ),
+              ...(answersOnly
+                ? {}
+                : {
+                    writtenTexts: writtenTextsFor(
+                      result.batch.pageMaps,
+                      result.testPaper
+                    ),
+                  }),
               ...(result.blankAnswers
                 ? { blankAnswers: result.blankAnswers }
                 : {}),
@@ -292,15 +300,19 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
             }
           : {}),
         // Each packet opens with the test paper, lettered to match its sheet.
-        testPaper: paperTestPacketCopies({
-          quizTitle: result.quizTitle,
-          ...teammateTestPaper(
-            result.testPaper,
-            quizStimuli,
-            testStimulusFiles.files
-          ),
-        })[0],
-        testPaperStyles: PAPER_TEST_PACKET_STYLES,
+        ...(answersOnly
+          ? {}
+          : {
+              testPaper: paperTestPacketCopies({
+                quizTitle: result.quizTitle,
+                ...teammateTestPaper(
+                  result.testPaper,
+                  quizStimuli,
+                  testStimulusFiles.files
+                ),
+              })[0],
+              testPaperStyles: PAPER_TEST_PACKET_STYLES,
+            }),
         sheets: result.sheets,
         printedForTeacherName: result.printedForTeacherName,
       });
@@ -643,6 +655,37 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
               {rosterList}
             </div>
           )}
+          <div className="flex flex-col gap-1">
+            <span className="text-xxs font-bold uppercase tracking-wider text-slate-500">
+              {t('plcDashboard.teammatePrint.printHeading', {
+                defaultValue: 'Print',
+              })}
+            </span>
+            <SegmentedControl
+              role="radiogroup"
+              ariaLabel={t('plcDashboard.teammatePrint.printHeading', {
+                defaultValue: 'Print',
+              })}
+              fullWidth
+              value={answersOnly ? 'sheet' : 'test'}
+              onChange={(v) => setAnswersOnly(v === 'sheet')}
+              anchor={tourAttr('plc-print.print-what')}
+              options={[
+                {
+                  value: 'test',
+                  label: t('plcDashboard.teammatePrint.wholeTest', {
+                    defaultValue: 'Questions & Responses',
+                  }),
+                },
+                {
+                  value: 'sheet',
+                  label: t('plcDashboard.teammatePrint.sheetOnly', {
+                    defaultValue: 'Responses only',
+                  }),
+                },
+              ]}
+            />
+          </div>
           <div className="flex items-center justify-between gap-3">
             <label
               htmlFor="teammate-print-spares"
@@ -711,10 +754,14 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
                   defaultValue: 'Those sheets can no longer be scanned.',
                   name: printed.printedForTeacherName,
                 })
-              : t('plcDashboard.teammatePrint.sentBody', {
-                  defaultValue: 'Each packet starts with the test paper.',
-                  name: printed.printedForTeacherName,
-                })}
+              : printed.batch.answersOnly
+                ? t('plcDashboard.teammatePrint.sentSheetOnlyBody', {
+                    defaultValue: 'Only the response sheets printed.',
+                  })
+                : t('plcDashboard.teammatePrint.sentBody', {
+                    defaultValue: 'Each packet starts with the test paper.',
+                    name: printed.printedForTeacherName,
+                  })}
           </p>
         </div>
       </div>
