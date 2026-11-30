@@ -4891,12 +4891,21 @@ export const ActiveQuiz: React.FC<{
                           options.length
                             ? currentQuestion.choiceImages[options.indexOf(opt)]
                             : '';
+                        // Same number the read-aloud says: the session's order, not this student's shuffle.
+                        const sessionIndex =
+                          session.publicQuestions
+                            ?.find((q) => q.id === currentQuestion.id)
+                            ?.choices?.indexOf(canonicalOpt) ?? -1;
+                        const pictureNumber =
+                          (sessionIndex >= 0
+                            ? sessionIndex
+                            : options.indexOf(opt)) + 1;
                         const pictureName = pictureOnlyName(
                           t,
                           currentQuestion,
                           canonicalOpt,
                           choiceImage,
-                          options.indexOf(opt) + 1
+                          pictureNumber
                         );
                         const picture = choiceImage ? (
                           <AnswerImage src={choiceImage} />
