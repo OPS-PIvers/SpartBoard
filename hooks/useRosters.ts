@@ -23,6 +23,11 @@ import {
   StudentOverride,
 } from '@/types';
 import { db, functions, isAuthBypass } from '@/config/firebase';
+import {
+  useCarryInRosterDefaults,
+  useTeacherSharedAccommodations,
+} from './useTeacherSharedAccommodations';
+import { withSharedAccommodations } from '@/utils/supportStaff/sharedAccommodations';
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';
 import { getLocalIsoDate } from '@/utils/localDate';
 import { mapWithConcurrency } from '@/utils/mapWithConcurrency';
@@ -1487,9 +1492,20 @@ export const useRosters = (user: User | null) => {
     [user, activeRosterId, setActiveRoster, driveService]
   );
 
+  // S14/S15: attached students' defaults come from the shared sets support staff also edit.
+  const sharedSets = useTeacherSharedAccommodations(user?.uid ?? null);
+  useCarryInRosterDefaults(user?.uid ?? null, sharedSets, rosters);
+  const visibleRosters = useMemo(
+    () =>
+      sharedSets
+        ? rosters.map((r) => withSharedAccommodations(r, sharedSets))
+        : rosters,
+    [rosters, sharedSets]
+  );
+
   return useMemo(
     () => ({
-      rosters,
+      rosters: visibleRosters,
       activeRosterId,
       addRoster,
       updateRoster,
@@ -1499,7 +1515,7 @@ export const useRosters = (user: User | null) => {
       appendRosterGroups,
     }),
     [
-      rosters,
+      visibleRosters,
       activeRosterId,
       addRoster,
       updateRoster,

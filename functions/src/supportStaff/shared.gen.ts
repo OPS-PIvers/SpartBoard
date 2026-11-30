@@ -201,3 +201,90 @@ export interface SupportStaffListEntry {
 export interface SupportStaffLogRow extends SupportStaffLogEntry {
   id: string;
 }
+
+/** S14/S15: the standing accommodation fields a shared set holds (the Edit Class accommodations editor's fields). */
+export const SUPPORT_ACCOMMODATION_KEYS = [
+  'answerChoices',
+  'modifiedQuestions',
+  'timeMultiplier',
+  'blockCopyPaste',
+  'tabWarningThreshold',
+  'tabAwayLimit',
+  'readAloud',
+  'speechToText',
+  'language',
+  'supports',
+] as const;
+export type SupportAccommodationKey =
+  (typeof SUPPORT_ACCOMMODATION_KEYS)[number];
+
+export interface SupportAccommodationChange {
+  /** Lowercased email of whoever last set or cleared this setting (S17). */
+  byEmail: string;
+  at: number;
+}
+
+/** `support_accommodations/{supportAccommodationsId}`: written only by functions. */
+export interface SupportAccommodationsDoc {
+  studentSourcedId: string;
+  /** Null for the student-wide set. */
+  classlinkClassId: string | null;
+  /** Only the keys in `SUPPORT_ACCOMMODATION_KEYS`; values are `StudentOverride` fields. */
+  override: Partial<Record<SupportAccommodationKey, unknown>>;
+  /** Class adjustments only: student-wide settings this Class turns off. */
+  cleared: SupportAccommodationKey[];
+  changes: Partial<Record<SupportAccommodationKey, SupportAccommodationChange>>;
+  /** Class adjustments only: the teacher's roster defaults were carried in once (S15). */
+  carriedIn: boolean;
+  updatedAt: number;
+  schoolYear: string;
+}
+
+type SetLike = Pick<SupportAccommodationsDoc, 'override'> &
+  Partial<Pick<SupportAccommodationsDoc, 'cleared' | 'changes'>>;
+
+/** True when the Class's own value (or its clear) decides this setting: it was set after the student-wide one (S15). */
+function classDecides(
+  key: SupportAccommodationKey,
+  wide: SetLike | null | undefined,
+  cls: SetLike | null | undefined
+): boolean {
+  if (!cls) return false;
+  const classHas =
+    cls.override[key] !== undefined || (cls.cleared ?? []).includes(key);
+  if (!classHas) return false;
+  if (wide?.override[key] === undefined && !wide?.changes?.[key]) return true;
+  return (cls.changes?.[key]?.at ?? 0) >= (wide.changes?.[key]?.at ?? 0);
+}
+
+/** S14/S15: the student-wide set and the Class's adjustments, the latest edit to each setting winning. */
+export function mergeSupportAccommodations(
+  wide: SetLike | null | undefined,
+  cls: SetLike | null | undefined
+): Partial<Record<SupportAccommodationKey, unknown>> {
+  const out: Partial<Record<SupportAccommodationKey, unknown>> = {};
+  for (const key of SUPPORT_ACCOMMODATION_KEYS) {
+    const value = classDecides(key, wide, cls)
+      ? cls?.override[key]
+      : wide?.override[key];
+    if (value !== undefined) out[key] = value;
+  }
+  return out;
+}
+
+/** Who last changed each setting the merged set shows (S17). */
+export function mergeSupportAccommodationChanges(
+  wide: SetLike | null | undefined,
+  cls: SetLike | null | undefined
+): Partial<Record<SupportAccommodationKey, SupportAccommodationChange>> {
+  const out: Partial<
+    Record<SupportAccommodationKey, SupportAccommodationChange>
+  > = {};
+  for (const key of SUPPORT_ACCOMMODATION_KEYS) {
+    const change = classDecides(key, wide, cls)
+      ? cls?.changes?.[key]
+      : wide?.changes?.[key];
+    if (change) out[key] = change;
+  }
+  return out;
+}

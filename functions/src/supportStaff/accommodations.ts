@@ -1,0 +1,803 @@
+// S14-S18: shared accommodations (student-wide set plus per-Class adjustments), their callables and the re-fan.
+import {
+  HttpsError,
+  onCall,
+  type CallableRequest,
+} from 'firebase-functions/v2/https';
+import { logger } from 'firebase-functions';
+import type { Firestore } from 'firebase-admin/firestore';
+import * as admin from '../firebaseAdmin';
+import '../functionsInit';
+import { ALLOWED_ORIGINS } from '../classlinkShared';
+import { STUDENT_PSEUDONYM_HMAC_SECRET } from '../secrets';
+import { assertViewAsAllowed } from '../viewAsGuard';
+import {
+  ASSIGNMENT_COLLECTION_BY_KIND,
+  SESSION_COLLECTION_BY_KIND,
+  STUDENT_ASSIGNMENT_ITEMS,
+  STUDENT_ASSIGNMENT_KINDS,
+  STUDENT_ASSIGNMENTS_ROOT,
+  handleSetAssignmentTargets,
+  sanitizeOverride,
+  type AssignmentKind,
+} from '../studentAssignmentTargets';
+import {
+  refKey,
+  uidForRef,
+  type StudentTargetRef,
+  type TargetAuthorizationContext,
+} from '../studentTargetDirectory';
+import {
+  SUPPORT_ACCOMMODATIONS_COLLECTION,
+  SUPPORT_ACCOMMODATION_KEYS,
+  SUPPORT_STAFF_GRANTS_COLLECTION,
+  mergeSupportAccommodations,
+  schoolYearOf,
+  supportAccommodationsId,
+  type SupportAccommodationKey,
+  type SupportAccommodationsDoc,
+  type SupportStaffGrant,
+} from './shared.gen';
+import {
+  addLogEntry,
+  assertSupportStaffFeature,
+  liveGrant,
+  loadStaffGrants,
+} from './grants';
+
+const KEY_SET = new Set<string>(SUPPORT_ACCOMMODATION_KEYS);
+const MAX_ID = 200;
+/** Newest pointers a re-fan looks at; a school year rarely holds more for one student. */
+const REFAN_POINTER_LIMIT = 300;
+const REFAN_CONCURRENCY = 5;
+
+const isKey = (k: unknown): k is SupportAccommodationKey =>
+  typeof k === 'string' && KEY_SET.has(k);
+
+const idString = (v: unknown): string | null =>
+  typeof v === 'string' && v.length > 0 && v.length <= MAX_ID ? v : null;
+
+/** A grant's `studentSourcedId` is a ClassLink id or, for dev mock classes, "test:" plus the email. */
+export function refForStudentKey(studentSourcedId: string): StudentTargetRef {
+  return studentSourcedId.startsWith('test:')
+    ? { kind: 'test', email: studentSourcedId.slice(5) }
+    : { kind: 'classlink', sourcedId: studentSourcedId };
+}
+
+/** Only the standing keys, each re-validated by the assign path's sanitizer. */
+export function sanitizeStandingFields(
+  raw: unknown
+): Partial<Record<SupportAccommodationKey, unknown>> {
+  const clean = (sanitizeOverride(raw) ?? {}) as Record<string, unknown>;
+  const out: Partial<Record<SupportAccommodationKey, unknown>> = {};
+  for (const key of SUPPORT_ACCOMMODATION_KEYS) {
+    if (clean[key] !== undefined) out[key] = clean[key];
+  }
+  return out;
+}
+
+/** A stored doc read back defensively; null when absent. */
+export function readAccommodationsDoc(
+  data: unknown
+): SupportAccommodationsDoc | null {
+  if (typeof data !== 'object' || data === null) return null;
+  const d = data as Partial<SupportAccommodationsDoc>;
+  if (typeof d.studentSourcedId !== 'string') return null;
+  const changes: SupportAccommodationsDoc['changes'] = {};
+  for (const [k, v] of Object.entries(d.changes ?? {})) {
+    if (
+      isKey(k) &&
+      v &&
+      typeof v.byEmail === 'string' &&
+      typeof v.at === 'number'
+    ) {
+      changes[k] = { byEmail: v.byEmail, at: v.at };
+    }
+  }
+  return {
+    studentSourcedId: d.studentSourcedId,
+    classlinkClassId:
+      typeof d.classlinkClassId === 'string' ? d.classlinkClassId : null,
+    override: sanitizeStandingFields(d.override ?? {}),
+    cleared: Array.isArray(d.cleared) ? d.cleared.filter(isKey) : [],
+    changes,
+    carriedIn: d.carriedIn === true,
+    updatedAt: typeof d.updatedAt === 'number' ? d.updatedAt : 0,
+    schoolYear: typeof d.schoolYear === 'string' ? d.schoolYear : '',
+  };
+}
+
+export interface AccommodationsPatch {
+  set: Partial<Record<SupportAccommodationKey, unknown>>;
+  clear: SupportAccommodationKey[];
+}
+
+export function parsePatch(raw: unknown): AccommodationsPatch {
+  const src = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<
+    string,
+    unknown
+  >;
+  const set = sanitizeStandingFields(src.set ?? {});
+  const clear = (Array.isArray(src.clear) ? src.clear : [])
+    .filter(isKey)
+    .filter((k) => set[k] === undefined);
+  return { set, clear: [...new Set(clear)] };
+}
+
+/** Applies a patch; only real changes get a stamp, and `carryIn` adds only settings nobody has set (S15). */
+export function applyPatch(
+  prev: SupportAccommodationsDoc | null,
+  base: Pick<SupportAccommodationsDoc, 'studentSourcedId' | 'classlinkClassId'>,
+  patch: AccommodationsPatch,
+  actorEmail: string,
+  now: number,
+  carryIn = false
+): { next: SupportAccommodationsDoc; changed: SupportAccommodationKey[] } {
+  const isClass = base.classlinkClassId !== null;
+  const override = { ...(prev?.override ?? {}) };
+  const cleared = new Set(prev?.cleared ?? []);
+  const changes = { ...(prev?.changes ?? {}) };
+  const changed: SupportAccommodationKey[] = [];
+  const stamp = (key: SupportAccommodationKey) => {
+    changes[key] = { byEmail: actorEmail, at: now };
+    changed.push(key);
+  };
+  for (const key of SUPPORT_ACCOMMODATION_KEYS) {
+    const value = patch.set[key];
+    if (value === undefined) continue;
+    if (carryIn && (changes[key] || override[key] !== undefined)) continue;
+    if (
+      JSON.stringify(override[key]) === JSON.stringify(value) &&
+      !cleared.has(key)
+    )
+      continue;
+    override[key] = value;
+    cleared.delete(key);
+    stamp(key);
+  }
+  if (!carryIn) {
+    for (const key of patch.clear) {
+      const had = override[key] !== undefined;
+      delete override[key];
+      // A Class clear also turns off the student-wide setting there; a student-wide clear just removes it.
+      if (isClass && !cleared.has(key)) {
+        cleared.add(key);
+        stamp(key);
+      } else if (had) {
+        stamp(key);
+      }
+    }
+  }
+  return {
+    next: {
+      studentSourcedId: base.studentSourcedId,
+      classlinkClassId: base.classlinkClassId,
+      override,
+      cleared: isClass ? [...cleared] : [],
+      changes,
+      carriedIn: isClass && (carryIn || prev?.carriedIn === true),
+      updatedAt: now,
+      schoolYear: schoolYearOf(now),
+    },
+    changed,
+  };
+}
+
+/** Current-year doc or null; a last-year set never applies (S12). */
+async function loadSet(
+  db: Firestore,
+  studentSourcedId: string,
+  classlinkClassId: string | null,
+  now: number
+): Promise<SupportAccommodationsDoc | null> {
+  const snap = await db
+    .collection(SUPPORT_ACCOMMODATIONS_COLLECTION)
+    .doc(supportAccommodationsId(studentSourcedId, classlinkClassId))
+    .get();
+  const doc = readAccommodationsDoc(snap.data());
+  return doc && doc.schoolYear === schoolYearOf(now) ? doc : null;
+}
+
+/** Drops grants whose Class roster doc is gone (a deleted Class ends access at once). */
+async function withRosters(
+  db: Firestore,
+  grants: SupportStaffGrant[]
+): Promise<SupportStaffGrant[]> {
+  const paths = [
+    ...new Set(
+      grants.map((g) => `users/${g.teacherUid}/rosters/${g.rosterId}`)
+    ),
+  ];
+  if (paths.length === 0) return [];
+  const snaps = await db.getAll(...paths.map((p) => db.doc(p)));
+  const live = new Set(snaps.filter((s) => s.exists).map((s) => s.ref.path));
+  return grants.filter((g) =>
+    live.has(`users/${g.teacherUid}/rosters/${g.rosterId}`)
+  );
+}
+
+/** Live grants naming this student, across every staff member and teacher. */
+async function liveGrantsForStudent(
+  db: Firestore,
+  studentSourcedId: string,
+  now: number
+): Promise<SupportStaffGrant[]> {
+  const snap = await db
+    .collection(SUPPORT_STAFF_GRANTS_COLLECTION)
+    .where('studentSourcedId', '==', studentSourcedId)
+    .get();
+  return withRosters(
+    db,
+    snap.docs
+      .map((d) => liveGrant(d.data(), now))
+      .filter((g): g is SupportStaffGrant => g !== null)
+  );
+}
+
+const pairKey = (teacherUid: string, classId: string) =>
+  `${teacherUid}\u0000${classId}`;
+
+/** The response doc whose presence means the student has started (S18). */
+async function hasStarted(
+  db: Firestore,
+  kind: AssignmentKind,
+  sessionId: string,
+  uid: string
+): Promise<boolean> {
+  const session = db
+    .collection(SESSION_COLLECTION_BY_KIND[kind])
+    .doc(sessionId);
+  if (kind === 'mini-app') {
+    const [byId, byField] = await Promise.all([
+      session.collection('submissions').doc(uid).get(),
+      session
+        .collection('submissions')
+        .where('studentUid', '==', uid)
+        .limit(1)
+        .get(),
+    ]);
+    return byId.exists || !byField.empty;
+  }
+  const sub = kind === 'flashcards' ? 'progress' : 'responses';
+  return (await session.collection(sub).doc(uid).get()).exists;
+}
+
+/** The empty directory a re-fan passes: it only refreshes students the assignment already targets. */
+const NO_NEW_TARGETS: TargetAuthorizationContext = {
+  classIdBySourcedId: new Map(),
+  classIdByTestEmail: new Map(),
+  testClassAuthorized: false,
+};
+
+export interface RefanDeps {
+  hmacSecret: string;
+  /** Swappable in tests; defaults to the assign path's handler. */
+  setTargets?: typeof handleSetAssignmentTargets;
+}
+
+/** S18: pushes changed settings into this student's unstarted work in Classes a live grant names. */
+export async function refanSupportAccommodations(
+  db: Firestore,
+  deps: RefanDeps,
+  studentSourcedId: string,
+  changed: SupportAccommodationKey[],
+  now: number,
+  /** A Class change reaches only that Class; null (student-wide) reaches every Class with a grant. */
+  onlyClassId: string | null
+): Promise<{ updated: number; skippedStarted: number }> {
+  const result = { updated: 0, skippedStarted: 0 };
+  if (changed.length === 0) return result;
+  const grants = await liveGrantsForStudent(db, studentSourcedId, now);
+  const scope = new Set(
+    grants
+      .filter((g) => onlyClassId === null || g.classlinkClassId === onlyClassId)
+      .map((g) => pairKey(g.teacherUid, g.classlinkClassId))
+  );
+  if (scope.size === 0) return result;
+  const ref = refForStudentKey(studentSourcedId);
+  const key = refKey(ref);
+  const uid = uidForRef(ref, deps.hmacSecret);
+  const pointers = await db
+    .collection(STUDENT_ASSIGNMENTS_ROOT)
+    .doc(uid)
+    .collection(STUDENT_ASSIGNMENT_ITEMS)
+    .orderBy('createdAt', 'desc')
+    .limit(REFAN_POINTER_LIMIT)
+    .get();
+  const wide = await loadSet(db, studentSourcedId, null, now);
+  const classSets = new Map<string, SupportAccommodationsDoc | null>();
+  const setTargets = deps.setTargets ?? handleSetAssignmentTargets;
+
+  const work = pointers.docs.filter((d) => {
+    const p = d.data();
+    return (
+      typeof p.teacherUid === 'string' &&
+      typeof p.classId === 'string' &&
+      typeof p.sessionId === 'string' &&
+      typeof p.kind === 'string' &&
+      (STUDENT_ASSIGNMENT_KINDS as readonly string[]).includes(p.kind) &&
+      p.excluded !== true &&
+      scope.has(pairKey(p.teacherUid, p.classId))
+    );
+  });
+
+  const one = async (d: (typeof work)[number]) => {
+    const p = d.data();
+    const kind = p.kind as AssignmentKind;
+    const classId = p.classId as string;
+    if (await hasStarted(db, kind, p.sessionId as string, uid)) {
+      result.skippedStarted += 1;
+      return;
+    }
+    if (!classSets.has(classId)) {
+      classSets.set(classId, await loadSet(db, studentSourcedId, classId, now));
+    }
+    const effective = mergeSupportAccommodations(wide, classSets.get(classId));
+    const current = (p.override ?? {}) as Record<string, unknown>;
+    const next: Record<string, unknown> = { ...current };
+    for (const k of changed) {
+      if (effective[k] !== undefined) next[k] = effective[k];
+      else delete next[k];
+    }
+    if (JSON.stringify(next) === JSON.stringify(current)) return;
+    // The handler re-derives targeting from targetMode, so pass the stored one or skip.
+    const assignment = await db
+      .collection('users')
+      .doc(p.teacherUid as string)
+      .collection(ASSIGNMENT_COLLECTION_BY_KIND[kind])
+      .doc(d.id)
+      .get();
+    const targetMode: unknown = assignment.get('targetMode');
+    if (targetMode !== 'class' && targetMode !== 'students') return;
+    const sanitized = sanitizeOverride(next);
+    await setTargets(
+      db,
+      p.teacherUid as string,
+      deps.hmacSecret,
+      {
+        assignmentId: d.id,
+        kind,
+        sessionId: p.sessionId as string,
+        add: [],
+        remove: [],
+        overridesBySourcedId: { [key]: sanitized },
+        window: {},
+        targetMode,
+      },
+      () => Promise.resolve(NO_NEW_TARGETS),
+      [],
+      async (sessionId, locales) => {
+        const { prepareReadAloudAfterTargets } =
+          await import('../quizReadAloud');
+        await prepareReadAloudAfterTargets(
+          sessionId,
+          p.teacherUid as string,
+          locales
+        );
+      }
+    );
+    result.updated += 1;
+  };
+
+  for (let i = 0; i < work.length; i += REFAN_CONCURRENCY) {
+    await Promise.all(
+      work.slice(i, i + REFAN_CONCURRENCY).map((d) =>
+        one(d).catch((err: unknown) => {
+          logger.warn('[supportAccommodations] re-fan skipped one item', {
+            assignmentId: d.id,
+            error: err instanceof Error ? err.message : String(err),
+          });
+        })
+      )
+    );
+  }
+  return result;
+}
+
+export interface SupportCaller {
+  uid: string;
+  email: string;
+}
+
+/** One stored set as a client sees it. */
+export type ClientSet = Pick<
+  SupportAccommodationsDoc,
+  'override' | 'cleared' | 'changes' | 'carriedIn'
+>;
+
+const toClient = (doc: SupportAccommodationsDoc | null): ClientSet | null =>
+  doc
+    ? {
+        override: doc.override,
+        cleared: doc.cleared,
+        changes: doc.changes,
+        carriedIn: doc.carriedIn,
+      }
+    : null;
+
+export interface TeacherAccommodationsResult {
+  /** Keyed by Class id, then student key; only students a live grant names in the caller's Class. */
+  classes: Record<
+    string,
+    Record<string, { wide: ClientSet | null; cls: ClientSet | null }>
+  >;
+}
+
+export interface StaffAccommodationsResult {
+  wide: ClientSet | null;
+  classes: Array<{
+    teacherUid: string;
+    classlinkClassId: string;
+    cls: ClientSet | null;
+  }>;
+}
+
+async function getSets(
+  db: Firestore,
+  ids: Array<{ sid: string; classId: string | null }>,
+  now: number
+): Promise<Map<string, SupportAccommodationsDoc | null>> {
+  const out = new Map<string, SupportAccommodationsDoc | null>();
+  const unique = [
+    ...new Map(
+      ids.map((i) => [supportAccommodationsId(i.sid, i.classId), i])
+    ).keys(),
+  ];
+  const col = db.collection(SUPPORT_ACCOMMODATIONS_COLLECTION);
+  for (let i = 0; i < unique.length; i += 100) {
+    const chunk = unique.slice(i, i + 100);
+    if (chunk.length === 0) continue;
+    const snaps = await db.getAll(...chunk.map((id) => col.doc(id)));
+    snaps.forEach((s, j) => {
+      const doc = readAccommodationsDoc(s.data());
+      out.set(
+        chunk[j],
+        doc && doc.schoolYear === schoolYearOf(now) ? doc : null
+      );
+    });
+  }
+  return out;
+}
+
+/** The teacher's view: every student a live grant names in one of their Classes. */
+export async function handleGetTeacherAccommodations(
+  db: Firestore,
+  caller: SupportCaller,
+  now: number
+): Promise<TeacherAccommodationsResult> {
+  const snap = await db
+    .collection(SUPPORT_STAFF_GRANTS_COLLECTION)
+    .where('teacherUid', '==', caller.uid)
+    .get();
+  const pairs = new Map<string, { sid: string; classId: string }>();
+  for (const d of snap.docs) {
+    const g = liveGrant(d.data(), now);
+    if (g)
+      pairs.set(pairKey(g.classlinkClassId, g.studentSourcedId), {
+        sid: g.studentSourcedId,
+        classId: g.classlinkClassId,
+      });
+  }
+  const list = [...pairs.values()];
+  const sets = await getSets(
+    db,
+    [
+      ...list.map((p) => ({ sid: p.sid, classId: null })),
+      ...list.map((p) => ({ sid: p.sid, classId: p.classId })),
+    ],
+    now
+  );
+  const classes: TeacherAccommodationsResult['classes'] = {};
+  for (const p of list) {
+    (classes[p.classId] ??= {})[p.sid] = {
+      wide: toClient(sets.get(supportAccommodationsId(p.sid, null)) ?? null),
+      cls: toClient(
+        sets.get(supportAccommodationsId(p.sid, p.classId)) ?? null
+      ),
+    };
+  }
+  return { classes };
+}
+
+/** The staff view of one attached student: the student-wide set and each Class they share. */
+export async function handleGetStaffAccommodations(
+  db: Firestore,
+  caller: SupportCaller,
+  studentSourcedId: string,
+  now: number
+): Promise<StaffAccommodationsResult> {
+  const grants = await withRosters(
+    db,
+    (await loadStaffGrants(db, caller.email, now)).filter(
+      (g) => g.studentSourcedId === studentSourcedId
+    )
+  );
+  if (grants.length === 0) {
+    throw new HttpsError('permission-denied', 'Not attached to this student.');
+  }
+  const pairs = [
+    ...new Map(
+      grants.map((g) => [pairKey(g.teacherUid, g.classlinkClassId), g])
+    ).values(),
+  ];
+  const sets = await getSets(
+    db,
+    [
+      { sid: studentSourcedId, classId: null },
+      ...pairs.map((g) => ({
+        sid: studentSourcedId,
+        classId: g.classlinkClassId,
+      })),
+    ],
+    now
+  );
+  return {
+    wide: toClient(
+      sets.get(supportAccommodationsId(studentSourcedId, null)) ?? null
+    ),
+    classes: pairs.map((g) => ({
+      teacherUid: g.teacherUid,
+      classlinkClassId: g.classlinkClassId,
+      cls: toClient(
+        sets.get(
+          supportAccommodationsId(studentSourcedId, g.classlinkClassId)
+        ) ?? null
+      ),
+    })),
+  };
+}
+
+export interface SaveAccommodationsInput {
+  studentSourcedId: string;
+  /** Null edits the student-wide set (support staff only). */
+  classlinkClassId: string | null;
+  /** The Class's teacher; absent or the caller means the caller edits as that teacher. */
+  teacherUid: string | null;
+  patch: AccommodationsPatch;
+  /** S15: the teacher's roster defaults, added only where nobody has set a value yet. */
+  carryIn: boolean;
+}
+
+export function parseSaveInput(raw: unknown): SaveAccommodationsInput {
+  const src = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<
+    string,
+    unknown
+  >;
+  const studentSourcedId = idString(src.studentSourcedId);
+  if (!studentSourcedId) {
+    throw new HttpsError('invalid-argument', 'Invalid student.');
+  }
+  const classlinkClassId =
+    src.classlinkClassId === null ? null : idString(src.classlinkClassId);
+  if (classlinkClassId === null && src.classlinkClassId !== null) {
+    throw new HttpsError('invalid-argument', 'Invalid class.');
+  }
+  const teacherUid =
+    src.teacherUid === undefined || src.teacherUid === null
+      ? null
+      : idString(src.teacherUid);
+  if (teacherUid === null && src.teacherUid != null) {
+    throw new HttpsError('invalid-argument', 'Invalid teacher.');
+  }
+  const carryIn = src.carryIn === true;
+  if (carryIn && classlinkClassId === null) {
+    throw new HttpsError('invalid-argument', 'Carry-in needs a class.');
+  }
+  return {
+    studentSourcedId,
+    classlinkClassId,
+    teacherUid,
+    patch: parsePatch(src),
+    carryIn,
+  };
+}
+
+/** Who may change this set: the Class's teacher (a live grant in their Class names the student) or attached staff. */
+async function authorizeSave(
+  db: Firestore,
+  caller: SupportCaller,
+  input: SaveAccommodationsInput,
+  now: number
+): Promise<{
+  role: 'teacher' | 'staff';
+  teacherUid: string | null;
+  grants: SupportStaffGrant[];
+}> {
+  const grants = await liveGrantsForStudent(db, input.studentSourcedId, now);
+  const actingTeacher =
+    input.classlinkClassId !== null &&
+    (input.teacherUid === null || input.teacherUid === caller.uid);
+  if (actingTeacher) {
+    const ok = grants.some(
+      (g) =>
+        g.teacherUid === caller.uid &&
+        g.classlinkClassId === input.classlinkClassId
+    );
+    if (!ok) {
+      throw new HttpsError(
+        'permission-denied',
+        'No support staff for this student in your class.'
+      );
+    }
+    return { role: 'teacher', teacherUid: caller.uid, grants };
+  }
+  if (input.carryIn) {
+    throw new HttpsError('permission-denied', 'Only the teacher carries in.');
+  }
+  const mine = grants.filter((g) => g.staffEmail === caller.email);
+  const ok =
+    input.classlinkClassId === null
+      ? mine.length > 0
+      : mine.some(
+          (g) =>
+            g.teacherUid === input.teacherUid &&
+            g.classlinkClassId === input.classlinkClassId
+        );
+  if (!ok) {
+    throw new HttpsError('permission-denied', 'Not attached to this student.');
+  }
+  return { role: 'staff', teacherUid: input.teacherUid, grants };
+}
+
+export async function handleSaveAccommodations(
+  db: Firestore,
+  caller: SupportCaller,
+  input: SaveAccommodationsInput,
+  now: number,
+  refan: (changed: SupportAccommodationKey[]) => Promise<unknown>
+): Promise<{ changed: SupportAccommodationKey[] }> {
+  const auth = await authorizeSave(db, caller, input, now);
+  const ref = db
+    .collection(SUPPORT_ACCOMMODATIONS_COLLECTION)
+    .doc(
+      supportAccommodationsId(input.studentSourcedId, input.classlinkClassId)
+    );
+  // S15: a carried-in roster default never beats a setting the student-wide set already holds.
+  const wide = input.carryIn
+    ? await loadSet(db, input.studentSourcedId, null, now)
+    : null;
+  const patch: AccommodationsPatch = wide
+    ? {
+        set: Object.fromEntries(
+          Object.entries(input.patch.set).filter(
+            ([k]) => !wide.changes[k as SupportAccommodationKey]
+          )
+        ),
+        clear: [],
+      }
+    : input.patch;
+  const changed = await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    const stored = readAccommodationsDoc(snap.data());
+    const prev =
+      stored && stored.schoolYear === schoolYearOf(now) ? stored : null;
+    if (input.carryIn && prev?.carriedIn) return [];
+    const { next, changed: keys } = applyPatch(
+      prev,
+      {
+        studentSourcedId: input.studentSourcedId,
+        classlinkClassId: input.classlinkClassId,
+      },
+      patch,
+      caller.email,
+      now,
+      input.carryIn
+    );
+    if (keys.length === 0 && !(input.carryIn && !prev?.carriedIn)) return [];
+    tx.set(ref, next);
+    return keys;
+  });
+  if (changed.length === 0) return { changed };
+
+  // S22: a student-wide change is recorded once per Class it reaches, so each teacher's record shows it.
+  const classes =
+    input.classlinkClassId === null
+      ? [
+          ...new Map(
+            auth.grants.map((g) => [
+              pairKey(g.teacherUid, g.classlinkClassId),
+              g,
+            ])
+          ).values(),
+        ].map((g) => ({
+          teacherUid: g.teacherUid,
+          classlinkClassId: g.classlinkClassId,
+        }))
+      : [
+          {
+            teacherUid: auth.teacherUid,
+            classlinkClassId: input.classlinkClassId,
+          },
+        ];
+  const batch = db.batch();
+  for (const c of classes) {
+    addLogEntry(db, batch, {
+      action: 'accommodations-changed',
+      actorEmail: caller.email,
+      at: now,
+      staffEmail: auth.role === 'staff' ? caller.email : null,
+      teacherUid: c.teacherUid,
+      classlinkClassId: c.classlinkClassId,
+      studentSourcedId: input.studentSourcedId,
+      detail: {
+        keys: changed.join(','),
+        scope: input.classlinkClassId === null ? 'student' : 'class',
+        carriedIn: input.carryIn,
+      },
+    });
+  }
+  await batch.commit();
+  // Carried-in roster defaults were already applied at assign time, so they need no re-fan.
+  if (!input.carryIn) await refan(changed);
+  return { changed };
+}
+
+/** Signed-in, verified staff caller who passes the `support-staff` flag. */
+async function supportCaller(
+  db: Firestore,
+  request: CallableRequest
+): Promise<SupportCaller> {
+  const token = request.auth?.token;
+  if (!request.auth || !token?.email) {
+    throw new HttpsError('unauthenticated', 'Sign in required.');
+  }
+  if (token.studentRole === true || token.email_verified !== true) {
+    throw new HttpsError('permission-denied', 'Staff account required.');
+  }
+  const email = token.email.trim().toLowerCase();
+  await assertSupportStaffFeature(db, email, request.auth.uid);
+  return { uid: request.auth.uid, email };
+}
+
+/** `{}` returns the teacher's view; `{studentSourcedId}` returns the staff view of that student. */
+export const getSupportAccommodationsV1 = onCall(
+  { memory: '256MiB', cors: ALLOWED_ORIGINS, invoker: 'public' },
+  async (request) => {
+    await assertViewAsAllowed(request, { read: true });
+    const db = admin.firestore();
+    const caller = await supportCaller(db, request);
+    const raw = (request.data ?? {}) as Record<string, unknown>;
+    const now = Date.now();
+    if (raw.studentSourcedId === undefined) {
+      return handleGetTeacherAccommodations(db, caller, now);
+    }
+    const sid = idString(raw.studentSourcedId);
+    if (!sid) throw new HttpsError('invalid-argument', 'Invalid student.');
+    return handleGetStaffAccommodations(db, caller, sid, now);
+  }
+);
+
+export const saveSupportAccommodationsV1 = onCall(
+  {
+    memory: '256MiB',
+    timeoutSeconds: 120,
+    cors: ALLOWED_ORIGINS,
+    secrets: [STUDENT_PSEUDONYM_HMAC_SECRET],
+    invoker: 'public',
+  },
+  async (request) => {
+    await assertViewAsAllowed(request, { outward: true });
+    const db = admin.firestore();
+    const caller = await supportCaller(db, request);
+    const input = parseSaveInput(request.data);
+    const hmacSecret = STUDENT_PSEUDONYM_HMAC_SECRET.value();
+    if (!hmacSecret) {
+      throw new HttpsError('internal', 'Server configuration missing.');
+    }
+    const now = Date.now();
+    return handleSaveAccommodations(db, caller, input, now, (changed) =>
+      refanSupportAccommodations(
+        db,
+        { hmacSecret },
+        input.studentSourcedId,
+        changed,
+        now,
+        input.classlinkClassId
+      ).catch((err: unknown) => {
+        logger.error('[supportAccommodations] re-fan failed', {
+          error: err instanceof Error ? err.message : String(err),
+        });
+      })
+    );
+  }
+);
