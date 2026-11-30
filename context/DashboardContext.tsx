@@ -4141,10 +4141,16 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
             // beforeunload and pagehide both fire; write each state once.
             if (entry.teardownData === data) continue;
             entry.teardownData = data;
-            // Fold held-back remote edits in so the blind write keeps them.
+            // Fold held-back remote edits in so the blind write keeps them, unless the copy predates this tab's own write.
             const baseline = saveBaselineFromFields(entry.fields);
             const toWrite =
-              entry.serverCopy && baseline
+              entry.serverCopy &&
+              baseline &&
+              heldCopyIsCurrent(
+                entry,
+                seenUpdatedAtsRef.current.get(parkedId),
+                seenCountsRef.current.get(parkedId)
+              )
                 ? mergeDashboardForSave(board, entry.serverCopy, baseline)
                 : board;
             void saveDashboard(toWrite, undefined, { skipDrive: true }).catch(

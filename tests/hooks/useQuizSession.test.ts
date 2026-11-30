@@ -2730,6 +2730,27 @@ describe('useQuizSessionStudent — submitAnswer field ownership (RR-08 sd-9)', 
     });
   });
 
+  it('skips a blank draft over a blank submitted answer', async () => {
+    const result = await joinAndSeedPrior({
+      questionId: 'q1',
+      answer: '',
+      answeredAt: 100,
+      status: 'submitted',
+    });
+    const updateMock = firestore.updateDoc as unknown as ReturnType<
+      typeof vi.fn
+    >;
+    updateMock.mockClear();
+
+    await act(async () => {
+      await result.current.submitAnswer('q1', '', undefined, {
+        isDraft: true,
+      });
+    });
+
+    expect(updateMock).not.toHaveBeenCalled();
+  });
+
   it('keeps a blank submitted answer submitted when retyped on a Live view revisit', async () => {
     const result = await joinAndSeedPrior({
       questionId: 'q1',
