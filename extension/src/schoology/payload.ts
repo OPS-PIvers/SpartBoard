@@ -51,40 +51,107 @@ export function toBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
-/** Downloads each picture in the teacher's session; one that fails or is too big is left for the server to flag. */
+const INLINE = /^data:image\/[\w.+-]+;base64,([A-Za-z0-9+/=\s]+)$/;
+
+/** Pasted pictures sit in the question as data: URLs, too long for the server's ids, so each gets a short one. */
+export function shortenInlinePictures(read: SchoologyRead): {
+  read: SchoologyRead;
+  inline: Map<string, string>;
+} {
+  const ids = new Map<string, string>();
+  for (const url of read.imageUrls)
+    if (url.startsWith('data:')) ids.set(url, `inline:${ids.size + 1}`);
+  if (ids.size === 0) return { read, inline: new Map() };
+  const rename = (url: string) => ids.get(url) ?? url;
+  return {
+    read: {
+      ...read,
+      imageUrls: read.imageUrls.map(rename),
+      quiz: {
+        ...read.quiz,
+        questions: read.quiz.questions.map((q) => ({
+          ...q,
+          imageIds: q.imageIds.map(rename),
+        })),
+      },
+    },
+    inline: new Map([...ids].map(([url, id]) => [id, url])),
+  };
+}
+
+function fromBase64(data: string): Uint8Array {
+  const binary = atob(data.replace(/\s/g, ''));
+  return Uint8Array.from(binary, (c) => c.charCodeAt(0));
+}
+
+/** The picture's bytes: decoded from a pasted picture, or downloaded in the teacher's session from Schoology's own site. */
+async function pictureBytes(
+  url: string,
+  get: (url: string) => Promise<Response>,
+  origin: string,
+  inline: ReadonlyMap<string, string>
+): Promise<Uint8Array | null> {
+  const pasted = inline.get(url);
+  if (pasted !== undefined) {
+    const data = INLINE.exec(pasted)?.[1];
+    // Base64 is 4/3 the size, so this bounds a 5 MB picture before decoding.
+    if (!data || data.length > (MAX_PICTURE_BYTES / 3) * 4 + 4096) return null;
+    return fromBase64(data);
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return null;
+  }
+  // Only Schoology's own files; another site's picture would need its own sign-in.
+  if (parsed.origin !== origin || url.length > 2048) return null;
+  const res = await get(url);
+  if (!res.ok) return null;
+  return new Uint8Array(await res.arrayBuffer());
+}
+
+/** Gets each picture; one that fails or is too big is left for the server to flag. */
 export async function collectPictures(
   urls: readonly string[],
   get: (url: string) => Promise<Response>,
-  origin: string
+  origin: string,
+  inline: ReadonlyMap<string, string> = new Map()
 ): Promise<InboxPicture[]> {
   const pictures: InboxPicture[] = [];
   let total = 0;
   for (const [i, url] of urls.entries()) {
-    let parsed: URL;
-    try {
-      parsed = new URL(url);
-    } catch {
-      continue;
-    }
-    // Only Schoology's own files; another site's picture would need its own sign-in.
-    if (parsed.origin !== origin || url.length > 2048) continue;
     if (pictures.length >= MAX_PICTURES) break;
     try {
-      const res = await get(url);
-      if (!res.ok) continue;
-      const bytes = new Uint8Array(await res.arrayBuffer());
+      const bytes = await pictureBytes(url, get, origin, inline);
+      if (!bytes) continue;
       const mime = sniffPicture(bytes);
       if (!mime || bytes.length > MAX_PICTURE_BYTES) continue;
       const data = toBase64(bytes);
       if (total + data.length > MAX_PICTURE_CHARS) continue;
       total += data.length;
-      pictures.push({ id: url, mime, name: `Picture ${i + 1}`, data });
+      pictures.push({ id: url, mime, name: `Image ${i + 1}`, data });
     } catch {
-      // Skipped; the question gets the missing-picture note.
+      // Skipped; the question gets the missing-image note.
     }
   }
   return pictures;
 }
+
+// The server refuses a question with more than 50 images.
+const MAX_QUESTION_IMAGES = 50;
+
+const capImages = (q: SchoologyRead['quiz']['questions'][number]) =>
+  q.imageIds.length <= MAX_QUESTION_IMAGES
+    ? q
+    : {
+        ...q,
+        imageIds: q.imageIds.slice(0, MAX_QUESTION_IMAGES),
+        warnings: [
+          ...q.warnings,
+          `${MAX_QUESTION_IMAGES} image limit reached. Additional images were skipped.`,
+        ],
+      };
 
 export function inboxRequest(
   item: SchoologyItem,
@@ -109,7 +176,7 @@ export function inboxRequest(
     folderPath,
     quiz: {
       title: read.quiz.title.slice(0, 500),
-      questions: read.quiz.questions,
+      questions: read.quiz.questions.map(capImages),
       warnings: read.quiz.warnings,
     },
     unsupported: read.unsupported,

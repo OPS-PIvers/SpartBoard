@@ -9,6 +9,7 @@ import {
   htmlContent,
   matchingKey,
   orderingKey,
+  partImages,
   placeholderQuestion,
   SchoologyReadError,
   type SchoologyQuizSettings,
@@ -158,10 +159,10 @@ function multipleChoice(
     if (content.imageUrls.length > 0) {
       imageIds.push(...content.imageUrls);
       warnings.push(
-        `Choice ${String.fromCharCode(65 + index)} had a picture, which was added to the question because choices are text only.`
+        `The image in choice ${String.fromCharCode(65 + index)} was added to the question.`
       );
     }
-    return content.text || `Picture ${String.fromCharCode(65 + index)}`;
+    return content.text || `Image ${String.fromCharCode(65 + index)}`;
   });
   const right = texts.filter((_, i) => choices[i].is_answer === '1');
   const multi = right.length > 1;
@@ -185,9 +186,13 @@ function ordering(
   origin?: string
 ): ExtractedQuestion {
   const prompt = htmlContent(field(entries, 'title'), origin);
+  const rows = indexed(entries, /^ordering\[choices\]\[(\d+)\]\[(\w+)\]$/).map(
+    (row) => htmlContent(row.text ?? '', origin)
+  );
+  const moved = partImages(rows, 'ordering items');
   const items = indexed(entries, /^ordering\[choices\]\[(\d+)\]\[(\w+)\]$/)
     .map((row, index) => ({
-      text: htmlContent(row.text ?? '', origin).text,
+      text: rows[index].text,
       weight: Number.parseFloat(row.weight ?? '') || index,
     }))
     .filter((item) => item.text)
@@ -199,11 +204,11 @@ function ordering(
     type: 'Ordering',
     options: asOptions(items),
     correctAnswer: orderingKey(items),
-    imageIds: prompt.imageUrls,
+    imageIds: [...new Set([...prompt.imageUrls, ...moved.imageUrls])],
     ...(field(entries, 'partial_credit') === '1'
       ? { allowPartialCredit: true }
       : {}),
-    warnings: [],
+    warnings: moved.warnings,
   };
 }
 
@@ -213,29 +218,29 @@ function matching(
   origin?: string
 ): ExtractedQuestion {
   const prompt = htmlContent(field(entries, 'title'), origin);
-  const pairs = indexed(entries, /^rows\[delta\]\[(\d+)\]\[(\w+)\]$/).map(
+  const rows = indexed(entries, /^rows\[delta\]\[(\d+)\]\[(\w+)\]$/).map(
     (row) =>
       [
-        htmlContent(row.question ?? '', origin).text,
-        htmlContent(row.answer ?? '', origin).text,
+        htmlContent(row.question ?? '', origin),
+        htmlContent(row.answer ?? '', origin),
       ] as const
   );
-  const key = matchingKey(pairs);
-  const distractors = indexed(
+  const extra = indexed(
     entries,
     /^fillword_rows\[delta\]\[(\d+)\]\[(\w+)\]$/
-  )
-    .map((row) => htmlContent(row.question ?? '', origin).text)
-    .filter(Boolean);
+  ).map((row) => htmlContent(row.question ?? '', origin));
+  const moved = partImages([...rows.flat(), ...extra], 'matching pairs');
+  const key = matchingKey(rows.map(([q, a]) => [q.text, a.text] as const));
+  const distractors = extra.map((row) => row.text).filter(Boolean);
   return {
     number,
     text: prompt.text,
     type: 'Matching',
     options: [],
     correctAnswer: key.answer,
-    imageIds: prompt.imageUrls,
+    imageIds: [...new Set([...prompt.imageUrls, ...moved.imageUrls])],
     ...(distractors.length > 0 ? { matchingDistractors: distractors } : {}),
-    warnings: key.warnings,
+    warnings: [...key.warnings, ...moved.warnings],
   };
 }
 

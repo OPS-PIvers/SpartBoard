@@ -277,7 +277,7 @@ function parsePictures(v: unknown): InboxPicture[] {
     return {
       id,
       mime,
-      name: text(p.name, 200, what, true) || `Picture ${i + 1}`,
+      name: text(p.name, 200, what, true) || `Image ${i + 1}`,
       bytes,
     };
   });
@@ -332,7 +332,7 @@ export const sendPrefix = (uid: string, itemId: string, sendId: string) =>
   `${picturePrefix(uid, itemId)}${sendId}/`;
 
 const MISSING_PICTURE =
-  "A picture couldn't be copied from Schoology. Add it in the editor.";
+  "An image couldn't be copied from Schoology. Add it in the editor.";
 
 /** The stored inbox item; questions keep only pictures that arrived, and say when one didn't. */
 export function inboxDoc(

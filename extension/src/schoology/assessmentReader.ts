@@ -4,11 +4,13 @@ import type { ExtractedQuestion } from '@/utils/quizDocumentImport/types';
 import { joinBlanks } from '@/utils/quizFibBlanks';
 import { multiAnswerKey } from '@/utils/quizDocumentImport/types';
 import {
+  absoluteUrl,
   asOptions,
   finishRead,
   htmlContent,
   matchingKey,
   orderingKey,
+  partImages,
   placeholderQuestion,
   SchoologyReadError,
   type HtmlContent,
@@ -117,12 +119,12 @@ function mcq(
     if (content.imageUrls.length > 0) {
       imageIds.push(...content.imageUrls);
       warnings.push(
-        `Choice ${String.fromCharCode(65 + index)} had a picture, which was added to the question because choices are text only.`
+        `The image in choice ${String.fromCharCode(65 + index)} was added to the question.`
       );
     }
     return {
       value: option.value ?? String(index),
-      text: content.text || `Picture ${String.fromCharCode(65 + index)}`,
+      text: content.text || `Image ${String.fromCharCode(65 + index)}`,
     };
   });
   const keyed = new Set(strings(def.validation?.valid_response?.value));
@@ -268,6 +270,57 @@ const READERS: Record<string, Reader> = {
   plaintext: written,
 };
 
+/** Every string in a value, at any depth. */
+const allStrings = (v: unknown): string[] =>
+  typeof v === 'string'
+    ? [v]
+    : Array.isArray(v)
+      ? v.flatMap(allStrings)
+      : isRecord(v)
+        ? Object.values(v).flatMap(allStrings)
+        : [];
+
+const PART_NAMES: Record<string, string> = {
+  association: 'matching pairs',
+  orderlist: 'ordering items',
+};
+
+/** Images in the parts a reader keeps as text: matching rows, ordering items, word banks and dropdowns. */
+function answerPartImages(
+  def: LearnosityQuestion,
+  origin?: string
+): { imageUrls: string[]; warnings: string[] } {
+  if (!def.type || def.type === 'mcq') return { imageUrls: [], warnings: [] };
+  const parts = [
+    def.stimulus_list,
+    def.possible_responses,
+    def.list,
+    def.validation,
+  ]
+    .flatMap(allStrings)
+    .filter((html) => /<img/i.test(html))
+    .map((html) => htmlContent(html, origin));
+  return partImages(parts, PART_NAMES[def.type] ?? 'answer options');
+}
+
+/** Every image a question type SpartBoard can't rebuild shows, such as the picture under a label-the-image question. */
+function allImages(def: LearnosityQuestion, origin?: string): string[] {
+  const urls: string[] = [];
+  const walk = (v: unknown, key: string, parent: string) => {
+    if (typeof v === 'string') {
+      if (/<img/i.test(v)) urls.push(...htmlContent(v, origin).imageUrls);
+      else if (parent === 'image' && (key === 'src' || key === 'source') && v)
+        urls.push(absoluteUrl(v, origin));
+      return;
+    }
+    if (Array.isArray(v)) v.forEach((x) => walk(x, key, parent));
+    else if (isRecord(v))
+      for (const [k, x] of Object.entries(v)) walk(x, k, key);
+  };
+  walk(def, '', '');
+  return [...new Set(urls)];
+}
+
 /** Learnosity keeps one short-answer key outside any blank. */
 function shortTextKey(def: LearnosityQuestion): LearnosityQuestion {
   return def.type === 'shorttext'
@@ -343,10 +396,17 @@ export function readAssessment(input: AssessmentInput): SchoologyRead {
       const prompt =
         def?.stimulus ??
         (typeof version.stimulus === 'string' ? version.stimulus : '');
+      const content = htmlContent(prompt, input.origin);
+      const imageUrls = [
+        ...new Set([
+          ...content.imageUrls,
+          ...(def ? allImages(def, input.origin) : []),
+        ]),
+      ];
       questions.push(
         placeholderQuestion(
           number,
-          htmlContent(prompt, input.origin),
+          { ...content, imageUrls },
           def?.type ?? 'unknown',
           points
         )
@@ -354,6 +414,14 @@ export function readAssessment(input: AssessmentInput): SchoologyRead {
       continue;
     }
     const question = reader(number, shortTextKey(def), input.origin);
+    const parts = answerPartImages(def, input.origin);
+    const moved = parts.imageUrls.filter(
+      (url) => !question.imageIds.includes(url)
+    );
+    if (moved.length > 0) {
+      question.imageIds = [...new Set([...question.imageIds, ...moved])];
+      question.warnings.push(...parts.warnings);
+    }
     if (points !== undefined) question.points = points;
     if (!question.text) question.warnings.push('No question text was found.');
     questions.push(question);
