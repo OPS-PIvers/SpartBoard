@@ -319,6 +319,13 @@ const NotebookEditorDevHarness = import.meta.env.DEV
       }))
     )
   : null;
+const SupportAccommodationsDevHarness = import.meta.env.DEV
+  ? lazy(() =>
+      import('./components/dev/SupportAccommodationsDevHarness').then(
+        (module) => ({ default: module.SupportAccommodationsDevHarness })
+      )
+    )
+  : null;
 const LibraryDevHarness = import.meta.env.DEV
   ? lazy(() =>
       import('./components/dev/LibraryDevHarness').then((module) => ({
@@ -1394,6 +1401,18 @@ const App: React.FC = () => {
   // DEV-ONLY: visual harness for the unified Library primitives (shell,
   // toolbar, cards, assignment rows) at multiple widget sizes. Same
   // import.meta.env.DEV gating as the notebook harness above.
+  if (
+    import.meta.env.DEV &&
+    SupportAccommodationsDevHarness &&
+    pathname === '/support-accommodations-dev'
+  ) {
+    return (
+      <Suspense fallback={<FullPageLoader />}>
+        <SupportAccommodationsDevHarness />
+      </Suspense>
+    );
+  }
+
   if (import.meta.env.DEV && LibraryDevHarness && pathname === '/library-dev') {
     return (
       <Suspense fallback={<FullPageLoader />}>

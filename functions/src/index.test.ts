@@ -3957,6 +3957,8 @@ describe('index barrel — deployed export set', () => {
     'listStudentVersionsV1',
     'getMyStudentVersionsV1',
     'markStudentVersionSessionV1',
+    'getSupportAccommodationsV1',
+    'saveSupportAccommodationsV1',
     'setWritingPeerReviewV1',
     'writingPeerReviewV1',
     // Substitute shares

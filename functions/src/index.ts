@@ -198,6 +198,10 @@ export {
   markStudentVersionSessionV1,
 } from './supportStaff/studentVersions';
 export {
+  getSupportAccommodationsV1,
+  saveSupportAccommodationsV1,
+} from './supportStaff/accommodations';
+export {
   setWritingPeerReviewV1,
   writingPeerReviewV1,
 } from './writingPeerReview';

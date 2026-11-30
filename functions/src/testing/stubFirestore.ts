@@ -295,26 +295,26 @@ export function makeStubFirestore(
       ),
     getAll: (...refs: StubDocRef[]) => Promise.all(refs.map((r) => r.get())),
     batch: () => {
-      const pending: Array<() => Promise<void>> = [];
+      const ops: Array<() => Promise<void>> = [];
       const b = {
-        set: (ref: StubDocRef, data: StubData, opts?: { merge?: boolean }) => {
-          pending.push(() => ref.set(data, opts));
+        set: (ref: StubDocRef, data: StubData, o?: { merge?: boolean }) => {
+          ops.push(() => ref.set(data, o));
           return b;
         },
         create: (ref: StubDocRef, data: StubData) => {
-          pending.push(() => ref.create(data));
+          ops.push(() => ref.create(data));
           return b;
         },
         update: (ref: StubDocRef, data: StubData) => {
-          pending.push(() => ref.update(data));
+          ops.push(() => ref.update(data));
           return b;
         },
         delete: (ref: StubDocRef) => {
-          pending.push(() => ref.delete());
+          ops.push(() => ref.delete());
           return b;
         },
         commit: async () => {
-          for (const p of pending) await p();
+          for (const op of ops) await op();
         },
       };
       return b;
