@@ -4218,6 +4218,11 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
+  'quiz-print.score-bubbles': {
+    label: 'Score bubbles checkbox in the Quiz widget print',
+    perWidgetType: true,
+    panel: true,
+  },
   'quiz-print.spare-count': {
     label: 'Spare sheets count input in the Quiz widget',
     perWidgetType: true,
@@ -7920,6 +7925,10 @@ export const TOUR_ANCHORS = {
   'plc-print.print-what': {
     label:
       'Questions & Responses or Responses only choice in the teammate print dialog',
+    panel: true,
+  },
+  'plc-print.score-bubbles': {
+    label: 'Score bubbles checkbox in the teammate print dialog',
     panel: true,
   },
   'plc-print.spares': {

@@ -178,6 +178,8 @@ export interface AnalyzePaperQuizOptions {
   fib?: boolean;
   /** Matching, ordering and choose all print as bubble rows; the sheet then needs page maps. */
   groups?: boolean;
+  /** With `written`: free-response boxes print score bubbles (`paper-score-bubbles`). */
+  scoreBubbles?: boolean;
 }
 
 const GROUP_OF: Partial<Record<QuizQuestion['type'], PaperRowGroup>> = {
@@ -331,6 +333,7 @@ export function analyzePaperQuiz(
         label,
         size,
         ...(style !== 'lines' ? { style } : {}),
+        ...(options.scoreBubbles ? { points: question.points ?? 1 } : {}),
       });
       return;
     }
@@ -595,6 +598,11 @@ export function planPaperBatch(input: PaperBatchInput): PaperBatchPlan {
       : {}),
     ...(input.sheetLayout ? { sheetLayout: input.sheetLayout } : {}),
     ...(input.answersOnly ? { answersOnly: true as const } : {}),
+    ...(input.pageMaps?.some((m) =>
+      m.items.some((item) => item.kind === 'written' && item.score)
+    )
+      ? { scoreBubbles: true as const }
+      : {}),
     ...(versionCount > 0 ? { versions: input.versions, seatVersions } : {}),
     // Written only when it is not the default, so a batch printed without sheet
     // stimuli is the same document it was before this field existed.

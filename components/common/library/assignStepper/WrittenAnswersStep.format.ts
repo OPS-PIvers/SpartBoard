@@ -11,6 +11,8 @@ export interface WrittenAnswersValue {
   boxSizes: Record<string, PaperBoxSize>;
   /** Paper types picked here, by question id. */
   boxStyles: Record<string, PaperBoxStylePick>;
+  /** Print score bubbles under each box, where the feature is on. */
+  scoreBubbles: boolean;
 }
 
 export const DEFAULT_WRITTEN_ANSWERS: WrittenAnswersValue = {
@@ -18,6 +20,7 @@ export const DEFAULT_WRITTEN_ANSWERS: WrittenAnswersValue = {
   spares: 2,
   boxSizes: {},
   boxStyles: {},
+  scoreBubbles: true,
 };
 
 export const formatWrittenAnswersValue = (

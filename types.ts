@@ -6905,6 +6905,8 @@ export interface PaperScoreRow {
   ones: number;
   /** Narrow box: bubbles per line; tens, ones and ".5" flow onto further lines under the first. */
   wrap?: number;
+  /** The question's points, printed as "Score of N"; the most any printed version asks. */
+  points?: number;
 }
 
 /** How a matching, ordering or choose all question reads its bubbles: `all` fills several in one row, `match` one row per term, `order` one row per position (or per item, bubbling its position, when `across`). */

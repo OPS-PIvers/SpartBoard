@@ -52,6 +52,7 @@ import {
 } from '@/utils/questionBanks';
 import {
   changedPaperBoxSetup,
+  PAPER_SCORE_BUBBLES_FEATURE,
   withPaperBoxSizes,
   withPaperBoxStyles,
 } from '@/utils/paperWritten';
@@ -366,6 +367,9 @@ export const useQuizAssign = ({
         classes: stepper.classes,
         rosters,
         spareCount: stepper.writtenOnPaper.spares,
+        scoreBubbles:
+          stepper.writtenOnPaper.scoreBubbles !== false &&
+          canAccessFeature(PAPER_SCORE_BUBBLES_FEATURE),
         batchId: crypto.randomUUID(),
         now: Date.now(),
       });

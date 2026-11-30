@@ -44,6 +44,7 @@ const Preview: React.FC = () => {
     spares: 2,
     boxSizes: {},
     boxStyles: {},
+    scoreBubbles: true,
   });
 
   return (
@@ -68,6 +69,7 @@ const Preview: React.FC = () => {
           size: written.boxSizes[row.questionId] ?? row.size,
           style: written.boxStyles[row.questionId]?.style ?? row.style,
         })),
+        scoreBubblesOn: true,
       }}
       onClose={() => undefined}
       onSubmit={() => undefined}

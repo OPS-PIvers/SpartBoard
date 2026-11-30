@@ -89,6 +89,8 @@ export interface CreateTeammatePaperBatchRequest {
   groups?: boolean;
   /** Response sheet only: no question text, stimuli or test paper. */
   answersOnly?: boolean;
+  /** Score bubbles under written boxes; the server also checks the caller's feature. */
+  scoreBubbles?: boolean;
   /** Questions whose custom box image loaded here; other image boxes print lines. */
   boxImageQuestionIds?: string[];
 }
