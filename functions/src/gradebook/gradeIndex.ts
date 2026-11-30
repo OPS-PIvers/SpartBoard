@@ -357,6 +357,9 @@ async function claimRow(
   return null;
 }
 
+/** Docs `previousRow` read from a pre-kind id. */
+const legacyDocs = new WeakSet<object>();
+
 /** A pre-kind row of this same kind and session, which the kind-keyed row replaces. */
 function ownLegacy(
   data: Doc | undefined,
@@ -371,7 +374,14 @@ function ownLegacy(
 }
 
 /** Write only when something besides `updatedAt` changed; the row is re-read and claimed in the same transaction. */
-async function writeRow(db: Firestore, row: IndexRow): Promise<boolean> {
+async function writeRow(
+  db: Firestore,
+  row: IndexRow,
+  previous: Doc | undefined
+): Promise<boolean> {
+  // A pre-kind row still has to move to the kind-keyed id.
+  if (!(previous && legacyDocs.has(previous)) && sameRow(row, previous))
+    return false;
   const ref = db
     .collection(GRADE_INDEX)
     .doc(rowId(row.kind, row.sessionId, row.studentUid));
@@ -655,7 +665,9 @@ async function previousRow(
       .collection(GRADE_INDEX)
       .doc(legacyRowId(sessionId, studentUid))
       .get();
-    return ownLegacy(legacy.data(), kind, sessionId);
+    const own = ownLegacy(legacy.data(), kind, sessionId);
+    if (own) legacyDocs.add(own);
+    return own;
   }
   return claimRow(db, { kind, sessionId, studentUid }, snap.data());
 }
@@ -698,7 +710,7 @@ export async function applyDocWrite(
         row.studentUid
       );
       if (prev === null) continue;
-      if (await writeRow(db, row)) writes++;
+      if (await writeRow(db, row, prev)) writes++;
     }
     return writes;
   }
@@ -724,7 +736,7 @@ export async function applyDocWrite(
   const prev = await previousRow(db, w.kind, w.sessionId, studentUid);
   if (prev === null) return 0;
   const row = await buildRow(db, ctx, studentUid, score, prev, now);
-  return (await writeRow(db, row)) ? 1 : 0;
+  return (await writeRow(db, row, prev)) ? 1 : 0;
 }
 
 /** Rebuilds every row of one session; rows whose work is gone are deleted. */

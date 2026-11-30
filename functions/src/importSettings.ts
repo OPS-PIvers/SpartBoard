@@ -71,9 +71,19 @@ export function importAiAccess(
       DEFAULT_IMPORT_EXTERNAL_DAILY_LIMIT)
     : (validLimit(legacyLimit) ?? DEFAULT_IMPORT_AI_DAILY_LIMIT);
   const uncapped = flag?.dailyLimitEnabled === false;
+  const own = validLimit(ai.dailyLimit);
+  // An outside caller never exceeds the external limit, as pickOverallLimit does.
+  const externalCap =
+    flag?.external && !uncapped
+      ? (validLimit(flag.externalDailyLimit) ??
+        DEFAULT_IMPORT_EXTERNAL_DAILY_LIMIT)
+      : Number.POSITIVE_INFINITY;
   const limit =
-    validLimit(ai.dailyLimit) ??
-    (uncapped ? Number.POSITIVE_INFINITY : orgLimit);
+    own !== undefined
+      ? Math.min(own, externalCap)
+      : uncapped
+        ? Number.POSITIVE_INFINITY
+        : orgLimit;
   return {
     on: switchOn && offered,
     limit,

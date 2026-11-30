@@ -500,6 +500,19 @@ describe('importAiAccess', () => {
     expect(importAiAccess(on, 'board', 15, { external: false }).limit).toBe(15);
   });
 
+  it('caps an outside caller at the external limit even with a higher widget limit', () => {
+    const doc = { enabled: true, ai: { board: { dailyLimit: 30 } } };
+    expect(
+      importAiAccess(doc, 'board', 15, {
+        external: true,
+        externalDailyLimit: 3,
+      }).limit
+    ).toBe(3);
+    expect(importAiAccess(doc, 'board', 15, { external: false }).limit).toBe(
+      30
+    );
+  });
+
   it('sets no cap when the flag has its daily limit off, unless the widget has its own', () => {
     const flag = { external: false, dailyLimitEnabled: false };
     expect(importAiAccess({ enabled: true }, 'board', 15, flag).limit).toBe(

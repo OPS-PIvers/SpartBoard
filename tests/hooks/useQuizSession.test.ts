@@ -798,12 +798,6 @@ describe('isUnsafeStatusDowngrade (review fix)', () => {
     expect(isUnsafeStatusDowngrade(true, draftPrior)).toBe(false);
   });
 
-  it('allows a draft autosave over a blank submitted entry, so a retyped choose-N answer saves', () => {
-    expect(
-      isUnsafeStatusDowngrade(true, { ...submittedPrior, answer: '' })
-    ).toBe(false);
-  });
-
   it('allows a draft autosave when no prior entry exists', () => {
     expect(isUnsafeStatusDowngrade(true, undefined)).toBe(false);
   });
@@ -2707,6 +2701,61 @@ describe('useQuizSessionStudent — submitAnswer field ownership (RR-08 sd-9)', 
     });
     expect(payload.answers[0].answeredAt).toBeGreaterThan(100);
     expect(payload).toHaveProperty('lastWriteAt');
+  });
+
+  it('saves a retyped draft over a blank submitted answer as a draft', async () => {
+    const result = await joinAndSeedPrior({
+      questionId: 'q1',
+      answer: '',
+      answeredAt: 100,
+      status: 'submitted',
+    });
+    const updateMock = firestore.updateDoc as unknown as ReturnType<
+      typeof vi.fn
+    >;
+    updateMock.mockClear();
+
+    await act(async () => {
+      await result.current.submitAnswer('q1', 'Right', undefined, {
+        isDraft: true,
+      });
+    });
+
+    const payload = updateMock.mock.calls[0][1] as {
+      answers: Record<string, unknown>[];
+    };
+    expect(payload.answers[0]).toMatchObject({
+      answer: 'Right',
+      status: 'draft',
+    });
+  });
+
+  it('keeps a blank submitted answer submitted when retyped on a Live view revisit', async () => {
+    const result = await joinAndSeedPrior({
+      questionId: 'q1',
+      answer: '',
+      answeredAt: 100,
+      status: 'submitted',
+    });
+    const updateMock = firestore.updateDoc as unknown as ReturnType<
+      typeof vi.fn
+    >;
+    updateMock.mockClear();
+
+    await act(async () => {
+      await result.current.submitAnswer('q1', 'Right', undefined, {
+        isDraft: true,
+        liveRevisit: true,
+      });
+    });
+
+    const payload = updateMock.mock.calls[0][1] as {
+      answers: Record<string, unknown>[];
+    };
+    expect(payload.answers[0]).toMatchObject({
+      answer: 'Right',
+      status: 'submitted',
+    });
   });
 
   it('skips a draft that repeats a submitted answer', async () => {

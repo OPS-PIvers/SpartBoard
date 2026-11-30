@@ -33,6 +33,7 @@ import {
   stageAssignmentClassEdit,
   type AssignmentClassEdit,
 } from '@/utils/assignmentClassEdit';
+import { viewAsSuppressesBackgroundWrites } from '@/utils/viewAsTab';
 import { invalidateSessionViewCount } from './useSessionViewCount';
 import type {
   AssignmentMode,
@@ -158,6 +159,7 @@ export const useMiniAppAssignments = (
         setAssignments(rows);
         setLoading(false);
         // Rows made before the mirror existed take the session's results version.
+        if (viewAsSuppressesBackgroundWrites()) return;
         for (const row of rows) {
           if (row.resultsVersion || !row.sessionId || checked.has(row.id))
             continue;
