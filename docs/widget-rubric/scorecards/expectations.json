@@ -1,16 +1,16 @@
 {
   "$schema": "../scorecard.schema.json",
   "widgetType": "expectations",
-  "rubricVersion": "1.1.0",
-  "gradedAt": "2026-10-20T02:45:06.451Z",
+  "rubricVersion": "1.2.0",
+  "gradedAt": "2026-11-30T05:06:43.210Z",
   "stale": false,
   "criteria": {
     "I5": {
       "score": null,
       "source": "script",
       "note": "N/A by rule",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:20:53.019Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:43.210Z",
       "stale": false
     },
     "S1": {
@@ -22,16 +22,16 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-expectations-2026-10-18-after/screenshots/expectations/envelope-min__empty.png",
-          "scripts/widget-grader/out/loop-expectations-2026-10-18-after/screenshots/expectations/envelope-min__typical.png",
-          "scripts/widget-grader/out/loop-expectations-2026-10-18-after/screenshots/expectations/envelope-min__stress.png"
+          "scripts/widget-grader/out/loop-expectations-2026-11-30/screenshots/expectations/envelope-min__empty.png",
+          "scripts/widget-grader/out/loop-expectations-2026-11-30/screenshots/expectations/envelope-min__typical.png",
+          "scripts/widget-grader/out/loop-expectations-2026-11-30/screenshots/expectations/envelope-min__stress.png"
         ],
-        "runId": "loop-expectations-2026-10-18-after"
+        "runId": "loop-expectations-2026-11-30"
       },
-      "note": "At 150x100 the values stay readable but all three rows are kept, so the third row is clipped at the bottom and the 'LEVEL' badge text shrinks to about 2 px.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:20:53.019Z",
-      "stale": true
+      "note": "At 150×100 the Volume and Group size rows read well, but the Interaction row is cut off at the bottom edge and the level caption shrinks to about 2 px.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:43.210Z",
+      "stale": false
     },
     "S2": {
       "score": 2,
@@ -42,15 +42,15 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-expectations-2026-10-18-after/screenshots/expectations/default__typical.png",
-          "scripts/widget-grader/out/loop-expectations-2026-10-18-after/screenshots/expectations/large-1400x900__typical.png",
-          "scripts/widget-grader/out/loop-expectations-2026-10-18-after/screenshots/expectations/large-1400x900__stress.png"
+          "scripts/widget-grader/out/loop-expectations-2026-11-30/screenshots/expectations/default__typical.png",
+          "scripts/widget-grader/out/loop-expectations-2026-11-30/screenshots/expectations/large-1400x900__typical.png",
+          "scripts/widget-grader/out/loop-expectations-2026-11-30/screenshots/expectations/large-1400x900__stress.png"
         ],
-        "runId": "loop-expectations-2026-10-18-after"
+        "runId": "loop-expectations-2026-11-30"
       },
-      "note": "At 1400x900 the three cards stretch to fill the card but the icon and text grow only 1.46x and sit at the left edge, leaving large empty bands in every row.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:20:53.019Z",
+      "note": "At 1400×900 the three cards stretch to fill the card but the text grows only 1.46× and sits at the left, leaving each card mostly empty.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:43.210Z",
       "stale": false
     },
     "S3": {
@@ -62,17 +62,17 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-expectations-2026-10-18-after/screenshots/expectations/widest-aspect__typical.png",
-          "scripts/widget-grader/out/loop-expectations-2026-10-18-after/screenshots/expectations/widest-aspect__stress.png",
-          "scripts/widget-grader/out/loop-expectations-2026-10-18-after/screenshots/expectations/tallest-aspect__typical.png",
-          "scripts/widget-grader/out/loop-expectations-2026-10-18-after/screenshots/expectations/tallest-aspect__stress.png"
+          "scripts/widget-grader/out/loop-expectations-2026-11-30/screenshots/expectations/widest-aspect__typical.png",
+          "scripts/widget-grader/out/loop-expectations-2026-11-30/screenshots/expectations/widest-aspect__stress.png",
+          "scripts/widget-grader/out/loop-expectations-2026-11-30/screenshots/expectations/tallest-aspect__typical.png",
+          "scripts/widget-grader/out/loop-expectations-2026-11-30/screenshots/expectations/tallest-aspect__stress.png"
         ],
-        "runId": "loop-expectations-2026-10-18-after"
+        "runId": "loop-expectations-2026-11-30"
       },
-      "note": "The same three stacked rows appear at every aspect; the wide shape fits well, but at 225x900 each row is a tall card with the text floating in the middle of empty space.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:20:53.019Z",
-      "stale": true
+      "note": "The same three stacked rows are used at 1400×350 and 225×900, leaving a wide empty band to the right of the text when wide and tall empty bands above and below it when tall.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:43.210Z",
+      "stale": false
     },
     "S4": {
       "score": 2,
@@ -82,19 +82,19 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-expectations-2026-10-18-after/screenshots/expectations/default__typical.png"
+          "scripts/widget-grader/out/loop-expectations-2026-11-30/screenshots/expectations/default__typical.png"
         ],
-        "runId": "loop-expectations-2026-10-18-after"
+        "runId": "loop-expectations-2026-11-30"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:20:53.019Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:43.210Z",
       "stale": false
     },
     "S5": {
       "score": 3,
       "source": "paul",
       "candidates": {
-        "script": 1,
+        "script": 2,
         "paul": 3
       },
       "evidence": {
@@ -117,14 +117,14 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-expectations-2026-10-18-after/screenshots/expectations/envelope-min__empty.png",
-          "scripts/widget-grader/out/loop-expectations-2026-10-18-after/screenshots/expectations/envelope-min__typical.png",
-          "scripts/widget-grader/out/loop-expectations-2026-10-18-after/screenshots/expectations/envelope-min__stress.png"
+          "scripts/widget-grader/out/loop-expectations-2026-11-30/screenshots/expectations/envelope-min__empty.png",
+          "scripts/widget-grader/out/loop-expectations-2026-11-30/screenshots/expectations/envelope-min__typical.png",
+          "scripts/widget-grader/out/loop-expectations-2026-11-30/screenshots/expectations/envelope-min__stress.png"
         ],
-        "runId": "loop-expectations-2026-10-18-after"
+        "runId": "loop-expectations-2026-11-30"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:20:53.019Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:43.210Z",
       "stale": false
     },
     "S7": {
@@ -136,34 +136,34 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-expectations-2026-10-18-after/screenshots/expectations/envelope-min__typical.png",
-          "scripts/widget-grader/out/loop-expectations-2026-10-18-after/screenshots/expectations/default__typical.png"
+          "scripts/widget-grader/out/loop-expectations-2026-11-30/screenshots/expectations/envelope-min__typical.png",
+          "scripts/widget-grader/out/loop-expectations-2026-11-30/screenshots/expectations/default__typical.png"
         ],
-        "runId": "loop-expectations-2026-10-18-after"
+        "runId": "loop-expectations-2026-11-30"
       },
-      "note": "The 150x100 floor suits three short labeled values, and the default 320x350 shows them comfortably.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:20:53.019Z",
+      "note": "The widget goes down to the 150×100 global floor and still shows two of its three rows fully readable, which fits content of three short labels.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:43.210Z",
       "stale": false
     },
     "S8": {
-      "score": 2,
+      "score": 1,
       "source": "judge",
       "candidates": {
         "script": null,
-        "judge": 2
+        "judge": 1
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-expectations-2026-10-18-after/screenshots/expectations/maximized-1920x1080__empty.png",
-          "scripts/widget-grader/out/loop-expectations-2026-10-18-after/screenshots/expectations/maximized-1920x1080__typical.png",
-          "scripts/widget-grader/out/loop-expectations-2026-10-18-after/screenshots/expectations/maximized-1920x1080__stress.png"
+          "scripts/widget-grader/out/loop-expectations-2026-11-30/screenshots/expectations/maximized-1920x1080__empty.png",
+          "scripts/widget-grader/out/loop-expectations-2026-11-30/screenshots/expectations/maximized-1920x1080__typical.png",
+          "scripts/widget-grader/out/loop-expectations-2026-11-30/screenshots/expectations/maximized-1920x1080__stress.png"
         ],
-        "runId": "loop-expectations-2026-10-18-after"
+        "runId": "loop-expectations-2026-11-30"
       },
-      "note": "Maximized fills the screen with three huge colored bands but keeps small left-aligned text, so it reads as an enlarged card, not a presenting layout.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:20:53.019Z",
+      "note": "At 1920×1080 the value text is still only about 46 px in the left corner of three huge, mostly blank cards, so it is the default layout stretched.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:43.210Z",
       "stale": false
     },
     "I1": {
@@ -174,12 +174,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-expectations-2026-10-18-after/screenshots/expectations/default__typical.png"
+          "scripts/widget-grader/out/loop-expectations-2026-11-30/screenshots/expectations/default__typical.png"
         ],
-        "runId": "loop-expectations-2026-10-18-after"
+        "runId": "loop-expectations-2026-11-30"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:20:53.019Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:43.210Z",
       "stale": false
     },
     "I2": {
@@ -190,12 +190,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-expectations-2026-10-18-after/screenshots/expectations/default__typical.png"
+          "scripts/widget-grader/out/loop-expectations-2026-11-30/screenshots/expectations/default__typical.png"
         ],
-        "runId": "loop-expectations-2026-10-18-after"
+        "runId": "loop-expectations-2026-11-30"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:20:53.019Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:43.210Z",
       "stale": false
     },
     "I3": {
@@ -207,12 +207,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-expectations-2026-10-18-after/screenshots/expectations/default__typical.png"
+          "scripts/widget-grader/out/loop-expectations-2026-11-30/screenshots/expectations/default__typical.png"
         ],
-        "runId": "loop-expectations-2026-10-18-after"
+        "runId": "loop-expectations-2026-11-30"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:20:53.019Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:43.210Z",
       "stale": false
     },
     "I4": {
@@ -223,12 +223,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-expectations-2026-10-18-after/screenshots/expectations/default__typical.png"
+          "scripts/widget-grader/out/loop-expectations-2026-11-30/screenshots/expectations/default__typical.png"
         ],
-        "runId": "loop-expectations-2026-10-18-after"
+        "runId": "loop-expectations-2026-11-30"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:20:53.019Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:43.210Z",
       "stale": false
     },
     "I6": {
@@ -240,13 +240,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-expectations-2026-10-18-after/screenshots/expectations/default__typical.png"
+          "scripts/widget-grader/out/loop-expectations-2026-11-30/screenshots/expectations/default__typical.png"
         ],
-        "runId": "loop-expectations-2026-10-18-after"
+        "runId": "loop-expectations-2026-11-30"
       },
-      "note": "Selection shows as a colored fill and border, but the cards have only a hover border change and no pressed or active state.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:20:53.019Z",
+      "note": "The set rows show a clear coloured selected state, but the screenshot shows no pressed or hover treatment on the rows or icon tiles.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:43.210Z",
       "stale": false
     },
     "I7": {
@@ -257,16 +257,16 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-expectations-2026-10-18-after/screenshots/expectations/envelope-min__typical__selected.png",
-          "scripts/widget-grader/out/loop-expectations-2026-10-18-after/screenshots/expectations/default__typical__selected.png",
-          "scripts/widget-grader/out/loop-expectations-2026-10-18-after/screenshots/expectations/large-1400x900__typical__selected.png",
-          "scripts/widget-grader/out/loop-expectations-2026-10-18-after/screenshots/expectations/widest-aspect__typical__selected.png",
-          "scripts/widget-grader/out/loop-expectations-2026-10-18-after/screenshots/expectations/tallest-aspect__typical__selected.png"
+          "scripts/widget-grader/out/loop-expectations-2026-11-30/screenshots/expectations/envelope-min__typical__selected.png",
+          "scripts/widget-grader/out/loop-expectations-2026-11-30/screenshots/expectations/default__typical__selected.png",
+          "scripts/widget-grader/out/loop-expectations-2026-11-30/screenshots/expectations/large-1400x900__typical__selected.png",
+          "scripts/widget-grader/out/loop-expectations-2026-11-30/screenshots/expectations/widest-aspect__typical__selected.png",
+          "scripts/widget-grader/out/loop-expectations-2026-11-30/screenshots/expectations/tallest-aspect__typical__selected.png"
         ],
-        "runId": "loop-expectations-2026-10-18-after"
+        "runId": "loop-expectations-2026-11-30"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:20:53.019Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:43.210Z",
       "stale": false
     },
     "V1": {
@@ -278,14 +278,14 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-expectations-2026-10-18-after/screenshots/expectations/default__typical.png"
+          "scripts/widget-grader/out/loop-expectations-2026-11-30/screenshots/expectations/default__typical.png"
         ],
-        "runId": "loop-expectations-2026-10-18-after"
+        "runId": "loop-expectations-2026-11-30"
       },
-      "note": "Clean and colorful, but every row is boxed in a colored border inside a gray frame and the 'LEVEL' badge text is tiny.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:20:53.019Z",
-      "stale": true
+      "note": "Clean type and flat fills, but every row is boxed in a coloured border with a second boxed icon tile inside it, and the Group row uses a purple fill and border.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:43.210Z",
+      "stale": false
     },
     "V2": {
       "score": 3,
@@ -296,14 +296,14 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-expectations-2026-10-18-after/screenshots/expectations/default__typical.png",
-          "scripts/widget-grader/out/loop-expectations-2026-10-18-after/screenshots/expectations/default__stress.png"
+          "scripts/widget-grader/out/loop-expectations-2026-11-30/screenshots/expectations/default__typical.png",
+          "scripts/widget-grader/out/loop-expectations-2026-11-30/screenshots/expectations/default__stress.png"
         ],
-        "runId": "loop-expectations-2026-10-18-after"
+        "runId": "loop-expectations-2026-11-30"
       },
-      "note": "Three labeled values with nine words pass the 3-second test, and the proxies are modest.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:20:53.019Z",
+      "note": "The three expectations can be read at a glance with only nine words and three controls on the face, though the tiny level caption adds little.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:43.210Z",
       "stale": false
     },
     "V3": {
@@ -315,14 +315,14 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-expectations-2026-10-18-after/screenshots/expectations/default__typical.png"
+          "scripts/widget-grader/out/loop-expectations-2026-11-30/screenshots/expectations/default__typical.png"
         ],
-        "runId": "loop-expectations-2026-10-18-after"
+        "runId": "loop-expectations-2026-11-30"
       },
-      "note": "The large bold colored values are clearly primary, with small gray category labels and icons stepping down beneath them.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:20:53.019Z",
-      "stale": true
+      "note": "The coloured value word is clearly the primary element in each row, with the gray category label and icon tile stepping down.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:43.210Z",
+      "stale": false
     },
     "V4": {
       "score": 2,
@@ -333,13 +333,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-expectations-2026-10-18-after/screenshots/expectations/default__typical.png"
+          "scripts/widget-grader/out/loop-expectations-2026-11-30/screenshots/expectations/default__typical.png"
         ],
-        "runId": "loop-expectations-2026-10-18-after"
+        "runId": "loop-expectations-2026-11-30"
       },
-      "note": "Only the drawer Toggle is shared; the face uses seven raw buttons and no shared empty state, though colors and radii use tokens.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:20:53.019Z",
+      "note": "The script finds only one shared import (Toggle) against seven raw controls and no scaled empty state, so the face is one-off styling.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:43.210Z",
       "stale": false
     },
     "V5": {
@@ -350,12 +350,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-expectations-2026-10-18-after/screenshots/expectations/default__typical.png"
+          "scripts/widget-grader/out/loop-expectations-2026-11-30/screenshots/expectations/default__typical.png"
         ],
-        "runId": "loop-expectations-2026-10-18-after"
+        "runId": "loop-expectations-2026-11-30"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:20:53.019Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:43.210Z",
       "stale": false
     },
     "V6": {
@@ -377,21 +377,21 @@
       "stale": false
     },
     "C1": {
-      "score": 2,
+      "score": 1,
       "source": "judge",
       "candidates": {
         "script": null,
-        "judge": 2
+        "judge": 1
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-expectations-2026-10-18-after/screenshots/expectations/default__typical.png"
+          "scripts/widget-grader/out/loop-expectations-2026-11-30/screenshots/expectations/default__typical.png"
         ],
-        "runId": "loop-expectations-2026-10-18-after"
+        "runId": "loop-expectations-2026-11-30"
       },
-      "note": "Teachers can pick each expectation and sync the Sound widget, but hiding a category or renaming options is admin-only, with nothing at the teacher level.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:20:53.019Z",
+      "note": "The three categories and their options are fixed on the face and the settings tab offers nothing beyond 'Standard settings available.'",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:43.210Z",
       "stale": false
     },
     "C2": {
@@ -399,7 +399,7 @@
       "source": "paul",
       "candidates": {
         "script": null,
-        "judge": 3,
+        "judge": 2,
         "paul": 3
       },
       "evidence": {
@@ -421,13 +421,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-expectations-2026-10-18-after/screenshots/expectations/default__empty.png"
+          "scripts/widget-grader/out/loop-expectations-2026-11-30/screenshots/expectations/default__empty.png"
         ],
-        "runId": "loop-expectations-2026-10-18-after"
+        "runId": "loop-expectations-2026-11-30"
       },
-      "note": "The empty widget shows three gray 'Not set' rows, which is usable but looks unfinished.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:20:53.019Z",
+      "note": "With no config the face shows three gray 'Not set' rows, which works but looks unfinished.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:43.210Z",
       "stale": false
     },
     "C4": {
@@ -447,21 +447,21 @@
       "stale": false
     },
     "C5": {
-      "score": 4,
+      "score": 3,
       "source": "judge",
       "candidates": {
         "script": null,
-        "judge": 4
+        "judge": 3
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-expectations-2026-10-18-after/screenshots/expectations/default__empty.png"
+          "scripts/widget-grader/out/loop-expectations-2026-11-30/screenshots/expectations/default__empty.png"
         ],
-        "runId": "loop-expectations-2026-10-18-after"
+        "runId": "loop-expectations-2026-11-30"
       },
-      "note": "The 'Not set' cards are themselves the controls, so a teacher sets each expectation by tapping it on the face.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:20:53.019Z",
+      "note": "The empty face shows the three tappable rows marked 'Not set', so the next action is on the face, though nothing tells the teacher to tap.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:43.210Z",
       "stale": false
     },
     "C6": {
@@ -507,12 +507,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-expectations-2026-10-18-after/screenshots/expectations/default__typical.png"
+          "scripts/widget-grader/out/loop-expectations-2026-11-30/screenshots/expectations/default__typical.png"
         ],
-        "runId": "loop-expectations-2026-10-18-after"
+        "runId": "loop-expectations-2026-11-30"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:20:53.019Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:43.210Z",
       "stale": false
     },
     "R4": {
@@ -524,13 +524,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-expectations-2026-10-18-after/screenshots/expectations/default__typical.png"
+          "scripts/widget-grader/out/loop-expectations-2026-11-30/screenshots/expectations/default__typical.png"
         ],
-        "runId": "loop-expectations-2026-10-18-after"
+        "runId": "loop-expectations-2026-11-30"
       },
-      "note": "The face shows only classroom expectations and no student data.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:20:53.019Z",
+      "note": "The face shows only class expectations and no student names or other protected data.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:43.210Z",
       "stale": false
     },
     "E1": {
@@ -542,13 +542,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-expectations-2026-10-18-after/screenshots/expectations/default__typical.png"
+          "scripts/widget-grader/out/loop-expectations-2026-11-30/screenshots/expectations/default__typical.png"
         ],
-        "runId": "loop-expectations-2026-10-18-after"
+        "runId": "loop-expectations-2026-11-30"
       },
-      "note": "The Sound widget sync works, but an obvious high-value link is missing: Group Size could feed the Randomizer's group maker.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:20:53.019Z",
+      "note": "Nothing on the face shows a link to another widget, so an obvious candidate such as tying the Volume level to the noise meter is not visible.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:43.210Z",
       "stale": false
     },
     "E3": {
@@ -560,12 +560,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/loop-expectations-2026-10-18-after/screenshots/expectations/default__typical.png"
+          "scripts/widget-grader/out/loop-expectations-2026-11-30/screenshots/expectations/default__typical.png"
         ],
-        "runId": "loop-expectations-2026-10-18-after"
+        "runId": "loop-expectations-2026-11-30"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-18T15:20:53.019Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-11-30T05:06:43.210Z",
       "stale": false
     }
   },
@@ -573,30 +573,30 @@
     "G1": {
       "pass": true,
       "evidence": {
-        "runId": "spot-2026-10-19"
+        "runId": "loop-expectations-2026-11-30"
       },
-      "gradedAt": "2026-10-20T02:45:06.451Z"
+      "gradedAt": "2026-11-30T05:06:43.210Z"
     },
     "G2": {
       "pass": true,
       "evidence": {
-        "runId": "spot-2026-10-19"
+        "runId": "loop-expectations-2026-11-30"
       },
-      "gradedAt": "2026-10-20T02:45:06.451Z"
+      "gradedAt": "2026-11-30T05:06:43.210Z"
     },
     "G3": {
       "pass": true,
       "evidence": {
-        "runId": "spot-2026-10-19"
+        "runId": "loop-expectations-2026-11-30"
       },
-      "gradedAt": "2026-10-20T02:45:06.451Z"
+      "gradedAt": "2026-11-30T05:06:43.210Z"
     },
     "G4": {
       "pass": true,
       "evidence": {
-        "runId": "spot-2026-10-19"
+        "runId": "loop-expectations-2026-11-30"
       },
-      "gradedAt": "2026-10-20T02:45:06.451Z"
+      "gradedAt": "2026-11-30T05:06:43.210Z"
     }
   }
 }
