@@ -134,6 +134,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'quiz-document-ai-reader',
   'quiz-document-import',
   'quiz-import-versions-plain',
+  'quiz-keep-option-order',
   'quiz-live-view',
   'quiz-live-view-nudge',
   'quiz-live-view-nudge-note',
