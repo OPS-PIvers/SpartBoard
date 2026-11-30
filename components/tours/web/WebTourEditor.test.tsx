@@ -1139,6 +1139,11 @@ describe('WebTourEditor', () => {
     expect(rowIds()).toEqual(['s1', 's2', 's3']);
     fireEvent.click(screen.getByRole('button', { name: 'Redo' }));
     expect(rowIds()).toEqual(['s1', 's2', 'r1', 'r2', 's3']);
+    // A step that arrives after an Undo or Redo can be undone by itself.
+    await act(() => rec.onStep?.(recorded('r3')) ?? Promise.resolve());
+    expect(rowIds()).toEqual(['s1', 's2', 'r1', 'r2', 'r3', 's3']);
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(rowIds()).toEqual(['s1', 's2', 'r1', 'r2', 's3']);
     act(() => rec.onRecordEnded?.(2, false));
     expect(screen.getByTestId('web-tour-status')).toHaveTextContent(
       '2 steps added.'

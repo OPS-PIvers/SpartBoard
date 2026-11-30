@@ -120,6 +120,8 @@ export function useWebTourDraft(
   const restore = (from: 'past' | 'future') => {
     const stepped = stepTourHistory(history.current, from, latest.current);
     if (!stepped) return;
+    // A step recorded after an Undo or Redo starts a new entry of its own.
+    batch.current = null;
     history.current = stepped.history;
     setDepth({
       past: stepped.history.past.length,
