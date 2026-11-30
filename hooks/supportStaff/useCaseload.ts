@@ -74,7 +74,15 @@ export function useCaseloadWork(
           },
           (err: unknown) => {
             logError('caseload.poll', err);
-            if (live) poll();
+            if (!live) return;
+            // A removed grant won't come back on its own, so stop polling.
+            if (
+              (err as { code?: string } | null)?.code?.endsWith(
+                'permission-denied'
+              )
+            )
+              setState({ status: 'error' });
+            else poll();
           }
         );
       }, CASELOAD_POLL_MS);
