@@ -255,7 +255,7 @@ describe('removeSupportStaffV1', () => {
     ).rejects.toThrow(/admin/);
   });
 
-  it('lets staff remove themselves, admin-added included', async () => {
+  it('lets staff remove themselves; an admin grant is declined, not deleted', async () => {
     await expect(
       handleRemoveSupportStaff(
         db,
@@ -264,6 +264,32 @@ describe('removeSupportStaffV1', () => {
         deps
       )
     ).resolves.toEqual({ removed: 1, kept: 0 });
+    const id = supportStaffGrantId(OTHER, 't1', 'r1', 's1');
+    expect(
+      db.dump().get(`${SUPPORT_STAFF_GRANTS_COLLECTION}/${id}`)
+    ).toMatchObject({ route: 'admin', approval: 'declined' });
+    expect(logs().some((l) => l.action === 'grant-declined')).toBe(true);
+  });
+
+  it('turns an admin grant into the teacher’s own when the teacher adds the same student', async () => {
+    for (const approval of ['approved', 'declined']) {
+      const id = supportStaffGrantId(OTHER, 't1', 'r1', 's1');
+      await db.doc(`${SUPPORT_STAFF_GRANTS_COLLECTION}/${id}`).update({
+        route: 'admin',
+        approval,
+        caseloadId: 'c1',
+      });
+      await expect(
+        add({ staffEmail: OTHER, studentIds: ['s1'] })
+      ).resolves.toEqual({ added: 1, skipped: [] });
+      expect(
+        db.dump().get(`${SUPPORT_STAFF_GRANTS_COLLECTION}/${id}`)
+      ).toMatchObject({
+        route: 'teacher',
+        approval: 'approved',
+        caseloadId: null,
+      });
+    }
   });
 
   it('does not let another teacher or staff member remove anyone else', async () => {

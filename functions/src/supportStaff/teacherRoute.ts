@@ -227,8 +227,10 @@ export async function handleAddSupportStaff(
   let added = 0;
   existing.forEach((snap, i) => {
     const prev = snap.data() as Partial<SupportStaffGrant> | undefined;
-    // A grant already there this year (either route, any approval) is left as it is.
-    if (snap.exists && prev?.schoolYear === year) return;
+    const current = snap.exists && prev?.schoolYear === year;
+    // A teacher grant already there is left as it is; an admin one (any approval) becomes the teacher's own.
+    if (current && prev?.route === 'teacher') return;
+    const fromAdmin = current && prev?.route === 'admin';
     const sid = studentIds[i];
     const grant: SupportStaffGrant = {
       staffEmail,
@@ -252,7 +254,9 @@ export async function handleAddSupportStaff(
       teacherUid: c.uid,
       classlinkClassId: cls.classId,
       studentSourcedId: sid,
-      detail: { route: 'teacher' },
+      detail: fromAdmin
+        ? { route: 'teacher', from: 'admin', was: prev?.approval ?? null }
+        : { route: 'teacher' },
     });
     added++;
   });
@@ -296,9 +300,12 @@ export async function handleRemoveSupportStaff(
 
   const batch = db.batch();
   for (const g of allowed) {
-    batch.delete(g.ref);
+    // Staff leaving an admin grant decline it, so the nightly caseload sync doesn't recreate it.
+    const decline = isSelf && !isAdmin && g.data.route === 'admin';
+    if (decline) batch.update(g.ref, { approval: 'declined' });
+    else batch.delete(g.ref);
     addLogEntry(db, batch, {
-      action: 'grant-removed',
+      action: decline ? 'grant-declined' : 'grant-removed',
       actorEmail: email,
       at: now,
       staffEmail,

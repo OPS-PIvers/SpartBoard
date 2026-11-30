@@ -309,6 +309,11 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
           ...vars,
         });
       case 'grant-declined':
+        if (row.actorEmail === row.staffEmail)
+          return t('supportStaff.log.left', {
+            defaultValue: '{{staff}} removed themselves from {{student}}.',
+            ...vars,
+          });
         return t('supportStaff.log.declined', {
           defaultValue: '{{actor}} declined {{staff}} for {{student}}.',
           ...vars,
