@@ -18,7 +18,9 @@ interface HandlerDeps {
   getInstall?: () => Promise<ExtensionInstall | undefined>;
   /** Opens the tour's first page and starts playback there; resolves to the new tab's id. */
   startWebTour?: (
-    message: WebTourStartMessage | WebTourCheckStartMessage
+    message: WebTourStartMessage | WebTourCheckStartMessage,
+    /** The SpartBoard tab that asked, which a check returns to when it ends. */
+    fromTabId?: number
   ) => Promise<number>;
   /** Loads a published tour by id and opens it; null when it couldn't be loaded (H4). */
   openWebTour?: (setId: string) => Promise<number | null>;
@@ -64,7 +66,10 @@ export function createExternalHandler({
       case 'web-tour/start':
       case 'web-tour/check':
         if (!startWebTour) return { ok: false, error: 'unsupported' };
-        return { ok: true, tabId: await startWebTour(parsed.message) };
+        return {
+          ok: true,
+          tabId: await startWebTour(parsed.message, sender.tab?.id),
+        };
       case 'web-tour/open': {
         if (!openWebTour) return { ok: false, error: 'unsupported' };
         const tabId = await openWebTour(parsed.message.setId);

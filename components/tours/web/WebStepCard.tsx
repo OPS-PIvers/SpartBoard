@@ -32,6 +32,8 @@ import {
 } from './webEditorModel';
 import { WebClaudeNote, WebClaudeQuestion } from './WebTourWriting';
 import { WebConditionFields, WebStepPageField } from './WebConditionFields';
+import { stopsForAuthor } from './handoff';
+import { MAX_CHECK_VALUE } from './extensionProtocol';
 
 // Clues playback can do without; the address, title and tip stay.
 const REMOVABLE: ReadonlySet<ReviewField> = new Set([
@@ -257,6 +259,60 @@ export const WebStepCard: React.FC<{
           onChange={(web) => onChange({ ...step, web }, 'page')}
         />
       )}
+      {step.web && (
+        <label className={cardLabel}>
+          During a check
+          {/* no-tour-anchor: per-step controls repeat on every step */}
+          <select
+            className={cardInput}
+            value={stopsForAuthor(step.web) ? 'stop' : 'do'}
+            data-testid="web-step-check-press"
+            title="A check stops by itself on a control that reads like Submit, Send or Delete."
+            onChange={(e) => {
+              if (!step.web) return;
+              onChange(
+                {
+                  ...step,
+                  web: { ...step.web, noPress: e.target.value === 'stop' },
+                },
+                'noPress'
+              );
+            }}
+          >
+            <option value="do">Do this step</option>
+            <option value="stop">Stop for me</option>
+          </select>
+        </label>
+      )}
+      {step.web &&
+        (step.web.action === 'type' || step.web.action === 'select') &&
+        !stopsForAuthor(step.web) && (
+          <label className={cardLabel}>
+            Use this when checking
+            {/* no-tour-anchor: per-step controls repeat on every step */}
+            <input
+              className={cardInput}
+              value={step.web.checkValue ?? ''}
+              maxLength={MAX_CHECK_VALUE}
+              data-testid="web-step-check-value"
+              onChange={(e) => {
+                if (!step.web) return;
+                const { checkValue: _old, ...rest } = step.web;
+                const checkValue = e.target.value;
+                onChange(
+                  {
+                    ...step,
+                    web: checkValue ? { ...rest, checkValue } : rest,
+                  },
+                  'checkValue'
+                );
+              }}
+            />
+            <span className="font-normal text-slate-500">
+              Never a password. Leave blank to do this step yourself.
+            </span>
+          </label>
+        )}
       {clues.length > 0 && (
         <section
           aria-label="How the step finds its target"

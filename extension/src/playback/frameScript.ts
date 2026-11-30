@@ -31,6 +31,74 @@ export interface AheadStep {
   action: WebStepAction;
 }
 
+/** How long an author's check shows the control it found before doing the step. */
+const AUTO_PRESS_MS = 700;
+
+const setNative = (
+  el: HTMLInputElement | HTMLTextAreaElement,
+  value: string
+) => {
+  const proto =
+    el instanceof HTMLTextAreaElement
+      ? HTMLTextAreaElement.prototype
+      : HTMLInputElement.prototype;
+  // The page's framework watches the element's own setter, so the value goes in underneath it.
+  // eslint-disable-next-line @typescript-eslint/unbound-method -- called on the element just below
+  const set = Object.getOwnPropertyDescriptor(proto, 'value')?.set;
+  if (set) set.call(el, value);
+  else el.value = value;
+};
+
+const changed = (el: Element) => {
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+  el.dispatchEvent(new Event('change', { bubbles: true }));
+};
+
+/** Does one step on the page for an author's check: a click, typed text, or a choice. A look does nothing. False when it couldn't, so the check waits for the author. */
+export function perform(
+  el: Element,
+  action: WebStepAction,
+  value: string
+): boolean {
+  if (action === 'observe') return true;
+  if (action === 'click') {
+    if (el instanceof HTMLElement) el.click();
+    else
+      el.dispatchEvent(
+        new MouseEvent('click', { bubbles: true, cancelable: true })
+      );
+    return true;
+  }
+  if (el instanceof HTMLSelectElement) {
+    const want = value.trim().toLowerCase();
+    const option = Array.from(el.options).find(
+      (o) =>
+        o.value.toLowerCase() === want ||
+        (o.textContent ?? '').trim().toLowerCase() === want
+    );
+    if (!option) return false;
+    el.value = option.value;
+    changed(el);
+    return true;
+  }
+  if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
+    el.focus();
+    setNative(el, value);
+    changed(el);
+    return true;
+  }
+  if (el instanceof HTMLElement && el.isContentEditable) {
+    el.focus();
+    el.textContent = value;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  }
+  // A choice that isn't a select is a control to press.
+  if (!(el instanceof HTMLElement)) return false;
+  el.click();
+  return true;
+}
+
 /** Messages the service worker sends to every frame of a playing tab. */
 export type FrameCommand =
   | ({
@@ -39,6 +107,8 @@ export type FrameCommand =
       next?: SeekStep;
       /** Up to three later steps on this page and frame, nearest first. */
       ahead?: AheadStep[];
+      /** An author's check does this step itself once it is clearly found: what to type or choose, '' for a click or a look. */
+      press?: string;
     } & SeekStep)
   | { type: 'wt:stop' };
 
@@ -55,6 +125,8 @@ export type FrameReport =
       /** This document already runs the overlay, so it needn't be injected again to light the target. */
       overlay?: boolean;
     }
+  /** This frame did the step for an author's check. */
+  | { type: 'wt:auto'; token: string }
   /** Nothing cleared the floor; the closest identified element's clues, sent when they change. */
   | { type: 'wt:candidate'; token: string; fix: WebLocatorClues }
   /** Candidates tie and none is nearest the recorded box; sent once per seek. */
@@ -177,6 +249,7 @@ export function installFrameSeeker(
   let detach: (() => void) | null = null;
   let toldAmbiguous = false;
   let toldCandidate = '';
+  let autoTimer: ReturnType<typeof setTimeout> | null = null;
   // A pick-any step: whether it has lit its options this seek, and whether nodes were added or removed since its last look.
   let anyLit = false;
   let listChanged = true;
@@ -241,6 +314,20 @@ export function installFrameSeeker(
     detach?.();
     detach = null;
     shared.target = null;
+    if (autoTimer !== null) clearTimeout(autoTimer);
+    autoTimer = null;
+  };
+
+  /** Does a clearly found step for an author's check after a moment in which they can see what it is about to press. */
+  const autoPress = (el: Element, token: string, value: string) => {
+    if (autoTimer !== null) clearTimeout(autoTimer);
+    autoTimer = setTimeout(() => {
+      autoTimer = null;
+      const now = shared.target;
+      if (seek?.token !== token || now?.token !== token || !el.isConnected)
+        return;
+      if (perform(el, seek.action, value)) send({ type: 'wt:auto', token });
+    }, AUTO_PRESS_MS);
   };
 
   const attach = (
@@ -381,6 +468,9 @@ export function installFrameSeeker(
     const hit = out.match;
     benchMark('match', { token: seek.token });
     attach(hit.el, seek.token, seek.action, hit.all);
+    // A weak match waits for the author to say it is the right control.
+    if (seek.press !== undefined && !hit.weak)
+      autoPress(hit.el, seek.token, seek.press);
     send({
       type: 'wt:found',
       token: seek.token,

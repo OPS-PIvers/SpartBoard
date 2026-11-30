@@ -38,10 +38,16 @@ const NOT_PUBLISHED = new Set([
   'updatedByAt',
 ]);
 
-// A web step's note, Claude's question and the uncropped capture stay in the draft.
+// A web step's note, Claude's question, check settings and the uncropped capture stay in the draft.
 const withoutPrivateWeb = (step: GuidedLearningStep): GuidedLearningStep => {
   if (!step.web) return step;
-  const { note: _note, claudeQuestion: _question, ...web } = step.web;
+  const {
+    note: _note,
+    claudeQuestion: _question,
+    noPress: _noPress,
+    checkValue: _checkValue,
+    ...web
+  } = step.web;
   if (web.picture?.original) {
     const { original: _original, ...picture } = web.picture;
     return { ...step, web: { ...web, picture } };

@@ -86,6 +86,23 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe('useWebTourCheck', () => {
+  it('names the steps the check does itself only for an extension that can', async () => {
+    const first = setup();
+    await act(() => first.hook.result.current.start(tour, 18));
+    expect(
+      (
+        ext.startWebTour.mock.calls.at(-1) as unknown as [{ press?: unknown }]
+      )[0].press
+    ).toBeUndefined();
+    const second = setup();
+    await act(() => second.hook.result.current.start(tour, 19));
+    expect(
+      (
+        ext.startWebTour.mock.calls.at(-1) as unknown as [{ press?: unknown }]
+      )[0].press
+    ).toEqual({ s1: '' });
+  });
+
   it('starts a check run with its own id and drops messages from other runs', async () => {
     const { handlers, hook } = setup();
     await act(() => hook.result.current.start(tour));

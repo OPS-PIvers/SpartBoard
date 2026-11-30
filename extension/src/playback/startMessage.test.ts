@@ -100,6 +100,43 @@ describe('web-tour/start', () => {
     expect(steps[1].clues).toEqual({ text: 'Grades', any: true });
   });
 
+  it('lets only a check carry what it presses, never a learner tour', () => {
+    const press = { a: '', b: '' };
+    const asCheck = parseExtensionMessage({
+      ...valid(),
+      type: 'web-tour/check',
+      runId: 'r1',
+      tour: { ...valid().tour, press },
+    });
+    if (asCheck.kind !== 'ok') throw new Error('not ok');
+    const check = toPlayback(asCheck.message as WebTourCheckStartMessage);
+    expect(check.auto).toBe(true);
+    expect(check.tour.steps.map((s) => s.press)).toEqual(['', '']);
+
+    const asStart = parseExtensionMessage({
+      ...valid(),
+      tour: { ...valid().tour, press },
+    });
+    if (asStart.kind !== 'ok') throw new Error('not ok');
+    const learner = toPlayback(asStart.message as WebTourStartMessage);
+    expect(learner.auto).toBeUndefined();
+    expect(learner.tour.steps.every((s) => s.press === undefined)).toBe(true);
+  });
+
+  it('refuses a press list that names an unknown step or a value that is too long', () => {
+    const withPress = (press: unknown) =>
+      parseExtensionMessage({
+        ...valid(),
+        type: 'web-tour/check',
+        runId: 'r1',
+        tour: { ...valid().tour, press },
+      }).kind;
+    expect(withPress({ zz: '' })).not.toBe('ok');
+    expect(withPress({ a: 'x'.repeat(201) })).not.toBe('ok');
+    expect(withPress({ a: 3 })).not.toBe('ok');
+    expect(withPress({ a: 'Period 3' })).toBe('ok');
+  });
+
   it('clamps the step index to the tour', () => {
     const p = toPlayback({
       ...(valid() as WebTourStartMessage),

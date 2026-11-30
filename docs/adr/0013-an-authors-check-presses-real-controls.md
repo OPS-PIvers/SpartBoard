@@ -6,6 +6,7 @@ When a web tour author checks a tour, or asks to be taken to a step in the middl
 
 - Only an author's run presses: Check tour, Check from here, and playing up to a step for Fix on site, Retake or Record from here. A learner's tour still never clicks, types, selects or submits; the learner acts.
 - A step can be marked "Don't press during a check". SpartBoard marks it for controls that read like Submit, Send, Delete, Save, Post, Pay or Publish, and the author can change it. The run stops there and the author presses or skips.
-- A Type or Choose step can carry a Check value the run fills in. It is stored with the tour and readable by other authors and by Claude, so it must never be a password.
+- A Type or Choose step can carry a Check value the run fills in. It is stored with the draft, readable by the tour's other authors and never published, so it must never be a password.
+- Built 2026-11-30 at protocol 19. The list of what to press travels only in a check's start message; a learner's start has it stripped by the editor and ignored by the extension, and `extension/scripts/bench/autoCheckCheck.ts` shows both in a real browser.
 - An unmarked step that does something lasting will do it on every check. Authors check against a test course or account where that matters.
 - Plan: [WEB_TOUR_EDITING.md](../plans/WEB_TOUR_EDITING.md).

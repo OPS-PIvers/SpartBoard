@@ -47,7 +47,7 @@ Agreed with Paul on 2026-11-29 in a grilling session (19 questions). Decisions b
 - **K3. The check walks the tour itself and presses real controls.** It stops only on a step that is Not found, Weak or Matches more than one, or on a step it must not press (K5). See ADR 0013.
 - **K4. A problem is fixed where it is found.** The check pauses with "Pick the right control"; the author clicks it, the step gets its new Target and picture, and the check carries on. **Skip** leaves it for SpartBoard.
 - **K5. Don't press during a check.** A per-step switch. SpartBoard turns it on when the control reads like Submit, Send, Delete, Save, Post, Pay or Publish; the author can change it. On such a step the check highlights the Target, confirms it was found, and waits for the author to press it or skip it.
-- **K6. Check value.** A Type or Choose step has an optional "Use this when checking" value, kept with the tour and never shown to a learner. Set: the run fills it in. Blank: the run pauses for the author to do the step. The field says not to put a password in it; other authors and Claude can read it.
+- **K6. Check value.** A Type or Choose step has an optional "Use this when checking" value, kept with the draft and never published or shown to a learner. Set: the run fills it in. Blank: the run pauses for the author to do the step. The field says not to put a password in it; other authors of the tour can read it. The Claude connector doesn't return it.
 - **K7. The ending.** SpartBoard returns to the front with one line, for example "14 steps found, 2 fixed on the site." If all passed, the main button is Publish or Publish changes. Nothing publishes by itself. If a problem was skipped, the first one is selected. The site tab stays open.
 
 ### First-timers
@@ -71,11 +71,12 @@ Each is one PR into `dev-paul`.
    Not built: F1 moves to slice 5, written with the editor's Live tour.
 3. **Record from here on the Page bar.** S7 at protocol 18 (`RECORD_BAR_PROTOCOL`, extension 0.1.59): the bar opens with **Start recording**, each click lands in the tour after the step it started from, the bar counts them, and **Done** returns to SpartBoard with "N steps added." An older extension, or a tour with no page to open yet, keeps the side panel.
    Not built: Undo removing the whole batch (each recorded step is its own save today), and selecting the batch on return (the last step is selected).
-4. **Play up to a step, and auto-check.** S2, S3, S4, K3 to K7 and Check from here. ADR 0013 takes effect here. Playing up to a step moved here from slice 3 (2026-11-30): without the extension pressing for itself the author would click every earlier step by hand with a tip pointing at each, which is no faster than clicking through unguided before **Pick the control**.
+4. **The check runs itself.** K3, K5, K6 and K7's return to SpartBoard, at protocol 19 (`AUTO_CHECK_PROTOCOL`, extension 0.1.60). ADR 0013 takes effect here. The editor sends the steps the check does itself (`press`); the frame that finds a step clearly shows it for 700 ms, does it, and the run moves on. A weak or missing step, a step set to **Stop for me**, and a Type or Choose step with no check value wait for the author as before. Only `web-tour/check` carries `press`: the editor strips it from a learner start and the extension ignores it there.
+   Not built, now slice 4b: K4 (pick the right control in place), Check from here, S2 to S4 (playing up to a step for a fix or a recording), K7's summary line, and words on the site that say why the check stopped.
 5. **F1 and F3**, written once the editor has stopped moving.
 
 ## Open
 
 - **Whether a page click can open the side panel** no longer matters for these flows (S5), so it is not being looked into.
-- **How "reads like Submit" is decided** (K5): the control's name and role only, in English, as a starting list. Settle the list in slice 4.
+- **How "reads like Submit" is decided** (K5): whole words in the control's name, in English: submit, send, delete, remove, save, post, assign, pay, publish, purchase, buy, confirm, archive, invite, share, reset, unenroll, drop (`stopsForAuthor` in `handoff.ts`). The author's own choice on the step wins either way.
 - **Slices 2 to 4 need the fixture site** (`components/dev/WebTourFixtureSite.tsx`) to grow a menu, a dialog and a form with a submit, so each is tested end to end.

@@ -713,6 +713,78 @@ describe('playback controller, check mode (C12)', () => {
     await flush();
   };
 
+  const autoStart = (): ParsedStart => {
+    const start = checkStart();
+    return {
+      ...start,
+      auto: true,
+      editorTabId: 4,
+      tour: {
+        ...start.tour,
+        steps: start.tour.steps.map((s) => ({ ...s, press: '' })),
+      },
+    };
+  };
+
+  it('tells the frame to do a step only in a check that runs itself, and moves on when it has', async () => {
+    const h = fakeHost();
+    const c = createPlaybackController(h.host);
+    await c.start(autoStart());
+    await c.committed(7, 0, 'https://a.example/home');
+    const seek = h.lastSeek();
+    expect(seek.msg).toMatchObject({ press: '' });
+    const token = seek.msg.token as string;
+    await c.frameReport(7, 0, {
+      type: 'wt:found',
+      token,
+      weak: false,
+      url: '',
+    });
+    expect(h.lastRender()).toMatchObject({ status: 'shown', check: 'found' });
+    await c.frameReport(7, 0, { type: 'wt:auto', token });
+    expect(h.lastRender()).toMatchObject({ current: 2 });
+  });
+
+  it('never moves a learner tour, or a check the author drives, on wt:auto', async () => {
+    for (const start of [parsed(), checkStart()]) {
+      const h = fakeHost();
+      const c = createPlaybackController(h.host);
+      await c.start(start);
+      await c.committed(7, 0, 'https://a.example/home');
+      const seek = h.lastSeek();
+      expect(seek.msg.press).toBeUndefined();
+      const token = seek.msg.token as string;
+      await c.frameReport(7, 0, {
+        type: 'wt:found',
+        token,
+        weak: false,
+        url: '',
+      });
+      await c.frameReport(7, 0, { type: 'wt:auto', token });
+      expect(h.lastRender()).toMatchObject({ current: 1, status: 'shown' });
+    }
+  });
+
+  it('leaves a step with nothing to press for the author', async () => {
+    const h = fakeHost();
+    const c = createPlaybackController(h.host);
+    const start = autoStart();
+    delete start.tour.steps[0].press;
+    await c.start(start);
+    await c.committed(7, 0, 'https://a.example/home');
+    expect(h.lastSeek().msg.press).toBeUndefined();
+  });
+
+  it('brings the asking SpartBoard tab back when the check ends', async () => {
+    const h = fakeHost();
+    const c = createPlaybackController(h.host);
+    await c.start(autoStart());
+    await c.committed(7, 0, 'https://a.example/home');
+    await c.overlayAction(7, 0, 'exit');
+    await flush();
+    expect(h.focused).toContain(4);
+  });
+
   it('reports a clear find as Found, and Next moves on without a click', async () => {
     const h = fakeHost();
     const c = createPlaybackController(h.host);
