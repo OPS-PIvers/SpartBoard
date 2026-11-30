@@ -312,7 +312,7 @@ export const WritingAssignedTab: React.FC<WritingAssignedTabProps> = ({
             needsGrading: isLive ? needsGrading : 0,
             classSizes:
               picked && showPicked
-                ? pickedClassSizes(picked, r.periodAccess)
+                ? pickedClassSizes(picked, r.periodAccess, classSizes)
                 : classSizes,
             bellFor: (access) => bellFor({ rosterId: access.rosterId }),
           }

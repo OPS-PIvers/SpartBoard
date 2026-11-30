@@ -250,7 +250,7 @@ export function RunAssignedTab<A extends RunAssignment>(
     const picked = pickedStudents(a, rosters);
     const sizes =
       picked && showPicked
-        ? pickedClassSizes(picked, a.periodAccess)
+        ? pickedClassSizes(picked, a.periodAccess, classSizes)
         : classSizes;
     const status = deriveAssignedStatus(
       // Neither kind has teacher-graded work.
