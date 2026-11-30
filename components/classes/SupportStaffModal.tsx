@@ -147,18 +147,21 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
       });
   }, [rows, t]);
 
+  // Slice 5 adds approve and decline rows for pending admin adds; only approved grants list here.
+  const listed = (entries ?? [])
+    .map((e) => ({
+      ...e,
+      students: e.students.filter((s) => s.approval === 'approved'),
+    }))
+    .filter((e) => e.students.length > 0);
   const editingEntry = editing
-    ? entries?.find((e) => e.staffEmail === editing)
+    ? listed.find((e) => e.staffEmail === editing)
     : undefined;
   // Admin-added students can't be unticked here (S13).
-  const lockedKeys = useMemo(
-    () =>
-      new Set(
-        (editingEntry?.students ?? [])
-          .filter((s) => s.route === 'admin')
-          .map((s) => s.studentSourcedId)
-      ),
-    [editingEntry]
+  const lockedKeys = new Set(
+    (editingEntry?.students ?? [])
+      .filter((s) => s.route === 'admin')
+      .map((s) => s.studentSourcedId)
   );
 
   const query = search.trim().toLowerCase();
@@ -272,13 +275,6 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
     () => new Set((entries ?? []).map((e) => e.staffEmail)),
     [entries]
   );
-  // Slice 5 adds approve and decline rows for pending admin adds; only approved grants list here.
-  const listed = (entries ?? [])
-    .map((e) => ({
-      ...e,
-      students: e.students.filter((s) => s.approval === 'approved'),
-    }))
-    .filter((e) => e.students.length > 0);
 
   const formatAt = (ms: number) =>
     new Date(ms).toLocaleString(undefined, {
