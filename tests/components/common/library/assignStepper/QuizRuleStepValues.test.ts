@@ -104,6 +104,12 @@ describe('formatQuizFeedbackValue', () => {
         on
       )
     ).toBe('Score, right and wrong, and the correct answers');
+    expect(
+      formatQuizFeedbackValue(
+        make({ showScoreOnSubmit: true, showRightWrongOnSubmit: true }),
+        on
+      )
+    ).toBe('Their score and which answers were right');
   });
 
   it('ignores the score when its flag is off or a question needs a teacher grade', () => {

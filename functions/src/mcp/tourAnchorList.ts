@@ -6463,6 +6463,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "assign#require-fullscreen",
       "assign#reveal-correct",
       "assign#rewind-on-wrong",
+      "assign#right-wrong-on-submit",
       "assign#score-on-submit",
       "assign#show-explanations",
       "assign#show-right-wrong",

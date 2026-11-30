@@ -2207,6 +2207,9 @@
     "target": "Ziel",
     "dok": "DOK"
   },
+  "quizRightWrongOnSubmit": {
+    "label": "Richtig oder falsch nach Abgabe zeigen"
+  },
   "quizScoreOnSubmit": {
     "label": "Punktzahl nach Abgabe zeigen",
     "on": "Schüler/innen sehen ihre Punktzahl direkt nach der Abgabe.",

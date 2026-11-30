@@ -2207,6 +2207,9 @@
     "target": "Objectif",
     "dok": "DOK"
   },
+  "quizRightWrongOnSubmit": {
+    "label": "Afficher juste ou faux à la remise"
+  },
   "quizScoreOnSubmit": {
     "label": "Afficher le score à la remise",
     "on": "Les élèves voient leur score dès qu'ils remettent.",

@@ -2207,6 +2207,9 @@
     "target": "Objetivo",
     "dok": "DOK"
   },
+  "quizRightWrongOnSubmit": {
+    "label": "Mostrar correcto o incorrecto al entregar"
+  },
   "quizScoreOnSubmit": {
     "label": "Mostrar la calificación al entregar",
     "on": "Los estudiantes ven su calificación en cuanto entregan.",

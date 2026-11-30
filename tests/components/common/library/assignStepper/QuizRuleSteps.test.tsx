@@ -210,6 +210,80 @@ describe('QuizFeedbackStep', () => {
     expect(lastOptions(onChange)?.showCorrectAnswerToStudent).toBe(false);
   });
 
+  it('replaces the per-answer rows with right or wrong on submit', () => {
+    const onChange = changeSpy();
+    render(
+      withFlags(
+        ALL_FLAGS,
+        <QuizFeedbackStep value={make()} onChange={onChange} />
+      )
+    );
+    expect(
+      screen.queryByText('Show right or wrong after each answer')
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Show the correct answer when wrong')
+    ).not.toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole('switch', { name: 'Show right or wrong on submit' })
+    );
+    expect(lastOptions(onChange)?.showRightWrongOnSubmit).toBe(true);
+    expect(lastOptions(onChange)?.showScoreOnSubmit).toBe(true);
+  });
+
+  it('turning the score off also turns off right or wrong on submit', () => {
+    const onChange = changeSpy();
+    render(
+      withFlags(
+        ALL_FLAGS,
+        <QuizFeedbackStep
+          value={make({
+            showScoreOnSubmit: true,
+            showRightWrongOnSubmit: true,
+          })}
+          onChange={onChange}
+        />
+      )
+    );
+    fireEvent.click(
+      screen.getByRole('switch', { name: 'Show score on submit' })
+    );
+    expect(lastOptions(onChange)?.showScoreOnSubmit).toBe(false);
+    expect(lastOptions(onChange)?.showRightWrongOnSubmit).toBe(false);
+  });
+
+  it('keeps the per-answer rows while an old assignment has them on', () => {
+    render(
+      withFlags(
+        ALL_FLAGS,
+        <QuizFeedbackStep
+          value={make({ showResultToStudent: true })}
+          onChange={vi.fn()}
+        />
+      )
+    );
+    expect(
+      screen.getByRole('switch', {
+        name: 'Show right or wrong after each answer',
+      })
+    ).toBeChecked();
+  });
+
+  it('keeps the per-answer rows for Flashcards', () => {
+    render(
+      withFlags(
+        ALL_FLAGS,
+        <QuizFeedbackStep value={make()} onChange={vi.fn()} flashcards />
+      )
+    );
+    expect(
+      screen.getByText('Show right or wrong after each answer')
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText('Show right or wrong on submit')
+    ).not.toBeInTheDocument();
+  });
+
   it('shows raise a hand and read aloud only when the host allows them', () => {
     const { rerender } = render(
       <QuizFeedbackStep

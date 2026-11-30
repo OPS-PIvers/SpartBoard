@@ -38,6 +38,10 @@ export const QuizFeedbackStep: React.FC<QuizFeedbackStepProps> = ({
   const patch = (next: Parameters<typeof patchQuizSessionOptions>[1]) =>
     onChange(patchQuizSessionOptions(value, next));
   const rightWrong = o.showResultToStudent ?? false;
+  const scoreOn = !hasManualGrading && o.showScoreOnSubmit === true;
+  // Per-answer rows show for Quiz only while an old assignment still has them on.
+  const onSubmitRows = scoreOnSubmitOn && !flashcards;
+  const perAnswerRows = !onSubmitRows || rightWrong;
 
   return (
     <div className="space-y-1.5">
@@ -49,7 +53,7 @@ export const QuizFeedbackStep: React.FC<QuizFeedbackStepProps> = ({
             'assign',
             'score-on-submit'
           )}
-          checked={!hasManualGrading && o.showScoreOnSubmit === true}
+          checked={scoreOn}
           disabled={hasManualGrading}
           hint={
             hasManualGrading
@@ -59,34 +63,70 @@ export const QuizFeedbackStep: React.FC<QuizFeedbackStepProps> = ({
                 )
               : undefined
           }
-          onChange={(showScoreOnSubmit) => patch({ showScoreOnSubmit })}
+          onChange={(showScoreOnSubmit) =>
+            patch(
+              showScoreOnSubmit
+                ? { showScoreOnSubmit }
+                : { showScoreOnSubmit, showRightWrongOnSubmit: false }
+            )
+          }
         />
       )}
-      <StepToggleRow
-        label="Show right or wrong after each answer"
-        anchor={tourFieldAttr(
-          'assign-rule.toggle',
-          'assign',
-          'show-right-wrong'
-        )}
-        checked={rightWrong}
-        onChange={(showResultToStudent) =>
-          patch(
-            showResultToStudent
-              ? { showResultToStudent }
-              : { showResultToStudent, showCorrectAnswerToStudent: false }
-          )
-        }
-      />
-      <StepToggleRow
-        label="Show the correct answer when wrong"
-        anchor={tourFieldAttr('assign-rule.toggle', 'assign', 'reveal-correct')}
-        checked={rightWrong && (o.showCorrectAnswerToStudent ?? false)}
-        disabled={!rightWrong}
-        onChange={(showCorrectAnswerToStudent) =>
-          patch({ showCorrectAnswerToStudent })
-        }
-      />
+      {onSubmitRows && (
+        <StepToggleRow
+          label={t(
+            'quizRightWrongOnSubmit.label',
+            'Show right or wrong on submit'
+          )}
+          anchor={tourFieldAttr(
+            'assign-rule.toggle',
+            'assign',
+            'right-wrong-on-submit'
+          )}
+          checked={scoreOn && o.showRightWrongOnSubmit === true}
+          disabled={hasManualGrading}
+          onChange={(showRightWrongOnSubmit) =>
+            patch(
+              showRightWrongOnSubmit
+                ? { showRightWrongOnSubmit, showScoreOnSubmit: true }
+                : { showRightWrongOnSubmit }
+            )
+          }
+        />
+      )}
+      {perAnswerRows && (
+        <StepToggleRow
+          label="Show right or wrong after each answer"
+          anchor={tourFieldAttr(
+            'assign-rule.toggle',
+            'assign',
+            'show-right-wrong'
+          )}
+          checked={rightWrong}
+          onChange={(showResultToStudent) =>
+            patch(
+              showResultToStudent
+                ? { showResultToStudent }
+                : { showResultToStudent, showCorrectAnswerToStudent: false }
+            )
+          }
+        />
+      )}
+      {perAnswerRows && (
+        <StepToggleRow
+          label="Show the correct answer when wrong"
+          anchor={tourFieldAttr(
+            'assign-rule.toggle',
+            'assign',
+            'reveal-correct'
+          )}
+          checked={rightWrong && (o.showCorrectAnswerToStudent ?? false)}
+          disabled={!rightWrong}
+          onChange={(showCorrectAnswerToStudent) =>
+            patch({ showCorrectAnswerToStudent })
+          }
+        />
+      )}
       {!flashcards && (
         <StepToggleRow
           label="Group results by learning target"

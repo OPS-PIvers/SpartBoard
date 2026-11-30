@@ -785,7 +785,12 @@ export const useQuizAssignments = (
         ...(scoreOnSubmitOn &&
         opts.showScoreOnSubmit &&
         !quizNeedsManualGrading(sessionQuestions)
-          ? { showScoreOnSubmit: true }
+          ? {
+              showScoreOnSubmit: true,
+              ...(opts.showRightWrongOnSubmit
+                ? { showRightWrongOnSubmit: true }
+                : {}),
+            }
           : {}),
         ...(timeLimitOn && mode === 'student' && sessionTimeLimit != null
           ? { timeLimitMinutes: sessionTimeLimit }
