@@ -132,13 +132,34 @@ function rubricScoresMatch(
   );
 }
 
+const rubricTotal = (scores: unknown, maxPoints: number): number =>
+  Math.min(
+    maxPoints,
+    (Array.isArray(scores) ? scores : []).reduce(
+      (sum: number, s: unknown) =>
+        sum + (isRecord(s) && typeof s.points === 'number' ? s.points : 0),
+      0
+    )
+  );
+
+/** D7: the grade is still exactly the paper levels and their capped total, with no category notes. */
+function paperOwnsRubric(
+  grade: Record<string, unknown>,
+  levels: readonly RubricLevelPick[],
+  maxPoints: number
+): boolean {
+  return (
+    rubricScoresMatch(grade.rubricScores, levels, true) &&
+    grade.pointsAwarded === rubricTotal(grade.rubricScores, maxPoints)
+  );
+}
+
 /** A grade only bubbles wrote (a score row or a rubric page): a rescan may still replace its answer. */
-function isImportOnlyGrade(grade: unknown): boolean {
+function isImportOnlyGrade(grade: unknown, maxPoints: number): boolean {
   if (!isRecord(grade)) return false;
   const paperRubric = readPaperRubric(grade.paperRubric);
-  if (paperRubric) {
-    if (!rubricScoresMatch(grade.rubricScores, paperRubric.levels, true))
-      return false;
+  if (paperRubric && grade.rubricScores !== undefined) {
+    if (!paperOwnsRubric(grade, paperRubric.levels, maxPoints)) return false;
   } else if (
     !isRecord(grade.paperScore) ||
     grade.pointsAwarded !== grade.paperScore.score
@@ -974,6 +995,7 @@ export async function handleImportPaperResponses(
           overrideSubset(assignment, r.studentUid, questionIds),
         hybrid,
         transcribe,
+        pointsById,
         rubrics: studentRubrics(
           r.sheet.rubrics ?? [],
           questionById,
@@ -1091,6 +1113,8 @@ interface SeatContext {
   hybrid: boolean;
   /** Transcription is on, so inked pages count as queued or over quota. */
   transcribe: boolean;
+  /** Each question's max points; mirrors the grader's `question.points ?? 1`. */
+  pointsById: ReadonlyMap<string, number>;
   /** Each scanned rubric question's levels and points in the student's own rubric; null = graded by points. */
   rubrics: Map<string, StudentRubric | null>;
   /** This seat's kept pages when they are on for this import; null clears any older scan's (K12). */
@@ -1353,34 +1377,33 @@ function applyRubricPages(
         levelId: bubbled.get(c.id) as string,
       }));
     const paperRubric = { scanId, levels };
+    const maxPoints = ctx.pointsById.get(questionId) ?? 1;
+    // A grade only an older score row wrote counts as no grade.
     const overridden =
       prev !== null &&
-      (prevPaper === null ||
-        !rubricScoresMatch(prev.rubricScores, prevPaper.levels));
+      (prevPaper === null
+        ? prev.rubricScores !== undefined || !isImportOnlyGrade(prev, maxPoints)
+        : !paperOwnsRubric(prev, prevPaper.levels, maxPoints));
     if (overridden) {
       paperGrades[questionId] = { ...prev, paperRubric };
       if (!rubricScoresMatch(prev.rubricScores, levels))
         outcome.keptRubrics.push({ questionId });
       continue;
     }
-    const notes = new Map<string, unknown>();
-    for (const s of Array.isArray(prev?.rubricScores)
-      ? prev.rubricScores
-      : []) {
-      if (isRecord(s) && typeof s.criterionId === 'string' && s.note)
-        notes.set(`${s.criterionId}\u0000${String(s.levelId)}`, s.note);
-    }
-    const rubricScores = levels.map((l) => {
-      const points = rubric.criteria
+    const rubricScores = levels.map((l) => ({
+      ...l,
+      points: rubric.criteria
         .find((c) => c.id === l.criterionId)
-        ?.levels.get(l.levelId) as number;
-      const note = notes.get(`${l.criterionId}\u0000${l.levelId}`);
-      return { ...l, points, ...(note ? { note } : {}) };
-    });
+        ?.levels.get(l.levelId) as number,
+    }));
+    // A rubric page replaces an older score row's grade (D8), so its paper score goes too.
+    const base = { ...(prev ?? {}) };
+    delete base.paperScore;
     paperGrades[questionId] = {
-      ...(prev ?? {}),
+      ...base,
       rubricScores,
-      pointsAwarded: rubricScores.reduce((sum, s) => sum + s.points, 0),
+      // The grader caps a rubric total at the question's points; so does the scan.
+      pointsAwarded: rubricTotal(rubricScores, maxPoints),
       gradedBy: ctx.uid,
       gradedAt: ctx.now,
       paperRubric,
@@ -1469,7 +1492,9 @@ async function importSeat(
     if (priorEntries.some((e) => e.paperScanId === scanId)) return;
     const privateData = privateSnaps[i]?.exists ? privateSnaps[i].data() : null;
     const grade = grading[box.questionId];
-    const graded = grade != null && !isImportOnlyGrade(grade);
+    const graded =
+      grade != null &&
+      !isImportOnlyGrade(grade, ctx.pointsById.get(box.questionId) ?? 1);
     const edited = typeof privateData?.editedAt === 'number';
     if (box.score !== undefined) {
       const paperScore = { scanId, score: box.score };

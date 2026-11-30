@@ -1865,6 +1865,7 @@ describe('handleImportPaperResponses, handwritten answers (layoutVersion 2)', ()
       const session = docs[`quiz_sessions/${ASSIGNMENT}`];
       (session.publicQuestions as Doc[])[1] = {
         id: 'q2',
+        points: 20,
         rubricSnapshot: RUBRIC,
         modifiedRubricSnapshot: modified,
       };
@@ -2047,6 +2048,80 @@ describe('handleImportPaperResponses, handwritten answers (layoutVersion 2)', ()
       });
       // A noted grade is the teacher's work, so the answer is kept.
       expect(result.keptWritten).toEqual([{ seat: 1, questionId: 'q2' }]);
+    });
+
+    it("caps the total at the question's points", async () => {
+      const docs = rubricDocs();
+      (docs[`quiz_sessions/${ASSIGNMENT}`].publicQuestions as Doc[])[1].points =
+        4;
+      const { docs: after } = await callV2(docs, [withRubrics(BOTH_PAGES)]);
+      expect(gradeOf(after)).toMatchObject({ pointsAwarded: 4 });
+      // The capped paper grade is still the paper's, so a rescan moves it.
+      const result = await rescan(after, [page(4, [['c3', 'c3a']])]);
+      expect(result.keptRubrics).toBeUndefined();
+      expect(result.keptWritten).toEqual([]);
+      expect(gradeOf(after)).toMatchObject({ pointsAwarded: 3 });
+    });
+
+    it('keeps a total the teacher typed over the paper levels', async () => {
+      const { docs } = await callV2(rubricDocs(), [withRubrics(BOTH_PAGES)]);
+      (gradeOf(docs) as Doc).pointsAwarded = 7;
+      const result = await rescan(docs, [page(4, [['c3', 'c3a']])]);
+      expect(result.keptRubrics).toEqual([{ seat: 1, questionId: 'q2' }]);
+      expect(result.keptWritten).toEqual([{ seat: 1, questionId: 'q2' }]);
+      expect(gradeOf(docs)).toMatchObject({
+        pointsAwarded: 7,
+        paperRubric: { scanId: 'scan-2' },
+      });
+    });
+
+    it('replaces a grade an older score row wrote', async () => {
+      const docs = rubricDocs();
+      docs[RESP] = {
+        studentUid: 'pin-period_1-01',
+        paperBatchId: BATCH,
+        answers: [],
+        grading: {
+          q2: {
+            pointsAwarded: 3,
+            gradedBy: UID,
+            gradedAt: 2,
+            paperScore: { scanId: 'old', score: 3 },
+          },
+        },
+      };
+      const result = await rescan(docs, [page(4, [['c3', 'c3b']])]);
+      expect(result.keptRubrics).toBeUndefined();
+      expect(gradeOf(docs)).toEqual({
+        rubricScores: [{ criterionId: 'c3', levelId: 'c3b', points: 4 }],
+        pointsAwarded: 4,
+        gradedBy: UID,
+        gradedAt: NOW + 1,
+        paperRubric: {
+          scanId: 'scan-2',
+          levels: [{ criterionId: 'c3', levelId: 'c3b' }],
+        },
+      });
+      // Still the paper's grade, so the next rescan replaces the answer.
+      const next = await rescan(docs, [page(4, [['c3', 'c3a']])], 'scan-3');
+      expect(next.keptWritten).toEqual([]);
+    });
+
+    it('keeps a noted grade when a rescan bubbles another level', async () => {
+      const { docs } = await callV2(rubricDocs(), [withRubrics(BOTH_PAGES)]);
+      const grade = gradeOf(docs) as Doc;
+      (grade.rubricScores as Doc[])[0].note = 'Needs a thesis';
+      const result = await rescan(docs, [
+        page(3, [
+          ['c1', 'c1a'],
+          ['c2', 'c2a'],
+        ]),
+      ]);
+      expect(result.keptRubrics).toEqual([{ seat: 1, questionId: 'q2' }]);
+      expect((gradeOf(docs)?.rubricScores as Doc[])[0]).toMatchObject({
+        levelId: 'c1b',
+        note: 'Needs a thesis',
+      });
     });
 
     it('leaves the grade alone when a rescan has nothing bubbled', async () => {
