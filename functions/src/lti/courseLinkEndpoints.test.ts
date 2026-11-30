@@ -670,6 +670,12 @@ describe('ltiUnlinkSectionV1', () => {
     expect(courseLinks.get('ctx-1')).toMatchObject({ teacherUid: 'co' });
   });
 
+  it('removes a legacy section link that has no owner', async () => {
+    courseLinks.set('ctx-1', { rosterId: 'r-1' });
+    await callUnlink({ auth: TEACHER, data: { contextId: 'ctx-1' } });
+    expect(courseLinks.has('ctx-1')).toBe(false);
+  });
+
   it("never removes another teacher's link", async () => {
     courseLinks.set('ctx-1', { teacherUid: 'other' });
     await expect(

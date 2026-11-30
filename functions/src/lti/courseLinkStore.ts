@@ -151,7 +151,9 @@ export async function deleteTeacherLink(
       tx.get(coRef),
       tx.get(othersQuery),
     ]);
-    const ownsPrimary = primary.exists && primary.data()?.teacherUid === uid;
+    const owner = str(primary.data()?.teacherUid);
+    // A legacy section doc with no owner is claimable, as in writeTeacherLink.
+    const ownsPrimary = primary.exists && (!owner || owner === uid);
     if (!ownsPrimary && !co.exists) return !primary.exists;
     if (co.exists) tx.delete(coRef);
     if (ownsPrimary) {
