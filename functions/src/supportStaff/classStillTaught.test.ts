@@ -59,8 +59,23 @@ describe('classStillTaught', () => {
       'users/t1/rosters/r1': { testClassId: 'c1' },
     });
     await expect(
-      classStillTaught(db as unknown as Firestore, grant, deps(null))
+      classStillTaught(db as unknown as Firestore, grant, {
+        ...deps(null),
+        mockClasses: true,
+      })
     ).resolves.toBe(true);
+  });
+
+  it('ignores a teacher-written testClassId off the dev project', async () => {
+    const { db } = makeStubFirestore({
+      'users/t1/rosters/r1': { testClassId: 'c1' },
+    });
+    await expect(
+      classStillTaught(db as unknown as Firestore, grant, {
+        ...deps(null),
+        mockClasses: false,
+      })
+    ).resolves.toBe(false);
   });
 
   it('caches the ClassLink lookup for a while', async () => {

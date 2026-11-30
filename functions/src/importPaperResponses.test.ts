@@ -1533,6 +1533,19 @@ describe('handleImportPaperResponses, handwritten answers (layoutVersion 2)', ()
       });
     });
 
+    it("keeps the answer when the teacher graded by rubric on a score-row question", async () => {
+      const { docs } = await callV2(scoredDocs(), [scored(3)]);
+      (docs[RESP].grading as Record<string, Doc>).q2 = {
+        pointsAwarded: 3,
+        gradedBy: UID,
+        gradedAt: 2,
+        paperScore: { scanId: SCAN, score: 3 },
+        rubricScores: [{ criterionId: 'c1', levelId: 'c1a', points: 3 }],
+      };
+      const result = await rescan(docs, 3);
+      expect(result.keptWritten).toEqual([{ seat: 1, questionId: 'q2' }]);
+    });
+
     it('treats a grade given before any paper score as an override', async () => {
       const { docs } = await callV2(scoredDocs(), [scored(undefined)]);
       docs[RESP].grading = {
