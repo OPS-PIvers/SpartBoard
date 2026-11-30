@@ -12255,7 +12255,9 @@ export type GlobalFeature =
   /** Share with a sub: the teacher picks the days the share opens, and it ends up to 48 hours after. */
   | 'sub-share-dates'
   /** Tabs on a build older than a must-reload release's minimum build reload at a safe moment. */
-  | 'force-reload-stale';
+  | 'force-reload-stale'
+  /** Quiz Assign: a whole-class Read aloud switch; also needs `quiz-read-aloud`. */
+  | 'class-read-aloud';
 
 /** Which paid dictation extras a student's page may use, from `getSpeechToTextAccessV1`. */
 export interface SpeechToTextSettings {
