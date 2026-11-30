@@ -30,6 +30,7 @@ const SIGNED_IN_DOCS = [
   'sub_launch_as_teacher',
   'plc_delegated_printing',
   'roster_groups_integration',
+  'projects_widget',
   'quiz_document_import',
   'group_reminder_emails',
   'claude_review_reminders',
@@ -44,7 +45,6 @@ const NOT_ANON_DOCS = ['team_type_defaults'];
 const SUPER_ADMIN_WRITE = new Set(['sub_launch_as_teacher', 'focus_sessions']);
 const ADMIN_ONLY_DOCS = [
   'quiz_read_aloud',
-  'projects_widget',
   'user_roles',
   'view_as',
   'subjectsX',

@@ -1166,13 +1166,13 @@ describe('a deactivated teacher', () => {
 describe('the retired projects_widget rollout switch', () => {
   const path = 'admin_settings/projects_widget';
 
-  it('is readable and writable only by an admin', async () => {
+  it('stays readable for tabs on the previous client and writable only by an admin', async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(doc(ctx.firestore(), path), { enabled: true });
       await setDoc(doc(ctx.firestore(), `admins/${ADMIN_EMAIL}`), {});
     });
-    await assertFails(getDoc(doc(asTeacher(OTHER_TEACHER_UID), path)));
-    await assertFails(getDoc(doc(asStudent(MEMBER_UID, [CLASS_ID]), path)));
+    await assertSucceeds(getDoc(doc(asTeacher(OTHER_TEACHER_UID), path)));
+    await assertSucceeds(getDoc(doc(asStudent(MEMBER_UID, [CLASS_ID]), path)));
     await assertFails(
       setDoc(doc(asTeacher(OTHER_TEACHER_UID), path), { enabled: false })
     );
