@@ -285,8 +285,12 @@ function applyChoiceOrder(
     }
   }
   // A locked question would otherwise fall back to answer-first for every student.
-  if (!order && base.keepOptionOrder === true && existing?.keepOptionOrder) {
-    const same = orderFor(storedChoiceRows(existing), rows);
+  if (
+    !order &&
+    base.keepOptionOrder === true &&
+    (!existing || existing.keepOptionOrder)
+  ) {
+    const same = existing ? orderFor(storedChoiceRows(existing), rows) : null;
     if (!same) {
       throw new ToolError(
         `Question ${n}: its choices keep their order, so send choices_in_order with the new choices.`

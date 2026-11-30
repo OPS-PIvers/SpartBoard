@@ -85,10 +85,11 @@ export function getQuizAssignPrefill(
   const prefill = toAssessmentBehavior(
     structuredClone(lastUsed ?? DEFAULT_QUIZ_BEHAVIOR)
   );
-  // Raise a hand starts off on every assign; it is not carried over.
+  // Raise a hand and whole-class read aloud start off on every assign; they are not carried over.
   prefill.sessionOptions = {
     ...prefill.sessionOptions,
     handRaiseEnabled: false,
+    readAloudAll: false,
   };
   return prefill;
 }
