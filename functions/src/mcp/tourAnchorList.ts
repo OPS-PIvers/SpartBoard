@@ -8126,7 +8126,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "assign-mods.student-version",
-    "label": "Student versions button on a student in the Assign dialog modifications view",
+    "label": "Modify questions button on a student in the Assign dialog modifications view",
     "scope": "field",
     "panel": true,
     "routes": [

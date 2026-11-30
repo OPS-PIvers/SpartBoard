@@ -96,11 +96,13 @@ const StudentVersionsButton: React.FC<{
       <FilePen className="h-4 w-4" aria-hidden="true" />
       {count
         ? t(
-            'assignTargeting.studentVersionsCount',
-            'Student versions ({{count}})',
-            { count }
+            'assignTargeting.modifyQuestionsCount',
+            'Modify questions ({{count}})',
+            {
+              count,
+            }
           )
-        : t('assignTargeting.studentVersionsAdd', 'Add a Student version')}
+        : t('assignTargeting.modifyQuestions', 'Modify questions')}
     </button>
   );
 };

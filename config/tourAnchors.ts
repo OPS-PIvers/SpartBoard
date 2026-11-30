@@ -2041,7 +2041,7 @@ export const TOUR_ANCHORS = {
   },
   'assign-mods.student-version': {
     label:
-      'Student versions button on a student in the Assign dialog modifications view',
+      'Modify questions button on a student in the Assign dialog modifications view',
     perField: true,
     panel: true,
   },

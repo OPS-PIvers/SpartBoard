@@ -96,7 +96,7 @@ export const SURFACES: TourSurfaceMap = {
     files: ['components/common/library/OverrideEditorRow.tsx'],
   },
   'library.student-version': {
-    label: 'Student versions dialog',
+    label: 'Modify questions dialog',
     kind: 'modal',
     files: ['components/common/library/StudentVersionEditor.tsx'],
     opensWith: 'assign-mods.student-version:assign',
