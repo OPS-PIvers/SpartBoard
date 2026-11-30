@@ -76,6 +76,7 @@ const VIEW_ONLY_OPTIONS = {
   soundEffectsEnabled: false,
   handRaiseEnabled: false,
   showScoreOnSubmit: false,
+  showRightWrongOnSubmit: false,
   timeLimitMinutes: null,
   shuffleQuestions: false,
   shuffleAnswerOptions: false,

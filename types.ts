@@ -5457,6 +5457,8 @@ export interface QuizSessionOptions extends BaseSessionOptions {
   handRaiseEnabled?: boolean;
   /** Score each attempt on submit and show it; ignored when a question needs manual grading. */
   showScoreOnSubmit?: boolean;
+  /** With score on submit, students also see which answers were right or wrong. */
+  showRightWrongOnSubmit?: boolean;
   /** Overall time limit per attempt in minutes, self-paced only; null/absent = none. */
   timeLimitMinutes?: number | null;
   /** Review: leaderboard rows on the board; absent keeps the legacy top 3. */
@@ -5946,6 +5948,8 @@ export interface QuizSession
   showExplanations?: boolean;
   /** Students see their score as soon as the server grades a submitted attempt. */
   showScoreOnSubmit?: boolean;
+  /** With `showScoreOnSubmit`, students also see right/wrong per question before any publish. */
+  showRightWrongOnSubmit?: boolean;
   /** Overall time limit per attempt in minutes, counted from `QuizResponse.attemptStartedAt`. */
   timeLimitMinutes?: number | null;
   /**
@@ -6902,7 +6906,41 @@ export type PaperPageItem =
       sectionTopMm?: number;
       /** Teacher score bubbles under the box (`paper-score-bubbles`, QUIZ_PAPER_SCORE_BUBBLES.md D2). */
       score?: PaperScoreRow;
+    }
+  | {
+      /** A written question's rubric with a bubble per level (`paper-rubric-pages`, QUIZ_PAPER_RUBRIC_PAGES.md D3). */
+      kind: 'rubric';
+      questionId: string;
+      label: string;
+      /** The table's outer edge; the header row is its top `headerMm` mm. */
+      tableMm: PaperRectMm;
+      headerMm: number;
+      /** Width of the category column at the table's left. */
+      criteriaColMm: number;
+      /** Level text size the rows were measured at; the printer sets the same. */
+      textPt: number;
+      /** Criteria printed on this page, top to bottom. */
+      criteria: PaperRubricCriterionItem[];
+      /** A later page of the same rubric: the table carries on from the page before. */
+      continued?: true;
     };
+
+/** One rubric category's printed row; every bubble position is stored, so readers never re-plan. */
+export interface PaperRubricCriterionItem {
+  criterionId: string;
+  rowMm: PaperRectMm;
+  /** Printed level bubbles, left to right; a teacher fills one. */
+  levels: PaperRubricLevelBubble[];
+}
+
+export interface PaperRubricLevelBubble {
+  levelId: string;
+  /** The level's points, printed in the bubble. */
+  points: number;
+  /** The level's cell; a scoring guide row has none (its bubbles share one cell). */
+  cellMm?: PaperRectMm;
+  centerMm: PaperPointMm;
+}
 
 /** One written box's score bubbles: tens (printed 1, 2, … for 10, 20, …), ones (0 up), then ".5"; geometry in `utils/paperScoreRow.ts`. */
 export interface PaperScoreRow {
@@ -6928,6 +6966,8 @@ export interface PaperPageMap {
   items: PaperPageItem[];
   /** Question id whose prompt and figures this item-free page prints, before its box (QUIZ_IMPORT_VERSIONS.md V25). */
   prompt?: string;
+  /** Printed landscape; item positions are landscape millimetres (`utils/paperRubricPage.ts`). */
+  orientation?: 'landscape';
 }
 
 /** One version a stack printed when balanced bank slots were dealt at print time (QUIZ_IMPORT_VERSIONS.md V24). */
@@ -7002,6 +7042,8 @@ export interface PaperBatch {
   layoutVersion?: 2;
   /** Written boxes printed score bubbles (`paper-score-bubbles`); each item's `score` holds its row. */
   scoreBubbles?: true;
+  /** Each sheet ends with a rubric page per rubric-graded written question (`paper-rubric-pages`). */
+  rubricPages?: true;
   /** One per physical page of a student sheet; `pagesPerSheet` equals its length when present. */
   pageMaps?: PaperPageMap[];
   /** Present iff `seatVersions` is; version 0 is what `pageMaps` carries. */
@@ -7102,9 +7144,30 @@ export interface PaperPendingWrittenBox {
   scoreReviewed?: true;
 }
 
+/** One category of a scanned rubric page, read but not yet imported. */
+export interface PaperPendingRubricPick {
+  criterionId: string;
+  /** Bubbled or teacher-picked level; null = left blank, so the category stays unscored. */
+  levelId: string | null;
+  /** Why the bubbles gave no level, until the teacher settles it. */
+  doubt?: 'multiple' | 'unclear';
+  reviewed?: true;
+}
+
+/** A rubric page of one seat's sheet (`paper-rubric-pages`). */
+export interface PaperPendingRubric {
+  seat: number;
+  questionId: string;
+  /** Printed sheet page the rubric was read from. */
+  page: number;
+  picks: PaperPendingRubricPick[];
+}
+
 export interface PaperPendingWritten {
   scanId: string;
   boxes: PaperPendingWrittenBox[];
+  /** Rubric pages read from the scan. */
+  rubrics?: PaperPendingRubric[];
 }
 
 /**
@@ -7120,6 +7183,8 @@ export interface WrittenAnswerGrade {
   pointsAwarded: number;
   /** The latest bubbled score from a scanned sheet; a different `pointsAwarded` is the teacher's override. */
   paperScore?: { scanId: string; score: number };
+  /** The latest bubbled rubric levels from a scanned rubric page; `rubricScores` picking other levels is the teacher's override (QUIZ_PAPER_RUBRIC_PAGES.md D7). */
+  paperRubric?: PaperRubricScore;
   /** Optional summary comment the teacher leaves on the response. */
   overallComment?: string;
   /**
@@ -7238,6 +7303,12 @@ export interface WrittenAnswerAnnotation {
   rubricCriteria?: { criterionId: string; name: string }[];
   authorUid: string;
   createdAt: number;
+}
+
+/** Rubric levels bubbled on one scanned rubric page; categories left blank are absent. */
+export interface PaperRubricScore {
+  scanId: string;
+  levels: { criterionId: string; levelId: string }[];
 }
 
 /**
@@ -12099,6 +12170,7 @@ export type GlobalFeature =
   | 'paper-image-markup'
   /** Score bubbles under written boxes on printed sheets, read on scan import as the grade. */
   | 'paper-score-bubbles'
+  | 'paper-rubric-pages'
   /** Print button on the full rubric table. */
   | 'rubric-print'
   /** Claude connector: teachers connect Claude to their library (docs/plans/shipped/CLAUDE_CONNECTOR.md). */

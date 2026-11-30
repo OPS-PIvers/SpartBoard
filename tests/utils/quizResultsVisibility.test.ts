@@ -45,6 +45,38 @@ describe('resolveResultsVisibility', () => {
     ).toBe('none');
   });
 
+  it('shows right or wrong on submit only for an attempt the server marked', () => {
+    const session = { showScoreOnSubmit: true, showRightWrongOnSubmit: true };
+    const marked = {
+      status: 'completed' as const,
+      score: 50,
+      answers: [
+        { questionId: 'q1', answer: 'A', answeredAt: 1, isCorrect: false },
+      ],
+    };
+    expect(resolveResultsVisibility(session, marked, NOW)).toEqual({
+      visibility: 'score-and-responses',
+      source: 'class',
+    });
+    // Scored before the switch went on: no marks to show, so the score alone.
+    expect(
+      resolveResultsVisibility(session, { ...marked, answers: [{}] }, NOW)
+        .visibility
+    ).toBe('score-only');
+    expect(
+      resolveResultsVisibility({ showRightWrongOnSubmit: true }, marked, NOW)
+        .visibility
+    ).toBe('none');
+    // A class publish wins over the on-submit level.
+    expect(
+      resolveResultsVisibility(
+        { ...session, scoreVisibility: 'score-only', scorePublishedAt: 500 },
+        marked,
+        NOW
+      ).visibility
+    ).toBe('score-only');
+  });
+
   it('follows the class when there is no override', () => {
     expect(resolveResultsVisibility({}, {}, NOW)).toEqual({
       visibility: 'none',

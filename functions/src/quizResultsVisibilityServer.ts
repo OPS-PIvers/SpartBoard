@@ -16,6 +16,20 @@ function asVisibility(value: unknown): ServerScoreVisibility {
     : 'none';
 }
 
+// An attempt scored before right/wrong on submit was switched on carries no verdicts to show.
+function hasVerdicts(response: Record<string, unknown> | undefined): boolean {
+  const answers = response?.answers;
+  return (
+    Array.isArray(answers) &&
+    answers.some(
+      (a) =>
+        typeof a === 'object' &&
+        a !== null &&
+        typeof (a as { isCorrect?: unknown }).isCorrect === 'boolean'
+    )
+  );
+}
+
 /** Fails closed: anything unreadable resolves to `'none'`. */
 export function resolveServerResultsVisibility(
   session: Record<string, unknown> | undefined,
@@ -40,8 +54,12 @@ export function resolveServerResultsVisibility(
     session?.showScoreOnSubmit === true &&
     response?.status === 'completed' &&
     typeof response.score === 'number';
+  if (!scoredOnSubmit) return { visibility, source: 'class' };
   return {
-    visibility: scoredOnSubmit ? 'score-only' : visibility,
+    visibility:
+      session?.showRightWrongOnSubmit === true && hasVerdicts(response)
+        ? 'score-and-responses'
+        : 'score-only',
     source: 'class',
   };
 }

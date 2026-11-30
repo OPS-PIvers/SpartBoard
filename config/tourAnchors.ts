@@ -4378,6 +4378,11 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
+  'quiz-stimuli.picker-name': {
+    label: 'Stimulus name box in the Quiz widget stimulus picker',
+    perWidgetType: true,
+    panel: true,
+  },
   'quiz-stimuli.picker-word-bank-columns': {
     label: 'Word bank Columns switch in the Quiz widget stimulus picker',
     perWidgetType: true,
@@ -7640,6 +7645,72 @@ export const TOUR_ANCHORS = {
     panel: true,
     rows: true,
     rowList: 'classes',
+  },
+  'classes.support-staff': {
+    label: 'Support staff button in My Classes',
+    perField: true,
+    panel: true,
+    rows: true,
+    rowList: 'classes',
+  },
+  'support-staff.staff-email': {
+    label: 'Staff email box in the Support staff dialog',
+    panel: true,
+  },
+  'support-staff.search': {
+    label: 'Search students box in the Support staff dialog',
+    panel: true,
+  },
+  'support-staff.add-staff': {
+    label: 'Add support staff button in the Support staff dialog',
+    panel: true,
+  },
+  'support-staff.cancel-add': {
+    label: 'Cancel button for adding support staff in the Support staff dialog',
+    panel: true,
+  },
+  'support-staff.change-staff': {
+    label: 'Change staff member button in the Support staff dialog',
+    panel: true,
+  },
+  'support-staff.student': {
+    label: 'Student checkbox in the Support staff dialog',
+    perField: true,
+    panel: true,
+    rows: true,
+    rowList: 'support-staff-student',
+  },
+  'support-staff.save': {
+    label: 'Add or Save button in the Support staff dialog',
+    persists: true,
+    panel: true,
+  },
+  'support-staff.cancel-edit': {
+    label: 'Cancel button for editing students in the Support staff dialog',
+    panel: true,
+  },
+  'support-staff.edit': {
+    label: 'Edit students button on a staff row in the Support staff dialog',
+    perField: true,
+    panel: true,
+    rows: true,
+    rowList: 'support-staff',
+  },
+  'support-staff.remove': {
+    label: 'Remove button on a staff row in the Support staff dialog',
+    perField: true,
+    panel: true,
+    destructive: true,
+    persists: true,
+  },
+  'support-staff.history': {
+    label: 'Show history button in the Support staff dialog',
+    panel: true,
+  },
+  'support-staff.done': {
+    label: 'Done button in the Support staff dialog',
+    panel: true,
+    closes: 'own',
   },
   'classes.delete-roster': {
     label: 'Delete class button in My Classes',
