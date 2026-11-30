@@ -127,6 +127,33 @@ export function schoolYearOf(ms: number): string {
   return `${start}-${String((start + 1) % 100).padStart(2, '0')}`;
 }
 
+/** Mock test-class students have no sourcedId; dev grants key them as "test:" plus the lowercased email. */
+export const testStudentKey = (email: string) =>
+  `test:${email.trim().toLowerCase()}`;
+
+/** Max students one add call may attach. */
+export const SUPPORT_STAFF_MAX_STUDENTS_PER_CALL = 200;
+
+/** One student on a staff member's row in listSupportStaffV1. */
+export interface SupportStaffListStudent {
+  studentSourcedId: string;
+  route: SupportStaffRoute;
+  approval: SupportStaffApproval;
+  addedByEmail: string;
+  addedAt: number;
+}
+
+/** listSupportStaffV1: one staff member on a teacher's Class, with every student they are attached to there. */
+export interface SupportStaffListEntry {
+  staffEmail: string;
+  students: SupportStaffListStudent[];
+}
+
+/** listSupportStaffLogV1 row. */
+export interface SupportStaffLogRow extends SupportStaffLogEntry {
+  id: string;
+}
+
 /** S14/S15: the standing accommodation fields a shared set holds (the Edit Class accommodations editor's fields). */
 export const SUPPORT_ACCOMMODATION_KEYS = [
   'answerChoices',
