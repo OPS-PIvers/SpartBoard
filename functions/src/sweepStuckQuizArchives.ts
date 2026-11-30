@@ -470,8 +470,11 @@ export async function runSweepStuckQuizArchives(
             docSnap.ref.path,
             error
           );
-          // Firestore will reject the same write every hour, so stop re-queuing it.
-          if ((error as { code?: unknown })?.code === 3) {
+          // Firestore will reject the same write every hour; stop re-queuing unless a real retry is still owed.
+          if (
+            (error as { code?: unknown })?.code === 3 &&
+            !computeHasStuckArchive(archive)
+          ) {
             await docSnap.ref
               .update({ hasStuckArchive: false })
               .catch(() => undefined);

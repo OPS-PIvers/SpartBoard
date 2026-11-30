@@ -296,8 +296,11 @@ describe('runSweepStuckQuizArchives', () => {
     expect(stub.mailWrites).toHaveLength(1);
   });
 
-  it('stops re-queuing a response Firestore permanently rejects, and keeps one it might accept later', async () => {
-    const make = (id: string) => {
+  it('stops re-queuing a response Firestore permanently rejects, unless it still owes a retry', async () => {
+    const make = (
+      id: string,
+      artifactArchive: Record<string, unknown> = {}
+    ) => {
       const update = vi.fn(() => Promise.resolve());
       return {
         id,
@@ -311,6 +314,7 @@ describe('runSweepStuckQuizArchives', () => {
               artifacts: [{ id: 'a1', kind: 'audio', uploadState: 'pending' }],
             },
           ],
+          artifactArchive,
         }),
         ref: { id, path: `x/${id}`, parent: { parent: { id: 's1' } }, update },
         update,
@@ -318,6 +322,9 @@ describe('runSweepStuckQuizArchives', () => {
     };
     const bad = make('r1');
     const busy = make('r2');
+    const owed = make('r3', {
+      a2: { archiveStatus: 'syncing', archiveStartedAt: FRESH },
+    });
     const { db } = makeStubDb([], { s1: { teacherUid: 't1' } });
     db.collectionGroup = () => ({
       where() {
@@ -332,20 +339,22 @@ describe('runSweepStuckQuizArchives', () => {
       startAfter() {
         return this;
       },
-      get: () => Promise.resolve({ empty: false, docs: [bad, busy], size: 2 }),
+      get: () =>
+        Promise.resolve({ empty: false, docs: [bad, busy, owed], size: 3 }),
     });
     let calls = 0;
     db.runTransaction = () =>
       Promise.reject(
-        Object.assign(new Error('rejected'), { code: ++calls === 1 ? 3 : 10 })
+        Object.assign(new Error('rejected'), { code: ++calls === 2 ? 10 : 3 })
       );
     const summary = await runSweepStuckQuizArchives(
       db as unknown as Parameters<typeof runSweepStuckQuizArchives>[0],
       makeDeps()
     );
-    expect(summary).toMatchObject({ scanned: 2, stillStuck: 2 });
+    expect(summary).toMatchObject({ scanned: 3 });
     expect(bad.update).toHaveBeenCalledWith({ hasStuckArchive: false });
     expect(busy.update).not.toHaveBeenCalled();
+    expect(owed.update).not.toHaveBeenCalled();
   });
 
   describe('a pending take that never reached the archive', () => {
