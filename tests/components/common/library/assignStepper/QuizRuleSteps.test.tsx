@@ -225,7 +225,7 @@ describe('QuizFeedbackStep', () => {
       screen.queryByText('Show the correct answer when wrong')
     ).not.toBeInTheDocument();
     fireEvent.click(
-      screen.getByRole('switch', { name: 'Show right or wrong on submit' })
+      screen.getByRole('switch', { name: 'Show per-question result on submit' })
     );
     expect(lastOptions(onChange)?.showRightWrongOnSubmit).toBe(true);
     expect(lastOptions(onChange)?.showScoreOnSubmit).toBe(true);
@@ -280,7 +280,7 @@ describe('QuizFeedbackStep', () => {
       screen.getByText('Show right or wrong after each answer')
     ).toBeInTheDocument();
     expect(
-      screen.queryByText('Show right or wrong on submit')
+      screen.queryByText('Show per-question result on submit')
     ).not.toBeInTheDocument();
   });
 

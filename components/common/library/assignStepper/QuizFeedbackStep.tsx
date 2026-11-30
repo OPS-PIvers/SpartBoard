@@ -61,7 +61,12 @@ export const QuizFeedbackStep: React.FC<QuizFeedbackStepProps> = ({
                   'quizScoreOnSubmit.unavailable',
                   'Not available with free-response questions.'
                 )
-              : undefined
+              : flashcards
+                ? undefined
+                : t(
+                    'quizScoreOnSubmit.hint',
+                    'Students see their earned score (Score / Total) after submitting their quiz.'
+                  )
           }
           onChange={(showScoreOnSubmit) =>
             patch(
@@ -76,8 +81,19 @@ export const QuizFeedbackStep: React.FC<QuizFeedbackStepProps> = ({
         <StepToggleRow
           label={t(
             'quizRightWrongOnSubmit.label',
-            'Show right or wrong on submit'
+            'Show per-question result on submit'
           )}
+          hint={
+            hasManualGrading
+              ? t(
+                  'quizScoreOnSubmit.unavailable',
+                  'Not available with free-response questions.'
+                )
+              : t(
+                  'quizRightWrongOnSubmit.hint',
+                  'Students see their answers marked correct or incorrect after submitting their quiz attempt. Applies after each allowed attempt.'
+                )
+          }
           anchor={tourFieldAttr(
             'assign-rule.toggle',
             'assign',
