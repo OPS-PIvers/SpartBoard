@@ -69,6 +69,7 @@ export type SupportStaffLogAction =
   | 'caseload-removed'
   | 'accommodations-changed'
   | 'student-version-saved'
+  | 'student-version-chosen'
   | 'student-version-removed';
 
 export interface SupportStaffLogEntry {

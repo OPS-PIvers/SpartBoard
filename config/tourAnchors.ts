@@ -2066,6 +2066,10 @@ export const TOUR_ANCHORS = {
       'Remove button on a picture or passage in the Student versions dialog',
     panel: true,
   },
+  'student-version.use': {
+    label: 'Use this button that puts an older Student version back in use',
+    panel: true,
+  },
   'student-version.remove': {
     label: 'Remove button on a saved Student version',
     panel: true,

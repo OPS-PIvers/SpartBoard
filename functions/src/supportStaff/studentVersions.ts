@@ -424,6 +424,35 @@ export async function handleRemoveStudentVersion(
   return { removed: true };
 }
 
+/** S17: the teacher puts an older saved version back in use; it becomes the latest. */
+export async function handleChooseStudentVersion(
+  db: Firestore,
+  caller: Caller,
+  data: Record<string, unknown>,
+  now: number
+): Promise<{ chosen: boolean }> {
+  const ref = versionsCol(db).doc(needStr(data.versionId, 'versionId'));
+  const v = liveVersion((await ref.get()).data(), now);
+  if (!v) return { chosen: false };
+  if (v.teacherUid !== caller.uid) {
+    throw new HttpsError('permission-denied', 'Only the teacher can choose.');
+  }
+  const batch = db.batch();
+  batch.update(ref, { updatedAt: now });
+  addLogEntry(db, batch, {
+    action: 'student-version-chosen',
+    actorEmail: caller.email,
+    at: now,
+    staffEmail: v.authorEmail === caller.email ? null : v.authorEmail,
+    teacherUid: v.teacherUid,
+    classlinkClassId: v.classlinkClassId,
+    studentSourcedId: v.studentSourcedId,
+    detail: { quizId: v.quizId, questionId: v.questionId },
+  });
+  await batch.commit();
+  return { chosen: true };
+}
+
 export async function handleListStudentVersions(
   db: Firestore,
   caller: Caller,
@@ -592,6 +621,18 @@ export const removeStudentVersionV1 = onCall(callableOpts, async (request) => {
   await assertViewAsAllowed(request);
   const caller = await staffCaller(request);
   return handleRemoveStudentVersion(
+    admin.firestore(),
+    caller,
+    dataOf(request),
+    Date.now()
+  );
+});
+
+// Choosing changes what a student is served, so View as needs it unlocked (outward).
+export const chooseStudentVersionV1 = onCall(callableOpts, async (request) => {
+  await assertViewAsAllowed(request, { outward: true });
+  const caller = await staffCaller(request);
+  return handleChooseStudentVersion(
     admin.firestore(),
     caller,
     dataOf(request),

@@ -8,6 +8,7 @@ vi.mock('./grants', async (orig) => ({
 import { makeStubFirestore } from '../testing/stubFirestore';
 import { computeStudentUid } from '../classlinkShared';
 import {
+  handleChooseStudentVersion,
   handleGetMyStudentVersions,
   handleListStudentVersions,
   handleRemoveStudentVersion,
@@ -185,6 +186,34 @@ describe('save, list and remove', () => {
       's1',
       's1',
     ]);
+  });
+
+  it('the teacher puts an older version back in use; staff cannot', async () => {
+    const s = seed();
+    await handleSaveStudentVersion(asDb(s), pat, save(), NOW);
+    await handleSaveStudentVersion(
+      asDb(s),
+      lee,
+      save({ content: { text: 'Lee', stimuli: [] } }),
+      NOW + 5
+    );
+    const patId = studentVersionId('q1', 'qa', 's1', pat.email);
+    await expect(
+      handleChooseStudentVersion(asDb(s), lee, { versionId: patId }, NOW + 6)
+    ).rejects.toThrow(/Only the teacher/);
+    await handleChooseStudentVersion(
+      asDb(s),
+      teacher,
+      { versionId: patId },
+      NOW + 7
+    );
+    const { versions } = await handleListStudentVersions(
+      asDb(s),
+      teacher,
+      { teacherUid: T, quizId: 'q1' },
+      NOW + 8
+    );
+    expect(versions.find((v) => v.inUse)?.authorEmail).toBe(pat.email);
   });
 
   it('staff remove only their own; the teacher removes any', async () => {

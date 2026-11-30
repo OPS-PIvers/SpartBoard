@@ -32,6 +32,8 @@ export interface StudentVersionEditorProps {
   onPaper?: boolean;
   onSave: (questionId: string, content: StudentVersionContent) => Promise<void>;
   onRemove: (versionId: string) => Promise<void>;
+  /** Teacher only (S17): puts an older saved version back in use. */
+  onChoose?: (versionId: string) => Promise<void>;
   /** Puts the picture in the author's own Drive, shared by link, and returns its file id. */
   uploadPicture: (file: File) => Promise<string>;
 }
@@ -59,6 +61,7 @@ export const StudentVersionEditor: React.FC<StudentVersionEditorProps> = ({
   onPaper,
   onSave,
   onRemove,
+  onChoose,
   uploadPicture,
 }) => {
   const withVersion = useMemo(
@@ -126,6 +129,19 @@ export const StudentVersionEditor: React.FC<StudentVersionEditorProps> = ({
       await onRemove(id);
     } catch {
       setError('Student version not removed. Try again.');
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const choose = async (id: string) => {
+    if (!onChoose) return;
+    setBusy(`use:${id}`);
+    setError(null);
+    try {
+      await onChoose(id);
+    } catch {
+      setError('Student version not put in use. Try again.');
     } finally {
       setBusy(null);
     }
@@ -246,6 +262,23 @@ export const StudentVersionEditor: React.FC<StudentVersionEditorProps> = ({
                     )}
                   </p>
                 </div>
+                {onChoose && !v.inUse && (
+                  <button
+                    type="button"
+                    onClick={() => void choose(v.id)}
+                    disabled={busy !== null}
+                    className="flex min-h-11 items-center gap-1 rounded-xl px-3 text-sm font-semibold text-emerald-800 hover:bg-emerald-50 disabled:opacity-60"
+                    {...tourAttr('student-version.use')}
+                  >
+                    {busy === `use:${v.id}` && (
+                      <Loader2
+                        className="w-4 h-4 animate-spin"
+                        aria-hidden="true"
+                      />
+                    )}
+                    Use this
+                  </button>
+                )}
                 {(canRemoveAny || v.authorEmail === myEmail) && (
                   <button
                     type="button"
@@ -434,6 +467,7 @@ export const StudentVersionDialog: React.FC<{
         })
       }
       onRemove={api.remove}
+      onChoose={canRemoveAny ? api.choose : undefined}
       uploadPicture={async (file) => {
         if (!driveService) throw new Error('Drive not connected');
         // Anyone with the link, as quiz stimuli are: the student opens it without Drive access.

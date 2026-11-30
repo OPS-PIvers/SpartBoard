@@ -28,6 +28,10 @@ const saveFn = httpsCallable<
   StudentVersionSave & { teacherUid: string; quizId: string },
   { saved: number }
 >(functions, 'saveStudentVersionV1');
+const chooseFn = httpsCallable<{ versionId: string }, { chosen: boolean }>(
+  functions,
+  'chooseStudentVersionV1'
+);
 const removeFn = httpsCallable<{ versionId: string }, { removed: boolean }>(
   functions,
   'removeStudentVersionV1'
@@ -39,6 +43,8 @@ export interface StudentVersionsApi {
   error: string | null;
   save: (input: StudentVersionSave) => Promise<void>;
   remove: (versionId: string) => Promise<void>;
+  /** Teacher only: puts an older saved version back in use. */
+  choose: (versionId: string) => Promise<void>;
 }
 
 /** S16/S17: the Student versions of one quiz the caller may see, with save and remove. Null scope = off. */
@@ -96,6 +102,11 @@ export function useStudentVersions(
     setReload((n) => n + 1);
   }, []);
 
+  const choose = useCallback(async (versionId: string) => {
+    await chooseFn({ versionId });
+    setReload((n) => n + 1);
+  }, []);
+
   const current = state.key === key;
   return {
     versions: current ? state.versions : [],
@@ -103,5 +114,6 @@ export function useStudentVersions(
     error: current ? state.error : null,
     save,
     remove,
+    choose,
   };
 }

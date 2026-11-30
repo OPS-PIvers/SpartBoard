@@ -208,6 +208,7 @@ const Preview: React.FC = () => {
         onPaper={paper}
         onSave={noop}
         onRemove={noop}
+        onChoose={asStaff ? undefined : noop}
         uploadPicture={async () => {
           await noop();
           return '1A2b3C4d5E6f7G8h9I0j';

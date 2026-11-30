@@ -119,6 +119,7 @@ const CALLABLE_MODES: Record<string, Mode> = {
   // Outward actions (assign, share, invite, AI, export): unlocked and confirmed.
   archiveQuizMediaArtifact: 'outward',
   saveStudentVersionV1: 'outward',
+  chooseStudentVersionV1: 'outward',
   assignToClassroomV1: 'outward',
   controlSubAssignmentV1: 'outward',
   focusAddSiteV1: 'outward',

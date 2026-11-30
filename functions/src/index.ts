@@ -192,6 +192,7 @@ export { purgeSupportStaffYear } from './supportStaff/purge';
 export {
   saveStudentVersionV1,
   removeStudentVersionV1,
+  chooseStudentVersionV1,
   listStudentVersionsV1,
   getMyStudentVersionsV1,
   markStudentVersionSessionV1,
