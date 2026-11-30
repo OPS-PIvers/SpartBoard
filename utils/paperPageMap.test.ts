@@ -14,6 +14,7 @@ import {
   type PaperSheetEntry,
   type PlanPaperPagesResult,
 } from './paperPageMap';
+import { SCORE_GAP_ABOVE_MM, scoreBubbles } from './paperScoreRow';
 import {
   CORNER_WINDOW_FRACTION,
   FOOTER_RECT_MM,
@@ -511,5 +512,95 @@ describe('custom box sizes and prompts on the box page', () => {
     expect(promptHeaderRows('word '.repeat(2000), 0, true)).toBe(
       PROMPT_MAX_ROWS
     );
+  });
+});
+
+describe('planPaperPages score rows', () => {
+  const scored = (
+    n: number,
+    size: PaperBoxSize,
+    points: number
+  ): PaperSheetEntry => ({
+    kind: 'written',
+    questionId: `w${n}`,
+    label: String(n),
+    size,
+    points,
+  });
+  const plan = (
+    entries: PaperSheetEntry[],
+    grid: PaperGrid
+  ): PaperPageMap[] => {
+    const result = planPaperPages({ entries, grid, stems: true });
+    if (!result.ok) throw new Error('expected a layout');
+    return result.pageMaps;
+  };
+  const unscored = (entries: PaperSheetEntry[]): PaperSheetEntry[] =>
+    entries.map((e) => {
+      if (e.kind !== 'written') return e;
+      const { points: _points, ...rest } = e;
+      return rest;
+    });
+  const SHEET: PaperSheetEntry[] = [
+    scored(1, 'S', 4),
+    scored(2, 'M', 12),
+    scored(3, 'L', 2.5),
+    scored(4, 'full', 20),
+    scored(5, 'pages-2', 10),
+  ];
+
+  for (const grid of [1, 2, 'questions'] as PaperGrid[]) {
+    it(`takes the row out of each box, so nothing else moves (grid ${grid})`, () => {
+      const withRows = plan(SHEET, grid);
+      const without = plan(unscored(SHEET), grid);
+      expect(withRows.length).toBe(without.length);
+      withRows.forEach((map, p) => {
+        writtenItemsOf(map).forEach((item, i) => {
+          const before = writtenItemsOf(without[p])[i];
+          expect(item.headerMm).toEqual(before.headerMm);
+          expect(item.boxMm.y).toBe(before.boxMm.y);
+          if (!item.score) {
+            expect(item.boxMm).toEqual(before.boxMm);
+            return;
+          }
+          const bubbles = scoreBubbles(item.score);
+          const bottom = Math.max(...bubbles.map((b) => b.centerMm.y)) + 2.5;
+          // The row sits clear of the crop margin and inside the box's old footprint.
+          expect(item.score.originMm.y - (item.boxMm.y + item.boxMm.h)).toBe(
+            SCORE_GAP_ABOVE_MM
+          );
+          expect(bottom).toBeLessThanOrEqual(
+            before.boxMm.y + before.boxMm.h + 1e-9
+          );
+          const right = Math.max(...bubbles.map((b) => b.centerMm.x)) + 2.5;
+          expect(right).toBeLessThanOrEqual(item.boxMm.x + item.boxMm.w);
+        });
+      });
+    });
+  }
+
+  it('prints the row only under the last page of a multi-page answer', () => {
+    const maps = plan([scored(1, 'pages-3', 6)], 2);
+    const items = maps.flatMap((m) => writtenItemsOf(m));
+    expect(items.map((i) => !!i.score)).toEqual([false, false, true]);
+  });
+
+  it('carries the points and sizes the row to them', () => {
+    const [item] = writtenItemsOf(plan([scored(1, 'M', 12)], 2)[0]);
+    expect(item.score).toMatchObject({ tens: 1, ones: 10, points: 12 });
+    expect(item.score?.wrap).toBeUndefined();
+  });
+
+  it('wraps the row in a one-column box', () => {
+    const [item] = writtenItemsOf(plan([scored(1, 'M', 12)], 1)[0]);
+    expect(item.score?.wrap).toBeGreaterThan(0);
+  });
+
+  it('prints no row over 99 points or when the box has no line to spare', () => {
+    const [big] = writtenItemsOf(plan([scored(1, 'M', 100)], 2)[0]);
+    expect(big.score).toBeUndefined();
+    const [tiny] = writtenItemsOf(plan([scored(1, 1, 4)], 2)[0]);
+    expect(tiny.score).toBeUndefined();
+    expect(tiny.lines).toBe(1);
   });
 });

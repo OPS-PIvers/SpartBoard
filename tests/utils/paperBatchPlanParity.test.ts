@@ -278,6 +278,25 @@ describe('client/server page map parity (layoutVersion 2)', () => {
     }
   });
 
+  it('places score rows identically on every grid', () => {
+    const POINTS = [0.5, 1, 4, 9, 10, 12.5, 37, 99, 100];
+    for (const [name, entries] of Object.entries(SHEETS)) {
+      const scored = entries.map((e, i) =>
+        e.kind === 'written' ? { ...e, points: POINTS[i % POINTS.length] } : e
+      );
+      for (const grid of GRIDS) {
+        const input = { entries: scored, grid, stems: true };
+        const client = clientPages(input);
+        expect(serverPages(input), `${name} / ${grid}`).toEqual(client);
+        if (!client.ok) continue;
+        const withMaps = { pageMaps: client.pageMaps };
+        expect(serverPlan({ ...serverInput, ...withMaps }).batch).toEqual(
+          clientPlan({ ...clientInput, ...withMaps }).batch
+        );
+      }
+    }
+  });
+
   it('sizes question-text rows identically from choice count and stem lines', () => {
     for (const [name, entries] of Object.entries(SHEETS)) {
       for (const choiceCount of [2, 4, 5]) {
@@ -360,9 +379,13 @@ describe('client/server page map parity (layoutVersion 2)', () => {
       QUESTIONS[1],
     ];
     const quiz = writtenQuiz(questions);
-    for (const written of [true, false]) {
-      const client = clientAnalyze(quiz, { written });
-      const server = serverAnalyze(questions, { written });
+    for (const [written, scoreBubbles] of [
+      [true, false],
+      [false, false],
+      [true, true],
+    ]) {
+      const client = clientAnalyze(quiz, { written, scoreBubbles });
+      const server = serverAnalyze(questions, { written, scoreBubbles });
       expect(server.rows).toEqual(client.rows);
       expect(server.written).toEqual(client.written);
       expect(server.entries).toEqual(client.entries);

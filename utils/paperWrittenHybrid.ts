@@ -25,8 +25,11 @@ import { compareLastFirst } from '@/utils/studentName';
 export const PAPER_WRITTEN_HYBRID_FEATURE = 'paper-written-hybrid';
 
 /** The quiz's paper analysis with the bubble rows dropped: only written boxes print. */
-export function writtenOnlyAnalysis(quiz: QuizData): PaperQuizAnalysis {
-  const full = analyzePaperQuiz(quiz, { written: true });
+export function writtenOnlyAnalysis(
+  quiz: QuizData,
+  scoreBubbles = false
+): PaperQuizAnalysis {
+  const full = analyzePaperQuiz(quiz, { written: true, scoreBubbles });
   return {
     ...full,
     rows: [],
@@ -88,9 +91,11 @@ export function planHybridWrittenBatch(input: {
   spareCount: number;
   batchId: string;
   now: number;
+  /** Score bubbles under each box (`paper-score-bubbles`). */
+  scoreBubbles?: boolean;
 }): HybridBatchPlan {
   const { quiz, classes, rosters } = input;
-  const analysis = writtenOnlyAnalysis(quiz);
+  const analysis = writtenOnlyAnalysis(quiz, input.scoreBubbles);
   const questionIds = paperWrittenQuestionIds(quiz);
   if (questionIds.length === 0) return { ok: false, reason: 'none' };
   const pages = planPaperPages({
