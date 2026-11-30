@@ -7100,7 +7100,7 @@ export interface WrittenAnswerGrade {
    * in Firestore rules once rules can look up the question by id.
    */
   pointsAwarded: number;
-  /** Bubbled score from the latest scan; `pointsAwarded` differing from `points` is a teacher override. */
+  /** The latest bubbled score from a scanned sheet; a different `pointsAwarded` is the teacher's override. */
   paperScore?: { scanId: string; score: number };
   /** Optional summary comment the teacher leaves on the response. */
   overallComment?: string;
