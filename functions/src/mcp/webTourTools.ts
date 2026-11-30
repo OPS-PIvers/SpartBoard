@@ -78,6 +78,8 @@ interface WebBinding {
   doneWhen?: StoredCondition;
   openUrl?: unknown;
   pickAny?: unknown;
+  noPress?: unknown;
+  checkValue?: unknown;
 }
 type StoredCondition = { kind: 'target' } | { kind: 'url'; pattern: string };
 export interface WebStep {
