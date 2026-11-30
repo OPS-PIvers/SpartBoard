@@ -588,7 +588,7 @@ const GROUPS_QUIZ: QuizData = {
 };
 
 // Written answers worth 4, 12 and 20 points, for score bubbles (needs paper-score-bubbles).
-const SCORE_QUIZ: QuizData = {
+const PRINT_SCORE_QUIZ: QuizData = {
   ...PREVIEW_QUIZ,
   title: 'Cells unit test',
   stimuli: [],
@@ -632,7 +632,7 @@ const VIEWS = {
   // Needs the paper-print-preview and paper-score-bubbles flags (admins have them).
   score: () => (
     <PaperPrintModal
-      quiz={SCORE_QUIZ}
+      quiz={PRINT_SCORE_QUIZ}
       rosters={ROSTERS}
       assign={{
         plcs: [],
