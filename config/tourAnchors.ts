@@ -7611,8 +7611,16 @@ export const TOUR_ANCHORS = {
     label: 'Search students box in the Support staff dialog',
     panel: true,
   },
-  'support-staff.select-all': {
-    label: 'Select all checkbox in the Support staff dialog',
+  'support-staff.add-staff': {
+    label: 'Add support staff button in the Support staff dialog',
+    panel: true,
+  },
+  'support-staff.cancel-add': {
+    label: 'Cancel button for adding support staff in the Support staff dialog',
+    panel: true,
+  },
+  'support-staff.change-staff': {
+    label: 'Change staff member button in the Support staff dialog',
     panel: true,
   },
   'support-staff.student': {
