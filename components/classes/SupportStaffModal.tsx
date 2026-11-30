@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FirebaseError } from 'firebase/app';
-import { History, Pencil, Trash2 } from 'lucide-react';
+import { Check, History, Pencil, Trash2, X } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import { SearchField } from '@/components/common/SearchField';
 import { StaffEmailInput } from '@/components/common/StaffEmailInput';
@@ -21,14 +21,27 @@ import {
   removeSupportStaff,
   supportStaffStudentKey,
 } from '@/utils/supportStaff/api';
+import {
+  listSupportStaffRequests,
+  respondSupportStaffRequests,
+} from '@/utils/supportStaff/adminApi';
 import type {
   SupportStaffListEntry,
   SupportStaffLogRow,
+  SupportStaffRequestRow,
 } from '@/utils/supportStaff/contract';
 
 interface SupportStaffModalProps {
   roster: ClassRoster;
   onClose: () => void;
+}
+
+/** One staff member's admin-added grants on this Class that wait on the teacher (S10). */
+interface WaitingGroup {
+  staffEmail: string;
+  addedByEmail: string;
+  grantIds: string[];
+  studentIds: string[];
 }
 
 interface Row {
@@ -56,6 +69,9 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
 
   const [entries, setEntries] = useState<SupportStaffListEntry[] | null>(null);
   const [log, setLog] = useState<SupportStaffLogRow[] | null>(null);
+  const [requests, setRequests] = useState<SupportStaffRequestRow[]>([]);
+  // Notices shown on this open; dismissed on the server as soon as they load.
+  const [newKeys, setNewKeys] = useState<Set<string>>(new Set());
   const [showLog, setShowLog] = useState(false);
   const [reload, setReload] = useState(0);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -98,6 +114,37 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
     // errorText only reads t; reload is the refetch trigger.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [roster.id, reload, loadDirectory]);
+
+  // S10: admin adds that wait on this teacher, and Notices they haven't seen.
+  useEffect(() => {
+    let live = true;
+    listSupportStaffRequests().then(
+      (all) => {
+        if (!live) return;
+        const mine = all.filter((r) => r.rosterId === roster.id);
+        setRequests(mine.filter((r) => r.approval === 'pending'));
+        const notices = mine.filter((r) => r.approval === 'approved');
+        if (notices.length === 0) return;
+        setNewKeys(
+          (prev) =>
+            new Set([
+              ...prev,
+              ...notices.map((r) => `${r.staffEmail}|${r.studentSourcedId}`),
+            ])
+        );
+        void respondSupportStaffRequests({
+          grantIds: notices.map((r) => r.grantId),
+          decision: 'dismiss',
+        }).catch(() => undefined);
+      },
+      () => {
+        // The staff list still loads; an approval can be answered on the next open.
+      }
+    );
+    return () => {
+      live = false;
+    };
+  }, [roster.id, reload]);
 
   useEffect(() => {
     if (!showLog) return;
@@ -255,11 +302,45 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
     }
   };
 
+  const waiting: WaitingGroup[] = useMemo(() => {
+    const byStaff = new Map<string, WaitingGroup>();
+    for (const r of requests) {
+      const g = byStaff.get(r.staffEmail) ?? {
+        staffEmail: r.staffEmail,
+        addedByEmail: r.addedByEmail,
+        grantIds: [],
+        studentIds: [],
+      };
+      g.grantIds.push(r.grantId);
+      g.studentIds.push(r.studentSourcedId);
+      byStaff.set(r.staffEmail, g);
+    }
+    return [...byStaff.values()].sort((a, b) =>
+      a.staffEmail.localeCompare(b.staffEmail)
+    );
+  }, [requests]);
+
+  const answer = async (group: WaitingGroup, approve: boolean) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await respondSupportStaffRequests({
+        grantIds: group.grantIds,
+        decision: approve ? 'approve' : 'decline',
+      });
+      setReload((n) => n + 1);
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const taken = useMemo(
     () => new Set((entries ?? []).map((e) => e.staffEmail)),
     [entries]
   );
-  // Slice 5 adds approve and decline rows for pending admin adds; only approved grants list here.
+  // Pending admin adds list under "Waiting for you"; declined ones are not shown.
   const listed = (entries ?? [])
     .map((e) => ({
       ...e,
@@ -356,6 +437,78 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
         })}
       </p>
 
+      {waiting.length > 0 && (
+        <section className="mb-5">
+          <h3 className={labelCls}>
+            {t('supportStaff.waiting', { defaultValue: 'Waiting for you' })}
+          </h3>
+          <ul className="divide-y divide-slate-100 border-y border-slate-100">
+            {waiting.map((group, i) => {
+              const rowKey = `row-${i + 1}`;
+              const names = group.studentIds
+                .map((id) => nameOf(id))
+                .sort(compareNameText);
+              return (
+                <li
+                  key={group.staffEmail}
+                  className="flex flex-wrap items-start gap-x-3 gap-y-1 py-2.5"
+                >
+                  <div className="flex-1 min-w-48">
+                    <div className="text-sm font-bold text-slate-800 wrap-anywhere">
+                      {staffName(group.staffEmail)}
+                    </div>
+                    {staffName(group.staffEmail) !== group.staffEmail && (
+                      <div className="text-xs text-slate-500 wrap-anywhere">
+                        {group.staffEmail}
+                      </div>
+                    )}
+                    <div className="text-xs text-slate-600 mt-1">
+                      {names.join('; ')}
+                    </div>
+                    <div className="text-xs text-slate-500 mt-0.5">
+                      {t('supportStaff.addedByAdmin', {
+                        defaultValue: 'Added by {{admin}}.',
+                        admin: staffName(group.addedByEmail),
+                      })}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => void answer(group, true)}
+                      disabled={busy}
+                      {...tourFieldAttr(
+                        'support-staff.approve',
+                        'support-staff',
+                        rowKey
+                      )}
+                      className="flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-white bg-brand-blue-primary hover:bg-brand-blue-dark rounded-lg transition-colors disabled:opacity-50"
+                    >
+                      <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                      {t('supportStaff.approve', { defaultValue: 'Approve' })}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void answer(group, false)}
+                      disabled={busy}
+                      {...tourFieldAttr(
+                        'support-staff.decline',
+                        'support-staff',
+                        rowKey
+                      )}
+                      className="flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-lg transition-colors disabled:opacity-50"
+                    >
+                      <X className="w-3.5 h-3.5" aria-hidden="true" />
+                      {t('supportStaff.decline', { defaultValue: 'Decline' })}
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
       <section className="mb-5">
         <h3 className={labelCls}>
           {t('supportStaff.onThisClass', { defaultValue: 'On this class' })}
@@ -385,6 +538,9 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
               const teacherAdded = entry.students.some(
                 (s) => s.route === 'teacher'
               );
+              const isNew = entry.students.some((s) =>
+                newKeys.has(`${entry.staffEmail}|${s.studentSourcedId}`)
+              );
               return (
                 <li
                   key={entry.staffEmail}
@@ -395,8 +551,13 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
                   }`}
                 >
                   <div className="flex-1 min-w-48">
-                    <div className="text-sm font-bold text-slate-800 wrap-anywhere">
+                    <div className="flex items-center gap-2 text-sm font-bold text-slate-800 wrap-anywhere">
                       {staffName(entry.staffEmail)}
+                      {isNew && (
+                        <span className="shrink-0 px-1.5 py-0.5 text-xxs font-bold uppercase tracking-wider text-brand-blue-primary bg-brand-blue-lighter rounded-sm">
+                          {t('supportStaff.new', { defaultValue: 'New' })}
+                        </span>
+                      )}
                     </div>
                     {staffName(entry.staffEmail) !== entry.staffEmail && (
                       <div className="text-xs text-slate-500 wrap-anywhere">

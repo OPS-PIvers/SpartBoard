@@ -7603,6 +7603,13 @@ export const TOUR_ANCHORS = {
     rows: true,
     rowList: 'classes',
   },
+  'classes.support-staff-note': {
+    label: 'Support staff waiting or new line on a class in My Classes',
+    perField: true,
+    panel: true,
+    rows: true,
+    rowList: 'classes',
+  },
   'support-staff.staff-email': {
     label: 'Staff email box in the Support staff dialog',
     panel: true,
@@ -7644,6 +7651,22 @@ export const TOUR_ANCHORS = {
     panel: true,
     destructive: true,
     persists: true,
+  },
+  'support-staff.approve': {
+    label: 'Approve button on a waiting staff row in the Support staff dialog',
+    perField: true,
+    panel: true,
+    persists: true,
+    rows: true,
+    rowList: 'support-staff-waiting',
+  },
+  'support-staff.decline': {
+    label: 'Decline button on a waiting staff row in the Support staff dialog',
+    perField: true,
+    panel: true,
+    persists: true,
+    rows: true,
+    rowList: 'support-staff-waiting',
   },
   'support-staff.history': {
     label: 'Show history button in the Support staff dialog',
@@ -11389,6 +11412,44 @@ export const TOUR_ANCHORS = {
     label: 'Upload area in the sticker library',
     persists: true,
     panel: true,
+  },
+  'admin.support-staff.notice': {
+    label: 'When an admin adds support staff switch in Admin Settings',
+    persists: true,
+    panel: true,
+  },
+  'admin.support-staff.staff-email': {
+    label: 'Staff member box in Admin Settings > Support staff',
+    panel: true,
+  },
+  'admin.support-staff.student-search': {
+    label: 'Student search box in Admin Settings > Support staff',
+    panel: true,
+  },
+  'admin.support-staff.student': {
+    label: 'Student result row in Admin Settings > Support staff',
+    perField: true,
+    panel: true,
+    rows: true,
+    rowList: 'admin-support-staff-student',
+  },
+  'admin.support-staff.add': {
+    label: 'Add button in Admin Settings > Support staff',
+    persists: true,
+    panel: true,
+  },
+  'admin.support-staff.filter': {
+    label: 'Filter box for the student list in Admin Settings > Support staff',
+    panel: true,
+  },
+  'admin.support-staff.remove': {
+    label: 'Remove button on a student row in Admin Settings > Support staff',
+    perField: true,
+    panel: true,
+    destructive: true,
+    persists: true,
+    rows: true,
+    rowList: 'admin-support-staff',
   },
   'admin.sub-presets.add-email': {
     label: 'Add email button in Preset sub emails',

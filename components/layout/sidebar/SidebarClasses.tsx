@@ -30,6 +30,7 @@ import { auth, functions } from '@/config/firebase';
 import { RosterEditorModal } from '@/components/classes/RosterEditorModal';
 import { isDevProject } from './DevSyncFromProdButton';
 import { SupportStaffModal } from '@/components/classes/SupportStaffModal';
+import { useSupportStaffClassNotes } from '@/hooks/useSupportStaffClassNotes';
 import { Modal } from '@/components/common/Modal';
 import {
   ensureGis,
@@ -158,6 +159,7 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
   const supportStaffOn = canAccessFeature('support-staff');
   const [supportStaffRoster, setSupportStaffRoster] =
     useState<ClassRoster | null>(null);
+  const supportStaffNotes = useSupportStaffClassNotes(supportStaffOn);
   const { courses: spartCourses, saveCourse } = useCourses(coursesOn);
   const [studentPage, setStudentPage] = useState<{
     roster: ClassRoster;
@@ -501,6 +503,7 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
           ? () => setSupportStaffRoster(r)
           : undefined
       }
+      supportStaffNote={supportStaffNotes.notes.get(r.id)}
       inCourse={inCourse}
     />
   );
@@ -671,7 +674,10 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
       {supportStaffRoster && (
         <SupportStaffModal
           roster={supportStaffRoster}
-          onClose={() => setSupportStaffRoster(null)}
+          onClose={() => {
+            setSupportStaffRoster(null);
+            supportStaffNotes.refresh();
+          }}
         />
       )}
       {editingRosterId !== null && (
