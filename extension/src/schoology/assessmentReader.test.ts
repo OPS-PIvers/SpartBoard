@@ -191,7 +191,10 @@ describe('Learnosity types beyond the fixture', () => {
         type: 'association',
         stimulus: 'Match',
         stimulus_list: ['<img src="/file_download/a">', 'Dog'],
-        possible_responses: ['Cat', '<img data-src="/file_download/b">'],
+        possible_responses: [
+          'Cat',
+          '<img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="/file_download/b">',
+        ],
         validation: { valid_response: { value: ['Cat', 'Bone'] } },
       }),
       origin,

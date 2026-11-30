@@ -45,7 +45,12 @@ export function htmlContent(html: string, origin?: string): HtmlContent {
   if (!/[<&]/.test(html)) return { text: html.trim(), imageUrls: [] };
   const doc = new DOMParser().parseFromString(html, 'text/html');
   const imageUrls = Array.from(doc.getElementsByTagName('img'))
-    .map((img) => img.getAttribute('src') || img.getAttribute('data-src') || '')
+    .map((img) => {
+      const src = img.getAttribute('src') ?? '';
+      // A lazy image keeps its real address in data-src behind a data: placeholder.
+      const lazy = img.getAttribute('data-src');
+      return lazy && (!src || src.startsWith('data:')) ? lazy : src;
+    })
     .filter(Boolean)
     .map((src) => absoluteUrl(src, origin));
   return { text: readableText(doc.body), imageUrls };

@@ -138,6 +138,21 @@ export async function collectPictures(
   return pictures;
 }
 
+// The server refuses a question with more than 50 images.
+const MAX_QUESTION_IMAGES = 50;
+
+const capImages = (q: SchoologyRead['quiz']['questions'][number]) =>
+  q.imageIds.length <= MAX_QUESTION_IMAGES
+    ? q
+    : {
+        ...q,
+        imageIds: q.imageIds.slice(0, MAX_QUESTION_IMAGES),
+        warnings: [
+          ...q.warnings,
+          `${MAX_QUESTION_IMAGES} image limit reached. Additional images were skipped.`,
+        ],
+      };
+
 export function inboxRequest(
   item: SchoologyItem,
   read: SchoologyRead,
@@ -161,7 +176,7 @@ export function inboxRequest(
     folderPath,
     quiz: {
       title: read.quiz.title.slice(0, 500),
-      questions: read.quiz.questions,
+      questions: read.quiz.questions.map(capImages),
       warnings: read.quiz.warnings,
     },
     unsupported: read.unsupported,

@@ -105,6 +105,45 @@ describe('pasted pictures', () => {
   });
 });
 
+describe('inboxRequest image cap', () => {
+  it('keeps the first 50 images on a question and says so', () => {
+    const ids = Array.from({ length: 52 }, (_, i) => `${origin}/f/${i}`);
+    const read = {
+      quiz: {
+        title: 'T',
+        questions: [
+          {
+            number: 1,
+            text: 'Q',
+            type: 'Matching',
+            options: [],
+            correctAnswer: '',
+            imageIds: ids,
+            warnings: [],
+          },
+        ],
+        images: [],
+        warnings: [],
+      },
+      imageUrls: ids,
+      unsupported: [],
+      settings: {},
+    } as SchoologyRead;
+    const request = inboxRequest(
+      { kind: 'testQuiz', itemId: '1', title: 'T' },
+      read,
+      null,
+      [],
+      `${origin}/assignment/1`
+    );
+    const [q] = request.quiz.questions as SchoologyRead['quiz']['questions'];
+    expect(q.imageIds).toEqual(ids.slice(0, 50));
+    expect(q.warnings).toEqual([
+      '50 image limit reached. Additional images were skipped.',
+    ]);
+  });
+});
+
 describe('picture checks the server repeats', () => {
   const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0]);
   const WEBP = new Uint8Array(
