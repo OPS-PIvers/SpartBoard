@@ -1163,6 +1163,15 @@ const AttachStimulusSection: React.FC<{
     [addFromFile, onToggle]
   );
   const [pickerOpen, setPickerOpen] = useState(false);
+  // Same intake as the Stimuli tab's paste: every file type, attached and shown.
+  const onPickerFiles = useCallback(
+    (files: File[]) =>
+      void addFiles(addFromFile, files, (s) => {
+        onToggle(s.id);
+        setPickerSelectedId(s.id);
+      }),
+    [addFromFile, onToggle]
+  );
   const footer = React.useContext(PromptFooterContext);
   const fieldId = useId();
   usePasteFiles(
@@ -1205,7 +1214,7 @@ const AttachStimulusSection: React.FC<{
           ) : (
             <Upload className="h-3.5 w-3.5" aria-hidden />
           )}
-          {drop.dragging ? 'Drop it here' : 'Drag a file'}
+          {drop.dragging ? 'Drop it here' : 'Drag a file or paste an image'}
         </span>
         <div className="flex flex-wrap justify-center gap-2">
           <FileSourceButtons
@@ -1273,6 +1282,7 @@ const AttachStimulusSection: React.FC<{
       onSelect={setPickerSelectedId}
       addArea={addArea}
       busy={intake.busy}
+      onPasteFiles={onPickerFiles}
       onAddText={() => {
         const added = intake.addPassage();
         onToggle(added.id);

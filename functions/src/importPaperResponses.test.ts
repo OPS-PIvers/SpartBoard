@@ -1414,7 +1414,6 @@ describe('handleImportPaperResponses, handwritten answers (layoutVersion 2)', ()
     });
 
     it.each([
-      ['over the question points', 4.5, 'more than the question is worth'],
       ['negative', -1, 'unreadable score'],
       ['not a half point', 2.25, 'unreadable score'],
       ['not a number', '3', 'unreadable score'],
@@ -1423,6 +1422,12 @@ describe('handleImportPaperResponses, handwritten answers (layoutVersion 2)', ()
       const docs = scoredDocs();
       await expect(callV2(docs, [scored(score)])).rejects.toThrow(msg);
       expect(docs[RESP]).toBeUndefined();
+    });
+
+    it('imports a score over the question points as ungraded', async () => {
+      const docs = scoredDocs();
+      await callV2(docs, [scored(4.5)]);
+      expect((docs[RESP].grading as Doc | undefined)?.q2).toBeUndefined();
     });
 
     it('rejects a score on a box the batch printed without a row', async () => {
@@ -1464,9 +1469,8 @@ describe('handleImportPaperResponses, handwritten answers (layoutVersion 2)', ()
         v2Sheet(1, {
           written: [{ questionId: 'q2b', page: 1, state: 'ink', score }],
         });
-      await expect(callV2(docs, [sheet(3)])).rejects.toThrow(
-        'more than the question is worth'
-      );
+      const { docs: over } = await callV2(structuredClone(docs), [sheet(3)]);
+      expect((over[RESP].grading as Doc | undefined)?.q2b).toBeUndefined();
       const { docs: after } = await callV2(docs, [sheet(2)]);
       expect((after[RESP].grading as Doc).q2b).toMatchObject({
         pointsAwarded: 2,
@@ -1499,6 +1503,11 @@ describe('handleImportPaperResponses, handwritten answers (layoutVersion 2)', ()
         gradedAt: NOW + 1,
         paperScore: { scanId: 'scan-2', score: 1 },
       });
+      expect(result.keptWritten).toEqual([]);
+      const q2 = (docs[RESP].answers as Doc[]).find(
+        (a) => a.questionId === 'q2'
+      );
+      expect(q2?.paperScanId).toBe('scan-2');
     });
 
     it("keeps a teacher's override and saves the newer paper score beside it", async () => {
