@@ -4,6 +4,7 @@ import type {
   MaterialDefinition,
   MaterialsConfig,
   MaterialsGlobalConfig,
+  NeedDoPutThenConfig,
   NeedDoPutThenTile,
   WidgetData,
 } from '@/types';
@@ -16,6 +17,7 @@ import { useAuth } from '@/context/useAuth';
 import { useConnectionsEnabled } from '@/hooks/useConnectionsEnabled';
 import { followConnection, followLeaderId } from '@/utils/connectionEngine';
 import { getMaterialMap } from '@/components/widgets/MaterialsWidget/constants';
+import { DEFAULT_NEED_ITEMS } from '../constants';
 
 /** The Materials widget this one Follows, or null. */
 export const followedMaterials = (
@@ -39,6 +41,23 @@ export const materialsToNeedTiles = (
       ? [{ id: m.id, label: m.label, icon: m.icon, color: m.color }]
       : [];
   });
+
+/** Catalog ids whose names match this widget's Need items, so a new Materials widget starts with them. */
+export const materialIdsForNeedItems = (
+  tiles: readonly NeedDoPutThenTile[],
+  map: ReadonlyMap<string, MaterialDefinition>
+): string[] => {
+  const byLabel = new Map<string, string>();
+  for (const m of map.values()) {
+    const key = m.label.trim().toLowerCase();
+    if (!byLabel.has(key)) byLabel.set(key, m.id);
+  }
+  const ids = tiles
+    .filter((t) => t.checked !== false)
+    .map((t) => byLabel.get(t.label.trim().toLowerCase()))
+    .filter((id): id is string => !!id);
+  return [...new Set(ids)];
+};
 
 /** Need items from a Materials widget this one follows, or null when not connected. */
 export const useMaterialsNeedItems = (
@@ -84,6 +103,7 @@ export const useLinkMaterials = (
   );
   const hasBoard = useDashboardCanvasSelector((s) => !!s.activeDashboard);
   const getState = useDashboardCanvasStateGetter();
+  const { featurePermissions, customMaterials } = useAuth();
   const canLink = connectionsOn && !readOnly && !following && hasBoard;
   const link = () => {
     const board = getState().activeDashboard;
@@ -91,10 +111,20 @@ export const useLinkMaterials = (
     const existing = board.widgets.find((w) => w.type === 'materials');
     const leaderId = existing?.id ?? crypto.randomUUID();
     if (!existing) {
+      const map = getMaterialMap(
+        featurePermissions.find((p) => p.widgetType === 'materials')?.config,
+        { teacherMaterials: customMaterials }
+      );
+      const need =
+        (widget.config as NeedDoPutThenConfig).needItems ?? DEFAULT_NEED_ITEMS;
+      const ids = materialIdsForNeedItems(need, map);
       addWidget('materials', {
         id: leaderId,
         x: widget.x + widget.w + 20,
         y: widget.y,
+        ...(ids.length > 0 && {
+          config: { selectedItems: ids, activeItems: ids },
+        }),
       });
     }
     updateDashboard({

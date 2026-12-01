@@ -13,7 +13,7 @@ import {
   useIsWidgetSelected,
 } from '@/context/dashboardCanvasStore';
 import { WidgetLayout } from '@/components/widgets/WidgetLayout';
-import { tourAttr, type TourAnchorId } from '@/config/tourAnchors';
+import { tourAttr } from '@/config/tourAnchors';
 import { getFontClass, hexToRgba } from '@/utils/styles';
 import { resolveTextPresetMultiplier } from '@/config/widgetAppearance';
 import {
@@ -39,14 +39,17 @@ import { useMaterialsNeedItems } from './useMaterialsNeedItems';
 
 const MAX_STEPS = 12;
 
-type Look = 'accent' | 'neutral' | 'band';
-
-const SHOW_ANCHORS: Record<NeedDoPutThenSectionId, TourAnchorId> = {
-  need: 'need-do-put-then.show-need',
-  do: 'need-do-put-then.show-do',
-  put: 'need-do-put-then.show-put',
-  then: 'need-do-put-then.show-then',
-};
+const showAnchor = (
+  id: NeedDoPutThenSectionId,
+  widgetId: string,
+  widgetType: string
+) =>
+  ({
+    need: tourAttr('need-do-put-then.show-need', widgetId, widgetType),
+    do: tourAttr('need-do-put-then.show-do', widgetId, widgetType),
+    put: tourAttr('need-do-put-then.show-put', widgetId, widgetType),
+    then: tourAttr('need-do-put-then.show-then', widgetId, widgetType),
+  })[id];
 
 type TileKey = 'needItems' | 'putItems' | 'thenItems';
 const TILE_KEY: Record<Exclude<NeedDoPutThenSectionId, 'do'>, TileKey> = {
@@ -115,18 +118,13 @@ export const NeedDoPutThenRedesign: React.FC<{ widget: WidgetData }> = ({
       },
     });
 
-  // TEMP: screenshot options only.
-  const LOOK: Look =
-    (globalThis as unknown as { __ndptLook?: Look }).__ndptLook ?? 'accent';
+  // Titles take the text color and icons stay gray unless the teacher picks a column color.
   const styleFor = (id: NeedDoPutThenSectionId) => {
     const base = resolveSectionStyle(config, id);
-    if (LOOK === 'accent' || base.color) return base;
-    return { ...base, accent: LOOK === 'band' ? base.accent : fontColor };
+    return base.color ? base : { ...base, accent: fontColor };
   };
-  const iconColorFor = (id: NeedDoPutThenSectionId) => {
-    const base = resolveSectionStyle(config, id);
-    return LOOK === 'accent' || base.color ? base.accent : '#64748b';
-  };
+  const iconColorFor = (id: NeedDoPutThenSectionId) =>
+    resolveSectionStyle(config, id).color ?? '#64748b';
 
   const renderBody = (id: NeedDoPutThenSectionId) => {
     const style = styleFor(id);
@@ -139,7 +137,7 @@ export const NeedDoPutThenRedesign: React.FC<{ widget: WidgetData }> = ({
           steps={doItems}
           editing={editing}
           textColor={textColor}
-          numberColor={LOOK === 'accent' ? style.accent : iconColorFor(id)}
+          numberColor={iconColorFor(id)}
           maxSteps={MAX_STEPS}
           onChange={(next) =>
             updateWidget(widget.id, { config: { doItems: next } })
@@ -207,7 +205,6 @@ export const NeedDoPutThenRedesign: React.FC<{ widget: WidgetData }> = ({
                   widgetType={widget.type}
                   sectionId={id}
                   style={styleFor(id)}
-                  band={LOOK === 'band'}
                   editing={editing}
                   canClose={visible.length > 1}
                   onClose={() => toggleSection(id, false)}
@@ -239,7 +236,7 @@ export const NeedDoPutThenRedesign: React.FC<{ widget: WidgetData }> = ({
                 <button
                   key={id}
                   type="button"
-                  {...tourAttr(SHOW_ANCHORS[id], widget.id, widget.type)}
+                  {...showAnchor(id, widget.id, widget.type)}
                   onClick={() => toggleSection(id, true)}
                   className="flex items-center text-slate-500 transition-colors hover:text-slate-800"
                   style={{ gap: '0.3em' }}

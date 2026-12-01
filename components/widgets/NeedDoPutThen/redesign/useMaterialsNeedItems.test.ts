@@ -7,6 +7,7 @@ import type {
 } from '@/types';
 import {
   followedMaterials,
+  materialIdsForNeedItems,
   materialsToNeedTiles,
 } from './useMaterialsNeedItems';
 import { connectionDefFor } from '@/config/widgetConnections';
@@ -73,5 +74,42 @@ describe('followedMaterials', () => {
     expect(connectionDefFor('need-do-put-then')?.follows).toEqual([
       'materials',
     ]);
+  });
+});
+
+describe('materialIdsForNeedItems', () => {
+  it('matches Need items to catalog materials by name, skipping hidden and unknown ones', () => {
+    const map = new Map([
+      [
+        'pencil',
+        { id: 'pencil', label: 'Pencil', icon: 'Pencil', color: '#000' },
+      ],
+      [
+        'chromebook',
+        {
+          id: 'chromebook',
+          label: 'Chromebook',
+          icon: 'Laptop',
+          color: '#000',
+        },
+      ],
+    ]);
+    expect(
+      materialIdsForNeedItems(
+        [
+          { id: 'a', label: 'chromebook ', icon: 'X', color: '#000' },
+          {
+            id: 'b',
+            label: 'Pencil',
+            icon: 'X',
+            color: '#000',
+            checked: false,
+          },
+          { id: 'c', label: 'Glue', icon: 'X', color: '#000' },
+          { id: 'd', label: 'Chromebook', icon: 'X', color: '#000' },
+        ],
+        map
+      )
+    ).toEqual(['chromebook']);
   });
 });

@@ -59,10 +59,11 @@ export const resolveSectionStyle = (
   const s: NeedDoPutThenSectionStyle = config.sections?.[id] ?? {};
   const title =
     typeof s.title === 'string' ? s.title : DEFAULT_SECTION_TITLES[id];
+  const color = s.color === '' ? undefined : s.color;
   return {
     title,
     showTitle: s.showTitle !== false,
-    color: s.color ? s.color : undefined,
-    accent: s.color ? s.color : SECTION_ACCENTS[id],
+    color,
+    accent: color ?? SECTION_ACCENTS[id],
   };
 };

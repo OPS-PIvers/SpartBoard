@@ -15,11 +15,7 @@ import {
   STARTER_ITEMS_PRESET_KEY,
   toStarterItems,
 } from '@/utils/widgetSettingsDefaults';
-import {
-  DEFAULT_SECTION_TITLES,
-  SECTION_ACCENTS,
-  SECTION_ORDER,
-} from './sections';
+import { DEFAULT_SECTION_TITLES, SECTION_ORDER } from './sections';
 
 const translate = (
   ctx: CustomRenderCtx,
@@ -92,7 +88,7 @@ const SectionRow: React.FC<{
           hideLabel
           presets={FONT_COLOR_PRESETS}
           value={style.color}
-          fallback={SECTION_ACCENTS[id]}
+          fallback={(ctx.config as NeedDoPutThenConfig).fontColor ?? '#1e293b'}
           onChange={(hex) => write({ color: hex })}
           onClear={() => write({ color: undefined })}
           clearLabel={translate(ctx, 'defaultColor')}

@@ -2,18 +2,23 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Package, Plus, X } from 'lucide-react';
 import type { NeedDoPutThenSectionId, NeedDoPutThenTile } from '@/types';
 import { getNamedLucideIcon } from '@/utils/lucideIconMap';
-import { tourAttr, type TourAnchorId } from '@/config/tourAnchors';
+import { tourAttr } from '@/config/tourAnchors';
 import type { ResolvedSectionStyle } from './sections';
 import { InlineIconMenu } from './InlineIconMenu';
 
 const ICON_SIZE = '1.15em';
 
-const ADD_ANCHORS: Record<NeedDoPutThenSectionId, TourAnchorId> = {
-  need: 'need-do-put-then.add-need',
-  do: 'need-do-put-then.add-do',
-  put: 'need-do-put-then.add-put',
-  then: 'need-do-put-then.add-then',
-};
+const addAnchor = (
+  id: NeedDoPutThenSectionId,
+  widgetId: string,
+  widgetType: string
+) =>
+  ({
+    need: tourAttr('need-do-put-then.add-need', widgetId, widgetType),
+    do: tourAttr('need-do-put-then.add-do', widgetId, widgetType),
+    put: tourAttr('need-do-put-then.add-put', widgetId, widgetType),
+    then: tourAttr('need-do-put-then.add-then', widgetId, widgetType),
+  })[id];
 const CONTROL_SIZE = '0.95em';
 
 const newId = () =>
@@ -49,7 +54,6 @@ interface ColumnShellProps {
   note?: string;
   rowCount: number;
   divider: boolean;
-  band?: boolean;
   /** Last column: keep the close button clear of the corner resize grip. */
   last?: boolean;
   children: React.ReactNode;
@@ -67,7 +71,6 @@ export const ColumnShell: React.FC<ColumnShellProps> = ({
   note,
   rowCount,
   divider,
-  band = false,
   last = false,
   children,
 }) => {
@@ -85,14 +88,10 @@ export const ColumnShell: React.FC<ColumnShellProps> = ({
     >
       {showHeader && (
         <header
-          className="flex shrink-0 items-center rounded-lg"
+          className="flex shrink-0 items-center"
           style={{
             gap: '0.3em',
             ...(last && editing && canClose && { paddingRight: 18 }),
-            ...(band && {
-              background: `${style.accent}14`,
-              padding: '0.2em 0.45em',
-            }),
           }}
         >
           {style.showTitle &&
@@ -190,7 +189,7 @@ const RowInput: React.FC<RowInputProps> = ({
       }
     }}
     className="min-w-0 flex-1 resize-none bg-transparent leading-snug outline-none placeholder:text-slate-400 focus:underline focus:decoration-slate-300 focus:underline-offset-4"
-    style={{ color, fieldSizing: 'content' } as React.CSSProperties}
+    style={{ color, fieldSizing: 'content' }}
   />
 );
 
@@ -365,7 +364,7 @@ export const TileList: React.FC<TileListProps> = ({
           <AddRow
             label="Add"
             onClick={() => insertAfter(items.length - 1)}
-            anchor={tourAttr(ADD_ANCHORS[sectionId], widgetId, widgetType)}
+            anchor={addAnchor(sectionId, widgetId, widgetType)}
           />
         </li>
       )}
@@ -468,7 +467,7 @@ export const StepList: React.FC<StepListProps> = ({
           <AddRow
             label="Add step"
             onClick={() => insertAfter(steps.length - 1)}
-            anchor={tourAttr(ADD_ANCHORS.do, widgetId, widgetType)}
+            anchor={addAnchor('do', widgetId, widgetType)}
           />
         </li>
       )}
