@@ -299,6 +299,7 @@ var WIDGET_DEFAULTS = {
       format24: true,
       showSeconds: true,
       fontFamily: 'global',
+      clockFace: 'digital',
       clockStyle: 'modern',
       themeColor: '#1e293b',
       glow: false,

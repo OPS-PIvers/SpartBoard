@@ -388,6 +388,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'assign-students.option': ['library.assign-stepper'],
     'assign-students.all': ['library.assign-stepper'],
     'assign-students.clear': ['library.assign-stepper'],
+    'assign-students.done': ['library.assign-stepper'],
     'sharing.plc-toggle': ['library.assign-stepper'],
     'sharing.plc-select': ['library.assign-stepper'],
     'flashcards-check.strict': ['library.flashcards.assign'],

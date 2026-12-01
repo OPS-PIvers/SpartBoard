@@ -308,6 +308,11 @@ export const SETTINGS_FIELD_LIST: Readonly<
       label: 'Display',
     },
     {
+      anchor: 'settings.field:clock#clockFace',
+      label: 'Clock Face',
+      kind: 'segmented',
+    },
+    {
       anchor: 'settings.field:clock#clockStyle',
       label: 'Display Style',
       kind: 'segmented',

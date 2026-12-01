@@ -45,6 +45,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'class-read-aloud',
   'class-student-page',
   'claude-connector',
+  'clock-analog-face',
   'course-agenda',
   'dashboard-import',
   'dashboard-layout',
