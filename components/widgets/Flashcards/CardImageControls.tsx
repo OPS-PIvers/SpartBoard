@@ -3,7 +3,6 @@ import { ImagePlus, Loader2, Trash2 } from 'lucide-react';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { ImageLightbox } from '@/components/common/ImageLightbox';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
-import { useAuth } from '@/context/useAuth';
 import type { CardImageState, CardImageUploader } from './useCardImage';
 
 const ICON = { width: 'min(15px, 4cqmin)', height: 'min(15px, 4cqmin)' };
@@ -37,8 +36,6 @@ export const CardImageButton: React.FC<ButtonProps> = ({
 }) => {
   const input = useRef<HTMLInputElement>(null);
   const [previewing, setPreviewing] = useState(false);
-  const { canAccessFeature } = useAuth();
-  const unifiedPicker = canAccessFeature('unified-image-picker');
   const anchor =
     side === 'term'
       ? tourFieldAttr('flashcards.card-term-image', 'flashcards', fieldKey)
@@ -92,7 +89,7 @@ export const CardImageButton: React.FC<ButtonProps> = ({
   const buttonClassName = `rounded-lg hover:bg-slate-100 hover:text-slate-700 disabled:cursor-wait ${
     image.failed ? 'text-rose-600' : 'text-slate-400'
   }`;
-  if (unifiedPicker && upload && !image.uploading) {
+  if (upload && !image.uploading) {
     return (
       <ImagePicker
         layout="button"

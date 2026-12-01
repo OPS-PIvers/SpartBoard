@@ -1,7 +1,6 @@
 // Written box controls (page count, paper type, image) shared by Assign on paper and the assign stepper.
 import React from 'react';
 import { ChevronDown } from 'lucide-react';
-import { tourFieldAttr } from '@/config/tourAnchors';
 import type { PaperBoxSize, PaperBoxStyle, PaperSheetStimulus } from '@/types';
 import {
   PAPER_BOX_LINES,
@@ -11,6 +10,11 @@ import {
   paperBoxPages,
   paperBoxSizeForPages,
 } from '@/utils/paperWritten';
+
+/** Tour tags for each control; the caller names the ids so each dialog keeps its own surface. */
+export type BoxTourAttrs = (
+  part: 'size' | 'style' | 'image' | 'pages' | 'lines'
+) => Record<string, string>;
 
 const BOX_SIZE_OPTIONS = [
   { value: 'S', label: `Short answer (${PAPER_BOX_LINES.S} lines)` },
@@ -62,8 +66,8 @@ export const BoxImageSelect: React.FC<{
   /** Omit to offer only the quiz's own images. */
   onUpload?: () => void;
   ariaLabel: string;
-  anchor: string;
-}> = ({ image, quizImages, onPick, onUpload, ariaLabel, anchor }) => {
+  tour: BoxTourAttrs;
+}> = ({ image, quizImages, onPick, onUpload, ariaLabel, tour }) => {
   const options =
     image && !quizImages.some((q) => q.id === image.id)
       ? [image, ...quizImages]
@@ -72,7 +76,7 @@ export const BoxImageSelect: React.FC<{
     <MenuSelect className="min-w-0 max-w-[12rem] shrink">
       <select
         aria-label={ariaLabel}
-        {...tourFieldAttr('quiz-print.written-box-image', 'quiz', anchor)}
+        {...tour('image')}
         value={image?.id ?? ''}
         onChange={(e) => {
           if (e.target.value === UPLOAD_BOX_IMAGE) return onUpload?.();
@@ -99,12 +103,12 @@ export const BoxStyleSelect: React.FC<{
   /** False leaves out Custom image. */
   allowImage?: boolean;
   ariaLabel: string;
-  anchor: string;
-}> = ({ style, onChange, allowImage = true, ariaLabel, anchor }) => (
+  tour: BoxTourAttrs;
+}> = ({ style, onChange, allowImage = true, ariaLabel, tour }) => (
   <MenuSelect className="shrink-0">
     <select
       aria-label={ariaLabel}
-      {...tourFieldAttr('quiz-print.written-box-style', 'quiz', anchor)}
+      {...tour('style')}
       value={style}
       onChange={(e) => {
         const next = BOX_STYLE_OPTIONS.find((o) => o.value === e.target.value);
@@ -128,17 +132,17 @@ export const BoxSizeSelect: React.FC<{
   size: PaperBoxSize;
   onChange: (size: PaperBoxSize) => void;
   ariaLabel: string;
-  anchor: string;
+  tour: BoxTourAttrs;
   /** Most pages a box can take; 1 hides the page count. */
   maxPages?: number;
-}> = ({ size, onChange, ariaLabel, anchor, maxPages = 1 }) => {
+}> = ({ size, onChange, ariaLabel, tour, maxPages = 1 }) => {
   const option = boxSizeOption(size);
   return (
     <div className="flex max-w-full flex-wrap items-center gap-2">
       <MenuSelect className="shrink-0">
         <select
           aria-label={ariaLabel}
-          {...tourFieldAttr('quiz-print.written-box-size', 'quiz', anchor)}
+          {...tour('size')}
           value={option}
           onChange={(e) => {
             const next = e.target.value;
@@ -162,7 +166,7 @@ export const BoxSizeSelect: React.FC<{
           <input
             type="number"
             aria-label={`${ariaLabel}, pages`}
-            {...tourFieldAttr('quiz-print.written-box-pages', 'quiz', anchor)}
+            {...tour('pages')}
             min={1}
             max={Math.max(maxPages, paperBoxPages(size))}
             value={paperBoxPages(size)}
@@ -186,7 +190,7 @@ export const BoxSizeSelect: React.FC<{
           <input
             type="number"
             aria-label={`${ariaLabel}, lines`}
-            {...tourFieldAttr('quiz-print.written-box-lines', 'quiz', anchor)}
+            {...tour('lines')}
             min={PAPER_CUSTOM_MIN_LINES}
             max={PAPER_CUSTOM_MAX_LINES}
             value={paperBoxLines(size)}

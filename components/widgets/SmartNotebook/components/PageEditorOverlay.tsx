@@ -27,7 +27,6 @@ import {
   Square,
   Trash2,
   Type,
-  Upload,
   X,
 } from 'lucide-react';
 import { NotebookObjectLink, NotebookSection } from '@/types';
@@ -52,7 +51,6 @@ import { LinkTargetPicker } from './LinkTargetPicker';
 import { ReorderPageControl } from './ReorderPageControl';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
-import { useAuth } from '@/context/useAuth';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 
 interface PageEditorOverlayProps {
@@ -1205,9 +1203,6 @@ const BackgroundPicker: React.FC<{
   const [color, setColor] = useState<string>(BACKGROUND_COLORS[0]);
   const [pattern, setPattern] = useState<'lines' | 'grid' | 'dots'>('grid');
   const [imageDataUrl, setImageDataUrl] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const { canAccessFeature } = useAuth();
-  const unifiedPicker = canAccessFeature('unified-image-picker');
 
   // Focus stays in the dialog so a paste reaches the image picker.
   useEffect(() => {
@@ -1221,14 +1216,6 @@ const BackgroundPicker: React.FC<{
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [onClose]);
-
-  const handleFile = (file: File) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') setImageDataUrl(reader.result);
-    };
-    reader.readAsDataURL(file);
-  };
 
   const apply = () => {
     if (mode === 'color') onApply({ kind: 'color', color });
@@ -1450,7 +1437,7 @@ const BackgroundPicker: React.FC<{
               </div>
             </div>
           )}
-          {mode === 'image' && unifiedPicker && (
+          {mode === 'image' && (
             <ImagePicker
               value={imageDataUrl ?? undefined}
               tourScope={{ type: 'smartNotebook', field: 'background' }}
@@ -1464,60 +1451,6 @@ const BackgroundPicker: React.FC<{
               onChange={setImageDataUrl}
               onRemove={() => setImageDataUrl(null)}
             />
-          )}
-          {mode === 'image' && !unifiedPicker && (
-            <div className="flex flex-col items-center">
-              {/* no-tour-anchor: hidden file input; the background image button opens it */}
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) handleFile(file);
-                }}
-              />
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                {...tourTypeAttr(
-                  'smart-notebook.background-image',
-                  'smartNotebook'
-                )}
-                className="flex items-center bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-xl transition-colors"
-                style={{
-                  padding: 'min(10px, 2.5cqmin) min(20px, 4cqmin)',
-                  gap: 'min(8px, 2cqmin)',
-                }}
-              >
-                <Upload
-                  style={{
-                    width: 'min(16px, 4cqmin)',
-                    height: 'min(16px, 4cqmin)',
-                  }}
-                />
-                <span
-                  className="font-bold uppercase tracking-tight"
-                  style={{ fontSize: 'min(12px, 3cqmin)' }}
-                >
-                  Choose image
-                </span>
-              </button>
-              {imageDataUrl && (
-                <img
-                  src={imageDataUrl}
-                  alt="Background preview"
-                  className="rounded-xl border border-slate-200"
-                  style={{
-                    marginTop: 'min(16px, 3.5cqmin)',
-                    maxWidth: '100%',
-                    maxHeight: '200px',
-                    objectFit: 'contain',
-                  }}
-                />
-              )}
-            </div>
           )}
         </div>
 

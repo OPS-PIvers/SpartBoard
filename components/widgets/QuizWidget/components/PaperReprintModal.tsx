@@ -1,6 +1,8 @@
 // Print response sheets again for a Paper assignment: the same seats, so a lost sheet still imports as its student.
 
 import { promptLabel } from '@/utils/quizPromptText';
+import { plainPromptText } from '@/utils/promptMath';
+import { choicePictureFields } from '@/utils/quizAnswerImages';
 import React, { useMemo, useState } from 'react';
 import { AlertTriangle, Check, Printer } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
@@ -355,11 +357,13 @@ export const PaperStacksReprintDialog: React.FC<ReprintDialogProps> = ({
               questionTexts: sheetQuestions.map((q) => {
                 const tr = translation?.questions[q.id];
                 const stimulus = forSet?.rows.get(q.id);
+                const english = batch.choiceOrder?.[q.id] ?? [];
                 return {
-                  text: tr?.text?.trim() ? tr.text : promptLabel(q),
-                  choices: (batch.choiceOrder?.[q.id] ?? []).map(
-                    (c) => tr?.choices?.[c] ?? c
+                  text: plainPromptText(
+                    tr?.text?.trim() ? tr.text : promptLabel(q)
                   ),
+                  choices: english.map((c) => tr?.choices?.[c] ?? c),
+                  ...choicePictureFields(q, english),
                   ...(stimulus ? { stimulus } : {}),
                 };
               }),

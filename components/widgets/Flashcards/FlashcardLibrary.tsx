@@ -70,7 +70,7 @@ interface FlashcardLibraryProps {
   onShare: (set: FlashcardSet) => void;
   onAssign: (set: FlashcardSet) => void;
   onDelete: (set: FlashcardSet) => void;
-  /** Given only when the library-duplicate-more flag is on. */
+  /** Left out inside a share view. */
   onDuplicate?: (set: FlashcardSet) => void;
   isDuplicating?: (id: string) => boolean;
   /** The widget's delete path for the folder delete dialog's "delete everything" choice. */

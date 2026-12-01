@@ -384,7 +384,7 @@ export function publishBlockers(
   if (steps.every(isMessageStep)) out.push({ kind: 'no-target' });
   for (const step of steps) {
     if (isMessageStep(step)) {
-      if (!step.label?.trim() && !step.text?.trim())
+      if (!step.text?.trim())
         out.push({ kind: 'empty-message', stepId: step.id });
     } else if (!step.web) {
       out.push({ kind: 'not-web', stepId: step.id });

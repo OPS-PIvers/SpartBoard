@@ -103,6 +103,25 @@ describe('useWebTourCheck', () => {
     ).toEqual({ s1: '' });
   });
 
+  it('does not start a check on an extension too old for Message steps or site switches', async () => {
+    const { handlers, hook } = setup();
+    const withMessage: GuidedLearningSet = {
+      ...tour,
+      steps: [
+        { ...tour.steps[0], id: 'm', message: true, web: undefined },
+        ...tour.steps,
+      ],
+    };
+    await act(() => hook.result.current.start(withMessage, 13));
+    expect(ext.startWebTour).not.toHaveBeenCalled();
+    expect(handlers.onStart).not.toHaveBeenCalled();
+    expect(handlers.onStatus).toHaveBeenCalledWith(
+      'This tour needs a newer version of the SpartBoard extension.'
+    );
+    await act(() => hook.result.current.start(withMessage, 14));
+    expect(ext.startWebTour).toHaveBeenCalledTimes(1);
+  });
+
   it('starts a check run with its own id and drops messages from other runs', async () => {
     const { handlers, hook } = setup();
     await act(() => hook.result.current.start(tour));

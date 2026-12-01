@@ -156,6 +156,22 @@ describe('Schoology worker', () => {
     expect(failing.deps.openTab).toHaveBeenCalledOnce();
   });
 
+  it('opens a new tab instead of reloading a PLC or gradebook page that is loading', async () => {
+    const plc = {
+      id: 7,
+      windowId: 2,
+      origin: 'http://localhost:3000',
+      path: '/plc/abc',
+      ready: false,
+    };
+    const { deps, worker } = setup({ boardTabs: () => Promise.resolve([plc]) });
+    await worker.openReview();
+    expect(deps.navigate).not.toHaveBeenCalled();
+    expect(deps.openTab).toHaveBeenCalledWith(
+      'http://localhost:3000/?schoologyImport=1'
+    );
+  });
+
   it('focuses a tab already showing the review instead of opening another', async () => {
     const shown = {
       id: 7,

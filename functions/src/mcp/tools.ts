@@ -1,10 +1,5 @@
 // MCP tool definitions for the Claude connector (plan: "Tools", PR 1).
-import {
-  PICTURE_TOOLS,
-  applyCardPictures,
-  picturesOn,
-  registerPictureTools,
-} from './pictureUploads';
+import { applyCardPictures, registerPictureTools } from './pictureUploads';
 import * as admin from '../firebaseAdmin';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
@@ -202,7 +197,7 @@ const pictureRef = z
   );
 const cardInput = z.object({
   term: z.string().min(1).max(MAX_TERM),
-  definition: z.string().min(1).max(MAX_DEFINITION),
+  definition: z.string().max(MAX_DEFINITION),
   term_picture: pictureRef,
   definition_picture: pictureRef,
 });
@@ -878,16 +873,14 @@ const RESULTS_ONLY_TOOLS = ['get_mini_app_results_summary'] as const;
 export async function hiddenToolsFor(
   ctx: ToolContext
 ): Promise<ReadonlySet<string>> {
-  const [admin, resultsOn, pictures, writing] = await Promise.all([
+  const [admin, resultsOn, writing] = await Promise.all([
     isAdmin(ctx).catch(() => false),
     miniAppResultsOn(ctx).catch(() => false),
-    picturesOn(ctx).catch(() => false),
     writingOn(ctx).catch(() => false),
   ]);
   return new Set([
     ...(admin ? [] : [...ADMIN_ONLY_TOOLS, ...WEB_TOUR_TOOLS]),
     ...(resultsOn ? [] : RESULTS_ONLY_TOOLS),
-    ...(pictures ? [] : PICTURE_TOOLS),
     ...(writing ? [] : WRITING_TOOLS),
   ]);
 }

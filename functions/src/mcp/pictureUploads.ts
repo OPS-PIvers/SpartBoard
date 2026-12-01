@@ -4,7 +4,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
-import { PICTURE_UPLOAD_FEATURE_ID, publicOrigin } from './config';
+import { publicOrigin } from './config';
 import { ToolError, type ToolContext } from './activity';
 import { grantRef } from './grants';
 import { isDeactivatedOperatorMember } from './eligibility';
@@ -42,11 +42,6 @@ const EXTENSIONS: Record<string, string> = {
   'image/webp': 'webp',
 };
 
-export const PICTURE_TOOLS = [
-  'start_picture_upload',
-  'list_uploaded_pictures',
-] as const;
-
 const hashOf = (ticket: string) =>
   createHash('sha256').update(ticket).digest('hex');
 
@@ -70,26 +65,8 @@ export const pictureUploadUrl = (): string => {
 export const hostingUploadUrl = (): string =>
   `${publicOrigin()}/mcp/picture-uploads`;
 
-export async function picturesOn(ctx: ToolContext): Promise<boolean> {
-  const { isGlobalFeatureGranted } = await import('../featureGrant');
-  return isGlobalFeatureGranted(
-    ctx.db,
-    PICTURE_UPLOAD_FEATURE_ID,
-    ctx.email,
-    ctx.uid
-  );
-}
-
-export async function assertPicturesOn(ctx: ToolContext): Promise<void> {
-  if (!(await picturesOn(ctx)))
-    throw new ToolError(
-      'Picture uploads through Claude are not turned on for this account yet.'
-    );
-}
-
 /** A ticket, good for 30 minutes, for posting pictures into this teacher's Drive. */
 export async function issueUploadTicket(ctx: ToolContext, now = Date.now()) {
-  await assertPicturesOn(ctx);
   // Fails early with the reconnect message when SpartBoard can't reach their Drive.
   await driveTokenFor(ctx.uid);
   const ticket = randomBytes(32).toString('base64url');
@@ -169,8 +146,7 @@ export async function savePictureUpload(
   if (
     !grant.exists ||
     grant.get('revokedAt') != null ||
-    (await isDeactivatedOperatorMember(db, ctx.email)) ||
-    !(await picturesOn(ctx))
+    (await isDeactivatedOperatorMember(db, ctx.email))
   )
     return {
       status: 403,
@@ -270,7 +246,6 @@ export async function checkPictures(
   maxBytes = MAX_UPLOAD_BYTES
 ): Promise<PictureDoc[]> {
   if (refs.length === 0) return [];
-  await assertPicturesOn(ctx);
   if (refs.length > MAX_PICTURES_PER_CALL)
     throw new ToolError(
       `Add at most ${MAX_PICTURES_PER_CALL} pictures per call. Send the rest in another call.`
@@ -364,7 +339,6 @@ export function registerPictureTools(server: McpServer, ctx: ToolContext) {
     async ({ show_pictures }): Promise<CallToolResult> => {
       const images: { ref: string; data: string; mimeType: string }[] = [];
       const result = await run('list_uploaded_pictures', ctx, async () => {
-        await assertPicturesOn(ctx);
         const pictures = await listPictures(ctx);
         if (show_pictures) {
           const token = await driveTokenFor(ctx.uid);
@@ -439,13 +413,6 @@ export async function applyCardPictures(
   });
   if (wanted.length === 0 && clears.length === 0)
     return () => Promise.resolve();
-  if (!(await picturesOn(ctx))) {
-    // With pictures off, Claude never edits pictures, so a clear is ignored.
-    if (wanted.length === 0) return () => Promise.resolve();
-    throw new ToolError(
-      'Card pictures are not turned on for this account yet.'
-    );
-  }
   clears.forEach((c) => delete cards[c.card][`${c.side}ImageUrl`]);
   if (wanted.length === 0) return () => Promise.resolve();
   const token = await driveTokenFor(ctx.uid);

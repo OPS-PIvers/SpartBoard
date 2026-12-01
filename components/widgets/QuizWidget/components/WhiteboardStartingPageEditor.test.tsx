@@ -1,12 +1,6 @@
 import React, { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import type {
   WhiteboardPlacedImage,
   WhiteboardStartingImage,
@@ -23,6 +17,13 @@ import {
   strokeHit,
   withEdits,
 } from './whiteboardStartingPageEdit';
+
+vi.mock('@/hooks/useGooglePicker', () => ({
+  useGooglePicker: () => ({ openPicker: vi.fn(), isConnected: true }),
+}));
+vi.mock('@/hooks/useGoogleDrive', () => ({
+  useGoogleDrive: () => ({ getDriveFileAsBlob: vi.fn() }),
+}));
 
 const IMG: WhiteboardStartingImage = {
   driveFileId: 'f1',
@@ -112,57 +113,7 @@ const InsertHarness: React.FC<{
   );
 };
 
-const fileInput = () =>
-  document.querySelector<HTMLInputElement>('input[type="file"]');
-
 describe('WhiteboardInsertImageModal', () => {
-  it('uploads several chosen files and shows a thumbnail for each', async () => {
-    const upload = vi.fn((file: File) =>
-      Promise.resolve({ ...IMG, driveFileId: file.name.replace('.png', '') })
-    );
-    const spy = vi.fn();
-    render(<InsertHarness upload={upload} spy={spy} />);
-    expect(screen.getByText('Choose files')).toBeInTheDocument();
-    expect(
-      screen.getByText('Drop images here, or press Ctrl+V to paste.')
-    ).toBeInTheDocument();
-    const input = fileInput();
-    expect(input?.multiple).toBe(true);
-    act(() => {
-      fireEvent.change(input as HTMLInputElement, {
-        target: {
-          files: [
-            new File(['a'], 'a.png', { type: 'image/png' }),
-            new File(['t'], 'notes.txt', { type: 'text/plain' }),
-            new File(['b'], 'b.png', { type: 'image/png' }),
-          ],
-        },
-      });
-    });
-    await waitFor(() => expect(spy).toHaveBeenCalledTimes(2));
-    expect(upload).toHaveBeenCalledTimes(2);
-    const last = spy.mock.calls[1][0] as WhiteboardPlacedImage[];
-    expect(last.map((i) => i.driveFileId)).toEqual(['a', 'b']);
-    expect(last[1].x - last[0].x).toBe(48);
-    expect(
-      screen.getByRole('button', { name: 'Remove image 2' })
-    ).toBeInTheDocument();
-  });
-
-  it('adds a pasted image', async () => {
-    const upload = vi.fn(() => Promise.resolve(IMG));
-    const spy = vi.fn();
-    render(<InsertHarness upload={upload} spy={spy} />);
-    const paste = new Event('paste', { bubbles: true, cancelable: true });
-    Object.defineProperty(paste, 'clipboardData', {
-      value: { files: [new File(['a'], 'a.png', { type: 'image/png' })] },
-    });
-    act(() => {
-      document.dispatchEvent(paste);
-    });
-    await waitFor(() => expect(spy).toHaveBeenCalledTimes(1));
-  });
-
   it('removes one image and stops adding at six', () => {
     const six = Array.from({ length: 6 }, (_, i) => ({
       ...IMG,
@@ -175,14 +126,13 @@ describe('WhiteboardInsertImageModal', () => {
     const spy = vi.fn();
     render(<InsertHarness initial={six} upload={vi.fn()} spy={spy} />);
     expect(screen.getByText('Up to 6 images.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Choose files' })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Remove image 3' }));
     expect(
       (spy.mock.calls[0][0] as WhiteboardPlacedImage[]).map(
         (i) => i.driveFileId
       )
     ).toEqual(['f0', 'f1', 'f3', 'f4', 'f5']);
-    expect(screen.getByRole('button', { name: 'Choose files' })).toBeEnabled();
+    expect(screen.queryByText('Up to 6 images.')).toBeNull();
   });
 });
 

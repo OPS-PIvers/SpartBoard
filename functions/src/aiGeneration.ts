@@ -55,7 +55,6 @@ interface AIData {
     | 'instructional-routine'
     | 'ocr'
     | 'quiz'
-    | 'blooms-ai'
     | 'flashcards'
     | 'video-activity-recommend';
   prompt?: string;
@@ -382,7 +381,6 @@ export function specificFeatureIdFor(
     case 'flashcards':
       return 'flashcards-ai';
     case 'quiz':
-    case 'blooms-ai':
     case 'dashboard-layout':
     case 'instructional-routine':
       return genType;
@@ -1189,15 +1187,6 @@ Worked example (flashcards app with a "Done" button):
           systemPrompt: buildFlashcardsPrompt(flashcardDraftCount(data?.count)),
           userPrompt: `Topic: <topic>${sanitizedUserInput}</topic>`,
         }),
-        'blooms-ai': () => ({
-          systemPrompt: `
-          You are an expert instructional designer specializing in Bloom's Taxonomy.
-          Generate clear, practical, classroom-ready content for the requested cognitive level and topic.
-          Format your response as a readable bulleted list using plain text (not markdown).
-          Keep each item concise (one sentence). Output ONLY the list, no preamble or closing.
-          `,
-          userPrompt: sanitizedUserInput,
-        }),
         'video-activity-recommend': () => ({
           systemPrompt: `
 You are an expert classroom instructional designer recommending YouTube videos for K-12 teachers building Video Activity assignments. The teacher will provide a topic, learning objective, or grade-level description in the <topic> tags. Recommend a SINGLE high-quality, classroom-appropriate YouTube video that fits the topic.
@@ -1272,9 +1261,7 @@ Output JSON ONLY in this exact shape:
         integration: genType as AIData['type'],
         claudeTimeoutMs: 180_000,
         parts,
-        // blooms-ai returns plain text; all other types return JSON
-        responseMimeType:
-          genType === 'blooms-ai' ? 'text/plain' : 'application/json',
+        responseMimeType: 'application/json',
         ...(responseSchema ? { responseSchema } : {}),
       });
 
@@ -1282,11 +1269,6 @@ Output JSON ONLY in this exact shape:
 
       if (!text) {
         throw new Error('Empty response from AI');
-      }
-
-      // blooms-ai returns plain text — wrap in { text } for the generic callAI client
-      if (genType === 'blooms-ai') {
-        return { text, _modelConfigUsedFallback: geminiConfig.usedFallback };
       }
 
       const parsed = parseGeminiJson<Record<string, unknown>>(text);

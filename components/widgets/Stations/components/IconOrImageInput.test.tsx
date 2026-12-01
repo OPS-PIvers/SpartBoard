@@ -2,14 +2,12 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { IconOrImageInput } from './IconOrImageInput';
 
-const flags = { picker: true };
 const uploadSticker = vi.fn();
 const deleteFile = vi.fn();
 vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({
     user: { uid: 'u1' },
-    canAccessFeature: (id: string) =>
-      id === 'unified-image-picker' && flags.picker,
+    canAccessFeature: () => false,
   }),
 }));
 vi.mock('@/context/useDashboard', () => ({
@@ -30,7 +28,6 @@ const props = { widgetId: 'w1', widgetType: 'stations', fieldKey: 's1' };
 
 describe('Stations IconOrImageInput image tab', () => {
   beforeEach(() => {
-    flags.picker = true;
     uploadSticker.mockReset();
     deleteFile.mockReset().mockResolvedValue(undefined);
   });
@@ -75,16 +72,6 @@ describe('Stations IconOrImageInput image tab', () => {
         'https://lh3.googleusercontent.com/d/old'
       )
     );
-  });
-
-  it('keeps the old upload box when the flag is off', () => {
-    flags.picker = false;
-    render(
-      <IconOrImageInput {...props} imageUrl={undefined} onChange={vi.fn()} />
-    );
-    fireEvent.click(screen.getByText('Image'));
-    expect(screen.getByText('Upload or paste image')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Google Drive' })).toBeNull();
   });
 
   it('gives a paste to the station it lands in, not the first one in the drawer', async () => {

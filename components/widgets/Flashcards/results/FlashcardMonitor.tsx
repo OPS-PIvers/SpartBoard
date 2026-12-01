@@ -36,6 +36,7 @@ import { relativeTime } from './resultsFormat';
 import { STUCK_THRESHOLD_MS } from '@/components/widgets/QuizWidget/components/monitor/monitorUtils';
 import {
   RosterRowMenu,
+  RosterScorePill,
   RosterToolbar,
 } from '@/components/widgets/QuizWidget/components/monitor/RosterParts';
 import type { MonitorRosterPrefs } from '@/components/widgets/QuizWidget/components/monitor/rosterStyles';
@@ -146,15 +147,6 @@ const emptyBuckets = <T,>(): Record<BucketKey, T[]> => ({
   inProgress: [],
   done: [],
 });
-
-const PercentPill: React.FC<{ percent: number }> = ({ percent }) => (
-  <span
-    className="rounded-full bg-brand-blue-lighter font-sans font-semibold tabular-nums text-brand-blue-dark"
-    style={{ ...text.sub, padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)' }}
-  >
-    {Math.round(percent)}%
-  </span>
-);
 
 const EmptyLine: React.FC<{ message: string }> = ({ message }) => (
   <p
@@ -356,7 +348,10 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
             className="flex shrink-0 items-center"
             style={{ gap: 'min(6px, 1.5cqmin)' }}
           >
-            <PercentPill percent={row.masteredPercent} />
+            <RosterScorePill
+              score={Math.round(row.masteredPercent)}
+              suffix="%"
+            />
             <RosterRowMenu
               ariaLabel={`Actions for ${name}`}
               triggerAnchor={tourFieldAttr(
