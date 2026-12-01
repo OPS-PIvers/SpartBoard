@@ -41,7 +41,7 @@ const ctx = (config: Partial<RandomConfig>): CustomRenderCtx => ({
   },
   widget: { id: 'random-1' } as WidgetData,
   isAdmin: false,
-  canAccessFeature: () => true,
+  canAccessFeature: (id: string) => id !== 'group-maker-looks',
   t: (key: string) => key,
   updateConfig: vi.fn(),
   id: 'field',

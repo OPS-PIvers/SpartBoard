@@ -9,6 +9,12 @@ import { tourFieldAttr } from '@/config/tourAnchors';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { isEscapeFromWidgetInput } from '@/utils/domHelpers';
 import { isImeComposing } from '@/utils/imeComposing';
+import {
+  LIGHT_GROUP_COLORS,
+  defaultGroupLook,
+  isPlainGroupName,
+} from './groupNames';
+import { chipMeasurer, groupChipFit } from './groupChipFit';
 
 interface RandomGroupsProps {
   displayResult: string | string[] | string[][] | RandomGroup[] | null;
@@ -23,6 +29,12 @@ interface RandomGroupsProps {
   onRenameGroup?: (groupId: string, newName: string) => void;
   /** Persist a new color for a group's header band. */
   onChangeGroupColor?: (groupId: string, color: string | null) => void;
+  /** Give each group its own default color and animal name. */
+  groupLooks?: boolean;
+  /** The Display name setting, applied to each chip's text. */
+  formatName?: (name: string) => string;
+  /** Window text size multiplier (resolveBaseTextScale). */
+  textScale?: number;
 }
 
 const computeColumnCount = (
@@ -92,6 +104,8 @@ interface GroupDropZoneProps {
   groupNumber: number;
   /** Tailwind class for the header band background (e.g. 'bg-blue-500'). */
   headerColorClass: string;
+  /** Header color with no teacher override. */
+  defaultColorClass: string;
   children: React.ReactNode;
   editable: boolean;
   /** When provided AND editable, the title becomes renamable. */
@@ -105,6 +119,7 @@ const GroupDropZone: React.FC<GroupDropZoneProps> = ({
   groupName,
   groupNumber,
   headerColorClass,
+  defaultColorClass,
   children,
   editable,
   onRename,
@@ -252,7 +267,11 @@ const GroupDropZone: React.FC<GroupDropZoneProps> = ({
           overflow:hidden on the card — which would clip the color-picker
           popover beyond the card edge. */}
       <div
-        className={`${headerColorClass} text-white flex items-center shrink-0 relative rounded-t-[calc(0.75rem-1px)]`}
+        className={`${headerColorClass} ${
+          LIGHT_GROUP_COLORS.has(headerColorClass)
+            ? 'text-slate-900'
+            : 'text-white'
+        } flex items-center shrink-0 relative rounded-t-[calc(0.75rem-1px)]`}
         style={{
           padding: 'clamp(2px, 0.8cqmin, 6px) clamp(6px, 2cqmin, 12px)',
           gap: 'clamp(4px, 1.5cqmin, 10px)',
@@ -284,7 +303,7 @@ const GroupDropZone: React.FC<GroupDropZoneProps> = ({
               }
             }}
             onPointerDown={(e) => e.stopPropagation()}
-            className="flex-1 min-w-0 bg-white/15 text-white tracking-wider font-black border-0 rounded-sm outline-hidden focus:bg-white/25 placeholder:text-white/60"
+            className="flex-1 min-w-0 bg-white/15 text-inherit tracking-wider font-black border-0 rounded-sm outline-hidden focus:bg-white/25 placeholder:text-white/60"
             style={{
               fontSize: 'clamp(11px, 6cqmin, 22px)',
               padding: 'clamp(2px, 0.8cqmin, 6px) clamp(4px, 1.5cqmin, 8px)',
@@ -310,7 +329,7 @@ const GroupDropZone: React.FC<GroupDropZoneProps> = ({
         {renameEnabled && !editingName && (
           <button
             type="button"
-            className="shrink-0 text-white/70 hover:text-white transition-colors rounded-sm"
+            className="shrink-0 opacity-70 hover:opacity-100 transition-opacity rounded-sm"
             onClick={(e) => {
               e.stopPropagation();
               startRename();
@@ -337,7 +356,7 @@ const GroupDropZone: React.FC<GroupDropZoneProps> = ({
           <button
             ref={paletteButtonRef}
             type="button"
-            className="shrink-0 text-white/70 hover:text-white transition-colors rounded-sm"
+            className="shrink-0 opacity-70 hover:opacity-100 transition-opacity rounded-sm"
             onClick={(e) => {
               e.stopPropagation();
               setColorPickerOpen((prev) => !prev);
@@ -379,21 +398,21 @@ const GroupDropZone: React.FC<GroupDropZoneProps> = ({
               onPointerDown={(e) => e.stopPropagation()}
             >
               <div className="grid grid-cols-6 gap-2">
-                {/* Default swatch (brand blue, no override stored). */}
+                {/* Default swatch (no override stored). */}
                 <button
                   type="button"
                   onClick={() => {
                     onChangeColor?.(null);
                     setColorPickerOpen(false);
                   }}
-                  className="w-6 h-6 rounded-full bg-brand-blue-primary border-2 border-white ring-1 ring-slate-200 hover:scale-110 transition-transform"
+                  className={`w-6 h-6 rounded-full ${defaultColorClass} border-2 border-white ring-1 ring-slate-200 hover:scale-110 transition-transform`}
                   {...tourFieldAttr(
                     'random.group-color-swatch',
                     'random',
                     'default'
                   )}
                   aria-label="Reset to default color"
-                  title="Default (brand blue)"
+                  title="Default"
                 />
                 {SCOREBOARD_COLORS.map((color) => (
                   <button
@@ -437,6 +456,9 @@ export const RandomGroups: React.FC<RandomGroupsProps> = ({
   onToggleLock,
   onRenameGroup,
   onChangeGroupColor,
+  groupLooks = false,
+  formatName,
+  textScale = 1,
 }) => {
   const groups = useMemo(() => {
     if (
@@ -460,6 +482,7 @@ export const RandomGroups: React.FC<RandomGroupsProps> = ({
 
   const gridRef = useRef<HTMLDivElement>(null);
   const [dims, setDims] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
+  const [fontFamily, setFontFamily] = useState('Lexend, sans-serif');
 
   useEffect(() => {
     const el = gridRef.current;
@@ -469,22 +492,18 @@ export const RandomGroups: React.FC<RandomGroupsProps> = ({
         const { width, height } = entry.contentRect;
         setDims({ w: width, h: height });
       }
+      setFontFamily(getComputedStyle(el).fontFamily || 'Lexend, sans-serif');
     });
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
 
-  const maxNameLen = (() => {
-    let max = 0;
-    for (const g of groups) {
-      const names = Array.isArray(g) ? g : g.names;
-      if (!names) continue;
-      for (const name of names) {
-        if (name.length > max) max = name.length;
-      }
-    }
-    return max || 8;
-  })();
+  const show = formatName ?? ((name: string) => name);
+  const shownNames = groups.flatMap((g) =>
+    (Array.isArray(g) ? g : (g.names ?? [])).map(show)
+  );
+  const maxNameLen =
+    shownNames.reduce((max, name) => Math.max(max, name.length), 0) || 8;
 
   // Largest group size drives the height-fit signal — a single 10-name
   // group can dictate that we need taller cards even if the others are
@@ -503,11 +522,20 @@ export const RandomGroups: React.FC<RandomGroupsProps> = ({
   const rows = groups.length > 0 ? Math.ceil(groups.length / cols) : 1;
   const lockedSet = useMemo(() => new Set(lockedNames ?? []), [lockedNames]);
 
-  // Per-card pixel dimensions (rough — ignores the inter-card gap, which is
-  // small relative to the card itself). Used downstream to compute a
-  // pixel-perfect chip fontSize so names cannot outgrow their chip width.
-  const cardW = cols > 0 ? dims.w / cols : 0;
-  const cardH = rows > 0 ? dims.h / rows : 0;
+  // Mirrors the grid gap clamp(6px, 2cqmin, 16px).
+  const gridGap = Math.max(6, Math.min(16, Math.min(dims.w, dims.h) * 0.02));
+  const cardW = cols > 0 ? (dims.w - gridGap * (cols - 1)) / cols : 0;
+  const cardH = rows > 0 ? (dims.h - gridGap * (rows - 1)) / rows : 0;
+  // One size for every chip in every group, so no name reads larger than another.
+  const chipFit = groupChipFit({
+    cardW,
+    cardH,
+    rowCount: maxChipsPerGroup,
+    names: shownNames,
+    measure: chipMeasurer(fontFamily),
+    textScale,
+  });
+  const chipFontSize = `${chipFit.fontPx}px`;
 
   return (
     <div
@@ -527,14 +555,21 @@ export const RandomGroups: React.FC<RandomGroupsProps> = ({
         const groupId =
           !Array.isArray(groupItem) && 'id' in groupItem ? groupItem.id : null;
 
-        let groupName = `${groupNamePrefix} ${i + 1}`;
-        let headerColorClass = 'bg-brand-blue-primary';
+        const look = groupLooks ? defaultGroupLook(i) : null;
+        let groupName = look?.name ?? `${groupNamePrefix} ${i + 1}`;
+        const defaultColorClass = look?.color ?? 'bg-brand-blue-primary';
+        let headerColorClass = defaultColorClass;
         if (groupId && sharedGroups) {
           const shared = sharedGroups.find((g) => g.id === groupId);
           if (shared) {
             // Only override the synthetic default when the user has actually
             // typed a custom name (color-only entries leave name empty).
-            if (shared.name?.trim()) groupName = shared.name;
+            if (
+              shared.name?.trim() &&
+              !(groupLooks && isPlainGroupName(shared.name, i))
+            ) {
+              groupName = shared.name;
+            }
             if (shared.color) headerColorClass = shared.color;
           }
         }
@@ -548,37 +583,9 @@ export const RandomGroups: React.FC<RandomGroupsProps> = ({
         // id. Empty-state groups created by the widget always have an id.
         const dropZoneId = groupId ?? `__no_id__:${i}`;
 
-        // Per-group chip dimensions for pixel-perfect font sizing. Mirrors
-        // ShuffleList: derive font from actual chip width/height so names
-        // never outgrow their container and truncate.
+        // Plain-text branch below keeps its cqw/cqh sizing.
         const rowCount = Math.max(groupNames.length, 1);
-        const maxChars = Math.max(1, ...groupNames.map((s) => s.length), 1);
-
-        // Card padding + header band eat into available chip area. Rough
-        // estimates that match the cqmin-driven CSS clamps elsewhere in
-        // this file.
-        const cardPadX = Math.min(20, Math.max(8, cardW * 0.05));
-        const cardPadY = Math.min(20, Math.max(8, cardH * 0.05));
-        const headerH = Math.min(36, Math.max(20, cardH * 0.18));
-        const chipsAreaW = Math.max(40, cardW - cardPadX * 2);
-        const chipsAreaH = Math.max(20, cardH - headerH - cardPadY * 2);
-        const chipRowH = chipsAreaH / Math.max(rowCount, 1);
-
-        // Per-chip horizontal overhead in px: lock icon + gap + chip's
-        // internal padding + safety margin. Lexend semibold averages
-        // ~0.58em/char — 0.6 leaves a hair of room.
-        const chipHorizontalOverhead = 48;
-        const nameWidthPx = Math.max(40, chipsAreaW - chipHorizontalOverhead);
-        const fontFromWidth = nameWidthPx / Math.max(maxChars * 0.6, 1);
-        const fontFromHeight = chipRowH * 0.5;
-        const fontSizePx =
-          cardW > 0 && cardH > 0
-            ? Math.max(10, Math.min(22, fontFromWidth, fontFromHeight))
-            : 14;
-        const chipFontSize = `${fontSizePx}px`;
-        // Backwards-compat: the non-editable branch below still uses the
-        // cqw/cqh-driven sizing for plain-text names, which already scaled
-        // correctly. Keep those formulas alongside the new px-based path.
+        const maxChars = Math.max(1, ...groupNames.map((n) => show(n).length));
         const widthCqw = Math.max(
           4,
           Math.min(40, Math.round(120 / Math.max(maxChars + 3, 1)))
@@ -616,6 +623,9 @@ export const RandomGroups: React.FC<RandomGroupsProps> = ({
                     onToggleLock={onToggleLock}
                     variant="row"
                     fontSize={chipFontSize}
+                    label={formatName ? formatName(name) : undefined}
+                    centered
+                    spacer={chipFit.spacer}
                   />
                 ))
               )}
@@ -633,7 +643,7 @@ export const RandomGroups: React.FC<RandomGroupsProps> = ({
                     fontSize: `clamp(8px, min(${widthCqw}cqw, ${heightCqh}cqh), 72px)`,
                   }}
                 >
-                  {name}
+                  {show(name)}
                 </div>
               ))}
             </div>
@@ -646,6 +656,7 @@ export const RandomGroups: React.FC<RandomGroupsProps> = ({
             groupName={groupName}
             groupNumber={i + 1}
             headerColorClass={headerColorClass}
+            defaultColorClass={defaultColorClass}
             editable={editable}
             onRename={
               onRenameGroup && groupId

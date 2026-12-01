@@ -975,7 +975,7 @@ describe('RandomWidget — class groups', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    canAccessFeatureMock.mockReturnValue(true);
+    canAccessFeatureMock.mockImplementation((id) => id !== 'group-maker-looks');
     rosterGroupsRolloutMock.mockReturnValue({ enabled: true });
     (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
       ...mockDashboardContext,

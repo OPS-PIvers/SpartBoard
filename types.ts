@@ -2238,6 +2238,9 @@ export interface RandomGroup {
   studentIds?: string[];
 }
 
+export type RandomNameFormat =
+  'first-last' | 'last-first' | 'first-initial' | 'last-initial' | 'first';
+
 export interface RandomConfig {
   firstNames: string;
   lastNames: string;
@@ -2307,6 +2310,8 @@ export interface RandomConfig {
   fontColor?: string;
   /** Groups mode: prefer groupings that split up recent partners. */
   avoidRecentPartners?: boolean;
+  /** How student names show on the front; unset is First Last. */
+  nameFormat?: RandomNameFormat;
   /** Groups mode: the last few rounds per class, newest last; names, so Drive-only PII. */
   recentGroupings?: { scope: string; groups: { names: string[] }[] }[];
 }
@@ -12133,6 +12138,8 @@ export type GlobalFeature =
   | 'quiz-document-ai-reader'
   /** Splits a typed PDF with version headings without AI. */
   | 'quiz-import-versions-plain'
+  /** Group Maker default group colors, animal names and the Display name setting. */
+  | 'group-maker-looks'
   /** Live tours on other websites, played by the Chrome extension (docs/plans/CHROME_EXTENSION.md T12). */
   | 'web-tours'
   | 'freshservice-sync'
