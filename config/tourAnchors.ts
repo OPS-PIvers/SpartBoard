@@ -10216,6 +10216,11 @@ export const TOUR_ANCHORS = {
     label: 'View steps button on the selected Live tour',
     panel: true,
   },
+  'admin.help-center.send-freshservice': {
+    label: 'FreshService button on the selected Live tour',
+    persists: true,
+    panel: true,
+  },
   'admin.help-center.copy-to-library': {
     label: 'Copy to my library button on the selected Picture guide',
     persists: true,

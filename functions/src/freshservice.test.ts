@@ -24,6 +24,7 @@ function deps(over: Partial<FreshserviceDeps> = {}) {
   const d: FreshserviceDeps = {
     isAdmin: () => Promise.resolve(true),
     allowed: () => Promise.resolve(true),
+    allowedLive: () => Promise.resolve(true),
     isAuthor: () => Promise.resolve(false),
     loadSite: () => Promise.resolve(ready),
     saveSite: (c) => {
@@ -424,5 +425,55 @@ describe('runFreshservice', () => {
     await expect(runFreshservice(send, 'u', token, stranger.d)).rejects.toThrow(
       'not turned on'
     );
+  });
+
+  it('sends a live tour only for an admin with the live tour flag', async () => {
+    const live = { ...send, kind: 'live' as const };
+    const titles = vi.fn((_id: string, kind: string) =>
+      Promise.resolve(kind === 'live' ? 'Add a timer' : null)
+    );
+    const { d, saved } = deps({ publishedTitle: titles });
+    expect(await runFreshservice(live, 'u', token, d)).toEqual({
+      sent: true,
+      articleId: 7,
+    });
+    expect(titles).toHaveBeenCalledWith('tour1', 'live');
+    const [, init] = vi.mocked(d.fetch).mock.calls[0];
+    expect(JSON.parse(init?.body as string)).toMatchObject({
+      title: 'Add a timer',
+    });
+    expect(saved.articleId).toBe(7);
+    // A web send of the same id finds no published web tour.
+    await expect(runFreshservice(send, 'u', token, d)).rejects.toThrow(
+      'Publish the tour'
+    );
+    const flagOff = deps({ allowedLive: () => Promise.resolve(false) });
+    await expect(runFreshservice(live, 'u', token, flagOff.d)).rejects.toThrow(
+      'not turned on'
+    );
+    const author = deps({
+      isAdmin: () => Promise.resolve(false),
+      isAuthor: () => Promise.resolve(true),
+    });
+    await expect(
+      runFreshservice(
+        { action: 'catalog', setId: 'tour1', kind: 'live' },
+        'u',
+        token,
+        author.d
+      )
+    ).rejects.toThrow('not turned on');
+  });
+
+  it('checks the tour kind', () => {
+    expect(
+      parseFreshserviceRequest({ action: 'catalog', setId: 't', kind: 'live' })
+    ).toEqual({ action: 'catalog', setId: 't', kind: 'live' });
+    expect(
+      parseFreshserviceRequest({ action: 'catalog', setId: 't', kind: 'web' })
+    ).toEqual({ action: 'catalog', setId: 't' });
+    expect(() =>
+      parseFreshserviceRequest({ action: 'catalog', setId: 't', kind: 'x' })
+    ).toThrow('not valid');
   });
 });

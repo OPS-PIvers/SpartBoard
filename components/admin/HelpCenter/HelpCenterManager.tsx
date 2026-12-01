@@ -61,6 +61,10 @@ import { isSuperAdminActor } from '@/utils/superAdmin';
 import { HelpCategoriesDialog } from './HelpCategoryEditor';
 import { HelpItemDetail, type ScopeOption } from './HelpItemDetail';
 import {
+  refreshLiveTourArticle,
+  useCanLiveTourFreshservice,
+} from '@/components/tours/web/freshservice';
+import {
   HelpItemList,
   type HelpListSection,
   type HelpRowInfo,
@@ -100,6 +104,7 @@ export const HelpCenterManager: React.FC = () => {
   const isSuperAdmin = isSuperAdminActor(user?.email, roleId, orgId);
   const subsTours = canAccessFeature('subs-live-tours');
   const studentTours = canAccessFeature('student-live-tours');
+  const canLiveFreshservice = useCanLiveTourFreshservice();
   const aiDetails =
     canAccessFeature('gemini-functions') && canAccessFeature('help-center-ai');
   const audiences = useMemo(
@@ -407,6 +412,8 @@ export const HelpCenterManager: React.FC = () => {
     if (!user) return;
     const result = await publishHelpItem(item, user.uid);
     if (!result.ok) throw new Error(HELP_PUBLISH_REFUSAL_TEXT[result.reason]);
+    if (canLiveFreshservice && item.setId)
+      void refreshLiveTourArticle(item.setId);
   };
 
   const handleDelete = async (item: HelpResourceItem) => {
@@ -705,6 +712,7 @@ export const HelpCenterManager: React.FC = () => {
                 onEdit={() => void handleEdit(selected)}
                 onViewSteps={() => setViewing(setOf(selected) ?? null)}
                 onCopyToLibrary={() => handleCopyToLibrary(selected)}
+                canFreshservice={canLiveFreshservice}
                 onPublish={() => handlePublish(selected)}
                 onHide={() => hideHelpItem(selected)}
                 onDelete={() => handleDelete(selected)}

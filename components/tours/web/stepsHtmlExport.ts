@@ -11,6 +11,7 @@ import {
   MARKUP_HEAD,
   MARKUP_STROKE,
 } from '@/components/tours/tourPictureMarkupGeometry';
+import { stepsFromLiveTour } from '@/components/tours/steps/liveSteps';
 import { hostOf, webTourSequenceOf } from './tourSequence';
 import { loadStepPicture } from './webPictures';
 
@@ -164,7 +165,7 @@ export function buildStepsArticle(
     if (text) parts.push(`<p style="${P_STYLE}">${stepTextHtml(text)}</p>`);
     if (pic)
       parts.push(
-        `<p style="margin:0"><img src="${pic.src}" alt="${escapeHtml(labels.pictureAlt(n))}" width="${pic.width}" style="${IMG_STYLE}"></p>`
+        `<p style="margin:0"><img src="${escapeHtml(pic.src)}" alt="${escapeHtml(labels.pictureAlt(n))}" width="${pic.width}" style="${IMG_STYLE}"></p>`
       );
     blocks.push(parts.join('\n'));
   }
@@ -335,6 +336,48 @@ export async function webTourExportParts(
         pictures[step.id] = await bakeStepPicture(await load(path), pic, jpeg);
       } catch {
         missing += 1;
+      }
+    })
+  );
+  return { steps, pictures, missing };
+}
+
+/** A live tour picture's bytes, read from its download address. */
+async function fetchLivePicture(url: string): Promise<Blob> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Picture answered ${res.status}`);
+  return res.blob();
+}
+
+/** A published live tour's steps and baked pictures; a picture that can't be read is linked as it is, without its ring. */
+export async function liveTourExportParts(
+  set: GuidedLearningSet,
+  load: (url: string) => Promise<Blob> = fetchLivePicture
+): Promise<{
+  steps: StepsViewStep[];
+  pictures: Record<string, ExportPicture>;
+  missing: number;
+}> {
+  const { steps, urls } = stepsFromLiveTour(set);
+  const pictures: Record<string, ExportPicture> = {};
+  let missing = 0;
+  await Promise.all(
+    steps.map(async (step) => {
+      const url = urls[step.id];
+      if (!url || !step.picture) return;
+      try {
+        pictures[step.id] = await bakeStepPicture(
+          await load(url),
+          step.picture,
+          true
+        );
+      } catch {
+        if (/^https:\/\//.test(url))
+          pictures[step.id] = {
+            src: url,
+            width: Math.min(MAX_SHOWN_W, step.picture.w || MAX_SHOWN_W),
+          };
+        else missing += 1;
       }
     })
   );
