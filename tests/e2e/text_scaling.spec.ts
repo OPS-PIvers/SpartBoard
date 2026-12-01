@@ -36,10 +36,10 @@ test('Text Widget scaling verification', async ({ page }) => {
   // 5. Verify initial font-size style uses cqmin
   // Use evaluate to get the actual style attribute value to avoid issues with browser normalization of style
   const style = await contentArea.evaluate((el) => el.getAttribute('style'));
+  // Check for the cqmin size, wrapped in the shared window text scale
   expect(style).toMatch(
     /font-size: (calc\()?(7\.2cqmin|min\(.*,.*cqmin\))( \* var\(--widget-text-scale, 1\)\))?/
   );
-  expect(style).toMatch(/font-size: (7\.2cqmin|min\(.*,.*cqmin\))/);
 
   // Ensure verification directory exists
   const vDir = path.join(process.cwd(), 'verification');
