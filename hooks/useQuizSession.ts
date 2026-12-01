@@ -301,13 +301,17 @@ function carriesDelimiter(
   return !!labels && labels.some((s) => [...chars].some((c) => s.includes(c)));
 }
 
-/** Only what scored results render: criterion names, level labels and points. */
+/** Only what scored results render: criterion names, level labels, points, Total points and Scale. */
 function rubricForScoredResults(rubric: Rubric): Rubric {
   return {
     id: rubric.id,
     title: rubric.title,
     createdAt: rubric.createdAt,
     updatedAt: rubric.updatedAt,
+    ...(rubric.totalPoints !== undefined && {
+      totalPoints: rubric.totalPoints,
+    }),
+    ...(rubric.scale !== undefined && { scale: rubric.scale }),
     criteria: (rubric.criteria ?? []).map((c) => ({
       id: c.id,
       name: c.name,
@@ -316,6 +320,7 @@ function rubricForScoredResults(rubric: Rubric): Rubric {
         label: l.label,
         points: l.points,
       })),
+      ...(c.guide && { guide: {} }),
     })),
   };
 }
