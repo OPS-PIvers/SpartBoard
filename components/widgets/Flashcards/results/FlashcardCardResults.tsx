@@ -107,8 +107,8 @@ export const FlashcardCardAccuracyList: React.FC<{
               className="wrap-break-word font-sans text-brand-gray-primary"
               style={sub}
             >
-              {entry.correct} of {entry.answered} correct ·{' '}
-              {entry.card.definition}
+              {entry.correct} of {entry.answered} correct
+              {entry.card.definition && ` · ${entry.card.definition}`}
             </p>
           </div>
           <span

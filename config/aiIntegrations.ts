@@ -240,12 +240,4 @@ export const AI_INTEGRATIONS: readonly AiIntegration[] = [
     tier: 'standard',
     inputs: ['image'],
   },
-  {
-    id: 'blooms-ai',
-    label: "Bloom's AI",
-    description: "Writes question stems for a Bloom's level.",
-    group: 'Board and widgets',
-    tier: 'standard',
-    inputs: ['text'],
-  },
 ];

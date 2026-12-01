@@ -9,7 +9,7 @@
 import { promptLabel } from '@/utils/quizPromptText';
 import { choicePictureFields } from '@/utils/quizAnswerImages';
 import { plainPromptText } from '@/utils/promptMath';
-import { tourTypeAttr } from '@/config/tourAnchors';
+import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import React, {
   useCallback,
@@ -74,6 +74,7 @@ import { PaperSheetStimuliSection } from './PaperSheetStimuliSection';
 import { PaperPrintPreview, type PaperPreviewZoom } from './PaperPrintPreview';
 import {
   BoxImageSelect,
+  type BoxTourAttrs,
   BoxSizeSelect,
   BoxStyleSelect,
   WrittenBoxRow,
@@ -166,6 +167,17 @@ import {
   sessionSectionsFor,
 } from '@/utils/quizSections';
 import { compareLastFirst, lastFirst } from '@/utils/studentName';
+
+const printBoxTour = (key: string): BoxTourAttrs => {
+  const attrs = {
+    size: tourFieldAttr('quiz-print.written-box-size', 'quiz', key),
+    style: tourFieldAttr('quiz-print.written-box-style', 'quiz', key),
+    image: tourFieldAttr('quiz-print.written-box-image', 'quiz', key),
+    pages: tourFieldAttr('quiz-print.written-box-pages', 'quiz', key),
+    lines: tourFieldAttr('quiz-print.written-box-lines', 'quiz', key),
+  };
+  return (part) => attrs[part];
+};
 
 const MAX_SPARES = 20;
 /** Upload cap for a sheet image; a page of toner cannot use more than this. */
@@ -1796,13 +1808,13 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
                     }))
                   }
                   ariaLabel={`${row.label ? `Question ${row.label}` : row.text} box size`}
-                  anchor={row.label ?? row.questionId}
+                  tour={printBoxTour(row.label ?? row.questionId)}
                 />
                 <BoxStyleSelect
                   style={row.style}
                   onChange={(style) => pickBoxStyle(row, style)}
                   ariaLabel={`${row.label ? `Question ${row.label}` : row.text} answer style`}
-                  anchor={row.label ?? row.questionId}
+                  tour={printBoxTour(row.label ?? row.questionId)}
                 />
                 {row.style === 'image' && (
                   <BoxImageSelect
@@ -1816,7 +1828,7 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
                     }
                     onUpload={() => openBoxImageUpload(row.questionId)}
                     ariaLabel={`${row.label ? `Question ${row.label}` : row.text} image`}
-                    anchor={row.label ?? row.questionId}
+                    tour={printBoxTour(row.label ?? row.questionId)}
                   />
                 )}
               </WrittenBoxRow>

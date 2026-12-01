@@ -43,12 +43,6 @@ describe('specificFeatureIdFor', () => {
 });
 
 describe('missing-doc default for teachers', () => {
-  it('keeps Bloom’s AI closed to teachers until an admin saves its switch', () => {
-    expect(
-      missingDocDeniesNonAdmin(specificFeatureIdFor('blooms-ai', undefined)!)
-    ).toBe(true);
-  });
-
   it('keeps Flashcards AI closed to teachers until an admin saves its switch', () => {
     expect(specificFeatureIdFor('flashcards', undefined)).toBe('flashcards-ai');
     expect(missingDocDeniesNonAdmin('flashcards-ai')).toBe(true);

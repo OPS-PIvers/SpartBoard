@@ -323,6 +323,7 @@ export const useQuizAssign = ({
       seats: number;
     } | null = null;
     let printWritten: (() => void) | null = null;
+    let saveBoxSetup: (() => Promise<void>) | null = null;
     if (stepper?.writtenOnPaper && user && writtenOnPaperOn) {
       const { boxSizes, boxStyles } = changedPaperBoxSetup(
         data.questions,
@@ -337,30 +338,34 @@ export const useQuizAssign = ({
           withPaperBoxSizes({ questions: assignQuestions }, boxSizes),
           boxStyles
         ).questions;
-        // Saved on the quiz too, so a reprint matches these sheets; a District library copy is read-only, so its batch keeps the layout.
+        // Saved after the assignment, so a failure never leaves the quiz changed; a District copy is read-only.
         if (!isDistrictCopy(meta)) {
-          try {
-            await saveQuiz(
-              withPaperBoxStyles(
-                withPaperBoxSizes({ ...data }, boxSizes),
-                boxStyles
-              ),
-              meta.driveFileId
-            );
-          } catch (err) {
-            if (err instanceof SyncedQuizVersionConflictError) {
-              addToast(
-                'Another teacher published an update to this quiz, so your answer-sheet changes were not saved to it. The sheets still print.',
-                'warning'
+          saveBoxSetup = async () => {
+            try {
+              await saveQuiz(
+                withPaperBoxStyles(
+                  withPaperBoxSizes({ ...data }, boxSizes),
+                  boxStyles
+                ),
+                meta.driveFileId
               );
-            } else {
-              logError('QuizWidget.assignment.writtenBoxSetup', err, {
-                quizId: meta.id,
-              });
-              fail('Could not save the written response sheets. Try again.');
-              return;
+            } catch (err) {
+              if (err instanceof SyncedQuizVersionConflictError) {
+                addToast(
+                  'Another teacher published an update to this quiz, so your answer-sheet changes were not saved to it. The sheets still print.',
+                  'warning'
+                );
+              } else {
+                logError('QuizWidget.assignment.writtenBoxSetup', err, {
+                  quizId: meta.id,
+                });
+                addToast(
+                  'The answer-sheet changes were not saved to the quiz. The sheets still print.',
+                  'warning'
+                );
+              }
             }
-          }
+          };
         }
       }
       const plan = planHybridWrittenBatch({
@@ -485,6 +490,7 @@ export const useQuizAssign = ({
       );
       assignmentSaved = true;
       printWritten?.();
+      await saveBoxSetup?.();
       if (printedVersionsOn && stepper?.printedGroups?.length) {
         // Neither the plan write nor the translation load holds up the rest of assign.
         if (user?.uid)

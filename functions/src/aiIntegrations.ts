@@ -9,7 +9,6 @@ export const AI_INTEGRATIONS = {
   quiz: { tier: 'standard', inputs: ['text'] },
   flashcards: { tier: 'standard', inputs: ['text'] },
   ocr: { tier: 'standard', inputs: ['image'] },
-  'blooms-ai': { tier: 'standard', inputs: ['text'] },
   'video-activity-recommend': { tier: 'standard', inputs: ['text'] },
   'video-activity': { tier: 'standard', inputs: ['video'] },
   'video-transcription': { tier: 'standard', inputs: ['video'] },

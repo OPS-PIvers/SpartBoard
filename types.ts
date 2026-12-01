@@ -3195,7 +3195,6 @@ export interface BloomsTaxonomyConfig {
   enabledCategories?: BloomsCategoryKey[];
   cardColor?: string;
   cardOpacity?: number;
-  aiTopic?: string;
   themeColor?: string;
 }
 
@@ -10605,6 +10604,8 @@ export interface FlashcardSession
   title: string;
   kind: FlashcardAssignmentKind;
   checkMode?: FlashcardMode;
+  /** Set when a card fix still needs its server re-grade; cleared once it runs. */
+  rescorePending?: string | boolean;
   lockedSettings?: FlashcardModeSettings;
   /** Teacher-stamped Speak settings (F21); absent means Speak is hidden. */
   speak?: FlashcardSpeakStudentSettings & { locked: boolean };
@@ -12221,7 +12222,6 @@ export type GlobalFeature =
   | 'mini-app-ai'
   | 'drawing-ai'
   | 'webcam-ai'
-  | 'blooms-ai'
   | 'flashcards-ai'
   | 'dashboard-layout'
   | 'instructional-routine'
