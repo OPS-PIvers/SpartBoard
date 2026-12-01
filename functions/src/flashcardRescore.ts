@@ -134,9 +134,14 @@ export async function handleRescoreFlashcardCheck(
     rescored += results.filter((r) => r.status === 'fulfilled').length;
     failed += results.filter((r) => r.status === 'rejected').length;
   }
-  // Cleared only when every write landed, so a failed run is retried by the next save.
-  if (failed === 0 && session.rescorePending === true)
-    await sessionRef.update({ rescorePending: FieldValue.delete() });
+  // Cleared only when every write landed and no newer save changed the marker mid-run.
+  const started = session.rescorePending;
+  if (failed === 0 && (typeof started === 'string' || started === true))
+    await db.runTransaction(async (tx) => {
+      const latest = await tx.get(sessionRef);
+      if (latest.get('rescorePending') === started)
+        tx.update(sessionRef, { rescorePending: FieldValue.delete() });
+    });
   return { rescored, failed };
 }
 

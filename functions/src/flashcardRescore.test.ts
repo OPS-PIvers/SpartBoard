@@ -118,11 +118,27 @@ describe('rescoredSubmission', () => {
 function makeDb(
   session: Doc,
   progress: Record<string, Doc>,
-  failIds: string[] = []
+  failIds: string[] = [],
+  liveMarker?: { value: unknown }
 ) {
   const updates: Array<[string, Doc, unknown]> = [];
   const sessionUpdates: Doc[] = [];
   const db = {
+    runTransaction: (
+      fn: (tx: {
+        get: () => Promise<{ get: () => unknown }>;
+        update: (ref: unknown, d: Doc) => void;
+      }) => Promise<void>
+    ) =>
+      fn({
+        get: () =>
+          Promise.resolve({
+            get: () => (liveMarker ? liveMarker.value : session.rescorePending),
+          }),
+        update: (_ref, d) => {
+          sessionUpdates.push(d);
+        },
+      }),
     collection: () => ({
       doc: () => ({
         get: () => Promise.resolve({ exists: true, data: () => session }),
@@ -208,7 +224,7 @@ describe('handleRescoreFlashcardCheck', () => {
 
   it('clears rescorePending once every write landed', async () => {
     const { db, sessionUpdates } = makeDb(
-      { ...writeCheck, rescorePending: true },
+      { ...writeCheck, rescorePending: 'n1' },
       { s1: stale }
     );
     await handleRescoreFlashcardCheck(db, teacher, { assignmentId: 'a1' });
@@ -216,9 +232,29 @@ describe('handleRescoreFlashcardCheck', () => {
     expect(Object.keys(sessionUpdates[0])).toEqual(['rescorePending']);
   });
 
-  it('keeps rescorePending and reports failures when a write fails', async () => {
+  it('still clears a legacy true marker', async () => {
     const { db, sessionUpdates } = makeDb(
       { ...writeCheck, rescorePending: true },
+      { s1: stale }
+    );
+    await handleRescoreFlashcardCheck(db, teacher, { assignmentId: 'a1' });
+    expect(sessionUpdates).toHaveLength(1);
+  });
+
+  it('keeps a marker a newer save set while this run was working', async () => {
+    const { db, sessionUpdates } = makeDb(
+      { ...writeCheck, rescorePending: 'n1' },
+      { s1: stale },
+      [],
+      { value: 'n2' }
+    );
+    await handleRescoreFlashcardCheck(db, teacher, { assignmentId: 'a1' });
+    expect(sessionUpdates).toEqual([]);
+  });
+
+  it('keeps rescorePending and reports failures when a write fails', async () => {
+    const { db, sessionUpdates } = makeDb(
+      { ...writeCheck, rescorePending: 'n1' },
       { s1: stale, s2: stale },
       ['s2']
     );

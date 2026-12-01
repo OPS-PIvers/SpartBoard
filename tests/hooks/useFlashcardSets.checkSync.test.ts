@@ -134,7 +134,7 @@ describe('useFlashcardSets open Check sync', () => {
       ops.find((op) => op.ref === 'flashcard_sessions/check-0')?.data
     ).toEqual({
       cards: [card('a', 'gato', 'cat'), card('b', 'perro', 'dog')],
-      rescorePending: true,
+      rescorePending: expect.any(String),
     });
     expect(ops.some((op) => op.data.rescorePending === 'DELETE_FIELD')).toBe(
       false
@@ -157,7 +157,7 @@ describe('useFlashcardSets open Check sync', () => {
     });
     expect(
       ops.find((op) => op.ref === 'flashcard_sessions/check-0')?.data
-    ).toEqual({ title: 'Animales', rescorePending: true });
+    ).toEqual({ title: 'Animales', rescorePending: expect.any(String) });
     const content = ops.find(
       (op) => op.ref === 'flashcard_sessions/check-0/content/cards'
     );
@@ -202,7 +202,7 @@ describe('useFlashcardSets open Check sync', () => {
           title: 'Animales',
           checkMode: 'write',
           cards: [card('a', 'gato', 'cat'), card('b', 'perro', 'dog')],
-          rescorePending: true,
+          rescorePending: 'n1',
         },
       ]
     );

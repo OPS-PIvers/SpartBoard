@@ -237,14 +237,14 @@ const rewriteOpenCheckSessions = async (
     const retitled = sessionDoc.get('title') !== set.title;
     const mode: unknown = sessionDoc.get('checkMode');
     const graded = mode === 'write' || mode === 'test';
-    const retry = graded && sessionDoc.get('rescorePending') === true;
+    const retry = graded && Boolean(sessionDoc.get('rescorePending'));
     if (!cards && !retitled && !retry) continue;
     if (cards || retitled) {
       updated += 1;
       batch.update(sessionDoc.ref, {
         ...(retitled ? { title: set.title } : {}),
         ...(cards && !inContent ? { cards } : {}),
-        ...(cards && graded ? { rescorePending: true } : {}),
+        ...(cards && graded ? { rescorePending: crypto.randomUUID() } : {}),
       });
       if (cards && inContent) batch.set(contentRef, { cards }, { merge: true });
     }
