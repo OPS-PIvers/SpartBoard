@@ -18909,6 +18909,12 @@ export const TOUR_ANCHORS = {
     label: 'Run app button on a Mini App card (row icon or card menu item)',
     perWidgetType: true,
   },
+  'mini-app.card-share': {
+    label: 'Share item in a Mini App card menu',
+    perWidgetType: true,
+    persists: true,
+    panel: true,
+  },
   'mini-app.card-save-library': {
     label: 'Save to my library item in a Mini App card menu',
     perWidgetType: true,

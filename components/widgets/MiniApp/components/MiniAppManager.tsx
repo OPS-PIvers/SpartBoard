@@ -37,6 +37,7 @@ import {
   Pencil,
   Trash2,
   Link2,
+  Share2,
   BarChart3,
   BookDown,
   Loader2,
@@ -149,6 +150,8 @@ export interface MiniAppManagerProps {
    * in-flight. Prevents rapid double-click → two identical copies.
    */
   isDuplicating?: (appId: string) => boolean;
+  /** Copies a share link a colleague opens to import the app. Omitted when the flag is off. */
+  onShare?: (app: MiniAppItem) => void;
   onRun: (app: MiniAppItem) => void;
   onAssign: (app: MiniAppItem) => void;
   onShowAssignments: (app: MiniAppItem) => void;
@@ -412,6 +415,7 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
   folderDeleteActions,
   onDuplicate,
   isDuplicating,
+  onShare,
   onRun,
   onAssign,
   onShowAssignments,
@@ -776,6 +780,17 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
       icon: BarChart3,
       onClick: () => onShowAssignments(app),
     };
+    const shareAction: LibraryMenuAction[] = onShare
+      ? [
+          {
+            id: 'share-copy',
+            label: 'Share',
+            icon: Share2,
+            onClick: () => onShare(app),
+            anchor: tourTypeAttr('mini-app.card-share', 'miniApp'),
+          },
+        ]
+      : [];
     const secondary: LibraryMenuAction[] = isViewOnly
       ? [
           ...(appsWithSubmissions.has(app.id) ? [viewAssignments] : []),
@@ -796,6 +811,7 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
                 }),
               ]
             : []),
+          ...shareAction,
           buildMoveToFolderAction({
             onOpenPicker: () =>
               setFolderPickerTarget({
@@ -841,6 +857,7 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
                 }),
               ]
             : []),
+          ...shareAction,
           buildMoveToFolderAction({
             onOpenPicker: () =>
               setFolderPickerTarget({

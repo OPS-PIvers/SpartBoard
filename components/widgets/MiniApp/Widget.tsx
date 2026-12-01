@@ -49,6 +49,7 @@ import {
 import { Z_INDEX } from '@/config/zIndex';
 import { suggestDuplicateTitle } from '@/components/common/library/libraryDuplicate';
 import { logError } from '@/utils/logError';
+import { shareMiniApp } from '@/utils/miniAppShare';
 import { skippedTargetsToastMessage } from '@/utils/assignTargetingSkippedToast';
 import { buildMiniAppExportFilename } from './exportFilename';
 import { WidgetLayout } from '../WidgetLayout';
@@ -1339,6 +1340,24 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
     }
   };
 
+  const shareOn = canAccessFeature('mini-app-share-link') && !inShare;
+  const handleShare = async (app: MiniAppItem) => {
+    if (!user) return;
+    let url: string;
+    try {
+      url = await shareMiniApp(user.uid, app);
+    } catch (err) {
+      logError('MiniAppWidget.handleShare', err, { appId: app.id });
+      addToast("Couldn't create a share link. Try again.", 'error');
+      return;
+    }
+    await copyLinkWithToast(url, addToast, {
+      success: 'Share link copied.',
+      failure: `Share link: ${url}`,
+      failureType: 'info',
+    });
+  };
+
   const handleExport = () => {
     const blob = new Blob([JSON.stringify(library, null, 2)], {
       type: 'application/json',
@@ -2039,6 +2058,7 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
                 if (user) void appDuplicate.duplicate(app);
               }}
               isDuplicating={appDuplicate.isDuplicating}
+              onShare={shareOn ? (app) => void handleShare(app) : undefined}
               onRun={handleRun}
               onAssign={handleOpenAssign}
               badgesFor={(app) => {

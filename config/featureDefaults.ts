@@ -293,6 +293,17 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'mini-app-share-link': {
+    label: 'Mini Apps: Share',
+    icon: Share2,
+    description: "Share links that copy an app into a colleague's library.",
+    stage: 'preview',
+    afterLaunch: 'retire',
+    widget: 'miniApp',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'video-activity-audio-transcription': {
     label: 'Video Activity Audio Transcription',
     icon: Wand2,
