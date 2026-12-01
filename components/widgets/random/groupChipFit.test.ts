@@ -42,6 +42,13 @@ describe('groupChipFontPx', () => {
     expect(groupChipFontPx({ ...big, textScale: 1.5 })).toBe(54);
   });
 
+  it('leaves room for a header grown by the window text size', () => {
+    const tall = { ...base, rowCount: 6, names: ['Al'] };
+    expect(groupChipFontPx({ ...tall, textScale: 1.5 })).toBeLessThan(
+      groupChipFontPx({ ...tall, textScale: 1 })
+    );
+  });
+
   it('drops the centering spacer in small cards to keep names larger', () => {
     const fit = groupChipFit({
       cardW: 110,

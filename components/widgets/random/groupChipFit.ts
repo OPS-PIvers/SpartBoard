@@ -64,7 +64,7 @@ export interface GroupChipFitInput {
   rowCount: number;
   names: readonly string[];
   measure: MeasureText;
-  /** Window text size multiplier; moves the cap only. */
+  /** Window text size multiplier; scales the header and the cap. */
   textScale?: number;
 }
 
@@ -88,7 +88,7 @@ export const groupChipFit = ({
   const clamp = (lo: number, v: number, hi: number) =>
     Math.max(lo, Math.min(hi, v));
   // Mirrors the cqmin clamps on the card header, body padding and chip gap.
-  const headerFont = clamp(11, cardMin * 0.06, 22);
+  const headerFont = clamp(11, cardMin * 0.06, 22) * textScale;
   const headerH = headerFont * 1.5 + 2 * clamp(2, cardMin * 0.008, 6);
   const pad = clamp(6, cardMin * 0.02, 14);
   const gap = clamp(2, cardMin * 0.008, 6);
