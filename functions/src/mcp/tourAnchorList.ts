@@ -682,7 +682,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "projects#view",
       "qr#syncWithTextWidget",
       "qr#url",
-      "quiz#view",
       "random#autoStartTimer",
       "random#cardColor",
       "random#firstNames",
@@ -709,7 +708,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "reveal-grid#fontFamily",
       "reveal-grid#revealMode",
       "reveal-grid#setName",
-      "review#view",
       "schedule#cardColor",
       "schedule#fontColor",
       "schedule#fontFamily",
@@ -936,7 +934,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "qr#behavior",
       "qr#content",
       "qr#display",
-      "quiz#content",
       "random#behavior",
       "random#content",
       "random#display",
@@ -944,7 +941,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "reveal-grid#behavior",
       "reveal-grid#content",
       "reveal-grid#display",
-      "review#content",
       "schedule#behavior",
       "schedule#content",
       "schedule#display",
@@ -23944,63 +23940,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-behavior",
         "kind": "shared",
         "path": []
-      }
-    ]
-  },
-  {
-    "id": "quiz-settings.widget-label",
-    "label": "Widget label input in Quiz settings",
-    "scope": "widget",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "quiz.settings",
-        "kind": "settings-drawer",
-        "widget_type": "quiz",
-        "path": [
-          "widget.settings-opener"
-        ],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "quiz-settings.assignment-archive",
-    "label": "Assignment archive button in Quiz settings",
-    "scope": "widget",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "quiz.settings",
-        "kind": "settings-drawer",
-        "widget_type": "quiz",
-        "path": [
-          "widget.settings-opener"
-        ],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "quiz-settings.manager-view",
-    "label": "Manager view button in Quiz settings",
-    "scope": "widget",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "quiz.settings",
-        "kind": "settings-drawer",
-        "widget_type": "quiz",
-        "path": [
-          "widget.settings-opener"
-        ],
-        "needs": [
-          "widget-on-stage"
-        ]
       }
     ]
   },

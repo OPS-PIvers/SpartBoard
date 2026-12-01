@@ -1439,12 +1439,6 @@
       "none": "None",
       "switchDocument": "Switch to another PDF"
     },
-    "review": {
-      "management": "Review management",
-      "widgetLabel": "Widget label",
-      "assignmentArchive": "View archive",
-      "managerView": "Reset to manager view"
-    },
     "arts-letters-agenda": {
       "version": "Version",
       "simple": "Simple",
