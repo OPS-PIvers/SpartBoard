@@ -1,0 +1,2 @@
+claude/project-thread-vz1wqt (release 2026.12.01 branch, #7046)
+claude/project-thread-vz1wqt-fix1 (release fix #7047)
