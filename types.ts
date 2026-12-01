@@ -12197,7 +12197,7 @@ export type GlobalFeature =
   | 'paper-rubric-pages'
   /** Print button on the full rubric table. */
   | 'rubric-print'
-  /** Total points on a rubric and a Scale on a scoring guide (docs/plans/QUIZ_RUBRIC_SCORE_SCALING.md). */
+  /** Total points on a rubric and a Scale on a scoring guide (docs/plans/shipped/QUIZ_RUBRIC_SCORE_SCALING.md). */
   | 'rubric-score-scaling'
   /** Claude connector: teachers connect Claude to their library (docs/plans/shipped/CLAUDE_CONNECTOR.md). */
   | 'claude-connector'
