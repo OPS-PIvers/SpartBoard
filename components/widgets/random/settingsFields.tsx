@@ -9,7 +9,7 @@ import type {
   RandomGroup,
   StationsConfig,
 } from '@/types';
-import { resolveRandomGroupName } from './groupNames';
+import { defaultGroupLook, resolveRandomGroupName } from './groupNames';
 import {
   buildStationsFromRandomGroups,
   shouldResolveRosterNames,
@@ -260,7 +260,8 @@ export const RandomSendToStationsField: React.FC<{
     const next = buildStationsFromRandomGroups(
       groups,
       activeDashboard?.sharedGroups,
-      rosterNameToId
+      rosterNameToId,
+      ctx.canAccessFeature('group-maker-looks')
     );
     updateWidget(stationsWidget.id, {
       config: { ...stationsConfig, ...stationsClass, ...next },
@@ -355,14 +356,17 @@ export const RandomSendToProjectsField: React.FC<{
           at: Date.now(),
           groups: groups.map(({ group, index }) => {
             // D33 — a shared group's color travels with it to the project board.
-            const color = activeDashboard?.sharedGroups?.find(
-              (shared) => shared.id === group.id
-            )?.color;
+            const looks = ctx.canAccessFeature('group-maker-looks');
+            const color =
+              activeDashboard?.sharedGroups?.find(
+                (shared) => shared.id === group.id
+              )?.color ?? (looks ? defaultGroupLook(index).color : undefined);
             return {
               name: resolveRandomGroupName(
                 group,
                 index,
-                activeDashboard?.sharedGroups
+                activeDashboard?.sharedGroups,
+                looks
               ),
               studentIds: group.studentIds ?? [],
               ...(color ? { color } : {}),

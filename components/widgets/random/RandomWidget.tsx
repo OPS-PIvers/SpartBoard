@@ -86,6 +86,13 @@ import { RandomFlash, RANDOM_FLASH_PLACEHOLDER } from './RandomFlash';
 // size around the exact string RandomFlash renders when no winner is set.
 const PLACEHOLDER_LENGTH = RANDOM_FLASH_PLACEHOLDER.length;
 import { RandomGroups } from './RandomGroups';
+import { buildNameFormatter, type NameParts } from './displayNames';
+import {
+  defaultGroupLook,
+  defaultRandomGroupName,
+  isPlainGroupName,
+} from './groupNames';
+import { useAuth } from '@/context/useAuth';
 import { GroupSizeStepper } from './GroupSizeStepper';
 import { ShuffleList } from './ShuffleList';
 import { resolveBaseTextScale } from '@/config/widgetAppearance';
@@ -167,6 +174,8 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     setViewerRoster,
   } = useDashboard();
   const rosterGroupsEnabled = useRosterGroupsGate();
+  const { canAccessFeature } = useAuth();
+  const groupLooksOn = canAccessFeature('group-maker-looks');
   const config = widget.config as RandomConfig;
   const {
     firstNames = '',
@@ -460,6 +469,35 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
 
     return combineRosterNames(firstNames, lastNames);
   }, [firstNames, lastNames, activeRoster, rosterMode, presentClassStudents]);
+
+  const nameFormat = groupLooksOn
+    ? (config.nameFormat ?? 'first-last')
+    : 'first-last';
+  const formatName = useMemo(() => {
+    let people: NameParts[];
+    if (rosterMode === 'class' && activeRoster) {
+      people = activeRoster.students.map((s) => ({
+        first: s.firstName,
+        last: s.lastName,
+      }));
+    } else {
+      const firsts = firstNames.split('\n');
+      const lasts = lastNames.split('\n');
+      people = Array.from(
+        { length: Math.max(firsts.length, lasts.length) },
+        (_, i) => ({ first: firsts[i] ?? '', last: lasts[i] ?? '' })
+      );
+    }
+    return buildNameFormatter(people, nameFormat);
+  }, [rosterMode, activeRoster, firstNames, lastNames, nameFormat]);
+  const shownStudents = useMemo(
+    () => students.map(formatName),
+    [students, formatName]
+  );
+  const shownResult =
+    typeof displayResult === 'string'
+      ? formatName(displayResult)
+      : displayResult;
 
   // Keep a ref to the latest `students` array so the flash/slots setInterval
   // callbacks always read the current value even if props/config change
@@ -1007,14 +1045,21 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     // shows up as the matching color on the Scoreboard. Falls back to the
     // sequential palette only for groups the teacher hasn't customized.
     const newTeams: ScoreboardTeam[] = groups.map((group, index) => {
-      let name = `Group ${index + 1}`;
-      let color: string = TEAM_COLORS[index % TEAM_COLORS.length];
+      const look = groupLooksOn ? defaultGroupLook(index) : null;
+      let name = look?.name ?? `Group ${index + 1}`;
+      let color: string =
+        look?.color ?? TEAM_COLORS[index % TEAM_COLORS.length];
       if (group.id && activeDashboard?.sharedGroups) {
         const shared = activeDashboard.sharedGroups.find(
           (g) => g.id === group.id
         );
         if (shared) {
-          if (shared.name?.trim()) name = shared.name;
+          if (
+            shared.name?.trim() &&
+            !(look && isPlainGroupName(shared.name, index))
+          ) {
+            name = shared.name;
+          }
           if (shared.color) color = shared.color;
         }
       }
@@ -1075,7 +1120,11 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       activeDashboard?.sharedGroups,
       // A Scoreboard already following keeps its scores; a newly connected one starts fresh.
       (linked?.config as ScoreboardConfig | undefined)?.teams ?? [],
-      (count) => t('widgetSettings.scoreboard.groupName', { count })
+      (count) =>
+        groupLooksOn
+          ? defaultGroupLook(count - 1).name
+          : t('widgetSettings.scoreboard.groupName', { count }),
+      groupLooksOn ? (i) => defaultGroupLook(i).color : undefined
     );
     const scoreboardId = target?.id ?? crypto.randomUUID();
     if (target) {
@@ -1227,10 +1276,21 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
           const groups = syncResult as RandomGroup[];
           const newSharedGroups: SharedGroup[] = groups.map((g, i) => ({
             id: g.id ?? '',
-            name: `Group ${i + 1}`,
+            name: defaultRandomGroupName(i, groupLooksOn),
           }));
 
-          const existing = activeDashboardRef.current?.sharedGroups ?? [];
+          const existing = (activeDashboardRef.current?.sharedGroups ?? []).map(
+            (sg) => {
+              // An untouched "Group N" from before group looks takes its animal name.
+              const i = groups.findIndex((g) => g.id === sg.id);
+              return groupLooksOn && i >= 0 && isPlainGroupName(sg.name, i)
+                ? { ...sg, name: defaultRandomGroupName(i, true) }
+                : sg;
+            }
+          );
+          const renamed = existing.some(
+            (sg, i) => sg !== activeDashboardRef.current?.sharedGroups?.[i]
+          );
           // IDs that are being reused on this randomize carry the user's
           // rename + color — never drop those, only prune the truly dead
           // ones (e.g. group count went from 6 → 4 and the last 2 ids
@@ -1246,7 +1306,11 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
             (n) => n.id && !filtered.some((e) => e.id === n.id)
           );
 
-          if (uniqueNew.length > 0 || filtered.length !== existing.length) {
+          if (
+            renamed ||
+            uniqueNew.length > 0 ||
+            filtered.length !== existing.length
+          ) {
             updateDashboard({ sharedGroups: [...filtered, ...uniqueNew] });
           }
         }
@@ -1825,10 +1889,10 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   // the widget's aspect ratio.
   const maxWordLength = useMemo(
     () =>
-      students
+      shownStudents
         .flatMap((name) => name.trim().split(/[ \t\n\r\f\v]+/))
         .reduce((maxLen, word) => Math.max(maxLen, word.length), 0),
-    [students]
+    [shownStudents]
   );
 
   // Size the result text to fit the CURRENTLY DISPLAYED string so short
@@ -1863,14 +1927,14 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   // independently of roster contents (a 1-letter "Q" roster must not
   // shrink the placeholder font formula).
   const displayedWordLength = useMemo(() => {
-    if (typeof displayResult !== 'string' || displayResult.length === 0) {
+    if (typeof shownResult !== 'string' || shownResult.length === 0) {
       return 0;
     }
-    return displayResult
+    return shownResult
       .trim()
       .split(/[ \t\n\r\f\v]+/)
       .reduce((maxLen, word) => Math.max(maxLen, word.length), 0);
-  }, [displayResult]);
+  }, [shownResult]);
   const resFontSize = useMemo(() => {
     // Truly-empty case: no roster AND no displayed result. The placeholder
     // can grow generously into the empty widget — use a wider cqw and a
@@ -1909,10 +1973,10 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
 
       return (
         <RandomWheel
-          students={students}
+          students={shownStudents}
           rotation={rotation}
           wheelSize={wheelSize}
-          displayResult={displayResult as string | string[] | string[][] | null}
+          displayResult={shownResult as string | string[] | string[][] | null}
           isSpinning={isSpinning}
           resultFontSize={resFontSize}
         />
@@ -1922,7 +1986,7 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     if (visualStyle === 'slots') {
       return (
         <RandomSlots
-          displayResult={displayResult as string | string[] | string[][] | null}
+          displayResult={shownResult as string | string[] | string[][] | null}
           fontSize={resFontSize}
           slotHeight={widget.h * 0.5}
         />
@@ -1931,7 +1995,7 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
 
     return (
       <RandomFlash
-        displayResult={displayResult as string | string[] | string[][] | null}
+        displayResult={shownResult as string | string[] | string[][] | null}
         isSpinning={isSpinning}
         fontSize={resFontSize}
       />
@@ -2196,6 +2260,8 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                       onToggleLock={handleToggleLock}
                       onRenameGroup={handleRenameGroup}
                       onChangeGroupColor={handleChangeGroupColor}
+                      formatName={formatName}
+                      textScale={resolveBaseTextScale(widget.baseTextSize)}
                     />
                   ) : mode === 'shuffle' ? (
                     <ShuffleList
@@ -2218,6 +2284,7 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                       fontColor={config.fontColor}
                       textScale={resolveBaseTextScale(widget.baseTextSize)}
                       currentName={currentName}
+                      formatName={formatName}
                     />
                   ) : (
                     <RandomGroups
@@ -2228,6 +2295,9 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                       onToggleLock={handleToggleLock}
                       onRenameGroup={handleRenameGroup}
                       onChangeGroupColor={handleChangeGroupColor}
+                      groupLooks={groupLooksOn}
+                      formatName={formatName}
+                      textScale={resolveBaseTextScale(widget.baseTextSize)}
                     />
                   )}
                 </div>
