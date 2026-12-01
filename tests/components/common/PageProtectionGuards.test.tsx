@@ -327,6 +327,23 @@ describe('SchoolProfileCover', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it('reports each result so the teacher can see who is covered', async () => {
+    const onBlocked = vi.fn();
+    profile.check.mockResolvedValue('wrong-profile');
+    render(
+      <PageProtectionGuards
+        protections={{ ...OFF, schoolProfile: true }}
+        onSchoolProfileBlocked={onBlocked}
+      />
+    );
+    await act(() => Promise.resolve());
+    expect(onBlocked).toHaveBeenLastCalledWith(true);
+    profile.check.mockResolvedValue('ok');
+    fireEvent.click(screen.getByRole('button', { name: 'Check again' }));
+    await act(() => Promise.resolve());
+    expect(onBlocked).toHaveBeenLastCalledWith(false);
+  });
+
   it('covers the page when the student comes back in the wrong profile', async () => {
     profile.check.mockResolvedValue('ok');
     await show();

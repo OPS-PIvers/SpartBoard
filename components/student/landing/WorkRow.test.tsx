@@ -242,7 +242,7 @@ describe('WorkRow school Chrome profile', () => {
   it('locks a row that needs it when the browser failed', () => {
     show(needs, true);
     expect(
-      screen.getByText('Needs your school Chrome profile')
+      screen.getByText('Requires your school-managed Chrome profile')
     ).toBeInTheDocument();
     expect(screen.queryByRole('link')).toBeNull();
   });

@@ -598,6 +598,7 @@ const QuizJoinFlow: React.FC<{
     saveInputSignals,
     reportLivePosition,
     setHandRaised,
+    setProfileBlocked,
     startAttemptClock,
     submitPart,
     resumePart,
@@ -1499,7 +1500,16 @@ const QuizJoinFlow: React.FC<{
         blockPrint:
           protections.blockPrint && (working || screen.kind === 'game'),
         fullscreen: protections.fullscreen && working && !isViewOnly,
-        schoolProfile: protections.schoolProfile && working && !isViewOnly,
+        schoolProfile:
+          protections.schoolProfile &&
+          working &&
+          !isViewOnly &&
+          myResponse?.allowAnyBrowser !== true,
+      }}
+      onSchoolProfileBlocked={(blocked) => {
+        // Only a change is written, so a student in the right profile writes nothing.
+        if (myResponse && blocked !== (myResponse.profileBlocked === true))
+          void setProfileBlocked(blocked).catch(() => undefined);
       }}
     />
   );

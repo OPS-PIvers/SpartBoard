@@ -1,4 +1,9 @@
-import React, { useEffect, useState, useSyncExternalStore } from 'react';
+import React, {
+  useEffect,
+  useEffectEvent,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import {
   enterFullscreen,
   fullscreenSupported,
@@ -154,10 +159,19 @@ export const FullscreenCover: React.FC<{ required: boolean }> = ({
 };
 
 /** Covers the page until it runs in a school Chrome profile; checked again each time the student returns. */
-export const SchoolProfileCover: React.FC<{ required: boolean }> = ({
-  required,
-}) => {
+export const SchoolProfileCover: React.FC<{
+  required: boolean;
+  /** Told each settled result, so the page can show the teacher who is covered. */
+  onBlockedChange?: (blocked: boolean) => void;
+}> = ({ required, onBlockedChange }) => {
   const { gate, passedBefore, recheck } = useSchoolProfileGate(required);
+  const report = useEffectEvent((blocked: boolean) =>
+    onBlockedChange?.(blocked)
+  );
+  useEffect(() => {
+    if (gate === 'off' || gate === 'checking') return;
+    report(gate !== 'ok');
+  }, [gate]);
   if (gate === 'off' || gate === 'ok') return null;
   return (
     <div
@@ -193,13 +207,17 @@ export const SchoolProfileCover: React.FC<{ required: boolean }> = ({
 export const PageProtectionGuards: React.FC<{
   protections: PageProtections;
   wholePage?: boolean;
-}> = ({ protections, wholePage = false }) => {
+  onSchoolProfileBlocked?: (blocked: boolean) => void;
+}> = ({ protections, wholePage = false, onSchoolProfileBlocked }) => {
   useClipboardBlock(wholePage && protections.blockClipboard);
   usePrintBlock(protections.blockPrint);
   return (
     <>
       <FullscreenCover required={protections.fullscreen} />
-      <SchoolProfileCover required={protections.schoolProfile === true} />
+      <SchoolProfileCover
+        required={protections.schoolProfile === true}
+        onBlockedChange={onSchoolProfileBlocked}
+      />
       <HandedOffCover />
     </>
   );
