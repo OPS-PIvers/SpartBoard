@@ -62,6 +62,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'google-classroom',
   'google-tasks-sync',
   'gradebook',
+  'group-maker-looks',
   'group-reminders',
   'group-schedules',
   'group-settings',

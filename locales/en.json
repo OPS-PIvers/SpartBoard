@@ -2434,7 +2434,13 @@
       "rowCards": "Cards",
       "rowLines": "Lines",
       "avoidRecentPartners": "Avoid recent partners",
-      "avoidRecentPartnersHelp": "Keeps students apart from the classmates they were grouped with in the last 3 rounds."
+      "avoidRecentPartnersHelp": "Keeps students apart from the classmates they were grouped with in the last 3 rounds.",
+      "nameFormat": "Display name",
+      "nameFirstLast": "First Last",
+      "nameLastFirst": "Last, First",
+      "nameFirstInitial": "First L.",
+      "nameLastInitial": "Last, F.",
+      "nameFirst": "First"
     },
     "url": {
       "links": "Links",

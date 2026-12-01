@@ -1862,6 +1862,17 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'group-maker-looks': {
+    label: 'Group Maker: group colors and names',
+    icon: Users,
+    description:
+      'Each group starts with its own color and an animal name. Adds a Display name setting.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'assignments-hub': {
     label: 'Assignments hub',
     icon: ClipboardList,

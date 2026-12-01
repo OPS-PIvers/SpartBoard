@@ -13,6 +13,9 @@ import {
 } from '@/types';
 
 vi.mock('@/context/dashboardCanvasStore');
+vi.mock('@/context/useAuth', () => ({
+  useAuth: () => ({ canAccessFeature: () => false }),
+}));
 
 const updateWidget = vi.fn();
 

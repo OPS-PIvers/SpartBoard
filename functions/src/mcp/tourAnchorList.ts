@@ -693,6 +693,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "random#lastResult",
       "random#lockedRosterGroupIds",
       "random#mode",
+      "random#nameFormat",
       "random#numExpertGroups",
       "random#numGroups",
       "random#numHomeGroups",
