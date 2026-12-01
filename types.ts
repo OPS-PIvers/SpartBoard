@@ -10604,6 +10604,8 @@ export interface FlashcardSession
   title: string;
   kind: FlashcardAssignmentKind;
   checkMode?: FlashcardMode;
+  /** Set when a card fix still needs its server re-grade; cleared once it runs. */
+  rescorePending?: boolean;
   lockedSettings?: FlashcardModeSettings;
   /** Teacher-stamped Speak settings (F21); absent means Speak is hidden. */
   speak?: FlashcardSpeakStudentSettings & { locked: boolean };

@@ -2,6 +2,7 @@ import { withoutClaudeReview } from '@/utils/claudeReview';
 import { flashcardImageFields } from '@/utils/flashcardImageUrls';
 import { useCallback, useContext, useEffect, useState } from 'react';
 import {
+  type DocumentReference,
   collection,
   deleteField,
   doc,
@@ -187,6 +188,33 @@ const rewriteOpenStudySessions = async (
   return snapshot.size;
 };
 
+// Submitted Write and Test answers are re-graded on the server against the fixed cards.
+const rescoreChecks = async (
+  checks: Array<{ id: string; ref: DocumentReference }>
+): Promise<void> => {
+  const rescoreCheck = httpsCallable(functions, 'rescoreFlashcardCheckV1');
+  const done: DocumentReference[] = [];
+  await Promise.all(
+    checks.map(({ id, ref }) =>
+      rescoreCheck({ assignmentId: id }).then(
+        () => {
+          done.push(ref);
+        },
+        (err: unknown) =>
+          logError('useFlashcardSets.rescoreCheck', err, { assignmentId: id })
+      )
+    )
+  );
+  if (done.length === 0) return;
+  try {
+    const batch = writeBatch(db);
+    done.forEach((ref) => batch.update(ref, { rescorePending: deleteField() }));
+    await batch.commit();
+  } catch (err) {
+    logError('useFlashcardSets.rescoreCheck', err);
+  }
+};
+
 // Open Checks take fixes to the cards they already have; their card list stays as assigned.
 const rewriteOpenCheckSessions = async (
   userId: string,
@@ -203,7 +231,7 @@ const rewriteOpenCheckSessions = async (
   if (snapshot.empty) return 0;
   const batch = writeBatch(db);
   let updated = 0;
-  const rescore: string[] = [];
+  const rescore: Array<{ id: string; ref: DocumentReference }> = [];
   for (const sessionDoc of snapshot.docs) {
     const inContent = sessionDoc.get('cardsInContent') === true;
     const contentRef = doc(
@@ -223,25 +251,25 @@ const rewriteOpenCheckSessions = async (
       sessionDoc.get('speak') !== undefined
     );
     const retitled = sessionDoc.get('title') !== set.title;
-    if (!cards && !retitled) continue;
-    updated += 1;
-    if (cards) rescore.push(sessionDoc.id);
-    batch.update(sessionDoc.ref, {
-      ...(retitled ? { title: set.title } : {}),
-      ...(cards && !inContent ? { cards } : {}),
-    });
-    if (cards && inContent) batch.set(contentRef, { cards }, { merge: true });
+    const mode = sessionDoc.get('checkMode');
+    const graded = mode !== 'flashcards' && mode !== 'speak';
+    const retry = graded && sessionDoc.get('rescorePending') === true;
+    if (!cards && !retitled && !retry) continue;
+    if (cards || retitled) {
+      updated += 1;
+      batch.update(sessionDoc.ref, {
+        ...(retitled ? { title: set.title } : {}),
+        ...(cards && !inContent ? { cards } : {}),
+        ...(cards && graded ? { rescorePending: true } : {}),
+      });
+      if (cards && inContent) batch.set(contentRef, { cards }, { merge: true });
+    }
+    if ((cards && graded) || retry)
+      rescore.push({ id: sessionDoc.id, ref: sessionDoc.ref });
   }
   if (updated > 0) await batch.commit();
-  // Submitted Write and Test answers are re-graded on the server against the fixed cards.
-  const rescoreCheck = httpsCallable(functions, 'rescoreFlashcardCheckV1');
-  await Promise.all(
-    rescore.map((assignmentId) =>
-      rescoreCheck({ assignmentId }).catch((err: unknown) =>
-        logError('useFlashcardSets.rescoreCheck', err, { assignmentId })
-      )
-    )
-  );
+  // Re-grades after the save; a failure leaves rescorePending set so the next save retries.
+  if (rescore.length > 0) void rescoreChecks(rescore);
   return updated;
 };
 
