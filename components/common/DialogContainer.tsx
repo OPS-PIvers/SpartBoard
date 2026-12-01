@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { isEscapeFromWidgetInput } from '@/utils/domHelpers';
+import { popModalLayer, pushModalLayer } from './modalStore';
 import { acquireBodyScrollLock, releaseBodyScrollLock } from './bodyScrollLock';
 import {
   AlertCircle,
@@ -427,6 +428,14 @@ export const DialogContainer: React.FC = () => {
       releaseBodyScrollLock();
     };
   }, [currentDialog]);
+
+  const hasDialog = currentDialog !== null;
+  useEffect(() => {
+    if (!hasDialog) return;
+    // Makes an open dialog the top layer so a captureEscape Modal underneath ignores Escape.
+    const layer = pushModalLayer();
+    return () => popModalLayer(layer);
+  }, [hasDialog]);
 
   if (!currentDialog || typeof document === 'undefined') return null;
 
