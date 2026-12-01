@@ -5,6 +5,7 @@ import type { PaperSheetStimulus } from '@/types';
 import type { PaperWrittenBoxRow } from '@/utils/paperWrittenHybrid';
 import {
   BoxImageSelect,
+  type BoxTourAttrs,
   BoxSizeSelect,
   BoxStyleSelect,
   WrittenBoxRow,
@@ -14,6 +15,17 @@ import type {
   WrittenAnswersValue,
   WrittenAnswersWhere,
 } from './WrittenAnswersStep.format';
+
+const stepperBoxTour = (label: string): BoxTourAttrs => {
+  const attrs = {
+    size: tourFieldAttr('assign-rule.written-box-size', 'assign', `assign-${label}`),
+    style: tourFieldAttr('assign-rule.written-box-style', 'assign', `assign-${label}`),
+    image: tourFieldAttr('assign-rule.written-box-image', 'assign', `assign-${label}`),
+    pages: tourFieldAttr('assign-rule.written-box-pages', 'assign', `assign-${label}`),
+    lines: tourFieldAttr('assign-rule.written-box-lines', 'assign', `assign-${label}`),
+  };
+  return (part) => attrs[part];
+};
 
 const OPTIONS: { value: WrittenAnswersWhere; label: string }[] = [
   { value: 'device', label: 'On the device' },
@@ -75,7 +87,7 @@ export const WrittenAnswersStep: React.FC<{
                   })
                 }
                 ariaLabel={`Question ${row.label} box size`}
-                anchor={`assign-${row.label}`}
+                tour={stepperBoxTour(row.label)}
                 maxPages={maxPages}
               />
               <BoxStyleSelect
@@ -83,7 +95,7 @@ export const WrittenAnswersStep: React.FC<{
                 onChange={(style) => setStyle(row, style)}
                 allowImage={images.length > 0 || row.style === 'image'}
                 ariaLabel={`Question ${row.label} answer style`}
-                anchor={`assign-${row.label}`}
+                tour={stepperBoxTour(row.label)}
               />
               {row.style === 'image' && (
                 <BoxImageSelect
@@ -99,7 +111,7 @@ export const WrittenAnswersStep: React.FC<{
                     })
                   }
                   ariaLabel={`Question ${row.label} image`}
-                  anchor={`assign-${row.label}`}
+                  tour={stepperBoxTour(row.label)}
                 />
               )}
             </WrittenBoxRow>
