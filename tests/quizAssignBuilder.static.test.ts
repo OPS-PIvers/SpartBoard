@@ -109,7 +109,9 @@ describe('quiz assigns use the shared options builder', () => {
     const stale: string[] = [];
     for (const [file, { count }] of Object.entries(ALLOWED)) {
       const src = readFileSync(resolve(repoRoot, file), 'utf8');
-      const used = createAssignmentCalls(src).filter(handBuiltOptions).length;
+      const used = createAssignmentCalls(src).filter((args) =>
+        handBuiltOptions(args, src)
+      ).length;
       if (used < count) stale.push(`${file} (${used} of ${count})`);
     }
     expect(stale, 'Shrink the allowlist to match.').toEqual([]);
