@@ -8,6 +8,8 @@ import {
   settingsDefaultKeys,
   readStarterItems,
   toStarterItems,
+  toStarterItemsWrite,
+  withoutNdptItems,
 } from './widgetSettingsDefaults';
 
 describe('settingsDefaultKeys', () => {
@@ -113,10 +115,13 @@ describe('student data and live state', () => {
     ).toEqual({ cards: [{ id: 'c', isRevealed: false }] });
     expect(
       pickSettingsDefault('need-do-put-then', ['needItems', 'doItems'], {
-        needItems: [{ id: 'n', checked: true }],
+        needItems: [
+          { id: 'n', checked: true },
+          { id: 'h', checked: false },
+        ],
         doItems: ['Read'],
       })
-    ).toEqual({ needItems: [{ id: 'n', checked: false }], doItems: ['Read'] });
+    ).toEqual({ needItems: [{ id: 'n' }], doItems: ['Read'] });
     expect(
       pickSettingsDefault('instructionalRoutines', ['customSteps'], {
         customSteps: [
@@ -214,6 +219,32 @@ describe('Need Do Put Then starting items', () => {
         fontColor: '#111',
       })
     ).toEqual({ needItems: [tile], doItems: ['Read'] });
+  });
+
+  it('drops hidden tiles and writes every list so a merge replaces old ones', () => {
+    expect(
+      toStarterItemsWrite({
+        needItems: [tile, { ...tile, id: 'h', checked: false }],
+      })
+    ).toEqual({
+      needItems: [tile],
+      doItems: null,
+      putItems: null,
+      thenItems: null,
+    });
+    expect(
+      readStarterItems({
+        'need-do-put-then': {
+          starterItems: { needItems: [tile], putItems: null },
+        },
+      })
+    ).toEqual({ needItems: [tile] });
+  });
+
+  it('strips item lists from an older saved default', () => {
+    expect(
+      withoutNdptItems({ needItems: [tile], visibleSections: ['need'] })
+    ).toEqual({ visibleSections: ['need'] });
   });
 
   it('reads saved starting items and ignores other types', () => {

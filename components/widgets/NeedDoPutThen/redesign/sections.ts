@@ -23,6 +23,8 @@ export const DEFAULT_SECTION_TITLES: Record<NeedDoPutThenSectionId, string> = {
   then: 'Next',
 };
 
+export const MAX_TITLE_LENGTH = 40;
+
 // Muted accents for column titles only; body text uses the widget text color.
 export const SECTION_ACCENTS: Record<NeedDoPutThenSectionId, string> = {
   need: '#047857',
@@ -34,18 +36,20 @@ export const SECTION_ACCENTS: Record<NeedDoPutThenSectionId, string> = {
 const isSectionId = (v: unknown): v is NeedDoPutThenSectionId =>
   typeof v === 'string' && (SECTION_ORDER as readonly string[]).includes(v);
 
-/** Visible columns in display order, deduped; unset gives Need and Do. */
+/** Visible columns in display order, deduped; unset keeps all four, as the old widget showed them. */
 export const resolveVisibleSections = (
   config: Pick<NeedDoPutThenConfig, 'visibleSections'>
 ): NeedDoPutThenSectionId[] => {
   const raw = Array.isArray(config.visibleSections)
     ? config.visibleSections.filter(isSectionId)
-    : [...DEFAULT_VISIBLE_SECTIONS];
+    : [...SECTION_ORDER];
   return SECTION_ORDER.filter((id) => raw.includes(id));
 };
 
 export interface ResolvedSectionStyle {
   title: string;
+  /** The saved title as typed, which may be empty mid-edit. */
+  rawTitle?: string;
   showTitle: boolean;
   /** Custom color, or undefined to use the widget text color. */
   color?: string;
@@ -57,11 +61,12 @@ export const resolveSectionStyle = (
   id: NeedDoPutThenSectionId
 ): ResolvedSectionStyle => {
   const s: NeedDoPutThenSectionStyle = config.sections?.[id] ?? {};
-  const title =
-    typeof s.title === 'string' ? s.title : DEFAULT_SECTION_TITLES[id];
+  const rawTitle = typeof s.title === 'string' ? s.title : undefined;
+  const title = rawTitle?.trim() ? rawTitle : DEFAULT_SECTION_TITLES[id];
   const color = s.color === '' ? undefined : s.color;
   return {
     title,
+    rawTitle,
     showTitle: s.showTitle !== false,
     color,
     accent: color ?? SECTION_ACCENTS[id],

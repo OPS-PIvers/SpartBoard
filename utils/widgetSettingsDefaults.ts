@@ -98,6 +98,15 @@ const resolveSchedules = (config: Values): DailySchedule[] => {
 };
 
 // Per-type cleanup so a new widget starts fresh: no check marks, scores or today-only events.
+/** Tiles a teacher hid are dropped; the rest lose their check mark. */
+function stripTileChecks(tiles: readonly unknown[]): unknown[] {
+  return tiles.flatMap((tile) => {
+    if (!tile || typeof tile !== 'object') return [tile];
+    const { checked, ...rest } = tile as Values;
+    return checked === false ? [] : [rest];
+  });
+}
+
 const NORMALIZERS: Partial<Record<WidgetType, Normalizer>> = {
   schedule: (picked, config, keys) =>
     keys.includes('schedules')
@@ -159,17 +168,12 @@ const NORMALIZERS: Partial<Record<WidgetType, Normalizer>> = {
           })),
         }
       : picked,
+  // Saved items keep only the tiles shown on the board, without their check marks.
   'need-do-put-then': (picked) =>
     Object.fromEntries(
       Object.entries(picked).map(([key, value]) => [
         key,
-        Array.isArray(value)
-          ? value.map((tile: unknown) =>
-              tile && typeof tile === 'object'
-                ? { ...(tile as Values), checked: false }
-                : tile
-            )
-          : value,
+        Array.isArray(value) ? stripTileChecks(value) : value,
       ])
     ),
   instructionalRoutines: (picked) =>
@@ -234,7 +238,7 @@ const STARTER_ITEM_KEYS = [
   'thenItems',
 ] as const;
 
-/** This board's Need Do Put Then items as starting items: check marks cleared, other keys dropped. */
+/** This board's Need Do Put Then items as starting items: hidden tiles and check marks dropped, other keys dropped. */
 export function toStarterItems(config: Values | undefined): Values {
   const out: Values = {};
   for (const key of STARTER_ITEM_KEYS) {
@@ -243,14 +247,25 @@ export function toStarterItems(config: Values | undefined): Values {
     out[key] =
       key === 'doItems'
         ? value.filter((v): v is string => typeof v === 'string')
-        : value
-            .filter((v) => v && typeof v === 'object')
-            .map((tile) => {
-              const { checked: _checked, ...rest } = tile as Values;
-              return rest;
-            });
+        : stripTileChecks(value.filter((v) => v && typeof v === 'object'));
   }
   return out;
+}
+
+/** All four item keys, null where this board has none, so a merge write replaces every list. */
+export function toStarterItemsWrite(config: Values | undefined): Values {
+  const items = toStarterItems(config);
+  return Object.fromEntries(
+    STARTER_ITEM_KEYS.map((key) => [key, items[key] ?? null])
+  );
+}
+
+/** A saved default without its Need Do Put Then item lists. */
+export function withoutNdptItems(saved: Values): Values {
+  const keys = new Set<string>(STARTER_ITEM_KEYS);
+  return Object.fromEntries(
+    Object.entries(saved).filter(([key]) => !keys.has(key))
+  );
 }
 
 /** The teacher's saved Need Do Put Then starting items, if any. */

@@ -26,18 +26,31 @@ export const nextVisibleSections = (
   return SECTION_ORDER.filter((s) => set.has(s));
 };
 
-/** Widget width after a column is shown or hidden, so the other columns keep their size. */
+export interface ColumnUnit {
+  px: number;
+  w: number;
+}
+
+/** Widget width after a column is shown or hidden, so the other columns keep their size; the unit survives the minimum-width clamp. */
 export const widthAfterToggle = (
   width: number,
   visible: readonly NeedDoPutThenSectionId[],
   id: NeedDoPutThenSectionId,
-  show: boolean
-): number => {
+  show: boolean,
+  unit?: ColumnUnit,
+  maxWidth = Infinity
+): { w: number; unit: ColumnUnit } => {
   const before = weightOf(visible);
-  if (before <= 0) return width;
-  const perWeight = width / before;
+  const perWeight =
+    unit && unit.w === width && unit.px > 0
+      ? unit.px
+      : before > 0
+        ? width / before
+        : width;
   const after = weightOf(nextVisibleSections(visible, id, show));
-  return Math.max(MIN_WIDGET_WIDTH, Math.round(perWeight * after));
+  let w = Math.max(MIN_WIDGET_WIDTH, Math.round(perWeight * after));
+  if (w > width) w = Math.max(width, Math.min(w, Math.round(maxWidth)));
+  return { w, unit: { px: perWeight, w } };
 };
 
 /** Characters in the longest word, so a column's text can be sized to keep words whole. */

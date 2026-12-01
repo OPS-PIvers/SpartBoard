@@ -10258,6 +10258,8 @@ export interface NeedDoPutThenConfig {
   };
   /** Columns shown, in display order (redesign); unset shows Need and Do. */
   visibleSections?: NeedDoPutThenSectionId[];
+  /** Width per column weight from the last column toggle, trusted while the widget is still `w` wide. */
+  columnUnit?: { px: number; w: number };
   /** Per-column title and color (redesign). */
   sections?: Partial<Record<NeedDoPutThenSectionId, NeedDoPutThenSectionStyle>>;
 }

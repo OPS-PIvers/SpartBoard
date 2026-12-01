@@ -3,7 +3,11 @@ import { Package, Plus, X } from 'lucide-react';
 import type { NeedDoPutThenSectionId, NeedDoPutThenTile } from '@/types';
 import { getNamedLucideIcon } from '@/utils/lucideIconMap';
 import { tourAttr } from '@/config/tourAnchors';
-import type { ResolvedSectionStyle } from './sections';
+import {
+  DEFAULT_SECTION_TITLES,
+  MAX_TITLE_LENGTH,
+  type ResolvedSectionStyle,
+} from './sections';
 import { InlineIconMenu } from './InlineIconMenu';
 
 const ICON_SIZE = '1.15em';
@@ -79,7 +83,7 @@ export const ColumnShell: React.FC<ColumnShellProps> = ({
   return (
     <section
       data-testid={`ndpt-column-${sectionId}`}
-      aria-label={style.title || sectionId}
+      aria-label={style.title}
       className={`flex min-w-0 flex-col ${divider ? 'border-l border-slate-900/10' : ''}`}
       style={{
         padding: '0 0.7em',
@@ -102,8 +106,13 @@ export const ColumnShell: React.FC<ColumnShellProps> = ({
                   widgetId,
                   widgetType
                 )}
-                value={style.title}
+                value={style.rawTitle ?? style.title}
                 onChange={(e) => onTitleChange(e.target.value)}
+                onBlur={(e) => {
+                  if (!e.target.value.trim()) onTitleChange('');
+                }}
+                placeholder={DEFAULT_SECTION_TITLES[sectionId]}
+                maxLength={MAX_TITLE_LENGTH}
                 aria-label="Column title"
                 className="min-w-0 flex-1 bg-transparent font-bold outline-none focus:underline focus:decoration-slate-300 focus:underline-offset-4"
                 style={{ color: style.accent, fontSize: '1.05em' }}
@@ -126,7 +135,7 @@ export const ColumnShell: React.FC<ColumnShellProps> = ({
                 widgetType
               )}
               onClick={onClose}
-              aria-label={`Hide ${style.title || sectionId}`}
+              aria-label={`Hide ${style.title}`}
               title="Hide column"
               className="touch-target-expand shrink-0 rounded-full text-slate-400 transition-colors hover:bg-slate-900/5 hover:text-slate-700"
               style={{ padding: '0.15em' }}
@@ -181,7 +190,7 @@ const RowInput: React.FC<RowInputProps> = ({
     aria-label={label}
     onChange={(e) => onChange(e.target.value)}
     onKeyDown={(e) => {
-      if (e.key === 'Enter') {
+      if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
         e.preventDefault();
         onEnter();
       } else if (e.key === 'Backspace' && value === '') {

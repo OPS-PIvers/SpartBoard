@@ -13,17 +13,19 @@ import { useAuth } from '@/context/useAuth';
 import {
   readStarterItems,
   STARTER_ITEMS_PRESET_KEY,
-  toStarterItems,
+  toStarterItemsWrite,
 } from '@/utils/widgetSettingsDefaults';
-import { DEFAULT_SECTION_TITLES, SECTION_ORDER } from './sections';
+import {
+  DEFAULT_SECTION_TITLES,
+  MAX_TITLE_LENGTH,
+  SECTION_ORDER,
+} from './sections';
 
 const translate = (
   ctx: CustomRenderCtx,
   leaf: string,
   options?: Record<string, unknown>
 ) => ctx.t(`widgetSettings.need-do-put-then.${leaf}`, options);
-
-const MAX_TITLE_LENGTH = 40;
 
 const SectionRow: React.FC<{
   ctx: CustomRenderCtx;
@@ -121,7 +123,7 @@ export const StarterItemsField: React.FC<{ ctx: CustomRenderCtx }> = ({
 
   const save = () => {
     saveWidgetPreset(ctx.widget.type, {
-      [STARTER_ITEMS_PRESET_KEY]: toStarterItems(ctx.config),
+      [STARTER_ITEMS_PRESET_KEY]: toStarterItemsWrite(ctx.config),
     });
     setJustSaved(true);
   };

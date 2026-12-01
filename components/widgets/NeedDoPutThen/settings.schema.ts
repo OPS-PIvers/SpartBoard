@@ -92,9 +92,9 @@ export default defineSettings<NeedDoPutThenConfig>({
     {
       id: 'behavior',
       fields: [
-        // Starting items are saved by their own button, never by Save as my default.
+        // Own button saves these; keyed apart from the Materials row for a distinct tour anchor.
         {
-          key: 'needItems',
+          key: 'doItems',
           type: 'custom',
           label: 'starterItems',
           visibleWhen: redesignOn,

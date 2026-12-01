@@ -80,20 +80,24 @@ export const NeedDoPutThenRedesign: React.FC<{ widget: WidgetData }> = ({
     putItems: config.putItems ?? DEFAULT_PUT_ITEMS,
     thenItems: config.thenItems ?? DEFAULT_THEN_ITEMS,
   };
+  // Need and Put tiles hidden in the old editor stay saved behind the shown ones; Next never hid any.
+  const hiddenTiles = (key: TileKey) =>
+    key === 'thenItems' ? [] : tiles[key].filter((t) => t.checked === false);
   const shownTiles = (id: Exclude<NeedDoPutThenSectionId, 'do'>) =>
     id === 'need' && materials
       ? materials.items
-      : tiles[TILE_KEY[id]].filter((t) => t.checked !== false);
+      : id === 'then'
+        ? tiles.thenItems
+        : tiles[TILE_KEY[id]].filter((t) => t.checked !== false);
 
   const visible = resolveVisibleSections(config);
   const hidden = SECTION_ORDER.filter((id) => !visible.includes(id));
 
+  // Edit rows aren't counted, so text keeps its size when the widget is selected.
   const rowsFor = (id: NeedDoPutThenSectionId) =>
     id === 'do'
-      ? editing
-        ? doItems.length + 1
-        : doItems.filter((s) => s.trim() !== '').length
-      : shownTiles(id).length + (editing ? 1 : 0);
+      ? doItems.filter((s) => s.trim() !== '').length
+      : shownTiles(id).length;
   const maxRows = Math.max(...visible.map(rowsFor), 3);
 
   const fontClass = getFontClass(
@@ -102,21 +106,32 @@ export const NeedDoPutThenRedesign: React.FC<{ widget: WidgetData }> = ({
   );
   const multiplier = resolveTextPresetMultiplier(config.textSizePreset);
 
-  const toggleSection = (id: NeedDoPutThenSectionId, show: boolean) =>
+  const toggleSection = (id: NeedDoPutThenSectionId, show: boolean) => {
+    const { w, unit } = widthAfterToggle(
+      widget.w,
+      visible,
+      id,
+      show,
+      config.columnUnit,
+      window.innerWidth - widget.x - 16
+    );
     updateWidget(widget.id, {
-      w: widthAfterToggle(widget.w, visible, id, show),
-      config: { visibleSections: nextVisibleSections(visible, id, show) },
-    });
-
-  const setTitle = (id: NeedDoPutThenSectionId, title: string) =>
-    updateWidget(widget.id, {
+      w,
       config: {
-        sections: {
-          ...config.sections,
-          [id]: { ...config.sections?.[id], title },
-        },
+        visibleSections: nextVisibleSections(visible, id, show),
+        columnUnit: unit,
       },
     });
+  };
+
+  // An empty title falls back to the column's name.
+  const setTitle = (id: NeedDoPutThenSectionId, title: string) => {
+    const next = { ...config.sections?.[id], title: title || undefined };
+    if (next.title === undefined) delete next.title;
+    updateWidget(widget.id, {
+      config: { sections: { ...config.sections, [id]: next } },
+    });
+  };
 
   // Titles take the text color and icons stay gray unless the teacher picks a column color.
   const styleFor = (id: NeedDoPutThenSectionId) => {
@@ -156,12 +171,12 @@ export const NeedDoPutThenRedesign: React.FC<{ widget: WidgetData }> = ({
         readOnlyItems={id === 'need' && !!materials}
         textColor={textColor}
         iconColor={iconColorFor(id)}
-        maxItems={MAX_TILE_ITEMS}
-        onChange={(next) => {
-          // Hidden tiles from the old editor stay saved behind the shown ones.
-          const kept = tiles[key].filter((t) => t.checked === false);
-          updateWidget(widget.id, { config: { [key]: [...next, ...kept] } });
-        }}
+        maxItems={MAX_TILE_ITEMS - hiddenTiles(key).length}
+        onChange={(next) =>
+          updateWidget(widget.id, {
+            config: { [key]: [...next, ...hiddenTiles(key)] },
+          })
+        }
       />
     );
   };
@@ -242,7 +257,7 @@ export const NeedDoPutThenRedesign: React.FC<{ widget: WidgetData }> = ({
                   style={{ gap: '0.3em' }}
                 >
                   <Plus style={{ width: '1em', height: '1em' }} />
-                  {resolveSectionStyle(config, id).title || id}
+                  {resolveSectionStyle(config, id).title}
                 </button>
               ))}
             </div>

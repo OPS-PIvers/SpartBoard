@@ -67,7 +67,7 @@ describe('wave 9 settings-drawer widget migrations', () => {
         'doItems',
         'putItems',
         'thenItems',
-        'needItems',
+        'doItems',
         'sections',
       ],
       stations: ['stations'],

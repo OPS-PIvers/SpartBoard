@@ -61,7 +61,12 @@ describe('Need Do Put Then redesign settings', () => {
       screen.getByText('widgetSettings.need-do-put-then.saveStarterItems')
     );
     expect(saveWidgetPreset).toHaveBeenCalledWith('need-do-put-then', {
-      starterItems: { needItems: [tile], doItems: ['Now'] },
+      starterItems: {
+        needItems: [tile],
+        doItems: ['Now'],
+        putItems: null,
+        thenItems: null,
+      },
     });
     await user.click(
       screen.getByText('widgetSettings.need-do-put-then.useStarterItems')
