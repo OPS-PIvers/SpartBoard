@@ -1,6 +1,7 @@
 // Mirror of isAdminPreviewFeature in config/featureDefaults.ts; config/featureDefaults.test.ts keeps it in sync.
 export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'quiz-read-aloud',
+  'mini-app-share-link',
   'speech-to-text',
   'speech-to-text-ai-transcription',
   'speech-to-text-tidy-up',

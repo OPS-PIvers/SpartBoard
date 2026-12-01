@@ -1324,7 +1324,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
     onUnshareBankFromPlc,
   });
   const banksOpen = banksInLibrary && managerTab === 'banks';
-  // Quiz whose "Move to folder…" picker is open (null = picker closed).
+  // Quiz whose "Move to folder" picker is open (null = picker closed).
   const [folderPickerTarget, setFolderPickerTarget] =
     useState<QuizMetadata | null>(null);
 

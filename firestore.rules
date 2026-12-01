@@ -1809,6 +1809,22 @@ service cloud.firestore {
                     && isInt('sharedAt');
     }
 
+    // Shared mini apps - a copy of one app (HTML, manifest and answer key) that a
+    // colleague imports from the link. Staff only, since the doc carries the key.
+    // No list: fetched only by known id. Author or admin may delete (shared match below).
+    match /shared_mini_apps/{shareId} {
+      allow get: if staffSignedIn();
+      allow create: if staffSignedIn()
+                    && myOrigAuthor()
+                    && newKeys().hasOnly([
+                         'title', 'html', 'collectsResults', 'manifest',
+                         'answerKey', 'originalAuthor', 'sharedAt'
+                       ])
+                    && isStr('title')
+                    && isStr('html')
+                    && isInt('sharedAt');
+    }
+
     // Shared quiz assignments - like shared_quizzes but also carries assignment
     // settings (class label, PLC sheet URL, session toggles) so a receiving
     // teacher can get a pre-configured, paused assignment when they paste the link.
@@ -6006,7 +6022,7 @@ service cloud.firestore {
     // Anything not matched here is denied by default.
     // One rule for the subcollections listed: Google's compiler expands every copy of a rule separately.
     match /{coll}/{collDocId} {
-      allow delete: if coll in ['shared_assignments', 'shared_quizzes', 'shared_rubrics', 'shared_video_activity_assignments'] && (signedIn() &&
+      allow delete: if coll in ['shared_assignments', 'shared_mini_apps', 'shared_quizzes', 'shared_rubrics', 'shared_video_activity_assignments'] && (signedIn() &&
         authorOrAdmin());
       allow delete: if coll in ['gradebook_columns', 'gradebook_marks'] && (liveStaffSignedIn() && gbOwned());
       allow delete: if coll in ['gradebook_district_configs', 'grading_period_sets'] && (isAdmin() && isOrgMember(existing().orgId));

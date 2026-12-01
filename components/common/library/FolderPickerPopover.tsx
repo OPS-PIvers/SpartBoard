@@ -2,7 +2,7 @@
  * FolderPickerPopover — lightweight single-select folder picker.
  *
  * Used by:
- *   1. Row "Move to folder…" kebab action (see `folderMenuAction.ts`)
+ *   1. Row "Move to folder" kebab action (see `folderMenuAction.ts`)
  *   2. `FolderSelectField` in editor modals
  *   3. Bulk-action bar's "Move to folder" button
  *

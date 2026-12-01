@@ -1,4 +1,4 @@
-// Regression test: the row kebab's "Move to folder…" picker hands the folder
+// Regression test: the row kebab's "Move to folder" picker hands the folder
 // picker an unprefixed set id, so routing it through the drop handler (which
 // requires a "personal:" prefix) silently dropped every move.
 
@@ -106,7 +106,7 @@ describe('GuidedLearningManager — move to folder', () => {
 
     await screen.findByText('Access Archived Schoology Courses');
     await user.click(screen.getByRole('button', { name: 'More actions' }));
-    await user.click(await screen.findByText('Move to folder…'));
+    await user.click(await screen.findByText('Move to folder'));
 
     // Scoped to the picker — the folder sidebar lists the same name.
     const picker = await screen.findByRole('dialog');
@@ -122,7 +122,7 @@ describe('GuidedLearningManager — move to folder', () => {
 
     await screen.findByText('Access Archived Schoology Courses');
     await user.click(screen.getByRole('button', { name: 'More actions' }));
-    await user.click(await screen.findByText('Move to folder…'));
+    await user.click(await screen.findByText('Move to folder'));
     await user.click(await screen.findByText('All items (no folder)'));
 
     expect(moveItem).toHaveBeenCalledWith('set-1', null);
