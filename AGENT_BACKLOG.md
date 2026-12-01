@@ -175,6 +175,7 @@ From the [One Path Audit](https://claude.ai/artifact/KLgtqQcpLr6FLTjP7mtPvF): pl
 - **AB-28 Web tour pictures with suggestions** (M). C15 in `docs/plans/shipped/WEB_TOURS_CLAUDE.md`: save a fresh picture with a suggestion from an admin's own run or a check run (PR 5 sends clues only).
 
 ### Widgets and UI
+
 - **AB-450 MCP flashcard edits: don't wait on the rescore** (S, from #7024 AB-188). The MCP `update_flashcard_set` tool still awaits the open-check rescore inline and sets no `rescorePending` marker, the pattern AB-188 fixed in `hooks/useFlashcardSets.ts`. Set the marker, fire the rescore without awaiting it, and let the server clear the marker as `handleRescoreFlashcardCheck` now does. Done with a tool test for a failed rescore.
 - **AB-451 First board on an offline first sign-in** (S, from #7023 AB-256). The first board is now written create-only in a transaction, so a first sign-in while offline rejects and only retries on the next snapshot. Retry once the connection is back (or queue the create) so a teacher who signs in offline still gets a board without reloading. Done with a hook test.
 - **AB-452 Focus Lock blocked-site notice translations** (S, from #7026 AB-280). `NOTICE_TEXT` for blocked sites in the extension is still English only. Add es, fr and de as the Lock cover now has, and raise the extension version. Done with a test per language.
