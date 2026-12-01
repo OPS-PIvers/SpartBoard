@@ -1,6 +1,6 @@
 # Rubrics: Total points, a Scale for scoring guides, and decimal scores
 
-**Status:** not started. Decisions settled with Paul on 2026-12-01 (grill). Terms are in `GLOSSARY.md` "Rubrics and scores"; the Scale's shape is [ADR 0016](../adr/0016-a-scale-converts-the-rubric-total.md).
+**Status:** built 2026-12-01 in #7079 (decimals), #7080 (Total points) and #7081 (Scale), all on `dev-paul`. The flag waits on Paul's prod test (PT-369). Decisions settled with Paul on 2026-12-01 (grill). Terms are in `GLOSSARY.md` "Rubrics and scores"; the Scale's shape is [ADR 0016](../../adr/0016-a-scale-converts-the-rubric-total.md).
 
 **Flag:** `rubric-score-scaling`, a `GlobalFeature` with `stage: 'preview'`, `defaultAccessLevel: 'admin'`, `defaultEnabled: true`, `missingDocPublic: false`, `afterLaunch: 'keep'`. It gates the two editor controls (Total points, Add scale) and the connector fields. Conversion itself is not gated: a Rubric that carries the fields always converts, so a score never depends on who is looking. PR 1 (decimals) ships with no flag as a bug fix.
 
