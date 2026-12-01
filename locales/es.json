@@ -1427,7 +1427,18 @@
       "left": "Faltan {{count}}",
       "refreshMenu": "Actualizar menú",
       "clearAll": "Borrar todas las asignaciones",
-      "assignMoreOutsideGroup": "Asigna {{count}} más, {{hidden}} fuera de este grupo"
+      "assignMoreOutsideGroup": "Asigna {{count}} más, {{hidden}} fuera de este grupo",
+      "dailyLunchCount": "Conteo diario de almuerzo",
+      "submitReport": "Enviar informe",
+      "assignMore": "Asigna {{count}} estudiantes más",
+      "bentoBox": "Bento Box",
+      "homeOther": "Casa / Otro",
+      "fieldTripsAbsent": "Excursiones / Ausente",
+      "unassigned": "Sin asignar",
+      "unassignedCount": "Sin asignar ({{count}})",
+      "outsideGroup": "{{hidden}} fuera de este grupo",
+      "showPhotoOf": "Mostrar foto de {{name}}",
+      "closePhoto": "Cerrar foto"
     },
     "quiz": {
       "leaderboard": {

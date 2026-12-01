@@ -1885,4 +1885,49 @@ describe('kept scan pages', () => {
     );
     expect(deps.deleteStorageObject).toHaveBeenCalledWith(LIVE);
   });
+
+  it('records the claimed page path so a retry still deletes it after its scan record is gone', async () => {
+    const deps = makeDeps(db);
+    await deleteOrgQuizMediaSets(
+      { orgId: ORG, targets: [pagesTarget], deletedBy: 'admin-uid' },
+      makeDeps(db, {
+        deleteStorageObject: vi.fn(() => Promise.reject(new Error('down'))),
+      })
+    );
+    const response = db.docs.get('quiz_sessions/s1/responses/r1') as Doc;
+    const entry = (response.artifactArchive as Record<string, Doc>)[
+      'pg_scan-2_1'
+    ];
+    expect(entry.archiveStatus).toBe('delete-failed');
+    expect(entry.claimedStoragePath).toBe(LIVE);
+    entry.archiveStatus = 'deleting';
+    db.docs.delete('users/teacher-uid/paper_page_scans/scan-2');
+    await finishStuckMediaDelete(
+      { ...pagesTarget, artifactId: 'pg_scan-2_1' },
+      deps
+    );
+    expect(deps.deleteStorageObject).toHaveBeenCalledWith(LIVE);
+    const done = (db.docs.get('quiz_sessions/s1/responses/r1') as Doc)
+      .artifactArchive as Record<string, Doc>;
+    expect(done['pg_scan-2_1'].archiveStatus).toBe('deleted');
+    expect(done['pg_scan-2_1'].claimedStoragePath).toBeUndefined();
+  });
+
+  it('does not delete a claimed page path that a scan seat now gives to another response', async () => {
+    const response = db.docs.get('quiz_sessions/s1/responses/r1') as Doc;
+    (response.artifactArchive as Record<string, Doc>)['pg_scan-2_1'] = {
+      archiveStatus: 'deleting',
+      claimedStoragePath: LIVE,
+      deletedAt: 1,
+    };
+    db.set('users/teacher-uid/paper_page_scans/scan-2', {
+      seats: { 4: { sessionId: 's1', responseKey: 'someone-else' } },
+    });
+    const deps = makeDeps(db);
+    await finishStuckMediaDelete(
+      { ...pagesTarget, artifactId: 'pg_scan-2_1' },
+      deps
+    );
+    expect(deps.deleteStorageObject).not.toHaveBeenCalled();
+  });
 });

@@ -2420,7 +2420,7 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
             >
               <span
                 aria-hidden
-                className="absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-transparent transition-colors touch:bg-slate-300 group-hover:bg-brand-blue-primary/40 group-focus-visible:bg-brand-blue-primary group-active:bg-brand-blue-primary"
+                className="absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-transparent transition-colors touch:bg-slate-300 touch:group-active:bg-brand-blue-primary touch:group-focus-visible:bg-brand-blue-primary group-hover:bg-brand-blue-primary/40 group-focus-visible:bg-brand-blue-primary group-active:bg-brand-blue-primary"
               />
             </div>
           </>
@@ -2909,7 +2909,7 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
         >
           <span
             aria-hidden
-            className="absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-transparent transition-colors touch:bg-slate-300 group-hover:bg-brand-blue-primary/40 group-focus-visible:bg-brand-blue-primary group-active:bg-brand-blue-primary"
+            className="absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-transparent transition-colors touch:bg-slate-300 touch:group-active:bg-brand-blue-primary touch:group-focus-visible:bg-brand-blue-primary group-hover:bg-brand-blue-primary/40 group-focus-visible:bg-brand-blue-primary group-active:bg-brand-blue-primary"
           />
         </div>
 

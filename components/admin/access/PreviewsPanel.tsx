@@ -102,7 +102,10 @@ export const PreviewRow: React.FC<{
 
 // The Import lists only set the level, so a flag saved as off or narrowed keeps its full row.
 const needsFullRow = (p: GlobalFeaturePermission): boolean =>
-  !p.enabled || (p.buildings?.length ?? 0) > 0 || !!p.minTier;
+  !p.enabled ||
+  (p.buildings?.length ?? 0) > 0 ||
+  (p.excludedUsers?.length ?? 0) > 0 ||
+  !!p.minTier;
 
 /** Everything still being tested: access flags and district switches together (D1, D12). */
 export const PreviewsPanel: React.FC = () => {

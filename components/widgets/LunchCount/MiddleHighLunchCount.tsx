@@ -50,13 +50,13 @@ export const MiddleHighLunchCount: React.FC<{ widget: WidgetData }> = ({
             }}
           />
 
-          {/* Subtle Refresh Button - only visible on hover */}
+          {/* Subtle Refresh Button - revealed on hover, always shown on touch panels */}
           <Button
             {...tourAttr('lunch-count.refresh-menu', widget.id, widget.type)}
             onClick={() => void fetchNutrislice()}
             variant="ghost"
             size="sm"
-            className="absolute top-2 right-2 rounded-xl bg-white/40 hover:bg-white border border-slate-200 opacity-0 group-hover:opacity-100 transition-opacity"
+            className="absolute top-2 right-2 rounded-xl bg-white/40 hover:bg-white border border-slate-200 opacity-0 group-hover:opacity-100 touch:opacity-100 transition-opacity"
             style={{
               width: 'min(32px, 8cqmin)',
               height: 'min(32px, 8cqmin)',
