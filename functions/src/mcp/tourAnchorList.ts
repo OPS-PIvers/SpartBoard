@@ -69896,6 +69896,23 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "need-do-put-then.column-style",
+    "label": "Edit column button in Need Do Put Then",
+    "scope": "widget",
+    "requires": "widget-selected",
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.face",
+        "kind": "widget",
+        "widget_type": "need-do-put-then",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "need-do-put-then.column-close",
     "label": "Hide column button in Need Do Put Then",
     "scope": "widget",
