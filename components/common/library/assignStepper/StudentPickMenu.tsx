@@ -167,7 +167,13 @@ const StudentMenu: React.FC<{
       .map((row, i) => [row.studentId, `row-${i + 1}`])
   );
   const groups = roster.groups ?? [];
-  const shownRefs = rows.filter(isTargetableRow).map((row) => row.ref);
+  const shownRefs = [
+    ...new Map(
+      rows
+        .filter(isTargetableRow)
+        .map((row) => [studentTargetRefKey(row.ref), row.ref])
+    ).values(),
+  ];
   const allShownPicked =
     shownRefs.length > 0 &&
     shownRefs.every((r) => pickedKeys.has(studentTargetRefKey(r)));
