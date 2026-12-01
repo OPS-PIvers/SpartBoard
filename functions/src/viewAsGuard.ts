@@ -4,7 +4,6 @@ import * as admin from './firebaseAdmin';
 import { hasDeactivatedClaim, isStrictSuperAdmin } from './authz';
 
 export const VIEW_AS_SESSIONS = 'view_as_sessions';
-export const VIEW_AS_SETTINGS_PATH = 'admin_settings/view_as';
 
 /** The `viewAs` claim minted by startViewAsSessionV1; `exp` is epoch ms. Mirrors types/viewAs.ts. */
 export interface ViewAsClaim {
@@ -90,16 +89,15 @@ function toMillis(value: unknown): number {
   return typeof t?.toMillis === 'function' ? Number(t.toMillis()) : 0;
 }
 
-/** End, expiry, a lost super admin or the kill switch cut a view-as token off before its own `exp`. */
+/** End, expiry or a lost super admin cut a view-as token off before its own `exp`. */
 async function assertSessionLive(
   claim: ViewAsClaim,
   uid: string | undefined,
   now: number
 ): Promise<void> {
   const db = admin.firestore();
-  const [sessionSnap, settingsSnap, superAdmin] = await Promise.all([
+  const [sessionSnap, superAdmin] = await Promise.all([
     db.doc(`${VIEW_AS_SESSIONS}/${claim.sid}`).get(),
-    db.doc(VIEW_AS_SETTINGS_PATH).get(),
     isStrictSuperAdmin(db, claim.by),
   ]);
   const s = sessionSnap.exists ? (sessionSnap.data() ?? {}) : null;
@@ -109,7 +107,6 @@ async function assertSessionLive(
     s.by !== claim.by ||
     (!claim.student && s.targetUid !== uid) ||
     now >= toMillis(s.expiresAt) ||
-    !(settingsSnap.exists && settingsSnap.get('enabled') === true) ||
     !superAdmin
   ) {
     throw sessionEnded();

@@ -250,13 +250,13 @@ describe('get_my_account', () => {
 
   it('lists the base content types when no extra feature is on', async () => {
     const res = await (await connect(fakeDb().db))('get_my_account');
-    expect(res.content_types).not.toContain('guided_learning');
+    expect(res.content_types).toContain('guided_learning');
     expect(res.content_types).toContain('boards');
     expect(res.content_types).not.toContain('live_tours');
     expect(res.daily_board_change_limit).toBe(500);
   });
 
-  it('adds Guided Learning, boards, meeting notes and tours when they are on', async () => {
+  it('adds meeting notes and tours when they are on', async () => {
     mocks.speakGranted.mockResolvedValue(true);
     mocks.isAdmin.mockResolvedValue(true);
     const res = await (await connect(fakeDb().db))('get_my_account');

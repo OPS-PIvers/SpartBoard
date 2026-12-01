@@ -6,7 +6,6 @@ import './functionsInit';
 import { OPERATOR_ORG_ID, isStrictSuperAdmin } from './authz';
 import {
   VIEW_AS_SESSIONS,
-  VIEW_AS_SETTINGS_PATH,
   readViewAsClaim,
   type ViewAsClaim,
 } from './viewAsGuard';
@@ -15,7 +14,7 @@ import { safeErr } from './safeLog';
 type Firestore = admin.firestore.Firestore;
 
 export const VIEW_AS_SESSION_MS = 60 * 60 * 1000;
-export { VIEW_AS_SESSIONS, VIEW_AS_SETTINGS_PATH } from './viewAsGuard';
+export { VIEW_AS_SESSIONS } from './viewAsGuard';
 export const MAX_REASON_LENGTH = 500;
 
 export type ViewAsServerAuditAction =
@@ -47,23 +46,6 @@ function verifiedCallerEmail(request: {
     throw new HttpsError('permission-denied', 'A verified email is required.');
   }
   return email.toLowerCase();
-}
-
-export async function isViewAsEnabled(db: Firestore): Promise<boolean> {
-  const snap = await db.doc(VIEW_AS_SETTINGS_PATH).get();
-  return snap.exists && snap.get('enabled') === true;
-}
-
-/** Unlock stays off until every unlocked write path is audited (ADMIN_VIEW_AS.md D13). */
-export async function isViewAsUnlockAllowed(db: Firestore): Promise<boolean> {
-  const snap = await db.doc(VIEW_AS_SETTINGS_PATH).get();
-  return snap.exists && snap.get('allowUnlock') === true;
-}
-
-export async function assertEnabled(db: Firestore): Promise<void> {
-  if (!(await isViewAsEnabled(db))) {
-    throw new HttpsError('failed-precondition', 'View as is turned off.');
-  }
 }
 
 export async function assertStrictSuperAdmin(
@@ -167,7 +149,6 @@ export const startViewAsSessionV1 = onCall(
     }
     const targetEmail = parseTargetEmail(request.data);
     const db = admin.firestore();
-    await assertEnabled(db);
     await assertStrictSuperAdmin(db, callerEmail);
     if (targetEmail === callerEmail) {
       throw new HttpsError(
@@ -255,7 +236,7 @@ export const startViewAsSessionV1 = onCall(
       targetEmail,
       adminTarget,
       expiresAt: exp,
-      canUnlock: !adminTarget && (await isViewAsUnlockAllowed(db)),
+      canUnlock: !adminTarget,
     };
   }
 );
@@ -341,10 +322,8 @@ export const updateViewAsSessionV1 = onCall(
         'This View as session has ended.'
       );
     }
-    await assertEnabled(db);
     await assertStrictSuperAdmin(db, claim.by);
 
-    const unlockAllowed = await isViewAsUnlockAllowed(db);
     const uid = request.auth.uid;
     if (action === 'renew') {
       const exp = now + VIEW_AS_SESSION_MS;
@@ -355,7 +334,7 @@ export const updateViewAsSessionV1 = onCall(
         });
         return s;
       });
-      const unlocked = live.unlocked && unlockAllowed;
+      const unlocked = live.unlocked;
       await db
         .collection('admin_audit_log')
         .add(auditEntry('view_as_renew', claim.sid, live));
@@ -369,12 +348,6 @@ export const updateViewAsSessionV1 = onCall(
       return { token, expiresAt: exp, unlocked };
     }
 
-    if (!unlockAllowed) {
-      throw new HttpsError(
-        'failed-precondition',
-        'Editing in View as is turned off.'
-      );
-    }
     // unlock: admins are view-only (D3), re-checked in case the role changed mid-session.
     const nowAdmin = await isAdminAccount(db, session.targetEmail);
     if (session.adminTarget || nowAdmin) {

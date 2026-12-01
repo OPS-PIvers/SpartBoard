@@ -12,7 +12,7 @@ describe('accountLibraryText', () => {
       'users/u/quizzes/q1': { title: 'Unit review' },
       'users/u/flashcard_sets/s1': { title: 'Cell parts' },
       'users/u/other/o1': { title: 'Private board note' },
-      'admin_settings/plc_note_collab': { title: 'Rollout' },
+      'admin_settings/quiz_recording_notice': { title: 'Rollout' },
     });
     expect(text).toContain('Science fair');
     expect(text).toContain('Unit review');

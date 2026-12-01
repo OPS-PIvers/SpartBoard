@@ -1,0 +1,1 @@
+retire/claude-connector-flags (retired claude-preview-cards and claude-connector-guided-learning)

@@ -909,29 +909,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Guided Learning list, read, slide and edit tools inside the Claude connector; building sets stay admin-only.
-  'claude-connector-guided-learning': {
-    label: 'Claude connector: Guided Learning',
-    icon: Bot,
-    description: 'Claude can read and edit Guided Learning activities.',
-    stage: 'preview',
-    afterLaunch: 'keep',
-    category: 'integrations',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  'claude-preview-cards': {
-    label: 'Claude connector: more preview cards',
-    icon: Bot,
-    description:
-      'When Claude saves a flashcard set or video activity, the teacher sees it in the chat and can ask for changes there. Claude can also make and edit Writing assignments.',
-    stage: 'preview',
-    afterLaunch: 'retire',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
   // Teacher-paced (live) Video Activity: the Assign dialog's live option (docs/plans/shipped/VA_TEACHER_PACED.md).
   'video-activity-live': {
     label: 'Video Activity live mode',

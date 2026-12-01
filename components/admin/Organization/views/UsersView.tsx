@@ -67,7 +67,7 @@ interface Props {
   onRemove: (ids: string[]) => void;
   /** Full account wipe via the `deleteOrganizationUser` CF. Super admin only. */
   onDeleteAccount: (email: string) => void;
-  /** Super admin View as; absent when the kill switch is off or the actor can't use it. */
+  /** Super admin View as; absent when the actor can't use it. */
   onViewAs?: (email: string) => void;
   /** The signed-in admin, who can't view as themselves. */
   actorEmail?: string | null;

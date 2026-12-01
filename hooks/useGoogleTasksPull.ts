@@ -5,7 +5,6 @@ import { useAuth } from '@/context/useAuth';
 import { logError } from '@/utils/logError';
 import {
   applyActionItemDoneChanges,
-  readPlcNoteCollabEnabled,
   type ActionItemDoneChange,
 } from '@/utils/plcActionItemDone';
 
@@ -51,14 +50,11 @@ export function useGoogleTasksPull(
     >(functions, 'pullGoogleTasksStatusV1');
     void (async () => {
       try {
-        const [result, collab] = await Promise.all([
-          pull(plcId ? { plcId } : {}),
-          readPlcNoteCollabEnabled(),
-        ]);
+        const result = await pull(plcId ? { plcId } : {});
         const changes = result.data?.changes ?? [];
         // Unmount does not cancel: a dropped result would wait out the throttle.
         if (auth.currentUser?.uid !== uid || changes.length === 0) return;
-        await applyActionItemDoneChanges(changes, uid, { collab });
+        await applyActionItemDoneChanges(changes, uid);
       } catch (err) {
         logError('useGoogleTasksPull', err, { plcId });
       }
