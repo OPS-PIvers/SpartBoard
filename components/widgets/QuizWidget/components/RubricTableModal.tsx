@@ -24,14 +24,19 @@ import {
   type TourAnchorAttrs,
 } from '@/config/tourAnchors';
 import { RubricGuideExamples } from '@/components/quiz/RubricGuideExamples';
+import { RubricScaleTable } from '@/components/quiz/RubricScaleTable';
+import { scaleErrors } from '@/utils/rubricValidate';
 import {
   criterionMaxPoints,
   orderRubricLevels,
   RUBRIC_MAX_LEVELS,
   RUBRIC_MIN_LEVELS,
+  plainScale,
   rubricConverts,
   rubricMaxPoints,
   RubricSaveCancelled,
+  scaleRows,
+  withFittedScale,
   rubricScoreToScore,
   rubricTotalPoints,
 } from '@/utils/rubricPoints';
@@ -389,13 +394,18 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
 
   const save = async () => {
     if (!draft || !onSave) return;
+    const scaleError = scaleErrors(draft)[0];
+    if (scaleError) {
+      setError(scaleError);
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
       // The builder validates blanks itself; the grader fills them so a saved rubric stays readable.
       const fill = !editStructure;
       const clean: Rubric = {
-        ...draft,
+        ...withFittedScale(draft),
         title: draft.title.trim() || (fill ? rubric.title : ''),
         updatedAt: Date.now(),
         criteria: draft.criteria.map((c) => ({
@@ -1117,15 +1127,85 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
         </div>
       )}
       {structure && (
-        <button
-          type="button"
-          onClick={addCriterion}
-          {...tourTypeAttr('quiz-grading.rubric-table-add-criterion', 'quiz')}
-          className={`${textButton} mt-3`}
-        >
-          <Plus className="h-4 w-4" aria-hidden />
-          {guideEditing ? 'Add part' : 'Add criterion'}
-        </button>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={addCriterion}
+            {...tourTypeAttr('quiz-grading.rubric-table-add-criterion', 'quiz')}
+            className={textButton}
+          >
+            <Plus className="h-4 w-4" aria-hidden />
+            {guideEditing ? 'Add part' : 'Add criterion'}
+          </button>
+          {guideEditing && canSetTotal && !shown.scale && (
+            <button
+              type="button"
+              onClick={() =>
+                setDraft((d) =>
+                  d ? { ...d, scale: plainScale(rubricMaxPoints(d)) } : d
+                )
+              }
+              {...tourFieldAttr(
+                'quiz-grading.rubric-table-field',
+                'quiz',
+                'add-scale'
+              )}
+              className={textButton}
+            >
+              <Plus className="h-4 w-4" aria-hidden />
+              Add scale
+            </button>
+          )}
+        </div>
+      )}
+      {isScoringGuide(shown) && shown.scale && (
+        <div className="mt-4">
+          <RubricScaleTable
+            rubric={shown}
+            edit={
+              guideEditing && canSetTotal
+                ? {
+                    onPercent: (n, percent) =>
+                      setDraft((d) => {
+                        const rows = d && scaleRows(d);
+                        if (!d || !rows) return d;
+                        return {
+                          ...d,
+                          scale: rows.map((p, i) => (i === n ? percent : p)),
+                        };
+                      }),
+                    reviewFrom: shown.scale.length,
+                    fieldProps: (n) =>
+                      tourFieldAttr(
+                        'quiz-grading.rubric-table-field',
+                        'quiz',
+                        `scale-${n}`
+                      ),
+                  }
+                : undefined
+            }
+          />
+          {guideEditing && canSetTotal && (
+            <button
+              type="button"
+              onClick={() =>
+                setDraft((d) => {
+                  if (!d) return d;
+                  const { scale: _scale, ...rest } = d;
+                  return rest;
+                })
+              }
+              {...tourFieldAttr(
+                'quiz-grading.rubric-table-field',
+                'quiz',
+                'remove-scale'
+              )}
+              className="mt-2 flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-semibold text-brand-red-primary transition-colors hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-brand-blue-primary"
+            >
+              Remove scale
+            </button>
+          )}
+        </div>
       )}
       {controlled?.belowTable}
     </Modal>

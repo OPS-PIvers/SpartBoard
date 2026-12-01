@@ -97,6 +97,30 @@ export const rubricScale = (rubric: Rubric): number[] | null => {
     : null;
 };
 
+/** The percent each Rubric score from 0 to max is worth with no Scale. */
+export const plainScale = (max: number): number[] =>
+  Array.from({ length: max + 1 }, (_, n) =>
+    max > 0 ? roundScore((n / max) * 100) : 0
+  );
+
+/** The Scale's rows as the editor shows them: saved rows kept, rows for new totals at plain percent (D7). Null with no Scale. */
+export const scaleRows = (rubric: Rubric): number[] | null => {
+  if (!Array.isArray(rubric.scale) || !rubric.criteria.some((c) => c.guide))
+    return null;
+  const saved = rubric.scale;
+  return plainScale(rubricMaxPoints(rubric)).map((plain, n) =>
+    n < saved.length && typeof saved[n] === 'number' ? saved[n] : plain
+  );
+};
+
+/** The rubric with its Scale fitted to its parts, or dropped when it is not a scoring guide. */
+export const withFittedScale = (rubric: Rubric): Rubric => {
+  if (rubric.scale === undefined) return rubric;
+  const rows = scaleRows(rubric);
+  const { scale: _scale, ...rest } = rubric;
+  return rows ? { ...rest, scale: rows } : rest;
+};
+
 /** True when a Rubric score is not already the Score. */
 export const rubricConverts = (rubric: Rubric): boolean =>
   rubricScale(rubric) !== null ||

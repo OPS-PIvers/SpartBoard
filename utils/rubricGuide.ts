@@ -40,8 +40,11 @@ export function convertRubricTemplate(
   rubric: Rubric,
   toGuide: boolean
 ): Rubric {
+  // A levels rubric has no Scale.
+  const { scale, ...rest } = rubric;
   return {
-    ...rubric,
+    ...rest,
+    ...(toGuide && scale ? { scale } : {}),
     criteria: rubric.criteria.map((c) => {
       if (toGuide) {
         if (c.guide) return c;
