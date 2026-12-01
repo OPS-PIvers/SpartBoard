@@ -163,7 +163,6 @@ import {
 } from '@/utils/paperWrittenHybrid';
 import {
   PAPER_MAX_BOX_PAGES,
-  PAPER_MULTI_PAGE_FEATURE,
   paperBoxImageChoices,
   withPaperBoxSizes,
   withPaperBoxStyles,
@@ -3376,9 +3375,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
                   count: writtenStepCount,
                   rows: writtenStepRows,
                   images: writtenStepImages,
-                  maxPages: canAccessFeature(PAPER_MULTI_PAGE_FEATURE)
-                    ? PAPER_MAX_BOX_PAGES
-                    : 1,
+                  maxPages: PAPER_MAX_BOX_PAGES,
                 },
               }
             : {})}
