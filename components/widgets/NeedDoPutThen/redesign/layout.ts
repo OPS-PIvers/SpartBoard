@@ -40,14 +40,29 @@ export const widthAfterToggle = (
   return Math.max(MIN_WIDGET_WIDTH, Math.round(perWeight * after));
 };
 
-/** One row text size shared by every column: fits the tallest column and the narrowest column. */
+/** Characters in the longest word, so a column's text can be sized to keep words whole. */
+export const longestWord = (texts: readonly string[]): number =>
+  texts.reduce(
+    (max, text) =>
+      Math.max(max, ...text.split(/\s+/).map((word) => word.length)),
+    0
+  );
+
+/** One row text size shared by every column: fits the tallest column and keeps each column's longest word on one line. */
 export const rowFontSize = (
   visible: readonly NeedDoPutThenSectionId[],
   maxRows: number,
-  multiplier: number
+  multiplier: number,
+  longestWords: Partial<Record<NeedDoPutThenSectionId, number>> = {}
 ): string => {
   const rows = Math.max(1, maxRows);
-  const narrowShare = (100 / Math.max(1, weightOf(visible))).toFixed(3);
+  const total = Math.max(1, weightOf(visible));
   const byHeight = (64 / (rows * 1.9)).toFixed(3);
-  return `calc(min(9cqh, ${byHeight}cqh, ${narrowShare}cqw * 0.095) * ${multiplier} * var(--widget-text-scale, 1))`;
+  // A column holds about (word * 0.72 + 4) em: the word plus icon, gaps and padding.
+  const byWidth = visible.map((id) => {
+    const share = (100 * SECTION_WEIGHTS[id]) / total;
+    const chars = Math.max(8, longestWords[id] ?? 0);
+    return `${(share / (chars * 0.72 + 4)).toFixed(3)}cqw`;
+  });
+  return `calc(min(9cqh, ${byHeight}cqh, ${byWidth.join(', ')}) * ${multiplier} * var(--widget-text-scale, 1))`;
 };

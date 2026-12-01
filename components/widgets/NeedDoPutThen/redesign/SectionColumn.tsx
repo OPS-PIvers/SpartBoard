@@ -202,8 +202,10 @@ const RemoveButton: React.FC<{ label: string; onClick: () => void }> = ({
     type="button"
     // no-tour-anchor: per-row remove; tours point at the column, not one row
     onClick={onClick}
+    // Keep focus in the row so the button stays shown until the click lands.
+    onPointerDown={(e) => e.preventDefault()}
     aria-label={label}
-    className="touch-target-expand shrink-0 rounded-full text-slate-400 transition-colors hover:bg-slate-900/5 hover:text-slate-700"
+    className="touch-target-expand hidden shrink-0 rounded-full group-focus-within/row:block text-slate-400 transition-colors hover:bg-slate-900/5 hover:text-slate-700"
     style={{ padding: '0.1em' }}
   >
     <X style={{ width: '0.8em', height: '0.8em' }} />
@@ -300,7 +302,7 @@ export const TileList: React.FC<TileListProps> = ({
         return (
           <li
             key={item.id}
-            className="flex items-center border-b border-slate-900/10 last:border-b-0"
+            className="group/row flex items-center border-b border-slate-900/10 last:border-b-0"
             style={{ gap: '0.45em', padding: '0.3em 0', minHeight: '1.9em' }}
           >
             {canEdit ? (
@@ -349,7 +351,7 @@ export const TileList: React.FC<TileListProps> = ({
               </>
             ) : (
               <span
-                className="min-w-0 flex-1 leading-snug wrap-break-word hyphens-auto"
+                className="min-w-0 flex-1 leading-snug wrap-break-word"
                 style={{ color: textColor }}
               >
                 {item.label}
@@ -422,7 +424,7 @@ export const StepList: React.FC<StepListProps> = ({
       {shown.map(({ text, index }, position) => (
         <li
           key={index}
-          className="flex items-baseline border-b border-slate-900/10 last:border-b-0"
+          className="group/row flex items-baseline border-b border-slate-900/10 last:border-b-0"
           style={{ gap: '0.5em', padding: '0.3em 0', minHeight: '1.9em' }}
         >
           <span
@@ -453,7 +455,7 @@ export const StepList: React.FC<StepListProps> = ({
             </>
           ) : (
             <span
-              className="min-w-0 flex-1 leading-snug wrap-break-word hyphens-auto"
+              className="min-w-0 flex-1 leading-snug wrap-break-word"
               style={{ color: textColor }}
             >
               {text}

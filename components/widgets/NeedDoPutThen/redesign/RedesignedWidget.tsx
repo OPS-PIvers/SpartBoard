@@ -28,14 +28,18 @@ import {
   resolveSectionStyle,
   resolveVisibleSections,
 } from './sections';
-import { nextVisibleSections, rowFontSize, widthAfterToggle } from './layout';
+import {
+  longestWord,
+  nextVisibleSections,
+  rowFontSize,
+  widthAfterToggle,
+} from './layout';
 import { ColumnShell, StepList, TileList } from './SectionColumn';
 import { useMaterialsNeedItems } from './useMaterialsNeedItems';
 
 const MAX_STEPS = 12;
 
 type Look = 'accent' | 'neutral' | 'band';
-
 
 const SHOW_ANCHORS: Record<NeedDoPutThenSectionId, TourAnchorId> = {
   need: 'need-do-put-then.show-need',
@@ -174,8 +178,21 @@ export const NeedDoPutThenRedesign: React.FC<{ widget: WidgetData }> = ({
           style={{
             background: hexToRgba(cardColor, cardOpacity),
             color: fontColor,
-            fontSize: rowFontSize(visible, maxRows, multiplier),
-            padding: '0.6em 0.3em',
+            fontSize: rowFontSize(
+              visible,
+              maxRows,
+              multiplier,
+              Object.fromEntries(
+                visible.map((id) => [
+                  id,
+                  longestWord(
+                    id === 'do' ? doItems : shownTiles(id).map((t) => t.label)
+                  ),
+                ])
+              )
+            ),
+            // Controls stay clear of the window's 16px inner drag strips.
+            padding: 'max(0.6em, 17px) max(0.3em, 9px)',
           }}
         >
           <div className="flex min-h-0 flex-1">
