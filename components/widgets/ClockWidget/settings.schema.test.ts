@@ -52,7 +52,9 @@ describe('clock face settings', () => {
   });
 
   it('offers digital, analog and both', () => {
-    const face = field('clockFace') as { options: { value: string }[] };
+    const face = field('clockFace') as unknown as {
+      options: { value: string }[];
+    };
     expect(face.options.map((o) => o.value)).toEqual([
       'digital',
       'analog',

@@ -394,7 +394,7 @@ export const ClockWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
           data-testid="clock-date"
           className={dateClasses}
           style={{
-            fontSize: '8cqmin',
+            fontSize: 'calc(8cqmin * var(--widget-text-scale, 1))',
             fontWeight: 900,
             color: dateTextColor,
           }}
