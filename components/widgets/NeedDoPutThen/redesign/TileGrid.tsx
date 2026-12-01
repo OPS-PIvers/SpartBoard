@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Package, Plus, X } from 'lucide-react';
 import type { NeedDoPutThenSectionId, NeedDoPutThenTile } from '@/types';
 import { getNamedLucideIcon } from '@/utils/lucideIconMap';
@@ -18,6 +18,21 @@ interface TileGridProps {
   onChange: (items: NeedDoPutThenTile[]) => void;
 }
 
+/** Columns that give the largest tiles, with tiles about 1.6 times wider than tall. */
+const bestColumns = (count: number, w: number, h: number): number => {
+  let best = 1;
+  let bestSize = 0;
+  for (let c = 1; c <= Math.max(1, count); c++) {
+    const rows = Math.ceil(count / c);
+    const size = Math.min(w / c / 1.6, h / rows);
+    if (size > bestSize) {
+      bestSize = size;
+      best = c;
+    }
+  }
+  return best;
+};
+
 export const TileGrid: React.FC<TileGridProps> = ({
   widgetId,
   widgetType,
@@ -34,7 +49,18 @@ export const TileGrid: React.FC<TileGridProps> = ({
   const canEdit = editing && !readOnlyItems;
   const canAdd = canEdit && items.length < maxItems;
   const count = items.length + (canAdd ? 1 : 0);
-  const cols = count >= 7 ? 2 : 1;
+  const [box, setBox] = useState<HTMLDivElement | null>(null);
+  const [size, setSize] = useState({ w: 1, h: 2 });
+  useEffect(() => {
+    if (!box) return;
+    const measure = () =>
+      setSize({ w: box.clientWidth || 1, h: box.clientHeight || 1 });
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [box]);
+  const cols = bestColumns(count, size.w, size.h);
   // One label size for every tile, set by the longest word so words stay whole.
   const chars = Math.max(
     6,
@@ -68,6 +94,7 @@ export const TileGrid: React.FC<TileGridProps> = ({
 
   return (
     <div
+      ref={setBox}
       className="grid h-full w-full"
       style={{
         gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,

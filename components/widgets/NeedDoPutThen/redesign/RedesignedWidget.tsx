@@ -39,7 +39,7 @@ import {
 } from './layout';
 import { ColumnShell, StepList, TileList } from './SectionColumn';
 import { TileGrid } from './TileGrid';
-import { MaterialsTray } from './MaterialsTray';
+import { NeedPanel } from './NeedPanel';
 import {
   useMaterialCatalogTiles,
   useMaterialsNeedItems,
@@ -254,7 +254,7 @@ export const NeedDoPutThenRedesign: React.FC<{ widget: WidgetData }> = ({
     }
     const key = TILE_KEY[id];
     if (id !== 'then') {
-      return (
+      const grid = (
         <TileGrid
           widgetId={widget.id}
           widgetType={widget.type}
@@ -270,6 +270,17 @@ export const NeedDoPutThenRedesign: React.FC<{ widget: WidgetData }> = ({
             })
           }
         />
+      );
+      return id === 'need' ? (
+        <NeedPanel
+          widgetId={widget.id}
+          widgetType={widget.type}
+          tray={editing ? needTray : null}
+        >
+          {grid}
+        </NeedPanel>
+      ) : (
+        grid
       );
     }
     return (
@@ -371,17 +382,6 @@ export const NeedDoPutThenRedesign: React.FC<{ widget: WidgetData }> = ({
                     }
                     surface={{ padding: 0 }}
                     headerSurface={headerSurface(id)}
-                    footer={
-                      editing && id === 'need' && needTray.items.length > 0 ? (
-                        <MaterialsTray
-                          widgetId={widget.id}
-                          widgetType={widget.type}
-                          items={needTray.items}
-                          activeIds={needTray.active}
-                          onToggle={needTray.toggle}
-                        />
-                      ) : undefined
-                    }
                   >
                     {renderBody(id)}
                   </ColumnShell>
@@ -404,8 +404,8 @@ export const NeedDoPutThenRedesign: React.FC<{ widget: WidgetData }> = ({
                     {...showAnchor(id, widget.id, widget.type)}
                     onClick={() => toggleSection(id, true)}
                     aria-label={`Show ${styleFor(id).title}`}
-                    className="flex items-center text-slate-400 transition-colors hover:text-slate-700"
-                    style={{ gap: '0.2em', fontSize: '0.7em' }}
+                    className="flex items-center font-semibold text-slate-500 transition-colors hover:text-slate-800"
+                    style={{ gap: '0.25em', fontSize: '0.8em' }}
                   >
                     <Plus style={{ width: '1em', height: '1em' }} />
                     {styleFor(id).title}
