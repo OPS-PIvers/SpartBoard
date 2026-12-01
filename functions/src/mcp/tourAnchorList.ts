@@ -584,6 +584,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "checklist#rosterPoolGroupId",
       "checklist#rowStyle",
       "checklist#textSizePreset",
+      "clock#clockFace",
       "clock#clockStyle",
       "clock#dateColor",
       "clock#fontFamily",

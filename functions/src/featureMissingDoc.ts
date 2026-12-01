@@ -14,6 +14,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'group-maker-looks',
   'quiz-document-import',
   'tab-away-timer',
+  'clock-analog-face',
   'live-tour-editing-v2',
   'paper-handwritten-responses',
   'paper-written-hybrid',
