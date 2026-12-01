@@ -1,0 +1,475 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Package, Plus, X } from 'lucide-react';
+import type { NeedDoPutThenSectionId, NeedDoPutThenTile } from '@/types';
+import { getNamedLucideIcon } from '@/utils/lucideIconMap';
+import { tourAttr, type TourAnchorId } from '@/config/tourAnchors';
+import type { ResolvedSectionStyle } from './sections';
+import { InlineIconMenu } from './InlineIconMenu';
+
+const ICON_SIZE = '1.15em';
+
+const ADD_ANCHORS: Record<NeedDoPutThenSectionId, TourAnchorId> = {
+  need: 'need-do-put-then.add-need',
+  do: 'need-do-put-then.add-do',
+  put: 'need-do-put-then.add-put',
+  then: 'need-do-put-then.add-then',
+};
+const CONTROL_SIZE = '0.95em';
+
+const newId = () =>
+  typeof crypto !== 'undefined' && 'randomUUID' in crypto
+    ? crypto.randomUUID()
+    : `tile-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+// Only scroll when rows overflow, since a scroller blocks touch drags on the window.
+const useOverflow = (deps: unknown) => {
+  const [el, setEl] = useState<HTMLDivElement | null>(null);
+  const [overflows, setOverflows] = useState(false);
+  useEffect(() => {
+    if (!el) return;
+    const measure = () => setOverflows(el.scrollHeight > el.clientHeight + 1);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    if (el.firstElementChild) observer.observe(el.firstElementChild);
+    return () => observer.disconnect();
+  }, [el, deps]);
+  return [setEl, overflows] as const;
+};
+
+interface ColumnShellProps {
+  widgetId: string;
+  widgetType: string;
+  sectionId: NeedDoPutThenSectionId;
+  style: ResolvedSectionStyle;
+  editing: boolean;
+  canClose: boolean;
+  onClose: () => void;
+  onTitleChange: (title: string) => void;
+  note?: string;
+  rowCount: number;
+  divider: boolean;
+  band?: boolean;
+  /** Last column: keep the close button clear of the corner resize grip. */
+  last?: boolean;
+  children: React.ReactNode;
+}
+
+export const ColumnShell: React.FC<ColumnShellProps> = ({
+  widgetId,
+  widgetType,
+  sectionId,
+  style,
+  editing,
+  canClose,
+  onClose,
+  onTitleChange,
+  note,
+  rowCount,
+  divider,
+  band = false,
+  last = false,
+  children,
+}) => {
+  const [setScroller, overflows] = useOverflow(rowCount);
+  const showHeader = style.showTitle || (editing && canClose);
+  return (
+    <section
+      data-testid={`ndpt-column-${sectionId}`}
+      aria-label={style.title || sectionId}
+      className={`flex min-w-0 flex-col ${divider ? 'border-l border-slate-900/10' : ''}`}
+      style={{
+        padding: '0 0.7em',
+        gap: '0.35em',
+      }}
+    >
+      {showHeader && (
+        <header
+          className="flex shrink-0 items-center rounded-lg"
+          style={{
+            gap: '0.3em',
+            ...(last && editing && canClose && { paddingRight: 18 }),
+            ...(band && {
+              background: `${style.accent}14`,
+              padding: '0.2em 0.45em',
+            }),
+          }}
+        >
+          {style.showTitle &&
+            (editing ? (
+              <input
+                {...tourAttr(
+                  'need-do-put-then.column-title',
+                  widgetId,
+                  widgetType
+                )}
+                value={style.title}
+                onChange={(e) => onTitleChange(e.target.value)}
+                aria-label="Column title"
+                className="min-w-0 flex-1 bg-transparent font-bold outline-none focus:underline focus:decoration-slate-300 focus:underline-offset-4"
+                style={{ color: style.accent, fontSize: '1.05em' }}
+              />
+            ) : (
+              <h3
+                className="min-w-0 flex-1 font-bold leading-tight wrap-break-word"
+                style={{ color: style.accent, fontSize: '1.05em' }}
+              >
+                {style.title}
+              </h3>
+            ))}
+          {!style.showTitle && <span className="flex-1" />}
+          {editing && canClose && (
+            <button
+              type="button"
+              {...tourAttr(
+                'need-do-put-then.column-close',
+                widgetId,
+                widgetType
+              )}
+              onClick={onClose}
+              aria-label={`Hide ${style.title || sectionId}`}
+              title="Hide column"
+              className="touch-target-expand shrink-0 rounded-full text-slate-400 transition-colors hover:bg-slate-900/5 hover:text-slate-700"
+              style={{ padding: '0.15em' }}
+            >
+              <X style={{ width: CONTROL_SIZE, height: CONTROL_SIZE }} />
+            </button>
+          )}
+        </header>
+      )}
+      {editing && note && (
+        <p className="shrink-0 text-slate-500" style={{ fontSize: '0.7em' }}>
+          {note}
+        </p>
+      )}
+      <div
+        ref={setScroller}
+        className={`min-h-0 flex-1 no-scrollbar ${overflows ? 'overflow-y-auto' : 'overflow-hidden'}`}
+      >
+        {children}
+      </div>
+    </section>
+  );
+};
+
+interface RowInputProps {
+  value: string;
+  placeholder: string;
+  label: string;
+  color: string;
+  inputRef: (el: HTMLTextAreaElement | null) => void;
+  onChange: (value: string) => void;
+  onEnter: () => void;
+  onBackspaceEmpty: () => void;
+}
+
+const RowInput: React.FC<RowInputProps> = ({
+  value,
+  placeholder,
+  label,
+  color,
+  inputRef,
+  onChange,
+  onEnter,
+  onBackspaceEmpty,
+}) => (
+  <textarea
+    ref={inputRef}
+    rows={1}
+    value={value}
+    placeholder={placeholder}
+    aria-label={label}
+    onChange={(e) => onChange(e.target.value)}
+    onKeyDown={(e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        onEnter();
+      } else if (e.key === 'Backspace' && value === '') {
+        e.preventDefault();
+        onBackspaceEmpty();
+      }
+    }}
+    className="min-w-0 flex-1 resize-none bg-transparent leading-snug outline-none placeholder:text-slate-400 focus:underline focus:decoration-slate-300 focus:underline-offset-4"
+    style={{ color, fieldSizing: 'content' } as React.CSSProperties}
+  />
+);
+
+const RemoveButton: React.FC<{ label: string; onClick: () => void }> = ({
+  label,
+  onClick,
+}) => (
+  <button
+    type="button"
+    // no-tour-anchor: per-row remove; tours point at the column, not one row
+    onClick={onClick}
+    aria-label={label}
+    className="touch-target-expand shrink-0 rounded-full text-slate-400 transition-colors hover:bg-slate-900/5 hover:text-slate-700"
+    style={{ padding: '0.1em' }}
+  >
+    <X style={{ width: '0.8em', height: '0.8em' }} />
+  </button>
+);
+
+const AddRow: React.FC<{
+  label: string;
+  onClick: () => void;
+  anchor: ReturnType<typeof tourAttr>;
+}> = ({ label, onClick, anchor }) => (
+  <button
+    type="button"
+    {...anchor}
+    onClick={onClick}
+    className="flex items-center text-slate-500 transition-colors hover:text-slate-800"
+    style={{ gap: '0.35em', padding: '0.3em 0', fontSize: '0.85em' }}
+  >
+    <Plus style={{ width: '1em', height: '1em' }} />
+    {label}
+  </button>
+);
+
+// Focus a row's input once it mounts after an add.
+const useFocusQueue = () => {
+  const pending = useRef<string | null>(null);
+  const register = (key: string) => (el: HTMLTextAreaElement | null) => {
+    if (el && pending.current === key) {
+      pending.current = null;
+      el.focus();
+    }
+  };
+  const focus = (key: string) => {
+    pending.current = key;
+  };
+  return { register, focus };
+};
+
+interface TileListProps {
+  widgetId: string;
+  widgetType: string;
+  sectionId: NeedDoPutThenSectionId;
+  items: NeedDoPutThenTile[];
+  editing: boolean;
+  readOnlyItems: boolean;
+  textColor: string;
+  iconColor: string;
+  maxItems: number;
+  onChange: (items: NeedDoPutThenTile[]) => void;
+}
+
+export const TileList: React.FC<TileListProps> = ({
+  widgetId,
+  widgetType,
+  sectionId,
+  items,
+  editing,
+  readOnlyItems,
+  textColor,
+  iconColor,
+  maxItems,
+  onChange,
+}) => {
+  const { register, focus } = useFocusQueue();
+  const [iconMenu, setIconMenu] = useState<{
+    id: string;
+    rect: DOMRect;
+  } | null>(null);
+  const canEdit = editing && !readOnlyItems;
+
+  const update = (id: string, patch: Partial<NeedDoPutThenTile>) =>
+    onChange(items.map((t) => (t.id === id ? { ...t, ...patch } : t)));
+  const insertAfter = (index: number) => {
+    if (items.length >= maxItems) return;
+    const tile: NeedDoPutThenTile = {
+      id: newId(),
+      label: '',
+      icon: 'Circle',
+      color: '#64748b',
+    };
+    onChange([...items.slice(0, index + 1), tile, ...items.slice(index + 1)]);
+    focus(tile.id);
+  };
+  const remove = (index: number) => {
+    const prev = items[index - 1];
+    onChange(items.filter((_, i) => i !== index));
+    if (prev) focus(prev.id);
+  };
+
+  return (
+    <ul className="flex flex-col">
+      {items.map((item, index) => {
+        const Icon = getNamedLucideIcon(item.icon, Package);
+        return (
+          <li
+            key={item.id}
+            className="flex items-center border-b border-slate-900/10 last:border-b-0"
+            style={{ gap: '0.45em', padding: '0.3em 0', minHeight: '1.9em' }}
+          >
+            {canEdit ? (
+              <button
+                type="button"
+                // no-tour-anchor: per-row icon; tours point at the column
+                onClick={(e) =>
+                  setIconMenu({
+                    id: item.id,
+                    rect: e.currentTarget.getBoundingClientRect(),
+                  })
+                }
+                aria-label="Change icon"
+                className="shrink-0 rounded-md hover:bg-slate-900/5"
+                style={{ color: iconColor }}
+              >
+                <Icon style={{ width: ICON_SIZE, height: ICON_SIZE }} />
+              </button>
+            ) : (
+              <Icon
+                aria-hidden
+                className="shrink-0"
+                style={{
+                  width: ICON_SIZE,
+                  height: ICON_SIZE,
+                  color: iconColor,
+                }}
+              />
+            )}
+            {canEdit ? (
+              <>
+                <RowInput
+                  value={item.label}
+                  placeholder="Item"
+                  label={`Item ${index + 1}`}
+                  color={textColor}
+                  inputRef={register(item.id)}
+                  onChange={(label) => update(item.id, { label })}
+                  onEnter={() => insertAfter(index)}
+                  onBackspaceEmpty={() => remove(index)}
+                />
+                <RemoveButton
+                  label={`Remove ${item.label || `item ${index + 1}`}`}
+                  onClick={() => remove(index)}
+                />
+              </>
+            ) : (
+              <span
+                className="min-w-0 flex-1 leading-snug wrap-break-word hyphens-auto"
+                style={{ color: textColor }}
+              >
+                {item.label}
+              </span>
+            )}
+          </li>
+        );
+      })}
+      {canEdit && items.length < maxItems && (
+        <li>
+          <AddRow
+            label="Add"
+            onClick={() => insertAfter(items.length - 1)}
+            anchor={tourAttr(ADD_ANCHORS[sectionId], widgetId, widgetType)}
+          />
+        </li>
+      )}
+      {iconMenu && (
+        <InlineIconMenu
+          anchor={iconMenu.rect}
+          current={items.find((t) => t.id === iconMenu.id)?.icon ?? ''}
+          onSelect={(icon) => update(iconMenu.id, { icon })}
+          onClose={() => setIconMenu(null)}
+        />
+      )}
+    </ul>
+  );
+};
+
+interface StepListProps {
+  widgetId: string;
+  widgetType: string;
+  steps: string[];
+  editing: boolean;
+  textColor: string;
+  numberColor: string;
+  maxSteps: number;
+  onChange: (steps: string[]) => void;
+}
+
+export const StepList: React.FC<StepListProps> = ({
+  widgetId,
+  widgetType,
+  steps,
+  editing,
+  textColor,
+  numberColor,
+  maxSteps,
+  onChange,
+}) => {
+  const { register, focus } = useFocusQueue();
+  const shown = editing
+    ? steps.map((text, index) => ({ text, index }))
+    : steps
+        .map((text, index) => ({ text, index }))
+        .filter((s) => s.text.trim() !== '');
+
+  const insertAfter = (index: number) => {
+    if (steps.length >= maxSteps) return;
+    onChange([...steps.slice(0, index + 1), '', ...steps.slice(index + 1)]);
+    focus(`step-${index + 1}`);
+  };
+  const remove = (index: number) => {
+    onChange(steps.filter((_, i) => i !== index));
+    if (index > 0) focus(`step-${index - 1}`);
+  };
+
+  return (
+    <ol className="flex flex-col">
+      {shown.map(({ text, index }, position) => (
+        <li
+          key={index}
+          className="flex items-baseline border-b border-slate-900/10 last:border-b-0"
+          style={{ gap: '0.5em', padding: '0.3em 0', minHeight: '1.9em' }}
+        >
+          <span
+            aria-hidden
+            className="shrink-0 font-bold tabular-nums"
+            style={{ color: numberColor, minWidth: '1em' }}
+          >
+            {position + 1}
+          </span>
+          {editing ? (
+            <>
+              <RowInput
+                value={text}
+                placeholder={`Step ${index + 1}`}
+                label={`Step ${index + 1}`}
+                color={textColor}
+                inputRef={register(`step-${index}`)}
+                onChange={(value) =>
+                  onChange(steps.map((s, i) => (i === index ? value : s)))
+                }
+                onEnter={() => insertAfter(index)}
+                onBackspaceEmpty={() => remove(index)}
+              />
+              <RemoveButton
+                label={`Remove step ${index + 1}`}
+                onClick={() => remove(index)}
+              />
+            </>
+          ) : (
+            <span
+              className="min-w-0 flex-1 leading-snug wrap-break-word hyphens-auto"
+              style={{ color: textColor }}
+            >
+              {text}
+            </span>
+          )}
+        </li>
+      ))}
+      {editing && steps.length < maxSteps && (
+        <li>
+          <AddRow
+            label="Add step"
+            onClick={() => insertAfter(steps.length - 1)}
+            anchor={tourAttr(ADD_ANCHORS.do, widgetId, widgetType)}
+          />
+        </li>
+      )}
+    </ol>
+  );
+};

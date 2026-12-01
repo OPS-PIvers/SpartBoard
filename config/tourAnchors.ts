@@ -16168,6 +16168,56 @@ export const TOUR_ANCHORS = {
     label: 'Put panel toggle in Need Do Put Then',
     perWidget: true,
   },
+  'need-do-put-then.column-title': {
+    label: 'Column title in Need Do Put Then',
+    perWidget: true,
+    requires: 'widget-selected',
+  },
+  'need-do-put-then.column-close': {
+    label: 'Hide column button in Need Do Put Then',
+    perWidget: true,
+    requires: 'widget-selected',
+  },
+  'need-do-put-then.add-need': {
+    label: 'Add row in the Need column of Need Do Put Then',
+    perWidget: true,
+    requires: 'widget-selected',
+  },
+  'need-do-put-then.add-do': {
+    label: 'Add row in the Do column of Need Do Put Then',
+    perWidget: true,
+    requires: 'widget-selected',
+  },
+  'need-do-put-then.add-put': {
+    label: 'Add row in the Put column of Need Do Put Then',
+    perWidget: true,
+    requires: 'widget-selected',
+  },
+  'need-do-put-then.add-then': {
+    label: 'Add row in the Next column of Need Do Put Then',
+    perWidget: true,
+    requires: 'widget-selected',
+  },
+  'need-do-put-then.show-need': {
+    label: 'Show Need column button in Need Do Put Then',
+    perWidget: true,
+    requires: 'widget-selected',
+  },
+  'need-do-put-then.show-do': {
+    label: 'Show Do column button in Need Do Put Then',
+    perWidget: true,
+    requires: 'widget-selected',
+  },
+  'need-do-put-then.show-put': {
+    label: 'Show Put column button in Need Do Put Then',
+    perWidget: true,
+    requires: 'widget-selected',
+  },
+  'need-do-put-then.show-then': {
+    label: 'Show Next column button in Need Do Put Then',
+    perWidget: true,
+    requires: 'widget-selected',
+  },
   'webcam.retry-camera': {
     label: 'Retry camera button in Webcam',
     perWidget: true,

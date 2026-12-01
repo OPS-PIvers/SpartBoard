@@ -62,7 +62,7 @@ export const resolveSectionStyle = (
   return {
     title,
     showTitle: s.showTitle !== false,
-    color: s.color || undefined,
-    accent: s.color || SECTION_ACCENTS[id],
+    color: s.color ? s.color : undefined,
+    accent: s.color ? s.color : SECTION_ACCENTS[id],
   };
 };
