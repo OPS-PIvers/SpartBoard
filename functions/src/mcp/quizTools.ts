@@ -143,7 +143,7 @@ const questionSchema = z.object({
     .boolean()
     .optional()
     .describe(
-      'multiple_choice and choose_all: true keeps the choices in choices_in_order even when the assignment shuffles answer options (for "All of the above" or ordered numbers). false lets them shuffle; omit to keep the saved setting.'
+      'multiple_choice and choose_all: true keeps the choices in choices_in_order even when the assignment shuffles answer options (for "All of the above" or ordered numbers); a new locked question needs choices_in_order. false lets them shuffle; omit to keep the saved setting. Ignored unless this teacher has answer order per question.'
     ),
   choices_in_order: z
     .array(z.string().max(1000))
@@ -340,11 +340,46 @@ function assertNotSynced(kind: QuizKind, meta: Record<string, unknown>): void {
   }
 }
 
-async function buildQuestions(
+/** Server twin of the editor's canAccessFeature('quiz-keep-option-order'): without it the lock fields are dropped. */
+async function withOrderLockGate(
   ctx: ToolContext,
   inputs: FriendlyQuestion[],
   previous: StoredQuestion[]
+): Promise<FriendlyQuestion[]> {
+  const sent = inputs.some(
+    (q) => q.keep_choice_order !== undefined || q.choices_in_order !== undefined
+  );
+  if (!sent) return inputs;
+  const { isGlobalFeatureGranted } = await import('../featureGrant');
+  if (
+    await isGlobalFeatureGranted(
+      ctx.db,
+      'quiz-keep-option-order',
+      ctx.email,
+      ctx.uid
+    )
+  ) {
+    return inputs;
+  }
+  const locked = new Set(
+    previous.filter((q) => q.keepOptionOrder === true).map((q) => q.id)
+  );
+  return inputs.map((q) => {
+    const rest = { ...q };
+    // A question already locked keeps its order edits; nothing newly locks or unlocks.
+    if (!(q.id && locked.has(q.id))) delete rest.choices_in_order;
+    if (!(q.id && locked.has(q.id) && q.keep_choice_order === true))
+      delete rest.keep_choice_order;
+    return rest;
+  });
+}
+
+async function buildQuestions(
+  ctx: ToolContext,
+  rawInputs: FriendlyQuestion[],
+  previous: StoredQuestion[]
 ): Promise<StoredQuestion[]> {
+  const inputs = await withOrderLockGate(ctx, rawInputs, previous);
   const byId = new Map(previous.map((q) => [q.id, q]));
   const used = new Set<string>();
   const applyTargets = await prepareTargets(

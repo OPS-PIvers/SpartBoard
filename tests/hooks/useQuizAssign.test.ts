@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { useQuizAssign } from '@/hooks/useQuizAssign';
 import { quizAssignBlocker } from '@/utils/activityCompleteness';
+import { savePaperBatch } from '@/utils/paperBatchStore';
 import {
   BankSlotResolutionError,
   quizHasBankSlots,
@@ -59,7 +60,7 @@ vi.mock('@/hooks/quizAssign/builders', () => ({
   })),
   buildAssignQuizRef: vi.fn(() => ({ ref: true })),
   buildAssignSettings: vi.fn(() => ({ settings: true })),
-  buildAssignCreateOptions: vi.fn(() => ({ options: true })),
+  buildAssignCreateOptions: vi.fn(() => ({ initialStatus: 'paused' })),
   buildAssignTargetsCall: vi.fn(() => null),
   buildAssignedWidgetConfig: vi.fn(() => ({ assigned: true })),
   saveAssignFinalScore: vi.fn(),
@@ -76,6 +77,30 @@ vi.mock('@/hooks/quizAssign/plcLinkage', () => ({
     })
   ),
 }));
+
+vi.mock('@/utils/paperWritten', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/utils/paperWritten')>();
+  return {
+    ...actual,
+    changedPaperBoxSetup: vi.fn(() => ({
+      boxSizes: { 'q1-1': 'S' },
+      boxStyles: {},
+    })),
+  };
+});
+
+vi.mock('@/utils/paperWrittenHybrid', () => ({
+  hybridBoxImages: vi.fn(() => new Map()),
+  hybridPrintJob: vi.fn(() => ({})),
+  planHybridWrittenBatch: vi.fn(() => ({
+    ok: true,
+    batch: { id: 'batch-1', seats: { s1: {} } },
+    sheets: [],
+    questionIds: ['q1-1'],
+  })),
+}));
+
+vi.mock('@/utils/paperSheetPrint', () => ({ printPaperSheets: vi.fn() }));
 
 vi.mock('@/utils/paperBatchStore', () => ({
   deletePaperBatch: vi.fn(() => Promise.resolve()),
@@ -128,6 +153,7 @@ describe('useQuizAssign', () => {
         addToast,
         updateWidget,
         canAccessFeature: () => false,
+        joinCodeAllowed: false,
         quizAssignmentMode: 'submissions',
         kindTag: { widgetKind: 'quiz' },
         assessmentAssign: false,
@@ -197,14 +223,17 @@ describe('useQuizAssign', () => {
     expect(createAssignment).toHaveBeenCalledWith(
       { ref: true },
       { settings: true },
-      { options: true }
+      { initialStatus: 'paused' }
     );
     expect(updateWidget).toHaveBeenCalledWith(
       'w1',
       { config: { assigned: true } },
       { pickItem: true }
     );
-    expect(addToast).toHaveBeenCalledWith('Assignment created.', 'success');
+    expect(addToast).toHaveBeenCalledWith(
+      'Assignment created. Press Play when you\u2019re ready to start.',
+      'success'
+    );
     expect(saveLastAssignSettings).not.toHaveBeenCalled();
   });
 
@@ -232,6 +261,26 @@ describe('useQuizAssign', () => {
     expect(writeText).toHaveBeenCalledWith(
       `${window.location.origin}/quiz?code=ABC123`
     );
+  });
+
+  it('copies the student link when join codes are allowed', async () => {
+    await assign(render({ joinCodeAllowed: true }).onAssign);
+    expect(writeText).toHaveBeenCalledWith(
+      `${window.location.origin}/quiz?code=ABC123`
+    );
+    await vi.waitFor(() =>
+      expect(addToast).toHaveBeenCalledWith(
+        'Student link copied. Press Play when you\u2019re ready to start.',
+        'success'
+      )
+    );
+  });
+
+  it('copies no link when join codes are not allowed for the teacher', async () => {
+    await assign(
+      render({ canAccessFeature: () => true, joinCodeAllowed: false }).onAssign
+    );
+    expect(writeText).not.toHaveBeenCalled();
   });
 
   it('rejects when the quiz cannot load', async () => {
@@ -335,5 +384,65 @@ describe('useQuizAssign', () => {
       expect.objectContaining({ plc: undefined })
     );
     expect(createAssignment).toHaveBeenCalledTimes(1);
+  });
+
+  describe('written on paper box setup', () => {
+    const stepper = {
+      classes: [],
+      writtenOnPaper: { boxSizes: { 'q1-1': 'S' }, boxStyles: {}, spares: 0 },
+    } as unknown as Parameters<ReturnType<typeof render>['onAssign']>[8];
+    const assignWritten = (over: Partial<Args> = {}) =>
+      render({ writtenOnPaperOn: true, ...over }).onAssign(
+        meta,
+        behavior,
+        { plcMode: false },
+        ['r1'],
+        null,
+        targeting,
+        undefined,
+        undefined,
+        stepper
+      );
+
+    it('saves the box setup on the quiz after the assignment exists', async () => {
+      const saveQuiz = vi.fn(() => Promise.resolve({ id: 'q1' }));
+      await assignWritten({
+        saveQuiz: saveQuiz as unknown as Args['saveQuiz'],
+      });
+      expect(saveQuiz).toHaveBeenCalledTimes(1);
+      expect(saveQuiz.mock.invocationCallOrder[0]).toBeGreaterThan(
+        createAssignment.mock.invocationCallOrder[0]
+      );
+    });
+
+    it('leaves the quiz unchanged when the sheet batch cannot be saved', async () => {
+      (savePaperBatch as Mock).mockRejectedValueOnce(new Error('down'));
+      const saveQuiz = vi.fn();
+      await expect(
+        assignWritten({ saveQuiz: saveQuiz as unknown as Args['saveQuiz'] })
+      ).rejects.toThrow('Could not save the written response sheets.');
+      expect(saveQuiz).not.toHaveBeenCalled();
+    });
+
+    it('leaves the quiz unchanged when the assignment cannot be created', async () => {
+      createAssignment.mockRejectedValue(new Error('Firestore is down'));
+      const saveQuiz = vi.fn();
+      await expect(
+        assignWritten({ saveQuiz: saveQuiz as unknown as Args['saveQuiz'] })
+      ).rejects.toThrow('Firestore is down');
+      expect(saveQuiz).not.toHaveBeenCalled();
+    });
+
+    it('warns instead of failing the assign when the quiz save fails', async () => {
+      const saveQuiz = vi.fn(() => Promise.reject(new Error('Drive is down')));
+      await expect(
+        assignWritten({ saveQuiz: saveQuiz as unknown as Args['saveQuiz'] })
+      ).resolves.toBeUndefined();
+      expect(createAssignment).toHaveBeenCalledTimes(1);
+      expect(addToast).toHaveBeenCalledWith(
+        'The answer-sheet changes were not saved to the quiz. The sheets still print.',
+        'warning'
+      );
+    });
   });
 });

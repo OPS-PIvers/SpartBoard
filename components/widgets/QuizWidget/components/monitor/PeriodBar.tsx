@@ -100,7 +100,9 @@ const PeriodPicker: React.FC<
 > = ({ rows, selected, onSelect, anchors }) => {
   const current = rows.find((r) => r.key === selected);
   const liveCount = rows.filter((r) => r.state === 'open').length;
-  const text = { fontSize: 'min(16px, 5.5cqmin)' };
+  const text = {
+    fontSize: 'calc(min(16px, 5.5cqmin) * var(--widget-text-scale, 1))',
+  };
 
   return (
     <div
@@ -167,7 +169,9 @@ export const ClassPicker: React.FC<{
       : status === 'ended'
         ? 'Ended'
         : 'Live';
-  const text = { fontSize: 'min(16px, 5.5cqmin)' };
+  const text = {
+    fontSize: 'calc(min(16px, 5.5cqmin) * var(--widget-text-scale, 1))',
+  };
   const toggle = async () => {
     if (!onToggle) return;
     setBusy(true);
@@ -223,7 +227,7 @@ export const ClassPicker: React.FC<{
           style={{
             gap: 'min(6px, 1.5cqmin)',
             padding: 'min(6px, 1.5cqmin) min(12px, 3cqmin)',
-            fontSize: 'min(13px, 4.5cqmin)',
+            fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           {busy ? (
@@ -250,7 +254,7 @@ const barButtonClass = (primary: boolean) =>
 const barButtonStyle = {
   gap: 'min(6px, 1.5cqmin)',
   padding: 'min(6px, 1.5cqmin) min(12px, 3cqmin)',
-  fontSize: 'min(13px, 4.5cqmin)',
+  fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
 };
 
 /** More time for a live class with a close time, and its +N min or Until I pause menu. */
@@ -279,7 +283,7 @@ const MoreTimeMenu: React.FC<{
         style={{
           gap: 'min(4px, 1cqmin)',
           padding: 'min(6px, 1.5cqmin) min(10px, 2.5cqmin)',
-          fontSize: 'min(13px, 4.5cqmin)',
+          fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
         }}
       >
         More time
@@ -307,7 +311,8 @@ const MoreTimeMenu: React.FC<{
               }}
               className="block w-full text-left hover:bg-brand-blue-lighter transition-colors"
               style={{
-                fontSize: 'min(12px, 4cqmin)',
+                fontSize:
+                  'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
                 padding: 'min(8px, 2cqmin) min(12px, 3cqmin)',
               }}
             >
@@ -440,7 +445,9 @@ export const AssignedClassBar: React.FC<{
       setBusy(null);
     }
   };
-  const text = { fontSize: 'min(16px, 5.5cqmin)' };
+  const text = {
+    fontSize: 'calc(min(16px, 5.5cqmin) * var(--widget-text-scale, 1))',
+  };
   if (!picker && actions.length === 0 && !moreTime) return null;
   return (
     <div

@@ -6,7 +6,6 @@
 
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
-import { logger } from 'firebase-functions';
 import './functionsInit';
 import { ALLOWED_ORIGINS } from './classlinkShared';
 import {
@@ -19,9 +18,6 @@ import {
   type SubShareCaller,
 } from './subShareAccess';
 import { assertViewAsAllowed } from './viewAsGuard';
-import { buildQuizFinalizeUpdate, sessionQuestionIds } from './quizFinalize';
-import { withServerTurnIn } from './quizTurnIn';
-import { withQuizSessionContent } from './quizSessionContent';
 import {
   ACTIONS,
   CONTROLLABLE_KINDS,
@@ -32,8 +28,6 @@ import {
   type ControlKind,
   type ControlState,
 } from './subControlPatches';
-import { safeErr } from './safeLog';
-import { serverTurnInGranted } from './featureGrant';
 
 export { controlPatches };
 
@@ -51,8 +45,8 @@ const ASSIGNMENTS: Record<ControlKind, string> = {
   flashcards: 'flashcard_assignments',
 };
 
-/** Responses read when a quiz ends; a sub-launched class is one class. */
-const MAX_FINALIZED = 400;
+/** Responses read per page on Resume; a sub-launched class is one class. */
+const RESPONSE_PAGE = 400;
 const IDLE_REFRESH_CUTOFF_MS = 5 * 60 * 1000;
 const BATCH_LIMIT = 450;
 
@@ -79,16 +73,10 @@ export interface ControlSubAssignmentResult {
 
 export interface SubControlDeps {
   now: () => number;
-  /** Whether the run's teacher has the server turn-in preview. */
-  serverTurnIn: (
-    db: admin.firestore.Firestore,
-    teacherUid: string
-  ) => Promise<boolean>;
 }
 
 export const liveSubControlDeps: SubControlDeps = {
   now: () => Date.now(),
-  serverTurnIn: serverTurnInGranted,
 };
 
 /** Every response doc, paged by id so a large class is not cut off at one page. */
@@ -102,70 +90,13 @@ async function listAllResponses(
     let q = db
       .collection(`quiz_sessions/${sessionId}/responses`)
       .orderBy(admin.firestore.FieldPath.documentId())
-      .limit(MAX_FINALIZED);
+      .limit(RESPONSE_PAGE);
     if (last) q = q.startAfter(last);
     const snap = await q.get();
     out.push(...snap.docs);
-    if (snap.docs.length < MAX_FINALIZED) return out;
+    if (snap.docs.length < RESPONSE_PAGE) return out;
     last = snap.docs[snap.docs.length - 1];
   }
-}
-
-/** Transactions run at once when ending a quiz. */
-const FINALIZE_CHUNK = 50;
-
-/** Mirror of the teacher's End: each unfinished response is finalized in its own transaction. */
-export async function finalizeQuizResponses(
-  db: admin.firestore.Firestore,
-  sessionId: string,
-  session: Record<string, unknown>,
-  now: number
-): Promise<number> {
-  const content = await withQuizSessionContent(
-    db.doc(`quiz_sessions/${sessionId}`),
-    session
-  );
-  const meta = {
-    questionIds: sessionQuestionIds(content.publicQuestions),
-    completenessModel:
-      typeof content.completenessModel === 'number'
-        ? content.completenessModel
-        : 0,
-  };
-  const docs = await listAllResponses(db, sessionId);
-  const open = docs.filter((doc) => {
-    const status: unknown = doc.data().status;
-    return status === 'in-progress' || status === 'joined';
-  });
-  const results: Array<PromiseSettledResult<boolean>> = [];
-  for (let i = 0; i < open.length; i += FINALIZE_CHUNK) {
-    results.push(
-      ...(await Promise.allSettled(
-        open.slice(i, i + FINALIZE_CHUNK).map((doc) =>
-          db.runTransaction(async (tx) => {
-            const fresh = await tx.get(doc.ref);
-            const update = fresh.exists
-              ? buildQuizFinalizeUpdate(fresh.data() ?? {}, meta, now)
-              : null;
-            if (update) tx.update(doc.ref, withServerTurnIn(update, now));
-            return update !== null;
-          })
-        )
-      ))
-    );
-  }
-  let count = 0;
-  for (const result of results) {
-    if (result.status === 'fulfilled') {
-      if (result.value) count += 1;
-    } else {
-      logger.warn(
-        '[controlSubAssignment] finalize failed',
-        safeErr(result.reason)
-      );
-    }
-  }
-  return count;
 }
 
 /** Mirror of the teacher's Resume: writes made before the run goes active keep the idle sweep off paused students. */
@@ -301,15 +232,7 @@ export async function handleControlSubAssignment(
     throw err;
   }
 
-  // With the server turn-in preview the queue turns work in after the write grace, as for the teacher's End.
-  if (
-    kind === 'quiz' &&
-    action === 'end' &&
-    !(await deps.serverTurnIn(db, hostUid))
-  ) {
-    await finalizeQuizResponses(db, sessionId, session, now);
-  }
-
+  // The turn-in queue submits open work after the write grace, as for the teacher's End.
   return { state: patches.state };
 }
 

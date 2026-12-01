@@ -12,6 +12,7 @@ import { LunchCountRedesign as LunchCountWidget } from './RedesignedLunchCount';
 import { useDashboard } from '@/context/useDashboard';
 import { useAuth } from '@/context/useAuth';
 import { WidgetData, LunchCountConfig } from '@/types';
+import i18n from '@/i18n';
 import { mockPointerEvent } from '@/tests/testHelpers/mocks';
 import { SubShareHostContext } from '@/context/SubShareHostContextValue';
 import { getCentralDayKey, submittedMarker } from './lunchCountFormat';
@@ -40,6 +41,7 @@ vi.mock('@/hooks/useRosterGroupsGate', () => ({
 
 const mockDashboardContext = {
   updateWidget: vi.fn(),
+  updateDashboard: vi.fn(),
   addToast: vi.fn(),
   rosters: [
     {
@@ -51,7 +53,7 @@ const mockDashboardContext = {
       ],
     },
   ],
-  activeRosterId: 'roster-1',
+  viewerRosterId: 'roster-1',
   activeDashboard: {
     widgets: [{ id: 'lunch-1' }],
   },
@@ -870,7 +872,11 @@ describe('LunchCountRedesign — missing lunch time or grade', () => {
   });
 
   it('will not continue without a grade', () => {
-    render(<LunchCountWidget widget={allAssigned({ lunchTimeHour: '12' })} />);
+    render(
+      <LunchCountWidget
+        widget={allAssigned({ lunchTimeHour: '12', rosterId: 'roster-1' })}
+      />
+    );
     fireEvent.click(screen.getByRole('button', { name: /Submit Report/i }));
 
     expect(screen.getByText('Set your grade')).toBeInTheDocument();
@@ -1164,7 +1170,7 @@ describe('LunchCountRedesign — new face', () => {
     (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
       ...mockDashboardContext,
       rosters: [],
-      activeRosterId: null,
+      viewerRosterId: null,
     });
     render(<LunchCountWidget widget={widgetWith()} />);
     expect(screen.getByText('Pick a class')).toBeInTheDocument();
@@ -1267,5 +1273,21 @@ describe('LunchCountRedesign — new face', () => {
       />
     );
     expect(screen.getByTestId('middle-high-face')).toBeInTheDocument();
+  });
+
+  it('renders its labels in Spanish', async () => {
+    await i18n.changeLanguage('es');
+    try {
+      render(
+        <LunchCountWidget widget={widgetWith({ assignments: { s1: 'hot' } })} />
+      );
+      expect(screen.getByText('Conteo diario de almuerzo')).toBeInTheDocument();
+      expect(screen.getByText('Asigna 1 estudiantes más')).toBeInTheDocument();
+      expect(screen.getByText(/Sin asignar \(1\)/)).toBeInTheDocument();
+      expect(screen.getByTestId('home-zone')).toHaveTextContent('Casa / Otro');
+      expect(screen.queryByText('Daily Lunch Count')).toBeNull();
+    } finally {
+      await i18n.changeLanguage('en');
+    }
   });
 });

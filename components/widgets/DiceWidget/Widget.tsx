@@ -183,7 +183,7 @@ export const DiceWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
             }
           `}
             style={{
-              fontSize: 'min(20px, 5cqmin)',
+              fontSize: 'calc(min(20px, 5cqmin) * var(--widget-text-scale, 1))',
               paddingTop: 'min(16px, 4cqmin)',
               paddingBottom: 'min(16px, 4cqmin)',
               paddingLeft: 'min(24px, 6cqmin)',

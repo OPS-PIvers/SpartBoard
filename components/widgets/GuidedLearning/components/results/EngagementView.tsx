@@ -8,7 +8,7 @@ import { MisclickHeatmap } from './MisclickHeatmap';
 
 const sectionHeading = 'text-slate-500 font-semibold uppercase tracking-wider';
 const headingStyle = {
-  fontSize: 'min(12px, 4.5cqmin)',
+  fontSize: 'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
   marginBottom: 'min(8px, 2cqmin)',
 };
 
@@ -26,7 +26,9 @@ export const EngagementView: React.FC<Props> = ({ set, summary, failed }) => {
       return (
         <p
           className="text-slate-500"
-          style={{ fontSize: 'min(12px, 4.5cqmin)' }}
+          style={{
+            fontSize: 'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           {t('glEngagement.loadError')}
         </p>
@@ -45,7 +47,9 @@ export const EngagementView: React.FC<Props> = ({ set, summary, failed }) => {
       return (
         <p
           className="text-slate-500"
-          style={{ fontSize: 'min(12px, 4.5cqmin)' }}
+          style={{
+            fontSize: 'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           {t('glEngagement.empty')}
         </p>
@@ -57,7 +61,7 @@ export const EngagementView: React.FC<Props> = ({ set, summary, failed }) => {
           className="bg-white border border-slate-200 rounded-xl text-slate-900 font-semibold tabular-nums"
           style={{
             padding: 'min(12px, 2.5cqmin)',
-            fontSize: 'min(14px, 5.5cqmin)',
+            fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
           }}
           data-testid="engagement-finished"
         >

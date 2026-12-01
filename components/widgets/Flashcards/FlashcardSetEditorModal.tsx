@@ -450,7 +450,10 @@ export const FlashcardSetEditorModal: React.FC<
           <span
             aria-hidden
             className="invisible min-w-[3ch] font-black tabular-nums"
-            style={{ fontSize: 'min(12px, 3.8cqmin)' }}
+            style={{
+              fontSize:
+                'calc(min(12px, 3.8cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             0
           </span>

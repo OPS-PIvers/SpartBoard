@@ -31,12 +31,11 @@ export function useBoardFit(
       board.style.setProperty('--lc-fit', String(lo));
     };
     fit();
-    // A board resize refits now; a content resize (a swap, a new sides line) waits a frame, since refitting resizes the content.
+    // Every resize refits once per frame, so a drag costs one fit and not one per observer callback.
     let frame = 0;
-    const observer = new ResizeObserver((entries) => {
+    const observer = new ResizeObserver(() => {
       cancelAnimationFrame(frame);
-      if (entries.some((e) => e.target === board)) fit();
-      else frame = requestAnimationFrame(fit);
+      frame = requestAnimationFrame(fit);
     });
     observer.observe(board);
     for (const child of Array.from(board.children)) observer.observe(child);

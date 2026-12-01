@@ -3,8 +3,6 @@ import {
   ArrowDown,
   ArrowLeft,
   ArrowUp,
-  ImagePlus,
-  Loader2,
   Pencil,
   Plus,
   Trash2,
@@ -30,7 +28,6 @@ import { useInstructionalRoutines } from '@/hooks/useInstructionalRoutines';
 import { useStorage } from '@/hooks/useStorage';
 import { useAuth } from '@/context/useAuth';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
-import { logError } from '@/utils/logError';
 import { IconPicker } from '@/components/widgets/InstructionalRoutines/IconPicker';
 import { QUICK_TOOLS } from '@/components/widgets/InstructionalRoutines/constants';
 import { RoutineIcon } from '@/components/widgets/RoutineGuide/RoutineIcon';
@@ -85,9 +82,8 @@ const StepImage: React.FC<{
   stepNumber: number;
   onChange: (url: string | undefined) => void;
 }> = ({ url, stepNumber, onChange }) => {
-  const { user, canAccessFeature } = useAuth();
+  const { user } = useAuth();
   const { uploadDisplayImage } = useStorage();
-  const [busy, setBusy] = useState(false);
   if (url) {
     return (
       <span className="relative shrink-0">
@@ -112,53 +108,19 @@ const StepImage: React.FC<{
       </span>
     );
   }
-  if (canAccessFeature('unified-image-picker')) {
-    return (
-      <ImagePicker
-        layout="button"
-        label={`Step ${stepNumber} image`}
-        disabled={!user}
-        tourScope={{ type: 'routineGuide', field: `stepImage-${stepNumber}` }}
-        upload={(file) => {
-          if (!user) throw new Error('Sign in to upload images.');
-          return uploadDisplayImage(user.uid, file, { districtAsset: true });
-        }}
-        onChange={(u) => onChange(u)}
-        buttonClassName="shrink-0 w-9 h-9 flex items-center justify-center rounded-lg border border-dashed border-slate-300 text-slate-500 hover:text-slate-800 hover:border-slate-500 disabled:opacity-40"
-      />
-    );
-  }
   return (
-    <label
-      className="shrink-0 w-9 h-9 flex items-center justify-center rounded-lg border border-dashed border-slate-300 text-slate-500 hover:text-slate-800 hover:border-slate-500 cursor-pointer"
-      title="Add image"
-    >
-      {busy ? (
-        <Loader2 size={16} className="animate-spin" />
-      ) : (
-        <ImagePlus size={16} />
-      )}
-      <input
-        // no-tour-anchor: hidden file input opened by its upload button
-        type="file"
-        accept="image/*"
-        aria-label={`Step ${stepNumber} image`}
-        className="sr-only"
-        disabled={busy || !user}
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          e.target.value = '';
-          if (!file || !user) return;
-          setBusy(true);
-          uploadDisplayImage(user.uid, file, { districtAsset: true })
-            .then((u) => onChange(u))
-            .catch((err: unknown) =>
-              logError('RoutineGuideConfigurationPanel.upload', err)
-            )
-            .finally(() => setBusy(false));
-        }}
-      />
-    </label>
+    <ImagePicker
+      layout="button"
+      label={`Step ${stepNumber} image`}
+      disabled={!user}
+      tourScope={{ type: 'routineGuide', field: `stepImage-${stepNumber}` }}
+      upload={(file) => {
+        if (!user) throw new Error('Sign in to upload images.');
+        return uploadDisplayImage(user.uid, file, { districtAsset: true });
+      }}
+      onChange={(u) => onChange(u)}
+      buttonClassName="shrink-0 w-9 h-9 flex items-center justify-center rounded-lg border border-dashed border-slate-300 text-slate-500 hover:text-slate-800 hover:border-slate-500 disabled:opacity-40"
+    />
   );
 };
 

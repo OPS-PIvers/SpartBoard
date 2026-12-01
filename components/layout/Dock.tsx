@@ -43,7 +43,7 @@ import {
   InternalToolType,
   WidgetConfig,
 } from '@/types';
-import { TOOLS } from '@/config/tools';
+import { TOOLS, findToolForMinimized } from '@/config/tools';
 import { useToolLabel } from '@/hooks/useToolLabel';
 import { toLunchCountSchoolSite } from '@/config/buildings';
 import {
@@ -53,7 +53,6 @@ import {
 import { AddWidgetOverrides } from '@/types';
 import { getJoinUrl } from '@/utils/urlHelpers';
 import { getLocalTimestampForFilename } from '@/utils/localDate';
-import ClassRosterMenu from './ClassRosterMenu';
 import RemoteControlMenu from './RemoteControlMenu';
 import { CatalystSetPickerPopover } from '@/components/widgets/Catalyst/CatalystSetPickerPopover';
 import { GlassCard } from '@/components/common/GlassCard';
@@ -117,7 +116,6 @@ const SPECIAL_DOCK_TOOLS = new Set<string>([
   'record',
   'magic',
   'remote',
-  'classes',
   'catalyst',
 ]);
 
@@ -128,6 +126,7 @@ export const Dock: React.FC = () => {
     removeWidget,
     removeWidgets,
     activeDashboard,
+    isActiveBoardReadOnly,
     updateWidget,
     addToast,
     setPendingLibraryShare,
@@ -383,7 +382,6 @@ export const Dock: React.FC = () => {
     window.addEventListener(TOUR_DOCK_EVENT, onTourDock);
     return () => window.removeEventListener(TOUR_DOCK_EVENT, onTourDock);
   }, []);
-  const [showRosterMenu, setShowRosterMenu] = useState(false);
   const [showRemoteMenu, setShowRemoteMenu] = useState(false);
   const [showLiveInfo, setShowLiveInfo] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false); // Global Edit Mode State
@@ -399,7 +397,7 @@ export const Dock: React.FC = () => {
   const [imagePastePending, setImagePastePending] = useState<File | null>(null);
   const [videoPastePending, setVideoPastePending] = useState<{
     embedConfig: WidgetConfig;
-    videoId: string;
+    url: string;
   } | null>(null);
 
   // Ref for the GlassCard scroll container — used by the drag-scroll hook.
@@ -577,7 +575,12 @@ export const Dock: React.FC = () => {
             videoId &&
             canAccessWidget('video-activity')
           ) {
-            setVideoPastePending({ embedConfig: result.config, videoId });
+            setVideoPastePending({
+              embedConfig: result.config,
+              url: /^[a-z][a-z\d+.-]*:\/\//i.test(text.trim())
+                ? text.trim()
+                : `https://${text.trim()}`,
+            });
           } else if (result.action === 'create-widget') {
             addWidget(result.type, {
               config: result.config,
@@ -660,7 +663,6 @@ export const Dock: React.FC = () => {
     annotationActive,
   ]);
 
-  const classesButtonRef = useRef<HTMLButtonElement>(null);
   const remoteButtonRef = useRef<HTMLButtonElement>(null);
   const catalystButtonRef = useRef<HTMLButtonElement>(null);
   const [showCatalystPicker, setShowCatalystPicker] = useState(false);
@@ -669,9 +671,6 @@ export const Dock: React.FC = () => {
   );
   const liveButtonRef = useRef<HTMLButtonElement>(null);
   const moreButtonRef = useRef<HTMLButtonElement>(null);
-  const [classesAnchorRect, setClassesAnchorRect] = useState<DOMRect | null>(
-    null
-  );
   const [remoteAnchorRect, setRemoteAnchorRect] = useState<DOMRect | null>(
     null
   );
@@ -713,22 +712,6 @@ export const Dock: React.FC = () => {
     }
   }, [libraryRef]);
 
-  const openClassEditor = () => {
-    // Roster management lives in the "My Classes" sidebar page now; dispatch
-    // the existing open-sidebar CustomEvent with a section hint.
-    window.dispatchEvent(
-      new CustomEvent('open-sidebar', { detail: { section: 'classes' } })
-    );
-    setShowRosterMenu(false);
-  };
-
-  const handleToggleRosterMenu = useCallback(() => {
-    if (!showRosterMenu && classesButtonRef.current) {
-      setClassesAnchorRect(classesButtonRef.current.getBoundingClientRect());
-    }
-    setShowRosterMenu(!showRosterMenu);
-  }, [showRosterMenu]);
-
   const handleToggleRemoteMenu = useCallback(() => {
     // Opened from the library, a folder or quick access, the dock button may not exist.
     const anchor =
@@ -759,7 +742,6 @@ export const Dock: React.FC = () => {
     setIsEditMode(false);
     setShowLibrary(false);
     setShowMoreMenu(false);
-    setShowRosterMenu(false);
     setShowRemoteMenu(false);
     setShowLiveInfo(false);
     setShowCatalystPicker(false);
@@ -980,14 +962,6 @@ export const Dock: React.FC = () => {
         touchAction: isVerticalDock ? 'pan-y' : 'pan-x',
       }}
     >
-      {showRosterMenu && (
-        <ClassRosterMenu
-          onClose={() => setShowRosterMenu(false)}
-          onOpenFullEditor={openClassEditor}
-          anchorRect={classesAnchorRect}
-        />
-      )}
-
       {showRemoteMenu && (
         <RemoteControlMenu
           onClose={() => setShowRemoteMenu(false)}
@@ -1064,11 +1038,15 @@ export const Dock: React.FC = () => {
           globalStyle={globalStyle}
           onClose={() => setVideoPastePending(null)}
           onSelect={(type) => {
-            const { embedConfig, videoId } = videoPastePending;
+            const { embedConfig, url } = videoPastePending;
             setVideoPastePending(null);
             if (type === 'embed') {
               addWidget('embed', { config: embedConfig });
               addToast('Added Embed widget!', 'success');
+              return;
+            }
+            if (!activeDashboard || isActiveBoardReadOnly) {
+              addToast('Open one of your own boards to import.', 'error');
               return;
             }
             const widgetId = crypto.randomUUID();
@@ -1077,7 +1055,7 @@ export const Dock: React.FC = () => {
               widgetId,
               widgetType: 'video-activity',
               target: 'videoActivity',
-              source: { url: `https://www.youtube.com/watch?v=${videoId}` },
+              source: { url },
             });
           }}
         />
@@ -1358,42 +1336,6 @@ export const Dock: React.FC = () => {
                                       .padStart(2, '0')}`
                                   : getToolLabel(item.toolType)
                               }
-                              dockPosition={dockPosition}
-                            />
-                          );
-                        }
-
-                        // Handle "classes" as a tool with special popover logic
-                        if (item.toolType === 'classes') {
-                          const minimizedWidgets =
-                            minimizedWidgetsByType[tool.type as WidgetType] ??
-                            [];
-                          return (
-                            <ToolDockItem
-                              key={tool.type}
-                              tool={tool}
-                              minimizedWidgets={minimizedWidgets}
-                              onAdd={openClassEditor}
-                              onRestore={(id) =>
-                                updateWidget(id, { minimized: false })
-                              }
-                              onDelete={(id) => removeWidget(id)}
-                              onDeleteAll={() =>
-                                removeWidgets(minimizedWidgets.map((w) => w.id))
-                              }
-                              onRemoveFromDock={() =>
-                                toggleToolVisibility(tool.type)
-                              }
-                              isEditMode={isEditMode}
-                              onLongPress={handleLongPress}
-                              globalStyle={globalStyle}
-                              customLabel={getToolLabel(tool.type)}
-                              onClickOverride={
-                                minimizedWidgets.length === 0
-                                  ? handleToggleRosterMenu
-                                  : undefined
-                              }
-                              buttonRef={classesButtonRef}
                               dockPosition={dockPosition}
                             />
                           );
@@ -1726,7 +1668,7 @@ export const Dock: React.FC = () => {
                   }`}
                 />
                 {strandedTypes.map((type) => {
-                  const tool = TOOLS.find((x) => x.type === type);
+                  const tool = findToolForMinimized(type);
                   if (!tool) return null;
                   const minimizedWidgets = minimizedWidgetsByType[type];
                   return (
@@ -1735,10 +1677,9 @@ export const Dock: React.FC = () => {
                       tool={tool}
                       minimizedWidgets={minimizedWidgets}
                       onAdd={() => {
-                        if (type === 'classes') openClassEditor();
-                        else if (type === 'catalyst')
-                          handleToggleCatalystPicker();
-                        else addWidget(type, getBuildingAwareOverrides(type));
+                        if (type === 'catalyst') handleToggleCatalystPicker();
+                        else if (TOOLS.includes(tool))
+                          addWidget(type, getBuildingAwareOverrides(type));
                       }}
                       onRestore={(id) => updateWidget(id, { minimized: false })}
                       onDelete={(id) => removeWidget(id)}

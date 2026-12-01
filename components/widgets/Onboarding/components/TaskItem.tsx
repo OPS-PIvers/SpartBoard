@@ -43,14 +43,20 @@ export const TaskItem: React.FC<TaskItemProps> = ({ task, done, markDone }) => {
         <div className="flex flex-col" style={{ gap: 'min(2px, 0.5cqmin)' }}>
           <span
             className={`font-semibold ${done ? 'line-through text-slate-400' : 'text-white'}`}
-            style={{ fontSize: 'min(12px, 3.5cqmin)' }}
+            style={{
+              fontSize:
+                'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             {task.label}
           </span>
           {!done && (
             <span
               className="text-slate-400 leading-snug"
-              style={{ fontSize: 'min(10px, 2.8cqmin)' }}
+              style={{
+                fontSize:
+                  'calc(min(10px, 2.8cqmin) * var(--widget-text-scale, 1))',
+              }}
             >
               {task.hint}
             </span>

@@ -690,3 +690,69 @@ describe('dok and explanations for every teacher', () => {
     expect(saved).toMatchObject({ dok: 2, explanation: 'Because.' });
   });
 });
+
+describe('answer order lock gate', () => {
+  const locked = {
+    type: 'multiple_choice',
+    text: 'Even numbers?',
+    correct_answer: '6',
+    incorrect_answers: ['2', '4', 'All of the above'],
+    keep_choice_order: true,
+    choices_in_order: ['2', '4', '6', 'All of the above'],
+  };
+  const saved = (made: Data) =>
+    (drive.files.get(`file-${made.quiz_id as string}`) as { questions: Data[] })
+      .questions[0];
+
+  it('drops the lock for a teacher without the flag', async () => {
+    const { db } = fakeDb();
+    const call = await connect(db);
+    const made = await call('create_quiz', {
+      title: 'Evens',
+      questions: [locked],
+    });
+    expect(saved(made).keepOptionOrder).toBeUndefined();
+    expect(saved(made).optionOrder).toBeUndefined();
+  });
+
+  it('saves the lock and order for a teacher with the flag', async () => {
+    const { db } = fakeDb({ 'admins/u1@example.org': {} });
+    const call = await connect(db);
+    const made = await call('create_quiz', {
+      title: 'Evens',
+      questions: [locked],
+    });
+    expect(saved(made).keepOptionOrder).toBe(true);
+    expect(saved(made).optionOrder).toEqual([1, 2, 0, 3]);
+  });
+
+  it('lets a teacher who lost the flag keep editing an already-locked question', async () => {
+    const { db, docs } = fakeDb({ 'admins/u1@example.org': {} });
+    const call = await connect(db);
+    const made = await call('create_quiz', {
+      title: 'Evens',
+      questions: [locked],
+    });
+    const file = () =>
+      drive.files.get(`file-${made.quiz_id as string}`) as {
+        questions: Data[];
+      };
+    const id = file().questions[0].id;
+    docs.delete('admins/u1@example.org');
+    const res = await call('update_quiz', {
+      quiz_id: made.quiz_id,
+      questions: [
+        {
+          ...locked,
+          id,
+          correct_answer: '6',
+          incorrect_answers: ['2', '4', 'None'],
+          choices_in_order: ['2', '4', '6', 'None'],
+        },
+      ],
+    });
+    expect(res.error).toBeUndefined();
+    expect(file().questions[0].keepOptionOrder).toBe(true);
+    expect(file().questions[0].optionOrder).toEqual([1, 2, 0, 3]);
+  });
+});

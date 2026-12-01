@@ -9,7 +9,7 @@
 import { promptLabel } from '@/utils/quizPromptText';
 import { choicePictureFields } from '@/utils/quizAnswerImages';
 import { plainPromptText } from '@/utils/promptMath';
-import { tourTypeAttr } from '@/config/tourAnchors';
+import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import React, {
   useCallback,
@@ -47,7 +47,6 @@ import {
 import { useAuth } from '@/context/useAuth';
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';
 import { uploadDriveAsset } from '@/utils/driveAssetUpload';
-import { useGooglePicker } from '@/hooks/useGooglePicker';
 import { usePaperSheetImageSharing } from '@/hooks/usePaperSheetImageSharing';
 import { usePaperSheetStimulusImages } from '@/hooks/usePaperSheetStimulusImages';
 import type {
@@ -74,6 +73,7 @@ import { PaperSheetStimuliSection } from './PaperSheetStimuliSection';
 import { PaperPrintPreview, type PaperPreviewZoom } from './PaperPrintPreview';
 import {
   BoxImageSelect,
+  type BoxTourAttrs,
   BoxSizeSelect,
   BoxStyleSelect,
   WrittenBoxRow,
@@ -97,8 +97,6 @@ import { MAX_SHEET_PAGE } from '@/utils/paperSheetMarker';
 import {
   PAPER_HANDWRITTEN_FEATURE,
   PAPER_MAX_BOX_PAGES,
-  PAPER_MULTI_PAGE_FEATURE,
-  PAPER_PRINT_PREVIEW_FEATURE,
   PAPER_SCORE_BUBBLES_FEATURE,
   PAPER_RUBRIC_PAGES_FEATURE,
   letteredBlanks,
@@ -168,6 +166,17 @@ import {
   sessionSectionsFor,
 } from '@/utils/quizSections';
 import { compareLastFirst, lastFirst } from '@/utils/studentName';
+
+const printBoxTour = (key: string): BoxTourAttrs => {
+  const attrs = {
+    size: tourFieldAttr('quiz-print.written-box-size', 'quiz', key),
+    style: tourFieldAttr('quiz-print.written-box-style', 'quiz', key),
+    image: tourFieldAttr('quiz-print.written-box-image', 'quiz', key),
+    pages: tourFieldAttr('quiz-print.written-box-pages', 'quiz', key),
+    lines: tourFieldAttr('quiz-print.written-box-lines', 'quiz', key),
+  };
+  return (part) => attrs[part];
+};
 
 const MAX_SPARES = 20;
 /** Upload cap for a sheet image; a page of toner cannot use more than this. */
@@ -289,19 +298,14 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
   print = printPaperSheets,
 }) => {
   const { driveService } = useGoogleDrive();
-  const { openPicker } = useGooglePicker();
   const { canAccessFeature } = useAuth();
   // The caller already checked the paper sheets rollout and gate; this adds the written-box flag.
   const writtenOn = canAccessFeature(PAPER_HANDWRITTEN_FEATURE);
-  const previewOn = canAccessFeature(PAPER_PRINT_PREVIEW_FEATURE);
   // Every free-response box prints score bubbles where the feature is on.
   const scoreBubbles =
     writtenOn && canAccessFeature(PAPER_SCORE_BUBBLES_FEATURE);
   // Every rubric-graded box gets a rubric page where the feature is on.
   const rubricPages = writtenOn && canAccessFeature(PAPER_RUBRIC_PAGES_FEATURE);
-  const maxPages = canAccessFeature(PAPER_MULTI_PAGE_FEATURE)
-    ? PAPER_MAX_BOX_PAGES
-    : 1;
   // Handwritten box sizes are a print choice, so they are picked here rather than in the editor.
   const [boxSizes, setBoxSizes] = useState<Record<string, PaperBoxSize>>({});
   // Responses only prints bubbles and boxes, with no question text, stimuli or test paper.
@@ -963,28 +967,6 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
     }
   };
 
-  const pickSheetImage =
-    useCallback(async (): Promise<PaperSheetStimulus | null> => {
-      setStimulusBusy(true);
-      try {
-        const picked = await openPicker({ mode: 'images' });
-        if (!picked) return null;
-        return {
-          id: crypto.randomUUID(),
-          label: picked.name,
-          source: 'image',
-          driveFileId: picked.id,
-        };
-      } catch (err) {
-        onError(
-          err instanceof Error ? err.message : 'Could not open Google Drive.'
-        );
-        return null;
-      } finally {
-        setStimulusBusy(false);
-      }
-    }, [openPicker, onError]);
-
   const studentSheetCount = selectionsForPrint.reduce(
     (n, s) => n + s.students.length,
     0
@@ -1302,7 +1284,7 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
   // The first student's packet (or a spare), planned like the print but never saved.
   const previewFirst = selectionsForPrint[0];
   const previewPages = useMemo((): PaperPreviewPage[] | null => {
-    if (!previewOn || questionCount + writtenCount === 0) return null;
+    if (questionCount + writtenCount === 0) return null;
     if (pagePlan && !pagePlan.ok) return null;
     if (stimuliLoading || sheetImages.loading) return null;
     if (!previewFirst && spareCount === 0) return null;
@@ -1343,7 +1325,6 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
     // jobFor is rebuilt every render, so its inputs are listed instead.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
-    previewOn,
     questionCount,
     writtenCount,
     pagePlan,
@@ -1794,7 +1775,7 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
                 text={row.text || 'Untitled question'}
               >
                 <BoxSizeSelect
-                  maxPages={maxPages}
+                  maxPages={PAPER_MAX_BOX_PAGES}
                   size={row.size}
                   onChange={(size) =>
                     setBoxSizes((prev) => ({
@@ -1803,13 +1784,13 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
                     }))
                   }
                   ariaLabel={`${row.label ? `Question ${row.label}` : row.text} box size`}
-                  anchor={row.label ?? row.questionId}
+                  tour={printBoxTour(row.label ?? row.questionId)}
                 />
                 <BoxStyleSelect
                   style={row.style}
                   onChange={(style) => pickBoxStyle(row, style)}
                   ariaLabel={`${row.label ? `Question ${row.label}` : row.text} answer style`}
-                  anchor={row.label ?? row.questionId}
+                  tour={printBoxTour(row.label ?? row.questionId)}
                 />
                 {row.style === 'image' && (
                   <BoxImageSelect
@@ -1823,7 +1804,7 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
                     }
                     onUpload={() => openBoxImageUpload(row.questionId)}
                     ariaLabel={`${row.label ? `Question ${row.label}` : row.text} image`}
-                    anchor={row.label ?? row.questionId}
+                    tour={printBoxTour(row.label ?? row.questionId)}
                   />
                 )}
               </WrittenBoxRow>
@@ -1896,7 +1877,6 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
         failed={sheetImages.failed}
         unshared={sharing.unshared}
         onUploadFile={uploadSheetImage}
-        onPickFromDrive={pickSheetImage}
         busy={stimulusBusy}
       />
     </div>
@@ -2013,7 +1993,7 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
         steps={steps}
         submitLabel="Assign and print"
         submitIcon={Printer}
-        {...(previewOn ? { aside: previewPane } : {})}
+        aside={previewPane}
         onSubmit={handlePrintClick}
         submitting={printing}
         disabled={!canPrint || needsPlc}
@@ -2027,13 +2007,8 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
       isOpen
       onClose={onClose}
       ariaLabel="Print response sheets"
-      maxWidth={previewOn ? 'max-w-6xl' : 'max-w-2xl'}
-      {...(previewOn
-        ? {
-            className:
-              'h-[min(90dvh,52rem)] bg-white rounded-2xl shadow-2xl overflow-hidden',
-          }
-        : {})}
+      maxWidth="max-w-6xl"
+      className="h-[min(90dvh,52rem)] bg-white rounded-2xl shadow-2xl overflow-hidden"
       contentClassName=""
       customHeader={
         <div className="flex items-start justify-between gap-3 px-5 py-3.5 bg-emerald-700 text-white rounded-t-2xl">
@@ -2101,18 +2076,14 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
         </div>
       }
     >
-      {previewOn ? (
-        <div className="flex h-full min-h-0 flex-col overflow-hidden md:flex-row">
-          <div className="min-h-0 flex-1 overflow-y-auto md:w-2xl md:flex-none">
-            {setupBody}
-          </div>
-          <div className="flex h-[40%] min-h-0 flex-col border-t border-slate-200 bg-slate-100 md:h-auto md:flex-1 md:border-l md:border-t-0">
-            {previewPane}
-          </div>
+      <div className="flex h-full min-h-0 flex-col overflow-hidden md:flex-row">
+        <div className="min-h-0 flex-1 overflow-y-auto md:w-2xl md:flex-none">
+          {setupBody}
         </div>
-      ) : (
-        setupBody
-      )}
+        <div className="flex h-[40%] min-h-0 flex-col border-t border-slate-200 bg-slate-100 md:h-auto md:flex-1 md:border-l md:border-t-0">
+          {previewPane}
+        </div>
+      </div>
     </Modal>
   );
 };

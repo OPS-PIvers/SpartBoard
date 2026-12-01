@@ -47,7 +47,9 @@ const Header: React.FC<{
     </FocusButton>
     <span
       className="min-w-0 truncate font-bold text-slate-800"
-      style={{ fontSize: 'min(15px, 5cqmin)' }}
+      style={{
+        fontSize: 'calc(min(15px, 5cqmin) * var(--widget-text-scale, 1))',
+      }}
     >
       {title}
     </span>
@@ -82,13 +84,19 @@ export const FocusPastList: React.FC<{
               <span className="min-w-0 flex-1">
                 <span
                   className="block text-slate-800"
-                  style={{ fontSize: 'min(15px, 4.8cqmin)' }}
+                  style={{
+                    fontSize:
+                      'calc(min(15px, 4.8cqmin) * var(--widget-text-scale, 1))',
+                  }}
                 >
                   {when(s.startedAt)}
                 </span>
                 <span
                   className="block text-slate-600"
-                  style={{ fontSize: 'min(15px, 4.6cqmin)' }}
+                  style={{
+                    fontSize:
+                      'calc(min(15px, 4.6cqmin) * var(--widget-text-scale, 1))',
+                  }}
                 >
                   {FOCUS_LEVEL_TEXT[s.level].label} · {lengthText(s)} ·{' '}
                   {s.teacherName}
@@ -109,7 +117,7 @@ export const FocusPastList: React.FC<{
       <p
         className="text-slate-600"
         style={{
-          fontSize: 'min(15px, 4.6cqmin)',
+          fontSize: 'calc(min(15px, 4.6cqmin) * var(--widget-text-scale, 1))',
           padding: `min(8px, 2cqmin) min(15px, 3.6cqmin)`,
         }}
       >
@@ -157,7 +165,7 @@ export const FocusPastDetail: React.FC<{
         <p
           className="text-slate-600"
           style={{
-            fontSize: 'min(15px, 4.6cqmin)',
+            fontSize: 'calc(min(15px, 4.6cqmin) * var(--widget-text-scale, 1))',
             padding: `min(8px, 2cqmin) min(15px, 3.6cqmin) 0`,
           }}
         >
@@ -168,7 +176,8 @@ export const FocusPastDetail: React.FC<{
           <p
             className="text-slate-600"
             style={{
-              fontSize: 'min(15px, 4.6cqmin)',
+              fontSize:
+                'calc(min(15px, 4.6cqmin) * var(--widget-text-scale, 1))',
               padding: `min(8px, 2cqmin) min(15px, 3.6cqmin) 0`,
             }}
           >
@@ -196,13 +205,19 @@ export const FocusPastDetail: React.FC<{
               >
                 <span
                   className="min-w-0 truncate text-slate-800"
-                  style={{ fontSize: 'min(15px, 4.8cqmin)' }}
+                  style={{
+                    fontSize:
+                      'calc(min(15px, 4.8cqmin) * var(--widget-text-scale, 1))',
+                  }}
                 >
                   {r.name}
                 </span>
                 <span
                   className="shrink-0 text-slate-600"
-                  style={{ fontSize: 'min(15px, 4.6cqmin)' }}
+                  style={{
+                    fontSize:
+                      'calc(min(15px, 4.6cqmin) * var(--widget-text-scale, 1))',
+                  }}
                 >
                   {r.connected
                     ? [

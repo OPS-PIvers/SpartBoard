@@ -9,7 +9,10 @@ import type {
   VideoActivitySessionSettings,
 } from '@/types';
 import type { WorkKind } from '@/utils/gradebook/gradebookCore';
-import { withPageProtectionGate } from '@/utils/pageProtections';
+import {
+  schoolProfileSessionField,
+  withPageProtectionGate,
+} from '@/utils/pageProtections';
 import { tabAwaySessionFields } from '@/utils/tabAwayLimit';
 import { audienceSessionFields } from '@/utils/staffAudience';
 import { videoActivityPlayback } from '@/utils/videoActivityClip';
@@ -38,10 +41,9 @@ export interface VideoActivitySessionWindow {
 /** Admin gates the session doc honours, read from `canAccessFeature` by the calling hook. */
 export interface VideoActivitySessionGates {
   tabAwayTimerOn: boolean;
-  /** va-student-tab-rules: the student app applies each student's tab accommodations. */
-  studentTabRulesOn?: boolean;
   pageProtectionsOn: boolean;
   allowAnonymousJoin: boolean;
+  schoolProfileOn?: boolean;
 }
 
 export interface BuildVideoActivitySessionDocInput {
@@ -153,15 +155,12 @@ export function buildVideoActivitySessionDoc(
     ...(classPeriodByClassId && Object.keys(classPeriodByClassId).length > 0
       ? { classPeriodByClassId }
       : {}),
-    ...(options || gates.tabAwayTimerOn || gates.studentTabRulesOn
-      ? {
-          sessionOptions: {
-            ...withPageProtectionGate(gates.pageProtectionsOn, options ?? {}),
-            ...tabAwaySessionFields(gates.tabAwayTimerOn, options ?? {}),
-            ...(gates.studentTabRulesOn ? { studentTabRules: true } : {}),
-          },
-        }
-      : {}),
+    sessionOptions: {
+      ...withPageProtectionGate(gates.pageProtectionsOn, options ?? {}),
+      ...tabAwaySessionFields(gates.tabAwayTimerOn, options ?? {}),
+      ...schoolProfileSessionField(gates.schoolProfileOn === true),
+      studentTabRules: true,
+    },
     ...(openAt != null ? { openAt } : {}),
     ...(closeAt != null ? { closeAt } : {}),
     ...(dueAt != null ? { dueAt } : {}),

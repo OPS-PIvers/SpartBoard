@@ -29,7 +29,10 @@ import {
   clampTabAwaySeconds,
 } from '@/utils/tabAwayLimit';
 import { QUIZ_TRANSLATION_LANGUAGES } from '@/config/quizTranslation';
-import { PAGE_PROTECTIONS_FEATURE } from '@/utils/pageProtections';
+import {
+  PAGE_PROTECTIONS_FEATURE,
+  SCHOOL_PROFILE_FEATURE,
+} from '@/utils/pageProtections';
 import { useQuizTranslationSettings } from '@/hooks/useQuizTranslationSettings';
 import { dictationLocaleFor } from '@/utils/speechToText/languages';
 
@@ -174,6 +177,9 @@ export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
   const pageProtectionsOn =
     pageProtectionsAvailable &&
     authContext?.canAccessFeature?.(PAGE_PROTECTIONS_FEATURE) === true;
+  const schoolProfileOn =
+    pageProtectionsAvailable &&
+    authContext?.canAccessFeature?.(SCHOOL_PROFILE_FEATURE) === true;
   const { languages: enabledLanguages } =
     useQuizTranslationSettings(translationAvailable);
   // A student already on a now-disabled code must still render their choice.
@@ -482,6 +488,22 @@ export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
                 />
               </div>
             </div>
+          )}
+
+          {schoolProfileOn && (
+            <label className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500">
+              <input
+                type="checkbox"
+                checked={override.skipSchoolProfile === true}
+                {...tourAttr('override-row.any-browser')}
+                onChange={(e) =>
+                  patch({
+                    skipSchoolProfile: e.target.checked ? true : undefined,
+                  })
+                }
+              />
+              {t('studentOverride.anyBrowser', 'Allow any browser')}
+            </label>
           )}
 
           {writingMode && (

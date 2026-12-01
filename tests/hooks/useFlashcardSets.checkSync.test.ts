@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { createElement, type ReactNode } from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { getDoc, getDocs, writeBatch } from 'firebase/firestore';
+import { logError } from '@/utils/logError';
 import { useFlashcardSets } from '@/hooks/useFlashcardSets';
 import { AuthContext, type AuthContextType } from '@/context/AuthContextValue';
 import type { FlashcardCard, FlashcardSet } from '@/types';
@@ -98,6 +99,7 @@ const sessionsByKind = (
 
 const staleCheck = {
   title: 'Animales',
+  checkMode: 'write',
   cards: [card('a', 'gato', 'dog'), card('b', 'perro', 'dog')],
 };
 
@@ -125,16 +127,25 @@ describe('useFlashcardSets open Check sync', () => {
       rewritten = await result.current.saveSet(fixedSet);
     });
     expect(rewritten).toBe(2);
-    expect(rescore).toHaveBeenCalledWith({ assignmentId: 'check-0' });
+    await vi.waitFor(() =>
+      expect(rescore).toHaveBeenCalledWith({ assignmentId: 'check-0' })
+    );
     expect(
       ops.find((op) => op.ref === 'flashcard_sessions/check-0')?.data
     ).toEqual({
       cards: [card('a', 'gato', 'cat'), card('b', 'perro', 'dog')],
+      rescorePending: expect.any(String),
     });
+    expect(ops.some((op) => op.data.rescorePending === 'DELETE_FIELD')).toBe(
+      false
+    );
   });
 
   it('writes a per-period Check’s cards into its content doc', async () => {
-    sessionsByKind([], [{ title: 'Old', cardsInContent: true, cards: [] }]);
+    sessionsByKind(
+      [],
+      [{ title: 'Old', checkMode: 'write', cardsInContent: true, cards: [] }]
+    );
     (getDoc as Mock).mockResolvedValue({
       get: (key: string) => (key === 'cards' ? staleCheck.cards : undefined),
     });
@@ -146,7 +157,7 @@ describe('useFlashcardSets open Check sync', () => {
     });
     expect(
       ops.find((op) => op.ref === 'flashcard_sessions/check-0')?.data
-    ).toEqual({ title: 'Animales' });
+    ).toEqual({ title: 'Animales', rescorePending: expect.any(String) });
     const content = ops.find(
       (op) => op.ref === 'flashcard_sessions/check-0/content/cards'
     );
@@ -154,8 +165,71 @@ describe('useFlashcardSets open Check sync', () => {
       cards: [card('a', 'gato', 'cat'), card('b', 'perro', 'dog')],
     });
     expect(content?.options).toEqual({ merge: true });
-    expect(rescore).toHaveBeenCalledWith({ assignmentId: 'check-0' });
+    await vi.waitFor(() =>
+      expect(rescore).toHaveBeenCalledWith({ assignmentId: 'check-0' })
+    );
   });
+
+  it('does not wait for the re-score before the save resolves', async () => {
+    sessionsByKind([], [staleCheck]);
+    rescore.mockImplementationOnce(() => new Promise(() => undefined));
+    const { result } = renderHook(() => useFlashcardSets('t1'), {
+      wrapper: wrapper(),
+    });
+    await act(async () => {
+      await result.current.saveSet(fixedSet);
+    });
+    expect(rescore).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the marker when the re-score fails and retries on the next save', async () => {
+    rescore.mockRejectedValueOnce(new Error('cold start'));
+    sessionsByKind([], [staleCheck]);
+    const { result } = renderHook(() => useFlashcardSets('t1'), {
+      wrapper: wrapper(),
+    });
+    await act(async () => {
+      await result.current.saveSet(fixedSet);
+    });
+    await vi.waitFor(() => expect(logError).toHaveBeenCalled());
+    expect(ops.some((op) => op.data.rescorePending === 'DELETE_FIELD')).toBe(
+      false
+    );
+    sessionsByKind(
+      [],
+      [
+        {
+          title: 'Animales',
+          checkMode: 'write',
+          cards: [card('a', 'gato', 'cat'), card('b', 'perro', 'dog')],
+          rescorePending: 'n1',
+        },
+      ]
+    );
+    await act(async () => {
+      await result.current.saveSet(fixedSet);
+    });
+    await vi.waitFor(() => expect(rescore).toHaveBeenCalledTimes(2));
+  });
+
+  it.each(['flashcards', 'speak', undefined])(
+    'skips the re-score for a %s Check',
+    async (checkMode) => {
+      sessionsByKind([], [{ ...staleCheck, checkMode }]);
+      const { result } = renderHook(() => useFlashcardSets('t1'), {
+        wrapper: wrapper(),
+      });
+      await act(async () => {
+        await result.current.saveSet(fixedSet);
+      });
+      expect(
+        ops.find((op) => op.ref === 'flashcard_sessions/check-0')?.data
+      ).toEqual({
+        cards: [card('a', 'gato', 'cat'), card('b', 'perro', 'dog')],
+      });
+      expect(rescore).not.toHaveBeenCalled();
+    }
+  );
 
   it('writes nothing for a Check that is already current', async () => {
     sessionsByKind(

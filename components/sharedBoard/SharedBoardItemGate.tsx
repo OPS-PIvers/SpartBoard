@@ -65,7 +65,10 @@ export const SharedBoardItemPanel: React.FC<SharedBoardItemPanelProps> = ({
         className="flex items-center justify-between border-t border-slate-200"
         style={{ gap: 'min(8px, 2cqmin)', padding: PAD }}
       >
-        <span className="min-w-0 text-slate-600" style={{ fontSize: NOTE }}>
+        <span
+          className="min-w-0 text-slate-600"
+          style={{ fontSize: `calc(${NOTE} * var(--widget-text-scale, 1))` }}
+        >
           {disabledReason ?? 'View only. Assign saves a copy to your library.'}
         </span>
         {!disabledReason && (
@@ -75,7 +78,11 @@ export const SharedBoardItemPanel: React.FC<SharedBoardItemPanelProps> = ({
             disabled={copying}
             {...tourAttr('colleague-item.assign')}
             className="flex shrink-0 items-center rounded-lg bg-brand-blue-primary font-semibold text-white hover:bg-brand-blue-dark disabled:opacity-60"
-            style={{ gap: 'min(6px, 1.5cqmin)', padding: PAD, fontSize: NOTE }}
+            style={{
+              gap: 'min(6px, 1.5cqmin)',
+              padding: PAD,
+              fontSize: `calc(${NOTE} * var(--widget-text-scale, 1))`,
+            }}
           >
             {copying ? (
               <Loader2
@@ -155,7 +162,11 @@ const LocalWidgetScope: React.FC<LocalWidgetScopeProps> = ({
           onClick={onBack}
           {...tourAttr('colleague-item.back')}
           className="flex shrink-0 items-center border-b border-slate-200 font-medium text-slate-600 hover:text-slate-900"
-          style={{ gap: 'min(6px, 1.5cqmin)', padding: PAD, fontSize: NOTE }}
+          style={{
+            gap: 'min(6px, 1.5cqmin)',
+            padding: PAD,
+            fontSize: `calc(${NOTE} * var(--widget-text-scale, 1))`,
+          }}
         >
           <ArrowLeft style={{ width: ICON, height: ICON }} aria-hidden="true" />
           {`Back to the shared ${label}`}

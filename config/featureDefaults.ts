@@ -3,7 +3,6 @@ import type React from 'react';
 import {
   CircleDot,
   ClipboardList,
-  Copy,
   MonitorPlay,
   Camera,
   PenLine,
@@ -69,8 +68,6 @@ import {
   Settings2,
   Users,
   UserCheck,
-  CopyX,
-  ImagePlus,
 } from 'lucide-react';
 import type {
   AccessLevel,
@@ -595,17 +592,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Each roster widget keeps its own class instead of the sidebar star (docs/plans/shipped/STARRED_CLASS_AUDIT.md).
-  'per-widget-class': {
-    label: 'A class on each widget',
-    icon: UsersRound,
-    description: 'Each roster widget keeps its own class.',
-    stage: 'preview',
-    afterLaunch: 'retire',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
   // Import a quiz from a PDF, Word file or Google Doc. Admin-only while the
   // readers ship in stacked PRs; the district switch
   // (admin_settings/quiz_document_import) must also be on.
@@ -630,18 +616,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     stage: 'preview',
     afterLaunch: 'keep',
     category: 'students',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  // Video Activity reads students' tab accommodations. Admin-only until Paul has tested it in prod.
-  'va-student-tab-rules': {
-    label: 'Video Activity tab accommodations',
-    icon: Timer,
-    description:
-      "Video Activity follows each student's tab-switch accommodations.",
-    stage: 'preview',
-    afterLaunch: 'retire',
     defaultAccessLevel: 'admin',
     defaultEnabled: true,
     missingDocPublic: false,
@@ -697,17 +671,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  'quiz-modified-stimuli': {
-    label: 'Modified stimuli',
-    icon: Layers,
-    description:
-      "A question's modified version can show different stimuli to students with modified questions.",
-    stage: 'preview',
-    afterLaunch: 'retire',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
   // Live tour editing v2 and tour materials. Admin-only until Paul has edited tours with it in prod.
   'live-tour-editing-v2': {
     label: 'Live tour editing v2',
@@ -739,53 +702,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     stage: 'preview',
     afterLaunch: 'keep',
     category: 'integrations',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  // Written answer boxes up to four pages long; a page count over 1 needs this.
-  'paper-multi-page-answers': {
-    label: 'Multi-page written answers',
-    icon: TextCursorInput,
-    description: 'Written answers on paper sheets can take up to four pages.',
-    stage: 'preview',
-    afterLaunch: 'retire',
-    widget: 'quiz',
-    modalLabel: 'Multi-page written answers',
-    group: 'questions',
-    requires: 'paper-handwritten-responses',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  // Live page preview beside the paper print options.
-  'paper-print-preview': {
-    label: 'Paper print preview',
-    icon: Eye,
-    description:
-      'See each printed page while you set up paper response sheets.',
-    stage: 'preview',
-    afterLaunch: 'retire',
-    widget: 'quiz',
-    modalLabel: 'Print preview',
-    group: 'questions',
-    requires: 'paper-answer-sheets',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  // Print paper copy in the live Quiz monitor's student row menu.
-  'paper-student-copy': {
-    label: 'Print for one student',
-    icon: Printer,
-    description:
-      'Print a paper copy of a live quiz for one student from the monitor.',
-    stage: 'preview',
-    afterLaunch: 'retire',
-    widget: 'quiz',
-    modalLabel: 'Print for one student',
-    group: 'questions',
-    requires: 'paper-answer-sheets',
     defaultAccessLevel: 'admin',
     defaultEnabled: true,
     missingDocPublic: false,
@@ -861,7 +777,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: ScanLine,
     description:
       "Saves a copy of each student's scanned pages and prints results on them.",
-    stage: 'preview',
+    stage: 'permanent',
     afterLaunch: 'keep',
     widget: 'quiz',
     modalLabel: 'Keep scanned pages',
@@ -877,7 +793,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: ScanLine,
     description:
       'Students see their own scanned pages with their results once you return written answers.',
-    stage: 'preview',
+    stage: 'permanent',
     afterLaunch: 'keep',
     widget: 'quiz',
     modalLabel: 'Students see scanned pages',
@@ -970,6 +886,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'live-tour-freshservice': {
+    label: 'Live tours in FreshService',
+    icon: Globe,
+    description:
+      'Sends Help Center live tour steps to FreshService as help articles.',
+    stage: 'preview',
+    afterLaunch: 'keep',
+    category: 'integrations',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   // Claude connector sign-in and tools; the server checks the same gate on every request (CC-D7).
   'claude-connector': {
     label: 'Claude connector',
@@ -978,41 +906,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     stage: 'preview',
     afterLaunch: 'keep',
     category: 'integrations',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  // Guided Learning list, read, slide and edit tools inside the Claude connector; building sets stay admin-only.
-  'claude-connector-guided-learning': {
-    label: 'Claude connector: Guided Learning',
-    icon: Bot,
-    description: 'Claude can read and edit Guided Learning activities.',
-    stage: 'preview',
-    afterLaunch: 'keep',
-    category: 'integrations',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  'claude-picture-uploads': {
-    label: 'Claude connector: pictures from the chat',
-    icon: Bot,
-    description:
-      "Pictures a teacher shares with Claude can go on Guided Learning slides, quiz questions and flashcards. They save to the teacher's Google Drive.",
-    stage: 'preview',
-    afterLaunch: 'keep',
-    category: 'integrations',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  'claude-preview-cards': {
-    label: 'Claude connector: more preview cards',
-    icon: Bot,
-    description:
-      'When Claude saves a flashcard set or video activity, the teacher sees it in the chat and can ask for changes there. Claude can also make and edit Writing assignments.',
-    stage: 'preview',
-    afterLaunch: 'retire',
     defaultAccessLevel: 'admin',
     defaultEnabled: true,
     missingDocPublic: false,
@@ -1178,17 +1071,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  'classlink-clean-names': {
-    label: 'Short ClassLink class names',
-    icon: Download,
-    description:
-      'Classes imported from ClassLink get a short name with the course and period.',
-    stage: 'preview',
-    afterLaunch: 'retire',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
   'group-reminders': {
     label: 'Group reminders',
     icon: BellRing,
@@ -1342,18 +1224,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Admin-only until saved, like the per-building toggle it replaced (default off).
-  'blooms-ai': {
-    label: "Bloom's Taxonomy: AI",
-    icon: Sparkles,
-    description: 'Writes question stems for a topic.',
-    stage: 'permanent',
-    afterLaunch: 'keep',
-    widget: 'blooms-taxonomy',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
   'dashboard-layout': {
     label: 'Magic Layout: AI',
     icon: Sparkles,
@@ -1428,7 +1298,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     label: 'Help Center: Generate with AI',
     icon: Sparkles,
     description: 'Fills in a tour item from its steps.',
-    stage: 'preview',
+    stage: 'permanent',
     afterLaunch: 'keep',
     category: 'ai',
     defaultAccessLevel: 'admin',
@@ -1440,28 +1310,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: Video,
     description:
       'A shared Video Activity link can import as Synced or as a copy.',
-    stage: 'preview',
-    afterLaunch: 'retire',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  'plc-update-shared-copy': {
-    label: 'Groups: Update the shared copy',
-    icon: RefreshCw,
-    description:
-      'Teachers can send their edits to a flashcard set or rubric they shared with a group.',
-    stage: 'preview',
-    afterLaunch: 'retire',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  'lms-push-final-scores': {
-    label: 'Grade push: Send final scores',
-    icon: Send,
-    description:
-      'Classroom and Schoology pushes send the score shown in the gradebook.',
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',
@@ -1646,6 +1494,19 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: MousePointerClick,
     description:
       'Adds a sign to quiz attempts that ran outside a school-managed Chrome profile. Needs the SpartBoard extension pushed to student accounts and Unusual input flags on.',
+    stage: 'preview',
+    afterLaunch: 'keep',
+    category: 'students',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  // Blocks students who can't pass, so it stays admin-only until the extension reaches student accounts.
+  'require-school-profile': {
+    label: 'Require school Chrome profile',
+    icon: Target,
+    description:
+      'Focus mode assignments open only in Chrome with a school account and the SpartBoard extension.',
     stage: 'preview',
     afterLaunch: 'keep',
     category: 'students',
@@ -1905,7 +1766,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     description:
       'Fill in the Blank questions with random numbers. Each student gets their own numbers.',
     group: 'questions',
-    stage: 'preview',
+    stage: 'permanent',
     afterLaunch: 'keep',
     widget: 'quiz',
     defaultAccessLevel: 'admin',
@@ -1929,17 +1790,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     label: 'Assigned tab',
     icon: ClipboardList,
     description: 'Library and Assigned tabs. Each class has its own status.',
-    stage: 'preview',
-    afterLaunch: 'retire',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  'picked-student-names': {
-    label: 'Assigned students',
-    icon: Users,
-    description:
-      'Assignment rows list the students an assignment went to. Names show under each class.',
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',
@@ -1991,110 +1841,11 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  'assign-open-check': {
-    label: 'Assign: no duplicate classes',
-    icon: CopyX,
-    description:
-      'Assign locks classes that already have the item open. New classes can join that assignment.',
-    stage: 'preview',
-    afterLaunch: 'retire',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  'modification-fewer-questions': {
-    label: 'Modifications: fewer questions',
-    icon: ListChecks,
-    description:
-      'A quiz modification group can answer fewer questions. Scores count only those questions.',
-    stage: 'preview',
-    afterLaunch: 'retire',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
   'quiz-section-order': {
     label: 'Quiz: section question order',
     icon: ListChecks,
     description:
       'A quiz section can keep its questions in order when the assignment shuffles questions.',
-    stage: 'preview',
-    afterLaunch: 'retire',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  'student-set-time': {
-    label: 'Quiz: schedule one student',
-    icon: CalendarClock,
-    description:
-      'The quiz monitor can schedule a quiz for one student. Their class can stay paused.',
-    stage: 'preview',
-    afterLaunch: 'retire',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  'student-windows': {
-    label: 'Opens and Closes for one student',
-    icon: CalendarClock,
-    description:
-      "A student's own Opens and Closes work in every assignment. One student's later close no longer keeps the class open.",
-    stage: 'preview',
-    afterLaunch: 'retire',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  'library-duplicate-more': {
-    label: 'Duplicate: Flashcards and Rubrics',
-    icon: Copy,
-    description: 'Flashcard sets and rubrics get a Duplicate button.',
-    stage: 'preview',
-    afterLaunch: 'retire',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  'activity-wall-library-face': {
-    label: 'Activity Wall library on the widget',
-    icon: LayoutGrid,
-    description:
-      'The wall library opens on the widget, with folders, like Quiz.',
-    stage: 'preview',
-    afterLaunch: 'retire',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  'sub-share-dates': {
-    label: 'Sub share dates',
-    icon: CalendarClock,
-    description:
-      'Teachers select the days a sub share opens. The share ends up to 48 hours after the last day.',
-    stage: 'preview',
-    afterLaunch: 'retire',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  // Server only: functions/src/turnInQueue.ts checks it when a run ends (AB-388).
-  'server-turn-in': {
-    label: 'Submit work after End',
-    icon: ClipboardCheck,
-    description:
-      'A Quiz, Video Activity or Guided Learning activity is submitted when it ends.',
-    stage: 'preview',
-    afterLaunch: 'retire',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  'unified-image-picker': {
-    label: 'One image picker',
-    icon: ImagePlus,
-    description:
-      'Upload, paste, drop, Google Drive or an image link wherever an image is added.',
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',
@@ -2112,22 +1863,22 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  'force-reload-stale': {
-    label: 'Refresh after important updates',
-    icon: RefreshCw,
+  'class-read-aloud': {
+    label: 'Quiz: read aloud for the whole class',
+    icon: Volume2,
     description:
-      'SpartBoard refreshes itself after an important update. It waits until no one is using the page.',
+      'A Read aloud switch in the quiz Assign steps. It reads the quiz aloud to every student.',
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  'class-read-aloud': {
-    label: 'Quiz: read aloud for the whole class',
-    icon: Volume2,
+  'group-maker-looks': {
+    label: 'Group Maker: group colors and names',
+    icon: Users,
     description:
-      'A Read aloud switch in the quiz Assign steps. It reads the quiz aloud to every student.',
+      'Each group starts with its own color and an animal name. Adds a Display name setting.',
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',

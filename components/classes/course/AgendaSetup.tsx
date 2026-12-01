@@ -350,7 +350,9 @@ export const AgendaSetup: React.FC<
   const dialogTitle = course?.name ?? group.rosters[0]?.name ?? '';
 
   return (
-    <div className="pl-9 pr-2 pb-2 -mt-1.5">
+    <div
+      className={`${group.course && group.rosters.length > 1 ? 'pl-9' : 'pl-2'} pr-2 pb-2 -mt-1.5`}
+    >
       <button
         type="button"
         onClick={() => setOpen(true)}

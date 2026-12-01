@@ -258,7 +258,7 @@ export const ComposerSheet: React.FC<ComposerSheetProps> = ({
           onSubmit={submit}
         >
           {session.prompt && (
-            <p className="whitespace-pre-line wrap-break-word text-sm text-slate-600">
+            <p className="max-h-32 overflow-y-auto whitespace-pre-line wrap-break-word text-sm text-slate-600">
               {session.prompt}
             </p>
           )}

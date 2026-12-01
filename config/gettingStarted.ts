@@ -1,4 +1,4 @@
-/** Admin-curated `admin_settings/getting_started`: the tours on the Getting Started page and the sidebar switch (docs/plans/shipped/GETTING_STARTED.md D17, D28). */
+/** Admin-curated `admin_settings/getting_started`: the tours on the Getting Started page (docs/plans/shipped/GETTING_STARTED.md D17). */
 
 export const GETTING_STARTED_SETTINGS_DOC = 'getting_started';
 export const GETTING_STARTED_PATH = '/getting-started';
@@ -26,13 +26,10 @@ export interface GettingStartedEntry {
 }
 
 export interface GettingStartedSettings {
-  /** On by default; the page and welcome keep working when an admin hides the sidebar item. */
-  showInSidebar: boolean;
   tours: GettingStartedEntry[];
 }
 
 export const DEFAULT_GETTING_STARTED_SETTINGS: GettingStartedSettings = {
-  showInSidebar: true,
   tours: [],
 };
 
@@ -51,12 +48,12 @@ const normalizeEntry = (raw: unknown): GettingStartedEntry | null => {
   };
 };
 
-/** Fills a partial or malformed doc; bad entries and repeats drop out, and only an explicit false hides the sidebar item. */
+/** Fills a partial or malformed doc; bad entries and repeats drop out. */
 export function normalizeGettingStartedSettings(
   raw: unknown
 ): GettingStartedSettings {
   if (!raw || typeof raw !== 'object') return DEFAULT_GETTING_STARTED_SETTINGS;
-  const { showInSidebar, tours } = raw as Record<string, unknown>;
+  const { tours } = raw as Record<string, unknown>;
   const seen = new Set<string>();
   const entries = (Array.isArray(tours) ? tours : [])
     .map(normalizeEntry)
@@ -66,15 +63,8 @@ export function normalizeGettingStartedSettings(
       return true;
     })
     .slice(0, GETTING_STARTED_MAX_TOURS);
-  return { showInSidebar: showInSidebar !== false, tours: entries };
+  return { tours: entries };
 }
-
-/** The sidebar switch alone, in the shape the Previews tab expects. */
-export const normalizeGettingStartedSidebarSwitch = (
-  raw: unknown
-): { enabled: boolean } => ({
-  enabled: normalizeGettingStartedSettings(raw).showInSidebar,
-});
 
 export const isGettingStartedRoute = (pathname: string): boolean =>
   pathname === GETTING_STARTED_PATH ||

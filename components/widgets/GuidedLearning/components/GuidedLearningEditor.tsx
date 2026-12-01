@@ -28,7 +28,6 @@ import {
   isSlideMediaFile,
 } from '@/utils/guidedLearningMedia';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
-import { useAuth } from '@/context/useAuth';
 import { GuidedLearningStepEditor } from './GuidedLearningStepEditor';
 import { ScreenCaptureModal, type CaptureMode } from './ScreenCaptureModal';
 import { SpotlightInteraction } from './interactions/SpotlightInteraction';
@@ -90,9 +89,6 @@ const glContextPanePropsEqual = (prev: PaneProps, next: PaneProps): boolean =>
 
 export const GuidedLearningEditorContextPane = React.memo(
   function GuidedLearningEditorContextPane({ state }: PaneProps) {
-    const fileInputRef = useRef<HTMLInputElement>(null);
-    const { canAccessFeature } = useAuth();
-    const unifiedPicker = canAccessFeature('unified-image-picker');
     const toolbarRef = useRef<HTMLDivElement>(null);
     const imageContainerRef = useRef<HTMLDivElement>(null);
     const imageRef = useRef<HTMLImageElement>(null);
@@ -248,13 +244,6 @@ export const GuidedLearningEditorContextPane = React.memo(
       return () => ro.disconnect();
     }, [currentImageUrl, measureImage]);
 
-    const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
-      const files = Array.from(e.target.files ?? []);
-      if (files.length === 0) return;
-      await uploadFromFiles(files);
-      e.target.value = '';
-    };
-
     // Native paste support — Ctrl/Cmd+V anywhere in the editor adds the
     // clipboard image as a slide (more reliable than the async Clipboard API
     // behind the Paste button, which needs a permission prompt). Skips events
@@ -271,11 +260,9 @@ export const GuidedLearningEditorContextPane = React.memo(
           return;
         }
         // A picker in another dialog, such as Draft with AI, takes its own paste.
-        if (unifiedPicker) {
-          const own = toolbarRef.current?.closest('[role="dialog"]');
-          const dialog = target?.closest('[role="dialog"]');
-          if (own && dialog && dialog !== own) return;
-        }
+        const own = toolbarRef.current?.closest('[role="dialog"]');
+        const dialog = target?.closest('[role="dialog"]');
+        if (own && dialog && dialog !== own) return;
         const files = Array.from(e.clipboardData?.files ?? []).filter((f) =>
           f.type.startsWith('image/')
         );
@@ -289,7 +276,7 @@ export const GuidedLearningEditorContextPane = React.memo(
       };
       window.addEventListener('paste', onPaste, true);
       return () => window.removeEventListener('paste', onPaste, true);
-    }, [uploadFromFiles, unifiedPicker]);
+    }, [uploadFromFiles]);
 
     // Drag-and-drop — the entire canvas column is a drop target. The counter
     // ref avoids flicker from dragenter/dragleave firing on child elements.
@@ -631,54 +618,29 @@ export const GuidedLearningEditorContextPane = React.memo(
             <p className="text-red-600 text-xs font-medium">{imageError}</p>
           )}
 
-          {!unifiedPicker && (
-            <>
-              {/* no-tour-anchor: hidden file input opened by its visible upload button */}
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept={GL_MEDIA_ACCEPT}
-                multiple
-                className="hidden"
-                onChange={handleFileSelect}
-              />
-            </>
-          )}
-
           {/* Action toolbar */}
           <div ref={toolbarRef} className="flex flex-wrap gap-2 shrink-0">
-            {unifiedPicker ? (
-              <ImagePicker
-                layout="button"
-                label="Add media"
-                takeFiles={async (files) => {
-                  await uploadFromFiles(files);
-                  return true;
-                }}
-                acceptFile={isSlideMediaFile}
-                accept={GL_MEDIA_ACCEPT}
-                maxBytes={GL_MAX_VIDEO_BYTES}
-                multiple
-                tourScope={{ type: 'guided-learning', field: 'slides' }}
-                tourOverrides={{ open: tourAttr('gl-editor.upload') }}
-                buttonClassName="flex items-center gap-1.5 px-3 py-1.5 bg-brand-blue-primary hover:bg-brand-blue-dark text-white font-bold rounded-lg transition-colors text-sm disabled:opacity-50"
-                buttonContent={() => (
-                  <>
-                    <Upload className="w-4 h-4" />
-                    Add media
-                  </>
-                )}
-              />
-            ) : (
-              <button
-                {...tourAttr('gl-editor.upload')}
-                onClick={() => fileInputRef.current?.click()}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-brand-blue-primary hover:bg-brand-blue-dark text-white font-bold rounded-lg transition-colors text-sm"
-              >
-                <Upload className="w-4 h-4" />
-                Add media
-              </button>
-            )}
+            <ImagePicker
+              layout="button"
+              label="Add media"
+              takeFiles={async (files) => {
+                await uploadFromFiles(files);
+                return true;
+              }}
+              acceptFile={isSlideMediaFile}
+              accept={GL_MEDIA_ACCEPT}
+              maxBytes={GL_MAX_VIDEO_BYTES}
+              multiple
+              tourScope={{ type: 'guided-learning', field: 'slides' }}
+              tourOverrides={{ open: tourAttr('gl-editor.upload') }}
+              buttonClassName="flex items-center gap-1.5 px-3 py-1.5 bg-brand-blue-primary hover:bg-brand-blue-dark text-white font-bold rounded-lg transition-colors text-sm disabled:opacity-50"
+              buttonContent={() => (
+                <>
+                  <Upload className="w-4 h-4" />
+                  Add media
+                </>
+              )}
+            />
             <CaptureMenuButton
               onPick={setCaptureMode}
               anchor={tourAttr('gl-capture.menu')}

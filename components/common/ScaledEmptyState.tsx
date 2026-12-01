@@ -68,14 +68,18 @@ export const ScaledEmptyState: React.FC<ScaledEmptyStateProps> = ({
       <div className="flex flex-col" style={{ gap: '0.5cqmin' }}>
         <p
           className={`font-black uppercase tracking-widest ${titleClassName}`}
-          style={{ fontSize: titleSize }}
+          style={{
+            fontSize: `calc(${titleSize} * var(--widget-text-scale, 1))`,
+          }}
         >
           {title}
         </p>
         {subtitle && (
           <p
             className={`leading-tight ${subtitleClassName}`}
-            style={{ fontSize: subtitleSize }}
+            style={{
+              fontSize: `calc(${subtitleSize} * var(--widget-text-scale, 1))`,
+            }}
           >
             {subtitle}
           </p>

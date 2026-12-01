@@ -9,7 +9,7 @@ import type {
   RandomGroup,
   StationsConfig,
 } from '@/types';
-import { resolveRandomGroupName } from './groupNames';
+import { defaultGroupLook, resolveRandomGroupName } from './groupNames';
 import {
   buildStationsFromRandomGroups,
   shouldResolveRosterNames,
@@ -30,13 +30,13 @@ import {
   useWidgetRoster as useSharedWidgetRoster,
 } from '@/components/common/useWidgetRoster';
 
-/** The class this Group Maker draws from, which can differ from the board's active class. */
+/** The class this Group Maker draws from. */
 function useWidgetRoster(ctx: CustomRenderCtx) {
-  const { rosterId, roster, perWidget, selectRoster } = useSharedWidgetRoster({
+  const { rosterId, roster, selectRoster } = useSharedWidgetRoster({
     ...ctx.widget,
     config: ctx.config,
   });
-  return { rosterId, roster: roster ?? undefined, perWidget, selectRoster };
+  return { rosterId, roster: roster ?? undefined, selectRoster };
 }
 
 function useStudentCount(ctx: CustomRenderCtx): number {
@@ -202,15 +202,9 @@ function resultGroups(result: RandomConfig['lastResult']): RandomGroup[] {
 export const RandomSendToStationsField: React.FC<{
   ctx: CustomRenderCtx;
 }> = ({ ctx }) => {
-  const {
-    activeDashboard,
-    activeRosterId,
-    addToast,
-    setActiveRoster,
-    updateWidget,
-  } = useDashboard();
+  const { activeDashboard, addToast, updateWidget } = useDashboard();
   const { showConfirm } = useDialog();
-  const { roster: widgetRoster, perWidget } = useWidgetRoster(ctx);
+  const { roster: widgetRoster } = useWidgetRoster(ctx);
   const stationsWidget = activeDashboard?.widgets.find(
     (widget) => widget.type === 'stations'
   );
@@ -251,13 +245,9 @@ export const RandomSendToStationsField: React.FC<{
     ) {
       const roster = widgetRoster;
       if (roster) {
-        // Stations shows the board's class, so bring it to this Group Maker's class.
-        if (perWidget) {
-          if (stationsConfig.rosterId !== roster.id) {
-            stationsClass = classSwitchPatch('stations', roster.id);
-          }
-        } else if (roster.id !== activeRosterId) {
-          setActiveRoster(roster.id);
+        // Bring Stations to this Group Maker's class.
+        if (stationsConfig.rosterId !== roster.id) {
+          stationsClass = classSwitchPatch('stations', roster.id);
         }
         rosterNameToId = new Map(
           roster.students.map((student) => [
@@ -270,7 +260,8 @@ export const RandomSendToStationsField: React.FC<{
     const next = buildStationsFromRandomGroups(
       groups,
       activeDashboard?.sharedGroups,
-      rosterNameToId
+      rosterNameToId,
+      ctx.canAccessFeature('group-maker-looks')
     );
     updateWidget(stationsWidget.id, {
       config: { ...stationsConfig, ...stationsClass, ...next },
@@ -312,7 +303,7 @@ export const RandomSendToProjectsField: React.FC<{
 }> = ({ ctx }) => {
   const { activeDashboard, addToast, updateWidget } = useDashboard();
   const { showConfirm } = useDialog();
-  const { rosterId: activeRosterId } = useWidgetRoster(ctx);
+  const { rosterId: groupRosterId } = useWidgetRoster(ctx);
   const projectsWidget = activeDashboard?.widgets.find(
     (widget) => widget.type === 'projects'
   );
@@ -325,7 +316,7 @@ export const RandomSendToProjectsField: React.FC<{
     const config = ctx.config as unknown as RandomConfig;
     // A typed name list cannot resolve to students, so it is refused outright
     // rather than importing groups nobody can sign in to (D7).
-    if ((config.rosterMode ?? 'class') !== 'class' || !activeRosterId) {
+    if ((config.rosterMode ?? 'class') !== 'class' || !groupRosterId) {
       addToast(ctx.t('widgetSettings.random.projectsNeedsRoster'), 'info');
       return;
     }
@@ -361,18 +352,21 @@ export const RandomSendToProjectsField: React.FC<{
       config: {
         ...projectsConfig,
         pendingImport: {
-          rosterId: activeRosterId,
+          rosterId: groupRosterId,
           at: Date.now(),
           groups: groups.map(({ group, index }) => {
             // D33 — a shared group's color travels with it to the project board.
-            const color = activeDashboard?.sharedGroups?.find(
-              (shared) => shared.id === group.id
-            )?.color;
+            const looks = ctx.canAccessFeature('group-maker-looks');
+            const color =
+              activeDashboard?.sharedGroups?.find(
+                (shared) => shared.id === group.id
+              )?.color ?? (looks ? defaultGroupLook(index).color : undefined);
             return {
               name: resolveRandomGroupName(
                 group,
                 index,
-                activeDashboard?.sharedGroups
+                activeDashboard?.sharedGroups,
+                looks
               ),
               studentIds: group.studentIds ?? [],
               ...(color ? { color } : {}),

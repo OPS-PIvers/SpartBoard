@@ -408,6 +408,29 @@ describe('QRSettings', () => {
       );
     });
 
+    it('treats the old toggle as off with no Text widget, so the URL stays editable', () => {
+      mockActiveDashboard.widgets = [];
+      renderWithConnections(createMockWidget({ syncWithTextWidget: true }));
+      expect(urlOf()).toContain(encodeURIComponent('https://example.com'));
+      expect(screen.queryByText('Linked')).not.toBeInTheDocument();
+    });
+
+    it('shows the settings URL box enabled for an unconverted sync with no Text widget', () => {
+      mockActiveDashboard.widgets = [];
+      render(
+        <AuthContext.Provider
+          value={
+            {
+              canAccessFeature: () => true,
+            } as unknown as ContextType<typeof AuthContext>
+          }
+        >
+          <QRSettings widget={createMockWidget({ syncWithTextWidget: true })} />
+        </AuthContext.Provider>
+      );
+      expect(screen.getByRole('textbox')).not.toBeDisabled();
+    });
+
     it('ignores the old toggle once the widget is migrated', () => {
       mockActiveDashboard.widgets = [textWidget];
       renderWithConnections(

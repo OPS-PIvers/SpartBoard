@@ -41,12 +41,20 @@ const Section: React.FC<{
   <section className="min-w-0">
     <h4
       className="flex items-center font-bold uppercase tracking-wide text-slate-500"
-      style={{ gap: 'min(4px, 1cqmin)', fontSize: SMALL }}
+      style={{
+        gap: 'min(4px, 1cqmin)',
+        fontSize: `calc(${SMALL} * var(--widget-text-scale, 1))`,
+      }}
     >
       <Icon aria-hidden style={ICON} />
       {label}
     </h4>
-    <div style={{ marginTop: 'min(4px, 1cqmin)', fontSize: TEXT }}>
+    <div
+      style={{
+        marginTop: 'min(4px, 1cqmin)',
+        fontSize: `calc(${TEXT} * var(--widget-text-scale, 1))`,
+      }}
+    >
       {children}
     </div>
   </section>
@@ -169,7 +177,9 @@ export const GroupDetails: React.FC<GroupDetailsProps> = ({
                   {forStep && (
                     <span
                       className="shrink-0 text-slate-500"
-                      style={{ fontSize: SMALL }}
+                      style={{
+                        fontSize: `calc(${SMALL} * var(--widget-text-scale, 1))`,
+                      }}
                     >
                       {forStep}
                     </span>
@@ -201,7 +211,9 @@ export const GroupDetails: React.FC<GroupDetailsProps> = ({
                 )}
                 <span
                   className="shrink-0 text-slate-500"
-                  style={{ fontSize: SMALL }}
+                  style={{
+                    fontSize: `calc(${SMALL} * var(--widget-text-scale, 1))`,
+                  }}
                 >
                   {uploadArchiveLabel(upload)}
                 </span>
@@ -221,7 +233,12 @@ export const GroupDetails: React.FC<GroupDetailsProps> = ({
             {events.map((event) => (
               <li key={event.id} className="leading-snug">
                 {describeEvent(event, steps, nameOf)}
-                <span className="text-slate-500" style={{ fontSize: SMALL }}>
+                <span
+                  className="text-slate-500"
+                  style={{
+                    fontSize: `calc(${SMALL} * var(--widget-text-scale, 1))`,
+                  }}
+                >
                   {' · '}
                   {relativeTime(event.at, now)}
                 </span>

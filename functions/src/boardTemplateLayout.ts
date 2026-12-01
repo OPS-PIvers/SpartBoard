@@ -37,7 +37,6 @@ const PROMPT_WIDGETS: ReadonlyArray<readonly [string, string]> = [
   ['schedule', 'Daily class schedule'],
   ['calendar', 'Monthly events'],
   ['lunchCount', 'Student meal tracker'],
-  ['classes', 'Class/Period selector'],
   [
     'instructionalRoutines',
     'Library of teaching strategies (e.g. Think-Pair-Share)',

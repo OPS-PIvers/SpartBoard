@@ -264,3 +264,46 @@ describe('GroupDropZone — color picker Escape', () => {
     expect(screen.getByLabelText('Reset to default color')).toBeInTheDocument();
   });
 });
+
+describe('RandomGroups — group looks and display names', () => {
+  const groups = makeGroups({
+    a: ['Johnny Bravo', 'Peter Pan'],
+    b: ['George Washington'],
+  });
+
+  it('gives each group its own default color and animal name', () => {
+    render(
+      <RandomGroups
+        displayResult={groups}
+        sharedGroups={[{ id: 'b', name: '', color: 'bg-pink-500' }]}
+        editable
+        groupLooks
+        onToggleLock={vi.fn()}
+      />
+    );
+    const first = screen.getByText('Blue Barracudas');
+    expect(first.parentElement?.className).toContain('bg-blue-500');
+    // A teacher-picked color still wins over the default.
+    const second = screen.getByText('Red Raccoons');
+    expect(second.parentElement?.className).toContain('bg-pink-500');
+  });
+
+  it('keeps "Group N" names when looks are off', () => {
+    render(
+      <RandomGroups displayResult={groups} editable onToggleLock={vi.fn()} />
+    );
+    expect(screen.getByText('Group 1')).toBeInTheDocument();
+  });
+
+  it('shows chips in the Display name format', () => {
+    render(
+      <RandomGroups
+        displayResult={groups}
+        editable
+        onToggleLock={vi.fn()}
+        formatName={(n) => n.split(' ').reverse().join(', ')}
+      />
+    );
+    expect(screen.getByText('Bravo, Johnny')).toBeInTheDocument();
+  });
+});

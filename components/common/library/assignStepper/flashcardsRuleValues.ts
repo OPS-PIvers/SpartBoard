@@ -27,6 +27,7 @@ const BOOLEAN_KEYS = [
   'tabAwayAutoSubmit',
   'blockCopyPaste',
   'blockPrint',
+  'requireSchoolProfile',
   'showScoreOnSubmit',
   'showResultToStudent',
   'showCorrectAnswerToStudent',

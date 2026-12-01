@@ -26,7 +26,8 @@ export const teamsFromGroups = (
   groups: RandomGroup[],
   sharedGroups: SharedGroup[] | undefined,
   current: ScoreboardTeam[],
-  groupName: (position: number) => string
+  groupName: (position: number) => string,
+  groupColor?: (index: number) => string
 ): ScoreboardTeam[] => {
   const linked = current.filter((team) => team.linkedGroupId);
   const groupIds = new Set(groups.flatMap((g) => (g.id ? [g.id] : [])));
@@ -56,6 +57,7 @@ export const teamsFromGroups = (
       color:
         shared?.color ??
         existing?.color ??
+        groupColor?.(i) ??
         SCOREBOARD_COLORS[i % SCOREBOARD_COLORS.length],
     };
     if (group.id) team.linkedGroupId = group.id;

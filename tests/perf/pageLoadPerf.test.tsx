@@ -358,11 +358,11 @@ const { dashboardValue } = vi.hoisted(() => {
     setPendingSharedCollectionId: noop,
     clearPendingSharedCollection: noop,
     rosters: [],
-    activeRosterId: null,
+    viewerRosterId: null,
     addRoster: () => Promise.resolve(''),
     updateRoster: asyncNoop,
     deleteRoster: asyncNoop,
-    setActiveRoster: noop,
+    setViewerRoster: noop,
     setAbsentStudents: asyncNoop,
   };
   return { dashboardValue };

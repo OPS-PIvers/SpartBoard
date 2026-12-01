@@ -33,7 +33,7 @@ import { VaMonitorStudent, vaRosterRows } from './vaMonitorData';
 const TYPE = 'video-activity';
 
 const fieldStyle = {
-  fontSize: 'min(11px, 3.8cqmin)',
+  fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
   padding: 'min(4px, 1cqmin) min(6px, 1.5cqmin)',
 };
 const iconSize = {
@@ -195,7 +195,10 @@ export const VaRosterList: React.FC<VaRosterListProps> = ({
       {rows.length === 0 && (
         <p
           className="text-brand-gray-primary text-center"
-          style={{ fontSize: 'min(12px, 4cqmin)', padding: 'min(8px, 2cqmin)' }}
+          style={{
+            fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
+            padding: 'min(8px, 2cqmin)',
+          }}
         >
           {students.length === 0
             ? 'No students here yet.'
@@ -227,7 +230,10 @@ export const VaRosterList: React.FC<VaRosterListProps> = ({
           >
             <p
               className="font-sans font-medium text-brand-gray-dark truncate min-w-0"
-              style={{ fontSize: 'min(13px, 4.5cqmin)' }}
+              style={{
+                fontSize:
+                  'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
+              }}
             >
               {s.name}
             </p>
@@ -240,7 +246,10 @@ export const VaRosterList: React.FC<VaRosterListProps> = ({
                   exits={r.tabExits}
                   completed={s.bucket === 'done'}
                   sessionActive={sessionActive}
-                  style={{ fontSize: 'min(11px, 3.8cqmin)' }}
+                  style={{
+                    fontSize:
+                      'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+                  }}
                 />
               )}
               {tabsOn && s.tabWarnings > 0 && (
@@ -256,7 +265,8 @@ export const VaRosterList: React.FC<VaRosterListProps> = ({
                     title={`${s.tabWarnings} tab-switch warning${s.tabWarnings === 1 ? '' : 's'}`}
                     style={{
                       gap: 'min(2px, 0.5cqmin)',
-                      fontSize: 'min(11px, 3.8cqmin)',
+                      fontSize:
+                        'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
                     }}
                   >
                     <AlertTriangle aria-hidden style={iconSize} />
@@ -316,7 +326,8 @@ export const VaRosterList: React.FC<VaRosterListProps> = ({
                   <span
                     className="rounded-full font-sans font-semibold tabular-nums bg-brand-blue-lighter text-brand-blue-dark"
                     style={{
-                      fontSize: 'min(11px, 3.8cqmin)',
+                      fontSize:
+                        'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
                       padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
                     }}
                   >
@@ -325,7 +336,10 @@ export const VaRosterList: React.FC<VaRosterListProps> = ({
                 ) : (
                   <span
                     className="text-brand-gray-light"
-                    style={{ fontSize: 'min(11px, 3.8cqmin)' }}
+                    style={{
+                      fontSize:
+                        'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+                    }}
                   >
                     —
                   </span>

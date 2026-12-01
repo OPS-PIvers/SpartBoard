@@ -314,7 +314,7 @@ export const SpecialistScheduleWidget: React.FC<{ widget: WidgetData }> = ({
               <span
                 className="font-black min-w-0 wrap-anywhere"
                 style={{
-                  fontSize: `min(${Math.round(18 * textScale)}px, ${(4.5 * textScale).toFixed(2)}cqmin)`,
+                  fontSize: `calc(min(${Math.round(18 * textScale)}px, ${(4.5 * textScale).toFixed(2)}cqmin) * var(--widget-text-scale, 1))`,
                   color: fontColor,
                 }}
               >
@@ -324,7 +324,7 @@ export const SpecialistScheduleWidget: React.FC<{ widget: WidgetData }> = ({
                     className="font-bold"
                     style={{
                       marginLeft: 'min(8px, 2cqmin)',
-                      fontSize: `min(${Math.round(14 * textScale)}px, ${(3.5 * textScale).toFixed(2)}cqmin)`,
+                      fontSize: `calc(min(${Math.round(14 * textScale)}px, ${(3.5 * textScale).toFixed(2)}cqmin) * var(--widget-text-scale, 1))`,
                       color: fontColor,
                     }}
                   >
@@ -336,7 +336,7 @@ export const SpecialistScheduleWidget: React.FC<{ widget: WidgetData }> = ({
             <div
               className="font-bold shrink-0 whitespace-nowrap"
               style={{
-                fontSize: `min(${Math.round(12 * textScale)}px, ${(3 * textScale).toFixed(2)}cqmin)`,
+                fontSize: `calc(min(${Math.round(12 * textScale)}px, ${(3 * textScale).toFixed(2)}cqmin) * var(--widget-text-scale, 1))`,
                 color: fontColor,
               }}
             >
@@ -383,7 +383,7 @@ export const SpecialistScheduleWidget: React.FC<{ widget: WidgetData }> = ({
                     <div
                       className="absolute top-0 right-0 bg-teal-600 text-white font-black uppercase tracking-widest rounded-bl-xl z-20"
                       style={{
-                        fontSize: `min(${Math.round(10 * textScale)}px, ${(2.5 * textScale).toFixed(2)}cqmin)`,
+                        fontSize: `calc(min(${Math.round(10 * textScale)}px, ${(2.5 * textScale).toFixed(2)}cqmin) * var(--widget-text-scale, 1))`,
                         paddingLeft: 'min(8px, 2cqmin)',
                         paddingRight: 'min(8px, 2cqmin)',
                         paddingTop: 'min(4px, 1cqmin)',
@@ -416,7 +416,7 @@ export const SpecialistScheduleWidget: React.FC<{ widget: WidgetData }> = ({
                     <span
                       className={`font-black leading-none ${isPast ? 'text-slate-400' : ''}`}
                       style={{
-                        fontSize: `min(${Math.round(14 * textScale)}px, ${(3.5 * textScale).toFixed(2)}cqmin)`,
+                        fontSize: `calc(min(${Math.round(14 * textScale)}px, ${(3.5 * textScale).toFixed(2)}cqmin) * var(--widget-text-scale, 1))`,
                         color: isPast ? undefined : fontColor,
                       }}
                     >
@@ -428,7 +428,7 @@ export const SpecialistScheduleWidget: React.FC<{ widget: WidgetData }> = ({
                     <span
                       className={`font-black leading-tight w-full wrap-anywhere ${isPast ? 'text-slate-400 line-through' : 'text-slate-700'}`}
                       style={{
-                        fontSize: `min(${Math.round(20 * textScale)}px, ${(5 * textScale).toFixed(2)}cqmin)`,
+                        fontSize: `calc(min(${Math.round(20 * textScale)}px, ${(5 * textScale).toFixed(2)}cqmin) * var(--widget-text-scale, 1))`,
                       }}
                     >
                       {item.task}

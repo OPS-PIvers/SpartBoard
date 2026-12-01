@@ -114,7 +114,7 @@ const TileGrid: React.FC<TileGridProps> = ({
             <span
               className="font-black uppercase tracking-wide text-center leading-tight truncate w-full"
               style={{
-                fontSize: `min(${16 * sizeMultiplier}px, ${14 * sizeMultiplier}cqmin)`,
+                fontSize: `calc(min(${16 * sizeMultiplier}px, ${14 * sizeMultiplier}cqmin) * var(--widget-text-scale, 1))`,
               }}
             >
               {item.label}
@@ -142,7 +142,12 @@ const NumberedList: React.FC<NumberedListProps> = ({
   if (items.length === 0) {
     return (
       <div className="h-full w-full flex items-center justify-center text-slate-400">
-        <span className="italic" style={{ fontSize: 'min(14px, 4.5cqmin)' }}>
+        <span
+          className="italic"
+          style={{
+            fontSize: 'calc(min(14px, 4.5cqmin) * var(--widget-text-scale, 1))',
+          }}
+        >
           Flip to add steps
         </span>
       </div>
@@ -168,7 +173,7 @@ const NumberedList: React.FC<NumberedListProps> = ({
             style={{
               width: `min(${36 * sizeMultiplier}px, ${14 * sizeMultiplier}cqmin)`,
               height: `min(${36 * sizeMultiplier}px, ${14 * sizeMultiplier}cqmin)`,
-              fontSize: `min(${18 * sizeMultiplier}px, ${7 * sizeMultiplier}cqmin)`,
+              fontSize: `calc(min(${18 * sizeMultiplier}px, ${7 * sizeMultiplier}cqmin) * var(--widget-text-scale, 1))`,
             }}
           >
             {idx + 1}
@@ -176,7 +181,7 @@ const NumberedList: React.FC<NumberedListProps> = ({
           <span
             className="border-b border-slate-300 flex-1 wrap-break-word whitespace-normal leading-snug"
             style={{
-              fontSize: `min(${22 * sizeMultiplier}px, ${9 * sizeMultiplier}cqmin)`,
+              fontSize: `calc(min(${22 * sizeMultiplier}px, ${9 * sizeMultiplier}cqmin) * var(--widget-text-scale, 1))`,
               paddingBottom: 'min(4px, 1.5cqmin)',
               color: text ? fontColor : '#94a3b8',
               fontStyle: text ? 'normal' : 'italic',
@@ -233,7 +238,7 @@ const IconHero: React.FC<IconHeroProps> = ({
       <span
         className="font-bold text-center leading-tight wrap-break-word w-full"
         style={{
-          fontSize: `min(${28 * sizeMultiplier}px, ${13 * sizeMultiplier}cqmin)`,
+          fontSize: `calc(min(${28 * sizeMultiplier}px, ${13 * sizeMultiplier}cqmin) * var(--widget-text-scale, 1))`,
           color: item.label ? fontColor : '#94a3b8',
           fontStyle: item.label ? 'normal' : 'italic',
         }}
@@ -260,7 +265,12 @@ const IconList: React.FC<IconListProps> = ({
   if (items.length === 0) {
     return (
       <div className="h-full w-full flex items-center justify-center text-slate-400">
-        <span className="italic" style={{ fontSize: 'min(14px, 4.5cqmin)' }}>
+        <span
+          className="italic"
+          style={{
+            fontSize: 'calc(min(14px, 4.5cqmin) * var(--widget-text-scale, 1))',
+          }}
+        >
           Flip to add options
         </span>
       </div>
@@ -319,7 +329,7 @@ const IconList: React.FC<IconListProps> = ({
             <span
               className="border-b border-slate-300 flex-1 wrap-break-word whitespace-normal leading-snug"
               style={{
-                fontSize: `min(${20 * sizeMultiplier}px, ${14 * sizeMultiplier}cqmin)`,
+                fontSize: `calc(min(${20 * sizeMultiplier}px, ${14 * sizeMultiplier}cqmin) * var(--widget-text-scale, 1))`,
                 paddingBottom: 'min(4px, 2cqmin)',
                 color: item.label ? fontColor : '#94a3b8',
                 fontStyle: item.label ? 'normal' : 'italic',
@@ -516,7 +526,7 @@ const Drawer: React.FC<DrawerProps> = ({
       <div
         className="shrink-0 text-center truncate"
         style={{
-          fontSize: `min(${22 * sizeMultiplier}px, ${12 * sizeMultiplier}cqmin)`,
+          fontSize: `calc(min(${22 * sizeMultiplier}px, ${12 * sizeMultiplier}cqmin) * var(--widget-text-scale, 1))`,
           color: accentColor,
         }}
       >
@@ -686,7 +696,7 @@ export const NeedDoPutThenWidget: React.FC<{ widget: WidgetData }> = ({
             <h3
               className="flex-1 text-center truncate"
               style={{
-                fontSize: `min(${26 * sizeMultiplier}px, ${10 * sizeMultiplier}cqmin)`,
+                fontSize: `calc(min(${26 * sizeMultiplier}px, ${10 * sizeMultiplier}cqmin) * var(--widget-text-scale, 1))`,
                 color: SECTION_COLORS.do,
               }}
             >

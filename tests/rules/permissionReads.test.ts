@@ -166,3 +166,74 @@ describe('beta_grants', () => {
     );
   });
 });
+
+describe('preview opt-in', () => {
+  beforeEach(async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, 'global_permissions/group-maker-looks'), {
+        featureId: 'group-maker-looks',
+        enabled: true,
+        accessLevel: 'beta',
+        userOptIn: true,
+        betaUsers: [],
+      });
+      await setDoc(doc(db, 'global_permissions_public/group-maker-looks'), {
+        featureId: 'group-maker-looks',
+        enabled: true,
+        accessLevel: 'beta',
+        userOptIn: true,
+        betaUsers: [],
+      });
+    });
+  });
+
+  it('a teacher reads the opt-in switch on the mirror', async () => {
+    const snap = await assertSucceeds(
+      getDoc(
+        doc(
+          asTeacher().firestore(),
+          'global_permissions_public/group-maker-looks'
+        )
+      )
+    );
+    if (snap.get('userOptIn') !== true) throw new Error('userOptIn missing');
+  });
+
+  it('a teacher cannot read the Beta list or add themselves to it directly', async () => {
+    const db = asTeacher().firestore();
+    await assertFails(getDoc(doc(db, 'global_permissions/group-maker-looks')));
+    await assertFails(
+      setDoc(
+        doc(db, 'global_permissions/group-maker-looks'),
+        { betaUsers: [TEACHER] },
+        { merge: true }
+      )
+    );
+    await assertFails(
+      setDoc(
+        doc(db, 'global_permissions_public/group-maker-looks'),
+        { betaUsers: [TEACHER] },
+        { merge: true }
+      )
+    );
+    await assertFails(
+      setDoc(
+        doc(db, `beta_grants/${TEACHER}`),
+        { global: ['group-maker-looks'] },
+        { merge: true }
+      )
+    );
+  });
+
+  it('an admin turns opt-in on and off', async () => {
+    const db = asAdmin().firestore();
+    await assertSucceeds(
+      setDoc(
+        doc(db, 'global_permissions/group-maker-looks'),
+        { userOptIn: false },
+        { merge: true }
+      )
+    );
+  });
+});

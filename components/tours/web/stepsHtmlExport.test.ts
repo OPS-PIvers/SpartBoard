@@ -1,11 +1,14 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import type { GuidedLearningSet } from '@/types';
 import {
   STEPS_LABELS_EN,
   type StepsViewStep,
 } from '@/components/tours/steps/stepsModel';
 import {
   articleIssues,
+  buildStepsArticle,
   buildStepsHtml,
+  liveTourExportParts,
   stepTextHtml,
   stepsFileName,
 } from './stepsHtmlExport';
@@ -105,5 +108,51 @@ describe('stepsFileName', () => {
       'share-a-google-doc.html'
     );
     expect(stepsFileName('***')).toBe('web-tour.html');
+  });
+});
+
+describe('liveTourExportParts', () => {
+  const url = 'https://example.test/pic.webp?alt=media&token=t';
+  const live = {
+    id: 'live1',
+    title: 'Add a timer',
+    mode: 'tour',
+    steps: [
+      {
+        id: 'a',
+        label: 'Open the Dock',
+        text: 'Click **Timer**.',
+        tour: {
+          anchor: 'dock.root',
+          action: 'click',
+          thumbnail: { url, anchor: 'dock.root', w: 640, h: 360 },
+        },
+      },
+      {
+        id: 'b',
+        label: 'Start it',
+        text: 'Press Start.',
+        tour: { anchor: 'dock.root', action: 'click' },
+      },
+    ],
+  } as unknown as GuidedLearningSet;
+
+  it("links a picture it can't redraw and writes each step", async () => {
+    const load = vi.fn(() => Promise.reject(new Error('no canvas')));
+    const { steps, pictures, missing } = await liveTourExportParts(live, load);
+    expect(load).toHaveBeenCalledWith(url);
+    expect(missing).toBe(0);
+    expect(pictures.a).toEqual({ src: url, width: 640 });
+    expect(pictures.b).toBeUndefined();
+    const html = buildStepsArticle(steps, pictures, STEPS_LABELS_EN, {
+      startHost: 'spartboard.web.app',
+    });
+    expect(html).toContain('open spartboard.web.app.');
+    expect(html).toContain('Step 1: Open the Dock');
+    expect(html).toContain('Click <strong>Timer</strong>.');
+    expect(html).toContain('Step 2: Start it');
+    expect(html).toContain(
+      'src="https://example.test/pic.webp?alt=media&amp;token=t"'
+    );
   });
 });

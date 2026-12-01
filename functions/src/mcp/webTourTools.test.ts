@@ -21,7 +21,7 @@ import { webTourTextHits } from './webTourStudentData';
 import { fixKey, runFixClues } from './webTourFixes';
 
 const h = vi.hoisted(() => ({
-  flags: new Set(['claude-connector-guided-learning', 'web-tours']),
+  flags: new Set(['web-tours']),
   files: new Map<string, { bytes: Buffer; contentType: string }>(),
   del: { deleteField: true },
 }));
@@ -218,7 +218,7 @@ async function connect(db: unknown) {
 }
 
 beforeEach(() => {
-  h.flags = new Set(['claude-connector-guided-learning', 'web-tours']);
+  h.flags = new Set(['web-tours']);
   h.files.clear();
 });
 

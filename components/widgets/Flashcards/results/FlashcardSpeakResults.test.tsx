@@ -56,8 +56,7 @@ describe('FlashcardSpeakResults', () => {
     ).toBeTruthy();
     expect(screen.getByText('Rolled r')).toBeTruthy();
     expect(screen.getByText('Sounds to practice:')).toBeTruthy();
-    const rows = screen.getAllByTestId('session-row');
-    const blaise = rows.find((row) => row.textContent?.includes('Blaise'));
+    const blaise = screen.getByText('Blaise Pascal').closest('.rounded-lg');
     expect(blaise?.textContent).toContain('—');
     expect(blaise?.textContent).not.toContain('Said well');
     expect(screen.getAllByText('Rolled r, as in perro')).toHaveLength(2);

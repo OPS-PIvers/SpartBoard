@@ -17,33 +17,9 @@ const SHARED = 'components/common/imagePicker/';
 
 // Raw image inputs still waiting to move onto the shared picker, per file. Only shrinks.
 const NOT_YET_MIGRATED: Record<string, number> = {
-  'components/admin/BackgroundManager/index.tsx': 1,
-  'components/admin/CatalystConfigurationModal.tsx': 2,
-  'components/admin/FeatureConfigurationPanel.tsx': 1,
-  'components/admin/MusicManager.tsx': 1,
-  'components/admin/Organization/views/AppSettingsView.tsx': 1,
-  'components/admin/RecessGearConfigurationPanel.tsx': 1,
-  'components/admin/RoutineGuideConfigurationPanel.tsx': 1,
-  'components/admin/StickerLibraryModal.tsx': 1,
-  'components/admin/WorkSymbolsConfigurationModal.tsx': 1,
-  'components/backgroundsModal/BackgroundsUploadsPanel.tsx': 1,
-  'components/settings/renderer/fields/ImageUpload.tsx': 1,
-  'components/tours/web/useWebPictureTools.tsx': 1,
   'components/widgets/DrawingWidget/useImageInsertion.ts': 2,
   'components/widgets/Flashcards/CardImageControls.tsx': 1,
-  'components/widgets/GuidedLearning/components/GuidedLearningAIGenerator.tsx': 1,
-  'components/widgets/GuidedLearning/components/studio/StudioFilmstrip.tsx': 1,
-  'components/widgets/GuidedLearning/components/studio/StudioWelcomePanel.tsx': 1,
-  'components/widgets/HotspotImage/settingsFields.tsx': 1,
-  'components/widgets/InstructionalRoutines/LibraryManager.tsx': 2,
-  'components/widgets/QuizWidget/components/PaperSheetStimuliSection.tsx': 1,
-  'components/widgets/QuizWidget/components/WhiteboardInsertImageModal.tsx': 1,
   'components/widgets/QuizWidget/components/useAnswerImagePicker.tsx': 1,
-  'components/widgets/SmartNotebook/components/PageEditorOverlay.tsx': 1,
-  'components/widgets/Stations/components/IconOrImageInput.tsx': 1,
-  // Kept behind the unified-image-picker flag until it is retired.
-  'components/widgets/UrlWidget/LinkBackgroundInput.tsx': 1,
-  'components/widgets/stickers/StickerBookWidget.tsx': 1,
   // Guided Learning slide media takes images and video; the picker needs a video option first.
   'utils/guidedLearningMedia.ts': 1,
 };

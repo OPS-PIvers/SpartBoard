@@ -9,6 +9,14 @@ import {
 
 const OFF = { blockClipboard: false, blockPrint: false, fullscreen: false };
 
+const profile = vi.hoisted(() => ({
+  check: vi.fn<() => Promise<'ok' | 'wrong-profile' | 'other-browser'>>(),
+}));
+vi.mock('@/utils/schoolProfile', async (original) => ({
+  ...(await original<typeof import('@/utils/schoolProfile')>()),
+  checkSchoolProfile: profile.check,
+}));
+
 let fullscreenElement: Element | null = null;
 let requestFullscreen: ReturnType<typeof vi.fn<() => Promise<void>>>;
 let exitFullscreen: ReturnType<typeof vi.fn<() => Promise<void>>>;
@@ -269,5 +277,83 @@ describe('FullscreenCover', () => {
       <PageProtectionGuards protections={{ ...OFF, fullscreen: true }} />
     );
     expect(container.innerHTML).toBe('');
+  });
+});
+
+describe('SchoolProfileCover', () => {
+  const show = async () => {
+    render(
+      <PageProtectionGuards protections={{ ...OFF, schoolProfile: true }} />
+    );
+    await act(() => Promise.resolve());
+  };
+
+  it('stays off the page in a school profile', async () => {
+    profile.check.mockResolvedValue('ok');
+    await show();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('never checks when the assignment does not ask for it', async () => {
+    profile.check.mockClear();
+    render(<PageProtectionGuards protections={OFF} />);
+    await act(() => Promise.resolve());
+    expect(profile.check).not.toHaveBeenCalled();
+  });
+
+  it('sends another browser to Chrome with a download link', async () => {
+    profile.check.mockResolvedValue('other-browser');
+    await show();
+    expect(
+      screen.getByRole('heading', { name: 'Open this in Chrome' })
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Get Chrome/ })).toHaveAttribute(
+      'href',
+      'https://www.google.com/chrome/'
+    );
+  });
+
+  it('checks again from the button once the student switches profile', async () => {
+    profile.check.mockResolvedValue('wrong-profile');
+    await show();
+    expect(
+      screen.getByRole('heading', {
+        name: 'Switch to your school Chrome profile',
+      })
+    ).toBeInTheDocument();
+    profile.check.mockResolvedValue('ok');
+    fireEvent.click(screen.getByRole('button', { name: 'Check again' }));
+    await act(() => Promise.resolve());
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('reports each result so the teacher can see who is covered', async () => {
+    const onBlocked = vi.fn();
+    profile.check.mockResolvedValue('wrong-profile');
+    render(
+      <PageProtectionGuards
+        protections={{ ...OFF, schoolProfile: true }}
+        onSchoolProfileBlocked={onBlocked}
+      />
+    );
+    await act(() => Promise.resolve());
+    expect(onBlocked).toHaveBeenLastCalledWith(true);
+    profile.check.mockResolvedValue('ok');
+    fireEvent.click(screen.getByRole('button', { name: 'Check again' }));
+    await act(() => Promise.resolve());
+    expect(onBlocked).toHaveBeenLastCalledWith(false);
+  });
+
+  it('covers the page when the student comes back in the wrong profile', async () => {
+    profile.check.mockResolvedValue('ok');
+    await show();
+    profile.check.mockResolvedValue('wrong-profile');
+    window.dispatchEvent(new Event('focus'));
+    await act(() => Promise.resolve());
+    expect(
+      screen.getByRole('heading', {
+        name: 'Return to your school Chrome profile',
+      })
+    ).toBeInTheDocument();
   });
 });

@@ -3,6 +3,12 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { DashboardProvider } from './DashboardContext';
 import { Dashboard } from '@/types';
 
+const markFirstRunMock = vi.hoisted(() => vi.fn());
+vi.mock('@/utils/gettingStartedProgress', async (orig) => ({
+  ...(await orig<typeof import('@/utils/gettingStartedProgress')>()),
+  markFirstRun: markFirstRunMock,
+}));
+
 // ---------------------------------------------------------------------------
 // Mocks (default board creation)
 // ---------------------------------------------------------------------------
@@ -64,8 +70,8 @@ const firestoreMock = {
   addRoster: vi.fn(),
   updateRoster: vi.fn(),
   deleteRoster: vi.fn(),
-  setActiveRoster: vi.fn(),
-  activeRosterId: null,
+  setViewerRoster: vi.fn(),
+  viewerRosterId: null,
 };
 
 vi.mock('@/hooks/useFirestore', () => ({
@@ -75,11 +81,11 @@ vi.mock('@/hooks/useFirestore', () => ({
 vi.mock('@/hooks/useRosters', () => ({
   useRosters: () => ({
     rosters: [],
-    activeRosterId: null,
+    viewerRosterId: null,
     addRoster: vi.fn(),
     updateRoster: vi.fn(),
     deleteRoster: vi.fn(),
-    setActiveRoster: vi.fn(),
+    setViewerRoster: vi.fn(),
     setAbsentStudents: vi.fn(),
   }),
 }));
@@ -187,5 +193,37 @@ describe('DashboardProvider default board creation', () => {
       ([db]) => (db as Dashboard).name === 'My First Board'
     );
     expect(created).toHaveLength(2);
+  });
+
+  it('gives every client the same first-board id and writes it create-only', async () => {
+    render(
+      <DashboardProvider>
+        <div />
+      </DashboardProvider>
+    );
+    await act(async () => {
+      capturedSnapshotCb?.([], false);
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    const [board, , , createOnly] = saveDashboardMock.mock.calls.find(
+      ([db]) => (db as Dashboard).name === 'My First Board'
+    ) as [Dashboard, unknown, unknown, boolean];
+    expect(board.id).toBe('first-board-test-user');
+    expect(createOnly).toBe(true);
+  });
+
+  it('marks no first run when the board already existed', async () => {
+    saveDashboardMock.mockResolvedValueOnce(0);
+    markFirstRunMock.mockClear();
+    render(
+      <DashboardProvider>
+        <div />
+      </DashboardProvider>
+    );
+    await act(async () => {
+      capturedSnapshotCb?.([], false);
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect(markFirstRunMock).not.toHaveBeenCalled();
   });
 });

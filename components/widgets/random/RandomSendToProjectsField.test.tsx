@@ -23,7 +23,6 @@ const dashboard = (overrides: Record<string, unknown> = {}) => ({
     widgets: [projectsWidget],
     sharedGroups: [{ id: GROUP_A, name: 'The Otters' }],
   },
-  activeRosterId: 'roster-1',
   addToast,
   rosters: [],
   updateWidget,
@@ -33,6 +32,7 @@ const dashboard = (overrides: Record<string, unknown> = {}) => ({
 const ctx = (config: Partial<RandomConfig>): CustomRenderCtx => ({
   config: {
     rosterMode: 'class',
+    rosterId: 'roster-1',
     lastResult: [
       { id: GROUP_A, names: ['Ann', 'Bo'], studentIds: ['s1', 's2'] },
       { id: GROUP_B, names: ['Cy'], studentIds: ['s3'] },
@@ -41,7 +41,7 @@ const ctx = (config: Partial<RandomConfig>): CustomRenderCtx => ({
   },
   widget: { id: 'random-1' } as WidgetData,
   isAdmin: false,
-  canAccessFeature: () => true,
+  canAccessFeature: (id: string) => id !== 'group-maker-looks',
   t: (key: string) => key,
   updateConfig: vi.fn(),
   id: 'field',

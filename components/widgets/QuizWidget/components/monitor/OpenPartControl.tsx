@@ -67,7 +67,9 @@ export const OpenPartControl: React.FC<OpenPartControlProps> = ({
   };
 
   const label = `Open Part ${part}`;
-  const textStyle = { fontSize: 'min(12px, 4cqmin)' };
+  const textStyle = {
+    fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
+  };
   const iconStyle = {
     width: 'min(14px, 4.5cqmin)',
     height: 'min(14px, 4.5cqmin)',

@@ -1,13 +1,12 @@
 import React from 'react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { CardImageButton } from './CardImageControls';
 import { useCardImage, type CardImageUploader } from './useCardImage';
 
-let flagOn = true;
 vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({
-    canAccessFeature: (id: string) => id === 'unified-image-picker' && flagOn,
+    canAccessFeature: () => false,
   }),
 }));
 vi.mock('@/hooks/useGooglePicker', () => ({
@@ -42,10 +41,6 @@ const Side: React.FC<{
 };
 
 describe('CardImageButton', () => {
-  beforeEach(() => {
-    flagOn = true;
-  });
-
   it('opens the shared picker and keeps the term image anchor', () => {
     render(<Side upload={vi.fn()} onUrl={vi.fn()} />);
     const open = screen.getByRole('button', { name: 'Add image to Term 1' });
@@ -139,14 +134,5 @@ describe('CardImageButton', () => {
           .className.includes('text-rose-600')
       ).toBe(true)
     );
-  });
-
-  it('keeps the old button with the flag off', () => {
-    flagOn = false;
-    render(<Side upload={vi.fn()} onUrl={vi.fn()} />);
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Add image to Term 1' })
-    );
-    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });

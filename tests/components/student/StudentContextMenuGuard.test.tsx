@@ -1,18 +1,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, act } from '@testing-library/react';
 
-const blockState = vi.hoisted(() => ({
-  enabled: false,
-  loaded: true,
-  exists: true,
-}));
 const grammarlyState = vi.hoisted(() => ({
   enabled: false,
   loaded: true,
   exists: true,
 }));
 vi.mock('@/hooks/useStudentContextMenuBlock', () => ({
-  useStudentContextMenuBlock: () => blockState,
   useStudentGrammarlyBlock: () => grammarlyState,
 }));
 
@@ -31,23 +25,13 @@ describe('StudentContextMenuGuard', () => {
     window.history.replaceState(null, '', '/quiz/abc');
   });
   afterEach(() => {
-    blockState.enabled = false;
     grammarlyState.enabled = false;
     grammarlyState.exists = true;
     document.body.innerHTML = '';
     window.history.replaceState(null, '', '/');
   });
 
-  it('leaves the menu alone while the switch is off', () => {
-    render(<StudentContextMenuGuard />);
-    const box = document.createElement('textarea');
-    document.body.appendChild(box);
-    expect(rightClick(box)).toBe(true);
-    expect(document.documentElement).not.toHaveClass(NO_CALLOUT_CLASS);
-  });
-
   it('blocks the menu, including in text boxes, without touching Grammarly', () => {
-    blockState.enabled = true;
     const box = document.createElement('input');
     document.body.appendChild(box);
     const { unmount } = render(<StudentContextMenuGuard />);
@@ -79,7 +63,6 @@ describe('StudentContextMenuGuard', () => {
     const textarea = later.querySelector('textarea');
     const editable = later.querySelector('[contenteditable]');
     if (!textarea || !editable) throw new Error('fixture missing');
-    expect(rightClick(before)).toBe(true);
     for (const el of [document.body, before, plain, textarea, editable]) {
       expect(el).toHaveAttribute('data-gramm', 'false');
       expect(el).toHaveAttribute('data-gramm_editor', 'false');
@@ -93,8 +76,7 @@ describe('StudentContextMenuGuard', () => {
     }
   });
 
-  it('follows right-click blocking until the Grammarly switch is saved', () => {
-    blockState.enabled = true;
+  it('opts out of Grammarly until the Grammarly switch is saved', () => {
     grammarlyState.exists = false;
     const box = document.createElement('textarea');
     document.body.appendChild(box);
@@ -103,7 +85,6 @@ describe('StudentContextMenuGuard', () => {
   });
 
   it('never blocks on teacher pages', () => {
-    blockState.enabled = true;
     grammarlyState.enabled = true;
     window.history.replaceState(null, '', '/');
     render(<StudentContextMenuGuard />);

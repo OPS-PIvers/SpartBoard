@@ -14,10 +14,7 @@ import { useDashboard } from './context/useDashboard';
 import { DialogProvider } from './context/DialogContext';
 import { DialogContainer } from './components/common/DialogContainer';
 import { UpdateNotification } from './components/layout/UpdateNotification';
-import {
-  ForceReloadWatcher,
-  StudentForceReloadWatcher,
-} from './components/layout/ForceReloadWatcher';
+import { ForceReloadWatcher } from './components/layout/ForceReloadWatcher';
 import { DriveDisconnectBanner } from './components/common/DriveDisconnectBanner';
 import { DriveOfflineGrantCard } from './components/common/DriveOfflineGrantCard';
 import { SchoologyLinkNudge } from './components/classes/SchoologyLinkNudge';
@@ -646,6 +643,16 @@ const LiveTourViewsDevHarness = import.meta.env.DEV
     )
   : null;
 
+const LiveTourFreshserviceDevHarness = import.meta.env.DEV
+  ? lazy(() =>
+      import('./components/dev/LiveTourFreshserviceDevHarness').then(
+        (module) => ({
+          default: module.LiveTourFreshserviceDevHarness,
+        })
+      )
+    )
+  : null;
+
 const TourStepsDevHarness = import.meta.env.DEV
   ? lazy(() =>
       import('./components/dev/TourStepsDevHarness').then((module) => ({
@@ -1016,7 +1023,7 @@ const AppContent: React.FC = () => {
       )}
       <DashboardView />
       <UpdateNotification />
-      <ForceReloadWatcher enabled={canAccessFeature('force-reload-stale')} />
+      <ForceReloadWatcher />
       <DriveDisconnectBanner />
       <DriveOfflineGrantCard />
       <SchoologyLinkNudge />
@@ -1943,6 +1950,19 @@ const App: React.FC = () => {
     );
   }
 
+  // DEV-ONLY: a live tour's FreshService button, dialog and article, for screenshots.
+  if (
+    import.meta.env.DEV &&
+    LiveTourFreshserviceDevHarness &&
+    pathname === '/live-tour-freshservice-dev'
+  ) {
+    return (
+      <Suspense fallback={<FullPageLoader />}>
+        <LiveTourFreshserviceDevHarness />
+      </Suspense>
+    );
+  }
+
   // DEV-ONLY: the Steps view on seeded Live and web tours, for screenshots.
   if (
     import.meta.env.DEV &&
@@ -2288,7 +2308,7 @@ const App: React.FC = () => {
               <MyAssignmentsPage />
             </Suspense>
             <StudentTours />
-            <StudentForceReloadWatcher />
+            <ForceReloadWatcher />
           </RequireStudentAuth>
         </StudentAuthProvider>
         <DialogContainer />

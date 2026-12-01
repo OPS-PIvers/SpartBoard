@@ -6,7 +6,7 @@ import { FieldRenderer } from './FieldRenderer';
 import { makeCtx, widget } from './fields/testUtils';
 
 vi.mock('@/context/useDashboard', () => ({
-  useDashboard: () => ({ activeRosterId: null, rosters: [] }),
+  useDashboard: () => ({ viewerRosterId: null, rosters: [] }),
 }));
 vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({ user: { uid: 'u1' } }),

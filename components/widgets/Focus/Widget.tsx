@@ -165,7 +165,10 @@ const FocusTeacherView: React.FC<{ widget: WidgetData }> = ({ widget }) => {
             icon={Users}
             style={{
               marginTop: 'min(8px, 2cqmin)',
-              ...(compact && { fontSize: 'max(12px, 5cqmin)' }),
+              ...(compact && {
+                fontSize:
+                  'calc(max(12px, 5cqmin) * var(--widget-text-scale, 1))',
+              }),
             }}
             onClick={() =>
               window.dispatchEvent(

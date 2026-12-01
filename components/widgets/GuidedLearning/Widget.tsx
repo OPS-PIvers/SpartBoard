@@ -8,6 +8,7 @@ import React, {
   lazy,
   Suspense,
 } from 'react';
+import { canShowJoinCode } from '@/utils/anonymousJoin';
 import { deleteDoc, doc, updateDoc, writeBatch } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import {
@@ -282,6 +283,7 @@ const TeacherGuidedLearningWidget: React.FC<{
     orgId,
     roleId,
   } = useAuth();
+  const joinCodeAllowed = canShowJoinCode(useAuth());
   const gradebookOn = canAccessFeature('gradebook');
   const { driveService } = useGoogleDrive();
   const slidesImportOn =
@@ -358,7 +360,6 @@ const TeacherGuidedLearningWidget: React.FC<{
     unpublishAssignmentScores,
     setAssignmentClasses,
   } = useGuidedLearningAssignments(user?.uid, canAccessFeature('assigned-tab'));
-  const openCheckOn = canAccessFeature('assign-open-check');
   const openInputs = (target: AssignDialogTarget) =>
     openInputsFor(
       assignments,
@@ -368,7 +369,6 @@ const TeacherGuidedLearningWidget: React.FC<{
     );
   const { setAssignmentTargets: setTargets } = useSetAssignmentTargets();
   const uid = user?.uid;
-  const studentWindows = canAccessFeature('student-windows');
   // ASSIGNED_TAB.md D21: the whole-run writes the Assigned tab's class actions drive.
   const classLifecycle = useMemo(
     () =>
@@ -376,10 +376,9 @@ const TeacherGuidedLearningWidget: React.FC<{
         ? guidedLearningLifecycle(uid, {
             archiveAssignment,
             setAssignmentTargets: setTargets,
-            studentWindows,
           })
         : null,
-    [uid, archiveAssignment, setTargets, studentWindows]
+    [uid, archiveAssignment, setTargets]
   );
   const [assignedFocus, setAssignedFocus] = useState(0);
 
@@ -482,9 +481,10 @@ const TeacherGuidedLearningWidget: React.FC<{
         );
       }
       setPickerValue({
-        rosterIds: openCheckOn
-          ? withoutLiveClasses(rememberedRosters, openInputs(assignTarget))
-          : rememberedRosters,
+        rosterIds: withoutLiveClasses(
+          rememberedRosters,
+          openInputs(assignTarget)
+        ),
       });
     }
   }
@@ -1057,18 +1057,18 @@ const TeacherGuidedLearningWidget: React.FC<{
           },
         });
         if (!silent) {
-          if (await copyText(url)) {
+          if (!isViewOnly && !joinCodeAllowed) {
+            addToast('Assignment created.', 'success');
+          } else if (await copyText(url)) {
             addToast(
-              isViewOnly
-                ? 'Share link copied to clipboard!'
-                : 'Assignment link copied to clipboard!',
+              isViewOnly ? 'Share link copied.' : 'Student link copied.',
               'success'
             );
           } else {
             addToast(
               isViewOnly
-                ? `Share link created! URL: ${url}`
-                : `Assignment created! URL: ${url}`,
+                ? `Share link created. Link: ${url}`
+                : `Assignment created. Student link: ${url}`,
               'info'
             );
           }
@@ -1097,6 +1097,7 @@ const TeacherGuidedLearningWidget: React.FC<{
       widget.id,
       assignmentMode,
       isViewOnly,
+      joinCodeAllowed,
       user?.uid,
     ]
   );
@@ -1892,7 +1893,8 @@ const TeacherGuidedLearningWidget: React.FC<{
                       style={{
                         paddingInline: 'min(12px, 3cqmin)',
                         paddingBlock: 'min(8px, 2cqmin)',
-                        fontSize: 'min(12px, 4cqmin)',
+                        fontSize:
+                          'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
                       }}
                     >
                       {t('glResults.backToLibrary')}
@@ -1928,13 +1930,19 @@ const TeacherGuidedLearningWidget: React.FC<{
                   >
                     <p
                       className="font-bold text-slate-700"
-                      style={{ fontSize: 'min(14px, 5cqmin)' }}
+                      style={{
+                        fontSize:
+                          'calc(min(14px, 5cqmin) * var(--widget-text-scale, 1))',
+                      }}
                     >
                       View-only share
                     </p>
                     <p
                       className="text-slate-500 max-w-md"
-                      style={{ fontSize: 'min(12px, 4cqmin)' }}
+                      style={{
+                        fontSize:
+                          'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
+                      }}
                     >
                       No responses are collected. Open counts are in the Shared
                       archive.
@@ -1949,7 +1957,8 @@ const TeacherGuidedLearningWidget: React.FC<{
                         gap: 'min(6px, 1.5cqmin)',
                         paddingInline: 'min(12px, 3cqmin)',
                         paddingBlock: 'min(8px, 2cqmin)',
-                        fontSize: 'min(12px, 4cqmin)',
+                        fontSize:
+                          'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
                       }}
                     >
                       Back to library
@@ -2031,29 +2040,22 @@ const TeacherGuidedLearningWidget: React.FC<{
           periodAccess={assignPeriodCtx}
           onClose={() => setAssignTarget(null)}
           onAssign={handleStepperAssign}
-          {...(openCheckOn
-            ? {
-                openAssignments: openInputs(assignTarget),
-                onAddToOpen: async (
-                  assignmentId: string,
-                  addRosterIds: string[]
-                ) => {
-                  const added = await addToOpenAssignment({
-                    assignments,
-                    assignmentId,
-                    rosters,
-                    addRosterIds,
-                    save: (a, edit) => setAssignmentClasses(a.id, edit),
-                    toast: addToast,
-                    onError: (err) =>
-                      logError('GuidedLearningWidget.addClasses', err, {
-                        assignmentId,
-                      }),
-                  });
-                  if (added) setAssignTarget(null);
-                },
-              }
-            : {})}
+          openAssignments={openInputs(assignTarget)}
+          onAddToOpen={async (assignmentId: string, addRosterIds: string[]) => {
+            const added = await addToOpenAssignment({
+              assignments,
+              assignmentId,
+              rosters,
+              addRosterIds,
+              save: (a, edit) => setAssignmentClasses(a.id, edit),
+              toast: addToast,
+              onError: (err) =>
+                logError('GuidedLearningWidget.addClasses', err, {
+                  assignmentId,
+                }),
+            });
+            if (added) setAssignTarget(null);
+          }}
         />
       )}
 

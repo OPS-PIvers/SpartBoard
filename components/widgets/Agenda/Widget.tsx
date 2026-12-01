@@ -16,7 +16,6 @@ import {
 import { useAuth } from '@/context/useAuth';
 import { useCourses } from '@/hooks/useCourses';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
-import { resolveBaseTextScale } from '@/config/widgetAppearance';
 import { tourAttr } from '@/config/tourAnchors';
 import type { Course, SaveCourseRequest } from '@/utils/course/contract';
 import {
@@ -93,7 +92,6 @@ const AgendaFace: React.FC<{
   const [picking, setPicking] = useState(false);
   const [reloads, setReloads] = useState(0);
   const [reloading, setReloading] = useState(false);
-  const scale = resolveBaseTextScale(widget.baseTextSize);
 
   const choices = agendaChoices(courses, rosters ?? []);
   const choice = resolveAgendaChoice(config, choices);
@@ -126,7 +124,6 @@ const AgendaFace: React.FC<{
           <FaceButton
             icon={Users}
             onClick={openMyClasses}
-            scale={scale}
             {...tourAttr('agenda.open-classes', widget.id)}
           >
             Open My Classes
@@ -143,7 +140,6 @@ const AgendaFace: React.FC<{
         widgetId={widget.id}
         choices={choices}
         selectedKey={choice?.key ?? null}
-        scale={scale}
         onPick={(c) => {
           updateWidget(widget.id, { config: { ...config, ...pickPatch(c) } });
           setPicking(false);
@@ -175,7 +171,9 @@ const AgendaFace: React.FC<{
         >
           <span
             className="min-w-0 flex-1 break-words font-bold leading-tight text-slate-800"
-            style={{ fontSize: `min(${22 * scale}px, ${5 * scale}cqmin)` }}
+            style={{
+              fontSize: 'calc(min(22px, 5cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             {choice.label}
           </span>
@@ -221,7 +219,7 @@ const AgendaFace: React.FC<{
           style={{
             gap: 'min(8px, 2cqmin)',
             padding: 'min(4px, 1cqmin) min(8px, 2cqmin)',
-            fontSize: `min(${14 * scale}px, ${4.2 * scale}cqmin)`,
+            fontSize: 'calc(min(14px, 4.2cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           <AlertTriangle
@@ -299,7 +297,6 @@ const AgendaFace: React.FC<{
               <FaceButton
                 icon={Presentation}
                 onClick={openMyClasses}
-                scale={scale}
                 {...tourAttr('agenda.set-up', widget.id)}
               >
                 Set up in My Classes
@@ -330,10 +327,9 @@ const CoursePicker: React.FC<{
   widgetId: string;
   choices: AgendaChoice[];
   selectedKey: string | null;
-  scale: number;
   onPick: (choice: AgendaChoice) => void;
   onBack?: () => void;
-}> = ({ widgetId, choices, selectedKey, scale, onPick, onBack }) => (
+}> = ({ widgetId, choices, selectedKey, onPick, onBack }) => (
   <div className="flex h-full w-full flex-col bg-transparent">
     <div
       className="flex shrink-0 items-center"
@@ -352,7 +348,9 @@ const CoursePicker: React.FC<{
       )}
       <h3
         className="font-bold text-slate-800"
-        style={{ fontSize: `min(${17 * scale}px, ${5.5 * scale}cqmin)` }}
+        style={{
+          fontSize: 'calc(min(17px, 5.5cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         Select a course
       </h3>
@@ -384,13 +382,19 @@ const CoursePicker: React.FC<{
             >
               <span
                 className="w-full break-words font-semibold"
-                style={{ fontSize: `min(${16 * scale}px, ${5 * scale}cqmin)` }}
+                style={{
+                  fontSize:
+                    'calc(min(16px, 5cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 {c.label}
               </span>
               <span
                 className={`w-full break-words ${selected ? 'text-white/85' : 'text-slate-600'}`}
-                style={{ fontSize: `min(${13 * scale}px, ${4 * scale}cqmin)` }}
+                style={{
+                  fontSize:
+                    'calc(min(13px, 4cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 {sections ? `${sections} · ${detail}` : detail}
               </span>
@@ -441,15 +445,14 @@ const IconButton: React.FC<
 const FaceButton: React.FC<
   {
     icon: React.ComponentType<React.SVGProps<SVGSVGElement>>;
-    scale: number;
   } & React.ButtonHTMLAttributes<HTMLButtonElement>
-> = ({ icon: Icon, scale, children, ...rest }) => (
+> = ({ icon: Icon, children, ...rest }) => (
   <button
     type="button"
     className="inline-flex items-center justify-center rounded-lg bg-brand-blue-primary font-semibold text-white hover:bg-brand-blue-light active:bg-brand-blue-dark focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary focus-visible:ring-offset-2"
     style={{
       marginTop: 'min(8px, 2cqmin)',
-      fontSize: `min(${15 * scale}px, ${4.5 * scale}cqmin)`,
+      fontSize: 'calc(min(15px, 4.5cqmin) * var(--widget-text-scale, 1))',
       padding: 'min(8px, 2cqmin) min(14px, 3.5cqmin)',
       gap: 'min(6px, 1.5cqmin)',
       minHeight: '44px',

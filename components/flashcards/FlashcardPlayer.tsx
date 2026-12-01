@@ -695,14 +695,19 @@ export const FlashcardPlayer: React.FC<FlashcardPlayerProps> = ({
         )}
         style={{ padding: 'min(28px, 6cqmin)' }}
       >
-        <h2 className="font-black" style={{ fontSize: 'min(24px, 6cqmin)' }}>
+        <h2
+          className="font-black"
+          style={{
+            fontSize: 'calc(min(24px, 6cqmin) * var(--widget-text-scale, 1))',
+          }}
+        >
           {t('flashcards.player.emptyTitle')}
         </h2>
         <p
           className={dark ? 'text-white/75' : 'text-slate-600'}
           style={{
             marginTop: 'min(8px, 2cqmin)',
-            fontSize: 'min(13px, 3.4cqmin)',
+            fontSize: 'calc(min(13px, 3.4cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           {t('flashcards.player.emptyBody')}
@@ -715,7 +720,7 @@ export const FlashcardPlayer: React.FC<FlashcardPlayerProps> = ({
           style={{
             marginTop: 'min(14px, 3cqmin)',
             padding: 'min(10px, 2.4cqmin) min(18px, 4cqmin)',
-            fontSize: 'min(12px, 3.2cqmin)',
+            fontSize: 'calc(min(12px, 3.2cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           {t('flashcards.player.openSettings')}
@@ -796,7 +801,8 @@ export const FlashcardPlayer: React.FC<FlashcardPlayerProps> = ({
                 style={{
                   gap: 'min(5px, 1.1cqmin)',
                   padding: 'min(7px, 1.6cqmin) min(11px, 2.5cqmin)',
-                  fontSize: 'min(11px, 2.9cqmin)',
+                  fontSize:
+                    'calc(min(11px, 2.9cqmin) * var(--widget-text-scale, 1))',
                 }}
               >
                 <Icon
@@ -837,7 +843,8 @@ export const FlashcardPlayer: React.FC<FlashcardPlayerProps> = ({
               style={{
                 gap: 'min(5px, 1.1cqmin)',
                 padding: 'min(7px, 1.6cqmin) min(11px, 2.5cqmin)',
-                fontSize: 'min(11px, 2.9cqmin)',
+                fontSize:
+                  'calc(min(11px, 2.9cqmin) * var(--widget-text-scale, 1))',
               }}
             >
               <CircleX
@@ -858,7 +865,10 @@ export const FlashcardPlayer: React.FC<FlashcardPlayerProps> = ({
                   'gap-2',
                   dark ? 'text-white/75' : 'text-slate-600'
                 )}
-                style={{ fontSize: 'min(10px, 2.7cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(10px, 2.7cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 <span>
                   {speaking
@@ -1050,7 +1060,10 @@ export const FlashcardPlayer: React.FC<FlashcardPlayerProps> = ({
               >
                 <h2
                   className="font-black"
-                  style={{ fontSize: 'min(24px, 6cqmin)' }}
+                  style={{
+                    fontSize:
+                      'calc(min(24px, 6cqmin) * var(--widget-text-scale, 1))',
+                  }}
                 >
                   {t('flashcards.speak.player.allUnavailableTitle')}
                 </h2>
@@ -1058,7 +1071,8 @@ export const FlashcardPlayer: React.FC<FlashcardPlayerProps> = ({
                   className={dark ? 'text-white/75' : 'text-slate-600'}
                   style={{
                     marginTop: 'min(8px, 2cqmin)',
-                    fontSize: 'min(13px, 3.4cqmin)',
+                    fontSize:
+                      'calc(min(13px, 3.4cqmin) * var(--widget-text-scale, 1))',
                   }}
                 >
                   {t('flashcards.speak.player.allUnavailableBody')}
@@ -1073,7 +1087,10 @@ export const FlashcardPlayer: React.FC<FlashcardPlayerProps> = ({
                 <p
                   role="status"
                   className="flex h-full items-center justify-center font-bold"
-                  style={{ fontSize: 'min(13px, 3.4cqmin)' }}
+                  style={{
+                    fontSize:
+                      'calc(min(13px, 3.4cqmin) * var(--widget-text-scale, 1))',
+                  }}
                 >
                   {t('flashcards.speak.setup.starting')}
                 </p>
@@ -1189,7 +1206,10 @@ export const FlashcardPlayer: React.FC<FlashcardPlayerProps> = ({
           >
             <h2
               className="font-black"
-              style={{ fontSize: 'min(17px, 4cqmin)' }}
+              style={{
+                fontSize:
+                  'calc(min(17px, 4cqmin) * var(--widget-text-scale, 1))',
+              }}
             >
               {t('flashcards.settings.title')}
             </h2>
@@ -1222,7 +1242,8 @@ export const FlashcardPlayer: React.FC<FlashcardPlayerProps> = ({
                 style={{
                   marginBottom: 'min(14px, 3cqmin)',
                   padding: 'min(10px, 2.3cqmin)',
-                  fontSize: 'min(11px, 3cqmin)',
+                  fontSize:
+                    'calc(min(11px, 3cqmin) * var(--widget-text-scale, 1))',
                 }}
               >
                 {locked
@@ -1331,7 +1352,8 @@ export const FlashcardPlayer: React.FC<FlashcardPlayerProps> = ({
                     )}
                     style={{
                       padding: 'min(10px, 2.3cqmin)',
-                      fontSize: 'min(11px, 3cqmin)',
+                      fontSize:
+                        'calc(min(11px, 3cqmin) * var(--widget-text-scale, 1))',
                     }}
                   >
                     {t('flashcards.speak.player.lockedSettings')}
@@ -1439,7 +1461,8 @@ export const FlashcardPlayer: React.FC<FlashcardPlayerProps> = ({
                   gap: 'min(7px, 1.5cqmin)',
                   marginTop: 'min(18px, 4cqmin)',
                   padding: 'min(11px, 2.5cqmin)',
-                  fontSize: 'min(12px, 3.2cqmin)',
+                  fontSize:
+                    'calc(min(12px, 3.2cqmin) * var(--widget-text-scale, 1))',
                 }}
               >
                 <RotateCcw aria-hidden="true" style={iconSize} />
@@ -1466,7 +1489,7 @@ const SettingsGroup: React.FC<{
       )}
       style={{
         marginBottom: 'min(9px, 2cqmin)',
-        fontSize: 'min(10px, 2.7cqmin)',
+        fontSize: 'calc(min(10px, 2.7cqmin) * var(--widget-text-scale, 1))',
       }}
     >
       {label}
@@ -1490,7 +1513,7 @@ const SegmentedSetting: React.FC<{
       className="font-bold"
       style={{
         marginBottom: 'min(5px, 1cqmin)',
-        fontSize: 'min(11px, 3cqmin)',
+        fontSize: 'calc(min(11px, 3cqmin) * var(--widget-text-scale, 1))',
       }}
     >
       {label}
@@ -1520,7 +1543,7 @@ const SegmentedSetting: React.FC<{
           )}
           style={{
             padding: 'min(7px, 1.7cqmin)',
-            fontSize: 'min(10px, 2.8cqmin)',
+            fontSize: 'calc(min(10px, 2.8cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           {option.label}
@@ -1556,7 +1579,7 @@ const QuestionCountSetting: React.FC<{
         className="font-bold"
         style={{
           marginBottom: 'min(5px, 1cqmin)',
-          fontSize: 'min(11px, 3cqmin)',
+          fontSize: 'calc(min(11px, 3cqmin) * var(--widget-text-scale, 1))',
         }}
       >
         {label}
@@ -1604,7 +1627,7 @@ const QuestionCountSetting: React.FC<{
           )}
           style={{
             padding: 'min(7px, 1.7cqmin) min(11px, 2.5cqmin)',
-            fontSize: 'min(10px, 2.8cqmin)',
+            fontSize: 'calc(min(10px, 2.8cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           {allLabel}
@@ -1627,7 +1650,9 @@ const SelectSetting: React.FC<{
   <label className="flex items-center" style={{ gap: 'min(10px, 2.2cqmin)' }}>
     <span
       className="min-w-0 flex-1 font-bold"
-      style={{ fontSize: 'min(11px, 3cqmin)' }}
+      style={{
+        fontSize: 'calc(min(11px, 3cqmin) * var(--widget-text-scale, 1))',
+      }}
     >
       {label}
     </span>
@@ -1644,7 +1669,7 @@ const SelectSetting: React.FC<{
       )}
       style={{
         padding: 'min(6px, 1.5cqmin) min(8px, 2cqmin)',
-        fontSize: 'min(12px, 3.2cqmin)',
+        fontSize: 'calc(min(12px, 3.2cqmin) * var(--widget-text-scale, 1))',
       }}
     >
       {Array.from({ length: max - min + 1 }, (_, index) => min + index).map(
@@ -1687,7 +1712,9 @@ const ToggleSetting: React.FC<{
     <span className="min-w-0 flex-1">
       <span
         className="block font-bold"
-        style={{ fontSize: 'min(11px, 3cqmin)' }}
+        style={{
+          fontSize: 'calc(min(11px, 3cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         {label}
       </span>
@@ -1696,7 +1723,7 @@ const ToggleSetting: React.FC<{
           className={cx('block', dark ? 'text-white/65' : 'text-slate-600')}
           style={{
             marginTop: 'min(2px, .5cqmin)',
-            fontSize: 'min(9px, 2.5cqmin)',
+            fontSize: 'calc(min(9px, 2.5cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           {description}

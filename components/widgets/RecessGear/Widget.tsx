@@ -241,7 +241,10 @@ export const RecessGearWidget: React.FC<{ widget: WidgetData }> = ({
             </div>
             <span
               className="font-black uppercase tracking-widest text-slate-400"
-              style={{ fontSize: 'min(12px, 5cqmin)' }}
+              style={{
+                fontSize:
+                  'calc(min(12px, 5cqmin) * var(--widget-text-scale, 1))',
+              }}
             >
               Recess Gear
             </span>
@@ -262,7 +265,10 @@ export const RecessGearWidget: React.FC<{ widget: WidgetData }> = ({
             />
             <span
               className="font-black text-emerald-700 tracking-tight"
-              style={{ fontSize: 'min(14px, 5cqmin)' }}
+              style={{
+                fontSize:
+                  'calc(min(14px, 5cqmin) * var(--widget-text-scale, 1))',
+              }}
             >
               {currentTemp}°
             </span>
@@ -305,7 +311,10 @@ export const RecessGearWidget: React.FC<{ widget: WidgetData }> = ({
                   ) : (
                     <span
                       className="group-hover:scale-125 transition-transform duration-300 transform-gpu drop-shadow-xs shrink-0"
-                      style={{ fontSize: 'min(48px, 16cqmin)' }}
+                      style={{
+                        fontSize:
+                          'calc(min(48px, 16cqmin) * var(--widget-text-scale, 1))',
+                      }}
                     >
                       {item.icon ?? '👕'}
                     </span>
@@ -313,14 +322,18 @@ export const RecessGearWidget: React.FC<{ widget: WidgetData }> = ({
                   <div className="flex flex-col min-w-0">
                     <span
                       className="font-black text-slate-700 uppercase leading-tight tracking-tight truncate"
-                      style={{ fontSize: 'min(18px, 7cqmin)' }}
+                      style={{
+                        fontSize:
+                          'calc(min(18px, 7cqmin) * var(--widget-text-scale, 1))',
+                      }}
                     >
                       {item.label}
                     </span>
                     <span
                       className="font-bold text-slate-300 uppercase tracking-widest"
                       style={{
-                        fontSize: 'min(12px, 4.5cqmin)',
+                        fontSize:
+                          'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
                         marginTop: 'min(2px, 0.5cqmin)',
                       }}
                     >
@@ -344,7 +357,7 @@ export const RecessGearWidget: React.FC<{ widget: WidgetData }> = ({
           className="bg-slate-50/50 border-t border-slate-100 flex items-center justify-between font-black text-slate-400 uppercase tracking-widest shrink-0"
           style={{
             padding: 'min(8px, 1.5cqmin) min(12px, 2.5cqmin)',
-            fontSize: 'min(11px, 4cqmin)',
+            fontSize: 'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           <div

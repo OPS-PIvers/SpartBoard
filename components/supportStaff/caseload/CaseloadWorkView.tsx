@@ -43,7 +43,9 @@ const StudentAnswers: React.FC<{
     return (
       <p
         className="text-brand-gray-primary"
-        style={{ fontSize: 'min(12px, 4cqmin)' }}
+        style={{
+          fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         Answers show after all your students submit.
       </p>
@@ -52,7 +54,9 @@ const StudentAnswers: React.FC<{
     return (
       <p
         className="text-brand-gray-primary"
-        style={{ fontSize: 'min(12px, 4cqmin)' }}
+        style={{
+          fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         {"Answers can't be shown right now."}
       </p>
@@ -61,7 +65,9 @@ const StudentAnswers: React.FC<{
     return (
       <p
         className="text-brand-gray-primary"
-        style={{ fontSize: 'min(12px, 4cqmin)' }}
+        style={{
+          fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         No answers yet.
       </p>
@@ -76,7 +82,9 @@ const StudentAnswers: React.FC<{
 };
 
 const RowBadges: React.FC<{ row: CaseloadWorkRow }> = ({ row }) => {
-  const small = { fontSize: 'min(11px, 3.8cqmin)' };
+  const small = {
+    fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+  };
   if (row.status === 'done')
     return (
       <>

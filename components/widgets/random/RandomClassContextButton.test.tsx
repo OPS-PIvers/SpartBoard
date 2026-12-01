@@ -34,17 +34,10 @@ const makeRoster = (
 
 const noop = () => undefined;
 
-const mockUseDashboard = (
-  rosters: ClassRoster[],
-  activeRosterId: string | null,
-  setActiveRoster: ReturnType<typeof vi.fn> = vi.fn()
-) => {
+const mockUseDashboard = (rosters: ClassRoster[]) => {
   (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
     rosters,
-    activeRosterId,
-    setActiveRoster,
   });
-  return setActiveRoster;
 };
 
 describe('RandomClassContextButton', () => {
@@ -53,12 +46,13 @@ describe('RandomClassContextButton', () => {
   });
 
   it('renders nothing when there is no active roster', () => {
-    mockUseDashboard([], null);
+    mockUseDashboard([]);
     const { container } = render(
       <RandomClassContextButton
         roster={null}
         rosterMode="class"
         onOpenAbsentModal={noop}
+        onSelectClass={noop}
       />
     );
     expect(container.firstChild).toBeNull();
@@ -66,12 +60,13 @@ describe('RandomClassContextButton', () => {
 
   it('renders an interactive button when a roster is active', () => {
     const r = makeRoster('r1', 'Period 1');
-    mockUseDashboard([r], 'r1');
+    mockUseDashboard([r]);
     render(
       <RandomClassContextButton
         roster={r}
         rosterMode="class"
         onOpenAbsentModal={noop}
+        onSelectClass={noop}
       />
     );
     const button = screen.getByRole('button', {
@@ -83,12 +78,13 @@ describe('RandomClassContextButton', () => {
 
   it('shows an absent count badge when students are marked absent today', () => {
     const r = makeRoster('r1', 'Period 1', 20, ['r1-s0', 'r1-s1', 'r1-s2']);
-    mockUseDashboard([r], 'r1');
+    mockUseDashboard([r]);
     render(
       <RandomClassContextButton
         roster={r}
         rosterMode="class"
         onOpenAbsentModal={noop}
+        onSelectClass={noop}
       />
     );
     // The badge is aria-hidden, so we match its text content directly inside
@@ -101,12 +97,13 @@ describe('RandomClassContextButton', () => {
 
   it('uses singular grammar in the aria-label when exactly one student is absent', () => {
     const r = makeRoster('r1', 'Period 1', 20, ['r1-s0']);
-    mockUseDashboard([r], 'r1');
+    mockUseDashboard([r]);
     render(
       <RandomClassContextButton
         roster={r}
         rosterMode="class"
         onOpenAbsentModal={noop}
+        onSelectClass={noop}
       />
     );
     expect(
@@ -117,12 +114,13 @@ describe('RandomClassContextButton', () => {
   it('omits absent phrasing from the aria-label in custom-names mode', () => {
     const r = makeRoster('r1', 'Period 1', 20, ['r1-s0', 'r1-s1']);
     const r2 = makeRoster('r2', 'Period 2');
-    mockUseDashboard([r, r2], 'r1');
+    mockUseDashboard([r, r2]);
     render(
       <RandomClassContextButton
         roster={r}
         rosterMode="custom"
         onOpenAbsentModal={noop}
+        onSelectClass={noop}
       />
     );
     // In custom mode the widget intentionally ignores roster absence — the
@@ -147,12 +145,13 @@ describe('RandomClassContextButton', () => {
       students: [],
       absent: { date: today, studentIds: ['ghost-1', 'ghost-2'] },
     };
-    mockUseDashboard([r], 'r1');
+    mockUseDashboard([r]);
     render(
       <RandomClassContextButton
         roster={r}
         rosterMode="class"
         onOpenAbsentModal={noop}
+        onSelectClass={noop}
       />
     );
     // The badge text would be "2" if rendered — it must not appear.
@@ -162,12 +161,13 @@ describe('RandomClassContextButton', () => {
   it('opens the popover and lists rosters as menuitemradio (multi-class)', () => {
     const r1 = makeRoster('r1', 'Period 1');
     const r2 = makeRoster('r2', 'Period 2');
-    mockUseDashboard([r1, r2], 'r1');
+    mockUseDashboard([r1, r2]);
     render(
       <RandomClassContextButton
         roster={r1}
         rosterMode="class"
         onOpenAbsentModal={noop}
+        onSelectClass={noop}
       />
     );
     fireEvent.click(
@@ -183,12 +183,13 @@ describe('RandomClassContextButton', () => {
     const r1 = makeRoster('r1', 'Period 1');
     const r2 = makeRoster('r2', 'Period 2');
     const r3 = makeRoster('r3', 'Period 3');
-    mockUseDashboard([r1, r2, r3], 'r3');
+    mockUseDashboard([r1, r2, r3]);
     render(
       <RandomClassContextButton
         roster={r3}
         rosterMode="class"
         onOpenAbsentModal={noop}
+        onSelectClass={noop}
       />
     );
     fireEvent.click(
@@ -200,41 +201,24 @@ describe('RandomClassContextButton', () => {
     expect(document.activeElement).toBe(active);
   });
 
-  it('calls setActiveRoster when a different class is picked', () => {
-    const r1 = makeRoster('r1', 'Period 1');
-    const r2 = makeRoster('r2', 'Period 2');
-    const setActiveRoster = mockUseDashboard([r1, r2], 'r1');
-    render(
-      <RandomClassContextButton
-        roster={r1}
-        rosterMode="class"
-        onOpenAbsentModal={noop}
-      />
-    );
-    fireEvent.click(
-      screen.getByRole('button', { name: /Active class: Period 1/i })
-    );
-    fireEvent.click(screen.getByRole('menuitemradio', { name: /Period 2/i }));
-    expect(setActiveRoster).toHaveBeenCalledWith('r2');
-  });
-
   it('shows a visible Classes label', () => {
     const r1 = makeRoster('r1', 'Period 1');
-    mockUseDashboard([r1, makeRoster('r2', 'Period 2')], 'r1');
+    mockUseDashboard([r1, makeRoster('r2', 'Period 2')]);
     render(
       <RandomClassContextButton
         roster={r1}
         rosterMode="class"
         onOpenAbsentModal={noop}
+        onSelectClass={noop}
       />
     );
     expect(screen.getByText('Classes')).toBeInTheDocument();
   });
 
-  it("checks the widget's own class, not the board's active class", () => {
+  it("checks the widget's own class", () => {
     const r1 = makeRoster('r1', 'Period 1');
     const r2 = makeRoster('r2', 'Period 2');
-    mockUseDashboard([r1, r2], 'r2');
+    mockUseDashboard([r1, r2]);
     render(
       <RandomClassContextButton
         roster={r1}
@@ -251,10 +235,10 @@ describe('RandomClassContextButton', () => {
     ).toMatch(/Period 1/);
   });
 
-  it('sets only the widget class when onSelectClass is given', () => {
+  it('calls onSelectClass when a different class is picked', () => {
     const r1 = makeRoster('r1', 'Period 1');
     const r2 = makeRoster('r2', 'Period 2');
-    const setActiveRoster = mockUseDashboard([r1, r2], 'r1');
+    mockUseDashboard([r1, r2]);
     const onSelectClass = vi.fn();
     render(
       <RandomClassContextButton
@@ -269,18 +253,18 @@ describe('RandomClassContextButton', () => {
     );
     fireEvent.click(screen.getByRole('menuitemradio', { name: /Period 2/i }));
     expect(onSelectClass).toHaveBeenCalledWith('r2', null);
-    expect(setActiveRoster).not.toHaveBeenCalled();
   });
 
   it('opens the absent modal via the popover action', () => {
     const r = makeRoster('r1', 'Period 1');
-    mockUseDashboard([r], 'r1');
+    mockUseDashboard([r]);
     const onOpen = vi.fn();
     render(
       <RandomClassContextButton
         roster={r}
         rosterMode="class"
         onOpenAbsentModal={onOpen}
+        onSelectClass={noop}
       />
     );
     fireEvent.click(
@@ -297,12 +281,13 @@ describe('RandomClassContextButton', () => {
   it('hides the absent action in custom roster mode', () => {
     const r1 = makeRoster('r1', 'Period 1');
     const r2 = makeRoster('r2', 'Period 2');
-    mockUseDashboard([r1, r2], 'r1');
+    mockUseDashboard([r1, r2]);
     render(
       <RandomClassContextButton
         roster={r1}
         rosterMode="custom"
         onOpenAbsentModal={noop}
+        onSelectClass={noop}
       />
     );
     fireEvent.click(
@@ -320,12 +305,13 @@ describe('RandomClassContextButton', () => {
     it('closes the popover on Escape and stops propagation before it reaches window listeners', () => {
       const r1 = makeRoster('r1', 'Period 1');
       const r2 = makeRoster('r2', 'Period 2');
-      mockUseDashboard([r1, r2], 'r1');
+      mockUseDashboard([r1, r2]);
       render(
         <RandomClassContextButton
           roster={r1}
           rosterMode="class"
           onOpenAbsentModal={noop}
+          onSelectClass={noop}
         />
       );
       fireEvent.click(
@@ -356,12 +342,13 @@ describe('RandomClassContextButton', () => {
 
   it('renders a static (non-interactive) chip when only one class exists and rosterMode is custom', () => {
     const r = makeRoster('r1', 'Period 1');
-    mockUseDashboard([r], 'r1');
+    mockUseDashboard([r]);
     const { container } = render(
       <RandomClassContextButton
         roster={r}
         rosterMode="custom"
         onOpenAbsentModal={noop}
+        onSelectClass={noop}
       />
     );
     // No switch (single roster) and no absent action (custom mode) → the

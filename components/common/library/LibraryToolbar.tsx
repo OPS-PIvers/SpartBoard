@@ -43,7 +43,7 @@ const SortDropdown: React.FC<{
               'calc(min(12px, 3cqmin) + min(14px, 5.5cqmin) + min(8px, 2cqmin))',
             paddingRight: 'min(32px, 8cqmin)',
             paddingBlock: 'min(6px, 1.5cqmin)',
-            fontSize: 'min(14px, 5.5cqmin)',
+            fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           {sortOptions.map((opt) => (
@@ -107,7 +107,7 @@ const FilterDropdown: React.FC<{
           paddingLeft: 'min(12px, 3cqmin)',
           paddingRight: 'min(32px, 8cqmin)',
           paddingBlock: 'min(6px, 1.5cqmin)',
-          fontSize: 'min(14px, 5.5cqmin)',
+          fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
         }}
       >
         <option value="">{label}: All</option>

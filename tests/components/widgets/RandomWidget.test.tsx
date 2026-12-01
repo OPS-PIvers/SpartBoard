@@ -19,7 +19,7 @@ vi.mock('@/context/useDashboard', () => ({
     updateWidget: mockUpdateWidget,
     updateDashboard: mockUpdateDashboard,
     rosters: [],
-    activeRosterId: null,
+    viewerRosterId: null,
     activeDashboard: mockActiveDashboard,
     addToast: vi.fn(),
     addWidget: vi.fn(),

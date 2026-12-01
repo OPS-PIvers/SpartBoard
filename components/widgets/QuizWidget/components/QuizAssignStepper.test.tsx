@@ -188,6 +188,22 @@ describe('QuizAssignStepper Written answers step', () => {
       screen.queryByRole('option', { name: 'Custom image' })
     ).not.toBeInTheDocument();
   });
+
+  it('tags the written box selects with the stepper’s own tour ids', () => {
+    render(<WrittenHarness offered />);
+    fireEvent.click(
+      screen.getByRole('button', { name: /^\dAdditional settings/ })
+    );
+    fireEvent.click(screen.getByRole('radio', { name: 'On paper' }));
+    expect(screen.getByLabelText('Question 5 box size')).toHaveAttribute(
+      'data-tour',
+      'assign-rule.written-box-size'
+    );
+    expect(screen.getByLabelText('Question 5 answer style')).toHaveAttribute(
+      'data-tour',
+      'assign-rule.written-box-style'
+    );
+  });
 });
 
 describe('QuizAssignStepper step order', () => {

@@ -669,7 +669,7 @@ describe('PollSettings', () => {
       updateWidget: mockUpdateWidget,
       addToast: mockAddToast,
       rosters: [],
-      activeRosterId: null,
+      viewerRosterId: null,
     });
     savedPresets = {};
     dialog.showConfirm.mockResolvedValue(true);
@@ -954,7 +954,7 @@ describe('PollSettings', () => {
     (useDashboard as Mock).mockReturnValue({
       updateWidget: mockUpdateWidget,
       addToast: mockAddToast,
-      activeRosterId: 'roster-1',
+      viewerRosterId: 'roster-1',
       rosters: [
         {
           id: 'roster-1',
@@ -1801,7 +1801,7 @@ describe('PollSettings — class group import scope', () => {
     (useDashboard as Mock).mockReturnValue({
       updateWidget: mockUpdateWidget,
       addToast: mockAddToast,
-      activeRosterId: 'roster-1',
+      viewerRosterId: 'roster-1',
       rosters: [pooledRoster],
     });
   });

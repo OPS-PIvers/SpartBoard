@@ -11,7 +11,8 @@ import {
 } from '@/hooks/useAssignmentPseudonyms';
 import { useFlashcardResults } from '@/hooks/useFlashcardResults';
 import { useMinuteClock } from '@/hooks/useMinuteClock';
-import { SessionViewHeader } from '@/components/common/sessionViews/SessionViewHeader';
+import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
+import { MonitorHeader } from '@/components/widgets/QuizWidget/components/monitor/MonitorHeader';
 import { LaunchedBySubTag } from '@/components/common/sessionViews/LaunchedBySubTag';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { filterResultsByClass } from '@/utils/flashcardResults';
@@ -448,10 +449,12 @@ export const FlashcardResultsView: React.FC<FlashcardResultsViewProps> = ({
 
   return (
     <div className="flex h-full flex-col bg-slate-50">
-      <SessionViewHeader
+      <MonitorHeader
         onBack={onBack}
         backAnchor={tourTypeAttr('flashcards.results-back', 'flashcards')}
-        status={assignment.status === 'ended' ? 'ended' : 'none'}
+        status="ended"
+        label="Results"
+        accent={LIBRARY_HEADER_ACCENTS.flashcards}
         title={assignment.setTitle || 'Untitled set'}
       />
       <div className="min-h-0 flex-1 overflow-y-auto">

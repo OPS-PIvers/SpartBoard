@@ -106,8 +106,9 @@ const mockRoutineWidget: WidgetData = {
 const defaultContext: Partial<DashboardContextValue> = {
   updateWidget: mockUpdateWidget,
   addToast: mockAddToast,
+  updateDashboard: vi.fn(),
   rosters: [],
-  activeRosterId: null,
+  viewerRosterId: null,
   zoom: 1,
   activeDashboard: {
     id: 'dashboard-1',
@@ -157,11 +158,12 @@ describe('ChecklistWidget', () => {
   });
 
   it('says no class is selected in roster mode and offers the class picker', () => {
-    const setActiveRoster = vi.fn();
     (useDashboard as unknown as Mock).mockReturnValue({
       ...defaultContext,
-      setActiveRoster,
-      rosters: [{ id: 'r1', name: 'Period 1', studentCount: 2, students: [] }],
+      rosters: [
+        { id: 'r1', name: 'Period 1', studentCount: 2, students: [] },
+        { id: 'r2', name: 'Period 2', studentCount: 2, students: [] },
+      ],
     });
     const rosterWidget = {
       ...mockWidget,
@@ -172,13 +174,18 @@ describe('ChecklistWidget', () => {
     fireEvent.change(screen.getByLabelText('Select class'), {
       target: { value: 'r1' },
     });
-    expect(setActiveRoster).toHaveBeenCalledWith('r1');
+    expect(mockUpdateWidget).toHaveBeenCalledWith(rosterWidget.id, {
+      config: expect.objectContaining({ rosterId: 'r1' }),
+    });
   });
 
   it('hides the class picker on a read-only board', () => {
     (useDashboard as unknown as Mock).mockReturnValue({
       ...defaultContext,
-      rosters: [{ id: 'r1', name: 'Period 1', studentCount: 2, students: [] }],
+      rosters: [
+        { id: 'r1', name: 'Period 1', studentCount: 2, students: [] },
+        { id: 'r2', name: 'Period 2', studentCount: 2, students: [] },
+      ],
     });
     const rosterWidget = {
       ...mockWidget,
@@ -522,7 +529,7 @@ describe('ChecklistSettings Nexus Connection', () => {
 describe('ChecklistWidget — class group pool', () => {
   const rosterContext: Partial<DashboardContextValue> = {
     ...defaultContext,
-    activeRosterId: 'roster-1',
+    viewerRosterId: 'roster-1',
     rosters: [
       {
         id: 'roster-1',
@@ -586,7 +593,7 @@ describe('ChecklistWidget lines style', () => {
       updateWidget: mockUpdateWidget,
       addToast: mockAddToast,
       rosters: [],
-      activeRosterId: null,
+      viewerRosterId: null,
     });
   });
 

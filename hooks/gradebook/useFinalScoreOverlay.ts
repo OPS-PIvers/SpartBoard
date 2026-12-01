@@ -3,7 +3,6 @@ import {
   collection,
   doc,
   getDoc,
-  getDocs,
   onSnapshot,
   query,
   where,
@@ -112,49 +111,6 @@ function rosterIdsOf(marks: ReadonlyMap<string, GradebookMark>): string[] {
   const ids = new Set<string>();
   for (const m of marks.values()) for (const r of m.rosterIds ?? []) ids.add(r);
   return [...ids].sort();
-}
-
-/** One-shot read for push paths that run outside a Results view. Null unless the gradebook flag is on or it is a quiz, and the caller owns the session. */
-export async function loadFinalScoreOverlay(
-  target: FinalScoreOverlayTarget & { uid: string | null | undefined },
-  gradebookOn: boolean
-): Promise<FinalScoreOverlay | null> {
-  const { uid, sessionId, teacherUid, kind } = target;
-  const historyOn = kind === 'quiz';
-  if (!(gradebookOn || historyOn) || !uid || !sessionId || teacherUid !== uid)
-    return null;
-  try {
-    const [marksSnap, columnSnap, attemptsSnap] = await Promise.all([
-      getDocs(marksQuery(uid, sessionId)),
-      getDoc(doc(db, GRADEBOOK_COLLECTIONS.columns, sessionId)).catch(
-        () => null
-      ),
-      historyOn ? getDocs(attemptScoresRef(sessionId)) : null,
-    ]);
-    const marks = new Map<string, GradebookMark>();
-    marksSnap.forEach((d) => {
-      const m = d.data() as GradebookMark;
-      marks.set(m.studentUid, m);
-    });
-    const settings = await resolveSettingsForRosters(uid, rosterIdsOf(marks));
-    return {
-      kind,
-      sessionId,
-      ownerUid: uid,
-      marks,
-      column: columnSnap?.exists()
-        ? (columnSnap.data() as GradebookColumnConfig)
-        : null,
-      flagDefs: settings.flags,
-      autoFlags: settings.autoFlags,
-      dueAt: target.dueAt ?? null,
-      closeAt: target.closeAt ?? null,
-      ...(attemptsSnap ? { attempts: toAttemptMap(attemptsSnap.docs) } : {}),
-    };
-  } catch (err) {
-    logError('loadFinalScoreOverlay', err, { sessionId, kind });
-    return null;
-  }
 }
 
 /** D9 overlay for a Results view; null with no listeners unless the gradebook flag is on or it is a quiz, and the teacher owns the session. */

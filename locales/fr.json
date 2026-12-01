@@ -130,8 +130,6 @@
       "emptyTitle": "Aucune classe pour l'instant",
       "emptySubtitle": "Créez une classe ou importez depuis ClassLink pour commencer.",
       "createNewClass": "Créer une nouvelle classe",
-      "activeClass": "Classe active",
-      "setActive": "Définir comme active",
       "edit": "Modifier la classe",
       "syncClassLink": "Synchroniser avec ClassLink",
       "delete": "Supprimer la classe",
@@ -178,12 +176,6 @@
       "removeStudent": "Retirer l'élève",
       "emptyRosterTitle": "Aucun élève pour l'instant",
       "emptyRosterSubtitle": "Collez une liste de noms pour en ajouter plusieurs à la fois.",
-      "manageClasses": "Gérer les classes",
-      "switchTo": "Passer à",
-      "noClassSelected": "Aucune classe sélectionnée",
-      "pickClass": "Choisissez une classe ci-dessous",
-      "clearActive": "Effacer la classe active",
-      "noActive": "Aucune classe active",
       "addRestrictions": "+ Restrictions",
       "hideRestrictions": "− Restrictions",
       "restrictionsHeader": "Ne peut pas travailler avec",
@@ -216,7 +208,9 @@
       "accommodationsTab": "Aménagements ({{count}})",
       "accommodationsHelp": "Ils s'appliquent à chaque nouveau devoir.",
       "emptyAccommodationsTitle": "Pas encore d'élèves",
-      "emptyAccommodationsSubtitle": "Ajoute d'abord des élèves, puis définis leurs aménagements permanents."
+      "emptyAccommodationsSubtitle": "Ajoute d'abord des élèves, puis définis leurs aménagements permanents.",
+      "movedToSidebar": "Les classes sont maintenant dans la barre latérale",
+      "openSidebar": "Ouvrir la barre latérale"
     },
     "plcs": {
       "title": "Mes Communautés",
@@ -1427,7 +1421,18 @@
       "left": "Encore {{count}}",
       "refreshMenu": "Actualiser le menu",
       "clearAll": "Effacer toutes les affectations",
-      "assignMoreOutsideGroup": "Encore {{count}} à placer, {{hidden}} hors de ce groupe"
+      "assignMoreOutsideGroup": "Encore {{count}} à placer, {{hidden}} hors de ce groupe",
+      "dailyLunchCount": "Compte quotidien des repas",
+      "submitReport": "Envoyer le rapport",
+      "assignMore": "Encore {{count}} élèves à placer",
+      "bentoBox": "Bento Box",
+      "homeOther": "Maison / Autre",
+      "fieldTripsAbsent": "Sorties / Absent",
+      "unassigned": "Non assignés",
+      "unassignedCount": "Non assignés ({{count}})",
+      "outsideGroup": "{{hidden}} hors de ce groupe",
+      "showPhotoOf": "Afficher la photo de {{name}}",
+      "closePhoto": "Fermer la photo"
     },
     "quiz": {
       "leaderboard": {
@@ -2029,6 +2034,7 @@
       "windowShifted": "Fenêtre décalée",
       "readAloud": "Lecture à voix haute",
       "spellingHelp": "Aide à l'orthographe",
+      "anyBrowser": "Tout navigateur",
       "language": "{{language}}",
       "copyPastePrintBlocked": "Pas de copier, coller ni imprimer",
       "copyPastePrintAllowed": "Copier, coller et imprimer autorisés",
@@ -2036,6 +2042,7 @@
     },
     "language": "Langue",
     "spellingHelp": "Aide à l'orthographe",
+    "anyBrowser": "Autoriser tout navigateur",
     "noChanges": "Aucun changement",
     "copyPastePrint": "Copier, coller et imprimer",
     "copyPastePrintBlock": "Bloquer",
@@ -3700,6 +3707,11 @@
       "resetGrades": "Rétablir la valeur du bâtiment",
       "noGrades": "Affichage de tous les niveaux.",
       "subjectsTaught": "Domaines enseignés (facultatif)"
+    },
+    "previews": {
+      "title": "Aperçus",
+      "hint": "Essayez les nouvelles fonctions avant tout le monde. Vous pouvez désactiver un aperçu à tout moment.",
+      "failed": "Impossible de modifier cet aperçu. Réessayez."
     }
   },
   "quizHandRaise": {
@@ -4331,10 +4343,6 @@
       "imageUploadFailed": "Échec de l'importation de l'image.",
       "rosterAuto": "Automatique",
       "rosterCustom": "Personnalisé",
-      "rosterActive": "Classe active",
-      "rosterNone": "Aucune classe active",
-      "rosterStudentCount_one": "{{count}} élève",
-      "rosterStudentCount_other": "{{count}} élèves",
       "partner": {
         "add": "Ajouter le widget {{name}}"
       },

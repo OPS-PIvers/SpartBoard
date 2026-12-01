@@ -237,6 +237,7 @@ export const WritingAssignStepper: React.FC<WritingAssignStepperProps> = ({
           ...(gates.pageProtectionsOn
             ? {}
             : { focusLevel: undefined, blockPrint: false }),
+          ...(gates.schoolProfileOn ? { requireSchoolProfile: true } : {}),
         },
       })
     );

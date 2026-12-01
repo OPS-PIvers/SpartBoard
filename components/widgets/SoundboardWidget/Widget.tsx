@@ -442,7 +442,8 @@ export const SoundboardWidget: React.FC<{ widget: WidgetData }> = ({
                     <span
                       className="font-bold uppercase truncate w-full text-center"
                       style={{
-                        fontSize: 'max(8px, min(10px, 3cqmin))',
+                        fontSize:
+                          'calc(max(8px, min(10px, 3cqmin)) * var(--widget-text-scale, 1))',
                         paddingLeft: 'min(4px, 1cqmin)',
                         paddingRight: 'min(4px, 1cqmin)',
                       }}

@@ -447,7 +447,8 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
             <h3
               className="font-bold truncate"
               style={{
-                fontSize: 'min(16px, 4cqmin)',
+                fontSize:
+                  'calc(min(16px, 4cqmin) * var(--widget-text-scale, 1))',
                 maxWidth: '30cqmin',
               }}
             >
@@ -483,7 +484,8 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
                   disabled={loading}
                   className="bg-white/20 hover:bg-white/30 rounded-sm font-bold transition-all text-white disabled:opacity-50"
                   style={{
-                    fontSize: 'min(12px, 3cqmin)',
+                    fontSize:
+                      'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
                     paddingLeft: 'min(12px, 3cqmin)',
                     paddingRight: 'min(12px, 3cqmin)',
                     paddingTop: 'min(4px, 1cqmin)',
@@ -518,7 +520,8 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
             <p
               className="uppercase font-black tracking-widest opacity-60"
               style={{
-                fontSize: 'min(10px, 2.5cqmin)',
+                fontSize:
+                  'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
                 marginBottom: 'min(4px, 1cqmin)',
                 color: config.styling.themeColor,
               }}
@@ -528,7 +531,8 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
             <p
               className="font-black truncate animate-in zoom-in duration-300"
               style={{
-                fontSize: 'min(32px, 8cqmin)',
+                fontSize:
+                  'calc(min(32px, 8cqmin) * var(--widget-text-scale, 1))',
                 color: config.styling.themeColor,
               }}
             >
@@ -548,13 +552,19 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
             >
               <p
                 className="text-slate-400 font-bold uppercase tracking-wider"
-                style={{ fontSize: 'min(10px, 2.5cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 Up Next
               </p>
               <span
                 className="text-slate-300 font-bold"
-                style={{ fontSize: 'min(10px, 2.5cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 {totalWaitingCount} total
               </span>
@@ -572,7 +582,12 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
                     paddingBottom: 'min(32px, 8cqmin)',
                   }}
                 >
-                  <p style={{ fontSize: 'min(14px, 3.5cqmin)' }}>
+                  <p
+                    style={{
+                      fontSize:
+                        'calc(min(14px, 3.5cqmin) * var(--widget-text-scale, 1))',
+                    }}
+                  >
                     No one waiting
                   </p>
                 </div>
@@ -591,7 +606,8 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
                       style={{
                         width: 'min(28px, 7cqmin)',
                         height: 'min(28px, 7cqmin)',
-                        fontSize: 'min(12px, 3cqmin)',
+                        fontSize:
+                          'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
                         marginRight: 'min(12px, 3cqmin)',
                         backgroundColor: config.styling.themeColor,
                       }}
@@ -600,7 +616,10 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
                     </span>
                     <span
                       className="font-bold text-slate-700 truncate"
-                      style={{ fontSize: 'min(16px, 4cqmin)' }}
+                      style={{
+                        fontSize:
+                          'calc(min(16px, 4cqmin) * var(--widget-text-scale, 1))',
+                      }}
                     >
                       {student.name}
                     </span>

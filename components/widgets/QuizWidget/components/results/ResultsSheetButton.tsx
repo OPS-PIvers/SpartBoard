@@ -34,7 +34,9 @@ export const ResultsSheetButton: React.FC<Props> = ({
         <span
           role="alert"
           className="min-w-0 font-sans font-semibold text-brand-red-primary"
-          style={{ fontSize: 'min(11px, 3.8cqmin)' }}
+          style={{
+            fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           {sheet.exportError}
         </span>

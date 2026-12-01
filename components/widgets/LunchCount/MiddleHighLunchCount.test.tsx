@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MiddleHighLunchCount } from './MiddleHighLunchCount';
 import { useDashboard } from '@/context/useDashboard';
@@ -84,5 +85,15 @@ describe('MiddleHighLunchCount', () => {
       screen.getByRole<HTMLButtonElement>('button', { name: 'Refresh menu' })
         .disabled
     ).toBe(true);
+  });
+
+  it('shows Refresh on touch panels, where nothing can hover', () => {
+    render(<MiddleHighLunchCount widget={createWidget()} />);
+    const refresh = screen.getByRole('button', { name: 'Refresh menu' });
+    expect(refresh.className).toContain('touch:opacity-100');
+    const css = readFileSync('index.css', 'utf8');
+    expect(css).toMatch(
+      /@custom-variant touch\s*\{\s*@media \(hover: none\), \(pointer: coarse\)/
+    );
   });
 });

@@ -21,11 +21,8 @@ vi.mock('@/context/useAuth', () => ({
       email: 'T@example.com',
       displayName: 'Ms. Teacher',
     },
-    canAccessFeature: (id: string) =>
-      id === 'plc-update-shared-copy' && updateFlagOn,
   }),
 }));
-let updateFlagOn = false;
 
 const addToast = vi.fn();
 vi.mock('@/context/useDashboard', () => ({
@@ -131,7 +128,6 @@ beforeEach(() => {
   showConfirm.mockResolvedValue(true);
   shareRubricWithPlc.mockResolvedValue('created');
   canEdit = true;
-  updateFlagOn = false;
   personalRubrics = [personalRubric];
   plcRubrics = [plcEntry];
   plcLoading = false;
@@ -208,18 +204,7 @@ describe('PlcRubricLibraryBody', () => {
     expect(screen.queryByText('Already shared')).toBeNull();
   });
 
-  it('disables the picker row for a rubric already shared under the same id', async () => {
-    personalRubrics = [{ ...personalRubric, id: plcEntry.id }];
-    renderSubject();
-    fireEvent.click(screen.getByRole('button', { name: /Share a rubric/i }));
-    expect(await screen.findByText('Already shared')).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: /^Share$/i, hidden: true })
-    ).toBeDisabled();
-  });
-
-  it('updates the shared copy of an already-shared rubric when the flag is on', async () => {
-    updateFlagOn = true;
+  it('updates the shared copy of an already-shared rubric', async () => {
     shareRubricWithPlc.mockResolvedValue('updated');
     personalRubrics = [{ ...personalRubric, id: plcEntry.id }];
     renderSubject();
@@ -242,7 +227,6 @@ describe('PlcRubricLibraryBody', () => {
   });
 
   it('does not update the shared copy when the confirm is declined', async () => {
-    updateFlagOn = true;
     showConfirm.mockResolvedValue(false);
     personalRubrics = [{ ...personalRubric, id: plcEntry.id }];
     renderSubject();
