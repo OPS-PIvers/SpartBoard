@@ -3,7 +3,6 @@ import type React from 'react';
 import {
   CircleDot,
   ClipboardList,
-  Copy,
   MonitorPlay,
   Camera,
   PenLine,
@@ -634,18 +633,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Video Activity reads students' tab accommodations. Admin-only until Paul has tested it in prod.
-  'va-student-tab-rules': {
-    label: 'Video Activity tab accommodations',
-    icon: Timer,
-    description:
-      "Video Activity follows each student's tab-switch accommodations.",
-    stage: 'preview',
-    afterLaunch: 'retire',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
   // Quote from passages in written answers. Admin-only until Paul has tested it in prod.
   'quiz-stimulus-quotes': {
     label: 'Quote from passages',
@@ -994,18 +981,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  'claude-picture-uploads': {
-    label: 'Claude connector: pictures from the chat',
-    icon: Bot,
-    description:
-      "Pictures a teacher shares with Claude can go on Guided Learning slides, quiz questions and flashcards. They save to the teacher's Google Drive.",
-    stage: 'preview',
-    afterLaunch: 'keep',
-    category: 'integrations',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
   'claude-preview-cards': {
     label: 'Claude connector: more preview cards',
     icon: Bot,
@@ -1174,17 +1149,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     stage: 'preview',
     afterLaunch: 'keep',
     category: 'students',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  'classlink-clean-names': {
-    label: 'Short ClassLink class names',
-    icon: Download,
-    description:
-      'Classes imported from ClassLink get a short name with the course and period.',
-    stage: 'preview',
-    afterLaunch: 'retire',
     defaultAccessLevel: 'admin',
     defaultEnabled: true,
     missingDocPublic: false,
@@ -1428,7 +1392,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     label: 'Help Center: Generate with AI',
     icon: Sparkles,
     description: 'Fills in a tour item from its steps.',
-    stage: 'preview',
+    stage: 'permanent',
     afterLaunch: 'keep',
     category: 'ai',
     defaultAccessLevel: 'admin',
@@ -1440,17 +1404,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: Video,
     description:
       'A shared Video Activity link can import as Synced or as a copy.',
-    stage: 'preview',
-    afterLaunch: 'retire',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  'plc-update-shared-copy': {
-    label: 'Groups: Update the shared copy',
-    icon: RefreshCw,
-    description:
-      'Teachers can send their edits to a flashcard set or rubric they shared with a group.',
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',
@@ -2046,38 +1999,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  'library-duplicate-more': {
-    label: 'Duplicate: Flashcards and Rubrics',
-    icon: Copy,
-    description: 'Flashcard sets and rubrics get a Duplicate button.',
-    stage: 'preview',
-    afterLaunch: 'retire',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  'activity-wall-library-face': {
-    label: 'Activity Wall library on the widget',
-    icon: LayoutGrid,
-    description:
-      'The wall library opens on the widget, with folders, like Quiz.',
-    stage: 'preview',
-    afterLaunch: 'retire',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  'sub-share-dates': {
-    label: 'Sub share dates',
-    icon: CalendarClock,
-    description:
-      'Teachers select the days a sub share opens. The share ends up to 48 hours after the last day.',
-    stage: 'preview',
-    afterLaunch: 'retire',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
   // Server only: functions/src/turnInQueue.ts checks it when a run ends (AB-388).
   'server-turn-in': {
     label: 'Submit work after End',
@@ -2106,17 +2027,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: MousePointerClick,
     description:
       'While annotating, the Select tool lets you use the widgets under your ink.',
-    stage: 'preview',
-    afterLaunch: 'retire',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  'force-reload-stale': {
-    label: 'Refresh after important updates',
-    icon: RefreshCw,
-    description:
-      'SpartBoard refreshes itself after an important update. It waits until no one is using the page.',
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',

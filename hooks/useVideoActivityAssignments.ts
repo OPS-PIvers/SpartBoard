@@ -321,7 +321,6 @@ export const useVideoActivityAssignments = (
   const canAccessFeature = useContext(AuthContext)?.canAccessFeature;
   const allowAnonymousJoin = canAccessFeature?.('anonymous-join') !== false;
   const tabAwayTimerOn = canAccessFeature?.('tab-away-timer') === true;
-  const studentTabRulesOn = canAccessFeature?.('va-student-tab-rules') === true;
   const pageProtectionsOn =
     canAccessFeature?.(PAGE_PROTECTIONS_FEATURE) === true;
   const { setAssignmentTargets } = useSetAssignmentTargets();
@@ -451,7 +450,6 @@ export const useVideoActivityAssignments = (
         now,
         gates: {
           tabAwayTimerOn,
-          studentTabRulesOn,
           pageProtectionsOn,
           allowAnonymousJoin,
         },
@@ -501,13 +499,7 @@ export const useVideoActivityAssignments = (
 
       return { id: assignmentId };
     },
-    [
-      userId,
-      allowAnonymousJoin,
-      tabAwayTimerOn,
-      studentTabRulesOn,
-      pageProtectionsOn,
-    ]
+    [userId, allowAnonymousJoin, tabAwayTimerOn, pageProtectionsOn]
   );
 
   const setStatus = useCallback(

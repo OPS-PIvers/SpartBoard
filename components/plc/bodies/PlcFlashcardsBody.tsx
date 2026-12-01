@@ -257,10 +257,9 @@ export const PlcFlashcardsBody: React.FC<PlcFlashcardsBodyProps> = ({
   plc,
 }) => {
   const { t } = useTranslation();
-  const { user, canAccessFeature } = useAuth();
+  const { user } = useAuth();
   const { addToast } = useDashboard();
   const canEdit = useCanEditPlcContent();
-  const canUpdateShared = canAccessFeature('plc-update-shared-copy');
   const updateSharedCopy = usePlcSharedCopyUpdate();
   const { sets: personalSets, saveSet } = useFlashcardSets(user?.uid);
   const { sets, loading, error, shareSet, unshareSet } = usePlcFlashcardSets(
@@ -286,9 +285,9 @@ export const PlcFlashcardsBody: React.FC<PlcFlashcardsBodyProps> = ({
           defaultValue_other: '{{count}} cards',
         }),
         alreadyShared: sharedIds.has(set.id),
-        updatable: canUpdateShared,
+        updatable: true,
       })),
-    [canUpdateShared, personalSets, sharedIds, t]
+    [personalSets, sharedIds, t]
   );
 
   const handleShare = useCallback(
@@ -302,7 +301,7 @@ export const PlcFlashcardsBody: React.FC<PlcFlashcardsBodyProps> = ({
           getPlcMemberEmail(plc, user.uid) ??
           (user.email ? user.email.toLowerCase() : ''),
       };
-      if (canUpdateShared && sharedIds.has(setId)) {
+      if (sharedIds.has(setId)) {
         const updated = await updateSharedCopy(set.title, () =>
           shareSet({ ...input, update: true })
         );
@@ -336,7 +335,6 @@ export const PlcFlashcardsBody: React.FC<PlcFlashcardsBodyProps> = ({
     },
     [
       addToast,
-      canUpdateShared,
       personalSets,
       plc,
       shareSet,

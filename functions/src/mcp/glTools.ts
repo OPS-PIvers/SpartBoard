@@ -1188,13 +1188,6 @@ export function registerGuidedLearningTools(
         const loaded = await loadSet(ctx, source, set_id);
         const slideInput = { add_slides, replace_slides };
         checkSlideChanges(loaded.set, slideInput);
-        if (add_slides?.length || replace_slides?.length) {
-          const { picturesOn } = await import('./pictureUploads');
-          if (!(await picturesOn(ctx)))
-            throw new ToolError(
-              'Adding or replacing slides through Claude is not turned on for this account yet.'
-            );
-        }
         const refs = [
           ...(replace_slides ?? []).map((r) => r.image),
           ...(add_slides ?? []),

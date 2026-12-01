@@ -249,8 +249,6 @@ export const useVideoActivitySessionTeacher =
     const authContext = useContext(AuthContext);
     const tabAwayTimerOn =
       authContext?.canAccessFeature?.('tab-away-timer') === true;
-    const studentTabRulesOn =
-      authContext?.canAccessFeature?.('va-student-tab-rules') === true;
     const pageProtectionsOn =
       authContext?.canAccessFeature?.(PAGE_PROTECTIONS_FEATURE) === true;
     // Stamped so the student app and pinLoginV1 can honor the teacher's gate.
@@ -295,7 +293,6 @@ export const useVideoActivitySessionTeacher =
           now: Date.now(),
           gates: {
             tabAwayTimerOn,
-            studentTabRulesOn,
             pageProtectionsOn,
             allowAnonymousJoin,
           },
@@ -317,7 +314,7 @@ export const useVideoActivitySessionTeacher =
 
         return sessionId;
       },
-      [tabAwayTimerOn, studentTabRulesOn, pageProtectionsOn, allowAnonymousJoin]
+      [tabAwayTimerOn, pageProtectionsOn, allowAnonymousJoin]
     );
 
     const subscribeToActivitySessions = useCallback(

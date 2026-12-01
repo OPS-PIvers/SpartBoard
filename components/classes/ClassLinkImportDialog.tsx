@@ -112,7 +112,7 @@ export const ClassLinkImportDialog: React.FC<ClassLinkImportDialogProps> = ({
 }) => {
   const { t } = useTranslation();
   const { rosters, addRoster, updateRoster, addToast } = useDashboard();
-  const { orgId, roleId, canAccessFeature } = useAuth();
+  const { orgId, roleId } = useAuth();
   const bellOptions = useTeacherBellPeriodOptions();
   const backfillRef = useRef({ rosters, updateRoster, bellOptions });
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
@@ -241,12 +241,7 @@ export const ClassLinkImportDialog: React.FC<ClassLinkImportDialogProps> = ({
     };
   }, [isOpen, t, canReadTestClassesForOrg, orgId]);
 
-  const cleanNames = canAccessFeature('classlink-clean-names');
-  const cleanedNames = useMemo(
-    () =>
-      cleanNames ? buildCleanClassNames(classes) : new Map<string, string>(),
-    [classes, cleanNames]
-  );
+  const cleanedNames = useMemo(() => buildCleanClassNames(classes), [classes]);
 
   const handleImportNew = async (cls: ClassLinkClass) => {
     setPendingId(cls.sourcedId);
