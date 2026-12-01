@@ -134,7 +134,6 @@ const teacher = 'jane@orono.k12.mn.us';
 
 function seed() {
   docs = {
-    'admin_settings/view_as': { enabled: true, allowUnlock: true },
     [`organizations/orono/members/${boss}`]: { roleId: 'super_admin' },
   };
 }
@@ -181,14 +180,6 @@ describe('startViewAsSessionV1', () => {
     expect(claims.viewAs.exp - Date.now()).toBeLessThanOrEqual(
       VIEW_AS_SESSION_MS
     );
-  });
-
-  it('refuses when the kill switch is off or missing', async () => {
-    delete docs['admin_settings/view_as'];
-    await expect(
-      start({ auth: BOSS, data: { targetEmail: teacher } })
-    ).rejects.toMatchObject({ code: 'failed-precondition' });
-    expect(createCustomTokenMock).not.toHaveBeenCalled();
   });
 
   it('refuses a domain admin and an /admins-only caller (strict gate)', async () => {
@@ -329,17 +320,6 @@ describe('updateViewAsSessionV1', () => {
     });
   });
 
-  it('refuses unlock and renews read-only while allowUnlock is off', async () => {
-    live({ unlocked: true });
-    docs['admin_settings/view_as'] = { enabled: true };
-    await expect(
-      update({ auth: asTab(), data: { action: 'unlock', reason: 'fix it' } })
-    ).rejects.toMatchObject({ code: 'failed-precondition' });
-    const res = await update({ auth: asTab(), data: { action: 'renew' } });
-    expect(res.unlocked).toBe(false);
-    expect(createCustomTokenMock.mock.calls[0][1].viewAs.ro).toBe(true);
-  });
-
   it('refuses unlock without a reason', async () => {
     live();
     await expect(
@@ -374,18 +354,12 @@ describe('updateViewAsSessionV1', () => {
     expect(createCustomTokenMock.mock.calls[0][1].viewAs.ro).toBe(true);
   });
 
-  it('refuses renew when the admin lost super admin or the switch is off', async () => {
+  it('refuses renew when the admin lost super admin', async () => {
     live();
     docs[`organizations/orono/members/${boss}`] = { roleId: 'teacher' };
     await expect(
       update({ auth: asTab(), data: { action: 'renew' } })
     ).rejects.toMatchObject({ code: 'permission-denied' });
-    seed();
-    live();
-    docs['admin_settings/view_as'] = { enabled: false };
-    await expect(
-      update({ auth: asTab(), data: { action: 'renew' } })
-    ).rejects.toMatchObject({ code: 'failed-precondition' });
   });
 
   it('refuses renew on an ended or expired session', async () => {
@@ -409,9 +383,8 @@ describe('updateViewAsSessionV1', () => {
     ).rejects.toMatchObject({ code: 'permission-denied' });
   });
 
-  it('ends from the tab, even when the switch is off, and audits once', async () => {
+  it('ends from the tab and audits once', async () => {
     live();
-    docs['admin_settings/view_as'] = { enabled: false };
     await expect(
       update({ auth: asTab(), data: { action: 'end' } })
     ).resolves.toEqual({ ended: true });

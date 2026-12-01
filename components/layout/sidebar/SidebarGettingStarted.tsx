@@ -11,9 +11,8 @@ export const SidebarGettingStarted: React.FC<{ onOpen: () => void }> = ({
   onOpen,
 }) => {
   const { t } = useTranslation();
-  const { loading, showInSidebar, essentials, essentialsDone } =
-    useGettingStarted();
-  if (loading || !showInSidebar) return null;
+  const { loading, essentials, essentialsDone } = useGettingStarted();
+  if (loading) return null;
 
   const total = essentials.length;
   const unfinished = essentialsDone < total;

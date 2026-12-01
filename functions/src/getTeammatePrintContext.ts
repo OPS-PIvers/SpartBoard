@@ -48,10 +48,8 @@ const OFFLINE_GRANT_SECRETS = [
   GOOGLE_OAUTH_REFRESH_TOKEN_KEY,
 ];
 
-/** Admin kill switches; both must be on. Mirrors `config/*` on the client. */
+/** Admin kill switch for paper sheets. Mirrors `config/*` on the client. */
 export { PAPER_SETTINGS_PATH };
-export const DELEGATED_PRINTING_SETTINGS_PATH =
-  'admin_settings/plc_delegated_printing';
 
 const DRIVE_API = 'https://www.googleapis.com/drive/v3';
 const DRIVE_TIMEOUT_MS = 20000;
@@ -378,17 +376,9 @@ export async function authorizeDelegatedPrint(
       'Use the quiz menu to print for your own classes.'
     );
 
-  // 2. Both kill switches, re-read server-side (D6).
-  const [paperSettings, delegatedSettings] = await Promise.all([
-    db.doc(PAPER_SETTINGS_PATH).get(),
-    db.doc(DELEGATED_PRINTING_SETTINGS_PATH).get(),
-  ]);
+  // 2. The paper kill switch, re-read server-side (D6).
+  const paperSettings = await db.doc(PAPER_SETTINGS_PATH).get();
   if (!isPaperSheetsEnabled(paperSettings)) throw paperSheetsOff();
-  if (delegatedSettings.data()?.enabled !== true)
-    throw new HttpsError(
-      'failed-precondition',
-      'Printing for a teammate is not enabled.'
-    );
 
   const plcRef = db.collection('plcs').doc(input.plcId);
   const [plcSnap, plcQuizSnap] = await Promise.all([

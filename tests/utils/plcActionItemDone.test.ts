@@ -135,10 +135,7 @@ describe('applyActionItemDoneChanges', () => {
       actionItems: [item('a'), item('b')],
     });
 
-    await applyActionItemDoneChanges([change('a', true)], 'me', {
-      collab: false,
-      now: NOW,
-    });
+    await applyActionItemDoneChanges([change('a', true)], 'me', { now: NOW });
 
     expect(updateCalls).toHaveLength(1);
     const { fields } = updateCalls[0];
@@ -160,7 +157,7 @@ describe('applyActionItemDoneChanges', () => {
     await applyActionItemDoneChanges(
       [change('a', true), change('b', false)],
       'me',
-      { collab: false, now: NOW }
+      { now: NOW }
     );
 
     expect(updateCalls).toHaveLength(1);
@@ -184,7 +181,7 @@ describe('applyActionItemDoneChanges', () => {
     await applyActionItemDoneChanges(
       [change('a', true), change('gone', true), change('x', false, 'doc')],
       'me',
-      { collab: false, now: NOW }
+      { now: NOW }
     );
 
     expect(updateCalls).toHaveLength(0);
@@ -198,7 +195,6 @@ describe('applyActionItemDoneChanges', () => {
     });
 
     await applyActionItemDoneChanges([change('y', true, 'doc')], 'me', {
-      collab: false,
       now: NOW,
     });
 
@@ -225,10 +221,7 @@ describe('applyActionItemDoneChanges', () => {
       actionItems: [item('a'), item('b')],
     });
 
-    await applyActionItemDoneChanges([change('b', true)], 'me', {
-      collab: true,
-      now: NOW,
-    });
+    await applyActionItemDoneChanges([change('b', true)], 'me', { now: NOW });
 
     expect(setCalls).toHaveLength(1);
     expect(setCalls[0].path).toMatch(/^plcs\/p1\/notes\/n1\/yUpdates\//);
@@ -264,7 +257,7 @@ describe('applyActionItemDoneChanges', () => {
     await applyActionItemDoneChanges(
       [change('a', true), change('x', true, 'doc')],
       'me',
-      { collab: true, now: NOW }
+      { now: NOW }
     );
 
     expect(logErrorMock).toHaveBeenCalledTimes(1);
