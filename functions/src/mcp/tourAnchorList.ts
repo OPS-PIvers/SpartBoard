@@ -6962,7 +6962,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "assign-students.all",
-    "label": "All students button in the Assign dialog students menu",
+    "label": "Select all button in the Assign dialog students menu",
     "scope": "board",
     "panel": true,
     "routes": [
@@ -6978,7 +6978,23 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "assign-students.clear",
-    "label": "Clear button in the Assign dialog students menu",
+    "label": "Clear button in the Assign dialog students menu, shown once every student is checked",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": [
+          "assign-students.trigger:assign"
+        ],
+        "reveal": "assign-students.trigger:assign"
+      }
+    ]
+  },
+  {
+    "id": "assign-students.done",
+    "label": "Done button in the Assign dialog students menu",
     "scope": "board",
     "panel": true,
     "routes": [
