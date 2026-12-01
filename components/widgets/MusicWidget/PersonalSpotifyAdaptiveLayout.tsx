@@ -76,7 +76,10 @@ interface Props {
 const EmptyHint: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div
     className="flex flex-col items-center justify-center text-center text-slate-400 h-full"
-    style={{ padding: 'min(24px, 6cqmin)', fontSize: 'min(16px, 5cqmin)' }}
+    style={{
+      padding: 'min(24px, 6cqmin)',
+      fontSize: 'calc(min(16px, 5cqmin) * var(--widget-text-scale, 1))',
+    }}
   >
     {children}
   </div>
@@ -329,7 +332,7 @@ const SearchView: React.FC<{
           className="text-red-400"
           style={{
             padding: 'min(12px, 3cqmin) min(16px, 4cqmin)',
-            fontSize: 'min(15px, 4.5cqmin)',
+            fontSize: 'calc(min(15px, 4.5cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           {searchError}
@@ -344,7 +347,8 @@ const SearchView: React.FC<{
                 style={{
                   padding:
                     'min(8px, 2cqmin) min(12px, 3cqmin) min(6px, 1.5cqmin)',
-                  fontSize: 'min(13px, 4cqmin)',
+                  fontSize:
+                    'calc(min(13px, 4cqmin) * var(--widget-text-scale, 1))',
                   letterSpacing: '0.05em',
                 }}
               >

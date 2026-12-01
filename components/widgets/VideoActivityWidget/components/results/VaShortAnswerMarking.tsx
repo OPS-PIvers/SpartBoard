@@ -82,20 +82,27 @@ const MarkRow: React.FC<MarkRowProps> = ({
         <label
           htmlFor={inputId}
           className="block font-bold text-slate-700 truncate"
-          style={{ fontSize: 'min(12px, 3.5cqmin)' }}
+          style={{
+            fontSize: 'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           {name}
         </label>
         <p
           className="text-slate-800 whitespace-pre-wrap break-words"
-          style={{ fontSize: 'min(13px, 4cqmin)' }}
+          style={{
+            fontSize: 'calc(min(13px, 4cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           {answer}
         </p>
       </div>
       <div
         className="flex items-center shrink-0 text-slate-500"
-        style={{ gap: 'min(4px, 1cqmin)', fontSize: 'min(12px, 3.5cqmin)' }}
+        style={{
+          gap: 'min(4px, 1cqmin)',
+          fontSize: 'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         <input
           {...tourFieldAttr(
@@ -122,7 +129,7 @@ const MarkRow: React.FC<MarkRowProps> = ({
           style={{
             width: 'min(64px, 16cqmin)',
             padding: 'min(4px, 1cqmin) min(6px, 1.5cqmin)',
-            fontSize: 'min(13px, 4cqmin)',
+            fontSize: 'calc(min(13px, 4cqmin) * var(--widget-text-scale, 1))',
           }}
         />
         <span className="tabular-nums">/ {max}</span>
@@ -171,7 +178,7 @@ export const VaShortAnswerMarking: React.FC<VaShortAnswerMarkingProps> = ({
       <p
         className="text-slate-500"
         style={{
-          fontSize: 'min(12px, 3.5cqmin)',
+          fontSize: 'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
           padding: 'min(8px, 2cqmin) min(12px, 3cqmin)',
         }}
       >

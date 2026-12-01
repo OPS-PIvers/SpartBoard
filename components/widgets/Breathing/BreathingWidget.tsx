@@ -53,7 +53,8 @@ export const BreathingWidget: React.FC<{ widget: WidgetData }> = ({
               <span
                 className="font-bold tracking-widest uppercase"
                 style={{
-                  fontSize: 'min(36px, 15cqmin)',
+                  fontSize:
+                    'calc(min(36px, 15cqmin) * var(--widget-text-scale, 1))',
                   marginBottom: 'min(8px, 2cqmin)',
                   textShadow: '0 2px 10px rgba(0,0,0,0.2)',
                 }}
@@ -63,7 +64,8 @@ export const BreathingWidget: React.FC<{ widget: WidgetData }> = ({
               <span
                 className="font-black font-mono tabular-nums opacity-90"
                 style={{
-                  fontSize: 'min(60px, 25cqmin)',
+                  fontSize:
+                    'calc(min(60px, 25cqmin) * var(--widget-text-scale, 1))',
                   textShadow: '0 2px 10px rgba(0,0,0,0.2)',
                 }}
               >

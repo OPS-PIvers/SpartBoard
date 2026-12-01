@@ -51,7 +51,10 @@ export const SpotifyResultRow: React.FC<Props> = ({
     <div className="flex-1 min-w-0">
       <div
         className="truncate text-white font-medium"
-        style={{ fontSize: 'min(22px, 6cqmin)', lineHeight: 1.25 }}
+        style={{
+          fontSize: 'calc(min(22px, 6cqmin) * var(--widget-text-scale, 1))',
+          lineHeight: 1.25,
+        }}
       >
         {name}
       </div>
@@ -59,7 +62,7 @@ export const SpotifyResultRow: React.FC<Props> = ({
         <div
           className="truncate text-slate-400"
           style={{
-            fontSize: 'min(15px, 4.5cqmin)',
+            fontSize: 'calc(min(15px, 4.5cqmin) * var(--widget-text-scale, 1))',
             marginTop: 'min(2px, 0.5cqmin)',
           }}
         >

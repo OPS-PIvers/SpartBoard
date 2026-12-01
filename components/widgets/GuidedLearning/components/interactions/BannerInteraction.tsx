@@ -68,7 +68,8 @@ export const BannerInteraction: React.FC<{
               <div
                 className="font-black uppercase tracking-tight pr-8"
                 style={{
-                  fontSize: 'clamp(20px, 6cqmin, 40px)',
+                  fontSize:
+                    'calc(clamp(20px, 6cqmin, 40px) * var(--widget-text-scale, 1))',
                   marginBottom: 'min(4px, 1cqmin)',
                 }}
               >
@@ -77,7 +78,10 @@ export const BannerInteraction: React.FC<{
             )}
             <div
               className="whitespace-pre-wrap font-medium leading-snug"
-              style={{ fontSize: 'clamp(16px, 5cqmin, 32px)' }}
+              style={{
+                fontSize:
+                  'calc(clamp(16px, 5cqmin, 32px) * var(--widget-text-scale, 1))',
+              }}
             >
               {renderStepText(step.text)}
             </div>

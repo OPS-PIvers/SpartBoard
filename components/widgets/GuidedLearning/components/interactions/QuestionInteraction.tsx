@@ -159,7 +159,10 @@ export const QuestionInteraction: React.FC<Props> = ({
   return (
     <div
       className="w-full h-full flex items-center justify-center overflow-y-auto custom-scrollbar"
-      style={{ padding: 'var(--gl-text-body, min(12px, 3cqmin))' }}
+      style={{
+        padding:
+          'var(--gl-text-body, calc(min(12px, 3cqmin) * var(--widget-text-scale, 1)))',
+      }}
     >
       <div
         className={`${chromeSurface} rounded-2xl w-full max-h-full overflow-y-auto`}
@@ -170,7 +173,10 @@ export const QuestionInteraction: React.FC<Props> = ({
       >
         <p
           className="text-slate-900 font-bold mb-4 leading-snug"
-          style={{ fontSize: 'var(--gl-text-title, min(15px, 4cqmin))' }}
+          style={{
+            fontSize:
+              'var(--gl-text-title, calc(min(15px, 4cqmin) * var(--widget-text-scale, 1)))',
+          }}
         >
           {q.text}
         </p>
@@ -192,7 +198,8 @@ export const QuestionInteraction: React.FC<Props> = ({
                     }`}
                     style={{
                       padding: 'min(10px, 2.5cqmin) min(14px, 3.5cqmin)',
-                      fontSize: 'var(--gl-text-body, min(13px, 3.5cqmin))',
+                      fontSize:
+                        'var(--gl-text-body, calc(min(13px, 3.5cqmin) * var(--widget-text-scale, 1)))',
                     }}
                   >
                     {choice}
@@ -207,7 +214,8 @@ export const QuestionInteraction: React.FC<Props> = ({
                 <p
                   className={`${chromeBody} font-medium mb-2`}
                   style={{
-                    fontSize: 'var(--gl-text-small, min(11px, 2.8cqmin))',
+                    fontSize:
+                      'var(--gl-text-small, calc(min(11px, 2.8cqmin) * var(--widget-text-scale, 1)))',
                   }}
                 >
                   {t('glPlayer.question.matchPrompt')}
@@ -222,7 +230,8 @@ export const QuestionInteraction: React.FC<Props> = ({
                       className="text-slate-900 font-bold flex-1 bg-slate-50 border border-slate-200 rounded-lg truncate"
                       style={{
                         padding: 'min(6px, 1.5cqmin) min(10px, 2.5cqmin)',
-                        fontSize: 'var(--gl-text-body, min(12px, 3cqmin))',
+                        fontSize:
+                          'var(--gl-text-body, calc(min(12px, 3cqmin) * var(--widget-text-scale, 1)))',
                       }}
                     >
                       {left}
@@ -231,7 +240,8 @@ export const QuestionInteraction: React.FC<Props> = ({
                       aria-hidden="true"
                       className="text-slate-600 font-bold"
                       style={{
-                        fontSize: 'var(--gl-text-body, min(12px, 3cqmin))',
+                        fontSize:
+                          'var(--gl-text-body, calc(min(12px, 3cqmin) * var(--widget-text-scale, 1)))',
                       }}
                     >
                       →
@@ -248,7 +258,8 @@ export const QuestionInteraction: React.FC<Props> = ({
                       className={`flex-1 rounded-lg appearance-none ${inputLight}`}
                       style={{
                         padding: 'min(6px, 1.5cqmin) min(10px, 2.5cqmin)',
-                        fontSize: 'var(--gl-text-body, min(12px, 3cqmin))',
+                        fontSize:
+                          'var(--gl-text-body, calc(min(12px, 3cqmin) * var(--widget-text-scale, 1)))',
                       }}
                     >
                       <option value="">
@@ -271,7 +282,8 @@ export const QuestionInteraction: React.FC<Props> = ({
                 <p
                   className={`${chromeBody} font-medium mb-2`}
                   style={{
-                    fontSize: 'var(--gl-text-small, min(11px, 2.8cqmin))',
+                    fontSize:
+                      'var(--gl-text-small, calc(min(11px, 2.8cqmin) * var(--widget-text-scale, 1)))',
                   }}
                 >
                   {t('glPlayer.question.sortPrompt')}
@@ -289,7 +301,8 @@ export const QuestionInteraction: React.FC<Props> = ({
                       className="text-slate-600 font-mono font-bold text-center"
                       style={{
                         width: 'min(20px, 5cqmin)',
-                        fontSize: 'var(--gl-text-small, min(11px, 2.8cqmin))',
+                        fontSize:
+                          'var(--gl-text-small, calc(min(11px, 2.8cqmin) * var(--widget-text-scale, 1)))',
                       }}
                     >
                       {idx + 1}
@@ -297,7 +310,8 @@ export const QuestionInteraction: React.FC<Props> = ({
                     <span
                       className="flex-1 text-slate-900 font-bold truncate"
                       style={{
-                        fontSize: 'var(--gl-text-body, min(12px, 3cqmin))',
+                        fontSize:
+                          'var(--gl-text-body, calc(min(12px, 3cqmin) * var(--widget-text-scale, 1)))',
                       }}
                     >
                       {item}
@@ -316,7 +330,8 @@ export const QuestionInteraction: React.FC<Props> = ({
                         }}
                         className={`text-slate-500 hover:text-slate-900 disabled:opacity-30 leading-none transition-colors ${focusRing}`}
                         style={{
-                          fontSize: 'var(--gl-text-small, min(10px, 2.5cqmin))',
+                          fontSize:
+                            'var(--gl-text-small, calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1)))',
                         }}
                         aria-label={t('glPlayer.question.moveUp')}
                       >
@@ -332,7 +347,8 @@ export const QuestionInteraction: React.FC<Props> = ({
                         }}
                         className={`text-slate-500 hover:text-slate-900 disabled:opacity-30 leading-none transition-colors ${focusRing}`}
                         style={{
-                          fontSize: 'var(--gl-text-small, min(10px, 2.5cqmin))',
+                          fontSize:
+                            'var(--gl-text-small, calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1)))',
                         }}
                         aria-label={t('glPlayer.question.moveDown')}
                       >
@@ -351,8 +367,10 @@ export const QuestionInteraction: React.FC<Props> = ({
               className={`${primaryBtn} w-full disabled:bg-slate-200 disabled:text-slate-500 transition-all active:scale-95`}
               style={{
                 marginTop: 'min(16px, 4cqmin)',
-                padding: 'var(--gl-text-small, min(10px, 2.5cqmin))',
-                fontSize: 'var(--gl-text-body, min(14px, 3.5cqmin))',
+                padding:
+                  'var(--gl-text-small, calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1)))',
+                fontSize:
+                  'var(--gl-text-body, calc(min(14px, 3.5cqmin) * var(--widget-text-scale, 1)))',
               }}
             >
               {t('glPlayer.question.submit')}
@@ -372,7 +390,8 @@ export const QuestionInteraction: React.FC<Props> = ({
                 <p
                   className="font-bold mb-1 text-brand-blue-primary"
                   style={{
-                    fontSize: 'var(--gl-text-title, min(16px, 4cqmin))',
+                    fontSize:
+                      'var(--gl-text-title, calc(min(16px, 4cqmin) * var(--widget-text-scale, 1)))',
                   }}
                 >
                   {t('glPlayer.question.recorded')}
@@ -381,7 +400,8 @@ export const QuestionInteraction: React.FC<Props> = ({
                   <p
                     className="text-slate-700"
                     style={{
-                      fontSize: 'var(--gl-text-body, min(12px, 3cqmin))',
+                      fontSize:
+                        'var(--gl-text-body, calc(min(12px, 3cqmin) * var(--widget-text-scale, 1)))',
                     }}
                   >
                     {t('glPlayer.question.yourAnswer', {
@@ -401,7 +421,8 @@ export const QuestionInteraction: React.FC<Props> = ({
                     style={{
                       marginTop: 'min(8px, 2cqmin)',
                       padding: 'min(6px, 1.5cqmin) min(12px, 3cqmin)',
-                      fontSize: 'var(--gl-text-small, min(12px, 3cqmin))',
+                      fontSize:
+                        'var(--gl-text-small, calc(min(12px, 3cqmin) * var(--widget-text-scale, 1)))',
                     }}
                   >
                     {t('glPlayer.question.change')}
@@ -420,7 +441,8 @@ export const QuestionInteraction: React.FC<Props> = ({
                 <p
                   className="font-bold mb-1 text-green-800"
                   style={{
-                    fontSize: 'var(--gl-text-title, min(16px, 4cqmin))',
+                    fontSize:
+                      'var(--gl-text-title, calc(min(16px, 4cqmin) * var(--widget-text-scale, 1)))',
                   }}
                 >
                   {t('glPlayer.question.correct')}
@@ -438,7 +460,8 @@ export const QuestionInteraction: React.FC<Props> = ({
                 <p
                   className="font-bold mb-1 text-red-800"
                   style={{
-                    fontSize: 'var(--gl-text-title, min(16px, 4cqmin))',
+                    fontSize:
+                      'var(--gl-text-title, calc(min(16px, 4cqmin) * var(--widget-text-scale, 1)))',
                   }}
                 >
                   {t('glPlayer.question.notQuite')}
@@ -447,7 +470,8 @@ export const QuestionInteraction: React.FC<Props> = ({
                   <p
                     className="text-slate-700 font-medium mb-3 rounded-lg border border-red-300 bg-red-50 px-2 py-1"
                     style={{
-                      fontSize: 'var(--gl-text-body, min(12px, 3cqmin))',
+                      fontSize:
+                        'var(--gl-text-body, calc(min(12px, 3cqmin) * var(--widget-text-scale, 1)))',
                     }}
                   >
                     {t('glPlayer.question.correctAnswer')}{' '}
@@ -461,10 +485,12 @@ export const QuestionInteraction: React.FC<Props> = ({
               onClick={onContinue}
               className={`${primaryBtn} flex items-center mx-auto transition-all active:scale-95`}
               style={{
-                marginTop: 'var(--gl-text-body, min(12px, 3cqmin))',
+                marginTop:
+                  'var(--gl-text-body, calc(min(12px, 3cqmin) * var(--widget-text-scale, 1)))',
                 padding: 'min(8px, 2cqmin) min(16px, 4cqmin)',
                 gap: 'min(6px, 1.5cqmin)',
-                fontSize: 'var(--gl-text-body, min(14px, 3.5cqmin))',
+                fontSize:
+                  'var(--gl-text-body, calc(min(14px, 3.5cqmin) * var(--widget-text-scale, 1)))',
               }}
             >
               {t('glPlayer.question.continue')}
@@ -494,7 +520,8 @@ export const QuestionInteraction: React.FC<Props> = ({
               className={`rounded-lg border border-slate-300 bg-white text-slate-700 font-semibold hover:bg-slate-50 transition-colors ${focusRing}`}
               style={{
                 padding: 'min(6px, 1.5cqmin) min(12px, 3cqmin)',
-                fontSize: 'var(--gl-text-small, min(12px, 3cqmin))',
+                fontSize:
+                  'var(--gl-text-small, calc(min(12px, 3cqmin) * var(--widget-text-scale, 1)))',
               }}
             >
               {revealed ? t('glPlayer.reveal.hide') : t('glPlayer.reveal.show')}
@@ -508,7 +535,8 @@ export const QuestionInteraction: React.FC<Props> = ({
                 style={{
                   marginTop: 'min(8px, 2cqmin)',
                   padding: 'min(10px, 2.5cqmin) min(12px, 3cqmin)',
-                  fontSize: 'var(--gl-text-body, min(13px, 3.5cqmin))',
+                  fontSize:
+                    'var(--gl-text-body, calc(min(13px, 3.5cqmin) * var(--widget-text-scale, 1)))',
                 }}
               >
                 <p

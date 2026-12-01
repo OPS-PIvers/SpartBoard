@@ -23,6 +23,8 @@ import { useConnectionsEnabled } from '@/hooks/useConnectionsEnabled';
 import { followLeaderId } from '@/utils/connectionEngine';
 import { hasConnectionTab } from '@/components/connections/connectionSummary';
 import { randomizerGroups, sameTeams, teamsFromGroups } from './groupTeams';
+import { defaultGroupLook } from '@/components/widgets/random/groupNames';
+import { useAuth } from '@/context/useAuth';
 import { History, Trophy, Undo2 } from 'lucide-react';
 import { tourAttr } from '@/config/tourAnchors';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
@@ -57,6 +59,7 @@ export const ScoreboardWidget: React.FC<{ widget: WidgetData }> = ({
   const globalStyle = useGlobalStyle();
   const config = widget.config as ScoreboardConfig;
   const { t } = useTranslation();
+  const groupLooksOn = useAuth().canAccessFeature('group-maker-looks');
   const isLive = !!config.liveQuizWidgetId;
   const [showHistory, setShowHistory] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -123,8 +126,15 @@ export const ScoreboardWidget: React.FC<{ widget: WidgetData }> = ({
       shared: NonNullable<Parameters<typeof teamsFromGroups>[1]>;
     };
     const current = Array.isArray(config.teams) ? config.teams : [];
-    const next = teamsFromGroups(groups, shared, current, (count) =>
-      t('widgetSettings.scoreboard.groupName', { count })
+    const next = teamsFromGroups(
+      groups,
+      shared,
+      current,
+      (count) =>
+        groupLooksOn
+          ? defaultGroupLook(count - 1).name
+          : t('widgetSettings.scoreboard.groupName', { count }),
+      groupLooksOn ? (i) => defaultGroupLook(i).color : undefined
     );
     if (!sameTeams(next, current)) {
       // Not an undo step: Undo would only restore stale teams that this sync puts back.
@@ -141,6 +151,7 @@ export const ScoreboardWidget: React.FC<{ widget: WidgetData }> = ({
     updateWidget,
     widget.id,
     t,
+    groupLooksOn,
   ]);
 
   const teams = Array.isArray(config.teams) ? config.teams : DEFAULT_TEAMS;
@@ -266,7 +277,8 @@ export const ScoreboardWidget: React.FC<{ widget: WidgetData }> = ({
   const footerButtonStyle: React.CSSProperties = {
     padding: 'min(5px, 1.2cqmin) min(10px, 2.5cqmin)',
     gap: 'min(5px, 1.2cqmin)',
-    fontSize: 'max(11px, min(13px, 3cqmin))',
+    fontSize:
+      'calc(max(11px, min(13px, 3cqmin)) * var(--widget-text-scale, 1))',
     minHeight: 'max(28px, min(36px, 8cqmin))',
   };
   const footerIconStyle: React.CSSProperties = {
@@ -329,7 +341,8 @@ export const ScoreboardWidget: React.FC<{ widget: WidgetData }> = ({
               style={{
                 top: 'min(4px, 1cqmin)',
                 left: 'min(4px, 1cqmin)',
-                fontSize: 'min(10px, 3cqmin)',
+                fontSize:
+                  'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
                 padding: 'min(4px, 1cqmin) min(8px, 2cqmin)',
                 gap: 'min(4px, 1cqmin)',
               }}

@@ -41,7 +41,6 @@ import {
 import { usePlcQuizzes } from '@/hooks/usePlcQuizzes';
 import { useSyncedQuizGroupsByIds } from '@/hooks/useSyncedQuizGroups';
 import { usePaperAnswerSheetsGate } from '@/hooks/usePaperAnswerSheetsGate';
-import { usePlcDelegatedPrintingSettings } from '@/hooks/usePlcDelegatedPrintingSettings';
 import {
   OverflowMenu,
   type OverflowMenuItem,
@@ -680,17 +679,10 @@ export const PlcAssessmentList: React.FC<PlcAssessmentListProps> = ({
   const folderState = usePlcFolders(plc.id);
   const quizActions = usePlcQuizActions(plc);
 
-  // Printing for a teammate clears four gates before it is even offered: the
-  // org rollout, the paper feature the caller must already hold, this PLC's own
-  // switch, and `canEdit` (a viewer prints for nobody). The callable re-checks
-  // every one of them server-side — this only decides what to render.
-  const delegatedPrintingRollout = usePlcDelegatedPrintingSettings();
+  // Offered only with paper sheets on, this PLC's own switch and `canEdit`; the callable re-checks them.
   const paperSheetsOn = usePaperAnswerSheetsGate();
   const canPrintForTeammate =
-    canEdit &&
-    delegatedPrintingRollout.enabled &&
-    paperSheetsOn &&
-    getPlcFeatures(plc).printForTeammates;
+    canEdit && paperSheetsOn && getPlcFeatures(plc).printForTeammates;
   const [teammatePrintRow, setTeammatePrintRow] =
     useState<AssessmentListRow | null>(null);
   const printGroupIds = useMemo(

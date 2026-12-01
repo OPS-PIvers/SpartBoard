@@ -27,7 +27,9 @@ import {
 import { db, isAuthBypass } from '@/config/firebase';
 import { reportStudentLoadIssue } from '@/utils/studentLoadIssue';
 import { projectHref } from '@/components/student/project/projectRoute';
+import { sessionRequiresSchoolProfile } from '@/utils/pageProtections';
 import type {
+  BaseSessionOptions,
   QuizResultsOverride,
   StudentAssignmentPointer,
   StudentOverride,
@@ -126,6 +128,8 @@ export interface AssignmentSummary {
   live?: boolean;
   /** Quiz `status: 'paused'`: paused mid-run, or assigned and not started yet. It stays listed. */
   held?: 'paused' | 'not-open';
+  /** Focus mode work stamped to open only in a school Chrome profile; the student's override can lift it. */
+  needsSchoolProfile?: true;
   /** The run targets classes, none of them the student's: reached only by pointer, and the rules refuse it. */
   outsideClasses?: true;
   /** Per-period sessions: the gate fields plus this student's periods, for the card's lock. */
@@ -456,6 +460,32 @@ const CLASS_GATED_KINDS: ReadonlySet<SessionKind> = new Set([
   'projects',
 ]);
 
+const asRecord = (v: unknown): Record<string, unknown> =>
+  v && typeof v === 'object' && !Array.isArray(v)
+    ? (v as Record<string, unknown>)
+    : {};
+
+/** Each kind's Focus mode options, read from where its session doc keeps them. */
+function protectionOptionsOf(
+  kind: SessionKind,
+  record: Record<string, unknown>
+): Pick<BaseSessionOptions, 'requireSchoolProfile' | 'tabWarningsEnabled'> {
+  const o =
+    kind === 'video-activity'
+      ? asRecord(record.sessionOptions)
+      : kind === 'flashcards'
+        ? record.kind === 'check'
+          ? asRecord(asRecord(record.rules).sessionOptions)
+          : {}
+        : kind === 'quiz' || kind === 'writing'
+          ? record
+          : {};
+  return {
+    requireSchoolProfile: o.requireSchoolProfile === true,
+    ...(o.tabWarningsEnabled === false ? { tabWarningsEnabled: false } : {}),
+  };
+}
+
 /**
  * Build an `AssignmentSummary` from a session doc. Hoisted to module scope
  * (rather than a closure inside the subscription effect) so the fan-out
@@ -538,6 +568,11 @@ export function buildAssignmentSummary(
     workKind: kind === 'writing' ? 'work' : resolveWorkKind(kind, record),
     live: isLiveSession(kind, channel, record) ? true : undefined,
     held: heldState(kind, channel, record),
+    needsSchoolProfile: sessionRequiresSchoolProfile(
+      protectionOptionsOf(kind, record)
+    )
+      ? true
+      : undefined,
     outsideClasses:
       CLASS_GATED_KINDS.has(kind) &&
       candidates.length > 0 &&

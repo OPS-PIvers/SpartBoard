@@ -29,7 +29,7 @@ export const GlobalAppRow: React.FC<GlobalAppRowProps> = ({
         style={{
           width: 'min(36px, 9cqmin)',
           height: 'min(36px, 9cqmin)',
-          fontSize: 'min(10px, 2.5cqmin)',
+          fontSize: 'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
         }}
       >
         HTML
@@ -37,13 +37,17 @@ export const GlobalAppRow: React.FC<GlobalAppRowProps> = ({
       <div className="flex-1 min-w-0">
         <h4
           className="text-slate-700 font-bold truncate"
-          style={{ fontSize: 'min(13px, 3.2cqmin)' }}
+          style={{
+            fontSize: 'calc(min(13px, 3.2cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           {app.title}
         </h4>
         <div
           className="text-slate-500 font-mono"
-          style={{ fontSize: 'min(9px, 2.2cqmin)' }}
+          style={{
+            fontSize: 'calc(min(9px, 2.2cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           {(app.html.length / 1024).toFixed(1)} KB
         </div>
@@ -55,7 +59,7 @@ export const GlobalAppRow: React.FC<GlobalAppRowProps> = ({
           className="bg-violet-600 hover:bg-violet-500 text-white rounded-lg transition-all flex items-center gap-1.5 font-black uppercase tracking-widest shadow-xs"
           style={{
             padding: 'min(6px, 1.5cqmin) min(10px, 2.5cqmin)',
-            fontSize: 'min(10px, 2.5cqmin)',
+            fontSize: 'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
           }}
           title="Assign (copy student link)"
         >

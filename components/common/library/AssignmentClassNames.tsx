@@ -8,7 +8,6 @@ import {
   type PickedStudents,
 } from '@/utils/assignedStudents';
 import { PickedStudentGroups } from './PickedStudentNames';
-import { useShowPickedStudents } from '@/hooks/useShowPickedStudents';
 
 interface AssignmentClassNamesProps {
   names: readonly (string | null | undefined)[];
@@ -19,9 +18,8 @@ interface AssignmentClassNamesProps {
 /** "N classes" in an assignment row; tap it to list every class in full. */
 export const AssignmentClassNames: React.FC<AssignmentClassNamesProps> = ({
   names,
-  picked: pickedIn,
+  picked = null,
 }) => {
-  const picked = useShowPickedStudents() ? pickedIn : null;
   const list = uniqueClassNames(names);
   if (list.length === 0 && !picked) return null;
   const label =

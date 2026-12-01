@@ -184,10 +184,8 @@ export const StickerBookWidget: React.FC<{ widget: WidgetData }> = ({
   const { t } = useTranslation();
   const { updateWidget, clearAllStickers, addWidget, addToast } =
     useDashboard();
-  const { featurePermissions, userGradeLevels, canAccessFeature } = useAuth();
-  const unifiedPicker = canAccessFeature('unified-image-picker');
+  const { featurePermissions, userGradeLevels } = useAuth();
   const { processAndUploadImage, uploading } = useImageUpload();
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const config = widget.config as StickerBookConfig;
   const customStickers = React.useMemo(
@@ -355,7 +353,7 @@ export const StickerBookWidget: React.FC<{ widget: WidgetData }> = ({
         return;
       }
       // An open image picker panel takes its own paste.
-      if (unifiedPicker && target.closest('[role="dialog"]')) return;
+      if (target.closest('[role="dialog"]')) return;
 
       const items = e.clipboardData?.items;
       if (!items) return;
@@ -385,7 +383,7 @@ export const StickerBookWidget: React.FC<{ widget: WidgetData }> = ({
     return () => {
       window.removeEventListener('paste', handlePaste, true);
     };
-  }, [processFile, unifiedPicker]);
+  }, [processFile]);
 
   const handleDragStart = (e: React.DragEvent, url: string) => {
     const img = e.currentTarget.querySelector('img');
@@ -395,28 +393,6 @@ export const StickerBookWidget: React.FC<{ widget: WidgetData }> = ({
       JSON.stringify({ url, ratio })
     );
     e.dataTransfer.effectAllowed = 'copy';
-  };
-
-  const handleUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      void processFile(file);
-    }
-  };
-
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const file = e.dataTransfer.files?.[0];
-    if (file) {
-      void processFile(file);
-    }
-  };
-
-  const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    e.dataTransfer.dropEffect = 'copy';
   };
 
   const handleStickerClick = (url: string) => {
@@ -509,7 +485,7 @@ export const StickerBookWidget: React.FC<{ widget: WidgetData }> = ({
     'flex items-center bg-blue-600 text-white rounded-full font-black uppercase tracking-widest cursor-pointer hover:bg-blue-700 transition-all shadow-md shadow-blue-500/20';
   const uploadButtonStyle: React.CSSProperties = {
     gap: 'min(8px, 2cqmin)',
-    fontSize: 'min(10px, 2.5cqmin)',
+    fontSize: 'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
     padding: 'min(6px, 1.5cqmin) min(16px, 3.5cqmin)',
   };
   const uploadButtonContent = (busy: boolean) => (
@@ -570,13 +546,19 @@ export const StickerBookWidget: React.FC<{ widget: WidgetData }> = ({
           <span className="text-left">
             <span
               className="block font-black uppercase text-slate-500 group-hover:text-blue-600 tracking-tight"
-              style={{ fontSize: 'min(12px, 3cqmin)' }}
+              style={{
+                fontSize:
+                  'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
+              }}
             >
               {t('widgets.stickers.dropOrPaste')}
             </span>
             <span
               className="block font-bold text-slate-400 uppercase tracking-widest"
-              style={{ fontSize: 'min(10px, 2.5cqmin)' }}
+              style={{
+                fontSize:
+                  'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
+              }}
             >
               {t('widgets.stickers.toAddCustom')}
             </span>
@@ -596,7 +578,9 @@ export const StickerBookWidget: React.FC<{ widget: WidgetData }> = ({
         >
           <span
             className="text-slate-700 font-black uppercase tracking-widest"
-            style={{ fontSize: 'min(12px, 3cqmin)' }}
+            style={{
+              fontSize: 'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             {t('widgets.stickers.collectionTitle')}
           </span>
@@ -607,7 +591,8 @@ export const StickerBookWidget: React.FC<{ widget: WidgetData }> = ({
               className="flex items-center bg-red-50 text-red-600 rounded-full hover:bg-red-100 transition-colors uppercase font-black tracking-widest border border-red-100 shadow-xs"
               style={{
                 gap: 'min(4px, 1cqmin)',
-                fontSize: 'min(10px, 2.5cqmin)',
+                fontSize:
+                  'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
                 padding: 'min(6px, 1.5cqmin) min(12px, 2.5cqmin)',
               }}
               title={t('widgets.stickers.clearAll')}
@@ -620,40 +605,21 @@ export const StickerBookWidget: React.FC<{ widget: WidgetData }> = ({
               />
               {t('common.clearAll')}
             </button>
-            {unifiedPicker ? (
-              <ImagePicker
-                layout="button"
-                label={t('common.upload')}
-                upload={uploadForPicker}
-                onChange={addCustomSticker}
-                maxBytes={STICKER_MAX_BYTES}
-                disabled={uploading}
-                tourScope={{ type: 'stickers', field: 'upload' }}
-                tourOverrides={{
-                  open: tourAttr('stickers.upload', widget.id, widget.type),
-                }}
-                buttonClassName={uploadButtonClass}
-                buttonStyle={uploadButtonStyle}
-                buttonContent={(busy) => uploadButtonContent(busy || uploading)}
-              />
-            ) : (
-              <label
-                {...tourAttr('stickers.upload', widget.id, widget.type)}
-                className={`${uploadButtonClass} ${uploading ? 'opacity-50 pointer-events-none' : ''}`}
-                style={uploadButtonStyle}
-              >
-                {uploadButtonContent(uploading)}
-                {/* no-tour-anchor: hidden file input inside the Upload label */}
-                <input
-                  type="file"
-                  ref={fileInputRef}
-                  accept="image/*"
-                  className="hidden"
-                  onChange={handleUpload}
-                  disabled={uploading}
-                />
-              </label>
-            )}
+            <ImagePicker
+              layout="button"
+              label={t('common.upload')}
+              upload={uploadForPicker}
+              onChange={addCustomSticker}
+              maxBytes={STICKER_MAX_BYTES}
+              disabled={uploading}
+              tourScope={{ type: 'stickers', field: 'upload' }}
+              tourOverrides={{
+                open: tourAttr('stickers.upload', widget.id, widget.type),
+              }}
+              buttonClassName={uploadButtonClass}
+              buttonStyle={uploadButtonStyle}
+              buttonContent={(busy) => uploadButtonContent(busy || uploading)}
+            />
           </div>
         </div>
       }
@@ -673,7 +639,8 @@ export const StickerBookWidget: React.FC<{ widget: WidgetData }> = ({
               {...tourFieldAttr('stickers.filter', 'stickers', 'all')}
               className={`flex-1 text-center font-bold uppercase tracking-widest rounded-lg transition-all ${filter === 'all' ? 'bg-white text-slate-700 shadow-xs scale-100' : 'text-slate-500 hover:text-slate-600 hover:bg-white/50 scale-95'}`}
               style={{
-                fontSize: 'min(10px, 2.5cqmin)',
+                fontSize:
+                  'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
                 padding: 'min(8px, 2cqmin)',
               }}
             >
@@ -685,7 +652,8 @@ export const StickerBookWidget: React.FC<{ widget: WidgetData }> = ({
               {...tourFieldAttr('stickers.filter', 'stickers', 'favorites')}
               className={`flex-1 text-center font-bold uppercase tracking-widest rounded-lg transition-all ${filter === 'favorites' ? 'bg-white text-slate-700 shadow-xs scale-100' : 'text-slate-500 hover:text-slate-600 hover:bg-white/50 scale-95'}`}
               style={{
-                fontSize: 'min(10px, 2.5cqmin)',
+                fontSize:
+                  'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
                 padding: 'min(8px, 2cqmin)',
               }}
             >
@@ -697,7 +665,8 @@ export const StickerBookWidget: React.FC<{ widget: WidgetData }> = ({
               {...tourFieldAttr('stickers.filter', 'stickers', 'mine')}
               className={`flex-1 text-center font-bold uppercase tracking-widest rounded-lg transition-all ${filter === 'mine' ? 'bg-white text-slate-700 shadow-xs scale-100' : 'text-slate-500 hover:text-slate-600 hover:bg-white/50 scale-95'}`}
               style={{
-                fontSize: 'min(10px, 2.5cqmin)',
+                fontSize:
+                  'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
                 padding: 'min(8px, 2cqmin)',
               }}
             >
@@ -706,34 +675,21 @@ export const StickerBookWidget: React.FC<{ widget: WidgetData }> = ({
           </div>
 
           {/* Drop/Paste Zone - Integrated and obvious */}
-          {unifiedPicker ? (
-            <ImagePicker
-              layout="button"
-              label={t('widgets.stickers.dropOrPaste')}
-              upload={uploadForPicker}
-              onChange={addCustomSticker}
-              maxBytes={STICKER_MAX_BYTES}
-              disabled={uploading}
-              tourScope={{ type: 'stickers', field: 'upload-zone' }}
-              tourOverrides={{
-                open: tourAttr('stickers.upload-zone', widget.id, widget.type),
-              }}
-              buttonClassName={`${zoneClass} w-full cursor-pointer`}
-              buttonStyle={zoneStyle}
-              buttonContent={(busy) => zoneContent(busy || uploading)}
-            />
-          ) : (
-            <div
-              onDragOver={handleDragOver}
-              onDrop={handleDrop}
-              className={`${zoneClass} ${uploading ? 'opacity-50 pointer-events-none' : 'cursor-pointer'}`}
-              style={zoneStyle}
-              onClick={() => fileInputRef.current?.click()}
-              {...tourAttr('stickers.upload-zone', widget.id, widget.type)}
-            >
-              {zoneContent(uploading)}
-            </div>
-          )}
+          <ImagePicker
+            layout="button"
+            label={t('widgets.stickers.dropOrPaste')}
+            upload={uploadForPicker}
+            onChange={addCustomSticker}
+            maxBytes={STICKER_MAX_BYTES}
+            disabled={uploading}
+            tourScope={{ type: 'stickers', field: 'upload-zone' }}
+            tourOverrides={{
+              open: tourAttr('stickers.upload-zone', widget.id, widget.type),
+            }}
+            buttonClassName={`${zoneClass} w-full cursor-pointer`}
+            buttonStyle={zoneStyle}
+            buttonContent={(busy) => zoneContent(busy || uploading)}
+          />
 
           <DndContext
             sensors={sensors}
@@ -789,7 +745,10 @@ export const StickerBookWidget: React.FC<{ widget: WidgetData }> = ({
           />
           <span
             className="font-black text-slate-400 uppercase tracking-widest text-center flex-1"
-            style={{ fontSize: 'min(9px, 2.2cqmin)' }}
+            style={{
+              fontSize:
+                'calc(min(9px, 2.2cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             {t('widgets.stickers.dragFromLibrary')}
           </span>

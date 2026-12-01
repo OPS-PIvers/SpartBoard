@@ -5,6 +5,7 @@ import {
   normalizeQuizData,
   normalizeQuizQuestions,
   normalizeQuizSession,
+  normalizeSharedRubricSnapshots,
 } from './quizQuestionNormalize';
 
 const question = (over: Partial<QuizQuestion> = {}): QuizQuestion =>
@@ -139,5 +140,40 @@ describe('normalizeQuizSession', () => {
     } as unknown as QuizSession;
     expect(normalizeQuizSession(session)).toBe(session);
     expect(normalizeQuizSession(null)).toBeNull();
+  });
+});
+
+describe('normalizeSharedRubricSnapshots', () => {
+  const level = { id: 'l1', label: 'Meets', points: 3 };
+  const rubric = {
+    id: 'r',
+    title: 'R',
+    createdAt: 0,
+    updatedAt: 0,
+    criteria: [{ id: 'c1', name: 'Ideas', levels: [level] }],
+  };
+
+  it('keeps a well-formed snapshot and drops a malformed one', () => {
+    const bad = {
+      ...rubric,
+      criteria: [
+        { id: 'c1', name: 'Ideas', levels: [{ ...level, points: '<img>' }] },
+      ],
+    };
+    const [q] = normalizeSharedRubricSnapshots([
+      {
+        id: 'q1',
+        type: 'free-response',
+        rubricSnapshot: rubric,
+        modifiedRubricSnapshot: bad,
+      },
+    ] as unknown as QuizQuestion[]);
+    expect(q.rubricSnapshot).toEqual(rubric);
+    expect('modifiedRubricSnapshot' in q).toBe(false);
+  });
+
+  it('leaves questions without a snapshot alone', () => {
+    const question = { id: 'q1', type: 'MC' } as unknown as QuizQuestion;
+    expect(normalizeSharedRubricSnapshots([question])).toEqual([question]);
   });
 });

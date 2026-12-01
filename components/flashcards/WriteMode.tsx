@@ -204,7 +204,9 @@ export const WriteMode: React.FC<WriteModeProps> = ({
             'font-black uppercase tracking-widest',
             dark ? 'text-cyan-200' : 'text-rose-700'
           )}
-          style={{ fontSize: 'min(11px, 2.8cqmin)' }}
+          style={{
+            fontSize: 'calc(min(11px, 2.8cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           {t(`flashcards.cards.${showFirst}`)} · {index + 1}/{queue.length}
         </div>
@@ -220,7 +222,8 @@ export const WriteMode: React.FC<WriteModeProps> = ({
           className="mx-auto max-w-[26ch] font-black leading-tight text-balance"
           style={{
             marginTop: 'min(12px, 3cqmin)',
-            fontSize: 'clamp(20px, 8cqmin, 46px)',
+            fontSize:
+              'calc(clamp(20px, 8cqmin, 46px) * var(--widget-text-scale, 1))',
           }}
         >
           {sides.prompt}
@@ -273,13 +276,20 @@ export const WriteMode: React.FC<WriteModeProps> = ({
           )}
           style={{ padding: 'min(18px, 4cqmin)' }}
         >
-          <p className="font-black" style={{ fontSize: 'min(14px, 3.6cqmin)' }}>
+          <p
+            className="font-black"
+            style={{
+              fontSize:
+                'calc(min(14px, 3.6cqmin) * var(--widget-text-scale, 1))',
+            }}
+          >
             {t('flashcards.write.acceptedTitle')}
           </p>
           <p
             style={{
               marginTop: 'min(8px, 2cqmin)',
-              fontSize: 'min(13px, 3.4cqmin)',
+              fontSize:
+                'calc(min(13px, 3.4cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             <span className="font-black">
@@ -296,7 +306,8 @@ export const WriteMode: React.FC<WriteModeProps> = ({
             style={{
               marginTop: 'min(12px, 3cqmin)',
               padding: 'min(10px, 2.4cqmin) min(18px, 4cqmin)',
-              fontSize: 'min(12px, 3.2cqmin)',
+              fontSize:
+                'calc(min(12px, 3.2cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             {t('flashcards.write.continue')}
@@ -332,7 +343,8 @@ export const WriteMode: React.FC<WriteModeProps> = ({
             placeholder={t('flashcards.write.placeholder')}
             style={{
               padding: 'min(14px, 3.5cqmin) min(18px, 4cqmin)',
-              fontSize: 'max(16px, min(18px, 4.5cqmin))',
+              fontSize:
+                'calc(max(16px, min(18px, 4.5cqmin)) * var(--widget-text-scale, 1))',
             }}
           />
           <div style={{ marginTop: 'min(9px, 2cqmin)' }}>
@@ -353,7 +365,8 @@ export const WriteMode: React.FC<WriteModeProps> = ({
               gap: 'min(7px, 1.5cqmin)',
               marginTop: 'min(12px, 3cqmin)',
               padding: 'min(11px, 2.6cqmin) min(20px, 5cqmin)',
-              fontSize: 'min(13px, 3.4cqmin)',
+              fontSize:
+                'calc(min(13px, 3.4cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             <Check
@@ -379,7 +392,11 @@ export const WriteMode: React.FC<WriteModeProps> = ({
         >
           <div
             className="grid"
-            style={{ gap: 'min(8px, 2cqmin)', fontSize: 'min(13px, 3.4cqmin)' }}
+            style={{
+              gap: 'min(8px, 2cqmin)',
+              fontSize:
+                'calc(min(13px, 3.4cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             <div>
               <span className="font-black">{t('flashcards.write.yours')} </span>
@@ -398,7 +415,8 @@ export const WriteMode: React.FC<WriteModeProps> = ({
             className="font-bold"
             style={{
               marginTop: 'min(13px, 3cqmin)',
-              fontSize: 'min(12px, 3.2cqmin)',
+              fontSize:
+                'calc(min(12px, 3.2cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             {t('flashcards.write.retypeHint')}
@@ -450,7 +468,8 @@ export const WriteMode: React.FC<WriteModeProps> = ({
                 )}
                 style={{
                   marginTop: 'min(6px, 1.5cqmin)',
-                  fontSize: 'min(11px, 3cqmin)',
+                  fontSize:
+                    'calc(min(11px, 3cqmin) * var(--widget-text-scale, 1))',
                 }}
               >
                 {t('flashcards.write.retypeError')}
@@ -470,7 +489,8 @@ export const WriteMode: React.FC<WriteModeProps> = ({
                 className="rounded-full bg-rose-600 font-black text-white transition hover:bg-rose-700 focus-visible:outline-hidden focus-visible:ring-4 focus-visible:ring-rose-300 disabled:opacity-45"
                 style={{
                   padding: 'min(10px, 2.4cqmin) min(18px, 4cqmin)',
-                  fontSize: 'min(12px, 3.2cqmin)',
+                  fontSize:
+                    'calc(min(12px, 3.2cqmin) * var(--widget-text-scale, 1))',
                 }}
               >
                 {t('flashcards.write.continue')}
@@ -489,7 +509,8 @@ export const WriteMode: React.FC<WriteModeProps> = ({
                   style={{
                     gap: 'min(5px, 1.2cqmin)',
                     padding: 'min(8px, 2cqmin)',
-                    fontSize: 'min(11px, 3cqmin)',
+                    fontSize:
+                      'calc(min(11px, 3cqmin) * var(--widget-text-scale, 1))',
                   }}
                 >
                   <Flag
@@ -516,7 +537,8 @@ export const WriteMode: React.FC<WriteModeProps> = ({
                   )}
                   style={{
                     padding: 'min(8px, 2cqmin)',
-                    fontSize: 'min(11px, 3cqmin)',
+                    fontSize:
+                      'calc(min(11px, 3cqmin) * var(--widget-text-scale, 1))',
                   }}
                 >
                   {t('flashcards.write.override')}

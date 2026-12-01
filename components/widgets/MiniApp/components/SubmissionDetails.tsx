@@ -8,7 +8,9 @@ import {
   type Plain,
 } from '@/utils/miniAppSubmissionText';
 
-const TEXT = { fontSize: 'min(12px, 3.8cqmin)' } as const;
+const TEXT = {
+  fontSize: 'calc(min(12px, 3.8cqmin) * var(--widget-text-scale, 1))',
+} as const;
 const MAX_DEPTH = 4;
 const MAX_ROWS = 200;
 

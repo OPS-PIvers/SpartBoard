@@ -13,7 +13,11 @@ import {
   ONEROSTER_BASE,
   getOAuthHeaders,
 } from '../classlinkShared';
-import { fetchOneRosterPages, loadTeacherClassIds } from '../studentIdentity';
+import {
+  fetchOneRosterPages,
+  loadTeacherClassIds,
+  loadTeacherClasses,
+} from '../studentIdentity';
 import { addLogEntry } from './grants';
 import {
   SUPPORT_STAFF_CASELOAD_COLLECTION,
@@ -45,12 +49,19 @@ export interface AdminRouteDeps {
   studentClassIds: (sourcedId: string) => Promise<string[]>;
   /** Classes ClassLink says this address teaches; null when it is not a ClassLink staff user. */
   teacherClassIds: (email: string) => Promise<ReadonlySet<string> | null>;
+  /** The same classes with their titles; null when it is not a ClassLink staff user. */
+  teacherClasses: (email: string) => Promise<StaffClass[] | null>;
   searchStudents: (query: string) => Promise<CaseloadStudent[]>;
   /** Students ClassLink enrolls in a class. Throws on an outage or a truncated list. */
   classStudents: (classId: string) => Promise<CaseloadStudent[]>;
   emailForUid: (uid: string) => Promise<string | null>;
   /** spartboard-dev only: mock classes whose members include this `test:` key's email. */
   testClassIds?: (studentKey: string) => Promise<string[]>;
+}
+
+export interface StaffClass {
+  sourcedId: string;
+  title: string;
 }
 
 export const TEST_KEY_PREFIX = 'test:';
@@ -148,18 +159,22 @@ export function scopeCovers(
 /** Caps ClassLink requests for staff who teach many sections. */
 export const MAX_STAFF_CLASSES = 30;
 
+const CASELOAD_TITLE = /\bcase\s*load\b/i;
+
 /** Students in the staff member's own ClassLink classes that this admin may add; null when they aren't ClassLink staff. */
 export async function staffClassLinkStudents(
   deps: AdminRouteDeps,
   scope: AdminScope,
   staffEmail: string
 ): Promise<CaseloadStudent[] | null> {
-  const classIds = await deps.teacherClassIds(staffEmail);
-  if (!classIds) return null;
+  const classes = await deps.teacherClasses(staffEmail);
+  if (!classes) return null;
+  // A case manager's "Caseload" class is their caseload; their other sections are not.
+  const caseload = classes.filter((c) => CASELOAD_TITLE.test(c.title));
   const lists = await Promise.all(
-    [...classIds]
+    (caseload.length > 0 ? caseload : classes)
       .slice(0, MAX_STAFF_CLASSES)
-      .map((id) => deps.classStudents(id))
+      .map((c) => deps.classStudents(c.sourcedId))
   );
   const byId = new Map<string, CaseloadStudent>();
   for (const s of lists.flat())
@@ -579,6 +594,11 @@ export function liveAdminRouteDeps(
         .filter((id): id is string => typeof id === 'string' && id !== '');
     },
     teacherClassIds: (email) => loadTeacherClassIds(email, creds),
+    teacherClasses: async (email) =>
+      (await loadTeacherClasses(email, creds))?.map((c) => ({
+        sourcedId: c.sourcedId,
+        title: typeof c.title === 'string' ? c.title : '',
+      })) ?? null,
     searchStudents: async (query) => {
       const q = safeNameQuery(query);
       if (!q) return [];

@@ -444,7 +444,7 @@ export const ConceptWebWidget: React.FC<WidgetComponentProps> = ({
             className="bg-white border border-slate-300 rounded-sm shadow-xs font-medium text-slate-700 hover:bg-slate-50 pointer-events-auto"
             style={{
               padding: 'min(4px, 1cqmin) min(12px, 3cqmin)',
-              fontSize: 'min(14px, 4cqmin)',
+              fontSize: 'calc(min(14px, 4cqmin) * var(--widget-text-scale, 1))',
             }}
             onClick={handleAddNode}
           >
@@ -546,7 +546,8 @@ export const ConceptWebWidget: React.FC<WidgetComponentProps> = ({
                   {
                     borderRadius: '0.5cqmin',
                     padding: '0.5cqmin',
-                    fontSize: 'clamp(12px, 15cqmin, 48px)',
+                    fontSize:
+                      'calc(clamp(12px, 15cqmin, 48px) * var(--widget-text-scale, 1))',
                     '--ring-width': '0.2cqmin',
                   } as React.CSSProperties
                 }

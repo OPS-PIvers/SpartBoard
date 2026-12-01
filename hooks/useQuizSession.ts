@@ -1033,6 +1033,8 @@ export interface UseQuizSessionTeacherResult {
   unlockResultsForStudent: (responseKey: string) => Promise<void>;
   /** Clear a student's raised hand (writes handRaisedAt: null to their response doc). */
   clearHandForStudent: (responseKey: string) => Promise<void>;
+  /** Lets one student work outside a school Chrome profile for this quiz. */
+  allowAnyBrowserForStudent: (responseKey: string) => Promise<void>;
   /** Reveal the correct answer for a question (writes to session doc) */
   revealAnswer: (questionId: string, correctAnswer: string) => Promise<void>;
   /** Hide a previously revealed answer (removes from session doc) */
@@ -1667,6 +1669,25 @@ export const useQuizSessionTeacher = (
     [sessionId]
   );
 
+  const allowAnyBrowserForStudent = useCallback(
+    async (responseKey: string) => {
+      if (!sessionId) {
+        throw new Error('No active session — cannot allow any browser.');
+      }
+      await updateDoc(
+        doc(
+          db,
+          QUIZ_SESSIONS_COLLECTION,
+          sessionId,
+          RESPONSES_COLLECTION,
+          responseKey
+        ),
+        { allowAnyBrowser: true, profileBlocked: null }
+      );
+    },
+    [sessionId]
+  );
+
   const revealAnswer = useCallback(
     async (questionId: string, correctAnswer: string) => {
       // An ended run keeps no answer key on the doc students can read.
@@ -1783,6 +1804,7 @@ export const useQuizSessionTeacher = (
     submitForStudent,
     unlockResultsForStudent,
     clearHandForStudent,
+    allowAnyBrowserForStudent,
     revealAnswer,
     hideAnswer,
   };
@@ -1913,6 +1935,8 @@ export interface UseQuizSessionStudentResult {
    * Server-stamps `handRaisedAt` when raising; writes null when lowering.
    */
   setHandRaised: (raised: boolean) => Promise<void>;
+  /** Marks or clears this student's response as covered by the school Chrome profile cover. */
+  setProfileBlocked: (blocked: boolean) => Promise<void>;
   /** Stamps the attempt start for a response that has none (a time limit added mid-attempt). */
   startAttemptClock: () => Promise<void>;
   /** Locks parts 1..`part` at a Stop; `held` waits there until the teacher opens the next part. */
@@ -3980,6 +4004,26 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
     });
   }, []);
 
+  const setProfileBlocked = useCallback(
+    async (blocked: boolean): Promise<void> => {
+      const sessionId = sessionIdRef.current;
+      const responseKey = responseKeyRef.current;
+      if (!sessionId || !responseKey) return;
+      // No lastWriteAt stamp, as with a raised hand.
+      await updateDoc(
+        doc(
+          db,
+          QUIZ_SESSIONS_COLLECTION,
+          sessionId,
+          RESPONSES_COLLECTION,
+          responseKey
+        ),
+        { profileBlocked: blocked ? true : null }
+      );
+    },
+    []
+  );
+
   const startAttemptClock = useCallback(async (): Promise<void> => {
     const sessionId = sessionIdRef.current;
     const responseKey = responseKeyRef.current;
@@ -4311,6 +4355,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
     saveInputSignals,
     reportLivePosition,
     setHandRaised,
+    setProfileBlocked,
     startAttemptClock,
     submitPart,
     resumePart,

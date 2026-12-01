@@ -37,6 +37,8 @@ import {
   generateHelpDetails,
 } from './helpItemAi';
 
+import { HelpItemFreshservice } from './HelpItemFreshservice';
+
 const TourHealthPanel = lazy(() => import('./TourHealthPanel'));
 
 const INTERNAL_TOOL_TYPES: ReadonlySet<InternalToolType> = new Set([
@@ -94,6 +96,8 @@ interface HelpItemDetailProps {
   audiences: readonly HelpAudience[];
   /** Generate with AI is on for this admin. */
   canGenerate?: boolean;
+  /** Live tours can go to FreshService for this admin. */
+  canFreshservice?: boolean;
   onBack: () => void;
   onPatch: (patch: HelpItemFieldPatch) => Promise<void>;
   onScopeChange: (orgId: string | null) => Promise<void>;
@@ -117,6 +121,7 @@ export const HelpItemDetail: React.FC<HelpItemDetailProps> = ({
   scopeOptions,
   audiences,
   canGenerate = false,
+  canFreshservice = false,
   onBack,
   onPatch,
   onScopeChange,
@@ -497,6 +502,9 @@ export const HelpItemDetail: React.FC<HelpItemDetailProps> = ({
           </Btn>
         )}
         {canWrite && publishControl}
+        {canWrite && canFreshservice && isTour && item.setId && (
+          <HelpItemFreshservice setId={item.setId} />
+        )}
         {canWrite && (
           <Btn
             variant="ghost"

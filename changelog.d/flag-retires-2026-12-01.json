@@ -1,0 +1,65 @@
+{
+  "entries": [
+    {
+      "version": "2026.12.01.1",
+      "date": "2026-12-01",
+      "title": "Random numbers, student schedules and clearer assigning",
+      "overview": [
+        {
+          "type": "feature",
+          "subtitle": "Quiz",
+          "items": [
+            {
+              "text": "Fill in the Blank questions can use random numbers. Each student gets their own numbers and is graded on them."
+            },
+            {
+              "text": "A question's modified version can use its own passage or image. Students in a modified-questions group see that version."
+            },
+            {
+              "text": "Schedule one student for later from their row in the quiz monitor. That student can start only at their own time."
+            }
+          ]
+        },
+        {
+          "type": "improvement",
+          "subtitle": "Assignments",
+          "items": [
+            {
+              "text": "An assignment given to a few students names them on its Assigned row. The row shows how many of them submitted."
+            },
+            {
+              "text": "A class that already has an assignment open is locked when you assign it again. You can add new classes to the open assignment instead."
+            },
+            {
+              "text": "Give one student their own open and close times in Modifications. The rest of the class keeps the class times."
+            },
+            {
+              "text": "Student work is submitted when a quiz, video activity or Guided Learning activity ends. This works even if you close your tab right away."
+            }
+          ]
+        }
+      ],
+      "details": []
+    }
+  ],
+  "widgetNotes": [
+    {
+      "id": "quiz-random-numbers-2026-12-01",
+      "widget": "quiz",
+      "date": "2026-12-01",
+      "text": "Fill in the Blank questions can use random numbers. Each student gets their own numbers and is graded on them."
+    },
+    {
+      "id": "quiz-modified-stimuli-2026-12-01",
+      "widget": "quiz",
+      "date": "2026-12-01",
+      "text": "A question's modified version can use its own passage or image. Students in a modified-questions group see that version."
+    },
+    {
+      "id": "quiz-student-schedule-2026-12-01",
+      "widget": "quiz",
+      "date": "2026-12-01",
+      "text": "Schedule one student for later from their row in the quiz monitor. That student can start only at their own time."
+    }
+  ]
+}

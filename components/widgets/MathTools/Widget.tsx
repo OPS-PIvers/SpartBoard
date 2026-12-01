@@ -122,10 +122,18 @@ export const MathToolsWidget: React.FC<{ widget: WidgetData }> = ({
           gap: 'min(8px, 2cqmin)',
         }}
       >
-        <span style={{ fontSize: 'min(18px, 6cqmin)' }}>🧮</span>
+        <span
+          style={{
+            fontSize: 'calc(min(18px, 6cqmin) * var(--widget-text-scale, 1))',
+          }}
+        >
+          🧮
+        </span>
         <span
           className="font-black uppercase tracking-widest text-brand-blue-dark"
-          style={{ fontSize: 'min(11px, 4cqmin)' }}
+          style={{
+            fontSize: 'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           Math Tools
         </span>
@@ -138,7 +146,9 @@ export const MathToolsWidget: React.FC<{ widget: WidgetData }> = ({
         >
           <span
             className="text-brand-blue-primary font-bold uppercase tracking-wider"
-            style={{ fontSize: 'min(8px, 3cqmin)' }}
+            style={{
+              fontSize: 'calc(min(8px, 3cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             Grade
           </span>
@@ -150,7 +160,8 @@ export const MathToolsWidget: React.FC<{ widget: WidgetData }> = ({
             }
             className="bg-transparent text-brand-blue-dark font-black outline-hidden cursor-pointer appearance-none text-right"
             style={{
-              fontSize: 'min(10px, 3.5cqmin)',
+              fontSize:
+                'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
               paddingRight: 'min(8px, 2cqmin)',
               backgroundImage:
                 'url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%231d2a5d%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E")',
@@ -189,7 +200,8 @@ export const MathToolsWidget: React.FC<{ widget: WidgetData }> = ({
             }`}
             style={{
               padding: 'min(6px, 1.2cqmin) min(12px, 2.5cqmin)',
-              fontSize: 'min(10px, 3.8cqmin)',
+              fontSize:
+                'calc(min(10px, 3.8cqmin) * var(--widget-text-scale, 1))',
               marginBottom: '-1px', // Cover bottom border
               boxShadow:
                 activeTab === s.id ? '0 -2px 10px rgba(0,0,0,0.02)' : 'none',
@@ -215,7 +227,8 @@ export const MathToolsWidget: React.FC<{ widget: WidgetData }> = ({
           <div
             className="flex items-center text-slate-400 font-medium shrink-0"
             style={{
-              fontSize: 'min(9px, 3.2cqmin)',
+              fontSize:
+                'calc(min(9px, 3.2cqmin) * var(--widget-text-scale, 1))',
               marginBottom: 'min(12px, 2.5cqmin)',
               gap: 'min(8px, 1.8cqmin)',
             }}
@@ -232,12 +245,21 @@ export const MathToolsWidget: React.FC<{ widget: WidgetData }> = ({
               className="flex flex-col items-center justify-center text-slate-400 flex-1 min-h-0"
               style={{ gap: 'min(8px, 1.5cqmin)' }}
             >
-              <span style={{ fontSize: 'min(32px, 10cqmin)', opacity: 0.5 }}>
+              <span
+                style={{
+                  fontSize:
+                    'calc(min(32px, 10cqmin) * var(--widget-text-scale, 1))',
+                  opacity: 0.5,
+                }}
+              >
                 🔍
               </span>
               <span
                 className="font-bold text-center"
-                style={{ fontSize: 'min(11px, 4cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 No tools match &quot;
                 {gradeFilter === 'all' ? 'All' : GRADE_LABELS[gradeFilter]}
@@ -279,7 +301,10 @@ export const MathToolsWidget: React.FC<{ widget: WidgetData }> = ({
                 >
                   <span
                     className="group-hover:scale-125 transition-transform duration-300 leading-none drop-shadow-xs"
-                    style={{ fontSize: 'min(36px, 12cqmin)' }}
+                    style={{
+                      fontSize:
+                        'calc(min(36px, 12cqmin) * var(--widget-text-scale, 1))',
+                    }}
                   >
                     {tool.emoji}
                   </span>
@@ -289,7 +314,10 @@ export const MathToolsWidget: React.FC<{ widget: WidgetData }> = ({
                         ? 'text-slate-600 group-hover:text-brand-blue-dark'
                         : 'text-slate-600 group-hover:text-brand-blue-dark'
                     }`}
-                    style={{ fontSize: 'min(10px, 3.8cqmin)' }}
+                    style={{
+                      fontSize:
+                        'calc(min(10px, 3.8cqmin) * var(--widget-text-scale, 1))',
+                    }}
                   >
                     {tool.label}
                   </span>
@@ -319,7 +347,8 @@ export const MathToolsWidget: React.FC<{ widget: WidgetData }> = ({
                     >
                       <span
                         style={{
-                          fontSize: 'min(28px, 9cqmin)',
+                          fontSize:
+                            'calc(min(28px, 9cqmin) * var(--widget-text-scale, 1))',
                           lineHeight: 1,
                           filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.1))',
                         }}
@@ -329,7 +358,8 @@ export const MathToolsWidget: React.FC<{ widget: WidgetData }> = ({
                       <span
                         className="font-black text-slate-700 uppercase tracking-wider text-center"
                         style={{
-                          fontSize: 'min(10px, 3.5cqmin)',
+                          fontSize:
+                            'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
                           marginTop: 'min(6px, 1.5cqmin)',
                         }}
                       >
@@ -357,7 +387,8 @@ export const MathToolsWidget: React.FC<{ widget: WidgetData }> = ({
                           title={item.description ?? item.label}
                           className="flex flex-col items-center justify-center bg-white border border-slate-200 rounded-xl font-black text-slate-600 hover:bg-brand-blue-lighter hover:border-brand-blue-light hover:text-brand-blue-dark transition-all active:scale-95 shadow-xs hover:shadow-sm"
                           style={{
-                            fontSize: 'min(9px, 3.3cqmin)',
+                            fontSize:
+                              'calc(min(9px, 3.3cqmin) * var(--widget-text-scale, 1))',
                             padding: 'min(8px, 1.5cqmin) min(4px, 1cqmin)',
                             gap: 'min(6px, 1.5cqmin)',
                             aspectRatio: '1',
@@ -366,7 +397,8 @@ export const MathToolsWidget: React.FC<{ widget: WidgetData }> = ({
                           {item.emoji && (
                             <span
                               style={{
-                                fontSize: 'min(20px, 7cqmin)',
+                                fontSize:
+                                  'calc(min(20px, 7cqmin) * var(--widget-text-scale, 1))',
                                 lineHeight: 1,
                               }}
                             >

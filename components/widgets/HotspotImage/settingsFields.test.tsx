@@ -6,7 +6,6 @@ import type { HotspotImageConfig, WidgetData } from '@/types';
 const mockUploadHotspotImage =
   vi.fn<(uid: string, file: File) => Promise<string>>();
 const mockDeleteFile = vi.fn();
-const flags = { unified: true };
 
 vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({
@@ -43,8 +42,7 @@ const makeCtx = (config: Partial<HotspotImageConfig>, updateConfig = vi.fn()) =>
   ({
     config,
     widget,
-    canAccessFeature: (id: string) =>
-      id === 'unified-image-picker' && flags.unified,
+    canAccessFeature: () => false,
     t: (key: string) => key.replace('widgetSettings.hotspot-image.', ''),
     surface: 'drawer',
     updateConfig,
@@ -58,22 +56,11 @@ const fileInput = (container: HTMLElement) =>
   ) as HTMLInputElement;
 
 beforeEach(() => {
-  flags.unified = true;
   mockUploadHotspotImage.mockReset();
   mockDeleteFile.mockReset();
 });
 
 describe('Hotspot Image base image field', () => {
-  it('keeps the old upload button with the flag off', () => {
-    flags.unified = false;
-    render(<HotspotImageBaseField ctx={makeCtx({})} />);
-    expect(screen.getByRole('button', { name: 'uploadImage' })).toHaveAttribute(
-      'data-tour',
-      'widget-settings.hotspot-image.upload'
-    );
-    expect(screen.queryByRole('button', { name: /Google Drive/ })).toBeNull();
-  });
-
   it('shows the shared picker and keeps the upload tour anchor', () => {
     render(<HotspotImageBaseField ctx={makeCtx({})} />);
     const upload = screen.getByRole('button', { name: /Upload/ });

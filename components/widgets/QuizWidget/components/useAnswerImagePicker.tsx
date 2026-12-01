@@ -1,6 +1,5 @@
 import React from 'react';
 import { pastedImage } from '@/utils/quizAnswerImages';
-import { useUnifiedImagePicker } from '@/components/common/imagePicker/useUnifiedImagePicker';
 
 export type UploadAnswerImage = (file: File) => Promise<string | null>;
 
@@ -9,7 +8,6 @@ export function useAnswerImagePicker(
   upload: UploadAnswerImage | undefined,
   onUploaded: (key: string, url: string) => void
 ) {
-  const unified = useUnifiedImagePicker();
   const [uploadingKey, setUploadingKey] = React.useState<string | null>(null);
   const inputRef = React.useRef<HTMLInputElement>(null);
   const pickKeyRef = React.useRef<string | null>(null);
@@ -50,10 +48,9 @@ export function useAnswerImagePicker(
   };
 
   /** The shared picker's upload for one answer; the queue saves the picture itself. */
-  const uploadFor =
-    upload && unified
-      ? (key: string) => (file: File) => send(key, file)
-      : undefined;
+  const uploadFor = upload
+    ? (key: string) => (file: File) => send(key, file)
+    : undefined;
 
   const pick = (key: string) => {
     pickKeyRef.current = key;

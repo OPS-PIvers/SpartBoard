@@ -1,6 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Upload, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { tourAttr } from '@/config/tourAnchors';
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';
 import { useDriveReconnected } from '@/hooks/useDriveReconnected';
@@ -31,9 +31,7 @@ export const BackgroundsUploadsPanel: React.FC<
     favoriteBackgrounds,
     toggleFavoriteBackground,
     recordRecentBackground,
-    canAccessFeature,
   } = useAuth();
-  const unifiedPicker = canAccessFeature('unified-image-picker');
 
   /**
    * Apply an upload and record it as a recent. Fire-and-forget on the
@@ -49,9 +47,7 @@ export const BackgroundsUploadsPanel: React.FC<
 
   const [userUploads, setUserUploads] = useState<string[]>([]);
   const [loadingUploads, setLoadingUploads] = useState(false);
-  const [uploading, setUploading] = useState(false);
   const [hasFetchedDrive, setHasFetchedDrive] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!isInitialized || hasFetchedDrive) return;
@@ -79,48 +75,6 @@ export const BackgroundsUploadsPanel: React.FC<
   }, [isInitialized, hasFetchedDrive, getUserBackgroundsFromDrive, addToast]);
 
   useDriveReconnected(() => setHasFetchedDrive(false));
-
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    // Outer try/finally always clears the file input, even when a validation
-    // early-return fires (oversize file or Drive not initialized). Without
-    // this, the input keeps the last selection and the user can't re-pick
-    // the same file after dismissing an error toast — selecting the same
-    // path doesn't fire a `change` event.
-    try {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      if (file.size > MAX_BYTES) {
-        addToast('Image too large (Max 5MB)', 'error');
-        return;
-      }
-      if (!isInitialized) {
-        addToast(
-          'Google Drive is not connected. Please sign in again.',
-          'error'
-        );
-        return;
-      }
-      setUploading(true);
-      try {
-        const downloadURL = await uploadBackgroundToDrive(file);
-        applyUpload(downloadURL);
-        setUserUploads((prev) => [downloadURL, ...prev]);
-        addToast('Custom background saved to your Drive', 'success');
-      } catch (err) {
-        logError('BackgroundsUploadsPanel.handleFileUpload', err);
-        addToast(
-          t('backgrounds.uploadFailed', {
-            defaultValue: 'Upload failed. Check your connection and try again.',
-          }),
-          'error'
-        );
-      } finally {
-        setUploading(false);
-      }
-    } finally {
-      if (fileInputRef.current) fileInputRef.current.value = '';
-    }
-  };
 
   // The picker shows its own errors; a saved file also joins the uploads grid.
   const uploadToDrive = async (file: File): Promise<string> => {
@@ -154,67 +108,23 @@ export const BackgroundsUploadsPanel: React.FC<
 
   return (
     <div className="flex flex-col gap-4 p-4">
-      {unifiedPicker ? (
-        <div>
-          <ImagePicker
-            upload={uploadToDrive}
-            onChange={applyUpload}
-            maxBytes={MAX_BYTES}
-            disabled={!isInitialized}
-            tourScope={{ type: 'backgrounds', field: 'upload' }}
-            tourOverrides={{ upload: tourAttr('backgrounds.upload') }}
-          />
-          {!isInitialized && (
-            <p className="text-xxs text-slate-400 mt-2 text-center">
-              {t('backgrounds.driveNotConnected', {
-                defaultValue: 'Google Drive must be connected to upload.',
-              })}
-            </p>
-          )}
-        </div>
-      ) : (
-        <div>
-          {/* no-tour-anchor: hidden file input, the Upload button opens it */}
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            onChange={handleFileUpload}
-            className="hidden"
-          />
-          <button
-            {...tourAttr('backgrounds.upload')}
-            type="button"
-            aria-label={t('backgrounds.uploadCta', {
-              defaultValue: 'Upload an image (max 5MB)',
+      <div>
+        <ImagePicker
+          upload={uploadToDrive}
+          onChange={applyUpload}
+          maxBytes={MAX_BYTES}
+          disabled={!isInitialized}
+          tourScope={{ type: 'backgrounds', field: 'upload' }}
+          tourOverrides={{ upload: tourAttr('backgrounds.upload') }}
+        />
+        {!isInitialized && (
+          <p className="text-xxs text-slate-400 mt-2 text-center">
+            {t('backgrounds.driveNotConnected', {
+              defaultValue: 'Google Drive must be connected to upload.',
             })}
-            onClick={() => fileInputRef.current?.click()}
-            disabled={uploading || !isInitialized}
-            className="w-full flex items-center justify-center gap-2 p-3 bg-brand-blue-primary text-white rounded-lg font-bold text-sm hover:bg-brand-blue-dark transition-colors disabled:opacity-50"
-          >
-            {uploading ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                {t('backgrounds.uploading', { defaultValue: 'Uploading…' })}
-              </>
-            ) : (
-              <>
-                <Upload className="w-4 h-4" />
-                {t('backgrounds.uploadCta', {
-                  defaultValue: 'Upload an image (max 5MB)',
-                })}
-              </>
-            )}
-          </button>
-          {!isInitialized && (
-            <p className="text-xxs text-slate-400 mt-2 text-center">
-              {t('backgrounds.driveNotConnected', {
-                defaultValue: 'Google Drive must be connected to upload.',
-              })}
-            </p>
-          )}
-        </div>
-      )}
+          </p>
+        )}
+      </div>
 
       {loadingUploads ? (
         <div className="flex items-center justify-center py-8 text-slate-400 text-sm">

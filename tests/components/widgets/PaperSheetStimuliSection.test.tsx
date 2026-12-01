@@ -6,11 +6,18 @@
 
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 
 import { PaperSheetStimuliSection } from '@/components/widgets/QuizWidget/components/PaperSheetStimuliSection';
 import type { PaperSheetStimulus, QuizStimulus } from '@/types';
 import { MAX_STIMULI_PER_PAGE } from '@/utils/paperSheetStimulusLayout';
+
+vi.mock('@/hooks/useGooglePicker', () => ({
+  useGooglePicker: () => ({ openPicker: vi.fn(), isConnected: true }),
+}));
+vi.mock('@/hooks/useGoogleDrive', () => ({
+  useGoogleDrive: () => ({ getDriveFileAsBlob: vi.fn() }),
+}));
 
 const stim = (over: Partial<PaperSheetStimulus> = {}): PaperSheetStimulus => ({
   id: 'a',
@@ -29,9 +36,6 @@ const setup = (
   const onUploadFile = vi.fn<
     (file: File) => Promise<PaperSheetStimulus | null>
   >(() => Promise.resolve(stim({ id: 'new', label: 'Pasted' })));
-  const onPickFromDrive = vi.fn(() =>
-    Promise.resolve(stim({ id: 'picked', label: 'From Drive' }))
-  );
   const props: React.ComponentProps<typeof PaperSheetStimuliSection> = {
     stimuli: [],
     onChange,
@@ -40,12 +44,11 @@ const setup = (
     imageSrc: {},
     failed: [],
     onUploadFile,
-    onPickFromDrive,
     busy: false,
     ...over,
   };
   const view = render(<PaperSheetStimuliSection {...props} />);
-  return { ...view, onChange, onUploadFile, onPickFromDrive };
+  return { ...view, onChange, onUploadFile };
 };
 
 const expand = () =>
@@ -53,32 +56,22 @@ const expand = () =>
     screen.getByRole('button', { name: /Add to the response sheet/ })
   );
 
+const uploadAnchor = () =>
+  document.querySelector('[data-tour="quiz-print.sheet-stimuli-upload"]');
+
 describe('PaperSheetStimuliSection', () => {
   it('stays out of the way until a teacher opens it', () => {
     setup();
     expect(screen.getByText('Nothing yet')).toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: 'From Drive' })
-    ).not.toBeInTheDocument();
+    expect(uploadAnchor()).toBeNull();
     expand();
-    expect(
-      screen.getByRole('button', { name: 'Upload or PDF' })
-    ).toBeInTheDocument();
+    expect(uploadAnchor()).not.toBeNull();
   });
 
   it('opens already expanded when the quiz has stimuli on it', () => {
     setup({ stimuli: [stim()] });
-    expect(
-      screen.getByRole('button', { name: 'Upload or PDF' })
-    ).toBeInTheDocument();
+    expect(uploadAnchor()).not.toBeNull();
     expect(screen.getByText('1 item')).toBeInTheDocument();
-  });
-
-  it('appends what the Drive picker returns', async () => {
-    const { onChange } = setup({ stimuli: [stim()] });
-    fireEvent.click(screen.getByRole('button', { name: 'From Drive' }));
-    await waitFor(() => expect(onChange).toHaveBeenCalled());
-    expect(onChange.mock.calls[0][0].map((s) => s.id)).toEqual(['a', 'picked']);
   });
 
   it('copies a quiz stimulus rather than re-uploading it', () => {
@@ -313,29 +306,6 @@ describe('PaperSheetStimuliSection', () => {
     expect(screen.queryByText(/only visible to you/)).toBeNull();
   });
 
-  it('adds a pasted image, and leaves a paste into a caption alone', async () => {
-    const file = new File(['x'], 'pasted.png', { type: 'image/png' });
-    const { onChange, onUploadFile } = setup({ stimuli: [stim()] });
-
-    const caption = screen.getByLabelText('Caption for Unit 3 graph');
-    const intoCaption = new Event('paste', { bubbles: true, cancelable: true });
-    Object.defineProperty(intoCaption, 'clipboardData', {
-      value: { files: [file] },
-    });
-    caption.dispatchEvent(intoCaption);
-    expect(onUploadFile).not.toHaveBeenCalled();
-
-    const intoPage = new Event('paste', { bubbles: true, cancelable: true });
-    Object.defineProperty(intoPage, 'clipboardData', {
-      value: { files: [file] },
-    });
-    window.dispatchEvent(intoPage);
-    await waitFor(() => expect(onChange).toHaveBeenCalled());
-    expect(onUploadFile).toHaveBeenCalledWith(file);
-    expect(intoPage.defaultPrevented).toBe(true);
-    expect(onChange.mock.calls[0][0].map((s) => s.id)).toEqual(['a', 'new']);
-  });
-
   it('does not listen for a paste while it is collapsed', () => {
     const { onUploadFile } = setup();
     const event = new Event('paste', { bubbles: true, cancelable: true });
@@ -344,13 +314,5 @@ describe('PaperSheetStimuliSection', () => {
     });
     window.dispatchEvent(event);
     expect(onUploadFile).not.toHaveBeenCalled();
-  });
-
-  it('locks the source buttons while an upload is in flight', () => {
-    setup({ stimuli: [stim()], busy: true });
-    expect(
-      screen.getByRole('button', { name: 'Upload or PDF' })
-    ).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'From Drive' })).toBeDisabled();
   });
 });

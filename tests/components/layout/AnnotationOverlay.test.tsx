@@ -77,6 +77,7 @@ vi.mock('@/utils/localDate', async (importOriginal) => {
 // The image-insertion hook does its own I/O; stub it so the overlay mounts
 // cleanly without needing a Firebase auth user or storage upload pipeline.
 vi.mock('@/components/widgets/DrawingWidget/useImageInsertion', () => ({
+  INSERT_MAX_BYTES: 10 * 1024 * 1024,
   useImageInsertion: () => ({
     openPicker: vi.fn(),
     fileInputProps: {

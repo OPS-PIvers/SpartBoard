@@ -18,7 +18,6 @@ import type { RecordedWebStep } from './recorderProtocol';
 
 const auth = vi.hoisted(() => ({
   connector: true,
-  picker: false,
   onSaved: null as ((set: GuidedLearningSet) => void) | null,
 }));
 const storage = vi.hoisted(() => ({
@@ -72,8 +71,7 @@ vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({
     user: { uid: 'admin-1' },
     isAdmin: true,
-    canAccessFeature: (id: string) =>
-      id === 'unified-image-picker' ? auth.picker : auth.connector,
+    canAccessFeature: () => auth.connector,
   }),
 }));
 const ext = vi.hoisted(() => ({
@@ -272,7 +270,6 @@ beforeEach(() => {
   rec.link = 'off';
   rec.onStep = null;
   auth.connector = true;
-  auth.picker = false;
   auth.onSaved = null;
 });
 
@@ -1947,26 +1944,7 @@ describe('WebTourEditor picture tools (E5)', () => {
     open.mockRestore();
   });
 
-  it('replaces the picture with an uploaded file, which has no ring place', async () => {
-    renderEditor(checked(captured(tour('Biology 7'))));
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'Select picture' })
-    );
-    const file = new File(['x'], 'shot.png', { type: 'image/png' });
-    fireEvent.change(screen.getByTestId('web-picture-replace-file'), {
-      target: { files: [file] },
-    });
-    await waitFor(() =>
-      expect(savedPicture()).toEqual({
-        path: 'web_tour_pictures/t1/up1.jpg',
-        w: 300,
-        h: 200,
-      })
-    );
-  });
-
-  it('replaces the picture through the shared image picker when it is on', async () => {
-    auth.picker = true;
+  it('replaces the picture through the shared image picker', async () => {
     renderEditor(checked(captured(tour('Biology 7'))));
     fireEvent.click(
       await screen.findByRole('button', { name: 'Select picture' })

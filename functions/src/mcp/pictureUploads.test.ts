@@ -4,7 +4,6 @@ import type { Firestore } from 'firebase-admin/firestore';
 
 const h = vi.hoisted(() => ({
   docs: new Map<string, Record<string, unknown>>(),
-  granted: true,
   deactivated: false,
   uploads: [] as { name: string; type: string; bytes: number }[],
   copies: [] as { folder: string; source: string }[],
@@ -12,9 +11,6 @@ const h = vi.hoisted(() => ({
   failCopy: '',
 }));
 
-vi.mock('../featureGrant', () => ({
-  isGlobalFeatureGranted: () => Promise.resolve(h.granted),
-}));
 vi.mock('./eligibility', () => ({
   isDeactivatedOperatorMember: () => Promise.resolve(h.deactivated),
 }));
@@ -109,7 +105,6 @@ beforeEach(() => {
   h.copies = [];
   h.trashed = [];
   h.failCopy = '';
-  h.granted = true;
   h.deactivated = false;
   h.docs.set('users/u1/mcp_grants/g1', {});
 });
@@ -128,11 +123,6 @@ describe('picture upload tickets', () => {
         h.docs.get(ticketPath(out.ticket))?.expireAt as { toMillis(): number }
       ).toMillis()
     ).toBe(1000 + UPLOAD_TICKET_MS);
-  });
-
-  it('refuses a ticket when the flag is off', async () => {
-    h.granted = false;
-    await expect(issueUploadTicket(ctx)).rejects.toThrow(/not turned on/);
   });
 });
 
@@ -179,14 +169,9 @@ describe('savePictureUpload', () => {
     );
   });
 
-  it('refuses a disconnected grant or a flag turned off', async () => {
+  it('refuses a disconnected grant', async () => {
     const ticket = await start();
     h.docs.set('users/u1/mcp_grants/g1', { revokedAt: 5 });
-    expect((await savePictureUpload(db, { ticket, body: PNG }, 1)).status).toBe(
-      403
-    );
-    h.docs.set('users/u1/mcp_grants/g1', {});
-    h.granted = false;
     expect((await savePictureUpload(db, { ticket, body: PNG }, 1)).status).toBe(
       403
     );
@@ -283,11 +268,6 @@ describe('copyPicturesTo', () => {
         MAX_CARD_PICTURE_BYTES
       )
     ).rejects.toThrow(/over 5 MB/);
-    h.granted = false;
-    await expect(
-      copyPicturesTo(ctx, 'tok', 'X', ['picture:AAAAAAAAAAAAAAAA'])
-    ).rejects.toThrow(/not turned on/);
-    expect(h.copies).toHaveLength(0);
   });
 });
 
@@ -326,15 +306,6 @@ describe('applyCardPictures', () => {
     expect(h.copies).toEqual([{ folder: 'FlashcardImages', source: 'd1' }]);
     await discard();
     expect(h.trashed).toEqual(['copy-of-d1']);
-  });
-
-  it('ignores a clear when pictures are off', async () => {
-    h.granted = false;
-    const kept = 'https://lh3.googleusercontent.com/d/kept-file-id';
-    const cards = [{ termImageUrl: kept }];
-    await applyCardPictures(ctx, [{ term_picture: null }], cards);
-    expect(cards).toEqual([{ termImageUrl: kept }]);
-    h.granted = true;
   });
 
   it('copies nothing when no picture changes', async () => {

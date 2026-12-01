@@ -43,6 +43,7 @@ const widgetWith = (config: Partial<StationsConfig>): WidgetData =>
     z: 1,
     config: {
       rosterMode: 'class',
+      rosterId: 'roster-1',
       stations: [
         {
           id: 'st-a',
@@ -67,6 +68,7 @@ describe('Stations drop capacity', () => {
     vi.clearAllMocks();
     (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
       updateWidget,
+      updateDashboard: vi.fn(),
       addToast,
       rosters: [
         {
@@ -80,7 +82,7 @@ describe('Stations drop capacity', () => {
           ],
         },
       ],
-      activeRosterId: 'roster-1',
+      viewerRosterId: 'roster-1',
       activeDashboard: { widgets: [] },
     });
   });

@@ -100,7 +100,9 @@ export const VideoActivityLiveAggregate: React.FC<LiveAggregateProps> = ({
     return (
       <p
         className="font-bold text-slate-600"
-        style={{ fontSize: 'min(18px, 5cqmin)' }}
+        style={{
+          fontSize: 'calc(min(18px, 5cqmin) * var(--widget-text-scale, 1))',
+        }}
         data-testid="va-live-aggregate"
       >
         {count === 0
@@ -122,7 +124,9 @@ export const VideoActivityLiveAggregate: React.FC<LiveAggregateProps> = ({
     return (
       <p
         className="font-bold text-slate-600"
-        style={{ fontSize: 'min(18px, 5cqmin)' }}
+        style={{
+          fontSize: 'calc(min(18px, 5cqmin) * var(--widget-text-scale, 1))',
+        }}
         data-testid="va-live-aggregate"
       >
         No answers yet

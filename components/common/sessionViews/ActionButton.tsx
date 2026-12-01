@@ -59,7 +59,7 @@ export const ActionButton: React.FC<ActionButtonProps> = ({
     style={{
       paddingInline: labelHidden ? '0' : 'min(14px, 3cqmin)',
       paddingBlock: 'min(8px, 1.8cqmin)',
-      fontSize: 'min(14px, 4cqmin)',
+      fontSize: 'calc(min(14px, 4cqmin) * var(--widget-text-scale, 1))',
       minWidth: labelHidden ? 'min(36px, 10cqmin)' : undefined,
       height: labelHidden ? 'min(36px, 10cqmin)' : undefined,
     }}

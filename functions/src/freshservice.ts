@@ -14,6 +14,8 @@ type Firestore = admin.firestore.Firestore;
 type Token = { email?: string; [k: string]: unknown };
 
 export const FRESHSERVICE_FEATURE_ID = 'freshservice-sync';
+/** Live tours (Help Center) go to FreshService behind their own admin preview flag. */
+export const LIVE_TOUR_FRESHSERVICE_FEATURE_ID = 'live-tour-freshservice';
 /** Server-only docs (no rules match them): the site and folder, and each tour's article id. */
 export const FRESHSERVICE_CONFIG_DOC = 'freshservice/config';
 export const FRESHSERVICE_ARTICLES = 'freshservice_articles';
@@ -92,18 +94,28 @@ export interface FreshserviceCatalog {
   saved: ArticleOptions | null;
 }
 
+/** Which tours a request is for: web tours (the default) or Help Center live tours. */
+export type TourKind = 'web' | 'live';
+
 export type FreshserviceRequest =
   | { action: 'status' }
   | { action: 'save'; domain: string; folderId: string }
-  | { action: 'catalog'; setId: string }
-  | { action: 'createCategory'; name: string }
+  | { action: 'catalog'; setId: string; kind?: 'live' }
+  | { action: 'createCategory'; name: string; kind?: 'live' }
   | {
       action: 'createFolder';
       categoryId: string;
       name: string;
       visibility: FreshserviceVisibility;
+      kind?: 'live';
     }
-  | { action: 'send'; setId: string; html: string; options?: ArticleOptions };
+  | {
+      action: 'send';
+      setId: string;
+      html: string;
+      options?: ArticleOptions;
+      kind?: 'live';
+    };
 
 const bad = (msg: string) => new HttpsError('invalid-argument', msg);
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
@@ -151,6 +163,13 @@ function parseOptions(v: unknown): ArticleOptions | undefined {
   };
 }
 
+/** Only a live tour request carries its kind; anything but web or live is refused. */
+function kindOf(v: unknown): { kind?: 'live' } {
+  if (v === undefined || v === null || v === 'web') return {};
+  if (v === 'live') return { kind: 'live' };
+  throw bad('That tour kind is not valid.');
+}
+
 /** The request, checked; throws invalid-argument on anything else. */
 export function parseFreshserviceRequest(data: unknown): FreshserviceRequest {
   const d = (data && typeof data === 'object' ? data : {}) as Record<
@@ -171,10 +190,14 @@ export function parseFreshserviceRequest(data: unknown): FreshserviceRequest {
   if (d.action === 'catalog') {
     const setId = str(d.setId);
     if (!SET_ID_RE.test(setId)) throw bad('That tour id is not valid.');
-    return { action: 'catalog', setId };
+    return { action: 'catalog', setId, ...kindOf(d.kind) };
   }
   if (d.action === 'createCategory')
-    return { action: 'createCategory', name: parseName(d.name) };
+    return {
+      action: 'createCategory',
+      name: parseName(d.name),
+      ...kindOf(d.kind),
+    };
   if (d.action === 'createFolder') {
     const categoryId = str(d.categoryId);
     if (!FOLDER_RE.test(categoryId)) throw bad('Choose a category.');
@@ -185,6 +208,7 @@ export function parseFreshserviceRequest(data: unknown): FreshserviceRequest {
       categoryId,
       name: parseName(d.name),
       visibility: d.visibility,
+      ...kindOf(d.kind),
     };
   }
   if (d.action === 'send') {
@@ -200,6 +224,7 @@ export function parseFreshserviceRequest(data: unknown): FreshserviceRequest {
       setId,
       html: d.html,
       ...(options ? { options } : {}),
+      ...kindOf(d.kind),
     };
   }
   throw bad('Unknown action.');
@@ -208,14 +233,16 @@ export function parseFreshserviceRequest(data: unknown): FreshserviceRequest {
 export interface FreshserviceDeps {
   isAdmin: (token: Token) => Promise<boolean>;
   allowed: (token: Token, uid: string) => Promise<boolean>;
+  /** The live tour flag is on for this admin. */
+  allowedLive: (token: Token, uid: string) => Promise<boolean>;
   /** A listed tour author for whom the flag is on. */
   isAuthor: (token: Token) => Promise<boolean>;
   loadSite: () => Promise<FreshserviceSite | null>;
   saveSite: (site: FreshserviceSite, by: string) => Promise<void>;
   /** The key from Secret Manager; null when the secret or its access grant isn't set up. */
   loadApiKey: () => Promise<string | null>;
-  /** The published copy's title when it is a published web tour; null otherwise. */
-  publishedTitle: (setId: string) => Promise<string | null>;
+  /** The published copy's title when it is a published tour of this kind; null otherwise. */
+  publishedTitle: (setId: string, kind: TourKind) => Promise<string | null>;
   article: (setId: string) => Promise<ArticleRecord | null>;
   saveArticle: (
     setId: string,
@@ -448,11 +475,12 @@ export async function sendArticle(
   html: string,
   by: string,
   deps: FreshserviceDeps,
-  options?: ArticleOptions
+  options?: ArticleOptions,
+  kind: TourKind = 'web'
 ): Promise<{ sent: true; articleId: number } | { sent: false }> {
   const config = await loadConfig(deps);
   if (!config) return { sent: false };
-  const title = await deps.publishedTitle(setId);
+  const title = await deps.publishedTitle(setId, kind);
   if (title === null)
     throw new HttpsError(
       'failed-precondition',
@@ -466,7 +494,7 @@ export async function sendArticle(
   const tags = options?.tags ?? record?.tags;
   const keywords = options?.keywords ?? record?.keywords;
   const fields = {
-    title: title.slice(0, 250) || 'Web tour',
+    title: title.slice(0, 250) || (kind === 'live' ? 'Live tour' : 'Web tour'),
     description: html,
     folder_id: Number(folderId),
     ...(tags ? { tags } : {}),
@@ -523,10 +551,13 @@ export async function runFreshservice(
   | { sent: boolean; articleId?: number }
 > {
   const isAdmin = await deps.isAdmin(token);
-  // A tour author sends and files articles; the saved site and folder stay with admins (WEB_TOUR_AUTHORS.md B5).
-  const ok = isAdmin
-    ? await deps.allowed(token, uid)
-    : await deps.isAuthor(token);
+  const live = 'kind' in req && req.kind === 'live';
+  // A tour author sends and files web tour articles; live tours and the saved site and folder stay with admins (WEB_TOUR_AUTHORS.md B5).
+  const ok = live
+    ? isAdmin && (await deps.allowedLive(token, uid))
+    : isAdmin
+      ? await deps.allowed(token, uid)
+      : await deps.isAuthor(token);
   if (!ok)
     throw new HttpsError(
       'permission-denied',
@@ -549,7 +580,14 @@ export async function runFreshservice(
     if (req.action === 'catalog') return await loadCatalog(req.setId, deps);
     if (req.action === 'createCategory' || req.action === 'createFolder')
       return await createPlace(req, deps);
-    return await sendArticle(req.setId, req.html, by, deps, req.options);
+    return await sendArticle(
+      req.setId,
+      req.html,
+      by,
+      deps,
+      req.options,
+      live ? 'live' : 'web'
+    );
   } catch (error) {
     if (error instanceof HttpsError) throw error;
     console.error('[freshserviceV1] failed:', safeErr(error));
@@ -614,6 +652,15 @@ function defaultDeps(db: Firestore): FreshserviceDeps {
         uid
       );
     },
+    allowedLive: async (token, uid) => {
+      const { isGlobalFeatureGranted } = await import('./featureGrant');
+      return isGlobalFeatureGranted(
+        db,
+        LIVE_TOUR_FRESHSERVICE_FEATURE_ID,
+        token.email ?? null,
+        uid
+      );
+    },
     loadSite: async () => {
       const d = (await db.doc(FRESHSERVICE_CONFIG_DOC).get()).data();
       return d ? { domain: str(d.domain), folderId: str(d.folderId) } : null;
@@ -624,9 +671,13 @@ function defaultDeps(db: Firestore): FreshserviceDeps {
         .set({ ...site, updatedBy: by, updatedAt: Date.now() });
     },
     loadApiKey: () => loadApiKeyFromSecretManager(Date.now()),
-    publishedTitle: async (setId) => {
+    publishedTitle: async (setId, kind) => {
       const snap = await db.collection(GL_TOURS_COLLECTION).doc(setId).get();
-      if (!snap.exists || snap.get('surface') !== 'web') return null;
+      if (!snap.exists) return null;
+      const web = snap.get('surface') === 'web';
+      // A live tour's snapshot is in tour mode; a web tour never counts as one.
+      if (kind === 'live' ? web || snap.get('set.mode') !== 'tour' : !web)
+        return null;
       return str(snap.get('set.title'));
     },
     article: async (setId) => {

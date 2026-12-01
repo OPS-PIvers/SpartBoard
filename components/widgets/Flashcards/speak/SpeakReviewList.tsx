@@ -12,7 +12,9 @@ interface SpeakReviewListProps {
   onConfirm: (cardId: string) => void;
 }
 
-const TEXT_STYLE = { fontSize: 'min(12px, 3.8cqmin)' };
+const TEXT_STYLE = {
+  fontSize: 'calc(min(12px, 3.8cqmin) * var(--widget-text-scale, 1))',
+};
 
 export const SpeakReviewList: React.FC<SpeakReviewListProps> = ({
   cards,
@@ -32,7 +34,10 @@ export const SpeakReviewList: React.FC<SpeakReviewListProps> = ({
     >
       <h3
         className="flex items-center font-black text-amber-800"
-        style={{ gap: 'min(6px, 1.5cqmin)', fontSize: 'min(13px, 4cqmin)' }}
+        style={{
+          gap: 'min(6px, 1.5cqmin)',
+          fontSize: 'calc(min(13px, 4cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         <AlertTriangle
           aria-hidden="true"

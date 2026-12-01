@@ -117,8 +117,7 @@ describe('ClassLinkImportDialog', () => {
     subject: 'English',
   };
 
-  it('shows a short name above the full ClassLink name and imports it when the flag is on', async () => {
-    featureOn.add('classlink-clean-names');
+  it('shows a short name above the full ClassLink name and imports it', async () => {
     getRosters.mockResolvedValue({
       classes: [sisClass],
       studentsByClass: { c2: [] },
@@ -134,24 +133,5 @@ describe('ClassLinkImportDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: /import/i }));
     await waitFor(() => expect(addRoster).toHaveBeenCalled());
     expect(addRoster.mock.calls[0][0]).toBe('English I A (P2)');
-  });
-
-  it('keeps the full ClassLink name when the flag is off', async () => {
-    getRosters.mockResolvedValue({
-      classes: [sisClass],
-      studentsByClass: { c2: [] },
-    });
-    getDocs.mockResolvedValue({ docs: [] });
-
-    render(
-      <ClassLinkImportDialog isOpen mode={{ kind: 'new' }} onClose={vi.fn()} />
-    );
-
-    fireEvent.click(await screen.findByRole('button', { name: /import/i }));
-    await waitFor(() => expect(addRoster).toHaveBeenCalled());
-    expect(addRoster.mock.calls[0][0]).toBe(
-      `English - ${sisClass.title} (18119)`
-    );
-    expect(screen.queryByText('English I A (P2)')).not.toBeInTheDocument();
   });
 });

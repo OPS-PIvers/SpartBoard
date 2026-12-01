@@ -22,7 +22,7 @@ export interface RubricPrintDocument {
   body: string;
 }
 
-const pts = (n: number) => `${n} pt${n === 1 ? '' : 's'}`;
+const pts = (n: number) => `${escapeHtml(String(n))} pt${n === 1 ? '' : 's'}`;
 
 const text = (value: string | undefined): string =>
   escapeHtml((value ?? '').trim());

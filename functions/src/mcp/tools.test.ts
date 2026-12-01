@@ -16,7 +16,6 @@ import {
 } from '../pronunciation/fitSpeakToDoc';
 
 const mocks = vi.hoisted(() => ({
-  picturesOn: vi.fn(),
   writingOn: vi.fn(),
   speakGranted: vi.fn(() => Promise.resolve(false)),
   compute: vi.fn(),
@@ -66,7 +65,6 @@ vi.mock('./writingTools', async (importOriginal) => ({
 }));
 vi.mock('./pictureUploads', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./pictureUploads')>()),
-  picturesOn: mocks.picturesOn,
 }));
 vi.mock('../featureGrant', () => ({
   isGlobalFeatureGranted: mocks.speakGranted,
@@ -252,13 +250,13 @@ describe('get_my_account', () => {
 
   it('lists the base content types when no extra feature is on', async () => {
     const res = await (await connect(fakeDb().db))('get_my_account');
-    expect(res.content_types).not.toContain('guided_learning');
+    expect(res.content_types).toContain('guided_learning');
     expect(res.content_types).toContain('boards');
     expect(res.content_types).not.toContain('live_tours');
     expect(res.daily_board_change_limit).toBe(500);
   });
 
-  it('adds Guided Learning, boards, meeting notes and tours when they are on', async () => {
+  it('adds meeting notes and tours when they are on', async () => {
     mocks.speakGranted.mockResolvedValue(true);
     mocks.isAdmin.mockResolvedValue(true);
     const res = await (await connect(fakeDb().db))('get_my_account');
@@ -1357,7 +1355,6 @@ describe('hiddenToolsFor', () => {
   it('hides admin-only and results-only tools from a plain teacher', async () => {
     mocks.isAdmin.mockResolvedValue(false);
     mocks.resultsOn.mockResolvedValue(false);
-    mocks.picturesOn.mockResolvedValue(false);
     mocks.writingOn.mockResolvedValue(false);
     const hidden = await hiddenToolsFor(ctxFor(fakeDb().db));
     expect([...hidden].sort()).toEqual([
@@ -1369,10 +1366,8 @@ describe('hiddenToolsFor', () => {
       'get_web_tour',
       'get_web_tour_step_picture',
       'get_writing_assignment',
-      'list_uploaded_pictures',
       'list_web_tours',
       'list_writing_assignments',
-      'start_picture_upload',
       'update_web_tour_settings',
       'update_web_tour_steps',
       'update_web_tour_text',
@@ -1383,7 +1378,6 @@ describe('hiddenToolsFor', () => {
   it('shows admin tools to admins and results tools when results are on', async () => {
     mocks.isAdmin.mockResolvedValue(true);
     mocks.resultsOn.mockResolvedValue(true);
-    mocks.picturesOn.mockResolvedValue(true);
     mocks.writingOn.mockResolvedValue(true);
     expect((await hiddenToolsFor(ctxFor(fakeDb().db))).size).toBe(0);
   });
@@ -1391,13 +1385,11 @@ describe('hiddenToolsFor', () => {
   it('fails closed when either check throws', async () => {
     mocks.isAdmin.mockRejectedValue(new Error('boom'));
     mocks.resultsOn.mockRejectedValue(new Error('boom'));
-    mocks.picturesOn.mockRejectedValue(new Error('boom'));
     mocks.writingOn.mockRejectedValue(new Error('boom'));
     const hidden = await hiddenToolsFor(ctxFor(fakeDb().db));
     expect(hidden.has('create_live_tour')).toBe(true);
     expect(hidden.has('get_mini_app_results_summary')).toBe(true);
     expect(hidden.has('get_mini_app_spec')).toBe(false);
-    expect(hidden.has('start_picture_upload')).toBe(true);
     expect(hidden.has('create_writing_assignment')).toBe(true);
   });
 });

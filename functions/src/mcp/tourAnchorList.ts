@@ -693,6 +693,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "random#lastResult",
       "random#lockedRosterGroupIds",
       "random#mode",
+      "random#nameFormat",
       "random#numExpertGroups",
       "random#numGroups",
       "random#numHomeGroups",
@@ -2293,6 +2294,36 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "sidebar.open-menu",
           "sidebar.profile-settings"
         ]
+      }
+    ]
+  },
+  {
+    "id": "profile.tab-previews",
+    "label": "Previews tab in Profile & Settings",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.profile-settings",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.profile-settings"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "previews.opt-in",
+    "label": "Switch to join a preview",
+    "scope": "field",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "board.shared.preview-opt-ins",
+        "kind": "shared",
+        "path": []
       }
     ]
   },
@@ -22476,6 +22507,31 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "quiz-monitor.student-allow-any-browser",
+    "label": "Allow any browser item in the Quiz monitor student menu",
+    "scope": "widget type",
+    "panel": true,
+    "persists": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.monitor",
+        "kind": "panel",
+        "path": [
+          "library-shell.tab:quiz#active",
+          "library-shell.archive-primary-action:quiz#row-1"
+        ],
+        "needs": [
+          "widget-on-stage",
+          "library-item",
+          "live-session"
+        ]
+      }
+    ]
+  },
+  {
     "id": "quiz-monitor.student-unlock-results",
     "label": "Unlock results item in the Quiz monitor student menu",
     "scope": "widget type",
@@ -28409,25 +28465,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "widget-settings.stations.replace-image",
-    "label": "Replace image button of a station in Stations settings",
-    "scope": "field",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "widgets.stations.settings",
-        "kind": "settings-drawer",
-        "widget_type": "stations",
-        "path": [
-          "widget.settings-opener"
-        ],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
     "id": "widget-settings.stations.remove-image",
     "label": "Remove image button of a station in Stations settings",
     "scope": "field",
@@ -30018,25 +30055,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         ],
         "needs": [
           "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "classes.set-active",
-    "label": "Set active class star in My Classes",
-    "scope": "field",
-    "panel": true,
-    "persists": true,
-    "row_wildcard": true,
-    "row_list": "classes",
-    "routes": [
-      {
-        "surface": "board.sidebar-classes",
-        "kind": "sidebar",
-        "path": [
-          "sidebar.open-menu",
-          "sidebar.classes"
         ]
       }
     ]
@@ -42076,6 +42094,26 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "admin.help-center.send-freshservice",
+    "label": "FreshService button on the selected Live tour",
+    "scope": "board",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "admin.help-center",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#help-center"
+        ],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
     "id": "admin.help-center.copy-to-library",
     "label": "Copy to my library button on the selected Picture guide",
     "scope": "board",
@@ -42664,6 +42702,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "sidebar.admin-settings",
           "admin.settings.tab:admin#widgets"
         ],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "admin.access.opt-in",
+    "label": "Let teachers opt in switch on a preview row",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "admin.shared.access-controls",
+        "kind": "shared",
+        "path": [],
         "needs": [
           "admin"
         ]
@@ -45517,49 +45571,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "admin.backgrounds.drive-picker-close",
-    "label": "Close button in the Google Drive picker",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "admin.backgrounds",
-        "kind": "panel",
-        "path": [
-          "sidebar.admin-settings",
-          "admin.settings.tab:admin#backgrounds",
-          "admin.backgrounds.google-drive"
-        ],
-        "reveal": "admin.backgrounds.google-drive",
-        "needs": [
-          "admin"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "admin.backgrounds.drive-picker-file",
-    "label": "Image option in the Google Drive picker",
-    "scope": "field",
-    "panel": true,
-    "persists": true,
-    "routes": [
-      {
-        "surface": "admin.backgrounds",
-        "kind": "panel",
-        "path": [
-          "sidebar.admin-settings",
-          "admin.settings.tab:admin#backgrounds",
-          "admin.backgrounds.google-drive"
-        ],
-        "reveal": "admin.backgrounds.google-drive",
-        "needs": [
-          "admin"
-        ]
-      }
-    ]
-  },
-  {
     "id": "admin.backgrounds.featured-toggle",
     "label": "Featured star button on a background",
     "scope": "field",
@@ -45969,26 +45980,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "admin.backgrounds.upload",
     "label": "Upload new button in Backgrounds",
-    "scope": "board",
-    "panel": true,
-    "persists": true,
-    "routes": [
-      {
-        "surface": "admin.backgrounds",
-        "kind": "panel",
-        "path": [
-          "sidebar.admin-settings",
-          "admin.settings.tab:admin#backgrounds"
-        ],
-        "needs": [
-          "admin"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "admin.backgrounds.upload-input",
-    "label": "File upload input in Backgrounds",
     "scope": "board",
     "panel": true,
     "persists": true,
@@ -65904,40 +65895,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "classes.roster-menu-item",
-    "label": "Class row in the dock class menu",
-    "scope": "field",
-    "panel": true,
-    "row_wildcard": true,
-    "row_list": "classes-roster-menu-item",
-    "routes": [
-      {
-        "surface": "board.class-roster-menu",
-        "kind": "menu",
-        "path": [
-          "dock.open-tools",
-          "dock.item:classes"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "classes.open-full-editor",
-    "label": "Open Full Editor button in the dock class menu",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "board.class-roster-menu",
-        "kind": "menu",
-        "path": [
-          "dock.open-tools",
-          "dock.item:classes"
-        ]
-      }
-    ]
-  },
-  {
     "id": "board-nav.breadcrumb",
     "label": "Collection breadcrumb button",
     "scope": "board",
@@ -69296,6 +69253,35 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "override-row.any-browser",
+    "label": "Allow any browser switch in the override editor",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.roster-editor",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.edit-roster:classes"
+        ],
+        "opened_by": [
+          "classes.new-class",
+          "classes.new-class-empty"
+        ],
+        "needs": [
+          "class"
+        ]
+      },
+      {
+        "surface": "library.override-row",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
     "id": "override-row.spelling-help",
     "label": "Spelling help checkbox in the override editor",
     "scope": "board",
@@ -70329,42 +70315,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "classes-widget.manage",
-    "label": "Manage classes button in Classes",
+    "label": "Open sidebar button on a retired Classes widget",
     "scope": "widget",
-    "routes": [
-      {
-        "surface": "widgets.classes.face",
-        "kind": "widget",
-        "widget_type": "classes",
-        "path": [],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "classes-widget.clear-active",
-    "label": "Clear active class star button in Classes",
-    "scope": "widget",
-    "routes": [
-      {
-        "surface": "widgets.classes.face",
-        "kind": "widget",
-        "widget_type": "classes",
-        "path": [],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "classes-widget.roster-row",
-    "label": "Class to switch to in Classes",
-    "scope": "field",
-    "row_wildcard": true,
-    "row_list": "classes-widget-roster-row",
     "routes": [
       {
         "surface": "widgets.classes.face",
@@ -70673,8 +70625,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "scope": "field",
     "panel": true,
     "keys": [
-      "url#new",
-      "url#replace"
+      "url#new"
     ],
     "routes": [
       {

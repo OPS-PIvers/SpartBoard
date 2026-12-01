@@ -204,12 +204,8 @@ export async function uploadSlides(
   field = 'slide_urls'
 ): Promise<{ urls: string[]; paths: string[]; driveIds: string[] }> {
   const { downloadPublicImage } = await import('../fetchImportImage');
-  const { isPictureRef, resolvePicture, pictureBytes, picturesOn } =
+  const { isPictureRef, resolvePicture, pictureBytes } =
     await import('./pictureUploads');
-  if (urls.some(isPictureRef) && !(await picturesOn(ctx)))
-    throw new ToolError(
-      'Picture uploads through Claude are not turned on for this account yet.'
-    );
   const sources = await Promise.all(
     urls.map(async (url, i) => {
       try {

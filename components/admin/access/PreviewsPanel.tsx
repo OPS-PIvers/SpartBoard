@@ -67,6 +67,7 @@ export const PreviewRow: React.FC<{
       showMessage={editor.showMessage}
       displayLabel={displayLabel}
       defaultExpanded={defaultExpanded}
+      allowOptIn
       lead={
         <>
           {sw && <DistrictSwitch sw={sw} state={district} />}

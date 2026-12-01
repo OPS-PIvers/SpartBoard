@@ -176,7 +176,10 @@ describe('useVideoActivityAssignments — createAssignment persists sessionOptio
     const sessionPayload = batchSet.mock.calls[1][1] as VideoActivitySession;
 
     expect(assignmentPayload.sessionOptions).toEqual(sessionOptions);
-    expect(sessionPayload.sessionOptions).toEqual(sessionOptions);
+    expect(sessionPayload.sessionOptions).toEqual({
+      ...sessionOptions,
+      studentTabRules: true,
+    });
   });
 
   it('writes the window on both docs in the create batch', async () => {
@@ -224,7 +227,7 @@ describe('useVideoActivityAssignments — createAssignment persists sessionOptio
     expect(sessionPayload.sessionOptions).not.toHaveProperty('focusLevel');
   });
 
-  it('omits sessionOptions field entirely when not provided (legacy callers)', async () => {
+  it('stamps only student tab rules when no sessionOptions are provided', async () => {
     const { result } = renderHook(() =>
       useVideoActivityAssignments(TEACHER_UID)
     );
@@ -241,7 +244,7 @@ describe('useVideoActivityAssignments — createAssignment persists sessionOptio
     const sessionPayload = batchSet.mock.calls[1][1] as Record<string, unknown>;
 
     expect('sessionOptions' in assignmentPayload).toBe(false);
-    expect('sessionOptions' in sessionPayload).toBe(false);
+    expect(sessionPayload.sessionOptions).toEqual({ studentTabRules: true });
   });
 
   it('persists scoreVisibility and periodNames on the assignment when provided', async () => {

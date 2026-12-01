@@ -24,22 +24,17 @@ import { ref, deleteObject } from 'firebase/storage';
 import { BackgroundPreset, AccessLevel } from '@/types';
 import { useStorage } from '@/hooks/useStorage';
 import { useAuth } from '@/context/useAuth';
-import { useGoogleDrive } from '@/hooks/useGoogleDrive';
-import { DriveFile } from '@/utils/googleDriveService';
 import { extractYouTubeId } from '@/utils/youtube';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { BoardBackgroundDefaultsPanel } from './BoardBackgroundDefaultsPanel';
 import { canonicalizeBuildingIds } from '@/config/buildings';
 import {
-  Upload,
   Image as ImageIcon,
   Loader2,
   Shield,
   Users,
   Globe,
   Plus,
-  X,
-  Database,
   Video,
   LayoutGrid,
   List,
@@ -56,7 +51,6 @@ import { ListPresetRow } from './ListPresetRow';
 import { GridPresetCard } from './GridPresetCard';
 import { StockPhotoPicker, type StockPhotoSelection } from './StockPhotoPicker';
 import { isPexelsConfigured } from '@/utils/pexelsService';
-import { Modal } from '@/components/common/Modal';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 import type { BatchResult } from '@/components/common/imagePicker/useImageSources';
 
@@ -133,11 +127,6 @@ export const BackgroundManager: React.FC = () => {
   const [presets, setPresets] = useState<BackgroundPreset[]>([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
-  const [uploading, setUploading] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState<{
-    current: number;
-    total: number;
-  } | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
 
@@ -169,14 +158,8 @@ export const BackgroundManager: React.FC = () => {
     string | null
   >(null);
 
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const { uploadAdminBackground } = useStorage();
-  const { user, canAccessFeature } = useAuth();
-  const unifiedPicker = canAccessFeature('unified-image-picker');
-  const { driveService, isConnected: isDriveConnected } = useGoogleDrive();
-  const [driveFiles, setDriveFiles] = useState<DriveFile[]>([]);
-  const [loadingDrive, setLoadingDrive] = useState(false);
-  const [showDrivePicker, setShowDrivePicker] = useState(false);
+  const { user } = useAuth();
   const [showStockPicker, setShowStockPicker] = useState(false);
 
   const { addToast } = useDashboard();
@@ -184,68 +167,6 @@ export const BackgroundManager: React.FC = () => {
     (type: 'success' | 'error', text: string) => addToast(text, type),
     [addToast]
   );
-
-  const loadDriveImages = async () => {
-    if (!driveService) return;
-    try {
-      setLoadingDrive(true);
-      const images = await driveService.getBackgroundImages();
-      setDriveFiles(images);
-      setShowDrivePicker(true);
-    } catch (error) {
-      console.error('Error loading Drive images:', error);
-      showMessage('error', 'Failed to load images from Google Drive');
-    } finally {
-      setLoadingDrive(false);
-    }
-  };
-
-  const handleDriveSelect = async (file: DriveFile) => {
-    if (!driveService || !user) return;
-
-    setUploading(true);
-    setShowDrivePicker(false);
-    let downloadURL = '';
-    const presetId = crypto.randomUUID();
-
-    try {
-      // 1. Download blob from Google Drive
-      const blob = await driveService.downloadFile(file.id);
-      // 2. Convert to File object
-      const imageFile = new File([blob], file.name, { type: file.mimeType });
-      // 3. Upload to Firebase Storage (reuse admin path)
-      downloadURL = await uploadAdminBackground(presetId, imageFile);
-
-      const newPreset: BackgroundPreset = {
-        id: presetId,
-        url: downloadURL,
-        label: file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' '),
-        active: true,
-        accessLevel: 'public',
-        betaUsers: [],
-        // eslint-disable-next-line react-hooks/purity -- runs in an async upload handler, not render
-        createdAt: Date.now(),
-      };
-
-      await setDoc(doc(db, 'admin_backgrounds', newPreset.id), newPreset);
-      setPresets((prev) => [newPreset, ...prev]);
-      showMessage('success', 'Background imported from Google Drive');
-    } catch (error) {
-      console.error('Drive import failed:', error);
-      showMessage('error', 'Failed to import from Drive');
-      // Cleanup orphaned file if DB write failed
-      if (downloadURL) {
-        try {
-          const fileRef = ref(storage, downloadURL);
-          await deleteObject(fileRef);
-        } catch (cleanupError) {
-          console.error('Failed to cleanup orphaned file:', cleanupError);
-        }
-      }
-    } finally {
-      setUploading(false);
-    }
-  };
 
   const handleStockPhotoSelect = async (photo: StockPhotoSelection) => {
     const presetId = crypto.randomUUID();
@@ -356,79 +277,6 @@ export const BackgroundManager: React.FC = () => {
       failed === 0 && tooLarge === 0 ? 'success' : 'error',
       parts.join(', ')
     );
-  };
-
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files || files.length === 0 || !user) return;
-
-    const validFiles: File[] = [];
-    const skipped: string[] = [];
-    for (const file of Array.from(files)) {
-      if (file.size > 5 * 1024 * 1024) {
-        skipped.push(file.name);
-      } else {
-        validFiles.push(file);
-      }
-    }
-
-    if (validFiles.length === 0) {
-      showMessage('error', 'All files exceeded 5MB limit');
-      if (fileInputRef.current) fileInputRef.current.value = '';
-      return;
-    }
-
-    setUploading(true);
-    setUploadProgress({ current: 0, total: validFiles.length });
-    let successCount = 0;
-    let failCount = 0;
-
-    for (let i = 0; i < validFiles.length; i++) {
-      const file = validFiles[i];
-      setUploadProgress({ current: i + 1, total: validFiles.length });
-      let downloadURL = '';
-      const presetId = crypto.randomUUID();
-      try {
-        downloadURL = await uploadAdminBackground(presetId, file);
-
-        const label = labelFromName(file.name);
-
-        const newPreset: BackgroundPreset = {
-          id: presetId,
-          url: downloadURL,
-          label,
-          active: true,
-          accessLevel: 'public',
-          betaUsers: [],
-          createdAt: Date.now(),
-        };
-
-        await setDoc(doc(db, 'admin_backgrounds', newPreset.id), newPreset);
-        setPresets((prev) => [newPreset, ...prev]);
-        successCount++;
-      } catch (error) {
-        console.error(`Upload failed for ${file.name}:`, error);
-        failCount++;
-        if (downloadURL) {
-          try {
-            const fileRef = ref(storage, downloadURL);
-            await deleteObject(fileRef);
-          } catch (cleanupError) {
-            console.error('Failed to cleanup orphaned file:', cleanupError);
-          }
-        }
-      }
-    }
-
-    showUploadSummary({
-      added: successCount,
-      failed: failCount,
-      tooLarge: skipped.length,
-    });
-
-    setUploading(false);
-    setUploadProgress(null);
-    if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
   // URLs the picker's upload already saved as presets; anything else it hands back is an image link.
@@ -836,42 +684,23 @@ export const BackgroundManager: React.FC = () => {
 
       {/* Filters and Actions */}
       <div className="flex flex-col gap-3 p-3 bg-slate-50 border border-slate-200 rounded-xl mb-2">
-        {unifiedPicker && (
-          <ImagePicker
-            upload={uploadPickedBackground}
-            onChange={handlePickedBackground}
-            multiple
-            onBatchDone={showUploadSummary}
-            pasteScope="element"
-            maxBytes={5 * 1024 * 1024}
-            disabled={!user}
-            tourScope={{ type: 'admin', field: 'backgrounds' }}
-            tourOverrides={{
-              upload: tourAttr('admin.backgrounds.upload'),
-              drive: tourAttr('admin.backgrounds.google-drive'),
-            }}
-          />
-        )}
+        <ImagePicker
+          upload={uploadPickedBackground}
+          onChange={handlePickedBackground}
+          multiple
+          onBatchDone={showUploadSummary}
+          pasteScope="element"
+          maxBytes={5 * 1024 * 1024}
+          disabled={!user}
+          tourScope={{ type: 'admin', field: 'backgrounds' }}
+          tourOverrides={{
+            upload: tourAttr('admin.backgrounds.upload'),
+            drive: tourAttr('admin.backgrounds.google-drive'),
+          }}
+        />
         {/* Top Row: Actions */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2">
           <div className="flex gap-2 flex-wrap">
-            {!unifiedPicker && (
-              <Button
-                variant="dark"
-                {...tourAttr('admin.backgrounds.google-drive')}
-                onClick={() => void loadDriveImages()}
-                disabled={!isDriveConnected}
-                isLoading={loadingDrive}
-                icon={<Database size={16} />}
-                title={
-                  isDriveConnected
-                    ? 'Select from Google Drive'
-                    : 'Sign in with Google to use Drive'
-                }
-              >
-                Google Drive
-              </Button>
-            )}
             <Button
               variant="secondary"
               {...tourAttr('admin.backgrounds.restore-defaults')}
@@ -892,31 +721,7 @@ export const BackgroundManager: React.FC = () => {
                 Stock Photos
               </Button>
             )}
-            {!unifiedPicker && (
-              <Button
-                variant="primary"
-                {...tourAttr('admin.backgrounds.upload')}
-                onClick={() => fileInputRef.current?.click()}
-                isLoading={uploading}
-                icon={<Upload size={16} />}
-              >
-                {uploadProgress
-                  ? `Uploading ${uploadProgress.current}/${uploadProgress.total}`
-                  : 'Upload New'}
-              </Button>
-            )}
           </div>
-          {!unifiedPicker && (
-            <input
-              type="file"
-              ref={fileInputRef}
-              className="hidden"
-              accept="image/*"
-              multiple
-              {...tourAttr('admin.backgrounds.upload-input')}
-              onChange={(e) => void handleFileUpload(e)}
-            />
-          )}
 
           <button
             {...tourAttr('admin.backgrounds.manage-categories')}
@@ -1202,72 +1007,6 @@ export const BackgroundManager: React.FC = () => {
           </Button>
         </div>
       </div>
-
-      {/* Drive Picker Modal */}
-      {showDrivePicker && (
-        <Modal
-          isOpen
-          onClose={() => setShowDrivePicker(false)}
-          variant="bare"
-          zIndex="z-modal-nested"
-          maxWidth="max-w-2xl"
-          ariaLabel="Select Image from Google Drive"
-          className="max-h-[80vh]! overflow-hidden rounded-2xl bg-white shadow-2xl [&>div]:flex [&>div]:flex-col [&>div]:overflow-hidden"
-        >
-          <div className="p-6 border-b border-slate-100 flex items-center justify-between">
-            <h3 className="text-xl font-bold text-slate-800">
-              Select Image from Google Drive
-            </h3>
-            <button
-              {...tourAttr('admin.backgrounds.drive-picker-close')}
-              onClick={() => setShowDrivePicker(false)}
-              className="p-2 hover:bg-slate-100 rounded-full transition-colors"
-            >
-              <X className="w-6 h-6 text-slate-400" />
-            </button>
-          </div>
-          <div className="flex-1 overflow-y-auto p-6">
-            {driveFiles.length > 0 ? (
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-                {driveFiles.map((file) => (
-                  <button
-                    key={file.id}
-                    {...tourFieldAttr(
-                      'admin.backgrounds.drive-picker-file',
-                      'admin',
-                      file.id
-                    )}
-                    onClick={() => void handleDriveSelect(file)}
-                    className="group relative aspect-video bg-slate-100 rounded-xl overflow-hidden border-2 border-transparent hover:border-brand-blue-primary transition-all text-left"
-                  >
-                    {file.thumbnailLink ? (
-                      <img
-                        src={file.thumbnailLink.replace('=s220', '=s400')}
-                        alt={file.name}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center">
-                        <ImageIcon className="w-8 h-8 text-slate-300" />
-                      </div>
-                    )}
-                    <div className="absolute inset-0 bg-linear-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-end p-3">
-                      <p className="text-white text-xs font-medium truncate">
-                        {file.name}
-                      </p>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <div className="h-64 flex flex-col items-center justify-center text-slate-400">
-                <Database className="w-12 h-12 mb-2 opacity-50" />
-                <p>No images found in your Google Drive</p>
-              </div>
-            )}
-          </div>
-        </Modal>
-      )}
 
       {/* Stock Photo Picker */}
       <StockPhotoPicker

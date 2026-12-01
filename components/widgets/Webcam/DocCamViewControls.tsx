@@ -61,7 +61,9 @@ export const DocCamViewControls: React.FC<Props> = ({
     </button>
     <span
       className="text-white/80 font-semibold tabular-nums"
-      style={{ fontSize: 'min(11px, 2.75cqmin)' }}
+      style={{
+        fontSize: 'calc(min(11px, 2.75cqmin) * var(--widget-text-scale, 1))',
+      }}
     >
       {formatZoom(view.zoom)}
     </span>

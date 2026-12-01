@@ -56,6 +56,18 @@ function fakeDeps(over: Partial<AdminRouteDeps> = {}): AdminRouteDeps {
             ? new Set(['sci-7'])
             : null
       ),
+    teacherClasses: (email) =>
+      Promise.resolve(
+        email === 'math@orono.k12.mn.us'
+          ? [{ sourcedId: 'math-7', title: 'Math 7' }]
+          : email === 'case.mgr@orono.k12.mn.us'
+            ? [
+                { sourcedId: 'math-7', title: 'Math 7' },
+                { sourcedId: 'cl-02', title: 'Caseload' },
+                { sourcedId: 'sci-7', title: 'Science 7 S2' },
+              ]
+            : null
+      ),
     searchStudents: () => Promise.resolve([]),
     classStudents: () => Promise.resolve([]),
     emailForUid: (uid) =>
@@ -621,6 +633,44 @@ describe('staffClassLinkStudents', () => {
       'math@orono.k12.mn.us'
     );
     expect(found?.map((s) => s.sourcedId)).toEqual(['a', 'b']);
+  });
+
+  it('lists only the Caseload class when the staff member has one', async () => {
+    const withCaseload = fakeDeps({
+      teacherClasses: d.teacherClasses,
+      classStudents: (classId) =>
+        Promise.resolve(
+          classId === 'cl-02'
+            ? [kid('x', '10'), kid('y', '11')]
+            : [kid('a', '07'), kid('c', '08')]
+        ),
+    });
+    const found = await staffClassLinkStudents(
+      withCaseload,
+      { kind: 'district' },
+      'case.mgr@orono.k12.mn.us'
+    );
+    expect(found?.map((s) => s.sourcedId)).toEqual(['x', 'y']);
+  });
+
+  it('matches "Case Load" and a section suffix in the class title', async () => {
+    const seen: string[] = [];
+    await staffClassLinkStudents(
+      fakeDeps({
+        teacherClasses: () =>
+          Promise.resolve([
+            { sourcedId: 'eng', title: 'English 10' },
+            { sourcedId: 'cl', title: 'Case Load - 02' },
+          ]),
+        classStudents: (classId) => {
+          seen.push(classId);
+          return Promise.resolve([]);
+        },
+      }),
+      { kind: 'district' },
+      'case.mgr@orono.k12.mn.us'
+    );
+    expect(seen).toEqual(['cl']);
   });
 
   it("keeps a building admin to their buildings' grades", async () => {

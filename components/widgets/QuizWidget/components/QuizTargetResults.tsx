@@ -56,7 +56,7 @@ const LowSampleBadge: React.FC = () => (
     style={{
       gap: 'min(4px, 1cqmin)',
       padding: 'min(2px, 0.5cqmin) min(6px, 1.5cqmin)',
-      fontSize: 'min(10px, 3.5cqmin)',
+      fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
     }}
     title="Fewer than 5 scored student-question pairs"
   >
@@ -110,7 +110,8 @@ const MasteryRow: React.FC<{ row: TargetStat }> = ({ row }) => {
             className="block truncate text-slate-500"
             style={{
               marginTop: 'min(4px, 1cqmin)',
-              fontSize: 'min(10px, 3.5cqmin)',
+              fontSize:
+                'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             {row.servedCount} served · {row.attempted} scored ·{' '}
@@ -123,7 +124,7 @@ const MasteryRow: React.FC<{ row: TargetStat }> = ({ row }) => {
           className="shrink-0 text-right font-bold tabular-nums text-slate-700"
           style={{
             width: 'min(40px, 12cqmin)',
-            fontSize: 'min(13px, 4.5cqmin)',
+            fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           {percent === null ? '—' : `${percent}%`}
@@ -152,7 +153,8 @@ const MasteryRow: React.FC<{ row: TargetStat }> = ({ row }) => {
                 gap: 'min(8px, 2cqmin)',
                 padding:
                   'min(8px, 2cqmin) min(12px, 3cqmin) min(8px, 2cqmin) min(36px, 9cqmin)',
-                fontSize: 'min(11px, 3.8cqmin)',
+                fontSize:
+                  'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
               }}
             >
               <span className="shrink-0 font-mono font-bold text-brand-blue-primary">
@@ -275,7 +277,7 @@ export const QuizTargetResults: React.FC<QuizTargetResultsProps> = ({
 
   const sectionHeadingStyle = {
     marginBottom: 'min(6px, 1.5cqmin)',
-    fontSize: 'min(10px, 3.5cqmin)',
+    fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
   };
   const listStyle = { gap: 'min(6px, 1.5cqmin)' };
   const cellPadding = 'min(8px, 2cqmin)';
@@ -303,7 +305,8 @@ export const QuizTargetResults: React.FC<QuizTargetResultsProps> = ({
               }`}
               style={{
                 padding: 'min(4px, 1cqmin) min(10px, 2.5cqmin)',
-                fontSize: 'min(11px, 3.8cqmin)',
+                fontSize:
+                  'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
               }}
             >
               {option === 'target'
@@ -356,7 +359,10 @@ export const QuizTargetResults: React.FC<QuizTargetResultsProps> = ({
           <h2
             id="quiz-student-target-grid-heading"
             className="font-bold uppercase tracking-wider text-brand-blue-primary"
-            style={{ fontSize: 'min(10px, 3.5cqmin)' }}
+            style={{
+              fontSize:
+                'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             {dokView ? 'Student × DOK' : 'Student × target'}
           </h2>
@@ -369,7 +375,8 @@ export const QuizTargetResults: React.FC<QuizTargetResultsProps> = ({
             style={{
               gap: 'min(4px, 1cqmin)',
               padding: 'min(4px, 1cqmin) min(8px, 2cqmin)',
-              fontSize: 'min(10px, 3.5cqmin)',
+              fontSize:
+                'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             <Download
@@ -385,7 +392,10 @@ export const QuizTargetResults: React.FC<QuizTargetResultsProps> = ({
         <div className="overflow-x-auto rounded-lg border border-brand-gray-lighter bg-white">
           <table
             className="min-w-full border-collapse"
-            style={{ fontSize: 'min(11px, 3.8cqmin)' }}
+            style={{
+              fontSize:
+                'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             <thead>
               <tr className="bg-slate-50 text-left text-slate-600">

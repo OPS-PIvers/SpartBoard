@@ -38,7 +38,12 @@ vi.mock('./firebaseAdmin', () => {
   };
 });
 
-import { betaEmails, publicView, sync } from './permissionMirrors';
+import {
+  betaEmails,
+  publicView,
+  sameExceptBeta,
+  sync,
+} from './permissionMirrors';
 
 describe('sync', () => {
   beforeEach(() => {
@@ -140,5 +145,49 @@ describe('permissionMirrors', () => {
     ).toEqual(['a@b.org', 'c@d.org']);
     expect(betaEmails(undefined)).toEqual([]);
     expect(betaEmails({ betaUsers: 'nope' })).toEqual([]);
+  });
+});
+
+describe('sync after a Beta-list-only write', () => {
+  beforeEach(() => {
+    h.sets = [];
+    h.deletes = [];
+  });
+
+  it('writes only the teacher who opted in, not everyone already listed', async () => {
+    const before = {
+      accessLevel: 'beta',
+      userOptIn: true,
+      betaUsers: ['a@b.org', 'c@b.org'],
+    };
+    const after = {
+      userOptIn: true,
+      accessLevel: 'beta',
+      betaUsers: ['a@b.org', 'c@b.org', 'me@b.org'],
+    };
+    h.live = after;
+    await sync('global', 'g', before, after);
+    expect(
+      h.sets.filter(([p]) => p.startsWith('beta_grants/')).map(([p]) => p)
+    ).toEqual(['beta_grants/me@b.org']);
+  });
+
+  it('still re-asserts every grant when anything else changed', async () => {
+    const before = { enabled: false, betaUsers: ['a@b.org'] };
+    const after = { enabled: true, betaUsers: ['a@b.org'] };
+    h.live = after;
+    await sync('global', 'g', before, after);
+    expect(h.sets.find(([p]) => p === 'beta_grants/a@b.org')).toBeTruthy();
+  });
+
+  it('sameExceptBeta ignores key order and needs both docs', () => {
+    expect(
+      sameExceptBeta(
+        { a: 1, b: { y: 1, x: 2 } },
+        { b: { x: 2, y: 1 }, a: 1, betaUsers: ['z'] }
+      )
+    ).toBe(true);
+    expect(sameExceptBeta({ a: 1 }, { a: 2 })).toBe(false);
+    expect(sameExceptBeta(undefined, { a: 1 })).toBe(false);
   });
 });

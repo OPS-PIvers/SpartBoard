@@ -268,6 +268,7 @@ describe('useVideoActivitySessionTeacher — createSession', () => {
       allowedPins: ['1234'],
       allowAnonymousJoin: true,
       createdAt: 1700000000000,
+      sessionOptions: { studentTabRules: true },
       mode: 'submissions',
     });
   });
@@ -460,7 +461,10 @@ describe('useVideoActivitySessionTeacher — createSession', () => {
     expect(payload.periodNames).toEqual(['Period 1']);
     expect(payload.rosterIds).toEqual(['r1']);
     expect(payload.classPeriodByClassId).toEqual({ c1: 'Period 1' });
-    expect(payload.sessionOptions).toEqual(sessionOptions);
+    expect(payload.sessionOptions).toEqual({
+      ...sessionOptions,
+      studentTabRules: true,
+    });
   });
 
   it('omits all optional targeting fields when none are provided', async () => {
@@ -485,7 +489,7 @@ describe('useVideoActivitySessionTeacher — createSession', () => {
     expect('periodNames' in payload).toBe(false);
     expect('rosterIds' in payload).toBe(false);
     expect('classPeriodByClassId' in payload).toBe(false);
-    expect('sessionOptions' in payload).toBe(false);
+    expect(payload.sessionOptions).toEqual({ studentTabRules: true });
   });
 
   it('passes the assignment mode through to the session doc', async () => {

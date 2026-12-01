@@ -47,7 +47,12 @@ function readSources(): string {
 }
 
 // Retired names kept readable for one release so tabs on the previous client still work.
-const PREVIOUS_CLIENT_COMPAT = new Set(['projects_widget']);
+const PREVIOUS_CLIENT_COMPAT = new Set([
+  'projects_widget',
+  'plc_note_collab',
+  'plc_delegated_printing',
+  'student_context_menu',
+]);
 
 const sources = readSources();
 const usedInCode = (name: string) =>

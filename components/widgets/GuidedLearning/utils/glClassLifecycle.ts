@@ -14,7 +14,6 @@ import {
   clearedWindowRule,
   syncPointerWindows,
   type StaleWindowRule,
-  type StudentWindowsOption,
 } from '@/utils/pointerWindowSync';
 import {
   finalizeClassGuidedLearningResponses,
@@ -61,8 +60,7 @@ export function isGuidedLearningEnded(
 export function guidedLearningLifecycle(
   uid: string,
   actions: Pick<UseGuidedLearningAssignmentsResult, 'archiveAssignment'> &
-    Pick<UseSetAssignmentTargetsResult, 'setAssignmentTargets'> &
-    StudentWindowsOption
+    Pick<UseSetAssignmentTargetsResult, 'setAssignmentTargets'>
 ): GuidedLearningLifecycle {
   const scheduleTurnIn = (id: string, closeAt: number) => {
     const wait = Math.max(0, closeAt + END_TURN_IN_DELAY_MS - Date.now());
@@ -89,7 +87,7 @@ export function guidedLearningLifecycle(
         fallback: row,
       },
       window,
-      actions.studentWindows ? rule : null
+      rule
     );
 
   return {

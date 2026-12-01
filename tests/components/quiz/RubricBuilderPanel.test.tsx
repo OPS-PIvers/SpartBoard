@@ -246,7 +246,7 @@ describe('RubricBuilderPanel — link sharing', () => {
 
     expect(screen.getByRole('button', { name: 'Share' })).toBeDisabled();
     expect(
-      screen.getByText('Save to library before sharing.')
+      screen.getByText('Save to library before sharing or duplicating.')
     ).toBeInTheDocument();
   });
 

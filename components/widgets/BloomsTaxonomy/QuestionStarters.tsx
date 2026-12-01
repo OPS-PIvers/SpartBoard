@@ -1,23 +1,18 @@
 import React, { useState } from 'react';
 import { Triangle } from 'lucide-react';
 import { tourFieldAttr } from '@/config/tourAnchors';
-import { resolveBaseTextScale } from '@/config/widgetAppearance';
-import type { WidgetData } from '@/types';
 import { hexToRgba } from '@/utils/styles';
 import { BLOOMS_COLORS, type BloomsLevel } from './constants';
 import { BLOOMS_QUESTION_STARTERS } from './questionStarters';
 
 export const BloomsQuestionStarters: React.FC<{
   widgetType: string;
-  baseTextSize?: WidgetData['baseTextSize'];
   cardColor?: string;
   cardOpacity?: number;
-}> = ({ widgetType, baseTextSize, cardColor, cardOpacity }) => {
+}> = ({ widgetType, cardColor, cardOpacity }) => {
   const surfaceBg = cardColor
     ? hexToRgba(cardColor, cardOpacity ?? 1)
     : undefined;
-  // Window text size scales the starters; the rail only grows with the widget.
-  const textScale = resolveBaseTextScale(baseTextSize);
   const [activeLevel, setActiveLevel] = useState<BloomsLevel>('remember');
   const active =
     BLOOMS_QUESTION_STARTERS.find((l) => l.level === activeLevel) ??
@@ -40,7 +35,8 @@ export const BloomsQuestionStarters: React.FC<{
           <span
             className="font-black uppercase text-slate-400 tracking-widest block"
             style={{
-              fontSize: 'max(9px, 2.2cqmin)',
+              fontSize:
+                'calc(max(9px, 2.2cqmin) * min(var(--widget-text-scale, 1), 1))',
               marginBottom: '1cqmin',
             }}
           >
@@ -48,7 +44,11 @@ export const BloomsQuestionStarters: React.FC<{
           </span>
           <div
             className="flex items-center text-slate-700 font-bold uppercase tracking-tight"
-            style={{ gap: '1.5cqmin', fontSize: 'max(11px, 3cqmin)' }}
+            style={{
+              gap: '1.5cqmin',
+              fontSize:
+                'calc(max(11px, 3cqmin) * min(var(--widget-text-scale, 1), 1))',
+            }}
           >
             <Triangle
               className="text-slate-400"
@@ -96,7 +96,8 @@ export const BloomsQuestionStarters: React.FC<{
                 <span
                   className="font-black leading-none"
                   style={{
-                    fontSize: 'max(14px, 4cqmin)',
+                    fontSize:
+                      'calc(max(14px, 4cqmin) * min(var(--widget-text-scale, 1), 1))',
                     color: isActive ? '#ffffff' : color,
                     marginBottom: '1cqmin',
                   }}
@@ -105,7 +106,10 @@ export const BloomsQuestionStarters: React.FC<{
                 </span>
                 <span
                   className="font-bold text-center leading-tight uppercase tracking-tight"
-                  style={{ fontSize: 'max(10px, 2.8cqmin)' }}
+                  style={{
+                    fontSize:
+                      'calc(max(10px, 2.8cqmin) * min(var(--widget-text-scale, 1), 1))',
+                  }}
                 >
                   {lvl.label}
                 </span>
@@ -119,7 +123,7 @@ export const BloomsQuestionStarters: React.FC<{
         className="flex-1 overflow-y-auto custom-scrollbar"
         style={{
           padding: '5cqmin',
-          fontSize: `max(${13 * textScale}px, ${4.2 * textScale}cqmin)`,
+          fontSize: 'calc(max(13px, 4.2cqmin) * var(--widget-text-scale, 1))',
         }}
       >
         <div

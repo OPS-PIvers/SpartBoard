@@ -234,11 +234,11 @@ describe('SubsDashboardProvider', () => {
     };
     expect(read().status).toBe('ready');
     expect(read().dash.rosters.map((r) => r.id)).toEqual(['r1', 'r2']);
-    expect(read().dash.activeRosterId).toBe('r1');
+    expect(read().dash.viewerRosterId).toBe('r1');
     act(() => {
-      read().dash.setActiveRoster('r2');
+      read().dash.setViewerRoster('r2');
     });
-    expect(read().dash.activeRosterId).toBe('r2');
+    expect(read().dash.viewerRosterId).toBe('r2');
   });
 });
 

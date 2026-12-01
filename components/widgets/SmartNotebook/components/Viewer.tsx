@@ -140,14 +140,19 @@ export const Viewer: React.FC<ViewerProps> = ({
           <div>
             <h3
               className="font-black text-slate-700 uppercase tracking-widest truncate"
-              style={{ fontSize: 'min(12px, 3cqmin)', maxWidth: '60cqmin' }}
+              style={{
+                fontSize:
+                  'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
+                maxWidth: '60cqmin',
+              }}
             >
               {activeNotebook.title}
             </h3>
             <p
               className="font-bold text-slate-400 uppercase tracking-tighter"
               style={{
-                fontSize: 'min(10px, 2.5cqmin)',
+                fontSize:
+                  'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
                 marginTop: 'min(2px, 0.5cqmin)',
               }}
             >
@@ -183,7 +188,8 @@ export const Viewer: React.FC<ViewerProps> = ({
                 }
                 className="rounded-xl bg-white text-slate-700 font-bold uppercase tracking-tight border border-slate-200 shadow-xs cursor-pointer hover:bg-slate-50 transition-all"
                 style={{
-                  fontSize: 'min(11px, 2.8cqmin)',
+                  fontSize:
+                    'calc(min(11px, 2.8cqmin) * var(--widget-text-scale, 1))',
                   padding: 'min(8px, 2cqmin) min(10px, 2.5cqmin)',
                   maxWidth: '44cqmin',
                 }}
@@ -338,7 +344,8 @@ export const Viewer: React.FC<ViewerProps> = ({
                 left: 'min(8px, 2cqmin)',
                 gap: 'min(4px, 1cqmin)',
                 padding: 'min(4px, 1cqmin) min(8px, 2cqmin)',
-                fontSize: 'min(10px, 2.5cqmin)',
+                fontSize:
+                  'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
               }}
             >
               <EyeOff
@@ -387,7 +394,8 @@ export const Viewer: React.FC<ViewerProps> = ({
                 <h4
                   className="font-black text-slate-400 uppercase tracking-widest"
                   style={{
-                    fontSize: 'min(10px, 2.5cqmin)',
+                    fontSize:
+                      'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
                     marginBottom: 'min(4px, 1cqmin)',
                   }}
                 >
@@ -395,7 +403,10 @@ export const Viewer: React.FC<ViewerProps> = ({
                 </h4>
                 <p
                   className="font-bold text-indigo-500 uppercase tracking-tighter animate-pulse"
-                  style={{ fontSize: 'min(9px, 2.2cqmin)' }}
+                  style={{
+                    fontSize:
+                      'calc(min(9px, 2.2cqmin) * var(--widget-text-scale, 1))',
+                  }}
                 >
                   Drag onto the page
                 </p>
@@ -464,7 +475,10 @@ export const Viewer: React.FC<ViewerProps> = ({
             >
               <span
                 className="font-black text-slate-700 tracking-widest uppercase"
-                style={{ fontSize: 'min(12px, 3cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 {visiblePosition} / {visibleCount}
               </span>

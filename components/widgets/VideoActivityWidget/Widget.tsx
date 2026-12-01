@@ -5,6 +5,7 @@
  * as a sibling of the Manager library view.
  */
 
+import { canShowJoinCode } from '@/utils/anonymousJoin';
 import { copyLinkWithToast } from '@/hooks/useCopyShortLink';
 import React, {
   useState,
@@ -31,7 +32,6 @@ import {
   VideoActivityAssignment,
   VideoActivityMetadata,
   VideoActivityData,
-  VideoActivityResponse,
   VideoActivitySessionSettings,
   VideoActivitySessionOptions,
   VideoActivitySession,
@@ -58,10 +58,6 @@ import {
 } from '@/config/constants';
 import { hasValidMaxPoints } from '@/utils/runClassroomGradePush';
 import { videoActivityAssignBlocker } from '@/utils/activityCompleteness';
-import {
-  videoActivityMaxPoints,
-  buildVideoActivityGradeEntries,
-} from '@/utils/videoActivityGrading';
 import { getClassroomAttachments } from '@/utils/classroomAttachments';
 import { runPublishGradePush } from '@/utils/publishGradePush';
 import {
@@ -70,9 +66,6 @@ import {
   sessionHasToolColumn,
 } from '@/utils/schoologyToolColumns';
 import { useDialog } from '@/context/useDialog';
-import { loadFinalScoreOverlay } from '@/hooks/gradebook/useFinalScoreOverlay';
-import { applyFinalScoresToEntries } from '@/utils/gradebook/finalScoreOverlay';
-import { videoActivityLiveRaw } from '@/utils/gradebook/liveRawScores';
 import { useDashboard } from '@/context/useDashboard';
 import { useAssignPeriodAccess } from '@/hooks/useTeacherBellPeriods';
 import { buildPeriodGate } from '@/utils/periodPlan';
@@ -189,6 +182,7 @@ const TeacherVideoActivityWidget: React.FC<{
     getAssignmentMode,
     appSettings,
   } = useAuth();
+  const joinCodeAllowed = canShowJoinCode(useAuth());
   const viewAsDrive = useViewAsDriveStatus();
   const gradebookOn = canAccessFeature('gradebook');
   const claudeReview = useClaudeReview('video_activities');
@@ -257,7 +251,6 @@ const TeacherVideoActivityWidget: React.FC<{
   } = useVideoActivityAssignments(user?.uid);
   const { setAssignmentTargets } = useSetAssignmentTargets();
   const uid = user?.uid;
-  const studentWindows = canAccessFeature('student-windows');
   const assignedTabLifecycle = useMemo(
     () =>
       videoActivityLifecycle(
@@ -267,7 +260,7 @@ const TeacherVideoActivityWidget: React.FC<{
           deactivateAssignment,
           reactivateAssignment,
         },
-        uid ? { uid, setAssignmentTargets, studentWindows } : undefined
+        uid ? { uid, setAssignmentTargets } : undefined
       ),
     [
       pauseAssignment,
@@ -276,7 +269,6 @@ const TeacherVideoActivityWidget: React.FC<{
       reactivateAssignment,
       uid,
       setAssignmentTargets,
-      studentWindows,
     ]
   );
   // ASSIGNED_TAB.md D24: an End here is a Close, so the row keeps its grading hold (D5).
@@ -599,7 +591,11 @@ const TeacherVideoActivityWidget: React.FC<{
           className="animate-spin"
           style={{ width: 'min(32px, 8cqmin)', height: 'min(32px, 8cqmin)' }}
         />
-        <span style={{ fontSize: 'min(13px, 4.5cqmin)' }}>
+        <span
+          style={{
+            fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
+          }}
+        >
           Loading activity…
         </span>
       </div>
@@ -881,74 +877,15 @@ const TeacherVideoActivityWidget: React.FC<{
           : 'Scores published. Students will see results once they submit.',
         'success'
       );
-    const finalOverlay = await loadFinalScoreOverlay(
-      {
-        kind: 'video-activity',
-        sessionId: target.id,
-        teacherUid: user?.uid,
-        uid: user?.uid,
-      },
-      canAccessFeature('gradebook')
-    );
-    const withFinal = (
-      entries: { pseudonymUid: string; pointsEarned: number }[],
-      responses: VideoActivityResponse[],
-      maxPoints: number
-    ) => {
-      if (!finalOverlay) return entries;
-      const byUid = new Map(responses.map((r) => [r.studentUid, r]));
-      return applyFinalScoresToEntries(
-        entries,
-        maxPoints,
-        finalOverlay,
-        (uid) => {
-          const r = byUid.get(uid);
-          return r
-            ? videoActivityLiveRaw(r, result.scoredQuestions, result.live)
-            : null;
-        },
-        Date.now()
-      );
-    };
     // Chain the LMS grade push(es) — never throws (publish already
     // committed; a push failure is its own toast).
-    await runPublishGradePush<VideoActivityResponse>({
+    await runPublishGradePush({
       functions,
       addToast: toast,
       kind: 'va',
       sessionId: target.id,
       classroomFinalAttachments,
       classroomToken,
-      schoologyMaxPoints: videoActivityMaxPoints(data.questions),
-      finalScores: canAccessFeature('lms-push-final-scores'),
-      buildClassroomGrades: (responses) => {
-        const mp = classroomFinalAttachments[0]?.maxPoints;
-        return mp != null
-          ? withFinal(
-              buildVideoActivityGradeEntries(
-                responses,
-                result.scoredQuestions,
-                mp,
-                result.live
-              ),
-              responses,
-              mp
-            )
-          : [];
-      },
-      buildSchoologyGrades: (responses) => {
-        const mp = videoActivityMaxPoints(data.questions);
-        return withFinal(
-          buildVideoActivityGradeEntries(
-            responses,
-            result.scoredQuestions,
-            mp,
-            result.live
-          ),
-          responses,
-          mp
-        );
-      },
     });
     return true;
   };
@@ -1270,17 +1207,17 @@ const TeacherVideoActivityWidget: React.FC<{
 
           const url = `${window.location.origin}/activity/${encodeURIComponent(sessionId)}`;
           const isViewOnly = vaAssignmentMode === 'view-only';
-          if (!isViewOnly && !canAccessFeature('anonymous-join')) {
+          if (!isViewOnly && !joinCodeAllowed) {
             addToast('Assignment created.', 'success');
             return sessionId;
           }
           await copyUrlToClipboard(url, addToast, {
             successMessage: isViewOnly
-              ? 'Share link copied to clipboard!'
-              : 'Assignment link copied to clipboard!',
+              ? 'Share link copied.'
+              : 'Student link copied.',
             errorMessage: isViewOnly
-              ? 'Share link created, but it could not be copied.'
-              : 'Assignment created, but link could not be copied.',
+              ? 'Share link created. The link could not be copied.'
+              : 'Assignment created. The student link could not be copied.',
           });
           return sessionId;
         }}

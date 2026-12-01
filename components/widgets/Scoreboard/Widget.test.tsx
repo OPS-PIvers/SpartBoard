@@ -66,7 +66,7 @@ const mockDashboardContext = {
   updateWidget: mockUpdateWidget,
   addToast: mockAddToast,
   rosters: [],
-  activeRosterId: null,
+  viewerRosterId: null,
   activeDashboard: {
     widgets: [],
   },

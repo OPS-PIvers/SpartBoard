@@ -56,7 +56,9 @@ import {
 import { tabAwaySessionFields } from '@/utils/tabAwayLimit';
 import {
   PAGE_PROTECTIONS_FEATURE,
+  SCHOOL_PROFILE_FEATURE,
   pageProtectionSessionFields,
+  schoolProfileSessionField,
 } from '@/utils/pageProtections';
 import { readAllDocsPaged } from '@/utils/firestorePaging';
 import { INPUT_SIGNALS_FEATURE } from '@/utils/inputSignals';
@@ -94,7 +96,10 @@ import {
   QUIZ_READ_ALOUD_DOC,
   type QuizSessionContent,
 } from '@/utils/quizSessionContent';
-import { normalizeQuizQuestions } from '@/utils/quizQuestionNormalize';
+import {
+  normalizeQuizQuestions,
+  normalizeSharedRubricSnapshots,
+} from '@/utils/quizQuestionNormalize';
 import { quizHasBankSlots } from '@/utils/questionBanks';
 import {
   buildSharedQuizContent,
@@ -333,6 +338,8 @@ export const useQuizAssignments = (
     authContext?.canAccessFeature?.(INPUT_SIGNALS_FEATURE) === true;
   const pageProtectionsOn =
     authContext?.canAccessFeature?.(PAGE_PROTECTIONS_FEATURE) === true;
+  const schoolProfileOn =
+    authContext?.canAccessFeature?.(SCHOOL_PROFILE_FEATURE) === true;
   // Stamped so the student app and pinLoginV1 can honor the teacher's gate.
   const allowAnonymousJoin =
     authContext?.canAccessFeature?.('anonymous-join') !== false;
@@ -775,6 +782,7 @@ export const useQuizAssignments = (
         ...(crossOutOn ? { allowCrossOut: true } : {}),
         recapAllOptions: true,
         ...(inputSignalsOn ? { inputSignals: true } : {}),
+        ...schoolProfileSessionField(schoolProfileOn),
         orderingList: true,
         stimulusTabs: true,
         ...(mode === 'student' ? { reviewStep: true } : {}),
@@ -1028,6 +1036,7 @@ export const useQuizAssignments = (
       crossOutOn,
       inputSignalsOn,
       pageProtectionsOn,
+      schoolProfileOn,
     ]
   );
 
@@ -1870,8 +1879,10 @@ export const useQuizAssignments = (
         effectiveMode === 'copy'
           ? await restoreSharedQuizContent(shared, options?.saveBank)
           : null;
-      let initialQuestions = normalizeQuizQuestions(
-        restored?.content.questions ?? shared.questions ?? []
+      let initialQuestions = normalizeSharedRubricSnapshots(
+        normalizeQuizQuestions(
+          restored?.content.questions ?? shared.questions ?? []
+        )
       );
       let initialTitle = shared.title;
       let initialStimuli = restored?.content.stimuli ?? shared.stimuli;
@@ -1890,7 +1901,7 @@ export const useQuizAssignments = (
         // "Make a copy" in the picker.
         const canonical = await pullSyncedQuizContent(shared.syncGroupId);
         initialTitle = canonical.title;
-        initialQuestions = canonical.questions;
+        initialQuestions = normalizeSharedRubricSnapshots(canonical.questions);
         initialStimuli = canonical.stimuli;
         initialLanguage = canonical.language;
         canonicalVersion = canonical.version;

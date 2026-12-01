@@ -185,7 +185,7 @@ export const StudentResultsBulkBar: React.FC<StudentResultsBulkBarProps> = ({
     padding: inline
       ? 'min(5px, 1.25cqmin)'
       : 'min(4px, 1cqmin) min(8px, 2cqmin)',
-    fontSize: 'min(11px, 3.5cqmin)',
+    fontSize: 'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
   };
   const iconStyle = inline
     ? { width: 'min(14px, 4.5cqmin)', height: 'min(14px, 4.5cqmin)' }
@@ -218,7 +218,9 @@ export const StudentResultsBulkBar: React.FC<StudentResultsBulkBarProps> = ({
       <span
         className={`font-sans font-bold whitespace-nowrap ${inline ? 'text-brand-gray-darkest' : ''}`}
         style={{
-          fontSize: inline ? 'min(11px, 3.5cqmin)' : 'min(12px, 4cqmin)',
+          fontSize: inline
+            ? 'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))'
+            : 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
           ...(inline ? { marginLeft: 'min(6px, 1.5cqmin)' } : {}),
         }}
       >

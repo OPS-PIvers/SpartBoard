@@ -11,6 +11,7 @@ const api = vi.hoisted(() => ({
   createFreshserviceCategory: vi.fn(),
   createFreshserviceFolder: vi.fn(),
   sendTourToFreshservice: vi.fn(),
+  sendLiveTourToFreshservice: vi.fn(),
 }));
 vi.mock('./freshservice', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./freshservice')>()),
@@ -108,7 +109,8 @@ describe('FreshserviceSendDialog', () => {
     expect(api.createFreshserviceFolder).toHaveBeenCalledWith(
       '2',
       'Schoology',
-      3
+      3,
+      'web'
     );
     fireEvent.click(screen.getByRole('button', { name: 'Send draft' }));
     await waitFor(() => expect(onDone).toHaveBeenCalled());
@@ -135,12 +137,14 @@ describe('FreshserviceSendDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Send draft' }));
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     expect(api.createFreshserviceCategory).toHaveBeenCalledWith(
-      'Teacher guides'
+      'Teacher guides',
+      'web'
     );
     expect(api.createFreshserviceFolder).toHaveBeenCalledWith(
       '7',
       'Schoology',
-      2
+      2,
+      'web'
     );
     expect(api.sendTourToFreshservice.mock.calls[0][3]).toMatchObject({
       folderId: '70',
@@ -179,5 +183,83 @@ describe('issueLines and termsOf', () => {
 
   it('splits on commas and drops blanks', () => {
     expect(termsOf(' a ,, b  c ,')).toEqual(['a', 'b c']);
+  });
+
+  describe('live tours', () => {
+    const liveSet = {
+      id: 'live1',
+      title: 'Add a timer',
+      mode: 'tour',
+      steps: [],
+    } as unknown as GuidedLearningSet;
+    const openLive = (onDone = vi.fn()) => {
+      render(
+        <FreshserviceSendDialog
+          set={liveSet}
+          labels={STEPS_LABELS_EN}
+          kind="live"
+          onClose={vi.fn()}
+          onDone={onDone}
+        />
+      );
+      return onDone;
+    };
+    beforeEach(() => {
+      api.sendLiveTourToFreshservice.mockResolvedValue({
+        kind: 'sent',
+        missing: 0,
+      });
+    });
+
+    it('starts on the SpartBoard folder and sends as a live tour', async () => {
+      api.loadFreshserviceCatalog.mockResolvedValue({
+        ...catalog,
+        saved: null,
+        categories: [
+          ...catalog.categories,
+          {
+            id: '3',
+            name: 'Apps',
+            folders: [{ id: '30', name: 'SpartBoard', visibility: 2 }],
+          },
+        ],
+      });
+      const onDone = openLive();
+      const folder = await screen.findByLabelText<HTMLSelectElement>('Folder');
+      expect(folder.value).toBe('30');
+      expect(api.loadFreshserviceCatalog).toHaveBeenCalledWith('live1', 'live');
+      fireEvent.click(screen.getByRole('button', { name: 'Send draft' }));
+      await waitFor(() => expect(onDone).toHaveBeenCalled());
+      expect(api.sendLiveTourToFreshservice).toHaveBeenCalledWith(
+        'live1',
+        STEPS_LABELS_EN,
+        liveSet,
+        { folderId: '30', tags: [], keywords: [] }
+      );
+      expect(api.sendTourToFreshservice).not.toHaveBeenCalled();
+    });
+
+    it('offers a new SpartBoard folder when the site has none', async () => {
+      api.loadFreshserviceCatalog.mockResolvedValue({
+        ...catalog,
+        saved: null,
+      });
+      api.createFreshserviceFolder.mockResolvedValue({ id: '11' });
+      const onDone = openLive();
+      const name =
+        await screen.findByLabelText<HTMLInputElement>('Folder name');
+      expect(name.value).toBe('SpartBoard');
+      expect(screen.getByLabelText<HTMLSelectElement>('Category').value).toBe(
+        '1'
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Send draft' }));
+      await waitFor(() => expect(onDone).toHaveBeenCalled());
+      expect(api.createFreshserviceFolder).toHaveBeenCalledWith(
+        '1',
+        'SpartBoard',
+        2,
+        'live'
+      );
+    });
   });
 });

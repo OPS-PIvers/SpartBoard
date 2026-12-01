@@ -23,6 +23,12 @@ import { readStudentResponseDoc } from '@/utils/studentResponseDoc';
 import { resolveStudentOpenHref } from '@/utils/studentOpenHref';
 import { ClassPageAgenda } from './ClassPageAgenda';
 import { StudentLandingLayout } from './StudentLandingLayout';
+import { useSchoolProfileGate } from '@/hooks/useSchoolProfileGate';
+import { SchoolProfileNote } from './SchoolProfileNote';
+import {
+  SchoolProfileBlockedContext,
+  needsSchoolProfile,
+} from './schoolProfileContext';
 import type { LandingClass, LandingTab } from './types';
 
 interface StudentLandingV2Props {
@@ -85,6 +91,12 @@ export const StudentLandingV2: React.FC<StudentLandingV2Props> = ({
     () => partitionLanding(assignments, checks, nowMs, pseudonymUid),
     [assignments, checks, nowMs, pseudonymUid]
   );
+  const profileCount = partition.work.filter((row) =>
+    needsSchoolProfile(row.assignment)
+  ).length;
+  const profile = useSchoolProfileGate(profileCount > 0);
+  const profileBlocked =
+    profile.gate === 'wrong-profile' || profile.gate === 'other-browser';
   const inSessionIds = useMemo(
     () => new Set(classIdsInSession(classes, scheduleFor, nowMs)),
     [classes, scheduleFor, nowMs]
@@ -141,29 +153,43 @@ export const StudentLandingV2: React.FC<StudentLandingV2Props> = ({
   );
 
   return (
-    <StudentLandingLayout
-      classes={landingClasses}
-      partition={partition}
-      checks={checks}
-      inSessionIds={inSessionIds}
-      nowMs={nowMs}
-      selectedClassId={selectedClassId}
-      onSelectClass={onSelectClass}
-      tab={tab}
-      onTabChange={onTabChange}
-      gradesEnabled={gradesOn}
-      grades={gradesOn ? grades : undefined}
-      firstName={firstName}
-      pseudonymUid={pseudonymUid}
-      onSignOut={onSignOut}
-      onLockedClick={onLockedClick}
-      onOpenGradeOnly={onOpenGradeOnly}
-      notice={notice}
-      classTop={
-        classPage.agendas.length || classPage.links.length ? (
-          <ClassPageAgenda view={classPage} />
-        ) : undefined
-      }
-    />
+    <SchoolProfileBlockedContext.Provider value={profileBlocked}>
+      <StudentLandingLayout
+        classes={landingClasses}
+        partition={partition}
+        checks={checks}
+        inSessionIds={inSessionIds}
+        nowMs={nowMs}
+        selectedClassId={selectedClassId}
+        onSelectClass={onSelectClass}
+        tab={tab}
+        onTabChange={onTabChange}
+        gradesEnabled={gradesOn}
+        grades={gradesOn ? grades : undefined}
+        firstName={firstName}
+        pseudonymUid={pseudonymUid}
+        onSignOut={onSignOut}
+        onLockedClick={onLockedClick}
+        onOpenGradeOnly={onOpenGradeOnly}
+        notice={
+          <>
+            {notice}
+            {(profile.gate === 'wrong-profile' ||
+              profile.gate === 'other-browser') && (
+              <SchoolProfileNote
+                state={profile.gate}
+                count={profileCount}
+                onRecheck={profile.recheck}
+              />
+            )}
+          </>
+        }
+        classTop={
+          classPage.agendas.length || classPage.links.length ? (
+            <ClassPageAgenda view={classPage} />
+          ) : undefined
+        }
+      />
+    </SchoolProfileBlockedContext.Provider>
   );
 };

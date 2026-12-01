@@ -84,7 +84,9 @@ export const TestQuestionNav: React.FC<TestQuestionNavProps> = ({
         <span
           className="font-black tabular-nums"
           aria-live="polite"
-          style={{ fontSize: 'min(14px, 3.6cqmin)' }}
+          style={{
+            fontSize: 'calc(min(14px, 3.6cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           {t('flashcards.test.questionOf', {
             number: current + 1,
@@ -107,7 +109,9 @@ export const TestQuestionNav: React.FC<TestQuestionNavProps> = ({
             'whitespace-nowrap tabular-nums @max-md:sr-only',
             dark ? 'text-white/70' : 'text-slate-500'
           )}
-          style={{ fontSize: 'min(12px, 3.2cqmin)' }}
+          style={{
+            fontSize: 'calc(min(12px, 3.2cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           {t('flashcards.test.answeredCount', { count: answeredCount, total })}
         </span>
@@ -125,7 +129,7 @@ export const TestQuestionNav: React.FC<TestQuestionNavProps> = ({
           style={{
             gap: 'min(4px, 1cqmin)',
             padding: 'min(6px, 1.5cqmin) min(10px, 2.5cqmin)',
-            fontSize: 'min(12px, 3.2cqmin)',
+            fontSize: 'calc(min(12px, 3.2cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           {t('flashcards.test.allQuestions')}
@@ -178,7 +182,8 @@ export const TestQuestionNav: React.FC<TestQuestionNavProps> = ({
               )}
               style={{
                 gap: 'min(14px, 3.5cqmin)',
-                fontSize: 'min(12px, 3.2cqmin)',
+                fontSize:
+                  'calc(min(12px, 3.2cqmin) * var(--widget-text-scale, 1))',
               }}
             >
               <span
@@ -255,7 +260,8 @@ export const TestQuestionNav: React.FC<TestQuestionNavProps> = ({
                       )}
                       style={{
                         height: 'min(40px, 10cqmin)',
-                        fontSize: 'min(12px, 3.2cqmin)',
+                        fontSize:
+                          'calc(min(12px, 3.2cqmin) * var(--widget-text-scale, 1))',
                       }}
                     >
                       {index + 1}

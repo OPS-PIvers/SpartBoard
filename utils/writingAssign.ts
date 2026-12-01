@@ -31,6 +31,7 @@ export interface AssignWritingInput {
   tabWarningsEnabled: boolean;
   focusLevel?: 'lock';
   blockPrint?: boolean;
+  requireSchoolProfile?: boolean;
   targetGroupIds?: string[];
   overridesBySourcedId?: Record<string, StudentOverride>;
   /** Manual: each class starts paused until the teacher starts it. */
@@ -49,6 +50,7 @@ export interface WritingAssignSettings {
   tabWarningsEnabled: boolean;
   focusLevel?: 'lock';
   blockPrint: boolean;
+  requireSchoolProfile?: boolean;
 }
 
 export interface WritingAssignSubmission {
@@ -121,6 +123,7 @@ export function buildWritingAssignSubmission(args: {
       tabWarningsEnabled: s.tabWarningsEnabled,
       ...(s.focusLevel === 'lock' ? { focusLevel: 'lock' as const } : {}),
       ...(s.blockPrint ? { blockPrint: true } : {}),
+      ...(s.requireSchoolProfile ? { requireSchoolProfile: true } : {}),
       ...(expanded.targetGroupIds.length > 0
         ? { targetGroupIds: expanded.targetGroupIds }
         : {}),

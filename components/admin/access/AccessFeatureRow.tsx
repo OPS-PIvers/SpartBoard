@@ -107,6 +107,8 @@ const permissionChips = (
         {permission.betaUsers.length === 1 ? '' : 's'}
       </Chip>
     );
+  if (permission.accessLevel === 'beta' && permission.userOptIn)
+    chips.push(<Chip key="opt-in">Opt-in</Chip>);
   const excluded = permission.excludedUsers?.length ?? 0;
   if (excluded > 0) chips.push(<Chip key="excluded">{excluded} excluded</Chip>);
   if (GEMINI_FEATURES.includes(featureId)) {
@@ -575,6 +577,8 @@ interface AccessFeatureRowProps {
   displayLabel?: string;
   /** Start expanded, e.g. when a search matched a nested row. */
   defaultExpanded?: boolean;
+  /** Previews only: the Beta level can let teachers add themselves. */
+  allowOptIn?: boolean;
 }
 
 /** One collapsed line per feature; expands for targeting and limits (plan D8). */
@@ -593,6 +597,7 @@ export const AccessFeatureRow: React.FC<AccessFeatureRowProps> = ({
   children,
   displayLabel,
   defaultExpanded = false,
+  allowOptIn = false,
 }) => {
   const [expanded, setExpanded] = useState(defaultExpanded);
   const [prevDefault, setPrevDefault] = useState(defaultExpanded);
@@ -675,6 +680,24 @@ export const AccessFeatureRow: React.FC<AccessFeatureRowProps> = ({
             value={permission.minTier}
             onChange={(minTier) => onUpdate({ minTier })}
           />
+          {allowOptIn && permission.accessLevel === 'beta' && (
+            <div className="flex items-center gap-3">
+              <span className="text-xs font-bold text-slate-500 uppercase tracking-widest">
+                Let teachers opt in
+              </span>
+              <Toggle
+                checked={permission.userOptIn === true}
+                onChange={(userOptIn) => onUpdate({ userOptIn })}
+                size="sm"
+                label={`Let teachers opt in to ${def.label}`}
+                anchor={tourFieldAttr(
+                  'admin.access.opt-in',
+                  'admin',
+                  featureId
+                )}
+              />
+            </div>
+          )}
           {permission.accessLevel === 'beta' && (
             <BetaUsersPanel
               betaUsers={permission.betaUsers}

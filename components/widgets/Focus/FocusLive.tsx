@@ -160,13 +160,16 @@ export const FocusLive: React.FC<{
       >
         <div
           className="font-black tabular-nums leading-none text-slate-800"
-          style={{ fontSize: '24cqmin' }}
+          style={{
+            fontSize:
+              'min(24cqmin, calc(24cqmin * var(--widget-text-scale, 1)))',
+          }}
           aria-label={`${left} ${left === 1 ? 'minute' : 'minutes'} left`}
         >
           {left}
           <span
             className="font-semibold text-slate-600"
-            style={{ fontSize: '9cqmin' }}
+            style={{ fontSize: 'calc(9cqmin * var(--widget-text-scale, 1))' }}
           >
             {' '}
             min
@@ -174,7 +177,9 @@ export const FocusLive: React.FC<{
         </div>
         <p
           className="text-slate-700"
-          style={{ fontSize: 'max(12px, 9cqmin)' }}
+          style={{
+            fontSize: 'calc(max(12px, 9cqmin) * var(--widget-text-scale, 1))',
+          }}
           aria-live="polite"
         >
           {counts.away > 0
@@ -185,7 +190,9 @@ export const FocusLive: React.FC<{
           <p
             role="alert"
             className="text-red-700"
-            style={{ fontSize: 'max(11px, 7cqmin)' }}
+            style={{
+              fontSize: 'calc(max(11px, 7cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             {error}
           </p>
@@ -195,7 +202,10 @@ export const FocusLive: React.FC<{
           icon={Square}
           disabled={!!busy}
           onClick={() => void actions.end()}
-          style={{ fontSize: '8cqmin', minHeight: 'max(32px, 18cqmin)' }}
+          style={{
+            fontSize: 'calc(8cqmin * var(--widget-text-scale, 1))',
+            minHeight: 'max(32px, 18cqmin)',
+          }}
           {...tourAttr('focus.end', widgetId)}
         >
           End
@@ -218,13 +228,16 @@ export const FocusLive: React.FC<{
             className="truncate font-bold text-slate-800"
             style={{
               fontSize: presenting
-                ? 'min(32px, 5.4cqmin)'
-                : 'min(16px, 5.4cqmin)',
+                ? 'calc(min(32px, 5.4cqmin) * var(--widget-text-scale, 1))'
+                : 'calc(min(16px, 5.4cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             {session.className}
           </div>
-          <div className="text-slate-600" style={{ fontSize: body }}>
+          <div
+            className="text-slate-600"
+            style={{ fontSize: `calc(${body} * var(--widget-text-scale, 1))` }}
+          >
             {FOCUS_LEVEL_TEXT[session.level].label} · ends{' '}
             {clockTime(session.endsAt)}
           </div>
@@ -232,14 +245,16 @@ export const FocusLive: React.FC<{
         <div
           className="shrink-0 text-right font-black tabular-nums text-slate-800"
           style={{
-            fontSize: presenting ? 'min(96px, 12cqmin)' : 'min(40px, 9cqmin)',
+            fontSize: presenting
+              ? 'calc(min(96px, 12cqmin) * var(--widget-text-scale, 1))'
+              : 'calc(min(40px, 9cqmin) * var(--widget-text-scale, 1))',
           }}
           aria-label={`${left} ${left === 1 ? 'minute' : 'minutes'} left`}
         >
           {left}
           <span
             className="font-semibold text-slate-600"
-            style={{ fontSize: body }}
+            style={{ fontSize: `calc(${body} * var(--widget-text-scale, 1))` }}
           >
             {' '}
             min left
@@ -249,7 +264,7 @@ export const FocusLive: React.FC<{
       <p
         className="text-slate-700"
         style={{
-          fontSize: body,
+          fontSize: `calc(${body} * var(--widget-text-scale, 1))`,
           marginTop: 'min(6px, 1.6cqmin)',
         }}
         aria-live="polite"
@@ -268,7 +283,7 @@ export const FocusLive: React.FC<{
           role="alert"
           className="text-red-700"
           style={{
-            fontSize: 'min(15px, 4.6cqmin)',
+            fontSize: 'calc(min(15px, 4.6cqmin) * var(--widget-text-scale, 1))',
             marginBottom: 'min(6px, 1.6cqmin)',
           }}
         >
@@ -325,7 +340,7 @@ export const FocusLive: React.FC<{
         <p
           className="text-slate-600"
           style={{
-            fontSize: body,
+            fontSize: `calc(${body} * var(--widget-text-scale, 1))`,
             padding: `min(10px, 2.6cqmin) min(15px, 3.6cqmin)`,
           }}
         >
@@ -356,11 +371,17 @@ export const FocusLive: React.FC<{
               <div className="min-w-0 flex-1">
                 <div
                   className="truncate text-slate-800"
-                  style={{ fontSize: name }}
+                  style={{
+                    fontSize: `calc(${name} * var(--widget-text-scale, 1))`,
+                  }}
                 >
                   {r.name}
                 </div>
-                <div style={{ fontSize: body }}>
+                <div
+                  style={{
+                    fontSize: `calc(${body} * var(--widget-text-scale, 1))`,
+                  }}
+                >
                   <span className={STATUS_TONE[r.status.kind]}>
                     {statusText(r.status)}
                   </span>
@@ -400,7 +421,10 @@ export const FocusLive: React.FC<{
       )}
       {!isSub && (
         <div style={{ padding: `min(8px, 2cqmin) min(15px, 3.6cqmin) 0` }}>
-          <div className="text-slate-600" style={{ fontSize: body }}>
+          <div
+            className="text-slate-600"
+            style={{ fontSize: `calc(${body} * var(--widget-text-scale, 1))` }}
+          >
             Allowed: {session.sites.map(focusSiteLabel).join(', ')}
           </div>
           {addingSite ? (

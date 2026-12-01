@@ -109,7 +109,7 @@ describe('Projects — setting up groups', () => {
           students: [],
         },
       ],
-      activeRosterId: 'roster-1',
+      viewerRosterId: 'roster-1',
       activeDashboard: { globalStyle: { fontFamily: 'sans' } },
     });
     (useProjectLibrary as unknown as ReturnType<typeof vi.fn>).mockReturnValue({

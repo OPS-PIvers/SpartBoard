@@ -25,7 +25,10 @@ export const DrilldownNameList: React.FC<DrilldownNameListProps> = ({
         <li
           key={s.responseKey}
           className="font-sans text-brand-gray-darkest min-w-0"
-          style={{ fontSize: 'min(12px, 4cqmin)', lineHeight: 1.35 }}
+          style={{
+            fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
+            lineHeight: 1.35,
+          }}
         >
           {onOpenStudent ? (
             <button

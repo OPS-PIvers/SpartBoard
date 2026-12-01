@@ -64,13 +64,7 @@ vi.mock('@/components/plc/PlcNewQuizAssignmentModal', () => ({
   },
 }));
 
-let mockDelegatedPrintingOn = true;
 let mockPaperSheetsOn = true;
-vi.mock('@/hooks/usePlcDelegatedPrintingSettings', () => ({
-  usePlcDelegatedPrintingSettings: () => ({
-    enabled: mockDelegatedPrintingOn,
-  }),
-}));
 vi.mock('@/hooks/usePaperAnswerSheetsSettings', () => ({
   usePaperAnswerSheetsSettings: () => ({ enabled: mockPaperSheetsOn }),
 }));
@@ -283,7 +277,6 @@ function setDefaults() {
   updateWidget.mockClear();
   bringToFront.mockClear();
   setPendingQuizReveal.mockClear();
-  mockDelegatedPrintingOn = true;
   mockPaperSheetsOn = true;
   teammatePrintProps.mockClear();
   promptResult = 'Renamed CFA';
@@ -582,10 +575,6 @@ describe('PlcAssessmentList', () => {
       unmount();
       return item === null;
     };
-
-    mockDelegatedPrintingOn = false;
-    expect(hidden()).toBe(true);
-    setDefaults();
 
     mockPaperSheetsOn = false;
     expect(hidden()).toBe(true);

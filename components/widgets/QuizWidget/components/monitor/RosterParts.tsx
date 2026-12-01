@@ -223,7 +223,9 @@ export const RosterRow: React.FC<{
       >
         <p
           className={`font-sans font-medium ${wrapName ? 'min-w-0 wrap-break-word' : 'truncate'} ${muted ? 'text-brand-gray-primary' : 'text-brand-gray-dark'}`}
-          style={{ fontSize: 'min(13px, 4.5cqmin)' }}
+          style={{
+            fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           {name}
         </p>
@@ -282,7 +284,7 @@ export const RosterScorePill: React.FC<{
           : undefined
       }
       style={{
-        fontSize: 'min(11px, 3.8cqmin)',
+        fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
         padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
       }}
     >
@@ -295,7 +297,9 @@ export const RosterScorePill: React.FC<{
   ) : (
     <span
       className="text-brand-gray-light"
-      style={{ fontSize: 'min(11px, 3.8cqmin)' }}
+      style={{
+        fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+      }}
     >
       —
     </span>
@@ -307,7 +311,10 @@ export const RosterIdleChip: React.FC<{ minutes: number }> = ({ minutes }) => (
     className="inline-flex items-center text-amber-700 font-sans tabular-nums"
     title={`No answer for ${minutes} min`}
     aria-label={`Idle ${minutes} min`}
-    style={{ gap: 'min(2px, 0.5cqmin)', fontSize: 'min(11px, 3.8cqmin)' }}
+    style={{
+      gap: 'min(2px, 0.5cqmin)',
+      fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+    }}
   >
     <Clock aria-hidden style={rosterIconSize} />
     {minutes} min
@@ -318,7 +325,9 @@ export const RosterIdleChip: React.FC<{ minutes: number }> = ({ minutes }) => (
 export const RosterOnQuestion: React.FC<{ index: number }> = ({ index }) => (
   <span
     className="text-brand-gray-primary tabular-nums"
-    style={{ fontSize: 'min(11px, 3.8cqmin)' }}
+    style={{
+      fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+    }}
   >
     Q{index}
   </span>

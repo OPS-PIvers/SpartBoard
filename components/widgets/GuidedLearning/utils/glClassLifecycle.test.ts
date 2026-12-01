@@ -203,7 +203,7 @@ describe('reopen', () => {
     docs[ROW] = {
       closeAt: NOW - 1,
       targetMode: 'students',
-      targetStudents: [{ sourcedId: 's1' }],
+      targetStudents: [{ kind: 'classlink', sourcedId: 's1' }],
     };
 
     await make().reopen('g1');

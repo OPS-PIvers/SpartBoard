@@ -513,6 +513,16 @@ export const TOUR_ANCHORS = {
     label: 'Connected apps tab in Profile & Settings',
     panel: true,
   },
+  'profile.tab-previews': {
+    label: 'Previews tab in Profile & Settings',
+    panel: true,
+  },
+  'previews.opt-in': {
+    label: 'Switch to join a preview',
+    perField: true,
+    panel: true,
+    persists: true,
+  },
   'profile.buildings': {
     label: 'Building choices in the Profile tab',
     persists: true,
@@ -5593,6 +5603,12 @@ export const TOUR_ANCHORS = {
     persists: true,
     panel: true,
   },
+  'quiz-monitor.student-allow-any-browser': {
+    label: 'Allow any browser item in the Quiz monitor student menu',
+    perWidgetType: true,
+    persists: true,
+    panel: true,
+  },
   'quiz-monitor.student-unlock-results': {
     label: 'Unlock results item in the Quiz monitor student menu',
     perWidgetType: true,
@@ -6981,11 +6997,6 @@ export const TOUR_ANCHORS = {
     perField: true,
     panel: true,
   },
-  'widget-settings.stations.replace-image': {
-    label: 'Replace image button of a station in Stations settings',
-    perField: true,
-    panel: true,
-  },
   'widget-settings.stations.remove-image': {
     label: 'Remove image button of a station in Stations settings',
     perField: true,
@@ -7477,14 +7488,6 @@ export const TOUR_ANCHORS = {
     label: 'Locked-group checkbox in Random Picker settings',
     perField: true,
     panel: true,
-  },
-  'classes.set-active': {
-    label: 'Set active class star in My Classes',
-    persists: true,
-    perField: true,
-    panel: true,
-    rows: true,
-    rowList: 'classes',
   },
   'classes.course-expand': {
     label: 'Show the classes in a linked Course in My Classes',
@@ -10229,6 +10232,11 @@ export const TOUR_ANCHORS = {
     label: 'View steps button on the selected Live tour',
     panel: true,
   },
+  'admin.help-center.send-freshservice': {
+    label: 'FreshService button on the selected Live tour',
+    persists: true,
+    panel: true,
+  },
   'admin.help-center.copy-to-library': {
     label: 'Copy to my library button on the selected Picture guide',
     persists: true,
@@ -10372,6 +10380,11 @@ export const TOUR_ANCHORS = {
   },
   'admin.access.enabled': {
     label: 'Enabled switch on an access row',
+    perField: true,
+    panel: true,
+  },
+  'admin.access.opt-in': {
+    label: 'Let teachers opt in switch on a preview row',
     perField: true,
     panel: true,
   },
@@ -10762,16 +10775,6 @@ export const TOUR_ANCHORS = {
     destructive: true,
     panel: true,
   },
-  'admin.backgrounds.drive-picker-close': {
-    label: 'Close button in the Google Drive picker',
-    panel: true,
-  },
-  'admin.backgrounds.drive-picker-file': {
-    label: 'Image option in the Google Drive picker',
-    perField: true,
-    persists: true,
-    panel: true,
-  },
   'admin.backgrounds.featured-toggle': {
     label: 'Featured star button on a background',
     perField: true,
@@ -10877,11 +10880,6 @@ export const TOUR_ANCHORS = {
   },
   'admin.backgrounds.upload': {
     label: 'Upload new button in Backgrounds',
-    persists: true,
-    panel: true,
-  },
-  'admin.backgrounds.upload-input': {
-    label: 'File upload input in Backgrounds',
     persists: true,
     panel: true,
   },
@@ -15174,17 +15172,6 @@ export const TOUR_ANCHORS = {
     panel: true,
     opensEmpty: 'roster-editor',
   },
-  'classes.roster-menu-item': {
-    label: 'Class row in the dock class menu',
-    perField: true,
-    panel: true,
-    rows: true,
-    rowList: 'classes-roster-menu-item',
-  },
-  'classes.open-full-editor': {
-    label: 'Open Full Editor button in the dock class menu',
-    panel: true,
-  },
   'board-nav.breadcrumb': { label: 'Collection breadcrumb button' },
   'board-nav.board-item': {
     label: 'Board row in the boards menu',
@@ -16056,6 +16043,10 @@ export const TOUR_ANCHORS = {
     label: 'Speech to text checkbox in the override editor',
     panel: true,
   },
+  'override-row.any-browser': {
+    label: 'Allow any browser switch in the override editor',
+    panel: true,
+  },
   'override-row.spelling-help': {
     label: 'Spelling help checkbox in the override editor',
     panel: true,
@@ -16317,18 +16308,8 @@ export const TOUR_ANCHORS = {
     perWidget: true,
   },
   'classes-widget.manage': {
-    label: 'Manage classes button in Classes',
+    label: 'Open sidebar button on a retired Classes widget',
     perWidget: true,
-  },
-  'classes-widget.clear-active': {
-    label: 'Clear active class star button in Classes',
-    perWidget: true,
-  },
-  'classes-widget.roster-row': {
-    label: 'Class to switch to in Classes',
-    perField: true,
-    rows: true,
-    rowList: 'classes-widget-roster-row',
   },
   'classes-widget.editor-back': {
     label: 'Back button in the Classes roster editor',

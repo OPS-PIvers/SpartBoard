@@ -707,7 +707,8 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
                     gap: 'min(6px, 1.5cqmin)',
                     paddingInline: 'min(10px, 2.5cqmin)',
                     paddingBlock: 'min(6px, 1.5cqmin)',
-                    fontSize: 'min(12px, 4cqmin)',
+                    fontSize:
+                      'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
                   }}
                   aria-pressed={selectionMode}
                   title={
@@ -739,7 +740,10 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
               <p
                 role="status"
                 className="mb-3 rounded-xl bg-red-50 px-3 py-2 font-semibold text-brand-red-primary"
-                style={{ fontSize: 'min(12px, 4.5cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 {error}
               </p>
@@ -751,7 +755,10 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
               >
                 <span
                   className="font-semibold text-slate-700"
-                  style={{ fontSize: 'min(12px, 4.5cqmin)' }}
+                  style={{
+                    fontSize:
+                      'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
+                  }}
                 >
                   {config.pendingImport.groups.length} group
                   {config.pendingImport.groups.length === 1 ? '' : 's'} from the
@@ -766,7 +773,10 @@ export const ProjectsManager: React.FC<ProjectsManagerProps> = ({
                     'projects'
                   )}
                   className="rounded-lg px-2 py-1 font-semibold text-slate-600 hover:bg-white/70"
-                  style={{ fontSize: 'min(12px, 4.5cqmin)' }}
+                  style={{
+                    fontSize:
+                      'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
+                  }}
                 >
                   Discard
                 </button>
@@ -917,7 +927,12 @@ const LoadingRow: React.FC<{ label: string }> = ({ label }) => (
       className="animate-spin"
       style={{ width: 'min(24px, 6cqmin)', height: 'min(24px, 6cqmin)' }}
     />
-    <span className="font-medium" style={{ fontSize: 'min(14px, 5cqmin)' }}>
+    <span
+      className="font-medium"
+      style={{
+        fontSize: 'calc(min(14px, 5cqmin) * var(--widget-text-scale, 1))',
+      }}
+    >
       {label}
     </span>
   </div>

@@ -43,7 +43,10 @@ export const ChipList: React.FC<ChipListProps> = ({
         data-student-name={student.name}
         {...handlers}
         className={CHIP_CLASS}
-        style={{ fontSize: CHIP_TEXT, padding: '0.45em 0.7em' }}
+        style={{
+          fontSize: CHIP_TEXT,
+          padding: '0.45em 0.7em',
+        }}
       />
     ))}
   </>

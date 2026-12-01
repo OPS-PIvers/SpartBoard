@@ -88,7 +88,7 @@ const FIELD_CLASS =
 const FIELD_STYLE: React.CSSProperties = {
   height: 'min(32px, 8.5cqmin)',
   padding: '0 min(10px, 2.2cqmin)',
-  fontSize: 'min(12.5px, 3.6cqmin)',
+  fontSize: 'calc(min(12.5px, 3.6cqmin) * var(--widget-text-scale, 1))',
 };
 const fieldTone = (on: boolean) =>
   on
@@ -116,7 +116,7 @@ const SECTION_CLASS =
   'flex items-center font-bold uppercase tracking-wider text-slate-500';
 const SECTION_STYLE: React.CSSProperties = {
   gap: 'min(8px, 2cqmin)',
-  fontSize: 'min(11px, 3.2cqmin)',
+  fontSize: 'calc(min(11px, 3.2cqmin) * var(--widget-text-scale, 1))',
   padding: 'min(10px, 2.4cqmin) min(6px, 1.4cqmin) min(4px, 1cqmin)',
 };
 
@@ -440,7 +440,11 @@ export function AssignedList<T extends AssignedListItem>({
           className="animate-spin"
           style={{ width: 'min(28px, 7cqmin)', height: 'min(28px, 7cqmin)' }}
         />
-        <span style={{ fontSize: 'min(14px, 5.5cqmin)' }}>
+        <span
+          style={{
+            fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
+          }}
+        >
           Loading assignments…
         </span>
       </div>
@@ -518,7 +522,7 @@ export function AssignedList<T extends AssignedListItem>({
           )}
           className="rounded-lg font-bold text-brand-blue-primary hover:bg-brand-blue-lighter"
           style={{
-            fontSize: 'min(12px, 3.5cqmin)',
+            fontSize: 'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
             padding: 'min(6px, 1.4cqmin) min(8px, 2cqmin)',
           }}
         >
@@ -550,7 +554,8 @@ export function AssignedList<T extends AssignedListItem>({
           <p
             className="text-center text-slate-500"
             style={{
-              fontSize: 'min(13px, 3.8cqmin)',
+              fontSize:
+                'calc(min(13px, 3.8cqmin) * var(--widget-text-scale, 1))',
               padding: 'min(20px, 5cqmin) 0',
             }}
           >

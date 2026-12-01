@@ -559,8 +559,6 @@ export const SURFACES: TourSurfaceMap = {
       'admin.backgrounds.category-name-input':
         'admin.backgrounds.manage-categories',
       'admin.backgrounds.category-note': 'admin.backgrounds.manage-categories',
-      'admin.backgrounds.drive-picker-close': 'admin.backgrounds.google-drive',
-      'admin.backgrounds.drive-picker-file': 'admin.backgrounds.google-drive',
     },
   },
   'admin.backgrounds.stock-picker': {
@@ -653,6 +651,7 @@ export const SURFACES: TourSurfaceMap = {
       'components/admin/HelpCenter/HelpCenterManager.tsx',
       'components/admin/HelpCenter/HelpItemList.tsx',
       'components/admin/HelpCenter/HelpItemDetail.tsx',
+      'components/admin/HelpCenter/HelpItemFreshservice.tsx',
     ],
     opensWith: 'admin.settings.tab:admin#help-center',
     needs: ['admin'],

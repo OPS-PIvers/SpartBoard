@@ -107,7 +107,10 @@ export const PersonalSpotifyCompactBar: React.FC<Props> = ({
       <div className="flex-1 min-w-0 text-left">
         <p
           className="font-bold text-white truncate"
-          style={{ fontSize: 'min(16px, 16cqh)', lineHeight: 1.2 }}
+          style={{
+            fontSize: 'calc(min(16px, 16cqh) * var(--widget-text-scale, 1))',
+            lineHeight: 1.2,
+          }}
         >
           {displayName}
         </p>
@@ -115,7 +118,7 @@ export const PersonalSpotifyCompactBar: React.FC<Props> = ({
           <p
             className="text-slate-400 truncate"
             style={{
-              fontSize: 'min(12px, 12cqh)',
+              fontSize: 'calc(min(12px, 12cqh) * var(--widget-text-scale, 1))',
               marginTop: 'min(2px, 1.5cqh)',
             }}
           >

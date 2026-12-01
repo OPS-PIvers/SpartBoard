@@ -177,7 +177,10 @@ export const NumberLineTool: React.FC<NumberLineToolProps> = ({
                     ? 'bg-brand-blue-primary text-white border-brand-blue-primary'
                     : 'bg-slate-100 text-slate-500 border-slate-200 hover:bg-slate-200'
                 }`}
-                style={{ fontSize: 'min(10px, 3.5cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 {m}
               </button>
@@ -187,7 +190,10 @@ export const NumberLineTool: React.FC<NumberLineToolProps> = ({
         {onRangeChange && (
           <div
             className="flex items-center gap-2 text-slate-500 font-bold"
-            style={{ fontSize: 'min(11px, 3.8cqmin)' }}
+            style={{
+              fontSize:
+                'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             <label className="flex items-center gap-1">
               Min:

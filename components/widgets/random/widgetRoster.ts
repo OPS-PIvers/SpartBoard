@@ -1,19 +1,5 @@
 import type { ClassRoster, RandomConfig, RandomGroup } from '@/types';
 
-/** The class this widget draws from: its own pick, else the board's active class. */
-export function randomRosterId(
-  config: Pick<RandomConfig, 'rosterId'>,
-  rosters: Pick<ClassRoster, 'id'>[],
-  activeRosterId: string | null
-): string | null {
-  const own = config.rosterId;
-  // An empty list is still loading; a missing id after load is a deleted or unshared class.
-  if (own && (rosters.length === 0 || rosters.some((r) => r.id === own))) {
-    return own;
-  }
-  return activeRosterId;
-}
-
 function groupStudentIds(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   const ids: string[] = [];

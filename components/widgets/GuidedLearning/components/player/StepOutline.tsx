@@ -70,7 +70,8 @@ export const StepOutline: React.FC<Props> = ({
         onClick={() => setOpen((v) => !v)}
         className={`relative text-slate-700 font-bold tabular-nums rounded-full hover:bg-slate-100 ${focusRing}`}
         style={{
-          fontSize: 'var(--gl-text-small, min(12px, 3.2cqmin))',
+          fontSize:
+            'var(--gl-text-small, calc(min(12px, 3.2cqmin) * var(--widget-text-scale, 1)))',
           padding: 'min(4px, 1cqmin) min(8px, 2cqmin)',
         }}
       >
@@ -101,7 +102,8 @@ export const StepOutline: React.FC<Props> = ({
             id={titleId}
             className={`${chromeMuted} font-bold uppercase tracking-wide`}
             style={{
-              fontSize: 'var(--gl-text-small, min(11px, 3cqmin))',
+              fontSize:
+                'var(--gl-text-small, calc(min(11px, 3cqmin) * var(--widget-text-scale, 1)))',
               padding: 'min(6px, 1.5cqmin) min(8px, 2cqmin)',
             }}
           >
@@ -118,7 +120,8 @@ export const StepOutline: React.FC<Props> = ({
                     aria-hidden="true"
                     className={`${chromeMuted} font-semibold`}
                     style={{
-                      fontSize: 'var(--gl-text-small, min(11px, 3cqmin))',
+                      fontSize:
+                        'var(--gl-text-small, calc(min(11px, 3cqmin) * var(--widget-text-scale, 1)))',
                       padding: 'min(8px, 2cqmin) min(8px, 2cqmin) 0',
                     }}
                   >
@@ -151,7 +154,8 @@ export const StepOutline: React.FC<Props> = ({
                       style={{
                         gap: 'min(8px, 2cqmin)',
                         padding: 'min(6px, 1.5cqmin) min(8px, 2cqmin)',
-                        fontSize: 'var(--gl-text-body, min(13px, 3.4cqmin))',
+                        fontSize:
+                          'var(--gl-text-body, calc(min(13px, 3.4cqmin) * var(--widget-text-scale, 1)))',
                       }}
                     >
                       <span className={`tabular-nums ${chromeMuted} shrink-0`}>

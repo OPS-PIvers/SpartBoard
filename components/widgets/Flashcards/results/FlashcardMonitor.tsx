@@ -107,8 +107,8 @@ const flagAcceptTourId = 'flashcards.flag-accept' as const;
 const flagDismissTourId = 'flashcards.flag-dismiss' as const;
 
 const text = {
-  name: { fontSize: 'min(13px, 4.5cqmin)' },
-  sub: { fontSize: 'min(11px, 3.8cqmin)' },
+  name: { fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))' },
+  sub: { fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))' },
 };
 const icon = { width: 'min(14px, 4.5cqmin)', height: 'min(14px, 4.5cqmin)' };
 const footerButton =
@@ -116,7 +116,7 @@ const footerButton =
 const footerButtonStyle = {
   gap: 'min(6px, 1.5cqmin)',
   padding: 'min(8px, 2cqmin) min(14px, 3cqmin)',
-  fontSize: 'min(13px, 4.5cqmin)',
+  fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
 };
 const rowClass =
   'flex items-center justify-between rounded-lg border border-brand-gray-lightest bg-white';
@@ -151,7 +151,10 @@ const emptyBuckets = <T,>(): Record<BucketKey, T[]> => ({
 const EmptyLine: React.FC<{ message: string }> = ({ message }) => (
   <p
     className="text-center font-sans text-brand-gray-primary"
-    style={{ fontSize: 'min(12px, 4cqmin)', padding: 'min(8px, 2cqmin)' }}
+    style={{
+      fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
+      padding: 'min(8px, 2cqmin)',
+    }}
   >
     {message}
   </p>
@@ -566,7 +569,8 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
                         <span
                           className="font-sans font-semibold tabular-nums text-amber-700"
                           style={{
-                            fontSize: 'min(10px, 3.5cqmin)',
+                            fontSize:
+                              'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
                             marginTop: 'min(2px, 0.5cqmin)',
                           }}
                         >

@@ -1,4 +1,5 @@
 // Flashcards assign on the accordion stepper (docs/plans/shipped/ASSIGN_STEPPER.md D2, D4, D9, D12).
+import { schoolProfileSessionField } from '@/utils/pageProtections';
 import { useAssignWhen } from '@/hooks/useLastAssignWhen';
 import React, { useContext, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -302,12 +303,17 @@ export const FlashcardAssignStepper: React.FC<FlashcardAssignStepperProps> = ({
   const handRaiseMode = useQuizHandRaiseMode();
   // Rows a flag hides are not stamped, as in Quiz; the district's raise-hand rule wins over the switch.
   const stampedRules: FlashcardCheckRules = (() => {
-    const { timeLimitMinutes, handRaiseEnabled, ...sessionOptions } =
-      rules.sessionOptions;
+    const {
+      timeLimitMinutes,
+      handRaiseEnabled,
+      requireSchoolProfile: _stale,
+      ...sessionOptions
+    } = rules.sessionOptions;
     return {
       ...rules,
       sessionOptions: {
         ...sessionOptions,
+        ...schoolProfileSessionField(gates.schoolProfileOn === true),
         ...(gates.timeLimitOn && timeLimitMinutes != null
           ? { timeLimitMinutes }
           : {}),

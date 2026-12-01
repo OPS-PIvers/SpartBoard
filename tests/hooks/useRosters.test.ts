@@ -227,7 +227,7 @@ describe('useRosters — subscription', () => {
     const { result } = renderHook(() => useRosters(null));
     expect(mockOnSnapshot).not.toHaveBeenCalled();
     expect(result.current.rosters).toEqual([]);
-    expect(result.current.activeRosterId).toBeNull();
+    expect(result.current.viewerRosterId).toBeNull();
   });
 
   it('subscribes to the user rosters collection ordered by name', () => {
@@ -971,9 +971,9 @@ describe('useRosters — setAbsentStudents', () => {
   });
 });
 
-// ─── deleteRoster + setActiveRoster ─────────────────────────────────────────────
+// ─── deleteRoster + setViewerRoster ─────────────────────────────────────────────
 
-describe('useRosters — deleteRoster & setActiveRoster', () => {
+describe('useRosters — deleteRoster & setViewerRoster', () => {
   it('is a no-op when there is no user', async () => {
     const { result } = renderHook(() => useRosters(null));
     await act(async () => {
@@ -982,16 +982,15 @@ describe('useRosters — deleteRoster & setActiveRoster', () => {
     expect(mockDeleteDoc).not.toHaveBeenCalled();
   });
 
-  it('deletes the Drive file and Firestore doc, and clears the active roster', async () => {
+  it('deletes the Drive file and Firestore doc, and clears the viewer pick', async () => {
     const deleteFile = vi.fn().mockResolvedValue(undefined);
     currentDriveService = makeDriveService({ deleteFile });
     const { result } = renderHook(() => useRosters(mockUser));
     emitSnapshot(0, [metaDoc('r1', { driveFileId: 'file-1' })]);
     await waitFor(() => expect(result.current.rosters).toHaveLength(1));
 
-    act(() => result.current.setActiveRoster('r1'));
-    expect(result.current.activeRosterId).toBe('r1');
-    expect(localStorage.getItem('spart_active_roster_id')).toBe('r1');
+    act(() => result.current.setViewerRoster('r1'));
+    expect(result.current.viewerRosterId).toBe('r1');
 
     await act(async () => {
       await result.current.deleteRoster('r1');
@@ -1005,36 +1004,30 @@ describe('useRosters — deleteRoster & setActiveRoster', () => {
       entries: [],
       rosterDeleted: true,
     });
-    // Active roster cleared because it matched the deleted id.
-    expect(result.current.activeRosterId).toBeNull();
-    expect(localStorage.getItem('spart_active_roster_id')).toBeNull();
+    // Viewer pick cleared because it matched the deleted id.
+    expect(result.current.viewerRosterId).toBeNull();
   });
 
-  it('leaves the active roster untouched when a different roster is deleted', async () => {
+  it('leaves the viewer pick untouched when a different roster is deleted', async () => {
     currentDriveService = null;
     const { result } = renderHook(() => useRosters(mockUser));
     emitSnapshot(0, [metaDoc('r1'), metaDoc('r2')]);
     await waitFor(() => expect(result.current.rosters).toHaveLength(2));
 
-    act(() => result.current.setActiveRoster('r2'));
+    act(() => result.current.setViewerRoster('r2'));
     await act(async () => {
       await result.current.deleteRoster('r1');
     });
-    expect(result.current.activeRosterId).toBe('r2');
+    expect(result.current.viewerRosterId).toBe('r2');
   });
 
-  it('hydrates the initial active roster id from localStorage', () => {
+  it('keeps the viewer pick in memory only', () => {
     localStorage.setItem('spart_active_roster_id', 'persisted-r');
     const { result } = renderHook(() => useRosters(mockUser));
-    expect(result.current.activeRosterId).toBe('persisted-r');
-  });
-
-  it('clears the persisted active roster id when set to null', () => {
-    localStorage.setItem('spart_active_roster_id', 'persisted-r');
-    const { result } = renderHook(() => useRosters(mockUser));
-    act(() => result.current.setActiveRoster(null));
-    expect(result.current.activeRosterId).toBeNull();
-    expect(localStorage.getItem('spart_active_roster_id')).toBeNull();
+    expect(result.current.viewerRosterId).toBeNull();
+    act(() => result.current.setViewerRoster('r2'));
+    expect(result.current.viewerRosterId).toBe('r2');
+    expect(localStorage.getItem('spart_active_roster_id')).toBe('persisted-r');
   });
 });
 

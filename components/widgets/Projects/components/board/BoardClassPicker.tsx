@@ -12,7 +12,7 @@ interface BoardClassPickerProps {
 
 const chipStyle: React.CSSProperties = {
   padding: 'min(4px, 0.9cqmin) min(9px, 2cqmin)',
-  fontSize: 'min(12px, 3.6cqmin)',
+  fontSize: 'calc(min(12px, 3.6cqmin) * var(--widget-text-scale, 1))',
   maxWidth: 'min(180px, 34cqmin)',
 };
 

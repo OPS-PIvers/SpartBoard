@@ -563,7 +563,7 @@ export const WritingManager: React.FC<{ widget: WidgetData }> = ({
         gap: 'min(6px, 1.5cqmin)',
         paddingInline: 'min(10px, 2.5cqmin)',
         paddingBlock: 'min(6px, 1.5cqmin)',
-        fontSize: 'min(12px, 4cqmin)',
+        fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
       }}
       aria-pressed={selectionMode}
       title={selectionMode ? 'Exit selection mode' : 'Enter selection mode'}
@@ -624,7 +624,10 @@ export const WritingManager: React.FC<{ widget: WidgetData }> = ({
             <p
               role="status"
               className="mb-3 rounded-xl bg-red-50 px-3 py-2 font-semibold text-brand-red-primary"
-              style={{ fontSize: 'min(12px, 4.5cqmin)' }}
+              style={{
+                fontSize:
+                  'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
+              }}
             >
               {error}
             </p>
@@ -740,17 +743,13 @@ export const WritingManager: React.FC<{ widget: WidgetData }> = ({
           rosters={rosters}
           onClose={() => setAssigningId(null)}
           onAssign={performAssign}
-          openAssignments={
-            canAccessFeature('assign-open-check')
-              ? openInputsFor(
-                  sessions.records,
-                  rosters,
-                  (r) => r.itemId === assigning.id,
-                  (r) => r.status !== 'ended',
-                  { canAddClasses: () => false }
-                )
-              : null
-          }
+          openAssignments={openInputsFor(
+            sessions.records,
+            rosters,
+            (r) => r.itemId === assigning.id,
+            (r) => r.status !== 'ended',
+            { canAddClasses: () => false }
+          )}
         />
       )}
 

@@ -130,8 +130,6 @@
       "emptyTitle": "No classes yet",
       "emptySubtitle": "Create a class or import from ClassLink to get started.",
       "createNewClass": "Create New Class",
-      "activeClass": "Active Class",
-      "setActive": "Set as Active",
       "edit": "Edit Class",
       "syncClassLink": "Sync with ClassLink",
       "delete": "Delete Class",
@@ -178,12 +176,6 @@
       "removeStudent": "Remove student",
       "emptyRosterTitle": "No students yet",
       "emptyRosterSubtitle": "Paste a list of names to add several at once.",
-      "manageClasses": "Manage Classes",
-      "switchTo": "Switch To",
-      "noClassSelected": "No Class Selected",
-      "pickClass": "Pick a class below",
-      "clearActive": "Clear active class",
-      "noActive": "No active class",
       "addRestrictions": "+ Restrictions",
       "hideRestrictions": "− Restrictions",
       "restrictionsHeader": "Restricted from working with",
@@ -220,7 +212,9 @@
       "actionsMenu": "Class actions",
       "linkedGoogleClassroom": "Linked to Google Classroom",
       "actionsMenuFor": "Class actions for {{name}}",
-      "changeGoogleClassroomLink": "Change Google Classroom link"
+      "changeGoogleClassroomLink": "Change Google Classroom link",
+      "movedToSidebar": "Classes moved to the sidebar",
+      "openSidebar": "Open sidebar"
     },
     "plcs": {
       "title": "My Teams",
@@ -1535,7 +1529,6 @@
       "endDeleteTitle": "End & delete session",
       "endAndKeep": "End & keep",
       "endAndDelete": "End & delete",
-      "noActiveClass": "No active class is selected in the Classes widget.",
       "emptyClass": "The active class is empty or could not be found.",
       "noActiveDriveFile": "No active Drive file was found for this session.",
       "emptyGroup": "That class group has no students.",
@@ -2186,10 +2179,6 @@
       "imageUploadFailed": "Failed to upload image.",
       "rosterAuto": "Auto",
       "rosterCustom": "Custom",
-      "rosterActive": "Active class",
-      "rosterNone": "No active class",
-      "rosterStudentCount_one": "{{count}} student",
-      "rosterStudentCount_other": "{{count}} students",
       "partner": {
         "add": "Add {{name}} widget"
       },
@@ -2445,7 +2434,13 @@
       "rowCards": "Cards",
       "rowLines": "Lines",
       "avoidRecentPartners": "Avoid recent partners",
-      "avoidRecentPartnersHelp": "Keeps students apart from the classmates they were grouped with in the last 3 rounds."
+      "avoidRecentPartnersHelp": "Keeps students apart from the classmates they were grouped with in the last 3 rounds.",
+      "nameFormat": "Display name",
+      "nameFirstLast": "First Last",
+      "nameLastFirst": "Last, First",
+      "nameFirstInitial": "First L.",
+      "nameLastInitial": "Last, F.",
+      "nameFirst": "First"
     },
     "url": {
       "links": "Links",
@@ -3338,6 +3333,7 @@
       "windowShifted": "Window shifted",
       "readAloud": "Read aloud",
       "spellingHelp": "Spelling help",
+      "anyBrowser": "Any browser",
       "language": "{{language}}",
       "copyPastePrintBlocked": "No copy, paste or print",
       "copyPastePrintAllowed": "Copy, paste and print allowed",
@@ -3345,6 +3341,7 @@
     },
     "language": "Language",
     "spellingHelp": "Spelling help",
+    "anyBrowser": "Allow any browser",
     "noChanges": "No changes",
     "copyPastePrint": "Copy, paste and print",
     "copyPastePrintBlock": "Block",
@@ -5030,6 +5027,11 @@
       "clearAll": "Clear",
       "remove": "Remove {{setting}} from {{name}}",
       "clearLabel": "Clear {{name}} default"
+    },
+    "previews": {
+      "title": "Previews",
+      "hint": "Try new features before everyone else. Turn a preview off at any time.",
+      "failed": "Couldn't change this preview. Try again."
     }
   },
   "quizHandRaise": {
@@ -5518,7 +5520,6 @@
     "noBuildings": "No buildings available",
     "buildingRequired": "Pick the building your sub signs in at.",
     "endsAt": "Ends",
-    "endsAtHint": "Up to 14 days.",
     "subs": "Who is covering",
     "subsHint": "Listed subs get your class lists until the share ends. Others in the building see the boards without names.",
     "noBoards": "There are no boards in this folder to share.",

@@ -69,7 +69,13 @@ export const SharedBoardQuizUnavailable: React.FC<{
           className="animate-spin"
           style={{ width: 'min(32px, 8cqmin)', height: 'min(32px, 8cqmin)' }}
         />
-        <span style={{ fontSize: 'min(13px, 4.5cqmin)' }}>Loading quiz…</span>
+        <span
+          style={{
+            fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
+          }}
+        >
+          Loading quiz…
+        </span>
       </div>
     );
   }
