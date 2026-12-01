@@ -1090,6 +1090,7 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
           blockClipboard: protections.blockClipboard && working,
           blockPrint: protections.blockPrint && working,
           fullscreen: protections.fullscreen && working,
+          schoolProfile: protections.schoolProfile && working,
         }}
         wholePage
       />

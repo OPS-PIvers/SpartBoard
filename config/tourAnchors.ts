@@ -16037,6 +16037,10 @@ export const TOUR_ANCHORS = {
     label: 'Speech to text checkbox in the override editor',
     panel: true,
   },
+  'override-row.any-browser': {
+    label: 'Allow any browser switch in the override editor',
+    panel: true,
+  },
   'override-row.spelling-help': {
     label: 'Spelling help checkbox in the override editor',
     panel: true,

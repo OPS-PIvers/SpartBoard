@@ -9,7 +9,10 @@ import type {
   VideoActivitySessionSettings,
 } from '@/types';
 import type { WorkKind } from '@/utils/gradebook/gradebookCore';
-import { withPageProtectionGate } from '@/utils/pageProtections';
+import {
+  schoolProfileSessionField,
+  withPageProtectionGate,
+} from '@/utils/pageProtections';
 import { tabAwaySessionFields } from '@/utils/tabAwayLimit';
 import { audienceSessionFields } from '@/utils/staffAudience';
 import { videoActivityPlayback } from '@/utils/videoActivityClip';
@@ -40,6 +43,7 @@ export interface VideoActivitySessionGates {
   tabAwayTimerOn: boolean;
   pageProtectionsOn: boolean;
   allowAnonymousJoin: boolean;
+  schoolProfileOn?: boolean;
 }
 
 export interface BuildVideoActivitySessionDocInput {
@@ -154,6 +158,7 @@ export function buildVideoActivitySessionDoc(
     sessionOptions: {
       ...withPageProtectionGate(gates.pageProtectionsOn, options ?? {}),
       ...tabAwaySessionFields(gates.tabAwayTimerOn, options ?? {}),
+      ...schoolProfileSessionField(gates.schoolProfileOn === true),
       studentTabRules: true,
     },
     ...(openAt != null ? { openAt } : {}),

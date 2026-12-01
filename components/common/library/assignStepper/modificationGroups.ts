@@ -435,6 +435,7 @@ export function formatModificationGroupsValue(
 const KEPT_ON_EDIT = [
   'rubricOverrideByQuestion',
   'spellingHelp',
+  'skipSchoolProfile',
   'openAt',
   'closeAt',
   'onPaper',

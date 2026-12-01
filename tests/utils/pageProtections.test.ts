@@ -3,6 +3,7 @@ import {
   effectivePageProtections,
   isFocusLevel,
   pageProtectionSessionFields,
+  schoolProfileSessionField,
   sessionRequiresFullscreen,
   withPageProtectionGate,
 } from '@/utils/pageProtections';
@@ -52,6 +53,15 @@ describe('withPageProtectionGate', () => {
   });
 });
 
+describe('schoolProfileSessionField', () => {
+  it('stamps only with the flag', () => {
+    expect(schoolProfileSessionField(false)).toEqual({});
+    expect(schoolProfileSessionField(true)).toEqual({
+      requireSchoolProfile: true,
+    });
+  });
+});
+
 describe('sessionRequiresFullscreen', () => {
   it('needs Lock and Focus mode', () => {
     expect(sessionRequiresFullscreen({ focusLevel: 'lock' })).toBe(true);
@@ -70,7 +80,31 @@ describe('effectivePageProtections', () => {
   it('follows the session when there is no override', () => {
     expect(
       effectivePageProtections({ blockCopyPaste: true, blockPrint: false })
-    ).toEqual({ blockClipboard: true, blockPrint: false, fullscreen: false });
+    ).toEqual({
+      blockClipboard: true,
+      blockPrint: false,
+      fullscreen: false,
+      schoolProfile: false,
+    });
+  });
+
+  it('asks for a school profile only when stamped, with Focus mode on', () => {
+    const stamped = { requireSchoolProfile: true };
+    expect(effectivePageProtections(stamped).schoolProfile).toBe(true);
+    expect(
+      effectivePageProtections({ ...stamped, tabWarningsEnabled: false })
+        .schoolProfile
+    ).toBe(false);
+    expect(effectivePageProtections({}).schoolProfile).toBe(false);
+  });
+
+  it('lets the student override open any browser', () => {
+    expect(
+      effectivePageProtections(
+        { requireSchoolProfile: true },
+        { skipSchoolProfile: true }
+      ).schoolProfile
+    ).toBe(false);
   });
 
   it('keeps a pre-flag copy and paste block from blocking print', () => {

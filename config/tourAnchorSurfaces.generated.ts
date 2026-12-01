@@ -3670,6 +3670,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
       'board.roster-editor',
       'library.override-row',
     ],
+    'override-row.any-browser': ['board.roster-editor', 'library.override-row'],
     'override-row.spelling-help': ['library.override-row'],
     'override-row.copy-paste-print': [
       'board.roster-editor',

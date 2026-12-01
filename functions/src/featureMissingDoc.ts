@@ -66,6 +66,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'focus-sessions',
   'input-signals',
   'managed-profile-check',
+  'require-school-profile',
   'staff-audience',
   'universal-import',
   'import-extension-send',

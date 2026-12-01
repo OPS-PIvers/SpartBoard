@@ -5413,6 +5413,8 @@ export interface BaseSessionOptions {
   blockPrint?: boolean;
   /** Focus level (Chrome extension plan F2); 'lock' asks for fullscreen on the student page. */
   focusLevel?: FocusLevel;
+  /** Stamped only with the require-school-profile flag; with Focus mode on the student page opens only in a school Chrome profile. */
+  requireSchoolProfile?: boolean;
   showResultToStudent?: boolean;
   showCorrectAnswerToStudent?: boolean;
   showCorrectOnBoard?: boolean;
@@ -5926,6 +5928,8 @@ export interface QuizSession
   blockPrint?: boolean;
   /** Mirrors `BaseSessionOptions.focusLevel`. */
   focusLevel?: FocusLevel;
+  /** Stamped only with the require-school-profile flag. */
+  requireSchoolProfile?: boolean;
   /** Stamped only with the quiz-stimulus-quotes flag; absent = no quote button. */
   allowStimulusQuotes?: boolean;
   /** Stamped only with the quiz-cross-out flag; absent = no cross-out buttons. */
@@ -7711,6 +7715,8 @@ export interface StudentOverride {
   readAloud?: boolean; // quiz only; signed-in students, needs 'quiz-read-aloud'
   /** Block (true) or allow (false) copy, paste and print for this student; absent = the session's rule. */
   blockCopyPaste?: boolean;
+  /** Opens Focus mode work outside a school Chrome profile; needs 'require-school-profile'. */
+  skipSchoolProfile?: boolean;
   /** Writing only (D22): leaves the right-click spelling menu on. */
   spellingHelp?: boolean;
   /** Quiz and Writing: the student may dictate written answers; needs 'speech-to-text'. */
@@ -10555,6 +10561,7 @@ export type FlashcardCheckSessionOptions = Pick<
   | 'focusLevel'
   | 'blockCopyPaste'
   | 'blockPrint'
+  | 'requireSchoolProfile'
   | 'showScoreOnSubmit'
   | 'showResultToStudent'
   | 'showCorrectAnswerToStudent'
@@ -11109,6 +11116,8 @@ export interface WritingAssignmentSession
   tabAwayLimitSeconds?: number;
   blockPrint?: boolean;
   focusLevel?: FocusLevel;
+  /** Stamped only with the require-school-profile flag. */
+  requireSchoolProfile?: boolean;
   /** D5: read aloud of the prompt and sources for every student (F wires it). */
   readAloudAll?: boolean;
   /** BCP-47 language of the prompt, for read aloud; absent = 'en-US'. */
@@ -12264,6 +12273,8 @@ export type GlobalFeature =
   | 'input-signals'
   /** Shows a sign on quiz attempts that ran outside a school-managed Chrome profile; needs the extension pushed to students. */
   | 'managed-profile-check'
+  /** Focus mode assignments open only in a school-account Chrome profile with the SpartBoard extension. */
+  | 'require-school-profile'
   /** Assign to Staff: district Google sign-in links with named results (any assignment type). */
   | 'staff-audience'
   /** District library: admin-published quizzes and banks teachers add as linked copies (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M26-M31). */

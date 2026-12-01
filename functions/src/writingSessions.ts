@@ -114,6 +114,7 @@ export function sessionSettings(d: Data): Data {
     ...(away !== undefined ? { tabAwayLimitSeconds: away } : {}),
     ...(d.blockPrint === true ? { blockPrint: true } : {}),
     ...(d.focusLevel === 'lock' ? { focusLevel: 'lock' } : {}),
+    ...(d.requireSchoolProfile === true ? { requireSchoolProfile: true } : {}),
   };
 }
 

@@ -9,7 +9,10 @@ import { QUIZ_TRANSLATION_LANGUAGES } from '@/config/quizTranslation';
 import { useQuizTranslationSettings } from '@/hooks/useQuizTranslationSettings';
 import { languageDisplayLabel } from '@/utils/languageDisplayLabel';
 import { dictationLocaleFor } from '@/utils/speechToText/languages';
-import { PAGE_PROTECTIONS_FEATURE } from '@/utils/pageProtections';
+import {
+  PAGE_PROTECTIONS_FEATURE,
+  SCHOOL_PROFILE_FEATURE,
+} from '@/utils/pageProtections';
 import {
   DEFAULT_TAB_AWAY_LIMIT_SECONDS,
   TAB_AWAY_LIMIT_MAX_SECONDS,
@@ -55,6 +58,8 @@ export const StandingAccommodationRules: React.FC<
   const tabAwayTimerOn = auth?.canAccessFeature?.('tab-away-timer') === true;
   const pageProtectionsOn =
     auth?.canAccessFeature?.(PAGE_PROTECTIONS_FEATURE) === true;
+  const schoolProfileOn =
+    auth?.canAccessFeature?.(SCHOOL_PROFILE_FEATURE) === true;
   const { languages } = useQuizTranslationSettings(translationOn);
   const languageOptions = QUIZ_TRANSLATION_LANGUAGES.filter(
     (l) =>
@@ -237,6 +242,17 @@ export const StandingAccommodationRules: React.FC<
                 { value: 'block', label: 'Block' },
                 { value: 'allow', label: 'Allow' },
               ]}
+            />
+          </ModificationRow>
+        ),
+        schoolProfileOn && (
+          <ModificationRow key="browser" label="Allow any browser">
+            <Toggle
+              size="sm"
+              checked={override.skipSchoolProfile === true}
+              onChange={(on) => patch({ skipSchoolProfile: on || undefined })}
+              label="Allow any browser"
+              anchor={tourAttr('override-row.any-browser')}
             />
           </ModificationRow>
         ),

@@ -8,7 +8,10 @@ import {
   useClipboardBlock,
   usePrintBlock,
 } from '@/hooks/usePageProtections';
-import { ExternalLink, Maximize } from 'lucide-react';
+import { ExternalLink, Loader2, Maximize } from 'lucide-react';
+import { useSchoolProfileGate } from '@/hooks/useSchoolProfileGate';
+import { SchoolProfileCard } from '@/components/common/SchoolProfileCard';
+import { StudentBrandBackdrop } from '@/components/student/StudentBrandBackdrop';
 import type { PageProtections } from '@/utils/pageProtections';
 import {
   clearPopOutPending,
@@ -150,6 +153,42 @@ export const FullscreenCover: React.FC<{ required: boolean }> = ({
   );
 };
 
+/** Covers the page until it runs in a school Chrome profile; checked again each time the student returns. */
+export const SchoolProfileCover: React.FC<{ required: boolean }> = ({
+  required,
+}) => {
+  const { gate, passedBefore, recheck } = useSchoolProfileGate(required);
+  if (gate === 'off' || gate === 'ok') return null;
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={
+        gate === 'checking' ? undefined : 'school-profile-cover-title'
+      }
+      aria-label={gate === 'checking' ? 'Checking your browser' : undefined}
+      className="fixed inset-0 z-quiz-lock-top overflow-y-auto bg-slate-50 font-sans"
+    >
+      <StudentBrandBackdrop fixed={false} />
+      <div className="relative flex min-h-full items-center justify-center px-4 py-8">
+        {gate === 'checking' ? (
+          <Loader2
+            className="h-6 w-6 animate-spin text-brand-blue-primary"
+            aria-hidden="true"
+          />
+        ) : (
+          <SchoolProfileCard
+            state={gate}
+            titleId="school-profile-cover-title"
+            returning={passedBefore}
+            onRecheck={recheck}
+          />
+        )}
+      </div>
+    </div>
+  );
+};
+
 /** Print block and fullscreen cover for a quiz or video activity page; `wholePage` also blocks the clipboard everywhere. */
 export const PageProtectionGuards: React.FC<{
   protections: PageProtections;
@@ -160,6 +199,7 @@ export const PageProtectionGuards: React.FC<{
   return (
     <>
       <FullscreenCover required={protections.fullscreen} />
+      <SchoolProfileCover required={protections.schoolProfile === true} />
       <HandedOffCover />
     </>
   );
