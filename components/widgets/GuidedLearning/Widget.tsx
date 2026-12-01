@@ -8,6 +8,7 @@ import React, {
   lazy,
   Suspense,
 } from 'react';
+import { canShowJoinCode } from '@/utils/anonymousJoin';
 import { deleteDoc, doc, updateDoc, writeBatch } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import {
@@ -282,6 +283,7 @@ const TeacherGuidedLearningWidget: React.FC<{
     orgId,
     roleId,
   } = useAuth();
+  const joinCodeAllowed = canShowJoinCode(useAuth());
   const gradebookOn = canAccessFeature('gradebook');
   const { driveService } = useGoogleDrive();
   const slidesImportOn =
@@ -1055,18 +1057,18 @@ const TeacherGuidedLearningWidget: React.FC<{
           },
         });
         if (!silent) {
-          if (await copyText(url)) {
+          if (!isViewOnly && !joinCodeAllowed) {
+            addToast('Assignment created.', 'success');
+          } else if (await copyText(url)) {
             addToast(
-              isViewOnly
-                ? 'Share link copied to clipboard!'
-                : 'Assignment link copied to clipboard!',
+              isViewOnly ? 'Share link copied.' : 'Student link copied.',
               'success'
             );
           } else {
             addToast(
               isViewOnly
-                ? `Share link created! URL: ${url}`
-                : `Assignment created! URL: ${url}`,
+                ? `Share link created. Link: ${url}`
+                : `Assignment created. Student link: ${url}`,
               'info'
             );
           }
@@ -1095,6 +1097,7 @@ const TeacherGuidedLearningWidget: React.FC<{
       widget.id,
       assignmentMode,
       isViewOnly,
+      joinCodeAllowed,
       user?.uid,
     ]
   );

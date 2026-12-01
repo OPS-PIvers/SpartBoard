@@ -87,6 +87,8 @@ interface UseQuizAssignArgs {
   addToast: DashboardContextValue['addToast'];
   updateWidget: DashboardContextValue['updateWidget'];
   canAccessFeature: AuthContextType['canAccessFeature'];
+  /** The teacher may share join codes, so a student link is copied. */
+  joinCodeAllowed: boolean;
   quizAssignmentMode: ReturnType<AuthContextType['getAssignmentMode']>;
   kindTag: { widgetKind: QuizWidgetKind };
   /** Quiz assigns in Assessment Mode and saves last-used rules; Review does neither. */
@@ -137,6 +139,7 @@ export const useQuizAssign = ({
   addToast,
   updateWidget,
   canAccessFeature,
+  joinCodeAllowed,
   quizAssignmentMode,
   kindTag,
   assessmentAssign,
@@ -585,10 +588,7 @@ export const useQuizAssign = ({
           assignCreatedToast(start, link, assignNow),
           link === 'failed' ? 'info' : 'success'
         );
-      if (
-        quizAssignmentMode !== 'view-only' &&
-        !canAccessFeature('anonymous-join')
-      ) {
+      if (quizAssignmentMode !== 'view-only' && !joinCodeAllowed) {
         toastFor('none');
       } else if (typeof navigator !== 'undefined' && navigator.clipboard) {
         void navigator.clipboard

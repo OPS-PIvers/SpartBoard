@@ -99,6 +99,7 @@ import { useQuizDelete } from '@/hooks/useQuizDelete';
 import { useQuizPlcShare } from '@/hooks/useQuizPlcShare';
 import { useQuizPublish } from '@/hooks/useQuizPublish';
 import { useQuizLinkShare } from '@/hooks/useQuizLinkShare';
+import { canShowJoinCode } from '@/utils/anonymousJoin';
 import { useQuizAssign } from '@/hooks/useQuizAssign';
 import { useLibraryDuplicate } from '@/components/common/library/useLibraryDuplicate';
 import { useLibraryDelete } from '@/components/common/library/useLibraryDelete';
@@ -397,6 +398,7 @@ const TeacherQuizWidget: React.FC<{
     updateAppSettings,
     selectedBuildings,
     gradesTaught,
+    globalPermissions,
   } = useAuth();
   const { districtLibraryOn, canUseQuizAi, canImportFromSchoology } =
     useQuizCapabilities();
@@ -2563,6 +2565,11 @@ const TeacherQuizWidget: React.FC<{
     addToast,
     updateWidget,
     canAccessFeature,
+    joinCodeAllowed: canShowJoinCode({
+      canAccessFeature,
+      globalPermissions,
+      selectedBuildings,
+    }),
     quizAssignmentMode,
     kindTag,
     assessmentAssign,

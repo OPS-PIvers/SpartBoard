@@ -153,6 +153,7 @@ describe('useQuizAssign', () => {
         addToast,
         updateWidget,
         canAccessFeature: () => false,
+        joinCodeAllowed: false,
         quizAssignmentMode: 'submissions',
         kindTag: { widgetKind: 'quiz' },
         assessmentAssign: false,
@@ -260,6 +261,26 @@ describe('useQuizAssign', () => {
     expect(writeText).toHaveBeenCalledWith(
       `${window.location.origin}/quiz?code=ABC123`
     );
+  });
+
+  it('copies the student link when join codes are allowed', async () => {
+    await assign(render({ joinCodeAllowed: true }).onAssign);
+    expect(writeText).toHaveBeenCalledWith(
+      `${window.location.origin}/quiz?code=ABC123`
+    );
+    await vi.waitFor(() =>
+      expect(addToast).toHaveBeenCalledWith(
+        'Student link copied. Press Play when you\u2019re ready to start.',
+        'success'
+      )
+    );
+  });
+
+  it('copies no link when join codes are not allowed for the teacher', async () => {
+    await assign(
+      render({ canAccessFeature: () => true, joinCodeAllowed: false }).onAssign
+    );
+    expect(writeText).not.toHaveBeenCalled();
   });
 
   it('rejects when the quiz cannot load', async () => {
