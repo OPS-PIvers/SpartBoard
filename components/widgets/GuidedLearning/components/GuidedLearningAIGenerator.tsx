@@ -27,7 +27,6 @@ import {
 import { useStorage, type GuidedLearningMediaHome } from '@/hooks/useStorage';
 import { useAuth } from '@/context/useAuth';
 import { DriveFileAttachment } from '@/components/common/DriveFileAttachment';
-import {} from '@/components/common/DriveImagePicker';
 import { blobToBase64 } from '@/utils/fileEncoding';
 import { prepareImageForUpload } from '@/utils/guidedLearningMedia';
 import { Z_INDEX } from '@/config/zIndex';

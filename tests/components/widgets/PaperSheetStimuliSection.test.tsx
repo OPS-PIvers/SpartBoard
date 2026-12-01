@@ -36,9 +36,6 @@ const setup = (
   const onUploadFile = vi.fn<
     (file: File) => Promise<PaperSheetStimulus | null>
   >(() => Promise.resolve(stim({ id: 'new', label: 'Pasted' })));
-  const onPickFromDrive = vi.fn(() =>
-    Promise.resolve(stim({ id: 'picked', label: 'From Drive' }))
-  );
   const props: React.ComponentProps<typeof PaperSheetStimuliSection> = {
     stimuli: [],
     onChange,
@@ -47,12 +44,11 @@ const setup = (
     imageSrc: {},
     failed: [],
     onUploadFile,
-    onPickFromDrive,
     busy: false,
     ...over,
   };
   const view = render(<PaperSheetStimuliSection {...props} />);
-  return { ...view, onChange, onUploadFile, onPickFromDrive };
+  return { ...view, onChange, onUploadFile };
 };
 
 const expand = () =>

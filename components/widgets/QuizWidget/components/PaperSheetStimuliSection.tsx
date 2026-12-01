@@ -102,8 +102,6 @@ export interface PaperSheetStimuliSectionProps {
   unshared?: PaperSheetStimulus[];
   /** Upload a picked file and return the stimulus it became, or null. */
   onUploadFile: (file: File) => Promise<PaperSheetStimulus | null>;
-  /** Open the Drive picker and return the chosen file as a stimulus. */
-  onPickFromDrive: () => Promise<PaperSheetStimulus | null>;
   busy: boolean;
   disabled?: boolean;
 }
