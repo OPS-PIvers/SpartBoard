@@ -49,15 +49,10 @@ export const PAPER_PAGE_CALLABLE = 'getPaperPageV1';
 export const PAPER_KEPT_PAGE_DPI = 150;
 export const DEFAULT_WRITTEN_RETURN_MODE: WrittenReturnMode = 'handwriting';
 
-/** Lets a written answer run past one page. */
-export const PAPER_MULTI_PAGE_FEATURE = 'paper-multi-page-answers';
-export const PAPER_PRINT_PREVIEW_FEATURE = 'paper-print-preview';
 /** Score bubbles under written boxes (QUIZ_PAPER_SCORE_BUBBLES.md). */
 export const PAPER_SCORE_BUBBLES_FEATURE = 'paper-score-bubbles';
 /** Rubric pages with level bubbles at the end of each sheet (QUIZ_PAPER_RUBRIC_PAGES.md). */
 export const PAPER_RUBRIC_PAGES_FEATURE = 'paper-rubric-pages';
-/** Prints one student's paper copy from the live monitor's row menu. */
-export const PAPER_STUDENT_COPY_FEATURE = 'paper-student-copy';
 /** Most whole pages one written answer can take. */
 export const PAPER_MAX_BOX_PAGES = 4;
 

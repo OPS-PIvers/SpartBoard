@@ -190,7 +190,6 @@ describe('PaperPrintModal', () => {
   describe('live preview', () => {
     const resizeObserver = globalThis.ResizeObserver;
     beforeEach(() => {
-      features.add('paper-print-preview');
       globalThis.ResizeObserver = class {
         constructor(private cb: ResizeObserverCallback) {}
         observe() {
@@ -244,12 +243,6 @@ describe('PaperPrintModal', () => {
       expect(pages()).toHaveLength(first.match(/class="sheet"/g)?.length ?? 0);
       for (const p of pages()) expect(p.getAttribute('sandbox')).toBe('');
     });
-
-    it('stays off without the flag', () => {
-      features.clear();
-      setup();
-      expect(screen.queryByRole('list', { name: 'Printed pages' })).toBeNull();
-    });
   });
 
   it('cannot print until somebody is getting a sheet', () => {
@@ -258,7 +251,9 @@ describe('PaperPrintModal', () => {
       target: { value: '0' },
     });
     expect(screen.getByRole('button', { name: /^Print$/ })).toBeDisabled();
-    expect(screen.getByText(/Pick at least one student/i)).toBeInTheDocument();
+    expect(
+      screen.getAllByText(/Pick at least one student/i).length
+    ).toBeGreaterThan(0);
   });
 
   it('counts sheets and pages for the chosen students plus spares', () => {
@@ -405,7 +400,9 @@ describe('PaperPrintModal', () => {
     expect(screen.getByText('5 (A–E)')).toBeInTheDocument();
     // Each question-text row prints only its own bubbles, so there is nothing to leave blank.
     expect(screen.queryByText(/fewer than 5 choices/)).toBeNull();
-    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('combobox', { name: /choices/i })
+    ).not.toBeInTheDocument();
   });
 
   it("prints a group's supports on pages after the question sheet", async () => {
@@ -1107,8 +1104,7 @@ describe('PaperPrintModal with handwritten answers', () => {
     expect(lines).toEqual([15]);
   });
 
-  it('prints a page count without asking for lines, behind its flag', async () => {
-    features.add('paper-multi-page-answers');
+  it('prints a page count without asking for lines', async () => {
     const onSavePrintSetup = vi.fn().mockResolvedValue(undefined);
     const { onSaveBatch, print } = setup({
       quiz: quiz({ questions: [fr('w1')] }),
@@ -1135,15 +1131,6 @@ describe('PaperPrintModal with handwritten answers', () => {
       )
     );
     expect(boxes).toEqual(['1:w1:false', '2:w1:true', '3:w1:true']);
-  });
-
-  it('offers one full page without a page count when the flag is off', () => {
-    setup({ quiz: quiz({ questions: [fr('w1')] }) });
-    fireEvent.change(screen.getByLabelText('Question 1 box size'), {
-      target: { value: 'full' },
-    });
-    expect(screen.queryByLabelText('Question 1 box size, pages')).toBeNull();
-    expect(screen.queryByLabelText('Question 1 box size, lines')).toBeNull();
   });
 
   it('prints the picked box size and saves only the sizes that changed', async () => {
@@ -1352,7 +1339,7 @@ describe('PaperPrintModal with handwritten answers', () => {
         ),
       }),
     });
-    expect(screen.getByText(/needs 64 pages/)).toBeInTheDocument();
+    expect(screen.getAllByText(/needs 64 pages/).length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: /^Print$/ })).toBeDisabled();
     expect(onSaveBatch).not.toHaveBeenCalled();
   });

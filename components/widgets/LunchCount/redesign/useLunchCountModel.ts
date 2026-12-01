@@ -196,14 +196,14 @@ export function useLunchCountModel(widget: WidgetData) {
     (student: string, type: LunchZoneId | null) => {
       const newAssignments = applyAssignment(
         assignmentsRef.current,
-        activeRoster,
+        allRosterStudents,
         student,
         type
       );
       assignmentsRef.current = newAssignments;
       updateWidget(widget.id, { config: { assignments: newAssignments } });
     },
-    [widget.id, updateWidget, activeRoster]
+    [widget.id, updateWidget, allRosterStudents]
   );
 
   const handleDrop = useCallback(

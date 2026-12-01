@@ -39,7 +39,6 @@ import {
   PAPER_HANDWRITING_AI_FEATURE,
   PAPER_HANDWRITTEN_FEATURE,
   PAPER_KEPT_PAGES_FEATURE,
-  PAPER_STUDENT_COPY_FEATURE,
   withPaperBoxSizes,
   withPaperBoxStyles,
 } from '@/utils/paperWritten';
@@ -1063,8 +1062,7 @@ const TeacherQuizWidget: React.FC<{
     canAccessFeature(PAPER_WRITTEN_HYBRID_FEATURE);
   // A modification group's printed version, scanned back into the device assignment.
   const printedVersionsOn = !!paperUid;
-  const studentCopyOn =
-    !!paperUid && canAccessFeature(PAPER_STUDENT_COPY_FEATURE);
+  const studentCopyOn = !!paperUid;
   const [paperGroupReprint, setPaperGroupReprint] = useState<
     PaperReprintGroup[] | null
   >(null);

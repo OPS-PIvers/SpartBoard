@@ -12151,11 +12151,6 @@ export type GlobalFeature =
   | 'live-tour-editing-v2'
   /** Handwritten free-response boxes on paper answer sheets, transcribed for grading. */
   | 'paper-handwritten-responses'
-  /** Written answers that run over two to four whole pages. */
-  | 'paper-multi-page-answers'
-  /** A live preview of one student's printed packet in the paper print dialogs. */
-  | 'paper-print-preview'
-  | 'paper-student-copy'
   /** Device quiz whose written questions students answer on a printed sheet that is scanned back in. */
   | 'paper-written-hybrid'
   | 'paper-reword-sync'
@@ -12315,7 +12310,6 @@ export type GlobalFeature =
   | 'student-live-tours'
   /** Support staff attached to chosen students, and their Caseload page (docs/plans/SUPPORT_STAFF.md). */
   | 'support-staff'
-  | 'modification-fewer-questions'
   /** Quiz editor: a section can keep its questions in order when the assignment shuffles. */
   | 'quiz-section-order'
   | 'library-duplicate-more'
