@@ -6,7 +6,6 @@ import {
   getDocs,
   runTransaction,
   serverTimestamp,
-  setDoc,
 } from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
 import { FEATURE_DEFAULTS } from '@/config/featureDefaults';
@@ -352,10 +351,15 @@ export const useGlobalPermissionsEditor = () => {
     try {
       setSaving((prev) => new Set(prev).add(featureId));
       const versionAtSave = editVersionsRef.current.get(featureId) ?? 0;
-      const edited = {
+      const draft = {
         ...resolvePermission(permissionsRef.current, featureId),
         ...extra,
       };
+      // Opt-in only works at the Beta level; leaving Beta closes it.
+      const edited =
+        draft.userOptIn && draft.accessLevel !== 'beta'
+          ? { ...draft, userOptIn: false }
+          : draft;
       const ref = doc(db, 'global_permissions', featureId);
       const storedPerm = storedRef.current.get(featureId);
       const baseline = storedPerm?.betaUsers ?? [];
@@ -364,24 +368,19 @@ export const useGlobalPermissionsEditor = () => {
         const { minTier, ...rest } = p;
         return minTier === undefined ? rest : p;
       };
-      // Opt-in rows: teachers may join while this page is open, so apply only this admin's Beta list edits.
-      const optIn = edited.userOptIn === true || storedPerm?.userOptIn === true;
-      const permission = optIn
-        ? await runTransaction(db, async (tx) => {
-            const live = await tx.get(ref);
-            const liveBeta = live.exists()
-              ? ((live.data() as Partial<GlobalFeaturePermission>).betaUsers ??
-                [])
-              : baseline;
-            const next = {
-              ...edited,
-              betaUsers: mergeBetaEdits(liveBeta, baseline, edited.betaUsers),
-            };
-            tx.set(ref, withoutUndefined(next));
-            return next;
-          })
-        : edited;
-      if (!optIn) await setDoc(ref, withoutUndefined(edited));
+      // Teachers may opt in or out while this page is open, so apply only this admin's Beta list edits.
+      const permission = await runTransaction(db, async (tx) => {
+        const live = await tx.get(ref);
+        const liveBeta = live.exists()
+          ? ((live.data() as Partial<GlobalFeaturePermission>).betaUsers ?? [])
+          : baseline;
+        const next = {
+          ...edited,
+          betaUsers: mergeBetaEdits(liveBeta, baseline, edited.betaUsers),
+        };
+        tx.set(ref, withoutUndefined(next));
+        return next;
+      });
 
       if (
         featureId === 'gemini-functions' &&
@@ -417,11 +416,20 @@ export const useGlobalPermissionsEditor = () => {
           next.delete(featureId);
           return next;
         });
-      } else if (extra) {
+      } else {
+        // Keep the newer edit, rebased onto the Beta list that was just saved.
         setPermissions((prev) => {
           const cur = prev.get(featureId);
           return cur
-            ? new Map(prev).set(featureId, { ...cur, ...extra })
+            ? new Map(prev).set(featureId, {
+                ...cur,
+                ...extra,
+                betaUsers: mergeBetaEdits(
+                  permission.betaUsers,
+                  edited.betaUsers,
+                  cur.betaUsers
+                ),
+              })
             : prev;
         });
       }

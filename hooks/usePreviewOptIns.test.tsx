@@ -76,10 +76,11 @@ describe('usePreviewOptIns', () => {
     expect(ids([perm({ excludedUsers: ['ME@x.org'] })])).toEqual([]);
   });
 
-  it('hides a preview restricted to other buildings, except from admins', () => {
+  it('hides a preview restricted to other buildings, admins included', () => {
     const p = perm({ buildings: ['orono-high-school'] });
     expect(ids([p])).toEqual([]);
-    expect(ids([p], undefined, { isAdmin: true })).toEqual([
+    expect(ids([p], undefined, { isAdmin: true })).toEqual([]);
+    expect(ids([perm({ buildings: ['schumann'] })])).toEqual([
       'group-maker-looks',
     ]);
   });

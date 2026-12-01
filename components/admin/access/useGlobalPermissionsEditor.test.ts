@@ -16,6 +16,24 @@ vi.mock('firebase/firestore', () => ({
   getDocs: vi.fn(() => Promise.resolve({ forEach: () => undefined })),
   serverTimestamp: vi.fn(),
   setDoc: setDocMock,
+  // The save writes inside a transaction; route its write through setDocMock.
+  runTransaction: async (
+    _db: unknown,
+    fn: (tx: {
+      get: () => Promise<{ exists: () => boolean }>;
+      set: (ref: unknown, data: unknown) => void;
+    }) => Promise<unknown>
+  ) => {
+    let write: unknown;
+    const result = await fn({
+      get: () => Promise.resolve({ exists: () => false }),
+      set: (ref, data) => {
+        write = setDocMock(ref, data);
+      },
+    });
+    await write;
+    return result;
+  },
 }));
 vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({ user: { email: 'admin@test.com' } }),
@@ -133,6 +151,7 @@ describe('useGlobalPermissionsEditor', () => {
     act(() => {
       second = result.current.savePermission('smart-poll', undefined, '');
     });
+    await waitFor(() => expect(finishers).toHaveLength(2));
     await act(async () => {
       finishers[0]();
       await first;
@@ -143,6 +162,25 @@ describe('useGlobalPermissionsEditor', () => {
       await second;
     });
     expect(result.current.saving.has('smart-poll')).toBe(false);
+  });
+});
+
+describe('useGlobalPermissionsEditor opt-in', () => {
+  it('closes opt-in when the row leaves the Beta level', async () => {
+    setDocMock.mockReset();
+    setDocMock.mockResolvedValue(undefined);
+    const { result } = renderHook(() => useGlobalPermissionsEditor());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    act(() => {
+      result.current.updatePermission('smart-poll', {
+        accessLevel: 'admin',
+        userOptIn: true,
+      });
+    });
+    await act(async () => {
+      await result.current.savePermission('smart-poll', undefined, '');
+    });
+    expect(setDocMock.mock.calls[0][1]).toMatchObject({ userOptIn: false });
   });
 });
 

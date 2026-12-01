@@ -17,11 +17,10 @@ export interface PreviewOptIn {
   failed: boolean;
 }
 
-/** A preview this person may join or leave themselves: admin allowed opt-in, Beta level, not excluded. */
+/** A preview this person may join or leave themselves: admin allowed opt-in, Beta level, not excluded, in their buildings and tier. */
 export const isOpenToOptIn = (
   p: GlobalFeaturePermission,
   email: string | null | undefined,
-  isAdmin: boolean,
   selectedBuildings: readonly string[],
   meetsTier: (minTier: GlobalFeaturePermission['minTier']) => boolean
 ): boolean => {
@@ -34,7 +33,7 @@ export const isOpenToOptIn = (
   )
     return false;
   if (isExcludedUser(p.excludedUsers, email)) return false;
-  if (isAdmin) return true;
+  // The server applies buildings and tier to admins too, so the switch only shows where it works.
   if (!meetsTier(p.minTier)) return false;
   if (p.buildings && p.buildings.length > 0) {
     const allowed = new Set(canonicalizeBuildingIds(p.buildings));
@@ -53,7 +52,6 @@ export const usePreviewOptIns = (widget?: string) => {
   // Read directly so widget settings still render (with no previews) outside AuthProvider.
   const auth = useContext(AuthContext);
   const email = auth?.user?.email ?? null;
-  const isAdmin = auth?.isAdmin;
   const globalPermissions = auth?.globalPermissions;
   const selectedBuildings = auth?.selectedBuildings;
   const userTier = auth?.userTier;
@@ -73,7 +71,6 @@ export const usePreviewOptIns = (widget?: string) => {
             isOpenToOptIn(
               p,
               email,
-              isAdmin === true,
               selectedBuildings ?? [],
               (minTier) => !!userTier && meetsMinTier(userTier, minTier)
             )
@@ -98,7 +95,6 @@ export const usePreviewOptIns = (widget?: string) => {
       globalPermissions,
       widget,
       email,
-      isAdmin,
       selectedBuildings,
       userTier,
       pending,
