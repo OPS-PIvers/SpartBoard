@@ -203,7 +203,6 @@ function baseState(over: Partial<State> = {}): State {
   return {
     docs: {
       'admin_settings/paper_answer_sheets': { enabled: true },
-      'admin_settings/plc_delegated_printing': { enabled: true },
       // The target started this PLC, which counts as joining it themselves.
       [`plcCreators/${PLC_ID}`]: { creatorUid: TARGET_UID, rootCreateMs: 100 },
       [`plcs/${PLC_ID}`]: {
@@ -319,14 +318,6 @@ describe('createTeammatePaperBatchV1 — authorization', () => {
     ] = member('viewer', 'Helper Teacher');
     const { run } = create(state, deps());
     await expect(run()).rejects.toMatchObject({ code: 'permission-denied' });
-  });
-
-  it('refuses when the org kill switch is off', async () => {
-    const state = baseState({
-      docs: { 'admin_settings/plc_delegated_printing': { enabled: false } },
-    });
-    const { run } = create(state, deps());
-    await expect(run()).rejects.toMatchObject({ code: 'failed-precondition' });
   });
 
   it('refuses when the PLC has turned the feature off', async () => {

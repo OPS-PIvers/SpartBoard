@@ -104,7 +104,6 @@ function viewAsAuth(claim: Record<string, unknown> = {}) {
 
 beforeEach(() => {
   docs = {
-    'admin_settings/view_as': { enabled: true },
     [`organizations/orono/members/${boss}`]: { roleId: 'super_admin' },
     'view_as_sessions/s1': {
       by: boss,
@@ -202,14 +201,6 @@ describe('getViewAsDriveTokenV1', () => {
     const auth = viewAsAuth({ student: true });
     await expect(
       getToken({ auth: { ...auth, uid: 'stu-uid' }, data: {} })
-    ).rejects.toMatchObject({ code: 'permission-denied' });
-    expect(refreshMock).not.toHaveBeenCalled();
-  });
-
-  it('refuses when the kill switch is off', async () => {
-    docs['admin_settings/view_as'] = { enabled: false };
-    await expect(
-      getToken({ auth: viewAsAuth(), data: {} })
     ).rejects.toMatchObject({ code: 'permission-denied' });
     expect(refreshMock).not.toHaveBeenCalled();
   });

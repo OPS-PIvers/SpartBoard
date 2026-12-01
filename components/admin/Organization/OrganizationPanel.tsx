@@ -29,7 +29,6 @@ import { useDashboard } from '@/context/useDashboard';
 import type { Toast } from '@/types';
 import { isSuperAdminActor } from '@/utils/superAdmin';
 import { openViewAsTab } from '@/utils/viewAsOpener';
-import { useViewAsSettings } from '@/hooks/useViewAsSettings';
 import { useOrganizations } from '@/hooks/useOrganizations';
 import { useOrganization } from '@/hooks/useOrganization';
 import { useOrgBuildings } from '@/hooks/useOrgBuildings';
@@ -189,7 +188,6 @@ export const OrganizationPanel: React.FC = () => {
   } = useAuth();
   const isSuperAdmin = isSuperAdminActor(user?.email, memberRoleId, authOrgId);
   const actorRole = resolveActorRole(isSuperAdmin, isAdmin, memberRoleId);
-  const viewAsSettings = useViewAsSettings(isSuperAdmin);
 
   // Super admins pick from the orgs list; everyone else is pinned to their
   // own org (from /organizations/{orgId}/members/{email}).
@@ -916,11 +914,7 @@ export const OrganizationPanel: React.FC = () => {
                   onBulkUpdate={handleBulkUpdateUsers}
                   onRemove={handleRemoveUsers}
                   onDeleteAccount={handleDeleteUserAccount}
-                  onViewAs={
-                    isSuperAdmin && viewAsSettings.enabled
-                      ? handleViewAs
-                      : undefined
-                  }
+                  onViewAs={isSuperAdmin ? handleViewAs : undefined}
                   actorEmail={user?.email}
                   onInvite={handleInvite}
                   onBulkInvite={handleBulkInvite}

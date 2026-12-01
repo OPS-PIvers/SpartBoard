@@ -5,14 +5,6 @@ import {
   normalizePaperAnswerSheetsSettings,
 } from '@/config/paperAnswerSheets';
 import {
-  PLC_NOTE_COLLAB_SETTINGS_DOC,
-  normalizePlcNoteCollabSettings,
-} from '@/config/plcNoteCollab';
-import {
-  PLC_DELEGATED_PRINTING_SETTINGS_DOC,
-  normalizePlcDelegatedPrintingSettings,
-} from '@/config/plcDelegatedPrinting';
-import {
   ROSTER_GROUPS_INTEGRATION_SETTINGS_DOC,
   normalizeRosterGroupsIntegrationSettings,
 } from '@/config/rosterGroupsIntegration';
@@ -41,11 +33,6 @@ import {
   normalizeSubLaunchAsTeacherSettings,
 } from '@/config/subLaunchAsTeacher';
 import {
-  VIEW_AS_SETTINGS_DOC,
-  normalizeViewAsSettings,
-  normalizeViewAsUnlockSettings,
-} from '@/config/viewAs';
-import {
   QUIZ_RECORDING_NOTICE_SETTINGS_DOC,
   normalizeQuizRecordingNoticeSettings,
 } from '@/config/quizRecordingNotice';
@@ -54,8 +41,6 @@ import {
   normalizeGroupReminderEmailsSettings,
 } from '@/config/groupReminderEmails';
 import {
-  STUDENT_CONTEXT_MENU_SETTINGS_DOC,
-  normalizeStudentContextMenuSettings,
   STUDENT_GRAMMARLY_SETTINGS_DOC,
   normalizeStudentGrammarlySettings,
 } from '@/config/studentContextMenu';
@@ -63,10 +48,6 @@ import {
   FOCUS_SESSIONS_SETTINGS_DOC,
   normalizeFocusLiveSiteSettings,
 } from '@/config/focusSessions';
-import {
-  GETTING_STARTED_SETTINGS_DOC,
-  normalizeGettingStartedSidebarSwitch,
-} from '@/config/gettingStarted';
 import {
   VERIFIED_CLASSES_FILL_SETTINGS_DOC,
   normalizeClassTargetsEnforceSettings,
@@ -97,23 +78,11 @@ export const rolloutSwitchKey = (sw: RolloutSwitch): string =>
 /** One row per switch; a new `config/*Settings.ts` normalizer belongs here too. */
 export const ROLLOUT_SWITCHES: readonly RolloutSwitch[] = [
   {
-    docId: PLC_NOTE_COLLAB_SETTINGS_DOC,
-    title: 'PLC collaborative notes',
-    description: 'Live co-editing of PLC notes.',
-    normalize: normalizePlcNoteCollabSettings,
-  },
-  {
     docId: PAPER_ANSWER_SHEETS_SETTINGS_DOC,
     feature: 'paper-answer-sheets',
     title: 'Paper response sheets',
     description: 'Print bubble sheets and import scans.',
     normalize: normalizePaperAnswerSheetsSettings,
-  },
-  {
-    docId: PLC_DELEGATED_PRINTING_SETTINGS_DOC,
-    title: 'Print response sheets for a PLC teammate',
-    description: "Print a teammate's sheets. Needs paper response sheets.",
-    normalize: normalizePlcDelegatedPrintingSettings,
   },
   {
     docId: ROSTER_GROUPS_INTEGRATION_SETTINGS_DOC,
@@ -168,21 +137,6 @@ export const ROLLOUT_SWITCHES: readonly RolloutSwitch[] = [
     normalize: normalizeGradebookIndexSettings,
   },
   {
-    docId: VIEW_AS_SETTINGS_DOC,
-    title: 'Super admin View as',
-    description: "Super admins open a user's account to troubleshoot.",
-    superAdminOnly: true,
-    normalize: normalizeViewAsSettings,
-  },
-  {
-    docId: VIEW_AS_SETTINGS_DOC,
-    field: 'allowUnlock',
-    title: 'View as: unlock edits',
-    description: 'Super admins can unlock edits and save changes for a user.',
-    superAdminOnly: true,
-    normalize: normalizeViewAsUnlockSettings,
-  },
-  {
     docId: GROUP_REMINDER_EMAILS_SETTINGS_DOC,
     feature: 'group-reminders',
     title: 'Group reminder emails',
@@ -195,12 +149,6 @@ export const ROLLOUT_SWITCHES: readonly RolloutSwitch[] = [
     description:
       'Students read and accept a notice before their first quiz recording. On by default.',
     normalize: normalizeQuizRecordingNoticeSettings,
-  },
-  {
-    docId: STUDENT_CONTEXT_MENU_SETTINGS_DOC,
-    title: 'Block right-click for students',
-    description: 'Turns off the right-click menu on student pages.',
-    normalize: normalizeStudentContextMenuSettings,
   },
   {
     docId: STUDENT_GRAMMARLY_SETTINGS_DOC,
@@ -216,13 +164,6 @@ export const ROLLOUT_SWITCHES: readonly RolloutSwitch[] = [
       'During a focus session, the roster shows the site each student is on.',
     superAdminOnly: true,
     normalize: normalizeFocusLiveSiteSettings,
-  },
-  {
-    docId: GETTING_STARTED_SETTINGS_DOC,
-    field: 'showInSidebar',
-    title: 'Getting Started in the sidebar',
-    description: "Shows the item below What's New. On by default.",
-    normalize: normalizeGettingStartedSidebarSwitch,
   },
   {
     docId: VERIFIED_CLASSES_FILL_SETTINGS_DOC,
