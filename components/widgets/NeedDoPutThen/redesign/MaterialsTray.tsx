@@ -25,7 +25,8 @@ export const MaterialsTray: React.FC<MaterialsTrayProps> = ({
 }) => {
   // Side tray buttons are icon only, so the tiles beside them keep room.
   const vertical = orientation === 'vertical';
-  const side = vertical ? 'clamp(30px, 2em, 38px)' : 'clamp(36px, 2.6em, 48px)';
+  // Bottom tray buttons grow to fit their whole label; the row scrolls.
+  const side = vertical ? 'clamp(30px, 2em, 38px)' : 'clamp(44px, 2.8em, 58px)';
   return (
     <div
       {...tourAttr('need-do-put-then.add-need', widgetId, widgetType)}
@@ -59,23 +60,27 @@ export const MaterialsTray: React.FC<MaterialsTrayProps> = ({
                 : 'border-transparent bg-white/40 text-slate-400'
             }`}
             style={{
-              width: side,
+              ...(vertical ? { width: side } : { minWidth: side }),
               height: side,
-              gap: '0.1em',
-              padding: '0 0.15em',
+              gap: '0.15em',
+              padding: vertical ? 0 : '0 0.6em',
             }}
           >
             <Icon
               className={active ? 'text-blue-600' : 'opacity-40'}
               style={{
-                width: 'clamp(18px, 1.3em, 26px)',
-                height: 'clamp(18px, 1.3em, 26px)',
+                width: vertical
+                  ? 'clamp(18px, 1.3em, 24px)'
+                  : 'clamp(20px, 1.3em, 26px)',
+                height: vertical
+                  ? 'clamp(18px, 1.3em, 24px)'
+                  : 'clamp(20px, 1.3em, 26px)',
               }}
             />
             {!vertical && (
               <span
-                className="w-full truncate text-center font-bold uppercase"
-                style={{ fontSize: 'clamp(8px, 0.5em, 10px)' }}
+                className="whitespace-nowrap text-center font-bold uppercase"
+                style={{ fontSize: 'clamp(10px, 0.55em, 12px)' }}
               >
                 {item.label}
               </span>
