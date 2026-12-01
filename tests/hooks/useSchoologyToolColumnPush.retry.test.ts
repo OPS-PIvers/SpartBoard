@@ -28,7 +28,12 @@ const renderPush = (onDone: (m: string, ok: boolean, r?: () => void) => void) =>
       sessionId: 'sess-1',
       kind: 'quiz',
       title: 'Quiz',
-      buildPayload: () => Promise.resolve({ maxPoints: 5, grades }),
+      buildPayload: () =>
+        Promise.resolve({
+          maxPoints: 5,
+          grades,
+          finalScores: { includeMissing: true },
+        }),
       onDone,
     })
   );
@@ -88,9 +93,10 @@ describe('useSchoologyToolColumnPush retry', () => {
       retry?.();
       await vi.waitFor(() => expect(pushMock).toHaveBeenCalledTimes(2));
     });
-    expect((pushMock.mock.calls[1][1] as { grades: unknown }).grades).toEqual([
-      { pseudonymUid: 'b', pointsEarned: 4 },
-    ]);
+    expect(pushMock.mock.calls[1][1]).toMatchObject({
+      source: 'final-scores',
+      onlyUids: ['b'],
+    });
     await vi.waitFor(() => expect(onDone).toHaveBeenCalledTimes(2));
     expect(onDone.mock.calls[1][1]).toBe(true);
     expect(onDone.mock.calls[1][2]).toBeUndefined();
@@ -112,12 +118,12 @@ describe('useSchoologyToolColumnPush retry', () => {
       (onDone.mock.calls[0][2] as () => void)();
       await vi.waitFor(() => expect(pushMock).toHaveBeenCalledTimes(2));
     });
-    expect((pushMock.mock.calls[1][1] as { grades: unknown }).grades).toEqual(
-      grades
-    );
+    expect(pushMock.mock.calls[1][1]).toMatchObject({
+      source: 'final-scores',
+    });
   });
 
-  it('sends the current score on Retry and offers no Retry for a refusal', async () => {
+  it('retries only the student that can succeed and offers no Retry for a refusal', async () => {
     pushMock.mockResolvedValueOnce({
       results: [
         { pseudonymUid: 'a', ok: false, status: 404 },
@@ -135,7 +141,12 @@ describe('useSchoologyToolColumnPush retry', () => {
         sessionId: 'sess-2',
         kind: 'quiz',
         title: 'Quiz',
-        buildPayload: () => Promise.resolve({ maxPoints: 5, grades: current }),
+        buildPayload: () =>
+          Promise.resolve({
+            maxPoints: 5,
+            grades: current,
+            finalScores: { includeMissing: true },
+          }),
         onDone,
       })
     );
@@ -156,9 +167,10 @@ describe('useSchoologyToolColumnPush retry', () => {
       (onDone.mock.calls[0][2] as () => void)();
       await vi.waitFor(() => expect(pushMock).toHaveBeenCalledTimes(2));
     });
-    expect((pushMock.mock.calls[1][1] as { grades: unknown }).grades).toEqual([
-      { pseudonymUid: 'b', pointsEarned: 1 },
-    ]);
+    expect(pushMock.mock.calls[1][1]).toMatchObject({
+      source: 'final-scores',
+      onlyUids: ['b'],
+    });
   });
 
   it('offers no Retry when every failure would fail again', async () => {

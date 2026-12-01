@@ -140,7 +140,10 @@ export const LibraryPreviewPane: React.FC<LibraryPreviewPaneProps> = ({
         <div className="min-w-0 flex-1">
           <h3
             className="font-bold text-slate-900 truncate"
-            style={{ fontSize: 'min(14px, 5.5cqmin)' }}
+            style={{
+              fontSize:
+                'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             {title}
           </h3>
@@ -202,7 +205,8 @@ export const LibraryPreviewPane: React.FC<LibraryPreviewPaneProps> = ({
                   gap: 'min(6px, 1.5cqmin)',
                   paddingInline: 'min(12px, 3cqmin)',
                   paddingBlock: 'min(6px, 1.5cqmin)',
-                  fontSize: 'min(12px, 4.5cqmin)',
+                  fontSize:
+                    'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
                 }}
               >
                 {Icon && (
@@ -234,7 +238,8 @@ export const LibraryPreviewPane: React.FC<LibraryPreviewPaneProps> = ({
                 gap: 'min(6px, 1.5cqmin)',
                 paddingInline: 'min(12px, 3cqmin)',
                 paddingBlock: 'min(6px, 1.5cqmin)',
-                fontSize: 'min(12px, 4.5cqmin)',
+                fontSize:
+                  'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
               }}
             >
               {primaryAction.icon && (

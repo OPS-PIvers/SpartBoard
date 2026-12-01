@@ -34,7 +34,10 @@ export const FlashcardCardList: React.FC<{
     return (
       <p
         className="text-center font-sans text-brand-gray-primary"
-        style={{ fontSize: 'min(12px, 4cqmin)', padding: 'min(8px, 2cqmin)' }}
+        style={{
+          fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
+          padding: 'min(8px, 2cqmin)',
+        }}
       >
         No answers yet.
       </p>
@@ -72,7 +75,9 @@ export const FlashcardCardDetail: React.FC<{
   );
 };
 
-const sub = { fontSize: 'min(11px, 3.8cqmin)' };
+const sub = {
+  fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+};
 
 /** Speak checks have no typed answers, so their cards show pass rates, lowest first. */
 export const FlashcardCardAccuracyList: React.FC<{
@@ -81,7 +86,10 @@ export const FlashcardCardAccuracyList: React.FC<{
   accuracy.length === 0 ? (
     <p
       className="text-center font-sans text-brand-gray-primary"
-      style={{ fontSize: 'min(12px, 4cqmin)', padding: 'min(8px, 2cqmin)' }}
+      style={{
+        fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
+        padding: 'min(8px, 2cqmin)',
+      }}
     >
       Accuracy appears once students submit.
     </p>
@@ -99,7 +107,10 @@ export const FlashcardCardAccuracyList: React.FC<{
           <div className="min-w-0">
             <p
               className="truncate font-sans font-medium text-brand-gray-dark"
-              style={{ fontSize: 'min(13px, 4.5cqmin)' }}
+              style={{
+                fontSize:
+                  'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
+              }}
             >
               {entry.card.term}
             </p>
@@ -107,8 +118,8 @@ export const FlashcardCardAccuracyList: React.FC<{
               className="wrap-break-word font-sans text-brand-gray-primary"
               style={sub}
             >
-              {entry.correct} of {entry.answered} correct ·{' '}
-              {entry.card.definition}
+              {entry.correct} of {entry.answered} correct
+              {entry.card.definition && ` · ${entry.card.definition}`}
             </p>
           </div>
           <span

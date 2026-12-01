@@ -210,33 +210,8 @@ describe('submitStatusOf', () => {
 describe('boardDefaultClassId', () => {
   const rosters = [{ id: 'r1', classlinkClassId: 'cl-1' }, { id: 'r2' }];
 
-  it("honours the board's class on a shared board whatever the viewer's flag", () => {
-    expect(
-      boardDefaultClassId(rosters, 'r1', {
-        perWidgetClass: false,
-        readOnly: true,
-      })
-    ).toBe('cl-1');
-    expect(
-      boardDefaultClassId(rosters, 'gone', {
-        perWidgetClass: false,
-        readOnly: true,
-      })
-    ).toBeNull();
-  });
-
-  it("ignores the board's class for a flag-off owner", () => {
-    expect(
-      boardDefaultClassId(rosters, 'r1', {
-        perWidgetClass: false,
-        readOnly: false,
-      })
-    ).toBeNull();
-    expect(
-      boardDefaultClassId(rosters, 'r1', {
-        perWidgetClass: true,
-        readOnly: false,
-      })
-    ).toBe('cl-1');
+  it("maps the board's class to its project class id", () => {
+    expect(boardDefaultClassId(rosters, 'r1')).toBe('cl-1');
+    expect(boardDefaultClassId(rosters, 'gone')).toBeNull();
   });
 });

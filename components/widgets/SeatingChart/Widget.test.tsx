@@ -27,8 +27,9 @@ const mockUpdateWidget = vi.fn();
 
 const mockDashboardContext: Partial<DashboardContextValue> = {
   updateWidget: mockUpdateWidget,
+  updateDashboard: vi.fn(),
   rosters: [],
-  activeRosterId: null,
+  viewerRosterId: null,
   addToast: vi.fn(),
   zoom: 1,
 };
@@ -268,7 +269,10 @@ describe('SeatingChartWidget', () => {
   it('shows a class picker and no "All assigned!" when no class is selected', () => {
     vi.mocked(useDashboard).mockReturnValue({
       ...mockDashboardContext,
-      rosters: [{ id: 'r1', name: 'Period 1', studentCount: 0, students: [] }],
+      rosters: [
+        { id: 'r1', name: 'Period 1', studentCount: 0, students: [] },
+        { id: 'r2', name: 'Period 2', studentCount: 0, students: [] },
+      ],
     } as unknown as DashboardContextValue);
     render(<SeatingChartWidget widget={createWidget()} />);
     fireEvent.click(screen.getByText('Assign'));
@@ -463,7 +467,7 @@ describe('generatePodsLayout', () => {
 describe('SeatingChartWidget — class group pool', () => {
   const pooledContext: Partial<DashboardContextValue> = {
     ...mockDashboardContext,
-    activeRosterId: 'roster-1',
+    viewerRosterId: 'roster-1',
     rosters: [
       {
         id: 'roster-1',
@@ -497,6 +501,7 @@ describe('SeatingChartWidget — class group pool', () => {
       assignments: { s1: 'desk-1', s2: 'desk-1' },
       gridSize: 20,
       rosterMode: 'class',
+      rosterId: 'roster-1',
       ...config,
     },
     x: 0,

@@ -56,7 +56,9 @@ import {
 import { tabAwaySessionFields } from '@/utils/tabAwayLimit';
 import {
   PAGE_PROTECTIONS_FEATURE,
+  SCHOOL_PROFILE_FEATURE,
   pageProtectionSessionFields,
+  schoolProfileSessionField,
 } from '@/utils/pageProtections';
 import { readAllDocsPaged } from '@/utils/firestorePaging';
 import { INPUT_SIGNALS_FEATURE } from '@/utils/inputSignals';
@@ -333,6 +335,8 @@ export const useQuizAssignments = (
     authContext?.canAccessFeature?.(INPUT_SIGNALS_FEATURE) === true;
   const pageProtectionsOn =
     authContext?.canAccessFeature?.(PAGE_PROTECTIONS_FEATURE) === true;
+  const schoolProfileOn =
+    authContext?.canAccessFeature?.(SCHOOL_PROFILE_FEATURE) === true;
   // Stamped so the student app and pinLoginV1 can honor the teacher's gate.
   const allowAnonymousJoin =
     authContext?.canAccessFeature?.('anonymous-join') !== false;
@@ -775,6 +779,7 @@ export const useQuizAssignments = (
         ...(crossOutOn ? { allowCrossOut: true } : {}),
         recapAllOptions: true,
         ...(inputSignalsOn ? { inputSignals: true } : {}),
+        ...schoolProfileSessionField(schoolProfileOn),
         orderingList: true,
         stimulusTabs: true,
         ...(mode === 'student' ? { reviewStep: true } : {}),
@@ -1028,6 +1033,7 @@ export const useQuizAssignments = (
       crossOutOn,
       inputSignalsOn,
       pageProtectionsOn,
+      schoolProfileOn,
     ]
   );
 

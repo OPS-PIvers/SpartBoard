@@ -30,7 +30,10 @@ export const LaunchedBySubTag: React.FC<LaunchedBySubTagProps> = ({
       className={`inline-flex min-w-0 items-center font-medium ${
         onDark ? 'text-slate-300' : 'text-slate-600'
       }`}
-      style={{ gap: 'min(4px, 1cqmin)', fontSize: 'min(11px, 3.2cqmin)' }}
+      style={{
+        gap: 'min(4px, 1cqmin)',
+        fontSize: 'calc(min(11px, 3.2cqmin) * var(--widget-text-scale, 1))',
+      }}
     >
       <UserCheck
         aria-hidden="true"

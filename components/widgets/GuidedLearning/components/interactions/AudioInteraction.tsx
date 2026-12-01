@@ -121,14 +121,20 @@ export const AudioInteraction: React.FC<Props> = ({
           <div className="flex-1 min-w-0">
             <p
               className="text-slate-900 font-bold truncate"
-              style={{ fontSize: 'min(14px, 3.5cqmin)' }}
+              style={{
+                fontSize:
+                  'calc(min(14px, 3.5cqmin) * var(--widget-text-scale, 1))',
+              }}
             >
               {step.label ?? t('glPlayer.audio')}
             </p>
             {step.text && (
               <p
                 className={`${chromeBody} font-medium truncate`}
-                style={{ fontSize: 'min(11px, 2.8cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(11px, 2.8cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 {step.text}
               </p>
@@ -175,7 +181,9 @@ export const AudioInteraction: React.FC<Props> = ({
         </div>
         <div
           className="flex justify-between text-slate-500 font-mono mt-1"
-          style={{ fontSize: 'min(10px, 2.5cqmin)' }}
+          style={{
+            fontSize: 'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           <span>{formatTime(progress)}</span>
           <span>{formatTime(duration)}</span>

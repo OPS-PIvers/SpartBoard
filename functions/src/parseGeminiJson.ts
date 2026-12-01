@@ -62,6 +62,7 @@ export const parseGeminiJson = <T>(raw: string): T => {
 
   // Try each top-level `{`/`[` in order, skipping stray ones in leading prose (e.g. `{x}` or `[docs]`).
   let pos = 0;
+  let scalarFallback: { value: unknown } | null = null;
   while (pos < fenced.length) {
     const rest = fenced.slice(pos);
     const m = /[[{]/.exec(rest);
@@ -74,11 +75,23 @@ export const parseGeminiJson = <T>(raw: string): T => {
       continue;
     }
     try {
-      return JSON.parse(fenced.slice(start, end + 1)) as T;
+      const value: unknown = JSON.parse(fenced.slice(start, end + 1));
+      // A scalar-only array like a `[1]` citation in prose yields to a later real payload.
+      if (
+        Array.isArray(value) &&
+        start > 0 &&
+        value.every((v) => v === null || typeof v !== 'object')
+      ) {
+        scalarFallback ??= { value };
+        pos = end + 1;
+        continue;
+      }
+      return value as T;
     } catch {
       pos = end + 1;
     }
   }
 
+  if (scalarFallback) return scalarFallback.value as T;
   return JSON.parse(fenced) as T;
 };

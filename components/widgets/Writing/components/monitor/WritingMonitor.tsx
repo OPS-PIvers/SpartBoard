@@ -86,7 +86,9 @@ const setPeerReview = httpsCallable<Record<string, unknown>, unknown>(
 const BUCKET_LABELS: Partial<Record<BucketKey, string>> = {
   done: 'Submitted',
 };
-const fact = { fontSize: 'min(11px, 3.8cqmin)' };
+const fact = {
+  fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+};
 
 /** Start, Pause and More time for per-class access, as the Quiz and Video Activity monitors pass them. */
 export type WritingPeriodBar = Pick<
@@ -516,7 +518,10 @@ const WritingRosterList: React.FC<{
     return (
       <p
         className="text-center font-sans text-brand-gray-primary"
-        style={{ fontSize: 'min(12px, 4cqmin)', padding: 'min(12px, 3cqmin)' }}
+        style={{
+          fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
+          padding: 'min(12px, 3cqmin)',
+        }}
       >
         No students here.
       </p>

@@ -29,6 +29,7 @@
       "revertViewAsChangeV1",
       "rolloutRequestEmail",
       "saveCourseV1",
+      "setPreviewOptInV1",
       "shareMembershipV1",
       "sharedBoardItemsCleanup",
       "startViewAsSessionV1",

@@ -27,7 +27,9 @@ export const Header: React.FC<HeaderProps> = ({ allDone }) => {
       />
       <span
         className="text-white font-black uppercase tracking-widest"
-        style={{ fontSize: 'min(11px, 3.5cqmin)' }}
+        style={{
+          fontSize: 'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         {t('widgets.onboarding.title')}
       </span>
@@ -35,7 +37,7 @@ export const Header: React.FC<HeaderProps> = ({ allDone }) => {
         <span
           className="ml-auto bg-white/20 text-white rounded-full font-bold"
           style={{
-            fontSize: 'min(9px, 2.8cqmin)',
+            fontSize: 'calc(min(9px, 2.8cqmin) * var(--widget-text-scale, 1))',
             padding: 'min(2px, 0.6cqmin) min(6px, 1.5cqmin)',
           }}
         >

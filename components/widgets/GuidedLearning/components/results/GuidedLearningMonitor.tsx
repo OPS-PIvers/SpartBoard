@@ -52,7 +52,7 @@ const footerButton =
 const footerButtonStyle = {
   gap: 'min(6px, 1.5cqmin)',
   padding: 'min(8px, 2cqmin) min(14px, 3cqmin)',
-  fontSize: 'min(13px, 4.5cqmin)',
+  fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
 };
 
 /** Guided Learning assignment monitor in the Quiz monitor's self-paced layout. */
@@ -141,7 +141,8 @@ export const GuidedLearningMonitor = <R extends GlMonitorRow>({
                     <p
                       className="text-brand-gray-primary text-center"
                       style={{
-                        fontSize: 'min(12px, 4cqmin)',
+                        fontSize:
+                          'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
                         padding: 'min(8px, 2cqmin)',
                       }}
                     >
@@ -160,7 +161,10 @@ export const GuidedLearningMonitor = <R extends GlMonitorRow>({
                       <div className="min-w-0">
                         <p
                           className="font-sans font-medium text-brand-gray-dark truncate"
-                          style={{ fontSize: 'min(13px, 4.5cqmin)' }}
+                          style={{
+                            fontSize:
+                              'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
+                          }}
                         >
                           {row.name}
                         </p>
@@ -183,7 +187,8 @@ export const GuidedLearningMonitor = <R extends GlMonitorRow>({
                 <p
                   className="text-brand-gray-primary text-center"
                   style={{
-                    fontSize: 'min(12px, 4cqmin)',
+                    fontSize:
+                      'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
                     padding: 'min(8px, 2cqmin)',
                   }}
                 >
@@ -210,20 +215,29 @@ export const GuidedLearningMonitor = <R extends GlMonitorRow>({
                         <div className="min-w-0">
                           <p
                             className="font-sans font-semibold text-brand-blue-primary uppercase tracking-wider"
-                            style={{ fontSize: 'min(10px, 3.5cqmin)' }}
+                            style={{
+                              fontSize:
+                                'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+                            }}
                           >
                             Q{i + 1}
                           </p>
                           <p
                             className="font-sans text-brand-gray-dark"
-                            style={{ fontSize: 'min(13px, 4.5cqmin)' }}
+                            style={{
+                              fontSize:
+                                'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
+                            }}
                           >
                             {step.question?.text}
                           </p>
                         </div>
                         <span
                           className="shrink-0 text-brand-gray-primary tabular-nums"
-                          style={{ fontSize: 'min(11px, 3.8cqmin)' }}
+                          style={{
+                            fontSize:
+                              'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+                          }}
                         >
                           {pct !== null ? `${pct}% · ` : ''}
                           {correct} / {total} correct

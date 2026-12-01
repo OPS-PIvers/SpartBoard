@@ -93,7 +93,7 @@ describe('RandomWidget timer trigger', () => {
       addToast: vi.fn(),
       activeDashboard: { id: 'board-1', widgets: [], sharedGroups: [] },
       rosters: [],
-      activeRosterId: null,
+      viewerRosterId: null,
     });
   });
   afterEach(() => vi.useRealTimers());

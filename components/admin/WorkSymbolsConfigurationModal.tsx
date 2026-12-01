@@ -1,13 +1,6 @@
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import React, { useCallback, useRef, useState } from 'react';
-import {
-  X,
-  Upload,
-  Trash2,
-  Loader2,
-  Save,
-  Image as ImageIcon,
-} from 'lucide-react';
+import { X, Trash2, Save, Image as ImageIcon } from 'lucide-react';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { canonicalizeBuildingIds } from '@/config/buildings';
 import {
@@ -22,7 +15,6 @@ import { Card } from '@/components/common/Card';
 import { SettingsLabel } from '@/components/common/SettingsLabel';
 import { WorkSymbolsConfigurationPanel } from './WorkSymbolsConfigurationPanel';
 import { Modal } from '@/components/common/Modal';
-import { useAuth } from '@/context/useAuth';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 
 interface WorkSymbolsConfigurationModalProps {
@@ -55,15 +47,10 @@ export const WorkSymbolsConfigurationModal: React.FC<
     () => normalizeConfig(permission.config)
   );
   const [isSaving, setIsSaving] = useState(false);
-  const [isDragging, setIsDragging] = useState(false);
-  const [uploading, setUploading] = useState(false);
 
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const uploadedThisSessionRef = useRef<Set<string>>(new Set());
 
   const { uploadAdminWorkSymbol, deleteFile } = useStorage();
-  const { canAccessFeature } = useAuth();
-  const unifiedPicker = canAccessFeature('unified-image-picker');
   // File names of picked uploads, so each new symbol starts with its name as the title.
   const pickedNamesRef = useRef<Map<string, string>>(new Map());
 
@@ -83,54 +70,6 @@ export const WorkSymbolsConfigurationModal: React.FC<
       }));
     },
     []
-  );
-
-  // --- Upload ---
-  const handleFiles = useCallback(
-    async (files: FileList | File[]) => {
-      const imageFiles = Array.from(files).filter((f) =>
-        f.type.startsWith('image/')
-      );
-      if (!imageFiles.length) return;
-
-      const oversized = imageFiles.filter((f) => f.size > MAX_FILE_SIZE);
-      const fileArray = imageFiles.filter((f) => f.size <= MAX_FILE_SIZE);
-
-      if (oversized.length > 0) {
-        addToast(
-          `${oversized.length} file${oversized.length > 1 ? 's' : ''} exceeded 5MB limit and ${oversized.length > 1 ? 'were' : 'was'} skipped`,
-          'warning'
-        );
-      }
-
-      if (!fileArray.length) return;
-
-      setUploading(true);
-      const newSymbols: WorkSymbol[] = [];
-      for (const file of fileArray) {
-        try {
-          const url = await uploadAdminWorkSymbol(file);
-          if (url) {
-            uploadedThisSessionRef.current.add(url);
-            newSymbols.push({
-              id: crypto.randomUUID(),
-              title: file.name.replace(/\.[^.]+$/, ''),
-              imageUrl: url,
-              buildings: [],
-            });
-          }
-        } catch (e) {
-          console.error('Failed to upload work symbol:', e);
-        }
-      }
-      if (newSymbols.length > 0) {
-        // Functional update: appends to the latest committed symbols list,
-        // so concurrent edits during long-running uploads are not clobbered.
-        setSymbols((prev) => [...prev, ...newSymbols]);
-      }
-      setUploading(false);
-    },
-    [addToast, setSymbols, uploadAdminWorkSymbol]
   );
 
   const uploadPicked = async (file: File) => {
@@ -157,19 +96,6 @@ export const WorkSymbolsConfigurationModal: React.FC<
       buildings: [],
     };
     setSymbols((prev) => [...prev, symbol]);
-  };
-
-  const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files?.length) {
-      void handleFiles(e.target.files);
-      e.target.value = '';
-    }
-  };
-
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(false);
-    void handleFiles(e.dataTransfer.files);
   };
 
   const removeSymbol = (symbol: WorkSymbol) => {
@@ -265,64 +191,15 @@ export const WorkSymbolsConfigurationModal: React.FC<
 
       {/* Content */}
       <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-4">
-        {unifiedPicker && (
-          <ImagePicker
-            multiple
-            maxBytes={MAX_FILE_SIZE}
-            tourScope={{ type: 'work-symbols', field: 'symbols' }}
-            upload={uploadPicked}
-            onChange={addPickedSymbol}
-          />
-        )}
+        <ImagePicker
+          multiple
+          maxBytes={MAX_FILE_SIZE}
+          tourScope={{ type: 'work-symbols', field: 'symbols' }}
+          upload={uploadPicked}
+          onChange={addPickedSymbol}
+        />
 
         {/* Upload Zone */}
-        {!unifiedPicker && (
-          <div
-            onDragOver={(e) => {
-              e.preventDefault();
-              setIsDragging(true);
-            }}
-            onDragLeave={() => setIsDragging(false)}
-            onDrop={handleDrop}
-            onClick={() => fileInputRef.current?.click()}
-            className={`border-2 border-dashed rounded-2xl flex flex-col items-center justify-center cursor-pointer transition-all p-8 gap-3 ${
-              isDragging
-                ? 'border-violet-400 bg-violet-50'
-                : 'border-slate-300 bg-white hover:border-violet-300 hover:bg-violet-50/30'
-            } ${uploading ? 'opacity-50 pointer-events-none' : ''}`}
-          >
-            {uploading ? (
-              <>
-                <Loader2 className="w-8 h-8 text-violet-500 animate-spin" />
-                <p className="text-sm font-bold text-slate-500">Uploading...</p>
-              </>
-            ) : (
-              <>
-                <div className="p-3 bg-slate-100 rounded-xl">
-                  <Upload className="w-6 h-6 text-slate-400" />
-                </div>
-                <div className="text-center">
-                  <p className="text-sm font-black text-slate-600 uppercase tracking-tight">
-                    Drop images here or click to upload
-                  </p>
-                  <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mt-1">
-                    PNG, JPG, or WebP
-                  </p>
-                </div>
-              </>
-            )}
-            <input
-              // no-tour-anchor: hidden file input opened by its upload button
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              multiple
-              className="hidden"
-              onChange={handleFileInput}
-              disabled={uploading}
-            />
-          </div>
-        )}
 
         {/* Symbol Grid */}
         {globalConfig.symbols.length === 0 ? (

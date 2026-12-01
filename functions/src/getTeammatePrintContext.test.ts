@@ -113,12 +113,11 @@ const member = (role: string, displayName: string) => ({
   displayName,
 });
 
-/** Both switches on, both teachers active members, the quiz shared. */
+/** Paper sheets on, both teachers active members, the quiz shared. */
 function baseState(overrides: Partial<State> = {}): State {
   return {
     docs: {
       'admin_settings/paper_answer_sheets': { enabled: true },
-      'admin_settings/plc_delegated_printing': { enabled: true },
       // The target started this PLC, which counts as joining it themselves.
       [`plcCreators/${PLC_ID}`]: { creatorUid: TARGET_UID, rootCreateMs: 100 },
       [`plcs/${PLC_ID}`]: {
@@ -260,18 +259,6 @@ describe('authorization ladder', () => {
   it('refuses when the paper answer-sheets switch is off', async () => {
     const state = baseState();
     state.docs['admin_settings/paper_answer_sheets'] = { enabled: false };
-    expect(await codeOf(run(state))).toBe('failed-precondition');
-  });
-
-  it('refuses when the delegated-printing switch is off', async () => {
-    const state = baseState();
-    state.docs['admin_settings/plc_delegated_printing'] = { enabled: false };
-    expect(await codeOf(run(state))).toBe('failed-precondition');
-  });
-
-  it('refuses when the delegated-printing switch doc is absent', async () => {
-    const state = baseState();
-    delete state.docs['admin_settings/plc_delegated_printing'];
     expect(await codeOf(run(state))).toBe('failed-precondition');
   });
 

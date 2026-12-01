@@ -34,6 +34,12 @@ interface StudentChipProps {
   cardBackground?: string;
   /** Teacher-picked name colour. */
   textColor?: string;
+  /** Text shown in place of `name` (the Display name setting). */
+  label?: string;
+  /** Row variant only: center the name and let it wrap onto two lines. */
+  centered?: boolean;
+  /** With `centered`: balance the lock with an empty space so the name sits in the middle. */
+  spacer?: boolean;
 }
 
 export const StudentChip: React.FC<StudentChipProps> = ({
@@ -50,7 +56,11 @@ export const StudentChip: React.FC<StudentChipProps> = ({
   lines = false,
   cardBackground,
   textColor,
+  label,
+  centered = false,
+  spacer = true,
 }) => {
+  const shown = label ?? name;
   const { attributes, listeners, setNodeRef, transform, isDragging } =
     useDraggable({
       id: dragId,
@@ -61,12 +71,19 @@ export const StudentChip: React.FC<StudentChipProps> = ({
 
   const style: React.CSSProperties = {
     fontSize:
-      fontSize ?? (isRow ? 'clamp(11px, 5cqmin, 20px)' : 'min(13px, 3.2cqmin)'),
+      fontSize ??
+      (isRow
+        ? 'calc(clamp(11px, 5cqmin, 20px) * var(--widget-text-scale, 1))'
+        : 'calc(min(13px, 3.2cqmin) * var(--widget-text-scale, 1))'),
     // em-relative spacing so padding/gap track the font instead of the
     // widget — keeps chips from ballooning past their grid row when many
     // names are listed.
-    gap: isRow ? '0.5em' : 'min(5px, 1.2cqmin)',
-    padding: isRow ? '0.3em 0.75em' : 'min(4px, 1cqmin) min(10px, 2cqmin)',
+    gap: centered ? '0.3em' : isRow ? '0.5em' : 'min(5px, 1.2cqmin)',
+    padding: centered
+      ? '0.3em 0.4em'
+      : isRow
+        ? '0.3em 0.75em'
+        : 'min(4px, 1cqmin) min(10px, 2cqmin)',
     transform: transform
       ? `translate3d(${transform.x}px, ${transform.y}px, 0)`
       : undefined,
@@ -111,12 +128,24 @@ export const StudentChip: React.FC<StudentChipProps> = ({
       {...listeners}
       {...attributes}
     >
+      {isRow && centered && spacer && (
+        <span
+          aria-hidden="true"
+          className="shrink-0"
+          style={{ width: '1.2em' }}
+        />
+      )}
       <span
         className={`${
-          isRow ? 'truncate min-w-0 flex-1' : 'truncate min-w-0'
+          isRow && centered
+            ? 'min-w-0 flex-1 text-center line-clamp-2 [overflow-wrap:anywhere]'
+            : isRow
+              ? 'truncate min-w-0 flex-1'
+              : 'truncate min-w-0'
         } ${done ? 'line-through opacity-60' : ''}`}
+        style={isRow && centered ? { lineHeight: 1.15 } : undefined}
       >
-        {name}
+        {shown}
       </span>
       {/* Lock toggle. Always visible (touch + projector friendly). When
           unlocked it's a faint outline; when locked it's brand-blue and
@@ -138,14 +167,14 @@ export const StudentChip: React.FC<StudentChipProps> = ({
             : `${textColor ? '' : 'text-slate-400'} opacity-60 hover:opacity-100`
         }`}
         style={{
-          padding: '0.15em',
+          padding: centered ? '0.1em' : '0.15em',
         }}
         {...tourTypeAttr('random.chip-lock', 'random')}
-        aria-label={locked ? `Unlock ${name}` : `Lock ${name}`}
+        aria-label={locked ? `Unlock ${shown}` : `Lock ${shown}`}
         title={
           locked
-            ? `Unlock ${name} (will move on Randomize)`
-            : `Lock ${name} in place`
+            ? `Unlock ${shown} (will move on Randomize)`
+            : `Lock ${shown} in place`
         }
       >
         <Lock
@@ -177,12 +206,12 @@ export const StudentChip: React.FC<StudentChipProps> = ({
           }}
           {...tourTypeAttr('random.chip-done', 'random')}
           aria-label={
-            done ? `Mark ${name} as not done` : `Mark ${name} as done`
+            done ? `Mark ${shown} as not done` : `Mark ${shown} as done`
           }
           title={
             done
-              ? `${name} is done — tap to undo`
-              : `Mark ${name} as done (strikes their name through)`
+              ? `${shown} is done — tap to undo`
+              : `Mark ${shown} as done (strikes their name through)`
           }
         >
           <Check

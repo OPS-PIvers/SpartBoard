@@ -125,6 +125,21 @@ describe('handleGetMyQuizAttempts', () => {
     });
   });
 
+  it("returns each copy's own choose-N pick only for its own attempt", async () => {
+    const pick = (attempt: number) => ({
+      attempt,
+      bySection: { s1: ['q2'] },
+      revived: ['q1'],
+    });
+    const stub = seed({
+      [`${RESPONSE}/attempts/1`]: copy(1, [], { countedChoices: pick(1) }),
+      [`${RESPONSE}/attempts/2`]: copy(2, [], { countedChoices: pick(1) }),
+    });
+    const { attempts } = await call(stub);
+    expect(attempts[0].countedChoices).toEqual(pick(1));
+    expect(attempts[1].countedChoices).toBeUndefined();
+  });
+
   it('marks only the graded answer when an attempt holds every choice', async () => {
     const { attempts } = await call(
       seed({

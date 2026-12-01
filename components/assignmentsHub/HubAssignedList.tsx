@@ -8,7 +8,6 @@ import { collection, onSnapshot } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import { tourFieldAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
 import { useAuth } from '@/context/useAuth';
-import { useShowPickedStudents } from '@/hooks/useShowPickedStudents';
 import { useDashboard } from '@/context/useDashboard';
 import type {
   ClassRoster,
@@ -262,8 +261,7 @@ export const HubAssignedList: React.FC<HubAssignedListProps> = ({
   onSelect,
   kindLabel,
 }) => {
-  const { user, featurePermissions, canAccessFeature } = useAuth();
-  const showPicked = useShowPickedStudents();
+  const { user, featurePermissions } = useAuth();
   const uid = user?.uid;
   const fixture = useContext(UnifiedAssignmentsFixture);
   const library = useQuiz(fixture ? undefined : uid);
@@ -371,10 +369,9 @@ export const HubAssignedList: React.FC<HubAssignedListProps> = ({
         const extras: AssignedExtras = {
           responses: counted?.responses ?? null,
           needsGrading: counted?.needsGrading ?? null,
-          classSizes:
-            picked && showPicked
-              ? pickedClassSizes(picked, run.periodAccess, classSizes)
-              : classSizes,
+          classSizes: picked
+            ? pickedClassSizes(picked, run.periodAccess, classSizes)
+            : classSizes,
           bellFor: (access) =>
             todaysBell(access, rosters, featurePermissions, now),
         };
@@ -388,7 +385,7 @@ export const HubAssignedList: React.FC<HubAssignedListProps> = ({
           picked,
         };
       }),
-    [runs, responsesByPath, rosters, featurePermissions, showPicked, now]
+    [runs, responsesByPath, rosters, featurePermissions, now]
   );
 
   const items = useMemo<HubItem[]>(() => {
@@ -424,12 +421,11 @@ export const HubAssignedList: React.FC<HubAssignedListProps> = ({
   );
   const { setAssignmentTargets } = useSetAssignmentTargets();
   const va = sources.videoActivity;
-  const studentWindows = canAccessFeature('student-windows');
   const vaLifecycle = useMemo(
     () =>
       videoActivityLifecycle(
         va,
-        uid ? { uid, setAssignmentTargets, studentWindows } : undefined
+        uid ? { uid, setAssignmentTargets } : undefined
       ),
     // The hook's writes are stable callbacks.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -440,7 +436,6 @@ export const HubAssignedList: React.FC<HubAssignedListProps> = ({
       va.reactivateAssignment,
       uid,
       setAssignmentTargets,
-      studentWindows,
     ]
   );
   const { endAssignment, reactivateAssignment } = sources.miniApp;
@@ -470,7 +465,6 @@ export const HubAssignedList: React.FC<HubAssignedListProps> = ({
                 endAssignment,
                 reactivateAssignment,
                 setAssignmentTargets,
-                studentWindows,
               }),
             },
             'guided-learning': {
@@ -478,7 +472,6 @@ export const HubAssignedList: React.FC<HubAssignedListProps> = ({
               lifecycle: guidedLearningLifecycle(uid, {
                 archiveAssignment,
                 setAssignmentTargets,
-                studentWindows,
               }),
             },
             flashcards: {
@@ -487,14 +480,12 @@ export const HubAssignedList: React.FC<HubAssignedListProps> = ({
                 endAssignment: fc.endAssignment,
                 reopenAssignment: fc.reopenAssignment,
                 setAssignmentTargets,
-                studentWindows,
               }),
             },
             writing: {
               collections: WRITING_CLASS_COLLECTIONS,
               lifecycle: writingLifecycle(uid, {
                 setAssignmentTargets,
-                studentWindows,
               }),
             },
           }
@@ -509,7 +500,6 @@ export const HubAssignedList: React.FC<HubAssignedListProps> = ({
       fc.endAssignment,
       fc.reopenAssignment,
       setAssignmentTargets,
-      studentWindows,
     ]
   );
 

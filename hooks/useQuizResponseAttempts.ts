@@ -2,7 +2,11 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import { collection, getDocs, onSnapshot } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { db, functions } from '@/config/firebase';
-import type { QuizResponse, QuizSessionSection } from '@/types';
+import type {
+  QuizCountedChoices,
+  QuizResponse,
+  QuizSessionSection,
+} from '@/types';
 import { logError } from '@/utils/logError';
 import { notChosenQuestionIds } from '@/utils/quizSections';
 
@@ -174,6 +178,8 @@ export interface MyQuizAttempt {
   answers?: { questionId: string; answer: string; isCorrect?: boolean }[];
   grading?: QuizResponse['grading'];
   servedQuestionIds?: string[];
+  /** The teacher's choose-N pick for this attempt. */
+  countedChoices?: QuizCountedChoices;
   /** Random-number answers from this attempt's own numbers, when answers are shown. */
   calcAnswers?: Record<string, string>;
 }
@@ -247,6 +253,9 @@ export function myAttemptAsResponse<R extends QuizResponse>(
     score: attempt.score,
     submittedAt: attempt.submittedAt,
     servedQuestionIds: attempt.servedQuestionIds,
+    // The live pick and attempt count belong to the current attempt.
+    countedChoices: attempt.countedChoices,
+    completedAttempts: attempt.n,
     artifactArchive: undefined,
   };
 }

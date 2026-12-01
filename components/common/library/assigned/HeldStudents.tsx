@@ -180,7 +180,7 @@ export const AssignedHeldStudents: React.FC<{
       <div
         className="font-semibold text-slate-600"
         style={{
-          fontSize: 'min(12px, 3.4cqmin)',
+          fontSize: 'calc(min(12px, 3.4cqmin) * var(--widget-text-scale, 1))',
           paddingTop: 'min(4px, 1cqmin)',
         }}
       >

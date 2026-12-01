@@ -59,7 +59,6 @@ const claim = (over: Record<string, unknown> = {}) => ({
 
 beforeEach(() => {
   docs = {
-    'admin_settings/view_as': { enabled: true },
     'organizations/orono/members/boss@x': {
       roleId: 'super_admin',
       status: 'active',
@@ -160,12 +159,9 @@ describe('assertViewAsAllowed', () => {
     ).rejects.toThrow('ended');
   });
 
-  it('refuses when the opener lost super admin or the switch is off', async () => {
+  it('refuses when the opener lost super admin', async () => {
     const read = () => assertViewAsAllowed(req(claim()), { read: true }, NOW);
     docs['organizations/orono/members/boss@x'].status = 'inactive';
-    await expect(read()).rejects.toThrow('ended');
-    docs['organizations/orono/members/boss@x'].status = 'active';
-    docs['admin_settings/view_as'].enabled = false;
     await expect(read()).rejects.toThrow('ended');
   });
 });

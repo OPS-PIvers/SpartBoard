@@ -90,53 +90,29 @@ export function singleBoardTree(board: Dashboard): SharedCollectionTree {
   };
 }
 
-/** The roster class-mode widgets actually show: the active one, else the first (as they fall back). */
-export function effectiveActiveRosterId(
-  rosters: Pick<ClassRoster, 'id'>[],
-  activeRosterId: string | null | undefined
-): string | null {
-  if (activeRosterId && rosters.some((r) => r.id === activeRosterId)) {
-    return activeRosterId;
-  }
-  return rosters[0]?.id ?? null;
-}
-
 /**
- * Roster ids the shared boards read: the active roster, each widget's own
- * class, each board's default class, plus every roster remembered by a
- * quiz / video activity / guided learning / mini-app picker.
+ * Roster ids the shared boards read: each widget's own class, each board's
+ * default class, plus every roster remembered by a quiz / video activity /
+ * guided learning / mini-app picker.
  */
 export function collectShareRosterIds(
   boards: Dashboard[],
-  activeRosterId: string | null | undefined,
-  /** per-widget-class: every widget's own class and the board's default class. */
-  perWidgetClass = false,
-  /** per-widget-class: the owner's classes and star, for widgets that show their starting class. */
-  fallback?: { rosters: Pick<ClassRoster, 'id'>[]; starId: string | null }
+  /** The owner's classes, for unstamped widgets that show their starting class. */
+  rosters?: Pick<ClassRoster, 'id'>[]
 ): string[] {
   const ids = new Set<string>();
-  if (activeRosterId) ids.add(activeRosterId);
   for (const board of boards) {
-    if (perWidgetClass && typeof board.defaultRosterId === 'string') {
+    if (typeof board.defaultRosterId === 'string') {
       ids.add(board.defaultRosterId);
     }
     for (const widget of board.widgets) {
       const config = widget.config as Record<string, unknown>;
-      // A Group Maker keeps its own class; with the flag, so does every roster widget.
-      if (
-        (perWidgetClass || widget.type === 'random') &&
-        typeof config.rosterId === 'string' &&
-        config.rosterId
-      ) {
+      if (typeof config.rosterId === 'string' && config.rosterId) {
         ids.add(config.rosterId);
       }
       // An unstamped widget shows the class the owner would start it on.
-      if (perWidgetClass && fallback && usesClass(widget) && !config.rosterId) {
-        const start = startingRosterId(
-          fallback.rosters,
-          board.defaultRosterId,
-          fallback.starId
-        );
+      if (rosters && usesClass(widget) && !config.rosterId) {
+        const start = startingRosterId(rosters, board.defaultRosterId);
         if (start) ids.add(start);
       }
       for (const key of Object.keys(config)) {

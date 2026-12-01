@@ -4,7 +4,6 @@ import { doc, getDoc } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { useQuizPublish } from '@/hooks/useQuizPublish';
 import { requestClassroomFinalGradeToken } from '@/components/classroomAddon/gisOAuth';
-import { loadFinalScoreOverlay } from '@/hooks/gradebook/useFinalScoreOverlay';
 import { runPublishGradePush } from '@/utils/publishGradePush';
 import { runBulkPublish } from '@/components/common/library/assigned/bulkPublish';
 import { logError } from '@/utils/logError';
@@ -13,7 +12,6 @@ import type {
   QuizAssignment,
   QuizData,
   QuizMetadata,
-  QuizResponse,
   ResultsProtection,
 } from '@/types';
 
@@ -41,10 +39,6 @@ vi.mock('@/components/classroomAddon/gisOAuth', () => ({
   requestClassroomFinalGradeToken: vi.fn(),
 }));
 
-vi.mock('@/hooks/gradebook/useFinalScoreOverlay', () => ({
-  loadFinalScoreOverlay: vi.fn(),
-}));
-
 vi.mock('@/utils/publishGradePush', () => ({
   runPublishGradePush: vi.fn(),
 }));
@@ -59,14 +53,13 @@ const mockDoc = doc as Mock;
 const mockGetDoc = getDoc as Mock;
 const mockHttpsCallable = httpsCallable as Mock;
 const mockToken = requestClassroomFinalGradeToken as Mock;
-const mockOverlay = loadFinalScoreOverlay as Mock;
 const mockGradePush = runPublishGradePush as Mock;
 const mockBulk = runBulkPublish as Mock;
 const mockLogError = logError as Mock;
 
 type Args = Parameters<typeof useQuizPublish>[0];
 type BulkOpts = Parameters<typeof runBulkPublish<QuizAssignment>>[0];
-type PushOpts = Parameters<typeof runPublishGradePush<QuizResponse>>[0];
+type PushOpts = Parameters<typeof runPublishGradePush>[0];
 const pushOpts = () => mockGradePush.mock.calls[0][0] as PushOpts;
 
 const assignment = (over: Partial<QuizAssignment> = {}): QuizAssignment =>
@@ -101,7 +94,6 @@ describe('useQuizPublish', () => {
   const deactivateAssignment = vi.fn<Args['deactivateAssignment']>();
   const loadAnswerKeyQuizQuietly = vi.fn<Args['loadAnswerKeyQuizQuietly']>();
   const updateAppSettings = vi.fn<Args['updateAppSettings']>();
-  const canAccessFeature = vi.fn<Args['canAccessFeature']>();
   const setPublishingAssignment = vi.fn<Args['setPublishingAssignment']>();
   const setBulkPublishing = vi.fn<Args['setBulkPublishing']>();
 
@@ -109,7 +101,6 @@ describe('useQuizPublish', () => {
     user: { uid: 'teacher-1', email: 't@school.org' } as Args['user'],
     quizzes: [quizMeta],
     addToast,
-    canAccessFeature,
     canAssignToClassroom: false,
     paperSheets: { enabled: false },
     updateAppSettings,
@@ -135,7 +126,6 @@ describe('useQuizPublish', () => {
       path: `${col}/${id}`,
     }));
     mockGetDoc.mockResolvedValue({ data: () => undefined });
-    mockOverlay.mockResolvedValue(null);
     mockGradePush.mockResolvedValue(undefined);
     loadAnswerKeyQuizQuietly.mockResolvedValue(quizData);
     publishAssignmentScores.mockImplementation(() => {
@@ -151,7 +141,6 @@ describe('useQuizPublish', () => {
       return Promise.resolve();
     });
     updateAppSettings.mockResolvedValue(undefined);
-    canAccessFeature.mockReturnValue(false);
   });
 
   describe('publishTargets / closePublish', () => {
@@ -336,9 +325,6 @@ describe('useQuizPublish', () => {
       expect(opts.classroomFinalAttachments).toEqual([ownedAttachment]);
       expect(opts.kind).toBe('quiz');
       expect(opts.sessionId).toBe('asg-1');
-      expect(opts.schoologyMaxPoints).toBe(2);
-      expect(opts.buildClassroomGrades([])).toEqual([]);
-      expect(opts.buildSchoologyGrades([])).toEqual([]);
     });
 
     it('publishes with a null token when the Classroom popup fails', async () => {
@@ -380,46 +366,6 @@ describe('useQuizPublish', () => {
       );
       expect(mockToken).not.toHaveBeenCalled();
       expect(pushOpts().classroomFinalAttachments).toEqual([]);
-    });
-
-    it('reads the session for the grade push and the final-score overlay', async () => {
-      canAccessFeature.mockReturnValue(true);
-      await render().publishQuizScoresFor(
-        assignment(),
-        'score-only',
-        undefined,
-        undefined,
-        { quiet: true }
-      );
-      expect(mockDoc).toHaveBeenCalledWith(
-        { __db: true },
-        'quiz_sessions',
-        'asg-1'
-      );
-      expect(canAccessFeature).toHaveBeenCalledWith('gradebook');
-      expect(mockOverlay).toHaveBeenCalledWith(
-        {
-          kind: 'quiz',
-          sessionId: 'asg-1',
-          teacherUid: 'teacher-1',
-          uid: 'teacher-1',
-        },
-        true
-      );
-    });
-
-    it('still pushes grades when the session read fails', async () => {
-      mockGetDoc.mockRejectedValue(new Error('offline'));
-      await expect(
-        render().publishQuizScoresFor(
-          assignment(),
-          'score-only',
-          undefined,
-          undefined,
-          { quiet: true }
-        )
-      ).resolves.toBe(true);
-      expect(mockGradePush).toHaveBeenCalled();
     });
 
     describe('paper results', () => {

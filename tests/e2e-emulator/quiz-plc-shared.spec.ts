@@ -203,6 +203,7 @@ const ROW_MENU = [
   'Settings',
   'Share',
   'Assign to Google Classroom',
+  'Pause',
   'End',
   'Delete',
 ];
@@ -256,11 +257,8 @@ test('a teacher stops sharing a PLC-linked assignment', async ({ page }) => {
     await stepper.getByRole('checkbox', { name: /Period 1/ }).check();
     await stepper.getByRole('button', { name: 'Assign', exact: true }).click();
     await expect(stepper).toBeHidden();
-    await expectToast(
-      page,
-      'Student link copied — press Play when you’re ready to start.'
-    );
-    await expect(row.getByText('Paused', { exact: true })).toBeVisible();
+    await expectToast(page, 'Student link copied. Students can join now.');
+    await expect(row.getByText('Live', { exact: true })).toBeVisible();
     expect(await rowMenuItems(page, library)).toEqual(ROW_MENU);
     await expect(
       page.getByRole('menuitem', { name: 'Share', exact: true })
@@ -295,7 +293,7 @@ test('a teacher stops sharing a PLC-linked assignment', async ({ page }) => {
       widget.getByRole('button', { name: 'Open Sheet' })
     ).toHaveCount(0);
     await widget.getByRole('button', { name: 'Back' }).click();
-    await expect(row.getByText('Paused', { exact: true })).toBeVisible();
+    await expect(row.getByText('Live', { exact: true })).toBeVisible();
   });
 
   const stopSharing = async (): Promise<Locator> => {
@@ -399,12 +397,9 @@ const assignTo = async (
   await stepper.getByRole('checkbox', { name: /Period 1/ }).check();
   await stepper.getByRole('button', { name: 'Assign', exact: true }).click();
   await expect(stepper).toBeHidden();
-  await expectToast(
-    page,
-    'Student link copied — press Play when you’re ready to start.'
-  );
+  await expectToast(page, 'Student link copied. Students can join now.');
   await expect(
-    library.getByRole('tabpanel').getByText('Paused', { exact: true })
+    library.getByRole('tabpanel').getByText('Live', { exact: true })
   ).toBeVisible();
 };
 

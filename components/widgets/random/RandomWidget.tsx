@@ -86,6 +86,13 @@ import { RandomFlash, RANDOM_FLASH_PLACEHOLDER } from './RandomFlash';
 // size around the exact string RandomFlash renders when no winner is set.
 const PLACEHOLDER_LENGTH = RANDOM_FLASH_PLACEHOLDER.length;
 import { RandomGroups } from './RandomGroups';
+import { buildNameFormatter, type NameParts } from './displayNames';
+import {
+  defaultGroupLook,
+  defaultRandomGroupName,
+  isPlainGroupName,
+} from './groupNames';
+import { useAuth } from '@/context/useAuth';
 import { GroupSizeStepper } from './GroupSizeStepper';
 import { ShuffleList } from './ShuffleList';
 import { resolveBaseTextScale } from '@/config/widgetAppearance';
@@ -162,12 +169,13 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     addWidget,
     addToast,
     rosters,
-    activeRosterId,
     activeDashboard,
     isActiveBoardReadOnly,
-    setActiveRoster,
+    setViewerRoster,
   } = useDashboard();
   const rosterGroupsEnabled = useRosterGroupsGate();
+  const { canAccessFeature } = useAuth();
+  const groupLooksOn = canAccessFeature('group-maker-looks');
   const config = widget.config as RandomConfig;
   const {
     firstNames = '',
@@ -342,9 +350,7 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   const widgetRosterId = widgetRoster.rosterId;
   const rosterPinned = typeof config.rosterId === 'string';
   // The saved choice, not the resolved one: a class this user can't see (a collaborator, a copied board) must not wipe the draw.
-  const savedRosterId =
-    config.rosterId ??
-    (widgetRoster.perWidget ? widgetRosterId : activeRosterId);
+  const savedRosterId = config.rosterId ?? widgetRosterId;
 
   // Track active roster to only clear when it actually changes
   const lastRosterRef = useRef<{
@@ -358,24 +364,6 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     pool: rosterPoolGroupId,
     pinned: rosterPinned,
   });
-
-  // An older widget follows the board's class; pin it to the class its groups came from.
-  useEffect(() => {
-    if (widgetRoster.perWidget || rosterPinned || rosterMode !== 'class')
-      return;
-    const inferred = inferRandomRosterId(config, rosters);
-    if (inferred) {
-      updateWidget(widget.id, { config: { rosterId: inferred } });
-    }
-  }, [
-    widgetRoster.perWidget,
-    rosterPinned,
-    rosterMode,
-    config,
-    rosters,
-    updateWidget,
-    widget.id,
-  ]);
 
   // Clear session data when active roster changes to avoid cross-contamination.
   // Narrowing the pool counts as a change: a half-drawn pick-one round or a
@@ -481,6 +469,35 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
 
     return combineRosterNames(firstNames, lastNames);
   }, [firstNames, lastNames, activeRoster, rosterMode, presentClassStudents]);
+
+  const nameFormat = groupLooksOn
+    ? (config.nameFormat ?? 'first-last')
+    : 'first-last';
+  const formatName = useMemo(() => {
+    let people: NameParts[];
+    if (rosterMode === 'class' && activeRoster) {
+      people = activeRoster.students.map((s) => ({
+        first: s.firstName,
+        last: s.lastName,
+      }));
+    } else {
+      const firsts = firstNames.split('\n');
+      const lasts = lastNames.split('\n');
+      people = Array.from(
+        { length: Math.max(firsts.length, lasts.length) },
+        (_, i) => ({ first: firsts[i] ?? '', last: lasts[i] ?? '' })
+      );
+    }
+    return buildNameFormatter(people, nameFormat);
+  }, [rosterMode, activeRoster, firstNames, lastNames, nameFormat]);
+  const shownStudents = useMemo(
+    () => students.map(formatName),
+    [students, formatName]
+  );
+  const shownResult =
+    typeof displayResult === 'string'
+      ? formatName(displayResult)
+      : displayResult;
 
   // Keep a ref to the latest `students` array so the flash/slots setInterval
   // callbacks always read the current value even if props/config change
@@ -629,27 +646,14 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   const handleSelectClass = (rosterId: string, groupId: string | null) => {
     // A view-only board can't save widget config, so switch the viewer's own class instead.
     if (isActiveBoardReadOnly) {
-      if (rosterId !== widgetRosterId) setActiveRoster(rosterId);
+      if (rosterId !== widgetRosterId) setViewerRoster(rosterId);
       return;
     }
-    if (widgetRoster.perWidget) {
-      if (rosterId !== widgetRosterId) {
-        spinGenRef.current += 1;
-        setLocalJigsaw(null);
-      }
-      widgetRoster.selectRoster(rosterId, { rosterPoolGroupId: groupId });
-      return;
-    }
-    const update: Partial<RandomConfig> = {
-      rosterId,
-      rosterPoolGroupId: groupId,
-    };
     if (rosterId !== widgetRosterId) {
       spinGenRef.current += 1;
-      Object.assign(update, CLEARED_DRAW);
       setLocalJigsaw(null);
     }
-    updateWidget(widget.id, { config: update });
+    widgetRoster.selectRoster(rosterId, { rosterPoolGroupId: groupId });
   };
 
   const handleReset = () => {
@@ -1041,14 +1045,21 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     // shows up as the matching color on the Scoreboard. Falls back to the
     // sequential palette only for groups the teacher hasn't customized.
     const newTeams: ScoreboardTeam[] = groups.map((group, index) => {
-      let name = `Group ${index + 1}`;
-      let color: string = TEAM_COLORS[index % TEAM_COLORS.length];
+      const look = groupLooksOn ? defaultGroupLook(index) : null;
+      let name = look?.name ?? `Group ${index + 1}`;
+      let color: string =
+        look?.color ?? TEAM_COLORS[index % TEAM_COLORS.length];
       if (group.id && activeDashboard?.sharedGroups) {
         const shared = activeDashboard.sharedGroups.find(
           (g) => g.id === group.id
         );
         if (shared) {
-          if (shared.name?.trim()) name = shared.name;
+          if (
+            shared.name?.trim() &&
+            !(look && isPlainGroupName(shared.name, index))
+          ) {
+            name = shared.name;
+          }
           if (shared.color) color = shared.color;
         }
       }
@@ -1109,7 +1120,11 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       activeDashboard?.sharedGroups,
       // A Scoreboard already following keeps its scores; a newly connected one starts fresh.
       (linked?.config as ScoreboardConfig | undefined)?.teams ?? [],
-      (count) => t('widgetSettings.scoreboard.groupName', { count })
+      (count) =>
+        groupLooksOn
+          ? defaultGroupLook(count - 1).name
+          : t('widgetSettings.scoreboard.groupName', { count }),
+      groupLooksOn ? (i) => defaultGroupLook(i).color : undefined
     );
     const scoreboardId = target?.id ?? crypto.randomUUID();
     if (target) {
@@ -1261,10 +1276,21 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
           const groups = syncResult as RandomGroup[];
           const newSharedGroups: SharedGroup[] = groups.map((g, i) => ({
             id: g.id ?? '',
-            name: `Group ${i + 1}`,
+            name: defaultRandomGroupName(i, groupLooksOn),
           }));
 
-          const existing = activeDashboardRef.current?.sharedGroups ?? [];
+          const existing = (activeDashboardRef.current?.sharedGroups ?? []).map(
+            (sg) => {
+              // An untouched "Group N" from before group looks takes its animal name.
+              const i = groups.findIndex((g) => g.id === sg.id);
+              return groupLooksOn && i >= 0 && isPlainGroupName(sg.name, i)
+                ? { ...sg, name: defaultRandomGroupName(i, true) }
+                : sg;
+            }
+          );
+          const renamed = existing.some(
+            (sg, i) => sg !== activeDashboardRef.current?.sharedGroups?.[i]
+          );
           // IDs that are being reused on this randomize carry the user's
           // rename + color — never drop those, only prune the truly dead
           // ones (e.g. group count went from 6 → 4 and the last 2 ids
@@ -1280,7 +1306,11 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
             (n) => n.id && !filtered.some((e) => e.id === n.id)
           );
 
-          if (uniqueNew.length > 0 || filtered.length !== existing.length) {
+          if (
+            renamed ||
+            uniqueNew.length > 0 ||
+            filtered.length !== existing.length
+          ) {
             updateDashboard({ sharedGroups: [...filtered, ...uniqueNew] });
           }
         }
@@ -1859,10 +1889,10 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   // the widget's aspect ratio.
   const maxWordLength = useMemo(
     () =>
-      students
+      shownStudents
         .flatMap((name) => name.trim().split(/[ \t\n\r\f\v]+/))
         .reduce((maxLen, word) => Math.max(maxLen, word.length), 0),
-    [students]
+    [shownStudents]
   );
 
   // Size the result text to fit the CURRENTLY DISPLAYED string so short
@@ -1897,14 +1927,14 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   // independently of roster contents (a 1-letter "Q" roster must not
   // shrink the placeholder font formula).
   const displayedWordLength = useMemo(() => {
-    if (typeof displayResult !== 'string' || displayResult.length === 0) {
+    if (typeof shownResult !== 'string' || shownResult.length === 0) {
       return 0;
     }
-    return displayResult
+    return shownResult
       .trim()
       .split(/[ \t\n\r\f\v]+/)
       .reduce((maxLen, word) => Math.max(maxLen, word.length), 0);
-  }, [displayResult]);
+  }, [shownResult]);
   const resFontSize = useMemo(() => {
     // Truly-empty case: no roster AND no displayed result. The placeholder
     // can grow generously into the empty widget — use a wider cqw and a
@@ -1943,10 +1973,10 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
 
       return (
         <RandomWheel
-          students={students}
+          students={shownStudents}
           rotation={rotation}
           wheelSize={wheelSize}
-          displayResult={displayResult as string | string[] | string[][] | null}
+          displayResult={shownResult as string | string[] | string[][] | null}
           isSpinning={isSpinning}
           resultFontSize={resFontSize}
         />
@@ -1956,7 +1986,7 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     if (visualStyle === 'slots') {
       return (
         <RandomSlots
-          displayResult={displayResult as string | string[] | string[][] | null}
+          displayResult={shownResult as string | string[] | string[][] | null}
           fontSize={resFontSize}
           slotHeight={widget.h * 0.5}
         />
@@ -1965,7 +1995,7 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
 
     return (
       <RandomFlash
-        displayResult={displayResult as string | string[] | string[][] | null}
+        displayResult={shownResult as string | string[] | string[][] | null}
         isSpinning={isSpinning}
         fontSize={resFontSize}
       />
@@ -2032,7 +2062,7 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
         style={{
           gap: 'min(8px, 2cqmin)',
           padding: 'min(8px, 2cqmin) min(16px, 4cqmin)',
-          fontSize: 'min(14px, 3.5cqmin)',
+          fontSize: 'calc(min(14px, 3.5cqmin) * var(--widget-text-scale, 1))',
         }}
       >
         <UserX
@@ -2129,7 +2159,8 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                   <span
                     className="font-black uppercase text-brand-blue-primary truncate min-w-0 tracking-widest"
                     style={{
-                      fontSize: 'clamp(min(13px, 10cqmin), 3.5cqmin, 18px)',
+                      fontSize:
+                        'calc(clamp(min(13px, 10cqmin), 3.5cqmin, 18px) * var(--widget-text-scale, 1))',
                     }}
                   >
                     {currentModeLabel}
@@ -2140,13 +2171,19 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                     <span
                       aria-hidden="true"
                       className="text-brand-blue-primary opacity-40 select-none shrink-0"
-                      style={{ fontSize: 'clamp(11px, 2.8cqmin, 14px)' }}
+                      style={{
+                        fontSize:
+                          'calc(clamp(11px, 2.8cqmin, 14px) * var(--widget-text-scale, 1))',
+                      }}
                     >
                       ·
                     </span>
                     <span
                       className="font-black uppercase text-slate-500 tabular-nums tracking-wide shrink-0"
-                      style={{ fontSize: 'clamp(11px, 2.8cqmin, 14px)' }}
+                      style={{
+                        fontSize:
+                          'calc(clamp(11px, 2.8cqmin, 14px) * var(--widget-text-scale, 1))',
+                      }}
                     >
                       {remainingStudents.length} Left
                     </span>
@@ -2178,11 +2215,6 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
               className="flex items-center shrink-0"
               style={{ gap: 'clamp(6px, 1.5cqmin, 10px)' }}
             >
-              {/* Single icon-only chip combining class switch + absent
-                  attendance. Replaces the separate AbsentButton +
-                  ActiveClassChip pair to keep the header legible at narrow
-                  widths. Modal lifecycle stays hoisted on RandomWidget so
-                  the empty-state branch can also trigger it. */}
               <RandomClassContextButton
                 roster={activeRoster}
                 rosterMode={rosterMode}
@@ -2235,6 +2267,8 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                       onToggleLock={handleToggleLock}
                       onRenameGroup={handleRenameGroup}
                       onChangeGroupColor={handleChangeGroupColor}
+                      formatName={formatName}
+                      textScale={resolveBaseTextScale(widget.baseTextSize)}
                     />
                   ) : mode === 'shuffle' ? (
                     <ShuffleList
@@ -2257,6 +2291,7 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                       fontColor={config.fontColor}
                       textScale={resolveBaseTextScale(widget.baseTextSize)}
                       currentName={currentName}
+                      formatName={formatName}
                     />
                   ) : (
                     <RandomGroups
@@ -2267,6 +2302,9 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                       onToggleLock={handleToggleLock}
                       onRenameGroup={handleRenameGroup}
                       onChangeGroupColor={handleChangeGroupColor}
+                      groupLooks={groupLooksOn}
+                      formatName={formatName}
+                      textScale={resolveBaseTextScale(widget.baseTextSize)}
                     />
                   )}
                 </div>
@@ -2325,7 +2363,10 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
               >
                 <span
                   className="font-black uppercase tracking-wider truncate"
-                  style={{ fontSize: 'clamp(11px, 3cqmin, 18px)' }}
+                  style={{
+                    fontSize:
+                      'calc(clamp(11px, 3cqmin, 18px) * var(--widget-text-scale, 1))',
+                  }}
                 >
                   {t('widgets.random.launchJigsawShort', {
                     defaultValue: 'Expert',
@@ -2374,7 +2415,10 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
               >
                 <span
                   className="font-black uppercase tracking-wider truncate"
-                  style={{ fontSize: 'clamp(11px, 3cqmin, 18px)' }}
+                  style={{
+                    fontSize:
+                      'calc(clamp(11px, 3cqmin, 18px) * var(--widget-text-scale, 1))',
+                  }}
                 >
                   {t('widgets.random.launchHomeGroupShort', {
                     defaultValue: 'Home',

@@ -22,7 +22,7 @@ export function isStudentFeatureOpen(
 }
 
 export function useStudentFeatureOpen(
-  featureId: 'student-gradebook' | 'student-live-tours' | 'force-reload-stale'
+  featureId: 'student-gradebook' | 'student-live-tours'
 ): boolean {
   const [enabled, setEnabled] = useState(false);
   useEffect(() => {

@@ -80,7 +80,9 @@ export const RoundSummary: React.FC<RoundSummaryProps> = ({
             'font-black uppercase tracking-[0.2em]',
             dark ? 'text-cyan-200' : 'text-rose-600'
           )}
-          style={{ fontSize: 'min(12px, 3.2cqmin)' }}
+          style={{
+            fontSize: 'calc(min(12px, 3.2cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           {t('flashcards.summary.complete', { round })}
         </p>
@@ -88,7 +90,7 @@ export const RoundSummary: React.FC<RoundSummaryProps> = ({
           className="font-black"
           style={{
             marginTop: 'min(10px, 2cqmin)',
-            fontSize: 'min(36px, 9cqmin)',
+            fontSize: 'calc(min(36px, 9cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           {t('flashcards.summary.heading')}
@@ -106,7 +108,10 @@ export const RoundSummary: React.FC<RoundSummaryProps> = ({
           >
             <div
               className="font-black text-emerald-500"
-              style={{ fontSize: 'min(32px, 8cqmin)' }}
+              style={{
+                fontSize:
+                  'calc(min(32px, 8cqmin) * var(--widget-text-scale, 1))',
+              }}
             >
               {correct}
             </div>
@@ -115,7 +120,10 @@ export const RoundSummary: React.FC<RoundSummaryProps> = ({
                 'font-bold',
                 dark ? 'text-emerald-100' : 'text-emerald-800'
               )}
-              style={{ fontSize: 'min(12px, 3.2cqmin)' }}
+              style={{
+                fontSize:
+                  'calc(min(12px, 3.2cqmin) * var(--widget-text-scale, 1))',
+              }}
             >
               {t('flashcards.summary.correct')}
             </div>
@@ -129,7 +137,10 @@ export const RoundSummary: React.FC<RoundSummaryProps> = ({
           >
             <div
               className="font-black text-amber-500"
-              style={{ fontSize: 'min(32px, 8cqmin)' }}
+              style={{
+                fontSize:
+                  'calc(min(32px, 8cqmin) * var(--widget-text-scale, 1))',
+              }}
             >
               {wrong}
             </div>
@@ -138,7 +149,10 @@ export const RoundSummary: React.FC<RoundSummaryProps> = ({
                 'font-bold',
                 dark ? 'text-amber-100' : 'text-amber-800'
               )}
-              style={{ fontSize: 'min(12px, 3.2cqmin)' }}
+              style={{
+                fontSize:
+                  'calc(min(12px, 3.2cqmin) * var(--widget-text-scale, 1))',
+              }}
             >
               {t('flashcards.summary.learning')}
             </div>
@@ -156,7 +170,8 @@ export const RoundSummary: React.FC<RoundSummaryProps> = ({
             style={{
               gap: 'min(8px, 2cqmin)',
               padding: 'min(12px, 3cqmin) min(20px, 5cqmin)',
-              fontSize: 'min(13px, 3.5cqmin)',
+              fontSize:
+                'calc(min(13px, 3.5cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             {primary.label}
@@ -176,7 +191,8 @@ export const RoundSummary: React.FC<RoundSummaryProps> = ({
               className={secondaryClass}
               style={{
                 padding: 'min(12px, 3cqmin) min(20px, 5cqmin)',
-                fontSize: 'min(13px, 3.5cqmin)',
+                fontSize:
+                  'calc(min(13px, 3.5cqmin) * var(--widget-text-scale, 1))',
               }}
             >
               {secondary.label}
@@ -191,7 +207,8 @@ export const RoundSummary: React.FC<RoundSummaryProps> = ({
               style={{
                 gap: 'min(8px, 2cqmin)',
                 padding: 'min(12px, 3cqmin) min(20px, 5cqmin)',
-                fontSize: 'min(13px, 3.5cqmin)',
+                fontSize:
+                  'calc(min(13px, 3.5cqmin) * var(--widget-text-scale, 1))',
               }}
             >
               <RotateCcw
@@ -239,14 +256,19 @@ export const CheckSubmitPanel: React.FC<CheckSubmitPanelProps> = ({
         )}
         style={{ padding: 'min(34px, 7cqmin)' }}
       >
-        <h2 className="font-black" style={{ fontSize: 'min(30px, 8cqmin)' }}>
+        <h2
+          className="font-black"
+          style={{
+            fontSize: 'calc(min(30px, 8cqmin) * var(--widget-text-scale, 1))',
+          }}
+        >
           {t('flashcards.check.readyTitle')}
         </h2>
         <p
           className={dark ? 'text-white/75' : 'text-slate-600'}
           style={{
             marginTop: 'min(10px, 2.4cqmin)',
-            fontSize: 'min(14px, 3.6cqmin)',
+            fontSize: 'calc(min(14px, 3.6cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           {t(
@@ -266,7 +288,8 @@ export const CheckSubmitPanel: React.FC<CheckSubmitPanelProps> = ({
             style={{
               gap: 'min(6px, 1.4cqmin)',
               marginTop: 'min(10px, 2.4cqmin)',
-              fontSize: 'min(12px, 3.2cqmin)',
+              fontSize:
+                'calc(min(12px, 3.2cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             <Flag
@@ -288,7 +311,8 @@ export const CheckSubmitPanel: React.FC<CheckSubmitPanelProps> = ({
             )}
             style={{
               marginTop: 'min(12px, 3cqmin)',
-              fontSize: 'min(12px, 3.2cqmin)',
+              fontSize:
+                'calc(min(12px, 3.2cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             {error}
@@ -304,7 +328,7 @@ export const CheckSubmitPanel: React.FC<CheckSubmitPanelProps> = ({
             gap: 'min(8px, 2cqmin)',
             marginTop: 'min(22px, 5cqmin)',
             padding: 'min(12px, 3cqmin) min(22px, 5cqmin)',
-            fontSize: 'min(14px, 3.6cqmin)',
+            fontSize: 'calc(min(14px, 3.6cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           {submitting ? (
@@ -429,7 +453,7 @@ export const CharacterBar: React.FC<CharacterBarProps> = ({
           style={{
             minWidth: 'min(30px, 7cqmin)',
             padding: 'min(6px, 1.5cqmin)',
-            fontSize: 'min(14px, 3.6cqmin)',
+            fontSize: 'calc(min(14px, 3.6cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           {uppercase ? uppercaseFlashcardCharacter(character) : character}

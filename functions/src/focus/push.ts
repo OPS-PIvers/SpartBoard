@@ -29,6 +29,8 @@ const DAY_MS = 24 * 3600_000;
 /** A subscription its device stops refreshing is deleted by the TTL after this. */
 export const PUSH_RETENTION_MS = 30 * DAY_MS;
 const PUSH_REFRESH_AFTER_MS = 7 * DAY_MS;
+/** A subscription answering 400 or 403 on this many separate days is dropped. */
+export const AUTH_FAIL_DAYS_TO_DROP = 3;
 const JWT_LIFETIME_S = 12 * 3600;
 const JWT_REUSE_MS = 60 * 60_000;
 
@@ -192,6 +194,7 @@ async function sendWakes(
       ref: admin.firestore.DocumentReference;
       endpoint: string;
       audience: string;
+      hadAuthFail: boolean;
     }[] = [];
     for (let i = 0; i < uids.length; i += GET_ALL_CHUNK) {
       const refs = uids.slice(i, i + GET_ALL_CHUNK).map((u) => col.doc(u));
@@ -199,7 +202,12 @@ async function sendWakes(
         const endpoint: unknown = snap.data()?.endpoint;
         const audience = pushAudience(endpoint);
         if (audience)
-          subs.push({ ref: snap.ref, endpoint: endpoint as string, audience });
+          subs.push({
+            ref: snap.ref,
+            endpoint: endpoint as string,
+            audience,
+            hadAuthFail: !!snap.data()?.authFail,
+          });
       }
     }
     const jwts = new Map<string, string>();
@@ -227,11 +235,14 @@ async function sendWakes(
         });
         if (res.ok) {
           result.sent += 1;
+          if (sub.hadAuthFail) await clearAuthFail(db, sub.ref, sub.endpoint);
         } else if (res.status === 404 || res.status === 410) {
           result.dropped += 1;
           await dropIfUnchanged(db, sub.ref, sub.endpoint);
         } else {
           result.failed += 1;
+          if (res.status === 400 || res.status === 403)
+            await noteAuthFail(db, sub.ref, sub.endpoint, now);
         }
       } catch {
         result.failed += 1;
@@ -253,6 +264,46 @@ async function dropIfUnchanged(
     const snap = await tx.get(ref);
     if (snap.exists && snap.data()?.endpoint === endpoint) tx.delete(ref);
   });
+}
+
+/** Counts one 400/403 per day; a bad VAPID key fails every device at once, so only a run of separate days drops one. */
+export async function noteAuthFail(
+  db: Firestore,
+  ref: admin.firestore.DocumentReference,
+  endpoint: string,
+  nowMs: number
+): Promise<void> {
+  const day = Math.floor(nowMs / DAY_MS);
+  try {
+    await db.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists || snap.data()?.endpoint !== endpoint) return;
+      const prev = snap.data()?.authFail as
+        { days?: number; lastDay?: number } | null | undefined;
+      if (prev?.lastDay === day) return;
+      const days = (prev?.days ?? 0) + 1;
+      if (days >= AUTH_FAIL_DAYS_TO_DROP) tx.delete(ref);
+      else tx.update(ref, { authFail: { days, lastDay: day } });
+    });
+  } catch {
+    // A failed count only delays pruning.
+  }
+}
+
+async function clearAuthFail(
+  db: Firestore,
+  ref: admin.firestore.DocumentReference,
+  endpoint: string
+): Promise<void> {
+  try {
+    await db.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      if (snap.exists && snap.data()?.endpoint === endpoint)
+        tx.update(ref, { authFail: null });
+    });
+  } catch {
+    // The count stays until the next success.
+  }
 }
 
 const jwtCache = new Map<

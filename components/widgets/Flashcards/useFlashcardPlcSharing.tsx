@@ -38,7 +38,7 @@ export const useFlashcardPlcSharing = ({
   setPlcShare,
   linkCheck,
 }: Options) => {
-  const { user, canAccessFeature } = useAuth();
+  const { user } = useAuth();
   const updateSharedCopy = usePlcSharedCopyUpdate();
   const { plcs } = usePlcs({ enabled });
   const [target, setTarget] = useState<Target | null>(null);
@@ -127,22 +127,14 @@ export const useFlashcardPlcSharing = ({
     if (target.kind === 'set') {
       const input = { set: target.set, ...attribution(plc) };
       const outcome = await writePlcFlashcardSetEntry(plcId, user.uid, input);
-      if (
-        outcome === 'already-shared' &&
-        canAccessFeature('plc-update-shared-copy')
-      ) {
+      if (outcome === 'already-shared') {
         setTarget(null);
         await updateSharedCopy(target.set.title, () =>
           writePlcFlashcardSetEntry(plcId, user.uid, { ...input, update: true })
         );
         return;
       }
-      addToast(
-        outcome === 'already-shared'
-          ? `“${target.set.title}” is already shared with ${plc.name}.`
-          : `“${target.set.title}” shared with ${plc.name}.`,
-        outcome === 'already-shared' ? 'info' : 'success'
-      );
+      addToast(`“${target.set.title}” shared with ${plc.name}.`, 'success');
     } else {
       await writeResultsShare(target.assignment, plc);
       addToast(`Results shared with ${plc.name}.`, 'success');

@@ -1,10 +1,7 @@
 import React, { useEffect, useSyncExternalStore } from 'react';
 import { SPA_NAVIGATE_EVENT } from '@/utils/plcPath';
 import { isStudentFacingPath } from '@/config/studentContextMenu';
-import {
-  useStudentContextMenuBlock,
-  useStudentGrammarlyBlock,
-} from '@/hooks/useStudentContextMenuBlock';
+import { useStudentGrammarlyBlock } from '@/hooks/useStudentContextMenuBlock';
 
 const GRAMMARLY_OPT_OUT: ReadonlyArray<readonly [string, string]> = [
   ['data-gramm', 'false'],
@@ -43,26 +40,22 @@ function subscribePathname(onChange: () => void): () => void {
 const getPathname = () => window.location.pathname;
 
 const MenuBlock: React.FC = () => {
-  const { enabled } = useStudentContextMenuBlock();
-
   useEffect(() => {
-    if (!enabled) return;
     window.addEventListener('contextmenu', preventMenu, { capture: true });
     document.documentElement.classList.add(NO_CALLOUT_CLASS);
     return () => {
       window.removeEventListener('contextmenu', preventMenu, { capture: true });
       document.documentElement.classList.remove(NO_CALLOUT_CLASS);
     };
-  }, [enabled]);
+  }, []);
 
   return null;
 };
 
 const GrammarlyBlock: React.FC = () => {
   const grammarly = useStudentGrammarlyBlock();
-  const menu = useStudentContextMenuBlock();
-  // Until an admin saves the Grammarly switch, it follows right-click blocking as before.
-  const enabled = grammarly.exists ? grammarly.enabled : menu.enabled;
+  // Until an admin saves the Grammarly switch, it stays on like right-click blocking.
+  const enabled = grammarly.exists ? grammarly.enabled : true;
 
   useEffect(() => {
     if (!enabled) return;
@@ -97,7 +90,7 @@ const GrammarlyBlock: React.FC = () => {
   return null;
 };
 
-/** Turns off the right-click menu and Grammarly on student pages, each behind its own admin switch. */
+/** Turns off the right-click menu on student pages, and Grammarly behind its admin switch. */
 export const StudentContextMenuGuard: React.FC = () => {
   const pathname = useSyncExternalStore(subscribePathname, getPathname);
   return isStudentFacingPath(pathname) ? (

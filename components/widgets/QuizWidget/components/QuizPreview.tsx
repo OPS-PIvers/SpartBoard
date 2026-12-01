@@ -136,7 +136,8 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({ quiz, onBack }) => {
               className="bg-brand-blue-primary text-white font-bold rounded-xl"
               style={{
                 padding: 'min(8px, 2cqmin) min(16px, 4cqmin)',
-                fontSize: 'min(12px, 3.5cqmin)',
+                fontSize:
+                  'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
                 marginTop: 'min(12px, 3cqmin)',
               }}
             >
@@ -182,14 +183,20 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({ quiz, onBack }) => {
             />
             <span
               className="font-bold text-brand-blue-dark truncate"
-              style={{ fontSize: 'min(14px, 4.5cqmin)' }}
+              style={{
+                fontSize:
+                  'calc(min(14px, 4.5cqmin) * var(--widget-text-scale, 1))',
+              }}
             >
               Preview
             </span>
           </div>
           <p
             className="text-brand-blue-primary/60 font-bold"
-            style={{ fontSize: 'min(11px, 3.5cqmin)' }}
+            style={{
+              fontSize:
+                'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             {currentIndex + 1} of {quiz.questions.length} · {quiz.title}
           </p>
@@ -201,7 +208,8 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({ quiz, onBack }) => {
               className={`flex items-center font-black px-3 py-1 rounded-full shadow-xs ${timeLeft <= 5 ? 'bg-brand-red-primary text-white animate-pulse' : 'bg-brand-blue-primary text-white'}`}
               style={{
                 gap: 'min(4px, 1cqmin)',
-                fontSize: 'min(12px, 3.5cqmin)',
+                fontSize:
+                  'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
               }}
             >
               <Timer
@@ -250,13 +258,19 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({ quiz, onBack }) => {
                           ? 'bg-rose-100 text-rose-700'
                           : 'bg-teal-100 text-teal-700'
               }`}
-              style={{ fontSize: 'min(10px, 3cqmin)' }}
+              style={{
+                fontSize:
+                  'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
+              }}
             >
               {question.type === 'free-response' ? 'FRQ' : question.type}
             </span>
             <p
               className="text-brand-blue-dark font-black leading-tight mt-3"
-              style={{ fontSize: 'min(18px, 6cqmin)' }}
+              style={{
+                fontSize:
+                  'calc(min(18px, 6cqmin) * var(--widget-text-scale, 1))',
+              }}
             >
               {isMultiBlank(question) ? (
                 <NumberedBlanksText text={question.text} light />
@@ -331,7 +345,10 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({ quiz, onBack }) => {
             {question.type === 'free-response' && (
               <p
                 className="text-slate-600 italic"
-                style={{ fontSize: 'min(13px, 4cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(13px, 4cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 Open-ended answer, graded manually.
               </p>
@@ -350,7 +367,8 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({ quiz, onBack }) => {
               <p
                 className="text-emerald-800 font-black uppercase tracking-wider"
                 style={{
-                  fontSize: 'min(10px, 3cqmin)',
+                  fontSize:
+                    'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
                   marginBottom: 'min(4px, 1cqmin)',
                 }}
               >
@@ -358,7 +376,10 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({ quiz, onBack }) => {
               </p>
               <p
                 className="text-emerald-700 font-bold"
-                style={{ fontSize: 'min(14px, 4.5cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(14px, 4.5cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 <MathText
                   text={
@@ -388,7 +409,7 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({ quiz, onBack }) => {
           style={{
             gap: 'min(6px, 1.5cqmin)',
             padding: 'min(8px, 2cqmin) min(14px, 3.5cqmin)',
-            fontSize: 'min(12px, 3.5cqmin)',
+            fontSize: 'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           <ArrowLeft
@@ -434,7 +455,7 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({ quiz, onBack }) => {
           style={{
             gap: 'min(6px, 1.5cqmin)',
             padding: 'min(8px, 2cqmin) min(14px, 3.5cqmin)',
-            fontSize: 'min(12px, 3.5cqmin)',
+            fontSize: 'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           NEXT
@@ -514,7 +535,7 @@ const MCAnswerArea: React.FC<{
           className={`w-full text-left rounded-2xl border-2 transition-all font-bold group ${variantClasses}`}
           style={{
             padding: 'min(12px, 3cqmin) min(16px, 4cqmin)',
-            fontSize: 'min(14px, 4.5cqmin)',
+            fontSize: 'calc(min(14px, 4.5cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           <div
@@ -580,7 +601,9 @@ const MultiAnswerArea: React.FC<{
     <div className="flex flex-col" style={{ gap: 'min(10px, 2.5cqmin)' }}>
       <p
         className="text-brand-blue-primary font-black uppercase tracking-widest"
-        style={{ fontSize: 'min(10px, 3cqmin)' }}
+        style={{
+          fontSize: 'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         Choose all that apply
       </p>
@@ -615,7 +638,8 @@ const MultiAnswerArea: React.FC<{
             className={`w-full text-left rounded-2xl border-2 transition-all font-bold ${variantClasses}`}
             style={{
               padding: 'min(12px, 3cqmin) min(16px, 4cqmin)',
-              fontSize: 'min(14px, 4.5cqmin)',
+              fontSize:
+                'calc(min(14px, 4.5cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             <div
@@ -632,7 +656,8 @@ const MultiAnswerArea: React.FC<{
                 style={{
                   width: 'min(18px, 4.5cqmin)',
                   height: 'min(18px, 4.5cqmin)',
-                  fontSize: 'min(12px, 3cqmin)',
+                  fontSize:
+                    'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
                 }}
               >
                 {isSelected ? '✓' : ''}
@@ -672,7 +697,9 @@ const MultiAnswerArea: React.FC<{
           onClick={onReveal}
           {...tourTypeAttr('quiz-library.preview-check-answer', 'quiz')}
           className="flex items-center gap-2 text-brand-blue-primary font-black uppercase tracking-widest hover:underline"
-          style={{ fontSize: 'min(10px, 3cqmin)' }}
+          style={{
+            fontSize: 'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           <Eye
             style={{
@@ -687,7 +714,10 @@ const MultiAnswerArea: React.FC<{
         selected.size > 0 && (
           <p
             className="text-brand-blue-dark font-bold"
-            style={{ fontSize: 'min(12px, 3.5cqmin)' }}
+            style={{
+              fontSize:
+                'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             Score: {Math.round(result.pointsEarned * 100) / 100} of{' '}
             {result.pointsMax}
@@ -716,7 +746,8 @@ const FIBAnswerArea: React.FC<{
             style={{
               width: 'min(22px, 6cqmin)',
               height: 'min(22px, 6cqmin)',
-              fontSize: 'min(11px, 3.2cqmin)',
+              fontSize:
+                'calc(min(11px, 3.2cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             {i + 1}
@@ -734,7 +765,7 @@ const FIBAnswerArea: React.FC<{
           className="w-full bg-white border-2 border-brand-blue-primary/10 rounded-2xl text-brand-blue-dark font-bold focus:outline-hidden focus:border-brand-blue-primary shadow-inner disabled:bg-brand-gray-lightest/50"
           style={{
             padding: 'min(12px, 3cqmin) min(16px, 4cqmin)',
-            fontSize: 'min(14px, 4.5cqmin)',
+            fontSize: 'calc(min(14px, 4.5cqmin) * var(--widget-text-scale, 1))',
           }}
           placeholder="Type the answer here..."
         />
@@ -745,7 +776,9 @@ const FIBAnswerArea: React.FC<{
         onClick={onReveal}
         {...tourTypeAttr('quiz-library.preview-reveal-fib', 'quiz')}
         className="flex items-center gap-2 text-brand-blue-primary font-black uppercase tracking-widest hover:underline"
-        style={{ fontSize: 'min(10px, 3cqmin)' }}
+        style={{
+          fontSize: 'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         <Eye
           style={{
@@ -787,7 +820,8 @@ const StructuredAnswerArea: React.FC<{
             style={{
               gap: 'min(12px, 3cqmin)',
               padding: 'min(10px, 2.5cqmin)',
-              fontSize: 'min(14px, 4.5cqmin)',
+              fontSize:
+                'calc(min(14px, 4.5cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             {question.type === 'Matching' && (
@@ -837,7 +871,8 @@ const StructuredAnswerArea: React.FC<{
             <p
               className="text-brand-red-dark font-black uppercase tracking-wider"
               style={{
-                fontSize: 'min(10px, 3cqmin)',
+                fontSize:
+                  'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
                 marginBottom: 'min(4px, 1cqmin)',
               }}
             >
@@ -853,7 +888,8 @@ const StructuredAnswerArea: React.FC<{
                   className="bg-brand-red-lighter/50 border border-brand-red-primary/20 text-brand-red-dark font-bold rounded-lg"
                   style={{
                     padding: 'min(4px, 1cqmin) min(8px, 2cqmin)',
-                    fontSize: 'min(12px, 3.5cqmin)',
+                    fontSize:
+                      'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
                   }}
                 >
                   <AnswerPictureText
@@ -870,7 +906,9 @@ const StructuredAnswerArea: React.FC<{
           onClick={onReveal}
           {...tourTypeAttr('quiz-library.preview-reveal-sequence', 'quiz')}
           className="flex items-center gap-2 text-brand-blue-primary font-black uppercase tracking-widest hover:underline"
-          style={{ fontSize: 'min(10px, 3cqmin)' }}
+          style={{
+            fontSize: 'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           <Eye
             style={{

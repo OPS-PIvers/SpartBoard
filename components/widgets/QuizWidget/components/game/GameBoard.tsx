@@ -144,7 +144,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
           <span
             className="inline-flex items-center font-semibold uppercase tracking-widest text-brand-gray-primary"
             style={{
-              fontSize: 'min(16px, 3cqmin)',
+              fontSize: 'calc(min(16px, 3cqmin) * var(--widget-text-scale, 1))',
               gap: 'min(6px, 1cqmin)',
               minHeight: '1.4em',
             }}
@@ -163,7 +163,10 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                   ? 'text-brand-gray-light'
                   : 'text-brand-gray-darkest'
             }`}
-            style={{ fontSize: 'min(120px, 20cqmin, 17cqw)' }}
+            style={{
+              fontSize:
+                'calc(min(120px, 20cqmin, 17cqw) * var(--widget-text-scale, 1))',
+            }}
             role="timer"
             aria-live="off"
           >
@@ -226,7 +229,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
               data-row={key}
               className="grid items-center tabular-nums"
               style={{
-                fontSize: rowFont,
+                fontSize: `calc(${rowFont} * var(--widget-text-scale, 1))`,
                 gridTemplateColumns: '1.6em minmax(0, 1fr) auto',
                 ...(showNames
                   ? {}
@@ -282,13 +285,18 @@ const Stat: React.FC<{ label: string; value: string }> = ({ label, value }) => (
   <div className="flex flex-col items-end">
     <span
       className="font-semibold uppercase tracking-widest text-brand-gray-primary"
-      style={{ fontSize: 'min(14px, 2.6cqmin)' }}
+      style={{
+        fontSize: 'calc(min(14px, 2.6cqmin) * var(--widget-text-scale, 1))',
+      }}
     >
       {label}
     </span>
     <span
       className="font-black tabular-nums leading-none text-brand-gray-darkest"
-      style={{ fontSize: 'min(44px, 7.5cqmin, 6.5cqw)' }}
+      style={{
+        fontSize:
+          'calc(min(44px, 7.5cqmin, 6.5cqw) * var(--widget-text-scale, 1))',
+      }}
     >
       {value}
     </span>

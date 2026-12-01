@@ -12,11 +12,11 @@ const { ensureGis, requestAccessToken } = vi.hoisted(() => ({
 vi.mock('@/context/useDashboard', () => ({
   useDashboard: () => ({
     rosters: [{ id: 'r1', name: 'Period 1', students: [] }],
-    activeRosterId: null,
+    viewerRosterId: null,
     addRoster: vi.fn(),
     updateRoster: vi.fn(),
     deleteRoster: vi.fn(),
-    setActiveRoster: vi.fn(),
+    setViewerRoster: vi.fn(),
     addToast: vi.fn(),
   }),
 }));

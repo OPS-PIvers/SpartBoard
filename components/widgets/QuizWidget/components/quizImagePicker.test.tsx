@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import {
   act,
@@ -7,7 +7,6 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react';
-import { AuthContext, type AuthContextType } from '@/context/AuthContextValue';
 import type {
   PaperSheetStimulus,
   QuizQuestion,
@@ -24,12 +23,6 @@ vi.mock('@/hooks/useGooglePicker', () => ({
 vi.mock('@/hooks/useGoogleDrive', () => ({
   useGoogleDrive: () => ({ getDriveFileAsBlob: vi.fn() }),
 }));
-
-const flagOn = {
-  canAccessFeature: (id: string) => id === 'unified-image-picker',
-} as unknown as AuthContextType;
-const withFlag = (ui: React.ReactElement) =>
-  render(<AuthContext.Provider value={flagOn}>{ui}</AuthContext.Provider>);
 
 const png = (name = 'a.png') => new File([name], name, { type: 'image/png' });
 const pdf = new File(['%PDF'], 'test.pdf', { type: 'application/pdf' });
@@ -64,7 +57,7 @@ describe('Quiz answer pictures with the shared picker', () => {
         />
       );
     };
-    withFlag(<Harness />);
+    render(<Harness />);
     const open = screen.getByRole('button', { name: 'Add image to option B' });
     expect(open.getAttribute('data-tour')).toBe('quiz-editor.option-image');
     fireEvent.click(open);
@@ -124,7 +117,7 @@ describe('Whiteboard images with the shared picker', () => {
         />
       );
     };
-    withFlag(<Harness />);
+    render(<Harness />);
     expect(
       screen.getByRole('button', { name: 'Upload' }).getAttribute('data-tour')
     ).toBe('quiz-editor.whiteboard-image-choose');
@@ -162,7 +155,7 @@ describe('Response sheet items with the shared picker', () => {
     const onUploadFile = vi.fn((file: File) =>
       Promise.resolve(file.type === 'application/pdf' ? null : added)
     );
-    withFlag(
+    render(
       <PaperSheetStimuliSection
         stimuli={[]}
         onChange={onChange}
@@ -171,7 +164,6 @@ describe('Response sheet items with the shared picker', () => {
         imageSrc={{}}
         failed={[]}
         onUploadFile={onUploadFile}
-        onPickFromDrive={vi.fn()}
         busy={false}
       />
     );

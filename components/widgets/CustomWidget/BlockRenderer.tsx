@@ -63,7 +63,7 @@ function TextBlock({ block, config, blockState }: BlockProps<TextBlockConfig>) {
       className="w-full h-full flex items-center justify-center overflow-hidden p-1"
       style={{
         color: block.style.textColor ?? undefined,
-        fontSize: 'min(16px, 6cqmin)',
+        fontSize: 'calc(min(16px, 6cqmin) * var(--widget-text-scale, 1))',
       }}
     >
       <span className="min-w-0 text-center wrap-anywhere">{displayText}</span>
@@ -123,7 +123,9 @@ function ImageBlock({
       ) : (
         <div
           className="text-slate-400 text-center"
-          style={{ fontSize: 'min(12px, 4.5cqmin)' }}
+          style={{
+            fontSize: 'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           No image
         </div>
@@ -165,7 +167,7 @@ function RevealBlock({
             className="min-w-0 text-center wrap-anywhere p-2"
             style={{
               color: block.style.textColor ?? undefined,
-              fontSize: 'min(16px, 6cqmin)',
+              fontSize: 'calc(min(16px, 6cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             {config.content}
@@ -175,7 +177,9 @@ function RevealBlock({
       {!isRevealed && (
         <div
           className="absolute inset-0 flex items-center justify-center text-slate-400"
-          style={{ fontSize: 'min(12px, 4.5cqmin)' }}
+          style={{
+            fontSize: 'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           Click to reveal
         </div>
@@ -223,7 +227,8 @@ function FlipCardBlock({
               className="min-w-0 text-center wrap-anywhere p-2"
               style={{
                 color: block.style.textColor ?? undefined,
-                fontSize: 'min(16px, 6cqmin)',
+                fontSize:
+                  'calc(min(16px, 6cqmin) * var(--widget-text-scale, 1))',
               }}
             >
               {config.frontContent}
@@ -250,7 +255,8 @@ function FlipCardBlock({
               className="min-w-0 text-center wrap-anywhere p-2"
               style={{
                 color: block.style.textColor ?? 'white',
-                fontSize: 'min(16px, 6cqmin)',
+                fontSize:
+                  'calc(min(16px, 6cqmin) * var(--widget-text-scale, 1))',
               }}
             >
               {config.backContent}
@@ -273,7 +279,7 @@ function ConditionalLabelBlock({
       className="w-full h-full flex items-center justify-center overflow-hidden p-1"
       style={{
         color: block.style.textColor ?? undefined,
-        fontSize: 'min(16px, 6cqmin)',
+        fontSize: 'calc(min(16px, 6cqmin) * var(--widget-text-scale, 1))',
       }}
     >
       <span className="min-w-0 text-center wrap-anywhere">{displayText}</span>
@@ -300,7 +306,7 @@ function BadgeBlock({
         style={{
           transform: isRevealed ? 'scale(1)' : 'scale(0.95)',
           opacity: isRevealed ? 1 : 0,
-          fontSize: 'min(48px, 20cqmin)',
+          fontSize: 'calc(min(48px, 20cqmin) * var(--widget-text-scale, 1))',
         }}
       >
         {config.icon}
@@ -310,7 +316,7 @@ function BadgeBlock({
           className="mt-1 text-center"
           style={{
             color: block.style.textColor ?? undefined,
-            fontSize: 'min(12px, 4.5cqmin)',
+            fontSize: 'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           {config.label}
@@ -347,7 +353,7 @@ function TrafficLightBlock({
           className="text-center"
           style={{
             color: block.style.textColor ?? undefined,
-            fontSize: 'min(12px, 4.5cqmin)',
+            fontSize: 'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           {config.label}
@@ -391,7 +397,7 @@ function ButtonBlock({
       <button
         className={`rounded-sm transition-colors font-medium flex items-center gap-1 ${btnClass}`}
         style={{
-          fontSize: 'min(14px, 5.5cqmin)',
+          fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
           padding: 'min(8px, 2cqmin) min(16px, 4cqmin)',
           opacity: blockState.visible ? 1 : 0,
           pointerEvents: blockState.visible ? 'auto' : 'none',
@@ -457,7 +463,9 @@ function CounterBlock({
       {config.label && (
         <div
           className="text-center text-slate-300 leading-tight"
-          style={{ fontSize: 'min(12px, 4.5cqmin)' }}
+          style={{
+            fontSize: 'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           {config.label}
         </div>
@@ -467,7 +475,7 @@ function CounterBlock({
         <button
           className="bg-slate-600 hover:bg-slate-500 text-white rounded-sm transition-colors"
           style={{
-            fontSize: 'min(16px, 6cqmin)',
+            fontSize: 'calc(min(16px, 6cqmin) * var(--widget-text-scale, 1))',
             padding: 'min(4px, 1.5cqmin) min(10px, 3cqmin)',
           }}
           onClick={dec}
@@ -478,7 +486,7 @@ function CounterBlock({
         <div
           className="font-bold text-center leading-none"
           style={{
-            fontSize: 'min(40px, 28cqmin)',
+            fontSize: 'calc(min(40px, 28cqmin) * var(--widget-text-scale, 1))',
             color: block.style.textColor ?? 'white',
           }}
         >
@@ -488,7 +496,7 @@ function CounterBlock({
         <button
           className="bg-slate-600 hover:bg-slate-500 text-white rounded-sm transition-colors"
           style={{
-            fontSize: 'min(16px, 6cqmin)',
+            fontSize: 'calc(min(16px, 6cqmin) * var(--widget-text-scale, 1))',
             padding: 'min(4px, 1.5cqmin) min(10px, 3cqmin)',
           }}
           onClick={inc}
@@ -538,7 +546,9 @@ function ToggleBlock({
       {config.label && (
         <div
           className="text-center text-slate-300"
-          style={{ fontSize: 'min(12px, 4.5cqmin)' }}
+          style={{
+            fontSize: 'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           {config.label}
         </div>
@@ -596,7 +606,10 @@ function StarsBlock({
                 event: `on-star-rated-${i + 1}`,
               });
             }}
-            style={{ fontSize: 'min(28px, 10cqmin)' }}
+            style={{
+              fontSize:
+                'calc(min(28px, 10cqmin) * var(--widget-text-scale, 1))',
+            }}
             className="transition-transform hover:scale-110"
           >
             {i < currentValue ? '★' : '☆'}
@@ -632,7 +645,9 @@ function TextInputBlock({
       {config.label && (
         <div
           className="text-slate-300"
-          style={{ fontSize: 'min(12px, 4.5cqmin)' }}
+          style={{
+            fontSize: 'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           {config.label}
         </div>
@@ -646,7 +661,7 @@ function TextInputBlock({
         placeholder={config.placeholder ?? 'Type here…'}
         className="bg-slate-700 border border-slate-500 rounded-sm text-white outline-hidden focus:border-blue-400"
         style={{
-          fontSize: 'min(13px, 5cqmin)',
+          fontSize: 'calc(min(13px, 5cqmin) * var(--widget-text-scale, 1))',
           padding: 'min(4px, 1.5cqmin) min(8px, 2.5cqmin)',
         }}
       />
@@ -655,7 +670,7 @@ function TextInputBlock({
         onClick={handleSubmit}
         className="bg-brand-blue-primary hover:bg-brand-blue-light text-white rounded-sm transition-colors self-end"
         style={{
-          fontSize: 'min(12px, 4.5cqmin)',
+          fontSize: 'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
           padding: 'min(4px, 1.5cqmin) min(10px, 3cqmin)',
         }}
       >
@@ -700,7 +715,7 @@ function PollBlock({
           className="text-center font-medium"
           style={{
             color: block.style.textColor ?? 'white',
-            fontSize: 'min(13px, 5cqmin)',
+            fontSize: 'calc(min(13px, 5cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           {config.question}
@@ -719,7 +734,8 @@ function PollBlock({
               className="relative rounded-sm overflow-hidden text-left transition-colors"
               style={{
                 backgroundColor: voted ? '#334155' : '#475569',
-                fontSize: 'min(12px, 4.5cqmin)',
+                fontSize:
+                  'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
                 padding: 'min(4px, 1.5cqmin) min(8px, 2.5cqmin)',
               }}
             >
@@ -778,7 +794,7 @@ function MultipleChoiceBlock({
           className="text-center font-medium"
           style={{
             color: block.style.textColor ?? 'white',
-            fontSize: 'min(13px, 5cqmin)',
+            fontSize: 'calc(min(13px, 5cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           {config.question}
@@ -803,7 +819,8 @@ function MultipleChoiceBlock({
               onClick={() => handleSelect(i)}
               className={`rounded-sm text-left text-white transition-colors ${btnBg}`}
               style={{
-                fontSize: 'min(12px, 4.5cqmin)',
+                fontSize:
+                  'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
                 padding: 'min(4px, 1.5cqmin) min(8px, 2.5cqmin)',
               }}
             >
@@ -886,7 +903,8 @@ function MatchPairBlock({
                   : 'bg-slate-600 hover:bg-slate-500'
             }`}
             style={{
-              fontSize: 'min(12px, 4.5cqmin)',
+              fontSize:
+                'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
               padding: 'min(3px, 1.2cqmin) min(6px, 2cqmin)',
             }}
           >
@@ -906,7 +924,8 @@ function MatchPairBlock({
                 : 'bg-slate-600 hover:bg-slate-500'
             }`}
             style={{
-              fontSize: 'min(12px, 4.5cqmin)',
+              fontSize:
+                'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
               padding: 'min(3px, 1.2cqmin) min(6px, 2cqmin)',
             }}
           >
@@ -953,7 +972,7 @@ function HotspotBlock({
             transform: 'translate(-50%, -50%)',
             width: 'min(28px, 7cqmin)',
             height: 'min(28px, 7cqmin)',
-            fontSize: 'min(12px, 4.5cqmin)',
+            fontSize: 'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
           }}
           title={spot.label}
         >
@@ -1021,7 +1040,7 @@ function SortBinBlock({
                 : 'bg-slate-600 hover:bg-slate-500'
             }`}
             style={{
-              fontSize: 'min(11px, 4cqmin)',
+              fontSize: 'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
               padding: 'min(3px, 1cqmin) min(7px, 2.5cqmin)',
             }}
           >
@@ -1048,7 +1067,10 @@ function SortBinBlock({
             >
               <div
                 className="font-medium text-slate-300"
-                style={{ fontSize: 'min(11px, 4cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 {bin}
               </div>
@@ -1057,7 +1079,8 @@ function SortBinBlock({
                   key={j}
                   className="bg-green-700 rounded-sm text-white"
                   style={{
-                    fontSize: 'min(10px, 3.5cqmin)',
+                    fontSize:
+                      'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
                     padding: 'min(2px, 0.8cqmin) min(5px, 1.8cqmin)',
                     marginTop: 'min(2px, 0.8cqmin)',
                   }}
@@ -1097,7 +1120,9 @@ function ProgressBlock({
       {config.label && (
         <div
           className="text-slate-300 text-center"
-          style={{ fontSize: 'min(12px, 4.5cqmin)' }}
+          style={{
+            fontSize: 'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           {config.label}
         </div>
@@ -1113,7 +1138,9 @@ function ProgressBlock({
       </div>
       <div
         className="text-center text-slate-300"
-        style={{ fontSize: 'min(11px, 4cqmin)' }}
+        style={{
+          fontSize: 'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         {value} / {max}
       </div>
@@ -1170,7 +1197,7 @@ function TimerBlock({
       <div
         className="font-mono font-bold"
         style={{
-          fontSize: 'min(36px, 22cqmin)',
+          fontSize: 'calc(min(36px, 22cqmin) * var(--widget-text-scale, 1))',
           color:
             remaining <= 10 && remaining > 0
               ? '#ef4444'
@@ -1188,7 +1215,8 @@ function TimerBlock({
               disabled={remaining <= 0}
               className="bg-green-700 hover:bg-green-600 disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-sm transition-colors flex items-center gap-1"
               style={{
-                fontSize: 'min(12px, 4.5cqmin)',
+                fontSize:
+                  'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
                 padding: 'min(4px, 1.5cqmin) min(10px, 3cqmin)',
               }}
             >
@@ -1206,7 +1234,8 @@ function TimerBlock({
               onClick={handleStop}
               className="bg-yellow-700 hover:bg-yellow-600 text-white rounded-sm transition-colors flex items-center gap-1"
               style={{
-                fontSize: 'min(12px, 4.5cqmin)',
+                fontSize:
+                  'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
                 padding: 'min(4px, 1.5cqmin) min(10px, 3cqmin)',
               }}
             >
@@ -1224,7 +1253,8 @@ function TimerBlock({
             onClick={handleReset}
             className="bg-slate-600 hover:bg-slate-500 text-white rounded-sm transition-colors flex items-center gap-1"
             style={{
-              fontSize: 'min(12px, 4.5cqmin)',
+              fontSize:
+                'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
               padding: 'min(4px, 1.5cqmin) min(10px, 3cqmin)',
             }}
           >
@@ -1252,7 +1282,9 @@ function ScoreBlock({
       {config.label && (
         <div
           className="text-slate-300 text-center"
-          style={{ fontSize: 'min(12px, 4.5cqmin)' }}
+          style={{
+            fontSize: 'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           {config.label}
         </div>
@@ -1260,7 +1292,7 @@ function ScoreBlock({
       <div
         className="font-bold text-center"
         style={{
-          fontSize: 'min(40px, 25cqmin)',
+          fontSize: 'calc(min(40px, 25cqmin) * var(--widget-text-scale, 1))',
           color: block.style.textColor ?? 'white',
         }}
       >
@@ -1323,7 +1355,7 @@ function ChecklistBlock({
             style={{
               width: 'min(18px, 5.5cqmin)',
               height: 'min(18px, 5.5cqmin)',
-              fontSize: 'min(12px, 4cqmin)',
+              fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             {checked[i] ? '✓' : ''}
@@ -1332,7 +1364,9 @@ function ChecklistBlock({
             className={
               checked[i] ? 'line-through text-slate-400' : 'text-white'
             }
-            style={{ fontSize: 'min(13px, 5cqmin)' }}
+            style={{
+              fontSize: 'calc(min(13px, 5cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             {item}
           </span>

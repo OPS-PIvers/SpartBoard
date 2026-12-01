@@ -56,7 +56,10 @@ import {
   DashboardSettings,
 } from '@/types';
 import { SNAP_LAYOUTS, SnapZone } from '@/config/snapLayouts';
-import { resolveWindowBackgroundHex } from '@/config/widgetAppearance';
+import {
+  resolveBaseTextScale,
+  resolveWindowBackgroundHex,
+} from '@/config/widgetAppearance';
 import { POSITION_AWARE_WIDGETS } from '@/config/widgetDefaults';
 import { calculateSnapBounds, SNAP_LAYOUT_CONSTANTS } from '@/utils/layoutMath';
 import { isEscapeFromWidgetInput } from '@/utils/domHelpers';
@@ -2410,20 +2413,9 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
     !POSITION_AWARE_WIDGETS.has(widget.type) &&
     dragState.current;
 
-  const UNIVERSAL_TEXT_SIZES: Record<string, string> = {
-    sm: 'text-sm',
-    base: 'text-base',
-    lg: 'text-lg',
-    xl: 'text-xl',
-    '2xl': 'text-2xl',
-  };
-
-  const universalStyleClasses = [
-    widget.fontFamily ? `font-${widget.fontFamily}` : '',
-    widget.baseTextSize ? UNIVERSAL_TEXT_SIZES[widget.baseTextSize] : '',
-  ]
-    .filter(Boolean)
-    .join(' ');
+  const universalStyleClasses = widget.fontFamily
+    ? `font-${widget.fontFamily}`
+    : '';
 
   const rawW =
     shouldUseDragState && dragState.current
@@ -2647,7 +2639,12 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
 
         <div
           ref={contentRef}
-          className="flex-1 overflow-hidden relative p-0"
+          className="widget-text-scope flex-1 overflow-hidden relative p-0"
+          style={
+            {
+              '--widget-text-scale': resolveBaseTextScale(widget.baseTextSize),
+            } as React.CSSProperties
+          }
           onPointerMove={
             innerEdgeStripsActive ? handleInnerEdgePointerMove : undefined
           }
@@ -3404,10 +3401,14 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
                       }
                       if (!shownTips.includes('screenshot-gesture')) {
                         shownTips.push('screenshot-gesture');
-                        localStorage.setItem(
-                          'spart_shown_tips',
-                          JSON.stringify(shownTips)
-                        );
+                        try {
+                          localStorage.setItem(
+                            'spart_shown_tips',
+                            JSON.stringify(shownTips)
+                          );
+                        } catch {
+                          // Storage blocked — still show the tip this once
+                        }
                         setTimeout(() => {
                           addToast(
                             t('widgetWindow.screenshotGestureProTip'),

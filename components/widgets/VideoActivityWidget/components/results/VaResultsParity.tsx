@@ -43,7 +43,9 @@ export const ParityHeader: React.FC<{
     </button>
     <p
       className="font-sans font-semibold truncate flex-1"
-      style={{ fontSize: 'min(14px, 5cqmin)' }}
+      style={{
+        fontSize: 'calc(min(14px, 5cqmin) * var(--widget-text-scale, 1))',
+      }}
     >
       {title}
     </p>
@@ -51,7 +53,7 @@ export const ParityHeader: React.FC<{
     <span
       className="shrink-0 rounded-full font-sans font-semibold uppercase tracking-wider bg-black/20 text-white"
       style={{
-        fontSize: 'min(10px, 3.5cqmin)',
+        fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
         padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
       }}
     >
@@ -78,13 +80,18 @@ const DrillRow: React.FC<{
   >
     <p
       className="font-sans font-semibold text-brand-gray-dark truncate"
-      style={{ fontSize: 'min(13px, 4.5cqmin)' }}
+      style={{
+        fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
+      }}
     >
       {label}
     </p>
     <span
       className="flex items-center shrink-0 text-brand-gray-primary"
-      style={{ gap: 'min(6px, 1.5cqmin)', fontSize: 'min(11px, 3.8cqmin)' }}
+      style={{
+        gap: 'min(6px, 1.5cqmin)',
+        fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+      }}
     >
       {detail}
       <ChevronRight
@@ -124,25 +131,40 @@ export const ParityOverview: React.FC<{
       className="bg-brand-blue-lighter rounded-lg"
       style={{ padding: 'min(12px, 3cqmin)' }}
     >
-      <p className={sectionLabel} style={{ fontSize: 'min(10px, 3.5cqmin)' }}>
+      <p
+        className={sectionLabel}
+        style={{
+          fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+        }}
+      >
         Class average
       </p>
       <p
         className="font-sans font-bold text-brand-blue-dark tabular-nums"
-        style={{ fontSize: 'min(26px, 10cqmin)', lineHeight: 1.15 }}
+        style={{
+          fontSize: 'calc(min(26px, 10cqmin) * var(--widget-text-scale, 1))',
+          lineHeight: 1.15,
+        }}
       >
         {avgScore === null ? '—' : `${avgScore}%`}
       </p>
       <p
         className="text-brand-blue-dark/70"
-        style={{ fontSize: 'min(11px, 3.8cqmin)' }}
+        style={{
+          fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         {completed} of {total} students finished
       </p>
     </div>
 
     <div className="flex flex-col" style={{ gap: 'min(6px, 1.5cqmin)' }}>
-      <p className={sectionLabel} style={{ fontSize: 'min(10px, 3.5cqmin)' }}>
+      <p
+        className={sectionLabel}
+        style={{
+          fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+        }}
+      >
         Score distribution
       </p>
       {bucketScores(scores).map(({ band: b, count }) => {
@@ -159,13 +181,19 @@ export const ParityOverview: React.FC<{
             >
               <span
                 className="font-sans text-brand-gray-dark"
-                style={{ fontSize: 'min(12px, 4cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 {b.label}
               </span>
               <span
                 className="text-brand-gray-primary tabular-nums shrink-0"
-                style={{ fontSize: 'min(11px, 3.8cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 {count} · {pct}%
               </span>
@@ -208,7 +236,7 @@ const footerPrimaryClass =
 const footerButtonStyle = {
   gap: 'min(6px, 1.5cqmin)',
   padding: 'min(8px, 2cqmin) min(14px, 3cqmin)',
-  fontSize: 'min(13px, 4.5cqmin)',
+  fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
 };
 
 /** A footer button that swaps its icon for a spinner while busy. */

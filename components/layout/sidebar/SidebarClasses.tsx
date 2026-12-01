@@ -136,15 +136,8 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
 }) => {
   const { t } = useTranslation();
   const { showConfirm } = useDialog();
-  const {
-    rosters,
-    activeRosterId,
-    addRoster,
-    updateRoster,
-    deleteRoster,
-    setActiveRoster,
-    addToast,
-  } = useDashboard();
+  const { rosters, addRoster, updateRoster, deleteRoster, addToast } =
+    useDashboard();
   const { user, selectedBuildings, canAccessFeature, isAdmin } = useAuth();
   const groupRemindersEnabled = canAccessFeature('group-reminders');
   const groupReminderEmails = useGroupReminderEmailsSettings(
@@ -481,12 +474,8 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
     <SidebarClassRow
       key={r.id}
       roster={r}
-      isActive={activeRosterId === r.id}
       classLinkEnabled={classLinkEnabled}
       rowKey={`row-${rosterIndex + 1}`}
-      onToggleActive={() =>
-        setActiveRoster(activeRosterId === r.id ? null : r.id)
-      }
       onEdit={() => setEditingRosterId(r.id)}
       onSyncClassLink={() =>
         setClassLinkMode({ kind: 'merge', rosterId: r.id, rosterName: r.name })

@@ -128,6 +128,20 @@ export default defineSettings<RandomConfig>({
           ],
         },
         {
+          key: 'nameFormat',
+          type: 'select',
+          label: 'nameFormat',
+          visibleWhen: (ctx) => ctx.canAccessFeature('group-maker-looks'),
+          readValue: (ctx) => ctx.config.nameFormat ?? 'first-last',
+          options: [
+            { value: 'first-last', label: 'nameFirstLast' },
+            { value: 'last-first', label: 'nameLastFirst' },
+            { value: 'first-initial', label: 'nameFirstInitial' },
+            { value: 'last-initial', label: 'nameLastInitial' },
+            { value: 'first', label: 'nameFirst' },
+          ],
+        },
+        {
           key: 'soundEnabled',
           type: 'toggle',
           label: 'soundEffects',

@@ -47,7 +47,8 @@ export const UnassignedTray: React.FC<UnassignedTrayProps> = ({
       <div
         className="flex items-center text-slate-500 uppercase tracking-widest font-black"
         style={{
-          fontSize: 'clamp(9px, 2.6cqmin, 13px)',
+          fontSize:
+            'calc(clamp(9px, 2.6cqmin, 13px) * var(--widget-text-scale, 1))',
           gap: 'clamp(4px, 1cqmin, 8px)',
           marginBottom:
             names.length > 0 ? 'clamp(4px, 1cqmin, 8px)' : undefined,
@@ -64,7 +65,10 @@ export const UnassignedTray: React.FC<UnassignedTrayProps> = ({
       {names.length === 0 ? (
         <div
           className="italic text-slate-400"
-          style={{ fontSize: 'clamp(10px, 2.8cqmin, 13px)' }}
+          style={{
+            fontSize:
+              'calc(clamp(10px, 2.8cqmin, 13px) * var(--widget-text-scale, 1))',
+          }}
         >
           {emptyHint ?? 'Drag a student here to sit them out.'}
         </div>

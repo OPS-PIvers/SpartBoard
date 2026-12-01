@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { ListChecks } from 'lucide-react';
 import { useDashboard } from '@/context/useDashboard';
 import { useAuth } from '@/context/useAuth';
-import { resolveBaseTextScale } from '@/config/widgetAppearance';
 import { WidgetData } from '@/types';
 
 export const RETIREMENT_TITLE = 'Routines is going away soon';
@@ -40,7 +39,6 @@ export const RetirementNotice: React.FC<{
     setDismissed(true);
   };
 
-  const textScale = resolveBaseTextScale(widget.baseTextSize);
   const titleId = `routines-retirement-title-${widget.id}`;
 
   return (
@@ -56,7 +54,7 @@ export const RetirementNotice: React.FC<{
           maxWidth: '92cqw',
           padding: '1.25em',
           gap: '0.75em',
-          fontSize: `calc(min(16px, 5cqmin) * ${textScale})`,
+          fontSize: 'calc(min(16px, 5cqmin) * var(--widget-text-scale, 1))',
         }}
       >
         <ListChecks

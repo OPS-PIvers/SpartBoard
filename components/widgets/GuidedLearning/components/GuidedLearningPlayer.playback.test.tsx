@@ -399,7 +399,7 @@ describe('GuidedLearningPlayer presenting keys', () => {
     renderPlayer(makeSet('structured'));
     const root = screen.getByTestId('gl-player-root');
     expect(root.style.getPropertyValue('--gl-text-title')).toBe(
-      'clamp(14px, 4.4cqmin, 30px)'
+      'calc(clamp(14px, 4.4cqmin, 30px) * var(--widget-text-scale, 1))'
     );
     expect(screen.getByTestId('gl-tooltip-card').style.fontSize).toContain(
       'var(--gl-text-body'

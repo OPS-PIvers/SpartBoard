@@ -403,7 +403,7 @@ const InstructionalRoutinesBody: React.FC<{ widget: WidgetData }> = ({
       // Library view scaling: ensure it scales with both width and height
       // 5.5cqh ensures 5 cards fit with readable text
       return {
-        fontSize: `calc(min(20px, 4.5cqw, 5.5cqh) * ${scaleMultiplier})`,
+        fontSize: `calc(min(20px, 4.5cqw, 5.5cqh) * ${scaleMultiplier} * var(--widget-text-scale, 1))`,
       };
     }
 
@@ -428,8 +428,8 @@ const InstructionalRoutinesBody: React.FC<{ widget: WidgetData }> = ({
 
     // Use cqh for vertical and cqw for horizontal so each axis is independently constrained
     return {
-      fontSize: `calc(min(18px, min(${vScale}cqh, ${hScale}cqw)) * ${scaleMultiplier})`,
-      '--dynamic-font-size': `calc(min(18px, min(${vScale}cqh, ${hScale}cqw)) * ${scaleMultiplier})`,
+      fontSize: `calc(min(18px, min(${vScale}cqh, ${hScale}cqw)) * ${scaleMultiplier} * var(--widget-text-scale, 1))`,
+      '--dynamic-font-size': `calc(min(18px, min(${vScale}cqh, ${hScale}cqw)) * ${scaleMultiplier} * var(--widget-text-scale, 1))`,
     } as React.CSSProperties;
   }, [selectedRoutineId, customSteps.length, scaleMultiplier]);
 

@@ -3,7 +3,9 @@ import { ChevronRight } from 'lucide-react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { bucketScores } from '@/utils/scoreColor';
 
-const LABEL_STYLE = { fontSize: 'min(10px, 3.5cqmin)' } as const;
+const LABEL_STYLE = {
+  fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+} as const;
 
 /** The Results home's hero card: a label, the big number and a line under it. */
 export const ResultsSummaryCard: React.FC<{
@@ -24,13 +26,18 @@ export const ResultsSummaryCard: React.FC<{
     </p>
     <p
       className="font-sans font-bold text-brand-blue-dark tabular-nums"
-      style={{ fontSize: 'min(26px, 10cqmin)', lineHeight: 1.15 }}
+      style={{
+        fontSize: 'calc(min(26px, 10cqmin) * var(--widget-text-scale, 1))',
+        lineHeight: 1.15,
+      }}
     >
       {value}
     </p>
     <p
       className="text-brand-blue-dark/70"
-      style={{ fontSize: 'min(11px, 3.8cqmin)' }}
+      style={{
+        fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+      }}
     >
       {detail}
     </p>
@@ -63,13 +70,19 @@ export const ScoreDistributionBars: React.FC<{ scores: readonly number[] }> = ({
           >
             <span
               className="font-sans text-brand-gray-dark"
-              style={{ fontSize: 'min(12px, 4cqmin)' }}
+              style={{
+                fontSize:
+                  'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
+              }}
             >
               {b.label}
             </span>
             <span
               className="text-brand-gray-primary tabular-nums shrink-0"
-              style={{ fontSize: 'min(11px, 3.8cqmin)' }}
+              style={{
+                fontSize:
+                  'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+              }}
             >
               {count} · {pct}%
             </span>
@@ -89,41 +102,79 @@ export const ScoreDistributionBars: React.FC<{ scores: readonly number[] }> = ({
   </div>
 );
 
-/** A Results home row that opens a drill-down screen. */
+/** A Results home row that opens a drill-down screen; without `onClick` it is a plain tally row. */
 export const ResultsDrillRow: React.FC<{
   label: string;
   detail: string;
-  onClick: () => void;
+  /** A muted line under the label. */
+  secondary?: string;
+  /** 'danger' colors the detail rose, e.g. a miss count. */
+  tone?: 'danger';
+  onClick?: () => void;
   anchor?: TourAnchorAttrs;
-}> = ({ label, detail, onClick, anchor }) => (
-  <button
-    onClick={onClick}
-    {...anchor}
-    className="flex items-center justify-between bg-white border border-brand-gray-lighter rounded-lg hover:border-brand-blue-light transition-colors text-left"
-    style={{
-      padding: 'min(10px, 2.5cqmin) min(12px, 3cqmin)',
-      gap: 'min(8px, 2cqmin)',
-    }}
-  >
-    <p
-      className="font-sans font-semibold text-brand-gray-dark truncate"
-      style={{ fontSize: 'min(13px, 4.5cqmin)' }}
-    >
-      {label}
-    </p>
-    <span
-      className="flex items-center shrink-0 text-brand-gray-primary"
-      style={{ gap: 'min(6px, 1.5cqmin)', fontSize: 'min(11px, 3.8cqmin)' }}
-    >
-      {detail}
-      <ChevronRight
-        className="text-brand-gray-light"
-        aria-hidden
+}> = ({ label, detail, secondary, tone, onClick, anchor }) => {
+  const body = (
+    <>
+      <div className="min-w-0">
+        <p
+          className="font-sans font-semibold text-brand-gray-dark truncate"
+          style={{
+            fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
+          }}
+        >
+          {label}
+        </p>
+        {secondary && (
+          <p
+            className="text-brand-gray-primary truncate"
+            style={{
+              fontSize:
+                'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+            }}
+          >
+            {secondary}
+          </p>
+        )}
+      </div>
+      <span
+        className={`flex items-center shrink-0 ${tone === 'danger' ? 'font-semibold text-rose-600' : 'text-brand-gray-primary'}`}
         style={{
-          width: 'min(14px, 4.5cqmin)',
-          height: 'min(14px, 4.5cqmin)',
+          gap: 'min(6px, 1.5cqmin)',
+          fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
         }}
-      />
-    </span>
-  </button>
-);
+      >
+        {detail}
+        {onClick && (
+          <ChevronRight
+            className="text-brand-gray-light"
+            aria-hidden
+            style={{
+              width: 'min(14px, 4.5cqmin)',
+              height: 'min(14px, 4.5cqmin)',
+            }}
+          />
+        )}
+      </span>
+    </>
+  );
+  const shell =
+    'flex items-center justify-between bg-white border border-brand-gray-lighter rounded-lg text-left';
+  const style = {
+    padding: 'min(10px, 2.5cqmin) min(12px, 3cqmin)',
+    gap: 'min(8px, 2cqmin)',
+  };
+  return onClick ? (
+    <button
+      onClick={onClick}
+      {...anchor}
+      className={`${shell} hover:border-brand-blue-light transition-colors`}
+      style={style}
+    >
+      {body}
+    </button>
+  ) : (
+    <div {...anchor} className={shell} style={style}>
+      {body}
+    </div>
+  );
+};

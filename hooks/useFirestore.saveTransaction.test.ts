@@ -644,4 +644,35 @@ describe('useFirestore – saveDashboards', () => {
     expect(batch.commit).toHaveBeenCalledTimes(1);
     expect(firestore.runTransaction).not.toHaveBeenCalled();
   });
+
+  it('create-only writes a missing board and leaves an existing one alone', async () => {
+    const tx = {
+      get: vi.fn().mockResolvedValue({ exists: () => false }),
+      set: vi.fn(),
+    };
+    (firestore.runTransaction as unknown as Fn).mockImplementation(
+      (_db: unknown, fn: (t: typeof tx) => Promise<number>) => fn(tx)
+    );
+    const { result } = renderHook(() => useFirestore('user-1'));
+    const first = await result.current.saveDashboard(
+      board([]),
+      undefined,
+      undefined,
+      true
+    );
+    expect(first).toBeGreaterThan(0);
+    expect(tx.set).toHaveBeenCalledTimes(1);
+    expect(firestore.setDoc).not.toHaveBeenCalled();
+
+    tx.get.mockResolvedValue({ exists: () => true });
+    tx.set.mockClear();
+    const second = await result.current.saveDashboard(
+      board([widget('a', 'kept')]),
+      undefined,
+      undefined,
+      true
+    );
+    expect(second).toBe(0);
+    expect(tx.set).not.toHaveBeenCalled();
+  });
 });

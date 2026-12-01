@@ -124,7 +124,10 @@ export const AnswerAltFields: React.FC<AltFieldsProps> = ({
           <span
             aria-hidden
             className="w-[2ch] shrink-0 text-right font-black text-slate-300"
-            style={{ fontSize: 'min(11px, 3.4cqmin)' }}
+            style={{
+              fontSize:
+                'calc(min(11px, 3.4cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             {rowLetter(row)}
           </span>

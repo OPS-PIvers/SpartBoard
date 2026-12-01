@@ -400,7 +400,10 @@ export const FolderSidebar: React.FC<FolderSidebarProps> = ({
         >
           <span
             className="font-bold text-brand-blue-dark uppercase tracking-widest"
-            style={{ fontSize: 'min(11px, 3.5cqmin)' }}
+            style={{
+              fontSize:
+                'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             Folders
           </span>
@@ -701,7 +704,7 @@ const SidebarNavButton: React.FC<{
       gap: isRail ? '0' : 'min(8px, 2cqmin)',
       paddingInline: isRail ? '0' : 'min(8px, 2cqmin)',
       paddingBlock: 'min(6px, 1.5cqmin)',
-      fontSize: 'min(13px, 4cqmin)',
+      fontSize: 'calc(min(13px, 4cqmin) * var(--widget-text-scale, 1))',
     }}
   >
     <Icon
@@ -721,7 +724,7 @@ const SidebarNavButton: React.FC<{
         }`}
         style={{
           paddingInline: 'min(6px, 1.5cqmin)',
-          fontSize: 'min(10px, 3cqmin)',
+          fontSize: 'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
         }}
       >
         {count}

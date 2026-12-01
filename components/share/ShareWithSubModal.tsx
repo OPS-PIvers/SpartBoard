@@ -25,7 +25,6 @@ import { BUILDINGS, canonicalBuildingId } from '@/config/buildings';
 import { logError } from '@/utils/logError';
 import {
   collectShareRosterIds,
-  effectiveActiveRosterId,
   shareRosterEntries,
   flattenSharedCollection,
   singleBoardTree,
@@ -99,7 +98,6 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
     dashboards,
     collectionsApi,
     rosters,
-    activeRosterId,
     addToast,
     shareSubstituteCollection,
     updateSubstituteCollectionShare,
@@ -153,15 +151,11 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
   }, [target, collectionsApi.collections, dashboards]);
 
   // S11: every class the shared boards use, each on by default.
-  const perWidgetClass = canAccessFeature('per-widget-class');
   const boardClasses = useMemo(() => {
-    if (!perWidgetClass || !tree) return [];
-    const ids = collectShareRosterIds(tree.orderedBoards, null, true, {
-      rosters,
-      starId: activeRosterId,
-    });
+    if (!tree) return [];
+    const ids = collectShareRosterIds(tree.orderedBoards, rosters);
     return rosters.filter((r) => ids.includes(r.id) && !!r.driveFileId);
-  }, [perWidgetClass, tree, rosters, activeRosterId]);
+  }, [tree, rosters]);
   const [untickedClasses, setUntickedClasses] = useState<string[]>([]);
 
   // A co-teacher may have written these ids, so only ticked ones are read (share-content-safeguards).
@@ -187,8 +181,7 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
   const buildingId =
     buildingIdPick ?? existing?.buildingId ?? defaultBuildingId;
   const [expiresAtIso, setExpiresAtIso] = useState(defaultExpirationIso);
-  // Flag sub-share-dates: the days the share opens; the end follows the last day.
-  const pickDates = canAccessFeature('sub-share-dates');
+  // The days the share opens; the end follows the last day.
   const [firstDay, setFirstDay] = useState(() => toDateInput(Date.now()));
   const [lastDay, setLastDay] = useState(() => toDateInput(Date.now()));
   const [multiDay, setMultiDay] = useState(false);
@@ -234,9 +227,7 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
     setExpiresAtIso(
       existing?.expiresAt
         ? formatLocalDateTime(new Date(existing.expiresAt))
-        : pickDates
-          ? toDateTimeInput(latestEnd(toDateInput(seedClock()), seedClock()))
-          : defaultExpirationIso()
+        : toDateTimeInput(latestEnd(toDateInput(seedClock()), seedClock()))
     );
     {
       const now = seedClock();
@@ -348,28 +339,24 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
       );
       return;
     }
-    let dates: { availableFrom: number; availableThrough: number } | null =
-      null;
-    if (pickDates) {
-      const savedEnd = existing?.expiresAt
-        ? Math.floor(existing.expiresAt / 60000) * 60000
-        : undefined;
-      const picked = resolveSubShareDates(
-        firstDay,
-        multiDay ? lastDay : firstDay,
-        expiresAtIso,
-        Date.now(),
-        savedEnd
-      );
-      if (!picked.ok) {
-        addToast(datesErrorText(picked.error), 'error');
-        return;
-      }
-      dates = {
-        availableFrom: picked.availableFrom,
-        availableThrough: picked.availableThrough,
-      };
+    const savedEnd = existing?.expiresAt
+      ? Math.floor(existing.expiresAt / 60000) * 60000
+      : undefined;
+    const picked = resolveSubShareDates(
+      firstDay,
+      multiDay ? lastDay : firstDay,
+      expiresAtIso,
+      Date.now(),
+      savedEnd
+    );
+    if (!picked.ok) {
+      addToast(datesErrorText(picked.error), 'error');
+      return;
     }
+    const dates = {
+      availableFrom: picked.availableFrom,
+      availableThrough: picked.availableThrough,
+    };
     const expiresAt = new Date(expiresAtIso).getTime();
     if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
       addToast(
@@ -392,14 +379,9 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
 
     // Every roster the shared boards read, so the sub's class lists match the
     // teacher's. Only rosters with a Drive file can be granted.
-    const rosterIds = perWidgetClass
-      ? boardClasses
-          .map((r) => r.id)
-          .filter((id) => !untickedClasses.includes(id))
-      : collectShareRosterIds(
-          tree.orderedBoards,
-          effectiveActiveRosterId(rosters, activeRosterId)
-        );
+    const rosterIds = boardClasses
+      .map((r) => r.id)
+      .filter((id) => !untickedClasses.includes(id));
     const sharedRosters = shareRosterEntries(
       rosters,
       rosterIds,
@@ -451,7 +433,7 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
           boardEntries: tree.boards,
           ...(defaultBoardId !== undefined && { defaultBoardId }),
           expiresAt,
-          ...(dates ?? {}),
+          ...dates,
           // Always stated on an update, so taking every sub off the share
           // reaches Firestore instead of reading as "unchanged".
           subEmails: selectedEmails,
@@ -471,7 +453,7 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
           boardEntries: tree.boards,
           ...(defaultBoardId !== undefined && { defaultBoardId }),
           expiresAt,
-          ...(dates ?? {}),
+          ...dates,
           buildingId,
           ...(selectedEmails.length > 0 ? { subEmails: selectedEmails } : {}),
           ...(sharedRosters.length > 0 ? { sharedRosters } : {}),
@@ -483,7 +465,7 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
       }
       const url = `${window.location.origin}/subs/s/${shareId}`;
       setOpenedFrom(
-        dates && dates.availableFrom > Date.now() ? dates.availableFrom : null
+        dates.availableFrom > Date.now() ? dates.availableFrom : null
       );
       setCreatedUrl(url);
       if (
@@ -517,7 +499,6 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
     tree,
     buildingId,
     expiresAtIso,
-    pickDates,
     firstDay,
     lastDay,
     multiDay,
@@ -525,8 +506,6 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
     selectedEmails,
     approvedCalendarIds,
     rosters,
-    activeRosterId,
-    perWidgetClass,
     boardClasses,
     untickedClasses,
     canAccessFeature,
@@ -614,84 +593,80 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
             </select>
           </div>
 
-          {pickDates && (
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-end gap-3">
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-end gap-3">
+              <div className="space-y-1">
+                <label
+                  htmlFor={`${headingId}-first-day`}
+                  className="block text-xs font-bold text-slate-500 uppercase tracking-wider"
+                >
+                  {multiDay
+                    ? t('shareWithSub.dates.firstDay', {
+                        defaultValue: 'First day',
+                      })
+                    : t('shareWithSub.dates.day', {
+                        defaultValue: 'Available',
+                      })}
+                </label>
+                <input
+                  id={`${headingId}-first-day`}
+                  {...tourAttr('sub-share.first-day')}
+                  type="date"
+                  value={firstDay}
+                  min={
+                    existing?.availableFrom ? undefined : toDateInput(seededAt)
+                  }
+                  max={lastPickableDay(seededAt)}
+                  onChange={(e) =>
+                    pickDays(
+                      e.target.value,
+                      multiDay ? lastDay : e.target.value
+                    )
+                  }
+                  className="px-2 py-1.5 text-sm border border-slate-300 rounded-sm bg-white"
+                />
+              </div>
+              {multiDay && (
                 <div className="space-y-1">
                   <label
-                    htmlFor={`${headingId}-first-day`}
+                    htmlFor={`${headingId}-last-day`}
                     className="block text-xs font-bold text-slate-500 uppercase tracking-wider"
                   >
-                    {multiDay
-                      ? t('shareWithSub.dates.firstDay', {
-                          defaultValue: 'First day',
-                        })
-                      : t('shareWithSub.dates.day', {
-                          defaultValue: 'Available',
-                        })}
+                    {t('shareWithSub.dates.lastDay', {
+                      defaultValue: 'Last day',
+                    })}
                   </label>
                   <input
-                    id={`${headingId}-first-day`}
-                    {...tourAttr('sub-share.first-day')}
+                    id={`${headingId}-last-day`}
+                    {...tourAttr('sub-share.last-day')}
                     type="date"
-                    value={firstDay}
-                    min={
-                      existing?.availableFrom
-                        ? undefined
-                        : toDateInput(seededAt)
-                    }
+                    value={lastDay}
+                    min={firstDay}
                     max={lastPickableDay(seededAt)}
-                    onChange={(e) =>
-                      pickDays(
-                        e.target.value,
-                        multiDay ? lastDay : e.target.value
-                      )
-                    }
+                    onChange={(e) => pickDays(firstDay, e.target.value)}
                     className="px-2 py-1.5 text-sm border border-slate-300 rounded-sm bg-white"
                   />
                 </div>
-                {multiDay && (
-                  <div className="space-y-1">
-                    <label
-                      htmlFor={`${headingId}-last-day`}
-                      className="block text-xs font-bold text-slate-500 uppercase tracking-wider"
-                    >
-                      {t('shareWithSub.dates.lastDay', {
-                        defaultValue: 'Last day',
-                      })}
-                    </label>
-                    <input
-                      id={`${headingId}-last-day`}
-                      {...tourAttr('sub-share.last-day')}
-                      type="date"
-                      value={lastDay}
-                      min={firstDay}
-                      max={lastPickableDay(seededAt)}
-                      onChange={(e) => pickDays(firstDay, e.target.value)}
-                      className="px-2 py-1.5 text-sm border border-slate-300 rounded-sm bg-white"
-                    />
-                  </div>
-                )}
-              </div>
-              <label className="flex items-center gap-2 text-xs text-slate-700">
-                <input
-                  type="checkbox"
-                  {...tourAttr('sub-share.more-days')}
-                  checked={multiDay}
-                  onChange={(e) => {
-                    setMultiDay(e.target.checked);
-                    // Back to one day: the end follows that day again.
-                    if (!e.target.checked && lastDay !== firstDay) {
-                      pickDays(firstDay, firstDay);
-                    }
-                  }}
-                />
-                {t('shareWithSub.dates.moreDays', {
-                  defaultValue: 'More than one day',
-                })}
-              </label>
+              )}
             </div>
-          )}
+            <label className="flex items-center gap-2 text-xs text-slate-700">
+              <input
+                type="checkbox"
+                {...tourAttr('sub-share.more-days')}
+                checked={multiDay}
+                onChange={(e) => {
+                  setMultiDay(e.target.checked);
+                  // Back to one day: the end follows that day again.
+                  if (!e.target.checked && lastDay !== firstDay) {
+                    pickDays(firstDay, firstDay);
+                  }
+                }}
+              />
+              {t('shareWithSub.dates.moreDays', {
+                defaultValue: 'More than one day',
+              })}
+            </label>
+          </div>
 
           <div className="space-y-1">
             <label
@@ -709,54 +684,48 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
               className="w-full px-2 py-1.5 text-sm border border-slate-300 rounded-sm bg-white"
             />
             <p className="text-[10px] text-slate-500">
-              {pickDates
-                ? t('shareWithSub.dates.endsAtHint', {
-                    defaultValue: 'Up to 48 hours after the last day.',
-                  })
-                : t('shareWithSub.endsAtHint', {
-                    defaultValue: 'Up to 14 days.',
-                  })}
+              {t('shareWithSub.dates.endsAtHint', {
+                defaultValue: 'Up to 48 hours after the last day.',
+              })}
             </p>
           </div>
 
-          {perWidgetClass && (
-            <fieldset className="space-y-1">
-              <legend className="block text-xs font-bold text-slate-500 uppercase tracking-wider">
-                {t('shareWithSub.classes', {
-                  defaultValue: 'Classes to include',
+          <fieldset className="space-y-1">
+            <legend className="block text-xs font-bold text-slate-500 uppercase tracking-wider">
+              {t('shareWithSub.classes', {
+                defaultValue: 'Classes to include',
+              })}
+            </legend>
+            {boardClasses.length === 0 ? (
+              <p className="text-xs text-amber-700">
+                {t('shareWithSub.noClasses', {
+                  defaultValue:
+                    'These boards use no class. Your sub will see no student names.',
                 })}
-              </legend>
-              {boardClasses.length === 0 ? (
-                <p className="text-xs text-amber-700">
-                  {t('shareWithSub.noClasses', {
-                    defaultValue:
-                      'These boards use no class. Your sub will see no student names.',
-                  })}
-                </p>
-              ) : (
-                boardClasses.map((roster) => (
-                  <label
-                    key={roster.id}
-                    className="flex items-center gap-2 text-xs text-slate-700"
-                  >
-                    <input
-                      type="checkbox"
-                      {...tourAttr('sub-share.class')}
-                      checked={!untickedClasses.includes(roster.id)}
-                      onChange={(e) =>
-                        setUntickedClasses((prev) =>
-                          e.target.checked
-                            ? prev.filter((x) => x !== roster.id)
-                            : [...prev, roster.id]
-                        )
-                      }
-                    />
-                    {roster.name}
-                  </label>
-                ))
-              )}
-            </fieldset>
-          )}
+              </p>
+            ) : (
+              boardClasses.map((roster) => (
+                <label
+                  key={roster.id}
+                  className="flex items-center gap-2 text-xs text-slate-700"
+                >
+                  <input
+                    type="checkbox"
+                    {...tourAttr('sub-share.class')}
+                    checked={!untickedClasses.includes(roster.id)}
+                    onChange={(e) =>
+                      setUntickedClasses((prev) =>
+                        e.target.checked
+                          ? prev.filter((x) => x !== roster.id)
+                          : [...prev, roster.id]
+                      )
+                    }
+                  />
+                  {roster.name}
+                </label>
+              ))
+            )}
+          </fieldset>
 
           {calendarIds.length > 0 && (
             <fieldset className="space-y-1">

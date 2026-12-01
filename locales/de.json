@@ -130,8 +130,6 @@
       "emptyTitle": "Noch keine Klassen",
       "emptySubtitle": "Erstelle eine Klasse oder importiere aus ClassLink, um loszulegen.",
       "createNewClass": "Neue Klasse erstellen",
-      "activeClass": "Aktive Klasse",
-      "setActive": "Als aktiv setzen",
       "edit": "Klasse bearbeiten",
       "syncClassLink": "Mit ClassLink synchronisieren",
       "delete": "Klasse löschen",
@@ -178,12 +176,6 @@
       "removeStudent": "Schüler entfernen",
       "emptyRosterTitle": "Noch keine Schüler",
       "emptyRosterSubtitle": "Fügen Sie eine Namensliste ein, um mehrere auf einmal hinzuzufügen.",
-      "manageClasses": "Klassen verwalten",
-      "switchTo": "Wechseln zu",
-      "noClassSelected": "Keine Klasse ausgewählt",
-      "pickClass": "Wählen Sie unten eine Klasse",
-      "clearActive": "Aktive Klasse entfernen",
-      "noActive": "Keine aktive Klasse",
       "addRestrictions": "+ Einschränkungen",
       "hideRestrictions": "− Einschränkungen",
       "restrictionsHeader": "Darf nicht zusammenarbeiten mit",
@@ -216,7 +208,9 @@
       "accommodationsTab": "Nachteilsausgleich ({{count}})",
       "accommodationsHelp": "Diese gelten für jede neue Aufgabe.",
       "emptyAccommodationsTitle": "Noch keine Schüler/innen",
-      "emptyAccommodationsSubtitle": "Füge zuerst Schüler/innen hinzu und lege dann ihren dauerhaften Nachteilsausgleich fest."
+      "emptyAccommodationsSubtitle": "Füge zuerst Schüler/innen hinzu und lege dann ihren dauerhaften Nachteilsausgleich fest.",
+      "movedToSidebar": "Klassen sind jetzt in der Seitenleiste",
+      "openSidebar": "Seitenleiste öffnen"
     },
     "plcs": {
       "title": "Meine PLGs",
@@ -1427,7 +1421,18 @@
       "left": "{{count}} offen",
       "refreshMenu": "Menü aktualisieren",
       "clearAll": "Alle Zuordnungen löschen",
-      "assignMoreOutsideGroup": "Noch {{count}} zuordnen, {{hidden}} außerhalb dieser Gruppe"
+      "assignMoreOutsideGroup": "Noch {{count}} zuordnen, {{hidden}} außerhalb dieser Gruppe",
+      "dailyLunchCount": "Tägliche Essenszählung",
+      "submitReport": "Bericht senden",
+      "assignMore": "Noch {{count}} Schüler zuordnen",
+      "bentoBox": "Bento-Box",
+      "homeOther": "Zuhause / Andere",
+      "fieldTripsAbsent": "Ausflüge / Abwesend",
+      "unassigned": "Nicht zugeordnet",
+      "unassignedCount": "Nicht zugeordnet ({{count}})",
+      "outsideGroup": "{{hidden}} außerhalb dieser Gruppe",
+      "showPhotoOf": "Foto von {{name}} anzeigen",
+      "closePhoto": "Foto schließen"
     },
     "quiz": {
       "leaderboard": {
@@ -2029,6 +2034,7 @@
       "windowShifted": "Zeitfenster verschoben",
       "readAloud": "Vorlesen",
       "spellingHelp": "Rechtschreibhilfe",
+      "anyBrowser": "Jeder Browser",
       "language": "{{language}}",
       "copyPastePrintBlocked": "Kein Kopieren, Einfügen oder Drucken",
       "copyPastePrintAllowed": "Kopieren, Einfügen und Drucken erlaubt",
@@ -2036,6 +2042,7 @@
     },
     "language": "Sprache",
     "spellingHelp": "Rechtschreibhilfe",
+    "anyBrowser": "Jeden Browser erlauben",
     "noChanges": "Keine Änderungen",
     "copyPastePrint": "Kopieren, Einfügen und Drucken",
     "copyPastePrintBlock": "Sperren",
@@ -3700,6 +3707,11 @@
       "resetGrades": "Auf Gebäudestandard zurücksetzen",
       "noGrades": "Alle Klassenstufen werden angezeigt.",
       "subjectsTaught": "Unterrichtete Fachbereiche (optional)"
+    },
+    "previews": {
+      "title": "Vorschauen",
+      "hint": "Teste neue Funktionen vor allen anderen. Du kannst eine Vorschau jederzeit ausschalten.",
+      "failed": "Diese Vorschau konnte nicht geändert werden. Versuche es erneut."
     }
   },
   "quizHandRaise": {
@@ -4331,10 +4343,6 @@
       "imageUploadFailed": "Bild konnte nicht hochgeladen werden.",
       "rosterAuto": "Automatisch",
       "rosterCustom": "Benutzerdefiniert",
-      "rosterActive": "Aktive Klasse",
-      "rosterNone": "Keine aktive Klasse",
-      "rosterStudentCount_one": "{{count}} Schüler/in",
-      "rosterStudentCount_other": "{{count}} Schüler/innen",
       "partner": {
         "add": "{{name}}-Widget hinzufügen"
       },

@@ -13,6 +13,8 @@ export interface PaperReprintGroup {
   quiz: QuizData;
   batch: PaperBatch;
   translation?: PrintedTranslation;
+  /** The group's recorded language, so a lone group's label still shows it. */
+  language?: string;
 }
 
 export const PaperGroupReprintModal: React.FC<{
@@ -26,7 +28,7 @@ export const PaperGroupReprintModal: React.FC<{
     stacks={groups}
     {...rest}
     header={
-      groups.length > 1
+      groups.length > 1 || groups.some((g) => g.language)
         ? ({ picked, setPicked, keysOf }) => (
             <div className="py-2">
               {groups.map((g, i) => {

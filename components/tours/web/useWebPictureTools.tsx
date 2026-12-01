@@ -1,4 +1,4 @@
-import { useContext, useRef, useState } from 'react';
+import { useContext, useState } from 'react';
 import {
   ArrowUpRight,
   Camera,
@@ -14,7 +14,6 @@ import {
 import type { TourMarkupShape, WebTourPicture } from '@/types';
 import { tourAttr } from '@/config/tourAnchors';
 import { logError } from '@/utils/logError';
-import { useAuth } from '@/context/useAuth';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 import {
   iconBtn,
@@ -99,9 +98,7 @@ export function useWebPictureTools(ctx: Ctx) {
   const [shapeId, setShapeId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const fileInput = useRef<HTMLInputElement>(null);
   const load = useLoad();
-  const unifiedPicker = useAuth().canAccessFeature('unified-image-picker');
   const base = usePictureBlob(
     tool === 'crop' ? (picture?.original?.path ?? picture?.path) : undefined
   );
@@ -190,15 +187,6 @@ export function useWebPictureTools(ctx: Ctx) {
     return path;
   };
 
-  const replace = async (file: File) => {
-    try {
-      await savePictureFile(file);
-    } catch (err) {
-      logError('web tour replace picture', err, { setId: ctx.setId });
-      ctx.onStatus("The picture couldn't be replaced.");
-    }
-  };
-
   const commitMarkup = (shapes: TourMarkupShape[]) => {
     if (!step || !picture) return;
     const { markup: _old, ...rest } = picture;
@@ -257,59 +245,31 @@ export function useWebPictureTools(ctx: Ctx) {
         <Camera className="h-4 w-4" aria-hidden="true" />
         Retake
       </button>
-      {unifiedPicker ? (
-        <ImagePicker
-          layout="button"
-          label="Replace"
-          accept={STEP_PICTURE_TYPES.join(',')}
-          maxBytes={WEB_TOUR_PICTURE_MAX_BYTES}
-          tourScope={{ type: 'web-tour-editor', field: 'picture' }}
-          tourOverrides={{ open: tourAttr('web-tour-editor.picture-replace') }}
-          buttonClassName={toolBtn}
-          buttonContent={() => (
-            <>
-              <ImageUp className="h-4 w-4" aria-hidden="true" />
-              Replace
-            </>
-          )}
-          upload={async (file) => {
-            try {
-              return await savePictureFile(file);
-            } catch (err) {
-              logError('web tour replace picture', err, { setId: ctx.setId });
-              ctx.onStatus("The picture couldn't be replaced.");
-              throw err;
-            }
-          }}
-          onChange={() => undefined}
-        />
-      ) : (
-        <>
-          <button
-            type="button"
-            className={toolBtn}
-            onClick={() => fileInput.current?.click()}
-            {...tourAttr('web-tour-editor.picture-replace')}
-          >
+      <ImagePicker
+        layout="button"
+        label="Replace"
+        accept={STEP_PICTURE_TYPES.join(',')}
+        maxBytes={WEB_TOUR_PICTURE_MAX_BYTES}
+        tourScope={{ type: 'web-tour-editor', field: 'picture' }}
+        tourOverrides={{ open: tourAttr('web-tour-editor.picture-replace') }}
+        buttonClassName={toolBtn}
+        buttonContent={() => (
+          <>
             <ImageUp className="h-4 w-4" aria-hidden="true" />
             Replace
-          </button>
-          {/* no-tour-anchor: hidden file picker opened by Replace */}
-          <input
-            ref={fileInput}
-            type="file"
-            accept="image/png,image/jpeg,image/webp"
-            className="hidden"
-            aria-label="Replace picture"
-            data-testid="web-picture-replace-file"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              e.target.value = '';
-              if (file) void replace(file);
-            }}
-          />
-        </>
-      )}
+          </>
+        )}
+        upload={async (file) => {
+          try {
+            return await savePictureFile(file);
+          } catch (err) {
+            logError('web tour replace picture', err, { setId: ctx.setId });
+            ctx.onStatus("The picture couldn't be replaced.");
+            throw err;
+          }
+        }}
+        onChange={() => undefined}
+      />
       <button
         type="button"
         className={toolBtn}

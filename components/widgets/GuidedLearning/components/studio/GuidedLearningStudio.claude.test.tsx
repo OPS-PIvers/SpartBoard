@@ -145,7 +145,6 @@ afterEach(() => {
 
 const enableConnector = () => {
   features.add('claude-connector');
-  features.add('claude-connector-guided-learning');
 };
 
 describe('GuidedLearningStudio Copy for Claude', () => {

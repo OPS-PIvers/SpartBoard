@@ -111,7 +111,9 @@ export const PlayerTopBar: React.FC<PlayerTopBarProps> = ({
       )}
       <span
         className="text-slate-900 font-bold flex-1 truncate"
-        style={{ fontSize: 'min(14px, 4cqmin)' }}
+        style={{
+          fontSize: 'calc(min(14px, 4cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         {title}
       </span>
@@ -121,7 +123,8 @@ export const PlayerTopBar: React.FC<PlayerTopBarProps> = ({
         className="rounded-full bg-slate-100 border border-slate-200 text-slate-700 font-semibold whitespace-nowrap shrink-0"
         style={{
           padding: 'min(3px, 0.8cqmin) min(10px, 2.4cqmin)',
-          fontSize: 'var(--gl-text-small, min(12px, 3.2cqmin))',
+          fontSize:
+            'var(--gl-text-small, calc(min(12px, 3.2cqmin) * var(--widget-text-scale, 1)))',
         }}
       >
         {t(`glPlayer.modeChip.${mode}`)}
@@ -150,7 +153,8 @@ export const PlayerTopBar: React.FC<PlayerTopBarProps> = ({
                   }`}
                   style={{
                     padding: 'min(4px, 1cqmin) min(8px, 2cqmin)',
-                    fontSize: 'min(10px, 2.6cqmin)',
+                    fontSize:
+                      'calc(min(10px, 2.6cqmin) * var(--widget-text-scale, 1))',
                   }}
                   aria-label={t('glPlayer.showSlide', { n: imageIndex + 1 })}
                 >

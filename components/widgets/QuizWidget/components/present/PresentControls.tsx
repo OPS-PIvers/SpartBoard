@@ -48,7 +48,9 @@ export const PresentControls: React.FC<PresentControlsProps> = ({
       >
         <span
           className="font-sans font-semibold uppercase tracking-wider text-brand-blue-dark"
-          style={{ fontSize: 'min(10px, 3.5cqmin)' }}
+          style={{
+            fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           Presenting
         </span>
@@ -64,7 +66,7 @@ export const PresentControls: React.FC<PresentControlsProps> = ({
           style={{
             gap: 'min(6px, 1.5cqmin)',
             padding: 'min(6px, 1.5cqmin) min(10px, 2.5cqmin)',
-            fontSize: 'min(12px, 4cqmin)',
+            fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           <Users
@@ -85,7 +87,8 @@ export const PresentControls: React.FC<PresentControlsProps> = ({
               style={{
                 gap: 'min(6px, 1.5cqmin)',
                 padding: 'min(6px, 1.5cqmin) min(10px, 2.5cqmin)',
-                fontSize: 'min(12px, 4cqmin)',
+                fontSize:
+                  'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
               }}
             >
               <Play
@@ -120,7 +123,7 @@ export const PresentControls: React.FC<PresentControlsProps> = ({
           style={{
             gap: 'min(6px, 1.5cqmin)',
             padding: 'min(6px, 1.5cqmin) min(10px, 2.5cqmin)',
-            fontSize: 'min(12px, 4cqmin)',
+            fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           <MonitorX
@@ -137,7 +140,10 @@ export const PresentControls: React.FC<PresentControlsProps> = ({
         <label className="flex flex-col" style={{ gap: 'min(4px, 1cqmin)' }}>
           <span
             className="font-sans text-brand-gray-primary"
-            style={{ fontSize: 'min(10px, 3.5cqmin)' }}
+            style={{
+              fontSize:
+                'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             Pause message
           </span>
@@ -153,7 +159,7 @@ export const PresentControls: React.FC<PresentControlsProps> = ({
             className="bg-white border border-brand-gray-lighter rounded-md text-brand-gray-dark font-sans"
             style={{
               padding: 'min(6px, 1.5cqmin) min(8px, 2cqmin)',
-              fontSize: 'min(12px, 4cqmin)',
+              fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
             }}
           />
         </label>

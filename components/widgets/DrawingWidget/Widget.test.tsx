@@ -539,28 +539,7 @@ describe('DrawingWidget', () => {
     expect((editor as HTMLElement).innerText).toBe('Existing');
   });
 
-  it('renders an Image button that opens the hidden file picker', () => {
-    (useAuth as Mock).mockReturnValue({
-      user: { uid: 'user1' },
-      canAccessFeature: vi.fn((id: string) => id !== 'unified-image-picker'),
-    });
-    const { getByLabelText, container } = render(
-      <DrawingWidget widget={widget} />
-    );
-    const button = getByLabelText('Insert image');
-    expect(button).not.toBeNull();
-    const input = container.querySelector('input[type="file"]');
-    expect(input).not.toBeNull();
-    const clickSpy = vi
-      .spyOn(HTMLInputElement.prototype, 'click')
-      .mockImplementation(() => {
-        /* noop spy */
-      });
-    fireEvent.click(button);
-    expect(clickSpy).toHaveBeenCalled();
-  });
-
-  it('opens the shared image picker from Insert image when it is on', () => {
+  it('opens the shared image picker from Insert image', () => {
     const { getByLabelText, getByRole, container } = render(
       <DrawingWidget widget={widget} />
     );

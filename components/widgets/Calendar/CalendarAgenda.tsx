@@ -86,14 +86,18 @@ export const CalendarAgenda: React.FC<CalendarAgendaProps> = ({
               >
                 <span
                   className="font-black leading-none text-white"
-                  style={{ fontSize: size(26, 7, textScale) }}
+                  style={{
+                    fontSize: `calc(${size(26, 7, textScale)} * var(--widget-text-scale, 1))`,
+                  }}
                 >
                   {weekday}
                 </span>
                 {rest && (
                   <span
                     className="font-semibold leading-none text-white/80"
-                    style={{ fontSize: size(18, 5, textScale) }}
+                    style={{
+                      fontSize: `calc(${size(18, 5, textScale)} * var(--widget-text-scale, 1))`,
+                    }}
                   >
                     {rest}
                   </span>
@@ -128,7 +132,7 @@ export const CalendarAgenda: React.FC<CalendarAgendaProps> = ({
                         className="shrink-0 font-semibold tabular-nums"
                         style={{
                           width: size(96, 24, textScale),
-                          fontSize: size(17, 4.5, textScale),
+                          fontSize: `calc(${size(17, 4.5, textScale)} * var(--widget-text-scale, 1))`,
                           color: muted,
                         }}
                       >
@@ -137,7 +141,7 @@ export const CalendarAgenda: React.FC<CalendarAgendaProps> = ({
                       <span
                         className="min-w-0 truncate font-bold leading-tight"
                         style={{
-                          fontSize: size(22, 6, textScale),
+                          fontSize: `calc(${size(22, 6, textScale)} * var(--widget-text-scale, 1))`,
                           color: fontColor,
                         }}
                       >

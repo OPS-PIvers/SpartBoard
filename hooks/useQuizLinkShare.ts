@@ -14,9 +14,12 @@ import { DEFAULT_TAB_AWAY_LIMIT_SECONDS } from '@/utils/tabAwayLimit';
 import { copyLinkWithToast } from '@/hooks/useCopyShortLink';
 
 // Every per-attempt option is off: a view-only share has no submissions.
-// Review's board size and the focus level never apply to a view-only share.
+// Review's board size, the focus level and the school profile stamp never apply to a view-only share.
 const VIEW_ONLY_SESSION_OPTIONS: Required<
-  Omit<QuizSessionOptions, 'boardRankLimit' | 'focusLevel'>
+  Omit<
+    QuizSessionOptions,
+    'boardRankLimit' | 'focusLevel' | 'requireSchoolProfile'
+  >
 > = {
   tabWarningsEnabled: false,
   tabWarningThreshold: 'off',

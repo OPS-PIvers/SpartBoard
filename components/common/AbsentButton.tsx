@@ -83,7 +83,8 @@ export const AbsentButton: React.FC<AbsentButtonProps> = ({
           <span
             className="font-black bg-red-500 text-white rounded-full leading-none tabular-nums shrink-0"
             style={{
-              fontSize: 'clamp(9px, 3cqmin, 12px)',
+              fontSize:
+                'calc(clamp(9px, 3cqmin, 12px) * var(--widget-text-scale, 1))',
               padding: 'clamp(2px, 0.6cqmin, 3px) clamp(5px, 1.6cqmin, 8px)',
             }}
           >

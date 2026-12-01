@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import type { ToolContext } from './activity';
 import { flashcardView, runWithPreview } from './apps';
 import type { FlashcardCard, FlashcardSet } from './flashcardStore';
-import { withoutMeta } from './toolKit';
 
 const card = (
   id: string,
@@ -95,38 +94,15 @@ describe('flashcardView', () => {
   });
 });
 
-describe('runWithPreview enabled', () => {
-  const body = () =>
-    Promise.resolve({ result: { set_id: 's1' }, view: { view: 'flashcards' } });
-
-  it('returns only the result when the card is off', async () => {
-    const out = await runWithPreview('get_flashcard_set', ctx, body, () =>
-      Promise.resolve(false)
-    );
-    expect(out.structuredContent).toBeUndefined();
-    expect(JSON.stringify(out.content)).not.toContain('preview_shown');
-    expect(JSON.stringify(out.content)).toContain('s1');
-  });
-
-  it('adds the view and the note when the card is on', async () => {
-    const out = await runWithPreview('get_flashcard_set', ctx, body, () =>
-      Promise.resolve(true)
-    );
+describe('runWithPreview', () => {
+  it('adds the view and the note', async () => {
+    const body = () =>
+      Promise.resolve({
+        result: { set_id: 's1' },
+        view: { view: 'flashcards' },
+      });
+    const out = await runWithPreview('get_flashcard_set', ctx, body);
     expect(out.structuredContent).toEqual({ view: 'flashcards' });
     expect(JSON.stringify(out.content)).toContain('preview_shown');
-  });
-});
-
-describe('withoutMeta', () => {
-  it('drops _meta only from tools in the set', () => {
-    const meta = { ui: { resourceUri: 'ui://x' } };
-    const uncarded = new Set(['get_flashcard_set']);
-    expect(
-      withoutMeta({ name: 'get_flashcard_set', _meta: meta }, uncarded)
-    ).toEqual({ name: 'get_flashcard_set' });
-    expect(withoutMeta({ name: 'get_rubric', _meta: meta }, uncarded)).toEqual({
-      name: 'get_rubric',
-      _meta: meta,
-    });
   });
 });

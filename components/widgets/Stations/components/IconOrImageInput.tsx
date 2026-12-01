@@ -1,19 +1,10 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  Image as ImageIcon,
-  Upload,
-  Loader2,
-  Trash2,
-  X,
-  Smile,
-} from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { Image as ImageIcon, X, Smile } from 'lucide-react';
 import { useLucideIconMap } from '@/utils/lucideIconMap';
 import { COMMON_INSTRUCTIONAL_ICONS } from '@/config/instructionalIcons';
 import { useStorage } from '@/hooks/useStorage';
 import { useAuth } from '@/context/useAuth';
-import { useDashboard } from '@/context/useDashboard';
 import { tourFieldAttr } from '@/config/tourAnchors';
-import { renderCatalystIcon } from '@/components/widgets/Catalyst/catalystHelpers';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -44,17 +35,8 @@ export const IconOrImageInput: React.FC<IconOrImageInputProps> = ({
 }) => {
   const [tab, setTab] = useState<'icon' | 'image'>(imageUrl ? 'image' : 'icon');
   const [iconSearch, setIconSearch] = useState('');
-  const [uploading, setUploading] = useState(false);
-  // Synchronous in-flight guard. `setUploading(true)` won't reflect in
-  // closures captured before the next render, so a button click that fires
-  // before React re-renders (or a paste event that bypasses `disabled`) can
-  // start a second upload and orphan the first. This ref short-circuits that.
-  const inFlightRef = useRef(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const { user, canAccessFeature } = useAuth();
-  const unifiedPicker = canAccessFeature('unified-image-picker');
-  const { addToast } = useDashboard();
+  const { user } = useAuth();
   const { uploadSticker, deleteFile } = useStorage();
 
   const iconMap = useLucideIconMap();
@@ -63,61 +45,6 @@ export const IconOrImageInput: React.FC<IconOrImageInputProps> = ({
         name.toLowerCase().includes(iconSearch.toLowerCase())
       )
     : ICON_LIST;
-
-  const handleUpload = useCallback(
-    async (file: File) => {
-      if (inFlightRef.current) {
-        addToast('An upload is already in progress.', 'info');
-        return;
-      }
-      if (!user) {
-        addToast('Sign in to upload images.', 'error');
-        return;
-      }
-      if (!file.type.startsWith('image/')) {
-        addToast('Please choose an image file.', 'error');
-        return;
-      }
-      if (file.size > MAX_BYTES) {
-        addToast('Image too large. 5 MB maximum.', 'error');
-        return;
-      }
-      const previousUrl = imageUrl;
-      inFlightRef.current = true;
-      setUploading(true);
-      try {
-        const url = await uploadSticker(user.uid, file);
-        // Commit the new URL FIRST so a failed delete cannot orphan us with no image.
-        onChange({ iconName: undefined, imageUrl: url });
-        // Best-effort cleanup of the old image once the new one is in place.
-        if (previousUrl) {
-          try {
-            await deleteFile(previousUrl);
-          } catch (deleteErr) {
-            // Non-fatal — log and move on; teacher can clean up manually if needed.
-            console.warn(
-              '[StationsIconOrImageInput] Failed to delete previous image; the file may now be orphaned in Drive/Storage.',
-              deleteErr
-            );
-          }
-        }
-        addToast('Image uploaded.', 'success');
-      } catch (err) {
-        console.error('[StationsIconOrImageInput] Upload failed', err);
-        addToast('Failed to upload image.', 'error');
-      } finally {
-        inFlightRef.current = false;
-        setUploading(false);
-        if (fileInputRef.current) fileInputRef.current.value = '';
-      }
-    },
-    [user, addToast, uploadSticker, deleteFile, onChange, imageUrl]
-  );
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) void handleUpload(file);
-  };
 
   const handlePickIcon = async (name: string) => {
     const previousImage = imageUrl;
@@ -148,30 +75,6 @@ export const IconOrImageInput: React.FC<IconOrImageInputProps> = ({
       }
     }
   };
-
-  // Paste support — listens only while the inline panel is mounted to avoid
-  // global conflicts with text inputs elsewhere on the page.
-  useEffect(() => {
-    if (tab !== 'image' || unifiedPicker) return;
-    const onPaste = (e: ClipboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (!containerRef.current?.contains(target)) return;
-      const items = e.clipboardData?.items;
-      if (!items) return;
-      for (const item of Array.from(items)) {
-        if (item.type.startsWith('image/')) {
-          const file = item.getAsFile();
-          if (file) {
-            e.preventDefault();
-            void handleUpload(file);
-            break;
-          }
-        }
-      }
-    };
-    document.addEventListener('paste', onPaste);
-    return () => document.removeEventListener('paste', onPaste);
-  }, [tab, handleUpload, unifiedPicker]);
 
   const clearIconButton = (
     <button
@@ -277,7 +180,7 @@ export const IconOrImageInput: React.FC<IconOrImageInputProps> = ({
         </div>
       )}
 
-      {tab === 'image' && unifiedPicker && (
+      {tab === 'image' && (
         <div className="space-y-2">
           <ImagePicker
             value={imageUrl}
@@ -322,92 +225,6 @@ export const IconOrImageInput: React.FC<IconOrImageInputProps> = ({
             onRemove={() => void handleClearImage()}
           />
           {iconName && imageUrl == null && clearIconButton}
-        </div>
-      )}
-
-      {tab === 'image' && !unifiedPicker && (
-        <div className="space-y-2">
-          {/* no-tour-anchor: hidden file input, opened by the upload buttons */}
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={handleFileChange}
-          />
-          {imageUrl ? (
-            <div className="flex items-center gap-3 p-3 border border-slate-200 rounded-lg bg-white">
-              {renderCatalystIcon(imageUrl, 48, 'rounded-md')}
-              <div className="flex-1 min-w-0">
-                <div className="text-xs font-bold text-slate-700 truncate">
-                  Custom image
-                </div>
-                <div className="text-xxs text-slate-400 truncate">
-                  Saved to your Google Drive
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={uploading}
-                className="p-1.5 rounded-md text-slate-400 hover:text-brand-blue-primary hover:bg-blue-50 transition-colors"
-                title="Replace image"
-                {...tourFieldAttr(
-                  'widget-settings.stations.replace-image',
-                  widgetType,
-                  fieldKey
-                )}
-                data-tour-widget={widgetId}
-              >
-                {uploading ? (
-                  <Loader2 size={14} className="animate-spin" />
-                ) : (
-                  <Upload size={14} />
-                )}
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleClearImage()}
-                disabled={uploading}
-                className="p-1.5 rounded-md text-slate-400 hover:text-brand-red-primary hover:bg-red-50 transition-colors"
-                title="Remove image"
-                {...tourFieldAttr(
-                  'widget-settings.stations.remove-image',
-                  widgetType,
-                  fieldKey
-                )}
-                data-tour-widget={widgetId}
-              >
-                <Trash2 size={14} />
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={uploading}
-              {...tourFieldAttr(
-                'widget-settings.stations.upload-image',
-                widgetType,
-                fieldKey
-              )}
-              data-tour-widget={widgetId}
-              className="w-full p-4 rounded-lg border-2 border-dashed border-slate-200 text-slate-500 hover:border-brand-blue-primary hover:bg-blue-50 transition-all flex flex-col items-center gap-2"
-            >
-              {uploading ? (
-                <Loader2 size={20} className="animate-spin" />
-              ) : (
-                <Upload size={20} />
-              )}
-              <div className="text-xs font-bold text-slate-600">
-                {uploading ? 'Uploading...' : 'Upload or paste image'}
-              </div>
-              <div className="text-xxs text-slate-400">
-                Drag, click to browse, or Cmd/Ctrl-V to paste
-              </div>
-            </button>
-          )}
-          {iconName && imageUrl == null && !uploading && clearIconButton}
         </div>
       )}
     </div>

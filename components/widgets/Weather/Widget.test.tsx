@@ -188,11 +188,10 @@ describe('WeatherWidget', () => {
       config: { ...baseWidget.config, temp },
     };
     render(<WeatherWidget widget={widget} />);
-    // jsdom resolves calc(68cqw / n) to a single cqw value.
-    const size = /min\(75cqh, 40cqw, ([\d.]+)cqw\)/.exec(
+    const divisor = /calc\(68cqw \/ ([\d.]+)\)/.exec(
       screen.getByText(`${temp}°`).style.fontSize
     )?.[1];
-    expect(Number(size)).toBeCloseTo(68 / widthEm, 3);
+    expect(Number(divisor)).toBeCloseTo(widthEm, 2);
   });
 
   it('syncs background when enabled', async () => {

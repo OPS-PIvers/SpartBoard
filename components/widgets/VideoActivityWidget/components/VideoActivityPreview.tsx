@@ -60,7 +60,9 @@ export const VideoActivityPreview: React.FC<{
       >
         <h3
           className="truncate font-semibold text-slate-200"
-          style={{ fontSize: 'min(16px, 6cqmin)' }}
+          style={{
+            fontSize: 'calc(min(16px, 6cqmin) * var(--widget-text-scale, 1))',
+          }}
           title={activity.title}
         >
           {activity.title}
@@ -89,7 +91,9 @@ export const VideoActivityPreview: React.FC<{
         {questions.length === 0 ? (
           <p
             className="text-slate-300"
-            style={{ fontSize: 'min(13px, 5cqmin)' }}
+            style={{
+              fontSize: 'calc(min(13px, 5cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             This activity has no questions.
           </p>
@@ -109,13 +113,19 @@ export const VideoActivityPreview: React.FC<{
                   >
                     <span
                       className="shrink-0 font-semibold text-slate-300"
-                      style={{ fontSize: 'min(11px, 4cqmin)' }}
+                      style={{
+                        fontSize:
+                          'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
+                      }}
                     >
                       {atTime(question.timestamp)}
                     </span>
                     <span
                       className="text-slate-200"
-                      style={{ fontSize: 'min(14px, 5.5cqmin)' }}
+                      style={{
+                        fontSize:
+                          'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
+                      }}
                     >
                       {index + 1}. {plainPromptText(question.text)}
                     </span>
@@ -138,7 +148,10 @@ export const VideoActivityPreview: React.FC<{
                     {answers.length === 0 ? (
                       <span
                         className="text-slate-300"
-                        style={{ fontSize: 'min(13px, 5cqmin)' }}
+                        style={{
+                          fontSize:
+                            'calc(min(13px, 5cqmin) * var(--widget-text-scale, 1))',
+                        }}
                       >
                         {question.type === 'SA'
                           ? 'Short answer, marked by the teacher'
@@ -150,7 +163,8 @@ export const VideoActivityPreview: React.FC<{
                           key={answer}
                           className="rounded-sm bg-emerald-500/15 text-emerald-200"
                           style={{
-                            fontSize: 'min(13px, 5cqmin)',
+                            fontSize:
+                              'calc(min(13px, 5cqmin) * var(--widget-text-scale, 1))',
                             padding: 'min(2px, 0.5cqmin) min(6px, 1.5cqmin)',
                           }}
                         >

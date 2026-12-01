@@ -1,4 +1,4 @@
-import React, { useId, useRef } from 'react';
+import React, { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   CircleDot,
@@ -16,7 +16,6 @@ import {
   isSlideMediaFile,
 } from '@/utils/guidedLearningMedia';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
-import { useAuth } from '@/context/useAuth';
 import type { SlideUploadProgress } from '../useGuidedLearningEditorState';
 import { tourAttr } from '@/config/tourAnchors';
 
@@ -132,9 +131,6 @@ export const StudioStartHub: React.FC<StudioStartHubProps> = ({
   onImport,
 }) => {
   const { t } = useTranslation();
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const { canAccessFeature } = useAuth();
-  const unifiedPicker = canAccessFeature('unified-image-picker');
 
   return (
     <section
@@ -170,61 +166,31 @@ export const StudioStartHub: React.FC<StudioStartHubProps> = ({
             </span>
           </p>
         )}
-        {!unifiedPicker && (
-          <>
-            {/* no-tour-anchor: hidden file input opened by its visible upload button */}
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept={GL_MEDIA_ACCEPT}
-              multiple
-              className="hidden"
-              data-testid="gl-studio-hub-file-input"
-              onChange={(e) => {
-                const files = Array.from(e.target.files ?? []);
-                e.target.value = '';
-                if (files.length > 0) onFiles(files);
-              }}
-            />
-          </>
-        )}
         <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {unifiedPicker ? (
-            <ImagePicker
-              layout="button"
-              label={t('glStudio.hubUpload')}
-              takeFiles={(files) => {
-                onFiles(files);
-                return Promise.resolve(true);
-              }}
-              acceptFile={isSlideMediaFile}
-              accept={GL_MEDIA_ACCEPT}
-              maxBytes={GL_MAX_VIDEO_BYTES}
-              multiple
-              tourScope={{ type: 'guided-learning', field: 'slides' }}
-              tourOverrides={{ open: tourAttr('studio.hub-upload') }}
-              buttonClassName={targetClass(false, true)}
-              buttonContent={() => (
-                <>
-                  <TargetBody
-                    icon={Upload}
-                    label={t('glStudio.hubUpload')}
-                    description={t('glStudio.hubUploadDesc')}
-                  />
-                </>
-              )}
-            />
-          ) : (
-            <Target
-              anchor={tourAttr('studio.hub-upload')}
-              id="upload"
-              icon={Upload}
-              label={t('glStudio.hubUpload')}
-              description={t('glStudio.hubUploadDesc')}
-              onClick={() => fileInputRef.current?.click()}
-              dashed
-            />
-          )}
+          <ImagePicker
+            layout="button"
+            label={t('glStudio.hubUpload')}
+            takeFiles={(files) => {
+              onFiles(files);
+              return Promise.resolve(true);
+            }}
+            acceptFile={isSlideMediaFile}
+            accept={GL_MEDIA_ACCEPT}
+            maxBytes={GL_MAX_VIDEO_BYTES}
+            multiple
+            tourScope={{ type: 'guided-learning', field: 'slides' }}
+            tourOverrides={{ open: tourAttr('studio.hub-upload') }}
+            buttonClassName={targetClass(false, true)}
+            buttonContent={() => (
+              <>
+                <TargetBody
+                  icon={Upload}
+                  label={t('glStudio.hubUpload')}
+                  description={t('glStudio.hubUploadDesc')}
+                />
+              </>
+            )}
+          />
           <Target
             anchor={tourAttr('studio.hub-paste')}
             id="paste"

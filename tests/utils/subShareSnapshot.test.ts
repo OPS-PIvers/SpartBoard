@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest';
 import {
   boardWalkIndex,
   collectShareRosterIds,
-  effectiveActiveRosterId,
   flattenSharedCollection,
   landingBoardId,
   shareRosterEntries,
@@ -117,26 +116,6 @@ describe('singleBoardTree', () => {
   });
 });
 
-describe('effectiveActiveRosterId', () => {
-  const list = [{ id: 'r1' }, { id: 'r2' }];
-
-  it('keeps an active roster that still exists', () => {
-    expect(effectiveActiveRosterId(list, 'r2')).toBe('r2');
-  });
-
-  it('falls back to the first roster when none was ever picked', () => {
-    expect(effectiveActiveRosterId(list, null)).toBe('r1');
-  });
-
-  it('falls back to the first roster when the active one is gone', () => {
-    expect(effectiveActiveRosterId(list, 'deleted')).toBe('r1');
-  });
-
-  it('is null with no rosters', () => {
-    expect(effectiveActiveRosterId([], null)).toBeNull();
-  });
-});
-
 describe('collectShareRosterIds', () => {
   const withConfig = (config: Record<string, unknown>): Dashboard =>
     ({
@@ -144,10 +123,8 @@ describe('collectShareRosterIds', () => {
       widgets: [{ id: 'w1', type: 'quiz', position: { x: 0, y: 0 }, config }],
     }) as unknown as Dashboard;
 
-  it('always includes the active roster', () => {
-    expect(collectShareRosterIds([withConfig({})], 'active-1')).toEqual([
-      'active-1',
-    ]);
+  it('includes no class for a board that uses none', () => {
+    expect(collectShareRosterIds([withConfig({})])).toEqual([]);
   });
 
   it("includes a Group Maker's own class", () => {
@@ -162,12 +139,10 @@ describe('collectShareRosterIds', () => {
         },
       ],
     } as unknown as Dashboard;
-    expect([...collectShareRosterIds([groupMaker], 'active-1')].sort()).toEqual(
-      ['active-1', 'r9']
-    );
+    expect(collectShareRosterIds([groupMaker])).toEqual(['r9']);
   });
 
-  it("includes every widget's own class and the board default with the flag", () => {
+  it("includes every widget's own class and the board default", () => {
     const shared = {
       ...board('b', null),
       defaultRosterId: 'r-default',
@@ -186,15 +161,14 @@ describe('collectShareRosterIds', () => {
         },
       ],
     } as unknown as Dashboard;
-    expect([...collectShareRosterIds([shared], null, true)].sort()).toEqual([
+    expect([...collectShareRosterIds([shared])].sort()).toEqual([
       'r-default',
       'r-seats',
       'r-stations',
     ]);
-    expect(collectShareRosterIds([shared], null)).toEqual([]);
   });
 
-  it('includes the star for an unstamped class widget on a board with no default class', () => {
+  it("includes an unstamped class widget's starting class", () => {
     const unstamped = {
       ...board('b', null),
       widgets: [
@@ -212,52 +186,37 @@ describe('collectShareRosterIds', () => {
         },
       ],
     } as unknown as Dashboard;
-    const fallback = {
-      rosters: [{ id: 'r1' }, { id: 'r-star' }],
-      starId: 'r-star',
-    };
-    expect(collectShareRosterIds([unstamped], null, true, fallback)).toEqual([
-      'r-star',
+    const rosters = [{ id: 'r1' }, { id: 'r2' }];
+    expect(collectShareRosterIds([unstamped], [{ id: 'r-only' }])).toEqual([
+      'r-only',
     ]);
+    expect(collectShareRosterIds([unstamped], rosters)).toEqual([]);
     expect(
-      collectShareRosterIds(
-        [{ ...unstamped, defaultRosterId: 'r1' }],
-        null,
-        true,
-        fallback
-      )
+      collectShareRosterIds([{ ...unstamped, defaultRosterId: 'r1' }], rosters)
     ).toEqual(['r1']);
     const typedList = { ...unstamped, widgets: [unstamped.widgets[1]] };
-    expect(collectShareRosterIds([typedList], null, true, fallback)).toEqual(
-      []
-    );
+    expect(collectShareRosterIds([typedList], [{ id: 'r-only' }])).toEqual([]);
   });
 
   it('collects rosters remembered by the quiz and activity pickers', () => {
-    const ids = collectShareRosterIds(
-      [
-        withConfig({
-          lastRosterIdsByQuizId: { q1: ['r1', 'r2'], q2: ['r2'] },
-          lastRosterIdsBySetId: { s1: ['r3'] },
-          unrelated: { x: ['not-a-roster'] },
-        }),
-      ],
-      'active-1'
-    );
-    expect([...ids].sort()).toEqual(['active-1', 'r1', 'r2', 'r3']);
+    const ids = collectShareRosterIds([
+      withConfig({
+        lastRosterIdsByQuizId: { q1: ['r1', 'r2'], q2: ['r2'] },
+        lastRosterIdsBySetId: { s1: ['r3'] },
+        unrelated: { x: ['not-a-roster'] },
+      }),
+    ]);
+    expect([...ids].sort()).toEqual(['r1', 'r2', 'r3']);
   });
 
-  it('holds up with no active roster and junk in the config', () => {
+  it('holds up with junk in the config', () => {
     expect(
-      collectShareRosterIds(
-        [
-          withConfig({
-            lastRosterIdsByQuizId: null,
-            lastRosterIdsBySetId: { s1: 'not-a-list', s2: ['', 'r9'] },
-          }),
-        ],
-        null
-      )
+      collectShareRosterIds([
+        withConfig({
+          lastRosterIdsByQuizId: null,
+          lastRosterIdsBySetId: { s1: 'not-a-list', s2: ['', 'r9'] },
+        }),
+      ])
     ).toEqual(['r9']);
   });
 });

@@ -76,7 +76,9 @@ const ToolLaunchButton: React.FC<{ step: RoutineGuideStep; lg?: boolean }> = ({
         padding: lg
           ? 'min(8px, 2cqmin) min(14px, 3.5cqmin)'
           : 'min(4px, 1cqmin) min(8px, 2cqmin)',
-        fontSize: lg ? 'min(15px, 4.5cqmin)' : 'min(12px, 3.5cqmin)',
+        fontSize: lg
+          ? 'calc(min(15px, 4.5cqmin) * var(--widget-text-scale, 1))'
+          : 'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
       }}
     >
       <Rocket style={{ width: '1.1em', height: '1.1em' }} />
@@ -166,7 +168,8 @@ const RoutineLibrary: React.FC<{
           onChange={(e) => onFilter(e.target.value)}
           className="shrink-0 rounded-lg border border-slate-300 bg-white text-slate-800 font-semibold"
           style={{
-            fontSize: 'min(14px, 4.25cqmin)',
+            fontSize:
+              'calc(min(14px, 4.25cqmin) * var(--widget-text-scale, 1))',
             padding: 'min(5px, 1.25cqmin) min(6px, 1.5cqmin)',
             maxWidth: '45%',
           }}
@@ -201,7 +204,8 @@ const RoutineLibrary: React.FC<{
           <p
             className="text-center text-slate-500 font-medium"
             style={{
-              fontSize: 'min(14px, 4.5cqmin)',
+              fontSize:
+                'calc(min(14px, 4.5cqmin) * var(--widget-text-scale, 1))',
               padding: 'min(24px, 6cqmin)',
             }}
           >
@@ -248,7 +252,10 @@ const RoutineLibrary: React.FC<{
                     />
                     <span
                       className="relative font-black leading-tight line-clamp-3"
-                      style={{ fontSize: 'min(17px, 4.75cqmin)' }}
+                      style={{
+                        fontSize:
+                          'calc(min(17px, 4.75cqmin) * var(--widget-text-scale, 1))',
+                      }}
                     >
                       {r.name}
                     </span>
@@ -310,14 +317,20 @@ const StepView: React.FC<{
         {step.label && (
           <span
             className="font-black uppercase tracking-wider"
-            style={{ fontSize: 'min(15px, 4.5cqmin)', color: color.ink }}
+            style={{
+              fontSize:
+                'calc(min(15px, 4.5cqmin) * var(--widget-text-scale, 1))',
+              color: color.ink,
+            }}
           >
             {step.label}
           </span>
         )}
         <p
           className="font-bold text-slate-800 leading-snug"
-          style={{ fontSize: 'min(34px, 8cqmin)' }}
+          style={{
+            fontSize: 'calc(min(34px, 8cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           {step.text}
         </p>
@@ -340,7 +353,9 @@ const StepView: React.FC<{
         </button>
         <span
           className="font-bold text-slate-600 tabular-nums"
-          style={{ fontSize: 'min(14px, 4.5cqmin)' }}
+          style={{
+            fontSize: 'calc(min(14px, 4.5cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           Step {index + 1} of {total}
         </span>
@@ -496,7 +511,10 @@ export const RoutineGuideWidget: React.FC<WidgetComponentProps> = ({
             />
             <h3
               className="flex-1 min-w-0 truncate font-black text-slate-800"
-              style={{ fontSize: 'min(16px, 5cqmin)' }}
+              style={{
+                fontSize:
+                  'calc(min(16px, 5cqmin) * var(--widget-text-scale, 1))',
+              }}
             >
               {routine.name}
             </h3>
@@ -573,7 +591,8 @@ export const RoutineGuideWidget: React.FC<WidgetComponentProps> = ({
                 style={{
                   gap: 'min(6px, 1.5cqmin)',
                   padding: 'min(6px, 1.5cqmin) min(10px, 2.5cqmin)',
-                  fontSize: 'min(13px, 4cqmin)',
+                  fontSize:
+                    'calc(min(13px, 4cqmin) * var(--widget-text-scale, 1))',
                 }}
               >
                 <Rocket style={{ width: '1.1em', height: '1.1em' }} />

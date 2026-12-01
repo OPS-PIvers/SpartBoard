@@ -45,7 +45,7 @@ describe('miniAppLifecycle', () => {
     row({
       sessionId: 'sess-1',
       targetMode: 'students',
-      targetStudents: [{ sourcedId: 's1' }],
+      targetStudents: [{ kind: 'classlink', sourcedId: 's1' }],
     });
     await make().onWindowCleared('row-1', { closeAt: null });
     expect(getDoc).toHaveBeenCalledWith('users/t1/miniapp_assignments/row-1');

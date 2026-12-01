@@ -32,8 +32,12 @@ export interface MonitorSubmission {
   payload: unknown;
 }
 
-const NAME_TEXT = { fontSize: 'min(13px, 4.5cqmin)' } as const;
-const SMALL_TEXT = { fontSize: 'min(11px, 3.8cqmin)' } as const;
+const NAME_TEXT = {
+  fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
+} as const;
+const SMALL_TEXT = {
+  fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+} as const;
 const ROW_STYLE = {
   padding: 'min(7px, 1.8cqmin) min(10px, 2.5cqmin)',
   gap: 'min(8px, 2cqmin)',
@@ -358,7 +362,10 @@ export const MiniAppSubmissionsMonitor: React.FC<{
 const EmptyLine: React.FC<{ text: string }> = ({ text }) => (
   <p
     className="text-brand-gray-primary text-center"
-    style={{ fontSize: 'min(12px, 4cqmin)', padding: 'min(8px, 2cqmin)' }}
+    style={{
+      fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
+      padding: 'min(8px, 2cqmin)',
+    }}
   >
     {text}
   </p>

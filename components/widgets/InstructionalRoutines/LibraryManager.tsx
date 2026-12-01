@@ -62,8 +62,7 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
   onCancel,
 }) => {
   const [isGenerating, setIsGenerating] = useState(false);
-  const { user, canAccessFeature } = useAuth();
-  const unifiedPicker = canAccessFeature('unified-image-picker');
+  const { user } = useAuth();
   const { uploadSticker, uploadDisplayImage } = useStorage();
   // Uploads finish after later edits; they write onto the latest routine.
   const routineRef = useRef(routine);
@@ -187,36 +186,6 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
     onChange({ ...current, steps: nextSteps });
   };
 
-  const handleImageUpload = async (
-    file: File,
-    index: number,
-    type: StepImageType
-  ) => {
-    if (!user || !file) return;
-
-    if (file.size > MAX_IMAGE_SIZE_BYTES) {
-      showError(
-        'The selected image is too large. Please choose an image smaller than 5MB.'
-      );
-      return;
-    }
-
-    const setUploading =
-      type === 'sticker' ? setUploadingStickerIndex : setUploadingImageIndex;
-    setUploading(index);
-
-    try {
-      setStepImage(index, type, await uploadStepFile(file, type));
-    } catch (e) {
-      console.error(`${type} upload failed:`, e);
-      showError(
-        `Failed to upload ${type}. Please check your image and try again.`
-      );
-    } finally {
-      setUploading(null);
-    }
-  };
-
   // The picker shows its own error line, so a failure only clears the progress toast.
   const pickerUpload = async (
     file: File,
@@ -258,13 +227,18 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
           disabled={anyUploading}
           tourScope={{ type: 'admin', field: `${field}-${type}` }}
           tourOverrides={{
-            open: tourFieldAttr(
+            open:
               type === 'sticker'
-                ? 'admin.routines.editor-step-sticker'
-                : 'admin.routines.editor-step-image',
-              'admin',
-              field
-            ),
+                ? tourFieldAttr(
+                    'admin.routines.editor-step-sticker',
+                    'admin',
+                    field
+                  )
+                : tourFieldAttr(
+                    'admin.routines.editor-step-image',
+                    'admin',
+                    field
+                  ),
           }}
           buttonClassName="p-1.5 hover:bg-slate-100 rounded-lg border border-transparent hover:border-slate-200 transition-colors disabled:opacity-40"
           upload={(file) => pickerUpload(file, index, type)}
@@ -301,13 +275,17 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
             onClick={() => setStepImage(index, type, undefined)}
             aria-label="Remove image"
             className="absolute -top-1 -right-1 bg-red-500 text-white rounded-full p-0.5 opacity-0 group-hover/upload:opacity-100 focus-visible:opacity-100 touch:opacity-100 transition-opacity"
-            {...tourFieldAttr(
-              type === 'sticker'
-                ? 'admin.routines.editor-step-sticker-remove'
-                : 'admin.routines.editor-step-image-remove',
-              'admin',
-              field
-            )}
+            {...(type === 'sticker'
+              ? tourFieldAttr(
+                  'admin.routines.editor-step-sticker-remove',
+                  'admin',
+                  field
+                )
+              : tourFieldAttr(
+                  'admin.routines.editor-step-image-remove',
+                  'admin',
+                  field
+                ))}
           >
             <X size={10} />
           </button>
@@ -315,12 +293,6 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
       </div>
     );
   };
-
-  const handleStickerUpload = (file: File, index: number) =>
-    handleImageUpload(file, index, 'sticker');
-
-  const handleDisplayImageUpload = (file: File, index: number) =>
-    handleImageUpload(file, index, 'display');
 
   return (
     <div className="flex flex-col h-full bg-slate-50 p-4 overflow-y-auto custom-scrollbar">
@@ -559,142 +531,10 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
                     }}
                   />
                   <div className="flex items-center gap-1">
-                    {unifiedPicker ? (
-                      <>
-                        {stepImagePicker(i, 'sticker')}
-                        {stepImagePicker(i, 'display')}
-                      </>
-                    ) : (
-                      <>
-                        <label
-                          className="cursor-pointer p-1.5 hover:bg-slate-100 rounded-lg border border-transparent hover:border-slate-200 transition-colors relative group/upload"
-                          title="Upload custom sticker (transparent background)"
-                          {...tourFieldAttr(
-                            'admin.routines.editor-step-sticker',
-                            'admin',
-                            `step-${i + 1}`
-                          )}
-                        >
-                          {uploadingStickerIndex === i ? (
-                            <Loader2
-                              size={16}
-                              className="animate-spin text-blue-500"
-                            />
-                          ) : step.stickerUrl ? (
-                            <div className="relative">
-                              <img
-                                src={step.stickerUrl}
-                                alt="Sticker"
-                                className="w-6 h-6 object-contain"
-                              />
-                              <button
-                                onClick={(e) => {
-                                  e.preventDefault();
-                                  e.stopPropagation();
-                                  const next = [...routine.steps];
-                                  next[i] = {
-                                    ...next[i],
-                                    stickerUrl: undefined,
-                                  };
-                                  onChange({ ...routine, steps: next });
-                                }}
-                                className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-0.5 opacity-0 group-hover/upload:opacity-100 transition-opacity"
-                                {...tourFieldAttr(
-                                  'admin.routines.editor-step-sticker-remove',
-                                  'admin',
-                                  `step-${i + 1}`
-                                )}
-                              >
-                                <X size={10} />
-                              </button>
-                            </div>
-                          ) : (
-                            <Sparkles
-                              size={16}
-                              className="text-slate-400 group-hover/upload:text-blue-500"
-                            />
-                          )}
-                          {/* no-tour-anchor: hidden file input opened by its visible upload tile */}
-                          <input
-                            type="file"
-                            accept="image/*"
-                            className="hidden"
-                            onChange={(e) => {
-                              if (e.target.files?.[0])
-                                void handleStickerUpload(e.target.files[0], i);
-                            }}
-                            disabled={
-                              uploadingStickerIndex !== null ||
-                              uploadingImageIndex !== null
-                            }
-                          />
-                        </label>
-
-                        <label
-                          className="cursor-pointer p-1.5 hover:bg-slate-100 rounded-lg border border-transparent hover:border-slate-200 transition-colors relative group/upload-img"
-                          title="Upload display image"
-                          {...tourFieldAttr(
-                            'admin.routines.editor-step-image',
-                            'admin',
-                            `step-${i + 1}`
-                          )}
-                        >
-                          {uploadingImageIndex === i ? (
-                            <Loader2
-                              size={16}
-                              className="animate-spin text-blue-500"
-                            />
-                          ) : step.imageUrl ? (
-                            <div className="relative">
-                              <img
-                                src={step.imageUrl}
-                                alt="Display"
-                                className="w-6 h-6 object-cover rounded-sm"
-                              />
-                              <button
-                                onClick={(e) => {
-                                  e.preventDefault();
-                                  e.stopPropagation();
-                                  const next = [...routine.steps];
-                                  next[i] = { ...next[i], imageUrl: undefined };
-                                  onChange({ ...routine, steps: next });
-                                }}
-                                className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-0.5 opacity-0 group-hover/upload-img:opacity-100 transition-opacity"
-                                {...tourFieldAttr(
-                                  'admin.routines.editor-step-image-remove',
-                                  'admin',
-                                  `step-${i + 1}`
-                                )}
-                              >
-                                <X size={10} />
-                              </button>
-                            </div>
-                          ) : (
-                            <ImageIcon
-                              size={16}
-                              className="text-slate-400 group-hover/upload-img:text-blue-500"
-                            />
-                          )}
-                          {/* no-tour-anchor: hidden file input opened by its visible upload tile */}
-                          <input
-                            type="file"
-                            accept="image/*"
-                            className="hidden"
-                            onChange={(e) => {
-                              if (e.target.files?.[0])
-                                void handleDisplayImageUpload(
-                                  e.target.files[0],
-                                  i
-                                );
-                            }}
-                            disabled={
-                              uploadingStickerIndex !== null ||
-                              uploadingImageIndex !== null
-                            }
-                          />
-                        </label>
-                      </>
-                    )}
+                    <>
+                      {stepImagePicker(i, 'sticker')}
+                      {stepImagePicker(i, 'display')}
+                    </>
                   </div>
                   <input
                     type="text"

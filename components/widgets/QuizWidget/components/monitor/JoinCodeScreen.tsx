@@ -28,7 +28,7 @@ export const JoinCodeScreen: React.FC<{ session: QuizSession }> = ({
       <p
         className="text-brand-gray-primary text-center"
         style={{
-          fontSize: 'min(13px, 4.5cqmin)',
+          fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
           padding: 'min(16px, 4cqmin)',
         }}
       >
@@ -44,13 +44,18 @@ export const JoinCodeScreen: React.FC<{ session: QuizSession }> = ({
     >
       <p
         className="font-sans font-semibold text-brand-gray-primary uppercase tracking-wider"
-        style={{ fontSize: 'min(11px, 3.8cqmin)' }}
+        style={{
+          fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         Join at {window.location.host}/quiz
       </p>
       <p
         className="font-sans font-bold text-brand-blue-dark tracking-[0.15em] tabular-nums"
-        style={{ fontSize: 'min(48px, 20cqmin)', lineHeight: 1 }}
+        style={{
+          fontSize: 'calc(min(48px, 20cqmin) * var(--widget-text-scale, 1))',
+          lineHeight: 1,
+        }}
       >
         {session.code}
       </p>
@@ -65,7 +70,7 @@ export const JoinCodeScreen: React.FC<{ session: QuizSession }> = ({
           style={{
             gap: 'min(6px, 1.5cqmin)',
             padding: 'min(8px, 2cqmin) min(14px, 3cqmin)',
-            fontSize: 'min(13px, 4.5cqmin)',
+            fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           {copied ? (
@@ -94,7 +99,7 @@ export const JoinCodeScreen: React.FC<{ session: QuizSession }> = ({
           style={{
             gap: 'min(6px, 1.5cqmin)',
             padding: 'min(8px, 2cqmin) min(14px, 3cqmin)',
-            fontSize: 'min(13px, 4.5cqmin)',
+            fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           <ExternalLink

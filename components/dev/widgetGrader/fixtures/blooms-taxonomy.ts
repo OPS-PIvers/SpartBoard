@@ -16,8 +16,6 @@ export const bloomsTaxonomyFixtures = defineFixtures<'blooms-taxonomy'>({
   stress: {
     config: {
       enabledCategories: ALL,
-      aiTopic:
-        'Pneumonoultramicroscopicsilicovolcanoconiosis and the water cycle',
     },
   },
 });

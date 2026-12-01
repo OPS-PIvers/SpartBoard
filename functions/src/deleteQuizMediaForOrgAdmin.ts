@@ -43,7 +43,7 @@ import {
   QUIZ_MEDIA_ARCHIVE_SECRETS,
   STUCK_ARCHIVE_AGE_MS,
 } from './quizMediaArchive';
-import { PAPER_PAGE_SCANS } from './paperWrittenTypes';
+import { PAPER_PAGE_SCANS, paperPageStoragePath } from './paperWrittenTypes';
 import { ALLOWED_ORIGINS } from './classlinkShared';
 import { isRevokedMemberStatus, isSiteSuperAdmin } from './authz';
 import './functionsInit';
@@ -207,6 +207,7 @@ export interface QuestionArtifact {
 }
 
 type ArchiveEntry = {
+  claimedStoragePath?: unknown;
   archiveStatus?: unknown;
   driveFileId?: unknown;
   archivedAt?: unknown;
@@ -799,7 +800,8 @@ async function claimArtifactForDeletion(
   responseRef: admin.firestore.DocumentReference,
   artifactId: string,
   now: number,
-  deletedBy: string
+  deletedBy: string,
+  claimedStoragePath = ''
 ): Promise<DeletionClaim> {
   return db.runTransaction(async (tx) => {
     const fresh = await tx.get(responseRef);
@@ -822,6 +824,7 @@ async function claimArtifactForDeletion(
       ...(entry ?? {}),
       archiveStatus: 'deleting',
       ...(driveFileId ? { driveFileId } : {}),
+      ...(claimedStoragePath ? { claimedStoragePath } : {}),
     };
     delete claimed.storageCleanupPending;
     delete claimed.orphanedDriveFileId;
@@ -836,6 +839,7 @@ async function claimArtifactForDeletion(
             deletedBy: attributedTo,
             deleteAttemptedAt: now,
             ...(driveFileId ? { driveFileId } : {}),
+            ...(claimedStoragePath ? { claimedStoragePath } : {}),
             storageCleanupPending: admin.firestore.FieldValue.delete(),
             orphanedDriveFileId: admin.firestore.FieldValue.delete(),
             archiveError: admin.firestore.FieldValue.delete(),
@@ -871,6 +875,7 @@ async function finalizeDeletedEntry(
     };
     delete settled.storageCleanupPending;
     delete settled.orphanedDriveFileId;
+    delete settled.claimedStoragePath;
     archive[artifactId] = settled;
     tx.set(
       responseRef,
@@ -878,6 +883,7 @@ async function finalizeDeletedEntry(
         artifactArchive: {
           [artifactId]: {
             archiveStatus: 'deleted',
+            claimedStoragePath: admin.firestore.FieldValue.delete(),
             deleteAttemptedAt: admin.firestore.FieldValue.delete(),
             storageCleanupPending: admin.firestore.FieldValue.delete(),
             orphanedDriveFileId: admin.firestore.FieldValue.delete(),
@@ -1132,12 +1138,30 @@ export async function deleteOrgQuizMediaSets(
     }
 
     for (const artifact of artifacts) {
+      const pathInput = {
+        kind: artifact.kind,
+        storagePath: artifact.storagePath,
+        sessionId: target.sessionId,
+        responseKey: target.responseKey,
+        studentUid,
+        teacherUid,
+        questionId: target.questionId,
+      };
+      const owned = await isArtifactStoragePathOwned({
+        ...pathInput,
+        responseRef,
+        response: data,
+        artifactId: artifact.id,
+        db,
+      });
+      const storagePath = owned ? artifact.storagePath : '';
       const claim = await claimArtifactForDeletion(
         db,
         responseRef,
         artifact.id,
         deps.now(),
-        input.deletedBy
+        input.deletedBy,
+        artifact.kind === 'paper-page' ? storagePath : ''
       );
       if (claim.kind === 'already-deleted') {
         results.push({
@@ -1156,23 +1180,6 @@ export async function deleteOrgQuizMediaSets(
         });
         continue;
       }
-      const pathInput = {
-        kind: artifact.kind,
-        storagePath: artifact.storagePath,
-        sessionId: target.sessionId,
-        responseKey: target.responseKey,
-        studentUid,
-        teacherUid,
-        questionId: target.questionId,
-      };
-      const owned = await isArtifactStoragePathOwned({
-        ...pathInput,
-        responseRef,
-        response: data,
-        artifactId: artifact.id,
-        db,
-      });
-      const storagePath = owned ? artifact.storagePath : '';
       // A crop this response cannot prove is its own is left, so the item must not read as deleted.
       const cropLeft = !owned && isArtifactStoragePathValid(pathInput);
 
@@ -1215,6 +1222,45 @@ export interface StuckDeleteTarget {
   responseKey: string;
   questionId: string;
   artifactId: string;
+}
+
+/** The kept-page path recorded at claim, unless a scan seat now gives it to another response. */
+async function unclaimedKeptPagePath(
+  db: Firestore,
+  who: { teacherUid: string; sessionId: string; responseKey: string },
+  artifactId: string,
+  entry: ArchiveEntry
+): Promise<string> {
+  const { teacherUid } = who;
+  const path = asString(entry.claimedStoragePath);
+  const parsed = parsePaperPageArtifactId(artifactId);
+  if (!parsed || !hasPaperPageStoragePrefix(path, teacherUid)) return '';
+  const scan = await db
+    .collection('users')
+    .doc(teacherUid)
+    .collection(PAPER_PAGE_SCANS)
+    .doc(parsed.scanId)
+    .get();
+  const seats: unknown = scan.data()?.seats;
+  const taken =
+    typeof seats === 'object' &&
+    seats !== null &&
+    Object.entries(seats).some(([seat, target]) => {
+      const t = target as { sessionId?: unknown; responseKey?: unknown } | null;
+      return (
+        /^[1-9]\d*$/.test(seat) &&
+        !(
+          t?.sessionId === who.sessionId && t.responseKey === who.responseKey
+        ) &&
+        paperPageStoragePath(
+          teacherUid,
+          parsed.scanId,
+          Number(seat),
+          parsed.page
+        ) === path
+      );
+    });
+  return taken ? '' : path;
 }
 
 /**
@@ -1266,7 +1312,7 @@ export async function finishStuckMediaDelete(
       : collectQuestionArtifacts(data.answers, input.questionId)
   ).find((a) => a.id === input.artifactId);
   const rawPath = artifact?.storagePath ?? '';
-  const storagePath =
+  const ownedPath =
     (claimed || entry.storageCleanupPending === true) &&
     (await isArtifactStoragePathOwned({
       kind: artifact?.kind,
@@ -1283,6 +1329,16 @@ export async function finishStuckMediaDelete(
     }))
       ? rawPath
       : '';
+  const storagePath =
+    ownedPath ||
+    (claimed && parsePaperPageArtifactId(input.artifactId)
+      ? await unclaimedKeptPagePath(
+          db,
+          { teacherUid, ...input },
+          input.artifactId,
+          entry
+        )
+      : '');
 
   const failure = await runPhysicalDelete(
     { teacherUid, driveFileId, storagePath },

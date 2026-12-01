@@ -926,9 +926,9 @@ service cloud.firestore {
         allow read: if coll in ['claude_activity', 'claude_revisions', 'courses', 'mcp_grants', 'writing_assignment_records'] && (ownsUserTeacher(userId));
         allow read, delete: if coll in ['district_links', 'gradebook_classes', 'gradebook_settings', 'group_email_alerts', 'import_inbox', 'music_stations', 'projects', 'rubrics', 'schoology_import_inbox', 'writing_assignments'] && (ownsUserTeacher(userId));
         allow read, delete: if coll in ['plc_state', 'quiz_assignments'] && (ownsUser(userId));
-        allow read, write: if coll in ['activity_wall_folders', 'dashboards', 'flashcard_assignments', 'flashcard_folders', 'flashcard_sets', 'guided_learning_folders', 'miniapp_folders', 'projects_folders', 'question_bank_folders', 'quiz_folders', 'video_activity_folders', 'writing_folders'] && (ownsUserTeacher(userId));
+        allow read, write: if coll in ['dashboards', 'flashcard_assignments', 'flashcard_sets'] && (ownsUserTeacher(userId));
         allow read, write: if coll in ['activity_wall_activities', 'collections', 'gl_media_tombstones', 'guided_learning', 'guided_learning_assignments', 'mini_app_keys', 'miniapp_assignments', 'miniapps', 'notebooks', 'pdfs', 'question_banks', 'quizzes', 'saved_widgets', 'video_activities', 'video_activity_assignments'] && (ownsUser(userId));
-        allow read, write: if coll in ['board_item_picks', 'paper_batches'] && (ownsUserTeacher(userId) && notAnon());
+        allow read, write: if coll in ['activity_wall_folders', 'board_item_picks', 'flashcard_folders', 'guided_learning_folders', 'miniapp_folders', 'paper_batches', 'projects_folders', 'question_bank_folders', 'quiz_folders', 'video_activity_folders', 'writing_folders'] && (ownsUserTeacher(userId) && notAnon());
       }
     }
 
@@ -981,6 +981,7 @@ service cloud.firestore {
 
     // Docs every signed-in user reads (district settings and rollout switches); tests/rulesDeadPaths.test.ts fails on a retired name.
     // projects_widget stays one release so tabs on the previous client keep Projects (AB: drop it next release).
+    // plc_note_collab, plc_delegated_printing and student_context_menu stay one release for previous-client tabs (AB-457).
     match /admin_settings/{docId} {
       allow read: if (signedIn() && docId.matches('subjects|flashcardsSpeak|flashcardsSpeakWordFixes|import_conversion|quiz_translation|plc_note_collab|paper_answer_sheets|sub_launch_as_teacher|plc_delegated_printing|roster_groups_integration|projects_widget|quiz_document_import|group_reminder_emails|claude_review_reminders|quiz_recording_notice|getting_started|board_backgrounds|student_context_menu|student_grammarly')) ||
                      (staffSignedIn() && docId.matches('gradebook|focus_sessions')) ||
@@ -3370,9 +3371,10 @@ service cloud.firestore {
              'servedQuestionIds', 'tabExits', 'partHeld', 'liveView', 'partsDone',
              'dealtQuestionIds', 'resultsOverride', 'revealedAnswers', 'countedChoices',
              'artifactArchive', 'hasStuckArchive', 'backTranslations', 'paperSeat',
-             'paperBatchId', 'paperWrittenBatchId', 'paperWrittenSeat', 'game'
+             'paperBatchId', 'paperWrittenBatchId', 'paperWrittenSeat', 'game', 'allowAnyBrowser'
            ]) ||
           (incoming().get('timeUp', null) == null &&
+          incoming().get('allowAnyBrowser', null) == null &&
           incoming().get('autoSubmitted', null) == null &&
           incoming().get('unlocked', null) == null &&
           incoming().get('unlockedAt', null) == null &&
@@ -3482,7 +3484,9 @@ service cloud.firestore {
            (responseKey == request.auth.uid || !k.hasAny(['classPeriod']) ||
             responseKey.matches('pin-' + keySeg(incoming().get('classPeriod', '')) + '-.*')) &&
            // shorthands: on
-           k.hasOnly(['answers', 'status', 'submittedAt', 'tabSwitchWarnings', 'completedAttempts', 'classPeriod', 'score', 'preSyncVersion', 'unlocked', 'resultsTabWarnings', 'resultsLockedOut', 'resultsLockedOutAt', 'lastWriteAt', 'handRaisedAt', 'stimulusPlays', 'stimulusErrors', 'servedQuestionIds', 'recordingNoticeAckedAt', 'tabExits', 'attemptStartedAt', 'timeUp', 'partsDone', 'partHeld', 'revealedAnswers', 'revealedRubricExamples', 'revealedExplanations', 'resultsOverride']) &&
+           k.hasOnly(['answers', 'status', 'submittedAt', 'tabSwitchWarnings', 'completedAttempts', 'classPeriod', 'score', 'preSyncVersion', 'unlocked', 'resultsTabWarnings', 'resultsLockedOut', 'resultsLockedOutAt', 'lastWriteAt', 'handRaisedAt', 'stimulusPlays', 'stimulusErrors', 'servedQuestionIds', 'recordingNoticeAckedAt', 'tabExits', 'attemptStartedAt', 'timeUp', 'partsDone', 'partHeld', 'revealedAnswers', 'revealedRubricExamples', 'revealedExplanations', 'resultsOverride', 'profileBlocked']) &&
+           // The school Chrome profile cover's flag is true or cleared; the teacher's allowAnyBrowser stays off this list.
+           (!k.hasAny(['profileBlocked']) || incoming().get('profileBlocked', null) in [true, null]) &&
            // Only a retake (completed -> joined) strips the key, re-adds none, and the override keeps everything else.
            (!k.hasAny(['revealedAnswers', 'revealedRubricExamples', 'revealedExplanations', 'resultsOverride']) ||
             (existing().get('status', '') == 'completed' && incoming().get('status', '') == 'joined' && keyGone(incoming()) &&

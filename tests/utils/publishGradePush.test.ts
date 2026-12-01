@@ -1,6 +1,6 @@
 /**
  * Unit coverage for the "Publish = Push" orchestrator (utils/publishGradePush).
- * firebase/firestore (session read + responses fetch) and firebase/functions
+ * firebase/firestore (session read) and firebase/functions
  * (the two grade-push callables) are mocked so we exercise the chaining,
  * gating, and partial-success reporting without a live backend.
  */
@@ -13,11 +13,9 @@ import type { Functions } from 'firebase/functions';
 
 // ── firestore mock: session docs + responses keyed by ref path ──────────────
 const sessionDocs = new Map<string, Record<string, unknown> | undefined>();
-const responsesByPath = new Map<string, unknown[]>();
-// When set, getDoc/getDocs reject — exercises the orchestrator's degrade paths.
+// When set, getDoc rejects — exercises the orchestrator's degrade path.
 const firestoreErrors = {
   getDoc: null as Error | null,
-  getDocs: null as Error | null,
 };
 
 vi.mock('firebase/firestore', () => ({
@@ -27,11 +25,6 @@ vi.mock('firebase/firestore', () => ({
     if (firestoreErrors.getDoc) throw firestoreErrors.getDoc;
     const data = sessionDocs.get(ref.path);
     return { exists: () => data !== undefined, data: () => data };
-  },
-  getDocs: async (ref: { path: string }) => {
-    if (firestoreErrors.getDocs) throw firestoreErrors.getDocs;
-    const list = responsesByPath.get(ref.path) ?? [];
-    return { docs: list.map((d) => ({ data: () => d })) };
   },
 }));
 
@@ -73,16 +66,12 @@ const ATTACHMENT: ClassroomAttachmentLink = {
   ownsCourseWork: true,
 };
 
-const GRADES = [{ pseudonymUid: 'p-A', pointsEarned: 8 }];
-
 beforeEach(() => {
   sessionDocs.clear();
-  responsesByPath.clear();
   callableCalls.length = 0;
   callableData.clear();
   callableErrors.clear();
   firestoreErrors.getDoc = null;
-  firestoreErrors.getDocs = null;
   toasts.length = 0;
 });
 
@@ -94,16 +83,13 @@ function baseOpts() {
     sessionId: 'S1',
     classroomFinalAttachments: [] as ClassroomAttachmentLink[],
     classroomToken: null as string | null,
-    schoologyMaxPoints: 20,
-    buildClassroomGrades: () => GRADES,
-    buildSchoologyGrades: () => GRADES,
   };
 }
 
 describe('runPublishGradePush', () => {
   it('pushes FINAL grades to Google Classroom when linked + a token is present', async () => {
     callableData.set('pushClassroomFinalGradesForAssignment', {
-      results: [],
+      results: [{}],
       pushed: 1,
       skipped: 0,
       failed: 0,
@@ -124,15 +110,18 @@ describe('runPublishGradePush', () => {
       itemId: 'I1',
       attachmentId: 'ATT1',
       accessToken: 'tok',
-      grades: GRADES,
       maxPoints: 20,
+      source: 'final-scores',
+      sessionId: 'S1',
+      kind: 'quiz',
     });
+    expect(call?.args).not.toHaveProperty('grades');
     expect(toasts.some((t) => t.type === 'success')).toBe(true);
   });
 
   it('fans the FINAL push out to EVERY linked course and aggregates the result', async () => {
     callableData.set('pushClassroomFinalGradesForAssignment', {
-      results: [],
+      results: [{}],
       pushed: 1,
       skipped: 0,
       failed: 0,
@@ -173,7 +162,7 @@ describe('runPublishGradePush', () => {
     // skipped=2 — but both were graded, so the toast must NOT claim any were
     // "not opened in Classroom yet".
     callableData.set('pushClassroomFinalGradesForAssignment', {
-      results: [],
+      results: [{}, {}],
       pushed: 1,
       skipped: 1,
       failed: 0,
@@ -192,10 +181,6 @@ describe('runPublishGradePush', () => {
         },
       ],
       classroomToken: 'tok',
-      buildClassroomGrades: () => [
-        { pseudonymUid: 'p-A', pointsEarned: 8 },
-        { pseudonymUid: 'p-B', pointsEarned: 9 },
-      ],
     });
 
     const success = toasts.find((t) => t.type === 'success');
@@ -278,8 +263,7 @@ describe('runPublishGradePush', () => {
     expect(call?.args).toMatchObject({
       sessionId: 'S1',
       kind: 'quiz',
-      maxPoints: 20,
-      grades: GRADES,
+      source: 'final-scores',
     });
     expect(toasts.some((t) => t.type === 'success')).toBe(true);
   });
@@ -366,7 +350,7 @@ describe('runPublishGradePush', () => {
 
   it('reports a partial GC push (failed > 0) as an error toast', async () => {
     callableData.set('pushClassroomFinalGradesForAssignment', {
-      results: [],
+      results: [{}, {}, {}, {}],
       pushed: 2,
       skipped: 1,
       failed: 1,
@@ -379,21 +363,6 @@ describe('runPublishGradePush', () => {
     });
 
     expect(toasts.some((t) => t.type === 'error')).toBe(true);
-  });
-
-  it('does not call the GC CF when there are no eligible grades to push', async () => {
-    await runPublishGradePush({
-      ...baseOpts(),
-      classroomFinalAttachments: [ATTACHMENT],
-      classroomToken: 'tok',
-      buildClassroomGrades: () => [],
-    });
-
-    expect(
-      callableCalls.some(
-        (c) => c.name === 'pushClassroomFinalGradesForAssignment'
-      )
-    ).toBe(false);
   });
 
   it('surfaces a generic GC error toast for a non-permission failure', async () => {
@@ -441,47 +410,6 @@ describe('runPublishGradePush', () => {
     expect(
       callableCalls.some((c) => c.name === 'ltiPushGradesForAssignmentV1')
     ).toBe(false);
-  });
-
-  it('reports an error toast (and no push) when the responses fetch fails', async () => {
-    firestoreErrors.getDocs = new Error('responses read failed');
-
-    await expect(
-      runPublishGradePush({
-        ...baseOpts(),
-        classroomFinalAttachments: [ATTACHMENT],
-        classroomToken: 'tok',
-      })
-    ).resolves.toBeUndefined();
-
-    expect(callableCalls).toHaveLength(0);
-    expect(toasts.some((t) => t.type === 'error')).toBe(true);
-  });
-
-  it('never throws when a grade builder throws (publish already committed)', async () => {
-    sessionDocs.set('quiz_sessions/S1', {
-      ltiAttachment: { resourceLinkId: 'R1' },
-    });
-    responsesByPath.set('quiz_sessions/S1/responses', [{}]);
-
-    await expect(
-      runPublishGradePush({
-        ...baseOpts(),
-        classroomFinalAttachments: [ATTACHMENT],
-        classroomToken: 'tok',
-        buildClassroomGrades: () => {
-          throw new Error('malformed response');
-        },
-        buildSchoologyGrades: () => {
-          throw new Error('malformed response');
-        },
-      })
-    ).resolves.toBeUndefined();
-
-    // Both builders threw → both surfaced as error toasts, neither aborted the
-    // other, and the function resolved (no "Failed to publish" propagation).
-    expect(callableCalls).toHaveLength(0);
-    expect(toasts.filter((t) => t.type === 'error').length).toBe(2);
   });
 
   it('reports a Schoology push error as its own toast (non-fatal)', async () => {

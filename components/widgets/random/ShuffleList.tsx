@@ -20,6 +20,7 @@ interface ShuffleRowProps {
   cardBackground?: string;
   textColor?: string;
   current?: boolean;
+  label?: string;
 }
 
 const ShuffleRow: React.FC<ShuffleRowProps> = ({
@@ -36,6 +37,7 @@ const ShuffleRow: React.FC<ShuffleRowProps> = ({
   cardBackground,
   textColor,
   current = false,
+  label,
 }) => {
   // Each row is a droppable insertion point. Drop on row N → insert before N.
   const dropId = `shuffle-row:${index}`;
@@ -88,6 +90,7 @@ const ShuffleRow: React.FC<ShuffleRowProps> = ({
           lines={lines}
           cardBackground={cardBackground}
           textColor={textColor}
+          label={label}
         />
       </div>
     </div>
@@ -108,6 +111,8 @@ interface ShuffleListProps {
   textScale?: number;
   /** The Current name to highlight, when the list is part of a Connection Sequence. */
   currentName?: string | null;
+  /** The Display name setting, applied to each chip's text. */
+  formatName?: (name: string) => string;
 }
 
 /**
@@ -148,6 +153,7 @@ export const ShuffleList: React.FC<ShuffleListProps> = ({
   fontColor,
   textScale = 1,
   currentName = null,
+  formatName,
 }) => {
   const lines = rowStyle === 'lines';
   const cardBackground =
@@ -212,7 +218,9 @@ export const ShuffleList: React.FC<ShuffleListProps> = ({
         />
         <span
           className="font-bold text-center"
-          style={{ fontSize: 'min(14px, 3.5cqmin)' }}
+          style={{
+            fontSize: 'calc(min(14px, 3.5cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           Drag students here, or click Randomize
         </span>
@@ -221,7 +229,10 @@ export const ShuffleList: React.FC<ShuffleListProps> = ({
   }
 
   // Choose layout so every name fits with readable type, no scroll.
-  const maxNameLen = Math.max(...names.map((n) => n.length), 6);
+  const maxNameLen = Math.max(
+    ...names.map((n) => (formatName ? formatName(n) : n).length),
+    6
+  );
   const cols = pickColumns(names.length, dims.w, dims.h, maxNameLen);
   const rows = Math.ceil(names.length / cols);
 
@@ -291,6 +302,7 @@ export const ShuffleList: React.FC<ShuffleListProps> = ({
           cardBackground={cardBackground}
           textColor={fontColor}
           current={name === currentName}
+          label={formatName ? formatName(name) : undefined}
         />
       ))}
     </div>

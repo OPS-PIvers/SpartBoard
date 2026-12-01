@@ -192,9 +192,11 @@ export const FlashcardsCardsStep: React.FC<FlashcardsCardsStepProps> = ({
                       <span className="block truncate text-sm font-bold text-slate-800">
                         {card.term || 'Untitled card'}
                       </span>
-                      <span className="block truncate text-xs text-slate-500">
-                        {card.definition}
-                      </span>
+                      {card.definition && (
+                        <span className="block truncate text-xs text-slate-500">
+                          {card.definition}
+                        </span>
+                      )}
                     </span>
                   </label>
                 </li>

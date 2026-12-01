@@ -12,7 +12,6 @@ import { useAuth } from '@/context/useAuth';
 import { logError } from '@/utils/logError';
 import {
   collectShareRosterIds,
-  effectiveActiveRosterId,
   shareRosterEntries,
   flattenSharedCollection,
   singleBoardTree,
@@ -44,7 +43,6 @@ export function useSubShares(enabled: boolean): SubSharesApi {
     dashboards,
     collectionsApi,
     rosters,
-    activeRosterId,
     addToast,
     listSubstituteCollectionShares,
     updateSubstituteCollectionShare,
@@ -164,23 +162,14 @@ export function useSubShares(enabled: boolean): SubSharesApi {
 
         // Re-resolve rosters from the current boards so a class list the
         // teacher added since the last push reaches the same subs.
-        const perWidgetClass = canAccessFeature('per-widget-class');
-        const collected = collectShareRosterIds(
-          tree.orderedBoards,
-          perWidgetClass
-            ? null
-            : effectiveActiveRosterId(rosters, activeRosterId),
-          perWidgetClass,
-          { rosters, starId: activeRosterId }
-        );
+        const collected = collectShareRosterIds(tree.orderedBoards, rosters);
         // A class left out at share time stays out; an older share with no list keeps them all.
         const sharedBefore = share.sharedRosters
           ? new Set(share.sharedRosters.map((r) => r.id))
           : null;
-        const rosterIds =
-          perWidgetClass && sharedBefore
-            ? collected.filter((id) => sharedBefore.has(id))
-            : collected;
+        const rosterIds = sharedBefore
+          ? collected.filter((id) => sharedBefore.has(id))
+          : collected;
         const sharedRosters = shareRosterEntries(
           rosters,
           rosterIds,
@@ -244,7 +233,6 @@ export function useSubShares(enabled: boolean): SubSharesApi {
       dashboards,
       collectionsApi.collections,
       rosters,
-      activeRosterId,
       canAccessFeature,
       updateSubstituteCollectionShare,
       addToast,

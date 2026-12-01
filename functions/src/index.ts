@@ -260,6 +260,7 @@ export {
   featurePermissionsMirror,
   globalPermissionsMirror,
 } from './permissionMirrors';
+export { setPreviewOptInV1 } from './previewOptIn';
 export { organizationMemberCounters } from './organizationMemberCounters';
 export { organizationBuildingCounters } from './organizationBuildingCounters';
 export { resetOrganizationUserPassword } from './organizationResetPassword';

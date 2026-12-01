@@ -1939,11 +1939,11 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
   // --- ROSTER LOGIC ---
   const {
     rosters,
-    activeRosterId,
+    viewerRosterId,
     addRoster,
     updateRoster,
     deleteRoster,
-    setActiveRoster,
+    setViewerRoster,
     setAbsentStudents,
     appendRosterGroups,
   } = useRosters(user);
@@ -2193,17 +2193,18 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       // Teardown flushes pass this: the page is already going away, so the two
       // Drive round-trips below would run out the clock before Firestore is
       // even reached. The PII backup still fires, just unawaited.
-      options?: { skipDrive?: boolean }
+      options?: { skipDrive?: boolean; createOnly?: boolean }
     ): Promise<number> => {
       // View as never autosaves boards (plan D11); the tab edits a local copy.
       if (isViewAsTab) return Date.now();
       const dashboard = withoutTransient(withTourWidgets);
       // Always save to Firestore for real-time sync
       let driveFileId = dashboard.driveFileId;
+      const createOnly = options?.createOnly === true;
       const skipDrive = options?.skipDrive === true;
 
       // MANDATE: Save to Drive for non-admins (full dashboard with PII goes to Drive)
-      if (!skipDrive && !isAdmin && driveService) {
+      if (!skipDrive && !createOnly && !isAdmin && driveService) {
         try {
           // Only perform immediate export if it's a new dashboard or doesn't have an ID yet
           // Background effect handles ongoing sync
@@ -2215,7 +2216,10 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
 
       // Teardown skips the awaits, not the backup itself: scrubbing PII into
       // Firestore without refreshing the Drive copy resurrects stale rosters.
-      if (skipDrive) {
+      // A create-only write may lose to another tab; background sync exports once the board exists.
+      if (createOnly) {
+        // No Drive work.
+      } else if (skipDrive) {
         void backupDashboardPIIToDrive(dashboard).catch((e) =>
           console.error('[PII] Teardown PII backup failed:', e)
         );
@@ -2248,9 +2252,10 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
             driveFileId,
           },
           scrubbedBaseline,
-          handleDeferredWriteFailed
+          handleDeferredWriteFailed,
+          createOnly
         );
-        rememberSelfWrite(updatedAt);
+        if (updatedAt > 0) rememberSelfWrite(updatedAt);
         return updatedAt;
       } finally {
         settleSaved();
@@ -3247,7 +3252,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
           roleId !== 'student'
         ) {
           const defaultDb: Dashboard = {
-            id: crypto.randomUUID(),
+            id: `first-board-${user.uid}`,
             name: 'My First Board',
             background: DEFAULT_BOARD_BACKGROUND,
             widgets: [],
@@ -3266,9 +3271,11 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
             return;
           }
           defaultBoardStartedForUidRef.current = user.uid;
+          // A fixed id plus create-only makes a second tab or device's first board a no-op.
           void saveDashboardRef
-            .current(defaultDb)
-            .then(() => {
+            .current(defaultDb, undefined, { createOnly: true })
+            .then((savedAt) => {
+              if (savedAt === 0) return;
               const created = user.metadata.creationTime;
               void markFirstRun(user.uid, created ? Date.parse(created) : null);
               setToasts((prev) => [
@@ -9521,11 +9528,11 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       canUndo,
       canRedo,
       rosters,
-      activeRosterId,
+      viewerRosterId,
       addRoster,
       updateRoster,
       deleteRoster,
-      setActiveRoster,
+      setViewerRoster,
       setAbsentStudents,
       appendRosterGroups,
       shareDashboard: handleShareDashboard,
@@ -9653,11 +9660,11 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       canUndo,
       canRedo,
       rosters,
-      activeRosterId,
+      viewerRosterId,
       addRoster,
       updateRoster,
       deleteRoster,
-      setActiveRoster,
+      setViewerRoster,
       setAbsentStudents,
       appendRosterGroups,
       handleShareDashboard,

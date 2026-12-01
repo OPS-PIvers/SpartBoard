@@ -107,7 +107,7 @@ export const WorkSymbolsWidget: React.FC<{ widget: WidgetData }> = ({
                   <p
                     className={`font-bold text-center truncate ${fontClass}`}
                     style={{
-                      fontSize: `min(${24 * sizeMultiplier}px, ${9 * sizeMultiplier}cqmin)`,
+                      fontSize: `calc(min(${24 * sizeMultiplier}px, ${9 * sizeMultiplier}cqmin) * var(--widget-text-scale, 1))`,
                       color: config.fontColor ?? '#1e293b',
                     }}
                   >

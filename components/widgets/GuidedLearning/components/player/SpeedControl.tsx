@@ -41,7 +41,8 @@ export const SpeedControl: React.FC<Props> = ({ speed, onChange }) => {
           }`}
           style={{
             padding: 'min(4px, 1cqmin) min(8px, 2cqmin)',
-            fontSize: 'var(--gl-text-small, min(12px, 3.2cqmin))',
+            fontSize:
+              'var(--gl-text-small, calc(min(12px, 3.2cqmin) * var(--widget-text-scale, 1)))',
           }}
         >
           <TouchHitBox width="100%" />

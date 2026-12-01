@@ -39,7 +39,6 @@ import {
   PAPER_HANDWRITING_AI_FEATURE,
   PAPER_HANDWRITTEN_FEATURE,
   PAPER_KEPT_PAGES_FEATURE,
-  PAPER_STUDENT_COPY_FEATURE,
   withPaperBoxSizes,
   withPaperBoxStyles,
 } from '@/utils/paperWritten';
@@ -100,6 +99,7 @@ import { useQuizDelete } from '@/hooks/useQuizDelete';
 import { useQuizPlcShare } from '@/hooks/useQuizPlcShare';
 import { useQuizPublish } from '@/hooks/useQuizPublish';
 import { useQuizLinkShare } from '@/hooks/useQuizLinkShare';
+import { canShowJoinCode } from '@/utils/anonymousJoin';
 import { useQuizAssign } from '@/hooks/useQuizAssign';
 import { useLibraryDuplicate } from '@/components/common/library/useLibraryDuplicate';
 import { useLibraryDelete } from '@/components/common/library/useLibraryDelete';
@@ -398,6 +398,7 @@ const TeacherQuizWidget: React.FC<{
     updateAppSettings,
     selectedBuildings,
     gradesTaught,
+    globalPermissions,
   } = useAuth();
   const { districtLibraryOn, canUseQuizAi, canImportFromSchoology } =
     useQuizCapabilities();
@@ -665,6 +666,7 @@ const TeacherQuizWidget: React.FC<{
     submitForStudent,
     unlockResultsForStudent,
     clearHandForStudent,
+    allowAnyBrowserForStudent,
     revealAnswer,
     hideAnswer,
   } = useQuizSessionTeacher(config.activeAssignmentId);
@@ -1063,8 +1065,7 @@ const TeacherQuizWidget: React.FC<{
     canAccessFeature(PAPER_WRITTEN_HYBRID_FEATURE);
   // A modification group's printed version, scanned back into the device assignment.
   const printedVersionsOn = !!paperUid;
-  const studentCopyOn =
-    !!paperUid && canAccessFeature(PAPER_STUDENT_COPY_FEATURE);
+  const studentCopyOn = !!paperUid;
   const [paperGroupReprint, setPaperGroupReprint] = useState<
     PaperReprintGroup[] | null
   >(null);
@@ -1183,6 +1184,15 @@ const TeacherQuizWidget: React.FC<{
       clearTimeout(timer);
     }
   };
+  const printTranslationUnavailable = (locales: string[]) => {
+    for (const locale of locales)
+      addToast(
+        `The ${languageDisplayLabel(locale)} version could not load. This copy prints in English.`,
+        'warning',
+        undefined,
+        { replaceKey: `print-tr-${locale}` }
+      );
+  };
   // Printed stacks in group order, each with its group's language for the sheets.
   const reprintGroupsFor = async (
     quiz: QuizData,
@@ -1196,7 +1206,8 @@ const TeacherQuizWidget: React.FC<{
         recordPick(b.printedGroup ?? { number: i + 1, answerChoices: 'all' })
       ),
       index,
-      translationLoader()
+      translationLoader(),
+      printTranslationUnavailable
     );
     return printedReprintGroups(quiz, ordered, translations);
   };
@@ -1214,7 +1225,8 @@ const TeacherQuizWidget: React.FC<{
       quiz,
       picks,
       index,
-      translationLoader()
+      translationLoader(),
+      printTranslationUnavailable
     );
     setPrintedQueue({
       assignmentId,
@@ -2522,7 +2534,6 @@ const TeacherQuizWidget: React.FC<{
       user,
       quizzes,
       addToast,
-      canAccessFeature,
       canAssignToClassroom,
       paperSheets,
       updateAppSettings,
@@ -2555,6 +2566,11 @@ const TeacherQuizWidget: React.FC<{
     addToast,
     updateWidget,
     canAccessFeature,
+    joinCodeAllowed: canShowJoinCode({
+      canAccessFeature,
+      globalPermissions,
+      selectedBuildings,
+    }),
     quizAssignmentMode,
     kindTag,
     assessmentAssign,
@@ -2650,7 +2666,13 @@ const TeacherQuizWidget: React.FC<{
           className="animate-spin"
           style={{ width: 'min(32px, 8cqmin)', height: 'min(32px, 8cqmin)' }}
         />
-        <span style={{ fontSize: 'min(13px, 4.5cqmin)' }}>Loading quiz…</span>
+        <span
+          style={{
+            fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
+          }}
+        >
+          Loading quiz…
+        </span>
       </div>
     );
   }
@@ -3508,13 +3530,17 @@ const TeacherQuizWidget: React.FC<{
         >
           <p
             className="font-bold text-white"
-            style={{ fontSize: 'min(14px, 5cqmin)' }}
+            style={{
+              fontSize: 'calc(min(14px, 5cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             View-only share
           </p>
           <p
             className="text-slate-400 max-w-md"
-            style={{ fontSize: 'min(12px, 4cqmin)' }}
+            style={{
+              fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             Open counts are in the Shared archive.
           </p>
@@ -3535,7 +3561,7 @@ const TeacherQuizWidget: React.FC<{
               gap: 'min(6px, 1.5cqmin)',
               paddingInline: 'min(12px, 3cqmin)',
               paddingBlock: 'min(8px, 2cqmin)',
-              fontSize: 'min(12px, 4cqmin)',
+              fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             Back to library
@@ -3554,7 +3580,12 @@ const TeacherQuizWidget: React.FC<{
             className="animate-spin"
             style={{ width: 'min(32px, 8cqmin)', height: 'min(32px, 8cqmin)' }}
           />
-          <span style={{ fontSize: 'min(13px, 4.5cqmin)' }}>
+          <span
+            style={{
+              fontSize:
+                'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
+            }}
+          >
             Resuming session…
           </span>
         </div>
@@ -3662,6 +3693,7 @@ const TeacherQuizWidget: React.FC<{
           }
           onUnlockResultsForStudent={unlockResultsForStudent}
           onClearHand={clearHandForStudent}
+          onAllowAnyBrowser={allowAnyBrowserForStudent}
           onRevealAnswer={revealAnswer}
           onHideAnswer={hideAnswer}
           onBack={() => {
