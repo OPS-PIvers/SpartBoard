@@ -3185,6 +3185,83 @@
   ],
   "widgetNotes": [
     {
+      "id": "clock-analog-face-2026-12-01",
+      "widget": "clock",
+      "date": "2026-12-01",
+      "feature": "clock-analog-face",
+      "text": "The Clock can show an analog face. Select it in the Clock settings."
+    },
+    {
+      "id": "need-do-put-then-redesign-2026-12-01",
+      "widget": "need-do-put-then",
+      "date": "2026-12-01",
+      "feature": "need-do-put-then-redesign",
+      "text": "Show or hide each column. Add and edit tiles right on the board. Tiles can also come from your Materials widget."
+    },
+    {
+      "id": "miniApp-share-link-2026-12-01",
+      "widget": "miniApp",
+      "date": "2026-12-01",
+      "feature": "mini-app-share-link",
+      "text": "Share a mini app with a colleague by link. Opening the link adds a copy to their library."
+    },
+    {
+      "id": "quiz-student-times-2026-12-01",
+      "widget": "quiz",
+      "date": "2026-12-01",
+      "feature": "student-times-assign",
+      "text": "When you assign, each student can have their own Opens and Closes time."
+    },
+    {
+      "id": "writing-student-times-2026-12-01",
+      "widget": "writing",
+      "date": "2026-12-01",
+      "feature": "student-times-assign",
+      "text": "When you assign, each student can have their own Opens and Closes time."
+    },
+    {
+      "id": "flashcards-student-times-2026-12-01",
+      "widget": "flashcards",
+      "date": "2026-12-01",
+      "feature": "student-times-assign",
+      "text": "When you assign, each student can have their own Opens and Closes time."
+    },
+    {
+      "id": "guided-learning-student-times-2026-12-01",
+      "widget": "guided-learning",
+      "date": "2026-12-01",
+      "feature": "student-times-assign",
+      "text": "When you assign, each student can have their own Opens and Closes time."
+    },
+    {
+      "id": "miniApp-student-times-2026-12-01",
+      "widget": "miniApp",
+      "date": "2026-12-01",
+      "feature": "student-times-assign",
+      "text": "When you assign, each student can have their own Opens and Closes time."
+    },
+    {
+      "id": "quiz-rubric-total-points-2026-12-01",
+      "widget": "quiz",
+      "date": "2026-12-01",
+      "feature": "rubric-score-scaling",
+      "text": "A rubric can have Total points. Rubric scores then convert to points out of that total."
+    },
+    {
+      "id": "writing-rubric-total-points-2026-12-01",
+      "widget": "writing",
+      "date": "2026-12-01",
+      "feature": "rubric-score-scaling",
+      "text": "A rubric can have Total points. Rubric scores then convert to points out of that total."
+    },
+    {
+      "id": "projects-rubric-total-points-2026-12-01",
+      "widget": "projects",
+      "date": "2026-12-01",
+      "feature": "rubric-score-scaling",
+      "text": "A rubric can have Total points. Rubric scores then convert to points out of that total."
+    },
+    {
       "id": "quiz-random-numbers-2026-12-01",
       "widget": "quiz",
       "date": "2026-12-01",
