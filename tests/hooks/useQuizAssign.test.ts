@@ -60,7 +60,7 @@ vi.mock('@/hooks/quizAssign/builders', () => ({
   })),
   buildAssignQuizRef: vi.fn(() => ({ ref: true })),
   buildAssignSettings: vi.fn(() => ({ settings: true })),
-  buildAssignCreateOptions: vi.fn(() => ({ options: true })),
+  buildAssignCreateOptions: vi.fn(() => ({ initialStatus: 'paused' })),
   buildAssignTargetsCall: vi.fn(() => null),
   buildAssignedWidgetConfig: vi.fn(() => ({ assigned: true })),
   saveAssignFinalScore: vi.fn(),
@@ -222,14 +222,17 @@ describe('useQuizAssign', () => {
     expect(createAssignment).toHaveBeenCalledWith(
       { ref: true },
       { settings: true },
-      { options: true }
+      { initialStatus: 'paused' }
     );
     expect(updateWidget).toHaveBeenCalledWith(
       'w1',
       { config: { assigned: true } },
       { pickItem: true }
     );
-    expect(addToast).toHaveBeenCalledWith('Assignment created.', 'success');
+    expect(addToast).toHaveBeenCalledWith(
+      'Assignment created. Press Play when you\u2019re ready to start.',
+      'success'
+    );
     expect(saveLastAssignSettings).not.toHaveBeenCalled();
   });
 

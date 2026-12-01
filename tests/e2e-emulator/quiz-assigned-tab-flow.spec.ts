@@ -56,7 +56,7 @@ test('a teacher runs a quiz class by class from the Assigned tab', async ({
     await expect(stepper).toBeHidden();
     await expectToast(
       page,
-      'Student link copied — press Play when you’re ready to start.'
+      'Student link copied. Start each class when you’re ready.'
     );
     await expect(
       library.getByRole('tab', { name: 'Assigned' })
