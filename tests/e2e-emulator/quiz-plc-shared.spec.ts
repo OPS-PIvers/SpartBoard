@@ -257,10 +257,7 @@ test('a teacher stops sharing a PLC-linked assignment', async ({ page }) => {
     await stepper.getByRole('checkbox', { name: /Period 1/ }).check();
     await stepper.getByRole('button', { name: 'Assign', exact: true }).click();
     await expect(stepper).toBeHidden();
-    await expectToast(
-      page,
-      'Student link copied — press Play when you’re ready to start.'
-    );
+    await expectToast(page, 'Student link copied. Students can join now.');
     await expect(row.getByText('Live', { exact: true })).toBeVisible();
     expect(await rowMenuItems(page, library)).toEqual(ROW_MENU);
     await expect(
@@ -400,10 +397,7 @@ const assignTo = async (
   await stepper.getByRole('checkbox', { name: /Period 1/ }).check();
   await stepper.getByRole('button', { name: 'Assign', exact: true }).click();
   await expect(stepper).toBeHidden();
-  await expectToast(
-    page,
-    'Student link copied — press Play when you’re ready to start.'
-  );
+  await expectToast(page, 'Student link copied. Students can join now.');
   await expect(
     library.getByRole('tabpanel').getByText('Live', { exact: true })
   ).toBeVisible();

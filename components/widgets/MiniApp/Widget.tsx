@@ -1,4 +1,5 @@
 import { copyText } from '@/utils/copyText';
+import { canShowJoinCode } from '@/utils/anonymousJoin';
 import { copyLinkWithToast } from '@/hooks/useCopyShortLink';
 import { useConnectionsEnabled } from '@/hooks/useConnectionsEnabled';
 import React, {
@@ -475,6 +476,7 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
   } = useDashboard();
   const assignPeriodCtx = useAssignPeriodAccess(updateRoster);
   const { user, getAssignmentMode, canAccessFeature } = useAuth();
+  const joinCodeAllowed = canShowJoinCode(useAuth());
   const connectionsOn = useConnectionsEnabled();
   const assignmentMode: AssignmentMode = getAssignmentMode('miniApp');
   // View-only shares a link with no classes, so it keeps its own dialog (D20).
@@ -888,18 +890,17 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
         );
       }
       setCreatedSessionId(sessionId);
+      if (assignmentMode !== 'view-only' && !joinCodeAllowed) {
+        addToast('Assignment created.', 'success');
+        return;
+      }
       const url = `${window.location.origin}/miniapp/${sessionId}`;
-      const successCopy =
-        assignmentMode === 'view-only'
-          ? 'Share link copied to clipboard!'
-          : 'Assignment link copied to clipboard!';
-      const fallbackCopy =
-        assignmentMode === 'view-only'
-          ? `Share link created! URL: ${url}`
-          : `Assignment created! URL: ${url}`;
+      const viewOnly = assignmentMode === 'view-only';
       await copyLinkWithToast(url, addToast, {
-        success: successCopy,
-        failure: fallbackCopy,
+        success: viewOnly ? 'Share link copied.' : 'Student link copied.',
+        failure: viewOnly
+          ? `Share link created. Link: ${url}`
+          : `Assignment created. Student link: ${url}`,
         failureType: 'info',
       });
     } catch (err) {

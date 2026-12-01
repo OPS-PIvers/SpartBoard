@@ -5,6 +5,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { canShowJoinCode } from '@/utils/anonymousJoin';
 import { copyLinkWithToast } from '@/hooks/useCopyShortLink';
 import { useClaudeReview } from '@/hooks/useClaudeReview';
 import { Layers, LogIn } from 'lucide-react';
@@ -177,6 +178,7 @@ export const FlashcardsWidget: React.FC<{ widget: WidgetData }> = ({
     appSettings,
     updateAppSettings,
   } = useAuth();
+  const joinCodeAllowed = canShowJoinCode(useAuth());
   const claudeReview = useClaudeReview('flashcard_sets');
   const { addToast, updateWidget, rosters, updateRoster } = useDashboard();
   const assignPeriodCtx = useAssignPeriodAccess(updateRoster);
@@ -575,11 +577,15 @@ export const FlashcardsWidget: React.FC<{ widget: WidgetData }> = ({
       setAssigningSet(null);
 
       const url = flashcardAssignmentUrl(sessionId, input.audience);
-      await copyLinkWithToast(url, addToast, {
-        success: `“${set.title}” assigned. Link copied to clipboard.`,
-        failure: `“${set.title}” assigned.`,
-        failureType: 'success',
-      });
+      if (input.audience !== 'staff' && !joinCodeAllowed) {
+        addToast(`“${set.title}” assigned.`, 'success');
+      } else {
+        await copyLinkWithToast(url, addToast, {
+          success: `“${set.title}” assigned. ${input.audience === 'staff' ? 'Link' : 'Student link'} copied.`,
+          failure: `“${set.title}” assigned.`,
+          failureType: 'success',
+        });
+      }
       if (
         sharePlc &&
         !(await plcSharing.shareNewAssignmentResults(

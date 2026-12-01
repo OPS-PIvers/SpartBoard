@@ -60,7 +60,7 @@ vi.mock('@/hooks/quizAssign/builders', () => ({
   })),
   buildAssignQuizRef: vi.fn(() => ({ ref: true })),
   buildAssignSettings: vi.fn(() => ({ settings: true })),
-  buildAssignCreateOptions: vi.fn(() => ({ options: true })),
+  buildAssignCreateOptions: vi.fn(() => ({ initialStatus: 'paused' })),
   buildAssignTargetsCall: vi.fn(() => null),
   buildAssignedWidgetConfig: vi.fn(() => ({ assigned: true })),
   saveAssignFinalScore: vi.fn(),
@@ -153,6 +153,7 @@ describe('useQuizAssign', () => {
         addToast,
         updateWidget,
         canAccessFeature: () => false,
+        joinCodeAllowed: false,
         quizAssignmentMode: 'submissions',
         kindTag: { widgetKind: 'quiz' },
         assessmentAssign: false,
@@ -222,14 +223,17 @@ describe('useQuizAssign', () => {
     expect(createAssignment).toHaveBeenCalledWith(
       { ref: true },
       { settings: true },
-      { options: true }
+      { initialStatus: 'paused' }
     );
     expect(updateWidget).toHaveBeenCalledWith(
       'w1',
       { config: { assigned: true } },
       { pickItem: true }
     );
-    expect(addToast).toHaveBeenCalledWith('Assignment created.', 'success');
+    expect(addToast).toHaveBeenCalledWith(
+      'Assignment created. Press Play when you\u2019re ready to start.',
+      'success'
+    );
     expect(saveLastAssignSettings).not.toHaveBeenCalled();
   });
 
@@ -257,6 +261,26 @@ describe('useQuizAssign', () => {
     expect(writeText).toHaveBeenCalledWith(
       `${window.location.origin}/quiz?code=ABC123`
     );
+  });
+
+  it('copies the student link when join codes are allowed', async () => {
+    await assign(render({ joinCodeAllowed: true }).onAssign);
+    expect(writeText).toHaveBeenCalledWith(
+      `${window.location.origin}/quiz?code=ABC123`
+    );
+    await vi.waitFor(() =>
+      expect(addToast).toHaveBeenCalledWith(
+        'Student link copied. Press Play when you\u2019re ready to start.',
+        'success'
+      )
+    );
+  });
+
+  it('copies no link when join codes are not allowed for the teacher', async () => {
+    await assign(
+      render({ canAccessFeature: () => true, joinCodeAllowed: false }).onAssign
+    );
+    expect(writeText).not.toHaveBeenCalled();
   });
 
   it('rejects when the quiz cannot load', async () => {

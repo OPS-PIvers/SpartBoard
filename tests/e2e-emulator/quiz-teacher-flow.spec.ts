@@ -42,10 +42,7 @@ test('a teacher assigns, runs, ends, reopens and deletes a quiz', async ({
     await stepper.getByRole('checkbox', { name: /Period 1/ }).check();
     await stepper.getByRole('button', { name: 'Assign', exact: true }).click();
     await expect(stepper).toBeHidden();
-    await expectToast(
-      page,
-      'Student link copied — press Play when you’re ready to start.'
-    );
+    await expectToast(page, 'Student link copied. Students can join now.');
     await expect(
       library.getByRole('tab', { name: 'In Progress' })
     ).toHaveAttribute('aria-selected', 'true');
@@ -224,7 +221,7 @@ test('a teacher assigns a quiz with no class', async ({ page }) => {
   await expect(stepper).toBeHidden();
   await expectToast(
     page,
-    'Student link copied — press Play when you’re ready to start.'
+    'Student link copied. Press Play when you’re ready to start.'
   );
   await expect(row.getByText(QUIZ)).toBeVisible();
   await expect(row.getByText('No classes')).toBeVisible();

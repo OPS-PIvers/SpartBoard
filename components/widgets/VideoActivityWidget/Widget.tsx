@@ -5,6 +5,7 @@
  * as a sibling of the Manager library view.
  */
 
+import { canShowJoinCode } from '@/utils/anonymousJoin';
 import { copyLinkWithToast } from '@/hooks/useCopyShortLink';
 import React, {
   useState,
@@ -181,6 +182,7 @@ const TeacherVideoActivityWidget: React.FC<{
     getAssignmentMode,
     appSettings,
   } = useAuth();
+  const joinCodeAllowed = canShowJoinCode(useAuth());
   const viewAsDrive = useViewAsDriveStatus();
   const gradebookOn = canAccessFeature('gradebook');
   const claudeReview = useClaudeReview('video_activities');
@@ -1201,17 +1203,17 @@ const TeacherVideoActivityWidget: React.FC<{
 
           const url = `${window.location.origin}/activity/${encodeURIComponent(sessionId)}`;
           const isViewOnly = vaAssignmentMode === 'view-only';
-          if (!isViewOnly && !canAccessFeature('anonymous-join')) {
+          if (!isViewOnly && !joinCodeAllowed) {
             addToast('Assignment created.', 'success');
             return sessionId;
           }
           await copyUrlToClipboard(url, addToast, {
             successMessage: isViewOnly
-              ? 'Share link copied to clipboard!'
-              : 'Assignment link copied to clipboard!',
+              ? 'Share link copied.'
+              : 'Student link copied.',
             errorMessage: isViewOnly
-              ? 'Share link created, but it could not be copied.'
-              : 'Assignment created, but link could not be copied.',
+              ? 'Share link created. The link could not be copied.'
+              : 'Assignment created. The student link could not be copied.',
           });
           return sessionId;
         }}

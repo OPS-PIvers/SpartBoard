@@ -41,6 +41,7 @@ import {
   saveAssignFinalScore,
 } from '@/hooks/quizAssign/builders';
 import { resolveQuizPlcLinkageForAssign } from '@/hooks/quizAssign/plcLinkage';
+import { assignCreatedToast } from '@/hooks/quizAssign/assignToast';
 import { quizAssignBlocker } from '@/utils/activityCompleteness';
 import { toAssessmentBehavior } from '@/utils/quizBehavior';
 import {
@@ -86,6 +87,8 @@ interface UseQuizAssignArgs {
   addToast: DashboardContextValue['addToast'];
   updateWidget: DashboardContextValue['updateWidget'];
   canAccessFeature: AuthContextType['canAccessFeature'];
+  /** The teacher may share join codes, so a student link is copied. */
+  joinCodeAllowed: boolean;
   quizAssignmentMode: ReturnType<AuthContextType['getAssignmentMode']>;
   kindTag: { widgetKind: QuizWidgetKind };
   /** Quiz assigns in Assessment Mode and saves last-used rules; Review does neither. */
@@ -136,6 +139,7 @@ export const useQuizAssign = ({
   addToast,
   updateWidget,
   canAccessFeature,
+  joinCodeAllowed,
   quizAssignmentMode,
   kindTag,
   assessmentAssign,
@@ -443,8 +447,31 @@ export const useQuizAssign = ({
       ? undefined
       : await freezeForAssign({ ...data, questions: assignQuestions });
 
+    const assignNow = Date.now();
     let assignmentSaved = false;
     try {
+      const createOptions = buildAssignCreateOptions({
+        widgetKind: kindTag.widgetKind,
+        assignmentMode: quizAssignmentMode,
+        mode,
+        now: assignNow,
+        stepper,
+        rosters,
+        rosterIds,
+        derived,
+        periodGate,
+        sessionPeriodAccess,
+        resolvedTargeting,
+        dueAt,
+        dueAtByRosterId,
+        sessionBankSlots,
+        paperWritten,
+        plcLinkage,
+        plcPoolSyncGroupId,
+        plcTemplateSyncGroupId,
+        districtCopy: isDistrictCopy(meta),
+        translationIndex,
+      });
       const { id: assignmentId, code } = await createAssignment(
         buildAssignQuizRef({
           meta,
@@ -464,28 +491,7 @@ export const useQuizAssign = ({
           resolvedDriveFileId,
           frozenDriveFileId,
         }),
-        buildAssignCreateOptions({
-          widgetKind: kindTag.widgetKind,
-          assignmentMode: quizAssignmentMode,
-          mode,
-          now: Date.now(),
-          stepper,
-          rosters,
-          rosterIds,
-          derived,
-          periodGate,
-          sessionPeriodAccess,
-          resolvedTargeting,
-          dueAt,
-          dueAtByRosterId,
-          sessionBankSlots,
-          paperWritten,
-          plcLinkage,
-          plcPoolSyncGroupId,
-          plcTemplateSyncGroupId,
-          districtCopy: isDistrictCopy(meta),
-          translationIndex,
-        })
+        createOptions
       );
       assignmentSaved = true;
       printWritten?.();
@@ -572,31 +578,25 @@ export const useQuizAssign = ({
         { pickItem: true }
       );
       const url = `${window.location.origin}/quiz?code=${code}`;
-      if (
-        quizAssignmentMode !== 'view-only' &&
-        !canAccessFeature('anonymous-join')
-      ) {
-        addToast('Assignment created.', 'success');
+      const start = {
+        initialStatus: createOptions.initialStatus,
+        periodAccess: createOptions.periodAccess,
+        openAt: resolvedTargeting.openAt,
+      };
+      const toastFor = (link: 'copied' | 'failed' | 'none') =>
+        addToast(
+          assignCreatedToast(start, link, assignNow),
+          link === 'failed' ? 'info' : 'success'
+        );
+      if (quizAssignmentMode !== 'view-only' && !joinCodeAllowed) {
+        toastFor('none');
       } else if (typeof navigator !== 'undefined' && navigator.clipboard) {
         void navigator.clipboard
           .writeText(url)
-          .then(() =>
-            addToast(
-              'Student link copied — press Play when you\u2019re ready to start.',
-              'success'
-            )
-          )
-          .catch(() =>
-            addToast(
-              'Assignment created (paused), but link could not be copied.',
-              'info'
-            )
-          );
+          .then(() => toastFor('copied'))
+          .catch(() => toastFor('failed'));
       } else {
-        addToast(
-          'Assignment created (paused), but link could not be copied.',
-          'info'
-        );
+        toastFor('failed');
       }
     } catch (err) {
       // Drop the written-sheet batch when its assignment never saved.
