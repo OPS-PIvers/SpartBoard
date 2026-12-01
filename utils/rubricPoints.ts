@@ -14,6 +14,47 @@ export const rubricMaxPoints = (rubric: Rubric): number =>
     0
   );
 
+/** Reads a stored rubric snapshot tolerantly, as `paperRubricOf` in functions/src/paperRubricPlan.ts does; null when malformed or empty. */
+export function paperRubricOf(raw: unknown): Rubric | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const criteria = (raw as { criteria?: unknown }).criteria;
+  if (!Array.isArray(criteria) || criteria.length === 0) return null;
+  const out: RubricCriterion[] = [];
+  for (const c of criteria) {
+    if (!c || typeof c !== 'object') return null;
+    const { id, name, description, levels, guide } = c as Record<
+      string,
+      unknown
+    >;
+    if (typeof id !== 'string' || !Array.isArray(levels) || levels.length === 0)
+      return null;
+    const parsed: RubricLevel[] = [];
+    for (const l of levels) {
+      if (!l || typeof l !== 'object') return null;
+      const r = l as Record<string, unknown>;
+      if (typeof r.id !== 'string' || typeof r.points !== 'number') return null;
+      parsed.push({
+        id: r.id,
+        label: typeof r.label === 'string' ? r.label : '',
+        points: r.points,
+        ...(typeof r.description === 'string'
+          ? { description: r.description }
+          : {}),
+      });
+    }
+    out.push({
+      id,
+      name: typeof name === 'string' ? name : '',
+      ...(typeof description === 'string' ? { description } : {}),
+      levels: parsed,
+      ...(guide !== undefined
+        ? { guide: guide as RubricCriterion['guide'] }
+        : {}),
+    });
+  }
+  return { ...(raw as Rubric), criteria: out };
+}
+
 /** Running total of selected criterion levels; non-finite points count as 0. */
 export const sumRubricScorePoints = (
   scores: WrittenAnswerRubricScore[] | undefined

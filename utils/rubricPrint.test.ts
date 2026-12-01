@@ -130,3 +130,19 @@ describe('printRubric', () => {
     ).toThrow(/pop-ups/);
   });
 });
+
+describe('untrusted rubric data', () => {
+  it('prints string points as text, never markup', () => {
+    const evil = '<img src=x onerror=alert(1)>' as unknown as number;
+    const shared = rubric([[lv('Low', evil), lv('High', 3)]]);
+    const split = rubric([
+      [lv('Low', evil), lv('High', 3)],
+      [lv('Low', 1), lv('High', 3)],
+    ]);
+    for (const r of [shared, split]) {
+      const { body } = buildRubricPrintDocument(r, 'low-first');
+      expect(body).not.toContain('<img');
+      expect(body).toContain('&lt;img src=x onerror=alert(1)&gt;');
+    }
+  });
+});

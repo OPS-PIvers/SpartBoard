@@ -678,4 +678,42 @@ describe('client/server parity for rubric pages', () => {
       expect(client.rubrics).toHaveLength(rubricPages ? 1 : 0);
     }
   });
+
+  it('agrees that a malformed rubric snapshot prints no rubric page', () => {
+    const good = RUBRICS['four levels'];
+    const level = good.criteria[0].levels[0];
+    const bad = [
+      {
+        criteria: [
+          { ...good.criteria[0], levels: [{ ...level, points: '<b>4</b>' }] },
+        ],
+      },
+      { criteria: [{ ...good.criteria[0], id: 7 }] },
+      { criteria: [{ ...good.criteria[0], levels: [{ ...level, id: null }] }] },
+      { criteria: [{ ...good.criteria[0], levels: [] }] },
+      { criteria: ['x'] },
+    ];
+    for (const snapshot of bad) {
+      const questions = [
+        {
+          ...question('f1', '', [], 'free-response'),
+          points: 8,
+          rubricSnapshot: snapshot,
+        },
+      ] as unknown as QuizQuestion[];
+      const quiz = {
+        id: 'q',
+        title: 'T',
+        questions,
+        createdAt: 0,
+        updatedAt: 0,
+      } as QuizData;
+      const options = { written: true, scoreBubbles: true, rubricPages: true };
+      const client = clientAnalyze(quiz, options);
+      const server = serverAnalyze(questions, options);
+      expect(client.rubrics).toHaveLength(0);
+      expect(server.rubrics).toHaveLength(0);
+      expect(server.entries).toEqual(client.entries);
+    }
+  });
 });

@@ -16,7 +16,8 @@ import {
   setPlcContentDoc,
   updatePlcContentDoc,
 } from '@/utils/plcContentWrites';
-import type { PlcRubricEntry, Rubric, RubricCriterion } from '@/types';
+import type { PlcRubricEntry, Rubric } from '@/types';
+import { parseRubricCriteria } from '@/utils/rubricParse';
 import {
   isLivePlcLibraryEntry,
   usePlcLibraryEntries,
@@ -56,70 +57,11 @@ interface UsePlcRubricsResult {
   restoreRubricInPlc: (rubricId: string) => Promise<void>;
 }
 
-function parseLevels(raw: unknown): RubricCriterion['levels'] | null {
-  if (!Array.isArray(raw)) return null;
-  const levels: RubricCriterion['levels'] = [];
-  for (const l of raw) {
-    if (!l || typeof l !== 'object') return null;
-    const rec = l as Record<string, unknown>;
-    if (
-      typeof rec.id !== 'string' ||
-      typeof rec.label !== 'string' ||
-      typeof rec.points !== 'number'
-    ) {
-      return null;
-    }
-    levels.push({
-      id: rec.id,
-      label: rec.label,
-      points: rec.points,
-      ...(typeof rec.description === 'string'
-        ? { description: rec.description }
-        : {}),
-    });
-  }
-  return levels;
-}
-
-function parseCriteria(raw: unknown): RubricCriterion[] | null {
-  if (!Array.isArray(raw)) return null;
-  const criteria: RubricCriterion[] = [];
-  for (const c of raw) {
-    if (!c || typeof c !== 'object') return null;
-    const rec = c as Record<string, unknown>;
-    const levels = parseLevels(rec.levels);
-    if (typeof rec.id !== 'string' || typeof rec.name !== 'string' || !levels) {
-      return null;
-    }
-    const guide = rec.guide as { examples?: unknown } | null | undefined;
-    criteria.push({
-      id: rec.id,
-      name: rec.name,
-      levels,
-      ...(typeof rec.description === 'string'
-        ? { description: rec.description }
-        : {}),
-      ...(guide && typeof guide === 'object'
-        ? {
-            guide: {
-              examples: Array.isArray(guide.examples)
-                ? guide.examples.filter(
-                    (e): e is string => typeof e === 'string'
-                  )
-                : [],
-            },
-          }
-        : {}),
-    });
-  }
-  return criteria;
-}
-
 export function parsePlcRubricEntry(
   id: string,
   data: Record<string, unknown>
 ): PlcRubricEntry | null {
-  const criteria = parseCriteria(data.criteria);
+  const criteria = parseRubricCriteria(data.criteria);
   if (
     typeof data.title !== 'string' ||
     !criteria ||
