@@ -8,6 +8,13 @@ import {
   OrderingAnswerEditor,
 } from './MatchingOrderingEditor';
 
+vi.mock('@/hooks/useGooglePicker', () => ({
+  useGooglePicker: () => ({ openPicker: vi.fn(), isConnected: true }),
+}));
+vi.mock('@/hooks/useGoogleDrive', () => ({
+  useGoogleDrive: () => ({ getDriveFileAsBlob: vi.fn() }),
+}));
+
 const URL_A = 'https://lh3.googleusercontent.com/d/a';
 const URL_B = 'https://lh3.googleusercontent.com/d/b';
 const png = new File(['x'], 'shot.png', { type: 'image/png' });
@@ -386,12 +393,9 @@ describe('OrderingAnswerEditor pasting', () => {
       />
     );
     fireEvent.click(screen.getByRole('button', { name: 'Add Row' }));
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Add image to item 3' })
-    );
-    const input = document.querySelector(
-      'input[type="file"]'
-    ) as HTMLInputElement;
+    const open = screen.getByRole('button', { name: 'Add image to item 3' });
+    fireEvent.click(open);
+    const input = open.previousElementSibling as HTMLInputElement;
     fireEvent.change(input, { target: { files: [png] } });
     await flush();
     const [answer, images, imageOnly] = (onChange.mock.lastCall ??

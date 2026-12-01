@@ -12240,8 +12240,6 @@ export type GlobalFeature =
   | 'server-turn-in'
   /** Embed: a Reload button on the floating toolbar that reloads just the embedded page. */
   | 'embed-reload'
-  /** One shared image picker everywhere an image is added: upload, paste, drop, Google Drive or an image link. */
-  | 'unified-image-picker'
   /** Annotation Select tool lets clicks that miss ink reach the widgets beneath (docs/plans/shipped/ANNOTATION_OVERLAY_PR3.md). */
   | 'annotation-click-through'
   /** Mini App results: helper, server grading, attempts and results table (docs/plans/shipped/MINI_APP_RESULTS.md). */

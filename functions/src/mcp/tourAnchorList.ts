@@ -28384,25 +28384,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "widget-settings.stations.replace-image",
-    "label": "Replace image button of a station in Stations settings",
-    "scope": "field",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "widgets.stations.settings",
-        "kind": "settings-drawer",
-        "widget_type": "stations",
-        "path": [
-          "widget.settings-opener"
-        ],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
     "id": "widget-settings.stations.remove-image",
     "label": "Remove image button of a station in Stations settings",
     "scope": "field",
@@ -45485,49 +45466,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "admin.backgrounds.drive-picker-close",
-    "label": "Close button in the Google Drive picker",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "admin.backgrounds",
-        "kind": "panel",
-        "path": [
-          "sidebar.admin-settings",
-          "admin.settings.tab:admin#backgrounds",
-          "admin.backgrounds.google-drive"
-        ],
-        "reveal": "admin.backgrounds.google-drive",
-        "needs": [
-          "admin"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "admin.backgrounds.drive-picker-file",
-    "label": "Image option in the Google Drive picker",
-    "scope": "field",
-    "panel": true,
-    "persists": true,
-    "routes": [
-      {
-        "surface": "admin.backgrounds",
-        "kind": "panel",
-        "path": [
-          "sidebar.admin-settings",
-          "admin.settings.tab:admin#backgrounds",
-          "admin.backgrounds.google-drive"
-        ],
-        "reveal": "admin.backgrounds.google-drive",
-        "needs": [
-          "admin"
-        ]
-      }
-    ]
-  },
-  {
     "id": "admin.backgrounds.featured-toggle",
     "label": "Featured star button on a background",
     "scope": "field",
@@ -45937,26 +45875,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "admin.backgrounds.upload",
     "label": "Upload new button in Backgrounds",
-    "scope": "board",
-    "panel": true,
-    "persists": true,
-    "routes": [
-      {
-        "surface": "admin.backgrounds",
-        "kind": "panel",
-        "path": [
-          "sidebar.admin-settings",
-          "admin.settings.tab:admin#backgrounds"
-        ],
-        "needs": [
-          "admin"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "admin.backgrounds.upload-input",
-    "label": "File upload input in Backgrounds",
     "scope": "board",
     "panel": true,
     "persists": true,
@@ -70625,8 +70543,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "scope": "field",
     "panel": true,
     "keys": [
-      "url#new",
-      "url#replace"
+      "url#new"
     ],
     "routes": [
       {

@@ -1,12 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  Upload,
-  Loader2,
-  X,
-  GripVertical,
-  Trash2,
-  AlertTriangle,
-} from 'lucide-react';
+import { Loader2, X, GripVertical, Trash2, AlertTriangle } from 'lucide-react';
 import {
   DndContext,
   closestCenter,
@@ -34,10 +27,7 @@ import {
 import { useStorage, type GuidedLearningMediaHome } from '@/hooks/useStorage';
 import { useAuth } from '@/context/useAuth';
 import { DriveFileAttachment } from '@/components/common/DriveFileAttachment';
-import {
-  DriveImagePicker,
-  PickedDriveImage,
-} from '@/components/common/DriveImagePicker';
+import {} from '@/components/common/DriveImagePicker';
 import { blobToBase64 } from '@/utils/fileEncoding';
 import { prepareImageForUpload } from '@/utils/guidedLearningMedia';
 import { Z_INDEX } from '@/config/zIndex';
@@ -197,7 +187,6 @@ export const GuidedLearningAIGenerator: React.FC<Props> = ({
 }) => {
   const outward = useViewAsOutward();
   const { user, canAccessFeature } = useAuth();
-  const unifiedPicker = canAccessFeature('unified-image-picker');
   const { uploading, uploadGuidedLearningImage } = useStorage();
   const [images, setImages] = useState<GeneratorImage[]>([]);
   const [prompt, setPrompt] = useState('');
@@ -206,12 +195,11 @@ export const GuidedLearningAIGenerator: React.FC<Props> = ({
   const [error, setError] = useState('');
   const [fileContext, setFileContext] = useState<string | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
   // Focus starts inside so Ctrl+V reaches this dialog's image picker.
   useEffect(() => {
-    if (unifiedPicker) overlayRef.current?.focus();
-  }, [unifiedPicker]);
+    overlayRef.current?.focus();
+  }, []);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -289,12 +277,6 @@ export const GuidedLearningAIGenerator: React.FC<Props> = ({
     [user, uploadGuidedLearningImage, images.length, mediaHome]
   );
 
-  const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files ?? []);
-    e.target.value = '';
-    if (files.length > 0) void addFiles(files);
-  };
-
   const takeImages = useCallback(
     async (files: File[]) => {
       await addFiles(files);
@@ -302,29 +284,6 @@ export const GuidedLearningAIGenerator: React.FC<Props> = ({
     },
     [addFiles]
   );
-
-  // Window-level paste listener — an onPaste on the overlay <div> only fires
-  // when focus happens to be inside a child input, so it made Ctrl+V unreliable.
-  useEffect(() => {
-    if (unifiedPicker) return;
-    const onPaste = (e: ClipboardEvent) => {
-      const items = e.clipboardData?.items;
-      if (!items) return;
-      const imageFiles: File[] = [];
-      for (const item of items) {
-        if (item.type.startsWith('image/')) {
-          const file = item.getAsFile();
-          if (file) imageFiles.push(file);
-        }
-      }
-      if (imageFiles.length > 0) {
-        e.preventDefault();
-        void addFiles(imageFiles);
-      }
-    };
-    window.addEventListener('paste', onPaste);
-    return () => window.removeEventListener('paste', onPaste);
-  }, [addFiles, unifiedPicker]);
 
   const handleDrop = useCallback(
     (e: React.DragEvent<HTMLDivElement>) => {
@@ -338,35 +297,6 @@ export const GuidedLearningAIGenerator: React.FC<Props> = ({
     },
     [addFiles]
   );
-
-  // A Drive pick becomes a slide, so it gets the slide marker that lets a set delete it later.
-  const uploadDriveSlide = useCallback(
-    async (file: File): Promise<string> => {
-      if (!user) throw new Error('Sign in to add an image.');
-      const { url } = await uploadGuidedLearningImage(
-        user.uid,
-        file,
-        file.name.replace(/[^\w.-]+/g, '_'),
-        mediaHome
-      );
-      return url;
-    },
-    [user, uploadGuidedLearningImage, mediaHome]
-  );
-
-  const handleDriveImageAdded = useCallback((picked: PickedDriveImage) => {
-    setImages((prev) => [
-      ...prev,
-      {
-        id: crypto.randomUUID(),
-        url: picked.url,
-        base64: picked.base64,
-        mimeType: picked.mimeType,
-        fileName: picked.fileName,
-        caption: '',
-      },
-    ]);
-  }, []);
 
   const handleCaptionChange = useCallback((id: string, caption: string) => {
     setImages((prev) =>
@@ -474,70 +404,16 @@ export const GuidedLearningAIGenerator: React.FC<Props> = ({
         style={{ gap: 'min(12px, 3cqmin)' }}
       >
         <div className="flex flex-col" style={{ gap: 'min(8px, 2cqmin)' }}>
-          {unifiedPicker ? (
-            <ImagePicker
-              takeFiles={takeImages}
-              multiple
-              maxBytes={MAX_FILE_BYTES}
-              disabled={busy}
-              tourScope={{ type: 'guided-learning', field: 'ai-images' }}
-              tourOverrides={{ upload: tourAttr('gl-ai.add-images') }}
-            />
-          ) : (
-            <>
-              <button
-                type="button"
-                {...tourAttr('gl-ai.add-images')}
-                onClick={() => fileRef.current?.click()}
-                disabled={busy}
-                className="w-full border-2 border-dashed border-slate-300 rounded-xl text-center hover:border-brand-blue-light hover:bg-slate-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                style={{ padding: 'min(20px, 5cqmin) 0' }}
-              >
-                <Upload
-                  className="text-slate-400 mx-auto"
-                  style={{
-                    width: 'min(24px, 6cqmin)',
-                    height: 'min(24px, 6cqmin)',
-                    marginBottom: 'min(4px, 1cqmin)',
-                  }}
-                />
-                <span
-                  className="text-slate-700 font-medium block"
-                  style={{ fontSize: 'min(11px, 4cqmin)' }}
-                >
-                  Upload, drop or paste images
-                </span>
-                <span
-                  className="text-slate-400 block"
-                  style={{
-                    fontSize: 'min(11px, 4cqmin)',
-                    marginTop: 'min(2px, 0.5cqmin)',
-                  }}
-                >
-                  PNG, JPG or WebP
-                </span>
-              </button>
-              {/* no-tour-anchor: hidden file input opened by its visible upload button */}
-              <input
-                ref={fileRef}
-                type="file"
-                accept="image/*"
-                multiple
-                className="hidden"
-                onChange={handleFileInput}
-              />
-            </>
-          )}
+          <ImagePicker
+            takeFiles={takeImages}
+            multiple
+            maxBytes={MAX_FILE_BYTES}
+            disabled={busy}
+            tourScope={{ type: 'guided-learning', field: 'ai-images' }}
+            tourOverrides={{ upload: tourAttr('gl-ai.add-images') }}
+          />
 
           <div className="flex flex-wrap" style={{ gap: 'min(8px, 2cqmin)' }}>
-            {!unifiedPicker && (
-              <DriveImagePicker
-                onImageAdded={handleDriveImageAdded}
-                disabled={busy}
-                label="Add image from Drive"
-                upload={uploadDriveSlide}
-              />
-            )}
             {canAccessFeature('ai-file-context') && (
               <DriveFileAttachment
                 onFileContent={(content, name) => {

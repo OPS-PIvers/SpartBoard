@@ -29,6 +29,8 @@ const FEATURE_PREFIX = 'feature:';
 
 /** Retired flags are on for everyone; saved tours may still name them. Add each id you retire. */
 export const RETIRED_TOUR_FEATURES: readonly string[] = [
+  'blooms-ai',
+  'unified-image-picker',
   'claude-picture-uploads',
   'classlink-clean-names',
   'va-student-tab-rules',

@@ -69,7 +69,6 @@ import {
   Users,
   UserCheck,
   CopyX,
-  ImagePlus,
 } from 'lucide-react';
 import type {
   AccessLevel,
@@ -1935,17 +1934,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: ClipboardCheck,
     description:
       'A Quiz, Video Activity or Guided Learning activity is submitted when it ends.',
-    stage: 'preview',
-    afterLaunch: 'retire',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  'unified-image-picker': {
-    label: 'One image picker',
-    icon: ImagePlus,
-    description:
-      'Upload, paste, drop, Google Drive or an image link wherever an image is added.',
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',

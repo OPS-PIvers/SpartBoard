@@ -50,7 +50,6 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'google-tasks-sync',
   'plc-goal-coach',
   'embed-reload',
-  'unified-image-picker',
   'annotation-click-through',
   'mini-app-results',
   'quiz-stimulus-quotes',
