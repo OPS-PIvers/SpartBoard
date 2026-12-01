@@ -3824,6 +3824,21 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'widget-settings.need-do-put-then.add-item': [
       'widgets.need-do-put-then.settings',
     ],
+    'widget-settings.need-do-put-then.section-title': [
+      'widgets.need-do-put-then.settings',
+    ],
+    'widget-settings.need-do-put-then.section-show-title': [
+      'widgets.need-do-put-then.settings',
+    ],
+    'widget-settings.need-do-put-then.section-color': [
+      'widgets.need-do-put-then.settings',
+    ],
+    'widget-settings.need-do-put-then.save-starting-items': [
+      'widgets.need-do-put-then.settings',
+    ],
+    'widget-settings.need-do-put-then.use-starting-items': [
+      'widgets.need-do-put-then.settings',
+    ],
     'random.group-size-down': ['widgets.random.face'],
     'random.group-size-up': ['widgets.random.face'],
     'random.group-size-mode': ['widgets.random.face'],

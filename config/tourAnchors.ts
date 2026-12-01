@@ -16709,6 +16709,32 @@ export const TOUR_ANCHORS = {
     perField: true,
     panel: true,
   },
+  'widget-settings.need-do-put-then.section-title': {
+    label: 'Column title box in Need Do Put Then settings, by column',
+    perField: true,
+    panel: true,
+  },
+  'widget-settings.need-do-put-then.section-show-title': {
+    label: 'Show title switch in Need Do Put Then settings, by column',
+    perField: true,
+    panel: true,
+  },
+  'widget-settings.need-do-put-then.section-color': {
+    label: 'Column color swatches in Need Do Put Then settings, by column',
+    perField: true,
+    panel: true,
+  },
+  'widget-settings.need-do-put-then.save-starting-items': {
+    label: 'Save as starting items button in Need Do Put Then settings',
+    perField: true,
+    panel: true,
+    persists: true,
+  },
+  'widget-settings.need-do-put-then.use-starting-items': {
+    label: 'Use starting items button in Need Do Put Then settings',
+    perField: true,
+    panel: true,
+  },
   'random.group-size-down': {
     label:
       'Minus button on a group-count stepper in Random Picker, by stepper (size, home, expert)',

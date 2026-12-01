@@ -226,6 +226,7 @@ import {
   addCarriesContent,
   cleanSavedSettingsDefault,
   readSavedSettingsDefault,
+  readStarterItems,
 } from '@/utils/widgetSettingsDefaults';
 import { getAdminBuildingConfig as getAdminBuildingConfigPure } from '@/utils/adminBuildingConfig';
 import { seedMaterialsConfig } from '@/utils/materialsPreferences';
@@ -7444,7 +7445,12 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
             readSavedSettingsDefault(savedWidgetPresets, type)
           )
         : undefined;
-      const layer = mine ? { ...building, ...mine } : building;
+      const starter =
+        withMyDefault && type === 'need-do-put-then'
+          ? readStarterItems(savedWidgetPresets)
+          : undefined;
+      const layer =
+        mine || starter ? { ...building, ...mine, ...starter } : building;
       return type === 'time-tool'
         ? fitTimeToolClock(withTimerStartSeconds(layer, timerStartSeconds))
         : layer;

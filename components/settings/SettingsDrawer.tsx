@@ -421,7 +421,11 @@ const SettingsDrawerComponent: React.FC<SettingsDrawerProps> = ({
     if (!settingsDefaults || !schema) return null;
     const keys = settingsDefaultKeys(
       widget.type,
-      schema.groups.flatMap((group) => group.fields.map((field) => field.key))
+      schema.groups.flatMap((group) =>
+        group.fields
+          .filter((field) => field.savesDefault?.(ctx) !== false)
+          .map((field) => field.key)
+      )
     );
     return computeSettingsDefaults(
       widget.type,
@@ -432,7 +436,7 @@ const SettingsDrawerComponent: React.FC<SettingsDrawerProps> = ({
       settingsDefaults.saved,
       settingsDefaults.budgetChars
     );
-  }, [config, schema, settingsDefaults, widget.type]);
+  }, [config, ctx, schema, settingsDefaults, widget.type]);
 
   let body: React.ReactNode;
   if (isFiltering) {

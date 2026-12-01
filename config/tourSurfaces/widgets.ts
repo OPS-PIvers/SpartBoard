@@ -326,6 +326,7 @@ export const SURFACES: TourSurfaceMap = {
     files: [
       'components/widgets/NeedDoPutThen/settingsFields.tsx',
       'components/widgets/NeedDoPutThen/redesign/MaterialsLinkField.tsx',
+      'components/widgets/NeedDoPutThen/redesign/settingsFields.tsx',
     ],
     opensWith: 'widget.settings-opener',
     parent: 'widgets.need-do-put-then.face',

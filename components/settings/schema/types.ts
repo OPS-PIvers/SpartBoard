@@ -49,6 +49,8 @@ export type FieldBase<K extends string> = {
   section?: string;
   visibleWhen?: (ctx: FieldCtx) => boolean;
   disabledWhen?: (ctx: FieldCtx) => boolean;
+  /** False keeps this field's key out of "Save as my default"; unset saves it. */
+  savesDefault?: (ctx: FieldCtx) => boolean;
   /** Derive a displayed value when an unset config key inherits from contextual defaults. */
   readValue?: (ctx: FieldCtx) => unknown;
   /** Expand one field edit into an atomic patch that may update sibling config keys. */
