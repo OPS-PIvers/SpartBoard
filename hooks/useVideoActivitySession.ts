@@ -45,7 +45,10 @@ import {
   targetsFromKey,
 } from '@/utils/sessionClassFilter';
 import { dropPinLoginFromOtherSession } from '@/utils/pinLoginScope';
-import { PAGE_PROTECTIONS_FEATURE } from '@/utils/pageProtections';
+import {
+  PAGE_PROTECTIONS_FEATURE,
+  SCHOOL_PROFILE_FEATURE,
+} from '@/utils/pageProtections';
 import { AuthContext } from '@/context/AuthContextValue';
 import {
   ANONYMOUS_JOIN_BLOCKED_MESSAGE,
@@ -251,6 +254,8 @@ export const useVideoActivitySessionTeacher =
       authContext?.canAccessFeature?.('tab-away-timer') === true;
     const pageProtectionsOn =
       authContext?.canAccessFeature?.(PAGE_PROTECTIONS_FEATURE) === true;
+    const schoolProfileOn =
+      authContext?.canAccessFeature?.(SCHOOL_PROFILE_FEATURE) === true;
     // Stamped so the student app and pinLoginV1 can honor the teacher's gate.
     const allowAnonymousJoin =
       authContext?.canAccessFeature?.('anonymous-join') !== false;
@@ -295,6 +300,7 @@ export const useVideoActivitySessionTeacher =
             tabAwayTimerOn,
             pageProtectionsOn,
             allowAnonymousJoin,
+            schoolProfileOn,
           },
           mode,
           sessionMode,
@@ -314,7 +320,7 @@ export const useVideoActivitySessionTeacher =
 
         return sessionId;
       },
-      [tabAwayTimerOn, pageProtectionsOn, allowAnonymousJoin]
+      [tabAwayTimerOn, pageProtectionsOn, allowAnonymousJoin, schoolProfileOn]
     );
 
     const subscribeToActivitySessions = useCallback(

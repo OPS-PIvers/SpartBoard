@@ -340,6 +340,7 @@ function parseStudentOverride(raw: unknown): StudentOverride | null {
   if (supports) override.supports = supports;
   if (typeof o.blockCopyPaste === 'boolean')
     override.blockCopyPaste = o.blockCopyPaste;
+  if (o.skipSchoolProfile === true) override.skipSchoolProfile = true;
   if (typeof o.openAt === 'number') override.openAt = o.openAt;
   if (typeof o.closeAt === 'number') override.closeAt = o.closeAt;
   // Shape only, mirroring the server sanitizer; membership is enforced downstream.

@@ -1499,6 +1499,7 @@ const QuizJoinFlow: React.FC<{
         blockPrint:
           protections.blockPrint && (working || screen.kind === 'game'),
         fullscreen: protections.fullscreen && working && !isViewOnly,
+        schoolProfile: protections.schoolProfile && working && !isViewOnly,
       }}
     />
   );

@@ -69161,6 +69161,12 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "override-row.any-browser",
+    "label": "Allow any browser switch in the override editor",
+    "scope": "board",
+    "panel": true
+  },
+  {
     "id": "override-row.spelling-help",
     "label": "Spelling help checkbox in the override editor",
     "scope": "board",

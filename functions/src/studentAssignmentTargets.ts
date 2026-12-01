@@ -175,6 +175,7 @@ export interface StudentOverride {
   answerChoices?: 2 | 3;
   readAloud?: boolean;
   blockCopyPaste?: boolean;
+  skipSchoolProfile?: boolean;
   /** Writing only (D22): leaves the right-click spelling menu on. */
   spellingHelp?: boolean;
   speechToText?: boolean;
@@ -402,6 +403,7 @@ export function sanitizeOverride(raw: unknown): StudentOverride | null {
   if (supports) out.supports = supports;
   if (typeof src.blockCopyPaste === 'boolean')
     out.blockCopyPaste = src.blockCopyPaste;
+  if (src.skipSchoolProfile === true) out.skipSchoolProfile = true;
   if (src.spellingHelp === true) out.spellingHelp = true;
   if (src.speechToText === true) out.speechToText = true;
 

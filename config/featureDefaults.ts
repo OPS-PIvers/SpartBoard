@@ -1489,6 +1489,19 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  // Blocks students who can't pass, so it stays admin-only until the extension reaches student accounts.
+  'require-school-profile': {
+    label: 'Require school Chrome profile',
+    icon: Target,
+    description:
+      'Focus mode assignments open only in Chrome with a school account and the SpartBoard extension.',
+    stage: 'preview',
+    afterLaunch: 'keep',
+    category: 'students',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   // Assign to Staff: the link needs district Google sign-in and results show each person's name and email.
   'staff-audience': {
     label: 'Assign to staff',

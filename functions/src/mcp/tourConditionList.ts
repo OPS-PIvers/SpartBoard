@@ -139,6 +139,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'quiz-whiteboard-response',
   'quiz-word-bank',
   'remote-control',
+  'require-school-profile',
   'roster-groups',
   'routine-guide',
   'rubric-print',
