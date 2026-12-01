@@ -41,10 +41,9 @@ export const trimImageWhitespace = (dataUrl: string): Promise<string> => {
         return;
       }
 
-      ctx.drawImage(img, 0, 0);
-      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-
       try {
+        ctx.drawImage(img, 0, 0);
+        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
         // Run heavy scanning in worker
         const result = await runInWorker<TrimResult>({
           type: 'trim',
@@ -151,10 +150,9 @@ export const removeBackgroundFloodFill = (
         return;
       }
 
-      ctx.drawImage(img, 0, 0);
-      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-
       try {
+        ctx.drawImage(img, 0, 0);
+        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
         // Run heavy flood fill in worker
         const result = await runInWorker<FloodFillResult>({
           type: 'floodFill',
