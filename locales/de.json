@@ -1427,7 +1427,18 @@
       "left": "{{count}} offen",
       "refreshMenu": "Menü aktualisieren",
       "clearAll": "Alle Zuordnungen löschen",
-      "assignMoreOutsideGroup": "Noch {{count}} zuordnen, {{hidden}} außerhalb dieser Gruppe"
+      "assignMoreOutsideGroup": "Noch {{count}} zuordnen, {{hidden}} außerhalb dieser Gruppe",
+      "dailyLunchCount": "Tägliche Essenszählung",
+      "submitReport": "Bericht senden",
+      "assignMore": "Noch {{count}} Schüler zuordnen",
+      "bentoBox": "Bento-Box",
+      "homeOther": "Zuhause / Andere",
+      "fieldTripsAbsent": "Ausflüge / Abwesend",
+      "unassigned": "Nicht zugeordnet",
+      "unassignedCount": "Nicht zugeordnet ({{count}})",
+      "outsideGroup": "{{hidden}} außerhalb dieser Gruppe",
+      "showPhotoOf": "Foto von {{name}} anzeigen",
+      "closePhoto": "Foto schließen"
     },
     "quiz": {
       "leaderboard": {

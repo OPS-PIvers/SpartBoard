@@ -1,5 +1,5 @@
 import { renderHook } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useBoardFit } from './useBoardFit';
 
 // The board fits once the chip scale reaches the given threshold.
@@ -30,5 +30,47 @@ describe('useBoardFit', () => {
 
   it('stops at the floor when nothing fits', () => {
     expect(setup(() => false)()).toBe(0.25);
+  });
+});
+
+describe('useBoardFit resize batching', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('refits once per frame however many resize callbacks arrive', () => {
+    let notify: ResizeObserverCallback = () => undefined;
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(cb: ResizeObserverCallback) {
+          notify = cb;
+        }
+        observe = vi.fn();
+        disconnect = vi.fn();
+      }
+    );
+    const frames = new Map<number, FrameRequestCallback>();
+    let nextFrame = 1;
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
+      frames.set(nextFrame, cb);
+      return nextFrame++;
+    });
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => frames.delete(id));
+
+    const board = document.createElement('div');
+    for (const key of ['clientHeight', 'clientWidth', 'scrollWidth']) {
+      Object.defineProperty(board, key, { value: 100 });
+    }
+    Object.defineProperty(board, 'scrollHeight', { value: 100 });
+    const setProperty = vi.spyOn(board.style, 'setProperty');
+    renderHook(() => useBoardFit({ current: board }, 'k'));
+    const afterMount = setProperty.mock.calls.length;
+
+    const entry = [{ target: board }] as unknown as ResizeObserverEntry[];
+    for (let i = 0; i < 5; i++) notify(entry, {} as ResizeObserver);
+    expect(setProperty).toHaveBeenCalledTimes(afterMount);
+    expect(frames.size).toBe(1);
+
+    frames.forEach((cb) => cb(0));
+    expect(setProperty).toHaveBeenCalledTimes(afterMount + 1);
   });
 });

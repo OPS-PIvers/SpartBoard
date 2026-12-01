@@ -128,6 +128,7 @@ export const Dock: React.FC = () => {
     removeWidget,
     removeWidgets,
     activeDashboard,
+    isActiveBoardReadOnly,
     updateWidget,
     addToast,
     setPendingLibraryShare,
@@ -399,7 +400,7 @@ export const Dock: React.FC = () => {
   const [imagePastePending, setImagePastePending] = useState<File | null>(null);
   const [videoPastePending, setVideoPastePending] = useState<{
     embedConfig: WidgetConfig;
-    videoId: string;
+    url: string;
   } | null>(null);
 
   // Ref for the GlassCard scroll container — used by the drag-scroll hook.
@@ -577,7 +578,10 @@ export const Dock: React.FC = () => {
             videoId &&
             canAccessWidget('video-activity')
           ) {
-            setVideoPastePending({ embedConfig: result.config, videoId });
+            setVideoPastePending({
+              embedConfig: result.config,
+              url: text.trim(),
+            });
           } else if (result.action === 'create-widget') {
             addWidget(result.type, {
               config: result.config,
@@ -1064,11 +1068,15 @@ export const Dock: React.FC = () => {
           globalStyle={globalStyle}
           onClose={() => setVideoPastePending(null)}
           onSelect={(type) => {
-            const { embedConfig, videoId } = videoPastePending;
+            const { embedConfig, url } = videoPastePending;
             setVideoPastePending(null);
             if (type === 'embed') {
               addWidget('embed', { config: embedConfig });
               addToast('Added Embed widget!', 'success');
+              return;
+            }
+            if (!activeDashboard || isActiveBoardReadOnly) {
+              addToast('Open one of your own boards to import.', 'error');
               return;
             }
             const widgetId = crypto.randomUUID();
@@ -1077,7 +1085,7 @@ export const Dock: React.FC = () => {
               widgetId,
               widgetType: 'video-activity',
               target: 'videoActivity',
-              source: { url: `https://www.youtube.com/watch?v=${videoId}` },
+              source: { url },
             });
           }}
         />
