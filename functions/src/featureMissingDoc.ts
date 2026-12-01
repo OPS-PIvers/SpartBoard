@@ -113,7 +113,6 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'class-read-aloud',
   'sub-share-dates',
   'help-center-ai',
-  'lms-push-final-scores',
   'share-link-tracking',
   'video-activity-share-sync',
   'plc-update-shared-copy',

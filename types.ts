@@ -12147,7 +12147,6 @@ export type GlobalFeature =
   /** Desmos calculator stimulus on quiz questions. */
   | 'quiz-calculator-stimulus'
   | 'quiz-word-bank'
-  /** A question's modified version can show different stimuli. */
   /** Live tour editing v2: pick and pause clear the stage, checkpoints, sandboxed replays, tour materials. */
   | 'live-tour-editing-v2'
   /** Handwritten free-response boxes on paper answer sheets, transcribed for grading. */
@@ -12244,9 +12243,6 @@ export type GlobalFeature =
   | 'video-activity-share-sync'
   /** Flashcards and Rubrics shared with a group can push the teacher's edits to the shared copy. */
   | 'plc-update-shared-copy'
-  /** Every Classroom and Schoology grade push sends the gradebook final score, built on the server (AB-389). */
-  | 'lms-push-final-scores'
-  /** Class Close, End and sub End turn open work in from the server, with no teacher tab open (AB-388). */
   /** Embed: a Reload button on the floating toolbar that reloads just the embedded page. */
   | 'embed-reload'
   /** One shared image picker everywhere an image is added: upload, paste, drop, Google Drive or an image link. */
@@ -12306,7 +12302,6 @@ export type GlobalFeature =
   | 'video-import-ai'
   /** Library and Assigned tabs with a status per class (docs/plans/ASSIGNED_TAB.md D19). */
   | 'assigned-tab'
-  /** Assignment rows name the students a picked-only run went to. */
   /** Writing peer review: teachers pair students to read, comment on or suggest edits to each other's writing. */
   | 'writing-peer-review'
   /** The sidebar Assignments hub; on for everyone until an admin narrows it. */
@@ -12323,8 +12318,6 @@ export type GlobalFeature =
   | 'modification-fewer-questions'
   /** Quiz editor: a section can keep its questions in order when the assignment shuffles. */
   | 'quiz-section-order'
-  /** Quiz monitor "Set a time": one student's own window past a paused class. */
-  /** Per-student Opens and Closes hold in every student app, and a later close for one student no longer keeps the class open. */
   | 'library-duplicate-more'
   | 'activity-wall-library-face'
   /** Share with a sub: the teacher picks the days the share opens, and it ends up to 48 hours after. */

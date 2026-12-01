@@ -31,7 +31,6 @@ import { awaitingSkippedNote } from '@/utils/ltiGradePush';
 import {
   pushClassroomGradesForAssignment,
   formatGradePushToast,
-  type ClassroomGradeEntry,
   type PushClassroomGradesData,
 } from '@/utils/classroomGradePush';
 
@@ -124,14 +123,12 @@ export interface RunClassroomGradePushOptions {
    * single-element array.
    */
   attachments: ClassroomGradePushAttachment[];
-  /** Builds the PII-free grade payload — the only genuinely per-surface logic. */
-  buildGrades: () => ClassroomGradeEntry[];
-  /** AB-389: when set, the server builds the grades from the gradebook final scores and `buildGrades` is not called. */
-  finalScores?: {
+  /** The server builds the grades from the gradebook final scores of this run. */
+  finalScores: {
     sessionId: string;
     kind: 'quiz' | 'va';
     scopeUids?: string[];
-  } | null;
+  };
   /** Mints a fresh `classroom.addons.teacher` token (a GIS popup). */
   requestToken: () => Promise<string>;
   /** Maps each emitted status beat to the surface's UI. */
@@ -168,7 +165,6 @@ export interface RunClassroomGradePushOptions {
 export async function runClassroomGradePush({
   functions,
   attachments,
-  buildGrades,
   finalScores,
   requestToken,
   onStatus,
@@ -212,12 +208,6 @@ export async function runClassroomGradePush({
       accessToken = await requestToken();
     }
 
-    const grades = finalScores ? null : buildGrades();
-    if (grades && grades.length === 0) {
-      onStatus({ phase: 'nothing-to-push' });
-      return;
-    }
-
     onStatus({ phase: 'pushing' });
     // Fan the SAME payload out to EVERY linked course, reusing the one token
     // minted above. Per-course failures are collected (logged with their
@@ -240,7 +230,7 @@ export async function runClassroomGradePush({
     let unreachableCourses = 0;
     let lastError: unknown = null;
     // Every course gets the same grades, so the largest result list is the payload size.
-    let sent = grades?.length ?? 0;
+    let sent = 0;
     for (const attachment of attachments) {
       try {
         const data = await pushClassroomGradesForAssignment(functions, {
@@ -249,9 +239,8 @@ export async function runClassroomGradePush({
           attachmentId: attachment.attachmentId,
           accessToken,
           maxPoints: attachment.maxPoints,
-          ...(finalScores
-            ? { source: 'final-scores' as const, ...finalScores }
-            : { grades: grades ?? [] }),
+          source: 'final-scores' as const,
+          ...finalScores,
         });
         sent = Math.max(sent, data.results.length);
         if (data.awaiting !== undefined) agg.awaiting = data.awaiting;
@@ -279,7 +268,7 @@ export async function runClassroomGradePush({
     if (attachments.length > 1) {
       agg.skipped = Math.max(0, sent - agg.pushed - agg.failed);
     }
-    if (anySucceeded && finalScores && sent === 0) {
+    if (anySucceeded && sent === 0) {
       onStatus({ phase: 'nothing-to-push', awaiting: agg.awaiting });
     } else if (anySucceeded) {
       // Partial success: at least one course pushed. Carry the count of courses

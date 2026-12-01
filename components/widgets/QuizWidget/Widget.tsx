@@ -2522,7 +2522,6 @@ const TeacherQuizWidget: React.FC<{
       user,
       quizzes,
       addToast,
-      canAccessFeature,
       canAssignToClassroom,
       paperSheets,
       updateAppSettings,

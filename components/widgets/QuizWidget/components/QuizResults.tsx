@@ -1164,8 +1164,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
       ),
     [filteredCompleted, quiz.questions, session]
   );
-  // With final scores on, students awaiting a grade sit out, like the gradebook and PLC (AB-389).
-  const skipAwaitingInStats = canAccessFeature('lms-push-final-scores');
+  // Students awaiting a grade sit out, like the gradebook and PLC (AB-389).
   const {
     average: filteredAvgScore,
     provisional: avgIsProvisional,
@@ -1177,15 +1176,9 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
         quiz.questions,
         session,
         fibGrading,
-        skipAwaitingInStats
+        true
       ),
-    [
-      filteredScoreable,
-      quiz.questions,
-      session,
-      fibGrading,
-      skipAwaitingInStats,
-    ]
+    [filteredScoreable, quiz.questions, session, fibGrading]
   );
   const firstTryAccuracy = useMemo(
     () => (isGame ? classFirstTryAccuracy(filteredCompleted) : null),
@@ -2199,10 +2192,9 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
   // userId. When the assignment is linked to multiple courses, the SAME payload
   // fans out to each (Item D multi-course).
   const classroomAttachments = getClassroomAttachments(session);
-  // AB-389: the server sends each student's gradebook final score.
-  const sendFinalScores =
-    canAccessFeature('lms-push-final-scores') && !!session?.id;
   const handlePushGrades = async () => {
+    const sessionId = session?.id;
+    if (!sessionId) return;
     // Guard the grade scale FIRST (a malformed/stale attachment could carry
     // NaN/0 maxPoints, scaling every grade to 0/NaN), then the eligible list —
     // completed responses with a resolvable pseudonym THAT CAN BE SCORED — so we
@@ -2262,19 +2254,8 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
       })),
       requestToken: () =>
         requestClassroomTeacherToken(user?.email ?? undefined),
-      finalScores:
-        sendFinalScores && session?.id
-          ? { sessionId: session.id, kind: 'quiz' }
-          : null,
-      buildGrades: () =>
-        finalGrades ??
-        buildQuizClassroomGradeEntries(
-          completed,
-          quiz.questions,
-          maxPoints,
-          fibGrading,
-          session?.paperWrittenQuestionIds
-        ),
+      // The server sends each student's gradebook final score (AB-389).
+      finalScores: { sessionId, kind: 'quiz' },
       confirm: () =>
         showConfirm(
           `Push ${pushCount} grade${pushCount === 1 ? '' : 's'} to Google ` +
@@ -2330,25 +2311,6 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
   ]);
   const handlePushSchoologyGrades = async () => {
     if (!ltiAttachment || !session?.id) return;
-    const maxPoints = quizMaxPoints(
-      quiz.questions,
-      session?.sections,
-      session?.bankSlots
-    );
-    const grades = withFinalScores(
-      buildQuizClassroomGradeEntries(
-        completed,
-        quiz.questions,
-        maxPoints,
-        fibGrading,
-        session?.paperWrittenQuestionIds
-      ),
-      maxPoints
-    );
-    if (!sendFinalScores && grades.length === 0) {
-      addToast('No completed responses to push yet.', 'info');
-      return;
-    }
     setPushingSchoologyGrades(true);
     try {
       const push = httpsCallable<LtiPushGradesRequest, LtiPushGradesData>(
@@ -2356,11 +2318,11 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
         'ltiPushGradesForAssignmentV1',
         LTI_PUSH_GRADES_CALL_OPTS
       );
-      const { data } = await push(
-        sendFinalScores
-          ? { sessionId: session.id, kind: 'quiz', source: 'final-scores' }
-          : { sessionId: session.id, kind: 'quiz', maxPoints, grades }
-      );
+      const { data } = await push({
+        sessionId: session.id,
+        kind: 'quiz',
+        source: 'final-scores',
+      });
       if (data.total === 0) {
         addToast(
           'No completed responses to push yet.' +
@@ -2458,7 +2420,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
       if (!session?.id) return null;
       return {
         maxPoints,
-        ...(sendFinalScores ? { finalScores: { includeMissing: true } } : {}),
+        finalScores: { includeMissing: true },
         grades: await buildToolColumnGrades({
           kind: 'quiz',
           ownerUid: user?.uid,
@@ -2750,7 +2712,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
                   questions={quiz.questions}
                   session={session}
                   fibGrading={fibGrading}
-                  skipAwaiting={skipAwaitingInStats}
+                  skipAwaiting
                 />
               )}
 

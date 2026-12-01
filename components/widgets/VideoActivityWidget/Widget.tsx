@@ -31,7 +31,6 @@ import {
   VideoActivityAssignment,
   VideoActivityMetadata,
   VideoActivityData,
-  VideoActivityResponse,
   VideoActivitySessionSettings,
   VideoActivitySessionOptions,
   VideoActivitySession,
@@ -58,10 +57,6 @@ import {
 } from '@/config/constants';
 import { hasValidMaxPoints } from '@/utils/runClassroomGradePush';
 import { videoActivityAssignBlocker } from '@/utils/activityCompleteness';
-import {
-  videoActivityMaxPoints,
-  buildVideoActivityGradeEntries,
-} from '@/utils/videoActivityGrading';
 import { getClassroomAttachments } from '@/utils/classroomAttachments';
 import { runPublishGradePush } from '@/utils/publishGradePush';
 import {
@@ -70,9 +65,6 @@ import {
   sessionHasToolColumn,
 } from '@/utils/schoologyToolColumns';
 import { useDialog } from '@/context/useDialog';
-import { loadFinalScoreOverlay } from '@/hooks/gradebook/useFinalScoreOverlay';
-import { applyFinalScoresToEntries } from '@/utils/gradebook/finalScoreOverlay';
-import { videoActivityLiveRaw } from '@/utils/gradebook/liveRawScores';
 import { useDashboard } from '@/context/useDashboard';
 import { useAssignPeriodAccess } from '@/hooks/useTeacherBellPeriods';
 import { buildPeriodGate } from '@/utils/periodPlan';
@@ -871,74 +863,15 @@ const TeacherVideoActivityWidget: React.FC<{
           : 'Scores published. Students will see results once they submit.',
         'success'
       );
-    const finalOverlay = await loadFinalScoreOverlay(
-      {
-        kind: 'video-activity',
-        sessionId: target.id,
-        teacherUid: user?.uid,
-        uid: user?.uid,
-      },
-      canAccessFeature('gradebook')
-    );
-    const withFinal = (
-      entries: { pseudonymUid: string; pointsEarned: number }[],
-      responses: VideoActivityResponse[],
-      maxPoints: number
-    ) => {
-      if (!finalOverlay) return entries;
-      const byUid = new Map(responses.map((r) => [r.studentUid, r]));
-      return applyFinalScoresToEntries(
-        entries,
-        maxPoints,
-        finalOverlay,
-        (uid) => {
-          const r = byUid.get(uid);
-          return r
-            ? videoActivityLiveRaw(r, result.scoredQuestions, result.live)
-            : null;
-        },
-        Date.now()
-      );
-    };
     // Chain the LMS grade push(es) — never throws (publish already
     // committed; a push failure is its own toast).
-    await runPublishGradePush<VideoActivityResponse>({
+    await runPublishGradePush({
       functions,
       addToast: toast,
       kind: 'va',
       sessionId: target.id,
       classroomFinalAttachments,
       classroomToken,
-      schoologyMaxPoints: videoActivityMaxPoints(data.questions),
-      finalScores: canAccessFeature('lms-push-final-scores'),
-      buildClassroomGrades: (responses) => {
-        const mp = classroomFinalAttachments[0]?.maxPoints;
-        return mp != null
-          ? withFinal(
-              buildVideoActivityGradeEntries(
-                responses,
-                result.scoredQuestions,
-                mp,
-                result.live
-              ),
-              responses,
-              mp
-            )
-          : [];
-      },
-      buildSchoologyGrades: (responses) => {
-        const mp = videoActivityMaxPoints(data.questions);
-        return withFinal(
-          buildVideoActivityGradeEntries(
-            responses,
-            result.scoredQuestions,
-            mp,
-            result.live
-          ),
-          responses,
-          mp
-        );
-      },
     });
     return true;
   };

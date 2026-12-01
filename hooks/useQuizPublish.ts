@@ -2,8 +2,6 @@ import type {
   QuizAssignment,
   QuizData,
   QuizMetadata,
-  QuizResponse,
-  QuizSession,
   ResultsProtection,
   Toast,
   WrittenReturnMode,
@@ -14,25 +12,10 @@ import type { UseQuizAssignmentsResult } from '@/hooks/useQuizAssignments';
 import type { PublishScoresVisibility } from '@/components/common/library/PublishScoresModal';
 import { runBulkPublish } from '@/components/common/library/assigned/bulkPublish';
 import { requestClassroomFinalGradeToken } from '@/components/classroomAddon/gisOAuth';
-import { doc, getDoc } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
-import { functions, db } from '@/config/firebase';
-import { QUIZ_SESSIONS_COLLECTION } from '@/hooks/quizSession/collections';
-import {
-  buildQuizClassroomGradeEntries,
-  type ClassroomGradeEntry,
-} from '@/utils/classroomGradePush';
-import { loadFinalScoreOverlay } from '@/hooks/gradebook/useFinalScoreOverlay';
-import { applyFinalScoresToEntries } from '@/utils/gradebook/finalScoreOverlay';
-import { quizLiveRaw } from '@/utils/gradebook/liveRawScores';
-import {
-  fibGradingFromAssignment,
-  type FibGradingContext,
-} from '@/utils/quizFibAnswers';
+import { functions } from '@/config/firebase';
 import { getClassroomAttachments } from '@/utils/classroomAttachments';
 import { hasValidMaxPoints } from '@/utils/runClassroomGradePush';
-import { quizMaxPoints } from '@/utils/quizMaxPoints';
-import { sessionSectionsFor } from '@/utils/quizSections';
 import { runPublishGradePush } from '@/utils/publishGradePush';
 import { logError } from '@/utils/logError';
 
@@ -40,7 +23,6 @@ interface UseQuizPublishArgs {
   user: AuthContextType['user'];
   quizzes: QuizMetadata[];
   addToast: DashboardContextValue['addToast'];
-  canAccessFeature: AuthContextType['canAccessFeature'];
   canAssignToClassroom: boolean;
   paperSheets: { enabled: boolean };
   updateAppSettings: AuthContextType['updateAppSettings'];
@@ -66,7 +48,6 @@ export const useQuizPublish = ({
   user,
   quizzes,
   addToast,
-  canAccessFeature,
   canAssignToClassroom,
   paperSheets,
   updateAppSettings,
@@ -98,8 +79,6 @@ export const useQuizPublish = ({
       toast?: (message: string, type?: Toast['type']) => void;
     }
   ): Promise<boolean> => {
-    const publishFibGrading: FibGradingContext =
-      fibGradingFromAssignment(target);
     if (visibility === 'none') {
       await unpublishAssignmentScores(target.id);
       if (!quiet) toast('Scores unpublished.', 'success');
@@ -182,90 +161,14 @@ export const useQuizPublish = ({
         );
       }
     }
-    const finalOverlay = await loadFinalScoreOverlay(
-      {
-        kind: 'quiz',
-        sessionId: target.id,
-        teacherUid: user?.uid,
-        uid: user?.uid,
-      },
-      canAccessFeature('gradebook')
-    );
-    const withFinal = (
-      entries: ClassroomGradeEntry[],
-      responses: QuizResponse[],
-      maxPoints: number
-    ) => {
-      if (!finalOverlay) return entries;
-      const byUid = new Map(responses.map((r) => [r.studentUid, r]));
-      return applyFinalScoresToEntries(
-        entries,
-        maxPoints,
-        finalOverlay,
-        (uid) => {
-          const r = byUid.get(uid);
-          return r
-            ? quizLiveRaw(r, data.questions, publishFibGrading, pushPaperIds)
-            : null;
-        },
-        Date.now()
-      );
-    };
-    // The session's bank slots count each draw once, not the whole pool.
-    const pushSession = await getDoc(
-      doc(db, QUIZ_SESSIONS_COLLECTION, target.id)
-    )
-      .then((snap) => snap.data() as QuizSession | undefined)
-      .catch(() => undefined);
-    // Fall back to the assignment's mirror when the session read fails.
-    const pushPaperIds =
-      pushSession?.paperWrittenQuestionIds ?? target.paperWrittenQuestionIds;
-    const pushMaxPoints = quizMaxPoints(
-      data.questions,
-      pushSession?.sections ?? sessionSectionsFor(data),
-      pushSession?.bankSlots
-    );
     // Never throws: publish already committed, a push failure gets its own toast.
-    await runPublishGradePush<QuizResponse>({
+    await runPublishGradePush({
       functions,
       addToast: toast,
       kind: 'quiz',
       sessionId: target.id,
       classroomFinalAttachments,
       classroomToken,
-      schoologyMaxPoints: pushMaxPoints,
-      finalScores: canAccessFeature('lms-push-final-scores'),
-      buildClassroomGrades: (responses) => {
-        // All attachments share the assignment's maxPoints.
-        const mp = classroomFinalAttachments[0]?.maxPoints;
-        return mp != null
-          ? withFinal(
-              buildQuizClassroomGradeEntries(
-                responses,
-                data.questions,
-                mp,
-                publishFibGrading,
-                pushPaperIds
-              ),
-              responses,
-              mp
-            )
-          : [];
-      },
-      buildSchoologyGrades: (responses) => {
-        const mp = pushMaxPoints;
-        return withFinal(
-          buildQuizClassroomGradeEntries(
-            responses,
-            data.questions,
-            mp,
-            publishFibGrading,
-            pushPaperIds
-          ),
-          responses,
-          mp
-        );
-      },
     });
     return true;
   };

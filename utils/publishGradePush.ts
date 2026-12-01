@@ -15,24 +15,16 @@
  *
  * The SpartBoard publish has ALREADY committed before this runs, so a push
  * failure must NEVER throw — it's reported as its own toast and the publish
- * stands. Responses are fetched ONCE here (only when something is actually
- * linked) and handed to the caller's runner-specific grade builders, so quiz vs
- * VA scaling stays where it already lives.
+ * stands. The server builds every push from the gradebook final scores (AB-389).
  */
 import { httpsCallable, type Functions } from 'firebase/functions';
-import { collection, doc, getDoc, getDocs } from 'firebase/firestore';
-import {
-  sessionClassPredicate,
-  type ResponseClassMarkers,
-  type SessionClassTargets,
-} from '@/utils/sessionClassFilter';
+import { doc, getDoc } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import type { ClassroomAttachmentLink, Toast } from '@/types';
 import { logError } from '@/utils/logError';
 import {
   pushClassroomFinalGradesForAssignment,
   formatGradePushToast,
-  type ClassroomGradeEntry,
 } from '@/utils/classroomGradePush';
 import {
   hasValidMaxPoints,
@@ -43,7 +35,6 @@ import {
   bucketLtiPushResults,
   formatLtiPushToast,
   ltiPushErrorMessage,
-  type LtiGradeEntry,
   type LtiPushGradesData,
   type LtiPushGradesRequest,
   LTI_PUSH_GRADES_CALL_OPTS,
@@ -66,7 +57,7 @@ export const CLASSROOM_PUSH_SKIPPED_NO_TOKEN =
 export const CLASSROOM_FINAL_PUSH_PERMISSION_DENIED =
   'Only the teacher who assigned this to Google Classroom can push its final grades.';
 
-export interface RunPublishGradePushOptions<R> {
+export interface RunPublishGradePushOptions {
   functions: Functions;
   addToast: (message: string, type: Toast['type']) => void;
   kind: 'quiz' | 'va';
@@ -88,18 +79,6 @@ export interface RunPublishGradePushOptions<R> {
    * popup.
    */
   classroomToken: string | null;
-  /**
-   * The Schoology line item's frozen denominator (quiz/VA maxPoints). Schoology
-   * linkage itself is read from the session doc here (`ltiAttachment` lives on
-   * the session, not the assignment), so the caller need only supply the scale.
-   */
-  schoologyMaxPoints: number;
-  /** Build the Classroom payload (scaled to the attachment's frozen maxPoints). */
-  buildClassroomGrades: (responses: R[]) => ClassroomGradeEntry[];
-  /** Build the Schoology payload (scaled to schoologyMaxPoints). */
-  buildSchoologyGrades: (responses: R[]) => LtiGradeEntry[];
-  /** AB-389: the server builds every push from the gradebook final scores; the builders are not called. */
-  finalScores?: boolean;
 }
 
 /** The Firestore session collection a runner kind targets. */
@@ -111,18 +90,14 @@ function sessionCollectionForKind(kind: 'quiz' | 'va'): string {
  * Chain the LMS grade push(es) after a successful publish. Never throws — every
  * failure is surfaced as a toast so the (already-committed) publish stands.
  */
-export async function runPublishGradePush<R>({
+export async function runPublishGradePush({
   functions,
   addToast,
   kind,
   sessionId,
   classroomFinalAttachments,
   classroomToken,
-  schoologyMaxPoints,
-  buildClassroomGrades,
-  buildSchoologyGrades,
-  finalScores = false,
-}: RunPublishGradePushOptions<R>): Promise<void> {
+}: RunPublishGradePushOptions): Promise<void> {
   // The attachments are pre-filtered to partner-first + flag-on, with a valid
   // grade scale (defensive re-check below). A student-initiated attachment is
   // never here — its courseWork isn't SpartBoard's to set assignedGrade on, so
@@ -143,18 +118,12 @@ export async function runPublishGradePush<R>({
   // linked" (the Schoology push is then skipped).
   let ltiLinked = false;
   let toolColumn = false;
-  let classTargets: SessionClassTargets | null = null;
   try {
     const sessSnap = await getDoc(
       doc(db, sessionCollectionForKind(kind), sessionId)
     );
     const sess = sessSnap.data() as
-      | ({
-          ltiAttachment?: unknown;
-          ltiToolColumn?: unknown;
-        } & SessionClassTargets)
-      | undefined;
-    classTargets = sess ?? null;
+      { ltiAttachment?: unknown; ltiToolColumn?: unknown } | undefined;
     ltiLinked = !!sess?.ltiAttachment;
     // Updates a column SpartBoard already made (never creates one).
     toolColumn = !ltiLinked && sess?.ltiToolColumn === true;
@@ -165,165 +134,16 @@ export async function runPublishGradePush<R>({
   // Nothing to push → done.
   if (!needGcPush && !ltiLinked && !toolColumn) return;
 
-  if (finalScores) {
-    await runFinalScorePublishPush({
-      functions,
-      addToast,
-      kind,
-      sessionId,
-      gcAttachments: needGcPush ? gcAttachments : [],
-      classroomToken,
-      ltiLinked,
-      toolColumn,
-    });
-    return;
-  }
-
-  // Fetch the assignment's responses ONCE; both pushes scale from the same set.
-  let responses: R[] = [];
-  try {
-    const snap = await getDocs(
-      collection(db, sessionCollectionForKind(kind), sessionId, 'responses')
-    );
-    // Students in a class removed from the assignment get no grade pushed.
-    const keepClass = sessionClassPredicate(classTargets);
-    responses = snap.docs
-      .filter((d) => keepClass(d.data() as ResponseClassMarkers))
-      .map((d) => d.data() as R);
-  } catch (err) {
-    logError('publishGradePush.fetchResponses', err, { sessionId, kind });
-    addToast(
-      'Scores published, but grades could not be read to push to your LMS — use “Push grades” to retry.',
-      'error'
-    );
-    return;
-  }
-
-  // Google Classroom — FINAL grade (assignedGrade + return), fanned out to EACH
-  // linked course. The grade build is INSIDE the try so a malformed response
-  // can't throw out of this function and surface as "Failed to publish" (the
-  // publish already committed). Each student only resolves a submission for the
-  // course they actually launched, so the same payload is safe to send to every
-  // attachment — a student in course A is skipped by course B's push.
-  if (needGcPush && classroomToken) {
-    try {
-      const grades = buildClassroomGrades(responses);
-      if (grades.length > 0) {
-        const agg = { pushed: 0, skipped: 0, failed: 0 };
-        let permissionDenied = false;
-        let unreachableCourses = 0;
-        for (const att of gcAttachments) {
-          try {
-            const data = await pushClassroomFinalGradesForAssignment(
-              functions,
-              {
-                courseId: att.courseId,
-                itemId: att.itemId,
-                attachmentId: att.attachmentId,
-                accessToken: classroomToken,
-                grades,
-                maxPoints: att.maxPoints,
-              }
-            );
-            agg.pushed += data.pushed;
-            agg.skipped += data.skipped;
-            agg.failed += data.failed;
-          } catch (err) {
-            logError('publishGradePush.classroom', err, {
-              sessionId,
-              courseId: att.courseId,
-            });
-            if (isPushPermissionDenied(err)) permissionDenied = true;
-            unreachableCourses += 1;
-          }
-        }
-        // Multi-course fan-out sends the SAME payload to every course, so each
-        // course counts students who belong to ANOTHER course as a benign
-        // "skip" — summing those inflates `skipped` (a student graded in their
-        // own course is "skipped" by every other course, and would be reported
-        // as "not opened in Classroom yet"). Recompute the true unique
-        // not-graded count from the payload size: pushed/failed are
-        // per-student-unique (a student belongs to one course), so this
-        // collapses the cross-course skips. Single course is left untouched
-        // (the server's exact per-course counts already hold).
-        if (gcAttachments.length > 1) {
-          agg.skipped = Math.max(0, grades.length - agg.pushed - agg.failed);
-        }
-        if (agg.pushed === 0 && (permissionDenied || unreachableCourses > 0)) {
-          addToast(
-            permissionDenied
-              ? CLASSROOM_FINAL_PUSH_PERMISSION_DENIED
-              : GRADE_PUSH_GENERIC_ERROR_MESSAGE,
-            'error'
-          );
-        } else {
-          const suffix =
-            unreachableCourses > 0
-              ? ` Couldn’t push to ${unreachableCourses} course${unreachableCourses === 1 ? '' : 's'} — retry.`
-              : '';
-          addToast(
-            formatGradePushToast({ results: [], ...agg }) + suffix,
-            agg.failed > 0 || unreachableCourses > 0 ? 'error' : 'success'
-          );
-        }
-      }
-    } catch (err) {
-      // Per-course CF throws are caught inside the loop above, so the only thing
-      // that reaches here is `buildClassroomGrades` throwing on a malformed
-      // response — tag it distinctly from the per-course `.classroom` logs.
-      logError('publishGradePush.classroom.build', err, { sessionId });
-      addToast(GRADE_PUSH_GENERIC_ERROR_MESSAGE, 'error');
-    }
-  }
-
-  // Schoology — AGS final score (server-side, no popup). Build inside the try too.
-  if (ltiLinked) {
-    try {
-      const grades = buildSchoologyGrades(responses);
-      if (grades.length > 0) {
-        const push = httpsCallable<LtiPushGradesRequest, LtiPushGradesData>(
-          functions,
-          'ltiPushGradesForAssignmentV1',
-          LTI_PUSH_GRADES_CALL_OPTS
-        );
-        const { data } = await push({
-          sessionId,
-          kind,
-          maxPoints: schoologyMaxPoints,
-          grades,
-        });
-        const bucket = bucketLtiPushResults(data);
-        addToast(
-          formatLtiPushToast(bucket),
-          bucket.failed > 0 ? 'error' : 'success'
-        );
-      }
-    } catch (err) {
-      logError('publishGradePush.schoology', err, { sessionId });
-      addToast(ltiPushErrorMessage(err), 'error');
-    }
-  }
-
-  // Schoology tool column (SCHOOLOGY_TOOL_COLUMNS.md D6): scores only; Missing is an explicit push.
-  if (toolColumn) {
-    try {
-      const grades = buildSchoologyGrades(responses);
-      if (grades.length > 0) {
-        const data = await pushToolColumn(functions, {
-          sessionId,
-          kind,
-          maxPoints: schoologyMaxPoints,
-          grades,
-          create: false,
-        });
-        const { message, failed } = formatToolColumnPushToast(data);
-        addToast(message, failed > 0 ? 'error' : 'success');
-      }
-    } catch (err) {
-      logError('publishGradePush.schoologyToolColumn', err, { sessionId });
-      addToast(ltiPushErrorMessage(err), 'error');
-    }
-  }
+  await runFinalScorePublishPush({
+    functions,
+    addToast,
+    kind,
+    sessionId,
+    gcAttachments: needGcPush ? gcAttachments : [],
+    classroomToken,
+    ltiLinked,
+    toolColumn,
+  });
 }
 
 /** AB-389 Publish = Push: each callable builds its grades from the gradebook final scores. */
