@@ -9,7 +9,6 @@ import { buildQuizFinalizeUpdate, sessionQuestionIds } from './quizFinalize';
 import { withQuizSessionContent } from './quizSessionContent';
 import { withServerTurnIn } from './quizTurnIn';
 import { toMillis } from './gradebook/gradeRowMath';
-import { serverTurnInGranted } from './featureGrant';
 
 type Firestore = admin.firestore.Firestore;
 type DocRef = admin.firestore.DocumentReference;
@@ -243,9 +242,6 @@ async function queuePassChanges(
   await Promise.all(jobs);
 }
 
-/** Whether the run's teacher has the server turn-in preview; memoized so one event checks at most once. */
-export type GrantCheck = () => Promise<boolean>;
-
 /** Queues a turn-in for each class this session write closed, any pass change on a closed class, and a run End. */
 export async function queueSessionTurnIns(
   db: Firestore,
@@ -253,8 +249,7 @@ export async function queueSessionTurnIns(
   sessionId: string,
   before: Doc | undefined,
   after: Doc | undefined,
-  serverNow: number,
-  granted: GrantCheck = () => Promise.resolve(true)
+  serverNow: number
 ): Promise<number> {
   const closed = newlyClosed(before, after);
   const ended = newlyEnded(kind, before, after, serverNow);
@@ -265,8 +260,7 @@ export async function queueSessionTurnIns(
   if (
     kind === 'videoActivity' &&
     passDiff &&
-    Object.keys(rowsOf(after)).length === 0 &&
-    (await granted())
+    Object.keys(rowsOf(after)).length === 0
   )
     await requeueVideoRun(db, sessionId, before, after, serverNow);
   const passChange =
@@ -275,8 +269,6 @@ export async function queueSessionTurnIns(
       (r) => r?.state === 'closed' && typeof r.closedAt === 'number'
     );
   if (!closed.length && ended === null && !passChange) return 0;
-  // A Video Activity class Close shipped before the preview; everything else waits on it.
-  if (kind !== 'videoActivity' && !(await granted())) return 0;
   await queuePassChanges(db, kind, sessionId, before, after, serverNow, closed);
   const jobs = closed.map(([classKey, closedAt]) =>
     writeMarker(
@@ -326,8 +318,7 @@ export async function queueVideoRunTurnIn(
   sessionId: string,
   before: Doc | undefined,
   after: Doc | undefined,
-  serverNow: number,
-  granted: GrantCheck = () => Promise.resolve(true)
+  serverNow: number
 ): Promise<boolean> {
   const closedAt = after?.closedAt;
   if (typeof closedAt !== 'number' || closedAt === before?.closedAt)
@@ -338,7 +329,6 @@ export async function queueVideoRunTurnIn(
   ).data();
   if (!session || session.sessionMode === 'teacher') return false;
   if (Object.keys(rowsOf(session)).length > 0) return false;
-  if (!(await granted())) return false;
   await writeMarker(
     db,
     { kind: 'videoActivity', scope: 'run', sessionId, classKey: '', closedAt },
@@ -737,12 +727,6 @@ export async function runTurnIns(
 /** Kept for the Video Activity tests. */
 export const runVideoClassTurnIns = runTurnIns;
 
-/** The teacher's server turn-in preview grant, looked up once per event. */
-export function teacherGrant(db: Firestore, teacherUid: unknown): GrantCheck {
-  let memo: Promise<boolean> | null = null;
-  return () => (memo ??= serverTurnInGranted(db, teacherUid));
-}
-
 function sessionTrigger(kind: TurnInKind) {
   return onDocumentUpdated(
     {
@@ -753,15 +737,13 @@ function sessionTrigger(kind: TurnInKind) {
     },
     async (event) => {
       const db = admin.firestore();
-      const after = event.data?.after.data();
       await queueSessionTurnIns(
         db,
         kind,
         event.params.sessionId,
         event.data?.before.data(),
-        after,
-        Date.parse(event.time) || Date.now(),
-        teacherGrant(db, after?.teacherUid)
+        event.data?.after.data(),
+        Date.parse(event.time) || Date.now()
       );
     }
   );
@@ -784,8 +766,7 @@ export const queueVideoRunTurnIns = onDocumentUpdated(
       event.params.assignmentId,
       event.data?.before.data(),
       event.data?.after.data(),
-      Date.parse(event.time) || Date.now(),
-      teacherGrant(db, event.params.teacherUid)
+      Date.parse(event.time) || Date.now()
     );
   }
 );

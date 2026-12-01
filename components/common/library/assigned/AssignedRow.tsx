@@ -29,7 +29,6 @@ import {
   type PickedStudents,
 } from '@/utils/assignedStudents';
 import { PickedNames } from '../PickedStudentNames';
-import { useShowPickedStudents } from '@/hooks/useShowPickedStudents';
 import type { PeriodAccess } from '@/types';
 
 export interface AssignedRowProps {
@@ -197,11 +196,10 @@ export const AssignedRow: React.FC<AssignedRowProps> = ({
   onSelect,
   selectAnchor,
   hideCounts = false,
-  picked: pickedIn,
+  picked = null,
   periodAccess,
   held,
 }) => {
-  const picked = useShowPickedStudents() ? pickedIn : null;
   const [expanded, setExpanded] = useState(false);
   const namesBy = picked ? namesByClassKey(picked, periodAccess) : {};
   const unplaced = picked ? unplacedGroups(picked, periodAccess) : [];

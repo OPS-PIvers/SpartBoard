@@ -834,9 +834,7 @@ export async function handleSetAssignmentTargets(
   onReadAloudGained?: (
     sessionId: string,
     translationLocales: string[]
-  ) => Promise<void>,
-  /** Flag `student-windows`: keep the class close beside the widened session close. */
-  options: { studentWindows?: boolean } = {}
+  ) => Promise<void>
 ): Promise<SetAssignmentTargetsResult> {
   const assignmentRef = db
     .collection('users')
@@ -1165,14 +1163,13 @@ export async function handleSetAssignmentTargets(
         ? admin.firestore.FieldValue.delete()
         : desiredSessionCloseAt;
   }
-  if (options.studentWindows) {
-    const marker = studentWindowsMarker(
-      assignmentCloseAt,
-      writesSessionCloseAt ? desiredSessionCloseAt : sessionCloseAtNow
-    );
-    if (!sameStudentWindowsMarker(sessionSnap.get('studentWindows'), marker)) {
-      sessionUpdate.studentWindows = marker;
-    }
+  // The class close stays beside the widened session close.
+  const marker = studentWindowsMarker(
+    assignmentCloseAt,
+    writesSessionCloseAt ? desiredSessionCloseAt : sessionCloseAtNow
+  );
+  if (!sameStudentWindowsMarker(sessionSnap.get('studentWindows'), marker)) {
+    sessionUpdate.studentWindows = marker;
   }
   if (Object.keys(sessionUpdate).length > 0) {
     await sessionRef.set(sessionUpdate, { merge: true });

@@ -289,7 +289,6 @@ export const useQuizAssign = ({
         sharedWindow: resolvedTargeting,
         bellWindow: assignPeriodCtx?.bellWindow,
         manualStart: stepper?.manualStart,
-        everyClass: canAccessFeature('student-set-time'),
       });
 
     // PLC link only (D2): results pool server-side, no sheet is created here.
