@@ -280,22 +280,10 @@ export function slimTool(tool: ListedTool): ListedTool {
   return out;
 }
 
-/** A listed tool without its `_meta` when it is in `uncarded`, so Claude draws no card for it. */
-export function withoutMeta(
-  tool: ListedTool,
-  uncarded: ReadonlySet<string>
-): ListedTool {
-  if (!uncarded.has(tool.name ?? '') || !('_meta' in tool)) return tool;
-  const out: ListedTool = { ...tool };
-  delete out._meta;
-  return out;
-}
-
 /** Wraps the SDK's tools/list handler with slimTool, leaving out `hidden` tools; a no-op if the SDK internals change. */
 export function slimToolListing(
   server: McpServer,
-  hidden?: () => Promise<ReadonlySet<string>>,
-  uncarded?: () => Promise<ReadonlySet<string>>
+  hidden?: () => Promise<ReadonlySet<string>>
 ): void {
   const handlers = (
     server.server as unknown as { _requestHandlers?: Map<string, ListHandler> }
@@ -305,15 +293,10 @@ export function slimToolListing(
   handlers.set('tools/list', async (request, extra) => {
     const result = (await original(request, extra)) as { tools?: ListedTool[] };
     if (!Array.isArray(result.tools)) return result;
-    const [skip, noCard] = await Promise.all([
-      hidden ? hidden() : new Set<string>(),
-      uncarded ? uncarded() : new Set<string>(),
-    ]);
+    const skip = hidden ? await hidden() : new Set<string>();
     return {
       ...result,
-      tools: result.tools
-        .filter((t) => !skip.has(t.name ?? ''))
-        .map((t) => slimTool(withoutMeta(t, noCard))),
+      tools: result.tools.filter((t) => !skip.has(t.name ?? '')).map(slimTool),
     };
   });
 }
