@@ -168,7 +168,6 @@ export const ConnectionsRunner: React.FC = () => {
     applyConnectionChanges,
     addToast,
     rosters,
-    activeRosterId,
   } = useDashboard();
   const { featurePermissions, selectedBuildings } = useAuth();
   const [gate, setGate] = useState({ enabled: false, ready: false });
@@ -181,7 +180,7 @@ export const ConnectionsRunner: React.FC = () => {
     applyConnectionChanges,
     addToast,
     t,
-    roster: { rosters, activeRosterId, groupsEnabled, groupsReady },
+    roster: { rosters, groupsEnabled, groupsReady },
     featurePermissions,
     selectedBuildings,
   });
@@ -192,7 +191,7 @@ export const ConnectionsRunner: React.FC = () => {
       applyConnectionChanges,
       addToast,
       t,
-      roster: { rosters, activeRosterId, groupsEnabled, groupsReady },
+      roster: { rosters, groupsEnabled, groupsReady },
       featurePermissions,
       selectedBuildings,
     };

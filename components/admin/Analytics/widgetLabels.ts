@@ -1,7 +1,7 @@
 import type { WidgetType } from '@/types';
-import { TOOLS } from '@/config/tools';
+import { RETIRED_TOOLS, TOOLS } from '@/config/tools';
 
-const baseLabels: Record<string, string> = TOOLS.reduce(
+const baseLabels: Record<string, string> = [...TOOLS, ...RETIRED_TOOLS].reduce(
   (acc, tool) => {
     acc[tool.type] = tool.label;
     return acc;

@@ -162,10 +162,9 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     addWidget,
     addToast,
     rosters,
-    activeRosterId,
     activeDashboard,
     isActiveBoardReadOnly,
-    setActiveRoster,
+    setViewerRoster,
   } = useDashboard();
   const rosterGroupsEnabled = useRosterGroupsGate();
   const config = widget.config as RandomConfig;
@@ -342,9 +341,7 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   const widgetRosterId = widgetRoster.rosterId;
   const rosterPinned = typeof config.rosterId === 'string';
   // The saved choice, not the resolved one: a class this user can't see (a collaborator, a copied board) must not wipe the draw.
-  const savedRosterId =
-    config.rosterId ??
-    (widgetRoster.perWidget ? widgetRosterId : activeRosterId);
+  const savedRosterId = config.rosterId ?? widgetRosterId;
 
   // Track active roster to only clear when it actually changes
   const lastRosterRef = useRef<{
@@ -358,24 +355,6 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     pool: rosterPoolGroupId,
     pinned: rosterPinned,
   });
-
-  // An older widget follows the board's class; pin it to the class its groups came from.
-  useEffect(() => {
-    if (widgetRoster.perWidget || rosterPinned || rosterMode !== 'class')
-      return;
-    const inferred = inferRandomRosterId(config, rosters);
-    if (inferred) {
-      updateWidget(widget.id, { config: { rosterId: inferred } });
-    }
-  }, [
-    widgetRoster.perWidget,
-    rosterPinned,
-    rosterMode,
-    config,
-    rosters,
-    updateWidget,
-    widget.id,
-  ]);
 
   // Clear session data when active roster changes to avoid cross-contamination.
   // Narrowing the pool counts as a change: a half-drawn pick-one round or a
@@ -629,27 +608,14 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   const handleSelectClass = (rosterId: string, groupId: string | null) => {
     // A view-only board can't save widget config, so switch the viewer's own class instead.
     if (isActiveBoardReadOnly) {
-      if (rosterId !== widgetRosterId) setActiveRoster(rosterId);
+      if (rosterId !== widgetRosterId) setViewerRoster(rosterId);
       return;
     }
-    if (widgetRoster.perWidget) {
-      if (rosterId !== widgetRosterId) {
-        spinGenRef.current += 1;
-        setLocalJigsaw(null);
-      }
-      widgetRoster.selectRoster(rosterId, { rosterPoolGroupId: groupId });
-      return;
-    }
-    const update: Partial<RandomConfig> = {
-      rosterId,
-      rosterPoolGroupId: groupId,
-    };
     if (rosterId !== widgetRosterId) {
       spinGenRef.current += 1;
-      Object.assign(update, CLEARED_DRAW);
       setLocalJigsaw(null);
     }
-    updateWidget(widget.id, { config: update });
+    widgetRoster.selectRoster(rosterId, { rosterPoolGroupId: groupId });
   };
 
   const handleReset = () => {
@@ -2178,11 +2144,6 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
               className="flex items-center shrink-0"
               style={{ gap: 'clamp(6px, 1.5cqmin, 10px)' }}
             >
-              {/* Single icon-only chip combining class switch + absent
-                  attendance. Replaces the separate AbsentButton +
-                  ActiveClassChip pair to keep the header legible at narrow
-                  widths. Modal lifecycle stays hoisted on RandomWidget so
-                  the empty-state branch can also trigger it. */}
               <RandomClassContextButton
                 roster={activeRoster}
                 rosterMode={rosterMode}

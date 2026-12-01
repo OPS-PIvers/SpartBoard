@@ -180,18 +180,15 @@ export const LunchCountRedesign: React.FC<{ widget: WidgetData }> = ({
                       widget.id,
                       widget.type
                     )}
-                    {...(widgetRoster.perWidget
-                      ? {
-                          rosterId: widgetRoster.rosterId,
-                          onSelectRoster: (id: string) =>
-                            widgetRoster.selectRoster(id),
-                          selectAnchor: tourAttr(
-                            'lunch-count.select-class',
-                            widget.id,
-                            widget.type
-                          ),
-                        }
-                      : {})}
+                    rosterId={widgetRoster.rosterId}
+                    onSelectRoster={(id: string) =>
+                      widgetRoster.selectRoster(id)
+                    }
+                    selectAnchor={tourAttr(
+                      'lunch-count.select-class',
+                      widget.id,
+                      widget.type
+                    )}
                     {...(rosterGroupsEnabled
                       ? {
                           groupSelection: {

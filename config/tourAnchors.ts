@@ -7473,14 +7473,6 @@ export const TOUR_ANCHORS = {
     perField: true,
     panel: true,
   },
-  'classes.set-active': {
-    label: 'Set active class star in My Classes',
-    persists: true,
-    perField: true,
-    panel: true,
-    rows: true,
-    rowList: 'classes',
-  },
   'classes.course-expand': {
     label: 'Show the classes in a linked Course in My Classes',
     perField: true,
@@ -15154,17 +15146,6 @@ export const TOUR_ANCHORS = {
     panel: true,
     opensEmpty: 'roster-editor',
   },
-  'classes.roster-menu-item': {
-    label: 'Class row in the dock class menu',
-    perField: true,
-    panel: true,
-    rows: true,
-    rowList: 'classes-roster-menu-item',
-  },
-  'classes.open-full-editor': {
-    label: 'Open Full Editor button in the dock class menu',
-    panel: true,
-  },
   'board-nav.breadcrumb': { label: 'Collection breadcrumb button' },
   'board-nav.board-item': {
     label: 'Board row in the boards menu',
@@ -16297,18 +16278,8 @@ export const TOUR_ANCHORS = {
     perWidget: true,
   },
   'classes-widget.manage': {
-    label: 'Manage classes button in Classes',
+    label: 'Open sidebar button on a retired Classes widget',
     perWidget: true,
-  },
-  'classes-widget.clear-active': {
-    label: 'Clear active class star button in Classes',
-    perWidget: true,
-  },
-  'classes-widget.roster-row': {
-    label: 'Class to switch to in Classes',
-    perField: true,
-    rows: true,
-    rowList: 'classes-widget-roster-row',
   },
   'classes-widget.editor-back': {
     label: 'Back button in the Classes roster editor',

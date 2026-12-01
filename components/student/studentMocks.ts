@@ -376,7 +376,7 @@ export const mockDashboard: DashboardContextValue = {
   },
   // Roster mocks
   rosters: [],
-  activeRosterId: null,
+  viewerRosterId: null,
   addRoster: () => {
     return Promise.reject(
       new Error('addRoster is not implemented in student view')
@@ -388,7 +388,7 @@ export const mockDashboard: DashboardContextValue = {
   deleteRoster: async () => {
     // No-op
   },
-  setActiveRoster: () => {
+  setViewerRoster: () => {
     // No-op
   },
   setAbsentStudents: async () => {

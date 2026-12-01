@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { inferRandomRosterId, randomRosterId } from './widgetRoster';
+import { inferRandomRosterId } from './widgetRoster';
 
 const roster = (id: string, studentIds: string[]) => ({
   id,
@@ -9,26 +9,6 @@ const roster = (id: string, studentIds: string[]) => ({
     lastName: '',
     pin: '00',
   })),
-});
-
-describe('randomRosterId', () => {
-  const rosters = [{ id: 'a' }, { id: 'b' }];
-
-  it("uses the widget's own class over the board's", () => {
-    expect(randomRosterId({ rosterId: 'a' }, rosters, 'b')).toBe('a');
-  });
-
-  it("follows the board's class when the widget has none", () => {
-    expect(randomRosterId({}, rosters, 'b')).toBe('b');
-  });
-
-  it('keeps its own class while classes are still loading', () => {
-    expect(randomRosterId({ rosterId: 'a' }, [], 'b')).toBe('a');
-  });
-
-  it("falls back to the board's class when its own class is gone", () => {
-    expect(randomRosterId({ rosterId: 'gone' }, rosters, 'b')).toBe('b');
-  });
 });
 
 describe('inferRandomRosterId', () => {

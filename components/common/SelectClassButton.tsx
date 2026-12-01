@@ -5,8 +5,7 @@ import { useDashboard } from '@/context/useDashboard';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 
 interface SelectClassButtonProps {
-  /** Defaults to setting the board's active class. */
-  onSelect?: (rosterId: string) => void;
+  onSelect: (rosterId: string) => void;
   anchor?: TourAnchorAttrs;
   /** Toolbar-sized white chip instead of the empty-state primary button. */
   compact?: boolean;
@@ -20,7 +19,7 @@ export const SelectClassButton: React.FC<SelectClassButtonProps> = ({
   compact = false,
   className = '',
 }) => {
-  const { rosters, setActiveRoster } = useDashboard();
+  const { rosters } = useDashboard();
   if (rosters.length === 0) return null;
 
   const iconStyle = compact
@@ -67,8 +66,7 @@ export const SelectClassButton: React.FC<SelectClassButtonProps> = ({
       ariaLabel="Select class"
       onChange={(rosterId) => {
         if (!rosterId) return;
-        if (onSelect) onSelect(rosterId);
-        else setActiveRoster(rosterId);
+        onSelect(rosterId);
       }}
       className={`${shell} ${className}`.trim()}
       style={style}

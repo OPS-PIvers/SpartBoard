@@ -75,7 +75,7 @@ const mockDashboardContext = {
     sharedGroups: [],
   },
   rosters: [],
-  activeRosterId: null,
+  viewerRosterId: null,
 };
 
 describe('RandomWidget', () => {
@@ -980,13 +980,12 @@ describe('RandomWidget — class groups', () => {
     (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
       ...mockDashboardContext,
       rosters: [roster],
-      activeRosterId: 'r1',
-      setActiveRoster: vi.fn(),
+      viewerRosterId: 'r1',
+      setViewerRoster: vi.fn(),
     });
   });
 
-  // The class chip's accessible name is the observable surface for the pool:
-  // it carries the SIZE, and must never carry the group's name.
+  // The class chip's accessible name carries the pool SIZE, never the group's name.
   const classChipLabel = () =>
     screen
       .getByRole('button', { name: /Active class/i })
@@ -1083,21 +1082,21 @@ describe('RandomWidget — class groups', () => {
           absent: { date: getLocalIsoDate(), studentIds: ['s1'] },
         },
       ],
-      activeRosterId: 'r1',
-      setActiveRoster: vi.fn(),
+      viewerRosterId: 'r1',
+      setViewerRoster: vi.fn(),
     });
     render(<RandomWidget widget={widgetWith({ rosterPoolGroupId: 'g1' })} />);
-    // The group holds 2; one is out today, so the draw is from 1. The chip
-    // still reports the group's roster size, but the pool itself shrank.
+    // The button counts today's absences alongside the group's size.
     expect(classChipLabel()).toMatch(/1 student.*marked absent/i);
+    expect(classChipLabel()).toMatch(/group of 2/i);
   });
 
   it('falls back to the whole class when the group is gone', () => {
     (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
       ...mockDashboardContext,
       rosters: [{ ...roster, groups: [] }],
-      activeRosterId: 'r1',
-      setActiveRoster: vi.fn(),
+      viewerRosterId: 'r1',
+      setViewerRoster: vi.fn(),
     });
     render(<RandomWidget widget={widgetWith({ rosterPoolGroupId: 'g1' })} />);
     expect(classChipLabel()).not.toMatch(/group of/i);
@@ -1181,17 +1180,26 @@ describe('RandomWidget — each widget keeps its own class', () => {
     z: 1,
     flipped: false,
   });
-  const boardOn = (activeRosterId: string) =>
+  const boardOn = (defaultRosterId?: string) =>
     (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
       ...mockDashboardContext,
+      activeDashboard: { widgets: [], sharedGroups: [], defaultRosterId },
       rosters: [classA, classB],
-      activeRosterId,
-      setActiveRoster: vi.fn(),
+      viewerRosterId: null,
+      setViewerRoster: vi.fn(),
     });
   const configWrites = () =>
     mockUpdateWidget.mock.calls.map(
       (c) => (c[1] as { config: Partial<RandomConfig> }).config
     );
+  const chip = (name: string) =>
+    screen.getByRole('button', { name: new RegExp(`Active class: ${name}`) });
+  const pickClass = (from: string, to: string) => {
+    fireEvent.click(chip(from));
+    fireEvent.click(
+      screen.getByRole('menuitemradio', { name: new RegExp(to) })
+    );
+  };
   const groupsOfA: RandomGroup[] = [
     { id: 'g1', names: ['a1 L', 'a2 L'], studentIds: ['a1', 'a2'] },
   ];
@@ -1200,24 +1208,20 @@ describe('RandomWidget — each widget keeps its own class', () => {
     vi.clearAllMocks();
   });
 
-  it("shows its own class when the board's active class is another", () => {
+  it("shows its own class when the board's class is another", () => {
     boardOn('rB');
     render(<RandomWidget widget={widgetWith({ rosterId: 'rA' })} />);
-    expect(
-      screen.getByRole('button', { name: /Active class: Class A/i })
-    ).toBeInTheDocument();
+    expect(chip('Class A')).toBeInTheDocument();
   });
 
-  it("keeps its groups when the board's active class changes", () => {
+  it("keeps its groups when the board's class changes", () => {
     boardOn('rA');
     const widget = widgetWith({ rosterId: 'rA', lastResult: groupsOfA });
     const { rerender } = render(<RandomWidget widget={widget} />);
     boardOn('rB');
     rerender(<RandomWidget widget={widget} />);
     expect(configWrites().some((c) => c.lastResult === null)).toBe(false);
-    expect(
-      screen.getByRole('button', { name: /Active class: Class A/i })
-    ).toBeInTheDocument();
+    expect(chip('Class A')).toBeInTheDocument();
   });
 
   it('pins an older widget to the class its groups came from', () => {
@@ -1227,12 +1231,9 @@ describe('RandomWidget — each widget keeps its own class', () => {
     expect(configWrites().some((c) => c.lastResult === null)).toBe(false);
   });
 
-  it('pins the widget to its class on the first draw', () => {
+  it("pins an older widget to the board's class", () => {
     boardOn('rB');
     render(<RandomWidget widget={widgetWith({})} />);
-    fireEvent.click(
-      screen.getByRole('button', { name: /^Randomize$|^Picking$/ })
-    );
     expect(configWrites()).toContainEqual({ rosterId: 'rB' });
   });
 
@@ -1241,8 +1242,8 @@ describe('RandomWidget — each widget keeps its own class', () => {
       (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
         ...mockDashboardContext,
         rosters,
-        activeRosterId: 'rB',
-        setActiveRoster: vi.fn(),
+        viewerRosterId: null,
+        setViewerRoster: vi.fn(),
       });
     set([]);
     const widget = widgetWith({
@@ -1256,20 +1257,17 @@ describe('RandomWidget — each widget keeps its own class', () => {
   });
 
   it("switches the viewer's own class on a view-only board", () => {
-    const setActiveRoster = vi.fn();
+    const setViewerRoster = vi.fn();
     (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
       ...mockDashboardContext,
       rosters: [classA, classB],
-      activeRosterId: 'rA',
+      viewerRosterId: 'rA',
       isActiveBoardReadOnly: true,
-      setActiveRoster,
+      setViewerRoster,
     });
     render(<RandomWidget widget={widgetWith({})} />);
-    fireEvent.click(
-      screen.getByRole('button', { name: /Active class: Class A/i })
-    );
-    fireEvent.click(screen.getByRole('menuitemradio', { name: /Class B/i }));
-    expect(setActiveRoster).toHaveBeenCalledWith('rB');
+    pickClass('Class A', 'Class B');
+    expect(setViewerRoster).toHaveBeenCalledWith('rB');
     expect(configWrites().some((c) => c.rosterId === 'rB')).toBe(false);
   });
 
@@ -1280,10 +1278,7 @@ describe('RandomWidget — each widget keeps its own class', () => {
         widget={widgetWith({ rosterId: 'rA', lastResult: groupsOfA })}
       />
     );
-    fireEvent.click(
-      screen.getByRole('button', { name: /Active class: Class A/i })
-    );
-    fireEvent.click(screen.getByRole('menuitemradio', { name: /Class B/i }));
+    pickClass('Class A', 'Class B');
     const write = configWrites().find((c) => c.rosterId === 'rB');
     expect(write).toMatchObject({ rosterId: 'rB', lastResult: null });
   });

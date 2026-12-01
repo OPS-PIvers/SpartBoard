@@ -47,7 +47,6 @@ import {
 import { useAuth } from '@/context/useAuth';
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';
 import { uploadDriveAsset } from '@/utils/driveAssetUpload';
-import { useGooglePicker } from '@/hooks/useGooglePicker';
 import { usePaperSheetImageSharing } from '@/hooks/usePaperSheetImageSharing';
 import { usePaperSheetStimulusImages } from '@/hooks/usePaperSheetStimulusImages';
 import type {
@@ -299,7 +298,6 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
   print = printPaperSheets,
 }) => {
   const { driveService } = useGoogleDrive();
-  const { openPicker } = useGooglePicker();
   const { canAccessFeature } = useAuth();
   // The caller already checked the paper sheets rollout and gate; this adds the written-box flag.
   const writtenOn = canAccessFeature(PAPER_HANDWRITTEN_FEATURE);
@@ -968,28 +966,6 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
       );
     }
   };
-
-  const pickSheetImage =
-    useCallback(async (): Promise<PaperSheetStimulus | null> => {
-      setStimulusBusy(true);
-      try {
-        const picked = await openPicker({ mode: 'images' });
-        if (!picked) return null;
-        return {
-          id: crypto.randomUUID(),
-          label: picked.name,
-          source: 'image',
-          driveFileId: picked.id,
-        };
-      } catch (err) {
-        onError(
-          err instanceof Error ? err.message : 'Could not open Google Drive.'
-        );
-        return null;
-      } finally {
-        setStimulusBusy(false);
-      }
-    }, [openPicker, onError]);
 
   const studentSheetCount = selectionsForPrint.reduce(
     (n, s) => n + s.students.length,
@@ -1901,7 +1877,6 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
         failed={sheetImages.failed}
         unshared={sharing.unshared}
         onUploadFile={uploadSheetImage}
-        onPickFromDrive={pickSheetImage}
         busy={stimulusBusy}
       />
     </div>

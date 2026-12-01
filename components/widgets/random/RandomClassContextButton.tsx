@@ -41,8 +41,8 @@ interface RandomClassContextButtonProps {
    */
   poolGroupId?: string | null;
   onSelectPoolGroup?: (groupId: string | null) => void;
-  /** Sets this widget's class (and pool) without touching the board's active class. */
-  onSelectClass?: (rosterId: string, groupId: string | null) => void;
+  /** Sets this widget's class (and pool). */
+  onSelectClass: (rosterId: string, groupId: string | null) => void;
 }
 
 /**
@@ -68,15 +68,8 @@ export const RandomClassContextButton: React.FC<
   onSelectClass,
 }) => {
   const { t } = useTranslation();
-  const { rosters, setActiveRoster } = useDashboard();
-  const pickClass = (rosterId: string, groupId: string | null) => {
-    if (onSelectClass) {
-      onSelectClass(rosterId, groupId);
-      return;
-    }
-    if (rosterId !== roster?.id) setActiveRoster(rosterId);
-    onSelectPoolGroup?.(groupId);
-  };
+  const { rosters } = useDashboard();
+  const pickClass = onSelectClass;
 
   const anchorRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);

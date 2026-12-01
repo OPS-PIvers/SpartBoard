@@ -39,12 +39,15 @@ export interface FamilyLinkControlProps extends FamilyLinkDeps {
   course: Course;
   /** The site's origin, for the address the teacher copies. */
   origin: string;
+  /** Lines up with a linked Course's name, past its chevron. */
+  indented?: boolean;
 }
 
 /** The switch, copy button and confirms for one saved Course; the dev harness renders it with fakes. */
 export const FamilyLinkControl: React.FC<FamilyLinkControlProps> = ({
   course,
   origin,
+  indented = false,
   ...deps
 }) => {
   const { t } = useTranslation();
@@ -58,6 +61,7 @@ export const FamilyLinkControl: React.FC<FamilyLinkControlProps> = ({
   const on = course.familyLink?.on === true;
   const shareId = course.familyLink?.shareId;
   const hasDeck = !!course.agenda;
+  const indent = indented ? 'pl-8' : 'pl-0';
 
   const run = async () => {
     const turningOn = confirm === 'on';
@@ -83,7 +87,7 @@ export const FamilyLinkControl: React.FC<FamilyLinkControlProps> = ({
 
   return (
     <div data-testid="family-link-setup" className="px-2 pb-2">
-      <div className="flex items-center gap-2 pl-8">
+      <div className={`flex items-center gap-2 ${indent}`}>
         <span
           id={labelId}
           className="flex-1 min-w-0 text-xs font-semibold text-slate-600"
@@ -128,7 +132,10 @@ export const FamilyLinkControl: React.FC<FamilyLinkControlProps> = ({
         />
       </div>
       {problem && (
-        <p role="alert" className="mt-1 pl-8 text-xs text-brand-red-primary">
+        <p
+          role="alert"
+          className={`mt-1 ${indent} text-xs text-brand-red-primary`}
+        >
           {t(`course.family.problem.${problem}`)}
         </p>
       )}
@@ -213,7 +220,8 @@ const FamilyLinkWithDrive: React.FC<{
   saveCourse: CourseGroupProps['saveCourse'];
   email: string | null | undefined;
   uid: string;
-}> = ({ course, saveCourse, email, uid }) => {
+  indented: boolean;
+}> = ({ course, saveCourse, email, uid, indented }) => {
   const { driveService } = useGoogleDrive();
   return (
     <FamilyLinkControl
@@ -223,6 +231,7 @@ const FamilyLinkWithDrive: React.FC<{
       otherCourses={() => readCourses(uid)}
       domain={emailDomain(email)}
       origin={window.location.origin}
+      indented={indented}
     />
   );
 };
@@ -241,6 +250,7 @@ export const FamilyLinkSetup: React.FC<CourseGroupProps> = ({
       saveCourse={saveCourse}
       email={auth.user.email}
       uid={auth.user.uid}
+      indented={group.rosters.length > 1}
     />
   );
 };

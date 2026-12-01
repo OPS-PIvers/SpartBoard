@@ -67,8 +67,8 @@ const firestoreMock = {
   addRoster: vi.fn(),
   updateRoster: vi.fn(),
   deleteRoster: vi.fn(),
-  setActiveRoster: vi.fn(),
-  activeRosterId: null,
+  setViewerRoster: vi.fn(),
+  viewerRosterId: null,
 };
 
 vi.mock('@/hooks/useFirestore', () => ({
@@ -78,11 +78,11 @@ vi.mock('@/hooks/useFirestore', () => ({
 vi.mock('@/hooks/useRosters', () => ({
   useRosters: () => ({
     rosters: [],
-    activeRosterId: null,
+    viewerRosterId: null,
     addRoster: vi.fn(),
     updateRoster: vi.fn(),
     deleteRoster: vi.fn(),
-    setActiveRoster: vi.fn(),
+    setViewerRoster: vi.fn(),
     setAbsentStudents: vi.fn(),
   }),
 }));

@@ -6,9 +6,9 @@ import type { ClassRoster, GlobalStyle, WidgetData } from '@/types';
 import schema from './settings.schema';
 
 const dashboardState: {
-  activeRosterId: string | null;
+  viewerRosterId: string | null;
   rosters: ClassRoster[];
-} = { activeRosterId: null, rosters: [] };
+} = { viewerRosterId: null, rosters: [] };
 
 vi.mock('@/context/useDashboard', () => ({
   useDashboard: () => dashboardState,

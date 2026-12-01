@@ -179,10 +179,6 @@ vi.mock('@/components/layout/dock/VideoPastePickerModal', () => ({
   ),
 }));
 
-vi.mock('@/components/layout/ClassRosterMenu', () => ({
-  default: () => <div data-testid="class-roster-menu" />,
-}));
-
 vi.mock('@/components/layout/RemoteControlMenu', () => ({
   default: () => <div data-testid="remote-control-menu" />,
 }));

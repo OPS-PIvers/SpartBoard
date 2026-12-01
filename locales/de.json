@@ -130,8 +130,6 @@
       "emptyTitle": "Noch keine Klassen",
       "emptySubtitle": "Erstelle eine Klasse oder importiere aus ClassLink, um loszulegen.",
       "createNewClass": "Neue Klasse erstellen",
-      "activeClass": "Aktive Klasse",
-      "setActive": "Als aktiv setzen",
       "edit": "Klasse bearbeiten",
       "syncClassLink": "Mit ClassLink synchronisieren",
       "delete": "Klasse löschen",
@@ -178,12 +176,6 @@
       "removeStudent": "Schüler entfernen",
       "emptyRosterTitle": "Noch keine Schüler",
       "emptyRosterSubtitle": "Fügen Sie eine Namensliste ein, um mehrere auf einmal hinzuzufügen.",
-      "manageClasses": "Klassen verwalten",
-      "switchTo": "Wechseln zu",
-      "noClassSelected": "Keine Klasse ausgewählt",
-      "pickClass": "Wählen Sie unten eine Klasse",
-      "clearActive": "Aktive Klasse entfernen",
-      "noActive": "Keine aktive Klasse",
       "addRestrictions": "+ Einschränkungen",
       "hideRestrictions": "− Einschränkungen",
       "restrictionsHeader": "Darf nicht zusammenarbeiten mit",
@@ -216,7 +208,9 @@
       "accommodationsTab": "Nachteilsausgleich ({{count}})",
       "accommodationsHelp": "Diese gelten für jede neue Aufgabe.",
       "emptyAccommodationsTitle": "Noch keine Schüler/innen",
-      "emptyAccommodationsSubtitle": "Füge zuerst Schüler/innen hinzu und lege dann ihren dauerhaften Nachteilsausgleich fest."
+      "emptyAccommodationsSubtitle": "Füge zuerst Schüler/innen hinzu und lege dann ihren dauerhaften Nachteilsausgleich fest.",
+      "movedToSidebar": "Klassen sind jetzt in der Seitenleiste",
+      "openSidebar": "Seitenleiste öffnen"
     },
     "plcs": {
       "title": "Meine PLGs",
@@ -4342,10 +4336,6 @@
       "imageUploadFailed": "Bild konnte nicht hochgeladen werden.",
       "rosterAuto": "Automatisch",
       "rosterCustom": "Benutzerdefiniert",
-      "rosterActive": "Aktive Klasse",
-      "rosterNone": "Keine aktive Klasse",
-      "rosterStudentCount_one": "{{count}} Schüler/in",
-      "rosterStudentCount_other": "{{count}} Schüler/innen",
       "partner": {
         "add": "{{name}}-Widget hinzufügen"
       },

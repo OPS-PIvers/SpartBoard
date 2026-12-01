@@ -30004,25 +30004,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "classes.set-active",
-    "label": "Set active class star in My Classes",
-    "scope": "field",
-    "panel": true,
-    "persists": true,
-    "row_wildcard": true,
-    "row_list": "classes",
-    "routes": [
-      {
-        "surface": "board.sidebar-classes",
-        "kind": "sidebar",
-        "path": [
-          "sidebar.open-menu",
-          "sidebar.classes"
-        ]
-      }
-    ]
-  },
-  {
     "id": "classes.course-expand",
     "label": "Show the classes in a linked Course in My Classes",
     "scope": "field",
@@ -65822,40 +65803,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "classes.roster-menu-item",
-    "label": "Class row in the dock class menu",
-    "scope": "field",
-    "panel": true,
-    "row_wildcard": true,
-    "row_list": "classes-roster-menu-item",
-    "routes": [
-      {
-        "surface": "board.class-roster-menu",
-        "kind": "menu",
-        "path": [
-          "dock.open-tools",
-          "dock.item:classes"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "classes.open-full-editor",
-    "label": "Open Full Editor button in the dock class menu",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "board.class-roster-menu",
-        "kind": "menu",
-        "path": [
-          "dock.open-tools",
-          "dock.item:classes"
-        ]
-      }
-    ]
-  },
-  {
     "id": "board-nav.breadcrumb",
     "label": "Collection breadcrumb button",
     "scope": "board",
@@ -70247,42 +70194,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "classes-widget.manage",
-    "label": "Manage classes button in Classes",
+    "label": "Open sidebar button on a retired Classes widget",
     "scope": "widget",
-    "routes": [
-      {
-        "surface": "widgets.classes.face",
-        "kind": "widget",
-        "widget_type": "classes",
-        "path": [],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "classes-widget.clear-active",
-    "label": "Clear active class star button in Classes",
-    "scope": "widget",
-    "routes": [
-      {
-        "surface": "widgets.classes.face",
-        "kind": "widget",
-        "widget_type": "classes",
-        "path": [],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "classes-widget.roster-row",
-    "label": "Class to switch to in Classes",
-    "scope": "field",
-    "row_wildcard": true,
-    "row_list": "classes-widget-roster-row",
     "routes": [
       {
         "surface": "widgets.classes.face",

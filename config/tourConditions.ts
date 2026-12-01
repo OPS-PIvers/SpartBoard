@@ -38,6 +38,7 @@ export const RETIRED_TOUR_FEATURES: readonly string[] = [
   'quiz-modified-stimuli',
   'blooms-ai',
   'unified-image-picker',
+  'per-widget-class',
   'claude-picture-uploads',
   'classlink-clean-names',
   'va-student-tab-rules',

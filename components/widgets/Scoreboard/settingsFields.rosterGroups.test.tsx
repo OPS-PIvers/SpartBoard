@@ -65,7 +65,7 @@ beforeEach(() => {
     updateDashboard: vi.fn(),
     activeDashboard: { widgets: [] },
     rosters: [roster],
-    activeRosterId: 'roster-1',
+    viewerRosterId: 'roster-1',
   });
 });
 

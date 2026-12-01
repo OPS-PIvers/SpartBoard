@@ -18,6 +18,7 @@ vi.mock('@/hooks/useRosterGroupsIntegrationSettings', () => ({
 
 const mockDashboardContext = {
   updateWidget: vi.fn(),
+  updateDashboard: vi.fn(),
   addToast: vi.fn(),
   rosters: [
     {
@@ -29,7 +30,7 @@ const mockDashboardContext = {
       ],
     },
   ],
-  activeRosterId: 'roster-1',
+  viewerRosterId: 'roster-1',
   activeDashboard: { widgets: [{ id: 'stations-1' }] },
 };
 
