@@ -473,14 +473,14 @@ export const LunchCountWidget: React.FC<{ widget: WidgetData }> = ({
     (student: string, type: 'hot' | 'bento' | 'home' | null) => {
       const newAssignments = applyAssignment(
         assignmentsRef.current,
-        activeRoster,
+        allRosterStudents,
         student,
         type
       );
       assignmentsRef.current = newAssignments;
       updateWidget(widget.id, { config: { assignments: newAssignments } });
     },
-    [widget.id, updateWidget, activeRoster]
+    [widget.id, updateWidget, allRosterStudents]
   );
 
   const handleDrop = useCallback(
