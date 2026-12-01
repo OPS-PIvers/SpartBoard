@@ -175,6 +175,32 @@ describe('useRubrics', () => {
     randomUuidSpy.mockRestore();
   });
 
+  it('importSharedRubric refuses a share whose level points are not numbers', async () => {
+    const base = fakeRubric();
+    const shared = {
+      ...base,
+      criteria: [
+        {
+          ...base.criteria[0],
+          levels: [{ id: 'l1', label: 'Below', points: '<img src=x>' }],
+        },
+      ],
+      originalAuthor: 'other-teacher',
+      sharedAt: 5000,
+    };
+    vi.mocked(firestore.getDoc).mockResolvedValue({
+      exists: () => true,
+      data: () => shared,
+    } as never);
+    const setDocMock = vi.mocked(firestore.setDoc).mockResolvedValue(undefined);
+    const { result } = renderHook(() => useRubrics(UID));
+
+    await expect(result.current.importSharedRubric('bad')).rejects.toThrow(
+      /incomplete/i
+    );
+    expect(setDocMock).not.toHaveBeenCalled();
+  });
+
   it('importSharedRubric throws when the shared doc does not exist', async () => {
     vi.mocked(firestore.getDoc).mockResolvedValue({
       exists: () => false,
