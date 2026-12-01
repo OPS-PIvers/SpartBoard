@@ -172,6 +172,7 @@ const RowInput: React.FC<RowInputProps> = ({
   onEnter,
   onBackspaceEmpty,
 }) => (
+  // no-tour-anchor: per-row text; tours point at the column's Add row
   <textarea
     ref={inputRef}
     rows={1}

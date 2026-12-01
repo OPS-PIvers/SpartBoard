@@ -66,6 +66,7 @@ export const InlineIconMenu: React.FC<InlineIconMenuProps> = ({
           if (!Icon) return null;
           const selected = name === current;
           return (
+            // no-tour-anchor: one of many icon choices; tours stop at the column
             <button
               key={name}
               type="button"
