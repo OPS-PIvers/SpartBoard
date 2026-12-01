@@ -118,6 +118,8 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'profile.tab-language': ['board.profile-settings'],
     'profile.tab-connected-apps': ['board.profile-settings'],
     'profile.tab-previews': ['board.profile-settings'],
+    'profile.previews-list': ['board.profile-previews'],
+    'settings.previews': ['board.settings-drawer'],
     'previews.opt-in': ['board.shared.preview-opt-ins'],
     'profile.buildings': ['board.profile-settings'],
     'profile.reset-grades': ['board.profile-settings'],
