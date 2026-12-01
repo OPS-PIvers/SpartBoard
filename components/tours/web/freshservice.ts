@@ -17,6 +17,10 @@ import {
   webTourExportParts,
 } from './stepsHtmlExport';
 import { useTourAuthor } from './useTourAuthor';
+import {
+  isLiveTourSet,
+  isWebTourSet,
+} from '@/components/widgets/GuidedLearning/utils/liveTour';
 import { freshArticleOf } from './freshserviceArticles';
 
 export const FRESHSERVICE_FEATURE = 'freshservice-sync';
@@ -223,12 +227,14 @@ export async function sendLiveTourToFreshservice(
   return res.sent ? { kind: 'sent', missing } : { kind: 'not-set-up' };
 }
 
-/** After a live tour is published again, its article follows; a tour never sent is left alone. */
+/** After a live tour is published again, its article follows; a tour never sent, or a web tour, is left alone. */
 export async function refreshLiveTourArticle(setId: string): Promise<void> {
   try {
     const snap = await getDoc(doc(db, 'freshservice_articles', setId));
     if (!freshArticleOf(snap.data())) return;
-    await sendLiveTourToFreshservice(setId, STEPS_LABELS_EN);
+    const set = (await loadPublishedTour(setId))?.set;
+    if (!set || isWebTourSet(set) || !isLiveTourSet(set)) return;
+    await sendLiveTourToFreshservice(setId, STEPS_LABELS_EN, set);
   } catch (err) {
     logError('refreshLiveTourArticle', err, { setId });
   }
