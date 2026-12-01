@@ -153,7 +153,6 @@ export function useGettingStartedProgress(uid: string | undefined): {
 
 export interface GettingStartedState {
   loading: boolean;
-  showInSidebar: boolean;
   essentials: GettingStartedTour[];
   nextSteps: GettingStartedTour[];
   essentialsDone: number;
@@ -217,7 +216,6 @@ export function useGettingStarted(): GettingStartedState {
   }, [endsQuietStart, uid]);
   return {
     loading,
-    showInSidebar: settings.showInSidebar,
     essentials,
     nextSteps: tours.filter((tour) => tour.tier === 'next'),
     essentialsDone: essentials.filter((tour) => tour.done).length,

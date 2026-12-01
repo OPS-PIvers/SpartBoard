@@ -43,7 +43,9 @@ export const SessionSummary = React.memo<{
       <div className="flex items-center" style={{ gap: 'min(8px, 2cqmin)' }}>
         <h3
           className="flex-1 font-black truncate"
-          style={{ fontSize: 'min(26px, 6.5cqmin)' }}
+          style={{
+            fontSize: 'calc(min(26px, 6.5cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           {t('widgets.sound.timeAtEachLevel')}
         </h3>
@@ -85,7 +87,7 @@ export const SessionSummary = React.memo<{
         style={{
           gridTemplateColumns: 'auto 1fr auto',
           gap: 'min(10px, 2cqmin) min(8px, 2cqmin)',
-          fontSize: 'min(20px, 5cqmin)',
+          fontSize: 'calc(min(20px, 5cqmin) * var(--widget-text-scale, 1))',
         }}
       >
         {POSTER_LEVELS.map((level, i) => (
@@ -136,7 +138,9 @@ export const SessionSummary = React.memo<{
 
       <p
         className="font-semibold text-slate-700 mt-auto"
-        style={{ fontSize: 'min(20px, 5cqmin)' }}
+        style={{
+          fontSize: 'calc(min(20px, 5cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         {t('widgets.sound.alertCount', { count: session.alerts })}
         {' · '}

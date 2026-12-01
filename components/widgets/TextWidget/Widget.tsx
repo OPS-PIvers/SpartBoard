@@ -401,7 +401,7 @@ export const TextWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                   style={{
                     padding: 'min(16px, 3.5cqmin)',
                     color: fontColor,
-                    fontSize: `min(${resolvedFontSize}px, ${resolvedFontSize * 0.5}cqmin)`,
+                    fontSize: `calc(min(${resolvedFontSize}px, ${resolvedFontSize * 0.5}cqmin) * var(--widget-text-scale, 1))`,
                     lineHeight: 1.5,
                   }}
                   data-placeholder={PLACEHOLDER_TEXT}

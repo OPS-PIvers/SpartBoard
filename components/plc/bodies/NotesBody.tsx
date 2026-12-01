@@ -33,7 +33,6 @@ import { useDashboard } from '@/context/useDashboard';
 import { useAuth } from '@/context/useAuth';
 import { useCanEditPlcContent } from '@/context/usePlcContext';
 import { PlcNoteVersionConflictError, usePlcNotes } from '@/hooks/usePlcNotes';
-import { usePlcNoteCollabSettings } from '@/hooks/usePlcNoteCollabSettings';
 import { usePlcNoteCrdt } from '@/hooks/usePlcNoteCrdt';
 import { noteTitle } from '@/utils/plcNoteCrdt';
 import {
@@ -341,11 +340,8 @@ const NotesBodyInner: React.FC<
     [blockAssessments, blockAggregates, blockTargetList]
   );
 
-  // Real-time editing rides an admin rollout switch. While it is off, every
-  // path below is the original debounced-save editor, untouched. Viewers stay
-  // on the legacy read-only path — they have nothing to publish.
-  const collabSettings = usePlcNoteCollabSettings();
-  const collab = collabSettings.enabled && canEdit && !!selectedId;
+  // Editors write through the CRDT; viewers stay on the read-only path.
+  const collab = canEdit && !!selectedId;
   const titleFieldRef = useRef<HTMLInputElement>(null);
   const pendingCaretRef = useRef<{
     title: CapturedCaret | null;

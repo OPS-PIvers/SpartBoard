@@ -143,7 +143,7 @@ export const SortableCardRow: React.FC<SortableCardRowProps> = ({
       <p
         className={`font-semibold text-rose-700 ${isTerm ? 'col-start-3' : 'col-start-4'}`}
         style={{
-          fontSize: 'min(12px, 3.5cqmin)',
+          fontSize: 'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
           marginLeft: 'min(14px, 3.5cqmin)',
         }}
         role="alert"
@@ -201,7 +201,9 @@ export const SortableCardRow: React.FC<SortableCardRowProps> = ({
       </button>
       <span
         className="min-w-[3ch] text-right font-black tabular-nums text-slate-300"
-        style={{ fontSize: 'min(12px, 3.8cqmin)' }}
+        style={{
+          fontSize: 'calc(min(12px, 3.8cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         {index + 1}
       </span>

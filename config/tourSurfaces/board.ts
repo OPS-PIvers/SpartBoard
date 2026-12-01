@@ -223,6 +223,7 @@ export const SURFACES: TourSurfaceMap = {
       'caseload.status-bucket': 'caseload.work-row:caseload#row-0',
       'caseload.result-row': 'caseload.work-row:caseload#row-0',
       'caseload.answers-toggle': 'caseload.work-row:caseload#row-0',
+      'caseload.student-version': 'caseload.work-row:caseload#row-0',
       'caseload.accommodations-scope': 'caseload.student-row:caseload#row-0',
       'caseload.accommodations-save': 'caseload.student-row:caseload#row-0',
       'caseload.accommodations-retry': 'caseload.student-row:caseload#row-0',
@@ -465,13 +466,6 @@ export const SURFACES: TourSurfaceMap = {
     kind: 'modal',
     files: ['components/layout/dock/MagicLayoutModal.tsx'],
     opensWith: 'dock.item:magic',
-    parent: 'board.dock',
-  },
-  'board.class-roster-menu': {
-    label: 'Dock classes menu',
-    kind: 'menu',
-    files: ['components/layout/ClassRosterMenu.tsx'],
-    opensWith: 'dock.item:classes',
     parent: 'board.dock',
   },
   'board.remote-control-menu': {
@@ -782,6 +776,18 @@ export const SURFACES: TourSurfaceMap = {
       'components/settingsModal/sections/GoogleTasksSettings.tsx',
     ],
     opensWith: 'profile.tab-connected-apps',
+  },
+  'board.profile-previews': {
+    label: 'Profile & Settings Previews',
+    kind: 'panel',
+    files: ['components/settingsModal/sections/PreviewsSection.tsx'],
+    opensWith: 'profile.tab-previews',
+  },
+  'board.shared.preview-opt-ins': {
+    label:
+      'Switches to join a preview, in widget settings and Profile & Settings',
+    kind: 'shared',
+    files: ['components/common/PreviewOptInList.tsx'],
   },
 
   'board.quick-access-modal': {

@@ -10,6 +10,32 @@ export const COVER_TITLE = 'Return to fullscreen';
 export const COVER_TEXT =
   'Focus time needs fullscreen. Time outside fullscreen counts as away.';
 
+const COVER_COPY = {
+  es: {
+    title: 'Volver a pantalla completa',
+    text: 'El tiempo de enfoque necesita pantalla completa. El tiempo fuera de pantalla completa cuenta como ausente.',
+  },
+  fr: {
+    title: 'Revenir en plein écran',
+    text: 'Le temps de concentration nécessite le plein écran. Le temps hors du plein écran compte comme une absence.',
+  },
+  de: {
+    title: 'Zurück zum Vollbild',
+    text: 'Die Fokuszeit braucht den Vollbildmodus. Zeit außerhalb des Vollbilds zählt als abwesend.',
+  },
+} as const;
+
+/** The cover's title and text for a browser UI language such as "es-419"; English for anything else. */
+export function coverCopyFor(ui: string | undefined): {
+  title: string;
+  text: string;
+} {
+  const base = (ui ?? '').toLowerCase().split('-')[0];
+  return base === 'es' || base === 'fr' || base === 'de'
+    ? COVER_COPY[base]
+    : { title: COVER_TITLE, text: COVER_TEXT };
+}
+
 /**
  * Runs in the page through `chrome.scripting.executeScript({ func })`, so it must reference nothing outside itself.
  * One host element per page, closed shadow root, inline styles only (CSSOM writes pass strict page CSPs).

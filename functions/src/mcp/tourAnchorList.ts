@@ -694,6 +694,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "random#lastResult",
       "random#lockedRosterGroupIds",
       "random#mode",
+      "random#nameFormat",
       "random#numExpertGroups",
       "random#numGroups",
       "random#numHomeGroups",
@@ -2294,6 +2295,36 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "sidebar.open-menu",
           "sidebar.profile-settings"
         ]
+      }
+    ]
+  },
+  {
+    "id": "profile.tab-previews",
+    "label": "Previews tab in Profile & Settings",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.profile-settings",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.profile-settings"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "previews.opt-in",
+    "label": "Switch to join a preview",
+    "scope": "field",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "board.shared.preview-opt-ins",
+        "kind": "shared",
+        "path": []
       }
     ]
   },
@@ -6526,6 +6557,71 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "assign-rule.written-box-size",
+    "label": "Written box size select in the Quiz Assign dialog",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "assign-rule.written-box-style",
+    "label": "Written answer style select in the Quiz Assign dialog",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "assign-rule.written-box-image",
+    "label": "Written answer custom image select in the Quiz Assign dialog",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "assign-rule.written-box-pages",
+    "label": "Written box page count in the Quiz Assign dialog",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "assign-rule.written-box-lines",
+    "label": "Written box custom line count in the Quiz Assign dialog",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
     "id": "assign-rule.number",
     "label": "Setting number box in the Assign dialog quiz steps",
     "scope": "field",
@@ -7483,6 +7579,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
           "assign-mods.students"
         ],
         "reveal": "assign-mods.students"
@@ -7503,6 +7600,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
           "assign-mods.students"
         ],
         "reveal": "assign-mods.students"
@@ -7519,6 +7617,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
           "assign-mods.students"
         ],
         "reveal": "assign-mods.students"
@@ -7535,6 +7634,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
           "assign-mods.students"
         ],
         "reveal": "assign-mods.students"
@@ -7567,6 +7667,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
           "assign-mods.questions"
         ],
         "reveal": "assign-mods.questions"
@@ -7583,6 +7684,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
           "assign-mods.questions"
         ],
         "reveal": "assign-mods.questions"
@@ -7599,6 +7701,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
           "assign-mods.questions"
         ],
         "reveal": "assign-mods.questions"
@@ -7619,6 +7722,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
           "assign-mods.questions"
         ],
         "reveal": "assign-mods.questions"
@@ -7635,6 +7739,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
           "assign-mods.questions"
         ],
         "reveal": "assign-mods.questions"
@@ -7651,6 +7756,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
           "assign-mods.questions"
         ],
         "reveal": "assign-mods.questions"
@@ -7667,6 +7773,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
           "assign-mods.questions"
         ],
         "reveal": "assign-mods.questions"
@@ -7687,6 +7794,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
           "assign-mods.students"
         ],
         "reveal": "assign-mods.students"
@@ -7863,6 +7971,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
           "assign-mods.supports-add"
         ],
         "reveal": "assign-mods.supports-add"
@@ -7879,6 +7988,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
           "assign-mods.supports-add"
         ],
         "reveal": "assign-mods.supports-add"
@@ -7895,6 +8005,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
           "assign-mods.supports-add"
         ],
         "reveal": "assign-mods.supports-add"
@@ -7911,6 +8022,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
           "assign-mods.supports-add"
         ],
         "reveal": "assign-mods.supports-add"
@@ -7927,6 +8039,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
           "assign-mods.supports-add"
         ],
         "reveal": "assign-mods.supports-add"
@@ -7943,6 +8056,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
+          "assign-mods.supports-add",
           "assign-mods.supports-kind:assign#drive"
         ],
         "reveal": "assign-mods.supports-kind:assign#drive"
@@ -7959,6 +8074,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
+          "assign-mods.supports-add",
           "assign-mods.supports-kind:assign#drive"
         ],
         "reveal": "assign-mods.supports-kind:assign#drive"
@@ -7975,6 +8092,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
+          "assign-mods.supports-add",
           "assign-mods.supports-kind:assign#drive"
         ],
         "reveal": "assign-mods.supports-kind:assign#drive"
@@ -7991,6 +8110,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
+          "assign-mods.supports-add",
           "assign-mods.supports-kind:assign#drive"
         ],
         "reveal": "assign-mods.supports-kind:assign#drive"
@@ -8122,6 +8243,140 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "assign-mods.open"
         ],
         "reveal": "assign-mods.open"
+      }
+    ]
+  },
+  {
+    "id": "assign-mods.student-version",
+    "label": "Modify questions button on a student in the Assign dialog modifications view",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "student-version.question",
+    "label": "Question menu in the Student versions dialog",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.student-version",
+        "kind": "modal",
+        "path": [
+          "assign-mods.student-version:assign"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-version.text",
+    "label": "Wording box in the Student versions dialog",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.student-version",
+        "kind": "modal",
+        "path": [
+          "assign-mods.student-version:assign"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-version.add-passage",
+    "label": "Add passage button in the Student versions dialog",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.student-version",
+        "kind": "modal",
+        "path": [
+          "assign-mods.student-version:assign"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-version.remove-stimulus",
+    "label": "Remove button on a picture or passage in the Student versions dialog",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.student-version",
+        "kind": "modal",
+        "path": [
+          "assign-mods.student-version:assign"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-version.use",
+    "label": "Use this button that puts an older Student version back in use",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.student-version",
+        "kind": "modal",
+        "path": [
+          "assign-mods.student-version:assign"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-version.remove",
+    "label": "Remove button on a saved Student version",
+    "scope": "board",
+    "panel": true,
+    "destructive": true,
+    "routes": [
+      {
+        "surface": "library.student-version",
+        "kind": "modal",
+        "path": [
+          "assign-mods.student-version:assign"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-version.cancel",
+    "label": "Cancel button in the Student versions dialog",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.student-version",
+        "kind": "modal",
+        "path": [
+          "assign-mods.student-version:assign"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-version.save",
+    "label": "Save button in the Student versions dialog",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.student-version",
+        "kind": "modal",
+        "path": [
+          "assign-mods.student-version:assign"
+        ]
       }
     ]
   },
@@ -14247,6 +14502,46 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "quiz-import.paper-score-ungraded",
     "label": "Ungraded button for a doubtful score row in Quiz import, by item",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "quiz.paper-import",
+        "kind": "modal",
+        "path": [
+          "library-shell.tab:quiz#active",
+          "quiz-library.import-responses:quiz"
+        ],
+        "needs": [
+          "library-item",
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-import.paper-rubric-level",
+    "label": "Level buttons for a doubtful rubric category in Quiz import, by item",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "quiz.paper-import",
+        "kind": "modal",
+        "path": [
+          "library-shell.tab:quiz#active",
+          "quiz-library.import-responses:quiz"
+        ],
+        "needs": [
+          "library-item",
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-import.paper-rubric-blank",
+    "label": "Blank button for a doubtful rubric category in Quiz import, by item",
     "scope": "field",
     "panel": true,
     "routes": [
@@ -22213,6 +22508,31 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "quiz-monitor.student-allow-any-browser",
+    "label": "Allow any browser item in the Quiz monitor student menu",
+    "scope": "widget type",
+    "panel": true,
+    "persists": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.monitor",
+        "kind": "panel",
+        "path": [
+          "library-shell.tab:quiz#active",
+          "library-shell.archive-primary-action:quiz#row-1"
+        ],
+        "needs": [
+          "widget-on-stage",
+          "library-item",
+          "live-session"
+        ]
+      }
+    ]
+  },
+  {
     "id": "quiz-monitor.student-unlock-results",
     "label": "Unlock results item in the Quiz monitor student menu",
     "scope": "widget type",
@@ -28146,25 +28466,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "widget-settings.stations.replace-image",
-    "label": "Replace image button of a station in Stations settings",
-    "scope": "field",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "widgets.stations.settings",
-        "kind": "settings-drawer",
-        "widget_type": "stations",
-        "path": [
-          "widget.settings-opener"
-        ],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
     "id": "widget-settings.stations.remove-image",
     "label": "Remove image button of a station in Stations settings",
     "scope": "field",
@@ -29118,6 +29419,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
+          "library-shell.assigned-status",
           "library-shell.assigned-reopen"
         ],
         "reveal": "library-shell.assigned-reopen"
@@ -29134,6 +29436,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
+          "library-shell.assigned-status",
           "library-shell.assigned-reopen"
         ],
         "reveal": "library-shell.assigned-reopen"
@@ -29150,6 +29453,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
+          "library-shell.assigned-status",
           "library-shell.assigned-reopen"
         ],
         "reveal": "library-shell.assigned-reopen"
@@ -29167,6 +29471,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
+          "library-shell.assigned-status",
           "library-shell.assigned-reopen"
         ],
         "reveal": "library-shell.assigned-reopen"
@@ -29751,25 +30056,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         ],
         "needs": [
           "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "classes.set-active",
-    "label": "Set active class star in My Classes",
-    "scope": "field",
-    "panel": true,
-    "persists": true,
-    "row_wildcard": true,
-    "row_list": "classes",
-    "routes": [
-      {
-        "surface": "board.sidebar-classes",
-        "kind": "sidebar",
-        "path": [
-          "sidebar.open-menu",
-          "sidebar.classes"
         ]
       }
     ]
@@ -30498,6 +30784,24 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "classes.support-staff-note",
+    "label": "Support staff waiting or new line on a class in My Classes",
+    "scope": "field",
+    "panel": true,
+    "row_wildcard": true,
+    "row_list": "classes",
+    "routes": [
+      {
+        "surface": "board.sidebar-classes",
+        "kind": "sidebar",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes"
+        ]
+      }
+    ]
+  },
+  {
     "id": "support-staff.staff-email",
     "label": "Staff email box in the Support staff dialog",
     "scope": "board",
@@ -30689,6 +30993,52 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "panel": true,
     "destructive": true,
     "persists": true,
+    "routes": [
+      {
+        "surface": "board.support-staff",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.support-staff:classes"
+        ],
+        "needs": [
+          "class"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "support-staff.approve",
+    "label": "Approve button on a waiting staff row in the Support staff dialog",
+    "scope": "field",
+    "panel": true,
+    "persists": true,
+    "row_wildcard": true,
+    "row_list": "support-staff-waiting",
+    "routes": [
+      {
+        "surface": "board.support-staff",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.support-staff:classes"
+        ],
+        "needs": [
+          "class"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "support-staff.decline",
+    "label": "Decline button on a waiting staff row in the Support staff dialog",
+    "scope": "field",
+    "panel": true,
+    "persists": true,
+    "row_wildcard": true,
+    "row_list": "support-staff-waiting",
     "routes": [
       {
         "surface": "board.support-staff",
@@ -40336,6 +40686,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "board.widget",
         "kind": "widget",
         "path": [
+          "widget.maximize",
           "widget.more-actions"
         ],
         "reveal": "widget.more-actions",
@@ -40355,6 +40706,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "board.widget",
         "kind": "widget",
         "path": [
+          "widget.maximize",
           "widget.more-actions"
         ],
         "reveal": "widget.more-actions",
@@ -40374,6 +40726,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "board.widget",
         "kind": "widget",
         "path": [
+          "widget.maximize",
           "widget.more-actions"
         ],
         "reveal": "widget.more-actions",
@@ -41742,6 +42095,26 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "admin.help-center.send-freshservice",
+    "label": "FreshService button on the selected Live tour",
+    "scope": "board",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "admin.help-center",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#help-center"
+        ],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
     "id": "admin.help-center.copy-to-library",
     "label": "Copy to my library button on the selected Picture guide",
     "scope": "board",
@@ -42330,6 +42703,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "sidebar.admin-settings",
           "admin.settings.tab:admin#widgets"
         ],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "admin.access.opt-in",
+    "label": "Let teachers opt in switch on a preview row",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "admin.shared.access-controls",
+        "kind": "shared",
+        "path": [],
         "needs": [
           "admin"
         ]
@@ -45183,49 +45572,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "admin.backgrounds.drive-picker-close",
-    "label": "Close button in the Google Drive picker",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "admin.backgrounds",
-        "kind": "panel",
-        "path": [
-          "sidebar.admin-settings",
-          "admin.settings.tab:admin#backgrounds",
-          "admin.backgrounds.google-drive"
-        ],
-        "reveal": "admin.backgrounds.google-drive",
-        "needs": [
-          "admin"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "admin.backgrounds.drive-picker-file",
-    "label": "Image option in the Google Drive picker",
-    "scope": "field",
-    "panel": true,
-    "persists": true,
-    "routes": [
-      {
-        "surface": "admin.backgrounds",
-        "kind": "panel",
-        "path": [
-          "sidebar.admin-settings",
-          "admin.settings.tab:admin#backgrounds",
-          "admin.backgrounds.google-drive"
-        ],
-        "reveal": "admin.backgrounds.google-drive",
-        "needs": [
-          "admin"
-        ]
-      }
-    ]
-  },
-  {
     "id": "admin.backgrounds.featured-toggle",
     "label": "Featured star button on a background",
     "scope": "field",
@@ -45635,26 +45981,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "admin.backgrounds.upload",
     "label": "Upload new button in Backgrounds",
-    "scope": "board",
-    "panel": true,
-    "persists": true,
-    "routes": [
-      {
-        "surface": "admin.backgrounds",
-        "kind": "panel",
-        "path": [
-          "sidebar.admin-settings",
-          "admin.settings.tab:admin#backgrounds"
-        ],
-        "needs": [
-          "admin"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "admin.backgrounds.upload-input",
-    "label": "File upload input in Backgrounds",
     "scope": "board",
     "panel": true,
     "persists": true,
@@ -48334,6 +48660,227 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "sidebar.admin-settings",
           "admin.settings.tab:admin#widgets",
           "admin.widgets.configure:admin#stickers"
+        ],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "admin.support-staff.notice",
+    "label": "When an admin adds support staff switch in Admin Settings",
+    "scope": "board",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "admin.support-staff",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#support-staff"
+        ],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "admin.support-staff.staff-email",
+    "label": "Staff member box in Admin Settings > Support staff",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "admin.support-staff",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#support-staff"
+        ],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "admin.support-staff.student-search",
+    "label": "Student search box in Admin Settings > Support staff",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "admin.support-staff",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#support-staff"
+        ],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "admin.support-staff.student",
+    "label": "Student result row in Admin Settings > Support staff",
+    "scope": "field",
+    "panel": true,
+    "row_wildcard": true,
+    "row_list": "admin-support-staff-student",
+    "routes": [
+      {
+        "surface": "admin.support-staff",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#support-staff"
+        ],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "admin.support-staff.edit-students",
+    "label": "Edit students button on a staff row in the add list in Admin Settings > Support staff",
+    "scope": "field",
+    "panel": true,
+    "row_wildcard": true,
+    "row_list": "admin-support-staff-pending",
+    "routes": [
+      {
+        "surface": "admin.support-staff",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#support-staff"
+        ],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "admin.support-staff.drop-staff",
+    "label": "Take off the list button on a staff row in the add list in Admin Settings > Support staff",
+    "scope": "field",
+    "panel": true,
+    "row_wildcard": true,
+    "row_list": "admin-support-staff-pending",
+    "routes": [
+      {
+        "surface": "admin.support-staff",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#support-staff"
+        ],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "admin.support-staff.pick",
+    "label": "Student checkbox in the add list in Admin Settings > Support staff",
+    "scope": "field",
+    "panel": true,
+    "row_wildcard": true,
+    "row_list": "admin-support-staff-pick",
+    "routes": [
+      {
+        "surface": "admin.support-staff",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#support-staff"
+        ],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "admin.support-staff.select-all",
+    "label": "Select all checkbox in the add list in Admin Settings > Support staff",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "admin.support-staff",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#support-staff"
+        ],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "admin.support-staff.add",
+    "label": "Add button in Admin Settings > Support staff",
+    "scope": "board",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "admin.support-staff",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#support-staff"
+        ],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "admin.support-staff.filter",
+    "label": "Filter box for the student list in Admin Settings > Support staff",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "admin.support-staff",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#support-staff"
+        ],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "admin.support-staff.remove",
+    "label": "Remove button on a student row in Admin Settings > Support staff",
+    "scope": "field",
+    "panel": true,
+    "destructive": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "admin.support-staff",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#support-staff"
         ],
         "needs": [
           "admin"
@@ -60894,6 +61441,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "path": [
           "web-tours.new",
+          "web-tour-editor.picture",
           "web-tour-editor.picture-markup"
         ],
         "reveal": "web-tour-editor.picture-markup",
@@ -60914,6 +61462,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "path": [
           "web-tours.new",
+          "web-tour-editor.picture",
           "web-tour-editor.picture-markup"
         ],
         "reveal": "web-tour-editor.picture-markup",
@@ -60934,6 +61483,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "path": [
           "web-tours.new",
+          "web-tour-editor.picture",
           "web-tour-editor.picture-markup"
         ],
         "reveal": "web-tour-editor.picture-markup",
@@ -60955,6 +61505,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "path": [
           "web-tours.new",
+          "web-tour-editor.picture",
           "web-tour-editor.picture-markup"
         ],
         "reveal": "web-tour-editor.picture-markup",
@@ -60975,6 +61526,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "path": [
           "web-tours.new",
+          "web-tour-editor.picture",
           "web-tour-editor.picture-markup"
         ],
         "reveal": "web-tour-editor.picture-markup",
@@ -63018,6 +63570,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "library-shell.card-open:guided-learning#row-1",
           "gl-manager.preview-open-editor",
+          "studio.timeline-step",
           "studio.narration-open-recorder"
         ],
         "reveal": "studio.narration-open-recorder",
@@ -63042,6 +63595,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "library-shell.card-open:guided-learning#row-1",
           "gl-manager.preview-open-editor",
+          "studio.timeline-step",
           "studio.narration-open-recorder"
         ],
         "reveal": "studio.narration-open-recorder",
@@ -63066,6 +63620,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "library-shell.card-open:guided-learning#row-1",
           "gl-manager.preview-open-editor",
+          "studio.timeline-step",
           "studio.narration-open-recorder"
         ],
         "reveal": "studio.narration-open-recorder",
@@ -63089,6 +63644,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "library-shell.card-open:guided-learning#row-1",
           "gl-manager.preview-open-editor",
+          "studio.timeline-step",
           "studio.narration-open-recorder"
         ],
         "reveal": "studio.narration-open-recorder",
@@ -63112,6 +63668,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "library-shell.card-open:guided-learning#row-1",
           "gl-manager.preview-open-editor",
+          "studio.timeline-step",
           "studio.narration-open-recorder"
         ],
         "reveal": "studio.narration-open-recorder",
@@ -65334,40 +65891,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.classes"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "classes.roster-menu-item",
-    "label": "Class row in the dock class menu",
-    "scope": "field",
-    "panel": true,
-    "row_wildcard": true,
-    "row_list": "classes-roster-menu-item",
-    "routes": [
-      {
-        "surface": "board.class-roster-menu",
-        "kind": "menu",
-        "path": [
-          "dock.open-tools",
-          "dock.item:classes"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "classes.open-full-editor",
-    "label": "Open Full Editor button in the dock class menu",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "board.class-roster-menu",
-        "kind": "menu",
-        "path": [
-          "dock.open-tools",
-          "dock.item:classes"
         ]
       }
     ]
@@ -68105,6 +68628,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
+          "library-shell.folder-menu",
           "library-shell.folder-menu-rename"
         ],
         "reveal": "library-shell.folder-menu-rename"
@@ -68227,6 +68751,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
+          "library-shell.folder-menu",
           "library-shell.folder-menu-delete"
         ],
         "reveal": "library-shell.folder-menu-delete"
@@ -68243,6 +68768,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
+          "library-shell.folder-menu",
           "library-shell.folder-menu-delete"
         ],
         "reveal": "library-shell.folder-menu-delete"
@@ -68260,6 +68786,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
+          "library-shell.folder-menu",
           "library-shell.folder-menu-delete"
         ],
         "reveal": "library-shell.folder-menu-delete"
@@ -68276,6 +68803,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
+          "library-shell.folder-menu",
           "library-shell.folder-menu-delete"
         ],
         "reveal": "library-shell.folder-menu-delete"
@@ -68294,6 +68822,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
+          "library-shell.folder-menu",
           "library-shell.folder-menu-delete"
         ],
         "reveal": "library-shell.folder-menu-delete"
@@ -68698,6 +69227,35 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "override-row.speech-to-text",
     "label": "Speech to text checkbox in the override editor",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.roster-editor",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.edit-roster:classes"
+        ],
+        "opened_by": [
+          "classes.new-class",
+          "classes.new-class-empty"
+        ],
+        "needs": [
+          "class"
+        ]
+      },
+      {
+        "surface": "library.override-row",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "override-row.any-browser",
+    "label": "Allow any browser switch in the override editor",
     "scope": "board",
     "panel": true,
     "routes": [
@@ -69758,42 +70316,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "classes-widget.manage",
-    "label": "Manage classes button in Classes",
+    "label": "Open sidebar button on a retired Classes widget",
     "scope": "widget",
-    "routes": [
-      {
-        "surface": "widgets.classes.face",
-        "kind": "widget",
-        "widget_type": "classes",
-        "path": [],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "classes-widget.clear-active",
-    "label": "Clear active class star button in Classes",
-    "scope": "widget",
-    "routes": [
-      {
-        "surface": "widgets.classes.face",
-        "kind": "widget",
-        "widget_type": "classes",
-        "path": [],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "classes-widget.roster-row",
-    "label": "Class to switch to in Classes",
-    "scope": "field",
-    "row_wildcard": true,
-    "row_list": "classes-widget-roster-row",
     "routes": [
       {
         "surface": "widgets.classes.face",
@@ -70102,8 +70626,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "scope": "field",
     "panel": true,
     "keys": [
-      "url#new",
-      "url#replace"
+      "url#new"
     ],
     "routes": [
       {
@@ -76811,6 +77334,26 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "caseload.answers-toggle",
     "label": "Show answers button on a Caseload work row",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.work-row:caseload#row-0"
+        ],
+        "reveal": "caseload.work-row:caseload#row-0",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.student-version",
+    "label": "Modify questions button on a student row in a Caseload quiz",
     "scope": "field",
     "routes": [
       {
@@ -85526,6 +86069,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "library-shell.tab:quiz#active"
         ],
         "reveal": "library-shell.tab:quiz#active",
+        "opened_by": [
+          "quiz-library.archive-paper-menu:quiz"
+        ],
         "needs": [
           "widget-on-stage"
         ]
@@ -85572,6 +86118,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "library-shell.archive-menu:quiz#row-1"
         ],
         "reveal": "library-shell.archive-menu:quiz#row-1",
+        "opened_by": [
+          "quiz-library.archive-paper-menu:quiz"
+        ],
         "needs": [
           "widget-on-stage"
         ]
@@ -85595,6 +86144,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "library-shell.archive-menu:quiz#row-1"
         ],
         "reveal": "library-shell.archive-menu:quiz#row-1",
+        "opened_by": [
+          "quiz-library.archive-paper-menu:quiz"
+        ],
         "needs": [
           "widget-on-stage"
         ]
@@ -85618,6 +86170,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "library-shell.archive-menu:quiz#row-1"
         ],
         "reveal": "library-shell.archive-menu:quiz#row-1",
+        "opened_by": [
+          "quiz-library.archive-paper-menu:quiz"
+        ],
         "needs": [
           "widget-on-stage"
         ]
@@ -85641,6 +86196,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "library-shell.archive-menu:quiz#row-1"
         ],
         "reveal": "library-shell.archive-menu:quiz#row-1",
+        "opened_by": [
+          "quiz-library.archive-paper-menu:quiz"
+        ],
         "needs": [
           "widget-on-stage"
         ]
@@ -85664,6 +86222,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "library-shell.archive-menu:quiz#row-1"
         ],
         "reveal": "library-shell.archive-menu:quiz#row-1",
+        "opened_by": [
+          "quiz-library.archive-paper-menu:quiz"
+        ],
         "needs": [
           "widget-on-stage"
         ]
@@ -85803,6 +86364,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "library-shell.archive-menu:quiz#row-1"
         ],
         "reveal": "library-shell.archive-menu:quiz#row-1",
+        "opened_by": [
+          "quiz-library.archive-share-menu:quiz"
+        ],
         "needs": [
           "widget-on-stage"
         ]
@@ -85812,6 +86376,75 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "quiz-library.archive-results",
     "label": "Results item in a quiz In Progress row menu",
+    "scope": "widget type",
+    "panel": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.face",
+        "kind": "widget",
+        "widget_type": "quiz",
+        "path": [
+          "library-shell.archive-menu:quiz#row-1"
+        ],
+        "reveal": "library-shell.archive-menu:quiz#row-1",
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-library.archive-paper-menu",
+    "label": "Paper row in a quiz assignment row menu; opens the paper side menu",
+    "scope": "widget type",
+    "panel": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.face",
+        "kind": "widget",
+        "widget_type": "quiz",
+        "path": [
+          "library-shell.archive-menu:quiz#row-1"
+        ],
+        "reveal": "library-shell.archive-menu:quiz#row-1",
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-library.archive-share-menu",
+    "label": "Share row in a quiz assignment row menu; opens the share side menu",
+    "scope": "widget type",
+    "panel": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.face",
+        "kind": "widget",
+        "widget_type": "quiz",
+        "path": [
+          "library-shell.archive-menu:quiz#row-1"
+        ],
+        "reveal": "library-shell.archive-menu:quiz#row-1",
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-library.archive-published-menu",
+    "label": "Published scores row in a quiz assignment row menu; opens the published scores side menu",
     "scope": "widget type",
     "panel": true,
     "keys": [
@@ -85850,6 +86483,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "library-shell.archive-menu:quiz#row-1"
         ],
         "reveal": "library-shell.archive-menu:quiz#row-1",
+        "opened_by": [
+          "quiz-library.archive-share-menu:quiz"
+        ],
         "needs": [
           "widget-on-stage"
         ]
@@ -85921,6 +86557,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "library-shell.assigned-publish:quiz#row-1"
         ],
         "reveal": "library-shell.assigned-publish:quiz#row-1",
+        "opened_by": [
+          "quiz-library.archive-published-menu:quiz"
+        ],
         "needs": [
           "widget-on-stage"
         ]
@@ -85945,6 +86584,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "library-shell.assigned-publish:quiz#row-1"
         ],
         "reveal": "library-shell.assigned-publish:quiz#row-1",
+        "opened_by": [
+          "quiz-library.archive-published-menu:quiz"
+        ],
         "needs": [
           "widget-on-stage"
         ]

@@ -294,11 +294,11 @@ vi.mock('@/hooks/useFirestore', () => {
 vi.mock('@/hooks/useRosters', () => {
   const value = {
     rosters: [],
-    activeRosterId: null,
+    viewerRosterId: null,
     addRoster: vi.fn(),
     updateRoster: vi.fn(),
     deleteRoster: vi.fn(),
-    setActiveRoster: vi.fn(),
+    setViewerRoster: vi.fn(),
     setAbsentStudents: vi.fn(),
   };
   return { useRosters: () => value };

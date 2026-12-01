@@ -8,8 +8,10 @@ import { countTextBlanks } from './quizFibBlanks';
 import type {
   LocalizedQuestionStrings,
   QuizPublicQuestion,
+  QuizStimulus,
   StudentOverride,
 } from '@/types';
+import type { StudentVersionServed } from '@/utils/supportStaff/contract';
 import { isTranslatableQuestionType } from '@/config/quizTranslation';
 import { reindexChoiceArray } from './quizLocalizedArrays';
 
@@ -175,4 +177,53 @@ export function reducedQuestionsLabel(
   const served = new Set(servedQuestionIds.filter((id) => all.has(id)));
   if (served.size === 0 || served.size >= all.size) return null;
   return `${served.size} of ${all.size} questions`;
+}
+
+/** S16: a support staff or teacher Student version in place of the wording and stimuli; it sits over the modified version. */
+export function applyStudentVersion(
+  question: QuizPublicQuestion,
+  served: StudentVersionServed | undefined
+): QuizPublicQuestion {
+  const v = served?.[question.id];
+  if (!v) return question;
+  let out = v.stimuli.length
+    ? { ...question, stimulusIds: v.stimuli.map((s) => s.id) }
+    : question;
+  const text = v.text;
+  if (!text) return out;
+  if (
+    question.type === 'FIB' &&
+    countTextBlanks(text) !== countTextBlanks(question.text)
+  )
+    return out;
+  const localized = question.localized
+    ? Object.fromEntries(
+        Object.entries(question.localized).map(([loc, strings]) => [
+          loc,
+          { ...strings, text },
+        ])
+      )
+    : undefined;
+  // A recording of other words never plays over the Student version.
+  const { promptAudio: _recording, ...rest } = out;
+  out = { ...rest, text, ...(localized ? { localized } : {}) };
+  return out;
+}
+
+/** The session's stimuli plus this student's Student version pictures and passages. */
+export function withStudentVersionStimuli(
+  stimuli: QuizStimulus[] | undefined,
+  served: StudentVersionServed | undefined
+): QuizStimulus[] | undefined {
+  if (!served) return stimuli;
+  const extra: QuizStimulus[] = Object.values(served).flatMap((v) =>
+    v.stimuli.map((s) => ({
+      id: s.id,
+      type: s.type,
+      url: s.url,
+      label: '',
+      ...(s.type === 'text' ? { text: s.text ?? '' } : {}),
+    }))
+  );
+  return extra.length ? [...(stimuli ?? []), ...extra] : stimuli;
 }

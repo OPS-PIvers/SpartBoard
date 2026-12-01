@@ -137,7 +137,8 @@ export const VideoInteraction: React.FC<Props> = ({
             className="bg-black/80 text-white font-bold truncate"
             style={{
               padding: 'min(8px, 2cqmin) min(12px, 3cqmin)',
-              fontSize: 'min(12px, 3.2cqmin)',
+              fontSize:
+                'calc(min(12px, 3.2cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             {step.label}

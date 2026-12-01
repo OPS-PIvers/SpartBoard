@@ -25,7 +25,9 @@ import { isSourceFolderId } from './sourceFolders';
 
 export const LIBRARY_ROOT_LABEL = 'Library';
 
-const textStyle: React.CSSProperties = { fontSize: 'min(13px, 4cqmin)' };
+const textStyle: React.CSSProperties = {
+  fontSize: 'calc(min(13px, 4cqmin) * var(--widget-text-scale, 1))',
+};
 const iconStyle: React.CSSProperties = {
   width: 'min(14px, 4cqmin)',
   height: 'min(14px, 4cqmin)',
@@ -288,7 +290,7 @@ export const FolderRowButton: React.FC<{
         <span
           className="shrink-0 rounded-full bg-brand-blue-primary font-bold text-white"
           style={{
-            fontSize: 'min(12px, 3.8cqmin)',
+            fontSize: 'calc(min(12px, 3.8cqmin) * var(--widget-text-scale, 1))',
             paddingInline: 'min(10px, 3cqmin)',
             paddingBlock: 'min(4px, 1.2cqmin)',
           }}
@@ -298,7 +300,9 @@ export const FolderRowButton: React.FC<{
       ) : (
         <span
           className="shrink-0 font-medium text-slate-500"
-          style={{ fontSize: 'min(12px, 3.8cqmin)' }}
+          style={{
+            fontSize: 'calc(min(12px, 3.8cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           {row.label}
         </span>

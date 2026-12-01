@@ -39,7 +39,7 @@ export const WordCloudLayout: React.FC<WallRenderProps> = ({
             style={{
               fontSize:
                 mode === 'widget'
-                  ? `clamp(11px, ${(3 + weight * 12).toFixed(2)}cqmin, 96px)`
+                  ? `calc(clamp(11px, ${(3 + weight * 12).toFixed(2)}cqmin, 96px) * var(--widget-text-scale, 1))`
                   : `${(3 + weight * 12).toFixed(2)}vmin`,
               padding: `0 ${mode === 'widget' ? 'min(8px, 2cqmin)' : '8px'}`,
               color: wordColor(word),

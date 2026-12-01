@@ -24,6 +24,7 @@ import {
 } from './LunchZone';
 import { PhotoPeek } from './PhotoPeek';
 import { useBoardFit } from './useBoardFit';
+import { useToday } from './useToday';
 import { MiddleHighLunchCount } from '../MiddleHighLunchCount';
 
 const PAD = 'clamp(6px, 2.4cqmin, 20px)';
@@ -32,7 +33,8 @@ const PAD = 'clamp(6px, 2.4cqmin, 20px)';
 export const LunchCountRedesign: React.FC<{ widget: WidgetData }> = ({
   widget,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const today = useToday();
   const model = useLunchCountModel(widget);
   const {
     config,
@@ -155,13 +157,13 @@ export const LunchCountRedesign: React.FC<{ widget: WidgetData }> = ({
                   className="font-semibold text-slate-800 leading-tight"
                   style={{ fontSize: ZONE_TEXT }}
                 >
-                  Daily Lunch Count
+                  {t('widgets.lunchCount.dailyLunchCount')}
                 </h3>
                 <p
                   className="text-slate-600 leading-tight"
                   style={{ fontSize: `calc(${ZONE_TEXT} * 0.8)` }}
                 >
-                  {new Date().toLocaleDateString('en-US', {
+                  {today.toLocaleDateString(i18n.language, {
                     weekday: 'short',
                     month: 'short',
                     day: 'numeric',
@@ -178,18 +180,15 @@ export const LunchCountRedesign: React.FC<{ widget: WidgetData }> = ({
                       widget.id,
                       widget.type
                     )}
-                    {...(widgetRoster.perWidget
-                      ? {
-                          rosterId: widgetRoster.rosterId,
-                          onSelectRoster: (id: string) =>
-                            widgetRoster.selectRoster(id),
-                          selectAnchor: tourAttr(
-                            'lunch-count.select-class',
-                            widget.id,
-                            widget.type
-                          ),
-                        }
-                      : {})}
+                    rosterId={widgetRoster.rosterId}
+                    onSelectRoster={(id: string) =>
+                      widgetRoster.selectRoster(id)
+                    }
+                    selectAnchor={tourAttr(
+                      'lunch-count.select-class',
+                      widget.id,
+                      widget.type
+                    )}
                     {...(rosterGroupsEnabled
                       ? {
                           groupSelection: {
@@ -222,7 +221,7 @@ export const LunchCountRedesign: React.FC<{ widget: WidgetData }> = ({
                     style={{ gap: '0.5em' }}
                   >
                     <CheckCircle2 aria-hidden="true" style={iconStyle} />
-                    Submit Report
+                    {t('widgets.lunchCount.submitReport')}
                   </span>
                 ) : (
                   <>
@@ -232,7 +231,9 @@ export const LunchCountRedesign: React.FC<{ widget: WidgetData }> = ({
                             count: reportStats.remaining,
                             hidden: hiddenRemaining,
                           })
-                        : `Assign ${reportStats.remaining} More Students`}
+                        : t('widgets.lunchCount.assignMore', {
+                            count: reportStats.remaining,
+                          })}
                     </span>
                     <span className="hidden [@container(max-width:299px)]:inline">
                       {t('widgets.lunchCount.left', {
@@ -330,7 +331,7 @@ export const LunchCountRedesign: React.FC<{ widget: WidgetData }> = ({
                     {...zoneCommon}
                     zone="hot"
                     testId="hot-zone"
-                    label="Hot Lunch"
+                    label={t('widgets.lunchCount.hotLunch')}
                     count={stats.hotLunch}
                     isOver={overZones.has('hot')}
                     menu={hotMenu}
@@ -342,7 +343,7 @@ export const LunchCountRedesign: React.FC<{ widget: WidgetData }> = ({
                     {...zoneCommon}
                     zone="bento"
                     testId="bento-zone"
-                    label="Bento Box"
+                    label={t('widgets.lunchCount.bentoBox')}
                     count={stats.bentoBox}
                     isOver={overZones.has('bento')}
                     menu={bentoMenu}
@@ -353,11 +354,11 @@ export const LunchCountRedesign: React.FC<{ widget: WidgetData }> = ({
                     {...zoneCommon}
                     zone="home"
                     testId="home-zone"
-                    label="Home / Other"
+                    label={t('widgets.lunchCount.homeOther')}
                     count={stats.homeLunch}
                     isOver={overZones.has('home')}
                     menu={{ kind: 'none' }}
-                    subLabel="Field Trips / Absent"
+                    subLabel={t('widgets.lunchCount.fieldTripsAbsent')}
                     students={groupedStudents.home}
                   />
                 </div>
@@ -365,7 +366,7 @@ export const LunchCountRedesign: React.FC<{ widget: WidgetData }> = ({
                 <section
                   data-drop-zone="unassigned"
                   data-testid="unassigned-zone"
-                  aria-label="Unassigned"
+                  aria-label={t('widgets.lunchCount.unassigned')}
                   className={`flex flex-wrap items-center content-start shrink-0 rounded-2xl transition-colors ${
                     overZones.has('unassigned')
                       ? 'bg-slate-200 ring-4 ring-inset ring-slate-500'
@@ -377,9 +378,11 @@ export const LunchCountRedesign: React.FC<{ widget: WidgetData }> = ({
                     className="font-semibold text-slate-600 leading-tight wrap-anywhere"
                     style={{ fontSize: CHIP_TEXT, marginRight: '0.3em' }}
                   >
-                    Unassigned ({stats.remaining})
+                    {t('widgets.lunchCount.unassignedCount', {
+                      count: stats.remaining,
+                    })}
                     {hiddenRemaining > 0 &&
-                      ` · ${hiddenRemaining} outside this group`}
+                      ` · ${t('widgets.lunchCount.outsideGroup', { hidden: hiddenRemaining })}`}
                   </div>
                   <ChipList
                     students={groupedStudents.unassigned}

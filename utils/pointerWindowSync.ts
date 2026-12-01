@@ -77,11 +77,6 @@ export function clearedWindowRule(patch: {
   };
 }
 
-/** Flag `student-windows`: a lifecycle also drops per-student shifts that would hold a student out. */
-export interface StudentWindowsOption {
-  studentWindows?: boolean;
-}
-
 export interface PointerWindowSyncTarget {
   /** The teacher who owns the row. */
   uid: string;

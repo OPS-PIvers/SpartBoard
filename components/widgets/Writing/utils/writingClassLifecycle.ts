@@ -14,7 +14,6 @@ import {
 import {
   clearedWindowRule,
   syncPointerWindows,
-  type StudentWindowsOption,
 } from '@/utils/pointerWindowSync';
 
 /** No client writes a Writing session or its record, so every class action goes through `updateWritingSessionV1`. */
@@ -58,8 +57,7 @@ export const WRITING_CLASS_COLLECTIONS = {
 /** Writing's whole-run writes: no run-wide pause, and drafts don't turn in on Close. */
 export function writingLifecycle(
   uid: string,
-  actions: Pick<UseSetAssignmentTargetsResult, 'setAssignmentTargets'> &
-    StudentWindowsOption
+  actions: Pick<UseSetAssignmentTargetsResult, 'setAssignmentTargets'>
 ): AssignmentLifecycle {
   return {
     end: (id) => updateWritingSession({ sessionId: id, end: true }),
@@ -77,7 +75,7 @@ export function writingLifecycle(
           assignmentId: id,
         },
         window,
-        actions.studentWindows ? clearedWindowRule(window) : null
+        clearedWindowRule(window)
       ),
   };
 }

@@ -395,7 +395,6 @@ describe('resolveOrgForUser auto-enrollment', () => {
       expiresAt: 9e15,
       endedAt: null,
     },
-    'admin_settings/view_as': { enabled: true },
     'organizations/orono/members/boss@x': { roleId: 'super_admin' },
   };
 

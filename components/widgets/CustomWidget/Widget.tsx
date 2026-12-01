@@ -257,7 +257,9 @@ export const CustomWidgetWidget: React.FC<{ widget: WidgetData }> = ({
     return (
       <div
         className="w-full h-full flex items-center justify-center text-slate-300"
-        style={{ fontSize: 'min(14px, 5cqmin)' }}
+        style={{
+          fontSize: 'calc(min(14px, 5cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         Loading…
       </div>
@@ -283,7 +285,9 @@ export const CustomWidgetWidget: React.FC<{ widget: WidgetData }> = ({
     return (
       <div
         className="w-full h-full flex items-center justify-center text-slate-300"
-        style={{ fontSize: 'min(14px, 5cqmin)' }}
+        style={{
+          fontSize: 'calc(min(14px, 5cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         No content configured.
       </div>

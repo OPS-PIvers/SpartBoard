@@ -10,7 +10,6 @@ import { DEFAULT_TALKING_TOOL_CATEGORIES } from '@/config/talkingToolData';
 import { getIcon } from './constants';
 import { hexToRgba } from '@/utils/styles';
 import { tourFieldAttr } from '@/config/tourAnchors';
-import { resolveBaseTextScale } from '@/config/widgetAppearance';
 
 export const TalkingToolWidget: React.FC<WidgetComponentProps> = ({
   widget,
@@ -21,7 +20,6 @@ export const TalkingToolWidget: React.FC<WidgetComponentProps> = ({
   const cardOpacity = widgetConfig.cardOpacity ?? 1;
   const surfaceBg = hexToRgba(cardColor, cardOpacity);
   // Window text size scales the stems; the sidebar only grows with the widget.
-  const textScale = resolveBaseTextScale(widget.baseTextSize);
 
   // Get config from feature permissions
   const permission = featurePermissions.find(
@@ -70,7 +68,7 @@ export const TalkingToolWidget: React.FC<WidgetComponentProps> = ({
           <label
             className="font-black uppercase text-slate-400 tracking-widest leading-normal block"
             style={{
-              fontSize: '2.2cqmin',
+              fontSize: 'calc(2.2cqmin * min(var(--widget-text-scale, 1), 1))',
               marginBottom: '1cqmin',
             }}
           >
@@ -78,7 +76,10 @@ export const TalkingToolWidget: React.FC<WidgetComponentProps> = ({
           </label>
           <div
             className="flex items-center text-slate-700 font-bold uppercase tracking-tight leading-normal"
-            style={{ gap: '1.5cqmin', fontSize: '3cqmin' }}
+            style={{
+              gap: '1.5cqmin',
+              fontSize: 'calc(3cqmin * min(var(--widget-text-scale, 1), 1))',
+            }}
           >
             <Quote
               className="text-slate-400"
@@ -132,7 +133,10 @@ export const TalkingToolWidget: React.FC<WidgetComponentProps> = ({
                 />
                 <span
                   className="font-bold text-center leading-tight uppercase tracking-tight"
-                  style={{ fontSize: '2.8cqmin' }}
+                  style={{
+                    fontSize:
+                      'calc(2.8cqmin * min(var(--widget-text-scale, 1), 1))',
+                  }}
                 >
                   {cat.label}
                 </span>
@@ -148,7 +152,7 @@ export const TalkingToolWidget: React.FC<WidgetComponentProps> = ({
         style={{
           padding: '5cqmin',
           backgroundColor: surfaceBg,
-          fontSize: `${3.5 * textScale}cqmin`,
+          fontSize: 'calc(3.5cqmin * var(--widget-text-scale, 1))',
         }}
       >
         <div className="animate-in fade-in slide-in-from-right-2 duration-300">

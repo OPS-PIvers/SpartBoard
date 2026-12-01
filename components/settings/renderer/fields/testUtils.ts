@@ -3,7 +3,6 @@ import type { FieldCtx } from '@/components/settings/schema/types';
 
 export const CATALOG: Record<string, string> = {
   'widgetSettings.common.label': 'Label',
-  'widgetSettings.common.rosterStudentCount': '{{count}} students',
 };
 
 export const t = (key: string, options?: Record<string, unknown>): string => {

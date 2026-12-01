@@ -104,7 +104,6 @@ function apply(courses: Course[], req: SaveCourseRequest): Course[] {
 
 export const CourseLinkingDevFrame: React.FC = () => {
   const [courses, setCourses] = useState<Course[]>(INITIAL);
-  const [active, setActive] = useState<string | null>('e2');
   const saveCourse = useCallback(
     async (req: SaveCourseRequest): Promise<SaveCourseReply> => {
       await new Promise((r) => setTimeout(r, 300));
@@ -139,10 +138,8 @@ export const CourseLinkingDevFrame: React.FC = () => {
           <SidebarClassRow
             key={r.id}
             roster={r}
-            isActive={active === r.id}
             classLinkEnabled
             rowKey={`row-${i + 1}`}
-            onToggleActive={() => setActive(active === r.id ? null : r.id)}
             onEdit={() => undefined}
             onSyncClassLink={() => undefined}
             onLinkClassroom={() => undefined}

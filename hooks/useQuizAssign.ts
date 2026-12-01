@@ -41,6 +41,7 @@ import {
   saveAssignFinalScore,
 } from '@/hooks/quizAssign/builders';
 import { resolveQuizPlcLinkageForAssign } from '@/hooks/quizAssign/plcLinkage';
+import { assignCreatedToast } from '@/hooks/quizAssign/assignToast';
 import { quizAssignBlocker } from '@/utils/activityCompleteness';
 import { toAssessmentBehavior } from '@/utils/quizBehavior';
 import {
@@ -53,6 +54,7 @@ import {
 import {
   changedPaperBoxSetup,
   PAPER_SCORE_BUBBLES_FEATURE,
+  PAPER_RUBRIC_PAGES_FEATURE,
   withPaperBoxSizes,
   withPaperBoxStyles,
 } from '@/utils/paperWritten';
@@ -85,6 +87,8 @@ interface UseQuizAssignArgs {
   addToast: DashboardContextValue['addToast'];
   updateWidget: DashboardContextValue['updateWidget'];
   canAccessFeature: AuthContextType['canAccessFeature'];
+  /** The teacher may share join codes, so a student link is copied. */
+  joinCodeAllowed: boolean;
   quizAssignmentMode: ReturnType<AuthContextType['getAssignmentMode']>;
   kindTag: { widgetKind: QuizWidgetKind };
   /** Quiz assigns in Assessment Mode and saves last-used rules; Review does neither. */
@@ -135,6 +139,7 @@ export const useQuizAssign = ({
   addToast,
   updateWidget,
   canAccessFeature,
+  joinCodeAllowed,
   quizAssignmentMode,
   kindTag,
   assessmentAssign,
@@ -288,7 +293,6 @@ export const useQuizAssign = ({
         sharedWindow: resolvedTargeting,
         bellWindow: assignPeriodCtx?.bellWindow,
         manualStart: stepper?.manualStart,
-        everyClass: canAccessFeature('student-set-time'),
       });
 
     // PLC link only (D2): results pool server-side, no sheet is created here.
@@ -322,6 +326,7 @@ export const useQuizAssign = ({
       seats: number;
     } | null = null;
     let printWritten: (() => void) | null = null;
+    let saveBoxSetup: (() => Promise<void>) | null = null;
     if (stepper?.writtenOnPaper && user && writtenOnPaperOn) {
       const { boxSizes, boxStyles } = changedPaperBoxSetup(
         data.questions,
@@ -336,30 +341,34 @@ export const useQuizAssign = ({
           withPaperBoxSizes({ questions: assignQuestions }, boxSizes),
           boxStyles
         ).questions;
-        // Saved on the quiz too, so a reprint matches these sheets; a District library copy is read-only, so its batch keeps the layout.
+        // Saved after the assignment, so a failure never leaves the quiz changed; a District copy is read-only.
         if (!isDistrictCopy(meta)) {
-          try {
-            await saveQuiz(
-              withPaperBoxStyles(
-                withPaperBoxSizes({ ...data }, boxSizes),
-                boxStyles
-              ),
-              meta.driveFileId
-            );
-          } catch (err) {
-            if (err instanceof SyncedQuizVersionConflictError) {
-              addToast(
-                'Another teacher published an update to this quiz, so your answer-sheet changes were not saved to it. The sheets still print.',
-                'warning'
+          saveBoxSetup = async () => {
+            try {
+              await saveQuiz(
+                withPaperBoxStyles(
+                  withPaperBoxSizes({ ...data }, boxSizes),
+                  boxStyles
+                ),
+                meta.driveFileId
               );
-            } else {
-              logError('QuizWidget.assignment.writtenBoxSetup', err, {
-                quizId: meta.id,
-              });
-              fail('Could not save the written response sheets. Try again.');
-              return;
+            } catch (err) {
+              if (err instanceof SyncedQuizVersionConflictError) {
+                addToast(
+                  'Another teacher published an update to this quiz, so your answer-sheet changes were not saved to it. The sheets still print.',
+                  'warning'
+                );
+              } else {
+                logError('QuizWidget.assignment.writtenBoxSetup', err, {
+                  quizId: meta.id,
+                });
+                addToast(
+                  'The answer-sheet changes were not saved to the quiz. The sheets still print.',
+                  'warning'
+                );
+              }
             }
-          }
+          };
         }
       }
       const plan = planHybridWrittenBatch({
@@ -368,6 +377,7 @@ export const useQuizAssign = ({
         rosters,
         spareCount: stepper.writtenOnPaper.spares,
         scoreBubbles: canAccessFeature(PAPER_SCORE_BUBBLES_FEATURE),
+        rubricPages: canAccessFeature(PAPER_RUBRIC_PAGES_FEATURE),
         batchId: crypto.randomUUID(),
         now: Date.now(),
       });
@@ -437,8 +447,31 @@ export const useQuizAssign = ({
       ? undefined
       : await freezeForAssign({ ...data, questions: assignQuestions });
 
+    const assignNow = Date.now();
     let assignmentSaved = false;
     try {
+      const createOptions = buildAssignCreateOptions({
+        widgetKind: kindTag.widgetKind,
+        assignmentMode: quizAssignmentMode,
+        mode,
+        now: assignNow,
+        stepper,
+        rosters,
+        rosterIds,
+        derived,
+        periodGate,
+        sessionPeriodAccess,
+        resolvedTargeting,
+        dueAt,
+        dueAtByRosterId,
+        sessionBankSlots,
+        paperWritten,
+        plcLinkage,
+        plcPoolSyncGroupId,
+        plcTemplateSyncGroupId,
+        districtCopy: isDistrictCopy(meta),
+        translationIndex,
+      });
       const { id: assignmentId, code } = await createAssignment(
         buildAssignQuizRef({
           meta,
@@ -458,31 +491,11 @@ export const useQuizAssign = ({
           resolvedDriveFileId,
           frozenDriveFileId,
         }),
-        buildAssignCreateOptions({
-          widgetKind: kindTag.widgetKind,
-          assignmentMode: quizAssignmentMode,
-          mode,
-          now: Date.now(),
-          stepper,
-          rosters,
-          rosterIds,
-          derived,
-          periodGate,
-          sessionPeriodAccess,
-          resolvedTargeting,
-          dueAt,
-          dueAtByRosterId,
-          sessionBankSlots,
-          paperWritten,
-          plcLinkage,
-          plcPoolSyncGroupId,
-          plcTemplateSyncGroupId,
-          districtCopy: isDistrictCopy(meta),
-          translationIndex,
-        })
+        createOptions
       );
       assignmentSaved = true;
       printWritten?.();
+      await saveBoxSetup?.();
       if (printedVersionsOn && stepper?.printedGroups?.length) {
         // Neither the plan write nor the translation load holds up the rest of assign.
         if (user?.uid)
@@ -565,31 +578,25 @@ export const useQuizAssign = ({
         { pickItem: true }
       );
       const url = `${window.location.origin}/quiz?code=${code}`;
-      if (
-        quizAssignmentMode !== 'view-only' &&
-        !canAccessFeature('anonymous-join')
-      ) {
-        addToast('Assignment created.', 'success');
+      const start = {
+        initialStatus: createOptions.initialStatus,
+        periodAccess: createOptions.periodAccess,
+        openAt: resolvedTargeting.openAt,
+      };
+      const toastFor = (link: 'copied' | 'failed' | 'none') =>
+        addToast(
+          assignCreatedToast(start, link, assignNow),
+          link === 'failed' ? 'info' : 'success'
+        );
+      if (quizAssignmentMode !== 'view-only' && !joinCodeAllowed) {
+        toastFor('none');
       } else if (typeof navigator !== 'undefined' && navigator.clipboard) {
         void navigator.clipboard
           .writeText(url)
-          .then(() =>
-            addToast(
-              'Student link copied — press Play when you\u2019re ready to start.',
-              'success'
-            )
-          )
-          .catch(() =>
-            addToast(
-              'Assignment created (paused), but link could not be copied.',
-              'info'
-            )
-          );
+          .then(() => toastFor('copied'))
+          .catch(() => toastFor('failed'));
       } else {
-        addToast(
-          'Assignment created (paused), but link could not be copied.',
-          'info'
-        );
+        toastFor('failed');
       }
     } catch (err) {
       // Drop the written-sheet batch when its assignment never saved.

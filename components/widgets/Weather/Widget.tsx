@@ -361,11 +361,18 @@ export const WeatherWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
         className="flex items-center justify-center w-full"
         style={{ gap: 'min(4cqh, 2cqw)' }}
       >
-        <div style={{ fontSize: 'min(65cqh, 30cqw)' }}>{getIcon('1em')}</div>
+        <div
+          style={{
+            fontSize:
+              'min(min(65cqh, 30cqw), calc(min(65cqh, 30cqw) * var(--widget-text-scale, 1)))',
+          }}
+        >
+          {getIcon('1em')}
+        </div>
         <div
           className="font-black tabular-nums leading-none"
           style={{
-            fontSize: `min(75cqh, 40cqw, calc(68cqw / ${tempWidthEm}))`,
+            fontSize: `min(min(75cqh, 40cqw, calc(68cqw / ${tempWidthEm})), calc(min(75cqh, 40cqw, calc(68cqw / ${tempWidthEm})) * var(--widget-text-scale, 1)))`,
             color: fontColor,
           }}
         >
@@ -377,7 +384,8 @@ export const WeatherWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
         <div
           className="font-black uppercase tracking-wider whitespace-nowrap leading-none text-center"
           style={{
-            fontSize: 'min(12cqh, 10cqw)',
+            fontSize:
+              'min(min(12cqh, 10cqw), calc(min(12cqh, 10cqw) * var(--widget-text-scale, 1)))',
             marginTop: '1cqh',
             color: secondaryColor ?? fontColor,
             opacity: secondaryColor ? 1 : 0.8,
@@ -428,7 +436,9 @@ export const WeatherWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
         >
           <div
             style={{
-              fontSize: noGear ? 'min(65cqh, 30cqw)' : '34cqmin',
+              fontSize: noGear
+                ? 'min(min(65cqh, 30cqw), calc(min(65cqh, 30cqw) * var(--widget-text-scale, 1)))'
+                : 'min(34cqmin, calc(34cqmin * var(--widget-text-scale, 1)))',
             }}
           >
             {getIcon('1em')}
@@ -437,8 +447,8 @@ export const WeatherWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
             className="font-black tabular-nums leading-none"
             style={{
               fontSize: noGear
-                ? `min(75cqh, 40cqw, calc(68cqw / ${tempWidthEm}))`
-                : `min(60cqmin, calc((100cqw - 44cqmin) / ${tempWidthEm}))`,
+                ? `min(min(75cqh, 40cqw, calc(68cqw / ${tempWidthEm})), calc(min(75cqh, 40cqw, calc(68cqw / ${tempWidthEm})) * var(--widget-text-scale, 1)))`
+                : `min(min(60cqmin, calc((100cqw - 44cqmin) / ${tempWidthEm})), calc(min(60cqmin, calc((100cqw - 44cqmin) / ${tempWidthEm})) * var(--widget-text-scale, 1)))`,
               color: fontColor,
             }}
           >
@@ -451,7 +461,9 @@ export const WeatherWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
           <div
             className="font-black uppercase tracking-wider whitespace-nowrap leading-none text-center"
             style={{
-              fontSize: noGear ? 'min(12cqh, 10cqw)' : '8cqmin',
+              fontSize: noGear
+                ? 'min(min(12cqh, 10cqw), calc(min(12cqh, 10cqw) * var(--widget-text-scale, 1)))'
+                : 'calc(8cqmin * var(--widget-text-scale, 1))',
               marginTop: noGear ? '1cqh' : 'min(2px, 0.5cqmin)',
               color: secondaryColor ?? fontColor,
               opacity: secondaryColor ? 1 : 0.8,

@@ -154,6 +154,51 @@ describe('printedGroupTranslations', () => {
     expect(out).toEqual([undefined]);
   });
 
+  it('reports a language that failed to load, and one with no Drive access', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const down = {
+      loadTranslation: vi.fn(() => Promise.reject(new Error('down'))),
+    };
+    const onUnavailable = vi.fn();
+    await printedGroupTranslations(
+      QUIZ,
+      [pick(1, { language: 'es' })],
+      index,
+      down,
+      onUnavailable
+    );
+    expect(onUnavailable).toHaveBeenCalledWith(['es']);
+    onUnavailable.mockClear();
+    await printedGroupTranslations(
+      QUIZ,
+      [pick(1, { language: 'es' })],
+      index,
+      null,
+      onUnavailable
+    );
+    expect(onUnavailable).toHaveBeenCalledWith(['es']);
+  });
+
+  it('stays quiet when a language loads or was never translated', async () => {
+    const payload = await sidecar(['q1']);
+    const onUnavailable = vi.fn();
+    await printedGroupTranslations(
+      QUIZ,
+      [pick(1, { language: 'es' })],
+      index,
+      { loadTranslation: () => Promise.resolve(payload) },
+      onUnavailable
+    );
+    await printedGroupTranslations(
+      QUIZ,
+      [pick(2, { language: 'fr' }), pick(3)],
+      index,
+      null,
+      onUnavailable
+    );
+    expect(onUnavailable).not.toHaveBeenCalled();
+  });
+
   it('labels the group with its language', async () => {
     const payload = await sidecar(['q1']);
     const p = pick(2, { language: 'es' });
@@ -216,9 +261,12 @@ describe('reprinting a translated group', () => {
     const [withTr] = printedReprintGroups(QUIZ, [batch], [tr]);
     expect(withTr.label).toBe('Group 2 · Spanish');
     expect(withTr.translation).toBe(tr);
-    expect(printedReprintGroups(QUIZ, [batch])[0].label).toBe(
-      'Group 2 · English'
-    );
+    expect(withTr.language).toBe('es');
+    // A first print that fell back to English still records the wanted language.
+    const [fallback] = printedReprintGroups(QUIZ, [batch]);
+    expect(fallback.label).toBe('Group 2 · English');
+    expect(fallback.language).toBe('es');
+    expect(batch.printedGroup?.language).toBe('es');
   });
 });
 

@@ -883,7 +883,9 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
         thumbnail={
           <div
             className="flex h-full w-full items-center justify-center bg-indigo-50 font-black uppercase tracking-widest text-indigo-600"
-            style={{ fontSize: 'min(10px, 4cqmin)' }}
+            style={{
+              fontSize: 'calc(min(10px, 4cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             HTML
           </div>
@@ -1033,7 +1035,9 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
         thumbnail={
           <div
             className="flex h-full w-full items-center justify-center bg-violet-50 font-black uppercase tracking-widest text-violet-600"
-            style={{ fontSize: 'min(10px, 4cqmin)' }}
+            style={{
+              fontSize: 'calc(min(10px, 4cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             HTML
           </div>
@@ -1127,13 +1131,17 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
     >
       <p
         className="font-black uppercase tracking-widest text-slate-500"
-        style={{ fontSize: 'min(14px, 5.5cqmin)' }}
+        style={{
+          fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         {isViewOnly ? 'No active shares' : 'No active assignments'}
       </p>
       <p
         className="font-medium text-slate-400"
-        style={{ fontSize: 'min(11px, 4cqmin)' }}
+        style={{
+          fontSize: 'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         {isViewOnly
           ? 'Share a mini-app to create a viewable link for students.'
@@ -1153,13 +1161,17 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
     >
       <p
         className="font-black uppercase tracking-widest text-slate-500"
-        style={{ fontSize: 'min(14px, 5.5cqmin)' }}
+        style={{
+          fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         {isViewOnly ? 'No ended shares' : 'No completed assignments'}
       </p>
       <p
         className="font-medium text-slate-400"
-        style={{ fontSize: 'min(11px, 4cqmin)' }}
+        style={{
+          fontSize: 'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         {isViewOnly
           ? 'Ended share links will appear here.'
@@ -1556,7 +1568,9 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
         thumbnail={
           <div
             className="flex h-full w-full items-center justify-center bg-indigo-50 font-black uppercase tracking-widest text-indigo-600"
-            style={{ fontSize: 'min(10px, 4cqmin)' }}
+            style={{
+              fontSize: 'calc(min(10px, 4cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             HTML
           </div>
@@ -1610,7 +1624,8 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
                 paddingRight: 'min(10px, 2.5cqmin)',
                 paddingTop: 'min(6px, 1.5cqmin)',
                 paddingBottom: 'min(6px, 1.5cqmin)',
-                fontSize: 'min(11px, 4cqmin)',
+                fontSize:
+                  'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
               }}
               aria-pressed={selectionMode}
               {...tourTypeAttr('mini-app.select-mode', 'miniApp')}

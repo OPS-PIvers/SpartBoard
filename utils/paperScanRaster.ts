@@ -253,14 +253,15 @@ export function cropWrittenBlob(
   return encodeWrittenCrop(cropWrittenBox(page, mmToPx, boxMm), encode);
 }
 
-/** A whole sheet page, straightened and encoded like a crop, ready to keep (K5, K16). */
+/** A whole sheet page, straightened and encoded like a crop, ready to keep (K5, K16); a rubric page stays landscape (D13). */
 export function keptPageBlob(
   page: RasterPage,
   mmToPx: AffineMmToPx,
-  encode: GrayEncoder = domEncodeGray
+  encode: GrayEncoder = domEncodeGray,
+  orientation?: 'landscape'
 ): Promise<Blob> {
   return encodeUnderCap(
-    straightenPage(page, mmToPx),
+    straightenPage(page, mmToPx, orientation),
     encode,
     'The scanned page is too large to upload.'
   );

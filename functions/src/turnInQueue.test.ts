@@ -582,8 +582,6 @@ describe('every kind', () => {
   const Q = 'quiz_sessions/q1';
   const G = 'guided_learning_sessions/g1';
   const V = 'video_activity_sessions/v1';
-  const yes = () => Promise.resolve(true);
-  const no = () => Promise.resolve(false);
   const markers = () =>
     [...store.docs.entries()].filter(([k]) => k.startsWith(`${TURN_INS}/`));
 
@@ -638,7 +636,7 @@ describe('every kind', () => {
       completenessModel: 1,
     };
 
-    it('queues an End only with the preview, then turns everyone in at the end plus the grace', async () => {
+    it('queues an End, then turns everyone in at the end plus the grace', async () => {
       expect(
         await queueSessionTurnIns(
           db as never,
@@ -646,20 +644,7 @@ describe('every kind', () => {
           'q1',
           { status: 'active' },
           ended,
-          CLOSED_AT,
-          no
-        )
-      ).toBe(0);
-      expect(markers()).toEqual([]);
-      expect(
-        await queueSessionTurnIns(
-          db as never,
-          'quiz',
-          'q1',
-          { status: 'active' },
-          ended,
-          CLOSED_AT,
-          yes
+          CLOSED_AT
         )
       ).toBe(1);
       store.docs.set(Q, { ...ended, studentAccess: { a: NOW + 60_000 } });
@@ -765,8 +750,7 @@ describe('every kind', () => {
         'g1',
         {},
         { closeAt: ahead },
-        NOW,
-        yes
+        NOW
       );
       const [, m] = markers()[0];
       expect(m).toMatchObject({
@@ -789,8 +773,7 @@ describe('every kind', () => {
           'g1',
           { closeAt: null },
           { closeAt: CLOSED_AT },
-          CLOSED_AT,
-          yes
+          CLOSED_AT
         )
       ).toBe(1);
       store.docs.set(G, { closeAt: CLOSED_AT, publicSteps: QSTEPS });
@@ -813,8 +796,7 @@ describe('every kind', () => {
           'g1',
           {},
           { closeAt: NOW + 86_400_000 },
-          NOW,
-          yes
+          NOW
         )
       ).toBe(0);
       store.docs.set(G, { closeAt: null });
@@ -893,25 +875,6 @@ describe('every kind', () => {
       const r = await runVideoClassTurnIns(db as never, NOW);
       expect(r).toMatchObject({ turnedIn: 1, requeued: 1 });
       expect(turnedIn()).toEqual(['a']);
-    });
-
-    it('waits for the teacher to have the server turn-in preview', async () => {
-      store.docs.set(V, { teacherUid: 't1', status: 'ended' });
-      store.docs.set(A, { closedAt: CLOSED_AT });
-      expect(
-        await queueVideoRunTurnIn(
-          db as never,
-          'v1',
-          {},
-          { closedAt: CLOSED_AT },
-          CLOSED_AT,
-          () => Promise.resolve(false)
-        )
-      ).toBe(false);
-      vaResp('a', {});
-      const r = await runVideoClassTurnIns(db as never, NOW);
-      expect(r).toMatchObject({ turnedIn: 0 });
-      expect(turnedIn()).toEqual([]);
     });
 
     it('leaves per-class, live and view-only runs to their own paths', async () => {

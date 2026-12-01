@@ -3,15 +3,13 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { StickerBookWidget } from './StickerBookWidget';
 import type { WidgetData } from '@/types';
 
-const flags = { picker: true };
 const updateWidget = vi.fn();
 const processAndUploadImage = vi.fn();
 vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({
     featurePermissions: [],
     userGradeLevels: [],
-    canAccessFeature: (id: string) =>
-      id === 'unified-image-picker' && flags.picker,
+    canAccessFeature: () => false,
   }),
 }));
 vi.mock('@/context/useDashboard', () => ({
@@ -48,7 +46,6 @@ const png = () => new File(['x'], 'a.png', { type: 'image/png' });
 
 describe('Sticker Book upload', () => {
   beforeEach(() => {
-    flags.picker = true;
     updateWidget.mockReset();
     processAndUploadImage.mockReset();
   });
@@ -107,16 +104,6 @@ describe('Sticker Book upload', () => {
     fireEvent.change(input, { target: { files: [png()] } });
     expect(await screen.findByRole('alert')).toBeTruthy();
     expect(updateWidget).not.toHaveBeenCalled();
-  });
-
-  it('keeps the old upload label when the flag is off', () => {
-    flags.picker = false;
-    const { container } = render(<StickerBookWidget widget={widget} />);
-    const label = container.querySelector('[data-tour="stickers.upload"]');
-    expect(label?.tagName).toBe('LABEL');
-    expect(
-      container.querySelector('[data-tour="stickers.upload-zone"]')?.tagName
-    ).toBe('DIV');
   });
 
   it('keeps both stickers when two uploads finish out of order', async () => {

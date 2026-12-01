@@ -109,7 +109,6 @@ const teacherTab = (claim: Record<string, unknown> = {}) => ({
 
 function seed() {
   docs = {
-    'admin_settings/view_as': { enabled: true },
     [`organizations/orono/members/${boss}`]: { roleId: 'super_admin' },
     [`view_as_sessions/${SID}`]: {
       by: boss,
@@ -280,13 +279,8 @@ describe('startViewAsStudentV1', () => {
     expect(createCustomTokenMock).not.toHaveBeenCalled();
   });
 
-  it('refuses when the switch is off or the admin lost super admin', async () => {
+  it('refuses when the admin lost super admin', async () => {
     const data = { kind: 'quiz', sessionId: 'q1', studentKey: 'stu-uid' };
-    docs['admin_settings/view_as'] = { enabled: false };
-    await expect(call(data)).rejects.toMatchObject({
-      code: 'failed-precondition',
-    });
-    seed();
     docs[`organizations/orono/members/${boss}`] = { roleId: 'domain_admin' };
     await expect(call(data)).rejects.toMatchObject({
       code: 'permission-denied',

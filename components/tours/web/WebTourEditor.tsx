@@ -224,9 +224,7 @@ const WebTourEditorBody: React.FC<{
   const canDelete = !!isAdmin || (!!user && initial.authorUid === user.uid);
   const stepsLabels = useStepsLabels();
   const uid = user?.uid ?? '';
-  const canCopyForClaude =
-    canAccessFeature('claude-connector') &&
-    canAccessFeature('claude-connector-guided-learning');
+  const canCopyForClaude = canAccessFeature('claude-connector');
   const { showConfirm } = useDialog();
   const rosters = useContext(DashboardContext)?.rosters;
   const matcher = useMemo(

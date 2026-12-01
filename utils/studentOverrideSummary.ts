@@ -142,6 +142,10 @@ export const summarizeOverride = (
         defaultValue: 'Speech to text',
       })
     );
+  if (override.skipSchoolProfile)
+    chips.push(
+      t('studentOverride.chip.anyBrowser', { defaultValue: 'Any browser' })
+    );
   if (override.spellingHelp)
     chips.push(
       t('studentOverride.chip.spellingHelp', { defaultValue: 'Spelling help' })

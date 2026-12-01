@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
 import type { LunchMenuItem, WidgetData } from '@/types';
 import { Modal } from '@/components/common/Modal';
@@ -19,6 +20,7 @@ export const PhotoPeek: React.FC<PhotoPeekProps> = ({
   item,
   onClose,
 }) => {
+  const { t } = useTranslation();
   const closeRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
@@ -64,7 +66,7 @@ export const PhotoPeek: React.FC<PhotoPeekProps> = ({
             ref={closeRef}
             {...tourAttr('lunch-count.photo-close', widget.id, widget.type)}
             onClick={onClose}
-            label="Close photo"
+            label={t('widgets.lunchCount.closePhoto')}
             variant="secondary"
             className="active:bg-slate-300"
             style={{ padding: 'min(8px, 1vmin)' }}

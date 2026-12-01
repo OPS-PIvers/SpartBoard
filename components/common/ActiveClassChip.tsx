@@ -34,11 +34,11 @@ interface ActiveClassChipProps {
   compact?: boolean;
   groupSelection?: ActiveClassChipGroupSelection;
   anchor?: TourAnchorAttrs;
-  /** Controlled: the widget's own class. Pass with `onSelectRoster`. */
-  rosterId?: string | null;
-  /** Controlled: shows "Select class" instead of nothing when no class is set. */
-  onSelectRoster?: (rosterId: string) => void;
-  /** Anchor for the "Select class" button a controlled chip shows. */
+  /** The widget's own class. */
+  rosterId: string | null;
+  /** Saves a new class; with none set the chip shows "Select class". */
+  onSelectRoster: (rosterId: string) => void;
+  /** Anchor for the "Select class" button the chip shows with no class. */
   selectAnchor?: TourAnchorAttrs;
 }
 
@@ -53,11 +53,9 @@ export const ActiveClassChip: React.FC<ActiveClassChipProps> = ({
   onSelectRoster,
   selectAnchor,
 }) => {
-  const { rosters, activeRosterId, setActiveRoster } = useDashboard();
-  const controlled = onSelectRoster !== undefined;
-  const currentId = controlled ? (rosterId ?? null) : activeRosterId;
-  const selectRoster = onSelectRoster ?? setActiveRoster;
-  const activeRoster = rosters.find((r) => r.id === currentId);
+  const { rosters } = useDashboard();
+  const selectRoster = onSelectRoster;
+  const activeRoster = rosters.find((r) => r.id === rosterId);
 
   // A group the teacher can only have named privately ("Modified Assessments")
   // must never reach the front face, so the chip shows its size instead.
@@ -72,7 +70,6 @@ export const ActiveClassChip: React.FC<ActiveClassChipProps> = ({
   const interactive = rosters.length > 1 || groupSelectable;
 
   if (!activeRoster) {
-    if (!controlled) return null;
     return (
       <SelectClassButton
         compact
@@ -96,8 +93,14 @@ export const ActiveClassChip: React.FC<ActiveClassChipProps> = ({
         height: 'clamp(14px, 3.6cqmin, 28px)',
       };
   const labelFontStyle = compact
-    ? { fontSize: 'clamp(13px, 3.5cqmin, 18px)' }
-    : { fontSize: 'clamp(12px, 3cqmin, 20px)' };
+    ? {
+        fontSize:
+          'calc(clamp(13px, 3.5cqmin, 18px) * var(--widget-text-scale, 1))',
+      }
+    : {
+        fontSize:
+          'calc(clamp(12px, 3cqmin, 20px) * var(--widget-text-scale, 1))',
+      };
   const chevronSizeStyle = compact
     ? {
         width: 'clamp(12px, 3.5cqmin, 18px)',
@@ -199,7 +202,7 @@ export const ActiveClassChip: React.FC<ActiveClassChipProps> = ({
       ariaLabel={`Active class: ${faceLabel}`}
       onChange={(next) => {
         const [nextId, groupId = null] = next.split(GROUP_SEP);
-        if (nextId !== currentId) selectRoster(nextId);
+        if (nextId !== rosterId) selectRoster(nextId);
         // A group id belongs to one roster, so switching class drops it.
         groupSelection?.onSelectGroup(groupId);
       }}

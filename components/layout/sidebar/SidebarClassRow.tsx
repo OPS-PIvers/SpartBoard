@@ -7,7 +7,6 @@ import {
   Pencil,
   RefreshCw,
   ScanEye,
-  Star,
   Trash2,
 } from 'lucide-react';
 
@@ -20,10 +19,8 @@ import { tourFieldAttr } from '@/config/tourAnchors';
 
 interface SidebarClassRowProps {
   roster: ClassRoster;
-  isActive: boolean;
   classLinkEnabled: boolean;
   rowKey: string;
-  onToggleActive: () => void;
   onEdit: () => void;
   onSyncClassLink: () => void;
   onLinkClassroom: () => void;
@@ -32,6 +29,8 @@ interface SidebarClassRowProps {
   onDelete: () => void;
   /** Absent unless the support-staff flag is on and the class comes from ClassLink. */
   onSupportStaff?: () => void;
+  /** Admin-added support staff waiting on this teacher, or new since they last opened the dialog. */
+  supportStaffNote?: 'waiting' | 'new';
   /** A section of a linked Course: syncing and the student page move to the Course menu. */
   inCourse?: boolean;
 }
@@ -39,22 +38,18 @@ interface SidebarClassRowProps {
 // Divider-row layout for My Classes: the name wraps instead of truncating.
 export const SidebarClassRow: React.FC<SidebarClassRowProps> = ({
   roster: r,
-  isActive,
   classLinkEnabled,
   rowKey,
-  onToggleActive,
   onEdit,
   onSyncClassLink,
   onLinkClassroom,
   onViewStudentPage,
   onDelete,
   onSupportStaff,
+  supportStaffNote,
   inCourse = false,
 }) => {
   const { t } = useTranslation();
-  const activeLabel = isActive
-    ? t('sidebar.classes.activeClass', { defaultValue: 'Active Class' })
-    : t('sidebar.classes.setActive', { defaultValue: 'Set as Active' });
   // Pre-metadata ClassLink rosters need a re-sync before student SSO sees them.
   const needsBackfill =
     !r.classlinkClassId && r.students.some((s) => s.classLinkSourcedId);
@@ -125,26 +120,7 @@ export const SidebarClassRow: React.FC<SidebarClassRowProps> = ({
   });
 
   return (
-    <li
-      className={`flex items-center gap-1 py-2 px-1 transition-colors ${
-        isActive ? 'bg-brand-blue-lighter/40' : 'hover:bg-slate-50'
-      }`}
-    >
-      <button
-        type="button"
-        onClick={onToggleActive}
-        {...tourFieldAttr('classes.set-active', 'classes', rowKey)}
-        className={`shrink-0 p-1.5 rounded-lg transition-colors ${
-          isActive
-            ? 'text-amber-500 hover:bg-amber-50'
-            : 'text-slate-300 hover:text-amber-400 hover:bg-amber-50'
-        }`}
-        title={activeLabel}
-        aria-label={activeLabel}
-        aria-pressed={isActive}
-      >
-        <Star className="w-4 h-4" fill={isActive ? 'currentColor' : 'none'} />
-      </button>
+    <li className="flex items-center gap-1 py-2 px-2 transition-colors hover:bg-slate-50">
       <div className="flex-1 min-w-0 py-1">
         <div className="text-sm font-bold leading-snug text-slate-800 wrap-anywhere">
           {r.name}
@@ -181,6 +157,22 @@ export const SidebarClassRow: React.FC<SidebarClassRowProps> = ({
               </span>
             )}
           </div>
+        )}
+        {supportStaffNote && onSupportStaff && (
+          <button
+            type="button"
+            onClick={onSupportStaff}
+            {...tourFieldAttr('classes.support-staff-note', 'classes', rowKey)}
+            className="mt-0.5 text-xs font-semibold text-brand-blue-primary hover:underline text-left"
+          >
+            {supportStaffNote === 'waiting'
+              ? t('sidebar.classes.supportStaffWaiting', {
+                  defaultValue: 'Support staff waiting for you',
+                })
+              : t('sidebar.classes.supportStaffNew', {
+                  defaultValue: 'New support staff',
+                })}
+          </button>
         )}
       </div>
       <button

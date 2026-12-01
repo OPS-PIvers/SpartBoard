@@ -107,7 +107,6 @@ export type AIGenerationType =
   | 'video-activity'
   | 'video-activity-recommend'
   | 'guided-learning'
-  | 'blooms-ai'
   | 'flashcards';
 
 /** Widgets that share an AI type but have their own admin switch. */

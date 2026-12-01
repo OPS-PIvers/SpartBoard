@@ -89,7 +89,9 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
     >
       <span
         className="font-bold text-brand-blue-dark"
-        style={{ fontSize: 'min(14px, 5.5cqmin)' }}
+        style={{
+          fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         {count} selected
       </span>
@@ -124,7 +126,8 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
                 gap: 'min(6px, 1.5cqmin)',
                 paddingInline: 'min(12px, 3cqmin)',
                 paddingBlock: 'min(6px, 1.5cqmin)',
-                fontSize: 'min(12px, 4.5cqmin)',
+                fontSize:
+                  'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
               }}
             >
               {Icon && (
@@ -154,7 +157,8 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
                 gap: 'min(6px, 1.5cqmin)',
                 paddingInline: 'min(12px, 3cqmin)',
                 paddingBlock: 'min(6px, 1.5cqmin)',
-                fontSize: 'min(12px, 4.5cqmin)',
+                fontSize:
+                  'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
               }}
               aria-haspopup="dialog"
               {...tourAttr('library-shell.bulk-move')}
@@ -198,7 +202,8 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
               gap: 'min(6px, 1.5cqmin)',
               paddingInline: 'min(12px, 3cqmin)',
               paddingBlock: 'min(6px, 1.5cqmin)',
-              fontSize: 'min(12px, 4.5cqmin)',
+              fontSize:
+                'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             <Trash2
@@ -221,7 +226,7 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
             gap: 'min(6px, 1.5cqmin)',
             paddingInline: 'min(8px, 2cqmin)',
             paddingBlock: 'min(6px, 1.5cqmin)',
-            fontSize: 'min(12px, 4.5cqmin)',
+            fontSize: 'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
           }}
           aria-label="Clear selection"
           {...tourAttr('library-shell.bulk-clear')}

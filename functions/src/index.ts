@@ -190,6 +190,15 @@ export {
 export { purgeWritingLogs } from './writingLogPurge';
 export { purgeSupportStaffYear } from './supportStaff/purge';
 export {
+  saveStudentVersionV1,
+  removeStudentVersionV1,
+  chooseStudentVersionV1,
+  listStudentVersionsV1,
+  getStudentVersionQuestionsV1,
+  getMyStudentVersionsV1,
+  markStudentVersionSessionV1,
+} from './supportStaff/studentVersions';
+export {
   getCaseloadV1,
   getCaseloadWorkV1,
 } from './supportStaff/caseloadCallables';
@@ -251,6 +260,7 @@ export {
   featurePermissionsMirror,
   globalPermissionsMirror,
 } from './permissionMirrors';
+export { setPreviewOptInV1 } from './previewOptIn';
 export { organizationMemberCounters } from './organizationMemberCounters';
 export { organizationBuildingCounters } from './organizationBuildingCounters';
 export { resetOrganizationUserPassword } from './organizationResetPassword';
@@ -534,3 +544,14 @@ export {
 export { mcpServer } from './mcp/mcpEndpoint';
 export { mcpOAuth } from './mcp/oauthEndpoints';
 export { mcpAuthorizeV1, revokeMcpGrantV1 } from './mcp/authorizeCallables';
+export {
+  addSupportStaffCaseloadV1,
+  findSupportStaffStudentsV1,
+  suggestSupportStaffCaseloadV1,
+  listSupportStaffCaseloadV1,
+  listSupportStaffRequestsV1,
+  removeSupportStaffCaseloadV1,
+  respondSupportStaffRequestsV1,
+  setSupportStaffNoticeV1,
+  syncSupportStaffCaseloads,
+} from './supportStaff/adminRouteCallables';

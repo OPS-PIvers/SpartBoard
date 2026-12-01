@@ -4,7 +4,9 @@ import { CellPopover } from '@/components/admin/Organization/components/primitiv
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { plainPromptText } from '@/utils/promptMath';
 
-const SMALL_TEXT = { fontSize: 'min(11px, 3.8cqmin)' } as const;
+const SMALL_TEXT = {
+  fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+} as const;
 const SMALL_ICON = {
   width: 'min(12px, 3.8cqmin)',
   height: 'min(12px, 3.8cqmin)',

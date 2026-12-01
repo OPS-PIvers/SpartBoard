@@ -47,6 +47,54 @@ export interface SupportStaffGrant {
   addedByEmail: string;
   addedAt: number;
   schoolYear: string;
+  /** S10 Notice: an admin add the teacher has not dismissed yet. */
+  teacherNoticePending?: boolean;
+}
+
+/** S10: how an admin add lands on a teacher's Class. */
+export function adminGrantApproval(
+  notice: SupportStaffTeacherNotice
+): Pick<SupportStaffGrant, 'approval' | 'teacherNoticePending'> {
+  return notice === 'approval'
+    ? { approval: 'pending', teacherNoticePending: false }
+    : { approval: 'approved', teacherNoticePending: notice === 'notice' };
+}
+
+/** Reads `admin_settings/support_staff`; anything unknown is the Notice default. */
+export function readTeacherNotice(data: unknown): SupportStaffTeacherNotice {
+  const v =
+    typeof data === 'object' && data !== null
+      ? (data as { teacherNotice?: unknown }).teacherNotice
+      : undefined;
+  return v === 'approval' || v === 'silent' ? v : 'notice';
+}
+
+/** listSupportStaffRequestsV1: an admin-added grant waiting on the teacher, or a Notice they haven't dismissed. */
+export interface SupportStaffRequestRow {
+  grantId: string;
+  staffEmail: string;
+  rosterId: string;
+  classlinkClassId: string;
+  studentSourcedId: string;
+  approval: SupportStaffApproval;
+  addedByEmail: string;
+  addedAt: number;
+}
+
+/** listSupportStaffCaseloadV1: one by-student entry as the admin tool lists it. */
+export interface SupportStaffCaseloadRow {
+  id: string;
+  staffEmail: string;
+  studentSourcedId: string;
+  /** "Last, First" from ClassLink at read time; null when ClassLink can't name the student. */
+  studentName: string | null;
+  grade: string | null;
+  addedByEmail: string;
+  addedAt: number;
+  /** Classes where the grant is approved, waiting on the teacher, or declined. */
+  classes: number;
+  waiting: number;
+  declined: number;
 }
 
 export interface SupportStaffCaseloadEntry {
@@ -68,6 +116,7 @@ export type SupportStaffLogAction =
   | 'caseload-removed'
   | 'accommodations-changed'
   | 'student-version-saved'
+  | 'student-version-chosen'
   | 'student-version-removed';
 
 export interface SupportStaffLogEntry {
@@ -238,4 +287,87 @@ export function mergeSupportAccommodationChanges(
     if (change) out[key] = change;
   }
   return out;
+}
+
+/** S16: a picture (in the author's own Drive, shared by link) or a reading passage. */
+export interface StudentVersionStimulus {
+  id: string;
+  type: 'image' | 'text';
+  /** image only; the url is rebuilt from it server-side. */
+  driveFileId?: string;
+  /** text only: the passage. */
+  text?: string;
+}
+
+/** What a Student version replaces; `text` null keeps the wording, empty `stimuli` keeps the stimuli. */
+export interface StudentVersionContent {
+  text: string | null;
+  stimuli: StudentVersionStimulus[];
+}
+
+/** One doc per (quiz, question, student, author) at `studentVersionId`. Functions write it; clients never read it. */
+export interface StudentVersionDoc extends StudentVersionContent {
+  teacherUid: string;
+  quizId: string;
+  questionId: string;
+  studentSourcedId: string;
+  /** The Class the author acted through (staff grants are per Class). */
+  classlinkClassId: string;
+  authorEmail: string;
+  updatedAt: number;
+  schoolYear: string;
+}
+
+export const STUDENT_VERSION_MAX_TEXT = 4000;
+export const STUDENT_VERSION_MAX_STIMULI = 4;
+
+/** S16: when two authors wrote one student's question, the latest save wins (ties go to the lower email). */
+export function pickStudentVersions<
+  T extends Pick<
+    StudentVersionDoc,
+    'questionId' | 'studentSourcedId' | 'authorEmail' | 'updatedAt'
+  >,
+>(docs: readonly T[]): Map<string, T> {
+  const out = new Map<string, T>();
+  for (const d of docs) {
+    const key = `${d.studentSourcedId}\u0000${d.questionId}`;
+    const cur = out.get(key);
+    if (
+      !cur ||
+      d.updatedAt > cur.updatedAt ||
+      (d.updatedAt === cur.updatedAt && d.authorEmail < cur.authorEmail)
+    ) {
+      out.set(key, d);
+    }
+  }
+  return out;
+}
+
+export interface StudentVersionServedStimulus {
+  id: string;
+  type: 'image' | 'text';
+  url: string;
+  text?: string;
+}
+
+/** What the student app gets, by question id: no author, no ids beyond the stimulus ids. */
+export type StudentVersionServed = Record<
+  string,
+  { text: string | null; stimuli: StudentVersionServedStimulus[] }
+>;
+
+/** Direct-render url of a link-shared Drive picture (as `driveImageUrl` builds it). */
+export const studentVersionImageUrl = (driveFileId: string) =>
+  `https://lh3.googleusercontent.com/d/${driveFileId}`;
+
+/** One Student version as the teacher or staff editor lists it. */
+export interface StudentVersionRow extends StudentVersionContent {
+  id: string;
+  questionId: string;
+  studentSourcedId: string;
+  classlinkClassId: string;
+  authorEmail: string;
+  updatedAt: number;
+  /** The one the student gets (latest wins). */
+  inUse: boolean;
 }

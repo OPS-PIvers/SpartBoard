@@ -35,6 +35,10 @@ import {
 import type { RasterPage } from '@/utils/paperSheetReader';
 import { SCORE_LABEL_W_MM, scoreBubbles } from '@/utils/paperScoreRow';
 import { rowsOnPage } from '@/utils/paperSheetReader';
+import {
+  landscapeMarkerCellRectMm,
+  landscapeToPortraitMm,
+} from '@/utils/paperRubricPage';
 
 export interface SyntheticMark {
   row: number;
@@ -373,4 +377,218 @@ export function paintSyntheticSheet(opts: SyntheticSheetOptions): RasterPage {
   }
 
   return { width, height, data };
+}
+
+/** A bubble filled on a rubric page, by category and level. */
+export interface SyntheticRubricMark {
+  criterionId: string;
+  levelId: string;
+  /** 0..1 ink coverage; ~0.08 is a faint, half-erased mark. */
+  density?: number;
+}
+
+export interface SyntheticRubricPageOptions {
+  marker: PaperMarkerPayload;
+  /** A landscape page map holding rubric items. */
+  pageMap: PaperPageMap;
+  marks?: SyntheticRubricMark[];
+  /**
+   * How the page reaches the reader: lying on a portrait scan with its top edge
+   * along the right (`cw`) or left (`ccw`) edge, or turned upright and so wider than tall (`wide`).
+   */
+  feed?: 'cw' | 'ccw' | 'wide';
+  /** Paint each level's points inside its bubble at the sheet's letter grey. */
+  printedPoints?: boolean;
+  /** Paint glyph-like ink in every cell, as the printed text would. */
+  cellText?: boolean;
+  pxPerMm?: number;
+  skewDeg?: number;
+  seed?: number;
+}
+
+/** Paints a scanned rubric page from its landscape map (QUIZ_PAPER_RUBRIC_PAGES.md D2, D3). */
+export function paintSyntheticRubricPage(
+  opts: SyntheticRubricPageOptions
+): RasterPage {
+  const pxPerMm = opts.pxPerMm ?? 7.87;
+  const width = Math.round(PAGE_WIDTH_MM * pxPerMm);
+  const height = Math.round(PAGE_HEIGHT_MM * pxPerMm);
+  const data = new Uint8ClampedArray(width * height * 4).fill(255);
+  const rand = mulberry32(opts.seed ?? 1);
+  const turn = opts.feed === 'ccw' ? 'ccw' : 'cw';
+  const skew = ((opts.skewDeg ?? 0) * Math.PI) / 180;
+  const cos = Math.cos(skew);
+  const sin = Math.sin(skew);
+
+  // Portrait mm → px, skewed about the page centre.
+  const portraitToPx = (p: { x: number; y: number }) => {
+    const x = p.x - PAGE_WIDTH_MM / 2;
+    const y = p.y - PAGE_HEIGHT_MM / 2;
+    return {
+      x: (x * cos - y * sin + PAGE_WIDTH_MM / 2) * pxPerMm,
+      y: (x * sin + y * cos + PAGE_HEIGHT_MM / 2) * pxPerMm,
+    };
+  };
+  const pxToPortrait = (p: { x: number; y: number }) => {
+    const x = p.x / pxPerMm - PAGE_WIDTH_MM / 2;
+    const y = p.y / pxPerMm - PAGE_HEIGHT_MM / 2;
+    return {
+      x: x * cos + y * sin + PAGE_WIDTH_MM / 2,
+      y: -x * sin + y * cos + PAGE_HEIGHT_MM / 2,
+    };
+  };
+  // Inverse of landscapeToPortraitMm.
+  const portraitToLandscape = (p: { x: number; y: number }) =>
+    turn === 'cw'
+      ? { x: p.y, y: PAGE_WIDTH_MM - p.x }
+      : { x: PAGE_HEIGHT_MM - p.y, y: p.x };
+
+  const ink = (px: number, py: number, density: number, tone: number) => {
+    if (px < 0 || py < 0 || px >= width || py >= height) return;
+    if (density < 1 && rand() > density) return;
+    const o = (py * width + px) * 4;
+    if (data[o] <= tone) return;
+    data[o] = tone;
+    data[o + 1] = tone;
+    data[o + 2] = tone;
+  };
+  /** Ink every pixel whose centre, in the given frame, passes `inside`. */
+  const paint = (
+    boundsMm: RectMm,
+    toFrame: (px: { x: number; y: number }) => { x: number; y: number },
+    fromFrame: (mm: { x: number; y: number }) => { x: number; y: number },
+    inside: (mm: { x: number; y: number }) => boolean,
+    density = 1,
+    tone = 20
+  ) => {
+    const corners = [
+      fromFrame({ x: boundsMm.x, y: boundsMm.y }),
+      fromFrame({ x: boundsMm.x + boundsMm.w, y: boundsMm.y }),
+      fromFrame({ x: boundsMm.x, y: boundsMm.y + boundsMm.h }),
+      fromFrame({ x: boundsMm.x + boundsMm.w, y: boundsMm.y + boundsMm.h }),
+    ];
+    const x0 = Math.floor(Math.min(...corners.map((c) => c.x)));
+    const x1 = Math.ceil(Math.max(...corners.map((c) => c.x)));
+    const y0 = Math.floor(Math.min(...corners.map((c) => c.y)));
+    const y1 = Math.ceil(Math.max(...corners.map((c) => c.y)));
+    for (let y = y0; y <= y1; y += 1) {
+      for (let x = x0; x <= x1; x += 1) {
+        if (inside(toFrame({ x: x + 0.5, y: y + 0.5 })))
+          ink(x, y, density, tone);
+      }
+    }
+  };
+  const landPx = (mm: { x: number; y: number }) =>
+    portraitToPx(landscapeToPortraitMm(mm, turn));
+  const pxLand = (px: { x: number; y: number }) =>
+    portraitToLandscape(pxToPortrait(px));
+  const inRect = (r: RectMm) => (p: { x: number; y: number }) =>
+    p.x >= r.x && p.x < r.x + r.w && p.y >= r.y && p.y < r.y + r.h;
+  const rectL = (r: RectMm, density = 1, tone = 20) =>
+    paint(r, pxLand, landPx, inRect(r), density, tone);
+  const discL = (
+    c: { x: number; y: number },
+    radius: number,
+    inner = 0,
+    density = 1,
+    tone = 20
+  ) =>
+    paint(
+      { x: c.x - radius, y: c.y - radius, w: radius * 2, h: radius * 2 },
+      pxLand,
+      landPx,
+      (p) => {
+        const d = Math.hypot(p.x - c.x, p.y - c.y);
+        return d <= radius && d >= inner;
+      },
+      density,
+      tone
+    );
+
+  REGISTRATION_MARK_CENTERS_MM.forEach((centre) => {
+    const r = {
+      x: centre.x - REGISTRATION_MARK_SIZE_MM / 2,
+      y: centre.y - REGISTRATION_MARK_SIZE_MM / 2,
+      w: REGISTRATION_MARK_SIZE_MM,
+      h: REGISTRATION_MARK_SIZE_MM,
+    };
+    paint(r, pxToPortrait, portraitToPx, inRect(r));
+  });
+  const cells = encodePaperMarker(opts.marker);
+  for (let i = 0; i < MARKER_CELL_COUNT; i += 1) {
+    if (cells[i]) rectL(landscapeMarkerCellRectMm(i));
+  }
+
+  const radius = BUBBLE_DIAMETER_MM / 2;
+  for (const item of opts.pageMap.items) {
+    if (item.kind !== 'rubric') continue;
+    const t = item.tableMm;
+    // Header and category shading, light as printed.
+    rectL({ x: t.x, y: t.y, w: t.w, h: item.headerMm }, 1, 0xe2);
+    rectL({ x: t.x, y: t.y, w: item.criteriaColMm, h: t.h }, 1, 0xe2);
+    // Table rules.
+    rectL({ x: t.x, y: t.y, w: t.w, h: 0.3 });
+    rectL({ x: t.x, y: t.y + item.headerMm, w: t.w, h: 0.3 });
+    rectL({ x: t.x, y: t.y + t.h - 0.3, w: t.w, h: 0.3 });
+    rectL({ x: t.x, y: t.y, w: 0.3, h: t.h });
+    rectL({ x: t.x + t.w - 0.3, y: t.y, w: 0.3, h: t.h });
+    for (const c of item.criteria) {
+      rectL({
+        x: c.rowMm.x,
+        y: c.rowMm.y + c.rowMm.h - 0.3,
+        w: c.rowMm.w,
+        h: 0.3,
+      });
+      if (opts.cellText) {
+        rectL(
+          {
+            x: c.rowMm.x + 2.4,
+            y: c.rowMm.y + 2.4,
+            w: item.criteriaColMm - 6,
+            h: 2.6,
+          },
+          0.55
+        );
+      }
+      for (const b of c.levels) {
+        if (b.cellMm) {
+          rectL({ x: b.cellMm.x, y: b.cellMm.y, w: 0.3, h: b.cellMm.h });
+          if (opts.cellText) {
+            for (let l = 0; l < 2; l += 1) {
+              rectL(
+                {
+                  x: b.cellMm.x + 2.4,
+                  y: b.cellMm.y + 2.4 + l * 3.6,
+                  w: b.cellMm.w - 4.8,
+                  h: 2.4,
+                },
+                0.55
+              );
+            }
+          }
+        }
+        discL(b.centerMm, radius, radius - 0.3);
+        if (opts.printedPoints)
+          discL(b.centerMm, radius - 0.4, 0, 1, BUBBLE_LETTER_GREY);
+      }
+    }
+    for (const mark of opts.marks ?? []) {
+      const c = item.criteria.find((x) => x.criterionId === mark.criterionId);
+      const b = c?.levels.find((l) => l.levelId === mark.levelId);
+      if (b) discL(b.centerMm, radius, 0, mark.density ?? 1);
+    }
+  }
+
+  const page: RasterPage = { width, height, data };
+  if (opts.feed !== 'wide') return page;
+  // Turn the cw-lying page counterclockwise: upright landscape, wider than tall.
+  const out = new Uint8ClampedArray(data.length);
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const o = (y * width + x) * 4;
+      const t = ((width - 1 - x) * height + y) * 4;
+      out.set(data.subarray(o, o + 4), t);
+    }
+  }
+  return { width: height, height: width, data: out };
 }

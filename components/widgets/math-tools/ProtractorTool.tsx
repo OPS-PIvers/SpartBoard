@@ -164,7 +164,9 @@ export const ProtractorTool: React.FC<ProtractorToolProps> = ({
       </svg>
       <p
         className="text-center text-slate-400 mt-1 font-bold italic shrink-0"
-        style={{ fontSize: 'min(10px, 3.5cqmin)' }}
+        style={{
+          fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         Drag inside to measure angle
       </p>

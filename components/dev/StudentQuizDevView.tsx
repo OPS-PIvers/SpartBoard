@@ -388,6 +388,16 @@ export const StudentQuizDevView: React.FC<{ state: StudentQuizStateKey }> = ({
           }}
         />
       )}
+      {state === 'sq-school-profile' && (
+        <PageProtectionGuards
+          protections={{
+            blockClipboard: false,
+            blockPrint: false,
+            fullscreen: false,
+            schoolProfile: true,
+          }}
+        />
+      )}
       <ActiveQuiz
         key={state}
         session={session}

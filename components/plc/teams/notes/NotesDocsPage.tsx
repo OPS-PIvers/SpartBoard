@@ -14,7 +14,6 @@ import { usePlcMeetings } from '@/hooks/usePlcMeetings';
 import { usePlcAssessments } from '@/hooks/usePlcAssessments';
 import { usePlcAggregate } from '@/hooks/usePlcAggregate';
 import { usePlcLearningTargets } from '@/hooks/useLearningTargets';
-import { usePlcNoteCollabSettings } from '@/hooks/usePlcNoteCollabSettings';
 import { usePlcNoteGoogleDoc } from '@/hooks/usePlcNoteGoogleDoc';
 import { usePlcSoftDelete } from '@/hooks/usePlcTrash';
 import {
@@ -148,7 +147,6 @@ const NotesDocsInner: React.FC<
   const { aggregates } = usePlcAggregate(showData ? plc.id : null);
   const { list: targetList } = usePlcLearningTargets(showData ? plc.id : null);
   const template = useTeamMeetingTemplate(plc);
-  const collabSettings = usePlcNoteCollabSettings();
   const noteGoogleDoc = usePlcNoteGoogleDoc(plc);
   const { softDelete } = usePlcSoftDelete(plc.id);
   const { recordings, deleteAudio } = usePlcRecordings(plc.id);
@@ -449,7 +447,7 @@ const NotesDocsInner: React.FC<
         note={selectedNote}
         uid={uid}
         canEdit={canEdit}
-        collab={collabSettings.enabled && canEdit}
+        collab={canEdit}
         members={members}
         template={template.sections}
         assessments={assessments}

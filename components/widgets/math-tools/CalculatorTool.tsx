@@ -377,7 +377,7 @@ export const CalculatorTool: React.FC = () => {
         <div
           className="text-slate-500 text-right font-mono truncate"
           style={{
-            fontSize: 'min(14px, 3.5cqmin)',
+            fontSize: 'calc(min(14px, 3.5cqmin) * var(--widget-text-scale, 1))',
             height: 'min(18px, 4cqmin)',
           }}
         >
@@ -390,8 +390,8 @@ export const CalculatorTool: React.FC = () => {
           style={{
             fontSize:
               calc.display.length > 10
-                ? 'min(32px, 8cqmin)'
-                : 'min(48px, 12cqmin)',
+                ? 'calc(min(32px, 8cqmin) * var(--widget-text-scale, 1))'
+                : 'calc(min(48px, 12cqmin) * var(--widget-text-scale, 1))',
             marginTop: 'min(4px, 1cqmin)',
             lineHeight: 1,
           }}
@@ -420,7 +420,8 @@ export const CalculatorTool: React.FC = () => {
             onClick={btn.action}
             className={`${btn.style} rounded-xl font-black transition-all active:scale-95 select-none flex items-center justify-center`}
             style={{
-              fontSize: 'min(18px, 4.5cqmin)',
+              fontSize:
+                'calc(min(18px, 4.5cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             {btn.label}

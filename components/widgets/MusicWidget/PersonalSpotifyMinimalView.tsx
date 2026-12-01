@@ -120,7 +120,9 @@ export const PersonalSpotifyMinimalView: React.FC<Props> = ({
         <div className="w-full text-center">
           <p
             className="font-black truncate leading-tight text-white"
-            style={{ fontSize: 'min(16px, 12cqh)' }}
+            style={{
+              fontSize: 'calc(min(16px, 12cqh) * var(--widget-text-scale, 1))',
+            }}
           >
             {displayName}
           </p>
@@ -128,7 +130,7 @@ export const PersonalSpotifyMinimalView: React.FC<Props> = ({
             <p
               className="truncate text-white/70 font-medium"
               style={{
-                fontSize: 'min(12px, 9cqh)',
+                fontSize: 'calc(min(12px, 9cqh) * var(--widget-text-scale, 1))',
                 marginTop: 'min(2px, 1cqh)',
               }}
             >

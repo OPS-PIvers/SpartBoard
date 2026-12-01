@@ -150,15 +150,6 @@ const LEGACY_NAMES =
 
 // Copies that exist today, per file. Only shrinks: delete the entry in the PR that moves the file onto the shared piece.
 const KNOWN_COPIES: Record<string, string[]> = {
-  // AB-260
-  'components/widgets/Flashcards/results/FlashcardMonitor.tsx': ['PercentPill'],
-  'components/widgets/Flashcards/results/FlashcardResultsView.tsx': [
-    'SessionViewHeader',
-  ],
-  'components/widgets/Flashcards/results/FlashcardSpeakResults.tsx': [
-    'SessionRow',
-    'StatTile',
-  ],
   // AB-258
   'components/widgets/GuidedLearning/components/results/StudentProgressLine.tsx':
     ['StudentProgressLine'],

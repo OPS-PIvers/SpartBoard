@@ -29,7 +29,7 @@ describe('TourWidgetFields row picker', () => {
   });
 
   it('shows a row the step already names', () => {
-    renderFields('classes.set-active:classes#row-12');
+    renderFields('classes.edit-roster:classes#row-12');
     expect(
       screen.getByTestId<HTMLSelectElement>('tour-editor-row-key').value
     ).toBe('row-12');

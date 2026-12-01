@@ -5,6 +5,7 @@ import { WidgetLayout } from '../WidgetLayout';
 import { WIDGET_PALETTE } from '@/config/colors';
 import { hexToRgba } from '@/utils/styles';
 import { tourFieldAttr } from '@/config/tourAnchors';
+import { lineGrow } from './lineGrow';
 
 // Map the typography preset id ('sans', 'handwritten', etc.) to the
 // Tailwind utility class so the SVG <text> element picks up the same
@@ -114,7 +115,7 @@ export const NumberLineWidget: React.FC<{ widget: WidgetData }> = ({
   const { updateWidget } = useDashboardActions();
   const config = widget.config as NumberLineConfig;
   const containerRef = useRef<HTMLDivElement>(null);
-  const [box, setBox] = useState({ w: 700, tall: false });
+  const [box, setBox] = useState({ w: 700, grow: 0 });
   const [hoveredTick, setHoveredTick] = useState<number | null>(null);
 
   const {
@@ -145,9 +146,9 @@ export const NumberLineWidget: React.FC<{ widget: WidgetData }> = ({
     const observer = new ResizeObserver((entries) => {
       for (const entry of entries) {
         const w = Math.max(400, entry.contentRect.width);
-        const tall = entry.contentRect.height >= 500;
+        const grow = lineGrow(entry.contentRect.height);
         setBox((prev) =>
-          prev.w === w && prev.tall === tall ? prev : { w, tall }
+          prev.w === w && prev.grow === grow ? prev : { w, grow }
         );
       }
     });
@@ -166,7 +167,7 @@ export const NumberLineWidget: React.FC<{ widget: WidgetData }> = ({
   const range = safeMax - min;
   // Large cards (maximized) draw the line at up to 1.7x, stepping down while marker labels would overlap.
   const zoom = useMemo(() => {
-    let z = box.tall ? Math.min(1.7, Math.max(1, box.w / 900)) : 1;
+    let z = 1 + (Math.min(1.7, Math.max(1, box.w / 900)) - 1) * box.grow;
     while (z > 1) {
       const w = box.w / z;
       if (!layoutMarkerRows(markers, min, (w - 2 * PAD_X) / range, w).crowded)
@@ -517,7 +518,7 @@ export const NumberLineWidget: React.FC<{ widget: WidgetData }> = ({
             style={{
               bottom: 'min(8px, 4cqmin)',
               left: 'min(16px, 8cqmin)',
-              fontSize: 'min(12px, 6cqmin)',
+              fontSize: 'calc(min(12px, 6cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             Click the line to add a marker.

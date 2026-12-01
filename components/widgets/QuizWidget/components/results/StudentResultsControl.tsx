@@ -258,7 +258,7 @@ export const StudentResultsControl: React.FC<StudentResultsControlProps> = ({
   const buttonStyle = {
     gap: 'min(4px, 1cqmin)',
     padding: 'min(4px, 1cqmin) min(10px, 2.5cqmin)',
-    fontSize: 'min(11px, 3.5cqmin)',
+    fontSize: 'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
   };
   const iconStyle = { width: 'min(12px, 4cqmin)', height: 'min(12px, 4cqmin)' };
 
@@ -274,7 +274,7 @@ export const StudentResultsControl: React.FC<StudentResultsControlProps> = ({
         className="flex-1 min-w-0 font-sans text-brand-gray-dark"
         // A basis lets the buttons wrap below in a narrow window instead of squeezing the text.
         style={{
-          fontSize: 'min(12px, 4cqmin)',
+          fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
           flexBasis: 'min(200px, 55cqmin)',
         }}
       >

@@ -672,6 +672,11 @@ export const SETTINGS_FIELD_LIST: Readonly<
       kind: 'segmented',
     },
     {
+      anchor: 'settings.field:random#nameFormat',
+      label: 'Display name',
+      kind: 'select',
+    },
+    {
       anchor: 'settings.toggle:random#soundEnabled',
       label: 'Sound effects',
       kind: 'toggle',

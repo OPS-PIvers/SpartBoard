@@ -17,7 +17,9 @@ export const Footer: React.FC<FooterProps> = ({ allDone }) => {
     >
       <span
         className="text-green-300 font-bold"
-        style={{ fontSize: 'min(11px, 3cqmin)' }}
+        style={{
+          fontSize: 'calc(min(11px, 3cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         {t('widgets.onboarding.footer')}
       </span>

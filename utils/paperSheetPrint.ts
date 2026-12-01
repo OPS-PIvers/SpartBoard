@@ -76,6 +76,12 @@ import {
   layoutSheetStimuli,
 } from './paperSheetStimulusLayout';
 import { renderTemplateSvg } from './paperSheetTemplateSvg';
+import { LANDSCAPE_FOOTER_RECT_MM } from './paperRubricPage';
+import {
+  RUBRIC_PAGE_STYLES,
+  rubricPageHtml,
+  type RubricWords,
+} from './paperRubricPagePrint';
 import {
   BLOCK_GAP_MM,
   RESOURCE_BODY_MM,
@@ -172,6 +178,8 @@ export interface PaperPrintJob {
   testPaper?: string;
   /** Styles the test paper copies need. */
   testPaperStyles?: string;
+  /** Rubric per page map question id, for the words on rubric pages (QUIZ_PAPER_RUBRIC_PAGES.md). */
+  rubrics?: Readonly<Record<string, RubricWords>>;
 }
 
 /** What a matching, ordering or choose all question prints around its rows. */
@@ -207,6 +215,7 @@ export interface PaperPrintVersion {
   resourcePages?: readonly SheetResourcePage[];
   pagesBefore?: Readonly<Record<string, readonly SheetResourcePage[]>>;
   testPaper?: string;
+  rubrics?: Readonly<Record<string, RubricWords>>;
 }
 
 /** What a question-text row prints beside its bubbles. */
@@ -235,6 +244,8 @@ export interface SheetFill {
   score?: string;
   /** Written boxes by question id; a box without an entry prints its rule lines (D42). */
   written?: Readonly<Record<string, SheetWrittenFill>>;
+  /** Graded rubric levels by question id, then category id, filled on rubric pages. */
+  rubricLevels?: Readonly<Record<string, Readonly<Record<string, string>>>>;
 }
 
 /** What a reprint draws in one written box. */
@@ -296,11 +307,11 @@ function markerHtml(
   return cells.join('');
 }
 
-function footerHtml(): string {
-  return `<div class="foot" style="left:${mm(FOOTER_RECT_MM.x)};top:${mm(
-    FOOTER_RECT_MM.y
-  )};width:${mm(FOOTER_RECT_MM.w)};height:${mm(
-    FOOTER_RECT_MM.h
+function footerHtml(rect: RectMm = FOOTER_RECT_MM): string {
+  return `<div class="foot" style="left:${mm(rect.x)};top:${mm(
+    rect.y
+  )};width:${mm(rect.w)};height:${mm(
+    rect.h
   )}">${spartronLogoSvg(4.2)}<span class="foot-tag">${escapeHtml(SPARTRON_TAGLINE)}</span></div>`;
 }
 
@@ -1367,6 +1378,7 @@ function sheetPageList(
           : {}),
         ...(version.pagesBefore ? { pagesBefore: version.pagesBefore } : {}),
         ...(version.testPaper ? { testPaper: version.testPaper } : {}),
+        ...(version.rubrics ? { rubrics: version.rubrics } : {}),
       }
     : printJob;
   const versionLabel = version?.label;
@@ -1387,6 +1399,34 @@ function sheetPageList(
         for (const r of job.pagesBefore?.[item.questionId] ?? [])
           pages.push(stimulusPageHtml(job, sheet, r));
       }
+    }
+    const rubricItem =
+      map?.orientation === 'landscape' && map.items[0]?.kind === 'rubric'
+        ? map.items[0]
+        : null;
+    if (rubricItem) {
+      pages.push(
+        rubricPageHtml({
+          item: rubricItem,
+          rubric: job.rubrics?.[rubricItem.questionId],
+          batchId: job.batchId,
+          seat: sheet.seat,
+          page,
+          pageCount,
+          isKeySheet: sheet.isKeySheet,
+          displayName: sheet.displayName,
+          quizTitle: job.quizTitle,
+          metaParts: [job.printedForTeacherName, versionLabel, sheet.className],
+          ...(fill
+            ? {
+                reprint: true,
+                filledLevels: fill.rubricLevels?.[rubricItem.questionId] ?? {},
+              }
+            : {}),
+          footerHtml: footerHtml(LANDSCAPE_FOOTER_RECT_MM),
+        })
+      );
+      continue;
     }
     let body: string;
     if (map) {
@@ -1595,7 +1635,7 @@ const SHEET_STYLES = `
 const STYLES = `
   @page { size: ${PAGE_WIDTH_MM}mm ${PAGE_HEIGHT_MM}mm; margin: 0; }
   html, body { margin: 0; padding: 0; background: #fff; }
-  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }${SHEET_STYLES}`;
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }${SHEET_STYLES}${RUBRIC_PAGE_STYLES}`;
 
 /**
  * Sheet styles for a reprint inside another document: a named page keeps the
@@ -1604,7 +1644,7 @@ const STYLES = `
 export const SHEET_REPRINT_STYLES = `
   @page reprint { size: ${PAGE_WIDTH_MM}mm ${PAGE_HEIGHT_MM}mm; margin: 0; }
   .sheet-set .sheet { page: reprint; }
-  .sheet-set, .sheet-set * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }${SHEET_STYLES}
+  .sheet-set, .sheet-set * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }${SHEET_STYLES}${RUBRIC_PAGE_STYLES}
   .rowmark { position: absolute; font-size: 10pt; font-weight: 700; line-height: ${BUBBLE_DIAMETER_MM}mm; }
   .hdr-score { font-size: 11pt; font-weight: 700; }
   .bub.filled { background: #000; color: #fff; }
@@ -1633,6 +1673,7 @@ export function buildFilledSheetHtml(
     | 'writtenTexts'
     | 'prompts'
     | 'stimulusImageSrc'
+    | 'rubrics'
   >,
   pageCount: number,
   fill: SheetFill
@@ -1710,6 +1751,8 @@ export interface PaperPreviewPage {
   kind: 'sheet' | 'test';
   /** A whole document for one sandboxed frame. */
   doc: string;
+  /** A landscape rubric page. */
+  landscape?: true;
 }
 
 /** Each page of the job's first sheet, for the print dialog's preview. */
@@ -1727,6 +1770,9 @@ export function buildPaperSheetsPreviewPages(
   .tp > table.page-margins > tbody > tr > td { vertical-align: top; }`;
   return sheetPageList(sheet, job, pageCount).map((html) => ({
     kind: html.startsWith('<div class="tp">') ? 'test' : 'sheet',
+    ...(html.startsWith('<div class="sheet landscape">')
+      ? { landscape: true as const }
+      : {}),
     doc: `<!doctype html><html><head><meta charset="utf-8"><style>${styles}</style></head><body>${html}</body></html>`,
   }));
 }

@@ -86,7 +86,10 @@ import {
   setVideoActivitySessionDocs,
   type VideoActivitySessionWindow,
 } from '@/utils/videoActivitySessionDoc';
-import { PAGE_PROTECTIONS_FEATURE } from '@/utils/pageProtections';
+import {
+  PAGE_PROTECTIONS_FEATURE,
+  SCHOOL_PROFILE_FEATURE,
+} from '@/utils/pageProtections';
 import { viewAsDirectSave } from '@/utils/viewAsAudit';
 import {
   assignmentLifecyclePatches,
@@ -311,6 +314,14 @@ export interface ImportSharedAssignmentOptions {
   livePlcLinkage?: (plcId: string) => PlcLinkage | undefined;
 }
 
+/** The settings batch committed and only the student pointer update failed. */
+export class PartialSettingsSaveError extends Error {
+  constructor(cause: unknown) {
+    super('Settings saved; student pointers not updated', { cause });
+    this.name = 'PartialSettingsSaveError';
+  }
+}
+
 export const useVideoActivityAssignments = (
   userId: string | undefined
 ): UseVideoActivityAssignmentsResult => {
@@ -321,9 +332,9 @@ export const useVideoActivityAssignments = (
   const canAccessFeature = useContext(AuthContext)?.canAccessFeature;
   const allowAnonymousJoin = canAccessFeature?.('anonymous-join') !== false;
   const tabAwayTimerOn = canAccessFeature?.('tab-away-timer') === true;
-  const studentTabRulesOn = canAccessFeature?.('va-student-tab-rules') === true;
   const pageProtectionsOn =
     canAccessFeature?.(PAGE_PROTECTIONS_FEATURE) === true;
+  const schoolProfileOn = canAccessFeature?.(SCHOOL_PROFILE_FEATURE) === true;
   const { setAssignmentTargets } = useSetAssignmentTargets();
 
   // Live mirror of `assignments` so status mutators can look up a
@@ -451,9 +462,9 @@ export const useVideoActivityAssignments = (
         now,
         gates: {
           tabAwayTimerOn,
-          studentTabRulesOn,
           pageProtectionsOn,
           allowAnonymousJoin,
+          schoolProfileOn,
         },
         mode,
         classIds: targetClassIds,
@@ -505,8 +516,8 @@ export const useVideoActivityAssignments = (
       userId,
       allowAnonymousJoin,
       tabAwayTimerOn,
-      studentTabRulesOn,
       pageProtectionsOn,
+      schoolProfileOn,
     ]
   );
 
@@ -766,16 +777,20 @@ export const useVideoActivityAssignments = (
         stored &&
         hasStudentPointers(stored)
       ) {
-        await setAssignmentTargets({
-          assignmentId,
-          kind: 'video-activity',
-          sessionId: assignmentId,
-          targetMode: stored.targetMode,
-          add: [],
-          remove: [],
-          overridesBySourcedId: {},
-          window: pointerWindow,
-        });
+        try {
+          await setAssignmentTargets({
+            assignmentId,
+            kind: 'video-activity',
+            sessionId: assignmentId,
+            targetMode: stored.targetMode,
+            add: [],
+            remove: [],
+            overridesBySourcedId: {},
+            window: pointerWindow,
+          });
+        } catch (cause) {
+          throw new PartialSettingsSaveError(cause);
+        }
       }
     },
     [userId, setAssignmentTargets]

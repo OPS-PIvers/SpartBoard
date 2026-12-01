@@ -110,7 +110,8 @@ export const FocusSetup: React.FC<{
             }}
             className="w-full rounded-lg border border-slate-300 bg-white text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
             style={{
-              fontSize: 'min(15px, 4.8cqmin)',
+              fontSize:
+                'calc(min(15px, 4.8cqmin) * var(--widget-text-scale, 1))',
               padding: `0 min(8px, 2.2cqmin)`,
               minHeight: FIELD_HEIGHT,
             }}
@@ -144,7 +145,8 @@ export const FocusSetup: React.FC<{
                   key={focusSiteLabel(s)}
                   className="flex items-center justify-between text-slate-800"
                   style={{
-                    fontSize: 'min(15px, 4.6cqmin)',
+                    fontSize:
+                      'calc(min(15px, 4.6cqmin) * var(--widget-text-scale, 1))',
                     padding: `min(4px, 1.2cqmin) 0`,
                     gap: 'min(8px, 2cqmin)',
                   }}
@@ -233,7 +235,8 @@ export const FocusSetup: React.FC<{
                     : 'bg-white text-slate-700 hover:bg-slate-50'
                 }`}
                 style={{
-                  fontSize: 'min(15px, 4.6cqmin)',
+                  fontSize:
+                    'calc(min(15px, 4.6cqmin) * var(--widget-text-scale, 1))',
                   minHeight: FIELD_HEIGHT,
                 }}
               >
@@ -244,7 +247,8 @@ export const FocusSetup: React.FC<{
           <p
             className="text-slate-600"
             style={{
-              fontSize: 'min(15px, 4.6cqmin)',
+              fontSize:
+                'calc(min(15px, 4.6cqmin) * var(--widget-text-scale, 1))',
               marginTop: 'min(4px, 1.2cqmin)',
             }}
           >
@@ -260,7 +264,8 @@ export const FocusSetup: React.FC<{
             onChange={(e) => onChange({ minutes: Number(e.target.value) })}
             className="rounded-lg border border-slate-300 bg-white text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
             style={{
-              fontSize: 'min(15px, 4.8cqmin)',
+              fontSize:
+                'calc(min(15px, 4.8cqmin) * var(--widget-text-scale, 1))',
               padding: `0 min(8px, 2.2cqmin)`,
               minHeight: FIELD_HEIGHT,
             }}
@@ -284,7 +289,8 @@ export const FocusSetup: React.FC<{
             role={error ? 'alert' : undefined}
             className={error ? 'text-red-700' : 'text-slate-600'}
             style={{
-              fontSize: 'min(15px, 4.6cqmin)',
+              fontSize:
+                'calc(min(15px, 4.6cqmin) * var(--widget-text-scale, 1))',
               marginBottom: 'min(6px, 1.6cqmin)',
             }}
           >
@@ -379,7 +385,10 @@ const SavedLists: React.FC<{
           {lists.length === 0 ? (
             <p
               className="text-slate-600"
-              style={{ fontSize: 'min(15px, 4.6cqmin)' }}
+              style={{
+                fontSize:
+                  'calc(min(15px, 4.6cqmin) * var(--widget-text-scale, 1))',
+              }}
             >
               No saved lists yet.
             </p>
@@ -396,7 +405,10 @@ const SavedLists: React.FC<{
                 >
                   <span
                     className="min-w-0 truncate text-slate-800"
-                    style={{ fontSize: 'min(15px, 4.6cqmin)' }}
+                    style={{
+                      fontSize:
+                        'calc(min(15px, 4.6cqmin) * var(--widget-text-scale, 1))',
+                    }}
                     title={l.sites.map(focusSiteLabel).join(', ')}
                   >
                     {l.name}{' '}

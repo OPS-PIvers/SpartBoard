@@ -14,10 +14,7 @@ import { useDashboard } from './context/useDashboard';
 import { DialogProvider } from './context/DialogContext';
 import { DialogContainer } from './components/common/DialogContainer';
 import { UpdateNotification } from './components/layout/UpdateNotification';
-import {
-  ForceReloadWatcher,
-  StudentForceReloadWatcher,
-} from './components/layout/ForceReloadWatcher';
+import { ForceReloadWatcher } from './components/layout/ForceReloadWatcher';
 import { DriveDisconnectBanner } from './components/common/DriveDisconnectBanner';
 import { DriveOfflineGrantCard } from './components/common/DriveOfflineGrantCard';
 import { SchoologyLinkNudge } from './components/classes/SchoologyLinkNudge';
@@ -524,6 +521,13 @@ const FamilyLinkDevHarness = import.meta.env.DEV
       }))
     )
   : null;
+const SupportStaffDevHarness = import.meta.env.DEV
+  ? lazy(() =>
+      import('./components/dev/SupportStaffDevHarness').then((module) => ({
+        default: module.SupportStaffDevHarness,
+      }))
+    )
+  : null;
 const ClassStudentPageDevHarness = import.meta.env.DEV
   ? lazy(() =>
       import('./components/dev/ClassStudentPageDevHarness').then((module) => ({
@@ -636,6 +640,16 @@ const LiveTourViewsDevHarness = import.meta.env.DEV
       import('./components/dev/LiveTourViewsDevHarness').then((module) => ({
         default: module.LiveTourViewsDevHarness,
       }))
+    )
+  : null;
+
+const LiveTourFreshserviceDevHarness = import.meta.env.DEV
+  ? lazy(() =>
+      import('./components/dev/LiveTourFreshserviceDevHarness').then(
+        (module) => ({
+          default: module.LiveTourFreshserviceDevHarness,
+        })
+      )
     )
   : null;
 
@@ -1009,7 +1023,7 @@ const AppContent: React.FC = () => {
       )}
       <DashboardView />
       <UpdateNotification />
-      <ForceReloadWatcher enabled={canAccessFeature('force-reload-stale')} />
+      <ForceReloadWatcher />
       <DriveDisconnectBanner />
       <DriveOfflineGrantCard />
       <SchoologyLinkNudge />
@@ -1703,6 +1717,22 @@ const App: React.FC = () => {
     );
   }
 
+  // Support staff teacher views on a fixture class; auth-bypass only.
+  if (
+    SupportStaffDevHarness &&
+    isAuthBypass &&
+    pathname === '/support-staff-dev'
+  ) {
+    return (
+      <DialogProvider>
+        <Suspense fallback={<FullPageLoader />}>
+          <SupportStaffDevHarness />
+        </Suspense>
+        <DialogContainer />
+      </DialogProvider>
+    );
+  }
+
   // My Classes "View Student Page" on fixtures; auth-bypass only.
   if (
     ClassStudentPageDevHarness &&
@@ -1916,6 +1946,19 @@ const App: React.FC = () => {
     return (
       <Suspense fallback={<FullPageLoader />}>
         <LiveTourViewsDevHarness />
+      </Suspense>
+    );
+  }
+
+  // DEV-ONLY: a live tour's FreshService button, dialog and article, for screenshots.
+  if (
+    import.meta.env.DEV &&
+    LiveTourFreshserviceDevHarness &&
+    pathname === '/live-tour-freshservice-dev'
+  ) {
+    return (
+      <Suspense fallback={<FullPageLoader />}>
+        <LiveTourFreshserviceDevHarness />
       </Suspense>
     );
   }
@@ -2265,7 +2308,7 @@ const App: React.FC = () => {
               <MyAssignmentsPage />
             </Suspense>
             <StudentTours />
-            <StudentForceReloadWatcher />
+            <ForceReloadWatcher />
           </RequireStudentAuth>
         </StudentAuthProvider>
         <DialogContainer />

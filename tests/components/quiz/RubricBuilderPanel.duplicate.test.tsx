@@ -1,8 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import type { Rubric } from '@/types';
-import { AuthContext } from '@/context/AuthContextValue';
-import type { AuthContextType } from '@/context/AuthContextValue';
 
 const LIBRARY_RUBRIC: Rubric = {
   id: 'rub-1',
@@ -45,25 +43,16 @@ vi.mock('@/context/useDialog', () => ({
 
 import { RubricBuilderPanel } from '@/components/widgets/QuizWidget/components/RubricBuilderPanel';
 
-const open = (flagOn: boolean) =>
+const open = () =>
   render(
-    <AuthContext.Provider
-      value={
-        {
-          canAccessFeature: (id: string) =>
-            flagOn && id === 'library-duplicate-more',
-        } as unknown as AuthContextType
-      }
-    >
-      <RubricBuilderPanel
-        questionId="q1"
-        existingSnapshot={LIBRARY_RUBRIC}
-        onAttach={vi.fn()}
-        onDetach={vi.fn()}
-        onClose={vi.fn()}
-        teacherUid="uid-test"
-      />
-    </AuthContext.Provider>
+    <RubricBuilderPanel
+      questionId="q1"
+      existingSnapshot={LIBRARY_RUBRIC}
+      onAttach={vi.fn()}
+      onDetach={vi.fn()}
+      onClose={vi.fn()}
+      teacherUid="uid-test"
+    />
   );
 
 describe('RubricBuilderPanel — Duplicate', () => {
@@ -72,13 +61,8 @@ describe('RubricBuilderPanel — Duplicate', () => {
     saveRubric.mockResolvedValue(undefined);
   });
 
-  it('hides Duplicate while the flag is off', () => {
-    open(false);
-    expect(screen.queryByRole('button', { name: 'Duplicate' })).toBeNull();
-  });
-
   it('saves a titled copy with a new id', async () => {
-    open(true);
+    open();
     fireEvent.click(screen.getByRole('button', { name: 'Duplicate' }));
 
     await waitFor(() => expect(saveRubric).toHaveBeenCalledTimes(1));
@@ -92,7 +76,7 @@ describe('RubricBuilderPanel — Duplicate', () => {
   });
 
   it('disables Duplicate once the draft has unsaved edits', () => {
-    open(true);
+    open();
     fireEvent.change(screen.getByLabelText('Rubric title'), {
       target: { value: 'Edited' },
     });

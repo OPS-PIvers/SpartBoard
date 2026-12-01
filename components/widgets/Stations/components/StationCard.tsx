@@ -163,7 +163,8 @@ export const StationCard: React.FC<StationCardProps> = ({
               // the cap reachable on the smaller card-relative cqmin (the
               // card is its own container query container, so cqmin here
               // is much smaller than the widget-cqmin used pre-refactor).
-              fontSize: 'min(22px, 14cqmin)',
+              fontSize:
+                'calc(min(22px, 14cqmin) * var(--widget-text-scale, 1))',
               color: '#ffffff',
             }}
             title={station.title}
@@ -174,7 +175,8 @@ export const StationCard: React.FC<StationCardProps> = ({
             <div
               className="leading-tight w-full line-clamp-3 wrap-break-word"
               style={{
-                fontSize: 'min(11px, 5.5cqmin)',
+                fontSize:
+                  'calc(min(11px, 5.5cqmin) * var(--widget-text-scale, 1))',
                 // Hardcoded for the same readability reason as the title
                 // (see plate `backgroundColor` comment above).
                 color: 'rgba(255, 255, 255, 0.9)',
@@ -208,7 +210,7 @@ export const StationCard: React.FC<StationCardProps> = ({
           className="absolute top-1 left-1 z-20 text-white rounded-full font-black tabular-nums pointer-events-none flex items-center"
           style={{
             backgroundColor: accent,
-            fontSize: 'min(11px, 7cqmin)',
+            fontSize: 'calc(min(11px, 7cqmin) * var(--widget-text-scale, 1))',
             padding: 'min(2px, 1cqmin) min(8px, 4cqmin)',
             height: 'min(24px, 12cqmin)',
           }}
@@ -257,7 +259,10 @@ export const StationCard: React.FC<StationCardProps> = ({
           {members.length === 0 ? (
             <div
               className="w-full h-full flex items-center justify-center text-slate-400 italic text-center"
-              style={{ fontSize: 'min(11px, 7cqmin)' }}
+              style={{
+                fontSize:
+                  'calc(min(11px, 7cqmin) * var(--widget-text-scale, 1))',
+              }}
             >
               <LayoutGrid
                 style={{
@@ -287,7 +292,8 @@ export const StationCard: React.FC<StationCardProps> = ({
                     // flex-wrap onto subsequent rows as space allows — they
                     // never stretch to fill leftover row space.
                     ...studentChipStyle,
-                    fontSize: 'min(13px, 7cqmin)',
+                    fontSize:
+                      'calc(min(13px, 7cqmin) * var(--widget-text-scale, 1))',
                     padding: 'min(2px, 1cqmin) min(6px, 3cqmin)',
                     ...(bodyTextColor ? { color: bodyTextColor } : {}),
                   }}

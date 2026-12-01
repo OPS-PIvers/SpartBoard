@@ -9,7 +9,7 @@
 import { useEffect, useState } from 'react';
 import { httpsCallable, type FunctionsError } from 'firebase/functions';
 import { functions } from '@/config/firebase';
-import type { PaperBatch, PaperSheetStimulus } from '@/types';
+import type { PaperBatch, PaperSheetStimulus, Rubric } from '@/types';
 import type { PaperSheetPlan } from '@/utils/paperSheetPlan';
 import type { PaperTestQuestion } from '@/utils/paperTestPrint';
 import { logError } from '@/utils/logError';
@@ -102,6 +102,8 @@ export interface CreateTeammatePaperBatchResult {
   testPaper: (PaperTestQuestion & { questionId?: string })[];
   /** Fill in the blank: each blank's answer by question id, for the answer key. */
   blankAnswers?: Record<string, string[]>;
+  /** The rubric each rubric page prints, by question id (`paper-rubric-pages`). */
+  rubrics?: Record<string, Pick<Rubric, 'criteria'>>;
   /** The server had to create their copy of the quiz to bind the batch to (D9). */
   createdCopy: boolean;
   /** Their copy is deferred to their own next sign-in instead (D20). */

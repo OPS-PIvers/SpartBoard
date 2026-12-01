@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useContext } from 'react';
 import { Lock, MessageSquareText } from 'lucide-react';
 import {
   KIND_CONFIG,
@@ -30,6 +30,10 @@ import {
   type StudentGradeRow,
 } from '@/utils/gradebook/studentGrades';
 import type { LandingClass } from './types';
+import {
+  SchoolProfileBlockedContext,
+  needsSchoolProfile,
+} from './schoolProfileContext';
 
 // D22: flat kind icons, coloured glyph on a pale slate tile; hues follow each library's identity.
 const KIND_INK: Record<SessionKind, string> = {
@@ -248,7 +252,13 @@ export const WorkRow: React.FC<WorkRowProps> = ({
   const gate = a.periodGate;
   const periodLocked =
     !!gate && !studentCanEnter(gate, gate.periodKeys, pseudonymUid, nowMs);
-  const locked = periodLocked || a.held !== undefined || !!a.outsideClasses;
+  const profileBlocked =
+    useContext(SchoolProfileBlockedContext) && needsSchoolProfile(a);
+  const locked =
+    periodLocked ||
+    a.held !== undefined ||
+    !!a.outsideClasses ||
+    profileBlocked;
   const lockLine = a.outsideClasses
     ? 'Ask your teacher'
     : a.held
@@ -257,7 +267,9 @@ export const WorkRow: React.FC<WorkRowProps> = ({
         : 'Not open yet'
       : periodLocked
         ? periodLockLine(gate, nowMs, pseudonymUid)
-        : null;
+        : profileBlocked
+          ? 'Requires your school-managed Chrome profile'
+          : null;
   const live = workAvailability(row, nowMs, pseudonymUid) === 'live';
   const tour = tourFieldAttr(
     'student.assignments.work-row',

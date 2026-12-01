@@ -510,6 +510,19 @@ export function buildImportPayload(input: BuildImportInput): BuildImportResult {
               : {}),
           }))
         : null;
+    // D5, D6: settled categories only; a doubt left unsettled stays unscored, as a blank does.
+    const rubrics: ImportPaperRubricPayload[] = (sheet.rubrics ?? []).flatMap(
+      (r) => {
+        const levels = r.picks.flatMap((p) =>
+          p.levelId !== null && !p.doubt
+            ? [{ criterionId: p.criterionId, levelId: p.levelId }]
+            : []
+        );
+        return levels.length
+          ? [{ questionId: r.questionId, page: r.page, levels }]
+          : [];
+      }
+    );
     payload.push({
       seat: sheet.seat,
       rosterId: ref.rosterId,
@@ -517,6 +530,7 @@ export function buildImportPayload(input: BuildImportInput): BuildImportResult {
       classPeriod: found.roster.name,
       answers,
       ...(written ? { written } : {}),
+      ...(rubrics.length ? { rubrics } : {}),
     });
   }
 

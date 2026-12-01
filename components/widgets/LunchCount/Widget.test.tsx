@@ -27,6 +27,7 @@ vi.mock('@/hooks/useRosterGroupsGate', () => ({
 
 const mockDashboardContext = {
   updateWidget: vi.fn(),
+  updateDashboard: vi.fn(),
   addToast: vi.fn(),
   rosters: [
     {
@@ -38,7 +39,7 @@ const mockDashboardContext = {
       ],
     },
   ],
-  activeRosterId: 'roster-1',
+  viewerRosterId: 'roster-1',
   activeDashboard: {
     widgets: [{ id: 'lunch-1' }],
   },
@@ -442,6 +443,33 @@ describe('LunchCountWidget — class group pool', () => {
     );
   });
 
+  it('keeps a pool-hidden same-name sibling assigned when a legacy name key is cleared', () => {
+    gate.enabled = true;
+    (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+      ...pooledContext,
+      rosters: [
+        {
+          id: 'roster-1',
+          name: 'Class 1A',
+          students: [
+            { id: 's1', firstName: 'Emma', lastName: 'Smith' },
+            { id: 's2', firstName: 'Emma', lastName: 'Smith' },
+          ],
+          groups: [{ id: 'g1', name: 'Reading', studentIds: ['s1'] }],
+        },
+      ],
+    });
+    render(
+      <LunchCountWidget widget={pooledWidget('g1', { 'Emma Smith': 'home' })} />
+    );
+    fireEvent.click(screen.getByText('Emma Smith'));
+    const [, payload] = mockDashboardContext.updateWidget.mock.calls.at(-1) as [
+      string,
+      { config: LunchCountConfig },
+    ];
+    expect(payload.config.assignments).toEqual({ s2: 'home' });
+  });
+
   it('keeps the plain label when nothing is hidden', () => {
     render(<LunchCountWidget widget={pooledWidget(null, { s1: 'hot' })} />);
     expect(screen.getByText(/Assign 1 More Students/i)).toBeInTheDocument();
@@ -620,7 +648,11 @@ describe('LunchCountWidget — missing lunch time or grade', () => {
   });
 
   it('will not continue without a grade', () => {
-    render(<LunchCountWidget widget={allAssigned({ lunchTimeHour: '12' })} />);
+    render(
+      <LunchCountWidget
+        widget={allAssigned({ lunchTimeHour: '12', rosterId: 'roster-1' })}
+      />
+    );
     fireEvent.click(screen.getByRole('button', { name: /Submit Report/i }));
 
     expect(screen.getByText('Set your grade')).toBeInTheDocument();

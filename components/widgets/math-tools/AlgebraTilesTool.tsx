@@ -132,13 +132,17 @@ export const AlgebraTilesTool: React.FC = () => {
       <div className="flex items-center justify-center gap-2 p-2 bg-slate-50/80 rounded-xl border border-slate-100 shrink-0">
         <span
           className="font-black text-slate-400 uppercase tracking-widest"
-          style={{ fontSize: 'min(10px, 3.5cqmin)' }}
+          style={{
+            fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           Expression:
         </span>
         <span
           className="font-mono font-bold text-brand-blue-dark tabular-nums"
-          style={{ fontSize: 'min(14px, 4cqmin)' }}
+          style={{
+            fontSize: 'calc(min(14px, 4cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           {expr}
         </span>
@@ -161,7 +165,8 @@ export const AlgebraTilesTool: React.FC = () => {
               className="flex items-center gap-1 rounded-lg hover:bg-white hover:shadow-xs transition-all border border-transparent hover:border-slate-200 font-black"
               style={{
                 color: meta.textColor,
-                fontSize: 'min(10px, 3.5cqmin)',
+                fontSize:
+                  'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
                 padding: 'min(4px, 1cqmin) min(8px, 1.8cqmin)',
               }}
             >
@@ -229,7 +234,9 @@ export const AlgebraTilesTool: React.FC = () => {
       </div>
       <p
         className="text-slate-400 text-center font-bold italic shrink-0"
-        style={{ fontSize: 'min(9px, 3.2cqmin)' }}
+        style={{
+          fontSize: 'calc(min(9px, 3.2cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         Click a tile to remove it
       </p>

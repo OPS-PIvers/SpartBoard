@@ -17,7 +17,12 @@ export const MisclickHeatmap: React.FC<Props> = ({ set, misclicksBySlide }) => {
 
   if (slides.length === 0) {
     return (
-      <p className="text-slate-500" style={{ fontSize: 'min(12px, 4.5cqmin)' }}>
+      <p
+        className="text-slate-500"
+        style={{
+          fontSize: 'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
+        }}
+      >
         {t('glEngagement.noMisclicks')}
       </p>
     );
@@ -62,7 +67,8 @@ export const MisclickHeatmap: React.FC<Props> = ({ set, misclicksBySlide }) => {
             <figcaption
               className="flex justify-between text-slate-500"
               style={{
-                fontSize: 'min(12px, 4.5cqmin)',
+                fontSize:
+                  'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
                 padding: 'min(6px, 1.5cqmin) min(10px, 2.5cqmin)',
                 gap: 'min(8px, 2cqmin)',
               }}

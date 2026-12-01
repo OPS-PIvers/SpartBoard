@@ -85,7 +85,8 @@ export const PageJumpMenu: React.FC<PageJumpMenuProps> = ({
             <div
               className="font-black uppercase tracking-widest text-slate-400 sticky top-0 bg-white"
               style={{
-                fontSize: 'min(10px, 2.5cqmin)',
+                fontSize:
+                  'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
                 padding: 'min(4px, 1cqmin) 0',
               }}
             >
@@ -154,7 +155,8 @@ export const PageJumpMenu: React.FC<PageJumpMenuProps> = ({
                         : 'bg-white/90 text-slate-700'
                     }`}
                     style={{
-                      fontSize: 'min(10px, 2.5cqmin)',
+                      fontSize:
+                        'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
                       padding: 'min(2px, 0.5cqmin)',
                     }}
                   >

@@ -11,7 +11,7 @@ const OTHER = '__other__';
 
 const FIELD_STYLE = {
   padding: 'min(8px, 2cqmin)',
-  fontSize: 'min(13px, 4cqmin)',
+  fontSize: 'calc(min(13px, 4cqmin) * var(--widget-text-scale, 1))',
 } as const;
 
 const HEADING_SELECT_CLASS =
@@ -20,7 +20,7 @@ const HEADING_SELECT_CLASS =
 const HEADING_SELECT_STYLE = {
   padding:
     'min(3px, 1cqmin) min(24px, 6cqmin) min(3px, 1cqmin) min(6px, 1.5cqmin)',
-  fontSize: 'min(13px, 4cqmin)',
+  fontSize: 'calc(min(13px, 4cqmin) * var(--widget-text-scale, 1))',
 } as const;
 
 const FIELD_CLASS =
@@ -84,7 +84,10 @@ export const FlashcardLanguageField: React.FC<FlashcardLanguageFieldProps> = ({
           <label
             htmlFor={selectId}
             className="shrink-0 font-black uppercase tracking-widest text-slate-500"
-            style={{ fontSize: 'min(11px, 3.4cqmin)' }}
+            style={{
+              fontSize:
+                'calc(min(11px, 3.4cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             {heading}
           </label>
@@ -105,7 +108,10 @@ export const FlashcardLanguageField: React.FC<FlashcardLanguageFieldProps> = ({
           <label
             htmlFor={selectId}
             className="font-black uppercase tracking-widest text-slate-500"
-            style={{ fontSize: 'min(10px, 3.2cqmin)' }}
+            style={{
+              fontSize:
+                'calc(min(10px, 3.2cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             {label}
           </label>
@@ -132,7 +138,10 @@ export const FlashcardLanguageField: React.FC<FlashcardLanguageFieldProps> = ({
           />
           <p
             className="mt-1 text-slate-500"
-            style={{ fontSize: 'min(10px, 3.2cqmin)' }}
+            style={{
+              fontSize:
+                'calc(min(10px, 3.2cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             {customName ?? 'Enter a language code, like vi for Vietnamese.'}
           </p>

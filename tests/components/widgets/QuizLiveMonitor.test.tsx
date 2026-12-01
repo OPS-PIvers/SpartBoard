@@ -683,13 +683,18 @@ describe('QuizLiveMonitor (rebuilt)', () => {
       config: { monitorBoardView: false },
     });
     openBucket(/Not started/);
-    // The open-period student has no actions at all here, so gets no menu.
     const menus = screen.getAllByRole('button', { name: /^Actions for/ });
-    expect(menus).toHaveLength(1);
-    fireEvent.click(menus[0]);
-    expect(
-      screen.getByRole('menuitem', { name: 'Let in now' })
-    ).toBeInTheDocument();
+    expect(menus).toHaveLength(2);
+    const letIn = menus.map((menu) => {
+      fireEvent.click(menu);
+      const offered = !!screen.queryByRole('menuitem', { name: 'Let in now' });
+      expect(
+        screen.getByRole('menuitem', { name: 'Schedule for later' })
+      ).toBeInTheDocument();
+      fireEvent.click(menu);
+      return offered;
+    });
+    expect(letIn.filter(Boolean)).toHaveLength(1);
   });
 
   describe('Let student rejoin', () => {

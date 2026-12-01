@@ -17,7 +17,6 @@ vi.mock('@/context/useAuth', () => ({
 }));
 vi.mock('@/utils/plcActionItemDone', () => ({
   applyActionItemDoneChanges: (...args: unknown[]) => applyMock(...args),
-  readPlcNoteCollabEnabled: () => Promise.resolve(true),
 }));
 
 const { useGoogleTasksPull, GOOGLE_TASKS_PULL_INTERVAL_MS } =
@@ -50,7 +49,7 @@ describe('useGoogleTasksPull', () => {
     await waitFor(() => expect(applyMock).toHaveBeenCalledTimes(1));
     expect(callableMock).toHaveBeenCalledTimes(1);
     expect(callableMock).toHaveBeenCalledWith({ plcId: 'p1' });
-    expect(applyMock).toHaveBeenCalledWith(changes, 'me', { collab: true });
+    expect(applyMock).toHaveBeenCalledWith(changes, 'me');
 
     vi.setSystemTime(1_000_000 + GOOGLE_TASKS_PULL_INTERVAL_MS);
     renderHook(() => useGoogleTasksPull('p1', true));

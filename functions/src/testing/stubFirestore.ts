@@ -49,6 +49,7 @@ export interface StubDocRef {
 
 export interface StubTx {
   get: (ref: StubDocRef) => Promise<StubDocSnap>;
+  getAll: (...refs: StubDocRef[]) => Promise<StubDocSnap[]>;
   update: (ref: StubDocRef, data: StubData) => void;
   set: (ref: StubDocRef, data: StubData, opts?: { merge?: boolean }) => void;
   create: (ref: StubDocRef, data: StubData) => void;
@@ -82,6 +83,14 @@ function matches(data: StubData, w: StubQueryOpts['where'][number]): boolean {
     case '>':
       return (
         typeof v === 'number' && typeof w.value === 'number' && v > w.value
+      );
+    case '<=':
+      return (
+        typeof v === 'number' && typeof w.value === 'number' && v <= w.value
+      );
+    case '>=':
+      return (
+        typeof v === 'number' && typeof w.value === 'number' && v >= w.value
       );
     case 'array-contains':
       return Array.isArray(v) && v.includes(w.value);
@@ -266,6 +275,7 @@ export function makeStubFirestore(
     const pending: Array<() => Promise<void>> = [];
     const result = await fn({
       get: (ref) => ref.get(),
+      getAll: (...refs) => Promise.all(refs.map((r) => r.get())),
       update: (ref, data) => {
         pending.push(() => ref.update(data));
       },
@@ -296,7 +306,15 @@ export function makeStubFirestore(
           }),
         { where: [] }
       ),
-    getAll: (...refs: StubDocRef[]) => Promise.all(refs.map((r) => r.get())),
+    // A trailing read-options object (fieldMask) is ignored.
+    getAll: (...refs: unknown[]) =>
+      Promise.all(
+        refs
+          .filter(
+            (r): r is StubDocRef => typeof (r as StubDocRef).get === 'function'
+          )
+          .map((r) => r.get())
+      ),
     batch: () => {
       const ops: Array<() => Promise<void>> = [];
       const b = {

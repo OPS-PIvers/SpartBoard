@@ -9,10 +9,10 @@ import {
   CHECKLIST_ROSTER_ORDER,
   checklistUsesClassRoster,
 } from '@/utils/checklistCurrent';
+import { resolveWidgetRosterId } from '@/components/common/useWidgetRoster';
 
 export interface RosterView {
   rosters: ClassRoster[];
-  activeRosterId: string | null;
   groupsEnabled: boolean;
   /** False until the saved-groups switch has answered; only matters for a Checklist with a saved group. */
   groupsReady: boolean;
@@ -28,7 +28,17 @@ export const engineView = (
   board: Dashboard,
   view: RosterView
 ): { widgets: WidgetData[]; waiting: Set<string> } => {
-  const roster = view.rosters.find((r) => r.id === view.activeRosterId);
+  // Each Checklist reads its own class, as its front face does.
+  const rosterOf = (c: ChecklistConfig) => {
+    const id = resolveWidgetRosterId({
+      own: c.rosterId,
+      rosters: view.rosters,
+      defaultRosterId: board.defaultRosterId,
+      viewerId: null,
+      readOnly: false,
+    });
+    return view.rosters.find((r) => r.id === id);
+  };
   const connected = new Set(
     (board.connections ?? []).flatMap((c) =>
       c.kind === 'sequence'
@@ -38,15 +48,16 @@ export const engineView = (
   );
   const waiting = new Set(
     board.widgets
-      .filter(
-        (w) =>
-          connected.has(w.id) &&
-          isClassRosterChecklist(w) &&
-          (!roster ||
-            roster.students.length === 0 ||
-            (!!(w.config as ChecklistConfig).rosterPoolGroupId &&
-              !view.groupsReady))
-      )
+      .filter((w) => {
+        if (!connected.has(w.id) || !isClassRosterChecklist(w)) return false;
+        const c = w.config as ChecklistConfig;
+        const roster = rosterOf(c);
+        return (
+          !roster ||
+          roster.students.length === 0 ||
+          (!!c.rosterPoolGroupId && !view.groupsReady)
+        );
+      })
       .map((w) => w.id)
   );
   const widgets = board.widgets.map((w) => {
@@ -54,6 +65,7 @@ export const engineView = (
     if (w.type !== 'checklist') return w;
     const c = w.config as ChecklistConfig;
     if (!checklistUsesClassRoster(c)) return w;
+    const roster = rosterOf(c);
     const inPool = rosterGroupMemberIds(
       roster,
       c.rosterPoolGroupId,

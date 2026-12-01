@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import * as sv from './quizOverrideServing';
 import {
   serveQuestionSubset,
   applyHiddenOptions,
@@ -282,5 +283,65 @@ describe('applyModifiedRubric', () => {
     expect(applyModifiedRubric(base, false)).toBe(base);
     const noMain = { ...base, rubricSnapshot: undefined };
     expect(applyModifiedRubric(noMain, true)).toBe(noMain);
+  });
+});
+
+describe('applyStudentVersion', () => {
+  const base: QuizPublicQuestion = {
+    ...q('qa'),
+    text: 'Original words',
+    modifiedText: 'Teacher modified',
+    stimulusIds: ['s1'],
+    promptAudio: { driveFileId: 'a', durationSec: 3, mimeType: 'audio/mpeg' },
+    localized: { es: { text: 'Palabras' } },
+  };
+
+  it('replaces wording, stimuli and drops the original recording', () => {
+    const out = sv.applyStudentVersion(base, {
+      qa: {
+        text: 'Easier words',
+        stimuli: [{ id: 'v1', type: 'image', url: 'https://img' }],
+      },
+    });
+    expect(out.text).toBe('Easier words');
+    expect(out.stimulusIds).toEqual(['v1']);
+    expect(out.promptAudio).toBeUndefined();
+    expect(out.localized?.es?.text).toBe('Easier words');
+  });
+
+  it('sits over the teacher modified wording', () => {
+    const modified = sv.applyModifiedWording(base, true);
+    expect(
+      sv.applyStudentVersion(modified, { qa: { text: 'Mine', stimuli: [] } })
+        .text
+    ).toBe('Mine');
+    expect(sv.applyStudentVersion(modified, undefined).text).toBe(
+      'Teacher modified'
+    );
+  });
+
+  it('keeps the wording when only stimuli change, and other questions untouched', () => {
+    const served = {
+      qa: {
+        text: null,
+        stimuli: [{ id: 'v1', type: 'text' as const, url: '', text: 'P' }],
+      },
+    };
+    expect(sv.applyStudentVersion(base, served).text).toBe('Original words');
+    expect(sv.applyStudentVersion({ ...base, id: 'qb' }, served)).toEqual({
+      ...base,
+      id: 'qb',
+    });
+    expect(sv.withStudentVersionStimuli([], served)).toEqual([
+      { id: 'v1', type: 'text', url: '', label: '', text: 'P' },
+    ]);
+  });
+
+  it('refuses fill in the blank wording with a different number of blanks', () => {
+    const fib = { ...base, type: 'FIB' as const, text: 'A ___ b' };
+    expect(
+      sv.applyStudentVersion(fib, { qa: { text: 'No blanks', stimuli: [] } })
+        .text
+    ).toBe('A ___ b');
   });
 });

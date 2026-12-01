@@ -9,7 +9,7 @@ import { useWidgetRoster } from '@/components/common/useWidgetRoster';
 type RosterMode = 'class' | 'custom';
 const MODES: ReadonlyArray<RosterMode> = ['class', 'custom'];
 
-// Auto/Custom roster-mode switch plus the active class name and size.
+// Auto/Custom roster-mode switch plus this widget's class picker.
 export const RosterPicker: React.FC<
   FieldProps<RosterPickerFieldSchema<string>>
 > = ({ value, onChange, id, describedBy, labelId, disabled, ctx }) => {
@@ -18,20 +18,12 @@ export const RosterPicker: React.FC<
     ...ctx.widget,
     config: ctx.config,
   });
-  const activeRoster = widgetRoster.roster ?? undefined;
   const mode: RosterMode = value === 'custom' ? 'custom' : 'class';
   const t = (leaf: string) => resolveLabel(ctx.t, ctx.widget.type, leaf);
   const labels: Record<RosterMode, string> = {
     class: t('rosterAuto'),
     custom: t('rosterCustom'),
   };
-  const count = activeRoster
-    ? (activeRoster.students?.length ?? activeRoster.studentCount ?? 0)
-    : 0;
-  const countText = ctx.t('widgetSettings.common.rosterStudentCount', {
-    count,
-    defaultValue: String(count),
-  });
 
   return (
     <div
@@ -69,7 +61,7 @@ export const RosterPicker: React.FC<
           );
         })}
       </div>
-      {mode === 'class' && widgetRoster.perWidget && (
+      {mode === 'class' && (
         <select // no-tour-anchor: covered by the settings.field row anchor
           aria-label="Class"
           value={widgetRoster.rosterId ?? ''}
@@ -88,20 +80,6 @@ export const RosterPicker: React.FC<
             </option>
           ))}
         </select>
-      )}
-      {mode === 'class' && !widgetRoster.perWidget && (
-        <p
-          data-testid="roster-picker-status"
-          className={`px-2 py-1.5 rounded-lg border text-xxs font-semibold truncate ${
-            activeRoster
-              ? 'bg-blue-50 border-blue-100 text-blue-800'
-              : 'bg-slate-50 border-slate-200 text-slate-600'
-          }`}
-        >
-          {activeRoster
-            ? `${t('rosterActive')}: ${activeRoster.name} · ${countText}`
-            : t('rosterNone')}
-        </p>
       )}
     </div>
   );

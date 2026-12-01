@@ -1164,8 +1164,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
       ),
     [filteredCompleted, quiz.questions, session]
   );
-  // With final scores on, students awaiting a grade sit out, like the gradebook and PLC (AB-389).
-  const skipAwaitingInStats = canAccessFeature('lms-push-final-scores');
+  // Students awaiting a grade sit out, like the gradebook and PLC (AB-389).
   const {
     average: filteredAvgScore,
     provisional: avgIsProvisional,
@@ -1177,15 +1176,9 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
         quiz.questions,
         session,
         fibGrading,
-        skipAwaitingInStats
+        true
       ),
-    [
-      filteredScoreable,
-      quiz.questions,
-      session,
-      fibGrading,
-      skipAwaitingInStats,
-    ]
+    [filteredScoreable, quiz.questions, session, fibGrading]
   );
   const firstTryAccuracy = useMemo(
     () => (isGame ? classFirstTryAccuracy(filteredCompleted) : null),
@@ -2199,10 +2192,9 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
   // userId. When the assignment is linked to multiple courses, the SAME payload
   // fans out to each (Item D multi-course).
   const classroomAttachments = getClassroomAttachments(session);
-  // AB-389: the server sends each student's gradebook final score.
-  const sendFinalScores =
-    canAccessFeature('lms-push-final-scores') && !!session?.id;
   const handlePushGrades = async () => {
+    const sessionId = session?.id;
+    if (!sessionId) return;
     // Guard the grade scale FIRST (a malformed/stale attachment could carry
     // NaN/0 maxPoints, scaling every grade to 0/NaN), then the eligible list —
     // completed responses with a resolvable pseudonym THAT CAN BE SCORED — so we
@@ -2262,19 +2254,8 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
       })),
       requestToken: () =>
         requestClassroomTeacherToken(user?.email ?? undefined),
-      finalScores:
-        sendFinalScores && session?.id
-          ? { sessionId: session.id, kind: 'quiz' }
-          : null,
-      buildGrades: () =>
-        finalGrades ??
-        buildQuizClassroomGradeEntries(
-          completed,
-          quiz.questions,
-          maxPoints,
-          fibGrading,
-          session?.paperWrittenQuestionIds
-        ),
+      // The server sends each student's gradebook final score (AB-389).
+      finalScores: { sessionId, kind: 'quiz' },
       confirm: () =>
         showConfirm(
           `Push ${pushCount} grade${pushCount === 1 ? '' : 's'} to Google ` +
@@ -2330,25 +2311,6 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
   ]);
   const handlePushSchoologyGrades = async () => {
     if (!ltiAttachment || !session?.id) return;
-    const maxPoints = quizMaxPoints(
-      quiz.questions,
-      session?.sections,
-      session?.bankSlots
-    );
-    const grades = withFinalScores(
-      buildQuizClassroomGradeEntries(
-        completed,
-        quiz.questions,
-        maxPoints,
-        fibGrading,
-        session?.paperWrittenQuestionIds
-      ),
-      maxPoints
-    );
-    if (!sendFinalScores && grades.length === 0) {
-      addToast('No completed responses to push yet.', 'info');
-      return;
-    }
     setPushingSchoologyGrades(true);
     try {
       const push = httpsCallable<LtiPushGradesRequest, LtiPushGradesData>(
@@ -2356,11 +2318,11 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
         'ltiPushGradesForAssignmentV1',
         LTI_PUSH_GRADES_CALL_OPTS
       );
-      const { data } = await push(
-        sendFinalScores
-          ? { sessionId: session.id, kind: 'quiz', source: 'final-scores' }
-          : { sessionId: session.id, kind: 'quiz', maxPoints, grades }
-      );
+      const { data } = await push({
+        sessionId: session.id,
+        kind: 'quiz',
+        source: 'final-scores',
+      });
       if (data.total === 0) {
         addToast(
           'No completed responses to push yet.' +
@@ -2409,7 +2371,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
   const footerButtonStyle = {
     gap: 'min(6px, 1.5cqmin)',
     padding: 'min(8px, 2cqmin) min(14px, 3cqmin)',
-    fontSize: 'min(13px, 4.5cqmin)',
+    fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
   };
   const footerIconButtonStyle = { padding: 'min(8px, 2cqmin)' };
   const footerIcon = {
@@ -2458,7 +2420,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
       if (!session?.id) return null;
       return {
         maxPoints,
-        ...(sendFinalScores ? { finalScores: { includeMissing: true } } : {}),
+        finalScores: { includeMissing: true },
         grades: await buildToolColumnGrades({
           kind: 'quiz',
           ownerUid: user?.uid,
@@ -2528,7 +2490,9 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
         </button>
         <p
           className="font-sans font-semibold truncate flex-1"
-          style={{ fontSize: 'min(14px, 5cqmin)' }}
+          style={{
+            fontSize: 'calc(min(14px, 5cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           {headerTitle}
         </p>
@@ -2583,7 +2547,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
         <span
           className="shrink-0 rounded-full font-sans font-semibold uppercase tracking-wider bg-black/20 text-white"
           style={{
-            fontSize: 'min(10px, 3.5cqmin)',
+            fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
             padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
           }}
         >
@@ -2610,7 +2574,10 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
         !(exportError.kind === 'schemaMismatch' && exportError.recoveryUrl) && (
           <div
             className="mx-4 mt-3 p-3 bg-brand-red-lighter/40 border border-brand-red-primary/20 rounded-xl text-brand-red-dark"
-            style={{ fontSize: 'min(11px, 3.5cqmin)' }}
+            style={{
+              fontSize:
+                'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             <div className="font-bold text-center">{exportError.message}</div>
             {exportError.kind === 'schemaMismatch' && (
@@ -2637,7 +2604,9 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
       {exportError?.kind === 'schemaMismatch' && exportError.recoveryUrl && (
         <div
           className="mx-4 mt-3 p-3 bg-emerald-50 border border-emerald-300 rounded-xl text-emerald-900"
-          style={{ fontSize: 'min(11px, 3.5cqmin)' }}
+          style={{
+            fontSize: 'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           <div className="font-bold text-center">
             Exported to your own sheet. Copy rows into the PLC sheet.
@@ -2702,7 +2671,8 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
                             : 'bg-white border-brand-gray-lighter text-brand-gray-primary'
                         }`}
                         style={{
-                          fontSize: 'min(10px, 3.5cqmin)',
+                          fontSize:
+                            'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
                           padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
                         }}
                       >
@@ -2734,7 +2704,10 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
                   avgSkippedAwaiting > 0 ? (
                     <p
                       className="font-sans font-semibold text-amber-800"
-                      style={{ fontSize: 'min(11px, 3.8cqmin)' }}
+                      style={{
+                        fontSize:
+                          'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+                      }}
                     >
                       {avgIsProvisional
                         ? 'Provisional. Written answers need grading.'
@@ -2750,7 +2723,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
                   questions={quiz.questions}
                   session={session}
                   fibGrading={fibGrading}
-                  skipAwaiting={skipAwaitingInStats}
+                  skipAwaiting
                 />
               )}
 
@@ -2888,7 +2861,8 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
               style={{
                 gap: 'min(6px, 1.5cqmin)',
                 padding: 'min(8px, 2cqmin) min(14px, 3cqmin)',
-                fontSize: 'min(13px, 4.5cqmin)',
+                fontSize:
+                  'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
               }}
             >
               <Pencil
@@ -2923,7 +2897,8 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
               style={{
                 gap: 'min(6px, 1.5cqmin)',
                 padding: 'min(8px, 2cqmin) min(14px, 3cqmin)',
-                fontSize: 'min(13px, 4.5cqmin)',
+                fontSize:
+                  'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
               }}
             >
               {pushingGrades ? (
@@ -2963,7 +2938,8 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
               style={{
                 gap: 'min(6px, 1.5cqmin)',
                 padding: 'min(8px, 2cqmin) min(14px, 3cqmin)',
-                fontSize: 'min(13px, 4.5cqmin)',
+                fontSize:
+                  'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
               }}
             >
               {pushingSchoologyGrades || toolColumnPush.busy ? (
@@ -3082,7 +3058,8 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
                 <p
                   className="font-black text-brand-blue-dark text-center uppercase tracking-wider"
                   style={{
-                    fontSize: 'min(11px, 3.5cqmin)',
+                    fontSize:
+                      'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
                     marginBottom: 'min(12px, 3cqmin)',
                   }}
                 >
@@ -3099,7 +3076,8 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
                     style={{
                       gap: 'min(8px, 2cqmin)',
                       padding: 'min(10px, 2.5cqmin) min(14px, 3.5cqmin)',
-                      fontSize: 'min(12px, 3.5cqmin)',
+                      fontSize:
+                        'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
                     }}
                   >
                     <User
@@ -3117,7 +3095,8 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
                     style={{
                       gap: 'min(8px, 2cqmin)',
                       padding: 'min(10px, 2.5cqmin) min(14px, 3.5cqmin)',
-                      fontSize: 'min(12px, 3.5cqmin)',
+                      fontSize:
+                        'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
                     }}
                   >
                     <Hash
@@ -3262,7 +3241,9 @@ const ReviewRanking: React.FC<{
   <div className="flex flex-col" style={{ gap: 'min(6px, 1.5cqmin)' }}>
     <p
       className="font-sans font-semibold text-brand-blue-primary uppercase tracking-wider"
-      style={{ fontSize: 'min(10px, 3.5cqmin)' }}
+      style={{
+        fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+      }}
     >
       Final ranking
     </p>
@@ -3274,7 +3255,7 @@ const ReviewRanking: React.FC<{
           style={{
             gap: 'min(10px, 2.5cqmin)',
             padding: 'min(6px, 1.5cqmin) min(4px, 1cqmin)',
-            fontSize: 'min(13px, 4.5cqmin)',
+            fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           <span
@@ -3337,7 +3318,9 @@ type QuestionSort = 'order' | 'missed';
 const pctOf = (count: number, total: number): number =>
   total > 0 ? Math.round((count / total) * 100) : 0;
 
-const SMALL_TEXT = { fontSize: 'min(11px, 3.8cqmin)' } as const;
+const SMALL_TEXT = {
+  fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+} as const;
 const SMALL_ICON = {
   width: 'min(12px, 3.8cqmin)',
   height: 'min(12px, 3.8cqmin)',
@@ -3731,7 +3714,10 @@ const QuestionDrilldownPanel: React.FC<{
           <div className="font-sans text-brand-gray-dark" style={SMALL_TEXT}>
             <p
               className="font-semibold uppercase tracking-wider text-brand-gray-primary"
-              style={{ fontSize: 'min(10px, 3.5cqmin)' }}
+              style={{
+                fontSize:
+                  'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+              }}
             >
               {t('quizExplanations.heading', 'Explanation')}
             </p>
@@ -3752,7 +3738,10 @@ const QuestionDrilldownPanel: React.FC<{
             <div>
               <p
                 className="font-sans font-semibold text-brand-gray-primary uppercase tracking-wider"
-                style={{ fontSize: 'min(10px, 3.5cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 Items in the correct order
               </p>
@@ -3781,7 +3770,10 @@ const QuestionDrilldownPanel: React.FC<{
             <div>
               <p
                 className="font-sans font-semibold text-brand-gray-primary uppercase tracking-wider"
-                style={{ fontSize: 'min(10px, 3.5cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 {distribution.kind === 'pairs'
                   ? 'Pairs matched correctly'
@@ -3999,7 +3991,8 @@ const QuestionsScreen: React.FC<{
                     : 'bg-white border-brand-gray-lighter text-brand-gray-primary'
                 }`}
                 style={{
-                  fontSize: 'min(10px, 3.5cqmin)',
+                  fontSize:
+                    'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
                   padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
                 }}
               >
@@ -4058,7 +4051,8 @@ const QuestionsScreen: React.FC<{
                 <span
                   className="flex items-center font-sans font-semibold text-brand-blue-primary uppercase tracking-wider shrink-0"
                   style={{
-                    fontSize: 'min(10px, 3.5cqmin)',
+                    fontSize:
+                      'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
                     gap: 'min(4px, 1cqmin)',
                   }}
                 >
@@ -4091,7 +4085,10 @@ const QuestionsScreen: React.FC<{
                 {pct !== null && (
                   <span
                     className={`font-sans font-semibold tabular-nums shrink-0 ${scoreColorClasses(pct).text}`}
-                    style={{ fontSize: 'min(13px, 4.5cqmin)' }}
+                    style={{
+                      fontSize:
+                        'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
+                    }}
                   >
                     {pct}%
                   </span>
@@ -4099,7 +4096,10 @@ const QuestionsScreen: React.FC<{
               </span>
               <span
                 className="block font-sans text-brand-gray-dark truncate"
-                style={{ fontSize: 'min(13px, 4.5cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 <MathText text={promptLabel(q)} format />
               </span>
@@ -4163,7 +4163,8 @@ const QuestionsScreen: React.FC<{
                     className="flex items-center text-emerald-700 font-sans font-medium shrink-0"
                     style={{
                       gap: 'min(4px, 1cqmin)',
-                      fontSize: 'min(11px, 3.8cqmin)',
+                      fontSize:
+                        'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
                     }}
                   >
                     <CheckCircle2
@@ -4179,7 +4180,8 @@ const QuestionsScreen: React.FC<{
                     className="flex items-center text-brand-red-primary font-sans font-medium shrink-0"
                     style={{
                       gap: 'min(4px, 1cqmin)',
-                      fontSize: 'min(11px, 3.8cqmin)',
+                      fontSize:
+                        'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
                     }}
                   >
                     <XCircle
@@ -4199,7 +4201,8 @@ const QuestionsScreen: React.FC<{
                     className="flex items-center text-emerald-700 font-sans font-medium shrink-0"
                     style={{
                       gap: 'min(4px, 1cqmin)',
-                      fontSize: 'min(11px, 3.8cqmin)',
+                      fontSize:
+                        'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
                     }}
                   >
                     <CheckCircle2
@@ -4215,7 +4218,8 @@ const QuestionsScreen: React.FC<{
                     className="flex items-center text-brand-red-primary font-sans font-medium shrink-0"
                     style={{
                       gap: 'min(4px, 1cqmin)',
-                      fontSize: 'min(11px, 3.8cqmin)',
+                      fontSize:
+                        'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
                     }}
                   >
                     <XCircle
@@ -4725,9 +4729,6 @@ const StudentsScreen: React.FC<{
     [questions]
   );
   const { t } = useTranslation();
-  const reducedLabelsOn = useAuth().canAccessFeature(
-    'modification-fewer-questions'
-  );
   const selection = useStudentResultsSelection();
   const resultsActions = selection ? studentResultsActions : undefined;
   const classVisibility = session?.scoreVisibility ?? 'none';
@@ -4786,7 +4787,7 @@ const StudentsScreen: React.FC<{
         <p
           className="text-brand-gray-primary text-center"
           style={{
-            fontSize: 'min(12px, 4cqmin)',
+            fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
             padding: 'min(8px, 2cqmin)',
           }}
         >
@@ -4820,7 +4821,8 @@ const StudentsScreen: React.FC<{
               className="flex items-center font-sans text-brand-gray-primary cursor-pointer"
               style={{
                 gap: 'min(6px, 1.5cqmin)',
-                fontSize: 'min(11px, 3.5cqmin)',
+                fontSize:
+                  'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
               }}
             >
               <input
@@ -4998,7 +5000,10 @@ const StudentsScreen: React.FC<{
               >
                 <span
                   className="text-red-700 font-sans font-semibold truncate"
-                  style={{ fontSize: 'min(12px, 4cqmin)' }}
+                  style={{
+                    fontSize:
+                      'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
+                  }}
                 >
                   Delete {displayName}&rsquo;s submission?
                 </span>
@@ -5036,7 +5041,10 @@ const StudentsScreen: React.FC<{
                       'quiz'
                     )}
                     className="bg-red-500 hover:bg-red-600 disabled:opacity-50 text-white font-sans font-semibold rounded-md px-3 py-1 shrink-0"
-                    style={{ fontSize: 'min(11px, 3cqmin)' }}
+                    style={{
+                      fontSize:
+                        'calc(min(11px, 3cqmin) * var(--widget-text-scale, 1))',
+                    }}
                   >
                     Yes
                   </button>
@@ -5047,7 +5055,10 @@ const StudentsScreen: React.FC<{
                       'quiz'
                     )}
                     className="bg-white border border-brand-gray-lighter text-brand-gray-dark font-sans font-semibold rounded-md px-3 py-1 shrink-0"
-                    style={{ fontSize: 'min(11px, 3cqmin)' }}
+                    style={{
+                      fontSize:
+                        'calc(min(11px, 3cqmin) * var(--widget-text-scale, 1))',
+                    }}
                   >
                     Cancel
                   </button>
@@ -5113,7 +5124,10 @@ const StudentsScreen: React.FC<{
                     />
                     <span
                       className={`font-sans font-medium text-brand-gray-dark truncate ${isResolved ? '' : 'font-mono'}`}
-                      style={{ fontSize: 'min(13px, 4.5cqmin)' }}
+                      style={{
+                        fontSize:
+                          'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
+                      }}
                     >
                       {displayName}
                     </span>
@@ -5121,19 +5135,18 @@ const StudentsScreen: React.FC<{
                   {resultsActions && (
                     <ResultsOverrideBadge override={r.resultsOverride} />
                   )}
-                  {reducedLabelsOn &&
-                    (() => {
-                      const label = reducedQuestionsLabel(
-                        r.servedQuestionIds,
-                        questions,
-                        (session?.bankSlots?.length ?? 0) > 0
-                      );
-                      return label ? (
-                        <span className="shrink-0">
-                          <SessionBadge tone="neutral" label={label} />
-                        </span>
-                      ) : null;
-                    })()}
+                  {(() => {
+                    const label = reducedQuestionsLabel(
+                      r.servedQuestionIds,
+                      questions,
+                      (session?.bankSlots?.length ?? 0) > 0
+                    );
+                    return label ? (
+                      <span className="shrink-0">
+                        <SessionBadge tone="neutral" label={label} />
+                      </span>
+                    ) : null;
+                  })()}
                   {servedVersionLabels(
                     session?.bankSlots,
                     r.servedQuestionIds
@@ -5308,7 +5321,10 @@ const StudentsScreen: React.FC<{
                         )}
                         <p
                           className="text-brand-gray-primary tabular-nums"
-                          style={{ fontSize: 'min(10px, 3cqmin)' }}
+                          style={{
+                            fontSize:
+                              'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
+                          }}
                         >
                           {firstTry
                             ? `${firstTry.correct}/${firstTry.tried} first attempt`
@@ -5363,7 +5379,10 @@ const StudentsScreen: React.FC<{
                       r.status === 'in-progress' ? (
                       <p
                         className="font-black text-brand-gray-primary"
-                        style={{ fontSize: 'min(15px, 5cqmin)' }}
+                        style={{
+                          fontSize:
+                            'calc(min(15px, 5cqmin) * var(--widget-text-scale, 1))',
+                        }}
                         title="Scoring unavailable — the quiz answer key hasn't loaded yet, or this submission doesn't match the current quiz version."
                       >
                         &mdash;
@@ -5372,7 +5391,8 @@ const StudentsScreen: React.FC<{
                       <div
                         className="bg-brand-gray-lightest text-brand-gray-primary font-black uppercase rounded-sm tracking-tighter"
                         style={{
-                          fontSize: 'min(9px, 2.5cqmin)',
+                          fontSize:
+                            'calc(min(9px, 2.5cqmin) * var(--widget-text-scale, 1))',
                           padding: 'min(4px, 1cqmin) min(8px, 2cqmin)',
                         }}
                       >
@@ -5417,7 +5437,8 @@ const StudentsScreen: React.FC<{
                         aria-label={`Unlock results for ${displayName}`}
                         className="shrink-0 bg-amber-400 hover:bg-amber-300 disabled:opacity-50 text-slate-900 font-sans font-semibold rounded-md transition-colors flex items-center gap-1"
                         style={{
-                          fontSize: 'min(11px, 3cqmin)',
+                          fontSize:
+                            'calc(min(11px, 3cqmin) * var(--widget-text-scale, 1))',
                           padding: 'min(6px, 1.5cqmin) min(12px, 3cqmin)',
                         }}
                       >

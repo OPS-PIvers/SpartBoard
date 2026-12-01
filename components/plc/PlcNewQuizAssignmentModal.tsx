@@ -93,7 +93,7 @@ export const PlcNewQuizAssignmentModal: React.FC<
   PlcNewQuizAssignmentModalProps
 > = ({ plc, assignmentMode = 'submissions', onClose, onCreated }) => {
   const { t } = useTranslation();
-  const { user, canAccessFeature } = useAuth();
+  const { user } = useAuth();
   // D21: the stepper uses the Quiz steps, prefilled from and saving to last-used rules.
   const { lastUsed: lastAssignSettings, save: saveLastAssignSettings } =
     useLastQuizAssignSettings(user?.uid, true);
@@ -230,7 +230,6 @@ export const PlcNewQuizAssignmentModal: React.FC<
           rosters,
           bellWindow: periodAccess?.bellWindow,
           questions: content.questions,
-          everyClass: canAccessFeature('student-set-time'),
         });
         // PLC link only, no sheet step: results pool server-side.
         const {
@@ -343,7 +342,6 @@ export const PlcNewQuizAssignmentModal: React.FC<
     },
     [
       addToast,
-      canAccessFeature,
       outward,
       assignmentMode,
       attachSyncLinkage,

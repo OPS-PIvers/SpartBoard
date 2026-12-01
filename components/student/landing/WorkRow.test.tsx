@@ -4,6 +4,7 @@ import type { AssignmentSummary } from '@/hooks/useStudentAssignments';
 import type { LandingRow } from '@/utils/studentLanding';
 import { WorkRow } from './LandingRows';
 import { formatOpensLabel } from '@/utils/assignmentWindow';
+import { SchoolProfileBlockedContext } from './schoolProfileContext';
 
 vi.mock('@/context/useDialog', () => ({
   useDialog: () => ({ showAlert: vi.fn() }),
@@ -222,5 +223,37 @@ describe('WorkRow', () => {
     });
     expect(screen.getByText('Missing · still open')).toBeInTheDocument();
     expect(screen.getByText(/was due/)).toBeInTheDocument();
+  });
+});
+
+describe('WorkRow school Chrome profile', () => {
+  const show = (a: AssignmentSummary, blocked: boolean) =>
+    render(
+      <SchoolProfileBlockedContext.Provider value={blocked}>
+        <WorkRow
+          row={{ assignment: a, state: 'open' }}
+          nowMs={NOW}
+          pseudonymUid="u1"
+        />
+      </SchoolProfileBlockedContext.Provider>
+    );
+  const needs: AssignmentSummary = { ...base, needsSchoolProfile: true };
+
+  it('locks a row that needs it when the browser failed', () => {
+    show(needs, true);
+    expect(
+      screen.getByText('Requires your school-managed Chrome profile')
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  it('opens it in a school profile', () => {
+    show(needs, false);
+    expect(screen.getByRole('link')).toHaveAttribute('href', base.openHref);
+  });
+
+  it('opens it for a student allowed any browser', () => {
+    show({ ...needs, override: { skipSchoolProfile: true } }, true);
+    expect(screen.getByRole('link')).toHaveAttribute('href', base.openHref);
   });
 });

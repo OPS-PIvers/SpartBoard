@@ -701,7 +701,8 @@ export const WebcamWidget: React.FC<{
                   }}
                   className="bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-colors"
                   style={{
-                    fontSize: 'min(12px, 3cqmin)',
+                    fontSize:
+                      'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
                     padding: 'min(8px, 1.5cqmin) min(16px, 3cqmin)',
                   }}
                 >
@@ -813,7 +814,8 @@ export const WebcamWidget: React.FC<{
                     left: 'min(12px, 3cqmin)',
                     gap: 'min(6px, 1.5cqmin)',
                     padding: 'min(6px, 1.5cqmin) min(10px, 2.5cqmin)',
-                    fontSize: 'min(13px, 3.25cqmin)',
+                    fontSize:
+                      'calc(min(13px, 3.25cqmin) * var(--widget-text-scale, 1))',
                   }}
                   role="status"
                 >
@@ -1119,7 +1121,8 @@ export const WebcamWidget: React.FC<{
                   <div
                     className="bg-black/60 backdrop-blur-md rounded-full text-white font-bold tracking-widest uppercase"
                     style={{
-                      fontSize: 'min(12px, 3cqmin)',
+                      fontSize:
+                        'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
                       paddingLeft: 'min(16px, 4cqmin)',
                       paddingRight: 'min(16px, 4cqmin)',
                       paddingTop: 'min(8px, 2cqmin)',
@@ -1153,7 +1156,10 @@ export const WebcamWidget: React.FC<{
                   />
                   <h3
                     className="text-white uppercase tracking-widest font-bold"
-                    style={{ fontSize: 'min(12px, 3cqmin)' }}
+                    style={{
+                      fontSize:
+                        'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
+                    }}
                   >
                     Extracted Text
                   </h3>
@@ -1180,7 +1186,8 @@ export const WebcamWidget: React.FC<{
                 <div
                   className="bg-white/5 border border-white/10 rounded-xl text-white/90 whitespace-pre-wrap font-mono selection:bg-blue-500/30"
                   style={{
-                    fontSize: 'min(14px, 3.5cqmin)',
+                    fontSize:
+                      'calc(min(14px, 3.5cqmin) * var(--widget-text-scale, 1))',
                     lineHeight: '1.6',
                     padding: 'min(16px, 3.5cqmin)',
                   }}
@@ -1205,7 +1212,8 @@ export const WebcamWidget: React.FC<{
                   onClick={handleSendToNotes}
                   className="flex items-center bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl transition-all shadow-lg active:scale-95"
                   style={{
-                    fontSize: 'min(12px, 3cqmin)',
+                    fontSize:
+                      'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
                     padding: 'min(8px, 1.5cqmin) min(16px, 3cqmin)',
                     gap: 'min(8px, 2cqmin)',
                   }}
@@ -1218,7 +1226,8 @@ export const WebcamWidget: React.FC<{
                   onClick={handleCopy}
                   className="flex items-center bg-blue-600 hover:bg-blue-700 text-white rounded-xl transition-all shadow-lg active:scale-95"
                   style={{
-                    fontSize: 'min(12px, 3cqmin)',
+                    fontSize:
+                      'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
                     padding: 'min(8px, 1.5cqmin) min(16px, 3cqmin)',
                     gap: 'min(8px, 2cqmin)',
                   }}
@@ -1255,7 +1264,10 @@ export const WebcamWidget: React.FC<{
               >
                 <h3
                   className="text-white uppercase tracking-widest"
-                  style={{ fontSize: 'min(12px, 3cqmin)' }}
+                  style={{
+                    fontSize:
+                      'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
+                  }}
                 >
                   {comparePick ? 'Pick two to compare' : 'Photo Gallery'}
                 </h3>
@@ -1274,7 +1286,8 @@ export const WebcamWidget: React.FC<{
                       disabled={validPick?.length !== 2}
                       className="bg-blue-600 hover:bg-blue-700 text-white rounded-lg disabled:opacity-40 disabled:cursor-not-allowed"
                       style={{
-                        fontSize: 'min(12px, 3cqmin)',
+                        fontSize:
+                          'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
                         padding: 'min(6px, 1.5cqmin) min(12px, 3cqmin)',
                       }}
                     >
@@ -1289,7 +1302,8 @@ export const WebcamWidget: React.FC<{
                       onClick={() => setComparePick(null)}
                       className="hover:bg-white/30 rounded-lg text-white"
                       style={{
-                        fontSize: 'min(12px, 3cqmin)',
+                        fontSize:
+                          'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
                         padding: 'min(6px, 1.5cqmin) min(12px, 3cqmin)',
                       }}
                     >
@@ -1410,7 +1424,8 @@ export const WebcamWidget: React.FC<{
                               className="flex flex-col items-center justify-center h-full text-white/80"
                               style={{
                                 gap: 'min(6px, 1.5cqmin)',
-                                fontSize: 'min(12px, 3cqmin)',
+                                fontSize:
+                                  'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
                               }}
                             >
                               <Video
@@ -1428,7 +1443,8 @@ export const WebcamWidget: React.FC<{
                               style={{
                                 top: 'min(6px, 1.5cqmin)',
                                 left: 'min(6px, 1.5cqmin)',
-                                fontSize: 'min(12px, 3cqmin)',
+                                fontSize:
+                                  'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
                                 padding: '0 min(6px, 1.5cqmin)',
                               }}
                             >

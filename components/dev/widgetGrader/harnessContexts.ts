@@ -56,17 +56,24 @@ export interface HarnessDashboardInput {
 
 export const buildHarnessDashboard = (
   input: HarnessDashboardInput
-): DashboardContextValue => ({
-  ...mockDashboard,
-  dashboards: [input.dashboard],
-  activeDashboard: input.dashboard,
-  loading: input.loading,
-  rosters: input.rosters,
-  activeRosterId: input.rosters[0]?.id ?? null,
-  selectedWidgetId: input.selectedWidgetId,
-  setSelectedWidgetId: input.setSelectedWidgetId,
-  updateWidget: input.updateWidget,
-  removeWidget: input.removeWidget,
-  bringToFront: input.bringToFront,
-  isActiveBoardReadOnly: false,
-});
+): DashboardContextValue => {
+  // Class widgets start on the board's class, so fixtures land on the first roster.
+  const dashboard: Dashboard = {
+    ...input.dashboard,
+    defaultRosterId:
+      input.dashboard.defaultRosterId ?? input.rosters[0]?.id ?? undefined,
+  };
+  return {
+    ...mockDashboard,
+    dashboards: [dashboard],
+    activeDashboard: dashboard,
+    loading: input.loading,
+    rosters: input.rosters,
+    selectedWidgetId: input.selectedWidgetId,
+    setSelectedWidgetId: input.setSelectedWidgetId,
+    updateWidget: input.updateWidget,
+    removeWidget: input.removeWidget,
+    bringToFront: input.bringToFront,
+    isActiveBoardReadOnly: false,
+  };
+};

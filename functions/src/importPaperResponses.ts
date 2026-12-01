@@ -165,7 +165,10 @@ function isImportOnlyGrade(grade: unknown, maxPoints: number): boolean {
     grade.pointsAwarded !== grade.paperScore.score
   )
     return false;
-  return Object.keys(grade).every((k) => IMPORT_GRADE_KEYS.has(k));
+  // Without paperRubric, rubricScores are the teacher's own picks.
+  return Object.keys(grade).every(
+    (k) => IMPORT_GRADE_KEYS.has(k) && (k !== 'rubricScores' || paperRubric)
+  );
 }
 
 /** Ids a pick on the completed current attempt brought back from passed; a rescan's cleared pick sets them aside again. */

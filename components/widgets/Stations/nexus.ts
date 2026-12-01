@@ -36,11 +36,12 @@ export const shouldResolveRosterNames = (
 export const buildStationsFromRandomGroups = (
   groups: RandomGroup[],
   sharedGroups?: SharedGroup[],
-  rosterNameToId?: Map<string, string>
+  rosterNameToId?: Map<string, string>,
+  groupLooks = false
 ): { stations: Station[]; assignments: Record<string, string | null> } => {
   const stations: Station[] = groups.map((group, i) => ({
     id: crypto.randomUUID(),
-    title: resolveRandomGroupName(group, i, sharedGroups),
+    title: resolveRandomGroupName(group, i, sharedGroups, groupLooks),
     color: WIDGET_PALETTE[i % WIDGET_PALETTE.length],
     order: i,
   }));

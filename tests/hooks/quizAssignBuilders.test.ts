@@ -243,15 +243,18 @@ describe('buildAssignSessionTargets', () => {
     });
   });
 
-  it('has no gate without a bell schedule or a manual start', () => {
+  it('gates every class even without a bell schedule', () => {
     const out = buildAssignSessionTargets({
       ...base,
       mode: 'student',
       rosterIds: ['r1', 'r2'],
       bellWindow: undefined,
     });
-    expect(out.periodGate).toBeUndefined();
-    expect(out.sessionPeriodAccess).toBeNull();
+    expect(out.periodGate?.accessMode).toBe('assignment');
+    expect(Object.keys(out.sessionPeriodAccess ?? {})).toEqual([
+      'cl-1',
+      'cl-2',
+    ]);
   });
 
   it('gates each of two periods when the teacher has a bell schedule', () => {
@@ -259,6 +262,7 @@ describe('buildAssignSessionTargets', () => {
       ...base,
       mode: 'student',
       rosterIds: ['r1', 'r2'],
+      periodPlan: { mode: 'assessment' },
       bellWindow,
     });
     expect(out.periodGate?.accessMode).toBe('assessment');

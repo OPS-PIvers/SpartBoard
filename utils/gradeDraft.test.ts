@@ -292,3 +292,23 @@ describe('paper score', () => {
     expect(built.ok && 'paperScore' in built.grade).toBe(false);
   });
 });
+
+describe('paper rubric', () => {
+  const paper = {
+    scanId: 'scan1',
+    levels: [{ criterionId: 'c1', levelId: 'l1' }],
+  };
+
+  it('keeps paperRubric on save', () => {
+    const built = buildGradeFromDraft(
+      draft({ pointsInput: '2' }),
+      ctx({ paperRubric: paper })
+    );
+    expect(built.ok && built.grade.paperRubric).toEqual(paper);
+  });
+
+  it('never adds paperRubric without one', () => {
+    const built = buildGradeFromDraft(draft({ pointsInput: '2' }), ctx());
+    expect(built.ok && 'paperRubric' in built.grade).toBe(false);
+  });
+});

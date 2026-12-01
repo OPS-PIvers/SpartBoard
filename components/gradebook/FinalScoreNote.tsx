@@ -76,7 +76,10 @@ export const FinalScoreNote: React.FC<FinalScoreNoteProps> = ({
     <p
       data-testid="final-score-note"
       className={`flex flex-wrap items-center justify-end tabular-nums ${className}`}
-      style={{ fontSize: 'min(10px, 3cqmin)', gap: 'min(4px, 1cqmin)' }}
+      style={{
+        fontSize: 'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
+        gap: 'min(4px, 1cqmin)',
+      }}
     >
       {flags.map(({ auto, def }) => (
         <span key={def.id} className="inline-flex items-center gap-1">

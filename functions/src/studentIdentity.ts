@@ -1384,7 +1384,7 @@ const ONEROSTER_PAGE_LIMIT = 200;
 const ONEROSTER_MAX_PAGES = 10;
 
 /** Every page of a OneRoster list endpoint, or null if it ran past the page cap. */
-async function fetchOneRosterPages<T>(
+export async function fetchOneRosterPages<T>(
   url: string,
   key: string,
   creds: { classlinkClientId: string; classlinkClientSecret: string },
@@ -1462,14 +1462,11 @@ function classLinkUnavailable(tag: string, err: unknown): never {
   throw new HttpsError('unavailable', 'Roster service unavailable.');
 }
 
-/**
- * Ids of the classes ClassLink says this address teaches, or null when it is not a
- * non-student ClassLink user. Throws `unavailable` when ClassLink can't answer.
- */
-export async function loadTeacherClassIds(
+/** The classes ClassLink says this address teaches, or null when it is not a non-student ClassLink user. Throws `unavailable` when ClassLink can't answer. */
+export async function loadTeacherClasses(
   teacherEmail: string,
   creds: ClassLinkCreds
-): Promise<Set<string> | null> {
+): Promise<ClassLinkClass[] | null> {
   assertClassLinkCreds(creds);
   if (!isSafeEmailForOneRosterFilter(teacherEmail)) return null;
   const base = `${creds.tenantUrl.replace(/\/$/, '')}${ONEROSTER_BASE}`;
@@ -1509,14 +1506,21 @@ export async function loadTeacherClassIds(
         reason: CLASS_LIST_TRUNCATED,
       });
     }
-    return new Set(
-      classes
-        .map((c) => c.sourcedId)
-        .filter((id): id is string => typeof id === 'string' && id.length > 0)
+    return classes.filter(
+      (c) => typeof c.sourcedId === 'string' && c.sourcedId.length > 0
     );
   } catch (err) {
     return classLinkUnavailable('loadTeacherClassIds', err);
   }
+}
+
+/** Ids of the classes ClassLink says this address teaches, or null when it is not a non-student ClassLink user. */
+export async function loadTeacherClassIds(
+  teacherEmail: string,
+  creds: ClassLinkCreds
+): Promise<Set<string> | null> {
+  const classes = await loadTeacherClasses(teacherEmail, creds);
+  return classes ? new Set(classes.map((c) => c.sourcedId)) : null;
 }
 
 /** Sourced ids of the students ClassLink enrolls in `classId`. Throws `unavailable` when ClassLink can't answer or the list is truncated. */

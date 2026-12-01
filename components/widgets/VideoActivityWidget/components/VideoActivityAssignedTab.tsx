@@ -11,7 +11,6 @@ import {
 } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
-import { useShowPickedStudents } from '@/hooks/useShowPickedStudents';
 import { useDashboard } from '@/context/useDashboard';
 import type {
   ClassRoster,
@@ -291,7 +290,6 @@ export const VideoActivityAssignedTab: React.FC<
   ...handlers
 }) => {
   const { featurePermissions } = useAuth();
-  const showPicked = useShowPickedStudents();
   const now = useNow();
   const liveIds = useMemo(
     () => assignments.filter(wantsLiveData).map((a) => a.id),
@@ -348,10 +346,9 @@ export const VideoActivityAssignedTab: React.FC<
           if (n != null) classSizes[''] = n;
         }
         const picked = pickedStudents(a, rosters);
-        const sizes =
-          picked && showPicked
-            ? pickedClassSizes(picked, a.periodAccess, classSizes)
-            : classSizes;
+        const sizes = picked
+          ? pickedClassSizes(picked, a.periodAccess, classSizes)
+          : classSizes;
         const status = deriveAssignedStatus(
           videoActivityAssignedInput(a, {
             responses: responses?.map(videoActivityAssignedResponse) ?? null,
@@ -385,7 +382,6 @@ export const VideoActivityAssignedTab: React.FC<
       questionsByKey,
       rosters,
       featurePermissions,
-      showPicked,
       now,
     ]
   );

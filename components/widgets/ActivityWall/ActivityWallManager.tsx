@@ -327,7 +327,7 @@ export const ActivityWallManager: React.FC<ActivityWallManagerProps> = ({
         gap: 'min(6px, 1.5cqmin)',
         paddingInline: 'min(10px, 2.5cqmin)',
         paddingBlock: 'min(6px, 1.5cqmin)',
-        fontSize: 'min(12px, 4cqmin)',
+        fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
       }}
       aria-pressed={selectionMode}
       title={selectionMode ? 'Exit selection mode' : 'Enter selection mode'}
@@ -435,7 +435,8 @@ export const ActivityWallManager: React.FC<ActivityWallManagerProps> = ({
                         className="inline-flex items-center justify-center rounded-xl bg-brand-blue-primary font-bold text-white shadow-xs transition-colors hover:bg-brand-blue-dark"
                         style={{
                           padding: 'min(8px, 2cqmin) min(16px, 4cqmin)',
-                          fontSize: 'min(14px, 4.5cqmin)',
+                          fontSize:
+                            'calc(min(14px, 4.5cqmin) * var(--widget-text-scale, 1))',
                         }}
                       >
                         New wall

@@ -42,7 +42,10 @@ export const ConceptWebCanvasField: React.FC<{ ctx: CustomRenderCtx }> = ({
             readOnly
             value={t('previewText')}
             className="h-full w-full resize-none rounded-xs border-none bg-transparent text-center text-slate-800 focus:outline-hidden focus:ring-1 focus:ring-slate-400"
-            style={{ fontSize: '15cqmin' }}
+            style={{
+              fontSize:
+                'min(15cqmin, calc(15cqmin * var(--widget-text-scale, 1)))',
+            }}
           />
         </div>
       </div>

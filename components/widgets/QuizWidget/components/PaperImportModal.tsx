@@ -62,7 +62,10 @@ import {
   sheetRowOf,
   skipSheetPage,
   hasScoreDoubt,
+  hasRubricDoubt,
   type AssembledSheet,
+  type SheetRubric,
+  type SheetRubricPick,
   type AssembleResult,
   type SheetWritten,
   type ScannedPage,
@@ -97,6 +100,7 @@ import {
 } from '@/utils/paperScanRaster';
 import { CHOICE_LETTERS, paperGridOf } from '@/utils/paperSheetLayout';
 import { mcItemsOf } from '@/utils/paperPageMap';
+import { rubricItemsOf } from '@/utils/paperRubricPage';
 import { seatQuestionId } from '@/utils/paperSheetVersions';
 import { paperBatchTag } from '@/utils/paperSheetMarker';
 import { isPaperKeySeat } from '@/utils/paperSheetPlan';
@@ -199,6 +203,26 @@ const cropKey = (seat: number, question: number) => `${seat}:${question}`;
 /** A score row's review crop, kept beside the MC row crops. */
 const scoreCropKey = (seat: number, questionId: string) =>
   `score:${seat}:${questionId}`;
+
+/** A rubric category's review crop: one per category of each scanned rubric page. */
+const rubricCropKey = (
+  seat: number,
+  questionId: string,
+  page: number,
+  criterionId: string
+) => `rubric:${seat}:${questionId}:${page}:${criterionId}`;
+
+/** A blob as a data URL, so a review crop survives being parked with the review. */
+const blobToDataUrl = (blob: Blob): Promise<string> =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () =>
+      typeof reader.result === 'string'
+        ? resolve(reader.result)
+        : reject(new Error('Could not read the crop.'));
+    reader.onerror = () => reject(new Error('Could not read the crop.'));
+    reader.readAsDataURL(blob);
+  });
 
 const newScanId = () =>
   typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
@@ -356,6 +380,96 @@ const ScoreReviewRow: React.FC<{
   );
 };
 
+/** A printed level bubble, with the level's label where the quiz still has it. */
+interface RubricBubbleOption {
+  levelId: string;
+  points: number;
+  label?: string;
+}
+
+/** One doubtful rubric category: the scanned row, then a level or Blank (QUIZ_PAPER_RUBRIC_PAGES.md D5). */
+const RubricReviewRow: React.FC<{
+  seat: number;
+  questionId: string;
+  pick: SheetRubricPick;
+  label: string;
+  categoryName: string;
+  options: RubricBubbleOption[];
+  crop: string | undefined;
+  onPick: (levelId: string | null) => void;
+}> = ({
+  seat,
+  questionId,
+  pick,
+  label,
+  categoryName,
+  options,
+  crop,
+  onPick,
+}) => {
+  const field = `${seat}-${questionId}-${pick.criterionId}`;
+  const reason =
+    !pick.reviewed && pick.doubt ? SCORE_DOUBT_TEXT[pick.doubt] : null;
+  return (
+    <li className="rounded-lg bg-slate-50 p-2">
+      <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
+        <span className="font-semibold text-slate-700">
+          {label}. {categoryName}
+        </span>
+        {reason && <span className="text-xs text-slate-500">{reason}</span>}
+      </p>
+      {crop && (
+        <img
+          src={crop}
+          alt={`Question ${label} ${categoryName} as scanned`}
+          className="mt-1.5 max-h-28 max-w-full rounded-sm border border-slate-200 bg-white object-contain object-left"
+        />
+      )}
+      <div className="mt-1.5 flex flex-wrap items-center gap-1">
+        {options.map((o) => {
+          const on = !!pick.reviewed && pick.levelId === o.levelId;
+          return (
+            <button
+              key={o.levelId}
+              type="button"
+              {...tourFieldAttr(
+                'quiz-import.paper-rubric-level',
+                'quiz',
+                `${field}-${o.points}`
+              )}
+              aria-label={`Question ${label} ${categoryName}: ${o.label ?? o.points}`}
+              aria-pressed={on}
+              title={o.label}
+              onClick={() => onPick(o.levelId)}
+              className={`h-7 min-w-7 rounded-full border px-1.5 text-xs font-bold ${
+                on
+                  ? 'border-slate-900 bg-slate-900 text-white'
+                  : 'border-slate-300 text-slate-700 hover:bg-brand-blue-lighter/40'
+              }`}
+            >
+              {o.points}
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          {...tourFieldAttr('quiz-import.paper-rubric-blank', 'quiz', field)}
+          aria-label={`Question ${label} ${categoryName}: blank`}
+          aria-pressed={!!pick.reviewed && pick.levelId === null}
+          onClick={() => onPick(null)}
+          className={`h-7 rounded-full border px-2 text-xs font-semibold ${
+            pick.reviewed && pick.levelId === null
+              ? 'border-slate-900 bg-slate-900 text-white'
+              : 'border-slate-300 text-slate-600 hover:bg-slate-100'
+          }`}
+        >
+          Blank
+        </button>
+      </div>
+    </li>
+  );
+};
+
 const sheetLabel = (
   sheet: AssembledSheet,
   rosters: readonly ClassRoster[]
@@ -394,9 +508,10 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
 }) => {
   const [step, setStep] = useState<Step>('setup');
   const [batchId, setBatchId] = useState(batches[0]?.id ?? '');
-  const [assignmentId, setAssignmentId] = useState(
-    lockedAssignmentId ?? NEW_ADMINISTRATION
-  );
+  // With earlier administrations, the teacher picks one so a make-up never lands in a new one by default.
+  const defaultAssignmentId =
+    lockedAssignmentId ?? (assignments.length > 0 ? '' : NEW_ADMINISTRATION);
+  const [assignmentId, setAssignmentId] = useState(defaultAssignmentId);
   const [progress, setProgress] = useState('');
   const [assembled, setAssembled] = useState<AssembleResult | null>(null);
   const [crops, setCrops] = useState<Map<string, string>>(new Map());
@@ -514,6 +629,41 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
     }
     return out;
   }, [batch]);
+  /** The printed question number on a rubric page. */
+  const rubricLabelOf = (page: number, questionId: string): string => {
+    const map = batch?.pageMaps?.find((m) => m.page === page);
+    const item = map ? rubricItemsOf(map)[0] : undefined;
+    return item?.label ?? writtenLabels.get(questionId) ?? '';
+  };
+  /** A category's name and its printed bubbles, left to right, labelled from the quiz's rubric where it has the category. */
+  const rubricInfoOf = (
+    rubric: SheetRubric,
+    criterionId: string
+  ): { name: string; options: RubricBubbleOption[] } => {
+    const map = batch?.pageMaps?.find((m) => m.page === rubric.page);
+    const printed = map
+      ? rubricItemsOf(map)
+          .flatMap((i) => i.criteria)
+          .find((c) => c.criterionId === criterionId)
+      : undefined;
+    const question = quiz.questions.find((q) => q.id === rubric.questionId);
+    const criterion = [
+      question?.rubricSnapshot,
+      question?.modifiedRubricSnapshot,
+    ]
+      .flatMap((r) => r?.criteria ?? [])
+      .find((c) => c.id === criterionId);
+    const labelOf = (levelId: string) =>
+      criterion?.levels.find((l) => l.id === levelId)?.label;
+    return {
+      name: criterion?.name ?? 'Category',
+      options: (printed?.levels ?? []).map((b) => ({
+        levelId: b.levelId,
+        points: b.points,
+        ...(labelOf(b.levelId) ? { label: labelOf(b.levelId) } : {}),
+      })),
+    };
+  };
   const quizSections = useMemo(() => sessionSectionsFor(quiz), [quiz]);
   // A bank-pulled question is not on the quiz: the smallest slot value keeps a sent score in range (D13).
   const pointsOf = useMemo(() => {
@@ -545,6 +695,14 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
 
   const pendingWritten = useMemo((): PaperPendingWritten | null => {
     if (!isV2 || !scanId || !assembled) return null;
+    const rubricsPending = assembled.sheets.flatMap((s) =>
+      (s.rubrics ?? []).map((r) => ({
+        seat: s.seat,
+        questionId: r.questionId,
+        page: r.page,
+        picks: r.picks,
+      }))
+    );
     return {
       scanId,
       boxes: assembled.sheets.flatMap((s) =>
@@ -564,6 +722,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
           ...(w.scoreReviewed ? { scoreReviewed: true as const } : {}),
         }))
       ),
+      ...(rubricsPending.length ? { rubrics: rubricsPending } : {}),
     };
   }, [isV2, scanId, assembled, uploads, cropMime]);
 
@@ -730,6 +889,20 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
     let owner: CropUploader | null = null;
     setPageScan(null);
     if (pw) {
+      const rubricsFor = (seat: number): { rubrics?: SheetRubric[] } => {
+        const own = (pw.rubrics ?? []).filter((r) => r.seat === seat);
+        return own.length
+          ? {
+              rubrics: own.map((r) => ({
+                questionId: r.questionId,
+                label: rubricLabelOf(r.page, r.questionId),
+                page: r.page,
+                scanIndex: -1,
+                picks: r.picks,
+              })),
+            }
+          : {};
+      };
       // The compact review keeps written states apart from the sheets, so put them back.
       restored = {
         ...restored,
@@ -749,6 +922,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
               ...(b.scoreDoubt ? { scoreDoubt: b.scoreDoubt } : {}),
               ...(b.scoreReviewed ? { scoreReviewed: true as const } : {}),
             })),
+          ...rubricsFor(s.seat),
         })),
       };
       const local = await cropStore.loadWritten(batch.id);
@@ -879,6 +1053,28 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
               );
             }
           }
+          // A doubtful rubric category gets an upright crop of its row (rubric pages D5).
+          if (
+            read.marker.batchTag === tag &&
+            !isPaperKeySeat(batch, read.marker.seat)
+          ) {
+            for (const r of read.rubrics ?? []) {
+              const id = seatQuestionId(batch, read.marker.seat, r.questionId);
+              for (const c of r.criteria) {
+                if (!c.doubt) continue;
+                const k = rubricCropKey(
+                  read.marker.seat,
+                  id,
+                  r.page,
+                  c.criterionId
+                );
+                const url = await cropWritten(page.page, read.mmToPx, c.rowMm)
+                  .then(blobToDataUrl)
+                  .catch(() => null);
+                if (url) nextCrops.set(k, url);
+              }
+            }
+          }
           // Blank boxes are cropped too: they are archived as the record of an empty answer (D22).
           if (byMap && !isPaperKeySeat(batch, read.marker.seat)) {
             for (const box of read.written) {
@@ -920,7 +1116,12 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
             if (encoding.length >= KEEP_ENCODES_IN_FLIGHT) {
               await encoding.shift();
             }
-            const job = keepPage(page.page, read.mmToPx).then(
+            const job = keepPage(
+              page.page,
+              read.mmToPx,
+              undefined,
+              read.orientation
+            ).then(
               (blob): KeptPage => ({
                 seat: marker.seat,
                 page: marker.page,
@@ -1085,6 +1286,38 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                   scoreReviewed: true,
                 };
               }),
+            };
+      return { ...prev, sheets: prev.sheets.map(patch) };
+    });
+  };
+
+  /** Settle a rubric category: a level, or null to leave it unscored (rubric pages D5). */
+  const setRubricLevel = (
+    seat: number,
+    questionId: string,
+    page: number,
+    criterionId: string,
+    levelId: string | null
+  ) => {
+    setAssembled((prev) => {
+      if (!prev) return prev;
+      const patch = (s: AssembledSheet): AssembledSheet =>
+        s.seat !== seat
+          ? s
+          : {
+              ...s,
+              rubrics: s.rubrics?.map((r) =>
+                r.questionId !== questionId || r.page !== page
+                  ? r
+                  : {
+                      ...r,
+                      picks: r.picks.map((p) =>
+                        p.criterionId !== criterionId
+                          ? p
+                          : { criterionId, levelId, reviewed: true as const }
+                      ),
+                    }
+              ),
             };
       return { ...prev, sheets: prev.sheets.map(patch) };
     });
@@ -1393,6 +1626,15 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
         (n, s) => n + (s.written ?? []).filter(hasScoreDoubt).length,
         0
       ),
+      doubtfulRubrics: importSheets.reduce(
+        (n, s) =>
+          n +
+          (s.rubrics ?? []).reduce(
+            (m, r) => m + r.picks.filter(hasRubricDoubt).length,
+            0
+          ),
+        0
+      ),
     };
   }, [
     assembled,
@@ -1484,6 +1726,11 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                     onChange={(e) => setAssignmentId(e.target.value)}
                     className={fieldClass}
                   >
+                    {!assignmentId && (
+                      <option value="" disabled>
+                        Select an administration
+                      </option>
+                    )}
                     <option value={NEW_ADMINISTRATION}>
                       New paper administration
                     </option>
@@ -1495,7 +1742,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                     ))}
                   </select>
                   <span className="mt-1 block text-xs text-slate-500">
-                    Pick an existing one to add paper make-ups to it.
+                    Select the original administration to add make-ups.
                   </span>
                 </label>
               )}
@@ -1570,7 +1817,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
             type="button"
             {...tourTypeAttr('quiz-import.paper-upload', 'quiz')}
             onClick={() => fileRef.current?.click()}
-            disabled={!batch}
+            disabled={!batch || !assignmentId}
             className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 px-4 py-6 text-sm font-semibold text-slate-600 transition-colors hover:border-brand-blue-primary hover:text-brand-blue-primary disabled:opacity-50"
           >
             <FileUp className="h-5 w-5" />
@@ -1581,7 +1828,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
               type="button"
               {...tourTypeAttr('quiz-import.paper-drive', 'quiz')}
               onClick={() => void pickFromDrive()}
-              disabled={!batch || picking}
+              disabled={!batch || !assignmentId || picking}
               className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:border-brand-blue-primary hover:text-brand-blue-primary disabled:opacity-50"
             >
               {picking ? (
@@ -1730,9 +1977,16 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
     const scoreRows = (sheet.written ?? []).filter(
       (w) => !!w.scoreDoubt || !!w.scoreReviewed
     );
+    // Settled categories stay listed too, so a picked level never makes its row vanish.
+    const rubricRows = (sheet.rubrics ?? []).flatMap((r) =>
+      r.picks
+        .filter((p) => !!p.doubt || !!p.reviewed)
+        .map((pick) => ({ rubric: r, pick }))
+    );
     const needsAttention =
       doubtful.length > 0 ||
       scoreRows.length > 0 ||
+      rubricRows.length > 0 ||
       sheet.flags.length > 0 ||
       overAnswered.length > 0 ||
       (sheet.kind === 'spare' && !sheet.isBlank);
@@ -1904,6 +2158,44 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                 onScore={(score) => setScore(sheet.seat, w.questionId, score)}
               />
             ))}
+          </ul>
+        )}
+        {rubricRows.length > 0 && (
+          <ul className="mt-2 space-y-2">
+            {rubricRows.map(({ rubric, pick }) => {
+              const info = rubricInfoOf(rubric, pick.criterionId);
+              return (
+                <RubricReviewRow
+                  key={`${rubric.questionId}:${rubric.page}:${pick.criterionId}`}
+                  seat={sheet.seat}
+                  questionId={rubric.questionId}
+                  pick={pick}
+                  label={
+                    rubric.label ||
+                    rubricLabelOf(rubric.page, rubric.questionId)
+                  }
+                  categoryName={info.name}
+                  options={info.options}
+                  crop={crops.get(
+                    rubricCropKey(
+                      sheet.seat,
+                      rubric.questionId,
+                      rubric.page,
+                      pick.criterionId
+                    )
+                  )}
+                  onPick={(levelId) =>
+                    setRubricLevel(
+                      sheet.seat,
+                      rubric.questionId,
+                      rubric.page,
+                      pick.criterionId,
+                      levelId
+                    )
+                  }
+                />
+              );
+            })}
           </ul>
         )}
       </section>
@@ -2100,6 +2392,13 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
             <>
               , <strong>{summary.doubtfulScores}</strong> score
               {summary.doubtfulScores === 1 ? '' : 's'} to review
+            </>
+          )}
+          {summary.doubtfulRubrics > 0 && (
+            <>
+              , <strong>{summary.doubtfulRubrics}</strong> rubric{' '}
+              {summary.doubtfulRubrics === 1 ? 'category' : 'categories'} to
+              review
             </>
           )}
           {summary.blank > 0 && (

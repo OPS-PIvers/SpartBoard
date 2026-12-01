@@ -96,7 +96,9 @@ export const SpeakMarks: React.FC<SpeakMarksProps> = ({
           'font-black uppercase tracking-widest',
           dark ? 'text-white/70' : 'text-slate-600'
         )}
-        style={{ fontSize: 'min(10px, 2.7cqmin)' }}
+        style={{
+          fontSize: 'calc(min(10px, 2.7cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         {t('flashcards.speak.verdict.marksLabel')}
       </p>
@@ -107,7 +109,8 @@ export const SpeakMarks: React.FC<SpeakMarksProps> = ({
           style={{
             marginTop: 'min(6px, 1.4cqmin)',
             paddingBottom: '0.2em',
-            fontSize: 'clamp(22px, 7.5cqmin, 40px)',
+            fontSize:
+              'calc(clamp(22px, 7.5cqmin, 40px) * var(--widget-text-scale, 1))',
           }}
         >
           {segments.map((segment, index) => {
@@ -166,7 +169,8 @@ export const SpeakMarks: React.FC<SpeakMarksProps> = ({
                 )}
                 style={{
                   padding: 'min(6px, 1.4cqmin) min(10px, 2.3cqmin)',
-                  fontSize: 'min(12px, 3.2cqmin)',
+                  fontSize:
+                    'calc(min(12px, 3.2cqmin) * var(--widget-text-scale, 1))',
                 }}
               >
                 {label(mark)}
@@ -185,7 +189,7 @@ export const SpeakMarks: React.FC<SpeakMarksProps> = ({
           )}
           style={{
             marginTop: 'min(10px, 2.3cqmin)',
-            fontSize: 'min(13px, 3.4cqmin)',
+            fontSize: 'calc(min(13px, 3.4cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           <p className="font-black">

@@ -36,7 +36,6 @@ import {
   ImagePicker,
   type ImagePickerHandle,
 } from '@/components/common/imagePicker/ImagePicker';
-import { useAuth } from '@/context/useAuth';
 import { CaptureMenuButton } from '../editorShared/CaptureMenuButton';
 import { ScreenCaptureModal, type CaptureMode } from '../ScreenCaptureModal';
 import type { GuidedLearningEditorController } from '../useGuidedLearningEditorState';
@@ -305,11 +304,7 @@ const FilmstripBody = React.memo(function FilmstripBody({
   onSelectWelcome,
 }: FilmstripBodyProps) {
   const { t } = useTranslation();
-  const { canAccessFeature } = useAuth();
-  const unifiedPicker = canAccessFeature('unified-image-picker');
   const navRef = useRef<HTMLElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const replaceInputRef = useRef<HTMLInputElement>(null);
   const replacePickerRef = useRef<ImagePickerHandle>(null);
   const replaceIndexRef = useRef(0);
   const replaceUrlRef = useRef('');
@@ -320,13 +315,13 @@ const FilmstripBody = React.memo(function FilmstripBody({
         `[data-slide-index="${index}"]`
       );
       replaceUrlRef.current = imageUrls[index] ?? '';
-      if (unifiedPicker && row) {
+      if (row) {
         replacePickerRef.current?.openAt(
           row.querySelector<HTMLElement>('button') ?? row
         );
-      } else replaceInputRef.current?.click();
+      }
     },
-    [unifiedPicker, imageUrls]
+    [imageUrls]
   );
   const takeSlides = useCallback(
     async (files: File[]) => {
@@ -417,12 +412,10 @@ const FilmstripBody = React.memo(function FilmstripBody({
         return;
       }
       // The Welcome image and pickers in other dialogs take their own paste.
-      if (unifiedPicker) {
-        const own = navRef.current?.closest('[role="dialog"]');
-        const dialog =
-          target instanceof Element ? target.closest('[role="dialog"]') : null;
-        if (welcomeSelected || (dialog && dialog !== own)) return;
-      }
+      const own = navRef.current?.closest('[role="dialog"]');
+      const dialog =
+        target instanceof Element ? target.closest('[role="dialog"]') : null;
+      if (welcomeSelected || (dialog && dialog !== own)) return;
       const files = Array.from(e.clipboardData?.files ?? []).filter((f) =>
         f.type.startsWith('image/')
       );
@@ -432,20 +425,7 @@ const FilmstripBody = React.memo(function FilmstripBody({
     };
     window.addEventListener('paste', onPaste, true);
     return () => window.removeEventListener('paste', onPaste, true);
-  }, [uploadFromFiles, unifiedPicker, welcomeSelected]);
-
-  const handleFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files ?? []);
-    if (files.length === 0) return;
-    await uploadFromFiles(files);
-    e.target.value = '';
-  };
-
-  const handleReplaceFile = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (file) void replaceSlideFromFile(replaceIndexRef.current, file);
-  };
+  }, [uploadFromFiles, welcomeSelected]);
 
   const dropOverlay = drop.active && (
     <div className="pointer-events-none absolute inset-1 flex items-center justify-center rounded-xl border-2 border-dashed border-brand-blue-primary bg-brand-blue-primary/10 p-3 text-center text-xs font-bold text-brand-blue-primary">
@@ -564,66 +544,34 @@ const FilmstripBody = React.memo(function FilmstripBody({
         )}
       </div>
       <div className="flex shrink-0 flex-col gap-1.5 border-t border-slate-200 p-3">
-        {unifiedPicker ? (
-          <>
-            <ImagePicker
-              layout="button"
-              label={t('glStudio.addMedia')}
-              takeFiles={takeSlides}
-              acceptFile={isSlideMediaFile}
-              accept={GL_MEDIA_ACCEPT}
-              maxBytes={GL_MAX_VIDEO_BYTES}
-              multiple
-              tourScope={{ type: 'guided-learning', field: 'slides' }}
-              tourOverrides={{ open: tourAttr('studio.upload-slide') }}
-              buttonClassName={addMediaClass}
-              buttonContent={() => (
-                <>
-                  <Upload className="h-4 w-4" aria-hidden="true" />
-                  {t('glStudio.addMedia')}
-                </>
-              )}
-            />
-            <ImagePicker
-              layout="detached"
-              handleRef={replacePickerRef}
-              label={t('glStudio.replaceImage')}
-              takeFiles={takeReplacement}
-              maxBytes={GL_MAX_IMAGE_BYTES}
-              tourScope={{ type: 'guided-learning', field: 'slide-replace' }}
-            />
-          </>
-        ) : (
-          <>
-            {/* no-tour-anchor: hidden file input opened by its visible upload button */}
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept={GL_MEDIA_ACCEPT}
-              multiple
-              className="hidden"
-              onChange={handleFiles}
-            />
-            {/* no-tour-anchor: hidden file input opened by its visible upload button */}
-            <input
-              ref={replaceInputRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              data-testid="gl-studio-replace-input"
-              onChange={handleReplaceFile}
-            />
-            <button
-              type="button"
-              {...tourAttr('studio.upload-slide')}
-              onClick={() => fileInputRef.current?.click()}
-              className="flex items-center justify-center gap-1.5 rounded-lg bg-brand-blue-primary px-3 py-1.5 text-sm font-bold text-white transition-colors hover:bg-brand-blue-dark"
-            >
-              <Upload className="h-4 w-4" aria-hidden="true" />
-              {t('glStudio.addMedia')}
-            </button>
-          </>
-        )}
+        <>
+          <ImagePicker
+            layout="button"
+            label={t('glStudio.addMedia')}
+            takeFiles={takeSlides}
+            acceptFile={isSlideMediaFile}
+            accept={GL_MEDIA_ACCEPT}
+            maxBytes={GL_MAX_VIDEO_BYTES}
+            multiple
+            tourScope={{ type: 'guided-learning', field: 'slides' }}
+            tourOverrides={{ open: tourAttr('studio.upload-slide') }}
+            buttonClassName={addMediaClass}
+            buttonContent={() => (
+              <>
+                <Upload className="h-4 w-4" aria-hidden="true" />
+                {t('glStudio.addMedia')}
+              </>
+            )}
+          />
+          <ImagePicker
+            layout="detached"
+            handleRef={replacePickerRef}
+            label={t('glStudio.replaceImage')}
+            takeFiles={takeReplacement}
+            maxBytes={GL_MAX_IMAGE_BYTES}
+            tourScope={{ type: 'guided-learning', field: 'slide-replace' }}
+          />
+        </>
         <div className="flex [&_button]:w-full [&_button]:justify-center *:flex-1">
           <CaptureMenuButton
             onPick={setCaptureMode}

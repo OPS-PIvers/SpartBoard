@@ -47,7 +47,7 @@ const SectionLabel: React.FC<{ children: React.ReactNode }> = ({
   <div
     className="text-slate-500 uppercase tracking-wider font-semibold"
     style={{
-      fontSize: 'min(13px, 4cqmin)',
+      fontSize: 'calc(min(13px, 4cqmin) * var(--widget-text-scale, 1))',
       padding: '0 min(12px, 3cqmin)',
       marginTop: 'min(16px, 4cqmin)',
       marginBottom: 'min(6px, 1.5cqmin)',
@@ -71,7 +71,7 @@ export const PersonalSpotifyLibraryTab: React.FC<Props> = ({
         style={{
           margin: 'min(12px, 3cqmin)',
           padding: 'min(16px, 4cqmin)',
-          fontSize: 'min(15px, 4.5cqmin)',
+          fontSize: 'calc(min(15px, 4.5cqmin) * var(--widget-text-scale, 1))',
         }}
       >
         <div
@@ -92,7 +92,7 @@ export const PersonalSpotifyLibraryTab: React.FC<Props> = ({
           {...tourTypeAttr('music.spotify-reconnect', 'music')}
           className="rounded-md bg-amber-500 text-amber-950 font-semibold focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-amber-300"
           style={{
-            fontSize: 'min(15px, 4.5cqmin)',
+            fontSize: 'calc(min(15px, 4.5cqmin) * var(--widget-text-scale, 1))',
             padding: 'min(8px, 2cqmin) min(16px, 4cqmin)',
           }}
         >
@@ -120,14 +120,17 @@ export const PersonalSpotifyLibraryTab: React.FC<Props> = ({
     return (
       <div
         className="flex flex-col items-center justify-center text-center text-slate-400 h-full"
-        style={{ padding: 'min(24px, 6cqmin)', fontSize: 'min(16px, 5cqmin)' }}
+        style={{
+          padding: 'min(24px, 6cqmin)',
+          fontSize: 'calc(min(16px, 5cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         <div>No playlists in your Spotify account yet.</div>
         <div
           className="text-slate-500"
           style={{
             marginTop: 'min(6px, 1.5cqmin)',
-            fontSize: 'min(14px, 4cqmin)',
+            fontSize: 'calc(min(14px, 4cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           Tap the Search tab to find something.

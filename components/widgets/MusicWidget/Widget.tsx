@@ -413,14 +413,18 @@ const CuratedMusicWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
               >
                 <p
                   className="font-black truncate leading-tight text-white"
-                  style={{ fontSize: 'min(16px, 12cqh)' }}
+                  style={{
+                    fontSize:
+                      'calc(min(16px, 12cqh) * var(--widget-text-scale, 1))',
+                  }}
                 >
                   {activeStation.title}
                 </p>
                 <p
                   className="truncate text-white/70 font-medium"
                   style={{
-                    fontSize: 'min(12px, 9cqh)',
+                    fontSize:
+                      'calc(min(12px, 9cqh) * var(--widget-text-scale, 1))',
                     marginTop: 'min(2px, 1cqh)',
                   }}
                 >
@@ -497,7 +501,8 @@ const CuratedMusicWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                   <p
                     className={`font-black whitespace-nowrap ${isPlaying ? 'animate-marquee' : 'truncate'}`}
                     style={{
-                      fontSize: 'min(15px, 14cqh)',
+                      fontSize:
+                        'calc(min(15px, 14cqh) * var(--widget-text-scale, 1))',
                       lineHeight: 1.2,
                       color: textColor,
                     }}
@@ -514,7 +519,8 @@ const CuratedMusicWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                 <p
                   className="truncate font-bold"
                   style={{
-                    fontSize: 'min(11px, 10cqh)',
+                    fontSize:
+                      'calc(min(11px, 10cqh) * var(--widget-text-scale, 1))',
                     marginTop: 'min(2px, 1.5cqh)',
                     opacity: 0.65,
                     color: textColor,
@@ -542,7 +548,8 @@ const CuratedMusicWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                       className="font-black uppercase tracking-widest opacity-40"
                       style={{
                         color: textColor,
-                        fontSize: 'min(9px, 8cqh)',
+                        fontSize:
+                          'calc(min(9px, 8cqh) * var(--widget-text-scale, 1))',
                       }}
                     >
                       {isPlaying ? 'Now Playing' : 'Paused'}
@@ -659,7 +666,8 @@ const CuratedMusicWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                     <h3
                       className={`font-black ${isPlaying ? 'animate-marquee whitespace-nowrap' : 'truncate'}`}
                       style={{
-                        fontSize: 'min(32px, 35cqh, 12cqw)',
+                        fontSize:
+                          'calc(min(32px, 35cqh, 12cqw) * var(--widget-text-scale, 1))',
                         lineHeight: 1.1,
                         color: textColor,
                       }}
@@ -704,7 +712,8 @@ const CuratedMusicWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                 <p
                   className="font-bold truncate max-w-[85%]"
                   style={{
-                    fontSize: 'min(18px, 25cqh, 9cqw)',
+                    fontSize:
+                      'calc(min(18px, 25cqh, 9cqw) * var(--widget-text-scale, 1))',
                     marginTop: 'min(4px, 1cqh, 1cqw)',
                     opacity: 0.7,
                     color: textColor,
@@ -731,7 +740,11 @@ const CuratedMusicWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                     />
                     <span
                       className="font-black uppercase tracking-widest opacity-40"
-                      style={{ color: textColor, fontSize: 'min(9px, 12cqh)' }}
+                      style={{
+                        color: textColor,
+                        fontSize:
+                          'calc(min(9px, 12cqh) * var(--widget-text-scale, 1))',
+                      }}
                     >
                       {isPlaying ? 'Now Playing' : 'Paused'}
                     </span>

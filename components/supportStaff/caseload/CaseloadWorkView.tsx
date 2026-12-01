@@ -22,6 +22,7 @@ import {
   type CaseloadWorkResult,
   type CaseloadWorkRow,
 } from '@/utils/supportStaff/caseload';
+import { ModifyQuestionsButton } from './ModifyQuestionsButton';
 import { CaseloadMessage } from './CaseloadMessage';
 
 const ALL_BUCKETS: BucketKey[] = ['notStarted', 'inProgress', 'done'];
@@ -42,7 +43,9 @@ const StudentAnswers: React.FC<{
     return (
       <p
         className="text-brand-gray-primary"
-        style={{ fontSize: 'min(12px, 4cqmin)' }}
+        style={{
+          fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         Answers show after all your students submit.
       </p>
@@ -51,7 +54,9 @@ const StudentAnswers: React.FC<{
     return (
       <p
         className="text-brand-gray-primary"
-        style={{ fontSize: 'min(12px, 4cqmin)' }}
+        style={{
+          fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         {"Answers can't be shown right now."}
       </p>
@@ -60,7 +65,9 @@ const StudentAnswers: React.FC<{
     return (
       <p
         className="text-brand-gray-primary"
-        style={{ fontSize: 'min(12px, 4cqmin)' }}
+        style={{
+          fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         No answers yet.
       </p>
@@ -75,7 +82,9 @@ const StudentAnswers: React.FC<{
 };
 
 const RowBadges: React.FC<{ row: CaseloadWorkRow }> = ({ row }) => {
-  const small = { fontSize: 'min(11px, 3.8cqmin)' };
+  const small = {
+    fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+  };
   if (row.status === 'done')
     return (
       <>
@@ -105,7 +114,8 @@ export const CaseloadWorkView: React.FC<{
   source: CaseloadSource;
   input: CaseloadWorkInput;
   students: CaseloadStudent[];
-}> = ({ source, input, students }) => {
+  classlinkClassId: string;
+}> = ({ source, input, students, classlinkClassId }) => {
   const { state, reload } = useCaseloadWork(source, input);
   const [openBucket, setOpenBucket] = useState<BucketKey | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -193,6 +203,22 @@ export const CaseloadWorkView: React.FC<{
                 ) : undefined
               }
             >
+              {canExpand && row.status === 'notStarted' && (
+                <ModifyQuestionsButton
+                  student={
+                    byId.get(row.sourcedId) ?? {
+                      sourcedId: row.sourcedId,
+                      givenName: '',
+                      familyName: '',
+                    }
+                  }
+                  teacherUid={input.teacherUid}
+                  classlinkClassId={classlinkClassId}
+                  sessionId={input.sessionId}
+                  source={source}
+                  index={i}
+                />
+              )}
               <RowBadges row={row} />
               {canExpand && row.status === 'done' && (
                 <button

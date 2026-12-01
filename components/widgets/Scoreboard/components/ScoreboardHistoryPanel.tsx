@@ -24,7 +24,8 @@ export const ScoreboardHistoryPanel: React.FC<{
       <div
         className="font-black uppercase tracking-wider text-slate-500"
         style={{
-          fontSize: 'max(10px, min(12px, 3cqmin))',
+          fontSize:
+            'calc(max(10px, min(12px, 3cqmin)) * var(--widget-text-scale, 1))',
           marginBottom: 'min(6px, 1.5cqmin)',
         }}
       >
@@ -33,7 +34,10 @@ export const ScoreboardHistoryPanel: React.FC<{
       {!hasAny ? (
         <div
           className="text-slate-500"
-          style={{ fontSize: 'max(11px, min(14px, 3.5cqmin))' }}
+          style={{
+            fontSize:
+              'calc(max(11px, min(14px, 3.5cqmin)) * var(--widget-text-scale, 1))',
+          }}
         >
           {t('widgets.scoreboard.noChanges')}
         </div>
@@ -48,7 +52,8 @@ export const ScoreboardHistoryPanel: React.FC<{
                 style={{
                   gap: 'min(10px, 2.5cqmin)',
                   padding: 'min(6px, 1.5cqmin) 0',
-                  fontSize: 'max(11px, min(14px, 3.5cqmin))',
+                  fontSize:
+                    'calc(max(11px, min(14px, 3.5cqmin)) * var(--widget-text-scale, 1))',
                 }}
               >
                 <span className="flex items-center font-bold shrink-0 max-w-[45%] wrap-break-word">

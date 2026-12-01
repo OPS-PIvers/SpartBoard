@@ -4,6 +4,7 @@ import type {
   WritingTurnedInBy,
 } from '@/utils/writingResponseState';
 import type { FocusSite } from '@/utils/focus/contract';
+import type { StudentVersionServed } from '@/utils/supportStaff/contract';
 import type { ImportAttribution } from '@/utils/import/contract';
 import type { TourConditionRef, TourDoneFact } from '@/config/tourConditions';
 
@@ -2088,7 +2089,7 @@ export interface ChecklistConfig {
   firstNames?: string;
   lastNames?: string;
   completedNames?: string[]; // Tracks IDs or Names checked in roster mode
-  /** This widget's own class (per-widget-class flag). */
+  /** This widget's own class. */
   rosterId?: string;
   /** Pool: the saved class group to draw from. Unset or null = whole class. */
   rosterPoolGroupId?: string | null;
@@ -2241,6 +2242,9 @@ export interface RandomGroup {
   studentIds?: string[];
 }
 
+export type RandomNameFormat =
+  'first-last' | 'last-first' | 'first-initial' | 'last-initial' | 'first';
+
 export interface RandomConfig {
   firstNames: string;
   lastNames: string;
@@ -2310,6 +2314,8 @@ export interface RandomConfig {
   fontColor?: string;
   /** Groups mode: prefer groupings that split up recent partners. */
   avoidRecentPartners?: boolean;
+  /** How student names show on the front; unset is First Last. */
+  nameFormat?: RandomNameFormat;
   /** Groups mode: the last few rounds per class, newest last; names, so Drive-only PII. */
   recentGroupings?: { scope: string; groups: { names: string[] }[] }[];
 }
@@ -3198,7 +3204,6 @@ export interface BloomsTaxonomyConfig {
   enabledCategories?: BloomsCategoryKey[];
   cardColor?: string;
   cardOpacity?: number;
-  aiTopic?: string;
   themeColor?: string;
 }
 
@@ -3768,7 +3773,7 @@ export interface LunchCountConfig {
   recipient?: string;
   syncError?: string | null; // To display E-SYNC-404 etc.
   rosterMode?: 'class' | 'custom';
-  /** This widget's own class (per-widget-class flag). */
+  /** This widget's own class. */
   rosterId?: string;
   /** Pool: the saved class group to draw from. Unset or null = whole class. */
   rosterPoolGroupId?: string | null;
@@ -4376,7 +4381,7 @@ export interface SeatingChartConfig {
   gridSize: number;
   rosterMode?: 'class' | 'custom';
   names?: string; // Line separated names for custom roster
-  /** This widget's own class (per-widget-class flag). */
+  /** This widget's own class. */
   rosterId?: string;
   /** Pool: the saved class group to draw from. Unset or null = whole class. */
   rosterPoolGroupId?: string | null;
@@ -5412,6 +5417,8 @@ export interface BaseSessionOptions {
   blockPrint?: boolean;
   /** Focus level (Chrome extension plan F2); 'lock' asks for fullscreen on the student page. */
   focusLevel?: FocusLevel;
+  /** Stamped only with the require-school-profile flag; with Focus mode on the student page opens only in a school Chrome profile. */
+  requireSchoolProfile?: boolean;
   showResultToStudent?: boolean;
   showCorrectAnswerToStudent?: boolean;
   showCorrectOnBoard?: boolean;
@@ -5815,6 +5822,8 @@ export interface QuizSession
   /** FK back to /users/{teacherUid}/quiz_assignments/{assignmentId}. 1:1 with session. */
   assignmentId: string;
   quizId: string;
+  /** Set by functions when a student has a Student version of this quiz; students then ask for theirs. */
+  hasStudentVersions?: boolean;
   quizTitle: string;
   teacherUid: string;
   /** PLC that pools this session's results (docs/plans/shipped/PLC_ASSESSMENT_DATA.md §3.1). */
@@ -5923,6 +5932,8 @@ export interface QuizSession
   blockPrint?: boolean;
   /** Mirrors `BaseSessionOptions.focusLevel`. */
   focusLevel?: FocusLevel;
+  /** Stamped only with the require-school-profile flag. */
+  requireSchoolProfile?: boolean;
   /** Stamped only with the quiz-stimulus-quotes flag; absent = no quote button. */
   allowStimulusQuotes?: boolean;
   /** Stamped only with the quiz-cross-out flag; absent = no cross-out buttons. */
@@ -6786,6 +6797,10 @@ export interface QuizResponse extends StaffResponseFields {
    * auto-submit.
    */
   handRaisedAt?: import('firebase/firestore').Timestamp | null;
+  /** Student-written: the page is covered because it isn't in a school Chrome profile. */
+  profileBlocked?: boolean | null;
+  /** Teacher-written: this student may work outside a school Chrome profile. */
+  allowAnyBrowser?: boolean;
   /**
    * Correct-answer text written by a class-wide publish at the
    * `score-responses-and-answers` level. Teacher-written only; the student app
@@ -7708,6 +7723,8 @@ export interface StudentOverride {
   readAloud?: boolean; // quiz only; signed-in students, needs 'quiz-read-aloud'
   /** Block (true) or allow (false) copy, paste and print for this student; absent = the session's rule. */
   blockCopyPaste?: boolean;
+  /** Opens Focus mode work outside a school Chrome profile; needs 'require-school-profile'. */
+  skipSchoolProfile?: boolean;
   /** Writing only (D22): leaves the right-click spelling menu on. */
   spellingHelp?: boolean;
   /** Quiz and Writing: the student may dictate written answers; needs 'speech-to-text'. */
@@ -7722,6 +7739,8 @@ export interface StudentOverride {
   supports?: QuizSupport[];
   /** Quiz only: takes a printed copy, so never Missing before the scan (`paper-printed-versions`). */
   onPaper?: boolean;
+  /** Student app only, never stored: this student's Student versions from `getMyStudentVersionsV1`. */
+  studentVersions?: StudentVersionServed;
 }
 
 /** A word bank, a link or a Drive file the teacher gives a student during a quiz. */
@@ -8512,7 +8531,7 @@ export interface VideoActivitySessionOptions extends BaseSessionOptions {
   dueAtHasTime?: boolean;
   /** Stamped by assigns that carry their own rules; only then does the player honor shuffle, right/wrong and reveal answer. */
   answerRulesSet?: boolean;
-  /** Stamped with the va-student-tab-rules flag: each student's tab accommodations apply. */
+  /** Each student's tab accommodations apply; sessions made before this shipped lack it. */
   studentTabRules?: boolean;
 }
 
@@ -10302,7 +10321,7 @@ export interface StationsConfig {
   assignments: Record<string, string | null>;
   rosterMode?: 'class' | 'custom';
   customRoster?: string[];
-  /** This widget's own class (per-widget-class flag). */
+  /** This widget's own class. */
   rosterId?: string;
   /** Pool: the saved class group to draw from. Unset or null = whole class. */
   rosterPoolGroupId?: string | null;
@@ -10550,6 +10569,7 @@ export type FlashcardCheckSessionOptions = Pick<
   | 'focusLevel'
   | 'blockCopyPaste'
   | 'blockPrint'
+  | 'requireSchoolProfile'
   | 'showScoreOnSubmit'
   | 'showResultToStudent'
   | 'showCorrectAnswerToStudent'
@@ -10604,6 +10624,8 @@ export interface FlashcardSession
   title: string;
   kind: FlashcardAssignmentKind;
   checkMode?: FlashcardMode;
+  /** Set when a card fix still needs its server re-grade; cleared once it runs. */
+  rescorePending?: string | boolean;
   lockedSettings?: FlashcardModeSettings;
   /** Teacher-stamped Speak settings (F21); absent means Speak is hidden. */
   speak?: FlashcardSpeakStudentSettings & { locked: boolean };
@@ -11102,6 +11124,8 @@ export interface WritingAssignmentSession
   tabAwayLimitSeconds?: number;
   blockPrint?: boolean;
   focusLevel?: FocusLevel;
+  /** Stamped only with the require-school-profile flag. */
+  requireSchoolProfile?: boolean;
   /** D5: read aloud of the prompt and sources for every student (F wires it). */
   readAloudAll?: boolean;
   /** BCP-47 language of the prompt, for read aloud; absent = 'en-US'. */
@@ -12125,20 +12149,20 @@ export type GlobalFeature =
   | 'paper-answer-sheets'
   /** Saved class groups inside board widgets; AND-ed with the district switch. */
   | 'roster-groups'
-  | 'per-widget-class'
   /** Importing a quiz from a test document; AND-ed with the district switch. */
   | 'quiz-document-import'
   /** The AI reader for that import; AND-ed with `quiz-document-import` and `gemini-functions`. */
   | 'quiz-document-ai-reader'
   /** Splits a typed PDF with version headings without AI. */
   | 'quiz-import-versions-plain'
+  /** Group Maker default group colors, animal names and the Display name setting. */
+  | 'group-maker-looks'
   /** Live tours on other websites, played by the Chrome extension (docs/plans/CHROME_EXTENSION.md T12). */
   | 'web-tours'
   | 'freshservice-sync'
+  | 'live-tour-freshservice'
   /** Tab-away clock, auto-submit when away too long, and the teacher's exit log. */
   | 'tab-away-timer'
-  /** Video Activity honors each student's tab-warning and away-limit accommodations. */
-  | 'va-student-tab-rules'
   /** Clock widget analog and combined faces. */
   | 'clock-analog-face'
   /** Students add selected passage or PDF text to a written answer as a tracked quote. */
@@ -12148,17 +12172,10 @@ export type GlobalFeature =
   /** Desmos calculator stimulus on quiz questions. */
   | 'quiz-calculator-stimulus'
   | 'quiz-word-bank'
-  /** A question's modified version can show different stimuli. */
-  | 'quiz-modified-stimuli'
   /** Live tour editing v2: pick and pause clear the stage, checkpoints, sandboxed replays, tour materials. */
   | 'live-tour-editing-v2'
   /** Handwritten free-response boxes on paper answer sheets, transcribed for grading. */
   | 'paper-handwritten-responses'
-  /** Written answers that run over two to four whole pages. */
-  | 'paper-multi-page-answers'
-  /** A live preview of one student's printed packet in the paper print dialogs. */
-  | 'paper-print-preview'
-  | 'paper-student-copy'
   /** Device quiz whose written questions students answer on a printed sheet that is scanned back in. */
   | 'paper-written-hybrid'
   | 'paper-reword-sync'
@@ -12176,11 +12193,6 @@ export type GlobalFeature =
   | 'rubric-print'
   /** Claude connector: teachers connect Claude to their library (docs/plans/shipped/CLAUDE_CONNECTOR.md). */
   | 'claude-connector'
-  /** Guided Learning tools inside the Claude connector; building and Help Center sets stay admin-only. */
-  | 'claude-connector-guided-learning'
-  | 'claude-picture-uploads'
-  /** Claude connector: preview cards for flashcard sets and later item types. */
-  | 'claude-preview-cards'
   /** Teacher-paced (live) Video Activity sessions, chosen at assign time (docs/plans/shipped/VA_TEACHER_PACED.md). */
   | 'video-activity-live'
   /** Quiz Student view: teachers take a quiz as students see it, with focus-mode toggles; nothing is saved. */
@@ -12207,7 +12219,6 @@ export type GlobalFeature =
   | 'routine-guide'
   /** Class groups with a weekly schedule that pop a reminder on the open board. */
   | 'group-reminders'
-  | 'classlink-clean-names'
   /** Group reminders: the Symbol step of the class group editor. */
   | 'group-symbols'
   /** Group reminders: the Schedule step and the reminders it pops on the board. */
@@ -12227,7 +12238,6 @@ export type GlobalFeature =
   | 'mini-app-ai'
   | 'drawing-ai'
   | 'webcam-ai'
-  | 'blooms-ai'
   | 'flashcards-ai'
   | 'dashboard-layout'
   | 'instructional-routine'
@@ -12244,16 +12254,8 @@ export type GlobalFeature =
   | 'help-center-ai'
   /** Video Activity share links offer Synced or Make a copy, like quiz assignment links. */
   | 'video-activity-share-sync'
-  /** Flashcards and Rubrics shared with a group can push the teacher's edits to the shared copy. */
-  | 'plc-update-shared-copy'
-  /** Every Classroom and Schoology grade push sends the gradebook final score, built on the server (AB-389). */
-  | 'lms-push-final-scores'
-  /** Class Close, End and sub End turn open work in from the server, with no teacher tab open (AB-388). */
-  | 'server-turn-in'
   /** Embed: a Reload button on the floating toolbar that reloads just the embedded page. */
   | 'embed-reload'
-  /** One shared image picker everywhere an image is added: upload, paste, drop, Google Drive or an image link. */
-  | 'unified-image-picker'
   /** Annotation Select tool lets clicks that miss ink reach the widgets beneath (docs/plans/shipped/ANNOTATION_OVERLAY_PR3.md). */
   | 'annotation-click-through'
   /** Mini App results: helper, server grading, attempts and results table (docs/plans/shipped/MINI_APP_RESULTS.md). */
@@ -12281,6 +12283,8 @@ export type GlobalFeature =
   | 'input-signals'
   /** Shows a sign on quiz attempts that ran outside a school-managed Chrome profile; needs the extension pushed to students. */
   | 'managed-profile-check'
+  /** Focus mode assignments open only in a school-account Chrome profile with the SpartBoard extension. */
+  | 'require-school-profile'
   /** Assign to Staff: district Google sign-in links with named results (any assignment type). */
   | 'staff-audience'
   /** District library: admin-published quizzes and banks teachers add as linked copies (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M26-M31). */
@@ -12309,8 +12313,6 @@ export type GlobalFeature =
   | 'video-import-ai'
   /** Library and Assigned tabs with a status per class (docs/plans/ASSIGNED_TAB.md D19). */
   | 'assigned-tab'
-  /** Assignment rows name the students a picked-only run went to. */
-  | 'picked-student-names'
   /** Writing peer review: teachers pair students to read, comment on or suggest edits to each other's writing. */
   | 'writing-peer-review'
   /** The sidebar Assignments hub; on for everyone until an admin narrows it. */
@@ -12324,20 +12326,8 @@ export type GlobalFeature =
   | 'student-live-tours'
   /** Support staff attached to chosen students, and their Caseload page (docs/plans/SUPPORT_STAFF.md). */
   | 'support-staff'
-  | 'assign-open-check'
-  | 'modification-fewer-questions'
   /** Quiz editor: a section can keep its questions in order when the assignment shuffles. */
   | 'quiz-section-order'
-  /** Quiz monitor "Set a time": one student's own window past a paused class. */
-  | 'student-set-time'
-  /** Per-student Opens and Closes hold in every student app, and a later close for one student no longer keeps the class open. */
-  | 'student-windows'
-  | 'library-duplicate-more'
-  | 'activity-wall-library-face'
-  /** Share with a sub: the teacher picks the days the share opens, and it ends up to 48 hours after. */
-  | 'sub-share-dates'
-  /** Tabs on a build older than a must-reload release's minimum build reload at a safe moment. */
-  | 'force-reload-stale'
   /** Quiz Assign: a whole-class Read aloud switch; also needs `quiz-read-aloud`. */
   | 'class-read-aloud';
 
@@ -12440,6 +12430,8 @@ export interface GlobalFeaturePermission {
   config?: Record<string, unknown>;
   /** Set by the Graduate button: a `keep` preview now sits with its widget or on the Features tab. */
   graduated?: boolean;
+  /** Teachers may add or remove themselves on the Beta list (setPreviewOptInV1). */
+  userOptIn?: boolean;
 }
 
 /**

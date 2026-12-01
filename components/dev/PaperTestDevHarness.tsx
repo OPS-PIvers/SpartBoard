@@ -27,6 +27,11 @@ import { resolveQuizAssignment } from '@/utils/questionBanks';
 import { PaperReprintModal } from '@/components/widgets/QuizWidget/components/PaperReprintModal';
 import { PaperGroupReprintModal } from '@/components/widgets/QuizWidget/components/PaperGroupReprintModal';
 import { SCORE_QUIZ, scoreHarnessBatch } from './paperScoreHarnessData';
+import {
+  RUBRIC_QUIZ,
+  rubricHarnessBatch,
+  rubricHarnessScan,
+} from './paperRubricHarnessData';
 import type {
   ClassRoster,
   PaperBatch,
@@ -36,6 +41,7 @@ import type {
   QuizMetadata,
   QuizResponse,
   QuizSession,
+  Rubric,
   QuizStimulus,
 } from '@/types';
 
@@ -461,15 +467,23 @@ const PREVIEW_QUIZ: QuizData = {
 };
 
 // ?drive=0 shows the no-Drive hint; ?uploads=fail makes every upload fail.
-// `scores` swaps in a page-map batch with score bubbles.
-const PaperImport: React.FC<{ scores?: boolean }> = ({ scores = false }) => {
+// `scores` swaps in a page-map batch with score bubbles; `rubrics` one ending in a rubric page, read from any file picked.
+const PaperImport: React.FC<{ scores?: boolean; rubrics?: boolean }> = ({
+  scores = false,
+  rubrics = false,
+}) => {
   const { canAccessFeature } = useAuth();
   const params = new URLSearchParams(window.location.search);
   const failUploads = params.get('uploads') === 'fail';
-  const batch = scores ? scoreHarnessBatch(ROSTERS) : BATCH;
+  const batch = rubrics
+    ? rubricHarnessBatch(ROSTERS)
+    : scores
+      ? scoreHarnessBatch(ROSTERS)
+      : BATCH;
   return (
     <PaperImportModal
-      quiz={scores ? SCORE_QUIZ : QUIZ}
+      {...(rubrics ? { rasterize: rubricHarnessScan(batch) } : {})}
+      quiz={rubrics ? RUBRIC_QUIZ : scores ? SCORE_QUIZ : QUIZ}
       uid="mock-user-id"
       batches={[batch]}
       rosters={ROSTERS}
@@ -628,8 +642,114 @@ const PRINT_SCORE_QUIZ: QuizData = {
   ],
 };
 
+const LEVEL_LABELS = [
+  'Below Proficiency',
+  'Approaching Proficiency',
+  'Meets Proficiency',
+  'Exceeds Proficiency',
+];
+const rubricRow = (
+  id: string,
+  name: string,
+  description: string | undefined,
+  points: number[],
+  texts: string[]
+) => ({
+  id,
+  name,
+  ...(description ? { description } : {}),
+  levels: points.map((p, i) => ({
+    id: `${id}${i}`,
+    label: LEVEL_LABELS[i],
+    points: p,
+    ...(texts[i] ? { description: texts[i] } : {}),
+  })),
+});
+const DREAM_HOME_RUBRIC: Rubric = {
+  id: 'dream-home',
+  title: 'Dream home presentation',
+  createdAt: 0,
+  updatedAt: 0,
+  criteria: [
+    rubricRow(
+      'design',
+      'Physical Design of Dream Home',
+      'Student has spent much time and effort in producing a fantastic home design. Design looks finished and polished, is of high quality, and is easy to read.',
+      [0, 2, 3, 4],
+      [
+        '',
+        'Student has not spent any time or effort producing the home design; it is last minute. Design is difficult to read.',
+        'Student has spent some time and effort producing a home design. Design is lacking details or quality, or may not be easy to read.',
+        'Student has spent much time and effort producing a fantastic home design. Design looks finished and polished, is of high quality, and is easy to read.',
+      ]
+    ),
+    rubricRow(
+      'vocab',
+      'Vocabulary and Grammar Requirements',
+      'At least 6 rooms are included and labeled, with at least 2 items labeled per room. German contains minimal errors.',
+      [0, 5, 8, 10],
+      [
+        '',
+        '2 or fewer rooms are included or labeled. Rooms do not have 2 items included and labeled. German contains many errors.',
+        '3 to 5 rooms are included and labeled, or rooms have fewer than 2 items included and labeled. German contains some errors.',
+        'At least 6 rooms are included and labeled, with at least 2 items per room. German contains minimal errors.',
+      ]
+    ),
+    rubricRow(
+      'oral',
+      'Oral Tour of the Home (pronunciation, fluency and pacing)',
+      undefined,
+      [0, 3, 5, 6],
+      [
+        '',
+        'Frequent pauses; pronunciation often gets in the way.',
+        'Some pauses; mostly clear pronunciation.',
+        'Smooth and clear throughout.',
+      ]
+    ),
+    rubricRow('prep', 'Use of Prepositions', undefined, [0, 2, 4, 5], []),
+  ],
+};
+
+// A rubric-graded written answer, for rubric pages (needs paper-rubric-pages).
+const PRINT_RUBRIC_QUIZ: QuizData = {
+  ...PREVIEW_QUIZ,
+  title: 'Dream home presentation',
+  stimuli: [],
+  questions: [
+    ...PREVIEW_QUIZ.questions.slice(0, 2),
+    {
+      id: 'r1',
+      timeLimit: 0,
+      text: 'Describe your dream home in German. Label each room.',
+      type: 'free-response',
+      correctAnswer: '',
+      incorrectAnswers: [],
+      points: 25,
+      paperBoxSize: 'L',
+      rubricId: 'dream-home',
+      rubricSnapshot: DREAM_HOME_RUBRIC,
+    },
+  ],
+};
+
 const VIEWS = {
-  // Needs the paper-print-preview and paper-score-bubbles flags (admins have them).
+  // Needs the paper-rubric-pages flag (admins have it).
+  rubric: () => (
+    <PaperPrintModal
+      quiz={PRINT_RUBRIC_QUIZ}
+      rosters={ROSTERS}
+      assign={{
+        plcs: [],
+        initialSharing: { plcMode: false, plcId: '' },
+        onCreateAssignment: () => Promise.resolve(),
+      }}
+      onSaveBatch={() => Promise.resolve()}
+      onClose={noop}
+      onError={noop}
+    />
+  ),
+  // Needs the paper-score-bubbles flag (admins have it).
   score: () => (
     <PaperPrintModal
       quiz={PRINT_SCORE_QUIZ}
@@ -644,7 +764,6 @@ const VIEWS = {
       onError={noop}
     />
   ),
-  // Needs the paper-print-preview flag (admins have it).
   groups: () => (
     <PaperPrintModal
       quiz={GROUPS_QUIZ}
@@ -831,7 +950,6 @@ const VIEWS = {
       />
     );
   },
-  // Needs the paper-print-preview flag (admins have it).
   preview: () => (
     <PaperPrintModal
       quiz={PREVIEW_QUIZ}
@@ -846,7 +964,6 @@ const VIEWS = {
       onError={noop}
     />
   ),
-  // Needs the paper-print-preview flag (admins have it).
   bank: () => (
     <PaperPrintModal
       quiz={BANK_QUIZ}
@@ -925,6 +1042,7 @@ const VIEWS = {
   ),
   import: () => <PaperImport />,
   'import-scores': () => <PaperImport scores />,
+  'import-rubrics': () => <PaperImport rubrics />,
   completed: () => <Manager tab="archive" assignments={COMPLETED} />,
   reprint: () => (
     <PaperReprintModal

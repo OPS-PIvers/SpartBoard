@@ -1188,12 +1188,13 @@ export const LiveTourRunner: React.FC = () => {
           (req.draft
             ? await loadBuildingSet(req.setId)
             : await loadRunnableTour(req.setId));
-        // Widgets that need students get a class: the first one, or a made-up one on an empty backend.
-        if (test && !d.activeRosterId) {
-          d.setActiveRoster(
-            d.rosters.find((r) => r.students.length > 0)?.id ??
-              (await d.addRoster(SAMPLE_CLASS_NAME, sampleStudents()))
-          );
+        // Widgets that need students start on the board's class: the first one, or a made-up one.
+        if (test && !d.activeDashboard?.defaultRosterId) {
+          d.updateDashboard({
+            defaultRosterId:
+              d.rosters.find((r) => r.students.length > 0)?.id ??
+              (await d.addRoster(SAMPLE_CLASS_NAME, sampleStudents())),
+          });
         }
         // Steps that can't apply to this teacher drop out; a test run plays them all.
         const steps = set

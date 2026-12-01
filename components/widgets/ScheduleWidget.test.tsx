@@ -575,7 +575,9 @@ describe('ScheduleWidget', () => {
       const { container: containerTrue } = render(
         <ScheduleWidget widget={widgetTrue} />
       );
-      const rowsTrue = containerTrue.querySelectorAll('[style*="calc"]');
+      const rowsTrue = containerTrue.querySelectorAll(
+        '[style*="height: calc"]'
+      );
       expect(rowsTrue.length).toBe(0);
 
       cleanup();
@@ -584,7 +586,9 @@ describe('ScheduleWidget', () => {
       const { container: containerFalse } = render(
         <ScheduleWidget widget={widgetFalse} />
       );
-      const rowsFalse = containerFalse.querySelectorAll('[style*="calc"]');
+      const rowsFalse = containerFalse.querySelectorAll(
+        '[style*="height: calc"]'
+      );
       expect(rowsFalse.length).toBe(0);
     });
 
@@ -695,7 +699,7 @@ describe('ScheduleWidget', () => {
     it('does not use calc() row height (always flex)', () => {
       const widget = createWidget({});
       const { container } = render(<ScheduleWidget widget={widget} />);
-      const rows = container.querySelectorAll('[style*="calc"]');
+      const rows = container.querySelectorAll('[style*="height: calc"]');
       // Flex rows use auto height — no calc()
       expect(rows.length).toBe(0);
     });

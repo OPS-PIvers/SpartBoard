@@ -102,7 +102,9 @@ export const TextResponses: React.FC<TextResponsesProps> = ({
       {empty ? (
         <p
           className="flex-1 flex items-center justify-center font-bold text-slate-400"
-          style={{ fontSize: 'min(14px, 4.5cqmin)' }}
+          style={{
+            fontSize: 'calc(min(14px, 4.5cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           No responses yet
         </p>
@@ -117,7 +119,7 @@ export const TextResponses: React.FC<TextResponsesProps> = ({
               title={`${word} (${count})`}
               className={`inline-flex items-center font-black leading-none ${wordClass(word)}`}
               style={{
-                fontSize: `clamp(11px, ${(4 + weight * 10).toFixed(2)}cqmin, 72px)`,
+                fontSize: `calc(clamp(11px, ${(4 + weight * 10).toFixed(2)}cqmin, 72px) * var(--widget-text-scale, 1))`,
               }}
             >
               {word}
@@ -147,7 +149,8 @@ export const TextResponses: React.FC<TextResponsesProps> = ({
               style={{
                 gap: 'min(8px, 2cqmin)',
                 padding: 'min(8px, 2cqmin) 0',
-                fontSize: 'min(16px, 5cqmin)',
+                fontSize:
+                  'calc(min(16px, 5cqmin) * var(--widget-text-scale, 1))',
               }}
             >
               <span className="min-w-0">{r.text}</span>
@@ -171,7 +174,10 @@ export const TextResponses: React.FC<TextResponsesProps> = ({
           type="button"
           onClick={onShowHidden}
           className="relative touch-target-expand self-center flex items-center font-bold text-slate-500 hover:text-brand-blue-primary transition-colors"
-          style={{ gap: 'min(6px, 1.5cqmin)', fontSize: 'min(12px, 4cqmin)' }}
+          style={{
+            gap: 'min(6px, 1.5cqmin)',
+            fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           <Eye style={iconStyle} />
           Show {hiddenCount} hidden

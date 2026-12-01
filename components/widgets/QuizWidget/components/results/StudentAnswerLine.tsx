@@ -26,8 +26,12 @@ import type { AnswerPicture } from '@/utils/quizAnswerImages';
 const NO_PICTURES: ReadonlyMap<string, AnswerPicture> = new Map();
 const PICTURE_SIZE = 'min(40px, 10cqmin)';
 
-const SMALL_TEXT = { fontSize: 'min(11px, 3.8cqmin)' } as const;
-const BODY_TEXT = { fontSize: 'min(12px, 4cqmin)' } as const;
+const SMALL_TEXT = {
+  fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+} as const;
+const BODY_TEXT = {
+  fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
+} as const;
 const SMALL_ICON = {
   width: 'min(12px, 3.8cqmin)',
   height: 'min(12px, 3.8cqmin)',

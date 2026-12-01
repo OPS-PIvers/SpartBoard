@@ -6,6 +6,7 @@ import type {
   PaperRowGroup,
   QuizData,
   QuizResponse,
+  Rubric,
 } from '@/types';
 import { normalizeAnswer } from '@/hooks/useQuizSession';
 import { selectRepresentativeAnswers } from './answerTakeOrdering';
@@ -17,6 +18,11 @@ import {
 } from './paperSheetLayout';
 import { groupRowBubbles, printedChoiceOrder } from './paperImportPlan';
 import { mcItemsOf } from './paperPageMap';
+import {
+  rubricItemsOf,
+  rubricOfQuestion,
+  rubricsJobField,
+} from './paperRubricPage';
 import { analyzePaperQuiz, matchingPairs } from './paperSheetPlan';
 import { pageMapsForSeat } from './paperSheetVersions';
 import type {
@@ -52,6 +58,10 @@ export interface SheetReprint {
   correctSets?: Record<number, number[]>;
   /** Matching, ordering and choose all text, for a question-text sheet. */
   groupTexts?: Record<string, PaperGroupText>;
+  /** Rubric per question id, for the words on rubric pages. */
+  rubrics?: Record<string, Rubric>;
+  /** Graded level per category, by question id, filled on rubric pages. */
+  rubricLevels?: Record<string, Record<string, string>>;
 }
 
 /** Bubble index of an option's text on this batch's sheet: its place in the printed order, or a bare letter for a stub. */
@@ -75,6 +85,25 @@ function bubbleFor(
   // A stub answer imported before the quiz was filled in is still a bare letter.
   const letter = CHOICE_LETTERS.indexOf(text.trim().toUpperCase());
   return letter < 0 ? null : letter;
+}
+
+/** Each rubric page's graded levels, from the response's rubric scores. */
+function rubricLevelsField(
+  pageMaps: readonly PaperPageMap[],
+  response: QuizResponse
+): { rubricLevels?: Record<string, Record<string, string>> } {
+  const ids = new Set(
+    pageMaps.flatMap((m) => rubricItemsOf(m).map((i) => i.questionId))
+  );
+  const levels: Record<string, Record<string, string>> = {};
+  for (const id of ids) {
+    const scores = response.grading?.[id]?.rubricScores;
+    if (scores?.length)
+      levels[id] = Object.fromEntries(
+        scores.map((s) => [s.criterionId, s.levelId])
+      );
+  }
+  return Object.keys(levels).length ? { rubricLevels: levels } : {};
 }
 
 function writtenTextsOf(
@@ -207,7 +236,14 @@ export function planSheetReprint(
           pageCountForQuestions(rows.length, columnsPerPage)
         ),
     ...(pageMaps
-      ? { pageMaps, writtenTexts: writtenTextsOf(pageMaps, questions) }
+      ? {
+          pageMaps,
+          writtenTexts: writtenTextsOf(pageMaps, questions),
+          ...rubricsJobField(pageMaps, (id) =>
+            rubricOfQuestion(questions.get(id))
+          ),
+          ...rubricLevelsField(pageMaps, response),
+        }
       : {}),
     ...(printedPages ? { printedPages } : {}),
     filled,
@@ -277,5 +313,6 @@ export function sheetFillFor(
       : {}),
     ...(options.score ? { score: options.score } : {}),
     ...(options.written ? { written: options.written } : {}),
+    ...(reprint.rubricLevels ? { rubricLevels: reprint.rubricLevels } : {}),
   };
 }

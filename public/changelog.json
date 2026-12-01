@@ -1,6 +1,32 @@
 {
   "entries": [
     {
+      "version": "2026.11.30.1",
+      "date": "2026-11-30",
+      "title": "Paste images into stimuli and a clearer Weather widget",
+      "overview": [
+        {
+          "type": "improvement",
+          "subtitle": "Quiz",
+          "items": [
+            {
+              "text": "Paste an image into the stimuli picker to add it to a question. Rename a stimulus at the top of the picker's preview."
+            }
+          ]
+        },
+        {
+          "type": "improvement",
+          "subtitle": "Weather",
+          "items": [
+            {
+              "text": "Weather details show one reading per tile. Every reading is the same size and easy to see from the back of the room."
+            }
+          ]
+        }
+      ],
+      "details": []
+    },
+    {
       "version": "2026.11.25.1",
       "date": "2026-11-25",
       "title": "Folders for boards and results in Google Sheets",
@@ -3028,6 +3054,65 @@
     }
   ],
   "widgetNotes": [
+    {
+      "id": "quiz-paper-kept-pages-2026-12-01",
+      "widget": "quiz",
+      "date": "2026-12-01",
+      "feature": "paper-answer-sheets",
+      "text": "Import responses can keep a copy of each student's scanned pages. Printed results then show your marks on each student's own page."
+    },
+    {
+      "id": "quiz-paper-pages-student-view-2026-12-01",
+      "widget": "quiz",
+      "date": "2026-12-01",
+      "feature": "paper-handwritten-responses",
+      "text": "Students see their own scanned pages with their results when you return written answers as handwriting."
+    },
+    {
+      "id": "quiz-paper-print-preview-2026-12-01",
+      "widget": "quiz",
+      "date": "2026-12-01",
+      "feature": "paper-answer-sheets",
+      "text": "Assign on paper and Print response sheets show each printed page beside your choices."
+    },
+    {
+      "id": "quiz-paper-multi-page-answers-2026-12-01",
+      "widget": "quiz",
+      "date": "2026-12-01",
+      "feature": "paper-handwritten-responses",
+      "text": "A written answer on a response sheet can take up to four pages. Select Pages as the box size."
+    },
+    {
+      "id": "quiz-paper-student-copy-2026-12-01",
+      "widget": "quiz",
+      "date": "2026-12-01",
+      "feature": "paper-answer-sheets",
+      "text": "Print a paper copy of a live quiz for one student. Select Print paper copy in the student's row menu in the monitor."
+    },
+    {
+      "id": "quiz-modification-fewer-questions-2026-12-01",
+      "widget": "quiz",
+      "date": "2026-12-01",
+      "text": "A modification group can answer fewer questions. Scores count only those questions."
+    },
+    {
+      "id": "quiz-stimuli-paste-rename-2026-11-30",
+      "widget": "quiz",
+      "date": "2026-11-30",
+      "text": "Paste an image into the stimuli picker to add it to a question. Rename a stimulus at the top of the picker's preview."
+    },
+    {
+      "id": "review-stimuli-paste-rename-2026-11-30",
+      "widget": "review",
+      "date": "2026-11-30",
+      "text": "Paste an image into the stimuli picker to add it to a question. Rename a stimulus at the top of the picker's preview."
+    },
+    {
+      "id": "weather-details-tiles-2026-11-30",
+      "widget": "weather",
+      "date": "2026-11-30",
+      "text": "Weather details show one reading per tile. Every reading is the same size and easy to see from the back of the room."
+    },
     {
       "id": "writing-results-sheet-2026-11-25",
       "widget": "writing",

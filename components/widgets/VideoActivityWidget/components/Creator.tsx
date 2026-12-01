@@ -268,7 +268,9 @@ export const Creator: React.FC<CreatorProps> = ({
         </button>
         <span
           className="font-black text-brand-blue-dark uppercase tracking-tight"
-          style={{ fontSize: 'min(14px, 4.5cqmin)' }}
+          style={{
+            fontSize: 'calc(min(14px, 4.5cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           {step === 'info' ? 'New Video Activity' : 'Question Source'}
         </span>
@@ -286,7 +288,10 @@ export const Creator: React.FC<CreatorProps> = ({
                   <label
                     htmlFor={activityTitleFieldId}
                     className="block font-bold text-slate-400 uppercase tracking-widest mb-1.5 ml-1"
-                    style={{ fontSize: 'min(10px, 3.5cqmin)' }}
+                    style={{
+                      fontSize:
+                        'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+                    }}
                   >
                     Activity Title
                   </label>
@@ -298,14 +303,20 @@ export const Creator: React.FC<CreatorProps> = ({
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="e.g. Introduction to Photosynthesis"
                     className="w-full px-4 py-3 bg-white border-2 border-slate-200 rounded-2xl text-slate-800 font-medium focus:outline-hidden focus:border-brand-blue-primary transition-all shadow-xs"
-                    style={{ fontSize: 'min(14px, 4cqmin)' }}
+                    style={{
+                      fontSize:
+                        'calc(min(14px, 4cqmin) * var(--widget-text-scale, 1))',
+                    }}
                   />
                 </div>
 
                 <div>
                   <label
                     className="block font-bold text-slate-400 uppercase tracking-widest mb-1.5 ml-1"
-                    style={{ fontSize: 'min(10px, 3.5cqmin)' }}
+                    style={{
+                      fontSize:
+                        'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+                    }}
                   >
                     YouTube Video
                   </label>
@@ -356,7 +367,8 @@ export const Creator: React.FC<CreatorProps> = ({
                           }
                           style={{
                             padding: 'min(8px, 2cqmin) min(12px, 2.5cqmin)',
-                            fontSize: 'min(12px, 3.5cqmin)',
+                            fontSize:
+                              'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
                           }}
                         >
                           <Icon
@@ -387,7 +399,10 @@ export const Creator: React.FC<CreatorProps> = ({
                         onChange={(e) => setUrl(e.target.value)}
                         placeholder="https://www.youtube.com/watch?v=..."
                         className="w-full pl-12 pr-4 py-3 bg-white border-2 border-slate-200 rounded-2xl text-slate-800 font-medium focus:outline-hidden focus:border-brand-blue-primary transition-all shadow-xs"
-                        style={{ fontSize: 'min(13px, 3.5cqmin)' }}
+                        style={{
+                          fontSize:
+                            'calc(min(13px, 3.5cqmin) * var(--widget-text-scale, 1))',
+                        }}
                       />
                     </div>
                   )}
@@ -424,7 +439,10 @@ export const Creator: React.FC<CreatorProps> = ({
               {error && (
                 <div
                   className="flex items-start gap-2 p-3 bg-red-50 border border-red-100 rounded-xl text-red-600 font-medium"
-                  style={{ fontSize: 'min(12px, 3.5cqmin)' }}
+                  style={{
+                    fontSize:
+                      'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
+                  }}
                 >
                   <AlertCircle
                     className="shrink-0 mt-0.5"
@@ -441,7 +459,10 @@ export const Creator: React.FC<CreatorProps> = ({
                 {...tourAttr('video-activity.creator-next')}
                 onClick={handleNextFromInfo}
                 className="w-full py-4 bg-brand-blue-primary hover:bg-brand-blue-dark text-white font-black rounded-2xl shadow-lg shadow-brand-blue-primary/20 transition-all active:scale-[0.98] uppercase tracking-widest"
-                style={{ fontSize: 'min(14px, 4cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(14px, 4cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 Next Step
               </button>
@@ -480,7 +501,10 @@ export const Creator: React.FC<CreatorProps> = ({
                     </h4>
                     <p
                       className="text-slate-500 leading-relaxed"
-                      style={{ fontSize: 'min(12px, 3.5cqmin)' }}
+                      style={{
+                        fontSize:
+                          'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
+                      }}
                     >
                       Paste CSV data from a Google Sheet or Gemini Gem.
                     </p>
@@ -549,7 +573,10 @@ export const Creator: React.FC<CreatorProps> = ({
                       </h4>
                       <p
                         className="text-slate-500 leading-relaxed"
-                        style={{ fontSize: 'min(12px, 3.5cqmin)' }}
+                        style={{
+                          fontSize:
+                            'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
+                        }}
                       >
                         AI writes questions from the video.
                       </p>
@@ -566,7 +593,10 @@ export const Creator: React.FC<CreatorProps> = ({
                 <div className="space-y-2">
                   <div
                     className="flex justify-between items-center font-black text-slate-400 uppercase tracking-widest"
-                    style={{ fontSize: 'min(12px, 3.5cqmin)' }}
+                    style={{
+                      fontSize:
+                        'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
+                    }}
                   >
                     <span>Questions</span>
                     <span>{questionCount}</span>
@@ -586,7 +616,10 @@ export const Creator: React.FC<CreatorProps> = ({
               {error && (
                 <div
                   className="flex items-start gap-2 p-4 bg-red-50 border border-red-100 rounded-xl text-red-600 font-medium leading-relaxed"
-                  style={{ fontSize: 'min(12px, 3.5cqmin)' }}
+                  style={{
+                    fontSize:
+                      'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
+                  }}
                 >
                   <AlertCircle
                     className="shrink-0 mt-0.5"
@@ -604,7 +637,10 @@ export const Creator: React.FC<CreatorProps> = ({
                 onClick={handleAIGenerate}
                 disabled={isGenerating}
                 className="w-full py-3 bg-brand-blue-primary hover:bg-brand-blue-dark disabled:opacity-50 text-white font-bold rounded-xl shadow-xs transition-colors flex items-center justify-center gap-2"
-                style={{ fontSize: 'min(14px, 4cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(14px, 4cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 {isGenerating ? (
                   <>
@@ -671,7 +707,9 @@ const SearchTab: React.FC<SearchTabProps> = ({
           }}
           placeholder="e.g. photosynthesis crash course"
           className="w-full pl-9 pr-3 py-2.5 bg-white border-2 border-slate-200 rounded-xl text-slate-800 font-medium focus:outline-hidden focus:border-brand-blue-primary shadow-xs"
-          style={{ fontSize: 'min(13px, 3.5cqmin)' }}
+          style={{
+            fontSize: 'calc(min(13px, 3.5cqmin) * var(--widget-text-scale, 1))',
+          }}
         />
       </div>
       <button
@@ -680,7 +718,9 @@ const SearchTab: React.FC<SearchTabProps> = ({
         onClick={onSubmit}
         disabled={query.trim().length === 0 || searching}
         className="px-4 py-2.5 bg-brand-blue-primary text-white rounded-xl font-bold uppercase tracking-wider disabled:opacity-50 hover:bg-brand-blue-dark transition-colors shadow-xs"
-        style={{ fontSize: 'min(12px, 3.5cqmin)' }}
+        style={{
+          fontSize: 'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         {searching ? (
           <Loader2
@@ -696,7 +736,9 @@ const SearchTab: React.FC<SearchTabProps> = ({
     {error && (
       <div
         className="flex items-start gap-2 p-3 bg-amber-50 border border-amber-100 rounded-xl text-amber-700 font-medium"
-        style={{ fontSize: 'min(12px, 3.5cqmin)' }}
+        style={{
+          fontSize: 'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         <AlertCircle
           className="shrink-0 mt-0.5"
@@ -709,7 +751,9 @@ const SearchTab: React.FC<SearchTabProps> = ({
     {!error && hasSearched && !searching && results.length === 0 && (
       <p
         className="text-slate-500 text-center py-4"
-        style={{ fontSize: 'min(12px, 3.5cqmin)' }}
+        style={{
+          fontSize: 'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         No results. Try different keywords.
       </p>
@@ -744,20 +788,29 @@ const SearchTab: React.FC<SearchTabProps> = ({
               <div className="flex-1 min-w-0 py-1">
                 <p
                   className="font-bold text-slate-800 leading-snug line-clamp-2"
-                  style={{ fontSize: 'min(14px, 4.5cqmin)' }}
+                  style={{
+                    fontSize:
+                      'calc(min(14px, 4.5cqmin) * var(--widget-text-scale, 1))',
+                  }}
                 >
                   {r.title}
                 </p>
                 <p
                   className="text-slate-500 mt-1 truncate"
-                  style={{ fontSize: 'min(12px, 3.5cqmin)' }}
+                  style={{
+                    fontSize:
+                      'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
+                  }}
                 >
                   {r.channelTitle}
                 </p>
                 {r.durationSeconds > 0 && (
                   <p
                     className="text-slate-400 font-mono mt-1"
-                    style={{ fontSize: 'min(10px, 3.5cqmin)' }}
+                    style={{
+                      fontSize:
+                        'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+                    }}
                   >
                     {formatDuration(r.durationSeconds)}
                   </p>
@@ -814,7 +867,9 @@ const RecommendTab: React.FC<RecommendTabProps> = ({
         rows={3}
         placeholder="e.g. 6th grade lesson on photosynthesis — focus on chloroplasts and the role of sunlight"
         className="w-full px-3 py-2 bg-white border-2 border-slate-200 rounded-xl text-slate-800 font-medium focus:outline-hidden focus:border-brand-blue-primary shadow-xs resize-none"
-        style={{ fontSize: 'min(13px, 3.5cqmin)' }}
+        style={{
+          fontSize: 'calc(min(13px, 3.5cqmin) * var(--widget-text-scale, 1))',
+        }}
       />
       <button
         {...tourAttr('video-activity.creator-recommend-submit')}
@@ -822,7 +877,9 @@ const RecommendTab: React.FC<RecommendTabProps> = ({
         onClick={onSubmit}
         disabled={topic.trim().length === 0 || recommending}
         className="w-full py-2.5 bg-brand-blue-primary hover:bg-brand-blue-dark disabled:opacity-50 text-white rounded-xl font-bold uppercase tracking-wider transition-colors flex items-center justify-center gap-2 shadow-xs"
-        style={{ fontSize: 'min(12px, 3.5cqmin)' }}
+        style={{
+          fontSize: 'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         {recommending ? (
           <>
@@ -851,7 +908,9 @@ const RecommendTab: React.FC<RecommendTabProps> = ({
       {error && (
         <div
           className="flex items-start gap-2 p-3 bg-amber-50 border border-amber-100 rounded-xl text-amber-700 font-medium"
-          style={{ fontSize: 'min(12px, 3.5cqmin)' }}
+          style={{
+            fontSize: 'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           <AlertCircle
             className="shrink-0 mt-0.5"
@@ -879,13 +938,19 @@ const RecommendTab: React.FC<RecommendTabProps> = ({
             <div className="flex-1 min-w-0">
               <p
                 className="font-bold text-slate-800 leading-snug"
-                style={{ fontSize: 'min(14px, 4.5cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(14px, 4.5cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 {recommendation.title || 'Recommended video'}
               </p>
               <p
                 className="text-slate-500 mt-1 italic line-clamp-3"
-                style={{ fontSize: 'min(12px, 3.5cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 {recommendation.rationale}
               </p>
@@ -897,7 +962,10 @@ const RecommendTab: React.FC<RecommendTabProps> = ({
             onClick={onAccept}
             disabled={accepted}
             className="w-full mt-3 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-300 text-white rounded-lg font-bold uppercase tracking-wider transition-colors"
-            style={{ fontSize: 'min(12px, 3.5cqmin)' }}
+            style={{
+              fontSize:
+                'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             {accepted ? '✓ Selected' : 'Use this video'}
           </button>

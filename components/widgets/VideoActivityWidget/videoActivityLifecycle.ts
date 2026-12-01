@@ -7,7 +7,6 @@ import type { UseSetAssignmentTargetsResult } from '@/hooks/useSetAssignmentTarg
 import {
   clearedWindowRule,
   syncPointerWindows,
-  type StudentWindowsOption,
 } from '@/utils/pointerWindowSync';
 
 /** Where Video Activity keeps its run docs, for the per-class actions hook. */
@@ -42,10 +41,10 @@ export interface VideoActivityLifecycle {
 }
 
 /** What `onWindowCleared` needs to rewrite targeted students' pointer windows. */
-export interface VideoActivityPointerSync
-  extends
-    Pick<UseSetAssignmentTargetsResult, 'setAssignmentTargets'>,
-    StudentWindowsOption {
+export interface VideoActivityPointerSync extends Pick<
+  UseSetAssignmentTargetsResult,
+  'setAssignmentTargets'
+> {
   uid: string;
 }
 
@@ -93,7 +92,7 @@ export function videoActivityLifecycle(
                 assignmentId,
               },
               patch,
-              pointers.studentWindows ? clearedWindowRule(patch) : null
+              clearedWindowRule(patch)
             ),
         }
       : {}),

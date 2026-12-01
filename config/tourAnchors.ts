@@ -513,6 +513,16 @@ export const TOUR_ANCHORS = {
     label: 'Connected apps tab in Profile & Settings',
     panel: true,
   },
+  'profile.tab-previews': {
+    label: 'Previews tab in Profile & Settings',
+    panel: true,
+  },
+  'previews.opt-in': {
+    label: 'Switch to join a preview',
+    perField: true,
+    panel: true,
+    persists: true,
+  },
   'profile.buildings': {
     label: 'Building choices in the Profile tab',
     persists: true,
@@ -1615,6 +1625,31 @@ export const TOUR_ANCHORS = {
     perField: true,
     panel: true,
   },
+  'assign-rule.written-box-size': {
+    label: 'Written box size select in the Quiz Assign dialog',
+    perField: true,
+    panel: true,
+  },
+  'assign-rule.written-box-style': {
+    label: 'Written answer style select in the Quiz Assign dialog',
+    perField: true,
+    panel: true,
+  },
+  'assign-rule.written-box-image': {
+    label: 'Written answer custom image select in the Quiz Assign dialog',
+    perField: true,
+    panel: true,
+  },
+  'assign-rule.written-box-pages': {
+    label: 'Written box page count in the Quiz Assign dialog',
+    perField: true,
+    panel: true,
+  },
+  'assign-rule.written-box-lines': {
+    label: 'Written box custom line count in the Quiz Assign dialog',
+    perField: true,
+    panel: true,
+  },
   'assign-rule.number': {
     label: 'Setting number box in the Assign dialog quiz steps',
     perField: true,
@@ -2037,6 +2072,46 @@ export const TOUR_ANCHORS = {
   },
   'assign-mods.add-student': {
     label: 'Add a student dropdown in the Assign dialog modifications view',
+    panel: true,
+  },
+  'assign-mods.student-version': {
+    label:
+      'Modify questions button on a student in the Assign dialog modifications view',
+    perField: true,
+    panel: true,
+  },
+  'student-version.question': {
+    label: 'Question menu in the Student versions dialog',
+    panel: true,
+  },
+  'student-version.text': {
+    label: 'Wording box in the Student versions dialog',
+    panel: true,
+  },
+  'student-version.add-passage': {
+    label: 'Add passage button in the Student versions dialog',
+    panel: true,
+  },
+  'student-version.remove-stimulus': {
+    label:
+      'Remove button on a picture or passage in the Student versions dialog',
+    panel: true,
+  },
+  'student-version.use': {
+    label: 'Use this button that puts an older Student version back in use',
+    panel: true,
+  },
+  'student-version.remove': {
+    label: 'Remove button on a saved Student version',
+    panel: true,
+    destructive: true,
+  },
+  'student-version.cancel': {
+    label: 'Cancel button in the Student versions dialog',
+    panel: true,
+  },
+  'student-version.save': {
+    label: 'Save button in the Student versions dialog',
     panel: true,
   },
   'assign-mods.skip-student': {
@@ -3609,6 +3684,18 @@ export const TOUR_ANCHORS = {
   },
   'quiz-import.paper-score-ungraded': {
     label: 'Ungraded button for a doubtful score row in Quiz import, by item',
+    perField: true,
+    panel: true,
+  },
+  'quiz-import.paper-rubric-level': {
+    label:
+      'Level buttons for a doubtful rubric category in Quiz import, by item',
+    perField: true,
+    panel: true,
+  },
+  'quiz-import.paper-rubric-blank': {
+    label:
+      'Blank button for a doubtful rubric category in Quiz import, by item',
     perField: true,
     panel: true,
   },
@@ -5516,6 +5603,12 @@ export const TOUR_ANCHORS = {
     persists: true,
     panel: true,
   },
+  'quiz-monitor.student-allow-any-browser': {
+    label: 'Allow any browser item in the Quiz monitor student menu',
+    perWidgetType: true,
+    persists: true,
+    panel: true,
+  },
   'quiz-monitor.student-unlock-results': {
     label: 'Unlock results item in the Quiz monitor student menu',
     perWidgetType: true,
@@ -6904,11 +6997,6 @@ export const TOUR_ANCHORS = {
     perField: true,
     panel: true,
   },
-  'widget-settings.stations.replace-image': {
-    label: 'Replace image button of a station in Stations settings',
-    perField: true,
-    panel: true,
-  },
   'widget-settings.stations.remove-image': {
     label: 'Remove image button of a station in Stations settings',
     perField: true,
@@ -7401,14 +7489,6 @@ export const TOUR_ANCHORS = {
     perField: true,
     panel: true,
   },
-  'classes.set-active': {
-    label: 'Set active class star in My Classes',
-    persists: true,
-    perField: true,
-    panel: true,
-    rows: true,
-    rowList: 'classes',
-  },
   'classes.course-expand': {
     label: 'Show the classes in a linked Course in My Classes',
     perField: true,
@@ -7613,6 +7693,13 @@ export const TOUR_ANCHORS = {
     rows: true,
     rowList: 'classes',
   },
+  'classes.support-staff-note': {
+    label: 'Support staff waiting or new line on a class in My Classes',
+    perField: true,
+    panel: true,
+    rows: true,
+    rowList: 'classes',
+  },
   'support-staff.staff-email': {
     label: 'Staff email box in the Support staff dialog',
     panel: true,
@@ -7662,6 +7749,22 @@ export const TOUR_ANCHORS = {
     panel: true,
     destructive: true,
     persists: true,
+  },
+  'support-staff.approve': {
+    label: 'Approve button on a waiting staff row in the Support staff dialog',
+    perField: true,
+    panel: true,
+    persists: true,
+    rows: true,
+    rowList: 'support-staff-waiting',
+  },
+  'support-staff.decline': {
+    label: 'Decline button on a waiting staff row in the Support staff dialog',
+    perField: true,
+    panel: true,
+    persists: true,
+    rows: true,
+    rowList: 'support-staff-waiting',
   },
   'support-staff.history': {
     label: 'Show history button in the Support staff dialog',
@@ -10129,6 +10232,11 @@ export const TOUR_ANCHORS = {
     label: 'View steps button on the selected Live tour',
     panel: true,
   },
+  'admin.help-center.send-freshservice': {
+    label: 'FreshService button on the selected Live tour',
+    persists: true,
+    panel: true,
+  },
   'admin.help-center.copy-to-library': {
     label: 'Copy to my library button on the selected Picture guide',
     persists: true,
@@ -10272,6 +10380,11 @@ export const TOUR_ANCHORS = {
   },
   'admin.access.enabled': {
     label: 'Enabled switch on an access row',
+    perField: true,
+    panel: true,
+  },
+  'admin.access.opt-in': {
+    label: 'Let teachers opt in switch on a preview row',
     perField: true,
     panel: true,
   },
@@ -10662,16 +10775,6 @@ export const TOUR_ANCHORS = {
     destructive: true,
     panel: true,
   },
-  'admin.backgrounds.drive-picker-close': {
-    label: 'Close button in the Google Drive picker',
-    panel: true,
-  },
-  'admin.backgrounds.drive-picker-file': {
-    label: 'Image option in the Google Drive picker',
-    perField: true,
-    persists: true,
-    panel: true,
-  },
   'admin.backgrounds.featured-toggle': {
     label: 'Featured star button on a background',
     perField: true,
@@ -10777,11 +10880,6 @@ export const TOUR_ANCHORS = {
   },
   'admin.backgrounds.upload': {
     label: 'Upload new button in Backgrounds',
-    persists: true,
-    panel: true,
-  },
-  'admin.backgrounds.upload-input': {
-    label: 'File upload input in Backgrounds',
     persists: true,
     panel: true,
   },
@@ -11407,6 +11505,70 @@ export const TOUR_ANCHORS = {
     label: 'Upload area in the sticker library',
     persists: true,
     panel: true,
+  },
+  'admin.support-staff.notice': {
+    label: 'When an admin adds support staff switch in Admin Settings',
+    persists: true,
+    panel: true,
+  },
+  'admin.support-staff.staff-email': {
+    label: 'Staff member box in Admin Settings > Support staff',
+    panel: true,
+  },
+  'admin.support-staff.student-search': {
+    label: 'Student search box in Admin Settings > Support staff',
+    panel: true,
+  },
+  'admin.support-staff.student': {
+    label: 'Student result row in Admin Settings > Support staff',
+    perField: true,
+    panel: true,
+    rows: true,
+    rowList: 'admin-support-staff-student',
+  },
+  'admin.support-staff.edit-students': {
+    label:
+      'Edit students button on a staff row in the add list in Admin Settings > Support staff',
+    perField: true,
+    panel: true,
+    rows: true,
+    rowList: 'admin-support-staff-pending',
+  },
+  'admin.support-staff.drop-staff': {
+    label:
+      'Take off the list button on a staff row in the add list in Admin Settings > Support staff',
+    perField: true,
+    panel: true,
+    rows: true,
+    rowList: 'admin-support-staff-pending',
+  },
+  'admin.support-staff.pick': {
+    label: 'Student checkbox in the add list in Admin Settings > Support staff',
+    perField: true,
+    panel: true,
+    rows: true,
+    rowList: 'admin-support-staff-pick',
+  },
+  'admin.support-staff.select-all': {
+    label:
+      'Select all checkbox in the add list in Admin Settings > Support staff',
+    panel: true,
+  },
+  'admin.support-staff.add': {
+    label: 'Add button in Admin Settings > Support staff',
+    persists: true,
+    panel: true,
+  },
+  'admin.support-staff.filter': {
+    label: 'Filter box for the student list in Admin Settings > Support staff',
+    panel: true,
+  },
+  'admin.support-staff.remove': {
+    label: 'Remove button on a student row in Admin Settings > Support staff',
+    perField: true,
+    panel: true,
+    destructive: true,
+    persists: true,
   },
   'admin.sub-presets.add-email': {
     label: 'Add email button in Preset sub emails',
@@ -15010,17 +15172,6 @@ export const TOUR_ANCHORS = {
     panel: true,
     opensEmpty: 'roster-editor',
   },
-  'classes.roster-menu-item': {
-    label: 'Class row in the dock class menu',
-    perField: true,
-    panel: true,
-    rows: true,
-    rowList: 'classes-roster-menu-item',
-  },
-  'classes.open-full-editor': {
-    label: 'Open Full Editor button in the dock class menu',
-    panel: true,
-  },
   'board-nav.breadcrumb': { label: 'Collection breadcrumb button' },
   'board-nav.board-item': {
     label: 'Board row in the boards menu',
@@ -15892,6 +16043,10 @@ export const TOUR_ANCHORS = {
     label: 'Speech to text checkbox in the override editor',
     panel: true,
   },
+  'override-row.any-browser': {
+    label: 'Allow any browser switch in the override editor',
+    panel: true,
+  },
   'override-row.spelling-help': {
     label: 'Spelling help checkbox in the override editor',
     panel: true,
@@ -16153,18 +16308,8 @@ export const TOUR_ANCHORS = {
     perWidget: true,
   },
   'classes-widget.manage': {
-    label: 'Manage classes button in Classes',
+    label: 'Open sidebar button on a retired Classes widget',
     perWidget: true,
-  },
-  'classes-widget.clear-active': {
-    label: 'Clear active class star button in Classes',
-    perWidget: true,
-  },
-  'classes-widget.roster-row': {
-    label: 'Class to switch to in Classes',
-    perField: true,
-    rows: true,
-    rowList: 'classes-widget-roster-row',
   },
   'classes-widget.editor-back': {
     label: 'Back button in the Classes roster editor',
@@ -17902,6 +18047,10 @@ export const TOUR_ANCHORS = {
   },
   'caseload.answers-toggle': {
     label: 'Show answers button on a Caseload work row',
+    perField: true,
+  },
+  'caseload.student-version': {
+    label: 'Modify questions button on a student row in a Caseload quiz',
     perField: true,
   },
   'caseload.accommodations-scope': {
@@ -20052,6 +20201,22 @@ export const TOUR_ANCHORS = {
   },
   'quiz-library.archive-results': {
     label: 'Results item in a quiz In Progress row menu',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-library.archive-paper-menu': {
+    label: 'Paper row in a quiz assignment row menu; opens the paper side menu',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-library.archive-share-menu': {
+    label: 'Share row in a quiz assignment row menu; opens the share side menu',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-library.archive-published-menu': {
+    label:
+      'Published scores row in a quiz assignment row menu; opens the published scores side menu',
     perWidgetType: true,
     panel: true,
   },

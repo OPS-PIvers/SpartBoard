@@ -31,7 +31,7 @@ import {
   type RectMm,
 } from './paperSheetLayout';
 import { classifyRow, type RowDoubt } from './paperSheetReader';
-import { orderRubricLevels } from './rubricPoints';
+import { orderRubricLevels, paperRubricOf } from './rubricPoints';
 
 export type RubricItem = Extract<PaperPageItem, { kind: 'rubric' }>;
 
@@ -424,3 +424,34 @@ export function isPrintedRubricLevel(
       )
   );
 }
+
+/** The words each rubric page prints: the rubric of the question its map item names. */
+export function rubricsForPageMaps(
+  pageMaps: readonly PaperPageMap[] | undefined,
+  rubricOf: (questionId: string) => Rubric | undefined
+): Record<string, Rubric> | undefined {
+  const ids = new Set(
+    (pageMaps ?? []).flatMap((m) => rubricItemsOf(m).map((i) => i.questionId))
+  );
+  if (ids.size === 0) return undefined;
+  return Object.fromEntries(
+    [...ids].flatMap((id) => {
+      const rubric = rubricOf(id);
+      return rubric ? [[id, rubric]] : [];
+    })
+  );
+}
+
+/** A print job's `rubrics` field, absent when no page prints a rubric. */
+export function rubricsJobField(
+  pageMaps: readonly PaperPageMap[] | undefined,
+  rubricOf: (questionId: string) => Rubric | undefined
+): { rubrics?: Record<string, Rubric> } {
+  const rubrics = rubricsForPageMaps(pageMaps, rubricOf);
+  return rubrics ? { rubrics } : {};
+}
+
+/** The rubric a question's rubric page prints. */
+export const rubricOfQuestion = (
+  question: { rubricSnapshot?: Rubric } | undefined
+): Rubric | undefined => paperRubricOf(question?.rubricSnapshot) ?? undefined;

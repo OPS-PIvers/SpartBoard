@@ -50,13 +50,13 @@ export const MiddleHighLunchCount: React.FC<{ widget: WidgetData }> = ({
             }}
           />
 
-          {/* Subtle Refresh Button - only visible on hover */}
+          {/* Subtle Refresh Button - revealed on hover, always shown on touch panels */}
           <Button
             {...tourAttr('lunch-count.refresh-menu', widget.id, widget.type)}
             onClick={() => void fetchNutrislice()}
             variant="ghost"
             size="sm"
-            className="absolute top-2 right-2 rounded-xl bg-white/40 hover:bg-white border border-slate-200 opacity-0 group-hover:opacity-100 transition-opacity"
+            className="absolute top-2 right-2 rounded-xl bg-white/40 hover:bg-white border border-slate-200 opacity-0 group-hover:opacity-100 touch:opacity-100 transition-opacity"
             style={{
               width: 'min(32px, 8cqmin)',
               height: 'min(32px, 8cqmin)',
@@ -79,7 +79,10 @@ export const MiddleHighLunchCount: React.FC<{ widget: WidgetData }> = ({
           >
             <span
               className="font-black uppercase text-brand-red-primary tracking-[0.2em] opacity-60"
-              style={{ fontSize: 'min(14cqh, 4cqw)' }}
+              style={{
+                fontSize:
+                  'min(min(14cqh, 4cqw), calc(min(14cqh, 4cqw) * var(--widget-text-scale, 1)))',
+              }}
             >
               {t('widgets.lunchCount.hotLunch')}
             </span>
@@ -89,8 +92,8 @@ export const MiddleHighLunchCount: React.FC<{ widget: WidgetData }> = ({
               style={{
                 fontSize:
                   hotLunchItem.length > 20
-                    ? 'min(45cqh, 10cqw)'
-                    : 'min(55cqh, 12cqw)',
+                    ? 'min(min(45cqh, 10cqw), calc(min(45cqh, 10cqw) * var(--widget-text-scale, 1)))'
+                    : 'min(min(55cqh, 12cqw), calc(min(55cqh, 12cqw) * var(--widget-text-scale, 1)))',
                 color: 'var(--spart-primary, #2d3f89)', // Brand Blue Primary
               }}
             >
@@ -99,7 +102,10 @@ export const MiddleHighLunchCount: React.FC<{ widget: WidgetData }> = ({
 
             <div
               className="opacity-40 uppercase tracking-[0.2em] text-slate-900 font-black mt-[1.5cqh]"
-              style={{ fontSize: 'min(10cqh, 3.5cqw)' }}
+              style={{
+                fontSize:
+                  'min(min(10cqh, 3.5cqw), calc(min(10cqh, 3.5cqw) * var(--widget-text-scale, 1)))',
+              }}
             >
               {new Date().toLocaleDateString(i18n.language, {
                 weekday: 'long',
