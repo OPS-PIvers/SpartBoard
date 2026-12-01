@@ -5258,3 +5258,15 @@ rather than "no data") is also still open.
   - Ready: #6946, #6948, #6949.
   - Ready with minor notes: #6941 (the history row names `claude/kind-johnson-gjtq4o`, not the PR branch), #6947 (the new test copies about 250 lines of Dock mocks and has a stale multi-line comment; no `onPointerCancel` handler, which is out of scope), #6950 (backlog row cells, already fixed on the branch).
 - Notes: Only docs changed, so `prettier --check` was the gate; type-check, lint and tests didn't apply. Next time, fetch the PR branch right before committing a fix.
+
+## 2026-12-01
+
+- PRs reviewed: #7024 (AB-125, AB-188, AB-189, AB-190, AB-191: widgets and UI fixes), #7026 (AB-187, AB-206, AB-208, AB-273, AB-280: tours and extension fixes), #7028 (unifier: run 163 log), #7030 (AB-237, AB-248, AB-260, AB-261, AB-267: quiz, video activity and guided learning fixes), #7032 (fix(lunch-count): keep pool-hidden same-name student assigned), #7033 (fix(draggable-window): screenshot tip survives blocked localStorage), #7034 (fix: imageProcessing promises no longer hang), #7035 (fix(admin): speech-to-text usage meter follows month rollover), #7036 (fix(functions): parseGeminiJson skips scalar citation arrays), #7037 (docs(debugger): nightly run 140 log).
+- Comments processed: 8, none needing a fix and none with a change request. They were `claude[bot]` "no issues" summaries on #7024, #7026, #7032, #7033, #7035 and #7036. No PR had inline review comments. The one concrete note was the rescore-marker race on #7024, which I covered in that PR's review instead of a separate reply.
+- Fixes pushed: 2 (both from review findings, not reviewer comments)
+  - #7024 (`claude/backlog-ab-191-20261130`, f99a09ce): the client marked any Check mode except flashcards or speak for rescore. A Check with no `checkMode` got `rescorePending` and a function call on every save, and the server never cleared it. It now uses `write`/`test` only, which matches the server, and the test fixtures were updated.
+  - #7026 (`claude/backlog-ab-187-20261130`, eef6e699): after `boardTabs` was widened to `/plc*`, `/gradebook*` and `/caseload*`, Schoology `openReview` still navigated a loading or discarded tab onto the board. It now opens a new tab for any page other than `/`, as the send worker does. Added a test that fails before the fix.
+- Reviews posted: 10
+  - Ready: #7028, #7033, #7034, #7035, #7036, #7037.
+  - Ready with minor notes: #7024 (the rescore race still needs a nonce-guarded clear), #7026 (AB-187 route-through-group not confirmed; draft wording needs Paul's OK), #7030 (Flashcards "Words to check" dropped the definition; toast wording needs Paul's OK), #7032 (no test for the redesign hook).
+- Notes: I verified with scoped checks per CLAUDE.md: `vitest related`/`run` on the touched suites, lint through the pre-commit hook, and `tsc` for the extension package. I didn't run a full type-check or lint. Three subagents reviewed the large PRs in parallel, and I checked every finding against the branch code before posting.
