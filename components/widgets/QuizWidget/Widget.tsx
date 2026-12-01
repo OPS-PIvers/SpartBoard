@@ -666,6 +666,7 @@ const TeacherQuizWidget: React.FC<{
     submitForStudent,
     unlockResultsForStudent,
     clearHandForStudent,
+    allowAnyBrowserForStudent,
     revealAnswer,
     hideAnswer,
   } = useQuizSessionTeacher(config.activeAssignmentId);
@@ -3692,6 +3693,7 @@ const TeacherQuizWidget: React.FC<{
           }
           onUnlockResultsForStudent={unlockResultsForStudent}
           onClearHand={clearHandForStudent}
+          onAllowAnyBrowser={allowAnyBrowserForStudent}
           onRevealAnswer={revealAnswer}
           onHideAnswer={hideAnswer}
           onBack={() => {

@@ -2,6 +2,7 @@ import React from 'react';
 import {
   AlertTriangle,
   Eye,
+  Globe,
   Timer,
   Hand,
   ImageOff,
@@ -12,7 +13,12 @@ import {
   FileScan,
   CalendarClock,
 } from 'lucide-react';
-import { QuizSession, QuizConfig, StudentOverride } from '@/types';
+import {
+  QuizSession,
+  QuizConfig,
+  QuizResponse,
+  StudentOverride,
+} from '@/types';
 import {
   AwayNowChip,
   TabExitsPopover,
@@ -85,6 +91,8 @@ interface RosterListProps {
   onReleasePaperRow?: (key: string) => void;
   onUnlockResults?: (key: string) => void;
   onClearHand?: (key: string) => void;
+  /** Lets a student covered by the school Chrome profile cover work in any browser. */
+  onAllowAnyBrowser?: (key: string) => void;
   /** Per-period sessions: unlock one student past their period's state. */
   onLetIn?: (studentUid: string) => void;
   /** Per-period sessions: opens the dialog that sets one student's own time. */
@@ -158,6 +166,10 @@ const SetTimeText: React.FC<{ time: { from: number; until: number } }> = ({
   </span>
 );
 
+/** The student's page is covered until they switch to a school Chrome profile. */
+const isProfileBlocked = (r: QuizResponse): boolean =>
+  r.profileBlocked === true && r.status !== 'completed';
+
 const RowMenu: React.FC<{
   student: MonitorStudent;
   session: QuizSession;
@@ -168,6 +180,7 @@ const RowMenu: React.FC<{
   onSubmitForStudent?: (key: string) => void;
   onReleasePaperRow?: (key: string) => void;
   onUnlockResults?: (key: string) => void;
+  onAllowAnyBrowser?: (key: string) => void;
   onLetIn?: (studentUid: string) => void;
   onSetTime?: (studentUid: string, name: string) => void;
   onOpenPart?: (key: string, part: number) => void;
@@ -187,6 +200,7 @@ const RowMenu: React.FC<{
   onSubmitForStudent,
   onReleasePaperRow,
   onUnlockResults,
+  onAllowAnyBrowser,
   onLetIn,
   onSetTime,
   onOpenPart,
@@ -213,6 +227,13 @@ const RowMenu: React.FC<{
   const canReopen = !!onReopen && r.status === 'completed' && !tabLocked;
 
   const items: RosterMenuItem[] = [];
+  if (onAllowAnyBrowser && isProfileBlocked(r))
+    items.push({
+      label: 'Allow any browser',
+      closes: true,
+      tour: tourTypeAttr('quiz-monitor.student-allow-any-browser', 'quiz'),
+      onClick: () => onAllowAnyBrowser(student.key),
+    });
   if (
     onLetIn &&
     r.studentUid &&
@@ -327,6 +348,7 @@ export const RosterList: React.FC<RosterListProps> = ({
   onReleasePaperRow,
   onUnlockResults,
   onClearHand,
+  onAllowAnyBrowser,
   onLetIn,
   onSetTime,
   onOpenPart,
@@ -582,6 +604,19 @@ export const RosterList: React.FC<RosterListProps> = ({
                 Time up
               </span>
             )}
+            {isProfileBlocked(r) && (
+              <span
+                className="inline-flex items-center font-sans font-semibold text-amber-700"
+                style={{
+                  gap: 'min(2px, 0.5cqmin)',
+                  fontSize:
+                    'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+                }}
+              >
+                <Globe aria-hidden style={iconSize} />
+                Not in school profile
+              </span>
+            )}
             {showFlags && s.idle != null && <RosterIdleChip minutes={s.idle} />}
             {Object.keys(r.stimulusErrors ?? {}).length > 0 && (
               <ImageOff
@@ -738,6 +773,7 @@ export const RosterList: React.FC<RosterListProps> = ({
               onSubmitForStudent={onSubmitForStudent}
               onReleasePaperRow={onReleasePaperRow}
               onUnlockResults={onUnlockResults}
+              onAllowAnyBrowser={onAllowAnyBrowser}
               overridesBySourcedId={overridesBySourcedId}
               targetRefKeyByStudentUid={targetRefKeyByStudentUid}
             />

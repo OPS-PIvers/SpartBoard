@@ -6793,6 +6793,10 @@ export interface QuizResponse extends StaffResponseFields {
    * auto-submit.
    */
   handRaisedAt?: import('firebase/firestore').Timestamp | null;
+  /** Student-written: the page is covered because it isn't in a school Chrome profile. */
+  profileBlocked?: boolean | null;
+  /** Teacher-written: this student may work outside a school Chrome profile. */
+  allowAnyBrowser?: boolean;
   /**
    * Correct-answer text written by a class-wide publish at the
    * `score-responses-and-answers` level. Teacher-written only; the student app

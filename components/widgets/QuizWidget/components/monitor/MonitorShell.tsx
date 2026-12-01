@@ -164,6 +164,8 @@ export interface QuizLiveMonitorProps {
   onUnlockResultsForStudent?: (responseKey: string) => Promise<void>;
   /** Clear a student's raised hand by response-doc key. */
   onClearHand?: (responseKey: string) => Promise<void>;
+  /** Lets one student work outside a school Chrome profile, by response-doc key. */
+  onAllowAnyBrowser?: (responseKey: string) => Promise<void>;
   /** Prints one student's paper copy; offered on rows that match a roster student. */
   onPrintPaperCopy?: (seat: PrintSeat) => void;
   onRevealAnswer?: (questionId: string, correctAnswer: string) => Promise<void>;
@@ -273,6 +275,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     onReleasePaperRow,
     onUnlockResultsForStudent,
     onClearHand,
+    onAllowAnyBrowser,
     onPrintPaperCopy,
     onRevealAnswer,
     onHideAnswer,
@@ -1104,6 +1107,18 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     [onUnlockResultsForStudent, addToast]
   );
 
+  const handleAllowAnyBrowser = useCallback(
+    async (key: string) => {
+      try {
+        await onAllowAnyBrowser?.(key);
+      } catch (err) {
+        logError('QuizLiveMonitor.allowAnyBrowser', err);
+        addToast("Couldn't allow any browser. Try again.", 'error');
+      }
+    },
+    [onAllowAnyBrowser, addToast]
+  );
+
   const handleClearHand = useCallback(
     async (key: string) => {
       try {
@@ -1556,6 +1571,9 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
                   onUnlockResultsForStudent ? handleUnlockResults : undefined
                 }
                 onClearHand={onClearHand ? handleClearHand : undefined}
+                onAllowAnyBrowser={
+                  onAllowAnyBrowser ? handleAllowAnyBrowser : undefined
+                }
                 onLetIn={
                   (perPeriod || canSetTime) && session.status !== 'ended'
                     ? (uid) => void runPeriod(() => periodActions.letIn(uid))

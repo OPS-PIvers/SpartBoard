@@ -450,3 +450,41 @@ describe('quiz turn-in stamp', () => {
     );
   });
 });
+
+describe('quiz school profile flags', () => {
+  beforeEach(async () => {
+    await seed(QUIZ, quizSession());
+    await seed(QUIZ_RESPONSE, quizResponse());
+  });
+
+  it('a student reports and clears the cover', async () => {
+    const ref = doc(asStudent(), QUIZ_RESPONSE);
+    await assertSucceeds(updateDoc(ref, { profileBlocked: true }));
+    await assertSucceeds(updateDoc(ref, { profileBlocked: null }));
+    await assertFails(updateDoc(ref, { profileBlocked: 'yes' }));
+  });
+
+  it('a student cannot allow any browser for themselves', async () => {
+    await assertFails(
+      updateDoc(doc(asStudent(), QUIZ_RESPONSE), { allowAnyBrowser: true })
+    );
+    await testEnv.clearFirestore();
+    await seed(QUIZ, quizSession());
+    await assertFails(
+      setDoc(doc(asStudent(), QUIZ_RESPONSE), {
+        ...quizResponse({ status: 'joined' }),
+        lastWriteAt: serverTimestamp(),
+        allowAnyBrowser: true,
+      })
+    );
+  });
+
+  it('the teacher allows any browser', async () => {
+    await assertSucceeds(
+      updateDoc(doc(asTeacher(), QUIZ_RESPONSE), {
+        allowAnyBrowser: true,
+        profileBlocked: null,
+      })
+    );
+  });
+});
