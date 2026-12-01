@@ -14,6 +14,8 @@ export interface BoardTab {
   id: number;
   windowId: number;
   origin: string;
+  /** URL path; a PLC or gradebook page is never navigated away. */
+  path?: string;
   /** Loaded and not discarded, so a script can run in it now. */
   ready: boolean;
   /** Already showing the review URL, so a click needs no second tab. */
@@ -79,7 +81,11 @@ export function createSchoologyWorker(deps: SchoologyWorkerDeps) {
     }
     await deps.focus(tab);
     // An open board hears the event without reloading; one that can't opens the review in a new tab, and a sleeping tab has nothing to lose.
-    if (!tab.ready) return deps.navigate(tab.id, reviewUrl(tab.origin));
+    if (!tab.ready) {
+      if (tab.path !== undefined && tab.path !== '/')
+        return deps.openTab(reviewUrl(tab.origin));
+      return deps.navigate(tab.id, reviewUrl(tab.origin));
+    }
     const heard = await deps.askForReview(tab.id).catch(() => false);
     if (!heard && !tab.reviewing) await deps.openTab(reviewUrl(tab.origin));
   }
