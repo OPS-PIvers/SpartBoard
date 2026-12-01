@@ -18,6 +18,7 @@
  * time (the teacher is present), which the CF PATCHes with directly.
  */
 
+import { roundScore } from '@/utils/formatScore';
 import { httpsCallable, type Functions } from 'firebase/functions';
 import type { FibGradingContext } from '@/utils/quizFibAnswers';
 import {
@@ -130,7 +131,7 @@ export function buildQuizClassroomGradeEntries(
       const scaled = currentTotal > 0 ? (earned / currentTotal) * maxPoints : 0;
       return {
         pseudonymUid: r.studentUid,
-        pointsEarned: Math.max(0, Math.min(maxPoints, Math.round(scaled))),
+        pointsEarned: Math.max(0, Math.min(maxPoints, roundScore(scaled))),
       };
     });
 }

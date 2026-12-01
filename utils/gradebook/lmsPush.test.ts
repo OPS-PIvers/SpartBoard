@@ -34,7 +34,7 @@ describe('buildGradebookPushPlan', () => {
       10
     );
     expect(plan.entries).toEqual([
-      { pseudonymUid: 'a', pointsEarned: 9 },
+      { pseudonymUid: 'a', pointsEarned: 8.5 },
       { pseudonymUid: 'b', pointsEarned: 5 },
     ]);
   });

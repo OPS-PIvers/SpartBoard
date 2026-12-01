@@ -1,4 +1,5 @@
 // Student Grades tab view model (docs/plans/shipped/GRADEBOOK.md D35, D36) and the teacher's Preview as student builder.
+import { formatScore } from '@/utils/formatScore';
 import {
   buildStudentGradeEntry,
   buildStudentStandards,
@@ -123,7 +124,7 @@ export function formatDueDate(dueAt: number | null): string | null {
 }
 
 export function formatPoints(points: number): string {
-  return String(Math.round(points * 10) / 10);
+  return formatScore(points);
 }
 
 export interface PreviewInputs {
