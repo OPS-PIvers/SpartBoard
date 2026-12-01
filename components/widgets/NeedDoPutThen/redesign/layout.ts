@@ -107,7 +107,9 @@ export const rowFontSize = (
   maxRows: number,
   multiplier: number,
   longestWords: Partial<Record<NeedDoPutThenSectionId, number>> = {},
-  weights?: ColumnWeights
+  weights?: ColumnWeights,
+  /** Part of the widget's width the columns get, less any add-column strip. */
+  columnsShare = 1
 ): string => {
   const rows = Math.max(1, maxRows);
   const total = Math.max(1, weightOf(visible, weights));
@@ -116,7 +118,7 @@ export const rowFontSize = (
   // Only columns with row text limit the size; tile columns size their own labels.
   const textColumns = visible.filter((id) => longestWords[id] !== undefined);
   const byWidth = (textColumns.length > 0 ? textColumns : visible).map((id) => {
-    const share = (100 * weightFor(id, weights)) / total;
+    const share = (100 * columnsShare * weightFor(id, weights)) / total;
     const chars = Math.max(8, longestWords[id] ?? 0);
     return `${(share / (chars * 0.72 + 4)).toFixed(3)}cqw`;
   });

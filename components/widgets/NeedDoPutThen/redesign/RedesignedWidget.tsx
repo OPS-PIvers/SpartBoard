@@ -328,7 +328,8 @@ export const NeedDoPutThenRedesign: React.FC<{ widget: WidgetData }> = ({
                     ),
                   ])
               ),
-              weights
+              weights,
+              editing && hidden.length > 0 ? 0.84 : 1
             ),
             // Controls stay clear of the window's 16px inner drag strips.
             padding: 'max(0.6em, 17px) max(0.3em, 9px)',
@@ -389,12 +390,13 @@ export const NeedDoPutThenRedesign: React.FC<{ widget: WidgetData }> = ({
               </React.Fragment>
             ))}
             {editing && hidden.length > 0 && (
+              // Hidden columns wait as outlined title slots after a hairline, like an empty column.
               <div
-                className="flex shrink-0 flex-col items-start"
+                className="flex shrink-0 flex-col items-stretch border-l border-slate-900/10"
                 style={{
-                  gap: '0.5em',
-                  paddingLeft: '0.6em',
-                  paddingTop: '0.25em',
+                  gap: '0.35em',
+                  marginLeft: '0.45em',
+                  paddingLeft: '0.45em',
                 }}
               >
                 {hidden.map((id) => (
@@ -404,8 +406,12 @@ export const NeedDoPutThenRedesign: React.FC<{ widget: WidgetData }> = ({
                     {...showAnchor(id, widget.id, widget.type)}
                     onClick={() => toggleSection(id, true)}
                     aria-label={`Show ${styleFor(id).title}`}
-                    className="flex items-center font-semibold text-slate-500 transition-colors hover:text-slate-800"
-                    style={{ gap: '0.25em', fontSize: '0.8em' }}
+                    className="flex items-center whitespace-nowrap rounded-[0.45em] border-[1.5px] border-dashed border-slate-300 font-bold text-slate-500 transition-colors hover:border-slate-400 hover:bg-slate-900/5 hover:text-slate-800"
+                    style={{
+                      gap: '0.25em',
+                      fontSize: '0.9em',
+                      padding: '0.15em 0.55em',
+                    }}
                   >
                     <Plus style={{ width: '1em', height: '1em' }} />
                     {styleFor(id).title}
