@@ -580,7 +580,9 @@ export const Dock: React.FC = () => {
           ) {
             setVideoPastePending({
               embedConfig: result.config,
-              url: text.trim(),
+              url: /^[a-z][a-z\d+.-]*:\/\//i.test(text.trim())
+                ? text.trim()
+                : `https://${text.trim()}`,
             });
           } else if (result.action === 'create-widget') {
             addWidget(result.type, {

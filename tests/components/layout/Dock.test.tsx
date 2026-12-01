@@ -1128,6 +1128,18 @@ describe('Dock smart-paste – YouTube links offer Embed or Video Activity', () 
     });
   });
 
+  it('adds https:// to a pasted link with no scheme', () => {
+    const addWidget = vi.fn();
+    setupMocks({ addWidget, activeDashboard: { id: 'b1', widgets: [] } });
+    render(<Dock />);
+    pasteText('youtu.be/dQw4w9WgXcQ?t=5');
+    fireEvent.click(screen.getByText('pick-va'));
+    const [, { id }] = addWidget.mock.calls[0] as [string, { id: string }];
+    expect(takeImportHandoff(id)).toMatchObject({
+      source: { url: 'https://youtu.be/dQw4w9WgXcQ?t=5' },
+    });
+  });
+
   it.each([
     ['a read-only board', { id: 'b1', widgets: [] }, true],
     ['no active board', null, false],
