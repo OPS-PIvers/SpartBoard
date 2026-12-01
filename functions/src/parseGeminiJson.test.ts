@@ -139,4 +139,14 @@ describe('parseGeminiJson', () => {
     const raw = 'Step [1 of 2: {"foo":"bar"}';
     expect(parseGeminiJson<Sample>(raw)).toEqual({ foo: 'bar' });
   });
+
+  it('skips a numeric citation array in leading prose before the real object', () => {
+    expect(parseGeminiJson<Sample>('See [1] then {"foo":"bar"}')).toEqual({
+      foo: 'bar',
+    });
+  });
+
+  it('still returns a trailing scalar array when nothing else follows', () => {
+    expect(parseGeminiJson<number[]>('Result: [1,2]')).toEqual([1, 2]);
+  });
 });
