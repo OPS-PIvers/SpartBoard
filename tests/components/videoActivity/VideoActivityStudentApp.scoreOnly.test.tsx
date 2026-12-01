@@ -169,12 +169,28 @@ describe('VideoActivityStudentApp: score-only completion', () => {
     expect(screen.queryByText('0%')).toBeNull();
   });
 
-  it('hides the old score when the attempt finished after the publish', async () => {
-    published({ score: 80, verdictsWithheld: true, completedAt: 4 });
+  it('hides the old score when an answer came after the publish', async () => {
+    published({
+      score: 80,
+      verdictsWithheld: true,
+      answers: [{ questionId: 'q1', answer: 'a', answeredAt: 20000 }],
+    });
     render(<VideoActivityStudentApp />);
     expect(
       await screen.findByText('Your teacher is still marking your answers.')
     ).toBeInTheDocument();
     expect(screen.queryByText('80%')).toBeNull();
+  });
+
+  it('does not show 0 of N for a retake without verdicts', async () => {
+    published({
+      score: 100,
+      answers: [{ questionId: 'q1', answer: 'a', answeredAt: 20000 }],
+    });
+    render(<VideoActivityStudentApp />);
+    expect(
+      await screen.findByText('Your teacher is still marking your answers.')
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/of 1 correct/)).toBeNull();
   });
 });

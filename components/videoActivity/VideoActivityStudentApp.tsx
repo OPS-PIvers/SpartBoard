@@ -894,11 +894,16 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
     // A publish that kept right/wrong hidden leaves the published score as the only figure.
     const verdictsWithheld =
       showScore && !isLive && myResponse?.verdictsWithheld === true;
-    // A retake finished after the publish still carries the old attempt's score.
+    // An answer stamped after the publish (5 s grace) means a retake the publish never scored.
+    const lastAnsweredAt = Math.max(
+      0,
+      ...(myResponse?.answers ?? []).map((a) => a.answeredAt ?? 0)
+    );
     const scoreIsStale =
+      showScore &&
+      !isLive &&
       typeof published.publishedAt === 'number' &&
-      typeof myResponse?.completedAt === 'number' &&
-      myResponse.completedAt > published.publishedAt;
+      lastAnsweredAt > published.publishedAt + 5000;
     const withheldScore =
       !scoreIsStale && typeof myResponse?.score === 'number'
         ? myResponse.score
@@ -933,7 +938,7 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
                 <div className="p-6 flex flex-col gap-4">
                   <p className="text-slate-700 font-medium">Great work!</p>
 
-                  {verdictsWithheld && (
+                  {(verdictsWithheld || scoreIsStale) && (
                     <div className="bg-brand-blue-lighter border border-brand-blue-primary/15 rounded-2xl p-5">
                       {withheldScore !== null ? (
                         <p className="text-5xl font-black text-brand-blue-primary">
@@ -947,25 +952,28 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
                     </div>
                   )}
 
-                  {!verdictsWithheld && showScore && correctTotal > 0 && (
-                    <div className="bg-brand-blue-lighter border border-brand-blue-primary/15 rounded-2xl p-5">
-                      <p className="text-5xl font-black text-brand-blue-primary">
-                        {Math.round((correct / correctTotal) * 100)}%
-                      </p>
-                      <p className="text-slate-500 text-sm font-medium mt-1">
-                        {correct} of {correctTotal} correct
-                      </p>
-                      {correctTotal < totalQuestions && (
-                        <p className="text-slate-500 text-xs mt-1">
-                          Your teacher is still marking{' '}
-                          {totalQuestions - correctTotal === 1
-                            ? '1 answer'
-                            : `${totalQuestions - correctTotal} answers`}
-                          .
+                  {!verdictsWithheld &&
+                    !scoreIsStale &&
+                    showScore &&
+                    correctTotal > 0 && (
+                      <div className="bg-brand-blue-lighter border border-brand-blue-primary/15 rounded-2xl p-5">
+                        <p className="text-5xl font-black text-brand-blue-primary">
+                          {Math.round((correct / correctTotal) * 100)}%
                         </p>
-                      )}
-                    </div>
-                  )}
+                        <p className="text-slate-500 text-sm font-medium mt-1">
+                          {correct} of {correctTotal} correct
+                        </p>
+                        {correctTotal < totalQuestions && (
+                          <p className="text-slate-500 text-xs mt-1">
+                            Your teacher is still marking{' '}
+                            {totalQuestions - correctTotal === 1
+                              ? '1 answer'
+                              : `${totalQuestions - correctTotal} answers`}
+                            .
+                          </p>
+                        )}
+                      </div>
+                    )}
 
                   {answeredCount < totalQuestions && (
                     <p className="text-slate-500 text-sm">

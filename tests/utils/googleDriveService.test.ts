@@ -490,8 +490,7 @@ describe('GoogleDriveService', () => {
         .mockResolvedValueOnce({
           ok: false,
           status: 403,
-          json: () =>
-            Promise.resolve(forbiddenBody('cannotModifyInheritedPermission')),
+          json: () => Promise.resolve(forbiddenBody('cannotDeletePermission')),
         } as Response);
 
       __resetDriveAuthErrorsForTests();
@@ -535,7 +534,7 @@ describe('GoogleDriveService', () => {
         ok: false,
         status: 403,
         json: () =>
-          Promise.resolve(forbiddenBody('cannotModifyInheritedPermission')),
+          Promise.resolve(forbiddenBody('insufficientFilePermissions')),
       } as Response);
       try {
         await expect(service.keepBackupPrivate('no-list-id')).rejects.toThrow(
@@ -545,6 +544,45 @@ describe('GoogleDriveService', () => {
       } finally {
         __resetDriveAuthErrorsForTests();
       }
+    });
+
+    it('does not create a new file for a renamed board after a non-rate-limit 403', async () => {
+      const fetchSpy = vi
+        .spyOn(global, 'fetch')
+        .mockResolvedValue({
+          ok: true,
+          json: () => Promise.resolve({ files: [{ id: 'folder' }] }),
+        } as Response)
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () => Promise.resolve({ files: [{ id: 'folder' }] }),
+        } as Response)
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () => Promise.resolve({ files: [{ id: 'dashboards' }] }),
+        } as Response)
+        .mockResolvedValueOnce({
+          ok: false,
+          status: 403,
+          json: () =>
+            Promise.resolve(forbiddenBody('insufficientFilePermissions')),
+        } as Response);
+      await expect(
+        service.exportDashboard({
+          ...mockDashboard,
+          name: 'Renamed board',
+          driveFileId: 'renamed-id',
+        })
+      ).rejects.toThrow('stays unsaved');
+      const posts = fetchSpy.mock.calls.filter(
+        ([url, init]) =>
+          init?.method === 'POST' && (url as string).includes('/files')
+      );
+      expect(
+        posts.some(([, i]) =>
+          (i?.body as string | undefined)?.includes('Renamed')
+        )
+      ).toBe(false);
     });
 
     it('treats a rate-limit 403 as transient, not a stuck backup', async () => {
@@ -557,10 +595,11 @@ describe('GoogleDriveService', () => {
         json: () => Promise.resolve(forbiddenBody('userRateLimitExceeded')),
       } as Response);
       try {
-        const err = await service
+        const err: unknown = await service
           .keepBackupPrivate('rate-limited-id')
-          .catch((e: unknown) => e as Error);
-        expect(err.message).not.toContain('stays unsaved');
+          .catch((e: unknown) => e);
+        expect(err).toBeInstanceOf(Error);
+        expect((err as Error).message).not.toContain('stays unsaved');
         expect(reconnectPrompt).not.toHaveBeenCalled();
         // A later save asks Drive again.
         vi.mocked(global.fetch).mockResolvedValueOnce({

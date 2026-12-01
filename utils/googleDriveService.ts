@@ -75,7 +75,7 @@ const stuckSharedBackupIds = new Set<string>();
 /** Drive refused a permission change (403) that reconnecting can't fix. */
 class DrivePermissionForbiddenError extends Error {}
 
-/** Stuck error for an inherited grant only; any other 403 (rate limit etc.) is a transient error. */
+/** Only a rate-limit 403 is transient; every other 403 means the grant can't be changed and stays stuck. */
 const quietForbiddenError = async (
   response: Response,
   message: string
@@ -87,11 +87,11 @@ const quietForbiddenError = async (
     };
     reason = body.error?.errors?.[0]?.reason ?? '';
   } catch {
-    // Unreadable body: treat as transient.
+    // Unreadable body: stays stuck.
   }
-  return /^cannotModifyInherited/.test(reason)
-    ? new DrivePermissionForbiddenError(message)
-    : new Error(`${message} (${reason || '403'})`);
+  return /rateLimitExceeded|dailyLimitExceeded/i.test(reason)
+    ? new Error(`${message} (${reason})`)
+    : new DrivePermissionForbiddenError(message);
 };
 
 export class GoogleDriveService {

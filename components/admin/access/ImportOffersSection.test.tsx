@@ -154,7 +154,7 @@ describe('ImportOffersSection', () => {
     expect(savePermissionMock).toHaveBeenCalledWith('import-google-forms');
   });
 
-  it('lets a flag on a row be given an excluded user', () => {
+  it('shows the excluded users panel when a flag is not admin-only', () => {
     render(<ImportOffersSection editor={editor} />);
     const web = open('Web link');
     expect(web.getAllByText('Excluded Users').length).toBeGreaterThan(0);

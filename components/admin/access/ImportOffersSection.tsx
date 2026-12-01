@@ -209,15 +209,18 @@ const PreviewTesters: React.FC<{
           variant="expanded"
         />
       )}
-      <BetaUsersPanel
-        kind="excluded"
-        betaUsers={permission.excludedUsers ?? []}
-        onChange={(excludedUsers) =>
-          saveNow(editor, featureId, { excludedUsers })
-        }
-        showMessage={editor.showMessage}
-        variant="expanded"
-      />
+      {(permission.accessLevel !== 'admin' ||
+        (permission.excludedUsers?.length ?? 0) > 0) && (
+        <BetaUsersPanel
+          kind="excluded"
+          betaUsers={permission.excludedUsers ?? []}
+          onChange={(excludedUsers) =>
+            saveNow(editor, featureId, { excludedUsers })
+          }
+          showMessage={editor.showMessage}
+          variant="expanded"
+        />
+      )}
     </div>
   );
 };
