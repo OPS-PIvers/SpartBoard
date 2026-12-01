@@ -255,6 +255,11 @@ export const WIDGET_CONNECTIONS: Partial<
     follows: ['text', 'activity-wall', 'miniApp'],
   },
   recessGear: { defaultAction: '', actions: [], follows: ['weather'] },
+  'need-do-put-then': {
+    defaultAction: '',
+    actions: [],
+    follows: ['materials'],
+  },
   checklist: { defaultAction: 'next', actions: [checklistNext] },
   schedule: {
     defaultAction: 'next-block',

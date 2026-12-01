@@ -8,6 +8,7 @@ import {
   PutItemsField,
   ThenItemsField,
 } from './settingsFields';
+import { MaterialsLinkField } from './redesign/MaterialsLinkField';
 
 const renderNeedItems = (ctx: CustomRenderCtx) =>
   React.createElement(NeedItemsField, { ctx });
@@ -15,6 +16,8 @@ const renderDoItems = (ctx: CustomRenderCtx) =>
   React.createElement(DoItemsField, { ctx });
 const renderPutItems = (ctx: CustomRenderCtx) =>
   React.createElement(PutItemsField, { ctx });
+const renderMaterialsLink = (ctx: CustomRenderCtx) =>
+  React.createElement(MaterialsLinkField, { ctx });
 const renderThenItems = (ctx: CustomRenderCtx) =>
   React.createElement(ThenItemsField, { ctx });
 
@@ -30,6 +33,15 @@ export default defineSettings<NeedDoPutThenConfig>({
           label: 'needItems',
           searchTerms: ['whatYouNeed'],
           render: renderNeedItems,
+        },
+        // Redesign: the Need column can follow a Materials widget.
+        {
+          key: 'needItems',
+          type: 'custom',
+          label: 'materialsLink',
+          visibleWhen: (ctx) =>
+            ctx.canAccessFeature('need-do-put-then-redesign'),
+          render: renderMaterialsLink,
         },
         // schema-gap: textListEditor
         {

@@ -6568,6 +6568,18 @@ export const TOUR_ANCHORS = {
     perWidget: true,
     panel: true,
   },
+  'widget-settings.need-do-put-then.link-materials': {
+    label: 'Use the Materials widget button in Need Do Put Then settings',
+    perWidget: true,
+    panel: true,
+    persists: true,
+  },
+  'widget-settings.need-do-put-then.materials-connection': {
+    label:
+      'Edit connection button where Need Do Put Then items come from Materials',
+    perWidget: true,
+    panel: true,
+  },
   'widget-settings.random.names-connection': {
     label:
       'Edit connection button where Random Picker names come from Stations',
