@@ -119,9 +119,23 @@ describe('clock face settings with a dial', () => {
     );
   });
 
-  it('reads Show time as on when the date is off', () => {
+  it('reads Show time as on beside a dial when the date is off', () => {
     const read = field('showTime')?.readValue;
-    expect(read?.(ctx({ showTime: false, showDate: false }))).toBe(true);
-    expect(read?.(ctx({ showTime: false }))).toBe(false);
+    const both = { clockFace: 'both' as const };
+    expect(read?.(ctx({ ...both, showTime: false, showDate: false }))).toBe(
+      true
+    );
+    expect(read?.(ctx({ ...both, showTime: false }))).toBe(false);
+    expect(read?.(ctx({ showTime: false, showDate: false }))).toBe(false);
+  });
+
+  it('keeps Show seconds live while time shows beside a dial', () => {
+    const secs = field('showSeconds');
+    const disabled = (c: Record<string, unknown>) =>
+      secs?.disabledWhen?.(ctx(c)) ?? false;
+    expect(disabled({ showTime: false, showDate: false })).toBe(true);
+    expect(
+      disabled({ clockFace: 'both', showTime: false, showDate: false })
+    ).toBe(false);
   });
 });

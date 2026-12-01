@@ -129,8 +129,8 @@ export const ClockWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       : 'digital';
   const showDial = face !== 'digital';
   const showDigital = face !== 'analog';
-  // The digital part is never blank: date and time can't both be off.
-  const showTime = showTimeConfig || !showDate;
+  // Beside a dial the digital part is never blank; digital alone keeps its old date-only fallback.
+  const showTime = showTimeConfig || (showDial && !showDate);
 
   const textScale = resolveBaseTextScale(widget.baseTextSize);
   const tickSeconds = showSeconds && (showTime || showDial);

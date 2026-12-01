@@ -63,6 +63,11 @@ const hasDial = (ctx: FieldCtx): boolean =>
   ctx.canAccessFeature(FACE_FLAG) &&
   (ctx.config.clockFace === 'analog' || ctx.config.clockFace === 'both');
 
+// Mirrors the widget: beside a dial, time shows when the date is off.
+const timeShown = (ctx: FieldCtx): boolean =>
+  ctx.config.showTime !== false ||
+  (hasDial(ctx) && !isAnalog(ctx) && ctx.config.showDate === false);
+
 export default defineSettings<ClockConfig>({
   groups: [
     {
@@ -78,20 +83,16 @@ export default defineSettings<ClockConfig>({
           key: 'showSeconds',
           type: 'toggle',
           label: 'showSeconds',
-          disabledWhen: (ctx) => !hasDial(ctx) && ctx.config.showTime === false,
+          disabledWhen: (ctx) => !hasDial(ctx) && !timeShown(ctx),
         },
         {
           key: 'showTime',
           type: 'toggle',
           label: 'showTime',
-          readValue: (ctx) =>
-            isAnalog(ctx)
-              ? ctx.config.showTime !== false
-              : ctx.config.showTime !== false || ctx.config.showDate === false,
+          readValue: (ctx) => timeShown(ctx),
           // The last one on stays on so the clock is never blank.
           disabledWhen: (ctx) =>
-            isAnalog(ctx) ||
-            (ctx.config.showTime !== false && ctx.config.showDate === false),
+            isAnalog(ctx) || (timeShown(ctx) && ctx.config.showDate === false),
         },
         {
           key: 'showDate',
