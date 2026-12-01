@@ -1,0 +1,28 @@
+{
+  "widgetNotes": [
+    {
+      "id": "quiz-paper-print-preview-2026-12-01",
+      "widget": "quiz",
+      "date": "2026-12-01",
+      "text": "Assign on paper and Print response sheets show each printed page beside your choices."
+    },
+    {
+      "id": "quiz-paper-multi-page-answers-2026-12-01",
+      "widget": "quiz",
+      "date": "2026-12-01",
+      "text": "A written answer on a response sheet can take up to four pages. Select Pages as the box size."
+    },
+    {
+      "id": "quiz-paper-student-copy-2026-12-01",
+      "widget": "quiz",
+      "date": "2026-12-01",
+      "text": "Print a paper copy of a live quiz for one student. Select Print paper copy in the student's row menu in the monitor."
+    },
+    {
+      "id": "quiz-modification-fewer-questions-2026-12-01",
+      "widget": "quiz",
+      "date": "2026-12-01",
+      "text": "A modification group can answer fewer questions. Scores count only those questions."
+    }
+  ]
+}

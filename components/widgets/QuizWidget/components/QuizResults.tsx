@@ -4725,9 +4725,6 @@ const StudentsScreen: React.FC<{
     [questions]
   );
   const { t } = useTranslation();
-  const reducedLabelsOn = useAuth().canAccessFeature(
-    'modification-fewer-questions'
-  );
   const selection = useStudentResultsSelection();
   const resultsActions = selection ? studentResultsActions : undefined;
   const classVisibility = session?.scoreVisibility ?? 'none';
@@ -5121,19 +5118,18 @@ const StudentsScreen: React.FC<{
                   {resultsActions && (
                     <ResultsOverrideBadge override={r.resultsOverride} />
                   )}
-                  {reducedLabelsOn &&
-                    (() => {
-                      const label = reducedQuestionsLabel(
-                        r.servedQuestionIds,
-                        questions,
-                        (session?.bankSlots?.length ?? 0) > 0
-                      );
-                      return label ? (
-                        <span className="shrink-0">
-                          <SessionBadge tone="neutral" label={label} />
-                        </span>
-                      ) : null;
-                    })()}
+                  {(() => {
+                    const label = reducedQuestionsLabel(
+                      r.servedQuestionIds,
+                      questions,
+                      (session?.bankSlots?.length ?? 0) > 0
+                    );
+                    return label ? (
+                      <span className="shrink-0">
+                        <SessionBadge tone="neutral" label={label} />
+                      </span>
+                    ) : null;
+                  })()}
                   {servedVersionLabels(
                     session?.bankSlots,
                     r.servedQuestionIds
