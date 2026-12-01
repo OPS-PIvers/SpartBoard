@@ -47,8 +47,18 @@ export function paperRubricOf(raw: unknown): Rubric | null {
       name: typeof name === 'string' ? name : '',
       ...(typeof description === 'string' ? { description } : {}),
       levels: parsed,
-      ...(guide !== undefined
-        ? { guide: guide as RubricCriterion['guide'] }
+      ...(guide && typeof guide === 'object'
+        ? {
+            guide: {
+              examples: Array.isArray(
+                (guide as { examples?: unknown }).examples
+              )
+                ? (guide as { examples: unknown[] }).examples.filter(
+                    (e): e is string => typeof e === 'string'
+                  )
+                : [],
+            },
+          }
         : {}),
     });
   }

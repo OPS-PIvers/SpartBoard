@@ -137,6 +137,7 @@ export const SURFACES: TourSurfaceMap = {
       'assign-students.option': 'assign-students.trigger:assign',
       'assign-students.all': 'assign-students.trigger:assign',
       'assign-students.clear': 'assign-students.trigger:assign',
+      'assign-students.done': 'assign-students.trigger:assign',
       'assign-mods.skip-student': 'assign-mods.open',
       'assign-mods.generate-translation': 'assign-mods.open',
       'assign-mods.remove': 'assign-mods.open',

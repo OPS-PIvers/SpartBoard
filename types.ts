@@ -2049,7 +2049,11 @@ export interface UrlWidgetConfig {
   }[];
 }
 
+export type ClockFace = 'digital' | 'analog' | 'both';
+
 export interface ClockConfig {
+  /** Absent means digital; only honored while the clock-analog-face flag is on. */
+  clockFace?: ClockFace;
   format24: boolean;
   showSeconds: boolean;
   showTime?: boolean;
@@ -12178,6 +12182,8 @@ export type GlobalFeature =
   | 'live-tour-freshservice'
   /** Tab-away clock, auto-submit when away too long, and the teacher's exit log. */
   | 'tab-away-timer'
+  /** Clock widget analog and combined faces. */
+  | 'clock-analog-face'
   /** Students add selected passage or PDF text to a written answer as a tracked quote. */
   | 'quiz-stimulus-quotes'
   /** Students cross out multiple-choice options while they work; display only, never graded. */

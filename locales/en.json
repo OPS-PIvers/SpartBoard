@@ -2110,6 +2110,12 @@
       "showSeconds": "Show Seconds",
       "showTime": "Show Time",
       "showDate": "Show Date",
+      "clockFace": "Clock Face",
+      "faces": {
+        "digital": "Digital",
+        "analog": "Analog",
+        "both": "Both"
+      },
       "clockStyle": "Display Style",
       "styles": {
         "modern": "Default",
