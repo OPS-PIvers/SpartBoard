@@ -213,6 +213,7 @@ describe('quizScoreboard', () => {
         isCorrect: false,
         pointsEarned: 8.5,
         pointsMax: 10,
+        state: 'scored',
       });
       const questions = [makeQuestion('q1', 'A', 10)];
       const response = makeResponse('01', [{ questionId: 'q1', answer: 'x' }]);
