@@ -39,7 +39,8 @@ import {
 } from './layout';
 import { ColumnShell, StepList, TileList } from './SectionColumn';
 import { TileGrid } from './TileGrid';
-import { NeedPanel } from './NeedPanel';
+import { FloatingControls } from './FloatingControls';
+import { MaterialsTray } from './MaterialsTray';
 import {
   useMaterialCatalogTiles,
   useMaterialsNeedItems,
@@ -254,7 +255,7 @@ export const NeedDoPutThenRedesign: React.FC<{ widget: WidgetData }> = ({
     }
     const key = TILE_KEY[id];
     if (id !== 'then') {
-      const grid = (
+      return (
         <TileGrid
           widgetId={widget.id}
           widgetType={widget.type}
@@ -270,17 +271,6 @@ export const NeedDoPutThenRedesign: React.FC<{ widget: WidgetData }> = ({
             })
           }
         />
-      );
-      return id === 'need' ? (
-        <NeedPanel
-          widgetId={widget.id}
-          widgetType={widget.type}
-          tray={editing ? needTray : null}
-        >
-          {grid}
-        </NeedPanel>
-      ) : (
-        grid
       );
     }
     return (
@@ -328,8 +318,7 @@ export const NeedDoPutThenRedesign: React.FC<{ widget: WidgetData }> = ({
                     ),
                   ])
               ),
-              weights,
-              editing && hidden.length > 0 ? 0.84 : 1
+              weights
             ),
             // Controls stay clear of the window's 16px inner drag strips.
             padding: 'max(0.6em, 17px) max(0.3em, 9px)',
@@ -377,10 +366,7 @@ export const NeedDoPutThenRedesign: React.FC<{ widget: WidgetData }> = ({
                     }
                     rowCount={rowsFor(id)}
                     divider={false}
-                    last={
-                      index === visible.length - 1 &&
-                      !(editing && hidden.length > 0)
-                    }
+                    last={index === visible.length - 1}
                     surface={{ padding: 0 }}
                     headerSurface={headerSurface(id)}
                   >
@@ -389,16 +375,10 @@ export const NeedDoPutThenRedesign: React.FC<{ widget: WidgetData }> = ({
                 </div>
               </React.Fragment>
             ))}
-            {editing && hidden.length > 0 && (
-              // Hidden columns wait as outlined title slots after a hairline, like an empty column.
-              <div
-                className="flex shrink-0 flex-col items-stretch border-l border-slate-900/10"
-                style={{
-                  gap: '0.35em',
-                  marginLeft: '0.45em',
-                  paddingLeft: '0.45em',
-                }}
-              >
+          </div>
+          {editing && hidden.length > 0 && (
+            <FloatingControls widgetId={widget.id} side="right">
+              <div className="flex flex-col items-start gap-1.5">
                 {hidden.map((id) => (
                   <button
                     key={id}
@@ -406,20 +386,26 @@ export const NeedDoPutThenRedesign: React.FC<{ widget: WidgetData }> = ({
                     {...showAnchor(id, widget.id, widget.type)}
                     onClick={() => toggleSection(id, true)}
                     aria-label={`Show ${styleFor(id).title}`}
-                    className="flex items-center whitespace-nowrap rounded-[0.45em] border-[1.5px] border-dashed border-slate-300 font-bold text-slate-500 transition-colors hover:border-slate-400 hover:bg-slate-900/5 hover:text-slate-800"
-                    style={{
-                      gap: '0.25em',
-                      fontSize: '0.9em',
-                      padding: '0.15em 0.55em',
-                    }}
+                    className="flex h-9 items-center gap-1.5 whitespace-nowrap rounded-xl border-[1.5px] border-dashed border-slate-300 bg-white/95 px-3 text-sm font-semibold text-slate-600 shadow-md backdrop-blur transition-colors hover:border-slate-400 hover:text-slate-900 [-webkit-tap-highlight-color:transparent]"
                   >
-                    <Plus style={{ width: '1em', height: '1em' }} />
+                    <Plus className="h-4 w-4" />
                     {styleFor(id).title}
                   </button>
                 ))}
               </div>
-            )}
-          </div>
+            </FloatingControls>
+          )}
+          {editing && visible.includes('need') && (
+            <FloatingControls widgetId={widget.id} side="below">
+              <MaterialsTray
+                widgetId={widget.id}
+                widgetType={widget.type}
+                items={needTray.items}
+                activeIds={needTray.active}
+                onToggle={needTray.toggle}
+              />
+            </FloatingControls>
+          )}
         </div>
       }
     />
