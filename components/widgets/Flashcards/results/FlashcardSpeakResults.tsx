@@ -1,6 +1,5 @@
 import React, { useMemo } from 'react';
 import type { FlashcardSession, SpeakLanguage } from '@/types';
-import { ScorePill } from '@/components/common/sessionViews/ScorePill';
 import { speakSoundName } from '@/config/pronunciationSoundNames';
 import {
   aggregateSpeakRows,
@@ -12,7 +11,14 @@ import {
   type FlashcardResultRecord,
   type FlashcardSpeakRow,
 } from '@/utils/flashcardResults';
-import { ResultsSummaryCard } from '@/components/widgets/QuizWidget/components/results/ResultsHome';
+import {
+  ResultsDrillRow,
+  ResultsSummaryCard,
+} from '@/components/widgets/QuizWidget/components/results/ResultsHome';
+import {
+  RosterRow,
+  RosterScorePill,
+} from '@/components/widgets/QuizWidget/components/monitor/RosterParts';
 import { ResultsSection, SectionEmpty } from './resultsShared';
 
 interface FlashcardSpeakResultsProps {
@@ -23,6 +29,11 @@ interface FlashcardSpeakResultsProps {
 }
 
 const NEVER_RAN = '—';
+
+const LIST_STYLE = {
+  gap: 'min(6px, 1.5cqmin)',
+  padding: 'min(8px, 2cqmin)',
+} as const;
 
 const SPEAK_BARS: {
   key: 'mastered' | 'inProgress' | 'notStarted';
@@ -63,57 +74,6 @@ const SpeakBar: React.FC<{ row: FlashcardSpeakRow }> = ({ row }) => {
     </div>
   );
 };
-
-const RowText: React.FC<{
-  primary: string;
-  secondary?: string;
-}> = ({ primary, secondary }) => (
-  <div className="min-w-0 flex-1">
-    <div
-      className="truncate font-bold text-slate-800"
-      style={{ fontSize: 'min(13px, 3.8cqmin)' }}
-    >
-      {primary}
-    </div>
-    {secondary && (
-      <div
-        className="truncate text-slate-500"
-        style={{ fontSize: 'min(11px, 3.2cqmin)' }}
-      >
-        {secondary}
-      </div>
-    )}
-  </div>
-);
-
-const SpeakListRow: React.FC<{
-  children: React.ReactNode;
-  trailing?: React.ReactNode;
-}> = ({ children, trailing }) => (
-  <div
-    data-testid="speak-row"
-    className="flex items-center border-b border-slate-200/60 last:border-b-0"
-    style={{
-      gap: 'min(10px, 2.2cqmin)',
-      padding: 'min(10px, 2.2cqmin) min(12px, 2.6cqmin)',
-    }}
-  >
-    {children}
-    {trailing != null && <div className="shrink-0">{trailing}</div>}
-  </div>
-);
-
-const Count: React.FC<{ children: React.ReactNode; className?: string }> = ({
-  children,
-  className = 'text-slate-700',
-}) => (
-  <span
-    className={`font-black tabular-nums ${className}`}
-    style={{ fontSize: 'min(13px, 3.8cqmin)' }}
-  >
-    {children}
-  </span>
-);
 
 export const FlashcardSpeakResults: React.FC<FlashcardSpeakResultsProps> = ({
   session,
@@ -170,21 +130,15 @@ export const FlashcardSpeakResults: React.FC<FlashcardSpeakResultsProps> = ({
       {wordsToCheck.length > 0 && (
         <ResultsSection title="Words to check" count={wordsToCheck.length}>
           <SectionEmpty message="Most students who attempted these missed them. Check the card's pronunciation." />
-          {wordsToCheck.map((word) => (
-            <SpeakListRow
-              key={word.card.id}
-              trailing={
-                <Count className="text-rose-600">
-                  {word.failed}/{word.tried}
-                </Count>
-              }
-            >
-              <RowText
-                primary={word.card.term}
-                secondary={word.card.definition}
+          <div className="flex flex-col" style={LIST_STYLE}>
+            {wordsToCheck.map((word) => (
+              <ResultsDrillRow
+                key={word.card.id}
+                label={word.card.term}
+                detail={`${word.failed}/${word.tried}`}
               />
-            </SpeakListRow>
-          ))}
+            ))}
+          </div>
         </ResultsSection>
       )}
 
@@ -192,55 +146,57 @@ export const FlashcardSpeakResults: React.FC<FlashcardSpeakResultsProps> = ({
         {sortedRows.length === 0 ? (
           <SectionEmpty message="No student has opened this assignment yet." />
         ) : (
-          sortedRows.map((row) => (
-            <SpeakListRow
-              key={row.studentUid}
-              trailing={
-                row.ran ? (
-                  <ScorePill score={row.masteredPercent} display="percent" />
-                ) : (
-                  <Count className="text-slate-400">{NEVER_RAN}</Count>
-                )
-              }
-            >
-              <div className="min-w-0 flex-1">
-                <div
-                  className="truncate font-bold text-slate-800"
-                  style={{ fontSize: 'min(13px, 3.8cqmin)' }}
-                >
-                  {nameFor(row.studentUid)}
-                </div>
-                {row.ran && (
-                  <div className="mt-1">
-                    <SpeakBar row={row} />
-                  </div>
-                )}
-                {row.ran && (
-                  <div
-                    className="mt-1 truncate text-slate-500"
-                    style={{ fontSize: 'min(11px, 3.2cqmin)' }}
-                  >
-                    {SPEAK_BARS.map(
-                      (bar) => `${bar.label} ${row[bar.key]}`
-                    ).join(' · ')}
-                  </div>
-                )}
-                {row.missedSounds.length > 0 && (
-                  <div
-                    className="truncate text-slate-600"
-                    style={{ fontSize: 'min(11px, 3.2cqmin)' }}
-                  >
-                    <span className="font-bold">Sounds to practice:</span>{' '}
-                    {row.missedSounds
-                      .map(
-                        (token) => speakSoundName(language, token, 'en').name
-                      )
-                      .join(', ')}
-                  </div>
-                )}
-              </div>
-            </SpeakListRow>
-          ))
+          <div className="flex flex-col" style={LIST_STYLE}>
+            {sortedRows.map((row) => (
+              <RosterRow
+                key={row.studentUid}
+                name={nameFor(row.studentUid)}
+                muted={!row.ran}
+                below={
+                  row.ran || row.missedSounds.length > 0 ? (
+                    <div
+                      className="flex flex-col"
+                      style={{
+                        gap: 'min(4px, 1cqmin)',
+                        padding: '0 min(10px, 2.5cqmin) min(8px, 2cqmin)',
+                      }}
+                    >
+                      {row.ran && <SpeakBar row={row} />}
+                      {row.ran && (
+                        <div
+                          className="truncate text-brand-gray-primary"
+                          style={{ fontSize: 'min(11px, 3.2cqmin)' }}
+                        >
+                          {SPEAK_BARS.map(
+                            (bar) => `${bar.label} ${row[bar.key]}`
+                          ).join(' · ')}
+                        </div>
+                      )}
+                      {row.missedSounds.length > 0 && (
+                        <div
+                          className="truncate text-brand-gray-dark"
+                          style={{ fontSize: 'min(11px, 3.2cqmin)' }}
+                        >
+                          <span className="font-bold">Sounds to practice:</span>{' '}
+                          {row.missedSounds
+                            .map(
+                              (token) =>
+                                speakSoundName(language, token, 'en').name
+                            )
+                            .join(', ')}
+                        </div>
+                      )}
+                    </div>
+                  ) : undefined
+                }
+              >
+                <RosterScorePill
+                  score={row.ran ? Math.round(row.masteredPercent) : null}
+                  suffix="%"
+                />
+              </RosterRow>
+            ))}
+          </div>
         )}
       </ResultsSection>
 
@@ -250,35 +206,29 @@ export const FlashcardSpeakResults: React.FC<FlashcardSpeakResultsProps> = ({
         ) : missed.length === 0 ? (
           <SectionEmpty message="No misses recorded yet." />
         ) : (
-          missed.map((sound) => (
-            <SpeakListRow
-              key={sound.token}
-              trailing={
-                <Count className="text-rose-600">
-                  {sound.m}/{sound.n}
-                </Count>
-              }
-            >
-              <RowText primary={soundLabel(language, sound.token)} />
-            </SpeakListRow>
-          ))
+          <div className="flex flex-col" style={LIST_STYLE}>
+            {missed.map((sound) => (
+              <ResultsDrillRow
+                key={sound.token}
+                label={soundLabel(language, sound.token)}
+                detail={`${sound.m}/${sound.n}`}
+              />
+            ))}
+          </div>
         )}
       </ResultsSection>
 
       {forgiven.length > 0 && (
         <ResultsSection title="Sounds let go most" count={forgiven.length}>
-          {forgiven.map((sound) => (
-            <SpeakListRow
-              key={sound.token}
-              trailing={
-                <Count>
-                  {sound.f}/{sound.n}
-                </Count>
-              }
-            >
-              <RowText primary={soundLabel(language, sound.token)} />
-            </SpeakListRow>
-          ))}
+          <div className="flex flex-col" style={LIST_STYLE}>
+            {forgiven.map((sound) => (
+              <ResultsDrillRow
+                key={sound.token}
+                label={soundLabel(language, sound.token)}
+                detail={`${sound.f}/${sound.n}`}
+              />
+            ))}
+          </div>
         </ResultsSection>
       )}
     </div>

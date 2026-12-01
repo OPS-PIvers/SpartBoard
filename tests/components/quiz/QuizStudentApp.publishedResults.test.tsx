@@ -643,16 +643,16 @@ describe('QuizStudentApp — choose-N section with an extra written answer', () 
       { questionId: 'w1', answer: 'First essay', answeredAt: 3 },
       { questionId: 'w2', answer: 'Second essay', answeredAt: 4 },
     ];
-    // The live attempt 2 counts w2 and w1 is the graded one on attempt 1.
+    // Attempt 1 picked w2 (graded); the live attempt 2 picked w1, which is also the default.
     hookState.myResponse = {
       ...buildResponse({
         score: 100,
         completedAttempts: 2,
         answers,
         grading: {
-          w2: { pointsAwarded: 1, gradedAt: 9, gradedBy: 'teacher-1' },
+          w1: { pointsAwarded: 1, gradedAt: 9, gradedBy: 'teacher-1' },
         },
-        countedChoices: { attempt: 2, bySection: { s1: ['w2'] } },
+        countedChoices: { attempt: 2, bySection: { s1: ['w1'] } },
       }),
       _responseKey: 'sso-uid-1',
     };
@@ -665,9 +665,9 @@ describe('QuizStudentApp — choose-N section with an extra written answer', () 
             score: 100,
             answers: answers.map((a) => ({ ...a })),
             grading: {
-              w1: { pointsAwarded: 1, gradedAt: 9, gradedBy: 'teacher-1' },
+              w2: { pointsAwarded: 1, gradedAt: 9, gradedBy: 'teacher-1' },
             },
-            countedChoices: { attempt: 1, bySection: { s1: ['w1'] } },
+            countedChoices: { attempt: 1, bySection: { s1: ['w2'] } },
           },
         ],
       });

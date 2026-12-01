@@ -261,11 +261,11 @@ describe('reprinting a translated group', () => {
     const [withTr] = printedReprintGroups(QUIZ, [batch], [tr]);
     expect(withTr.label).toBe('Group 2 · Spanish');
     expect(withTr.translation).toBe(tr);
-    expect(withTr.untranslated).toBeUndefined();
+    expect(withTr.language).toBe('es');
     // A first print that fell back to English still records the wanted language.
     const [fallback] = printedReprintGroups(QUIZ, [batch]);
     expect(fallback.label).toBe('Group 2 · English');
-    expect(fallback.untranslated).toBe(true);
+    expect(fallback.language).toBe('es');
     expect(batch.printedGroup?.language).toBe('es');
   });
 });

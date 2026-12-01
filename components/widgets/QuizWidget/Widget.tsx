@@ -1187,7 +1187,9 @@ const TeacherQuizWidget: React.FC<{
     for (const locale of locales)
       addToast(
         `The ${languageDisplayLabel(locale)} version could not load. This copy prints in English.`,
-        'warning'
+        'warning',
+        undefined,
+        { replaceKey: `print-tr-${locale}` }
       );
   };
   // Printed stacks in group order, each with its group's language for the sheets.

@@ -106,15 +106,15 @@ describe('PaperGroupReprintModal', () => {
     ]);
   });
 
-  it('names a lone group only when its language fell back to English', () => {
-    const render1 = (untranslated: boolean) =>
+  it('names a lone group only when it has a recorded language', () => {
+    const render1 = (withLanguage: boolean) =>
       render(
         <PaperGroupReprintModal
           groups={[
             {
               ...GROUPS[0],
-              label: untranslated ? 'Group 1 · English' : 'Group 1',
-              ...(untranslated ? { untranslated: true } : {}),
+              label: withLanguage ? 'Group 1 · Spanish' : 'Group 1',
+              ...(withLanguage ? { language: 'es' } : {}),
             },
           ]}
           rosters={[ROSTER]}
@@ -127,7 +127,7 @@ describe('PaperGroupReprintModal', () => {
     expect(screen.queryByLabelText(/Group 1/)).toBeNull();
     plain.unmount();
     render1(true);
-    expect(screen.getByLabelText(/Group 1 · English/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Group 1 · Spanish/)).toBeInTheDocument();
   });
 
   it('a group checkbox picks its students', () => {
