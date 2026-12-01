@@ -144,7 +144,7 @@ test('a teacher leaves the monitor mid-session and comes back', async ({
     await stepper.getByRole('checkbox', { name: /Period 1/ }).check();
     await stepper.getByRole('button', { name: 'Assign', exact: true }).click();
     await expect(stepper).toBeHidden();
-    await row.getByRole('button', { name: 'Start', exact: true }).click();
+    await row.getByRole('button', { name: 'Monitor', exact: true }).click();
     await expectLiveMonitor(widget, { notStarted: 0, inProgress: 0, done: 0 });
     joinCode = await readJoinCode(widget);
     sessionId = await sessionIdForCode(joinCode);
