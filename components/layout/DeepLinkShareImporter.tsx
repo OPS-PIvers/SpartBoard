@@ -605,6 +605,13 @@ export const DeepLinkShareImporter: React.FC = () => {
         );
         return;
       case 'miniApp':
+        if (!(canAccessFeature?.('mini-app-share-link') ?? false)) {
+          addToast(
+            'Mini app share links are not available on your account.',
+            'info'
+          );
+          return;
+        }
         requestConfirm('mini app', SHARED_MINI_APPS_COLLECTION, shareId, () =>
           runMiniAppImport(shareId)
         );
