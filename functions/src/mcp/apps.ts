@@ -2,7 +2,7 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import type { ToolContext } from './activity';
-import { PREVIEW_CARDS_FEATURE_ID, publicOrigin } from './config';
+import { publicOrigin } from './config';
 import type { FlashcardCard, FlashcardSet } from './flashcardStore';
 import {
   questionNeedsKey,
@@ -123,39 +123,6 @@ export function registerAppResources(server: McpServer): void {
   );
 }
 
-/** Whether this teacher gets the cards behind the preview-cards flag. */
-export async function moreCardsOn(ctx: ToolContext): Promise<boolean> {
-  const { isGlobalFeatureGranted } = await import('../featureGrant');
-  return isGlobalFeatureGranted(
-    ctx.db,
-    PREVIEW_CARDS_FEATURE_ID,
-    ctx.email,
-    ctx.uid
-  );
-}
-
-/** Tools whose card is behind the preview-cards flag. */
-export const FLAGGED_CARD_TOOLS = [
-  'get_flashcard_set',
-  'create_flashcard_set',
-  'update_flashcard_set',
-  'get_video_activity',
-  'create_video_activity',
-  'update_video_activity',
-] as const;
-
-/** Tools listed without their card `_meta` for this teacher. */
-export async function uncardedToolsFor(
-  ctx: ToolContext
-): Promise<ReadonlySet<string>> {
-  try {
-    if (await moreCardsOn(ctx)) return new Set<string>();
-  } catch {
-    // Fall through: a failed check lists the tools without a card.
-  }
-  return new Set<string>(FLAGGED_CARD_TOOLS);
-}
-
 /** run() plus the card data the preview card draws. */
 export async function runWithPreview(
   name: string,
@@ -163,11 +130,8 @@ export async function runWithPreview(
   body: () => Promise<{
     result: Record<string, unknown>;
     view: Record<string, unknown>;
-  }>,
-  enabled: () => Promise<boolean> = () => Promise.resolve(true)
+  }>
 ): Promise<CallToolResult> {
-  if (!(await enabled().catch(() => false)))
-    return run(name, ctx, async () => (await body()).result);
   let view: Record<string, unknown> | null = null;
   const out = await run(name, ctx, async () => {
     const made = await body();

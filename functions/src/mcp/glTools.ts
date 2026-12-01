@@ -5,7 +5,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 import { tourConditionRef, tourDoneFact } from './tourConditions';
-import { GL_FEATURE_ID, PAGE_SIZE } from './config';
+import { PAGE_SIZE } from './config';
 import {
   ToolError,
   logActivity,
@@ -513,14 +513,6 @@ export async function assertAccess(
   ctx: ToolContext,
   source: Source | 'help_center'
 ): Promise<void> {
-  const { isGlobalFeatureGranted } = await import('../featureGrant');
-  if (
-    !(await isGlobalFeatureGranted(ctx.db, GL_FEATURE_ID, ctx.email, ctx.uid))
-  ) {
-    throw new ToolError(
-      'Guided Learning editing through Claude is not turned on for this account yet.'
-    );
-  }
   if (source !== 'mine' && !(await isAdmin(ctx))) {
     throw new ToolError(
       'Only SpartBoard admins can read or edit building and Help Center sets.'

@@ -593,9 +593,7 @@ const StudioSession: React.FC<
     [copySteps, addToast, t]
   );
 
-  const canCopyForClaude =
-    canAccessFeature('claude-connector') &&
-    canAccessFeature('claude-connector-guided-learning');
+  const canCopyForClaude = canAccessFeature('claude-connector');
   // Saves first so Claude reads exactly what the teacher sees.
   const copyForClaude = useCallback(
     async (target: ClaudePromptTarget) => {

@@ -232,7 +232,7 @@ export const mcpServer = onRequest(
       { registerTools, hiddenToolsFor, SERVER_INSTRUCTIONS },
       { registerPrompts },
       { slimToolListing },
-      { registerAppResources, uncardedToolsFor },
+      { registerAppResources },
     ] = await Promise.all([
       import('@modelcontextprotocol/sdk/server/mcp.js'),
       import('@modelcontextprotocol/sdk/server/streamableHttp.js'),
@@ -266,11 +266,7 @@ export const mcpServer = onRequest(
     registerTools(server, ctx);
     registerPrompts(server);
     registerAppResources(server);
-    slimToolListing(
-      server,
-      () => hiddenToolsFor(ctx),
-      () => uncardedToolsFor(ctx)
-    );
+    slimToolListing(server, () => hiddenToolsFor(ctx));
     const transport = new StreamableHTTPServerTransport({
       sessionIdGenerator: undefined,
       enableJsonResponse: true,

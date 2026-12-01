@@ -53,6 +53,8 @@ export const RETIRED_TOUR_FEATURES: readonly string[] = [
   'choose-n-pick-counted',
   'class-groups-redesign',
   'claude-connector-apps',
+  'claude-connector-guided-learning',
+  'claude-preview-cards',
   'district-library-folders',
   'drive-only-uploads',
   'embed-block-new-tabs',
