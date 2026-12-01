@@ -1,0 +1,1 @@
+claude/backlog-ab-444-20261130 (AB-444: library folders refuse anonymous sign-ins)
