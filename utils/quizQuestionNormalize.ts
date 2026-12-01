@@ -1,4 +1,5 @@
 import type { QuizData, QuizQuestionType, QuizSession } from '@/types';
+import { paperRubricOf } from './rubricPoints';
 
 const LEGACY_WRITTEN_TYPES = new Set(['short', 'essay']);
 
@@ -31,6 +32,25 @@ export function normalizeQuizQuestions<T extends { type: string }>(
     return { ...q, type };
   });
   return changed ? next : questions;
+}
+
+const RUBRIC_SNAPSHOT_KEYS = ['rubricSnapshot', 'modifiedRubricSnapshot'];
+
+/** Shared imports: re-reads each rubric snapshot, dropping one that is malformed. */
+export function normalizeSharedRubricSnapshots<T extends object>(
+  questions: T[]
+): T[] {
+  return questions.map((q) => {
+    if (!q || typeof q !== 'object') return q;
+    const next = { ...q } as Record<string, unknown>;
+    for (const key of RUBRIC_SNAPSHOT_KEYS) {
+      if (!(key in next)) continue;
+      const rubric = paperRubricOf(next[key]);
+      if (rubric) next[key] = rubric;
+      else delete next[key];
+    }
+    return next as T;
+  });
 }
 
 /** Returns the same quiz reference when no question needed rewriting. */
