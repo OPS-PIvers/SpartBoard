@@ -36,7 +36,7 @@ import { assignmentFrozenFileId } from '@/utils/quizAssignBankDraw';
 import {
   applyRubricEdit,
   rescoreRubricGrades,
-  rubricMaxPoints,
+  rubricTotalPoints,
   rubricPointsChanged,
   sameRubric,
 } from '@/utils/rubricPoints';
@@ -48,8 +48,13 @@ function repointRubricLevels(translated: Rubric, edited: Rubric): Rubric {
       c.levels.map((l): [string, number] => [`${c.id}|${l.id}`, l.points])
     )
   );
+  const { totalPoints: _total, scale: _scale, ...wording } = translated;
   return {
-    ...translated,
+    ...wording,
+    ...(edited.totalPoints !== undefined
+      ? { totalPoints: edited.totalPoints }
+      : {}),
+    ...(edited.scale !== undefined ? { scale: edited.scale } : {}),
     criteria: translated.criteria.map((c) => ({
       ...c,
       levels: c.levels.map((l) => ({
@@ -68,7 +73,7 @@ export function applyRubricEditToPublicQuestions(
   questions: QuizPublicQuestion[],
   rubric: Rubric
 ): { questions: QuizPublicQuestion[]; repointedIds: string[] } {
-  const total = rubricMaxPoints(rubric);
+  const total = rubricTotalPoints(rubric);
   const repointedIds: string[] = [];
   const next = questions.map((q) => {
     const isMain = sameRubric(q.rubricSnapshot, rubric);
@@ -178,7 +183,7 @@ export async function refreshAssignmentRubric(opts: {
     const key = repointScoreKey(
       keySnap.data()?.questions,
       repointedIds,
-      rubricMaxPoints(opts.rubric)
+      rubricTotalPoints(opts.rubric)
     );
     if (key.changed) tx.update(keyRef, { questions: key.questions });
   });
@@ -313,7 +318,7 @@ async function servedRubricState(
       before: [fallbackBefore],
     };
   const stale =
-    served.points !== rubricMaxPoints(rubric) ||
+    served.points !== rubricTotalPoints(rubric) ||
     rubricPointsChanged(served.rubricSnapshot, rubric);
   return {
     exists,

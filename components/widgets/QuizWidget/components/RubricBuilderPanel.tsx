@@ -26,7 +26,7 @@ import {
 } from '@/components/common/library';
 import { useRubrics } from '@/hooks/useRubrics';
 import { parseRubricCsv, rubricToCsv } from '@/utils/rubricCsv';
-import { rubricMaxPoints } from '@/utils/rubricPoints';
+import { rubricTotalPoints } from '@/utils/rubricPoints';
 import { useRubricLevelOrder } from '@/hooks/useRubricLevelOrder';
 import { RubricTableModal } from './RubricTableModal';
 import { isScoringGuide } from '@/utils/rubricGuide';
@@ -57,6 +57,8 @@ const rubricSignature = (r: Rubric): string =>
   JSON.stringify([
     r.title.trim(),
     r.description?.trim() ?? '',
+    r.totalPoints ?? null,
+    r.scale ?? null,
     r.criteria.map((c) => [
       c.name.trim(),
       c.description?.trim() ?? '',
@@ -181,7 +183,7 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
   const errors = useMemo(() => validateRubric(draft), [draft]);
   const guide = isScoringGuide(draft);
 
-  const maxSum = rubricMaxPoints(draft);
+  const maxSum = rubricTotalPoints(draft);
   const totalMismatch = requiredTotal !== undefined && maxSum !== requiredTotal;
 
   // Risk 2: attached snapshot older than the library copy it came from.

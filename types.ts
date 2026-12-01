@@ -7391,6 +7391,10 @@ export interface Rubric {
   title: string;
   description?: string;
   criteria: RubricCriterion[];
+  /** What the rubric is worth: a whole number of 1 or more. Absent means the criteria total. */
+  totalPoints?: number;
+  /** Scoring guides only: `scale[n]` is the percent a Rubric score of `n` is worth (ADR 0016). */
+  scale?: number[];
   createdAt: number;
   updatedAt: number;
 }
@@ -12193,6 +12197,8 @@ export type GlobalFeature =
   | 'paper-rubric-pages'
   /** Print button on the full rubric table. */
   | 'rubric-print'
+  /** Total points on a rubric and a Scale on a scoring guide (docs/plans/QUIZ_RUBRIC_SCORE_SCALING.md). */
+  | 'rubric-score-scaling'
   /** Claude connector: teachers connect Claude to their library (docs/plans/shipped/CLAUDE_CONNECTOR.md). */
   | 'claude-connector'
   /** Teacher-paced (live) Video Activity sessions, chosen at assign time (docs/plans/shipped/VA_TEACHER_PACED.md). */

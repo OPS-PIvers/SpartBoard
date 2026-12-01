@@ -875,6 +875,21 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  // Total points and Scale controls in the rubric editor, and the connector's fields for them.
+  'rubric-score-scaling': {
+    label: 'Rubric total points and scale',
+    icon: ClipboardCheck,
+    description:
+      'Teachers set how many points a rubric is worth. A scoring guide can also use a scale.',
+    stage: 'preview',
+    afterLaunch: 'keep',
+    widget: 'quiz',
+    modalLabel: 'Rubric total points and scale',
+    group: 'questions',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   // Web tours played on other websites by the Chrome extension (CHROME_EXTENSION.md T12); will gate authoring and /tour/{setId}.
   'web-tours': {
     label: 'Web tours',

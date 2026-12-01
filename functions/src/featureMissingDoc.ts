@@ -25,6 +25,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'paper-score-bubbles',
   'paper-rubric-pages',
   'rubric-print',
+  'rubric-score-scaling',
   'claude-connector',
   'web-tours',
   'freshservice-sync',

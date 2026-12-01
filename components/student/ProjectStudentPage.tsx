@@ -16,7 +16,7 @@ import {
   stepStateOf,
   studentStateOptions,
 } from '@/components/widgets/Projects/projectSteps';
-import { rubricMaxPoints } from '@/utils/rubricPoints';
+import { rubricTotalPoints } from '@/utils/rubricPoints';
 import { StudentPageShell } from './StudentPageShell';
 import { ProjectGroupWork } from './project/ProjectGroupWork';
 import { ProjectOwnGroupSteps } from './project/ProjectOwnGroupSteps';
@@ -88,7 +88,7 @@ export const ProjectStudentPage: React.FC = () => {
   const canSubmit = canEdit && run?.studentSubmit === true;
 
   const maxPoints = run?.rubric
-    ? (run.rubricMaxPoints ?? rubricMaxPoints(run.rubric))
+    ? (run.rubricMaxPoints ?? rubricTotalPoints(run.rubric))
     : 0;
   // A4 — an override is an absolute score, so it replaces the group total
   // rather than adjusting it.

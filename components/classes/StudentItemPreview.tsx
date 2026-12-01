@@ -12,7 +12,7 @@ import { MemoryFlashcardAdapter } from '@/components/flashcards/adapters';
 import { ProjectOwnGroupSteps } from '@/components/student/project/ProjectOwnGroupSteps';
 import { ProjectGroupWork } from '@/components/student/project/ProjectGroupWork';
 import { ProjectRubricSheet } from '@/components/student/project/ProjectRubricSheet';
-import { rubricMaxPoints } from '@/utils/rubricPoints';
+import { rubricTotalPoints } from '@/utils/rubricPoints';
 
 const QuizStudentView = lazy(() =>
   import('@/components/quiz/QuizStudentView').then((m) => ({
@@ -183,7 +183,7 @@ const ProjectPreview: React.FC<{
       {rubricOpen && run.rubric && (
         <ProjectRubricSheet
           rubric={run.rubric}
-          maxPoints={run.rubricMaxPoints ?? rubricMaxPoints(run.rubric)}
+          maxPoints={run.rubricMaxPoints ?? rubricTotalPoints(run.rubric)}
           onClose={() => setRubricOpen(false)}
         />
       )}

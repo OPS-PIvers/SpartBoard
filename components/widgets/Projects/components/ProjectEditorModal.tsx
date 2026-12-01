@@ -27,7 +27,7 @@ import { EditorWorkspace } from '@/components/common/EditorWorkspace';
 import { FolderSelectField } from '@/components/common/library/FolderSelectField';
 import { SortableList } from '@/components/common/SortableList';
 import { Toggle } from '@/components/common/Toggle';
-import { rubricMaxPoints } from '@/utils/rubricPoints';
+import { rubricTotalPoints } from '@/utils/rubricPoints';
 import { RubricBuilderPanel } from '@/components/widgets/QuizWidget/components/RubricBuilderPanel';
 import { MAX_STEPS, parseStepLines } from '../projectSteps';
 import { tourAttr } from '@/config/tourAnchors';
@@ -170,7 +170,7 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
     const next = { ...draft };
     if (rubric) {
       next.rubric = stripRubricExamples(rubric);
-      next.rubricMaxPoints = rubricMaxPoints(rubric);
+      next.rubricMaxPoints = rubricTotalPoints(rubric);
     } else {
       delete next.rubric;
       delete next.rubricMaxPoints;

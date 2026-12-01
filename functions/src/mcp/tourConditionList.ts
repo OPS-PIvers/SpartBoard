@@ -146,6 +146,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'roster-groups',
   'routine-guide',
   'rubric-print',
+  'rubric-score-scaling',
   'schoology-quiz-import',
   'screen-recording',
   'seating-chart-plans',

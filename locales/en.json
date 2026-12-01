@@ -3679,6 +3679,7 @@
     "written": {
       "teacherComment": "Teacher Comment",
       "score": "Score",
+      "rubricScore": "Rubric score",
       "notGraded": "Not yet graded",
       "notGradedByTeacher": "Not yet graded by your teacher."
     },

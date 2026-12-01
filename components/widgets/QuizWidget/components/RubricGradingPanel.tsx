@@ -26,9 +26,13 @@ import { useRubricGradingPrefs } from '@/hooks/useRubricGradingPrefs';
 import { openCriteriaMemory } from '@/hooks/useRubricOpenCriteriaMemory';
 import {
   orderRubricLevels,
+  rubricConverts,
   rubricMaxPoints,
+  rubricScoresToScore,
+  rubricTotalPoints,
   sumRubricScorePoints,
 } from '@/utils/rubricPoints';
+import { formatScore } from '@/utils/formatScore';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { RubricGuideExamples } from '@/components/quiz/RubricGuideExamples';
 import { RubricTableModal } from './RubricTableModal';
@@ -166,9 +170,9 @@ export const RubricGradingPanel: React.FC<RubricScoringPanelProps> = ({
         .map((c) => next.get(c.id))
         .filter((s): s is WrittenAnswerRubricScore => !!s);
       setScores(ordered);
-      onChange(ordered, sumRubricScorePoints(ordered));
+      onChange(ordered, rubricScoresToScore(rubric, ordered));
     },
-    [rubric.criteria, onChange]
+    [rubric, onChange]
   );
 
   const noteFor = (criterionId: string) =>
@@ -253,6 +257,8 @@ export const RubricGradingPanel: React.FC<RubricScoringPanelProps> = ({
 
   const rubricMax = useMemo(() => rubricMaxPoints(rubric), [rubric]);
   const derivedPoints = sumRubricScorePoints(scores);
+  const converts = rubricConverts(rubric);
+  const score = rubricScoresToScore(rubric, scores);
   const scoredCount = rubric.criteria.filter((c) =>
     byCriterion.has(c.id)
   ).length;
@@ -544,10 +550,20 @@ export const RubricGradingPanel: React.FC<RubricScoringPanelProps> = ({
         {!hideTotal && (
           <div className="flex items-baseline justify-between gap-3">
             <span className="text-sm font-bold uppercase tracking-wider text-slate-500">
-              Rubric total
+              {converts ? 'Rubric score' : 'Rubric total'}
             </span>
             <span className="whitespace-nowrap text-sm font-bold tabular-nums text-slate-900">
               {derivedPoints} / {rubricMax}
+            </span>
+          </div>
+        )}
+        {!hideTotal && converts && (
+          <div className="mt-1 flex items-baseline justify-between gap-3">
+            <span className="text-sm font-bold uppercase tracking-wider text-slate-500">
+              Score
+            </span>
+            <span className="whitespace-nowrap text-sm font-bold tabular-nums text-slate-900">
+              {formatScore(score)} / {rubricTotalPoints(rubric)}
             </span>
           </div>
         )}
@@ -556,7 +572,7 @@ export const RubricGradingPanel: React.FC<RubricScoringPanelProps> = ({
             {scoredCount} of {rubric.criteria.length} criteria scored
           </p>
         )}
-        {allScored && derivedPoints > maxPoints && (
+        {allScored && score > maxPoints && (
           <p className="mt-1 text-xs font-semibold text-amber-700">
             {`Points capped at ${maxPoints}`}
           </p>

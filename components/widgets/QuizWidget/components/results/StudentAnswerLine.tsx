@@ -18,6 +18,11 @@ import {
 } from '@/utils/quizStudentDrilldown';
 import { markLabel } from '@/utils/quizStudentReportPrint';
 import { formatExportPoints } from '@/utils/assignmentExportShared';
+import {
+  rubricConverts,
+  rubricMaxPoints,
+  sumRubricScorePoints,
+} from '@/utils/rubricPoints';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { placeOrderingAnswer } from '@/utils/quizOrderingPlacement';
 import { AnswerPictureText } from '@/components/quiz/AnswerPictureText';
@@ -224,6 +229,12 @@ export const StudentAnswerLine: React.FC<{
           };
         })
       : [];
+  if (line.rubric && grade?.rubricScores?.length && rubricConverts(line.rubric))
+    rubricRows.push({
+      id: 'rubric-score',
+      name: 'Rubric score',
+      value: `${formatExportPoints(sumRubricScorePoints(grade.rubricScores))} / ${rubricMaxPoints(line.rubric)}`,
+    });
 
   return (
     <li

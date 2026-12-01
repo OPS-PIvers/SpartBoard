@@ -30,7 +30,7 @@ import { useProjectGrades } from '@/hooks/useProjectGrades';
 import { EditorModalShell } from '@/components/common/EditorModalShell';
 import { RubricScoringPanel } from '@/components/widgets/QuizWidget/components/RubricScoringPanel';
 import { useForgetOpenCriteriaOnUnmount } from '@/hooks/useRubricOpenCriteriaMemory';
-import { rubricMaxPoints } from '@/utils/rubricPoints';
+import { rubricTotalPoints } from '@/utils/rubricPoints';
 import { clampPoints } from '@/utils/gradeDraft';
 import { Toggle } from '@/components/common/Toggle';
 import { tourAttr } from '@/config/tourAnchors';
@@ -109,7 +109,7 @@ export const ProjectGrader: React.FC<ProjectGraderProps> = ({
   }
 
   const maxPoints = run.rubric
-    ? (run.rubricMaxPoints ?? rubricMaxPoints(run.rubric))
+    ? (run.rubricMaxPoints ?? rubricTotalPoints(run.rubric))
     : 0;
   const dirty = !sameDraft(draft, draftFrom(saved));
   const gradedCount = ordered.filter((g) => gradesByGroupId[g.id]).length;

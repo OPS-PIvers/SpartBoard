@@ -30,6 +30,8 @@ import {
   type RubricLevel,
 } from './rubricShape';
 import { previewMeta, rubricView, runWithPreview } from './apps';
+import { isGlobalFeatureGranted } from '../featureGrant';
+import { rubricTotalPointsOf } from '../rubricScore';
 
 export {
   rubricDoc,
@@ -138,6 +140,7 @@ function summarize(id: string, data: Record<string, unknown>) {
     title: data.title,
     criteria_count: criteria.length,
     max_points: rubricMaxPoints(criteria),
+    total_points: rubricTotalPointsOf(data),
     updated_at: iso(data.updatedAt),
   };
 }
@@ -188,6 +191,32 @@ export async function restoreRubricRevision(
     { ...data, id, createdAt: current.createdAt },
     'restore'
   );
+}
+
+const TOTAL_POINTS_FEATURE = 'rubric-score-scaling';
+
+const totalPointsSchema = z
+  .number()
+  .int()
+  .min(1)
+  .max(1000)
+  .describe(
+    'What the rubric is worth when graded, whatever its criteria add up to: 34 of 40 on a rubric worth 20 scores 17. Leave out to use the criteria total.'
+  );
+
+/** Total points is a preview feature; a teacher without it gets a plain refusal. */
+async function assertTotalPointsAllowed(ctx: ToolContext): Promise<void> {
+  if (
+    !(await isGlobalFeatureGranted(
+      ctx.db,
+      TOTAL_POINTS_FEATURE,
+      ctx.email,
+      ctx.uid
+    ))
+  )
+    throw new ToolError(
+      'Total points is not turned on for this account yet. Leave out total_points.'
+    );
 }
 
 const criterionSchema = z.object({
@@ -281,6 +310,7 @@ export function registerRubricTools(server: McpServer, ctx: ToolContext): void {
         title: z.string().trim().min(1).max(200),
         description: z.string().max(1000).optional(),
         criteria: z.array(criterionSchema).min(1).max(MAX_CRITERIA),
+        total_points: totalPointsSchema.optional(),
       },
       annotations: CREATES,
       _meta: previewMeta,
@@ -288,6 +318,8 @@ export function registerRubricTools(server: McpServer, ctx: ToolContext): void {
     (input) =>
       runWithPreview('create_rubric', ctx, async () => {
         const criteria = buildCriteria(input.criteria, [], randomUUID);
+        if (input.total_points !== undefined)
+          await assertTotalPointsAllowed(ctx);
         await reserveWrite(ctx);
         const now = Date.now();
         const doc = rubricDoc({
@@ -295,6 +327,7 @@ export function registerRubricTools(server: McpServer, ctx: ToolContext): void {
           title: input.title.trim(),
           description: optionalText(input.description),
           criteria,
+          totalPoints: input.total_points,
           createdAt: now,
           updatedAt: now,
         });
@@ -331,6 +364,12 @@ export function registerRubricTools(server: McpServer, ctx: ToolContext): void {
         title: z.string().trim().min(1).max(200).optional(),
         description: z.string().max(1000).optional(),
         criteria: z.array(criterionSchema).min(1).max(MAX_CRITERIA).optional(),
+        total_points: totalPointsSchema
+          .nullable()
+          .optional()
+          .describe(
+            'What the rubric is worth when graded. Pass null to go back to the criteria total.'
+          ),
       },
       annotations: OVERWRITES,
       _meta: previewMeta,
@@ -341,6 +380,7 @@ export function registerRubricTools(server: McpServer, ctx: ToolContext): void {
         const criteria = input.criteria
           ? buildCriteria(input.criteria, existing.criteria, randomUUID)
           : existing.criteria;
+        if (input.total_points != null) await assertTotalPointsAllowed(ctx);
         await reserveWrite(ctx);
         const next: Rubric = {
           ...existing,
@@ -350,6 +390,10 @@ export function registerRubricTools(server: McpServer, ctx: ToolContext): void {
               ? existing.description
               : optionalText(input.description),
           criteria,
+          totalPoints:
+            input.total_points === undefined
+              ? existing.totalPoints
+              : (input.total_points ?? undefined),
         };
         // One timestamp, so the card's updated_at equals the saved updatedAt.
         const now = Date.now();
