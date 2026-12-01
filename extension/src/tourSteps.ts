@@ -56,12 +56,14 @@ export function panelStepsOf(raw: unknown): PanelTourSteps | null {
     : {};
   // Message steps carry no picture, so only the other steps count toward the cap (as the public link does).
   let withTarget = 0;
-  const kept = raw.steps.filter(
-    (s): s is Record<string, unknown> =>
-      isObj(s) &&
-      typeof s.id === 'string' &&
-      (isObj(s.web) ? ++withTarget <= MAX_STEPS : s.message === true)
-  );
+  const kept = raw.steps
+    .slice(0, MAX_STEPS * 2)
+    .filter(
+      (s): s is Record<string, unknown> =>
+        isObj(s) &&
+        typeof s.id === 'string' &&
+        (isObj(s.web) ? ++withTarget <= MAX_STEPS : s.message === true)
+    );
   const joins = new Map(
     siteSwitchesOf(kept as unknown as WebTourSequenceStep[]).map((j) => [
       j.toIndex,

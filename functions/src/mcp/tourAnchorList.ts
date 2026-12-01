@@ -14082,8 +14082,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "quiz.paper-import",
         "kind": "modal",
         "path": [
-          "library-shell.archive-menu:quiz#row-1",
-          "quiz-library.archive-paper-menu:quiz",
+          "library-shell.tab:quiz#active",
           "quiz-library.import-responses:quiz"
         ],
         "needs": [
@@ -14106,8 +14105,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "quiz.paper-import",
         "kind": "modal",
         "path": [
-          "library-shell.archive-menu:quiz#row-1",
-          "quiz-library.archive-paper-menu:quiz",
+          "library-shell.tab:quiz#active",
           "quiz-library.import-responses:quiz"
         ],
         "needs": [
@@ -14130,8 +14128,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "quiz.paper-import",
         "kind": "modal",
         "path": [
-          "library-shell.archive-menu:quiz#row-1",
-          "quiz-library.archive-paper-menu:quiz",
+          "library-shell.tab:quiz#active",
           "quiz-library.import-responses:quiz"
         ],
         "needs": [
@@ -14154,8 +14151,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "quiz.paper-import",
         "kind": "modal",
         "path": [
-          "library-shell.archive-menu:quiz#row-1",
-          "quiz-library.archive-paper-menu:quiz",
+          "library-shell.tab:quiz#active",
           "quiz-library.import-responses:quiz"
         ],
         "needs": [
@@ -14179,8 +14175,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "quiz.paper-import",
         "kind": "modal",
         "path": [
-          "library-shell.archive-menu:quiz#row-1",
-          "quiz-library.archive-paper-menu:quiz",
+          "library-shell.tab:quiz#active",
           "quiz-library.import-responses:quiz"
         ],
         "needs": [
@@ -14204,8 +14199,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "quiz.paper-import",
         "kind": "modal",
         "path": [
-          "library-shell.archive-menu:quiz#row-1",
-          "quiz-library.archive-paper-menu:quiz",
+          "library-shell.tab:quiz#active",
           "quiz-library.import-responses:quiz"
         ],
         "needs": [
@@ -14228,8 +14222,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "quiz.paper-import",
         "kind": "modal",
         "path": [
-          "library-shell.archive-menu:quiz#row-1",
-          "quiz-library.archive-paper-menu:quiz",
+          "library-shell.tab:quiz#active",
           "quiz-library.import-responses:quiz"
         ],
         "needs": [
@@ -14251,8 +14244,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "quiz.paper-import",
         "kind": "modal",
         "path": [
-          "library-shell.archive-menu:quiz#row-1",
-          "quiz-library.archive-paper-menu:quiz",
+          "library-shell.tab:quiz#active",
           "quiz-library.import-responses:quiz"
         ],
         "needs": [
@@ -14275,8 +14267,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "quiz.paper-import",
         "kind": "modal",
         "path": [
-          "library-shell.archive-menu:quiz#row-1",
-          "quiz-library.archive-paper-menu:quiz",
+          "library-shell.tab:quiz#active",
           "quiz-library.import-responses:quiz"
         ],
         "needs": [
@@ -14299,8 +14290,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "quiz.paper-import",
         "kind": "modal",
         "path": [
-          "library-shell.archive-menu:quiz#row-1",
-          "quiz-library.archive-paper-menu:quiz",
+          "library-shell.tab:quiz#active",
           "quiz-library.import-responses:quiz"
         ],
         "needs": [
@@ -14322,8 +14312,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "quiz.paper-import",
         "kind": "modal",
         "path": [
-          "library-shell.archive-menu:quiz#row-1",
-          "quiz-library.archive-paper-menu:quiz",
+          "library-shell.tab:quiz#active",
           "quiz-library.import-responses:quiz"
         ],
         "needs": [
@@ -14343,8 +14332,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "quiz.paper-import",
         "kind": "modal",
         "path": [
-          "library-shell.archive-menu:quiz#row-1",
-          "quiz-library.archive-paper-menu:quiz",
+          "library-shell.tab:quiz#active",
           "quiz-library.import-responses:quiz"
         ],
         "needs": [
@@ -14364,8 +14352,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "quiz.paper-import",
         "kind": "modal",
         "path": [
-          "library-shell.archive-menu:quiz#row-1",
-          "quiz-library.archive-paper-menu:quiz",
+          "library-shell.tab:quiz#active",
           "quiz-library.import-responses:quiz"
         ],
         "needs": [
@@ -14385,8 +14372,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "quiz.paper-import",
         "kind": "modal",
         "path": [
-          "library-shell.archive-menu:quiz#row-1",
-          "quiz-library.archive-paper-menu:quiz",
+          "library-shell.tab:quiz#active",
           "quiz-library.import-responses:quiz"
         ],
         "needs": [
@@ -14406,8 +14392,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "quiz.paper-import",
         "kind": "modal",
         "path": [
-          "library-shell.archive-menu:quiz#row-1",
-          "quiz-library.archive-paper-menu:quiz",
+          "library-shell.tab:quiz#active",
           "quiz-library.import-responses:quiz"
         ],
         "needs": [
@@ -14427,8 +14412,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "quiz.paper-import",
         "kind": "modal",
         "path": [
-          "library-shell.archive-menu:quiz#row-1",
-          "quiz-library.archive-paper-menu:quiz",
+          "library-shell.tab:quiz#active",
           "quiz-library.import-responses:quiz"
         ],
         "needs": [
@@ -14448,8 +14432,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "quiz.paper-import",
         "kind": "modal",
         "path": [
-          "library-shell.archive-menu:quiz#row-1",
-          "quiz-library.archive-paper-menu:quiz",
+          "library-shell.tab:quiz#active",
           "quiz-library.import-responses:quiz"
         ],
         "needs": [
@@ -14469,8 +14452,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "quiz.paper-import",
         "kind": "modal",
         "path": [
-          "library-shell.archive-menu:quiz#row-1",
-          "quiz-library.archive-paper-menu:quiz",
+          "library-shell.tab:quiz#active",
           "quiz-library.import-responses:quiz"
         ],
         "needs": [
@@ -14493,8 +14475,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "quiz.paper-import",
         "kind": "modal",
         "path": [
-          "library-shell.archive-menu:quiz#row-1",
-          "quiz-library.archive-paper-menu:quiz",
+          "library-shell.tab:quiz#active",
           "quiz-library.import-responses:quiz"
         ],
         "needs": [
@@ -14517,8 +14498,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "quiz.paper-import",
         "kind": "modal",
         "path": [
-          "library-shell.archive-menu:quiz#row-1",
-          "quiz-library.archive-paper-menu:quiz",
+          "library-shell.tab:quiz#active",
           "quiz-library.import-responses:quiz"
         ],
         "needs": [
@@ -14541,8 +14521,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "quiz.paper-import",
         "kind": "modal",
         "path": [
-          "library-shell.archive-menu:quiz#row-1",
-          "quiz-library.archive-paper-menu:quiz",
+          "library-shell.tab:quiz#active",
           "quiz-library.import-responses:quiz"
         ],
         "needs": [
@@ -14565,8 +14544,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "quiz.paper-import",
         "kind": "modal",
         "path": [
-          "library-shell.archive-menu:quiz#row-1",
-          "quiz-library.archive-paper-menu:quiz",
+          "library-shell.tab:quiz#active",
           "quiz-library.import-responses:quiz"
         ],
         "needs": [
@@ -14586,8 +14564,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "quiz.paper-import",
         "kind": "modal",
         "path": [
-          "library-shell.archive-menu:quiz#row-1",
-          "quiz-library.archive-paper-menu:quiz",
+          "library-shell.tab:quiz#active",
           "quiz-library.import-responses:quiz"
         ],
         "needs": [
@@ -14611,8 +14588,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "quiz.paper-import",
         "kind": "modal",
         "path": [
-          "library-shell.archive-menu:quiz#row-1",
-          "quiz-library.archive-paper-menu:quiz",
+          "library-shell.tab:quiz#active",
           "quiz-library.import-responses:quiz"
         ],
         "needs": [
@@ -14635,8 +14611,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "quiz.paper-import",
         "kind": "modal",
         "path": [
-          "library-shell.archive-menu:quiz#row-1",
-          "quiz-library.archive-paper-menu:quiz",
+          "library-shell.tab:quiz#active",
           "quiz-library.import-responses:quiz"
         ],
         "needs": [
@@ -14660,8 +14635,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "quiz.paper-import",
         "kind": "modal",
         "path": [
-          "library-shell.archive-menu:quiz#row-1",
-          "quiz-library.archive-paper-menu:quiz",
+          "library-shell.tab:quiz#active",
           "quiz-library.import-responses:quiz"
         ],
         "needs": [
@@ -14684,8 +14658,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "quiz.paper-import",
         "kind": "modal",
         "path": [
-          "library-shell.archive-menu:quiz#row-1",
-          "quiz-library.archive-paper-menu:quiz",
+          "library-shell.tab:quiz#active",
           "quiz-library.import-responses:quiz"
         ],
         "needs": [
@@ -16043,7 +16016,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "library-shell.archive-menu:quiz#row-1",
-          "quiz-library.archive-paper-menu:quiz",
           "quiz-library.reprint-sheets:quiz"
         ],
         "needs": [
@@ -16067,7 +16039,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "library-shell.archive-menu:quiz#row-1",
-          "quiz-library.archive-paper-menu:quiz",
           "quiz-library.reprint-sheets:quiz"
         ],
         "needs": [
@@ -16088,7 +16059,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "library-shell.archive-menu:quiz#row-1",
-          "quiz-library.archive-paper-menu:quiz",
           "quiz-library.reprint-paper-copies:quiz"
         ],
         "needs": [
@@ -16109,7 +16079,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "library-shell.archive-menu:quiz#row-1",
-          "quiz-library.archive-paper-menu:quiz",
           "quiz-library.reprint-sheets:quiz"
         ],
         "needs": [
@@ -86080,12 +86049,11 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "widget",
         "widget_type": "quiz",
         "path": [
-          "library-shell.archive-menu:quiz#row-1",
-          "quiz-library.archive-paper-menu:quiz"
-        ],
-        "reveal": "quiz-library.archive-paper-menu:quiz",
-        "opened_by": [
           "library-shell.tab:quiz#active"
+        ],
+        "reveal": "library-shell.tab:quiz#active",
+        "opened_by": [
+          "quiz-library.archive-paper-menu:quiz"
         ],
         "needs": [
           "widget-on-stage"
@@ -86130,10 +86098,12 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "widget",
         "widget_type": "quiz",
         "path": [
-          "library-shell.archive-menu:quiz#row-1",
+          "library-shell.archive-menu:quiz#row-1"
+        ],
+        "reveal": "library-shell.archive-menu:quiz#row-1",
+        "opened_by": [
           "quiz-library.archive-paper-menu:quiz"
         ],
-        "reveal": "quiz-library.archive-paper-menu:quiz",
         "needs": [
           "widget-on-stage"
         ]
@@ -86154,10 +86124,12 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "widget",
         "widget_type": "quiz",
         "path": [
-          "library-shell.archive-menu:quiz#row-1",
+          "library-shell.archive-menu:quiz#row-1"
+        ],
+        "reveal": "library-shell.archive-menu:quiz#row-1",
+        "opened_by": [
           "quiz-library.archive-paper-menu:quiz"
         ],
-        "reveal": "quiz-library.archive-paper-menu:quiz",
         "needs": [
           "widget-on-stage"
         ]
@@ -86178,10 +86150,12 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "widget",
         "widget_type": "quiz",
         "path": [
-          "library-shell.archive-menu:quiz#row-1",
+          "library-shell.archive-menu:quiz#row-1"
+        ],
+        "reveal": "library-shell.archive-menu:quiz#row-1",
+        "opened_by": [
           "quiz-library.archive-paper-menu:quiz"
         ],
-        "reveal": "quiz-library.archive-paper-menu:quiz",
         "needs": [
           "widget-on-stage"
         ]
@@ -86202,10 +86176,12 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "widget",
         "widget_type": "quiz",
         "path": [
-          "library-shell.archive-menu:quiz#row-1",
+          "library-shell.archive-menu:quiz#row-1"
+        ],
+        "reveal": "library-shell.archive-menu:quiz#row-1",
+        "opened_by": [
           "quiz-library.archive-paper-menu:quiz"
         ],
-        "reveal": "quiz-library.archive-paper-menu:quiz",
         "needs": [
           "widget-on-stage"
         ]
@@ -86226,10 +86202,12 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "widget",
         "widget_type": "quiz",
         "path": [
-          "library-shell.archive-menu:quiz#row-1",
+          "library-shell.archive-menu:quiz#row-1"
+        ],
+        "reveal": "library-shell.archive-menu:quiz#row-1",
+        "opened_by": [
           "quiz-library.archive-paper-menu:quiz"
         ],
-        "reveal": "quiz-library.archive-paper-menu:quiz",
         "needs": [
           "widget-on-stage"
         ]
@@ -86366,10 +86344,12 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "widget",
         "widget_type": "quiz",
         "path": [
-          "library-shell.archive-menu:quiz#row-1",
+          "library-shell.archive-menu:quiz#row-1"
+        ],
+        "reveal": "library-shell.archive-menu:quiz#row-1",
+        "opened_by": [
           "quiz-library.archive-share-menu:quiz"
         ],
-        "reveal": "quiz-library.archive-share-menu:quiz",
         "needs": [
           "widget-on-stage"
         ]
@@ -86483,10 +86463,12 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "widget",
         "widget_type": "quiz",
         "path": [
-          "library-shell.archive-menu:quiz#row-1",
+          "library-shell.archive-menu:quiz#row-1"
+        ],
+        "reveal": "library-shell.archive-menu:quiz#row-1",
+        "opened_by": [
           "quiz-library.archive-share-menu:quiz"
         ],
-        "reveal": "quiz-library.archive-share-menu:quiz",
         "needs": [
           "widget-on-stage"
         ]
@@ -86555,12 +86537,11 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "widget",
         "widget_type": "quiz",
         "path": [
-          "library-shell.archive-menu:quiz#row-1",
-          "quiz-library.archive-published-menu:quiz"
-        ],
-        "reveal": "quiz-library.archive-published-menu:quiz",
-        "opened_by": [
           "library-shell.assigned-publish:quiz#row-1"
+        ],
+        "reveal": "library-shell.assigned-publish:quiz#row-1",
+        "opened_by": [
+          "quiz-library.archive-published-menu:quiz"
         ],
         "needs": [
           "widget-on-stage"
@@ -86583,12 +86564,11 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "widget",
         "widget_type": "quiz",
         "path": [
-          "library-shell.archive-menu:quiz#row-1",
-          "quiz-library.archive-published-menu:quiz"
-        ],
-        "reveal": "quiz-library.archive-published-menu:quiz",
-        "opened_by": [
           "library-shell.assigned-publish:quiz#row-1"
+        ],
+        "reveal": "library-shell.assigned-publish:quiz#row-1",
+        "opened_by": [
+          "quiz-library.archive-published-menu:quiz"
         ],
         "needs": [
           "widget-on-stage"

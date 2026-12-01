@@ -184,4 +184,14 @@ describe('panelStepsOf', () => {
     expect(out?.steps.some((s) => s.id === 'over')).toBe(false);
     expect(out?.steps.filter((s) => s.message)).toHaveLength(5);
   });
+
+  it('bounds the steps read overall, Message steps included', () => {
+    const steps = Array.from({ length: 500 }, (_, i) => ({
+      id: `m${i}`,
+      label: 'Hi',
+      text: 'Words',
+      message: true,
+    }));
+    expect(panelStepsOf(loaded({ steps }))?.steps).toHaveLength(400);
+  });
 });

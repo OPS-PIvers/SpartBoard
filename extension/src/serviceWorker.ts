@@ -254,6 +254,7 @@ const send = createSendWorker({
           id: t.id as number,
           windowId: t.windowId,
           origin: new URL(t.url as string).origin,
+          path: new URL(t.url as string).pathname,
           ready: t.status === 'complete' && !t.discarded,
         }))
     );

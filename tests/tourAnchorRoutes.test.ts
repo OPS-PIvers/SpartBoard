@@ -16,6 +16,7 @@ import {
 } from '@/config/tourSurfaces';
 import { TOUR_ANCHOR_SURFACES } from '@/config/tourAnchorSurfaces.generated';
 import {
+  innerReveal,
   openerSurface,
   surfaceShowing,
   surfacePath,
@@ -288,34 +289,45 @@ describe('tourAnchorRoutes', () => {
 
 describe('side-menu rows on assignment rows', () => {
   const KEBAB = 'library-shell.archive-menu:quiz#row-1';
+  const paper = 'quiz-library.archive-paper-menu:quiz';
+  const share = 'quiz-library.archive-share-menu:quiz';
+  const published = 'quiz-library.archive-published-menu:quiz';
+  const def = TOUR_SURFACES['quiz.face'];
+  // A group row exists only with two or more items, so the old opener stays first.
   it.each([
-    ['quiz-library.reprint-sheets', 'quiz-library.archive-paper-menu:quiz'],
-    [
-      'quiz-library.import-written-answers',
-      'quiz-library.archive-paper-menu:quiz',
-    ],
-    [
-      'quiz-library.import-paper-copies',
-      'quiz-library.archive-paper-menu:quiz',
-    ],
-    ['quiz-library.archive-share', 'quiz-library.archive-share-menu:quiz'],
-    [
-      'quiz-library.archive-plc-results',
-      'quiz-library.archive-share-menu:quiz',
-    ],
+    ['quiz-library.import-responses', 'library-shell.tab:quiz#active', paper],
+    ['quiz-library.reprint-sheets', KEBAB, paper],
+    ['quiz-library.import-written-answers', KEBAB, paper],
+    ['quiz-library.import-paper-copies', KEBAB, paper],
+    ['quiz-library.archive-share', KEBAB, share],
+    ['quiz-library.archive-plc-results', KEBAB, share],
     [
       'quiz-library.archive-publish-scores',
-      'quiz-library.archive-published-menu:quiz',
+      'library-shell.assigned-publish:quiz#row-1',
+      published,
     ],
     [
       'quiz-library.archive-unpublish-scores',
-      'quiz-library.archive-published-menu:quiz',
+      'library-shell.assigned-publish:quiz#row-1',
+      published,
     ],
-  ])('reaches %s through its group row', (anchor, group) => {
-    const route = tourAnchorRoutes(anchor).find(
-      (r) => r.surface === 'quiz.face'
-    );
-    expect(route?.path.slice(-2)).toEqual([KEBAB, group]);
+  ])(
+    'keeps the old first choice for %s and offers its group row',
+    (anchor, first, group) => {
+      expect(innerReveal(def, anchor)).toEqual({
+        reveal: first,
+        also: [group],
+      });
+    }
+  );
+
+  it('reaches each group row through the row kebab', () => {
+    for (const group of [paper, share, published]) {
+      const route = tourAnchorRoutes(group.split(':')[0]).find(
+        (r) => r.surface === 'quiz.face'
+      );
+      expect(route?.path.at(-1)).toBe(KEBAB);
+    }
   });
 });
 

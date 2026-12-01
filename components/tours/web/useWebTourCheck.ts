@@ -15,7 +15,7 @@ import {
   PICK_ANY_PROTOCOL,
 } from './extensionProtocol';
 import { handoffPress } from './handoff';
-import { needsCrossSite } from './tourSequence';
+import { needsCrossSite, webTourSequenceOf } from './tourSequence';
 import { buildHandoff, hubStepsOf, startUrlOf } from './webTourHub';
 import { targetsSignature } from './webStepReview';
 
@@ -148,8 +148,6 @@ export function useWebTourCheck(handlers: WebTourCheckHandlers) {
     resumeAt?: string
   ): Promise<boolean> => {
     if (protocol < PLAY_TO_PROTOCOL) return false;
-    if (protocol < CROSS_SITE_PROTOCOL && needsCrossSite(set.steps))
-      return false;
     const hub = hubStepsOf(set.steps);
     const url = startUrlOf(hub, set.webStartUrl);
     const at =
@@ -186,7 +184,10 @@ export function useWebTourCheck(handlers: WebTourCheckHandlers) {
       );
       return;
     }
-    if (protocol < CROSS_SITE_PROTOCOL && needsCrossSite(set.steps)) {
+    if (
+      protocol < CROSS_SITE_PROTOCOL &&
+      needsCrossSite(webTourSequenceOf(set))
+    ) {
       latest.current.onStatus(
         'This tour needs a newer version of the SpartBoard extension.'
       );
