@@ -115,6 +115,70 @@ export const groupChipFit = ({
   const cap = 36 * textScale;
   const centered = Math.min(cap, fitFor(CHIP_CHROME_EM + SPACER_EM));
   if (centered >= SPACER_MIN_PX) return { fontPx: centered, spacer: true };
-  const tight = Math.min(cap, fitFor(CHIP_CHROME_EM));
+  // Capped at the switch size, so dropping the spacer never makes names jump bigger.
+  const tight = Math.min(cap, SPACER_MIN_PX, fitFor(CHIP_CHROME_EM));
   return { fontPx: Math.max(10, tight), spacer: false };
+};
+
+export interface GroupLayoutInput extends Omit<
+  GroupChipFitInput,
+  'cardW' | 'cardH'
+> {
+  groupCount: number;
+  /** Grid content box in px. */
+  width: number;
+  height: number;
+}
+
+export interface GroupLayout extends GroupChipFit {
+  cols: number;
+  rows: number;
+  cardW: number;
+  cardH: number;
+}
+
+/** Grid gap in px, mirroring clamp(6px, 2cqmin, 16px). */
+export const groupGridGap = (width: number, height: number) =>
+  Math.max(6, Math.min(16, Math.min(width, height) * 0.02));
+
+/** Column count whose cards give names the largest size; never shrinks names as the widget grows. */
+export const pickGroupLayout = ({
+  groupCount,
+  width,
+  height,
+  ...fit
+}: GroupLayoutInput): GroupLayout => {
+  const count = Math.max(1, groupCount);
+  if (width <= 0 || height <= 0) {
+    return {
+      fontPx: 14,
+      spacer: true,
+      cols: count,
+      rows: 1,
+      cardW: 0,
+      cardH: 0,
+    };
+  }
+  const gap = groupGridGap(width, height);
+  let best: GroupLayout | null = null;
+  for (let cols = 1; cols <= count; cols++) {
+    const rows = Math.ceil(count / cols);
+    // Skip grids that leave more than a fifth of their cells empty.
+    if (count > 1 && (cols * rows - count) / (cols * rows) > 0.2) continue;
+    const cardW = (width - gap * (cols - 1)) / cols;
+    const cardH = (height - gap * (rows - 1)) / rows;
+    const chip = groupChipFit({ ...fit, cardW, cardH });
+    const layout = { ...chip, cols, rows, cardW, cardH };
+    if (!best) {
+      best = layout;
+      continue;
+    }
+    // Ties (names at their cap) go to the squarer card.
+    const tie = Math.abs(chip.fontPx - best.fontPx) < 1e-6;
+    const squarer =
+      Math.abs(Math.log(cardW / cardH)) <
+      Math.abs(Math.log(best.cardW / best.cardH));
+    if (chip.fontPx > best.fontPx + 1e-6 || (tie && squarer)) best = layout;
+  }
+  return best as GroupLayout;
 };

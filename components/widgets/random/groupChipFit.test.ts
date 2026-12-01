@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupChipFit, twoLineWidth } from './groupChipFit';
+import { groupChipFit, pickGroupLayout, twoLineWidth } from './groupChipFit';
 
 const groupChipFontPx = (input: Parameters<typeof groupChipFit>[0]) =>
   groupChipFit(input).fontPx;
@@ -58,5 +58,56 @@ describe('groupChipFontPx', () => {
       names: ['Spongebob Squarepants'],
     });
     expect(fit.spacer).toBe(false);
+  });
+});
+
+describe('pickGroupLayout', () => {
+  const names = [
+    'Abe L.',
+    'Zachariah Z.',
+    'Spongebob S.',
+    'George Washington',
+    'Joel Eriksson-Ek',
+    'Al',
+  ];
+  const fontAt = (width: number, height: number, textScale = 1) =>
+    pickGroupLayout({
+      groupCount: 12,
+      width,
+      height,
+      rowCount: 2,
+      names,
+      measure,
+      textScale,
+    }).fontPx;
+
+  it.each([1, 1.5])(
+    'never shrinks names as the widget grows (text scale %s)',
+    (scale) => {
+      for (let h = 200; h <= 900; h += 50) {
+        let prev = 0;
+        for (let w = 200; w <= 1600; w += 2) {
+          const font = fontAt(w, h, scale);
+          expect(font).toBeGreaterThanOrEqual(prev * 0.995);
+          prev = font;
+        }
+      }
+      for (let w = 200; w <= 1600; w += 100) {
+        let prev = 0;
+        for (let h = 200; h <= 900; h += 2) {
+          const font = fontAt(w, h, scale);
+          expect(font).toBeGreaterThanOrEqual(prev * 0.995);
+          prev = font;
+        }
+      }
+    }
+  );
+
+  it('does not jump when the centering spacer drops', () => {
+    for (let w = 300; w <= 900; w += 1) {
+      const a = fontAt(w, 420);
+      const b = fontAt(w + 1, 420);
+      expect(Math.abs(b - a)).toBeLessThan(1);
+    }
   });
 });

@@ -14,7 +14,7 @@ import {
   defaultGroupLook,
   isPlainGroupName,
 } from './groupNames';
-import { chipMeasurer, groupChipFit } from './groupChipFit';
+import { chipMeasurer, pickGroupLayout } from './groupChipFit';
 
 interface RandomGroupsProps {
   displayResult: string | string[] | string[][] | RandomGroup[] | null;
@@ -36,66 +36,6 @@ interface RandomGroupsProps {
   /** Window text size multiplier (resolveBaseTextScale). */
   textScale?: number;
 }
-
-const computeColumnCount = (
-  groupCount: number,
-  width: number,
-  height: number,
-  maxNameLen: number = 8,
-  maxChipsPerGroup: number = 4
-): number => {
-  if (groupCount <= 1 || width <= 0 || height <= 0)
-    return Math.max(1, groupCount);
-  const containerRatio = width / height;
-  // Ideal column count makes each card's aspect ratio approximately square-ish
-  // while respecting the container shape: idealCols ≈ sqrt(count * containerRatio).
-  const idealCols = Math.sqrt(groupCount * containerRatio);
-  // Each chip wants at least ~26px of vertical room to read comfortably.
-  // For a group of 10 names that means a card of at least ~260px tall — a
-  // 2×2 layout for 3 groups in a square widget breaks that floor and wastes
-  // a quarter of the widget besides; this signal lets the heuristic prefer
-  // 3×1 instead.
-  const minChipRowH = 26;
-  const desiredCardH = maxChipsPerGroup * minChipRowH;
-  let bestCols = 1;
-  let bestScore = Infinity;
-  for (let cols = 1; cols <= groupCount; cols++) {
-    const rows = Math.ceil(groupCount / cols);
-    const cardW = width / cols;
-    const cardH = height / rows;
-    // Distance from the aspect-driven ideal — the primary signal.
-    const idealDist = Math.abs(cols - idealCols);
-    // Penalize empty grid cells. 3 groups in 2×2 has 1 empty cell (25% of
-    // the widget wasted); weight this heavily so we prefer 3×1 / 1×3 when
-    // they exist and pack with no waste. Multiplier is tuned so that a
-    // 25%-wasted layout (e.g. 3 groups in 2×2) loses to a 0%-wasted
-    // alternative even when the wasted layout matches the widget aspect
-    // ratio more closely.
-    const wastedCells = cols * rows - groupCount;
-    const wastedAreaPenalty = (wastedCells / (cols * rows)) * 4.0;
-    // Penalize cards too narrow for the longest name (~6px per glyph).
-    const widthShortfall = Math.max(0, maxNameLen * 6 - cardW) / 80;
-    // Penalize cards that can't fit their chips at a readable size. Scales
-    // with chips-per-group so dense groups are pushed toward taller cards.
-    const heightShortfall = Math.max(0, desiredCardH - cardH) / 80;
-    // Mild bias toward fewer rows / more columns so the layout reaches its
-    // wider-feeling configuration sooner as the widget grows. Without this,
-    // 6 groups stay in 2×3 well past the point where 3×2 reads better, and
-    // the eventual flip feels abrupt.
-    const rowsPenalty = (rows - 1) * 0.15;
-    const score =
-      idealDist +
-      wastedAreaPenalty +
-      widthShortfall +
-      heightShortfall +
-      rowsPenalty;
-    if (score < bestScore) {
-      bestScore = score;
-      bestCols = cols;
-    }
-  }
-  return bestCols;
-};
 
 interface GroupDropZoneProps {
   groupId: string;
@@ -506,9 +446,6 @@ export const RandomGroups: React.FC<RandomGroupsProps> = ({
   const shownNames = groups.flatMap((g) =>
     (Array.isArray(g) ? g : (g.names ?? [])).map(show)
   );
-  const maxNameLen =
-    shownNames.reduce((max, name) => Math.max(max, name.length), 0) || 8;
-
   // Largest group size drives the height-fit signal — a single 10-name
   // group can dictate that we need taller cards even if the others are
   // shorter, otherwise that one card overflows.
@@ -516,29 +453,20 @@ export const RandomGroups: React.FC<RandomGroupsProps> = ({
     const len = Array.isArray(g) ? g.length : (g.names?.length ?? 0);
     return Math.max(m, len);
   }, 1);
-  const cols = computeColumnCount(
-    groups.length,
-    dims.w,
-    dims.h,
-    maxNameLen,
-    maxChipsPerGroup
-  );
-  const rows = groups.length > 0 ? Math.ceil(groups.length / cols) : 1;
   const lockedSet = useMemo(() => new Set(lockedNames ?? []), [lockedNames]);
 
-  // Mirrors the grid gap clamp(6px, 2cqmin, 16px).
-  const gridGap = Math.max(6, Math.min(16, Math.min(dims.w, dims.h) * 0.02));
-  const cardW = cols > 0 ? (dims.w - gridGap * (cols - 1)) / cols : 0;
-  const cardH = rows > 0 ? (dims.h - gridGap * (rows - 1)) / rows : 0;
-  // One size for every chip in every group, so no name reads larger than another.
-  const chipFit = groupChipFit({
-    cardW,
-    cardH,
+  // One size for every chip in every group, and the grid that makes it largest.
+  const chipFit = pickGroupLayout({
+    groupCount: groups.length,
+    width: dims.w,
+    height: dims.h,
     rowCount: maxChipsPerGroup,
     names: shownNames,
     measure: chipMeasurer(fontFamily),
     textScale,
   });
+  const { cols } = chipFit;
+  const rows = groups.length > 0 ? chipFit.rows : 1;
   const chipFontSize = `${chipFit.fontPx}px`;
 
   return (
