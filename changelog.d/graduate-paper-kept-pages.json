@@ -1,0 +1,16 @@
+{
+  "widgetNotes": [
+    {
+      "id": "quiz-paper-kept-pages-2026-12-01",
+      "widget": "quiz",
+      "date": "2026-12-01",
+      "text": "Import responses can keep a copy of each student's scanned pages. Printed results then show your marks on each student's own page."
+    },
+    {
+      "id": "quiz-paper-pages-student-view-2026-12-01",
+      "widget": "quiz",
+      "date": "2026-12-01",
+      "text": "Students see their own scanned pages with their results when you return written answers as handwriting."
+    }
+  ]
+}

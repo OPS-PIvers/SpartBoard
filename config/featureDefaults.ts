@@ -814,7 +814,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: ScanLine,
     description:
       "Saves a copy of each student's scanned pages and prints results on them.",
-    stage: 'preview',
+    stage: 'permanent',
     afterLaunch: 'keep',
     widget: 'quiz',
     modalLabel: 'Keep scanned pages',
@@ -830,7 +830,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: ScanLine,
     description:
       'Students see their own scanned pages with their results once you return written answers.',
-    stage: 'preview',
+    stage: 'permanent',
     afterLaunch: 'keep',
     widget: 'quiz',
     modalLabel: 'Students see scanned pages',
