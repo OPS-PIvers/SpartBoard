@@ -69164,7 +69164,30 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "id": "override-row.any-browser",
     "label": "Allow any browser switch in the override editor",
     "scope": "board",
-    "panel": true
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.roster-editor",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.edit-roster:classes"
+        ],
+        "opened_by": [
+          "classes.new-class",
+          "classes.new-class-empty"
+        ],
+        "needs": [
+          "class"
+        ]
+      },
+      {
+        "surface": "library.override-row",
+        "kind": "shared",
+        "path": []
+      }
+    ]
   },
   {
     "id": "override-row.spelling-help",
