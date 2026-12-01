@@ -67,7 +67,10 @@ export const PersonalSpotifyNowPlayingTab: React.FC<
     return (
       <div
         className="flex flex-col items-center justify-center text-center h-full text-slate-400"
-        style={{ padding: 'min(20px, 5cqmin)', fontSize: 'min(13px, 4cqmin)' }}
+        style={{
+          padding: 'min(20px, 5cqmin)',
+          fontSize: 'calc(min(13px, 4cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         <div style={{ marginBottom: 'min(8px, 2cqmin)' }}>
           Pick something from your library or search to start.
@@ -78,7 +81,7 @@ export const PersonalSpotifyNowPlayingTab: React.FC<
           {...tourTypeAttr('music.spotify-open-library', 'music')}
           className="text-green-400 hover:text-green-300 underline-offset-2 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-green-400/70 rounded-sm"
           style={{
-            fontSize: 'min(12px, 3.5cqmin)',
+            fontSize: 'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
             padding: 'min(2px, 0.5cqmin) min(4px, 1cqmin)',
           }}
         >
@@ -151,7 +154,9 @@ export const PersonalSpotifyNowPlayingTab: React.FC<
         <div className="w-full shrink-0">
           <p
             className="font-black text-white truncate"
-            style={{ fontSize: 'min(16px, 7cqmin)' }}
+            style={{
+              fontSize: 'calc(min(16px, 7cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             {displayName}
           </p>
@@ -159,7 +164,8 @@ export const PersonalSpotifyNowPlayingTab: React.FC<
             <p
               className="font-medium text-white/70 truncate"
               style={{
-                fontSize: 'min(12px, 5cqmin)',
+                fontSize:
+                  'calc(min(12px, 5cqmin) * var(--widget-text-scale, 1))',
                 marginTop: 'min(2px, 1cqmin)',
               }}
             >

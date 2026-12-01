@@ -30,7 +30,9 @@ import {
 import { ipaOverrideValid, speakForTerm } from './speakEditorState';
 
 const ICON_STYLE = { width: 'min(14px, 4cqmin)', height: 'min(14px, 4cqmin)' };
-const TEXT_STYLE = { fontSize: 'min(11px, 3.5cqmin)' };
+const TEXT_STYLE = {
+  fontSize: 'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
+};
 
 /** True when the device has a voice for the dialect; follows the browser's late voice list. */
 function useHasVoice(dialect: SpeakDialect | undefined): boolean {
@@ -274,7 +276,10 @@ export const SpeakCardRow: React.FC<SpeakCardRowProps> = ({
                 <span
                   id={`${panelId}-${dialect}-label`}
                   className="font-bold text-slate-600"
-                  style={{ fontSize: 'min(10px, 3.2cqmin)' }}
+                  style={{
+                    fontSize:
+                      'calc(min(10px, 3.2cqmin) * var(--widget-text-scale, 1))',
+                  }}
                 >
                   {t('flashcards.speak.editor.ipaLabel', {
                     dialect: dialectName,
@@ -311,7 +316,8 @@ export const SpeakCardRow: React.FC<SpeakCardRowProps> = ({
                           }`}
                           style={{
                             padding: 'min(6px, 1.5cqmin)',
-                            fontSize: 'min(12px, 3.8cqmin)',
+                            fontSize:
+                              'calc(min(12px, 3.8cqmin) * var(--widget-text-scale, 1))',
                           }}
                           {...tourFieldAttr(
                             'flashcards-speak-editor.ipa',

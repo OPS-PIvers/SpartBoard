@@ -25,7 +25,10 @@ import {
 const emptyLine = (message: string) => (
   <p
     className="text-brand-gray-primary text-center"
-    style={{ fontSize: 'min(12px, 4cqmin)', padding: 'min(8px, 2cqmin)' }}
+    style={{
+      fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
+      padding: 'min(8px, 2cqmin)',
+    }}
   >
     {message}
   </p>
@@ -133,7 +136,8 @@ export const FlashcardCheckRoster: React.FC<{
                 className="inline-flex shrink-0 items-center font-sans font-semibold text-brand-blue-dark"
                 style={{
                   gap: 'min(4px, 1cqmin)',
-                  fontSize: 'min(11px, 3.8cqmin)',
+                  fontSize:
+                    'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
                 }}
               >
                 <Hand
@@ -156,7 +160,8 @@ export const FlashcardCheckRoster: React.FC<{
                     className="rounded-md border border-brand-blue-primary font-sans font-medium text-brand-blue-primary transition-colors hover:bg-brand-blue-primary hover:text-white"
                     style={{
                       padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
-                      fontSize: 'min(11px, 3.8cqmin)',
+                      fontSize:
+                        'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
                     }}
                   >
                     Clear

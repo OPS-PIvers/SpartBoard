@@ -169,7 +169,7 @@ describe('TalkingToolWidget', () => {
 
     const pane = screen.getByText('Listen Closely', { selector: 'h3' })
       .parentElement?.parentElement;
-    expect(pane?.style.fontSize).toBe('4.375cqmin');
+    expect(pane?.style.fontSize).toContain('var(--widget-text-scale, 1)');
   });
 
   it('switches tabs when a sidebar button is clicked', () => {

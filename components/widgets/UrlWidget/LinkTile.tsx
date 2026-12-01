@@ -162,7 +162,10 @@ export const LinkRow: React.FC<LinkProps> = ({ link, widgetType }) => {
       )}
       <span
         className="relative font-black text-white text-center leading-tight wrap-anywhere"
-        style={{ fontSize: 'clamp(10px, 8cqmin, 16px)' }}
+        style={{
+          fontSize:
+            'calc(clamp(10px, 8cqmin, 16px) * var(--widget-text-scale, 1))',
+        }}
       >
         {label}
       </span>

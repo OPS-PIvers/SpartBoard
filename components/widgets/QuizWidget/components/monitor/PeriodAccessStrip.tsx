@@ -80,7 +80,9 @@ const Chip: React.FC<{
           ? 'bg-brand-blue-primary border-brand-blue-primary text-white'
           : 'bg-white border-brand-gray-lighter text-brand-gray-dark'
       }`}
-      style={{ fontSize: 'min(11px, 3.8cqmin)' }}
+      style={{
+        fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+      }}
       data-period-key={periodKey}
     >
       <button
@@ -166,7 +168,8 @@ const Chip: React.FC<{
               )}
               className="block w-full text-left hover:bg-brand-blue-lighter transition-colors"
               style={{
-                fontSize: 'min(12px, 4cqmin)',
+                fontSize:
+                  'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
                 padding: 'min(8px, 2cqmin) min(12px, 3cqmin)',
               }}
             >

@@ -105,7 +105,7 @@ export const ArtsLettersAgendaWidget: React.FC<{ widget: WidgetData }> = ({
             className="hidden [@container(min-height:220px)]:block text-center font-bold leading-tight truncate"
             style={{
               color: fontColor,
-              fontSize: `clamp(14px, ${(7 * sm).toFixed(1)}cqmin, ${Math.round(72 * sm)}px)`,
+              fontSize: `calc(clamp(14px, ${(7 * sm).toFixed(1)}cqmin, ${Math.round(72 * sm)}px) * var(--widget-text-scale, 1))`,
               padding: 'min(10px, 2.2cqmin) 18px 0',
             }}
           >
@@ -173,7 +173,8 @@ export const ArtsLettersAgendaWidget: React.FC<{ widget: WidgetData }> = ({
                 title="Reset checks"
                 className="relative touch-target-expand"
                 style={{
-                  fontSize: 'clamp(14px, 3.2cqmin, 18px)',
+                  fontSize:
+                    'calc(clamp(14px, 3.2cqmin, 18px) * var(--widget-text-scale, 1))',
                   minHeight: 'max(24px, min(44px, 12cqmin))',
                 }}
               >

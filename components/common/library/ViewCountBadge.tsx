@@ -30,7 +30,7 @@ export const ViewCountBadge: React.FC<ViewCountBadgeProps> = ({ count }) => {
         style={{
           visibility: 'hidden',
           gap: 'min(4px, 1cqmin)',
-          fontSize: 'min(12px, 4.5cqmin)',
+          fontSize: 'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
         }}
       >
         <Eye
@@ -45,7 +45,10 @@ export const ViewCountBadge: React.FC<ViewCountBadgeProps> = ({ count }) => {
   return (
     <span
       className="inline-flex items-center font-medium text-slate-500"
-      style={{ gap: 'min(4px, 1cqmin)', fontSize: 'min(12px, 4.5cqmin)' }}
+      style={{
+        gap: 'min(4px, 1cqmin)',
+        fontSize: 'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
+      }}
       title={count === 1 ? 'Link opened 1 time' : `Link opened ${count} times`}
     >
       <Eye

@@ -273,7 +273,8 @@ export const MiniAppAssignModal: React.FC<MiniAppAssignModalProps> = ({
                 <p
                   className="font-bold text-brand-blue-dark truncate"
                   style={{
-                    fontSize: 'min(16px, 6cqmin)',
+                    fontSize:
+                      'calc(min(16px, 6cqmin) * var(--widget-text-scale, 1))',
                     paddingLeft: 'min(8px, 2cqmin)',
                     paddingRight: 'min(8px, 2cqmin)',
                   }}
@@ -285,7 +286,10 @@ export const MiniAppAssignModal: React.FC<MiniAppAssignModalProps> = ({
                 <div className="bg-amber-50 border border-amber-200 rounded-xl p-3">
                   <p
                     className="font-bold text-amber-800"
-                    style={{ fontSize: 'min(12px, 4.5cqmin)' }}
+                    style={{
+                      fontSize:
+                        'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
+                    }}
                   >
                     Couldn&apos;t target {skippedStudentNames.length} student
                     {skippedStudentNames.length === 1 ? '' : 's'}
@@ -294,7 +298,8 @@ export const MiniAppAssignModal: React.FC<MiniAppAssignModalProps> = ({
                     className="text-amber-700 list-disc list-inside"
                     style={{
                       marginTop: 'min(4px, 1cqmin)',
-                      fontSize: 'min(12px, 4.5cqmin)',
+                      fontSize:
+                        'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
                     }}
                   >
                     {skippedStudentNames.map((name) => (
@@ -307,7 +312,8 @@ export const MiniAppAssignModal: React.FC<MiniAppAssignModalProps> = ({
                 className="bg-slate-50 border border-slate-200 rounded-xl break-all text-slate-700 font-mono"
                 style={{
                   padding: 'min(12px, 3cqmin)',
-                  fontSize: 'min(12px, 4.5cqmin)',
+                  fontSize:
+                    'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
                 }}
               >
                 {link}
@@ -321,7 +327,8 @@ export const MiniAppAssignModal: React.FC<MiniAppAssignModalProps> = ({
                     gap: 'min(8px, 2cqmin)',
                     paddingTop: 'min(12px, 3cqmin)',
                     paddingBottom: 'min(12px, 3cqmin)',
-                    fontSize: 'min(14px, 5.5cqmin)',
+                    fontSize:
+                      'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
                   }}
                 >
                   {copied ? (
@@ -355,7 +362,8 @@ export const MiniAppAssignModal: React.FC<MiniAppAssignModalProps> = ({
                     gap: 'min(8px, 2cqmin)',
                     paddingTop: 'min(12px, 3cqmin)',
                     paddingBottom: 'min(12px, 3cqmin)',
-                    fontSize: 'min(14px, 5.5cqmin)',
+                    fontSize:
+                      'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
                   }}
                 >
                   <ExternalLink
@@ -378,7 +386,8 @@ export const MiniAppAssignModal: React.FC<MiniAppAssignModalProps> = ({
                 <p
                   className="font-bold text-brand-blue-dark truncate"
                   style={{
-                    fontSize: 'min(16px, 6cqmin)',
+                    fontSize:
+                      'calc(min(16px, 6cqmin) * var(--widget-text-scale, 1))',
                     paddingLeft: 'min(8px, 2cqmin)',
                     paddingRight: 'min(8px, 2cqmin)',
                   }}
@@ -389,7 +398,8 @@ export const MiniAppAssignModal: React.FC<MiniAppAssignModalProps> = ({
                   className="text-brand-blue-primary/60 font-black uppercase tracking-widest"
                   style={{
                     marginTop: 'min(4px, 1cqmin)',
-                    fontSize: 'min(12px, 4.5cqmin)',
+                    fontSize:
+                      'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
                   }}
                 >
                   {isViewOnly ? 'Create Share Link' : 'Create Assignment Link'}
@@ -397,14 +407,20 @@ export const MiniAppAssignModal: React.FC<MiniAppAssignModalProps> = ({
               </div>
               <p
                 className="text-slate-600 text-center"
-                style={{ fontSize: 'min(14px, 5.5cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 Anyone with the link can open it.
               </p>
               {error && (
                 <p
                   className="text-brand-red-primary text-center font-medium"
-                  style={{ fontSize: 'min(14px, 5.5cqmin)' }}
+                  style={{
+                    fontSize:
+                      'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
+                  }}
                 >
                   {error}
                 </p>
@@ -425,7 +441,8 @@ export const MiniAppAssignModal: React.FC<MiniAppAssignModalProps> = ({
                   gap: 'min(8px, 2cqmin)',
                   paddingTop: 'min(12px, 3cqmin)',
                   paddingBottom: 'min(12px, 3cqmin)',
-                  fontSize: 'min(14px, 5.5cqmin)',
+                  fontSize:
+                    'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
                 }}
               >
                 {isCreating ? (
@@ -1627,7 +1644,7 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
                     paddingLeft: sz.buttonPaddingX,
                     paddingRight: sz.buttonPaddingX,
                     gap: sz.buttonGap,
-                    fontSize: sz.fontXs,
+                    fontSize: `calc(${sz.fontXs}px * var(--widget-text-scale, 1))`,
                   };
                   return (
                     <div
@@ -1724,7 +1741,7 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
                                 height: sz.buttonHeight,
                                 paddingLeft: sz.badgePaddingX,
                                 paddingRight: sz.badgePaddingX,
-                                fontSize: sz.fontBadge,
+                                fontSize: `calc(${sz.fontBadge}px * var(--widget-text-scale, 1))`,
                               }}
                             >
                               Unsaved
@@ -1836,7 +1853,8 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
                     <h4
                       className="font-black text-slate-800 uppercase tracking-tight flex items-center"
                       style={{
-                        fontSize: 'min(12px, 4.5cqmin)',
+                        fontSize:
+                          'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
                         gap: 'min(6px, 1.5cqmin)',
                       }}
                     >
@@ -1877,7 +1895,8 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
                       paddingRight: 'min(12px, 3cqmin)',
                       paddingTop: 'min(8px, 2cqmin)',
                       paddingBottom: 'min(8px, 2cqmin)',
-                      fontSize: 'min(14px, 5.5cqmin)',
+                      fontSize:
+                        'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
                     }}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') void handleSavePasted();
@@ -1891,7 +1910,8 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
                     style={{
                       paddingTop: 'min(10px, 2.5cqmin)',
                       paddingBottom: 'min(10px, 2.5cqmin)',
-                      fontSize: 'min(12px, 4.5cqmin)',
+                      fontSize:
+                        'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
                       gap: 'min(6px, 1.5cqmin)',
                     }}
                   >

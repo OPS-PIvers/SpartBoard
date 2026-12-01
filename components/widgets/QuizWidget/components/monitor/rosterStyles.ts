@@ -19,7 +19,7 @@ export const BAND_TINT: Record<ProficiencyBand, string> = {
 };
 
 export const rosterFieldStyle = {
-  fontSize: 'min(11px, 3.8cqmin)',
+  fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
   padding: 'min(4px, 1cqmin) min(6px, 1.5cqmin)',
 };
 

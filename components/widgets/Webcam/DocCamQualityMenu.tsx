@@ -40,7 +40,7 @@ export const DocCamQualityMenu: React.FC<Props> = ({
   const rowStyle = {
     gap: 'min(8px, 2cqmin)',
     padding: 'min(6px, 1.5cqmin) min(8px, 2cqmin)',
-    fontSize: 'min(13px, 3.25cqmin)',
+    fontSize: 'calc(min(13px, 3.25cqmin) * var(--widget-text-scale, 1))',
   };
   const check = (on: boolean) => (
     <Check
@@ -94,7 +94,8 @@ export const DocCamQualityMenu: React.FC<Props> = ({
           <div
             className="text-white/60 font-semibold uppercase tracking-wider"
             style={{
-              fontSize: 'min(11px, 2.75cqmin)',
+              fontSize:
+                'calc(min(11px, 2.75cqmin) * var(--widget-text-scale, 1))',
               padding: 'min(4px, 1cqmin) min(8px, 2cqmin)',
             }}
           >

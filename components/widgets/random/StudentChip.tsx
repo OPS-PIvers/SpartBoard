@@ -61,7 +61,10 @@ export const StudentChip: React.FC<StudentChipProps> = ({
 
   const style: React.CSSProperties = {
     fontSize:
-      fontSize ?? (isRow ? 'clamp(11px, 5cqmin, 20px)' : 'min(13px, 3.2cqmin)'),
+      fontSize ??
+      (isRow
+        ? 'calc(clamp(11px, 5cqmin, 20px) * var(--widget-text-scale, 1))'
+        : 'calc(min(13px, 3.2cqmin) * var(--widget-text-scale, 1))'),
     // em-relative spacing so padding/gap track the font instead of the
     // widget — keeps chips from ballooning past their grid row when many
     // names are listed.

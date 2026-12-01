@@ -93,8 +93,14 @@ export const ActiveClassChip: React.FC<ActiveClassChipProps> = ({
         height: 'clamp(14px, 3.6cqmin, 28px)',
       };
   const labelFontStyle = compact
-    ? { fontSize: 'clamp(13px, 3.5cqmin, 18px)' }
-    : { fontSize: 'clamp(12px, 3cqmin, 20px)' };
+    ? {
+        fontSize:
+          'calc(clamp(13px, 3.5cqmin, 18px) * var(--widget-text-scale, 1))',
+      }
+    : {
+        fontSize:
+          'calc(clamp(12px, 3cqmin, 20px) * var(--widget-text-scale, 1))',
+      };
   const chevronSizeStyle = compact
     ? {
         width: 'clamp(12px, 3.5cqmin, 18px)',

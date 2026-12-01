@@ -69,8 +69,8 @@ export const CatalystVisualWidget: React.FC<{ widget: WidgetData }> = ({
             style={{
               fontSize:
                 title.length > 28
-                  ? 'clamp(8px, 6cqmin, 36px)'
-                  : 'clamp(14px, 6cqmin, 36px)',
+                  ? 'calc(clamp(8px, 6cqmin, 36px) * var(--widget-text-scale, 1))'
+                  : 'calc(clamp(14px, 6cqmin, 36px) * var(--widget-text-scale, 1))',
             }}
           >
             {title}

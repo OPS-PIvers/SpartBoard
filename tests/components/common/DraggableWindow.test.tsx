@@ -207,12 +207,13 @@ describe('DraggableWindow (Tests folder)', () => {
 
     const content = screen.getByTestId('styled-content');
 
-    // The surface container should have the text and font classes
+    // The surface carries the font; the content area carries the text scale
     const dragSurface = content.closest(
       '[data-testid="drag-surface"]'
     ) as HTMLElement;
     expect(dragSurface.className).toContain('font-comic');
-    expect(dragSurface.className).toContain('text-2xl');
+    const scope = content.closest('.widget-text-scope') as HTMLElement;
+    expect(scope.style.getPropertyValue('--widget-text-scale')).toBe('1.5');
 
     // The frame tint is applied inline as an rgba() rather than a Tailwind class
     const widgetCard = content.closest('.widget') as HTMLElement;

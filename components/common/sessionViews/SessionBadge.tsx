@@ -46,7 +46,7 @@ export const SessionBadge: React.FC<SessionBadgeProps> = ({
         minWidth: fixedWidth ? 'min(60px, 14cqmin)' : undefined,
         paddingInline: 'min(8px, 2cqmin)',
         paddingBlock: 'min(2px, 0.6cqmin)',
-        fontSize: 'min(10px, 3cqmin)',
+        fontSize: 'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
       }}
     >
       {dot && (

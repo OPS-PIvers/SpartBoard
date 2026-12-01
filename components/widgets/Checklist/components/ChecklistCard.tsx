@@ -91,7 +91,7 @@ export const ChecklistCard = React.memo<ChecklistCardProps>(
         <span
           className={`font-bold leading-snug min-w-0 flex-1 text-left transition-all`}
           style={{
-            fontSize: textSize,
+            fontSize: `calc(${textSize} * var(--widget-text-scale, 1))`,
             color: isCompleted ? '#94a3b8' : fontColor,
             textDecoration: isCompleted ? 'line-through' : 'none',
             display: '-webkit-box',

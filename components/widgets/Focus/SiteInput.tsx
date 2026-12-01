@@ -75,7 +75,7 @@ export const SiteInput: React.FC<{
           aria-invalid={hint?.tone === 'error' ? true : undefined}
           className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white text-slate-800 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary disabled:bg-slate-100"
           style={{
-            fontSize: 'min(15px, 4.8cqmin)',
+            fontSize: 'calc(min(15px, 4.8cqmin) * var(--widget-text-scale, 1))',
             padding: `0 min(10px, 2.6cqmin)`,
             minHeight: FIELD_HEIGHT,
           }}
@@ -103,7 +103,7 @@ export const SiteInput: React.FC<{
           role={hint.tone === 'error' ? 'alert' : undefined}
           className={hint.tone === 'error' ? 'text-red-700' : 'text-slate-600'}
           style={{
-            fontSize: 'min(15px, 4.6cqmin)',
+            fontSize: 'calc(min(15px, 4.6cqmin) * var(--widget-text-scale, 1))',
             marginTop: 'min(4px, 1.2cqmin)',
           }}
         >

@@ -39,13 +39,15 @@ export const SelectClassButton: React.FC<SelectClassButtonProps> = ({
         gap: 'clamp(6px, 1.5cqmin, 10px)',
         padding: 'clamp(6px, 1.5cqmin, 10px) clamp(10px, 2.5cqmin, 18px)',
         minHeight: 'clamp(32px, 8cqmin, 48px)',
-        fontSize: 'clamp(13px, 3.5cqmin, 18px)',
+        fontSize:
+          'calc(clamp(13px, 3.5cqmin, 18px) * var(--widget-text-scale, 1))',
       }
     : {
         gap: 'min(8px, 2cqmin)',
         padding: 'max(6px, min(8px, 2cqmin)) max(12px, min(16px, 4cqmin))',
         minHeight: '44px',
-        fontSize: 'max(11px, min(14px, 3.5cqmin))',
+        fontSize:
+          'calc(max(11px, min(14px, 3.5cqmin)) * var(--widget-text-scale, 1))',
       };
 
   return (

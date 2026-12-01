@@ -53,7 +53,7 @@ export const SectionEmpty: React.FC<{ message: string }> = ({ message }) => (
   <p
     className="text-slate-500"
     style={{
-      fontSize: 'min(12px, 3.4cqmin)',
+      fontSize: 'calc(min(12px, 3.4cqmin) * var(--widget-text-scale, 1))',
       padding: 'min(14px, 3cqmin)',
     }}
   >
@@ -74,7 +74,9 @@ export const ResultsSection: React.FC<{
     >
       <h3
         className="font-black uppercase tracking-widest text-slate-500"
-        style={{ fontSize: 'min(10px, 3cqmin)' }}
+        style={{
+          fontSize: 'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         {title}
         {count !== undefined && ` (${count})`}

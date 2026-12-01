@@ -125,7 +125,9 @@ export const ExpectationsWidget: React.FC<{ widget: WidgetData }> = ({
       </button>
       <h3
         className="font-black text-slate-800 uppercase tracking-tight"
-        style={{ fontSize: 'min(24px, 8cqmin)' }}
+        style={{
+          fontSize: 'calc(min(24px, 8cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         {label}
       </h3>
@@ -213,13 +215,19 @@ export const ExpectationsWidget: React.FC<{ widget: WidgetData }> = ({
                   <div className="flex flex-col items-center">
                     <div
                       className="font-black uppercase tracking-tight opacity-30 leading-none"
-                      style={{ fontSize: 'min(6px, 1.6cqmin)' }}
+                      style={{
+                        fontSize:
+                          'calc(min(6px, 1.6cqmin) * var(--widget-text-scale, 1))',
+                      }}
                     >
                       Level
                     </div>
                     <div
                       className="font-black leading-none"
-                      style={{ fontSize: 'min(12px, 3cqmin)' }}
+                      style={{
+                        fontSize:
+                          'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
+                      }}
                     >
                       {v.id}
                     </div>
@@ -228,13 +236,19 @@ export const ExpectationsWidget: React.FC<{ widget: WidgetData }> = ({
                 <div className="text-left">
                   <div
                     className="font-black uppercase leading-tight"
-                    style={{ fontSize: 'min(24px, 8cqmin)' }}
+                    style={{
+                      fontSize:
+                        'calc(min(24px, 8cqmin) * var(--widget-text-scale, 1))',
+                    }}
                   >
                     {v.label}
                   </div>
                   <div
                     className="font-bold opacity-60 uppercase"
-                    style={{ fontSize: 'min(14px, 5cqmin)' }}
+                    style={{
+                      fontSize:
+                        'calc(min(14px, 5cqmin) * var(--widget-text-scale, 1))',
+                    }}
                   >
                     {v.sub}
                   </div>
@@ -315,7 +329,10 @@ export const ExpectationsWidget: React.FC<{ widget: WidgetData }> = ({
                 </div>
                 <span
                   className="font-black uppercase tracking-wide"
-                  style={{ fontSize: 'min(24px, 8cqmin)' }}
+                  style={{
+                    fontSize:
+                      'calc(min(24px, 8cqmin) * var(--widget-text-scale, 1))',
+                  }}
                 >
                   {g.label}
                 </span>
@@ -399,7 +416,10 @@ export const ExpectationsWidget: React.FC<{ widget: WidgetData }> = ({
                 </div>
                 <span
                   className="font-black uppercase tracking-wide"
-                  style={{ fontSize: 'min(24px, 8cqmin)' }}
+                  style={{
+                    fontSize:
+                      'calc(min(24px, 8cqmin) * var(--widget-text-scale, 1))',
+                  }}
                 >
                   {i.label}
                 </span>
@@ -445,7 +465,7 @@ export const ExpectationsWidget: React.FC<{ widget: WidgetData }> = ({
           <div
             className="h-full w-full flex items-center justify-center text-slate-400 font-bold uppercase tracking-widest text-center"
             style={{
-              fontSize: 'min(12px, 4cqmin)',
+              fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
               padding: 'min(24px, 5cqmin)',
             }}
           >
@@ -517,13 +537,19 @@ export const ExpectationsWidget: React.FC<{ widget: WidgetData }> = ({
                     <div className="flex flex-col items-center">
                       <div
                         className="font-black uppercase tracking-tight opacity-30 leading-none"
-                        style={{ fontSize: 'min(8px, 2.2cqmin)' }}
+                        style={{
+                          fontSize:
+                            'calc(min(8px, 2.2cqmin) * var(--widget-text-scale, 1))',
+                        }}
                       >
                         Level
                       </div>
                       <div
                         className="font-black leading-none"
-                        style={{ fontSize: 'min(14px, 3.8cqmin)' }}
+                        style={{
+                          fontSize:
+                            'calc(min(14px, 3.8cqmin) * var(--widget-text-scale, 1))',
+                        }}
                       >
                         {selectedVolume.id}
                       </div>
@@ -540,7 +566,8 @@ export const ExpectationsWidget: React.FC<{ widget: WidgetData }> = ({
                 <div
                   className="font-black uppercase text-slate-400 leading-none truncate"
                   style={{
-                    fontSize: 'min(16px, 5.5cqmin)',
+                    fontSize:
+                      'calc(min(16px, 5.5cqmin) * var(--widget-text-scale, 1))',
                     marginBottom: 'min(4px, 1cqmin)',
                   }}
                 >
@@ -614,7 +641,8 @@ export const ExpectationsWidget: React.FC<{ widget: WidgetData }> = ({
                 <div
                   className="font-black uppercase text-slate-400 leading-none truncate"
                   style={{
-                    fontSize: 'min(16px, 5.5cqmin)',
+                    fontSize:
+                      'calc(min(16px, 5.5cqmin) * var(--widget-text-scale, 1))',
                     marginBottom: 'min(4px, 1cqmin)',
                   }}
                 >
@@ -691,7 +719,8 @@ export const ExpectationsWidget: React.FC<{ widget: WidgetData }> = ({
                 <div
                   className="font-black uppercase text-slate-400 leading-none truncate"
                   style={{
-                    fontSize: 'min(16px, 5.5cqmin)',
+                    fontSize:
+                      'calc(min(16px, 5.5cqmin) * var(--widget-text-scale, 1))',
                     marginBottom: 'min(4px, 1cqmin)',
                   }}
                 >

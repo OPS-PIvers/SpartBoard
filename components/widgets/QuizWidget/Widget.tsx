@@ -2665,7 +2665,13 @@ const TeacherQuizWidget: React.FC<{
           className="animate-spin"
           style={{ width: 'min(32px, 8cqmin)', height: 'min(32px, 8cqmin)' }}
         />
-        <span style={{ fontSize: 'min(13px, 4.5cqmin)' }}>Loading quiz…</span>
+        <span
+          style={{
+            fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
+          }}
+        >
+          Loading quiz…
+        </span>
       </div>
     );
   }
@@ -3523,13 +3529,17 @@ const TeacherQuizWidget: React.FC<{
         >
           <p
             className="font-bold text-white"
-            style={{ fontSize: 'min(14px, 5cqmin)' }}
+            style={{
+              fontSize: 'calc(min(14px, 5cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             View-only share
           </p>
           <p
             className="text-slate-400 max-w-md"
-            style={{ fontSize: 'min(12px, 4cqmin)' }}
+            style={{
+              fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             Open counts are in the Shared archive.
           </p>
@@ -3550,7 +3560,7 @@ const TeacherQuizWidget: React.FC<{
               gap: 'min(6px, 1.5cqmin)',
               paddingInline: 'min(12px, 3cqmin)',
               paddingBlock: 'min(8px, 2cqmin)',
-              fontSize: 'min(12px, 4cqmin)',
+              fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             Back to library
@@ -3569,7 +3579,12 @@ const TeacherQuizWidget: React.FC<{
             className="animate-spin"
             style={{ width: 'min(32px, 8cqmin)', height: 'min(32px, 8cqmin)' }}
           />
-          <span style={{ fontSize: 'min(13px, 4.5cqmin)' }}>
+          <span
+            style={{
+              fontSize:
+                'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
+            }}
+          >
             Resuming session…
           </span>
         </div>

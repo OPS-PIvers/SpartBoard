@@ -122,7 +122,9 @@ export const GroupRow: React.FC<GroupRowProps> = ({
       <span
         className="relative truncate font-bold text-slate-900"
         style={{
-          fontSize: dense ? 'min(13px, 3.8cqmin)' : 'min(15px, 4.6cqmin)',
+          fontSize: dense
+            ? 'calc(min(13px, 3.8cqmin) * var(--widget-text-scale, 1))'
+            : 'calc(min(15px, 4.6cqmin) * var(--widget-text-scale, 1))',
         }}
       >
         {group.name}
@@ -133,7 +135,9 @@ export const GroupRow: React.FC<GroupRowProps> = ({
     <span
       className={`shrink-0 font-bold ${SUBMIT_TONES[submitStatus]}`}
       style={{
-        fontSize: dense ? 'min(11px, 3.2cqmin)' : 'min(12px, 3.6cqmin)',
+        fontSize: dense
+          ? 'calc(min(11px, 3.2cqmin) * var(--widget-text-scale, 1))'
+          : 'calc(min(12px, 3.6cqmin) * var(--widget-text-scale, 1))',
       }}
     >
       {SUBMIT_LABELS[submitStatus]}
@@ -240,7 +244,10 @@ export const GroupRow: React.FC<GroupRowProps> = ({
               </span>
               <span
                 className="shrink-0 font-semibold text-slate-600 tabular-nums"
-                style={{ fontSize: 'min(12px, 3.4cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(12px, 3.4cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 {completedStepCount(group, steps)}/{steps.length}
               </span>

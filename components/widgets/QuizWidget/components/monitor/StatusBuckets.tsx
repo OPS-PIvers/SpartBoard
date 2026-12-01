@@ -64,13 +64,20 @@ export const StatusBuckets: React.FC<StatusBucketsProps> = ({
           >
             <span
               className="font-sans font-bold text-brand-blue-dark tabular-nums"
-              style={{ fontSize: 'min(26px, 10cqmin)', lineHeight: 1.1 }}
+              style={{
+                fontSize:
+                  'calc(min(26px, 10cqmin) * var(--widget-text-scale, 1))',
+                lineHeight: 1.1,
+              }}
             >
               {counts[key]}
             </span>
             <span
               className="font-sans font-medium text-brand-gray-primary"
-              style={{ fontSize: 'min(11px, 3.8cqmin)' }}
+              style={{
+                fontSize:
+                  'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+              }}
             >
               {labels?.[key] ?? label}
             </span>
@@ -80,7 +87,8 @@ export const StatusBuckets: React.FC<StatusBucketsProps> = ({
                 className="flex items-center font-sans font-semibold tabular-nums"
                 style={{
                   gap: 'min(4px, 1cqmin)',
-                  fontSize: 'min(10px, 3.5cqmin)',
+                  fontSize:
+                    'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
                   marginTop: 'min(2px, 0.5cqmin)',
                 }}
               >

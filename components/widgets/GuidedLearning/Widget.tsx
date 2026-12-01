@@ -1893,7 +1893,8 @@ const TeacherGuidedLearningWidget: React.FC<{
                       style={{
                         paddingInline: 'min(12px, 3cqmin)',
                         paddingBlock: 'min(8px, 2cqmin)',
-                        fontSize: 'min(12px, 4cqmin)',
+                        fontSize:
+                          'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
                       }}
                     >
                       {t('glResults.backToLibrary')}
@@ -1929,13 +1930,19 @@ const TeacherGuidedLearningWidget: React.FC<{
                   >
                     <p
                       className="font-bold text-slate-700"
-                      style={{ fontSize: 'min(14px, 5cqmin)' }}
+                      style={{
+                        fontSize:
+                          'calc(min(14px, 5cqmin) * var(--widget-text-scale, 1))',
+                      }}
                     >
                       View-only share
                     </p>
                     <p
                       className="text-slate-500 max-w-md"
-                      style={{ fontSize: 'min(12px, 4cqmin)' }}
+                      style={{
+                        fontSize:
+                          'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
+                      }}
                     >
                       No responses are collected. Open counts are in the Shared
                       archive.
@@ -1950,7 +1957,8 @@ const TeacherGuidedLearningWidget: React.FC<{
                         gap: 'min(6px, 1.5cqmin)',
                         paddingInline: 'min(12px, 3cqmin)',
                         paddingBlock: 'min(8px, 2cqmin)',
-                        fontSize: 'min(12px, 4cqmin)',
+                        fontSize:
+                          'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
                       }}
                     >
                       Back to library

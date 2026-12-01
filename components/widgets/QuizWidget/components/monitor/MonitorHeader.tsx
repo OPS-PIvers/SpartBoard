@@ -74,7 +74,9 @@ export const MonitorHeader: React.FC<{
       )}
       <p
         className="font-sans font-semibold truncate flex-1"
-        style={{ fontSize: 'min(14px, 5cqmin)' }}
+        style={{
+          fontSize: 'calc(min(14px, 5cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         {title}
       </p>
@@ -82,7 +84,7 @@ export const MonitorHeader: React.FC<{
         className={`shrink-0 rounded-full font-sans font-semibold uppercase tracking-wider ${pill.cls}`}
         style={{
           ...(accent && bright ? { color: accent } : {}),
-          fontSize: 'min(10px, 3.5cqmin)',
+          fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
           padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
         }}
       >

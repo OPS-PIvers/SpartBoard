@@ -67,7 +67,7 @@ export const SectionLabel: React.FC<{
     htmlFor={htmlFor}
     className="block font-bold text-slate-600"
     style={{
-      fontSize: 'min(15px, 4.6cqmin)',
+      fontSize: 'calc(min(15px, 4.6cqmin) * var(--widget-text-scale, 1))',
       marginBottom: 'min(4px, 1.2cqmin)',
     }}
   >

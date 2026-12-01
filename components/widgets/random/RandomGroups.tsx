@@ -286,7 +286,8 @@ const GroupDropZone: React.FC<GroupDropZoneProps> = ({
             onPointerDown={(e) => e.stopPropagation()}
             className="flex-1 min-w-0 bg-white/15 text-white tracking-wider font-black border-0 rounded-sm outline-hidden focus:bg-white/25 placeholder:text-white/60"
             style={{
-              fontSize: 'clamp(11px, 6cqmin, 22px)',
+              fontSize:
+                'calc(clamp(11px, 6cqmin, 22px) * var(--widget-text-scale, 1))',
               padding: 'clamp(2px, 0.8cqmin, 6px) clamp(4px, 1.5cqmin, 8px)',
             }}
             aria-label={`Rename ${groupName}`}
@@ -296,7 +297,10 @@ const GroupDropZone: React.FC<GroupDropZoneProps> = ({
             className={`flex-1 min-w-0 truncate tracking-wider font-black select-none ${
               renameEnabled ? 'cursor-text' : ''
             }`}
-            style={{ fontSize: 'clamp(11px, 6cqmin, 22px)' }}
+            style={{
+              fontSize:
+                'calc(clamp(11px, 6cqmin, 22px) * var(--widget-text-scale, 1))',
+            }}
             title={
               renameEnabled
                 ? `${groupName} (click pencil or double-click to rename)`
@@ -599,7 +603,8 @@ export const RandomGroups: React.FC<RandomGroupsProps> = ({
                 <div
                   className="self-center text-slate-400/80 italic text-center"
                   style={{
-                    fontSize: 'clamp(10px, 3cqmin, 14px)',
+                    fontSize:
+                      'calc(clamp(10px, 3cqmin, 14px) * var(--widget-text-scale, 1))',
                     padding: 'clamp(6px, 2cqmin, 14px) 0',
                   }}
                 >
@@ -630,7 +635,7 @@ export const RandomGroups: React.FC<RandomGroupsProps> = ({
                   key={ni}
                   className="text-slate-700 font-bold whitespace-nowrap overflow-hidden text-ellipsis leading-tight"
                   style={{
-                    fontSize: `clamp(8px, min(${widthCqw}cqw, ${heightCqh}cqh), 72px)`,
+                    fontSize: `calc(clamp(8px, min(${widthCqw}cqw, ${heightCqh}cqh), 72px) * var(--widget-text-scale, 1))`,
                   }}
                 >
                   {name}

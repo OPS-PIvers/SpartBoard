@@ -52,7 +52,10 @@ const RunControls: React.FC<{
     return (
       <p
         className="text-slate-600"
-        style={{ fontSize: NOTE, marginTop: 'min(6px, 1.5cqmin)' }}
+        style={{
+          fontSize: `calc(${NOTE} * var(--widget-text-scale, 1))`,
+          marginTop: 'min(6px, 1.5cqmin)',
+        }}
       >
         Ended. Your teacher has whatever the class finished.
       </p>
@@ -71,7 +74,10 @@ const RunControls: React.FC<{
       {state === 'paused' && (
         <p
           className="font-medium text-slate-700"
-          style={{ fontSize: NOTE, marginBottom: 'min(4px, 1cqmin)' }}
+          style={{
+            fontSize: `calc(${NOTE} * var(--widget-text-scale, 1))`,
+            marginBottom: 'min(4px, 1cqmin)',
+          }}
         >
           Paused. Students cannot answer until you start it again.
         </p>
@@ -79,7 +85,10 @@ const RunControls: React.FC<{
       {error && (
         <p
           className="text-slate-700"
-          style={{ fontSize: NOTE, marginBottom: 'min(4px, 1cqmin)' }}
+          style={{
+            fontSize: `calc(${NOTE} * var(--widget-text-scale, 1))`,
+            marginBottom: 'min(4px, 1cqmin)',
+          }}
         >
           {error}
         </p>
@@ -95,7 +104,10 @@ const RunControls: React.FC<{
             {...tourAttr('sub-launch.end-confirm')}
             disabled={busy}
             className="rounded-lg bg-brand-blue-primary font-semibold text-white hover:bg-brand-blue-dark disabled:opacity-60"
-            style={{ padding: PAD, fontSize: NOTE }}
+            style={{
+              padding: PAD,
+              fontSize: `calc(${NOTE} * var(--widget-text-scale, 1))`,
+            }}
           >
             End it now
           </button>
@@ -104,7 +116,7 @@ const RunControls: React.FC<{
             onClick={() => setConfirming(false)}
             {...tourAttr('sub-launch.end-cancel')}
             className="font-medium text-slate-600 underline hover:text-slate-900"
-            style={{ fontSize: NOTE }}
+            style={{ fontSize: `calc(${NOTE} * var(--widget-text-scale, 1))` }}
           >
             Keep going
           </button>
@@ -121,7 +133,10 @@ const RunControls: React.FC<{
               {...tourAttr('sub-launch.pause')}
               disabled={busy}
               className="rounded-lg bg-brand-blue-primary font-semibold text-white hover:bg-brand-blue-dark disabled:opacity-60"
-              style={{ padding: PAD, fontSize: NOTE }}
+              style={{
+                padding: PAD,
+                fontSize: `calc(${NOTE} * var(--widget-text-scale, 1))`,
+              }}
             >
               {state === 'paused' ? `Start ${label} again` : 'Pause'}
             </button>
@@ -132,7 +147,7 @@ const RunControls: React.FC<{
             {...tourAttr('sub-launch.end')}
             disabled={busy}
             className="font-medium text-slate-600 underline hover:text-slate-900 disabled:opacity-60"
-            style={{ fontSize: NOTE }}
+            style={{ fontSize: `calc(${NOTE} * var(--widget-text-scale, 1))` }}
           >
             End {label}
           </button>
@@ -166,12 +181,18 @@ export const SubLaunchPanel: React.FC<SubLaunchPanelProps> = ({
   if (status === 'launched' && result && !result.code) {
     return (
       <div className="text-center" style={{ padding: PAD }}>
-        <p className="font-semibold text-slate-900" style={{ fontSize: BODY }}>
+        <p
+          className="font-semibold text-slate-900"
+          style={{ fontSize: `calc(${BODY} * var(--widget-text-scale, 1))` }}
+        >
           Started
         </p>
         <p
           className="text-slate-600"
-          style={{ fontSize: NOTE, marginTop: 'min(4px, 1cqmin)' }}
+          style={{
+            fontSize: `calc(${NOTE} * var(--widget-text-scale, 1))`,
+            marginTop: 'min(4px, 1cqmin)',
+          }}
         >
           Students find it in their assignments. Runs in the teacher&apos;s
           account.
@@ -184,18 +205,27 @@ export const SubLaunchPanel: React.FC<SubLaunchPanelProps> = ({
   if (status === 'launched' && result) {
     return (
       <div className="text-center" style={{ padding: PAD }}>
-        <p className="text-slate-600" style={{ fontSize: NOTE }}>
+        <p
+          className="text-slate-600"
+          style={{ fontSize: `calc(${NOTE} * var(--widget-text-scale, 1))` }}
+        >
           Students join with this code
         </p>
         <p
           className="font-bold tracking-widest text-slate-900 tabular-nums"
-          style={{ fontSize: 'clamp(20px, 12cqmin, 64px)' }}
+          style={{
+            fontSize:
+              'calc(clamp(20px, 12cqmin, 64px) * var(--widget-text-scale, 1))',
+          }}
         >
           {result.code}
         </p>
         <p
           className="text-slate-600"
-          style={{ fontSize: NOTE, marginTop: 'min(4px, 1cqmin)' }}
+          style={{
+            fontSize: `calc(${NOTE} * var(--widget-text-scale, 1))`,
+            marginTop: 'min(4px, 1cqmin)',
+          }}
         >
           Runs in the teacher&apos;s account.
         </p>
@@ -207,7 +237,10 @@ export const SubLaunchPanel: React.FC<SubLaunchPanelProps> = ({
   if (status === 'error') {
     return (
       <div className="text-center" style={{ padding: PAD }}>
-        <p className="text-slate-700" style={{ fontSize: NOTE }}>
+        <p
+          className="text-slate-700"
+          style={{ fontSize: `calc(${NOTE} * var(--widget-text-scale, 1))` }}
+        >
           {error}
         </p>
         <button
@@ -215,7 +248,10 @@ export const SubLaunchPanel: React.FC<SubLaunchPanelProps> = ({
           onClick={reset}
           {...tourAttr('sub-launch.error-back')}
           className="font-medium text-slate-600 underline hover:text-slate-900"
-          style={{ fontSize: NOTE, marginTop: 'min(4px, 1cqmin)' }}
+          style={{
+            fontSize: `calc(${NOTE} * var(--widget-text-scale, 1))`,
+            marginTop: 'min(4px, 1cqmin)',
+          }}
         >
           Back
         </button>
@@ -227,7 +263,11 @@ export const SubLaunchPanel: React.FC<SubLaunchPanelProps> = ({
     return (
       <div
         className="flex items-center justify-center text-slate-700"
-        style={{ padding: PAD, gap: 'min(8px, 2cqmin)', fontSize: NOTE }}
+        style={{
+          padding: PAD,
+          gap: 'min(8px, 2cqmin)',
+          fontSize: `calc(${NOTE} * var(--widget-text-scale, 1))`,
+        }}
       >
         <Loader2
           className="animate-spin"
@@ -253,7 +293,11 @@ export const SubLaunchPanel: React.FC<SubLaunchPanelProps> = ({
           }
           {...tourAttr('sub-launch.start')}
           className="flex w-full items-center justify-center rounded-lg bg-emerald-600 font-semibold text-white hover:bg-emerald-500"
-          style={{ gap: 'min(8px, 2cqmin)', padding: PAD, fontSize: BODY }}
+          style={{
+            gap: 'min(8px, 2cqmin)',
+            padding: PAD,
+            fontSize: `calc(${BODY} * var(--widget-text-scale, 1))`,
+          }}
         >
           <Play style={{ width: ICON, height: ICON }} aria-hidden="true" />
           {rosters.length === 1
@@ -268,7 +312,10 @@ export const SubLaunchPanel: React.FC<SubLaunchPanelProps> = ({
     <div style={{ padding: PAD }}>
       <p
         className="text-slate-600"
-        style={{ fontSize: NOTE, marginBottom: 'min(4px, 1cqmin)' }}
+        style={{
+          fontSize: `calc(${NOTE} * var(--widget-text-scale, 1))`,
+          marginBottom: 'min(4px, 1cqmin)',
+        }}
       >
         Which class?
       </p>
@@ -284,7 +331,10 @@ export const SubLaunchPanel: React.FC<SubLaunchPanelProps> = ({
               `class-${rosterIndex + 1}`
             )}
             className="rounded-lg bg-slate-100 text-left font-medium text-slate-800 hover:bg-slate-200"
-            style={{ padding: PAD, fontSize: BODY }}
+            style={{
+              padding: PAD,
+              fontSize: `calc(${BODY} * var(--widget-text-scale, 1))`,
+            }}
           >
             {roster.name}
           </button>
@@ -295,7 +345,10 @@ export const SubLaunchPanel: React.FC<SubLaunchPanelProps> = ({
         onClick={() => setPicking(false)}
         {...tourAttr('sub-launch.cancel')}
         className="font-medium text-slate-600 underline hover:text-slate-900"
-        style={{ fontSize: NOTE, marginTop: 'min(4px, 1cqmin)' }}
+        style={{
+          fontSize: `calc(${NOTE} * var(--widget-text-scale, 1))`,
+          marginTop: 'min(4px, 1cqmin)',
+        }}
       >
         Cancel
       </button>

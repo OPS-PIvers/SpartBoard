@@ -1389,7 +1389,8 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
                             : 'bg-white border-brand-gray-lighter text-brand-gray-primary'
                         }`}
                         style={{
-                          fontSize: 'min(10px, 3.5cqmin)',
+                          fontSize:
+                            'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
                           padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
                         }}
                       >
@@ -1500,7 +1501,8 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
                           <span
                             className="font-sans text-brand-gray-primary tabular-nums"
                             style={{
-                              fontSize: 'min(10px, 3.5cqmin)',
+                              fontSize:
+                                'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
                               marginTop: 'min(2px, 0.5cqmin)',
                             }}
                           >
@@ -1680,7 +1682,8 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
                 style={{
                   gap: 'min(6px, 1.5cqmin)',
                   padding: 'min(8px, 2cqmin) min(14px, 3cqmin)',
-                  fontSize: 'min(13px, 4.5cqmin)',
+                  fontSize:
+                    'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
                 }}
               >
                 {toggling ? (
@@ -1740,7 +1743,8 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
               style={{
                 gap: 'min(6px, 1.5cqmin)',
                 padding: 'min(8px, 2cqmin) min(14px, 3cqmin)',
-                fontSize: 'min(13px, 4.5cqmin)',
+                fontSize:
+                  'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
               }}
             >
               {ending ? (
@@ -1835,7 +1839,8 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
                         className="flex items-center w-full text-left font-sans text-brand-gray-dark hover:bg-brand-blue-lighter transition-colors"
                         style={{
                           gap: 'min(8px, 2cqmin)',
-                          fontSize: 'min(12px, 4cqmin)',
+                          fontSize:
+                            'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
                           padding: 'min(8px, 2cqmin) min(12px, 3cqmin)',
                         }}
                       >
@@ -1877,7 +1882,9 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
           />
           <p
             className="font-sans font-bold"
-            style={{ fontSize: 'min(18px, 7cqmin)' }}
+            style={{
+              fontSize: 'calc(min(18px, 7cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             Top of the board
           </p>
@@ -1899,7 +1906,10 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
               <p
                 key={s.key}
                 className="font-sans tabular-nums"
-                style={{ fontSize: 'min(15px, 5.5cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(15px, 5.5cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 {rankOrdinal(i + 1)} · {s.name} — {s.score}
                 {data.isGamified ? ' pts' : '%'}
@@ -1917,7 +1927,7 @@ const footerButton =
 const footerButtonStyle = {
   gap: 'min(6px, 1.5cqmin)',
   padding: 'min(8px, 2cqmin) min(14px, 3cqmin)',
-  fontSize: 'min(13px, 4.5cqmin)',
+  fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
 };
 const footerIcon = {
   width: 'min(14px, 4.5cqmin)',

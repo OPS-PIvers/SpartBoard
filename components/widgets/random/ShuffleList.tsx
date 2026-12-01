@@ -212,7 +212,9 @@ export const ShuffleList: React.FC<ShuffleListProps> = ({
         />
         <span
           className="font-bold text-center"
-          style={{ fontSize: 'min(14px, 3.5cqmin)' }}
+          style={{
+            fontSize: 'calc(min(14px, 3.5cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           Drag students here, or click Randomize
         </span>

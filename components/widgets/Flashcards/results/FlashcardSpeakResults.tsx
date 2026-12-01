@@ -167,7 +167,10 @@ export const FlashcardSpeakResults: React.FC<FlashcardSpeakResultsProps> = ({
                       {row.ran && (
                         <div
                           className="truncate text-brand-gray-primary"
-                          style={{ fontSize: 'min(11px, 3.2cqmin)' }}
+                          style={{
+                            fontSize:
+                              'calc(min(11px, 3.2cqmin) * var(--widget-text-scale, 1))',
+                          }}
                         >
                           {SPEAK_BARS.map(
                             (bar) => `${bar.label} ${row[bar.key]}`
@@ -177,7 +180,10 @@ export const FlashcardSpeakResults: React.FC<FlashcardSpeakResultsProps> = ({
                       {row.missedSounds.length > 0 && (
                         <div
                           className="truncate text-brand-gray-dark"
-                          style={{ fontSize: 'min(11px, 3.2cqmin)' }}
+                          style={{
+                            fontSize:
+                              'calc(min(11px, 3.2cqmin) * var(--widget-text-scale, 1))',
+                          }}
                         >
                           <span className="font-bold">Sounds to practice:</span>{' '}
                           {row.missedSounds

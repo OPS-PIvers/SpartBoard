@@ -1,0 +1,1 @@
+claude/project-thread-t8f8mb (Window text size works on every widget)

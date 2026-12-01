@@ -47,7 +47,10 @@ export const ScaleResults: React.FC<ScaleResultsProps> = ({
             {!hidden && (
               <span
                 className="shrink-0 font-mono font-bold tabular-nums"
-                style={{ fontSize: 'min(14px, 4.5cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(14px, 4.5cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 {o.votes}
               </span>
@@ -63,7 +66,10 @@ export const ScaleResults: React.FC<ScaleResultsProps> = ({
             </div>
             <span
               className="shrink-0 font-black tabular-nums"
-              style={{ fontSize: 'min(16px, 5.5cqmin)' }}
+              style={{
+                fontSize:
+                  'calc(min(16px, 5.5cqmin) * var(--widget-text-scale, 1))',
+              }}
             >
               {o.label}
             </span>
@@ -73,7 +79,10 @@ export const ScaleResults: React.FC<ScaleResultsProps> = ({
       {(!!low || !!high) && (
         <div
           className="shrink-0 flex justify-between font-bold uppercase tracking-wider text-slate-500"
-          style={{ fontSize: 'min(12px, 4cqmin)', gap: 'min(16px, 3cqmin)' }}
+          style={{
+            fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
+            gap: 'min(16px, 3cqmin)',
+          }}
         >
           <span className="min-w-0 wrap-anywhere">{low}</span>
           <span className="min-w-0 text-right wrap-anywhere">{high}</span>

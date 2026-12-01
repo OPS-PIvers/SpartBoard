@@ -423,14 +423,18 @@ export const TestMode: React.FC<TestModeProps> = ({
                 'font-black',
                 dark ? 'text-cyan-200' : 'text-rose-700'
               )}
-              style={{ fontSize: 'min(13px, 3.4cqmin)' }}
+              style={{
+                fontSize:
+                  'calc(min(13px, 3.4cqmin) * var(--widget-text-scale, 1))',
+              }}
             >
               {t('flashcards.test.complete')}
             </p>
             <h2
               className="font-black"
               style={{
-                fontSize: 'min(46px, 12cqmin)',
+                fontSize:
+                  'calc(min(46px, 12cqmin) * var(--widget-text-scale, 1))',
                 marginTop: 'min(6px, 1.5cqmin)',
               }}
             >
@@ -438,7 +442,10 @@ export const TestMode: React.FC<TestModeProps> = ({
             </h2>
             <p
               className={dark ? 'text-white/75' : 'text-slate-600'}
-              style={{ fontSize: 'min(13px, 3.4cqmin)' }}
+              style={{
+                fontSize:
+                  'calc(min(13px, 3.4cqmin) * var(--widget-text-scale, 1))',
+              }}
             >
               {missed.length === 0
                 ? t('flashcards.test.perfect')
@@ -453,7 +460,10 @@ export const TestMode: React.FC<TestModeProps> = ({
                   'font-black',
                   dark ? 'text-white' : 'text-slate-900'
                 )}
-                style={{ fontSize: 'min(16px, 4cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(16px, 4cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 {t('flashcards.test.review')}
               </h3>
@@ -475,7 +485,8 @@ export const TestMode: React.FC<TestModeProps> = ({
                     )}
                     style={{
                       padding: 'min(14px, 3cqmin)',
-                      fontSize: 'min(12px, 3.2cqmin)',
+                      fontSize:
+                        'calc(min(12px, 3.2cqmin) * var(--widget-text-scale, 1))',
                     }}
                   >
                     <p className="font-black">{result.prompt}</p>
@@ -510,7 +521,8 @@ export const TestMode: React.FC<TestModeProps> = ({
                 style={{
                   gap: 'min(7px, 1.5cqmin)',
                   padding: 'min(11px, 2.6cqmin) min(18px, 4cqmin)',
-                  fontSize: 'min(12px, 3.2cqmin)',
+                  fontSize:
+                    'calc(min(12px, 3.2cqmin) * var(--widget-text-scale, 1))',
                 }}
               >
                 <RotateCcw
@@ -536,7 +548,8 @@ export const TestMode: React.FC<TestModeProps> = ({
               style={{
                 gap: 'min(7px, 1.5cqmin)',
                 padding: 'min(11px, 2.6cqmin) min(18px, 4cqmin)',
-                fontSize: 'min(12px, 3.2cqmin)',
+                fontSize:
+                  'calc(min(12px, 3.2cqmin) * var(--widget-text-scale, 1))',
               }}
             >
               <Sparkles
@@ -597,7 +610,8 @@ export const TestMode: React.FC<TestModeProps> = ({
               className="font-black"
               style={{
                 paddingInline: 'min(6px, 1.5cqmin)',
-                fontSize: 'min(11px, 3cqmin)',
+                fontSize:
+                  'calc(min(11px, 3cqmin) * var(--widget-text-scale, 1))',
               }}
             >
               {t('flashcards.modes.test')}
@@ -625,7 +639,8 @@ export const TestMode: React.FC<TestModeProps> = ({
                   style={{
                     width: 'min(28px, 6.5cqmin)',
                     height: 'min(28px, 6.5cqmin)',
-                    fontSize: 'min(10px, 2.7cqmin)',
+                    fontSize:
+                      'calc(min(10px, 2.7cqmin) * var(--widget-text-scale, 1))',
                   }}
                 >
                   {index + 1}
@@ -660,7 +675,10 @@ export const TestMode: React.FC<TestModeProps> = ({
                     'font-black',
                     dark ? 'text-cyan-200' : 'text-rose-700'
                   )}
-                  style={{ fontSize: 'min(11px, 3cqmin)' }}
+                  style={{
+                    fontSize:
+                      'calc(min(11px, 3cqmin) * var(--widget-text-scale, 1))',
+                  }}
                 >
                   {t('flashcards.test.numberType', {
                     number: index + 1,
@@ -676,7 +694,8 @@ export const TestMode: React.FC<TestModeProps> = ({
                   style={{
                     marginTop: 'min(7px, 1.5cqmin)',
                     marginBottom: 'min(14px, 3cqmin)',
-                    fontSize: 'min(23px, 5.5cqmin)',
+                    fontSize:
+                      'calc(min(23px, 5.5cqmin) * var(--widget-text-scale, 1))',
                   }}
                 >
                   {sides.prompt}
@@ -703,7 +722,8 @@ export const TestMode: React.FC<TestModeProps> = ({
                           )}
                           style={{
                             padding: 'min(11px, 2.5cqmin) min(14px, 3cqmin)',
-                            fontSize: 'min(13px, 3.4cqmin)',
+                            fontSize:
+                              'calc(min(13px, 3.4cqmin) * var(--widget-text-scale, 1))',
                           }}
                         >
                           {option}
@@ -751,7 +771,8 @@ export const TestMode: React.FC<TestModeProps> = ({
                 gap: 'min(4px, 1cqmin)',
                 minHeight: 44,
                 padding: 'min(9px, 2.2cqmin) min(14px, 3.2cqmin)',
-                fontSize: 'min(13px, 3.4cqmin)',
+                fontSize:
+                  'calc(min(13px, 3.4cqmin) * var(--widget-text-scale, 1))',
               }}
             >
               <ChevronLeft
@@ -772,7 +793,8 @@ export const TestMode: React.FC<TestModeProps> = ({
                   gap: 'min(4px, 1cqmin)',
                   minHeight: 44,
                   padding: 'min(9px, 2.2cqmin) min(14px, 3.2cqmin)',
-                  fontSize: 'min(13px, 3.4cqmin)',
+                  fontSize:
+                    'calc(min(13px, 3.4cqmin) * var(--widget-text-scale, 1))',
                 }}
               >
                 {t('flashcards.test.nextButton')}
@@ -797,7 +819,8 @@ export const TestMode: React.FC<TestModeProps> = ({
             )}
             style={{
               marginTop: 'min(14px, 3cqmin)',
-              fontSize: 'min(12px, 3.2cqmin)',
+              fontSize:
+                'calc(min(12px, 3.2cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             {check.error}
@@ -814,7 +837,8 @@ export const TestMode: React.FC<TestModeProps> = ({
               marginTop: 'min(16px, 3.5cqmin)',
               marginBottom: 'min(10px, 2cqmin)',
               padding: 'min(12px, 3cqmin) min(22px, 5cqmin)',
-              fontSize: 'min(13px, 3.4cqmin)',
+              fontSize:
+                'calc(min(13px, 3.4cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             {check?.submitting ? (

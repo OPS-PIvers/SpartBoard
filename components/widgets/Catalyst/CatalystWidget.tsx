@@ -43,7 +43,14 @@ export const CatalystWidget: React.FC<{ widget: WidgetData }> = ({
         padding="p-0"
         content={
           <div className="flex items-center justify-center h-full text-slate-400">
-            <span style={{ fontSize: 'min(14px, 5cqmin)' }}>Loading…</span>
+            <span
+              style={{
+                fontSize:
+                  'calc(min(14px, 5cqmin) * var(--widget-text-scale, 1))',
+              }}
+            >
+              Loading…
+            </span>
           </div>
         }
       />
@@ -89,7 +96,10 @@ export const CatalystWidget: React.FC<{ widget: WidgetData }> = ({
               </button>
               <span
                 className="font-bold text-slate-800 truncate"
-                style={{ fontSize: 'min(14px, 4cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(14px, 4cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 {activeSet.title}
               </span>
@@ -167,7 +177,10 @@ export const CatalystWidget: React.FC<{ widget: WidgetData }> = ({
                   >
                     <span
                       className="font-black uppercase tracking-widest text-white drop-shadow-sm block text-center leading-tight truncate"
-                      style={{ fontSize: 'min(11px, 3.5cqmin)' }}
+                      style={{
+                        fontSize:
+                          'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
+                      }}
                     >
                       {routine.title}
                     </span>
@@ -175,7 +188,8 @@ export const CatalystWidget: React.FC<{ widget: WidgetData }> = ({
                       <span
                         className="text-white/80 block text-center truncate"
                         style={{
-                          fontSize: 'min(9px, 2.5cqmin)',
+                          fontSize:
+                            'calc(min(9px, 2.5cqmin) * var(--widget-text-scale, 1))',
                           marginTop: 'min(2px, 0.5cqmin)',
                         }}
                       >
@@ -187,7 +201,12 @@ export const CatalystWidget: React.FC<{ widget: WidgetData }> = ({
               ))}
               {activeSet.routines.length === 0 && (
                 <div className="col-span-2 flex flex-col items-center justify-center text-slate-400 h-full min-h-[50cqmin]">
-                  <span style={{ fontSize: 'min(12px, 3.5cqmin)' }}>
+                  <span
+                    style={{
+                      fontSize:
+                        'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
+                    }}
+                  >
                     No routines in this set.
                   </span>
                 </div>
@@ -269,7 +288,10 @@ export const CatalystWidget: React.FC<{ widget: WidgetData }> = ({
                 >
                   <span
                     className="font-black uppercase tracking-widest text-white drop-shadow-sm truncate block leading-tight"
-                    style={{ fontSize: 'min(14px, 5cqmin)' }}
+                    style={{
+                      fontSize:
+                        'calc(min(14px, 5cqmin) * var(--widget-text-scale, 1))',
+                    }}
                   >
                     {set.title || 'Empty Set'}
                   </span>
@@ -277,7 +299,8 @@ export const CatalystWidget: React.FC<{ widget: WidgetData }> = ({
                     <span
                       className="text-white/80 truncate block"
                       style={{
-                        fontSize: 'min(10px, 3cqmin)',
+                        fontSize:
+                          'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
                         marginTop: 'min(2px, 0.5cqmin)',
                       }}
                     >
@@ -287,7 +310,8 @@ export const CatalystWidget: React.FC<{ widget: WidgetData }> = ({
                   <span
                     className="text-indigo-200 font-bold"
                     style={{
-                      fontSize: 'min(10px, 3cqmin)',
+                      fontSize:
+                        'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
                       marginTop: 'min(4px, 1cqmin)',
                     }}
                   >

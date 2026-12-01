@@ -21,7 +21,7 @@ export const CatalystInstructionWidget: React.FC<{ widget: WidgetData }> = ({
           <h3
             className="font-bold text-slate-900 border-b border-amber-200 uppercase tracking-tight"
             style={{
-              fontSize: 'min(20px, 5cqmin)',
+              fontSize: 'calc(min(20px, 5cqmin) * var(--widget-text-scale, 1))',
               marginBottom: 'min(12px, 2.5cqmin)',
               paddingBottom: 'min(8px, 1.5cqmin)',
             }}
@@ -30,7 +30,10 @@ export const CatalystInstructionWidget: React.FC<{ widget: WidgetData }> = ({
           </h3>
           <div
             className="whitespace-pre-line"
-            style={{ fontSize: 'min(14px, 3.5cqmin)' }}
+            style={{
+              fontSize:
+                'calc(min(14px, 3.5cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             {instructions}
           </div>
