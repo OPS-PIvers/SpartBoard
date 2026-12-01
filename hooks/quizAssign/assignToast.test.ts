@@ -34,6 +34,16 @@ describe('assignCreatedToast', () => {
     ).toBe('Student link copied. Start each class when you’re ready.');
   });
 
+  it('says each student starts at their own time when every class starts closed', () => {
+    const periodAccess = {
+      a: row({ state: 'closed', closedAt: NOW }),
+      b: row({ state: 'closed', closedAt: NOW }),
+    };
+    expect(
+      assignCreatedToast({ initialStatus: 'active', periodAccess }, 'none', NOW)
+    ).toBe('Assignment created. Each student can start at their own time.');
+  });
+
   it('names the scheduled time when a class opens later', () => {
     const periodAccess = { a: row({ openAt: NOW + 60_000 }) };
     expect(

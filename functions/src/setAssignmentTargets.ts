@@ -10,6 +10,7 @@ import {
 } from './secrets';
 import { ALLOWED_ORIGINS } from './classlinkShared';
 import { assertViewAsAllowed } from './viewAsGuard';
+import { isGlobalFeatureGranted } from './featureGrant';
 import {
   handleSetAssignmentTargets,
   loadTargetDirectory,
@@ -84,6 +85,15 @@ export const setAssignmentTargetsV1 = onCall(
         )
       ).ctx;
 
+    const studentPasses =
+      input.kind === 'quiz' &&
+      (await isGlobalFeatureGranted(
+        db,
+        'student-times-assign',
+        teacherEmail,
+        callerUid
+      ));
+
     return handleSetAssignmentTargets(
       db,
       callerUid,
@@ -100,7 +110,8 @@ export const setAssignmentTargetsV1 = onCall(
           callerUid,
           translationLocales
         );
-      }
+      },
+      studentPasses
     );
   }
 );

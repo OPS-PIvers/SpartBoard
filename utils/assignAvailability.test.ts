@@ -906,3 +906,113 @@ describe('Scheduled opens when assigned', () => {
     ).toBe(false);
   });
 });
+
+describe('Different time for each student', () => {
+  const p4: PeriodRoster = { ...p3, id: 'r4', name: 'Period 4' };
+  const students = [
+    { key: 'classlink:a', rosterId: 'r3', name: 'Bremer, David' },
+    { key: 'classlink:b', rosterId: 'r3', name: 'Kelly, Scarlett' },
+    { key: 'classlink:c', rosterId: 'r4', name: 'Lyngstad, Solomon' },
+  ];
+  const spec = (day: string, open: string, close: string) => ({
+    opens: { day, time: open },
+    closes: { day, time: close },
+  });
+  const availability: AssignAvailability = {
+    all: spec('2026-12-02', '08:00', '09:00'),
+    allowLate: true,
+    opensOnAssign: true,
+    byStudent: {
+      'classlink:a': spec('2026-12-02', '10:00', '11:00'),
+      'classlink:b': spec('2026-12-03', '13:00', '14:00'),
+      'classlink:c': spec('2026-12-04', '08:30', '09:15'),
+    },
+  };
+
+  it('saves each student their own Opens and Closes and spans the classes', () => {
+    const { targeting, dueAtByRosterId } = applyWhen(
+      {
+        ...EMPTY_ASSIGN_TARGETING_VALUE,
+        overridesByKey: { 'classlink:a': { timeMultiplier: 2 } },
+        availability,
+      },
+      {
+        mode: 'scheduled',
+        manualAvailable: true,
+        rosters: [p3, p4],
+        bellWindow: undefined,
+        students,
+      }
+    );
+    expect(targeting.overridesByKey['classlink:a']).toEqual({
+      timeMultiplier: 2,
+      openAt: at('2026-12-02', '10:00'),
+      closeAt: at('2026-12-02', '11:00'),
+    });
+    expect(targeting.overridesByKey['classlink:c']).toEqual({
+      openAt: at('2026-12-04', '08:30'),
+      closeAt: at('2026-12-04', '09:15'),
+    });
+    // Late work and Now don't apply: every student has a fixed window.
+    expect(targeting.openAt).toBe(at('2026-12-02', '10:00'));
+    expect(targeting.closeAt).toBe(at('2026-12-04', '09:15'));
+    expect(targeting.dueAt).toBe(at('2026-12-04', '09:15'));
+    expect(targeting.periodPlan).toEqual({
+      mode: 'assignment',
+      studentTimes: true,
+      rows: {
+        r3: {
+          source: 'custom',
+          openAt: at('2026-12-02', '10:00'),
+          closeAt: at('2026-12-03', '14:00'),
+        },
+        r4: {
+          source: 'custom',
+          openAt: at('2026-12-04', '08:30'),
+          closeAt: at('2026-12-04', '09:15'),
+        },
+      },
+    });
+    expect(dueAtByRosterId).toEqual({
+      r3: at('2026-12-03', '14:00'),
+      r4: at('2026-12-04', '09:15'),
+    });
+  });
+
+  it('ignores the student times when the host offers no students', () => {
+    const { targeting } = applyWhen(
+      { ...EMPTY_ASSIGN_TARGETING_VALUE, availability },
+      {
+        mode: 'scheduled',
+        manualAvailable: true,
+        rosters: [p3],
+        bellWindow: undefined,
+        now: new Date(at('2026-12-02', '07:00')),
+      }
+    );
+    expect(targeting.overridesByKey).toEqual({});
+    expect(targeting.periodPlan).toBeUndefined();
+    expect(targeting.openAt).toBe(at('2026-12-02', '07:00'));
+  });
+
+  it('flags a student window that closes before it opens', () => {
+    const backwards: AssignAvailability = {
+      ...availability,
+      byStudent: {
+        ...availability.byStudent,
+        'classlink:b': spec('2026-12-03', '14:00', '13:00'),
+      },
+    };
+    expect(
+      availabilityBackwards(
+        { availability: backwards },
+        [p3, p4],
+        undefined,
+        students
+      )
+    ).toBe(true);
+    expect(
+      availabilityBackwards({ availability }, [p3, p4], undefined, students)
+    ).toBe(false);
+  });
+});

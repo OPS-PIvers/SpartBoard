@@ -1,4 +1,14 @@
 import type { ClassRoster, StudentTargetRef } from '@/types';
+import type { AvailabilityStudent } from '@/utils/assignAvailability';
+import {
+  resolveStudentTargetRef,
+  studentTargetRefKey,
+} from '@/utils/studentTargetRef';
+import {
+  compareLastFirst,
+  lastFirstOrUnnamed,
+  type PersonName,
+} from '@/utils/studentName';
 
 /** Classes step value; a class with no `studentsByClass` key goes to all its students. */
 export interface AssignClassesValue {
@@ -75,4 +85,42 @@ export function formatClassesValue(
         : `${r.name} (${studentCountLabel(refs.length)})`;
     })
     .join(', ');
+}
+
+/** The picked students a time each can go to: only when every checked class went to picked students. "Last, First", by last name. */
+export function studentsToTime(
+  value: AssignClassesValue,
+  rosters: readonly ClassRoster[]
+): AvailabilityStudent[] | undefined {
+  const picked = rosters.filter((r) => value.classIds.includes(r.id));
+  if (
+    picked.length === 0 ||
+    picked.some((r) => !value.studentsByClass[r.id]?.length)
+  )
+    return undefined;
+  const seen = new Set<string>();
+  const rows: { student: AvailabilityStudent; name: PersonName }[] = [];
+  for (const roster of picked) {
+    const keys = new Set(
+      value.studentsByClass[roster.id].map(studentTargetRefKey)
+    );
+    for (const student of roster.students) {
+      const ref = resolveStudentTargetRef(student, roster);
+      if (!ref) continue;
+      const key = studentTargetRefKey(ref);
+      if (!keys.has(key) || seen.has(key)) continue;
+      seen.add(key);
+      rows.push({
+        student: {
+          key,
+          rosterId: roster.id,
+          name: lastFirstOrUnnamed(student),
+        },
+        name: student,
+      });
+    }
+  }
+  return rows
+    .sort((a, b) => compareLastFirst(a.name, b.name))
+    .map((r) => r.student);
 }

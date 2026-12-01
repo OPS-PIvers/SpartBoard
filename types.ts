@@ -12209,6 +12209,8 @@ export type GlobalFeature =
   | 'student-gradebook'
   /** Quiz assign/edit: an overall time limit per attempt with a student countdown. */
   | 'quiz-time-limit'
+  /** Assign When step: a time for each picked student, saved as their own Opens and Closes. */
+  | 'student-times-assign'
   /** Routine Guide widget, the instructional routines redesign. */
   | 'routine-guide'
   /** Class groups with a weekly schedule that pop a reminder on the open board. */

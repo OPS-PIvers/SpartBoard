@@ -3433,3 +3433,79 @@ describe('loadClassLinkMembership', () => {
     );
   });
 });
+
+describe('handleSetAssignmentTargets — own Opens and Closes on a class-gated quiz', () => {
+  const sessionPath = `quiz_sessions/${ASSIGNMENT_ID}`;
+  const uidA = () => computeStudentUid(SOURCED_A, HMAC);
+  const runPasses = (input: SetAssignmentTargetsInput, studentPasses = true) =>
+    handleSetAssignmentTargets(
+      makeDb(state) as never,
+      TEACHER_UID,
+      HMAC,
+      input,
+      () => Promise.resolve(ctx()),
+      [],
+      undefined,
+      studentPasses
+    );
+  const windowed = baseInput({
+    overridesBySourcedId: {
+      [`classlink:${SOURCED_A}`]: { openAt: 4e12, closeAt: 5e12 },
+    },
+  });
+  const gate = () =>
+    state.docs.set(sessionPath, {
+      teacherUid: TEACHER_UID,
+      status: 'active',
+      periodAccess: { [CLASS_A]: { state: 'closed', closedAt: 1 } },
+      studentAccess: { other: 5_000 },
+      studentAccessFrom: { other: 1_000 },
+    });
+
+  it('lets the student in on their own time and holds the run', async () => {
+    gate();
+    await runPasses(windowed);
+    const session = state.docs.get(sessionPath) as Record<string, unknown>;
+    expect(session.studentAccess).toEqual({ other: 5_000, [uidA()]: 5e12 });
+    expect(session.studentAccessFrom).toEqual({
+      other: 1_000,
+      [uidA()]: 4e12,
+    });
+    const hold = {
+      until: 5e12,
+      students: { [uidA()]: { from: 4e12, until: 5e12 } },
+    };
+    expect(session.passHold).toEqual(hold);
+    expect(state.docs.get(assignmentPath())?.passHold).toEqual(hold);
+  });
+
+  it('removes the pass when the time is cleared', async () => {
+    gate();
+    await runPasses(windowed);
+    await runPasses(
+      baseInput({
+        add: [],
+        window: {},
+        overridesBySourcedId: { [`classlink:${SOURCED_A}`]: null },
+      })
+    );
+    const session = state.docs.get(sessionPath) as Record<string, unknown>;
+    expect(session.studentAccess).toEqual({ other: 5_000 });
+    expect(session.studentAccessFrom).toEqual({ other: 1_000 });
+    expect((session.passHold as { students: object }).students).toEqual({});
+  });
+
+  it('writes no pass without the flag or the class rows', async () => {
+    gate();
+    await runPasses(windowed, false);
+    expect(
+      (state.docs.get(sessionPath) as Record<string, unknown>).passHold
+    ).toBeUndefined();
+
+    state.docs.set(sessionPath, { teacherUid: TEACHER_UID, status: 'active' });
+    await runPasses(windowed);
+    expect(
+      (state.docs.get(sessionPath) as Record<string, unknown>).studentAccess
+    ).toBeUndefined();
+  });
+});

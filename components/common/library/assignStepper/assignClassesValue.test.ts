@@ -3,6 +3,7 @@ import {
   classLabel,
   EMPTY_ASSIGN_CLASSES_VALUE,
   formatClassesValue,
+  studentsToTime,
   withClassIds,
   withClassStudents,
 } from './assignClassesValue';
@@ -115,5 +116,65 @@ describe('classes that share a name', () => {
         twins
       )
     ).toBe('Period 1 (1 of 24 students)');
+  });
+});
+
+describe('studentsToTime', () => {
+  const student = (id: string, firstName: string, lastName: string) => ({
+    id,
+    firstName,
+    lastName,
+    pin: '01',
+    classLinkSourcedId: id,
+  });
+  const classes = [
+    {
+      id: 'c1',
+      name: 'Period 1',
+      driveFileId: null,
+      studentCount: 3,
+      createdAt: 0,
+      students: [
+        student('s1', 'Scarlett', 'Kelly'),
+        student('s2', 'David', 'Bremer'),
+        student('s3', 'Clara', 'Rothbauer'),
+      ],
+    },
+    {
+      id: 'c2',
+      name: 'Period 2',
+      driveFileId: null,
+      studentCount: 1,
+      createdAt: 0,
+      students: [student('s4', 'Caelan', 'Manchester')],
+    },
+  ];
+
+  it('lists the picked students by last name when every class is narrowed', () => {
+    expect(
+      studentsToTime(
+        {
+          classIds: ['c1', 'c2'],
+          studentsByClass: {
+            c1: [ref('s1'), ref('s2')],
+            c2: [ref('s4')],
+          },
+        },
+        classes
+      )
+    ).toEqual([
+      { key: 'classlink:s2', rosterId: 'c1', name: 'Bremer, David' },
+      { key: 'classlink:s1', rosterId: 'c1', name: 'Kelly, Scarlett' },
+      { key: 'classlink:s4', rosterId: 'c2', name: 'Manchester, Caelan' },
+    ]);
+  });
+
+  it('offers nothing while a whole class is picked', () => {
+    expect(
+      studentsToTime(
+        { classIds: ['c1', 'c2'], studentsByClass: { c1: [ref('s1')] } },
+        classes
+      )
+    ).toBeUndefined();
   });
 });
