@@ -3588,6 +3588,23 @@ const TeacherQuizWidget: React.FC<{
           >
             Resuming session…
           </span>
+          {/* no-tour-anchor: only shows while a session reloads */}
+          <button
+            type="button"
+            onClick={() =>
+              updateWidget(widget.id, {
+                config: { ...config, view: 'manager', managerTab: 'active' },
+              })
+            }
+            className="rounded-lg font-bold text-brand-blue-primary hover:bg-brand-blue-lighter transition-colors"
+            style={{
+              paddingInline: 'min(12px, 3cqmin)',
+              paddingBlock: 'min(6px, 1.5cqmin)',
+              fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
+            }}
+          >
+            Back to assignments
+          </button>
         </div>
       );
     }

@@ -58,7 +58,7 @@ describe('wave 11 settings-drawer widget migrations', () => {
     );
 
     expect(customKeys).toEqual({
-      quiz: ['view'],
+      quiz: [],
       breathing: [],
       mathTools: [],
       mathTool: [],

@@ -1439,13 +1439,6 @@
       "none": "None",
       "switchDocument": "Switch to another PDF"
     },
-    "quiz": {
-      "management": "Quiz management",
-      "widgetLabel": "Widget label",
-      "widgetLabelPlaceholder": "Quiz",
-      "assignmentArchive": "View assignment archive",
-      "managerView": "Reset to manager view"
-    },
     "review": {
       "management": "Review management",
       "widgetLabel": "Widget label",
