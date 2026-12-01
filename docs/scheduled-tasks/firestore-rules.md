@@ -3,8 +3,14 @@
 _Audit model: claude-sonnet-4-6_
 _Action model: claude-opus-4-6_
 _Audit cadence: weekly — Monday_
-_Last audited: 2026-11-11_
+_Last audited: 2026-11-30_
 _Last action: 2026-08-30 (starterPacks `notDeactivated()` gate, via nightly debugger routine)_
+
+_2026-11-30: Weekly audit (Monday) vs dev-paul `ff7e07f29` (`firestore.rules` 6026 lines). Of 125 collection names found in code, 11 never appear in the rules (`ai_usage_refunds`, `focus_class_locks`, `mcp_oauth_codes`, `notesJobs`, `paper_reword_log`, `peer_links`, `plcCreators`, `plc_recompute_failures`, `poll_voter_salts`, `recompute_failures`, `student_sections`) — same set as prior audits: server-only (Admin SDK) collections covered by the default-deny catch-all, so not exposed. No HIGH findings._
+
+_2026-11-23: Weekly audit (Monday). 119 distinct collection()/collectionGroup() names in components/context/hooks/utils/functions src each map to a match block in `firestore.rules`; none unprotected. 0 new issues._
+
+_2026-11-16: Weekly audit (Monday). Cross-referenced collection names against `firestore.rules`. Unmatched names (`ai_usage_refunds`, `focus_class_locks`, `mcp_oauth_codes`, `notesJobs`, `paper_reword_log`, `plcCreators`, `student_sections`) are referenced only from Admin SDK code in `functions/src`; default-deny covers them. 0 HIGH, 0 new issues._
 
 _2026-11-11: Weekly audit (Wednesday). Cross-referenced client and `functions/src` collection names against `firestore.rules`. Names with no match block (`ai_usage_refunds`, `contexts`, `focus_class_locks`, `notesJobs`, `paper_reword_log`, `plcCreators`, `poll_codes`, `student_sections`, `mcp_oauth_codes`) are referenced only from Admin SDK code in `functions/src`, none from client code, so default-deny is correct. Catch-all intact. 0 HIGH, 0 new issues._
 

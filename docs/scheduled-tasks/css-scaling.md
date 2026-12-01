@@ -3,8 +3,39 @@
 _Audit model: claude-sonnet-4-6_
 _Action model: claude-opus-4-6_
 _Audit cadence: daily_
-_Last audited: 2026-11-13_
+_Last audited: 2026-11-30_
 _Last action: 2026-10-22 — LOW SmartNotebook Viewer page-counter `minWidth` scaled with cqmin (moved to Completed). Prior: 2026-10-21 — LOW MusicWidget landscape status row `gap-2` replaced with `min(8px, 2cqh)` gap (moved to Completed). Prior: 2026-10-18 — LOW `MiniAppAssignModal` skipped-students warning text scaled with cqmin (both duplicate entries moved to Completed). Prior: 2026-10-17 — LOW Soundboard active-sound dot scaled with cqmin._
+
+_2026-11-30: Daily audit (Monday) vs dev-paul `ff7e07f29`. No `max-h/max-w-[Npx]` caps on Widget.tsx content areas. Remaining fixed-px sizes are small decorative handles/borders (`NeedDoPutThen/Widget.tsx:475-500` 18/60/40px handles, `LunchCount/Widget.tsx:1320` 14px font) — LOW, no new Open item. Container-query breakpoints (`@container(max-width:…)`) are the sanctioned pattern. 0 new issues._
+
+_2026-11-29: Daily audit (Sunday), against `origin/dev-paul` (`15eef0333`). 0 `max-w/h-[Npx]` classes in any `Widget.tsx`; only fixed-px hit is a 20x20 icon inside a 44px button in `AiResponsibleUse/Widget.tsx:156` (small icon, exempt). 0 new issues._
+
+_2026-11-28: Daily audit (Saturday). No `max-[hw]-[Npx]` caps in any `Widget.tsx`; only fixed-px classes are the two exempt portaled DrawingWidget popovers (`min-w-[200px]`, `w-[260px]`). Open items unchanged. 0 new issues._
+
+_2026-11-27: Daily audit (Friday). No `max-[hw]-[Npx]` caps in any `Widget.tsx`; only fixed-px classes are the two exempt portaled DrawingWidget popovers (`min-w-[200px]`, `w-[260px]`). Open items unchanged. 0 new issues._
+
+_2026-11-26: Daily audit (Thursday). 56 `Widget.tsx` files scanned. No `max-[hw]-[Npx]` caps and no hardcoded `cqmin` width/height on content; only fixed-px classes are the two exempt portaled DrawingWidget popovers (`min-w-[200px]`, `w-[260px]`). Open items unchanged. 0 new issues._
+
+_2026-11-25: Daily audit (Wednesday). 56 `Widget.tsx` files scanned. No `max-[hw]-[Npx]` caps and no hardcoded `cqmin` width/height on content. The only fixed-px classes are DrawingWidget's portaled `fixed` popovers (`min-w-[200px]`, `w-[260px]`, lines 1641/1731), which are out of scope; `@container(...px)` breakpoints are correct usage. 0 new issues._
+
+_2026-11-23: Daily audit (Monday). No `max-w/h-[Npx]` classes in any `Widget.tsx`. Open LOW portaled-dropdown items unchanged. 0 new issues._
+
+_2026-11-22: Daily audit (Sunday). 0 `max-w/h-[Npx]` caps in any `Widget.tsx`; fixed-px hits are container-query breakpoints and known exempt items. 0 new issues._
+_2026-11-21: Daily audit (Saturday), against `origin/dev-paul` (`d04ad618d`). No `max-h/w-[Npx]` classes or hardcoded pixel width/height/fontSize inline styles in any `Widget.tsx`. 0 new issues._
+
+_2026-11-20: Daily audit (Friday). 0 `max-h/max-w-[Npx]` caps in any `Widget.tsx`; only fixed-px hits are the two exempt portaled DrawingWidget popovers. Open items unchanged. 0 new issues._
+
+_2026-11-19 action: Thursday daily run. Nothing In Progress in any journal. widget-registry and typescript-eslint have no Open items; css-scaling's two LOW items (portaled `RandomClassContextButton` and `ActiveClassChip` dropdowns) still need a design decision on a legibility floor for vmin sizing (see 2026-11-04 deferral). Rebase onto `dev-paul` conflicts (unrelated histories, aborted). No code change._
+
+_2026-11-18: Daily audit (Wednesday). 0 `max-h/max-w-[Npx]` caps in any `Widget.tsx`; only fixed-px hit is the exempt portaled DrawingWidget popover (`w-[260px]`). 0 new issues._
+
+_2026-11-17: Daily audit (Tuesday), against `origin/dev-paul` (`6d3b439ec`). Grep of `components/widgets/**/Widget.tsx` for `max-h-[Npx]`/`max-w-[Npx]` caps found 0 matches; no new anti-patterns found by this scan. Existing Open items unchanged. 0 new issues._
+
+_2026-11-16: Daily audit (Monday). No new Widget.tsx scaling regressions surfaced in this run; the run focused on the type-check and registry checks, so this is a light re-check only. 0 new issues._
+
+_2026-11-15: Daily audit (Sunday). No `max-h/max-w-[Npx]` caps in any `Widget.tsx`; only fixed-px hits are the two exempt portaled DrawingWidget popovers. 0 new issues._
+
+_2026-11-14: Daily audit (Saturday). No `max-h/max-w-[Npx]` caps in any `Widget.tsx`; only 2 arbitrary px width classes, both on fixed portaled DrawingWidget menus (not content); TalkingTool cqmin hits are icon sizes. Existing Open items unchanged. 0 new issues._
 
 _2026-11-12: Daily audit (Thursday). 0 `max-w/h-[Npx]` caps in any `Widget.tsx`; only fixed-px hits are the two exempt portaled DrawingWidget popovers. 0 new issues._
 
@@ -1076,3 +1107,9 @@ Replaced the status pill, "Unlock results" button and delete button Tailwind pad
 - **Completed:** 2026-04-14
 - **File:** components/widgets/NumberLine/Widget.tsx:339
 - **Resolution:** Resolved outside journal workflow. 2026-04-14 audit confirmed widget is clean.
+
+_2026-11-14 action (deferred): Item selection ran (Saturday, the three dailies). Nothing In Progress anywhere. The only Open items are the two LOW portaled-dropdown findings (`RandomClassContextButton`, `ActiveClassChip`), which are converted together and still wait on the legibility-floor decision from the 2026-11-04 note (e.g. `clamp(12px, 1.4vmin, 16px)`). No source change made. Needs manual review._
+
+_2026-11-19 audit: no Widget.tsx has a max-h/max-w pixel cap on content; the only fixed pixel sizes are the two portaled popovers in DrawingWidget/Widget.tsx (min-w-[200px], w-[260px]), which are not scaled content. No new issues._
+
+_2026-11-24: Daily audit (Tuesday). Widget.tsx files changed since the last run (Flashcards, GuidedLearning, MiniApp, Quiz, VideoActivity) add no `max-[wh]-[Npx]`, large fixed-px sizes or content-level `cqmin`. Two existing LOW portaled-popover items unchanged. 0 new issues._

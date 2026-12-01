@@ -3,8 +3,16 @@
 _Audit model: claude-sonnet-4-6_
 _Action model: claude-opus-4-6_
 _Audit cadence: weekly — Friday_
-_Last audited: 2026-11-13_
+_Last audited: 2026-11-30_
 _Last action: 2026-05-01_
+
+_2026-11-30: Weekly audit (Monday) vs dev-paul `ff7e07f29`. `Object.assign({}, defaults…)` pattern no longer present in `DashboardContext.tsx` (0). `as WidgetConfig`: 8 non-test sites; `as unknown as`: 273 non-test sites (not re-classified this run). Hooks with >5 useState/useRef: 35, largest `useWritingPiece` 39, `useQuizSession` 31, `useMeetingRecorder` 23, `useVideoActivitySession` 22, `useAudioRecording`/`useLinkedCollectionSync`/`useWhiteboardRecording` 21. No new Open items._
+
+_2026-11-23: Weekly audit (Monday). `Object.assign({}` in DashboardContext.tsx: 0 (already extracted). `as unknown as`: 264 sites in 113 non-test files, covered by existing Open items. 0 new issues._
+
+_2026-11-18: Weekly audit (Wednesday, light pass). `Object.assign({}, defaults` 0 matches in DashboardContext.tsx; `as unknown as` 241 and `as WidgetConfig` 11 (non-test), classification not redone; 0 `console.log` in app dirs. 0 new issues._
+
+_2026-11-16: Weekly audit (Monday). `Object.assign({}, defaults.config` no longer appears in DashboardContext.tsx (0 matches). `as unknown as` count across components/context/hooks/utils (non-test) is 234 and `as WidgetConfig` is 11; classification not redone this run. 0 new issues._
 
 _2026-11-11: Weekly audit (Wednesday, light pass). `Object.assign` defaults pattern in `DashboardContext.tsx`: 0 (extracted to `utils/adminBuildingConfig.ts`). `as unknown as` across components/context/hooks/utils: 1138. Existing Open items unchanged. 0 new issues._
 

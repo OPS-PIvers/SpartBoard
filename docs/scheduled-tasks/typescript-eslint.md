@@ -3,8 +3,37 @@
 _Audit model: claude-sonnet-4-6_
 _Action model: claude-opus-4-6_
 _Audit cadence: daily_
-_Last audited: 2026-11-13_
+_Last audited: 2026-11-30_
 _Last action: never_
+
+_2026-11-30: Daily audit (Monday) vs dev-paul `ff7e07f29`. `pnpm type-check` exit 0. `pnpm lint`: `lint:app` and `lint:functions` clean; `lint:extension` reported 1736 errors, all `no-unsafe-*` in `extension/` — an artifact of the audit worktree having no `extension/node_modules` ("node_modules missing"), not a code regression; extension lint not independently verified. 0 new issues._
+
+_2026-11-29: Daily audit (Sunday), against `origin/dev-paul` (`15eef0333`) worktree with root and `functions/` node_modules symlinked in. `pnpm type-check` exit 0. `pnpm lint`: `lint:app` passed and `lint:functions` exit 0 (an initial run without `functions/node_modules` showed ~5.5k unsafe-any errors that were all unresolved-module artifacts, not code issues). 0 new issues._
+
+_2026-11-28: Daily audit (Saturday), run against an `origin/dev-paul` worktree (`d12b625ed`) with root and `functions/` node_modules symlinked in. `pnpm type-check` exit 0 (root and functions). App lint (`scripts/lintApp.mjs`, max-warnings 0) exit 0 after a long run; functions and extension lint were not run this cycle. 0 new issues._
+
+_2026-11-27: Daily audit (Friday). `pnpm type-check` exit 0; `pnpm lint` (app, functions, extension) exit 0 with `--max-warnings 0`. 0 new issues._
+
+_2026-11-26: Daily audit (Thursday). `pnpm type-check` exit 0; app lint (`scripts/lintApp.mjs`, max-warnings 0) exit 0 (took over 10 minutes, so it ran in the background). The functions and extension lint passes were not run separately. 0 issues._
+
+_2026-11-25: Daily audit (Wednesday). `pnpm type-check` exit 0; `pnpm lint` (app, functions, extension; max-warnings 0) exit 0. 0 issues._
+
+_2026-11-23: Daily audit (Monday). `pnpm type-check` exit 0 with no errors; `pnpm lint` (app, functions, extension) exit 0 with no warnings. 0 new issues._
+
+_2026-11-22: Daily audit (Sunday). After the dev-paul tree sync, `pnpm type-check` exit 0. Full `pnpm lint` hit the 580s sandbox timeout in `lint:app` with no diagnostics (inconclusive; consistent with the tracked slow-lint item). 0 new issues._
+_2026-11-21: Daily audit (Saturday), against `origin/dev-paul` (`d04ad618d`). `pnpm type-check` exit 0; app lint (`scripts/lintApp.mjs`) exit 0 with no output. Functions and extension lint were not run separately. 0 new issues._
+
+_2026-11-20: Daily audit (Friday), against `origin/dev-paul` (`4c027ad55`). `pnpm type-check` exit 0, no errors. `pnpm lint` hit the 590s sandbox timeout during `lint:app`, so the lint result is unverified this run. 0 new issues._
+
+_2026-11-18: Daily audit (Wednesday), against `origin/dev-paul` (`08960c378`). `pnpm type-check`: 48 errors, all in `functions/` and all from modules missing in this sandbox's stale `functions/node_modules` (zod, @modelcontextprotocol/sdk, @google-cloud/text-to-speech) plus implicit-any fallout; 0 errors in app code. `pnpm lint`: 4702 errors, all under `functions/src` (unresolved types, `no-unsafe-*`), same cause; the app-side lint pass was clean of other findings. Environmental, not a code defect, so none filed (CI installs deps). 0 new issues._
+
+_2026-11-17: Daily audit (Tuesday), against `origin/dev-paul` (`6d3b439ec`). `pnpm type-check` exit 0; `eslint . --max-warnings 0` exit 0 (0 errors, 0 warnings). 0 new issues._
+
+_2026-11-16: Daily audit (Monday). `pnpm type-check` exit 0 with no errors. `pnpm lint`: `lint:app` completed cleanly; `lint:functions` hit the 590s sandbox timeout so `lint:extension` did not run. Lint result for functions/extension is therefore unverified this run. 0 new issues._
+
+_2026-11-15: Daily audit (Sunday). After merging `origin/dev-paul`: `pnpm type-check` exit 0; `pnpm lint` (app, functions, extension) exit 0 with `--max-warnings 0`. 0 new issues._
+
+_2026-11-14: Daily audit (Saturday). After merging `origin/dev-paul`: `pnpm type-check` exit 0; `pnpm lint` (app, functions, extension) exit 0 with `--max-warnings 0`. 0 new issues._
 
 _2026-11-12: Daily audit (Thursday). `pnpm type-check` exit 0 and `pnpm lint` (root, functions, extension) exit 0 with 0 warnings. 0 new issues._
 
@@ -381,3 +410,7 @@ _No open items. Both `pnpm type-check` and `pnpm lint` pass cleanly as of 2026-0
 - **Completed:** 2026-04-13
 - **File:** N/A (environment-level)
 - **Resolution:** Resolved outside journal workflow. As of 2026-04-13, `pnpm type-check` and `pnpm lint` both complete successfully in the audit environment. TypeScript: 0 errors. ESLint: 0 errors, 0 warnings (with `--max-warnings 0`). The codebase is in excellent health.
+
+_2026-11-19 audit: `pnpm type-check` and `pnpm lint` on dev-paul (ffdd6f777) report 55 TS errors and 4813 lint errors, all in functions/src, none in root code. They come from this sandbox lacking functions/node_modules (zod, @modelcontextprotocol/sdk, @google-cloud/text-to-speech and others unresolved), not from the code, so no journal items were added; CI with deps installed is the real gate._
+
+_2026-11-24: Daily audit (Tuesday). `pnpm type-check` exit 0; `pnpm lint` (app, functions, extension; max-warnings 0) exit 0. 0 issues._
