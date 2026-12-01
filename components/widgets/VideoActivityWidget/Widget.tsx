@@ -97,7 +97,10 @@ import {
 import { useAuth } from '@/context/useAuth';
 import { useVideoActivity } from '@/hooks/useVideoActivity';
 import { useVideoActivitySessionTeacher } from '@/hooks/useVideoActivitySession';
-import { useVideoActivityAssignments } from '@/hooks/useVideoActivityAssignments';
+import {
+  PartialSettingsSaveError,
+  useVideoActivityAssignments,
+} from '@/hooks/useVideoActivityAssignments';
 import {
   markVideoRunClosed,
   videoActivityLifecycle,
@@ -698,7 +701,12 @@ const TeacherVideoActivityWidget: React.FC<{
           logError('VideoActivityWidget.editSettings', err, {
             assignmentId: editingSettings.id,
           });
-          addToast("Couldn't save settings.", 'error');
+          addToast(
+            err instanceof PartialSettingsSaveError
+              ? 'Settings saved. Some students did not get the new dates.'
+              : "Couldn't save settings.",
+            'error'
+          );
           throw err;
         }
       }}

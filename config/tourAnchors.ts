@@ -20198,6 +20198,22 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
+  'quiz-library.archive-paper-menu': {
+    label: 'Paper row in a quiz assignment row menu; opens the paper side menu',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-library.archive-share-menu': {
+    label: 'Share row in a quiz assignment row menu; opens the share side menu',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-library.archive-published-menu': {
+    label:
+      'Published scores row in a quiz assignment row menu; opens the published scores side menu',
+    perWidgetType: true,
+    panel: true,
+  },
   'quiz-library.archive-share': {
     label: 'Share item (copies a share link) in a quiz assignment row menu',
     perWidgetType: true,

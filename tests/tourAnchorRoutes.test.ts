@@ -286,6 +286,39 @@ describe('tourAnchorRoutes', () => {
   });
 });
 
+describe('side-menu rows on assignment rows', () => {
+  const KEBAB = 'library-shell.archive-menu:quiz#row-1';
+  it.each([
+    ['quiz-library.reprint-sheets', 'quiz-library.archive-paper-menu:quiz'],
+    [
+      'quiz-library.import-written-answers',
+      'quiz-library.archive-paper-menu:quiz',
+    ],
+    [
+      'quiz-library.import-paper-copies',
+      'quiz-library.archive-paper-menu:quiz',
+    ],
+    ['quiz-library.archive-share', 'quiz-library.archive-share-menu:quiz'],
+    [
+      'quiz-library.archive-plc-results',
+      'quiz-library.archive-share-menu:quiz',
+    ],
+    [
+      'quiz-library.archive-publish-scores',
+      'quiz-library.archive-published-menu:quiz',
+    ],
+    [
+      'quiz-library.archive-unpublish-scores',
+      'quiz-library.archive-published-menu:quiz',
+    ],
+  ])('reaches %s through its group row', (anchor, group) => {
+    const route = tourAnchorRoutes(anchor).find(
+      (r) => r.surface === 'quiz.face'
+    );
+    expect(route?.path.slice(-2)).toEqual([KEBAB, group]);
+  });
+});
+
 describe('surfaceShowing', () => {
   it('reads a list as open when another control on its surface shows', () => {
     const shown = new Set(['plcs.new-plc']);

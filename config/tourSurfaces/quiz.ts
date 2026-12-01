@@ -22,16 +22,19 @@ export const SURFACES: TourSurfaceMap = {
       'quiz-library.assign-paper':
         'library-shell.card-primary-action:quiz#row-1',
       'quiz-library.import-stack': 'library-shell.card-menu:quiz#row-1',
-      'quiz-library.import-responses': 'library-shell.tab:quiz#active',
-      'quiz-library.reprint-sheets': 'library-shell.archive-menu:quiz#row-1',
+      'quiz-library.import-responses': [
+        'quiz-library.archive-paper-menu:quiz',
+        'library-shell.tab:quiz#active',
+      ],
+      'quiz-library.reprint-sheets': 'quiz-library.archive-paper-menu:quiz',
       'quiz-library.import-written-answers':
-        'library-shell.archive-menu:quiz#row-1',
+        'quiz-library.archive-paper-menu:quiz',
       'quiz-library.reprint-written-sheets':
-        'library-shell.archive-menu:quiz#row-1',
+        'quiz-library.archive-paper-menu:quiz',
       'quiz-library.import-paper-copies':
-        'library-shell.archive-menu:quiz#row-1',
+        'quiz-library.archive-paper-menu:quiz',
       'quiz-library.reprint-paper-copies':
-        'library-shell.archive-menu:quiz#row-1',
+        'quiz-library.archive-paper-menu:quiz',
       'quiz-library.import-questions': 'library-shell.card-menu:quiz#row-1',
       'quiz-library.make-own-copy': 'library-shell.card-menu:quiz#row-1',
       'quiz-library.archive-monitor': 'library-shell.archive-menu:quiz#row-1',
@@ -39,15 +42,25 @@ export const SURFACES: TourSurfaceMap = {
         'library-shell.archive-menu:quiz#row-1',
       'quiz-library.archive-settings': 'library-shell.archive-menu:quiz#row-1',
       'quiz-library.archive-plc-results':
-        'library-shell.archive-menu:quiz#row-1',
+        'quiz-library.archive-share-menu:quiz',
       'quiz-library.archive-results': 'library-shell.archive-menu:quiz#row-1',
-      'quiz-library.archive-share': 'library-shell.archive-menu:quiz#row-1',
+      'quiz-library.archive-share': 'quiz-library.archive-share-menu:quiz',
+      'quiz-library.archive-paper-menu':
+        'library-shell.archive-menu:quiz#row-1',
+      'quiz-library.archive-share-menu':
+        'library-shell.archive-menu:quiz#row-1',
+      'quiz-library.archive-published-menu':
+        'library-shell.archive-menu:quiz#row-1',
       'quiz-library.archive-pause': 'library-shell.archive-menu:quiz#row-1',
       'quiz-library.archive-end': 'library-shell.archive-menu:quiz#row-1',
-      'quiz-library.archive-publish-scores':
+      'quiz-library.archive-publish-scores': [
+        'quiz-library.archive-published-menu:quiz',
         'library-shell.assigned-publish:quiz#row-1',
-      'quiz-library.archive-unpublish-scores':
+      ],
+      'quiz-library.archive-unpublish-scores': [
+        'quiz-library.archive-published-menu:quiz',
         'library-shell.assigned-publish:quiz#row-1',
+      ],
       'quiz-library.archive-reopen': 'library-shell.archive-menu:quiz#row-1',
       'quiz-library.archive-reactivate':
         'library-shell.archive-menu:quiz#row-1',

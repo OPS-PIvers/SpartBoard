@@ -678,6 +678,7 @@ function groupArchiveSecondaries(
     id: string;
     label: string;
     icon: LibraryMenuAction['icon'];
+    anchor: TourAnchorAttrs;
     rename?: Record<string, string>;
   }> = [
     {
@@ -692,12 +693,14 @@ function groupArchiveSecondaries(
       id: 'paper',
       label: 'Paper',
       icon: Printer,
+      anchor: tourTypeAttr('quiz-library.archive-paper-menu', 'quiz'),
     },
     {
       ids: ['share', 'share-plc-results', 'stop-sharing-plc'],
       id: 'share-menu',
       label: 'Share',
       icon: Share2,
+      anchor: tourTypeAttr('quiz-library.archive-share-menu', 'quiz'),
       rename: { share: 'Get link' },
     },
     {
@@ -705,6 +708,7 @@ function groupArchiveSecondaries(
       id: 'published-results',
       label: 'Published scores',
       icon: Send,
+      anchor: tourTypeAttr('quiz-library.archive-published-menu', 'quiz'),
     },
   ];
   const out = [...rows];
@@ -716,6 +720,7 @@ function groupArchiveSecondaries(
       id: g.id,
       label: g.label,
       icon: g.icon,
+      anchor: g.anchor,
       onClick: members[0].onClick,
       submenu: members.map((m) =>
         g.rename?.[m.id] ? { ...m, label: g.rename[m.id] } : m

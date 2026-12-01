@@ -5,7 +5,11 @@ import { TOUR_ANCHORS, type TourAnchorDef } from '@/config/tourAnchors';
 import { TOUR_ANCHOR_LIST } from '@/functions/src/mcp/tourAnchorList';
 import { TOUR_SURFACES } from '@/config/tourSurfaces';
 import { TOUR_ANCHOR_SURFACES } from '@/config/tourAnchorSurfaces.generated';
-import { innerReveal, surfacePath } from '@/config/tourAnchorRoutes';
+import {
+  innerReveal,
+  revealChain,
+  surfacePath,
+} from '@/config/tourAnchorRoutes';
 import { anchorKeys } from './helpers/tourAnchorSources';
 import { writeGenerated } from './helpers/writeGenerated';
 import { WIDGET_TYPE_LIST } from '@/functions/src/mcp/widgetTypeList';
@@ -89,7 +93,7 @@ function routesOf(id: string) {
       kind: def.kind,
       ...(def.widgetType ? { widget_type: def.widgetType } : {}),
       ...(def.url ? { url: def.url } : {}),
-      ...(reach ? { path: inner ? [...reach.path, inner] : reach.path } : {}),
+      ...(reach ? { path: [...reach.path, ...revealChain(def, id)] } : {}),
       ...(inner ? { reveal: inner } : {}),
       ...(inner && also.length ? { opened_by: also } : {}),
       ...(!inner && def.alsoOpensWith?.length

@@ -161,4 +161,27 @@ describe('panelStepsOf', () => {
     expect(panelStepsOf({ steps: [] })).toBeNull();
     expect(panelStepsOf({ steps: [{ id: 1 }] })).toBeNull();
   });
+
+  it('caps the steps with a target and leaves Message steps out of the count', () => {
+    const web = (id: string) => ({
+      id,
+      label: id,
+      text: '',
+      web: { urlPattern: 'https://a.example/', action: 'observe', locator: {} },
+    });
+    const steps = [
+      ...Array.from({ length: 200 }, (_, i) => web(`w${i}`)),
+      ...Array.from({ length: 5 }, (_, i) => ({
+        id: `m${i}`,
+        label: 'Hi',
+        text: 'Words',
+        message: true,
+      })),
+      web('over'),
+    ];
+    const out = panelStepsOf(loaded({ steps }));
+    expect(out?.steps).toHaveLength(205);
+    expect(out?.steps.some((s) => s.id === 'over')).toBe(false);
+    expect(out?.steps.filter((s) => s.message)).toHaveLength(5);
+  });
 });
