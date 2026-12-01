@@ -27,6 +27,7 @@ import {
   type WritingCaller,
 } from './writingResponses';
 import { lastFirst } from './studentName.gen';
+import { stripTagsOnce } from './writingResponseState';
 
 type Data = Record<string, unknown>;
 
@@ -82,11 +83,29 @@ const sessionRef = (db: Firestore, sid: string) =>
   db.collection(WRITING_SESSIONS).doc(sid);
 const squash = (t: string) => t.replace(/\s+/g, ' ').trim();
 
+const LINE_TAG_START = /^<(?:br|\/p|\/div|\/li|\/h[1-6])\b/i;
+
+/** `html.replace(/<(br|\/p|\/div|\/li|\/h[1-6])\b[^>]*>/gi, '\n')` in linear time. */
+function replaceLineTags(html: string): string {
+  let out = '';
+  let last = 0;
+  let gt = -1;
+  for (let i = html.indexOf('<'); i !== -1; i = html.indexOf('<', i + 1)) {
+    if (gt < i) {
+      gt = html.indexOf('>', i);
+      if (gt === -1) break;
+    }
+    if (!LINE_TAG_START.test(html.slice(i, i + 7))) continue;
+    out += html.slice(last, i) + '\n';
+    last = gt + 1;
+    i = gt;
+  }
+  return out + html.slice(last);
+}
+
 /** Whether `quote` appears in the writing, comparing text with tags dropped and spacing collapsed. */
 export function quoteInWriting(html: string, quote: string): boolean {
-  const text = html
-    .replace(/<(br|\/p|\/div|\/li|\/h[1-6])\b[^>]*>/gi, '\n')
-    .replace(/<[^>]*>/g, '')
+  const text = stripTagsOnce(replaceLineTags(html), true)
     .replace(/&nbsp;/g, ' ')
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')

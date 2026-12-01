@@ -21,6 +21,7 @@ import {
   handleSetPeerReview,
   parseGroups,
   peerEdges,
+  quoteInWriting,
   type PeerName,
 } from './writingPeerReview';
 
@@ -312,5 +313,80 @@ describe('writingPeerReviewV1', () => {
         granted
       )
     ).rejects.toThrow(/Student/);
+  });
+});
+
+describe('quoteInWriting', () => {
+  const legacyStrip = (html: string): string =>
+    html
+      .replace(/<(br|\/p|\/div|\/li|\/h[1-6])\b[^>]*>/gi, '\n')
+      .replace(/<[^>]*>/g, '');
+  const legacy = (html: string, quote: string): boolean => {
+    const text = legacyStrip(html)
+      .replace(/&nbsp;/g, ' ')
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;/g, "'")
+      .replace(/&amp;/g, '&');
+    const q = quote.replace(/\s+/g, ' ').trim();
+    return q.length > 0 && text.replace(/\s+/g, ' ').trim().includes(q);
+  };
+
+  it('matches visible text across tags and rejects text that is not there', () => {
+    const html = '<p>The <b>quick</b> fox</p><p>jumps&nbsp;over</p><br>dogs';
+    expect(quoteInWriting(html, 'The quick fox jumps over')).toBe(true);
+    expect(quoteInWriting(html, 'over dogs')).toBe(true);
+    expect(quoteInWriting(html, 'quick dog')).toBe(false);
+    expect(quoteInWriting(html, '<b>')).toBe(false);
+  });
+
+  it('agrees with the old regex version on tricky markup', () => {
+    const pieces = [
+      '<',
+      '>',
+      '<br',
+      '</p',
+      '</H2',
+      '<b>',
+      'a',
+      ' ',
+      '&amp;',
+      '</div x>',
+      '<>',
+      '<<br>>',
+    ];
+    let seed = 7;
+    const next = () => {
+      seed = (seed * 1103515245 + 12345) % 2147483648;
+      return seed;
+    };
+    for (let n = 0; n < 2000; n += 1) {
+      let html = '';
+      const len = next() % 12;
+      for (let k = 0; k < len; k += 1) html += pieces[next() % pieces.length];
+      // The whole stripped text, wrapped in markers, matches only when every character agrees.
+      const visible = legacyStrip(html)
+        .replace(/&nbsp;/g, ' ')
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>')
+        .replace(/&quot;/g, '"')
+        .replace(/&#39;/g, "'")
+        .replace(/&amp;/g, '&');
+      if (visible.trim())
+        expect(quoteInWriting(`Z${html}Z`, `Z${visible}Z`)).toBe(true);
+      for (const quote of ['a', 'a a', '<', '>', '&', 'a&a']) {
+        expect(quoteInWriting(html, quote)).toBe(legacy(html, quote));
+      }
+    }
+  });
+
+  it('handles a maximum-size draft of unclosed tag starts in linear time', () => {
+    for (const unit of ['<', '<br', '</p x']) {
+      const html = unit.repeat(Math.ceil(400_000 / unit.length));
+      const started = performance.now();
+      quoteInWriting(html, 'nothing here');
+      expect(performance.now() - started).toBeLessThan(500);
+    }
   });
 });
