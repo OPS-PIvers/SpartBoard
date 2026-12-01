@@ -513,7 +513,10 @@ export async function runSweepStuckQuizArchives(
           continue;
         }
         // Second pass: archived to Drive, only the transit object is owed.
-        if (entry?.storageCleanupPending === true) {
+        if (
+          entry?.storageCleanupPending === true &&
+          entry.archiveStatus === 'archived'
+        ) {
           const questionId = targetQuestionIdFor(data.answers, artifactId);
           if (!questionId) continue;
           try {
