@@ -3448,7 +3448,7 @@ describe('Google token audience and owner checks', () => {
     });
     await expect(
       linkAs({ firebase: { identities: { 'google.com': ['google-me'] } } })
-    ).rejects.toMatchObject({ code: 'permission-denied' });
+    ).rejects.toMatchObject({ code: 'failed-precondition' });
     expect(findLinkWrite()).toBeUndefined();
   });
 
@@ -3464,7 +3464,7 @@ describe('Google token audience and owner checks', () => {
       info: { ...OWN_TOKEN.info, email: 'Other@orono.k12.mn.us' },
     });
     await expect(linkAs({ email: 'me@orono.k12.mn.us' })).rejects.toMatchObject(
-      { code: 'permission-denied' }
+      { code: 'failed-precondition' }
     );
   });
 

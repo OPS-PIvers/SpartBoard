@@ -2045,7 +2045,7 @@ export const PIN_LOGIN_SESSION_MAX_FAILURES = 30;
 export const PIN_LOGIN_SESSION_MAX_DAILY_FAILURES = 150;
 const PIN_LOGIN_SESSION_DAY_MS = 24 * 60 * 60 * 1000;
 // Past the budgets above each caller gets one clean try; this hard daily cap is the backstop on fresh-uid guessing.
-export const PIN_LOGIN_SESSION_HARD_DAILY_FAILURES = 1000;
+export const PIN_LOGIN_SESSION_HARD_DAILY_FAILURES = 300;
 export const PIN_LOGIN_MAX_CALLERS_PER_STUDENT = 3;
 const PIN_LOGIN_CLAIM_TTL_MS = 24 * 60 * 60 * 1000;
 

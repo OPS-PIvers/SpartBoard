@@ -45,6 +45,8 @@ import {
   type ClassLinkStudent,
 } from './classlinkShared';
 import { assertViewAsAllowed } from './viewAsGuard';
+// SpartBoard's own web OAuth client; every caller-supplied Google token must be issued to it.
+import { GOOGLE_OAUTH_CLIENT_ID } from './secrets';
 import {
   MISSING_LIST_ALLOWS,
   addVerifiedLmsClasses,
@@ -71,8 +73,6 @@ const STUDENT_PSEUDONYM_HMAC_SECRET = defineSecret(
 const CLASSLINK_CLIENT_ID = defineSecret('CLASSLINK_CLIENT_ID');
 const CLASSLINK_CLIENT_SECRET = defineSecret('CLASSLINK_CLIENT_SECRET');
 const CLASSLINK_TENANT_URL = defineSecret('CLASSLINK_TENANT_URL');
-// SpartBoard's own web OAuth client; every caller-supplied Google token must be issued to it.
-const GOOGLE_OAUTH_CLIENT_ID = defineSecret('GOOGLE_OAUTH_CLIENT_ID');
 
 const CLASSROOM_API = 'https://classroom.googleapis.com/v1';
 const USERINFO_URL = 'https://www.googleapis.com/oauth2/v3/userinfo';
@@ -1055,7 +1055,7 @@ export async function assertOwnGoogleToken(
       : !!callerEmail && !!tokenEmail && callerEmail !== tokenEmail;
   if (mismatch) {
     throw new HttpsError(
-      'permission-denied',
+      'failed-precondition',
       'Sign in to Google with your SpartBoard account.'
     );
   }
