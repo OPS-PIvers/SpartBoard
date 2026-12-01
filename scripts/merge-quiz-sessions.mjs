@@ -65,6 +65,7 @@ const report = { project, mode: deleteSources ? 'delete-sources' : apply ? 'appl
 
 function fail(msg) {
   console.error(`STOPPED: ${msg}`);
+  if (apply || deleteSources) save();
   process.exit(1);
 }
 function backup(snap) {
@@ -194,6 +195,7 @@ async function flush(force) {
     return;
   }
   if (!force && ops.length < 300) return;
+  save();
   for (let i = 0; i < ops.length; i += 450) {
     const batch = db.batch();
     for (const [ref, data] of ops.slice(i, i + 450)) {

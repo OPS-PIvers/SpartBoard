@@ -44,7 +44,7 @@ export const ChipList: React.FC<ChipListProps> = ({
         {...handlers}
         className={CHIP_CLASS}
         style={{
-          fontSize: `calc(${CHIP_TEXT} * var(--widget-text-scale, 1))`,
+          fontSize: CHIP_TEXT,
           padding: '0.45em 0.7em',
         }}
       />

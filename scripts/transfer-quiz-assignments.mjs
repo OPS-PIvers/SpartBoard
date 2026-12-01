@@ -76,6 +76,14 @@ const report = {
   backup: {},
 };
 
+const outDir = join(__dirname, 'output');
+const outPath = join(outDir, `transfer-quiz-assignments-${apply ? 'apply' : 'dry-run'}-${now}.json`);
+/** Writes the report and backup so far; runs before every commit. */
+function save() {
+  mkdirSync(outDir, { recursive: true });
+  writeFileSync(outPath, JSON.stringify(report, null, 2));
+}
+
 /** Keep a copy of a doc as it was before this run touched it. */
 function backup(snap) {
   if (snap.exists && !(snap.ref.path in report.backup)) report.backup[snap.ref.path] = snap.data();
@@ -260,6 +268,7 @@ for (const doc of assignments) {
   });
 
   if (apply) {
+    save();
     await commit(before);
     await commit(after);
     await db.recursiveDelete(doc.ref);
@@ -281,14 +290,14 @@ for (const code of (await db.collection('quiz_join_codes').where('teacherUid', '
     backup(code);
     writes.push({ op: 'update', ref: code.ref, data: { teacherUid: DST } });
   }
-  if (apply) await commit(writes);
+  if (apply) {
+    save();
+    await commit(writes);
+  }
   report.joinCodes.push({ code: code.id, sessions: pointers.length, sessionsMoved: moving.length, ownerMoved: allMove });
 }
 
-const outDir = join(__dirname, 'output');
-mkdirSync(outDir, { recursive: true });
-const outPath = join(outDir, `transfer-quiz-assignments-${apply ? 'apply' : 'dry-run'}-${now}.json`);
-writeFileSync(outPath, JSON.stringify(report, null, 2));
+save();
 
 const { backup: saved, ...summary } = report;
 console.log(JSON.stringify(summary, null, 2));
