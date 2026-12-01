@@ -15,3 +15,10 @@ export const webToursUrl = (setId?: string, origin = appOrigin()): string => {
   if (setId) url.searchParams.set('edit-web-tour', setId);
   return url.toString();
 };
+
+const BOARD_PATH =
+  /^\/(?:(?:plc|gradebook|caseload|getting-started)(?:\/.*)?)?$/;
+
+/** Whether a SpartBoard tab at this path shows the board (the PLC, gradebook and caseload pages sit on top of it). */
+export const isBoardTabPath = (pathname: string): boolean =>
+  BOARD_PATH.test(pathname);

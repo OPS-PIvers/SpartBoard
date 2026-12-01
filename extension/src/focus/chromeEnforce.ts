@@ -14,8 +14,7 @@ import {
 } from './enforce';
 import type { FocusLocalState } from './focusState';
 import {
-  COVER_TEXT,
-  COVER_TITLE,
+  coverCopyFor,
   FOCUS_FULLSCREEN_MESSAGE,
   NOTICE_TEXT,
   showPageNotice,
@@ -187,7 +186,16 @@ async function setLockRules(rules: chrome.declarativeNetRequest.Rule[]) {
   });
 }
 
+function uiLanguage(): string | undefined {
+  try {
+    return chrome.i18n.getUILanguage();
+  } catch {
+    return undefined;
+  }
+}
+
 async function inject(tabId: number, kind: PageNoticeKind) {
+  const cover = coverCopyFor(uiLanguage());
   await chrome.scripting
     .executeScript({
       target: { tabId },
@@ -195,8 +203,8 @@ async function inject(tabId: number, kind: PageNoticeKind) {
       args: [
         kind,
         NOTICE_TEXT,
-        COVER_TITLE,
-        COVER_TEXT,
+        cover.title,
+        cover.text,
         FOCUS_FULLSCREEN_MESSAGE,
       ],
     })

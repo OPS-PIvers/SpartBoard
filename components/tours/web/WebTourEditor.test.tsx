@@ -2280,6 +2280,9 @@ describe('WebTourEditor Message steps', () => {
     fireEvent.change(screen.getByLabelText('Title'), {
       target: { value: 'Welcome' },
     });
+    fireEvent.change(screen.getByLabelText('Tip'), {
+      target: { value: 'We start here.' },
+    });
     expect(main()).toHaveAttribute('data-state', 'publish');
     expect(main()).toBeEnabled();
     expect(screen.getAllByTestId('tour-editor-step').at(-1)).toHaveAttribute(
