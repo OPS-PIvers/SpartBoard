@@ -43,7 +43,7 @@ import {
   InternalToolType,
   WidgetConfig,
 } from '@/types';
-import { TOOLS } from '@/config/tools';
+import { TOOLS, findToolForMinimized } from '@/config/tools';
 import { useToolLabel } from '@/hooks/useToolLabel';
 import { toLunchCountSchoolSite } from '@/config/buildings';
 import {
@@ -1668,7 +1668,7 @@ export const Dock: React.FC = () => {
                   }`}
                 />
                 {strandedTypes.map((type) => {
-                  const tool = TOOLS.find((x) => x.type === type);
+                  const tool = findToolForMinimized(type);
                   if (!tool) return null;
                   const minimizedWidgets = minimizedWidgetsByType[type];
                   return (
@@ -1678,7 +1678,8 @@ export const Dock: React.FC = () => {
                       minimizedWidgets={minimizedWidgets}
                       onAdd={() => {
                         if (type === 'catalyst') handleToggleCatalystPicker();
-                        else addWidget(type, getBuildingAwareOverrides(type));
+                        else if (TOOLS.includes(tool))
+                          addWidget(type, getBuildingAwareOverrides(type));
                       }}
                       onRestore={(id) => updateWidget(id, { minimized: false })}
                       onDelete={(id) => removeWidget(id)}

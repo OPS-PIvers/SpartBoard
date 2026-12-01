@@ -1,5 +1,5 @@
 import { WidgetType, WidgetData, InternalToolType } from '@/types';
-import { TOOLS } from '@/config/tools';
+import { findToolForMinimized } from '@/config/tools';
 
 // Widget types with a minimized instance but no dock button of their own get a temporary dock slot so the same instance can be restored.
 export function strandedMinimizedTypes(
@@ -12,7 +12,7 @@ export function strandedMinimizedTypes(
       type !== 'custom-widget' &&
       (minimizedWidgetsByType[type]?.length ?? 0) > 0 &&
       !shownTypes.has(type) &&
-      TOOLS.some((t) => t.type === type) &&
+      findToolForMinimized(type) !== undefined &&
       canAccessTool(type)
   );
 }
