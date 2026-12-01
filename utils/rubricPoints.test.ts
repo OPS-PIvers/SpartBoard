@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Rubric } from '@/types';
 import {
+  paperRubricOf,
   applyRubricEdit,
   RubricLibraryError,
   sameRubricContent,
@@ -271,5 +272,29 @@ describe('updateLibraryRubrics', () => {
     });
     expect(out.kept).toBe(false);
     expect(save).not.toHaveBeenCalled();
+  });
+});
+
+describe('paperRubricOf', () => {
+  it('keeps only string guide examples from a malformed snapshot', () => {
+    const level = { id: 'l1', label: 'Good', points: 2 };
+    const raw = {
+      id: 'r',
+      title: 'R',
+      criteria: [
+        {
+          id: 'a',
+          name: 'A',
+          levels: [level],
+          guide: { examples: [123, 'ok'] },
+        },
+        { id: 'b', name: 'B', levels: [level], guide: { examples: 5 } },
+        { id: 'c', name: 'C', levels: [level], guide: 'x' },
+      ],
+    };
+    const out = paperRubricOf(raw);
+    expect(out?.criteria[0].guide).toEqual({ examples: ['ok'] });
+    expect(out?.criteria[1].guide).toEqual({ examples: [] });
+    expect(out?.criteria[2].guide).toBeUndefined();
   });
 });
