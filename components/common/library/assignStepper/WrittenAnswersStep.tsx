@@ -18,11 +18,31 @@ import type {
 
 const stepperBoxTour = (label: string): BoxTourAttrs => {
   const attrs = {
-    size: tourFieldAttr('assign-rule.written-box-size', 'assign', `assign-${label}`),
-    style: tourFieldAttr('assign-rule.written-box-style', 'assign', `assign-${label}`),
-    image: tourFieldAttr('assign-rule.written-box-image', 'assign', `assign-${label}`),
-    pages: tourFieldAttr('assign-rule.written-box-pages', 'assign', `assign-${label}`),
-    lines: tourFieldAttr('assign-rule.written-box-lines', 'assign', `assign-${label}`),
+    size: tourFieldAttr(
+      'assign-rule.written-box-size',
+      'assign',
+      `assign-${label}`
+    ),
+    style: tourFieldAttr(
+      'assign-rule.written-box-style',
+      'assign',
+      `assign-${label}`
+    ),
+    image: tourFieldAttr(
+      'assign-rule.written-box-image',
+      'assign',
+      `assign-${label}`
+    ),
+    pages: tourFieldAttr(
+      'assign-rule.written-box-pages',
+      'assign',
+      `assign-${label}`
+    ),
+    lines: tourFieldAttr(
+      'assign-rule.written-box-lines',
+      'assign',
+      `assign-${label}`
+    ),
   };
   return (part) => attrs[part];
 };
