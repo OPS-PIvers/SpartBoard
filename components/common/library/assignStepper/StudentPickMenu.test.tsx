@@ -96,23 +96,71 @@ describe('StudentPickMenu', () => {
     expect(screen.queryByLabelText('Avery S')).toBeNull();
   });
 
-  it('All students resets and closes; Clear resets and stays open', () => {
-    render(
-      <Harness initial={{ ...both, studentsByClass: { c1: [ref('a')] } }} />
-    );
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Sample 1: 1 student' })
-    );
+  it('Select all checks every student and turns into Clear', () => {
+    render(<Harness initial={both} />);
+    openFor('Sample 2');
+    fireEvent.click(screen.getByRole('button', { name: 'Select all' }));
+    expect(latest.studentsByClass.c2).toEqual([ref('e'), ref('f'), ref('g')]);
+    expect(screen.getByLabelText('Elijah S')).toBeChecked();
     fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
     expect(latest.studentsByClass).toEqual({});
-    expect(screen.getByLabelText('Search students')).toBeInTheDocument();
-    fireEvent.click(screen.getByLabelText('Avery S'));
-    fireEvent.click(
-      within(screen.getByRole('dialog')).getByRole('button', {
-        name: 'All students',
-      })
-    );
+    expect(screen.getByRole('button', { name: 'Select all' })).toBeVisible();
+  });
+
+  it('Done with every student checked saves as All students', () => {
+    render(<Harness initial={both} />);
+    openFor('Sample 2');
+    fireEvent.click(screen.getByRole('button', { name: 'Select all' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     expect(latest.studentsByClass).toEqual({});
     expect(screen.queryByLabelText('Search students')).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Sample 2: All students' })
+    ).toBeInTheDocument();
+  });
+
+  it('Select all then uncheck one keeps the rest at Done', () => {
+    render(<Harness initial={both} />);
+    openFor('Sample 2');
+    fireEvent.click(screen.getByRole('button', { name: 'Select all' }));
+    fireEvent.click(screen.getByLabelText('Elijah S'));
+    expect(screen.getByRole('button', { name: 'Select all' })).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(latest.studentsByClass).toEqual({ c2: [ref('e'), ref('g')] });
+  });
+
+  it('closing any other way with everyone checked also saves All students', () => {
+    render(<Harness initial={both} />);
+    openFor('Sample 2');
+    fireEvent.click(screen.getByRole('button', { name: 'Select all' }));
+    fireEvent.keyDown(screen.getByLabelText('Search students'), {
+      key: 'Escape',
+    });
+    expect(latest.studentsByClass).toEqual({});
+    openFor('Sample 2');
+    fireEvent.click(screen.getByRole('button', { name: 'Select all' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Sample 2: 3 students' })
+    );
+    expect(latest.studentsByClass).toEqual({});
+  });
+
+  it('a class with students lacking a sign-in stays narrowed at Done', () => {
+    render(<Harness initial={both} />);
+    openFor('Sample 1');
+    fireEvent.click(screen.getByRole('button', { name: 'Select all' }));
+    expect(screen.getByRole('button', { name: 'Clear' })).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(latest.studentsByClass.c1).toEqual([ref('a'), ref('b'), ref('c')]);
+  });
+
+  it('Select all with a search checks only the matches', () => {
+    render(<Harness initial={both} />);
+    openFor('Sample 2');
+    fireEvent.change(screen.getByLabelText('Search students'), {
+      target: { value: 'so' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Select all' }));
+    expect(latest.studentsByClass.c2).toEqual([ref('e')]);
   });
 });

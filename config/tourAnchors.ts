@@ -1768,11 +1768,16 @@ export const TOUR_ANCHORS = {
     rowList: 'assign-students-options',
   },
   'assign-students.all': {
-    label: 'All students button in the Assign dialog students menu',
+    label: 'Select all button in the Assign dialog students menu',
     panel: true,
   },
   'assign-students.clear': {
-    label: 'Clear button in the Assign dialog students menu',
+    label:
+      'Clear button in the Assign dialog students menu, shown once every student is checked',
+    panel: true,
+  },
+  'assign-students.done': {
+    label: 'Done button in the Assign dialog students menu',
     panel: true,
   },
   'sharing.plc-toggle': {
