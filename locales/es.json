@@ -2419,6 +2419,8 @@
     },
     "rubric": {
       "fallbackTitle": "Rúbrica de calificación",
+      "scale": "Escala",
+      "percent": "Porcentaje",
       "points_one": "{{count}} pt",
       "points_other": "{{count}} pts",
       "label": "Rúbrica",

@@ -26,7 +26,7 @@ import {
 } from '@/components/common/library';
 import { useRubrics } from '@/hooks/useRubrics';
 import { parseRubricCsv, rubricToCsv } from '@/utils/rubricCsv';
-import { rubricTotalPoints } from '@/utils/rubricPoints';
+import { rubricTotalPoints, withFittedScale } from '@/utils/rubricPoints';
 import { useRubricLevelOrder } from '@/hooks/useRubricLevelOrder';
 import { RubricTableModal } from './RubricTableModal';
 import { isScoringGuide } from '@/utils/rubricGuide';
@@ -228,7 +228,7 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
   const handleSaveToLibrary = async () => {
     setSaveError(null);
     try {
-      await saveRubric({ ...draft, updatedAt: Date.now() });
+      await saveRubric({ ...withFittedScale(draft), updatedAt: Date.now() });
       loadedSignatureRef.current = rubricSignature(draft);
     } catch (err) {
       setSaveError(
@@ -243,11 +243,15 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
     if (errors.length > 0 || totalMismatch) return;
     // A new rubric joins the library so other widgets can reuse it; saving first keeps the snapshot from reading as stale.
     if (!savedInLibrary) {
-      saveRubric({ ...draft, updatedAt: Date.now() }).catch((err: unknown) =>
-        console.error('[RubricBuilderPanel] library save failed:', err)
+      saveRubric({ ...withFittedScale(draft), updatedAt: Date.now() }).catch(
+        (err: unknown) =>
+          console.error('[RubricBuilderPanel] library save failed:', err)
       );
     }
-    const attached: Rubric = { ...draft, updatedAt: Date.now() };
+    const attached: Rubric = {
+      ...withFittedScale(draft),
+      updatedAt: Date.now(),
+    };
     onAttach(attached, attached.id);
   };
   // Sharing copies the saved library doc, so a draft that has diverged from it

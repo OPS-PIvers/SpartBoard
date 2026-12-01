@@ -4,13 +4,19 @@ import { describe, expect, it } from 'vitest';
 import type { Rubric, WrittenAnswerGrade } from '@/types';
 import {
   applyRubricEdit,
+  plainScale,
   rescoreRubricGrades,
   rubricConverts,
   rubricPointsChanged,
   rubricScoreToScore,
   rubricScoresToScore,
   rubricTotalPoints,
+  scaleRows,
+  withFittedScale,
 } from '@/utils/rubricPoints';
+import { convertRubricTemplate } from '@/utils/rubricGuide';
+import { fitScale } from '@/functions/src/mcp/rubricTools';
+import { buildRubricPrintDocument } from '@/utils/rubricPrint';
 import { validateRubric } from '@/utils/rubricValidate';
 import { parseRubric } from '@/utils/rubricParse';
 import {
@@ -127,6 +133,70 @@ describe('Scale', () => {
   it('is ignored on a levels rubric or when its length is wrong', () => {
     expect(rubricScoreToScore(levelsRubric({ scale: DBQ_SCALE }), 34)).toBe(34);
     expect(rubricScoreToScore(guide({ scale: [0, 100] }), 3)).toBe(3);
+  });
+});
+
+describe('Scale upkeep', () => {
+  it('starts at plain percent, so adding a scale changes no Score', () => {
+    const r = guide({ totalPoints: 20 });
+    const scaled = { ...r, scale: plainScale(6) };
+    for (let n = 0; n <= 6; n++)
+      expect(rubricScoreToScore(scaled, n)).toBe(rubricScoreToScore(r, n));
+  });
+
+  it('keeps rows that still fit when a part is added, and drops extras when one is removed', () => {
+    const six = guide({ scale: DBQ_SCALE });
+    const seven: Rubric = {
+      ...six,
+      criteria: [
+        ...six.criteria,
+        {
+          id: 'p7',
+          name: 'Part 7',
+          levels: [level('p7-0', 0), level('p7-1', 1)],
+          guide: { examples: [] },
+        },
+      ],
+    };
+    expect(scaleRows(seven)).toEqual([...DBQ_SCALE, 100]);
+    expect(withFittedScale(seven).scale).toEqual([...DBQ_SCALE, 100]);
+    const five: Rubric = { ...six, criteria: six.criteria.slice(0, 5) };
+    expect(withFittedScale(five).scale).toEqual(DBQ_SCALE.slice(0, 6));
+    expect(fitScale(DBQ_SCALE, seven.criteria)).toEqual(
+      withFittedScale(seven).scale
+    );
+  });
+
+  it('is removed on a switch to levels', () => {
+    const switched = convertRubricTemplate(guide({ scale: DBQ_SCALE }), false);
+    expect(switched).not.toHaveProperty('scale');
+    expect(
+      withFittedScale(levelsRubric({ scale: DBQ_SCALE }))
+    ).not.toHaveProperty('scale');
+    expect(fitScale(DBQ_SCALE, levelsRubric().criteria)).toBeUndefined();
+  });
+
+  it('names the row that breaks a rule', () => {
+    expect(
+      validateRubric(guide({ scale: [60, 75, 80, 85, 90, 95, 101] }))
+    ).toContain('Scale: 6 of 6 must be between 0% and 100%.');
+    expect(
+      validateRubric(guide({ scale: [60, 75, 70, 85, 90, 95, 100] }))
+    ).toContain("Scale: 2 of 6 can't be worth less than 1 of 6.");
+    expect(
+      validateRubric(guide({ scale: [60, 75, 80, 85, 90, 95, 95] }))
+    ).toEqual([]);
+  });
+
+  it('prints with the scoring guide', () => {
+    const doc = buildRubricPrintDocument(
+      guide({ scale: DBQ_SCALE, totalPoints: 20 }),
+      'high-first'
+    );
+    expect(doc.body).toContain('<td>5 / 6</td><td>95%</td><td>19 / 20</td>');
+    expect(buildRubricPrintDocument(guide(), 'high-first').body).not.toContain(
+      'class="scale"'
+    );
   });
 });
 

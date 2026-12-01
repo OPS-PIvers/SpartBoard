@@ -2419,6 +2419,8 @@
     },
     "rubric": {
       "fallbackTitle": "Grille de notation",
+      "scale": "Barème",
+      "percent": "Pourcentage",
       "points_one": "{{count}} pt",
       "points_other": "{{count}} pts",
       "label": "Grille",

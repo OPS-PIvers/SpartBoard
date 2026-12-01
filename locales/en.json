@@ -3670,6 +3670,8 @@
     },
     "rubric": {
       "fallbackTitle": "Scoring rubric",
+      "scale": "Scale",
+      "percent": "Percent",
       "points_one": "{{count}} pt",
       "points_other": "{{count}} pts",
       "label": "Rubric",

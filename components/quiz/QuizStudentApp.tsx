@@ -248,6 +248,7 @@ import {
 } from '@/utils/quizMediaUpload';
 import { sanitizeQuizResponse } from '@/utils/security';
 import { RubricGuideExamples } from './RubricGuideExamples';
+import { RubricScaleTable } from './RubricScaleTable';
 import {
   rubricConverts,
   rubricMaxPoints,
@@ -7315,6 +7316,16 @@ export const CollapsibleRubric: React.FC<{
               </ul>
             </div>
           ))}
+          <RubricScaleTable
+            rubric={rubric}
+            light={light}
+            labels={{
+              title: t('quizStudent.rubric.scale'),
+              rubricScore: t('quizStudent.written.rubricScore'),
+              percent: t('quizStudent.rubric.percent'),
+              score: t('quizStudent.written.score'),
+            }}
+          />
         </div>
       )}
     </div>
@@ -7391,6 +7402,16 @@ const ScoredRubricDisplay: React.FC<{
           </div>
         );
       })}
+      <RubricScaleTable
+        rubric={rubric}
+        light={light}
+        labels={{
+          title: t('quizStudent.rubric.scale'),
+          rubricScore: t('quizStudent.written.rubricScore'),
+          percent: t('quizStudent.rubric.percent'),
+          score: t('quizStudent.written.score'),
+        }}
+      />
     </div>
   );
 };
