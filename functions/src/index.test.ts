@@ -3998,6 +3998,7 @@ describe('index barrel — deployed export set', () => {
     'deleteOrganizationUser',
     'featurePermissionsMirror',
     'globalPermissionsMirror',
+    'setPreviewOptInV1',
     'startViewAsSessionV1',
     'updateViewAsSessionV1',
     'revertViewAsChangeV1',
