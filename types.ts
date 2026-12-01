@@ -10256,6 +10256,21 @@ export interface NeedDoPutThenConfig {
     then?: number;
     put?: number;
   };
+  /** Columns shown, in display order (redesign); unset shows Need and Do. */
+  visibleSections?: NeedDoPutThenSectionId[];
+  /** Per-column title and color (redesign). */
+  sections?: Partial<Record<NeedDoPutThenSectionId, NeedDoPutThenSectionStyle>>;
+}
+
+export type NeedDoPutThenSectionId = 'need' | 'do' | 'put' | 'then';
+
+export interface NeedDoPutThenSectionStyle {
+  /** Custom column title; unset uses the default. */
+  title?: string;
+  /** False hides the column title. */
+  showTitle?: boolean;
+  /** Text and icon color for the column; unset uses the widget text color. */
+  color?: string;
 }
 
 // --- Need / Do / Put / Then Global Config ---
@@ -12258,6 +12273,8 @@ export type GlobalFeature =
   | 'quiz-blank-types'
   /** Lunch Count redesign: count-first zones, size bands and clear empty and menu states. */
   | 'lunch-count-redesign'
+  /** Need Do Put Then redesign: toggled columns, inline editing, Materials sync. */
+  | 'need-do-put-then-redesign'
   /** Weather: a details panel (dew point, humidity, wind and more) in buildings the admin allows. */
   | 'weather-details'
   /** Seating Chart saved seating plans, shuffle rules and print (poll-pro/SEATING_CHART_PLAN.md). */
