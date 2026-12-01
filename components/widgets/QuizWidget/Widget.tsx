@@ -1181,6 +1181,15 @@ const TeacherQuizWidget: React.FC<{
       clearTimeout(timer);
     }
   };
+  const printTranslationUnavailable = (locales: string[]) => {
+    for (const locale of locales)
+      addToast(
+        `The ${languageDisplayLabel(locale)} version could not load. This copy prints in English.`,
+        'warning',
+        undefined,
+        { replaceKey: `print-tr-${locale}` }
+      );
+  };
   // Printed stacks in group order, each with its group's language for the sheets.
   const reprintGroupsFor = async (
     quiz: QuizData,
@@ -1194,7 +1203,8 @@ const TeacherQuizWidget: React.FC<{
         recordPick(b.printedGroup ?? { number: i + 1, answerChoices: 'all' })
       ),
       index,
-      translationLoader()
+      translationLoader(),
+      printTranslationUnavailable
     );
     return printedReprintGroups(quiz, ordered, translations);
   };
@@ -1212,7 +1222,8 @@ const TeacherQuizWidget: React.FC<{
       quiz,
       picks,
       index,
-      translationLoader()
+      translationLoader(),
+      printTranslationUnavailable
     );
     setPrintedQueue({
       assignmentId,

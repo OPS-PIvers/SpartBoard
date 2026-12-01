@@ -20,6 +20,7 @@ import {
   resolveServerResultsVisibility,
   visibilityIncludesResponses,
 } from './quizResultsVisibilityServer';
+import { parseCountedChoices } from './quizSectionsChosen';
 import { assertViewAsAllowed } from './viewAsGuard';
 
 type Firestore = admin.firestore.Firestore;
@@ -45,6 +46,12 @@ export interface MyAttempt {
   answers?: MyAttemptAnswer[];
   grading?: Doc;
   servedQuestionIds?: string[];
+  /** The teacher's choose-N pick for this attempt, when it has one. */
+  countedChoices?: {
+    attempt: number;
+    bySection: Record<string, string[]>;
+    revived?: string[];
+  };
   /** Random-number answers from this attempt's own numbers, when answers are shown. */
   calcAnswers?: Record<string, string>;
 }
@@ -120,6 +127,26 @@ function listPoints(
   if (earned === null || possible === null || !(possible > 0)) return null;
   if (earned < 0 || earned > possible) return null;
   return { earned, possible };
+}
+
+/** The copy's own choose-N pick, only when it was made for this attempt. */
+function copyCountedChoices(
+  c: Doc,
+  n: number
+): MyAttempt['countedChoices'] | undefined {
+  const bySection = parseCountedChoices({
+    ...c,
+    status: 'completed',
+    completedAttempts: n,
+  });
+  if (!bySection) return undefined;
+  const raw = asRecord(c.countedChoices);
+  const revived = nonEmptyIds(raw.revived);
+  return {
+    attempt: n,
+    bySection,
+    ...(revived.length > 0 ? { revived } : {}),
+  };
 }
 
 export async function handleGetMyQuizAttempts(
@@ -243,9 +270,11 @@ export async function handleGetMyQuizAttempts(
         ...(a.takeIndex !== undefined ? { takeIndex: a.takeIndex } : {}),
       };
     });
+    const countedChoices = copyCountedChoices(c, n);
     return {
       ...base,
       answers,
+      ...(countedChoices ? { countedChoices } : {}),
       grading: asRecord(c.grading),
       ...(parsed.servedQuestionIds
         ? { servedQuestionIds: parsed.servedQuestionIds }
