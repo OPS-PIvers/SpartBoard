@@ -852,6 +852,12 @@
 | 2026-11-30 | State & Data | clean (read pollSession, liveSession, graphemes, snapshotWidgetMerge and the open leads; all fixed or unreachable) |
 | 2026-11-30 | Admin & Config | Announcements poll-results CSV export had no spreadsheet-formula guard; now reuses `csvField` from `utils/pollResults.ts`. Test fails before, passes after. PR: [#6948](https://github.com/OPS-PIvers/SpartBoard/pull/6948) |
 | 2026-11-30 | Build & Tooling | SSRF guard blocked only `fec0`-`fecf` of site-local `fec0::/10`; one pattern now covers `fe80`-`feff`. Test fails before, passes after. PR: [#6949](https://github.com/OPS-PIvers/SpartBoard/pull/6949) |
+| 2026-12-01 | Baseline | Not run up front (five parallel subagents would OOM it); the merged-tree `validate` + `build:all` is the gate, green. `dev-paul` at `9c0d77e6`. |
+| 2026-12-01 | Widgets | LunchCount `applyAssignment` got the pool-filtered roster, so a pool-hidden same-name student lost their zone when a legacy name key was cleared. Both call sites now pass the full roster. Test fails before, passes after. PR: [#7032](https://github.com/OPS-PIvers/SpartBoard/pull/7032) |
+| 2026-12-01 | Dashboard & Layout | `DraggableWindow` screenshot tip `localStorage.setItem` threw with storage blocked, so the tip toast never showed. Now guarded on its own. Test fails before, passes after. PR: [#7033](https://github.com/OPS-PIvers/SpartBoard/pull/7033) |
+| 2026-12-01 | State & Data | `trimImageWhitespace`/`removeBackgroundFloodFill` read the canvas outside the `try`, so a tainted canvas left the promise pending forever. Moved inside. Test fails before, passes after. PR: [#7034](https://github.com/OPS-PIvers/SpartBoard/pull/7034) |
+| 2026-12-01 | Admin & Config | `useSpeechToTextMonthlyUsage` computed the month doc once, so a tab open across a UTC month boundary kept the old month's meter. Now re-subscribes at rollover. Test fails before, passes after. PR: [#7035](https://github.com/OPS-PIvers/SpartBoard/pull/7035) |
+| 2026-12-01 | Build & Tooling | `parseGeminiJson` returned `[1]` for `See [1] then {"a":1}`. A scalar array in leading prose now yields to a later payload. Test fails before, passes after. PR: [#7036](https://github.com/OPS-PIvers/SpartBoard/pull/7036) |
 
 ## Backlog
 
@@ -1403,6 +1409,11 @@
 | Admin & Config | 2026-11-30: `FeaturePermissionsManager.savePermission` has no in-flight counter; `useSpeechToTextMonthlyUsage` computes month once at mount | 2026-11-30 | open |
 | Build & Tooling | 2026-11-30: `parseGeminiJson` returns `[1]` for `See [1] then {"a":1}`; `quizFibMatch` (functions and utils) misses typographic `’` in `l'`/`un'` | 2026-11-30 | open |
 | State & Data | 2026-11-30: unread: `useBankSources` second half, `useFlashcardSets`, `useFlashcardAssignments`, `miniAppGrading`; no tests for `imageProcessing`, `studentPagePreviewLoad`, `viewAsSession` | 2026-11-30 | open |
+| State & Data | 2026-12-01: `runInWorker` never terminates the worker if `postMessage` throws or on `onmessageerror`; `imageWorker.removeBackgroundFloodFill` takes its reference colour from the top-left pixel even when transparent; `speakFitsLanguage` in `useFlashcardSets` gets the untrimmed `termLanguage` (empty compares against `''`, may drop speak data); `useFlashcardAssignments` second half unread | 2026-12-01 | open |
+| Dashboard & Layout | 2026-12-01: `DashboardView.tsx` ~1260-2064 and `DraggableWindow.tsx` outside the screenshot handler still unread; Clear Board confirm strings bypass `t()` | 2026-12-01 | open |
+| Widgets | 2026-12-01: no test for the `useLunchCountModel` redesign hook's legacy-key case; Calendar event dedupe by title and date collapses events with unparseable times (unverified) | 2026-12-01 | open |
+| Admin & Config | 2026-12-01: `FeaturePermissionsManager.savePermission` in-flight counter still open; speech-to-text meter keeps the old month's value until the new snapshot arrives (harmless) | 2026-12-01 | open |
+| Build & Tooling | 2026-12-01: `quizFibMatch` typographic `’` still open; `lti/ags.ts`, `lineItems.ts` and ClassLink roster sync pagination audit still open | 2026-12-01 | open |
 
 ## Notes & Gotchas
 
@@ -1919,3 +1930,6 @@
 - 2026-11-30: four fixes (#6946-#6949), State & Data clean. Subagents ran scoped checks only. I swapped each source file back to `origin/dev-paul` to confirm each new test fails before and passes after, then ran one merged-tree `validate` + `build:all` (green, about 40 min). `dev-paul` did not move.
 
 - Run count: **139** | Last run: **2026-11-30**
+- 2026-12-01: five fixes (#7032-#7036), no area clean. Subagents ran scoped checks only. I swapped each source file back to `origin/dev-paul` to confirm each new test fails before and passes after, then ran one merged-tree `validate` + `build:all` (green) in a detached worktree. The Stop hook keeps asking to push the session branch; it holds only `dev-paul` history, so ignore it. The open `nightly/unifier-log-*` PR belongs to the unifier routine, not a debugger collision. `dev-paul` did not move.
+
+- Run count: **140** | Last run: **2026-12-01**
