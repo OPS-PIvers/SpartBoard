@@ -35,6 +35,7 @@ import {
   widthAfterToggle,
 } from './layout';
 import { ColumnShell, StepList, TileList } from './SectionColumn';
+import { TileGrid } from './TileGrid';
 import { useMaterialsNeedItems } from './useMaterialsNeedItems';
 
 const MAX_STEPS = 12;
@@ -133,13 +134,56 @@ export const NeedDoPutThenRedesign: React.FC<{ widget: WidgetData }> = ({
     });
   };
 
-  // Titles take the text color and icons stay gray unless the teacher picks a column color.
-  const styleFor = (id: NeedDoPutThenSectionId) => {
-    const base = resolveSectionStyle(config, id);
-    return base.color ? base : { ...base, accent: fontColor };
+  const styleFor = (id: NeedDoPutThenSectionId) =>
+    resolveSectionStyle(config, id);
+
+  // TEMP: look options for Paul's pick; removed before merge.
+  const devLook = (key: string, fallback: string) => {
+    try {
+      return import.meta.env.DEV
+        ? (localStorage.getItem(key) ?? fallback)
+        : fallback;
+    } catch {
+      return fallback;
+    }
   };
-  const iconColorFor = (id: NeedDoPutThenSectionId) =>
-    resolveSectionStyle(config, id).color ?? '#64748b';
+  const look = devLook('ndptLook', 'tint');
+  const addLook = devLook('ndptAdd', 'strip');
+  const surfaceFor = (
+    id: NeedDoPutThenSectionId
+  ): { surface?: React.CSSProperties; header?: React.CSSProperties } => {
+    const accent = styleFor(id).accent;
+    if (look === 'tint')
+      return {
+        surface: {
+          background: hexToRgba(accent, 0.08),
+          borderRadius: '0.6em',
+          padding: '0.5em 0.6em',
+        },
+      };
+    if (look === 'band')
+      return {
+        header: {
+          background: hexToRgba(accent, 0.13),
+          borderRadius: '0.45em',
+          padding: '0.2em 0.5em',
+        },
+      };
+    return {
+      surface: {
+        background: hexToRgba(accent, 0.05),
+        borderRadius: '0.6em',
+        padding: '0 0.6em 0.5em',
+      },
+      header: {
+        background: hexToRgba(accent, 0.14),
+        borderRadius: '0.6em 0.6em 0 0',
+        margin: '0 -0.6em',
+        padding: '0.3em 0.6em',
+      },
+    };
+  };
+  const separated = look !== 'band';
 
   const renderBody = (id: NeedDoPutThenSectionId) => {
     const style = styleFor(id);
@@ -152,7 +196,7 @@ export const NeedDoPutThenRedesign: React.FC<{ widget: WidgetData }> = ({
           steps={doItems}
           editing={editing}
           textColor={textColor}
-          numberColor={iconColorFor(id)}
+          numberColor={style.accent}
           maxSteps={MAX_STEPS}
           onChange={(next) =>
             updateWidget(widget.id, { config: { doItems: next } })
@@ -161,6 +205,25 @@ export const NeedDoPutThenRedesign: React.FC<{ widget: WidgetData }> = ({
       );
     }
     const key = TILE_KEY[id];
+    if (id !== 'then') {
+      return (
+        <TileGrid
+          widgetId={widget.id}
+          widgetType={widget.type}
+          sectionId={id}
+          items={shownTiles(id)}
+          editing={editing}
+          readOnlyItems={id === 'need' && !!materials}
+          maxItems={MAX_TILE_ITEMS - hiddenTiles(key).length}
+          multiplier={multiplier}
+          onChange={(next) =>
+            updateWidget(widget.id, {
+              config: { [key]: [...next, ...hiddenTiles(key)] },
+            })
+          }
+        />
+      );
+    }
     return (
       <TileList
         widgetId={widget.id}
@@ -168,9 +231,8 @@ export const NeedDoPutThenRedesign: React.FC<{ widget: WidgetData }> = ({
         sectionId={id}
         items={shownTiles(id)}
         editing={editing}
-        readOnlyItems={id === 'need' && !!materials}
+        readOnlyItems={false}
         textColor={textColor}
-        iconColor={iconColorFor(id)}
         maxItems={MAX_TILE_ITEMS - hiddenTiles(key).length}
         onChange={(next) =>
           updateWidget(widget.id, {
@@ -196,72 +258,137 @@ export const NeedDoPutThenRedesign: React.FC<{ widget: WidgetData }> = ({
               maxRows,
               multiplier,
               Object.fromEntries(
-                visible.map((id) => [
-                  id,
-                  longestWord(
-                    id === 'do' ? doItems : shownTiles(id).map((t) => t.label)
-                  ),
-                ])
+                visible
+                  .filter((id) => id === 'do' || id === 'then')
+                  .map((id) => [
+                    id,
+                    longestWord(
+                      id === 'do'
+                        ? doItems
+                        : tiles.thenItems.map((t) => t.label)
+                    ),
+                  ])
               )
             ),
             // Controls stay clear of the window's 16px inner drag strips.
             padding: 'max(0.6em, 17px) max(0.3em, 9px)',
           }}
         >
-          <div className="flex min-h-0 flex-1">
-            {visible.map((id, index) => (
-              <div
-                key={id}
-                className="flex min-w-0"
-                style={{ flex: `${id === 'do' ? 1.5 : 1} 1 0` }}
-              >
-                <ColumnShell
-                  widgetId={widget.id}
-                  widgetType={widget.type}
-                  sectionId={id}
-                  style={styleFor(id)}
-                  editing={editing}
-                  canClose={visible.length > 1}
-                  onClose={() => toggleSection(id, false)}
-                  onTitleChange={(title) => setTitle(id, title)}
-                  note={
-                    id === 'need' && materials
-                      ? 'From the Materials widget'
-                      : undefined
-                  }
-                  rowCount={rowsFor(id)}
-                  divider={index > 0}
-                  last={index === visible.length - 1}
-                >
-                  {renderBody(id)}
-                </ColumnShell>
-              </div>
-            ))}
-          </div>
-          {editing && hidden.length > 0 && (
-            <div
-              className="flex shrink-0 flex-wrap items-center justify-center"
-              style={{
-                gap: '0.9em',
-                padding: '0.35em 0.7em 0',
-                fontSize: '0.8em',
-              }}
-            >
-              {hidden.map((id) => (
-                <button
+          <div
+            className="flex min-h-0 flex-1"
+            style={{ gap: separated ? '0.45em' : 0 }}
+          >
+            {visible.map((id, index) => {
+              const { surface, header } = surfaceFor(id);
+              return (
+                <div
                   key={id}
-                  type="button"
-                  {...showAnchor(id, widget.id, widget.type)}
-                  onClick={() => toggleSection(id, true)}
-                  className="flex items-center text-slate-500 transition-colors hover:text-slate-800"
-                  style={{ gap: '0.3em' }}
+                  className="flex min-w-0"
+                  style={{ flex: `${id === 'do' ? 1.5 : 1} 1 0` }}
                 >
-                  <Plus style={{ width: '1em', height: '1em' }} />
-                  {resolveSectionStyle(config, id).title}
-                </button>
-              ))}
-            </div>
-          )}
+                  <ColumnShell
+                    widgetId={widget.id}
+                    widgetType={widget.type}
+                    sectionId={id}
+                    style={styleFor(id)}
+                    editing={editing}
+                    canClose={visible.length > 1}
+                    onClose={() => toggleSection(id, false)}
+                    onTitleChange={(title) => setTitle(id, title)}
+                    note={
+                      id === 'need' && materials
+                        ? 'From the Materials widget'
+                        : undefined
+                    }
+                    rowCount={rowsFor(id)}
+                    divider={!separated && index > 0}
+                    last={
+                      index === visible.length - 1 &&
+                      !(editing && hidden.length > 0)
+                    }
+                    surface={surface}
+                    headerSurface={header}
+                  >
+                    {renderBody(id)}
+                  </ColumnShell>
+                </div>
+              );
+            })}
+            {editing && hidden.length > 0 && addLook === 'strip' && (
+              <div
+                className="flex shrink-0 flex-col items-center border-l border-dashed border-slate-300"
+                style={{ gap: '0.8em', padding: '0.2em 0 0 0.45em' }}
+              >
+                {hidden.map((id) => {
+                  const { title, accent } = styleFor(id);
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      {...showAnchor(id, widget.id, widget.type)}
+                      onClick={() => toggleSection(id, true)}
+                      aria-label={`Show ${title}`}
+                      className="flex flex-col items-center font-semibold transition-opacity hover:opacity-75"
+                      style={{
+                        gap: '0.2em',
+                        color: accent,
+                        fontSize: '0.75em',
+                      }}
+                    >
+                      <span
+                        className="flex items-center justify-center rounded-full"
+                        style={{
+                          width: '1.9em',
+                          height: '1.9em',
+                          border: `1.5px solid ${accent}`,
+                          background: hexToRgba(accent, 0.08),
+                        }}
+                      >
+                        <Plus style={{ width: '1.1em', height: '1.1em' }} />
+                      </span>
+                      {title}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            {editing && hidden.length > 0 && addLook === 'ghost' && (
+              <div
+                className="flex min-w-0 flex-col rounded-[0.6em] border-[1.5px] border-dashed border-slate-300"
+                style={{ flex: '0.75 1 0', padding: '0.45em 0.6em' }}
+              >
+                <span
+                  className="font-semibold text-slate-500"
+                  style={{ fontSize: '0.8em', paddingBottom: '0.3em' }}
+                >
+                  Add column
+                </span>
+                {hidden.map((id) => {
+                  const { title, accent } = styleFor(id);
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      {...showAnchor(id, widget.id, widget.type)}
+                      onClick={() => toggleSection(id, true)}
+                      className="flex items-center border-t border-slate-900/10 text-left font-bold transition-opacity hover:opacity-75"
+                      style={{
+                        gap: '0.35em',
+                        padding: '0.4em 0',
+                        color: accent,
+                      }}
+                    >
+                      <Plus
+                        className="shrink-0"
+                        style={{ width: '1em', height: '1em' }}
+                      />
+                      <span className="min-w-0 wrap-break-word">{title}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </div>
       }
     />

@@ -3,11 +3,14 @@ import { createPortal } from 'react-dom';
 import { useLucideIconMap } from '@/utils/lucideIconMap';
 import { COMMON_INSTRUCTIONAL_ICONS } from '@/config/instructionalIcons';
 import { Z_INDEX } from '@/config/zIndex';
+import { TILE_COLORS } from './columnHelpers';
 
 interface InlineIconMenuProps {
   anchor: DOMRect;
   current: string;
+  color?: string;
   onSelect: (icon: string) => void;
+  onColor?: (color: string) => void;
   onClose: () => void;
 }
 
@@ -16,7 +19,9 @@ const MENU_WIDTH = 248;
 export const InlineIconMenu: React.FC<InlineIconMenuProps> = ({
   anchor,
   current,
+  color,
   onSelect,
+  onColor,
   onClose,
 }) => {
   const iconMap = useLucideIconMap();
@@ -42,7 +47,9 @@ export const InlineIconMenu: React.FC<InlineIconMenuProps> = ({
     Math.min(anchor.left, window.innerWidth - MENU_WIDTH - 8)
   );
   const below = anchor.bottom + 6;
-  const top = below + 220 > window.innerHeight ? anchor.top - 226 : below;
+  const height = onColor ? 262 : 220;
+  const top =
+    below + height > window.innerHeight ? anchor.top - height - 6 : below;
 
   return createPortal(
     <div
@@ -60,6 +67,27 @@ export const InlineIconMenu: React.FC<InlineIconMenuProps> = ({
         zIndex: Z_INDEX.popover,
       }}
     >
+      {onColor && (
+        <div className="mb-2 flex justify-between border-b border-slate-100 pb-2">
+          {TILE_COLORS.map(({ name, hex }) => (
+            // no-tour-anchor: one of many colors; tours stop at the column
+            <button
+              key={hex}
+              type="button"
+              role="menuitemradio"
+              aria-checked={hex === color}
+              aria-label={name}
+              onClick={() => onColor(hex)}
+              className={`h-5 w-5 rounded-full border border-black/10 ${
+                hex === color
+                  ? 'ring-2 ring-slate-800 ring-offset-1'
+                  : 'hover:scale-110'
+              }`}
+              style={{ background: hex }}
+            />
+          ))}
+        </div>
+      )}
       <div className="grid max-h-52 grid-cols-6 gap-1 overflow-y-auto pb-1">
         {COMMON_INSTRUCTIONAL_ICONS.map((name) => {
           const Icon = iconMap[name];

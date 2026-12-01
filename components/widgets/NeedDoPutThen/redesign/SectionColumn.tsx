@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Package, Plus, X } from 'lucide-react';
 import type { NeedDoPutThenSectionId, NeedDoPutThenTile } from '@/types';
 import { getNamedLucideIcon } from '@/utils/lucideIconMap';
@@ -9,26 +9,10 @@ import {
   type ResolvedSectionStyle,
 } from './sections';
 import { InlineIconMenu } from './InlineIconMenu';
+import { TILE_COLORS, addAnchor, newId, useFocusQueue } from './columnHelpers';
+import { getContrastingTextColor } from '@/components/widgets/MaterialsWidget/constants';
 
-const ICON_SIZE = '1.15em';
-
-const addAnchor = (
-  id: NeedDoPutThenSectionId,
-  widgetId: string,
-  widgetType: string
-) =>
-  ({
-    need: tourAttr('need-do-put-then.add-need', widgetId, widgetType),
-    do: tourAttr('need-do-put-then.add-do', widgetId, widgetType),
-    put: tourAttr('need-do-put-then.add-put', widgetId, widgetType),
-    then: tourAttr('need-do-put-then.add-then', widgetId, widgetType),
-  })[id];
 const CONTROL_SIZE = '0.95em';
-
-const newId = () =>
-  typeof crypto !== 'undefined' && 'randomUUID' in crypto
-    ? crypto.randomUUID()
-    : `tile-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
 // Only scroll when rows overflow, since a scroller blocks touch drags on the window.
 const useOverflow = (deps: unknown) => {
@@ -60,6 +44,9 @@ interface ColumnShellProps {
   divider: boolean;
   /** Last column: keep the close button clear of the corner resize grip. */
   last?: boolean;
+  /** Column surface, such as its tint. */
+  surface?: React.CSSProperties;
+  headerSurface?: React.CSSProperties;
   children: React.ReactNode;
 }
 
@@ -76,6 +63,8 @@ export const ColumnShell: React.FC<ColumnShellProps> = ({
   rowCount,
   divider,
   last = false,
+  surface,
+  headerSurface,
   children,
 }) => {
   const [setScroller, overflows] = useOverflow(rowCount);
@@ -84,10 +73,11 @@ export const ColumnShell: React.FC<ColumnShellProps> = ({
     <section
       data-testid={`ndpt-column-${sectionId}`}
       aria-label={style.title}
-      className={`flex min-w-0 flex-col ${divider ? 'border-l border-slate-900/10' : ''}`}
+      className={`flex min-w-0 flex-1 flex-col ${divider ? 'border-l border-slate-900/10' : ''}`}
       style={{
         padding: '0 0.7em',
         gap: '0.35em',
+        ...surface,
       }}
     >
       {showHeader && (
@@ -95,6 +85,7 @@ export const ColumnShell: React.FC<ColumnShellProps> = ({
           className="flex shrink-0 items-center"
           style={{
             gap: '0.3em',
+            ...headerSurface,
             ...(last && editing && canClose && { paddingRight: 18 }),
           }}
         >
@@ -238,21 +229,6 @@ const AddRow: React.FC<{
   </button>
 );
 
-// Focus a row's input once it mounts after an add.
-const useFocusQueue = () => {
-  const pending = useRef<string | null>(null);
-  const register = (key: string) => (el: HTMLTextAreaElement | null) => {
-    if (el && pending.current === key) {
-      pending.current = null;
-      el.focus();
-    }
-  };
-  const focus = (key: string) => {
-    pending.current = key;
-  };
-  return { register, focus };
-};
-
 interface TileListProps {
   widgetId: string;
   widgetType: string;
@@ -261,7 +237,6 @@ interface TileListProps {
   editing: boolean;
   readOnlyItems: boolean;
   textColor: string;
-  iconColor: string;
   maxItems: number;
   onChange: (items: NeedDoPutThenTile[]) => void;
 }
@@ -274,7 +249,6 @@ export const TileList: React.FC<TileListProps> = ({
   editing,
   readOnlyItems,
   textColor,
-  iconColor,
   maxItems,
   onChange,
 }) => {
@@ -293,7 +267,7 @@ export const TileList: React.FC<TileListProps> = ({
       id: newId(),
       label: '',
       icon: 'Circle',
-      color: '#64748b',
+      color: TILE_COLORS[items.length % TILE_COLORS.length].hex,
     };
     onChange([...items.slice(0, index + 1), tile, ...items.slice(index + 1)]);
     focus(tile.id);
@@ -308,11 +282,26 @@ export const TileList: React.FC<TileListProps> = ({
     <ul className="flex flex-col">
       {items.map((item, index) => {
         const Icon = getNamedLucideIcon(item.icon, Package);
+        // Colored icon circles, as before the redesign.
+        const badge = (
+          <span
+            aria-hidden
+            className="flex shrink-0 items-center justify-center rounded-full"
+            style={{
+              width: '1.7em',
+              height: '1.7em',
+              background: item.color,
+              color: getContrastingTextColor(item.color),
+            }}
+          >
+            <Icon strokeWidth={2.5} style={{ width: '1em', height: '1em' }} />
+          </span>
+        );
         return (
           <li
             key={item.id}
             className="group/row flex items-center border-b border-slate-900/10 last:border-b-0"
-            style={{ gap: '0.45em', padding: '0.3em 0', minHeight: '1.9em' }}
+            style={{ gap: '0.45em', padding: '0.25em 0', minHeight: '2.1em' }}
           >
             {canEdit ? (
               <button
@@ -324,22 +313,13 @@ export const TileList: React.FC<TileListProps> = ({
                     rect: e.currentTarget.getBoundingClientRect(),
                   })
                 }
-                aria-label="Change icon"
-                className="shrink-0 rounded-md hover:bg-slate-900/5"
-                style={{ color: iconColor }}
+                aria-label="Change icon and color"
+                className="shrink-0 rounded-full hover:opacity-80"
               >
-                <Icon style={{ width: ICON_SIZE, height: ICON_SIZE }} />
+                {badge}
               </button>
             ) : (
-              <Icon
-                aria-hidden
-                className="shrink-0"
-                style={{
-                  width: ICON_SIZE,
-                  height: ICON_SIZE,
-                  color: iconColor,
-                }}
-              />
+              badge
             )}
             {canEdit ? (
               <>
@@ -382,7 +362,9 @@ export const TileList: React.FC<TileListProps> = ({
         <InlineIconMenu
           anchor={iconMenu.rect}
           current={items.find((t) => t.id === iconMenu.id)?.icon ?? ''}
+          color={items.find((t) => t.id === iconMenu.id)?.color}
           onSelect={(icon) => update(iconMenu.id, { icon })}
+          onColor={(color) => update(iconMenu.id, { color })}
           onClose={() => setIconMenu(null)}
         />
       )}
