@@ -115,12 +115,21 @@ describe('rescoredSubmission', () => {
   });
 });
 
-function makeDb(session: Doc, progress: Record<string, Doc>) {
+function makeDb(
+  session: Doc,
+  progress: Record<string, Doc>,
+  failIds: string[] = []
+) {
   const updates: Array<[string, Doc, unknown]> = [];
+  const sessionUpdates: Doc[] = [];
   const db = {
     collection: () => ({
       doc: () => ({
         get: () => Promise.resolve({ exists: true, data: () => session }),
+        update: (d: Doc) => {
+          sessionUpdates.push(d);
+          return Promise.resolve();
+        },
         collection: (sub: string) =>
           sub === 'content'
             ? {
@@ -137,6 +146,8 @@ function makeDb(session: Doc, progress: Record<string, Doc>) {
                         updateTime: `t-${id}`,
                         ref: {
                           update: (d: Doc, pre: unknown) => {
+                            if (failIds.includes(id))
+                              return Promise.reject(new Error('conflict'));
                             updates.push([id, d, pre]);
                             return Promise.resolve();
                           },
@@ -148,7 +159,7 @@ function makeDb(session: Doc, progress: Record<string, Doc>) {
       }),
     }),
   } as unknown as Parameters<typeof handleRescoreFlashcardCheck>[0];
-  return { db, updates };
+  return { db, updates, sessionUpdates };
 }
 
 const teacher = { uid: 't1', email: 't1@x.org', studentRole: false };
@@ -177,7 +188,7 @@ describe('handleRescoreFlashcardCheck', () => {
     });
     await expect(
       handleRescoreFlashcardCheck(db, teacher, { assignmentId: 'a1' })
-    ).resolves.toEqual({ rescored: 1 });
+    ).resolves.toEqual({ rescored: 1, failed: 0 });
     expect(updates).toEqual([
       [
         's1',
@@ -188,6 +199,33 @@ describe('handleRescoreFlashcardCheck', () => {
         { lastUpdateTime: 't-s1' },
       ],
     ]);
+  });
+
+  const stale = {
+    submittedAt: 1,
+    answerLog: [{ cardId: 'a', response: 'respeto', correct: false }],
+  };
+
+  it('clears rescorePending once every write landed', async () => {
+    const { db, sessionUpdates } = makeDb(
+      { ...writeCheck, rescorePending: true },
+      { s1: stale }
+    );
+    await handleRescoreFlashcardCheck(db, teacher, { assignmentId: 'a1' });
+    expect(sessionUpdates).toHaveLength(1);
+    expect(Object.keys(sessionUpdates[0])).toEqual(['rescorePending']);
+  });
+
+  it('keeps rescorePending and reports failures when a write fails', async () => {
+    const { db, sessionUpdates } = makeDb(
+      { ...writeCheck, rescorePending: true },
+      { s1: stale, s2: stale },
+      ['s2']
+    );
+    await expect(
+      handleRescoreFlashcardCheck(db, teacher, { assignmentId: 'a1' })
+    ).resolves.toEqual({ rescored: 1, failed: 1 });
+    expect(sessionUpdates).toEqual([]);
   });
 
   it('refuses students and other teachers', async () => {
@@ -220,7 +258,7 @@ describe('handleRescoreFlashcardCheck', () => {
     );
     await expect(
       handleRescoreFlashcardCheck(db, teacher, { assignmentId: 'a1' })
-    ).resolves.toEqual({ rescored: 0 });
+    ).resolves.toEqual({ rescored: 0, failed: 0 });
     expect(updates).toEqual([]);
   });
 });

@@ -2,7 +2,6 @@ import { withoutClaudeReview } from '@/utils/claudeReview';
 import { flashcardImageFields } from '@/utils/flashcardImageUrls';
 import { useCallback, useContext, useEffect, useState } from 'react';
 import {
-  type DocumentReference,
   collection,
   deleteField,
   doc,
@@ -188,31 +187,16 @@ const rewriteOpenStudySessions = async (
   return snapshot.size;
 };
 
-// Submitted Write and Test answers are re-graded on the server against the fixed cards.
-const rescoreChecks = async (
-  checks: Array<{ id: string; ref: DocumentReference }>
-): Promise<void> => {
+// Submitted Write and Test answers are re-graded on the server, which clears rescorePending once every write lands.
+const rescoreChecks = async (ids: string[]): Promise<void> => {
   const rescoreCheck = httpsCallable(functions, 'rescoreFlashcardCheckV1');
-  const done: DocumentReference[] = [];
   await Promise.all(
-    checks.map(({ id, ref }) =>
-      rescoreCheck({ assignmentId: id }).then(
-        () => {
-          done.push(ref);
-        },
-        (err: unknown) =>
-          logError('useFlashcardSets.rescoreCheck', err, { assignmentId: id })
+    ids.map((id) =>
+      rescoreCheck({ assignmentId: id }).catch((err: unknown) =>
+        logError('useFlashcardSets.rescoreCheck', err, { assignmentId: id })
       )
     )
   );
-  if (done.length === 0) return;
-  try {
-    const batch = writeBatch(db);
-    done.forEach((ref) => batch.update(ref, { rescorePending: deleteField() }));
-    await batch.commit();
-  } catch (err) {
-    logError('useFlashcardSets.rescoreCheck', err);
-  }
 };
 
 // Open Checks take fixes to the cards they already have; their card list stays as assigned.
@@ -231,7 +215,7 @@ const rewriteOpenCheckSessions = async (
   if (snapshot.empty) return 0;
   const batch = writeBatch(db);
   let updated = 0;
-  const rescore: Array<{ id: string; ref: DocumentReference }> = [];
+  const rescore: string[] = [];
   for (const sessionDoc of snapshot.docs) {
     const inContent = sessionDoc.get('cardsInContent') === true;
     const contentRef = doc(
@@ -264,11 +248,10 @@ const rewriteOpenCheckSessions = async (
       });
       if (cards && inContent) batch.set(contentRef, { cards }, { merge: true });
     }
-    if ((cards && graded) || retry)
-      rescore.push({ id: sessionDoc.id, ref: sessionDoc.ref });
+    if ((cards && graded) || retry) rescore.push(sessionDoc.id);
   }
   if (updated > 0) await batch.commit();
-  // Re-grades after the save; a failure leaves rescorePending set so the next save retries.
+  // Re-grades after the save; the server clears rescorePending, so a failure is retried by the next save.
   if (rescore.length > 0) void rescoreChecks(rescore);
   return updated;
 };

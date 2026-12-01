@@ -135,10 +135,8 @@ describe('useFlashcardSets open Check sync', () => {
       cards: [card('a', 'gato', 'cat'), card('b', 'perro', 'dog')],
       rescorePending: true,
     });
-    await vi.waitFor(() =>
-      expect(
-        ops.filter((op) => op.data.rescorePending === 'DELETE_FIELD')
-      ).toHaveLength(1)
+    expect(ops.some((op) => op.data.rescorePending === 'DELETE_FIELD')).toBe(
+      false
     );
   });
 
@@ -207,11 +205,6 @@ describe('useFlashcardSets open Check sync', () => {
       await result.current.saveSet(fixedSet);
     });
     await vi.waitFor(() => expect(rescore).toHaveBeenCalledTimes(2));
-    await vi.waitFor(() =>
-      expect(ops.some((op) => op.data.rescorePending === 'DELETE_FIELD')).toBe(
-        true
-      )
-    );
   });
 
   it.each(['flashcards', 'speak'])(
