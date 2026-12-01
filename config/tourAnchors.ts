@@ -5897,21 +5897,6 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
-  'quiz-settings.widget-label': {
-    label: 'Widget label input in Quiz settings',
-    perWidget: true,
-    panel: true,
-  },
-  'quiz-settings.assignment-archive': {
-    label: 'Assignment archive button in Quiz settings',
-    perWidget: true,
-    panel: true,
-  },
-  'quiz-settings.manager-view': {
-    label: 'Manager view button in Quiz settings',
-    perWidget: true,
-    panel: true,
-  },
   'widget-settings.calendar.building-sync': {
     label: 'Building sync toggle in Calendar settings',
     perWidget: true,

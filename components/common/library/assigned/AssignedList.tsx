@@ -2,6 +2,7 @@ import React, { useId, useMemo, useRef, useState } from 'react';
 import { AssignedFocusClassContext } from './assignedFilterContext';
 import {
   CheckCircle2,
+  ChevronDown,
   ChevronRight,
   Inbox,
   Loader2,
@@ -84,16 +85,44 @@ const STATUS_OPTIONS: [StatusFilter, string][] = [
   ['publish', 'To publish'],
 ];
 const FIELD_CLASS =
-  'min-w-0 rounded-lg border bg-white text-slate-700 focus-visible:border-brand-blue-primary focus-visible:outline-hidden';
+  'w-full min-w-0 cursor-pointer appearance-none truncate rounded-lg border bg-white text-slate-700 transition-colors hover:bg-slate-50 focus-visible:border-brand-blue-primary focus-visible:outline-hidden';
 const FIELD_STYLE: React.CSSProperties = {
   height: 'min(32px, 8.5cqmin)',
-  padding: '0 min(10px, 2.2cqmin)',
+  paddingLeft: 'min(10px, 2.2cqmin)',
+  paddingRight:
+    'calc(min(10px, 2.2cqmin) + min(14px, 4cqmin) + min(4px, 1cqmin))',
   fontSize: 'calc(min(12.5px, 3.6cqmin) * var(--widget-text-scale, 1))',
+};
+const CHEVRON_STYLE: React.CSSProperties = {
+  width: 'min(14px, 4cqmin)',
+  height: 'min(14px, 4cqmin)',
+  right: 'min(10px, 2.2cqmin)',
 };
 const fieldTone = (on: boolean) =>
   on
-    ? 'border-brand-blue-primary bg-brand-blue-lighter font-bold text-brand-blue-primary'
+    ? 'border-brand-blue-primary bg-brand-blue-lighter font-bold text-brand-blue-primary hover:bg-brand-blue-lighter'
     : 'border-slate-300';
+
+/** A filter select in the app's own closed look, matching the Library filters. */
+const FilterSelect: React.FC<
+  React.SelectHTMLAttributes<HTMLSelectElement> & {
+    active: boolean;
+    maxWidth?: string;
+  }
+> = ({ active, maxWidth, className, style, ...props }) => (
+  <div className="relative min-w-0" style={{ maxWidth }}>
+    <select
+      {...props}
+      className={`${FIELD_CLASS} ${fieldTone(active)}${className ? ` ${className}` : ''}`}
+      style={{ ...FIELD_STYLE, ...style }}
+    />
+    <ChevronDown
+      aria-hidden="true"
+      style={CHEVRON_STYLE}
+      className={`pointer-events-none absolute top-1/2 -translate-y-1/2 ${active ? 'text-brand-blue-primary' : 'text-slate-400'}`}
+    />
+  </div>
+);
 
 const plural = (n: number) => `${n} assignment${n === 1 ? '' : 's'}`;
 
@@ -476,7 +505,9 @@ export function AssignedList<T extends AssignedListItem>({
         />
       )}
       {classLabels.length > 1 && (
-        <select
+        <FilterSelect
+          active={!!focusClass}
+          maxWidth="min(180px, 44cqmin)"
           value={focusClass}
           onChange={(e) => setClassFilter(e.target.value)}
           aria-label="Class"
@@ -484,8 +515,6 @@ export function AssignedList<T extends AssignedListItem>({
             'library-shell.assigned-filter-class',
             tourWidgetType
           )}
-          className={`${FIELD_CLASS} ${fieldTone(!!focusClass)}`}
-          style={{ ...FIELD_STYLE, maxWidth: 'min(180px, 44cqmin)' }}
         >
           <option value="">All classes</option>
           {classLabels.map((l) => (
@@ -493,9 +522,10 @@ export function AssignedList<T extends AssignedListItem>({
               {l}
             </option>
           ))}
-        </select>
+        </FilterSelect>
       )}
-      <select
+      <FilterSelect
+        active={!!statusFilter}
         value={statusFilter}
         onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
         aria-label="Status"
@@ -503,15 +533,13 @@ export function AssignedList<T extends AssignedListItem>({
           'library-shell.assigned-filter-status',
           tourWidgetType
         )}
-        className={`${FIELD_CLASS} ${fieldTone(!!statusFilter)}`}
-        style={FIELD_STYLE}
       >
         {STATUS_OPTIONS.map(([value, label]) => (
           <option key={value} value={value}>
             {label}
           </option>
         ))}
-      </select>
+      </FilterSelect>
       {filtering && (
         <button
           type="button"

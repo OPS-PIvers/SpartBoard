@@ -1531,28 +1531,8 @@ export const SETTINGS_FIELD_LIST: Readonly<
       kind: 'custom',
     },
   ],
-  quiz: [
-    {
-      anchor: 'settings.group:quiz#content',
-      label: 'Content',
-    },
-    {
-      anchor: 'settings.field:quiz#view',
-      label: 'Quiz management',
-      kind: 'custom',
-    },
-  ],
-  review: [
-    {
-      anchor: 'settings.group:review#content',
-      label: 'Content',
-    },
-    {
-      anchor: 'settings.field:review#view',
-      label: 'Review management',
-      kind: 'custom',
-    },
-  ],
+  quiz: [],
+  review: [],
   breathing: [
     {
       anchor: 'settings.group:breathing#content',

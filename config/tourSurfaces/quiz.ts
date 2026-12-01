@@ -106,15 +106,6 @@ export const SURFACES: TourSurfaceMap = {
     needs: ['widget-on-stage'],
     files: [`${Q}useReviewLaunch.tsx`],
   },
-  'quiz.settings': {
-    label: 'Quiz settings drawer',
-    kind: 'settings-drawer',
-    widgetType: 'quiz',
-    opensWith: 'widget.settings-opener',
-    parent: 'quiz.face',
-    needs: ['widget-on-stage'],
-    files: [`${Q}settingsFields.tsx`],
-  },
   'quiz.editor': {
     label: 'Quiz editor',
     kind: 'editor',
