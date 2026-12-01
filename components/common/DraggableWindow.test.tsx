@@ -438,6 +438,26 @@ describe('DraggableWindow', () => {
     }
   });
 
+  it('still shows the screenshot tip when localStorage writes throw', () => {
+    vi.useFakeTimers();
+    const setItem = vi
+      .spyOn(Storage.prototype, 'setItem')
+      .mockImplementation(() => {
+        throw new DOMException('blocked', 'SecurityError');
+      });
+    try {
+      renderComponent({}, undefined, 'test-widget');
+      expect(() =>
+        fireEvent.click(screen.getByLabelText(/Take Screenshot/))
+      ).not.toThrow();
+      vi.advanceTimersByTime(1300);
+      expect(mockAddToast).toHaveBeenCalledWith(expect.any(String), 'info');
+    } finally {
+      setItem.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
   // Regression: pointer capture can be silently dropped mid-gesture (browser-
   // specific — DOM mutations, focus changes, overlapping hit surfaces from a
   // sibling widget of the same type). When that happens, the user's pointerup
