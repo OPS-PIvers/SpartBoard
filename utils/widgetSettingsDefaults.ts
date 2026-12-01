@@ -33,6 +33,7 @@ const COMPANION_KEYS: Partial<Record<WidgetType, readonly string[]>> = {
   'concept-web': ['edges'],
   lunchCount: ['lunchTimeMinute'],
   music: ['mySong', 'personalSpotifyLabel', 'personalSpotifyThumbnail'],
+  'need-do-put-then': ['visibleSections'],
   weather: ['detailFields', 'source', 'city'],
   embed: ['url', 'html'],
 };
@@ -221,6 +222,46 @@ export function readSavedSettingsDefault(
   const entry = presets?.[type] as Values | undefined;
   const saved = entry?.[SETTINGS_DEFAULT_PRESET_KEY];
   return saved && typeof saved === 'object' ? (saved as Values) : undefined;
+}
+
+/** The key under `savedWidgetPresets['need-do-put-then']` holding the teacher's starting items. */
+export const STARTER_ITEMS_PRESET_KEY = 'starterItems';
+
+const STARTER_ITEM_KEYS = [
+  'needItems',
+  'doItems',
+  'putItems',
+  'thenItems',
+] as const;
+
+/** This board's Need Do Put Then items as starting items: check marks cleared, other keys dropped. */
+export function toStarterItems(config: Values | undefined): Values {
+  const out: Values = {};
+  for (const key of STARTER_ITEM_KEYS) {
+    const value = config?.[key];
+    if (!Array.isArray(value)) continue;
+    out[key] =
+      key === 'doItems'
+        ? value.filter((v): v is string => typeof v === 'string')
+        : value
+            .filter((v) => v && typeof v === 'object')
+            .map((tile) => {
+              const { checked: _checked, ...rest } = tile as Values;
+              return rest;
+            });
+  }
+  return out;
+}
+
+/** The teacher's saved Need Do Put Then starting items, if any. */
+export function readStarterItems(
+  presets: Partial<Record<WidgetType, unknown>> | undefined
+): Values | undefined {
+  const entry = presets?.['need-do-put-then'] as Values | undefined;
+  const saved = entry?.[STARTER_ITEMS_PRESET_KEY];
+  if (!saved || typeof saved !== 'object') return undefined;
+  const items = toStarterItems(saved as Values);
+  return Object.keys(items).length > 0 ? items : undefined;
 }
 
 /** A saved default with its excluded keys stripped, in case the exclusions grew after it was saved. */

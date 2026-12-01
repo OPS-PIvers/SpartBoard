@@ -6,6 +6,8 @@ import {
   computeSettingsDefaults,
   pickSettingsDefault,
   settingsDefaultKeys,
+  readStarterItems,
+  toStarterItems,
 } from './widgetSettingsDefaults';
 
 describe('settingsDefaultKeys', () => {
@@ -197,5 +199,39 @@ describe('add paths and limits', () => {
       settingsDefaultBudget({ stations: { savedLibrary: big } }, 'schedule')
     ).toBeLessThan(100_000);
     expect(settingsDefaultBudget(undefined, 'schedule')).toBe(200_000);
+  });
+});
+
+describe('Need Do Put Then starting items', () => {
+  const tile = { id: 'a', label: 'Pencil', icon: 'Pencil', color: '#000' };
+
+  it('keeps only item lists and clears check marks', () => {
+    expect(
+      toStarterItems({
+        needItems: [{ ...tile, checked: true }],
+        doItems: ['Read', 3],
+        sections: { do: { title: 'Agenda' } },
+        fontColor: '#111',
+      })
+    ).toEqual({ needItems: [tile], doItems: ['Read'] });
+  });
+
+  it('reads saved starting items and ignores other types', () => {
+    expect(
+      readStarterItems({
+        'need-do-put-then': { starterItems: { putItems: [tile] } },
+      })
+    ).toEqual({ putItems: [tile] });
+    expect(readStarterItems({ checklist: {} })).toBeUndefined();
+    expect(
+      readStarterItems({ 'need-do-put-then': { starterItems: {} } })
+    ).toBeUndefined();
+  });
+
+  it('saves which columns are open with the default', () => {
+    expect(settingsDefaultKeys('need-do-put-then', ['sections'])).toEqual([
+      'sections',
+      'visibleSections',
+    ]);
   });
 });
