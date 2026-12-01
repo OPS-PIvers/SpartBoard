@@ -2216,6 +2216,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'admin.help-center.detail-audience': ['admin.help-center'],
     'admin.help-center.detail-scope': ['admin.help-center'],
     'admin.help-center.view-steps': ['admin.help-center'],
+    'admin.help-center.send-freshservice': ['admin.help-center'],
     'admin.help-center.copy-to-library': ['admin.help-center'],
     'admin.help-center.move-search': ['admin.help-center.move'],
     'admin.help-center.move-type': ['admin.help-center.move'],

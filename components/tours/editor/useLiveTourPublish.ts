@@ -15,6 +15,10 @@ import {
   type TourStepHealth,
 } from '@/components/tours/tourHealth';
 import { getTourEdit } from './tourEditStore';
+import {
+  LIVE_TOUR_FRESHSERVICE_FEATURE,
+  refreshLiveTourArticle,
+} from '@/components/tours/web/freshservice';
 import type { TourEditorSession } from './useTourEditorSession';
 
 export interface LiveTourPublish {
@@ -37,7 +41,11 @@ export interface LiveTourPublish {
 export function useLiveTourPublish(
   session: TourEditorSession
 ): LiveTourPublish {
-  const uid = useContext(AuthContext)?.user?.uid;
+  const auth = useContext(AuthContext);
+  const uid = auth?.user?.uid;
+  const fresh =
+    auth?.isAdmin === true &&
+    auth.canAccessFeature(LIVE_TOUR_FRESHSERVICE_FEATURE);
   const { set } = session;
   const { loaded, tour } = usePublishedTour(set.id);
   const [confirming, setConfirming] = useState(false);
@@ -55,7 +63,10 @@ export function useLiveTourPublish(
       const saved = await session.flush();
       const latest = getTourEdit()?.set;
       // A republish keeps the students marker the Help Center's Publish wrote.
-      if (saved && latest) await publishTour(latest, uid, tour?.audience);
+      if (saved && latest) {
+        await publishTour(latest, uid, tour?.audience);
+        if (fresh) void refreshLiveTourArticle(latest.id);
+      }
     } catch (err) {
       logError('useLiveTourPublish', err, { setId: set.id });
       setFailed(true);

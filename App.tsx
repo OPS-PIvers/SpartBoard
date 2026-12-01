@@ -643,6 +643,16 @@ const LiveTourViewsDevHarness = import.meta.env.DEV
     )
   : null;
 
+const LiveTourFreshserviceDevHarness = import.meta.env.DEV
+  ? lazy(() =>
+      import('./components/dev/LiveTourFreshserviceDevHarness').then(
+        (module) => ({
+          default: module.LiveTourFreshserviceDevHarness,
+        })
+      )
+    )
+  : null;
+
 const TourStepsDevHarness = import.meta.env.DEV
   ? lazy(() =>
       import('./components/dev/TourStepsDevHarness').then((module) => ({
@@ -1936,6 +1946,19 @@ const App: React.FC = () => {
     return (
       <Suspense fallback={<FullPageLoader />}>
         <LiveTourViewsDevHarness />
+      </Suspense>
+    );
+  }
+
+  // DEV-ONLY: a live tour's FreshService button, dialog and article, for screenshots.
+  if (
+    import.meta.env.DEV &&
+    LiveTourFreshserviceDevHarness &&
+    pathname === '/live-tour-freshservice-dev'
+  ) {
+    return (
+      <Suspense fallback={<FullPageLoader />}>
+        <LiveTourFreshserviceDevHarness />
       </Suspense>
     );
   }

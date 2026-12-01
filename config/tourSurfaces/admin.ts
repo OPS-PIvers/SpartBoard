@@ -651,6 +651,7 @@ export const SURFACES: TourSurfaceMap = {
       'components/admin/HelpCenter/HelpCenterManager.tsx',
       'components/admin/HelpCenter/HelpItemList.tsx',
       'components/admin/HelpCenter/HelpItemDetail.tsx',
+      'components/admin/HelpCenter/HelpItemFreshservice.tsx',
     ],
     opensWith: 'admin.settings.tab:admin#help-center',
     needs: ['admin'],

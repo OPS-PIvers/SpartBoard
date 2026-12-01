@@ -90,6 +90,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'instructional-routine',
   'live-session',
   'live-tour-editing-v2',
+  'live-tour-freshservice',
   'lunch-count-redesign',
   'magic-layout',
   'managed-profile-check',
