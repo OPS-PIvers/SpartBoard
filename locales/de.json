@@ -2428,6 +2428,7 @@
     "written": {
       "teacherComment": "Kommentar der Lehrkraft",
       "score": "Punkte",
+      "rubricScore": "Punkte im Bewertungsraster",
       "notGraded": "Noch nicht bewertet",
       "notGradedByTeacher": "Noch nicht von deiner Lehrkraft bewertet."
     },

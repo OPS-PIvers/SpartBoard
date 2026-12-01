@@ -2,7 +2,7 @@
 
 import type { QuizQuestion, Rubric, RubricCriterion } from '@/types';
 import { GUIDE_MAX_POINTS, guideLevels } from '@/utils/rubricGuide';
-import { rubricMaxPoints } from '@/utils/rubricPoints';
+import { rubricTotalPoints } from '@/utils/rubricPoints';
 import type {
   AiExtractedRubric,
   AiRubricCriterion,
@@ -130,7 +130,7 @@ export const rubricAttachment = (
 ): Pick<QuizQuestion, 'rubricId' | 'rubricSnapshot' | 'points'> => ({
   rubricId,
   rubricSnapshot: rubric,
-  points: rubricMaxPoints(rubric),
+  points: rubricTotalPoints(rubric),
 });
 
 // --- Pairing (V14) ---

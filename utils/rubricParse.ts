@@ -60,6 +60,24 @@ export function parseRubricCriteria(raw: unknown): RubricCriterion[] | null {
   return criteria;
 }
 
+/** A stored rubric's Total points and Scale, each kept only when well formed. */
+export function parseRubricScoring(
+  rec: Record<string, unknown>
+): Pick<Rubric, 'totalPoints' | 'scale'> {
+  const { totalPoints, scale } = rec;
+  return {
+    ...(typeof totalPoints === 'number' &&
+    Number.isInteger(totalPoints) &&
+    totalPoints >= 1
+      ? { totalPoints }
+      : {}),
+    ...(Array.isArray(scale) &&
+    scale.every((p) => typeof p === 'number' && Number.isFinite(p))
+      ? { scale: scale as number[] }
+      : {}),
+  };
+}
+
 export function parseRubric(raw: unknown): Rubric | null {
   if (!raw || typeof raw !== 'object') return null;
   const rec = raw as Record<string, unknown>;
@@ -73,6 +91,7 @@ export function parseRubric(raw: unknown): Rubric | null {
       ? { description: rec.description }
       : {}),
     criteria,
+    ...parseRubricScoring(rec),
     createdAt: typeof rec.createdAt === 'number' ? rec.createdAt : 0,
     updatedAt: typeof rec.updatedAt === 'number' ? rec.updatedAt : 0,
   };

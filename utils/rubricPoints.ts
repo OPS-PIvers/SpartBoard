@@ -6,6 +6,7 @@ import type {
   WrittenAnswerGrade,
   WrittenAnswerRubricScore,
 } from '@/types';
+import { roundScore } from '@/utils/formatScore';
 
 /** Sum of each criterion's highest level points — a rubric-scored question's max points. */
 export const rubricMaxPoints = (rubric: Rubric): number =>
@@ -74,6 +75,68 @@ export const sumRubricScorePoints = (
     0
   );
 
+const isTotalPoints = (n: unknown): n is number =>
+  typeof n === 'number' && Number.isInteger(n) && n >= 1;
+
+/** What the rubric is worth: the teacher's Total points, else the criteria total. */
+export const rubricTotalPoints = (rubric: Rubric): number =>
+  isTotalPoints(rubric.totalPoints)
+    ? rubric.totalPoints
+    : rubricMaxPoints(rubric);
+
+/** The Scale when it is usable: a scoring guide's, one percent from 0 to 100 per possible Rubric score. */
+export const rubricScale = (rubric: Rubric): number[] | null => {
+  const { scale } = rubric;
+  if (!Array.isArray(scale) || !rubric.criteria.some((c) => c.guide))
+    return null;
+  if (scale.length !== rubricMaxPoints(rubric) + 1) return null;
+  return scale.every(
+    (p) => typeof p === 'number' && Number.isFinite(p) && p >= 0 && p <= 100
+  )
+    ? scale
+    : null;
+};
+
+/** True when a Rubric score is not already the Score. */
+export const rubricConverts = (rubric: Rubric): boolean =>
+  rubricScale(rubric) !== null ||
+  rubricTotalPoints(rubric) !== rubricMaxPoints(rubric);
+
+/** The percent a Rubric score is worth: the Scale's row, else the plain ratio. */
+export const rubricScorePercent = (
+  rubric: Rubric,
+  rubricScore: number
+): number => {
+  const max = rubricMaxPoints(rubric);
+  if (max <= 0 || !Number.isFinite(rubricScore)) return 0;
+  const clamped = Math.max(0, Math.min(max, rubricScore));
+  const scale = rubricScale(rubric);
+  if (!scale) return (clamped / max) * 100;
+  const low = Math.floor(clamped);
+  const high = Math.ceil(clamped);
+  // A typed half point sits between its two rows.
+  return scale[low] + (scale[high] - scale[low]) * (clamped - low);
+};
+
+/** A Rubric score converted to the Score, out of the rubric's Total points. */
+export const rubricScoreToScore = (
+  rubric: Rubric,
+  rubricScore: number
+): number =>
+  rubricConverts(rubric)
+    ? roundScore(
+        (rubricScorePercent(rubric, rubricScore) / 100) *
+          rubricTotalPoints(rubric)
+      )
+    : rubricScore;
+
+/** The Score for the picked levels; nothing picked is 0, whatever the Scale's 0 row says. */
+export const rubricScoresToScore = (
+  rubric: Rubric,
+  scores: WrittenAnswerRubricScore[] | undefined
+): number =>
+  scores?.length ? rubricScoreToScore(rubric, sumRubricScorePoints(scores)) : 0;
+
 /** Levels in the teacher's order, by points; ties keep their saved order. */
 export const orderRubricLevels = (
   levels: RubricLevel[],
@@ -118,7 +181,7 @@ export const applyRubricEdit = <
   let mainBefore: Rubric | undefined;
   let modifiedBefore: Rubric | undefined;
   let requiredTotal: number | undefined;
-  const total = rubricMaxPoints(rubric);
+  const total = rubricTotalPoints(rubric);
   const libraryIds = new Set<string>();
   const next = questions.map((q) => {
     let out = q;
@@ -144,10 +207,10 @@ export const applyRubricEdit = <
     if (
       edited &&
       other &&
-      rubricMaxPoints(other) !== total &&
-      rubricMaxPoints(other) === rubricMaxPoints(edited)
+      rubricTotalPoints(other) !== total &&
+      rubricTotalPoints(other) === rubricTotalPoints(edited)
     )
-      requiredTotal ??= rubricMaxPoints(other);
+      requiredTotal ??= rubricTotalPoints(other);
     if (out !== q) changed = true;
     return out;
   });
@@ -165,6 +228,8 @@ const rubricContent = (r: Rubric): string =>
   JSON.stringify({
     title: r.title,
     description: r.description ?? '',
+    totalPoints: r.totalPoints ?? null,
+    scale: r.scale ?? null,
     criteria: r.criteria.map((c) => ({
       id: c.id,
       name: c.name,
@@ -191,6 +256,8 @@ const levelPointsKey = (r: Rubric): string =>
 /** False for an edit that keeps every level's points, such as a label-only edit. */
 export const rubricPointsChanged = (before: Rubric, after: Rubric): boolean =>
   rubricMaxPoints(before) !== rubricMaxPoints(after) ||
+  rubricTotalPoints(before) !== rubricTotalPoints(after) ||
+  JSON.stringify(rubricScale(before)) !== JSON.stringify(rubricScale(after)) ||
   levelPointsKey(before) !== levelPointsKey(after);
 
 /** Grades whose picked levels changed points; typed overrides (points matching no earlier version of the level) are left alone. */
@@ -208,6 +275,9 @@ export const rescoreRubricGrades = (
   const oldPoints = (Array.isArray(before) ? before : [before]).map(
     levelPoints
   );
+  const befores = Array.isArray(before) ? before : [before];
+  const converts = rubricConverts(after) || befores.some(rubricConverts);
+  const same = (a: number, b: number) => Math.abs(a - b) < 0.005;
   const newPoints = levelPoints(after);
   const newMax = new Map(
     after.criteria.map((c) => [c.id, criterionMaxPoints(c)])
@@ -234,25 +304,50 @@ export const rescoreRubricGrades = (
       delta += now - s.points;
       return { ...s, points: now };
     });
-    if (
-      delta === 0 &&
-      rubricScores.every((s, i) => s === grade.rubricScores?.[i])
-    )
+    const unchanged = rubricScores.every(
+      (s, i) => s === grade.rubricScores?.[i]
+    );
+    if (!converts) {
+      if (delta === 0 && unchanged) continue;
+      out.push([
+        key,
+        {
+          ...grade,
+          rubricScores,
+          pointsAwarded: Math.max(0, grade.pointsAwarded + delta),
+        },
+      ]);
       continue;
-    out.push([
-      key,
-      {
-        ...grade,
-        rubricScores,
-        pointsAwarded: Math.max(0, grade.pointsAwarded + delta),
-      },
-    ]);
+    }
+    // A Score that came from the picked levels follows the rubric; a typed one stays (D9).
+    const oldSum = sumRubricScorePoints(grade.rubricScores);
+    const derived =
+      same(grade.pointsAwarded, oldSum) ||
+      befores.some((b) =>
+        same(grade.pointsAwarded, rubricScoreToScore(b, oldSum))
+      );
+    const pointsAwarded = derived
+      ? rubricScoresToScore(after, rubricScores)
+      : grade.pointsAwarded;
+    if (unchanged && same(pointsAwarded, grade.pointsAwarded)) continue;
+    out.push([key, { ...grade, rubricScores, pointsAwarded }]);
   }
   return out;
 };
 
 export const RUBRIC_MIN_LEVELS = 2;
 export const RUBRIC_MAX_LEVELS = 6;
+
+/** The teacher backed out of a save; nothing was written and the editor stays open. */
+export class RubricSaveCancelled extends Error {}
+
+/** True when the edit changes what a Rubric score converts to, not only level points. */
+export const rubricConversionChanged = (
+  before: Rubric,
+  after: Rubric
+): boolean =>
+  rubricTotalPoints(before) !== rubricTotalPoints(after) ||
+  JSON.stringify(rubricScale(before)) !== JSON.stringify(rubricScale(after));
 
 /** The rubric saved, but something after it did not; scores are still rescored. */
 export class RubricSavedError extends Error {}

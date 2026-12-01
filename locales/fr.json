@@ -2428,6 +2428,7 @@
     "written": {
       "teacherComment": "Commentaire de l'enseignant",
       "score": "Score",
+      "rubricScore": "Score de la grille",
       "notGraded": "Pas encore corrigé",
       "notGradedByTeacher": "Pas encore corrigé par ton enseignant."
     },

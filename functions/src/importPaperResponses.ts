@@ -24,6 +24,7 @@
 
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { isLiveAdmin } from './authz';
+import { rubricScoreToScoreOf } from './rubricScore';
 import * as admin from './firebaseAdmin';
 import {
   PAPER_SETTINGS_PATH,
@@ -132,13 +133,21 @@ function rubricScoresMatch(
   );
 }
 
-const rubricTotal = (scores: unknown, maxPoints: number): number =>
+type ToScore = (rubricScore: number) => number;
+
+const rubricTotal = (
+  scores: unknown,
+  maxPoints: number,
+  toScore: ToScore = (n) => n
+): number =>
   Math.min(
     maxPoints,
-    (Array.isArray(scores) ? scores : []).reduce(
-      (sum: number, s: unknown) =>
-        sum + (isRecord(s) && typeof s.points === 'number' ? s.points : 0),
-      0
+    toScore(
+      (Array.isArray(scores) ? scores : []).reduce(
+        (sum: number, s: unknown) =>
+          sum + (isRecord(s) && typeof s.points === 'number' ? s.points : 0),
+        0
+      )
     )
   );
 
@@ -146,20 +155,26 @@ const rubricTotal = (scores: unknown, maxPoints: number): number =>
 function paperOwnsRubric(
   grade: Record<string, unknown>,
   levels: readonly RubricLevelPick[],
-  maxPoints: number
+  maxPoints: number,
+  toScore?: ToScore
 ): boolean {
   return (
     rubricScoresMatch(grade.rubricScores, levels, true) &&
-    grade.pointsAwarded === rubricTotal(grade.rubricScores, maxPoints)
+    grade.pointsAwarded === rubricTotal(grade.rubricScores, maxPoints, toScore)
   );
 }
 
 /** A grade only bubbles wrote (a score row or a rubric page): a rescan may still replace its answer. */
-function isImportOnlyGrade(grade: unknown, maxPoints: number): boolean {
+function isImportOnlyGrade(
+  grade: unknown,
+  maxPoints: number,
+  toScore?: ToScore
+): boolean {
   if (!isRecord(grade)) return false;
   const paperRubric = readPaperRubric(grade.paperRubric);
   if (paperRubric && grade.rubricScores !== undefined) {
-    if (!paperOwnsRubric(grade, paperRubric.levels, maxPoints)) return false;
+    if (!paperOwnsRubric(grade, paperRubric.levels, maxPoints, toScore))
+      return false;
   } else if (
     !isRecord(grade.paperScore) ||
     grade.pointsAwarded !== grade.paperScore.score
@@ -1269,6 +1284,8 @@ async function keptPageFields(
 /** One rubric as the student is graded on it: categories in order, each level's points. */
 export interface StudentRubric {
   criteria: { id: string; levels: Map<string, number> }[];
+  /** Converts a Rubric score to the Score (Total points, Scale). */
+  toScore: ToScore;
 }
 
 function toStudentRubric(raw: unknown): StudentRubric | null {
@@ -1290,7 +1307,9 @@ function toStudentRubric(raw: unknown): StudentRubric | null {
     }
     criteria.push({ id: c.id, levels });
   }
-  return criteria.length > 0 ? { criteria } : null;
+  return criteria.length > 0
+    ? { criteria, toScore: (n) => rubricScoreToScoreOf(raw, n) }
+    : null;
 }
 
 /** D6/D9: the rubric this student is graded on (their own, else their group's modified one, else the question's); mirrors `resolveRubricForResponse`. */
@@ -1385,8 +1404,9 @@ function applyRubricPages(
     const overridden =
       prev !== null &&
       (prevPaper === null
-        ? prev.rubricScores !== undefined || !isImportOnlyGrade(prev, maxPoints)
-        : !paperOwnsRubric(prev, prevPaper.levels, maxPoints));
+        ? prev.rubricScores !== undefined ||
+          !isImportOnlyGrade(prev, maxPoints, rubric.toScore)
+        : !paperOwnsRubric(prev, prevPaper.levels, maxPoints, rubric.toScore));
     if (overridden) {
       paperGrades[questionId] = { ...prev, paperRubric };
       if (!rubricScoresMatch(prev.rubricScores, levels))
@@ -1406,7 +1426,7 @@ function applyRubricPages(
       ...base,
       rubricScores,
       // The grader caps a rubric total at the question's points; so does the scan.
-      pointsAwarded: rubricTotal(rubricScores, maxPoints),
+      pointsAwarded: rubricTotal(rubricScores, maxPoints, rubric.toScore),
       gradedBy: ctx.uid,
       gradedAt: ctx.now,
       paperRubric,
@@ -1497,7 +1517,11 @@ async function importSeat(
     const grade = grading[box.questionId];
     const graded =
       grade != null &&
-      !isImportOnlyGrade(grade, ctx.pointsById.get(box.questionId) ?? 1);
+      !isImportOnlyGrade(
+        grade,
+        ctx.pointsById.get(box.questionId) ?? 1,
+        ctx.rubrics.get(box.questionId)?.toScore
+      );
     const edited = typeof privateData?.editedAt === 'number';
     if (box.score !== undefined) {
       const paperScore = { scanId, score: box.score };

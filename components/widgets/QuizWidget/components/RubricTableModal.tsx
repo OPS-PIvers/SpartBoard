@@ -29,9 +29,14 @@ import {
   orderRubricLevels,
   RUBRIC_MAX_LEVELS,
   RUBRIC_MIN_LEVELS,
+  rubricConverts,
   rubricMaxPoints,
+  RubricSaveCancelled,
+  rubricScoreToScore,
+  rubricTotalPoints,
 } from '@/utils/rubricPoints';
 import { isScoringGuide, newGuideRow } from '@/utils/rubricGuide';
+import { formatScore } from '@/utils/formatScore';
 import {
   GuideRowFields,
   RubricTemplateSwitch,
@@ -223,7 +228,9 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
   const [printError, setPrintError] = useState<string | null>(null);
-  const canPrint = !!useContext(AuthContext)?.canAccessFeature('rubric-print');
+  const auth = useContext(AuthContext);
+  const canPrint = !!auth?.canAccessFeature('rubric-print');
+  const canSetTotal = !!auth?.canAccessFeature('rubric-score-scaling');
   const editing = draft !== null;
   const shown = draft ?? rubric;
   const guideEditing = editing && isScoringGuide(shown);
@@ -410,6 +417,7 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
       if (initialEditing) onClose();
       else setDraft(null);
     } catch (err) {
+      if (err instanceof RubricSaveCancelled) return;
       setError(
         err instanceof Error ? err.message : 'The rubric could not be saved.'
       );
@@ -480,13 +488,70 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
         </div>
         <p className="mt-1 text-sm text-white/80">
           {shown.criteria.length} criteria · {pts(rubricMaxPoints(shown))}
+          {!editing &&
+            rubricTotalPoints(shown) !== rubricMaxPoints(shown) &&
+            ` · Total points ${rubricTotalPoints(shown)}`}
           {scored.length > 0 && !editing && (
             <span className="font-semibold text-white">
               {' '}
               · This student {earned} / {rubricMaxPoints(rubric)}
+              {rubricConverts(rubric) &&
+                ` · Score ${formatScore(rubricScoreToScore(rubric, earned))} / ${rubricTotalPoints(rubric)}`}
             </span>
           )}
         </p>
+        {editing && canSetTotal && (
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-white">
+            <label htmlFor="rubric-total-points" className="font-semibold">
+              Total points
+            </label>
+            <input
+              id="rubric-total-points"
+              type="number"
+              min={1}
+              step={1}
+              inputMode="numeric"
+              value={shown.totalPoints ?? ''}
+              placeholder={String(rubricMaxPoints(shown))}
+              onChange={(e) => {
+                const n = Math.round(Number(e.target.value));
+                setDraft((d) => {
+                  if (!d) return d;
+                  const { totalPoints: _total, ...rest } = d;
+                  return e.target.value.trim() !== '' && n >= 1
+                    ? { ...rest, totalPoints: n }
+                    : rest;
+                });
+              }}
+              {...tourFieldAttr(
+                'quiz-grading.rubric-table-field',
+                'quiz',
+                'total-points'
+              )}
+              className={`${fieldCore} w-24 focus:ring-white/70`}
+            />
+            {shown.totalPoints !== undefined && (
+              <button
+                type="button"
+                onClick={() =>
+                  setDraft((d) => {
+                    if (!d) return d;
+                    const { totalPoints: _total, ...rest } = d;
+                    return rest;
+                  })
+                }
+                {...tourFieldAttr(
+                  'quiz-grading.rubric-table-field',
+                  'quiz',
+                  'use-rubric-total'
+                )}
+                className="rounded-md px-2 py-1 font-semibold text-white underline transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white"
+              >
+                {`Use rubric total (${rubricMaxPoints(shown)})`}
+              </button>
+            )}
+          </div>
+        )}
       </div>
       {levelEdits && (
         <RubricTemplateSwitch

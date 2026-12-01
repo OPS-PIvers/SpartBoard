@@ -109,7 +109,7 @@ import {
 } from './QuestionFields';
 import { questionTypeChangeUpdates } from './questionFieldUpdates';
 import { MetaInlineContext } from './questionFieldContexts';
-import { rubricMaxPoints } from '@/utils/rubricPoints';
+import { rubricTotalPoints } from '@/utils/rubricPoints';
 import { withOwnCriterionIds } from '@/utils/rubricOverrideResolution';
 import {
   countQuestionsNeedingKey,
@@ -940,10 +940,10 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
           selectedQuestion?.points ?? 1
         );
       }
-      const points = rubricMaxPoints(rubric);
+      const points = rubricTotalPoints(rubric);
       const modified = selectedQuestion?.modifiedRubricSnapshot;
       // The modified rubric has to keep the same total as the main one.
-      const dropModified = !!modified && rubricMaxPoints(modified) !== points;
+      const dropModified = !!modified && rubricTotalPoints(modified) !== points;
       updateQuestion(selectedQuestionId, {
         rubricId: rubricId ?? rubric.id,
         rubricSnapshot: rubric,
@@ -1603,7 +1603,7 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
           }
           requiredTotal={
             rubricBuilder === 'modified' && q.rubricSnapshot
-              ? rubricMaxPoints(q.rubricSnapshot)
+              ? rubricTotalPoints(q.rubricSnapshot)
               : undefined
           }
           onClose={() => setRubricBuilder(null)}

@@ -882,7 +882,8 @@ service cloud.firestore {
 
     function userRubricKeysOk() {
       return newKeys().hasOnly([
-        'id', 'title', 'description', 'criteria', 'createdAt', 'updatedAt'
+        'id', 'title', 'description', 'criteria', 'createdAt', 'updatedAt',
+        'totalPoints', 'scale'
       ]);
     }
 
@@ -1799,7 +1800,8 @@ service cloud.firestore {
                     && myOrigAuthor()
                     && newKeys().hasOnly([
                          'id', 'title', 'description', 'criteria',
-                         'createdAt', 'updatedAt', 'originalAuthor', 'sharedAt'
+                         'createdAt', 'updatedAt', 'originalAuthor', 'sharedAt',
+                         'totalPoints', 'scale'
                        ])
                     && isStr('title')
                     && isList('criteria')

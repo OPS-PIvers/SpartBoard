@@ -2428,6 +2428,7 @@
     "written": {
       "teacherComment": "Comentario del maestro",
       "score": "Puntuación",
+      "rubricScore": "Puntuación de la rúbrica",
       "notGraded": "Sin calificar aún",
       "notGradedByTeacher": "Tu maestro todavía no lo ha calificado."
     },

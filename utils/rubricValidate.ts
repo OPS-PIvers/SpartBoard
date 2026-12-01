@@ -6,6 +6,11 @@ export const validateRubric = (rubric: Rubric): string[] => {
   const errors: string[] = [];
   if (!rubric.title.trim()) errors.push('Rubric needs a title.');
   if (rubric.criteria.length === 0) errors.push('Add at least one criterion.');
+  if (
+    rubric.totalPoints !== undefined &&
+    (!Number.isInteger(rubric.totalPoints) || rubric.totalPoints < 1)
+  )
+    errors.push('Total points must be a whole number of 1 or more.');
   rubric.criteria.forEach((c, i) => {
     if (c.guide) {
       if (!c.name.trim()) errors.push(`Part ${i + 1} needs a label.`);

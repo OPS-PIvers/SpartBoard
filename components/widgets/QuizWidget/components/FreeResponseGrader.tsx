@@ -82,7 +82,7 @@ import { countWordsCached } from '@/utils/wordCount';
 import { wordCounterLabel, wordLimitStatus } from '@/utils/wordLimit';
 import { highlightClass, htmlToPlainText } from '@/utils/writtenAnnotations';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
-import { sumRubricScorePoints } from '@/utils/rubricPoints';
+import { rubricScoresToScore } from '@/utils/rubricPoints';
 import {
   resolveRubricForResponse,
   stimulusIdsForResponse,
@@ -1106,6 +1106,7 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
         captureUnavailable: isUnavailable,
         maxPoints,
         rubricCriteriaCount: scoreless ? 0 : rubricCriteriaCount,
+        rubric: scoreless ? undefined : effectiveRubric,
         teacherUid,
         answerText: textEntry?.answer ?? '',
         existingSnapshot: savedGrade?.gradingSnapshot,
@@ -1164,11 +1165,12 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
       : false;
     // eslint-disable-next-line react-hooks/refs -- reset alongside the hydrate state adjust
     lastAutoFilledPointsRef.current =
+      effectiveRubric &&
       rubricCriteriaCount > 0 &&
       savedGrade?.rubricScores?.length === rubricCriteriaCount
         ? String(
             clampPoints(
-              sumRubricScorePoints(savedGrade.rubricScores),
+              rubricScoresToScore(effectiveRubric, savedGrade.rubricScores),
               maxPoints
             )
           )
@@ -1846,7 +1848,7 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
         draftRubricScores
       );
       const total = String(
-        clampPoints(sumRubricScorePoints(scores), maxPoints)
+        clampPoints(rubricScoresToScore(effectiveRubric, scores), maxPoints)
       );
       editSourceRef.current = 'rubric';
       setDraftRubricScores(scores);
