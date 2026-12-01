@@ -2419,6 +2419,8 @@
     },
     "rubric": {
       "fallbackTitle": "Rúbrica de calificación",
+      "scale": "Escala",
+      "percent": "Porcentaje",
       "points_one": "{{count}} pt",
       "points_other": "{{count}} pts",
       "label": "Rúbrica",
@@ -2428,6 +2430,7 @@
     "written": {
       "teacherComment": "Comentario del maestro",
       "score": "Puntuación",
+      "rubricScore": "Puntuación de la rúbrica",
       "notGraded": "Sin calificar aún",
       "notGradedByTeacher": "Tu maestro todavía no lo ha calificado."
     },

@@ -882,7 +882,8 @@ service cloud.firestore {
 
     function userRubricKeysOk() {
       return newKeys().hasOnly([
-        'id', 'title', 'description', 'criteria', 'createdAt', 'updatedAt'
+        'id', 'title', 'description', 'criteria', 'createdAt', 'updatedAt',
+        'totalPoints', 'scale'
       ]);
     }
 
@@ -1799,11 +1800,28 @@ service cloud.firestore {
                     && myOrigAuthor()
                     && newKeys().hasOnly([
                          'id', 'title', 'description', 'criteria',
-                         'createdAt', 'updatedAt', 'originalAuthor', 'sharedAt'
+                         'createdAt', 'updatedAt', 'originalAuthor', 'sharedAt',
+                         'totalPoints', 'scale'
                        ])
                     && isStr('title')
                     && isList('criteria')
                     && isStr('originalAuthor')
+                    && isInt('sharedAt');
+    }
+
+    // Shared mini apps - a copy of one app (HTML, manifest and answer key) that a
+    // colleague imports from the link. Staff only, since the doc carries the key.
+    // No list: fetched only by known id. Author or admin may delete (shared match below).
+    match /shared_mini_apps/{shareId} {
+      allow get: if staffSignedIn();
+      allow create: if staffSignedIn()
+                    && myOrigAuthor()
+                    && newKeys().hasOnly([
+                         'title', 'html', 'collectsResults', 'manifest',
+                         'answerKey', 'originalAuthor', 'sharedAt'
+                       ])
+                    && isStr('title')
+                    && isStr('html')
                     && isInt('sharedAt');
     }
 
@@ -6004,7 +6022,7 @@ service cloud.firestore {
     // Anything not matched here is denied by default.
     // One rule for the subcollections listed: Google's compiler expands every copy of a rule separately.
     match /{coll}/{collDocId} {
-      allow delete: if coll in ['shared_assignments', 'shared_quizzes', 'shared_rubrics', 'shared_video_activity_assignments'] && (signedIn() &&
+      allow delete: if coll in ['shared_assignments', 'shared_mini_apps', 'shared_quizzes', 'shared_rubrics', 'shared_video_activity_assignments'] && (signedIn() &&
         authorOrAdmin());
       allow delete: if coll in ['gradebook_columns', 'gradebook_marks'] && (liveStaffSignedIn() && gbOwned());
       allow delete: if coll in ['gradebook_district_configs', 'grading_period_sets'] && (isAdmin() && isOrgMember(existing().orgId));

@@ -104,7 +104,7 @@ test('a teacher starts a teacher-paced review, runs it and closes it', async ({
       'Edit',
       'Duplicate',
       'Share',
-      'Move to folder…',
+      'Move to folder',
       'Delete',
     ]);
     await page.getByRole('menuitem', { name: 'Edit' }).click();

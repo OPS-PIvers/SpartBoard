@@ -584,6 +584,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "checklist#rosterPoolGroupId",
       "checklist#rowStyle",
       "checklist#textSizePreset",
+      "clock#clockFace",
       "clock#clockStyle",
       "clock#dateColor",
       "clock#fontFamily",
@@ -659,6 +660,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "need-do-put-then#fontFamily",
       "need-do-put-then#needItems",
       "need-do-put-then#putItems",
+      "need-do-put-then#sections",
       "need-do-put-then#textSizePreset",
       "need-do-put-then#thenItems",
       "nextUp#activeDriveFileId",
@@ -682,7 +684,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "projects#view",
       "qr#syncWithTextWidget",
       "qr#url",
-      "quiz#view",
       "random#autoStartTimer",
       "random#cardColor",
       "random#firstNames",
@@ -709,7 +710,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "reveal-grid#fontFamily",
       "reveal-grid#revealMode",
       "reveal-grid#setName",
-      "review#view",
       "schedule#cardColor",
       "schedule#fontColor",
       "schedule#fontFamily",
@@ -922,7 +922,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "music#behavior",
       "music#content",
       "music#display",
+      "need-do-put-then#behavior",
       "need-do-put-then#content",
+      "need-do-put-then#display",
       "nextUp#behavior",
       "nextUp#content",
       "nextUp#display",
@@ -936,7 +938,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "qr#behavior",
       "qr#content",
       "qr#display",
-      "quiz#content",
       "random#behavior",
       "random#content",
       "random#display",
@@ -944,7 +945,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "reveal-grid#behavior",
       "reveal-grid#content",
       "reveal-grid#display",
-      "review#content",
       "schedule#behavior",
       "schedule#content",
       "schedule#display",
@@ -6730,6 +6730,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "assign-when.student-scope",
+    "label": "Same time or different time for each student button in the Assign dialog",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": [
+          "assign-step.when"
+        ],
+        "reveal": "assign-step.when"
+      }
+    ]
+  },
+  {
     "id": "assign-when.allow-late",
     "label": "Allow submissions after close switch in the Assign dialog",
     "scope": "board",
@@ -6962,7 +6978,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "assign-students.all",
-    "label": "All students button in the Assign dialog students menu",
+    "label": "Select all button in the Assign dialog students menu",
     "scope": "board",
     "panel": true,
     "routes": [
@@ -6978,7 +6994,23 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "assign-students.clear",
-    "label": "Clear button in the Assign dialog students menu",
+    "label": "Clear button in the Assign dialog students menu, shown once every student is checked",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": [
+          "assign-students.trigger:assign"
+        ],
+        "reveal": "assign-students.trigger:assign"
+      }
+    ]
+  },
+  {
+    "id": "assign-students.done",
+    "label": "Done button in the Assign dialog students menu",
     "scope": "board",
     "panel": true,
     "routes": [
@@ -23948,63 +23980,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "quiz-settings.widget-label",
-    "label": "Widget label input in Quiz settings",
-    "scope": "widget",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "quiz.settings",
-        "kind": "settings-drawer",
-        "widget_type": "quiz",
-        "path": [
-          "widget.settings-opener"
-        ],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "quiz-settings.assignment-archive",
-    "label": "Assignment archive button in Quiz settings",
-    "scope": "widget",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "quiz.settings",
-        "kind": "settings-drawer",
-        "widget_type": "quiz",
-        "path": [
-          "widget.settings-opener"
-        ],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "quiz-settings.manager-view",
-    "label": "Manager view button in Quiz settings",
-    "scope": "widget",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "quiz.settings",
-        "kind": "settings-drawer",
-        "widget_type": "quiz",
-        "path": [
-          "widget.settings-opener"
-        ],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
     "id": "widget-settings.calendar.building-sync",
     "label": "Building sync toggle in Calendar settings",
     "scope": "widget",
@@ -26453,6 +26428,45 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "widgets.random.settings",
         "kind": "settings-drawer",
         "widget_type": "random",
+        "path": [
+          "widget.settings-opener"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "widget-settings.need-do-put-then.link-materials",
+    "label": "Use the Materials widget button in Need Do Put Then settings",
+    "scope": "widget",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.settings",
+        "kind": "settings-drawer",
+        "widget_type": "need-do-put-then",
+        "path": [
+          "widget.settings-opener"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "widget-settings.need-do-put-then.materials-connection",
+    "label": "Edit connection button where Need Do Put Then items come from Materials",
+    "scope": "widget",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.settings",
+        "kind": "settings-drawer",
+        "widget_type": "need-do-put-then",
         "path": [
           "widget.settings-opener"
         ],
@@ -69820,6 +69834,193 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "need-do-put-then.column-title",
+    "label": "Column title in Need Do Put Then",
+    "scope": "widget",
+    "requires": "widget-selected",
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.face",
+        "kind": "widget",
+        "widget_type": "need-do-put-then",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "need-do-put-then.column-style",
+    "label": "Edit column button in Need Do Put Then",
+    "scope": "widget",
+    "requires": "widget-selected",
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.face",
+        "kind": "widget",
+        "widget_type": "need-do-put-then",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "need-do-put-then.column-close",
+    "label": "Hide column button in Need Do Put Then",
+    "scope": "widget",
+    "requires": "widget-selected",
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.face",
+        "kind": "widget",
+        "widget_type": "need-do-put-then",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "need-do-put-then.add-need",
+    "label": "Add row in the Need column of Need Do Put Then",
+    "scope": "widget",
+    "requires": "widget-selected",
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.face",
+        "kind": "widget",
+        "widget_type": "need-do-put-then",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "need-do-put-then.add-do",
+    "label": "Add row in the Do column of Need Do Put Then",
+    "scope": "widget",
+    "requires": "widget-selected",
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.face",
+        "kind": "widget",
+        "widget_type": "need-do-put-then",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "need-do-put-then.add-put",
+    "label": "Add row in the Put column of Need Do Put Then",
+    "scope": "widget",
+    "requires": "widget-selected",
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.face",
+        "kind": "widget",
+        "widget_type": "need-do-put-then",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "need-do-put-then.add-then",
+    "label": "Add row in the Next column of Need Do Put Then",
+    "scope": "widget",
+    "requires": "widget-selected",
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.face",
+        "kind": "widget",
+        "widget_type": "need-do-put-then",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "need-do-put-then.show-need",
+    "label": "Show Need column button in Need Do Put Then",
+    "scope": "widget",
+    "requires": "widget-selected",
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.face",
+        "kind": "widget",
+        "widget_type": "need-do-put-then",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "need-do-put-then.show-do",
+    "label": "Show Do column button in Need Do Put Then",
+    "scope": "widget",
+    "requires": "widget-selected",
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.face",
+        "kind": "widget",
+        "widget_type": "need-do-put-then",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "need-do-put-then.show-put",
+    "label": "Show Put column button in Need Do Put Then",
+    "scope": "widget",
+    "requires": "widget-selected",
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.face",
+        "kind": "widget",
+        "widget_type": "need-do-put-then",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "need-do-put-then.show-then",
+    "label": "Show Next column button in Need Do Put Then",
+    "scope": "widget",
+    "requires": "widget-selected",
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.face",
+        "kind": "widget",
+        "widget_type": "need-do-put-then",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "webcam.retry-camera",
     "label": "Retry camera button in Webcam",
     "scope": "widget",
@@ -71523,6 +71724,102 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "widget-settings.need-do-put-then.add-item",
     "label": "Add item button in Need Do Put Then settings",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.settings",
+        "kind": "settings-drawer",
+        "widget_type": "need-do-put-then",
+        "path": [
+          "widget.settings-opener"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "widget-settings.need-do-put-then.section-title",
+    "label": "Column title box in Need Do Put Then settings, by column",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.settings",
+        "kind": "settings-drawer",
+        "widget_type": "need-do-put-then",
+        "path": [
+          "widget.settings-opener"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "widget-settings.need-do-put-then.section-show-title",
+    "label": "Show title switch in Need Do Put Then settings, by column",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.settings",
+        "kind": "settings-drawer",
+        "widget_type": "need-do-put-then",
+        "path": [
+          "widget.settings-opener"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "widget-settings.need-do-put-then.section-color",
+    "label": "Column color swatches in Need Do Put Then settings, by column",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.settings",
+        "kind": "settings-drawer",
+        "widget_type": "need-do-put-then",
+        "path": [
+          "widget.settings-opener"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "widget-settings.need-do-put-then.save-starting-items",
+    "label": "Save as starting items button in Need Do Put Then settings",
+    "scope": "field",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.settings",
+        "kind": "settings-drawer",
+        "widget_type": "need-do-put-then",
+        "path": [
+          "widget.settings-opener"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "widget-settings.need-do-put-then.use-starting-items",
+    "label": "Use starting items button in Need Do Put Then settings",
     "scope": "field",
     "panel": true,
     "routes": [
@@ -81292,6 +81589,27 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "id": "mini-app.card-run",
     "label": "Run app button on a Mini App card (row icon or card menu item)",
     "scope": "widget type",
+    "keys": [
+      "miniApp"
+    ],
+    "routes": [
+      {
+        "surface": "library.mini-app",
+        "kind": "widget",
+        "widget_type": "miniApp",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "mini-app.card-share",
+    "label": "Share item in a Mini App card menu",
+    "scope": "widget type",
+    "panel": true,
+    "persists": true,
     "keys": [
       "miniApp"
     ],

@@ -1,10 +1,14 @@
 import type {
   PaperRubricScore,
+  Rubric,
   WrittenAnswerAnnotation,
   WrittenAnswerGrade,
   WrittenAnswerRubricScore,
 } from '@/types';
-import { sumRubricScorePoints } from '@/utils/rubricPoints';
+import {
+  rubricScoresToScore,
+  sumRubricScorePoints,
+} from '@/utils/rubricPoints';
 import { sanitizeQuizResponse } from '@/utils/security';
 
 /** Teacher's call on a slot whose capture never worked. */
@@ -26,6 +30,8 @@ export interface GradeDraftContext {
   captureUnavailable: boolean;
   maxPoints: number;
   rubricCriteriaCount: number;
+  /** The rubric being graded with; its Total points and Scale convert the picked levels. */
+  rubric?: Rubric;
   teacherUid: string;
   /** Typed answer for text targets; annotations need something to anchor to. */
   answerText: string;
@@ -133,7 +139,9 @@ export function buildGradeFromDraft(
     if (!rubricActive(ctx) || draft.rubricScores.length === 0)
       return { ok: false, error: 'numericScore' };
     points = clampPoints(
-      sumRubricScorePoints(draft.rubricScores),
+      ctx.rubric
+        ? rubricScoresToScore(ctx.rubric, draft.rubricScores)
+        : sumRubricScorePoints(draft.rubricScores),
       ctx.maxPoints
     );
   } else {

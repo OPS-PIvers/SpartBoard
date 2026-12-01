@@ -34,7 +34,7 @@ import {
   usePlcLibraryActions,
   usePlcSharedCopyUpdate,
 } from '@/hooks/usePlcLibraryActions';
-import { rubricMaxPoints } from '@/utils/rubricPoints';
+import { rubricTotalPoints } from '@/utils/rubricPoints';
 import { getPlcMemberEmail } from '@/utils/plc';
 import { logError } from '@/utils/logError';
 import { PlcSharePickerModal } from '@/components/plc/PlcSharePickerModal';
@@ -92,7 +92,7 @@ export const PlcRubricLibraryBody: React.FC<PlcRubricLibraryBodyProps> = ({
         title: r.title,
         metaLine: t('plcDashboard.rubricLibrary.pickerMeta', {
           criteria: r.criteria.length,
-          points: rubricMaxPoints(r),
+          points: rubricTotalPoints(r),
           defaultValue: '{{criteria}} criteria · {{points}} pts',
         }),
         alreadyShared: sharedIds.has(r.id),
@@ -337,7 +337,7 @@ export const PlcRubricLibraryBody: React.FC<PlcRubricLibraryBodyProps> = ({
                     <span className="text-slate-300">•</span>
                     <span>
                       {t('plcDashboard.rubricLibrary.maxPoints', {
-                        points: rubricMaxPoints(entry),
+                        points: rubricTotalPoints(entry),
                         defaultValue: '{{points}} pts',
                       })}
                     </span>

@@ -2419,6 +2419,8 @@
     },
     "rubric": {
       "fallbackTitle": "Bewertungsraster",
+      "scale": "Skala",
+      "percent": "Prozent",
       "points_one": "{{count}} Pkt.",
       "points_other": "{{count}} Pkt.",
       "label": "Raster",
@@ -2428,6 +2430,7 @@
     "written": {
       "teacherComment": "Kommentar der Lehrkraft",
       "score": "Punkte",
+      "rubricScore": "Punkte im Bewertungsraster",
       "notGraded": "Noch nicht bewertet",
       "notGradedByTeacher": "Noch nicht von deiner Lehrkraft bewertet."
     },

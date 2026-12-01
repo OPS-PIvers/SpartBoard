@@ -2049,7 +2049,11 @@ export interface UrlWidgetConfig {
   }[];
 }
 
+export type ClockFace = 'digital' | 'analog' | 'both';
+
 export interface ClockConfig {
+  /** Absent means digital; only honored while the clock-analog-face flag is on. */
+  clockFace?: ClockFace;
   format24: boolean;
   showSeconds: boolean;
   showTime?: boolean;
@@ -5787,6 +5791,8 @@ export interface PeriodAccessSessionFields {
   reopenedFor?: string[];
   /** Every class closed while students still had passes; the run ends when the last one runs out. */
   passHold?: PassHold | null;
+  /** Assigned with "Different time for each student": each student's own Opens and Closes become their pass. */
+  studentTimes?: boolean;
 }
 
 /** Students whose Let in or Schedule pass kept a fully closed run live, and when the last pass ends. */
@@ -7385,6 +7391,10 @@ export interface Rubric {
   title: string;
   description?: string;
   criteria: RubricCriterion[];
+  /** What the rubric is worth: a whole number of 1 or more. Absent means the criteria total. */
+  totalPoints?: number;
+  /** Scoring guides only: `scale[n]` is the percent a Rubric score of `n` is worth (ADR 0016). */
+  scale?: number[];
   createdAt: number;
   updatedAt: number;
 }
@@ -10256,6 +10266,25 @@ export interface NeedDoPutThenConfig {
     then?: number;
     put?: number;
   };
+  /** Columns shown, in display order (redesign); unset shows all four. */
+  visibleSections?: NeedDoPutThenSectionId[];
+  /** Width per column weight from the last column toggle, trusted while the widget is still `w` wide. */
+  columnUnit?: { px: number; w: number };
+  /** Column width weights the teacher set by dragging the borders. */
+  columnWeights?: Partial<Record<NeedDoPutThenSectionId, number>>;
+  /** Per-column title and color (redesign). */
+  sections?: Partial<Record<NeedDoPutThenSectionId, NeedDoPutThenSectionStyle>>;
+}
+
+export type NeedDoPutThenSectionId = 'need' | 'do' | 'put' | 'then';
+
+export interface NeedDoPutThenSectionStyle {
+  /** Custom column title; unset uses the default. */
+  title?: string;
+  /** False hides the column title. */
+  showTitle?: boolean;
+  /** Text and icon color for the column; unset uses the widget text color. */
+  color?: string;
 }
 
 // --- Need / Do / Put / Then Global Config ---
@@ -12119,6 +12148,8 @@ export type GlobalFeature =
   | 'screen-recording'
   | 'remote-control'
   | 'embed-mini-app'
+  /** Mini Apps library Share: a link a colleague opens to import a copy of the app. */
+  | 'mini-app-share-link'
   | 'video-activity-audio-transcription'
   | 'ai-file-context'
   | 'org-admin-writes'
@@ -12159,6 +12190,8 @@ export type GlobalFeature =
   | 'live-tour-freshservice'
   /** Tab-away clock, auto-submit when away too long, and the teacher's exit log. */
   | 'tab-away-timer'
+  /** Clock widget analog and combined faces. */
+  | 'clock-analog-face'
   /** Students add selected passage or PDF text to a written answer as a tracked quote. */
   | 'quiz-stimulus-quotes'
   /** Students cross out multiple-choice options while they work; display only, never graded. */
@@ -12185,6 +12218,8 @@ export type GlobalFeature =
   | 'paper-rubric-pages'
   /** Print button on the full rubric table. */
   | 'rubric-print'
+  /** Total points on a rubric and a Scale on a scoring guide (docs/plans/shipped/QUIZ_RUBRIC_SCORE_SCALING.md). */
+  | 'rubric-score-scaling'
   /** Claude connector: teachers connect Claude to their library (docs/plans/shipped/CLAUDE_CONNECTOR.md). */
   | 'claude-connector'
   /** Teacher-paced (live) Video Activity sessions, chosen at assign time (docs/plans/shipped/VA_TEACHER_PACED.md). */
@@ -12209,6 +12244,8 @@ export type GlobalFeature =
   | 'student-gradebook'
   /** Quiz assign/edit: an overall time limit per attempt with a student countdown. */
   | 'quiz-time-limit'
+  /** Assign When step: a time for each picked student, saved as their own Opens and Closes. */
+  | 'student-times-assign'
   /** Routine Guide widget, the instructional routines redesign. */
   | 'routine-guide'
   /** Class groups with a weekly schedule that pop a reminder on the open board. */
@@ -12258,6 +12295,8 @@ export type GlobalFeature =
   | 'quiz-blank-types'
   /** Lunch Count redesign: count-first zones, size bands and clear empty and menu states. */
   | 'lunch-count-redesign'
+  /** Need Do Put Then redesign: toggled columns, inline editing, Materials sync. */
+  | 'need-do-put-then-redesign'
   /** Weather: a details panel (dew point, humidity, wind and more) in buildings the admin allows. */
   | 'weather-details'
   /** Seating Chart saved seating plans, shuffle rules and print (poll-pro/SEATING_CHART_PLAN.md). */

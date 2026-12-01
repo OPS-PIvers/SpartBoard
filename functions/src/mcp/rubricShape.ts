@@ -1,5 +1,6 @@
 // Stored rubric shape and the reads quiz and rubric tools share (mirrors Rubric in types.ts).
 import { ToolError, type ToolContext } from './activity';
+import { rubricTotalPointsOf } from '../rubricScore';
 
 export interface RubricLevel {
   id: string;
@@ -21,6 +22,10 @@ export interface Rubric {
   title: string;
   description?: string;
   criteria: RubricCriterion[];
+  /** What the rubric is worth; absent means the criteria total. */
+  totalPoints?: number;
+  /** Scoring guides only: the percent each Rubric score is worth. */
+  scale?: number[];
   createdAt: number;
   updatedAt: number;
 }
@@ -38,6 +43,13 @@ export function rubricDoc(rubric: Rubric): Rubric {
     updatedAt: rubric.updatedAt,
   };
   if (rubric.description) out.description = rubric.description;
+  if (
+    typeof rubric.totalPoints === 'number' &&
+    Number.isInteger(rubric.totalPoints) &&
+    rubric.totalPoints >= 1
+  )
+    out.totalPoints = rubric.totalPoints;
+  if (Array.isArray(rubric.scale)) out.scale = rubric.scale;
   return out;
 }
 
@@ -47,6 +59,10 @@ export const rubricMaxPoints = (criteria: RubricCriterion[]): number =>
     (sum, c) => sum + Math.max(0, ...(c.levels ?? []).map((l) => l.points)),
     0
   );
+
+/** Mirrors rubricTotalPoints in utils/rubricPoints.ts. */
+export const rubricTotalPoints = (rubric: Rubric): number =>
+  rubricTotalPointsOf(rubric);
 
 export async function readRubric(
   ctx: ToolContext,

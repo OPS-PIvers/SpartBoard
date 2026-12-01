@@ -4,6 +4,7 @@
  * Allows exporting to Google Sheets.
  */
 
+import { roundScore } from '@/utils/formatScore';
 import { promptLabel } from '@/utils/quizPromptText';
 import { MathText } from '@/components/common/MathText';
 import { plainMathText } from '@/utils/promptMath';
@@ -197,6 +198,9 @@ import {
 import { resolveRubricForResponse } from '@/utils/rubricOverrideResolution';
 import {
   applyRubricEdit,
+  rescoreRubricGrades,
+  rubricConversionChanged,
+  RubricSaveCancelled,
   RUBRIC_SCORES_FAILED,
   saveRubricThenRescore,
 } from '@/utils/rubricPoints';
@@ -952,6 +956,26 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
           quiz.questions,
           rubric
         );
+        // A new Total points or Scale recalculates graded answers, so the teacher confirms first (D8).
+        if (before && rubricConversionChanged(before, rubric)) {
+          const count = responses.filter(
+            (r) =>
+              r.grading &&
+              rescoreRubricGrades(before, rubric, r.grading).length > 0
+          ).length;
+          if (
+            count > 0 &&
+            !(await showConfirm(
+              `This change will recalculate the score for ${count} student${count === 1 ? '' : 's'}. Send grades again if they were already sent.`,
+              {
+                title: 'Recalculate scores?',
+                variant: 'warning',
+                confirmLabel: 'Recalculate',
+              }
+            ))
+          )
+            throw new RubricSaveCancelled();
+        }
         await saveRubricThenRescore(
           () => onSaveRubric(rubric),
           async () => {
@@ -4951,7 +4975,7 @@ const StudentsScreen: React.FC<{
             final?.source === 'override' &&
             final.points !== null &&
             final.max !== null
-              ? { points: Math.round(final.points * 10) / 10, max: final.max }
+              ? { points: roundScore(final.points), max: final.max }
               : null;
           const warnings = r.tabSwitchWarnings ?? 0;
           const resultsLockedOut = r.resultsLockedOut === true;

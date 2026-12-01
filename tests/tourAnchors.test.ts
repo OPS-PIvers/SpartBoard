@@ -119,7 +119,6 @@ describe('tour anchor registry', () => {
       'sub-share.calendar',
       'sub-share.class',
       'sub-share.done',
-      'quiz-settings.assignment-archive',
       'activity-wall-editor.allow-delete',
       'activity-wall.edit-shared',
       'assign-stepper.cancel',

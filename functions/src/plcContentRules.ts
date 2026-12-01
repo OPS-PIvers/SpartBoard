@@ -321,6 +321,8 @@ const RUBRIC_KEYS = [
   'title',
   'description',
   'criteria',
+  'totalPoints',
+  'scale',
   'createdAt',
   'updatedAt',
   'sharedBy',

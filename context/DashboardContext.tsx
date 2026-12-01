@@ -226,6 +226,8 @@ import {
   addCarriesContent,
   cleanSavedSettingsDefault,
   readSavedSettingsDefault,
+  readStarterItems,
+  withoutNdptItems,
 } from '@/utils/widgetSettingsDefaults';
 import { getAdminBuildingConfig as getAdminBuildingConfigPure } from '@/utils/adminBuildingConfig';
 import { seedMaterialsConfig } from '@/utils/materialsPreferences';
@@ -7438,18 +7440,36 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       withMyDefault = false
     ): Record<string, unknown> | undefined => {
       const building = getAdminBuildingConfig(type);
-      const mine = withMyDefault
+      const saved = withMyDefault
         ? cleanSavedSettingsDefault(
             type,
             readSavedSettingsDefault(savedWidgetPresets, type)
           )
         : undefined;
-      const layer = mine ? { ...building, ...mine } : building;
+      const ndptRedesign =
+        withMyDefault &&
+        type === 'need-do-put-then' &&
+        !!canAccessFeature?.('need-do-put-then-redesign');
+      // Under the redesign, starting items replace any items an older saved default carried.
+      const mine = ndptRedesign && saved ? withoutNdptItems(saved) : saved;
+      const starter = ndptRedesign
+        ? {
+            visibleSections: ['need', 'do'],
+            ...readStarterItems(savedWidgetPresets),
+          }
+        : undefined;
+      const layer =
+        mine || starter ? { ...building, ...starter, ...mine } : building;
       return type === 'time-tool'
         ? fitTimeToolClock(withTimerStartSeconds(layer, timerStartSeconds))
         : layer;
     },
-    [getAdminBuildingConfig, timerStartSeconds, savedWidgetPresets]
+    [
+      getAdminBuildingConfig,
+      timerStartSeconds,
+      savedWidgetPresets,
+      canAccessFeature,
+    ]
   );
 
   // Board-level undo/redo of widget mutations, keyed by dashboard id.

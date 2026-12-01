@@ -25,15 +25,53 @@ const rosterCount = (): number => {
   return Number.isInteger(n) && n > 0 ? Math.min(n, NAMES.length) : 9;
 };
 
+const FIRST = [
+  'Caelan',
+  'William',
+  'David',
+  'Clara',
+  'Solomon',
+  'Scarlett',
+  'Ava',
+  'Noah',
+  'Maya',
+  'Liam',
+  'Zoe',
+  'Ethan',
+  'Nora',
+  'Owen',
+];
+const LAST = [
+  'Manchester',
+  'Johnson',
+  'Bremer',
+  'Rothbauer',
+  'Lyngstad',
+  'Kelly',
+  'Nguyen',
+  'Olson',
+  'Hernandez',
+  'Peterson',
+];
+
 const makeRosters = (n: number): ClassRoster[] =>
-  NAMES.slice(0, n).map((name, i) => ({
-    id: `r${i + 1}`,
-    name,
-    driveFileId: null,
-    studentCount: 22 + ((i * 5) % 14),
-    createdAt: 0,
-    students: [],
-  }));
+  NAMES.slice(0, n).map((name, i) => {
+    const count = 22 + ((i * 5) % 14);
+    return {
+      id: `r${i + 1}`,
+      name,
+      driveFileId: null,
+      studentCount: count,
+      createdAt: 0,
+      students: Array.from({ length: count }, (_, k) => ({
+        id: `r${i + 1}s${k}`,
+        firstName: FIRST[(k + i) % FIRST.length],
+        lastName: LAST[(k * 3 + i) % LAST.length],
+        pin: String(k),
+        classLinkSourcedId: `SID-r${i + 1}s${k}`,
+      })),
+    };
+  });
 
 const Preview: React.FC = () => {
   const [rosters] = useState(() => makeRosters(rosterCount()));

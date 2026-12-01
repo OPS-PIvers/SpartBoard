@@ -235,7 +235,7 @@ describe('FlashcardLibrary folder move error handling', () => {
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Move to folder…' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Move to folder' }));
     fireEvent.click(
       screen.getByRole('button', { name: 'All items (no folder)' })
     );

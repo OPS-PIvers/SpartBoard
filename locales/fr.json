@@ -2419,6 +2419,8 @@
     },
     "rubric": {
       "fallbackTitle": "Grille de notation",
+      "scale": "Barème",
+      "percent": "Pourcentage",
       "points_one": "{{count}} pt",
       "points_other": "{{count}} pts",
       "label": "Grille",
@@ -2428,6 +2430,7 @@
     "written": {
       "teacherComment": "Commentaire de l'enseignant",
       "score": "Score",
+      "rubricScore": "Score de la grille",
       "notGraded": "Pas encore corrigé",
       "notGradedByTeacher": "Pas encore corrigé par ton enseignant."
     },

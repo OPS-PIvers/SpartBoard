@@ -1679,6 +1679,11 @@ export const TOUR_ANCHORS = {
       'Same time or different time for each class button in the Assign dialog',
     panel: true,
   },
+  'assign-when.student-scope': {
+    label:
+      'Same time or different time for each student button in the Assign dialog',
+    panel: true,
+  },
   'assign-when.allow-late': {
     label: 'Allow submissions after close switch in the Assign dialog',
     panel: true,
@@ -1768,11 +1773,16 @@ export const TOUR_ANCHORS = {
     rowList: 'assign-students-options',
   },
   'assign-students.all': {
-    label: 'All students button in the Assign dialog students menu',
+    label: 'Select all button in the Assign dialog students menu',
     panel: true,
   },
   'assign-students.clear': {
-    label: 'Clear button in the Assign dialog students menu',
+    label:
+      'Clear button in the Assign dialog students menu, shown once every student is checked',
+    panel: true,
+  },
+  'assign-students.done': {
+    label: 'Done button in the Assign dialog students menu',
     panel: true,
   },
   'sharing.plc-toggle': {
@@ -5887,21 +5897,6 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
-  'quiz-settings.widget-label': {
-    label: 'Widget label input in Quiz settings',
-    perWidget: true,
-    panel: true,
-  },
-  'quiz-settings.assignment-archive': {
-    label: 'Assignment archive button in Quiz settings',
-    perWidget: true,
-    panel: true,
-  },
-  'quiz-settings.manager-view': {
-    label: 'Manager view button in Quiz settings',
-    perWidget: true,
-    panel: true,
-  },
   'widget-settings.calendar.building-sync': {
     label: 'Building sync toggle in Calendar settings',
     perWidget: true,
@@ -6565,6 +6560,18 @@ export const TOUR_ANCHORS = {
   },
   'widget-settings.random.send-stations': {
     label: 'Send to Stations button in Random Picker settings',
+    perWidget: true,
+    panel: true,
+  },
+  'widget-settings.need-do-put-then.link-materials': {
+    label: 'Use the Materials widget button in Need Do Put Then settings',
+    perWidget: true,
+    panel: true,
+    persists: true,
+  },
+  'widget-settings.need-do-put-then.materials-connection': {
+    label:
+      'Edit connection button where Need Do Put Then items come from Materials',
     perWidget: true,
     panel: true,
   },
@@ -16168,6 +16175,61 @@ export const TOUR_ANCHORS = {
     label: 'Put panel toggle in Need Do Put Then',
     perWidget: true,
   },
+  'need-do-put-then.column-title': {
+    label: 'Column title in Need Do Put Then',
+    perWidget: true,
+    requires: 'widget-selected',
+  },
+  'need-do-put-then.column-style': {
+    label: 'Edit column button in Need Do Put Then',
+    perWidget: true,
+    requires: 'widget-selected',
+  },
+  'need-do-put-then.column-close': {
+    label: 'Hide column button in Need Do Put Then',
+    perWidget: true,
+    requires: 'widget-selected',
+  },
+  'need-do-put-then.add-need': {
+    label: 'Add row in the Need column of Need Do Put Then',
+    perWidget: true,
+    requires: 'widget-selected',
+  },
+  'need-do-put-then.add-do': {
+    label: 'Add row in the Do column of Need Do Put Then',
+    perWidget: true,
+    requires: 'widget-selected',
+  },
+  'need-do-put-then.add-put': {
+    label: 'Add row in the Put column of Need Do Put Then',
+    perWidget: true,
+    requires: 'widget-selected',
+  },
+  'need-do-put-then.add-then': {
+    label: 'Add row in the Next column of Need Do Put Then',
+    perWidget: true,
+    requires: 'widget-selected',
+  },
+  'need-do-put-then.show-need': {
+    label: 'Show Need column button in Need Do Put Then',
+    perWidget: true,
+    requires: 'widget-selected',
+  },
+  'need-do-put-then.show-do': {
+    label: 'Show Do column button in Need Do Put Then',
+    perWidget: true,
+    requires: 'widget-selected',
+  },
+  'need-do-put-then.show-put': {
+    label: 'Show Put column button in Need Do Put Then',
+    perWidget: true,
+    requires: 'widget-selected',
+  },
+  'need-do-put-then.show-then': {
+    label: 'Show Next column button in Need Do Put Then',
+    perWidget: true,
+    requires: 'widget-selected',
+  },
   'webcam.retry-camera': {
     label: 'Retry camera button in Webcam',
     perWidget: true,
@@ -16644,6 +16706,32 @@ export const TOUR_ANCHORS = {
   },
   'widget-settings.need-do-put-then.add-item': {
     label: 'Add item button in Need Do Put Then settings',
+    perField: true,
+    panel: true,
+  },
+  'widget-settings.need-do-put-then.section-title': {
+    label: 'Column title box in Need Do Put Then settings, by column',
+    perField: true,
+    panel: true,
+  },
+  'widget-settings.need-do-put-then.section-show-title': {
+    label: 'Show title switch in Need Do Put Then settings, by column',
+    perField: true,
+    panel: true,
+  },
+  'widget-settings.need-do-put-then.section-color': {
+    label: 'Column color swatches in Need Do Put Then settings, by column',
+    perField: true,
+    panel: true,
+  },
+  'widget-settings.need-do-put-then.save-starting-items': {
+    label: 'Save as starting items button in Need Do Put Then settings',
+    perField: true,
+    panel: true,
+    persists: true,
+  },
+  'widget-settings.need-do-put-then.use-starting-items': {
+    label: 'Use starting items button in Need Do Put Then settings',
     perField: true,
     panel: true,
   },
@@ -18913,6 +19001,12 @@ export const TOUR_ANCHORS = {
   'mini-app.card-run': {
     label: 'Run app button on a Mini App card (row icon or card menu item)',
     perWidgetType: true,
+  },
+  'mini-app.card-share': {
+    label: 'Share item in a Mini App card menu',
+    perWidgetType: true,
+    persists: true,
+    panel: true,
   },
   'mini-app.card-save-library': {
     label: 'Save to my library item in a Mini App card menu',

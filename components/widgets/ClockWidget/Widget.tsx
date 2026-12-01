@@ -1,11 +1,21 @@
-import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import React, {
+  useContext,
+  useState,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { useGlobalStyle } from '@/context/dashboardCanvasStore';
+import { AuthContext } from '@/context/AuthContextValue';
 import { WidgetData, ClockConfig } from '@/types';
 import { STANDARD_COLORS } from '@/config/colors';
 import { resolveBaseTextScale } from '@/config/widgetAppearance';
 
 import { WidgetLayout } from '../WidgetLayout';
+import { AnalogDial, getDialAngles } from './AnalogDial';
+
+const WIDE_RATIO = 1.4;
 
 // Exported for tests (jsdom drops min() font-size); the cqw cap fits the ~5.3em time line in narrow clocks.
 // eslint-disable-next-line react-refresh/only-export-components
@@ -85,6 +95,9 @@ export const ClockWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   const { i18n } = useTranslation();
   const globalStyle = useGlobalStyle();
   const [time, setTime] = useState(new Date());
+  const authContext = useContext(AuthContext);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [wide, setWide] = useState(true);
   const containerRef = useRef<HTMLDivElement>(null);
   const timeProbeRef = useRef<HTMLDivElement>(null);
   const dateProbeRef = useRef<HTMLDivElement>(null);
@@ -100,17 +113,27 @@ export const ClockWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   const {
     format24 = true,
     showSeconds = true,
-    showTime = true,
+    showTime: showTimeConfig = true,
     showDate = true,
     themeColor = STANDARD_COLORS.slate,
     fontFamily = 'global',
     clockStyle = 'modern',
     glow = false,
     dateColor,
+    clockFace = 'digital',
   } = widget.config as ClockConfig;
 
+  const face =
+    authContext?.canAccessFeature?.('clock-analog-face') === true
+      ? clockFace
+      : 'digital';
+  const showDial = face !== 'digital';
+  const showDigital = face !== 'analog';
+  // Beside a dial the digital part is never blank; digital alone keeps its old date-only fallback.
+  const showTime = showTimeConfig || (showDial && !showDate);
+
   const textScale = resolveBaseTextScale(widget.baseTextSize);
-  const tickSeconds = showSeconds && showTime;
+  const tickSeconds = showSeconds && (showTime || showDial);
   const dateOnly = !showTime;
 
   // Resync the display the instant the tick rate changes, so a toggle right
@@ -270,7 +293,25 @@ export const ClockWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     dateOnly,
     showDate,
     textScale,
+    showDigital,
   ]);
+
+  // Both faces: dial beside the digits when the card is wide, above them otherwise.
+  useLayoutEffect(() => {
+    const el = rootRef.current;
+    if (!el || face !== 'both') return;
+    const measure = () => {
+      const { clientWidth: w, clientHeight: h } = el;
+      if (w && h) setWide(w >= h * WIDE_RATIO);
+    };
+    measure();
+    const ro =
+      typeof ResizeObserver === 'undefined'
+        ? null
+        : new ResizeObserver(measure);
+    ro?.observe(el);
+    return () => ro?.disconnect();
+  }, [face]);
 
   const renderTimeRow = (h: string, m: string, s: string, ap: string) => (
     <>
@@ -320,127 +361,185 @@ export const ClockWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   const dateClasses = `opacity-80 uppercase tracking-[0.2em] whitespace-nowrap ${fontClass}`;
   const dateTextColor = dateColor ?? themeColor;
 
+  const sideBySide = face === 'both' && wide;
+  const dialSize =
+    face === 'both'
+      ? sideBySide
+        ? 'min(44cqw, 92cqh)'
+        : 'min(90cqw, 48cqh)'
+      : showDate
+        ? 'min(90cqw, calc(100cqh - 16cqmin))'
+        : 'min(92cqw, 92cqh)';
+  const dialLabel =
+    face === 'analog'
+      ? time.toLocaleTimeString(i18n.language, {
+          hour: 'numeric',
+          minute: '2-digit',
+        })
+      : undefined;
+
+  const dial = showDial && (
+    <div
+      data-testid="clock-dial-region"
+      className="flex flex-col items-center justify-center shrink-0"
+      style={{ gap: '2cqmin' }}
+    >
+      <AnalogDial
+        angles={getDialAngles(time)}
+        themeColor={themeColor}
+        showSecondHand={showSeconds}
+        fontClass={fontClass}
+        label={dialLabel}
+        size={dialSize}
+      />
+      {face === 'analog' && showDate && (
+        <div
+          data-testid="clock-date"
+          className={dateClasses}
+          style={{
+            fontSize: 'calc(8cqmin * var(--widget-text-scale, 1))',
+            fontWeight: 900,
+            color: dateTextColor,
+          }}
+        >
+          {dateLabel}
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <WidgetLayout
       padding="p-0"
       content={
         <div
-          ref={containerRef}
-          className={`relative flex flex-col items-center justify-center h-full w-full overflow-hidden ${
-            clockStyle === 'lcd' ? 'bg-black/5' : ''
+          ref={rootRef}
+          className={`flex h-full w-full items-center justify-center overflow-hidden ${
+            sideBySide ? 'flex-row' : 'flex-col'
           }`}
-          style={{ gap: fit ? `${fit.time * 0.04}px` : '1cqmin' }}
+          style={{ gap: '2cqmin' }}
         >
-          {dateOnly ? (
+          {dial}
+          {showDigital && (
             <div
-              data-testid="clock-date"
-              className={`${dateClasses} flex flex-col items-center text-center`}
-              style={{
-                fontSize: dateFit
-                  ? `${dateFit.size}px`
-                  : CLOCK_DATE_ONLY_FONT_SIZE,
-                lineHeight: DATE_ONLY_LINE,
-                // Balances the trailing letter-spacing so the lines sit centered.
-                paddingLeft: '0.2em',
-                fontWeight: 900,
-                color: dateTextColor,
-                textShadow: glow
-                  ? `0 0 0.1em ${dateTextColor}, 0 0 0.25em ${dateTextColor}66`
-                  : 'none',
-              }}
+              ref={containerRef}
+              className={`relative flex flex-col items-center justify-center h-full w-full min-h-0 min-w-0 flex-1 overflow-hidden ${
+                clockStyle === 'lcd' ? 'bg-black/5' : ''
+              }`}
+              style={{ gap: fit ? `${fit.time * 0.04}px` : '1cqmin' }}
             >
-              {dateFit?.stacked ? (
-                <>
-                  <span>{weekdayLabel} </span>
-                  <span>{monthDayLabel}</span>
-                </>
-              ) : (
-                dateLabel
-              )}
-            </div>
-          ) : (
-            <>
-              <div
-                data-testid="clock-time-container"
-                className={`relative flex items-baseline leading-none whitespace-nowrap transition-colors ${fontClass} ${styleClasses}`}
-                style={{
-                  fontSize: fit
-                    ? `${fit.time}px`
-                    : getClockTimeFontSize(showSeconds),
-                  color: themeColor,
-                  textShadow: glow
-                    ? `0 0 0.1em ${themeColor}, 0 0 0.25em ${themeColor}66`
-                    : 'none',
-                }}
-              >
-                {clockStyle === 'lcd' && (
-                  <div
-                    data-testid="clock-lcd-background"
-                    className="absolute inset-0 opacity-5 pointer-events-none select-none flex items-baseline justify-center"
-                  >
-                    {renderTime('88', '88', '88', '')}
-                  </div>
-                )}
-                {renderTime(displayHours, minutes, seconds, ampm)}
-              </div>
-
-              {showDate && (fit === null || fit.date !== null) && (
+              {dateOnly ? (
                 <div
                   data-testid="clock-date"
-                  className={dateClasses}
+                  className={`${dateClasses} flex flex-col items-center text-center`}
                   style={{
-                    fontSize: fit?.date
-                      ? `${fit.date}px`
-                      : CLOCK_DATE_FONT_SIZE,
+                    fontSize: dateFit
+                      ? `${dateFit.size}px`
+                      : CLOCK_DATE_ONLY_FONT_SIZE,
+                    lineHeight: DATE_ONLY_LINE,
+                    // Balances the trailing letter-spacing so the lines sit centered.
+                    paddingLeft: '0.2em',
                     fontWeight: 900,
                     color: dateTextColor,
+                    textShadow: glow
+                      ? `0 0 0.1em ${dateTextColor}, 0 0 0.25em ${dateTextColor}66`
+                      : 'none',
                   }}
+                >
+                  {dateFit?.stacked ? (
+                    <>
+                      <span>{weekdayLabel} </span>
+                      <span>{monthDayLabel}</span>
+                    </>
+                  ) : (
+                    dateLabel
+                  )}
+                </div>
+              ) : (
+                <>
+                  <div
+                    data-testid="clock-time-container"
+                    className={`relative flex items-baseline leading-none whitespace-nowrap transition-colors ${fontClass} ${styleClasses}`}
+                    style={{
+                      fontSize: fit
+                        ? `${fit.time}px`
+                        : getClockTimeFontSize(showSeconds),
+                      color: themeColor,
+                      textShadow: glow
+                        ? `0 0 0.1em ${themeColor}, 0 0 0.25em ${themeColor}66`
+                        : 'none',
+                    }}
+                  >
+                    {clockStyle === 'lcd' && (
+                      <div
+                        data-testid="clock-lcd-background"
+                        className="absolute inset-0 opacity-5 pointer-events-none select-none flex items-baseline justify-center"
+                      >
+                        {renderTime('88', '88', '88', '')}
+                      </div>
+                    )}
+                    {renderTime(displayHours, minutes, seconds, ampm)}
+                  </div>
+
+                  {showDate && (fit === null || fit.date !== null) && (
+                    <div
+                      data-testid="clock-date"
+                      className={dateClasses}
+                      style={{
+                        fontSize: fit?.date
+                          ? `${fit.date}px`
+                          : CLOCK_DATE_FONT_SIZE,
+                        fontWeight: 900,
+                        color: dateTextColor,
+                      }}
+                    >
+                      {dateLabel}
+                    </div>
+                  )}
+                </>
+              )}
+              <div
+                aria-hidden="true"
+                className="absolute left-0 top-0 invisible pointer-events-none flex flex-col items-start"
+              >
+                <div
+                  ref={timeProbeRef}
+                  className={`flex items-baseline leading-none whitespace-nowrap w-max ${fontClass} ${styleClasses}`}
+                  style={{ fontSize: `${PROBE_PX}px` }}
+                >
+                  {renderTimeRow(probeHours, '88', '88', 'MM')}
+                </div>
+                <div
+                  ref={stackProbeRef}
+                  className={`leading-none whitespace-nowrap w-max ${fontClass} ${styleClasses}`}
+                  style={{ fontSize: `${PROBE_PX}px` }}
+                >
+                  88
+                </div>
+                <div
+                  ref={dateProbeRef}
+                  className={`uppercase tracking-[0.2em] whitespace-nowrap w-max ${fontClass}`}
+                  style={{ fontSize: `${PROBE_PX}px`, fontWeight: 900 }}
                 >
                   {dateLabel}
                 </div>
-              )}
-            </>
+                <div
+                  ref={weekdayProbeRef}
+                  className={`uppercase tracking-[0.2em] whitespace-nowrap w-max ${fontClass}`}
+                  style={{ fontSize: `${PROBE_PX}px`, fontWeight: 900 }}
+                >
+                  {weekdayLabel}
+                </div>
+                <div
+                  ref={monthDayProbeRef}
+                  className={`uppercase tracking-[0.2em] whitespace-nowrap w-max ${fontClass}`}
+                  style={{ fontSize: `${PROBE_PX}px`, fontWeight: 900 }}
+                >
+                  {monthDayLabel}
+                </div>
+              </div>
+            </div>
           )}
-          <div
-            aria-hidden="true"
-            className="absolute left-0 top-0 invisible pointer-events-none flex flex-col items-start"
-          >
-            <div
-              ref={timeProbeRef}
-              className={`flex items-baseline leading-none whitespace-nowrap w-max ${fontClass} ${styleClasses}`}
-              style={{ fontSize: `${PROBE_PX}px` }}
-            >
-              {renderTimeRow(probeHours, '88', '88', 'MM')}
-            </div>
-            <div
-              ref={stackProbeRef}
-              className={`leading-none whitespace-nowrap w-max ${fontClass} ${styleClasses}`}
-              style={{ fontSize: `${PROBE_PX}px` }}
-            >
-              88
-            </div>
-            <div
-              ref={dateProbeRef}
-              className={`uppercase tracking-[0.2em] whitespace-nowrap w-max ${fontClass}`}
-              style={{ fontSize: `${PROBE_PX}px`, fontWeight: 900 }}
-            >
-              {dateLabel}
-            </div>
-            <div
-              ref={weekdayProbeRef}
-              className={`uppercase tracking-[0.2em] whitespace-nowrap w-max ${fontClass}`}
-              style={{ fontSize: `${PROBE_PX}px`, fontWeight: 900 }}
-            >
-              {weekdayLabel}
-            </div>
-            <div
-              ref={monthDayProbeRef}
-              className={`uppercase tracking-[0.2em] whitespace-nowrap w-max ${fontClass}`}
-              style={{ fontSize: `${PROBE_PX}px`, fontWeight: 900 }}
-            >
-              {monthDayLabel}
-            </div>
-          </div>
         </div>
       }
     />

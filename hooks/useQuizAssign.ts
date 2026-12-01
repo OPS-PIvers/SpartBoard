@@ -471,6 +471,7 @@ export const useQuizAssign = ({
         plcTemplateSyncGroupId,
         districtCopy: isDistrictCopy(meta),
         translationIndex,
+        studentTimes: targeting.periodPlan?.studentTimes === true,
       });
       const { id: assignmentId, code } = await createAssignment(
         buildAssignQuizRef({

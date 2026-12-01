@@ -8,6 +8,7 @@ import {
   type PeriodRoster,
 } from '@/utils/periodPlan';
 import type { AssignTargetingValue } from '@/utils/studentTargetRef';
+import type { StudentOverride } from '@/types';
 import type { WorkKind } from '@/utils/gradebook/gradebookCore';
 
 /** 'bell' follows the class period's bell; otherwise a local 'HH:MM'. */
@@ -37,6 +38,33 @@ export interface AssignAvailability {
   opensOnAssign?: boolean;
   /** Manual only: due when the teacher ends it, or at a set time that closes it; absent saves no due date. */
   manualDue?: ManualDue;
+  /** "Each student", keyed by student target key; counts only while the host offers the picked students. */
+  byStudent?: Record<string, AvailabilitySpec>;
+}
+
+/** A picked student the When step can give their own time; the host offers them only when every checked class is narrowed. */
+export interface AvailabilityStudent {
+  key: string;
+  rosterId: string;
+  /** "Last, First". */
+  name: string;
+  /** The roster's standing accommodations, kept under the student's own times. */
+  defaultOverride?: StudentOverride;
+}
+
+/** True when the value holds a time per student and the host offers students to time. */
+export function timesEachStudent(
+  availability: Pick<AssignAvailability, 'byStudent'>,
+  students: readonly AvailabilityStudent[] | undefined
+): boolean {
+  return !!availability.byStudent && !!students && students.length > 0;
+}
+
+export function specForStudent(
+  availability: AssignAvailability,
+  key: string
+): AvailabilitySpec {
+  return availability.byStudent?.[key] ?? availability.all;
 }
 
 export type ManualDue =
@@ -135,6 +163,8 @@ export interface ResolvedAvailability {
   /** Each class's close, when there is more than one class. */
   dueAtByRosterId?: Record<string, number>;
   periodPlan?: PeriodPlan;
+  /** "Each student": every picked student's own window, by target key. */
+  studentWindows?: Record<string, { openAt: number; closeAt: number }>;
 }
 
 export function specForRoster(
@@ -172,11 +202,28 @@ export function opensFromNow(
 export function availabilityBackwards(
   value: Pick<AssignTargetingValue, 'availability' | 'workKind'>,
   rosters: readonly PeriodRoster[],
-  bellWindow: BellWindowFn | undefined
+  bellWindow: BellWindowFn | undefined,
+  students?: readonly AvailabilityStudent[]
 ): boolean {
   const availability = value.availability;
   if (!availability) return false;
   const resource = value.workKind === 'resource';
+  if (!resource && timesEachStudent(availability, students))
+    return (students ?? []).some((s) => {
+      const roster = rosters.find((r) => r.id === s.rosterId);
+      const spec = specForStudent(availability, s.key);
+      // A student with no time that resolves would never get in, so Assign waits.
+      if (!roster) return true;
+      const open = resolvePoint(spec.opens, 'opens', roster, bellWindow);
+      const close = resolvePoint(spec.closes, 'closes', roster, bellWindow);
+      return (
+        open == null ||
+        close == null ||
+        !Number.isFinite(open) ||
+        !Number.isFinite(close) ||
+        close <= open
+      );
+    });
   if (resource && availability.noEnd) return false;
   const perClass = rosters.length > 1 && !!availability.byRoster;
   const opensNow = resource
@@ -215,8 +262,17 @@ export function resolveAvailability(
   bellWindow: BellWindowFn | undefined,
   workKind?: WorkKind,
   /** When a window that opens now opens. */
-  now: Date = new Date()
+  now: Date = new Date(),
+  students?: readonly AvailabilityStudent[]
 ): ResolvedAvailability {
+  if (workKind !== 'resource' && timesEachStudent(availability, students))
+    return resolveStudentTimes(
+      availability,
+      rosters,
+      bellWindow,
+      students ?? [],
+      workKind
+    );
   const resource = workKind === 'resource';
   const noEnd = resource && !!availability.noEnd;
   // "Each class" only applies while two or more classes are checked, as the section shows it.
@@ -278,6 +334,82 @@ export function resolveAvailability(
   return out;
 }
 
+/** "Each student": the session spans every student's window and each student keeps their own. */
+function resolveStudentTimes(
+  availability: AssignAvailability,
+  rosters: readonly PeriodRoster[],
+  bellWindow: BellWindowFn | undefined,
+  students: readonly AvailabilityStudent[],
+  workKind?: WorkKind
+): ResolvedAvailability {
+  const resource = workKind === 'resource';
+  const cushioned: BellWindowFn | undefined =
+    bellWindow && !resource
+      ? (roster, date) => {
+          const bell = bellWindow(roster, date);
+          return (
+            bell && { ...bell, closeAt: bell.closeAt + BELL_CLOSE_CUSHION_MS }
+          );
+        }
+      : bellWindow;
+  const studentWindows: NonNullable<ResolvedAvailability['studentWindows']> =
+    {};
+  const dueAtByRosterId: Record<string, number> = {};
+  const rows: Record<string, PeriodPlanRow> = {};
+  for (const student of students) {
+    const roster = rosters.find((r) => r.id === student.rosterId) ?? null;
+    if (!roster) continue;
+    const spec = specForStudent(availability, student.key);
+    const openAt = resolvePoint(spec.opens, 'opens', roster, bellWindow);
+    const closeAt = resolvePoint(spec.closes, 'closes', roster, cushioned);
+    const dueAt = resolvePoint(spec.closes, 'closes', roster, bellWindow);
+    if (openAt == null || closeAt == null) continue;
+    studentWindows[student.key] = { openAt, closeAt };
+    const row = rows[roster.id];
+    rows[roster.id] = {
+      source: 'custom',
+      openAt: Math.min(row?.openAt ?? openAt, openAt),
+      closeAt: Math.max(row?.closeAt ?? closeAt, closeAt),
+    };
+    if (dueAt != null && !resource)
+      dueAtByRosterId[roster.id] = Math.max(
+        dueAtByRosterId[roster.id] ?? dueAt,
+        dueAt
+      );
+  }
+  const windows = Object.values(studentWindows);
+  const dues = Object.values(dueAtByRosterId);
+  return {
+    openAt:
+      windows.length > 0
+        ? Math.min(...windows.map((w) => w.openAt))
+        : undefined,
+    closeAt:
+      windows.length > 0
+        ? Math.max(...windows.map((w) => w.closeAt))
+        : undefined,
+    dueAt: resource || dues.length === 0 ? undefined : Math.max(...dues),
+    ...(rosters.length > 1 && !resource ? { dueAtByRosterId } : {}),
+    periodPlan: { mode: 'assignment', rows, studentTimes: true },
+    studentWindows,
+  };
+}
+
+/** Each student's own window on their override, the same Opens and Closes Modifications sets; standing accommodations stay. */
+function withStudentWindows(
+  overridesByKey: AssignTargetingValue['overridesByKey'],
+  windows: ResolvedAvailability['studentWindows'],
+  students: readonly AvailabilityStudent[] | undefined
+): AssignTargetingValue['overridesByKey'] {
+  if (!windows) return overridesByKey;
+  const out = { ...overridesByKey };
+  for (const [key, window] of Object.entries(windows)) {
+    const standing = students?.find((s) => s.key === key)?.defaultOverride;
+    out[key] = { ...(out[key] ?? standing ?? {}), ...window };
+  }
+  return out;
+}
+
 /** The targeting value a host saves: windows, due date and period plan resolved, the section state dropped. */
 export function applyAvailability(
   value: AssignTargetingValue,
@@ -287,6 +419,7 @@ export function applyAvailability(
     bellWindow,
     workKind: workKindSetting,
     now = new Date(),
+    students,
   }: {
     /** False leaves the value untouched, e.g. a view-only link. */
     enabled: boolean;
@@ -296,6 +429,8 @@ export function applyAvailability(
     /** The host's work kind setting; absent saves no work kind. */
     workKind?: WorkKindSetting;
     now?: Date;
+    /** The picked students the When step offers a time each. */
+    students?: readonly AvailabilityStudent[];
   }
 ): {
   targeting: AssignTargetingValue;
@@ -310,11 +445,17 @@ export function applyAvailability(
     rosters,
     bellWindow,
     workKind,
-    now
+    now,
+    students
   );
   return {
     targeting: {
       ...rest,
+      overridesByKey: withStudentWindows(
+        rest.overridesByKey,
+        resolved.studentWindows,
+        students
+      ),
       ...(workKind ? { workKind } : {}),
       openAt: resolved.openAt,
       closeAt: resolved.closeAt,
@@ -515,6 +656,7 @@ export function applyWhen(
     bellWindow,
     workKind: workKindSetting,
     now = new Date(),
+    students,
   }: {
     mode: AssignWhenMode;
     /** The surface offers Manual; staff and edit flows that can't start a class pass false. */
@@ -523,6 +665,8 @@ export function applyWhen(
     bellWindow: BellWindowFn | undefined;
     workKind?: WorkKindSetting;
     now?: Date;
+    /** The picked students the When step offers a time each. */
+    students?: readonly AvailabilityStudent[];
   }
 ): {
   targeting: AssignTargetingValue;
@@ -561,5 +705,6 @@ export function applyWhen(
     bellWindow,
     workKind: workKindSetting,
     now,
+    students,
   });
 }

@@ -14,6 +14,7 @@
  * `submittedAt` + derive a `status` string.
  */
 
+import { formatScore } from '@/utils/formatScore';
 import { plainMathText, plainPromptText } from '@/utils/promptMath';
 import type {
   StaffResponseFields,
@@ -61,8 +62,7 @@ export const lastFirstName = (
  * fractional partial-credit values render with up to 2 decimals.
  */
 export function formatExportPoints(points: number): string {
-  if (Number.isInteger(points)) return String(points);
-  return (Math.round(points * 100) / 100).toString();
+  return formatScore(points);
 }
 
 /** Minimum response shape the export reads. */

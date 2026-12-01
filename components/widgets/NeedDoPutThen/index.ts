@@ -1,1 +1,1 @@
-export { NeedDoPutThenWidget } from './Widget';
+export { NeedDoPutThenWidget } from './NeedDoPutThenEntry';

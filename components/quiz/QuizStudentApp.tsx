@@ -248,6 +248,13 @@ import {
 } from '@/utils/quizMediaUpload';
 import { sanitizeQuizResponse } from '@/utils/security';
 import { RubricGuideExamples } from './RubricGuideExamples';
+import { RubricScaleTable } from './RubricScaleTable';
+import {
+  rubricConverts,
+  rubricMaxPoints,
+  sumRubricScorePoints,
+} from '@/utils/rubricPoints';
+import { formatScore } from '@/utils/formatScore';
 import type { WrittenResponseEditorHandle } from './WrittenResponseEditor';
 import { StimulusQuotePopover } from './StimulusQuotePopover';
 import { countWords } from '@/utils/wordCount';
@@ -1785,7 +1792,12 @@ const QuizJoinFlow: React.FC<{
               override={myOverride}
               drawIds={drawIds}
               fullscreenRequired={protections.fullscreen && !isViewOnly}
-              effectiveCloseAt={myEffectiveWindow.closeAt}
+              effectiveCloseAt={
+                // On a per-student run the student's own pass, moved or let in from the monitor, is their close.
+                (session.studentTimes === true && authedUid
+                  ? session.studentAccess?.[authedUid]
+                  : undefined) ?? myEffectiveWindow.closeAt
+              }
               readAloudRequested={
                 isStudentRole &&
                 (myOverride?.readAloud === true ||
@@ -7304,6 +7316,16 @@ export const CollapsibleRubric: React.FC<{
               </ul>
             </div>
           ))}
+          <RubricScaleTable
+            rubric={rubric}
+            light={light}
+            labels={{
+              title: t('quizStudent.rubric.scale'),
+              rubricScore: t('quizStudent.written.rubricScore'),
+              percent: t('quizStudent.rubric.percent'),
+              score: t('quizStudent.written.score'),
+            }}
+          />
         </div>
       )}
     </div>
@@ -7380,6 +7402,16 @@ const ScoredRubricDisplay: React.FC<{
           </div>
         );
       })}
+      <RubricScaleTable
+        rubric={rubric}
+        light={light}
+        labels={{
+          title: t('quizStudent.rubric.scale'),
+          rubricScore: t('quizStudent.written.rubricScore'),
+          percent: t('quizStudent.rubric.percent'),
+          score: t('quizStudent.written.score'),
+        }}
+      />
     </div>
   );
 };
@@ -7590,6 +7622,28 @@ export const WrittenAnswerReview: React.FC<{
                 light={light}
               />
             )}
+          {rubricSnapshot &&
+            grade.rubricScores &&
+            grade.rubricScores.length > 0 &&
+            rubricConverts(rubricSnapshot) && (
+              <div className="flex items-baseline justify-between gap-2">
+                <span
+                  className={`text-[10px] font-bold uppercase tracking-wider ${
+                    light ? 'text-slate-500' : 'text-slate-300'
+                  }`}
+                >
+                  {t('quizStudent.written.rubricScore')}
+                </span>
+                <span
+                  className={`font-mono text-sm font-bold ${
+                    light ? 'text-slate-700' : 'text-slate-200'
+                  }`}
+                >
+                  {formatScore(sumRubricScorePoints(grade.rubricScores))} /{' '}
+                  {rubricMaxPoints(rubricSnapshot)}
+                </span>
+              </div>
+            )}
           <div
             className={`flex items-baseline justify-between gap-2 pt-1 border-t ${
               light ? 'border-slate-200' : 'border-slate-700/60'
@@ -7607,7 +7661,7 @@ export const WrittenAnswerReview: React.FC<{
                 light ? 'text-slate-900' : 'text-slate-100'
               }`}
             >
-              {grade.pointsAwarded} / {maxPoints}
+              {formatScore(grade.pointsAwarded)} / {maxPoints}
             </span>
           </div>
         </>

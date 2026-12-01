@@ -17,7 +17,7 @@ import {
   updatePlcContentDoc,
 } from '@/utils/plcContentWrites';
 import type { PlcRubricEntry, Rubric } from '@/types';
-import { parseRubricCriteria } from '@/utils/rubricParse';
+import { parseRubricCriteria, parseRubricScoring } from '@/utils/rubricParse';
 import {
   isLivePlcLibraryEntry,
   usePlcLibraryEntries,
@@ -87,6 +87,7 @@ export function parsePlcRubricEntry(
   };
   if (typeof data.description === 'string')
     entry.description = data.description;
+  Object.assign(entry, parseRubricScoring(data));
   if (typeof data.deletedAt === 'number') {
     entry.deletedAt = data.deletedAt;
   } else if (data.deletedAt === null) {
@@ -105,6 +106,8 @@ export function toPortableRubric(entry: PlcRubricEntry): Rubric {
     updatedAt: entry.updatedAt,
   };
   if (entry.description !== undefined) rubric.description = entry.description;
+  if (entry.totalPoints !== undefined) rubric.totalPoints = entry.totalPoints;
+  if (entry.scale !== undefined) rubric.scale = entry.scale;
   return rubric;
 }
 
@@ -164,6 +167,8 @@ export async function writePlcRubricEntry(
       title: rubric.title,
       criteria: rubric.criteria,
       description: rubric.description ?? PLC_DELETE_FIELD,
+      totalPoints: rubric.totalPoints ?? PLC_DELETE_FIELD,
+      scale: rubric.scale ?? PLC_DELETE_FIELD,
       updatedAt: now,
       deletedAt: PLC_DELETE_FIELD,
     });
@@ -183,6 +188,10 @@ export async function writePlcRubricEntry(
     ...(rubric.description !== undefined
       ? { description: rubric.description }
       : {}),
+    ...(rubric.totalPoints !== undefined
+      ? { totalPoints: rubric.totalPoints }
+      : {}),
+    ...(rubric.scale !== undefined ? { scale: rubric.scale } : {}),
   };
   await setPlcContentDoc(plcId, RUBRICS_SUBCOLLECTION, rubric.id, entry);
   return 'created';

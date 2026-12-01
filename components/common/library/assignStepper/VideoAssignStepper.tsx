@@ -40,6 +40,7 @@ import {
 import { initialClassesValue } from './VideoAssignStepper.helpers';
 import { ModificationsLink, ModificationsView } from './ModificationsView';
 import { AssignWhenStep } from './AssignWhenStep';
+import { useStudentsToTime } from './useStudentsToTime';
 import {
   defaultWhenValue,
   formatWhenValue,
@@ -138,6 +139,7 @@ export const VideoAssignStepper: React.FC<VideoAssignStepperProps> = ({
     : live
       ? { classIds: classesState.classIds.slice(0, 1), studentsByClass: {} }
       : classesState;
+  const timedStudents = useStudentsToTime(classes, rosters, staff || live);
   const pickedRosters = visibleRosters.filter((r) =>
     classes.classIds.includes(r.id)
   );
@@ -234,6 +236,7 @@ export const VideoAssignStepper: React.FC<VideoAssignStepperProps> = ({
         variant,
         rosterCount: pickedRosters.length,
         manualAvailable: !staff,
+        students: timedStudents,
         t,
       }),
       body: (
@@ -244,6 +247,7 @@ export const VideoAssignStepper: React.FC<VideoAssignStepperProps> = ({
           rosters={pickedRosters}
           periodAccess={periodAccess}
           manualAvailable={!staff}
+          students={timedStudents}
         />
       ),
     }),
@@ -273,7 +277,15 @@ export const VideoAssignStepper: React.FC<VideoAssignStepperProps> = ({
     );
 
   const backwards =
-    !live && whenBackwards(when, pickedRosters, periodAccess?.bellWindow);
+    !live &&
+    whenBackwards(
+      when,
+      pickedRosters,
+      periodAccess?.bellWindow,
+      undefined,
+      undefined,
+      timedStudents
+    );
   const submit = async () => {
     const manualStart = !live && !staff && when.mode === 'manual';
     const resolved = live
@@ -298,6 +310,7 @@ export const VideoAssignStepper: React.FC<VideoAssignStepperProps> = ({
               manualAvailable: true,
               rosters: pickedRosters,
               bellWindow: periodAccess?.bellWindow,
+              students: timedStudents,
             }
           ).targeting;
     if (!live && !staff) rememberWhen(when);

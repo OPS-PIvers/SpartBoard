@@ -13,7 +13,7 @@ import { useAuth } from '@/context/useAuth';
 import { useProjectGroupWork } from '@/hooks/useProjectGroupWork';
 import { useProjectUploads } from '@/hooks/useProjectUploads';
 import { useProjectGrades } from '@/hooks/useProjectGrades';
-import { rubricMaxPoints } from '@/utils/rubricPoints';
+import { rubricTotalPoints } from '@/utils/rubricPoints';
 import { ProjectOwnGroupSteps } from '@/components/student/project/ProjectOwnGroupSteps';
 import { ProjectGroupWork } from '@/components/student/project/ProjectGroupWork';
 import { ProjectRubricSheet } from '@/components/student/project/ProjectRubricSheet';
@@ -53,7 +53,7 @@ export const GroupViewModal: React.FC<GroupViewModalProps> = ({
 
   const steps = run.steps;
   const maxPoints = run.rubric
-    ? (run.rubricMaxPoints ?? rubricMaxPoints(run.rubric))
+    ? (run.rubricMaxPoints ?? rubricTotalPoints(run.rubric))
     : 0;
 
   const pickState = async (step: ProjectStep, next: ProjectStepState) => {

@@ -289,7 +289,7 @@ export function writingGradingMax(grading: unknown): number | null {
   const g = grading as {
     mode?: unknown;
     points?: unknown;
-    rubricSnapshot?: { criteria?: unknown };
+    rubricSnapshot?: { criteria?: unknown; totalPoints?: unknown };
   };
   if (g.mode === 'points')
     return typeof g.points === 'number' && Number.isFinite(g.points)
@@ -298,6 +298,10 @@ export function writingGradingMax(grading: unknown): number | null {
   if (g.mode !== 'rubric') return null;
   const criteria = g.rubricSnapshot?.criteria;
   if (!Array.isArray(criteria)) return null;
+  // The rubric's Total points, when the teacher set one.
+  const typed = g.rubricSnapshot?.totalPoints;
+  if (typeof typed === 'number' && Number.isInteger(typed) && typed >= 1)
+    return typed;
   let total = 0;
   for (const c of criteria) {
     const levels = (c as { levels?: unknown } | null)?.levels;

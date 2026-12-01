@@ -93,7 +93,7 @@ describe('QuizBanksTab drop-on-folder', () => {
     renderTab({ onError });
 
     fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Move to folder…' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Move to folder' }));
     fireEvent.click(screen.getByRole('button', { name: 'Unit 1' }));
 
     await waitFor(() =>

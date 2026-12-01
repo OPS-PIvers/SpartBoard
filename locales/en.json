@@ -1439,19 +1439,6 @@
       "none": "None",
       "switchDocument": "Switch to another PDF"
     },
-    "quiz": {
-      "management": "Quiz management",
-      "widgetLabel": "Widget label",
-      "widgetLabelPlaceholder": "Quiz",
-      "assignmentArchive": "View assignment archive",
-      "managerView": "Reset to manager view"
-    },
-    "review": {
-      "management": "Review management",
-      "widgetLabel": "Widget label",
-      "assignmentArchive": "View archive",
-      "managerView": "Reset to manager view"
-    },
     "arts-letters-agenda": {
       "version": "Version",
       "simple": "Simple",
@@ -1962,6 +1949,10 @@
       "dokAlignment": "DOK alignment"
     },
     "need-do-put-then": {
+      "materialsLink": "Materials",
+      "useMaterials": "Use the Materials widget",
+      "materialsFrom": "Materials come from {{title}}",
+      "editConnection": "Edit connection",
       "needItems": "What you need",
       "doItems": "What you do",
       "putItems": "Where it goes",
@@ -1982,7 +1973,19 @@
       "addItem": "Add item",
       "stepPlaceholder": "Step {{number}}",
       "removeLine": "Remove line",
-      "addLine": "Add line"
+      "addLine": "Add line",
+      "columns": "Columns",
+      "sectionTitleLabel": "{{column}} title",
+      "showTitle": "Show title",
+      "showTitleLabel": "Show the {{column}} title",
+      "sectionColor": "Color",
+      "sectionColorLabel": "{{column}} color",
+      "defaultColor": "Default",
+      "starterItems": "Starting items",
+      "starterItemsHint": "Board changes stay on this board. New widgets start with your starting items.",
+      "saveStarterItems": "Save as starting items",
+      "starterItemsSaved": "Saved",
+      "useStarterItems": "Use starting items"
     },
     "stations": {
       "stations": "Stations",
@@ -2094,6 +2097,12 @@
       "showSeconds": "Show Seconds",
       "showTime": "Show Time",
       "showDate": "Show Date",
+      "clockFace": "Clock Face",
+      "faces": {
+        "digital": "Digital",
+        "analog": "Analog",
+        "both": "Both"
+      },
       "clockStyle": "Display Style",
       "styles": {
         "modern": "Default",
@@ -3677,6 +3686,8 @@
     },
     "rubric": {
       "fallbackTitle": "Scoring rubric",
+      "scale": "Scale",
+      "percent": "Percent",
       "points_one": "{{count}} pt",
       "points_other": "{{count}} pts",
       "label": "Rubric",
@@ -3686,6 +3697,7 @@
     "written": {
       "teacherComment": "Teacher Comment",
       "score": "Score",
+      "rubricScore": "Rubric score",
       "notGraded": "Not yet graded",
       "notGradedByTeacher": "Not yet graded by your teacher."
     },

@@ -29,6 +29,7 @@ import {
   ModificationsView,
 } from '@/components/common/library/assignStepper/ModificationsView';
 import { AssignWhenStep } from '@/components/common/library/assignStepper/AssignWhenStep';
+import { useStudentsToTime } from '@/components/common/library/assignStepper/useStudentsToTime';
 import {
   useAssignAudience,
   withAudienceSwitch,
@@ -120,7 +121,15 @@ export const GuidedLearningAssignStepper: React.FC<{
   const ctx = { kind };
   const whenVariant = kind === 'resource' ? 'available' : 'when';
 
-  const backwards = whenBackwards(when, picked, bellWindow, kind);
+  const timedStudents = useStudentsToTime(classes, visibleRosters, staff);
+  const backwards = whenBackwards(
+    when,
+    picked,
+    bellWindow,
+    kind,
+    undefined,
+    timedStudents
+  );
   const handleAssign = async () => {
     const { targeting: resolved } = applyWhen(
       { ...targeting, availability: when.availability },
@@ -130,6 +139,7 @@ export const GuidedLearningAssignStepper: React.FC<{
         rosters: picked,
         bellWindow,
         workKind: { default: kind, locked: true },
+        students: timedStudents,
       }
     );
     if (!staff && kind === 'work') rememberWhen(when);
@@ -183,6 +193,7 @@ export const GuidedLearningAssignStepper: React.FC<{
         variant: whenVariant,
         rosterCount: picked.length,
         manualAvailable: !staff,
+        students: timedStudents,
         t,
       }),
       body: (
@@ -193,6 +204,7 @@ export const GuidedLearningAssignStepper: React.FC<{
           rosters={picked}
           periodAccess={periodAccess}
           manualAvailable={!staff}
+          students={timedStudents}
         />
       ),
     };

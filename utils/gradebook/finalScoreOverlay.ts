@@ -1,3 +1,4 @@
+import { roundScore } from '@/utils/formatScore';
 import {
   DEFAULT_ATTEMPT_POLICY,
   resolveFinalScore,
@@ -145,7 +146,7 @@ export function applyFinalScoresToEntries<E extends GradeEntry>(
     if (policyPct !== null) {
       const pointsEarned = Math.max(
         0,
-        Math.min(maxPoints, Math.round((policyPct / 100) * maxPoints))
+        Math.min(maxPoints, roundScore((policyPct / 100) * maxPoints))
       );
       out.push({ ...entry, pointsEarned });
       changed = true;
@@ -154,7 +155,7 @@ export function applyFinalScoresToEntries<E extends GradeEntry>(
     if (final.source === 'override' && final.pct !== null) {
       const pointsEarned = Math.max(
         0,
-        Math.min(maxPoints, Math.round((final.pct / 100) * maxPoints))
+        Math.min(maxPoints, roundScore((final.pct / 100) * maxPoints))
       );
       out.push({ ...entry, pointsEarned });
       changed = true;
