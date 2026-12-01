@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { Profiler } from 'react';
+import React, { Profiler } from 'react';
 import type { ProfilerOnRenderCallback } from 'react';
 import { render, screen, act, cleanup } from '@testing-library/react';
 import { useGlobalStyle } from '@/context/dashboardCanvasStore';
+import { AuthContext } from '@/context/AuthContextValue';
 import { WidgetData, ClockConfig, DEFAULT_GLOBAL_STYLE } from '@/types';
 import {
   ClockWidget,
@@ -458,5 +459,195 @@ describe('ClockWidget', () => {
     );
 
     expect(screen.getByTestId('clock-date').style.color).toBe('rgb(0, 0, 255)');
+  });
+});
+
+describe('ClockWidget face', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2023-01-01T14:30:45'));
+    vi.mocked(useGlobalStyle).mockReturnValue(DEFAULT_GLOBAL_STYLE);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    cleanup();
+  });
+
+  const faceWidget = (config: Partial<ClockConfig>): WidgetData =>
+    ({
+      id: 'clock-1',
+      type: 'clock',
+      x: 0,
+      y: 0,
+      w: 200,
+      h: 100,
+      z: 1,
+      config: {
+        format24: true,
+        showSeconds: true,
+        themeColor: '#1e293b',
+        fontFamily: 'global',
+        clockStyle: 'modern',
+        ...config,
+      },
+    }) as WidgetData;
+
+  const renderFace = (config: Partial<ClockConfig>, flagOn = true) =>
+    render(
+      <AuthContext.Provider
+        value={
+          {
+            canAccessFeature: (id: string) =>
+              flagOn && id === 'clock-analog-face',
+          } as unknown as React.ContextType<typeof AuthContext>
+        }
+      >
+        <ClockWidget widget={faceWidget(config)} />
+      </AuthContext.Provider>
+    );
+
+  it('shows only the dial for the analog face', () => {
+    renderFace({ clockFace: 'analog' });
+
+    expect(screen.getByTestId('clock-dial')).toBeInTheDocument();
+    expect(screen.queryByTestId('clock-time-container')).toBeNull();
+    expect(screen.getByRole('img')).toHaveAttribute('aria-label');
+  });
+
+  it('shows the dial and the digital time for the both face', () => {
+    renderFace({ clockFace: 'both' });
+
+    expect(screen.getByTestId('clock-dial')).toBeInTheDocument();
+    expect(screen.getByTestId('clock-time-container')).toBeInTheDocument();
+    expect(screen.getByTestId('clock-dial')).toHaveAttribute(
+      'aria-hidden',
+      'true'
+    );
+  });
+
+  it('points the hands at the time', () => {
+    renderFace({ clockFace: 'analog' });
+
+    expect(
+      screen.getByTestId('clock-hand-hour').getAttribute('transform')
+    ).toBe('rotate(75)');
+    expect(
+      screen.getByTestId('clock-hand-minute').getAttribute('transform')
+    ).toBe('rotate(184.5)');
+    expect(
+      screen.getByTestId('clock-hand-second').getAttribute('transform')
+    ).toBe('rotate(270)');
+  });
+
+  it('ticks the second hand once a second', () => {
+    renderFace({ clockFace: 'analog' });
+
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+
+    expect(
+      screen.getByTestId('clock-hand-second').getAttribute('transform')
+    ).toBe('rotate(276)');
+  });
+
+  it('hides the second hand when seconds are off', () => {
+    renderFace({ clockFace: 'analog', showSeconds: false });
+
+    expect(screen.queryByTestId('clock-hand-second')).toBeNull();
+  });
+
+  it('shows the date under the analog dial and hides it when off', () => {
+    const { unmount } = renderFace({ clockFace: 'analog' });
+    expect(screen.getByTestId('clock-date')).toBeInTheDocument();
+    unmount();
+
+    renderFace({ clockFace: 'analog', showDate: false });
+    expect(screen.queryByTestId('clock-date')).toBeNull();
+  });
+
+  it('ignores Show time in the analog face', () => {
+    renderFace({ clockFace: 'analog', showTime: false });
+
+    expect(screen.getByTestId('clock-dial')).toBeInTheDocument();
+    expect(screen.getByTestId('clock-date')).toBeInTheDocument();
+  });
+
+  it('keeps the date with the dial when Show time is off in the both face', () => {
+    renderFace({ clockFace: 'both', showTime: false });
+
+    expect(screen.getByTestId('clock-dial')).toBeInTheDocument();
+    expect(screen.queryByTestId('clock-time-container')).toBeNull();
+    expect(screen.getByTestId('clock-date')).toBeInTheDocument();
+  });
+
+  it('stays digital without the feature flag', () => {
+    renderFace({ clockFace: 'analog' }, false);
+
+    expect(screen.queryByTestId('clock-dial')).toBeNull();
+    expect(screen.getByTestId('clock-time-container')).toBeInTheDocument();
+  });
+
+  it('stays digital with no auth context at all', () => {
+    render(<ClockWidget widget={faceWidget({ clockFace: 'both' })} />);
+
+    expect(screen.queryByTestId('clock-dial')).toBeNull();
+  });
+});
+
+describe('ClockWidget second hand with Show time off', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2023-01-01T14:30:45'));
+    vi.mocked(useGlobalStyle).mockReturnValue(DEFAULT_GLOBAL_STYLE);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    cleanup();
+  });
+
+  it('keeps ticking every second in the both face', () => {
+    render(
+      <AuthContext.Provider
+        value={
+          {
+            canAccessFeature: () => true,
+          } as unknown as React.ContextType<typeof AuthContext>
+        }
+      >
+        <ClockWidget
+          widget={
+            {
+              id: 'clock-1',
+              type: 'clock',
+              x: 0,
+              y: 0,
+              w: 200,
+              h: 100,
+              z: 1,
+              config: {
+                format24: true,
+                showSeconds: true,
+                showTime: false,
+                clockFace: 'both',
+                themeColor: '#1e293b',
+              },
+            } as WidgetData
+          }
+        />
+      </AuthContext.Provider>
+    );
+
+    expect(
+      screen.getByTestId('clock-hand-second').getAttribute('transform')
+    ).toBe('rotate(270)');
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(
+      screen.getByTestId('clock-hand-second').getAttribute('transform')
+    ).toBe('rotate(276)');
   });
 });

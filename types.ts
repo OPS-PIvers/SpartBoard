@@ -2048,7 +2048,11 @@ export interface UrlWidgetConfig {
   }[];
 }
 
+export type ClockFace = 'digital' | 'analog' | 'both';
+
 export interface ClockConfig {
+  /** Absent means digital; only honored while the clock-analog-face flag is on. */
+  clockFace?: ClockFace;
   format24: boolean;
   showSeconds: boolean;
   showTime?: boolean;
@@ -12135,6 +12139,8 @@ export type GlobalFeature =
   | 'tab-away-timer'
   /** Video Activity honors each student's tab-warning and away-limit accommodations. */
   | 'va-student-tab-rules'
+  /** Clock widget analog and combined faces. */
+  | 'clock-analog-face'
   /** Students add selected passage or PDF text to a written answer as a tracked quote. */
   | 'quiz-stimulus-quotes'
   /** Students cross out multiple-choice options while they work; display only, never graded. */

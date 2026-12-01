@@ -52,6 +52,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'claude-connector-guided-learning',
   'claude-picture-uploads',
   'claude-preview-cards',
+  'clock-analog-face',
   'course-agenda',
   'dashboard-import',
   'dashboard-layout',

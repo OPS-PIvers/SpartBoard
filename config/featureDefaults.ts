@@ -2,6 +2,7 @@
 import type React from 'react';
 import {
   CircleDot,
+  Clock,
   ClipboardList,
   Copy,
   MonitorPlay,
@@ -642,6 +643,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
       "Video Activity follows each student's tab-switch accommodations.",
     stage: 'preview',
     afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  // Analog and combined clock faces. Admin-only until Paul has tested it in prod.
+  'clock-analog-face': {
+    label: 'Analog clock face',
+    icon: Clock,
+    description: 'The Clock widget can show a dial with hands.',
+    stage: 'preview',
+    afterLaunch: 'keep',
+    widget: 'clock',
     defaultAccessLevel: 'admin',
     defaultEnabled: true,
     missingDocPublic: false,
