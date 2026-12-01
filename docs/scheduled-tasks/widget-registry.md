@@ -125,6 +125,8 @@ _2026-09-26 action: Item selection ran across today's reading list (the three da
 
 ## Open
 
+_2026-12-01 action: Tuesday daily run. Nothing In Progress in any journal. No Open items in widget-registry or typescript-eslint; css-scaling's two LOW items are portaled popover menus where scaling is a design call (unchanged). Rebase onto `dev-paul` conflicts (unrelated histories, aborted); tree already synced via merge. No code change._
+
 _2026-12-01: Daily audit (Tuesday), after merging `origin/dev-paul` @ `9c0d77e65` (rebase impossible: unrelated histories, so merged and took dev-paul's tree). `WidgetType` 72 members. `WIDGET_COMPONENTS` 71/72 (`sticker`, documented); `WIDGET_SETTINGS_SCHEMAS` 69/72 (`blooms-detail`/`onboarding`/`sticker`, documented); legacy `WIDGET_SETTINGS_COMPONENTS`/`WIDGET_APPEARANCE_COMPONENTS` empty by design (each now carries a one-line comment); `WIDGET_SCALING_CONFIG`, `WIDGET_DEFAULTS`, `WIDGET_GRADE_LEVELS` 72/72, 0 orphans; `config/tools.ts` gaps are exactly the 7 documented exclusions, `magic`/`record`/`remote` internal-tool entries documented. 69 `lazyNamed()` calls verified against target exports, 0 mismatches (PollWidget re-exported via `export * from './Widget'`). `WIDGET_APPEARANCE_COMPONENTS` LOW (missing JSDoc) resolved by the dev-paul comment. 0 new issues._
 
 _2026-11-28 action: Saturday daily run. Nothing In Progress in any journal; no weekly journal for Saturday. No Open items in widget-registry or typescript-eslint; css-scaling's two LOW items are portaled popover menus where scaling is a design call (unchanged). Rebase and merge of `dev-paul` both conflict across dozens of files (unrelated histories, aborted). No code change._
