@@ -65,10 +65,9 @@ const PERIOD_ACCESS: AssignPeriodAccessContext = {
     const bell = roster.bellPeriod && BELLS[roster.bellPeriod.periodId];
     if (!bell) return null;
     const day = getLocalIsoDate(date);
-    return {
-      openAt: combineDateAndTime(day, bell[0]),
-      closeAt: combineDateAndTime(day, bell[1]),
-    };
+    const openAt = combineDateAndTime(day, bell[0]);
+    const closeAt = combineDateAndTime(day, bell[1]);
+    return openAt != null && closeAt != null ? { openAt, closeAt } : null;
   },
   onTagRoster: () => undefined,
 };

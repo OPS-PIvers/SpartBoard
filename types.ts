@@ -5787,6 +5787,8 @@ export interface PeriodAccessSessionFields {
   reopenedFor?: string[];
   /** Every class closed while students still had passes; the run ends when the last one runs out. */
   passHold?: PassHold | null;
+  /** Assigned with "Different time for each student": each student's own Opens and Closes become their pass. */
+  studentTimes?: boolean;
 }
 
 /** Students whose Let in or Schedule pass kept a fully closed run live, and when the last pass ends. */

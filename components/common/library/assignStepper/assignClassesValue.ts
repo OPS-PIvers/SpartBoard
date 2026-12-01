@@ -110,11 +110,15 @@ export function studentsToTime(
       const key = studentTargetRefKey(ref);
       if (!keys.has(key) || seen.has(key)) continue;
       seen.add(key);
+      const standing = roster.defaultOverridesByStudentId?.[student.id];
       rows.push({
         student: {
           key,
           rosterId: roster.id,
           name: lastFirstOrUnnamed(student),
+          ...(standing && Object.keys(standing).length > 0
+            ? { defaultOverride: standing }
+            : {}),
         },
         name: student,
       });

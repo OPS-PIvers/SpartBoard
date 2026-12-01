@@ -8,6 +8,7 @@ import {
   type PeriodRoster,
 } from '@/utils/periodPlan';
 import type { AssignTargetingValue } from '@/utils/studentTargetRef';
+import type { StudentOverride } from '@/types';
 import type { WorkKind } from '@/utils/gradebook/gradebookCore';
 
 /** 'bell' follows the class period's bell; otherwise a local 'HH:MM'. */
@@ -47,6 +48,8 @@ export interface AvailabilityStudent {
   rosterId: string;
   /** "Last, First". */
   name: string;
+  /** The roster's standing accommodations, kept under the student's own times. */
+  defaultOverride?: StudentOverride;
 }
 
 /** True when the value holds a time per student and the host offers students to time. */
@@ -204,16 +207,23 @@ export function availabilityBackwards(
 ): boolean {
   const availability = value.availability;
   if (!availability) return false;
-  if (timesEachStudent(availability, students))
+  const resource = value.workKind === 'resource';
+  if (!resource && timesEachStudent(availability, students))
     return (students ?? []).some((s) => {
       const roster = rosters.find((r) => r.id === s.rosterId);
-      return closesBeforeOpens(
-        specForStudent(availability, s.key),
-        roster ? [roster] : [],
-        bellWindow
+      const spec = specForStudent(availability, s.key);
+      // A student with no time that resolves would never get in, so Assign waits.
+      if (!roster) return true;
+      const open = resolvePoint(spec.opens, 'opens', roster, bellWindow);
+      const close = resolvePoint(spec.closes, 'closes', roster, bellWindow);
+      return (
+        open == null ||
+        close == null ||
+        !Number.isFinite(open) ||
+        !Number.isFinite(close) ||
+        close <= open
       );
     });
-  const resource = value.workKind === 'resource';
   if (resource && availability.noEnd) return false;
   const perClass = rosters.length > 1 && !!availability.byRoster;
   const opensNow = resource
@@ -255,7 +265,7 @@ export function resolveAvailability(
   now: Date = new Date(),
   students?: readonly AvailabilityStudent[]
 ): ResolvedAvailability {
-  if (timesEachStudent(availability, students))
+  if (workKind !== 'resource' && timesEachStudent(availability, students))
     return resolveStudentTimes(
       availability,
       rosters,
@@ -385,15 +395,18 @@ function resolveStudentTimes(
   };
 }
 
-/** Each student's own window on their override, the same Opens and Closes Modifications sets. */
+/** Each student's own window on their override, the same Opens and Closes Modifications sets; standing accommodations stay. */
 function withStudentWindows(
   overridesByKey: AssignTargetingValue['overridesByKey'],
-  windows: ResolvedAvailability['studentWindows']
+  windows: ResolvedAvailability['studentWindows'],
+  students: readonly AvailabilityStudent[] | undefined
 ): AssignTargetingValue['overridesByKey'] {
   if (!windows) return overridesByKey;
   const out = { ...overridesByKey };
-  for (const [key, window] of Object.entries(windows))
-    out[key] = { ...(out[key] ?? {}), ...window };
+  for (const [key, window] of Object.entries(windows)) {
+    const standing = students?.find((s) => s.key === key)?.defaultOverride;
+    out[key] = { ...(out[key] ?? standing ?? {}), ...window };
+  }
   return out;
 }
 
@@ -440,7 +453,8 @@ export function applyAvailability(
       ...rest,
       overridesByKey: withStudentWindows(
         rest.overridesByKey,
-        resolved.studentWindows
+        resolved.studentWindows,
+        students
       ),
       ...(workKind ? { workKind } : {}),
       openAt: resolved.openAt,

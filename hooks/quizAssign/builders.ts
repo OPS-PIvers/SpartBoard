@@ -288,6 +288,7 @@ export function buildAssignCreateOptions({
   skipPlcTemplateWrite,
   syncedFrom,
   gameDurationMs,
+  studentTimes,
 }: {
   /** Omitted for an assign outside a widget; the session then reads as a Quiz. */
   widgetKind?: QuizWidgetKind;
@@ -324,6 +325,8 @@ export function buildAssignCreateOptions({
   skipPlcTemplateWrite?: boolean;
   syncedFrom?: CreateAssignmentOptions['syncedFrom'];
   gameDurationMs?: number;
+  /** "Different time for each student": the session is marked so each student's own times become passes. */
+  studentTimes?: boolean;
 }): CreateAssignmentOptions {
   return {
     ...(widgetKind ? { widgetKind } : {}),
@@ -379,6 +382,7 @@ export function buildAssignCreateOptions({
       : {}),
     ...(translationIndex ? { translationIndex } : {}),
     lenientTranslatedFib: true,
+    ...(studentTimes && sessionPeriodAccess ? { studentTimes: true } : {}),
   };
 }
 

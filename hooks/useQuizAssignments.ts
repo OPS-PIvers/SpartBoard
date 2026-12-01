@@ -500,6 +500,7 @@ export const useQuizAssignments = (
         paperBatchId,
         paperWritten,
         manualLate,
+        studentTimes,
       } = options ?? {};
       if (!userId) throw new Error('Not authenticated');
       const perPeriod =
@@ -520,6 +521,8 @@ export const useQuizAssignments = (
             manualLate === true
           ? { dueLocks: false }
           : {};
+      const studentTimesField =
+        perPeriod && studentTimes ? { studentTimes: true as const } : {};
       const hasBankSlots = !!bankSlots && bankSlots.length > 0;
       // Review games draw per student too (plan D17).
       if (
@@ -626,6 +629,7 @@ export const useQuizAssignments = (
         ...(openAt != null && !perPeriod ? { openAt } : {}),
         ...(closeAt != null && !perPeriod ? { closeAt } : {}),
         ...dueLockField,
+        ...studentTimesField,
         ...(settings.resolvedDriveFileId
           ? { resolvedDriveFileId: settings.resolvedDriveFileId }
           : {}),
@@ -844,6 +848,7 @@ export const useQuizAssignments = (
         ...(openAt != null && !perPeriod ? { openAt } : {}),
         ...(closeAt != null && !perPeriod ? { closeAt } : {}),
         ...dueLockField,
+        ...studentTimesField,
         ...(workKind ? { workKind } : {}),
         ...(paperWritten && !paperBatchId
           ? { paperWrittenQuestionIds: paperWritten.questionIds }

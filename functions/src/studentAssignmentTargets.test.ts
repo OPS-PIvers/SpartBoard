@@ -3437,26 +3437,25 @@ describe('loadClassLinkMembership', () => {
 describe('handleSetAssignmentTargets — own Opens and Closes on a class-gated quiz', () => {
   const sessionPath = `quiz_sessions/${ASSIGNMENT_ID}`;
   const uidA = () => computeStudentUid(SOURCED_A, HMAC);
-  const runPasses = (input: SetAssignmentTargetsInput, studentPasses = true) =>
+  const runPasses = (input: SetAssignmentTargetsInput) =>
     handleSetAssignmentTargets(
       makeDb(state) as never,
       TEACHER_UID,
       HMAC,
       input,
       () => Promise.resolve(ctx()),
-      [],
-      undefined,
-      studentPasses
+      []
     );
   const windowed = baseInput({
     overridesBySourcedId: {
       [`classlink:${SOURCED_A}`]: { openAt: 4e12, closeAt: 5e12 },
     },
   });
-  const gate = () =>
+  const gate = (studentTimes = true) =>
     state.docs.set(sessionPath, {
       teacherUid: TEACHER_UID,
       status: 'active',
+      ...(studentTimes ? { studentTimes: true } : {}),
       periodAccess: { [CLASS_A]: { state: 'closed', closedAt: 1 } },
       studentAccess: { other: 5_000 },
       studentAccessFrom: { other: 1_000 },
@@ -3495,9 +3494,24 @@ describe('handleSetAssignmentTargets — own Opens and Closes on a class-gated q
     expect((session.passHold as { students: object }).students).toEqual({});
   });
 
-  it('writes no pass without the flag or the class rows', async () => {
+  it('rewrites a pass a failed call left missing', async () => {
     gate();
-    await runPasses(windowed, false);
+    await runPasses(windowed);
+    const session = state.docs.get(sessionPath) as Record<string, unknown>;
+    state.docs.set(sessionPath, {
+      ...session,
+      studentAccess: { other: 5_000 },
+      studentAccessFrom: { other: 1_000 },
+    });
+    await runPasses(windowed);
+    expect(
+      (state.docs.get(sessionPath) as Record<string, unknown>).studentAccess
+    ).toEqual({ other: 5_000, [uidA()]: 5e12 });
+  });
+
+  it('writes no pass without the student-times mark or the class rows', async () => {
+    gate(false);
+    await runPasses(windowed);
     expect(
       (state.docs.get(sessionPath) as Record<string, unknown>).passHold
     ).toBeUndefined();

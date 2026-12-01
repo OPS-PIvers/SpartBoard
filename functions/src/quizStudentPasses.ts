@@ -60,16 +60,20 @@ export function quizPassChanges({
   for (const [uid, after] of next) {
     const was = overridePass(prior.get(uid));
     const want = overridePass(after);
-    if (samePass(was, want)) continue;
+    const current =
+      typeof access[uid] === 'number' && typeof accessFrom[uid] === 'number'
+        ? { from: accessFrom[uid], until: access[uid] }
+        : null;
+    // An unchanged time is rewritten only when its pass is missing, so a retry recovers and a Let in stays.
+    if (samePass(was, want)) {
+      if (want && typeof access[uid] !== 'number') passes.set(uid, want);
+      continue;
+    }
     if (want) {
       passes.set(uid, want);
       continue;
     }
     // Only the pass this window wrote goes; a Let in or Schedule for later stays.
-    const current =
-      typeof access[uid] === 'number' && typeof accessFrom[uid] === 'number'
-        ? { from: accessFrom[uid], until: access[uid] }
-        : null;
     if (was && samePass(was, current)) passes.set(uid, null);
   }
   if (passes.size === 0) return { passes, hold: undefined };

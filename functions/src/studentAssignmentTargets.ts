@@ -838,6 +838,8 @@ async function writeQuizStudentPasses(
     if (typeof pa !== 'object' || pa === null || Object.keys(pa).length === 0)
       return;
     if (session.get('status') === 'ended') return;
+    // Only a run assigned with "Different time for each student" turns own times into passes.
+    if (session.get('studentTimes') !== true) return;
     const record = (field: string): Record<string, unknown> => {
       const raw: unknown = session.get(field);
       return typeof raw === 'object' && raw !== null
@@ -895,9 +897,7 @@ export async function handleSetAssignmentTargets(
   onReadAloudGained?: (
     sessionId: string,
     translationLocales: string[]
-  ) => Promise<void>,
-  /** `student-times-assign`: a class-gated quiz lets each student in on their own Opens and Closes. */
-  studentPasses = false
+  ) => Promise<void>
 ): Promise<SetAssignmentTargetsResult> {
   const assignmentRef = db
     .collection('users')
@@ -1453,7 +1453,7 @@ export async function handleSetAssignmentTargets(
     return refs;
   });
 
-  if (studentPasses && input.kind === 'quiz') {
+  if (input.kind === 'quiz') {
     const next = new Map<string, StudentOverride | null>();
     for (const [uid, value] of overrideChangesByUid)
       if (!conflicts.has(uid))
