@@ -592,22 +592,28 @@ describe('runOrgAdminAction', () => {
       }
     });
 
-    it('keeps the removed account uid on its tombstone', async () => {
-      const s = seed();
-      s['organizations/o/members/m1@x.edu'] = {
-        ...s['organizations/o/members/m1@x.edu'],
-        uid: 'uid-m1',
-      };
-      const { db, store } = makeStubFirestore(s);
-      await run(db, caller('da@x.edu'), {
-        action: 'removeMembers',
-        orgId: 'o',
-        ids: ['m1@x.edu'],
-      });
-      expect(store.has('organizations/o/members/m1@x.edu')).toBe(false);
-      expect(
-        store.get('organizations/o/removedMembers/m1@x.edu')
-      ).toMatchObject({ uid: 'uid-m1' });
+    it('keeps a deactivated account uid on its removal tombstone only', async () => {
+      for (const [status, uid] of [
+        ['inactive', 'uid-m1'],
+        ['active', undefined],
+      ]) {
+        const s = seed();
+        s['organizations/o/members/m1@x.edu'] = {
+          ...s['organizations/o/members/m1@x.edu'],
+          uid: 'uid-m1',
+          status,
+        };
+        const { db, store } = makeStubFirestore(s);
+        await run(db, caller('da@x.edu'), {
+          action: 'removeMembers',
+          orgId: 'o',
+          ids: ['m1@x.edu'],
+        });
+        expect(store.has('organizations/o/members/m1@x.edu')).toBe(false);
+        expect(store.get('organizations/o/removedMembers/m1@x.edu')?.uid).toBe(
+          uid
+        );
+      }
     });
 
     it('refuses single-doc and role writes from a caller revoked mid-call', async () => {

@@ -1,7 +1,11 @@
 // Org admin writes (organization, buildings, domains, roles, members) run here so firestore.rules no longer validates them.
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
-import { OPERATOR_ORG_ID, isStrictSuperAdminData } from './authz';
+import {
+  OPERATOR_ORG_ID,
+  isRevokedMemberStatus,
+  isStrictSuperAdminData,
+} from './authz';
 import { assertViewAsAllowed, readViewAsClaim } from './viewAsGuard';
 
 if (!admin.apps.length) {
@@ -752,10 +756,14 @@ export async function runOrgAdminAction(
             action.action === 'removeMembers'
               ? await Promise.all(
                   part.map(async (id) => {
-                    const uid: unknown = (
-                      await tx.get(db.doc(`${base}/members/${id}`))
-                    ).get('uid');
-                    return typeof uid === 'string' && uid ? uid : null;
+                    const snap = await tx.get(db.doc(`${base}/members/${id}`));
+                    const uid: unknown = snap.get('uid');
+                    // Only a deactivated member's removal keeps the uid lockout.
+                    return isRevokedMemberStatus(snap.get('status')) &&
+                      typeof uid === 'string' &&
+                      uid
+                      ? uid
+                      : null;
                   })
                 )
               : [];

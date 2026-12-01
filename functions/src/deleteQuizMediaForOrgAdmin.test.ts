@@ -80,6 +80,7 @@ import {
   MAX_RESPONSES_SCANNED,
   MAX_KEPT_PAGE_SCANS_CHECKED,
   MAX_SCAN_READS_PER_CALL,
+  MAX_UNPROVEN_SCANS_PER_RESPONSE,
   provenKeptPageIds,
   parseDeleteRequest,
   parseListRequest,
@@ -1967,7 +1968,10 @@ describe('provenKeptPageIds read bounds', () => {
   it('reads a bounded number of scan records for thousands of forged rows', async () => {
     const { db, reads } = countingDb();
     const proof = await provenKeptPageIds(db, input, forged(5000), new Map());
-    expect(reads.count).toBeLessThanOrEqual(MAX_KEPT_PAGE_SCANS_CHECKED);
+    expect(reads.count).toBeLessThanOrEqual(MAX_UNPROVEN_SCANS_PER_RESPONSE);
+    expect(MAX_UNPROVEN_SCANS_PER_RESPONSE).toBeLessThan(
+      MAX_KEPT_PAGE_SCANS_CHECKED
+    );
     expect(proof.proven.size).toBe(0);
   });
 
@@ -1975,7 +1979,7 @@ describe('provenKeptPageIds read bounds', () => {
     const { db, reads } = countingDb();
     const cache = new Map<string, Promise<unknown>>();
     const responses =
-      Math.ceil(MAX_SCAN_READS_PER_CALL / MAX_KEPT_PAGE_SCANS_CHECKED) + 5;
+      Math.ceil(MAX_SCAN_READS_PER_CALL / MAX_UNPROVEN_SCANS_PER_RESPONSE) + 5;
     for (let r = 0; r < responses; r++) {
       await provenKeptPageIds(db, input, forged(50, r * 50), cache);
     }

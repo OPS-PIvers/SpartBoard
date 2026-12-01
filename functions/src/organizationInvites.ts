@@ -1035,6 +1035,7 @@ async function writeInvitation(
   if (status !== 'created') {
     return { email: invite.email, token: '', claimUrl: '', status };
   }
+  await clearUidTombstones(db, orgId, invite.email);
 
   return {
     email: invite.email,
@@ -1042,6 +1043,28 @@ async function writeInvitation(
     claimUrl: buildClaimUrl(token, orgId),
     status: 'created',
   };
+}
+
+/** An admin's invite also lifts removal tombstones held by that address's sign-in account under an older address. */
+async function clearUidTombstones(
+  db: admin.firestore.Firestore,
+  orgId: string,
+  email: string
+): Promise<void> {
+  try {
+    const user = await admin.auth().getUserByEmail(email);
+    const held = await db
+      .collection(`organizations/${orgId}/removedMembers`)
+      .where('uid', '==', user.uid)
+      .get();
+    await Promise.all(held.docs.map((d) => d.ref.delete()));
+  } catch (err) {
+    if ((err as { code?: unknown }).code === 'auth/user-not-found') return;
+    console.warn(
+      '[organizationInvites] removal tombstone cleanup failed',
+      safeErr(err)
+    );
+  }
 }
 
 // ---------------------------------------------------------------------------
