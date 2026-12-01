@@ -4,6 +4,7 @@ import {
   collection,
   doc,
   getDocs,
+  runTransaction,
   serverTimestamp,
   setDoc,
 } from 'firebase/firestore';
@@ -138,6 +139,25 @@ export const defaultDailyLimit = (featureId: GlobalFeature): number => {
   if (featureId === SPEECH_TIDY_UP_FEATURE)
     return SPEECH_DEFAULT_DAILY_LIMITS.tidyUp;
   return 20;
+};
+
+const lower = (e: string) => e.trim().toLowerCase();
+
+/** The live Beta list with only this admin's adds and removes (against what the page loaded) applied. */
+export const mergeBetaEdits = (
+  live: readonly string[],
+  baseline: readonly string[],
+  edited: readonly string[]
+): string[] => {
+  const base = new Set(baseline.map(lower));
+  const now = new Set(edited.map(lower));
+  const removed = new Set([...base].filter((e) => !now.has(e)));
+  const kept = live.filter((e) => !removed.has(lower(e)));
+  const have = new Set(kept.map(lower));
+  return [
+    ...kept,
+    ...edited.filter((e) => !base.has(lower(e)) && !have.has(lower(e))),
+  ];
 };
 
 /** Load, edit and save `global_permissions/*` docs for an admin page. */
@@ -332,16 +352,36 @@ export const useGlobalPermissionsEditor = () => {
     try {
       setSaving((prev) => new Set(prev).add(featureId));
       const versionAtSave = editVersionsRef.current.get(featureId) ?? 0;
-      const permission = {
+      const edited = {
         ...resolvePermission(permissionsRef.current, featureId),
         ...extra,
       };
+      const ref = doc(db, 'global_permissions', featureId);
+      const storedPerm = storedRef.current.get(featureId);
+      const baseline = storedPerm?.betaUsers ?? [];
       // Firestore rejects `undefined`; "no minimum tier" is an absent field.
-      const { minTier, ...withoutMinTier } = permission;
-      await setDoc(
-        doc(db, 'global_permissions', featureId),
-        minTier === undefined ? withoutMinTier : permission
-      );
+      const withoutUndefined = (p: GlobalFeaturePermission) => {
+        const { minTier, ...rest } = p;
+        return minTier === undefined ? rest : p;
+      };
+      // Opt-in rows: teachers may join while this page is open, so apply only this admin's Beta list edits.
+      const optIn = edited.userOptIn === true || storedPerm?.userOptIn === true;
+      const permission = optIn
+        ? await runTransaction(db, async (tx) => {
+            const live = await tx.get(ref);
+            const liveBeta = live.exists()
+              ? ((live.data() as Partial<GlobalFeaturePermission>).betaUsers ??
+                [])
+              : baseline;
+            const next = {
+              ...edited,
+              betaUsers: mergeBetaEdits(liveBeta, baseline, edited.betaUsers),
+            };
+            tx.set(ref, withoutUndefined(next));
+            return next;
+          })
+        : edited;
+      if (!optIn) await setDoc(ref, withoutUndefined(edited));
 
       if (
         featureId === 'gemini-functions' &&

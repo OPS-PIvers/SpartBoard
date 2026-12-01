@@ -3705,6 +3705,11 @@
       "resetGrades": "Restablecer al valor del edificio",
       "noGrades": "Se muestran todos los grados.",
       "subjectsTaught": "Áreas de contenido que enseñas (opcional)"
+    },
+    "previews": {
+      "title": "Vistas previas",
+      "hint": "Prueba funciones nuevas antes que nadie. Puedes desactivar una vista previa cuando quieras.",
+      "failed": "No se pudo cambiar esta vista previa. Inténtalo de nuevo."
     }
   },
   "quizHandRaise": {

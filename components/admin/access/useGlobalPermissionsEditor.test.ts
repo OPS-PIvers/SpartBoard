@@ -1,6 +1,9 @@
 import { renderHook, act, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
-import { useGlobalPermissionsEditor } from './useGlobalPermissionsEditor';
+import {
+  mergeBetaEdits,
+  useGlobalPermissionsEditor,
+} from './useGlobalPermissionsEditor';
 
 const setDocMock = vi.hoisted(() => vi.fn());
 const addToast = vi.hoisted(() => vi.fn());
@@ -153,5 +156,28 @@ describe('useGlobalPermissionsEditor read source', () => {
       expect.anything(),
       'global_permissions_public'
     );
+  });
+});
+
+describe('mergeBetaEdits', () => {
+  it('keeps teachers who joined after the page loaded', () => {
+    expect(
+      mergeBetaEdits(['a@x.org', 'new@x.org'], ['a@x.org'], ['a@x.org'])
+    ).toEqual(['a@x.org', 'new@x.org']);
+  });
+  it('applies the admin adds and removes', () => {
+    expect(
+      mergeBetaEdits(
+        ['a@x.org', 'b@x.org', 'new@x.org'],
+        ['a@x.org', 'b@x.org'],
+        ['b@x.org', 'c@x.org']
+      )
+    ).toEqual(['b@x.org', 'new@x.org', 'c@x.org']);
+  });
+  it('drops a teacher who left, even if the page still lists them', () => {
+    expect(mergeBetaEdits([], ['gone@x.org'], ['gone@x.org'])).toEqual([]);
+  });
+  it('matches emails in any case', () => {
+    expect(mergeBetaEdits(['A@x.org'], ['a@x.org'], [])).toEqual([]);
   });
 });

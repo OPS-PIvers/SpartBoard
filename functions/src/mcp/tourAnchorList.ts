@@ -2298,6 +2298,36 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "profile.tab-previews",
+    "label": "Previews tab in Profile & Settings",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.profile-settings",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.profile-settings"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "previews.opt-in",
+    "label": "Switch to join a preview",
+    "scope": "field",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "board.shared.preview-opt-ins",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
     "id": "profile.buildings",
     "label": "Building choices in the Profile tab",
     "scope": "board",
@@ -42627,6 +42657,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "sidebar.admin-settings",
           "admin.settings.tab:admin#widgets"
         ],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "admin.access.opt-in",
+    "label": "Let teachers opt in switch on a preview row",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "admin.shared.access-controls",
+        "kind": "shared",
+        "path": [],
         "needs": [
           "admin"
         ]

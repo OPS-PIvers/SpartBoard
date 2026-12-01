@@ -45,6 +45,17 @@ vi.mock('firebase/firestore', () => ({
   setDoc: (ref: { path: string }, data: unknown, opts?: unknown) =>
     setDocMock(ref, data, opts),
   arrayUnion: (...items: unknown[]) => ({ arrayUnion: items }),
+  runTransaction: (
+    _db: unknown,
+    fn: (tx: {
+      get: () => Promise<{ exists: () => boolean; data: () => unknown }>;
+      set: (ref: { path: string }, data: unknown) => void;
+    }) => Promise<unknown>
+  ) =>
+    fn({
+      get: () => Promise.resolve({ exists: () => true, data: () => liveDoc }),
+      set: (ref, data) => void setDocMock(ref, data),
+    }),
   collection: vi.fn(),
   addDoc: vi.fn(),
   serverTimestamp: vi.fn(),
@@ -72,6 +83,7 @@ vi.mock('@/context/useDashboard', () => ({
 }));
 
 let savedPermissions: Record<string, unknown>[] = [];
+let liveDoc: Record<string, unknown> = {};
 
 import { PreviewsPanel } from './PreviewsPanel';
 import { AccessSearchContext } from './accessSearchContext';
@@ -490,5 +502,52 @@ describe('PreviewsPanel', () => {
     } finally {
       authState.roleId = 'super_admin';
     }
+  });
+
+  it('lets teachers opt in at the Beta level and keeps teachers who joined meanwhile', async () => {
+    savedPermissions = [
+      {
+        featureId: 'group-maker-looks',
+        accessLevel: 'beta',
+        enabled: true,
+        betaUsers: ['a@x.org'],
+      },
+    ];
+    liveDoc = { betaUsers: ['a@x.org', 'joined@x.org'] };
+    await renderPanel();
+    expandRow('group-maker-looks', 'Group Maker');
+    const row = screen.getByTestId('access-row-group-maker-looks');
+    fireEvent.click(
+      within(row).getByRole('switch', {
+        name: 'Let teachers opt in to Group Maker: group colors and names',
+      })
+    );
+    fireEvent.click(
+      within(row).getByRole('button', {
+        name: 'Save Group Maker: group colors and names',
+      })
+    );
+    await waitFor(() => expect(setDocMock).toHaveBeenCalled());
+    expect(setDocMock.mock.calls[0][1]).toMatchObject({
+      userOptIn: true,
+      betaUsers: ['a@x.org', 'joined@x.org'],
+    });
+    expect(within(row).getByText('Opt-in')).toBeInTheDocument();
+  });
+
+  it('hides the opt-in switch below the Beta level', async () => {
+    savedPermissions = [
+      {
+        featureId: 'group-maker-looks',
+        accessLevel: 'admin',
+        enabled: true,
+        betaUsers: [],
+      },
+    ];
+    await renderPanel();
+    expandRow('group-maker-looks', 'Group Maker');
+    expect(
+      screen.queryByRole('switch', { name: /Let teachers opt in/ })
+    ).toBeNull();
   });
 });

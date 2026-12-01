@@ -5025,6 +5025,11 @@
       "clearAll": "Clear",
       "remove": "Remove {{setting}} from {{name}}",
       "clearLabel": "Clear {{name}} default"
+    },
+    "previews": {
+      "title": "Previews",
+      "hint": "Try new features before everyone else. Turn a preview off at any time.",
+      "failed": "Couldn't change this preview. Try again."
     }
   },
   "quizHandRaise": {

@@ -1,0 +1,128 @@
+import React from 'react';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import type { GlobalFeaturePermission } from '@/types';
+
+const { callMock, server } = vi.hoisted(() => ({
+  callMock: vi.fn(),
+  server: { refuse: false },
+}));
+vi.mock('@/config/firebase', () => ({ functions: {} }));
+vi.mock('firebase/functions', () => ({
+  httpsCallable: (_f: unknown, name: string) => (data: unknown) => {
+    callMock(name, data);
+    return server.refuse
+      ? Promise.reject(new Error('refused'))
+      : Promise.resolve({ data: {} });
+  },
+}));
+
+import { AuthContext } from '@/context/AuthContextValue';
+import { usePreviewOptIns } from './usePreviewOptIns';
+
+const ME = 'me@x.org';
+const perm = (
+  extra: Partial<GlobalFeaturePermission> = {}
+): GlobalFeaturePermission => ({
+  featureId: 'group-maker-looks',
+  accessLevel: 'beta',
+  enabled: true,
+  betaUsers: [],
+  userOptIn: true,
+  ...extra,
+});
+
+const wrap = (globalPermissions: GlobalFeaturePermission[], extra = {}) => {
+  const Wrapper = ({ children }: { children: React.ReactNode }) => (
+    <AuthContext.Provider
+      value={
+        {
+          user: { email: ME },
+          isAdmin: false,
+          globalPermissions,
+          selectedBuildings: ['schumann'],
+          userTier: 'internal',
+          ...extra,
+        } as never
+      }
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+  return Wrapper;
+};
+
+const ids = (perms: GlobalFeaturePermission[], widget?: string, extra = {}) =>
+  renderHook(() => usePreviewOptIns(widget), {
+    wrapper: wrap(perms, extra),
+  }).result.current.items.map((i) => i.featureId);
+
+describe('usePreviewOptIns', () => {
+  beforeEach(() => {
+    callMock.mockReset();
+    server.refuse = false;
+  });
+
+  it('lists only previews an admin opened to opt in at the Beta level', () => {
+    expect(ids([perm()])).toEqual(['group-maker-looks']);
+    expect(ids([perm({ userOptIn: false })])).toEqual([]);
+    expect(ids([perm({ accessLevel: 'admin' })])).toEqual([]);
+    expect(ids([perm({ accessLevel: 'public' })])).toEqual([]);
+    expect(ids([perm({ enabled: false })])).toEqual([]);
+    expect(ids([perm({ graduated: true })])).toEqual([]);
+  });
+
+  it('hides a preview from an excluded teacher', () => {
+    expect(ids([perm({ excludedUsers: ['ME@x.org'] })])).toEqual([]);
+  });
+
+  it('hides a preview restricted to other buildings, except from admins', () => {
+    const p = perm({ buildings: ['orono-high-school'] });
+    expect(ids([p])).toEqual([]);
+    expect(ids([p], undefined, { isAdmin: true })).toEqual([
+      'group-maker-looks',
+    ]);
+  });
+
+  it('narrows to one widget', () => {
+    const weather = perm({ featureId: 'weather-details' });
+    expect(ids([perm(), weather], 'weather')).toEqual(['weather-details']);
+    expect(ids([perm(), weather], 'clock')).toEqual([]);
+  });
+
+  it('is empty outside AuthProvider', () => {
+    expect(renderHook(() => usePreviewOptIns()).result.current.items).toEqual(
+      []
+    );
+  });
+
+  it('shows the switch on at once and calls the server', async () => {
+    const { result } = renderHook(() => usePreviewOptIns(), {
+      wrapper: wrap([perm()]),
+    });
+    expect(result.current.items[0].joined).toBe(false);
+    await act(() => result.current.setOptIn('group-maker-looks', true, false));
+    expect(callMock).toHaveBeenCalledWith('setPreviewOptInV1', {
+      featureId: 'group-maker-looks',
+      optIn: true,
+    });
+    expect(result.current.items[0].joined).toBe(true);
+  });
+
+  it('flips back and flags the row when the server refuses', async () => {
+    server.refuse = true;
+    const { result } = renderHook(() => usePreviewOptIns(), {
+      wrapper: wrap([perm()]),
+    });
+    await act(() => result.current.setOptIn('group-maker-looks', true, false));
+    await waitFor(() => expect(result.current.items[0].failed).toBe(true));
+    expect(result.current.items[0].joined).toBe(false);
+  });
+
+  it('reads joined from the Beta list', () => {
+    const { result } = renderHook(() => usePreviewOptIns(), {
+      wrapper: wrap([perm({ betaUsers: ['Me@X.org'] })]),
+    });
+    expect(result.current.items[0].joined).toBe(true);
+  });
+});

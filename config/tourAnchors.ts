@@ -513,6 +513,16 @@ export const TOUR_ANCHORS = {
     label: 'Connected apps tab in Profile & Settings',
     panel: true,
   },
+  'profile.tab-previews': {
+    label: 'Previews tab in Profile & Settings',
+    panel: true,
+  },
+  'previews.opt-in': {
+    label: 'Switch to join a preview',
+    perField: true,
+    panel: true,
+    persists: true,
+  },
   'profile.buildings': {
     label: 'Building choices in the Profile tab',
     persists: true,
@@ -10359,6 +10369,11 @@ export const TOUR_ANCHORS = {
   },
   'admin.access.enabled': {
     label: 'Enabled switch on an access row',
+    perField: true,
+    panel: true,
+  },
+  'admin.access.opt-in': {
+    label: 'Let teachers opt in switch on a preview row',
     perField: true,
     panel: true,
   },
