@@ -3,6 +3,7 @@
  * Used by QuizResults (one-time send) and live scoreboard sync.
  */
 
+import { roundScore } from '@/utils/formatScore';
 import { questionForResponse } from '@/utils/quizCalcResponse';
 import {
   QuizResponse,
@@ -141,7 +142,10 @@ export function getEarnedPoints(
     totalPoints += pts;
   }
 
-  return Math.round(totalPoints);
+  // Leaderboard totals with a speed or streak bonus stay whole numbers.
+  return speedEnabled || streakEnabled
+    ? Math.round(totalPoints)
+    : roundScore(totalPoints);
 }
 
 /**

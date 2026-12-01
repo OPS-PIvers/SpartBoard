@@ -4,6 +4,7 @@
  * Allows exporting to Google Sheets.
  */
 
+import { roundScore } from '@/utils/formatScore';
 import { promptLabel } from '@/utils/quizPromptText';
 import { MathText } from '@/components/common/MathText';
 import { plainMathText } from '@/utils/promptMath';
@@ -4951,7 +4952,7 @@ const StudentsScreen: React.FC<{
             final?.source === 'override' &&
             final.points !== null &&
             final.max !== null
-              ? { points: Math.round(final.points * 10) / 10, max: final.max }
+              ? { points: roundScore(final.points), max: final.max }
               : null;
           const warnings = r.tabSwitchWarnings ?? 0;
           const resultsLockedOut = r.resultsLockedOut === true;

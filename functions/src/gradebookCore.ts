@@ -1162,7 +1162,10 @@ export function buildGradebookPushPlan(
       pseudonymUid: student.uid,
       pointsEarned: Math.max(
         0,
-        Math.min(maxPoints, Math.round(((final.pct ?? 0) / 100) * maxPoints))
+        Math.min(
+          maxPoints,
+          Math.round(((final.pct ?? 0) / 100) * maxPoints * 100) / 100
+        )
       ),
     });
   }

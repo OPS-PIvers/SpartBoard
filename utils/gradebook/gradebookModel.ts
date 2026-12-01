@@ -1,5 +1,6 @@
 // Pure grid model for the teacher gradebook (docs/plans/shipped/GRADEBOOK.md D18-D20).
 
+import { roundScore } from '@/utils/formatScore';
 import type { Student } from '@/types';
 import {
   isCompletionOnly,
@@ -232,7 +233,7 @@ export function sortStudents<T extends SortableStudent>(
   return [...list].sort(cmp);
 }
 
-const trim = (n: number): string => String(Math.round(n * 10) / 10);
+const trim = (n: number): string => String(roundScore(n));
 
 /** The cell's number: "85%" or "8.5/10" (D19). */
 export function formatScore(final: FinalScore, format: CellFormat): string {
