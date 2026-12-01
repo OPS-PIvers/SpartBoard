@@ -104,6 +104,7 @@ export const LiveTourFreshserviceDevHarness: React.FC = () => {
         title="Article"
         data-testid="article-frame"
         srcDoc={html}
+        sandbox=""
         className="h-screen w-full border-0 bg-white"
       />
     ) : (
