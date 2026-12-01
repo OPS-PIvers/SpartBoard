@@ -187,6 +187,18 @@ const rewriteOpenStudySessions = async (
   return snapshot.size;
 };
 
+// Submitted Write and Test answers are re-graded on the server, which clears rescorePending once every write lands.
+const rescoreChecks = async (ids: string[]): Promise<void> => {
+  const rescoreCheck = httpsCallable(functions, 'rescoreFlashcardCheckV1');
+  await Promise.all(
+    ids.map((id) =>
+      rescoreCheck({ assignmentId: id }).catch((err: unknown) =>
+        logError('useFlashcardSets.rescoreCheck', err, { assignmentId: id })
+      )
+    )
+  );
+};
+
 // Open Checks take fixes to the cards they already have; their card list stays as assigned.
 const rewriteOpenCheckSessions = async (
   userId: string,
@@ -223,25 +235,24 @@ const rewriteOpenCheckSessions = async (
       sessionDoc.get('speak') !== undefined
     );
     const retitled = sessionDoc.get('title') !== set.title;
-    if (!cards && !retitled) continue;
-    updated += 1;
-    if (cards) rescore.push(sessionDoc.id);
-    batch.update(sessionDoc.ref, {
-      ...(retitled ? { title: set.title } : {}),
-      ...(cards && !inContent ? { cards } : {}),
-    });
-    if (cards && inContent) batch.set(contentRef, { cards }, { merge: true });
+    const mode: unknown = sessionDoc.get('checkMode');
+    const graded = mode === 'write' || mode === 'test';
+    const retry = graded && Boolean(sessionDoc.get('rescorePending'));
+    if (!cards && !retitled && !retry) continue;
+    if (cards || retitled) {
+      updated += 1;
+      batch.update(sessionDoc.ref, {
+        ...(retitled ? { title: set.title } : {}),
+        ...(cards && !inContent ? { cards } : {}),
+        ...(cards && graded ? { rescorePending: crypto.randomUUID() } : {}),
+      });
+      if (cards && inContent) batch.set(contentRef, { cards }, { merge: true });
+    }
+    if ((cards && graded) || retry) rescore.push(sessionDoc.id);
   }
   if (updated > 0) await batch.commit();
-  // Submitted Write and Test answers are re-graded on the server against the fixed cards.
-  const rescoreCheck = httpsCallable(functions, 'rescoreFlashcardCheckV1');
-  await Promise.all(
-    rescore.map((assignmentId) =>
-      rescoreCheck({ assignmentId }).catch((err: unknown) =>
-        logError('useFlashcardSets.rescoreCheck', err, { assignmentId })
-      )
-    )
-  );
+  // Re-grades after the save; the server clears rescorePending, so a failure is retried by the next save.
+  if (rescore.length > 0) void rescoreChecks(rescore);
   return updated;
 };
 

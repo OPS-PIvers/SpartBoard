@@ -45,7 +45,6 @@ export const GEMINI_FEATURES: GlobalFeature[] = [
   'flashcards-ai',
   'drawing-ai',
   'webcam-ai',
-  'blooms-ai',
   'plc-meeting-ai-notes',
   'plc-goal-coach',
   'help-center-ai',

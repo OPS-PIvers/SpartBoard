@@ -453,6 +453,21 @@ describe('create_flashcard_set', () => {
     });
   });
 
+  it('saves a term-only card with an empty definition', async () => {
+    const { db, docs } = fakeDb();
+    const res = await (
+      await connect(db)
+    )('create_flashcard_set', {
+      title: 'Sight words',
+      cards: [{ term: 'the', definition: '' }],
+    });
+    expect(res.error).toBeUndefined();
+    const saved = docs.get(setPath(res.set_id as string)) as Data;
+    expect(saved.cards as { definition: string }[]).toMatchObject([
+      { definition: '' },
+    ]);
+  });
+
   it('rejects an unknown folder without writing', async () => {
     const { db, docs } = fakeDb();
     const res = await (

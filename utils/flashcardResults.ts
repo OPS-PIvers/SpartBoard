@@ -384,7 +384,7 @@ export const flashcardPrompt = (
 ): string =>
   (session.lockedSettings?.showFirst ?? 'term') === 'term'
     ? card.term
-    : card.definition;
+    : card.definition || card.term;
 
 export const buildFlagRows = (
   session: FlashcardSession,

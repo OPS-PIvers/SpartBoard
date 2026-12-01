@@ -3195,7 +3195,6 @@ export interface BloomsTaxonomyConfig {
   enabledCategories?: BloomsCategoryKey[];
   cardColor?: string;
   cardOpacity?: number;
-  aiTopic?: string;
   themeColor?: string;
 }
 
@@ -10605,6 +10604,8 @@ export interface FlashcardSession
   title: string;
   kind: FlashcardAssignmentKind;
   checkMode?: FlashcardMode;
+  /** Set when a card fix still needs its server re-grade; cleared once it runs. */
+  rescorePending?: string | boolean;
   lockedSettings?: FlashcardModeSettings;
   /** Teacher-stamped Speak settings (F21); absent means Speak is hidden. */
   speak?: FlashcardSpeakStudentSettings & { locked: boolean };
@@ -12151,11 +12152,6 @@ export type GlobalFeature =
   | 'live-tour-editing-v2'
   /** Handwritten free-response boxes on paper answer sheets, transcribed for grading. */
   | 'paper-handwritten-responses'
-  /** Written answers that run over two to four whole pages. */
-  | 'paper-multi-page-answers'
-  /** A live preview of one student's printed packet in the paper print dialogs. */
-  | 'paper-print-preview'
-  | 'paper-student-copy'
   /** Device quiz whose written questions students answer on a printed sheet that is scanned back in. */
   | 'paper-written-hybrid'
   | 'paper-reword-sync'
@@ -12222,7 +12218,6 @@ export type GlobalFeature =
   | 'mini-app-ai'
   | 'drawing-ai'
   | 'webcam-ai'
-  | 'blooms-ai'
   | 'flashcards-ai'
   | 'dashboard-layout'
   | 'instructional-routine'
@@ -12318,7 +12313,6 @@ export type GlobalFeature =
   /** Support staff attached to chosen students, and their Caseload page (docs/plans/SUPPORT_STAFF.md). */
   | 'support-staff'
   | 'assign-open-check'
-  | 'modification-fewer-questions'
   /** Quiz editor: a section can keep its questions in order when the assignment shuffles. */
   | 'quiz-section-order'
   /** Quiz monitor "Set a time": one student's own window past a paused class. */
