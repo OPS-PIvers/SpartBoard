@@ -508,9 +508,10 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
 }) => {
   const [step, setStep] = useState<Step>('setup');
   const [batchId, setBatchId] = useState(batches[0]?.id ?? '');
-  const [assignmentId, setAssignmentId] = useState(
-    lockedAssignmentId ?? NEW_ADMINISTRATION
-  );
+  // With earlier administrations, the teacher picks one so a make-up never lands in a new one by default.
+  const defaultAssignmentId =
+    lockedAssignmentId ?? (assignments.length > 0 ? '' : NEW_ADMINISTRATION);
+  const [assignmentId, setAssignmentId] = useState(defaultAssignmentId);
   const [progress, setProgress] = useState('');
   const [assembled, setAssembled] = useState<AssembleResult | null>(null);
   const [crops, setCrops] = useState<Map<string, string>>(new Map());
@@ -1725,6 +1726,11 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                     onChange={(e) => setAssignmentId(e.target.value)}
                     className={fieldClass}
                   >
+                    {!assignmentId && (
+                      <option value="" disabled>
+                        Select an administration
+                      </option>
+                    )}
                     <option value={NEW_ADMINISTRATION}>
                       New paper administration
                     </option>
@@ -1736,7 +1742,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                     ))}
                   </select>
                   <span className="mt-1 block text-xs text-slate-500">
-                    Pick an existing one to add paper make-ups to it.
+                    Select the original administration to add make-ups.
                   </span>
                 </label>
               )}
@@ -1811,7 +1817,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
             type="button"
             {...tourTypeAttr('quiz-import.paper-upload', 'quiz')}
             onClick={() => fileRef.current?.click()}
-            disabled={!batch}
+            disabled={!batch || !assignmentId}
             className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 px-4 py-6 text-sm font-semibold text-slate-600 transition-colors hover:border-brand-blue-primary hover:text-brand-blue-primary disabled:opacity-50"
           >
             <FileUp className="h-5 w-5" />
@@ -1822,7 +1828,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
               type="button"
               {...tourTypeAttr('quiz-import.paper-drive', 'quiz')}
               onClick={() => void pickFromDrive()}
-              disabled={!batch || picking}
+              disabled={!batch || !assignmentId || picking}
               className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:border-brand-blue-primary hover:text-brand-blue-primary disabled:opacity-50"
             >
               {picking ? (
