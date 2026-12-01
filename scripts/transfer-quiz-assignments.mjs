@@ -112,7 +112,7 @@ function mapRosterId(rosterId) {
   return classId ? dstRosterByClass.get(classId)?.id : undefined;
 }
 
-const dstAssignmentIds = new Set((await readAll(`users/${DST}/quiz_assignments`)).map((d) => d.id));
+const dstAssignments = new Map((await readAll(`users/${DST}/quiz_assignments`)).map((d) => [d.id, d.data()]));
 const assignments = await readAll(`users/${SRC}/quiz_assignments`);
 const movedSessionIds = new Set();
 const srcLedger = (await db.collection('quiz_attempt_ledger').where('teacherUid', '==', SRC).get()).docs;
@@ -152,7 +152,10 @@ for (const doc of assignments) {
   else if (session.teacherUid !== SRC && session.teacherUid !== DST) problems.push('session is owned by someone else');
   if (session && session.status !== 'ended') problems.push(`session is still ${session.status}`);
   if (a.status === 'active') problems.push('assignment is still active');
-  if (dstAssignmentIds.has(doc.id)) problems.push('receiving teacher already has an assignment with this id');
+  // A copy this script wrote from the same source is a partial run to finish, not a clash.
+  const existingCopy = dstAssignments.get(doc.id);
+  const resumed = existingCopy?.transferredFrom?.uid === SRC;
+  if (existingCopy && !resumed) problems.push('receiving teacher already has an assignment with this id');
   if (a.frozenDriveFileId || a.resolvedDriveFileId) problems.push('has a frozen quiz copy in the source Drive');
   if (Object.keys(a).some((k) => k.toLowerCase().includes('paper'))) problems.push('has paper answer sheet data');
 
@@ -253,6 +256,7 @@ for (const doc of assignments) {
     studentPointers: pointers,
     questionIdsMissingFromSharedQuiz: unknownQuestionIds,
     droppedExportLink: !!a.exportUrl,
+    resumedPartialRun: resumed,
   });
 
   if (apply) {
