@@ -1,0 +1,2 @@
+claude/deps-security-2026-12-01 (cross-spawn and glob security overrides)
+claude/deps-safe-2026-12-01 (lucide-react, jose, Anthropic SDK updates)
