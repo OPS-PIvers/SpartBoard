@@ -41,6 +41,7 @@ import {
 import { multiAnswerOptions } from './quizMultiAnswer';
 import { fibBlankCount } from './quizFibBlanks';
 import { lastFirstOrUnnamed } from '@/utils/studentName';
+import { paperRubricOf } from './rubricPoints';
 
 /** Small deterministic PRNG so an option set always shuffles the same way. */
 export function seededRandom(seed: string): () => number {
@@ -366,10 +367,9 @@ export function analyzePaperQuiz(
       const style = paperBoxStyleOf(question);
       written.push({ questionId: question.id, label, size });
       // D8: the rubric page is the score, so its box prints no score bubbles.
-      const rubric =
-        options.rubricPages && question.rubricSnapshot?.criteria?.length
-          ? question.rubricSnapshot
-          : null;
+      const rubric = options.rubricPages
+        ? paperRubricOf(question.rubricSnapshot)
+        : null;
       if (rubric) rubrics.push({ questionId: question.id, label, rubric });
       entries.push({
         kind: 'written',

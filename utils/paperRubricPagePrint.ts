@@ -154,7 +154,7 @@ function bubbleHtml(
   const size = String(points).length > 2 ? 5.5 : 7;
   return `<div class="rb-bub${filled ? ' filled' : ''}" style="left:${mm(center.x - r)};top:${mm(
     center.y - r
-  )};width:${mm(RUBRIC_BUBBLE_MM)};height:${mm(RUBRIC_BUBBLE_MM)};font-size:${size}pt">${points}</div>`;
+  )};width:${mm(RUBRIC_BUBBLE_MM)};height:${mm(RUBRIC_BUBBLE_MM)};font-size:${size}pt">${escapeHtml(String(points))}</div>`;
 }
 
 /** One landscape rubric page; reprints leave off the corner marks and page code so they never scan back in. */

@@ -52,7 +52,10 @@ import {
   clearSatisfiedNeedsKey,
   countQuestionsNeedingKey,
 } from '@/utils/quizNeedsKey';
-import { normalizeQuizQuestions } from '@/utils/quizQuestionNormalize';
+import {
+  normalizeQuizQuestions,
+  normalizeSharedRubricSnapshots,
+} from '@/utils/quizQuestionNormalize';
 import {
   buildSharedQuizContent,
   restoreSharedQuizContent,
@@ -1015,7 +1018,9 @@ export const useQuiz = (userId: string | undefined): UseQuizResult => {
       const newQuiz: QuizData = {
         ...content,
         id: crypto.randomUUID(),
-        questions: normalizeQuizQuestions(content.questions),
+        questions: normalizeSharedRubricSnapshots(
+          normalizeQuizQuestions(content.questions)
+        ),
         createdAt: Date.now(),
         updatedAt: Date.now(),
       };

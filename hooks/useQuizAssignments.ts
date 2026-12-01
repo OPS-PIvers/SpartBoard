@@ -94,7 +94,10 @@ import {
   QUIZ_READ_ALOUD_DOC,
   type QuizSessionContent,
 } from '@/utils/quizSessionContent';
-import { normalizeQuizQuestions } from '@/utils/quizQuestionNormalize';
+import {
+  normalizeQuizQuestions,
+  normalizeSharedRubricSnapshots,
+} from '@/utils/quizQuestionNormalize';
 import { quizHasBankSlots } from '@/utils/questionBanks';
 import {
   buildSharedQuizContent,
@@ -1870,8 +1873,10 @@ export const useQuizAssignments = (
         effectiveMode === 'copy'
           ? await restoreSharedQuizContent(shared, options?.saveBank)
           : null;
-      let initialQuestions = normalizeQuizQuestions(
-        restored?.content.questions ?? shared.questions ?? []
+      let initialQuestions = normalizeSharedRubricSnapshots(
+        normalizeQuizQuestions(
+          restored?.content.questions ?? shared.questions ?? []
+        )
       );
       let initialTitle = shared.title;
       let initialStimuli = restored?.content.stimuli ?? shared.stimuli;
@@ -1890,7 +1895,7 @@ export const useQuizAssignments = (
         // "Make a copy" in the picker.
         const canonical = await pullSyncedQuizContent(shared.syncGroupId);
         initialTitle = canonical.title;
-        initialQuestions = canonical.questions;
+        initialQuestions = normalizeSharedRubricSnapshots(canonical.questions);
         initialStimuli = canonical.stimuli;
         initialLanguage = canonical.language;
         canonicalVersion = canonical.version;

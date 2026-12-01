@@ -31,7 +31,7 @@ import {
   type RectMm,
 } from './paperSheetLayout';
 import { classifyRow, type RowDoubt } from './paperSheetReader';
-import { orderRubricLevels } from './rubricPoints';
+import { orderRubricLevels, paperRubricOf } from './rubricPoints';
 
 export type RubricItem = Extract<PaperPageItem, { kind: 'rubric' }>;
 
@@ -454,7 +454,4 @@ export function rubricsJobField(
 /** The rubric a question's rubric page prints. */
 export const rubricOfQuestion = (
   question: { rubricSnapshot?: Rubric } | undefined
-): Rubric | undefined =>
-  question?.rubricSnapshot?.criteria?.length
-    ? question.rubricSnapshot
-    : undefined;
+): Rubric | undefined => paperRubricOf(question?.rubricSnapshot) ?? undefined;
