@@ -263,6 +263,26 @@ describe('hub', () => {
     expect(read).toHaveBeenCalledTimes(2);
   });
 
+  it('reports each picture as it arrives, and never one that failed', async () => {
+    const read = vi.fn((path: string) =>
+      path.endsWith('gone.png')
+        ? Promise.reject(new Error('missing'))
+        : Promise.resolve(new Uint8Array(PNG).buffer)
+    );
+    const onPicture = vi.fn();
+    const pictures = await loadPictures(
+      's1',
+      [
+        step('a', 'https://x.test/', 'web_tour_pictures/s1/a.png'),
+        step('b', 'https://x.test/', 'web_tour_pictures/s1/gone.png'),
+      ],
+      read,
+      onPicture
+    );
+    expect(onPicture).toHaveBeenCalledTimes(1);
+    expect(onPicture).toHaveBeenCalledWith('a', pictures.get('a'));
+  });
+
   it('leaves pictures out of the hand-off past the caps, and passes the extension check', () => {
     const big = (n: number): LoadedPicture => ({
       mime: 'image/png',

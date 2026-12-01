@@ -242,6 +242,18 @@ describe('buildPaperSheetsHtml', () => {
     expect(html.match(/class="bub"/g)).toHaveLength(2 + 4);
   });
 
+  it('prints a drawn-math choice as plain math, without its markers', () => {
+    const html = buildPaperSheetsHtml(
+      job({
+        questionCount: 1,
+        columnsPerPage: 'questions',
+        questionTexts: [{ text: 'Solve', choices: ['⟦x+1⟧', '⟦2x⟧'] }],
+      })
+    );
+    expect(html).toContain('x+1');
+    expect(html).not.toMatch(/[⟦⟧]/);
+  });
+
   it('still draws a filled bubble past the choices on an older question-text sheet', () => {
     const html = buildFilledSheetHtml(
       sheet(),
@@ -275,7 +287,8 @@ describe('buildPaperSheetsHtml', () => {
       job({ questionCount: 5, choiceCount: 2 })
     );
     expect(html.match(/class="bub"/g)).toHaveLength(10);
-    expect(html.match(/class="legend"/g)).toHaveLength(2);
+    // Each bubble carries its own letter, so no column headers print.
+    expect(html).not.toContain('class="legend"');
   });
 
   it('clamps a choice count outside the printable range', () => {

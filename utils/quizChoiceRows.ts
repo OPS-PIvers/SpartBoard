@@ -52,6 +52,65 @@ export function rowsFromQuestion(q: ChoiceFields): ChoiceRow[] {
     : rows;
 }
 
+/** True when this MC or choose-all question shows its options in editor order, even with shuffling on. */
+export const keepsOptionOrder = (
+  q: Partial<Pick<QuizQuestion, 'type' | 'keepOptionOrder'>>
+): boolean =>
+  q.keepOptionOrder === true && (q.type === 'MC' || q.type === 'MA');
+
+/** Indices into `options` in `authored` order; duplicates pair off in turn and leftovers go last. */
+export function permutationLike(
+  options: readonly string[],
+  authored: readonly string[]
+): number[] {
+  const used = new Set<number>();
+  const out: number[] = [];
+  for (const text of authored) {
+    const i = options.findIndex((o, j) => !used.has(j) && o === text);
+    if (i < 0) continue;
+    used.add(i);
+    out.push(i);
+  }
+  options.forEach((_, i) => {
+    if (!used.has(i)) out.push(i);
+  });
+  return out;
+}
+
+/** Drops wrong options and keeps the rest in editor order. */
+export function withoutIncorrect(
+  q: ChoiceFields,
+  drop: (text: string, index: number) => boolean
+): Pick<QuizQuestion, 'incorrectAnswers' | 'optionOrder'> {
+  const rows = storedRows(q);
+  const right = rows.filter((r) => r.correct).length;
+  const wrong = q.incorrectAnswers ?? [];
+  const kept = wrong.flatMap((text, j) => (drop(text, j) ? [] : [j]));
+  const order =
+    q.optionOrder && isPermutation(q.optionOrder, rows.length)
+      ? q.optionOrder
+      : rows.map((_, i) => i);
+  const next = order.flatMap((i) => {
+    if (i < right) return [i];
+    const rank = kept.indexOf(i - right);
+    return rank < 0 ? [] : [right + rank];
+  });
+  return {
+    incorrectAnswers: kept.map((j) => wrong[j]),
+    optionOrder: next.every((v, i) => v === i) ? undefined : next,
+  };
+}
+
+/** `options` rearranged into the question's editor order. */
+export const inEditorOrder = (
+  q: ChoiceFields,
+  options: readonly string[]
+): string[] =>
+  permutationLike(
+    options,
+    rowsFromQuestion(q).map((r) => r.text)
+  ).map((i) => options[i]);
+
 /** The stored fields for `rows`; `multi` picks choose-all ('MA') over 'MC'. */
 export function questionFromRows(
   rows: readonly ChoiceRow[],

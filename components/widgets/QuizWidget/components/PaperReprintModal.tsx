@@ -19,6 +19,7 @@ import type {
   Student,
 } from '@/types';
 import { analyzePaperQuiz } from '@/utils/paperSheetPlan';
+import { rubricOfQuestion, rubricsJobField } from '@/utils/paperRubricPage';
 import { paperGridOf } from '@/utils/paperSheetLayout';
 import { printPaperSheets } from '@/utils/paperSheetPrint';
 import { stimulusLoadErrorMessage } from '@/utils/paperSheetStimulusImages';
@@ -202,11 +203,12 @@ export const PaperStacksReprintDialog: React.FC<ReprintDialogProps> = ({
   // Each version keeps its own prompt pages, since a group's wording or questions can differ.
   const prompts = useMemo(
     () =>
-      stacks.map(({ quiz }, i) => {
+      stacks.map(({ quiz, batch }, i) => {
         const byId = new Map(quiz.questions.map((q) => [q.id, q]));
         const stimuli = quiz.stimuli ?? [];
+        // A response-sheet-only stack reprints with no question text, as it first printed.
         const ids =
-          writtenOnly || !analyses[i]
+          writtenOnly || !analyses[i] || batch.answersOnly
             ? new Set<string>()
             : promptQuestionIds(analyses[i], byId, stimuli);
         return { ids, pages: promptPagesFor(ids, byId, stimuli) };
@@ -323,7 +325,7 @@ export const PaperStacksReprintDialog: React.FC<ReprintDialogProps> = ({
     const writtenTexts = Object.fromEntries(
       analysis.written.flatMap((w) => {
         const text = versionQuestions.get(w.questionId)?.text;
-        return text && !promptIds.has(w.questionId)
+        return text && !promptIds.has(w.questionId) && !batch.answersOnly
           ? [[w.questionId, text]]
           : [];
       })
@@ -375,6 +377,9 @@ export const PaperStacksReprintDialog: React.FC<ReprintDialogProps> = ({
           ? {
               pageMaps: batch.pageMaps,
               writtenTexts,
+              ...rubricsJobField(batch.pageMaps, (id) =>
+                rubricOfQuestion(versionQuestions.get(id))
+              ),
               ...(forSet && stimuli
                 ? {
                     ...(promptIds.size > 0

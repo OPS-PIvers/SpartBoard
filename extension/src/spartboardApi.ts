@@ -10,6 +10,12 @@ export type ApiFailure =
   /** The tour needs a newer extension (WEB_TOURS_CROSS_SITE.md X14). */
   | 'needs-update';
 
+/** The Tours tab's failures: a call's, or a Chrome profile that isn't a district one. */
+export type TourFailure =
+  | ApiFailure
+  /** Chrome is signed in, but not with a district account. */
+  | 'wrong-profile';
+
 export type ApiResult<T> =
   | { ok: true; value: T }
   /** `message` is the server's own wording for a refusal, when it sent one. */

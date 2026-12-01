@@ -13,7 +13,7 @@ import {
 } from '@/types';
 
 /** Bumped additively when a message type is added; the page checks it before using a feature. */
-export const EXTENSION_PROTOCOL_VERSION = 16;
+export const EXTENSION_PROTOCOL_VERSION = 22;
 
 /** Protocol 4: locators may carry `heading`, `pageTitle` and `attrs`, and steps report `score` matches. */
 export const SCORED_MATCH_PROTOCOL = 4;
@@ -59,6 +59,27 @@ export const OPEN_URL_PROTOCOL = 15;
 
 /** Protocol 16: a tour may name steps that light every control like their target (`pickAny`); older extensions get none and light one. */
 export const PICK_ANY_PROTOCOL = 16;
+
+/** Protocol 17: `recorder/fix` opens the step's site in the tour's one tab with the Page bar; older extensions need the side panel. */
+export const PAGE_BAR_PROTOCOL = 17;
+
+/** Protocol 18: `recorder/record` records into an open tour from the Page bar, each click landing as it is made; older extensions need the side panel. */
+export const RECORD_BAR_PROTOCOL = 18;
+
+/** Protocol 19: a check may name the steps it does itself (`press`); older extensions get none and the author drives every step. */
+export const AUTO_CHECK_PROTOCOL = 19;
+
+/** Protocol 20: a check plays in the tour's one site tab, says why it stopped, and offers Pick the right control, after which `recorder/recheck` asks the editor to check again. */
+export const PICK_IN_CHECK_PROTOCOL = 20;
+
+/** Protocol 21: a check may hurry through its first steps (`fastTo`) or stop at one and hand the tab to a fix or recording (`stopAt`, with `play` on `recorder/fix` and `recorder/record`). */
+export const PLAY_TO_PROTOCOL = 21;
+
+/** Protocol 22: a run that plays up to a step may resume in the tour's site tab from the step it is already at (`resume`), and the Page bar offers Start over (`recorder/restart`). */
+export const RESUME_PROTOCOL = 22;
+
+/** The longest text a check types or chooses on a step. */
+export const MAX_CHECK_VALUE = 200;
 
 /** How Chrome got the extension: pushed by an admin policy, added by the user, or loaded unpacked. */
 export type ExtensionInstall = 'policy' | 'user' | 'dev';
@@ -129,6 +150,14 @@ export interface WebTourStartTour {
   openUrls?: Record<string, string>;
   /** Steps that light every control like their target, by id; sent only to an extension at PICK_ANY_PROTOCOL or later. */
   pickAny?: string[];
+  /** Check runs only (AUTO_CHECK_PROTOCOL): the steps the check does itself, by id, with what it types or chooses ('' for a click or a look). A step left out waits for the author. */
+  press?: Record<string, string>;
+  /** Check runs only (PLAY_TO_PROTOCOL): steps before this index are done without the pause that shows them. */
+  fastTo?: number;
+  /** Check runs only (PLAY_TO_PROTOCOL): the run ends on reaching this step's page and hands its tab to the fix or recording waiting for it. */
+  stopAt?: number;
+  /** Check runs only (RESUME_PROTOCOL): start at the message's `stepIndex` in the tour's site tab as it stands, when that tab is on that step's page; otherwise from the start. */
+  resume?: true;
 }
 
 /** A control's place in its step picture, as 0-1 of the picture. */
@@ -512,6 +541,10 @@ export function parseWebTourStartTour(raw: unknown): WebTourStartTour | null {
       'targets',
       'openUrls',
       'pickAny',
+      'press',
+      'fastTo',
+      'stopAt',
+      'resume',
     ])
   ) {
     return null;
@@ -589,6 +622,17 @@ export function parseWebTourStartTour(raw: unknown): WebTourStartTour | null {
   const pickAny =
     raw.pickAny === undefined ? undefined : parseStepIds(raw.pickAny, ids);
   if (pickAny === null) return null;
+  const press =
+    raw.press === undefined ? undefined : parseStepPress(raw.press, ids);
+  if (press === null) return null;
+  // `stopAt` may be one past the last step: the run plays the whole tour, then hands over.
+  const stepIndex = (v: unknown, max: number): v is number =>
+    Number.isInteger(v) && (v as number) >= 0 && (v as number) <= max;
+  if (raw.fastTo !== undefined && !stepIndex(raw.fastTo, steps.length - 1))
+    return null;
+  if (raw.stopAt !== undefined && !stepIndex(raw.stopAt, steps.length))
+    return null;
+  if (raw.resume !== undefined && raw.resume !== true) return null;
   return {
     setId,
     version,
@@ -599,7 +643,25 @@ export function parseWebTourStartTour(raw: unknown): WebTourStartTour | null {
     ...(targets ? { targets } : {}),
     ...(openUrls ? { openUrls } : {}),
     ...(pickAny?.length ? { pickAny } : {}),
+    ...(press ? { press } : {}),
+    ...(raw.fastTo !== undefined ? { fastTo: raw.fastTo } : {}),
+    ...(raw.stopAt !== undefined ? { stopAt: raw.stopAt } : {}),
+    ...(raw.resume === true ? { resume: true as const } : {}),
   };
+}
+
+/** What a check does itself by targeted step id; null when anything is off. */
+function parseStepPress(
+  v: unknown,
+  stepIds: ReadonlySet<string>
+): Record<string, string> | null {
+  if (!isPlainObject(v)) return null;
+  const out: Record<string, string> = {};
+  for (const [id, value] of Object.entries(v)) {
+    if (!stepIds.has(id) || !str(value, MAX_CHECK_VALUE)) return null;
+    out[id] = value;
+  }
+  return out;
 }
 
 /** Ids of targeted steps the tour has, each once; null when anything is off. */

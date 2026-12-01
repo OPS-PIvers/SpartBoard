@@ -5,17 +5,26 @@ import {
   MAX_ASK,
   cleanMessage,
   criterionMessage,
+  flashcardMessage,
   questionMessage,
   rubricDraftMessage,
   wholeQuizMessage,
   wholeRubricMessage,
+  videoQuestionMessage,
+  videoTime,
+  wholeSetMessage,
 } from '@/mcpApps/quizPreview/messages';
 import { isNewer } from '@/mcpApps/quizPreview/supersede';
+import { FlashcardsCard } from '@/mcpApps/quizPreview/FlashcardsCard';
 import { RubricCard } from '@/mcpApps/quizPreview/RubricCard';
-import type {
-  QuestionView,
-  QuizView,
-  RubricView,
+import { VideoCard } from '@/mcpApps/quizPreview/VideoCard';
+import {
+  isPreviewView,
+  type FlashcardsView,
+  type QuestionView,
+  type QuizView,
+  type RubricView,
+  type VideoView,
 } from '@/mcpApps/quizPreview/types';
 
 const question = (n: number): QuestionView => ({
@@ -224,5 +233,215 @@ describe('rubric card', () => {
     expect(ask).toHaveBeenCalledWith(
       'From the preview card: in the rubric "CER" (rubric_id r1), change the "Evidence" criterion: add an example'
     );
+  });
+});
+
+const flashcards: FlashcardsView = {
+  view: 'flashcards',
+  set_id: 's1',
+  title: 'Spanish food',
+  description: '',
+  term_language: 'es-MX',
+  definition_language: 'en-US',
+  updated_at: 1,
+  open_url: 'https://spartboard-dev.web.app',
+  cards: [
+    {
+      n: 1,
+      id: 'c1',
+      term: 'la manzana',
+      definition: 'apple',
+      term_image_url: null,
+      definition_image_url: null,
+      changed: false,
+    },
+    {
+      n: 2,
+      id: 'c2',
+      term: 'el pan',
+      definition: '',
+      term_image_url: null,
+      definition_image_url: null,
+      changed: true,
+    },
+  ],
+};
+
+const renderFlashcards = (superseded = false) => {
+  const ask = vi.fn(() => Promise.resolve(true));
+  render(
+    <FlashcardsCard
+      view={flashcards}
+      superseded={superseded}
+      openUrl={flashcards.open_url}
+      actions={{ ask, expand: vi.fn(), open: vi.fn() }}
+    />
+  );
+  return ask;
+};
+
+describe('flashcard card', () => {
+  it('shows the title and count, flips on press and moves to the next card', () => {
+    renderFlashcards();
+    expect(screen.getByText('Spanish food')).toBeTruthy();
+    expect(screen.getByText('2 cards')).toBeTruthy();
+    expect(screen.getByText('1 of 2')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /^Term: la manzana/ }));
+    expect(
+      screen.getByRole('button', { name: /^Definition: apple/ })
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByText('2 of 2')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Term: el pan' })).toBeTruthy();
+  });
+
+  it('keeps a term-only card on its term', () => {
+    renderFlashcards();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Term: el pan' }));
+    expect(screen.getByRole('button', { name: 'Term: el pan' })).toBeTruthy();
+    expect(screen.queryByText('Definition')).toBeNull();
+  });
+
+  it('marks a changed card as Updated', () => {
+    renderFlashcards();
+    expect(screen.getAllByText('Updated')).toHaveLength(1);
+  });
+
+  it('sends a change for the whole set or one card', async () => {
+    const ask = renderFlashcards();
+    fireEvent.change(screen.getByRole('textbox'), {
+      target: { value: 'add three cards' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    await Promise.resolve();
+    expect(ask).toHaveBeenLastCalledWith(
+      wholeSetMessage(flashcards, 'add three cards')
+    );
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: '1' } });
+    fireEvent.change(screen.getByRole('textbox'), {
+      target: { value: 'add a definition' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    await Promise.resolve();
+    expect(ask).toHaveBeenLastCalledWith(
+      flashcardMessage(flashcards, flashcards.cards[1], 'add a definition')
+    );
+    expect(ask).toHaveBeenLastCalledWith(
+      'From the preview card: in the flashcard set "Spanish food" (set_id s1), change card 2 ("el pan"): add a definition'
+    );
+  });
+
+  it('disables Send once a newer card shows the set', () => {
+    renderFlashcards(true);
+    expect(screen.getByText('A newer version is below.')).toBeTruthy();
+    expect(
+      screen.getByRole<HTMLButtonElement>('button', { name: 'Send' }).disabled
+    ).toBe(true);
+  });
+
+  it('is a view the card page accepts', () => {
+    expect(isPreviewView(flashcards)).toBe(true);
+    expect(isPreviewView({ view: 'wall' })).toBe(false);
+  });
+});
+
+const video: VideoView = {
+  view: 'video',
+  activity_id: 'v1',
+  title: 'Water cycle',
+  youtube_url: 'https://www.youtube.com/watch?v=abcdefghijk',
+  shared_with_plc: false,
+  updated_at: 1,
+  open_url: 'https://spartboard-dev.web.app',
+  questions: [
+    {
+      n: 1,
+      id: 'q1',
+      type: 'multiple_choice',
+      text: 'What falls as rain?',
+      timestamp_seconds: 42,
+      points: 1,
+      changed: false,
+      correct_answer: 'Water',
+      incorrect_answers: ['Sand', 'Salt'],
+    },
+    {
+      n: 2,
+      id: 'q2',
+      type: 'short_answer',
+      text: 'Why do clouds form?',
+      timestamp_seconds: 3725,
+      points: 2,
+      changed: true,
+    },
+  ],
+};
+
+const renderVideo = (view: VideoView = video) => {
+  const ask = vi.fn(() => Promise.resolve(true));
+  const open = vi.fn();
+  render(
+    <VideoCard
+      view={view}
+      superseded={false}
+      openUrl={view.open_url}
+      actions={{ ask, expand: vi.fn(), open }}
+    />
+  );
+  return { ask, open };
+};
+
+describe('video card', () => {
+  it('shows times as m:ss and h:mm:ss', () => {
+    expect(videoTime(42)).toBe('0:42');
+    expect(videoTime(3725)).toBe('1:02:05');
+    renderVideo();
+    expect(screen.getByText('0:42')).toBeTruthy();
+    expect(screen.getByText('1:02:05')).toBeTruthy();
+    expect(screen.getByText('2 questions')).toBeTruthy();
+    expect(screen.getByText('Marked by the teacher')).toBeTruthy();
+    expect(screen.getAllByText('Updated')).toHaveLength(1);
+  });
+
+  it('marks the answer key for a multiple choice question', () => {
+    renderVideo();
+    const key = screen.getByRole('list', { name: 'Answer key' });
+    expect(within(key).getByText('Water')).toBeTruthy();
+    const others = screen.getByRole('list', { name: 'Other choices' });
+    expect(within(others).getByText('Sand')).toBeTruthy();
+    expect(within(others).queryByText('Water')).toBeNull();
+  });
+
+  it('opens the video', () => {
+    const { open } = renderVideo();
+    fireEvent.click(screen.getByRole('button', { name: 'Open video' }));
+    expect(open).toHaveBeenCalledWith(video.youtube_url);
+  });
+
+  it('shows the PLC note and no Send button for a shared activity', () => {
+    renderVideo({ ...video, shared_with_plc: true });
+    expect(screen.getByText(/shared with a PLC/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Send' })).toBeNull();
+  });
+
+  it('sends a change for one question', async () => {
+    const { ask } = renderVideo();
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: '0' } });
+    fireEvent.change(screen.getByRole('textbox'), {
+      target: { value: 'add a fourth choice' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    await Promise.resolve();
+    expect(ask).toHaveBeenLastCalledWith(
+      videoQuestionMessage(video, video.questions[0], 'add a fourth choice')
+    );
+    expect(ask).toHaveBeenLastCalledWith(
+      'From the preview card: in the video activity "Water cycle" (activity_id v1), change question 1 at 0:42: add a fourth choice'
+    );
+  });
+
+  it('is a view the card page accepts', () => {
+    expect(isPreviewView(video)).toBe(true);
   });
 });

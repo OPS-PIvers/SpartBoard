@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/unbound-method */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import axios from 'axios';
+import axios, { type AxiosRequestConfig } from 'axios';
 
 interface MockDocInput {
   id: string;
@@ -117,7 +117,7 @@ const generateContentMock = vi.fn(() =>
   Promise.reject(new Error('generateContentMock: no response configured'))
 );
 
-// Storage mocks; the retired archiveActivityWallPhoto test asserts none are touched.
+// Storage bucket mocks.
 const storageFileGetMetadata = vi.fn(() =>
   Promise.resolve([{ size: '0', contentType: 'image/jpeg' }])
 );
@@ -131,9 +131,7 @@ const mockStorageBucket = {
   })),
 };
 
-// Submission ref mocks for archiveActivityWallPhoto. The handler chains
-// `db.collection('activity_wall_sessions').doc(...).collection('submissions').doc(...)`
-// then calls `.set()` and `.get()` on the leaf.
+// Leaf doc for `activity_wall_sessions/{id}/submissions/{id}`.
 const submissionRefGet = vi.fn(() =>
   Promise.resolve({
     exists: true,
@@ -146,9 +144,7 @@ const submissionDoc = {
   set: submissionRefSet,
 };
 
-// Transaction mocks for the legacy callable's `claimSubmissionForArchive`
-// call. `tx.get` mirrors submissionRefGet's doc so the claim sees the same
-// 'firebase' status (storagePath present, no archiveStatus) and claims it.
+// Shared transaction mocks; tests override `transactionGet` per case.
 const transactionGet = vi.fn(() =>
   Promise.resolve({
     exists: true,
@@ -618,7 +614,6 @@ import {
   checkUrlCompatibility,
   adminAnalytics,
   getPseudonymsForAssignmentV1,
-  archiveActivityWallPhoto,
   generateWithAI,
   generateVideoActivity,
   transcribeVideoWithGemini,
@@ -3010,6 +3005,41 @@ describe('getPseudonymsForAssignmentV1', () => {
     );
   });
 
+  it('returns every student of a class larger than the ClassLink default page', async () => {
+    const roster = Array.from({ length: 150 }, (_, i) => ({
+      sourcedId: `s-${i}`,
+      givenName: 'S',
+      familyName: String(i),
+    }));
+    vi.mocked(axios.get).mockImplementation(
+      (url: string, cfg?: AxiosRequestConfig) => {
+        if (url.endsWith('/ims/oneroster/v1p1/users')) {
+          return Promise.resolve({
+            data: { users: [{ sourcedId: 't', role: 'teacher' }] },
+          });
+        }
+        if (url.endsWith('/classes')) {
+          return Promise.resolve({ data: { classes: [{ sourcedId: 'c-1' }] } });
+        }
+        // ClassLink serves 100 rows unless told otherwise.
+        const params = (cfg?.params ?? {}) as Record<string, string>;
+        const limit = Number(params.limit ?? 100);
+        const offset = Number(params.offset ?? 0);
+        return Promise.resolve({
+          data: { users: roster.slice(offset, offset + limit) },
+        });
+      }
+    );
+
+    const handler = getPseudonymsForAssignmentV1 as any;
+    const result = (await handler(
+      { assignmentId: 'asn-1', classId: 'c-1' },
+      { auth: TEACHER_AUTH }
+    )) as { pseudonyms: Record<string, unknown> };
+
+    expect(Object.keys(result.pseudonyms)).toHaveLength(150);
+  });
+
   it("rejects with permission-denied when the requested classId isn't in the teacher's classes", async () => {
     installAxiosMock({
       teacher: {
@@ -3413,33 +3443,6 @@ describe('getClassLinkRosterV1 chunked fan-out', () => {
     // 50 classes / 15 chunk size = 4 sequential batches (15 + 15 + 15 + 5).
     // Peak in-flight should equal the chunk size for the first three.
     expect(peakInFlight).toBeGreaterThan(1);
-  });
-});
-
-describe('archiveActivityWallPhoto (retired)', () => {
-  it('touches no Storage object or submission doc, whatever the caller sends', async () => {
-    vi.clearAllMocks();
-    const handler = archiveActivityWallPhoto as unknown as (
-      data: unknown,
-      context: unknown
-    ) => unknown;
-
-    await expect(
-      handler(
-        {
-          accessToken: 'token',
-          sessionId: 'teacher-uid_session1',
-          submissionId: 'sub1',
-          activityId: 'act1',
-        },
-        { auth: { uid: 'teacher-uid', token: { email: 'a@b.c' } } }
-      )
-    ).resolves.toEqual({ skipped: true, archiveStatus: 'retired' });
-
-    expect(mockStorageBucket.file).not.toHaveBeenCalled();
-    expect(submissionRefGet).not.toHaveBeenCalled();
-    expect(submissionRefSet).not.toHaveBeenCalled();
-    expect(runTransactionMock).not.toHaveBeenCalled();
   });
 });
 
@@ -3869,7 +3872,6 @@ describe('index barrel — deployed export set', () => {
     'fetchExternalProxy',
     'checkUrlCompatibility',
     // Activity Wall archive
-    'archiveActivityWallPhoto',
     'sweepActivityWallArchives',
     'archiveActivityWallSubmissionOnUpdate',
     'archiveActivityWallSubmissionOnCreate',
@@ -3910,6 +3912,8 @@ describe('index barrel — deployed export set', () => {
     'reportTransactionFailureV1',
     'getPseudonymsForAssignmentV1',
     'getGradebookRosterV1',
+    'getCaseloadV1',
+    'getCaseloadWorkV1',
     'commitRosterPinIndexV1',
     'controlSubAssignmentV1',
     'commitProjectGroupsV1',
@@ -3948,6 +3952,16 @@ describe('index barrel — deployed export set', () => {
     'returnWritingForRevisionV1',
     'saveWritingFeedbackV1',
     'purgeWritingLogs',
+    'purgeSupportStaffYear',
+    'saveStudentVersionV1',
+    'removeStudentVersionV1',
+    'chooseStudentVersionV1',
+    'listStudentVersionsV1',
+    'getStudentVersionQuestionsV1',
+    'getMyStudentVersionsV1',
+    'markStudentVersionSessionV1',
+    'getSupportAccommodationsV1',
+    'saveSupportAccommodationsV1',
     'setWritingPeerReviewV1',
     'writingPeerReviewV1',
     // Substitute shares
@@ -3991,6 +4005,15 @@ describe('index barrel — deployed export set', () => {
     'getViewAsDriveTokenV1',
     'getOrgUserActivity',
     'getActiveStudentsV1',
+    'addSupportStaffCaseloadV1',
+    'findSupportStaffStudentsV1',
+    'suggestSupportStaffCaseloadV1',
+    'listSupportStaffCaseloadV1',
+    'listSupportStaffRequestsV1',
+    'removeSupportStaffCaseloadV1',
+    'respondSupportStaffRequestsV1',
+    'setSupportStaffNoticeV1',
+    'syncSupportStaffCaseloads',
     // PLC invites / rollout emails
     'plcInvitationEmail',
     'rolloutRequestEmail',
@@ -4131,6 +4154,12 @@ describe('index barrel — deployed export set', () => {
     'focusSweepSessions',
     'saveCourseV1',
     'courseRosterDeleted',
+    'addSupportStaffV1',
+    'removeSupportStaffV1',
+    'listSupportStaffV1',
+    'suggestSupportStaffStudentsV1',
+    'listSupportStaffLogV1',
+    'supportStaffRosterDeleted',
     'expireActivityWallShares',
     'finalizeIdleQuizAttempts',
     'finalizeExpiredQuizAttempts',

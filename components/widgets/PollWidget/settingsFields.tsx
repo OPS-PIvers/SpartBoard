@@ -7,6 +7,8 @@ import React, {
   useState,
 } from 'react';
 import { useDashboard } from '@/context/useDashboard';
+import { ImportClassSelect } from '@/components/common/ImportClassSelect';
+import { useImportClass } from '@/components/common/useImportClass';
 import { useRosterGroupsGate } from '@/hooks/useRosterGroupsGate';
 import { RosterGroupSelect } from '@/components/common/RosterGroupSelect';
 import { rosterGroupMemberIds } from '@/utils/rosterGroups';
@@ -50,6 +52,7 @@ import { SettingsLabel } from '@/components/common/SettingsLabel';
 import { DriveFileAttachment } from '@/components/common/DriveFileAttachment';
 import {
   ensurePollJoinCode,
+  isForeignPollCode,
   startPollSession,
   stopPollSession,
   syncSessionResultsState,
@@ -279,7 +282,11 @@ export const PollSettings: React.FC<{
     });
   }, [showBehavior, canOfferAnonymousJoin, user, config, applyConfig]);
 
-  const joinUrl = config.joinCode ? buildPollJoinUrl(config.joinCode) : '';
+  // A copied board's link is another teacher's until Start mints this teacher's own.
+  const shownJoinCode = isForeignPollCode(config, user?.uid, boardShareId)
+    ? ''
+    : config.joinCode;
+  const joinUrl = shownJoinCode ? buildPollJoinUrl(shownJoinCode) : '';
 
   const handleCopy = () => {
     if (!joinUrl) return;
@@ -292,10 +299,14 @@ export const PollSettings: React.FC<{
 
   const options = editing.options;
 
-  const activeRoster = useMemo(
+  const importClass = useImportClass();
+  const starRoster = useMemo(
     () => rosters.find((r) => r.id === activeRosterId),
     [rosters, activeRosterId]
   );
+  const activeRoster = importClass.perWidget
+    ? (importClass.roster ?? undefined)
+    : starRoster;
 
   // Group-scoped import (docs/plans/shipped/ROSTER_GROUPS_INTEGRATION.md D21). The
   // scope is a one-shot import choice, not saved config — the list stays a
@@ -617,6 +628,21 @@ export const PollSettings: React.FC<{
                 {t('widgetSettings.poll.importClass')}
               </Button>
             </div>
+            {importClass.perWidget && (
+              <ImportClassSelect
+                value={importClass.rosterId}
+                onChange={(id) => {
+                  importClass.setRosterId(id);
+                  setImportGroupId(null);
+                }}
+                disabled={isLive}
+                anchor={tourAttr(
+                  'widget-settings.poll.import-class',
+                  widget.id,
+                  widget.type
+                )}
+              />
+            )}
             {rosterGroupsEnabled && activeRoster && (
               <RosterGroupSelect
                 roster={activeRoster}
@@ -1065,14 +1091,14 @@ export const PollSettings: React.FC<{
             {t('widgetSettings.poll.liveVotingHelp')}
           </p>
 
-          {config.joinCode && (
+          {shownJoinCode && (
             <div className="mb-3 p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col gap-2">
               <div className="flex items-baseline justify-between gap-2">
                 <span
                   data-testid="poll-settings-join-code"
                   className="font-mono font-black text-lg text-brand-blue-primary tracking-[0.15em]"
                 >
-                  {config.joinCode}
+                  {shownJoinCode}
                 </span>
                 <span className="text-xxs font-bold uppercase tracking-wider text-slate-500">
                   {t(

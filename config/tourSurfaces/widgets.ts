@@ -8,6 +8,13 @@ export const SURFACES: TourSurfaceMap = {
     widgetType: 'arts-letters-agenda',
     needs: ['widget-on-stage'],
   },
+  'widgets.ai-responsible-use.face': {
+    label: 'AI Responsible Use widget',
+    kind: 'widget',
+    files: ['components/widgets/AiResponsibleUse/'],
+    widgetType: 'ai-responsible-use',
+    needs: ['widget-on-stage'],
+  },
   'widgets.agenda.face': {
     label: 'Agenda widget',
     kind: 'widget',
@@ -351,6 +358,9 @@ export const SURFACES: TourSurfaceMap = {
     files: ['components/widgets/PdfWidget/'],
     widgetType: 'pdf',
     needs: ['widget-on-stage'],
+    inner: {
+      'pdf.back-to-library': 'pdf.open:pdf#row-1',
+    },
   },
   'widgets.pdf.settings': {
     label: 'PDF settings',

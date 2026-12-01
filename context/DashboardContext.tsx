@@ -45,6 +45,8 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
+import { registerReloadBlocker } from '@/utils/reloadBlockers';
+import { heldCopyIsCurrent } from '@/utils/heldCopyIsCurrent';
 import {
   fetchShareHost,
   type ShareHostInfo,
@@ -60,16 +62,22 @@ import {
 } from '@/utils/viewAsBoards';
 import {
   DASHBOARD_FIELDS,
+  mergeDashboardForSave,
   serializeDashboardField,
   type MergedDashboardField,
   type SaveBaseline,
 } from '@/utils/dashboardSaveMerge';
 import { stableStringify } from '@/utils/stableStringify';
+import { duplicatedWidgetConfig } from '@/utils/duplicatedWidgetConfig';
 import { keepLocalUseStamps, withoutUseStamps } from '@/utils/widgetUse';
 import {
   mergePendingSnapshotWidgets,
   mergeSnapshotWidget,
 } from '@/utils/snapshotWidgetMerge';
+import {
+  RecentlySavedWidgetIds,
+  withRecentlyDeletedWidgets,
+} from '@/utils/recentlySavedWidgetIds';
 import { useAuth } from './useAuth';
 import { mergeWidgetConfig } from '@/utils/widgetConfigPersistence';
 import {
@@ -79,6 +87,7 @@ import {
 } from '@/utils/boardItemPicks';
 import i18n from '@/i18n';
 import { useFirestore, type SharedBoardSnapshot } from '@/hooks/useFirestore';
+import { BoardSaveError } from '@/utils/boardSaveError';
 import { TOOLS } from '@/config/tools';
 import { canonicalizeBuildingKeyedRecord } from '@/config/buildings';
 import { DEFAULT_BOARD_BACKGROUND } from '@/config/backgrounds';
@@ -713,16 +722,11 @@ interface ParkedBoard {
   serverCopy?: Dashboard;
   // `updatedAt` of this tab's last write of the board while parked.
   lastWriteAt?: number;
+  // Snapshot arrivals counted for the board when that write resolved.
+  lastWriteSeenCount?: number;
+  // Serialized board last written by the teardown flush.
+  teardownData?: string;
 }
-
-/** The held-back server copy is current once snapshots have shown this tab's own last write. */
-const heldCopyIsCurrent = (
-  entry: ParkedBoard,
-  seenUpdatedAts: readonly number[] | undefined
-): boolean =>
-  entry.serverCopy !== undefined &&
-  (entry.lastWriteAt === undefined ||
-    (seenUpdatedAts?.includes(entry.lastWriteAt) ?? false));
 
 // Recent `updatedAt` values seen per board; only a write still in flight can be missing from them.
 const SEEN_UPDATED_AT_LIMIT = 20;
@@ -1047,17 +1051,32 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     collectionKey: string;
   } | null>(null);
   const navigationDebounceRef = useRef<number | null>(null);
-  // Drop any pending navigation-memory write on provider unmount so a
-  // dangling timer can't fire after the AuthContext has cleared `user`.
-  // The user lands on the second-to-last Board on next session in the
-  // rare corner case where they navigate-and-close within the 500ms
-  // window — acceptable trade-off for the dedup/debounce cost win.
+  const navigationFlushRef = useRef<(() => void) | null>(null);
+  // Drop a pending navigation write on unmount (user may be cleared); tab close/hide flushes it below.
   useEffect(() => {
     return () => {
       if (navigationDebounceRef.current !== null) {
         clearTimeout(navigationDebounceRef.current);
         navigationDebounceRef.current = null;
       }
+      navigationFlushRef.current = null;
+    };
+  }, []);
+  // Send a pending navigation-memory write when the tab is closed or hidden.
+  useEffect(() => {
+    const flush = () => {
+      if (navigationDebounceRef.current === null) return;
+      clearTimeout(navigationDebounceRef.current);
+      navigationFlushRef.current?.();
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') flush();
+    };
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      document.removeEventListener('visibilitychange', onVisibility);
     };
   }, []);
   const [toasts, setToasts] = useState<Toast[]>([]);
@@ -1944,6 +1963,8 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
   const parkedBoardsRef = useRef(new Map<string, ParkedBoard>());
   // Recent server `updatedAt` values per board, from snapshots.
   const seenUpdatedAtsRef = useRef(new Map<string, number[]>());
+  // How many distinct `updatedAt` values each board's snapshots have shown, in arrival order.
+  const seenCountsRef = useRef(new Map<string, number>());
   // Older generations a resumed board's baseline still answers to, valid while the generation stays at `anchor`.
   const resumedGenerationsRef = useRef<{
     anchor: number;
@@ -1979,6 +2000,8 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
   }, []);
   // Tracks widget IDs added locally but not yet confirmed by a server snapshot
   const locallyAddedWidgetIds = useRef<Set<string>>(new Set());
+  // Widget ids this tab's board saves sent, so the snapshot merge can tell a delete here from an add elsewhere.
+  const recentlySavedWidgetIds = useRef(new RecentlySavedWidgetIds());
 
   // Sync refs during render (safe — refs are mutable containers, not state)
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
@@ -2170,17 +2193,18 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       // Teardown flushes pass this: the page is already going away, so the two
       // Drive round-trips below would run out the clock before Firestore is
       // even reached. The PII backup still fires, just unawaited.
-      options?: { skipDrive?: boolean }
+      options?: { skipDrive?: boolean; createOnly?: boolean }
     ): Promise<number> => {
       // View as never autosaves boards (plan D11); the tab edits a local copy.
       if (isViewAsTab) return Date.now();
       const dashboard = withoutTransient(withTourWidgets);
       // Always save to Firestore for real-time sync
       let driveFileId = dashboard.driveFileId;
+      const createOnly = options?.createOnly === true;
       const skipDrive = options?.skipDrive === true;
 
       // MANDATE: Save to Drive for non-admins (full dashboard with PII goes to Drive)
-      if (!skipDrive && !isAdmin && driveService) {
+      if (!skipDrive && !createOnly && !isAdmin && driveService) {
         try {
           // Only perform immediate export if it's a new dashboard or doesn't have an ID yet
           // Background effect handles ongoing sync
@@ -2192,7 +2216,10 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
 
       // Teardown skips the awaits, not the backup itself: scrubbing PII into
       // Firestore without refreshing the Drive copy resurrects stale rosters.
-      if (skipDrive) {
+      // A create-only write may lose to another tab; background sync exports once the board exists.
+      if (createOnly) {
+        // No Drive work.
+      } else if (skipDrive) {
         void backupDashboardPIIToDrive(dashboard).catch((e) =>
           console.error('[PII] Teardown PII backup failed:', e)
         );
@@ -2214,16 +2241,25 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         widgets: scrubWidgetsPII(baseline.widgets.filter(isSavedWidget)),
       };
 
-      const updatedAt = await saveDashboardFirestore(
-        {
-          ...scrubbed,
-          driveFileId,
-        },
-        scrubbedBaseline,
-        handleDeferredWriteFailed
+      const settleSaved = recentlySavedWidgetIds.current.begin(
+        dashboard.id,
+        dashboard.widgets.map((w) => w.id)
       );
-      rememberSelfWrite(updatedAt);
-      return updatedAt;
+      try {
+        const updatedAt = await saveDashboardFirestore(
+          {
+            ...scrubbed,
+            driveFileId,
+          },
+          scrubbedBaseline,
+          handleDeferredWriteFailed,
+          createOnly
+        );
+        if (updatedAt > 0) rememberSelfWrite(updatedAt);
+        return updatedAt;
+      } finally {
+        settleSaved();
+      }
     },
     [
       isAdmin,
@@ -2325,11 +2361,21 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
 
       // For plural saves (like reordering), we'll do Firestore first.
       // CRITICAL: Scrub PII from every dashboard before writing to Firestore.
-      await saveDashboardsFirestore(
-        dashboardsToSave.map(scrubDashboardPII),
-        baselines,
-        handleDeferredWriteFailed
+      const settleSaved = dashboardsToSave.map((d) =>
+        recentlySavedWidgetIds.current.begin(
+          d.id,
+          d.widgets.map((w) => w.id)
+        )
       );
+      try {
+        await saveDashboardsFirestore(
+          dashboardsToSave.map(scrubDashboardPII),
+          baselines,
+          handleDeferredWriteFailed
+        );
+      } finally {
+        for (const settle of settleSaved) settle();
+      }
 
       // Then background sync to Drive
       if (!isAdmin && driveService) {
@@ -2585,7 +2631,8 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         returning &&
         heldCopyIsCurrent(
           returning,
-          seenUpdatedAtsRef.current.get(active.id)
+          seenUpdatedAtsRef.current.get(active.id),
+          seenCountsRef.current.get(active.id)
         ) &&
         !hasDeferredSave?.(active.id) &&
         serializeDashboard(active) === returning.data
@@ -2756,6 +2803,21 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
             db.id,
             [...seen, db.updatedAt].slice(-SEEN_UPDATED_AT_LIMIT)
           );
+          seenCountsRef.current.set(
+            db.id,
+            (seenCountsRef.current.get(db.id) ?? 0) + 1
+          );
+        }
+
+        // A widget removed elsewhere is no longer this tab's to delete, so a restore of it stays.
+        for (const db of migratedDashboards) {
+          const local = dashboardsRef.current.find((d) => d.id === db.id);
+          if (local)
+            recentlySavedWidgetIds.current.forgetRemovedElsewhere(
+              db.id,
+              db.widgets,
+              local.widgets
+            );
         }
 
         // ---- Conflict-detection and merge ----
@@ -2836,11 +2898,15 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
                 const queuedBaseline = deferredSaveBaseline?.(db.id);
                 let savedWidgets: WidgetData[];
                 try {
-                  savedWidgets =
+                  savedWidgets = withRecentlyDeletedWidgets(
                     queuedBaseline?.widgets ??
-                    (JSON.parse(
-                      lastSavedFieldsRef.current.widgets || '[]'
-                    ) as WidgetData[]);
+                      (JSON.parse(
+                        lastSavedFieldsRef.current.widgets || '[]'
+                      ) as WidgetData[]),
+                    db.widgets,
+                    currentActive.widgets,
+                    (id) => recentlySavedWidgetIds.current.has(db.id, id)
+                  );
                 } catch {
                   return currentActive;
                 }
@@ -2927,6 +2993,12 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
                 );
                 lastSavedWidgets = [];
               }
+              lastSavedWidgets = withRecentlyDeletedWidgets(
+                lastSavedWidgets,
+                db.widgets,
+                currentActive.widgets,
+                (id) => recentlySavedWidgetIds.current.has(db.id, id)
+              );
               const lastSavedById = new Map(
                 lastSavedWidgets.map((w) => [w.id, w])
               );
@@ -3180,7 +3252,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
           roleId !== 'student'
         ) {
           const defaultDb: Dashboard = {
-            id: crypto.randomUUID(),
+            id: `first-board-${user.uid}`,
             name: 'My First Board',
             background: DEFAULT_BOARD_BACKGROUND,
             widgets: [],
@@ -3199,9 +3271,11 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
             return;
           }
           defaultBoardStartedForUidRef.current = user.uid;
+          // A fixed id plus create-only makes a second tab or device's first board a no-op.
           void saveDashboardRef
-            .current(defaultDb)
-            .then(() => {
+            .current(defaultDb, undefined, { createOnly: true })
+            .then((savedAt) => {
+              if (savedAt === 0) return;
               const created = user.metadata.creationTime;
               void markFirstRun(user.uid, created ? Date.parse(created) : null);
               setToasts((prev) => [
@@ -3404,6 +3478,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
   const baselineGenerationRef = useRef(0);
   // Tail of the debounced saves, which run one after another.
   const saveChainRef = useRef<Promise<unknown>>(Promise.resolve());
+  const chainedSavesInFlightRef = useRef(0);
   const buildSaveBaseline = useCallback(
     (dashboardId: string): SaveBaseline | undefined => {
       if (lastSavedDashboardIdRef.current === dashboardId)
@@ -3454,13 +3529,18 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       if (parked?.generations.has(generationAtSave)) {
         parked.data = savedData;
         parked.fields = savedFields;
-        if (writtenAt !== undefined) parked.lastWriteAt = writtenAt;
+        if (writtenAt !== undefined) {
+          parked.lastWriteAt = writtenAt;
+          parked.lastWriteSeenCount =
+            seenCountsRef.current.get(dashboardId) ?? 0;
+        }
       }
     },
     []
   );
   // Runs `save` after every save already on the chain, so board writes never overlap.
   const chainSave = useCallback(<T,>(save: () => Promise<T>): Promise<T> => {
+    chainedSavesInFlightRef.current++;
     const previous = saveChainRef.current.catch(() => undefined);
     let chainTimer: ReturnType<typeof setTimeout> | undefined;
     const write = Promise.race([
@@ -3474,6 +3554,10 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       return save();
     });
     saveChainRef.current = write;
+    void write.then(
+      () => chainedSavesInFlightRef.current--,
+      () => chainedSavesInFlightRef.current--
+    );
     return write;
   }, []);
   // Saves a parked board's unsaved edits on the chain, retrying with backoff until they land.
@@ -3498,7 +3582,8 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
             !serverCopy ||
             !heldCopyIsCurrent(
               entry,
-              seenUpdatedAtsRef.current.get(dashboardId)
+              seenUpdatedAtsRef.current.get(dashboardId),
+              seenCountsRef.current.get(dashboardId)
             ) ||
             hasDeferredSave?.(dashboardId)
           )
@@ -3551,6 +3636,8 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
                 entry.data = saved.serializedData;
                 entry.fields = saved.fields;
                 entry.lastWriteAt = saved.writtenAt;
+                entry.lastWriteSeenCount =
+                  seenCountsRef.current.get(dashboardId) ?? 0;
               }
               entry.failures = 0;
               const board = dashboardsRef.current.find(
@@ -3604,10 +3691,14 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
   useEffect(() => {
     const parkedBoards = parkedBoardsRef.current;
     const seenUpdatedAts = seenUpdatedAtsRef.current;
+    const seenCounts = seenCountsRef.current;
+    const recentlySaved = recentlySavedWidgetIds.current;
     return () => {
       for (const entry of parkedBoards.values()) clearTimeout(entry.retryTimer);
       parkedBoards.clear();
       seenUpdatedAts.clear();
+      seenCounts.clear();
+      recentlySaved.clear();
     };
   }, [user?.uid]);
 
@@ -3768,6 +3859,17 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
             writtenAt
           );
           clearSaveRetry();
+          // An edit that undid this save while it ran (a delete of a just-added widget) matched the old baseline, so schedule it now.
+          const current = dashboardsRef.current.find((d) => d.id === active.id);
+          if (
+            !saveTimerRef.current &&
+            current &&
+            activeIdRef.current === active.id &&
+            lastSavedDashboardIdRef.current === active.id &&
+            serializeDashboard(current) !== lastSavedDataRef.current
+          ) {
+            setSaveRetryNonce((n) => n + 1);
+          }
           pendingSaveCountRef.current = Math.max(
             0,
             pendingSaveCountRef.current - 1
@@ -4007,11 +4109,68 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     // supplement entry; the latch above is cleared alongside the bump.
   }, [activeId, loading, driveService, piiRestoreNonce]);
 
+  // A forced reload waits for every board save and for running timers on the active board.
+  useEffect(
+    () =>
+      registerReloadBlocker(() => {
+        if (
+          oldestUnsavedEditAtRef.current !== null ||
+          saveTimerRef.current !== null ||
+          pendingSaveCountRef.current > 0 ||
+          chainedSavesInFlightRef.current > 0 ||
+          parkedBoardsRef.current.size > 0
+        )
+          return 'unsaved-board';
+        const active = dashboardsRef.current.find(
+          (d) => d.id === activeIdRef.current
+        );
+        const running = active?.widgets.some((w) => {
+          const config: object = w.config;
+          return 'isRunning' in config && config.isRunning === true;
+        });
+        return running ? 'running-widget' : null;
+      }),
+    []
+  );
+
   // Flush pending saves on page refresh/close. iPadOS Safari never fires
   // beforeunload, so pagehide and the hidden visibilitychange (the only events
   // a backgrounded tab reliably gets) run the same flush.
   useEffect(() => {
     const flushPendingSave = (mode: 'teardown' | 'hidden') => {
+      // Boards switched away from may still be queued or waiting to retry.
+      if (user && !loading) {
+        for (const [parkedId, entry] of parkedBoardsRef.current) {
+          const board = dashboardsRef.current.find((d) => d.id === parkedId);
+          if (!board || serializeDashboard(board) === entry.data) continue;
+          if (mode === 'teardown') {
+            const data = serializeDashboard(board);
+            // beforeunload and pagehide both fire; write each state once.
+            if (entry.teardownData === data) continue;
+            entry.teardownData = data;
+            // Fold held-back remote edits in so the blind write keeps them, unless the copy predates this tab's own write.
+            const baseline = saveBaselineFromFields(entry.fields);
+            const toWrite =
+              entry.serverCopy &&
+              baseline &&
+              heldCopyIsCurrent(
+                entry,
+                seenUpdatedAtsRef.current.get(parkedId),
+                seenCountsRef.current.get(parkedId)
+              )
+                ? mergeDashboardForSave(board, entry.serverCopy, baseline)
+                : board;
+            void saveDashboard(toWrite, undefined, { skipDrive: true }).catch(
+              (err: unknown) => {
+                entry.teardownData = undefined;
+                console.error('Flush save failed:', err);
+              }
+            );
+          } else if (entry.flush !== 'queued') {
+            flushParkedBoard(parkedId);
+          }
+        }
+      }
       // oldestUnsavedEditAtRef tracks "content differs from what was saved";
       // saveTimerRef only tracks "a timer happens to be scheduled right now",
       // which the effect's cleanup clears on every re-render.
@@ -4102,6 +4261,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     saveDashboard,
     buildSaveBaseline,
     chainSave,
+    flushParkedBoard,
     advanceSavedBaseline,
     saveGenerationFor,
   ]);
@@ -7019,8 +7179,9 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       }
       const uid = user.uid;
       const collectionId = target.collectionId ?? null;
-      navigationDebounceRef.current = window.setTimeout(() => {
+      const writeNavigation = () => {
         navigationDebounceRef.current = null;
+        navigationFlushRef.current = null;
         const profileRef = doc(db, 'users', uid, 'userProfile', 'profile');
         // Use the nested-object form rather than a dot-notated key
         // (`lastBoardIdByCollection.${collectionKey}: id`). `setDoc` with
@@ -7046,7 +7207,9 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
             });
           }
         );
-      }, 500);
+      };
+      navigationFlushRef.current = writeNavigation;
+      navigationDebounceRef.current = window.setTimeout(writeNavigation, 500);
     },
     [addToast, updateActiveId, user, profileLoaded]
   );
@@ -7382,6 +7545,18 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       lastLocalUpdateAt.current = Date.now();
       // eslint-disable-next-line react-hooks/immutability -- ref mutation outside render
       lastUpdateWasSettingsOnly.current = false;
+      const current = dashboardsRef.current.find((d) => d.id === id);
+      if (current) {
+        const kept = new Set(apply(entry, current.widgets).map((w) => w.id));
+        for (const w of current.widgets) {
+          if (kept.has(w.id)) continue;
+          window.dispatchEvent(
+            new CustomEvent('spart-widget-removed', {
+              detail: { id: w.id, boardId: id },
+            })
+          );
+        }
+      }
       setDashboards((prev) =>
         prev.map((d) => {
           if (d.id !== id) return d;
@@ -7458,8 +7633,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     tourSpawnsTransient.current = on;
   }, []);
 
-  // Puts a new widget on the active board and returns its id; callers guard and record history.
-  // A library item this teacher puts on a live shared board here is theirs to publish to its members.
+  // A library item this teacher puts on a live shared board is theirs to publish to its members.
   const pickUserUid = user?.uid;
   const noteBoardItemPick = useCallback(
     (
@@ -7489,6 +7663,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     [pickUserUid]
   );
 
+  // Puts a new widget on the active board and returns its id; callers guard and record history.
   const insertWidget = useCallback(
     (
       type: WidgetType,
@@ -8004,7 +8179,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
             z: maxZ + 1,
             version: 1,
             groupId: undefined, // Duplicated widgets are independent
-            config: structuredClone(target.config),
+            config: duplicatedWidgetConfig(target),
           };
           return { ...d, widgets: [...d.widgets, duplicated] };
         })
@@ -8264,10 +8439,16 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
             'Change saved locally, but syncing it to other boards failed.',
             'error'
           );
-          // Revert only the boards this save touched via the functional form —
+          // Revert only the boards this save didn't land on, via the functional form —
           // a stale full-array revert could clobber a concurrent update.
+          const failed =
+            err instanceof BoardSaveError ? new Set(err.failedIds) : null;
           setDashboards((prev) =>
-            prev.map((d) => previousOtherById.get(d.id) ?? d)
+            prev.map((d) =>
+              failed && !failed.has(d.id)
+                ? d
+                : (previousOtherById.get(d.id) ?? d)
+            )
           );
         }
       }

@@ -161,6 +161,41 @@ describe('ToursTab', () => {
   });
 });
 
+describe('ToursTab errors', () => {
+  const failed = (why: 'signed-out' | 'wrong-profile' | 'needs-update') => {
+    const onRetry = vi.fn();
+    render(
+      <ToursTab
+        reply={{ ok: false, why }}
+        onRetry={onRetry}
+        viewing={null}
+        onView={vi.fn()}
+      />
+    );
+    return onRetry;
+  };
+
+  it('offers Sign in when signed out', () => {
+    const onRetry = failed('signed-out');
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(onRetry).toHaveBeenCalledOnce();
+  });
+
+  it('names the wrong profile and offers no button', () => {
+    failed('wrong-profile');
+    expect(screen.getByText(/Switch profiles/)).toBeTruthy();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('checks for an update when asked', async () => {
+    send.mockImplementation(() => Promise.resolve({ status: 'none' }));
+    failed('needs-update');
+    fireEvent.click(screen.getByRole('button', { name: 'Update now' }));
+    expect(await screen.findByText('Already up to date.')).toBeTruthy();
+    expect(send).toHaveBeenCalledWith({ type: 'tours/update' });
+  });
+});
+
 describe('ToursTab search', () => {
   it('clears the search', () => {
     render(<Shell />);

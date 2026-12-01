@@ -224,6 +224,10 @@ const TEXT: Record<string, string[]> = {
     'groundwater then flow into the lake.',
   ],
 };
+TEXT.sam = TEXT.grace;
+TEXT.rosa = TEXT.ada;
+TEXT.eli = TEXT.grace;
+TEXT.june = TEXT.ada;
 
 function seeded(seed: number) {
   let s = seed;
@@ -428,6 +432,27 @@ const grade = (
   ...(items ? { imageMarkup: { scanId, page: 1, items } } : {}),
 });
 
+const PAPER_RUBRIC_LEVELS = ['a1', 'b1', 'c1', 'd0', 'e1'];
+const rubricGrade = (levelIds: string[]): WrittenAnswerGrade => {
+  const scores = levelIds.map((levelId) => ({
+    criterionId: levelId[0],
+    levelId,
+    points: Number(levelId.slice(1)),
+  }));
+  return {
+    ...grade(),
+    pointsAwarded: scores.reduce((sum, x) => sum + x.points, 0),
+    rubricScores: scores,
+    paperRubric: {
+      scanId: 'scan-1',
+      levels: PAPER_RUBRIC_LEVELS.map((levelId) => ({
+        criterionId: levelId[0],
+        levelId,
+      })),
+    },
+  };
+};
+
 const STUDENTS: {
   key: string;
   name: string;
@@ -466,6 +491,42 @@ const STUDENTS: {
     seat: 7,
     transcribed: false,
     grade: grade(PRIYA_ITEMS, 'scan-0'),
+  },
+  // Score bubbled on paper and read on import.
+  {
+    key: 'sam',
+    name: 'Sam Oduya',
+    seat: 8,
+    transcribed: true,
+    grade: { ...grade(), paperScore: { scanId: 'scan-1', score: 3 } },
+  },
+  // Bubbled 4 on paper; the teacher changed it to 2.
+  {
+    key: 'june',
+    name: 'June Castellanos-Moreau',
+    seat: 9,
+    transcribed: true,
+    grade: {
+      ...grade(),
+      pointsAwarded: 2,
+      paperScore: { scanId: 'scan-1', score: 4 },
+    },
+  },
+  // With ?rubric=1: rubric levels bubbled on paper and read on import.
+  {
+    key: 'rosa',
+    name: 'Rosa Lindgren',
+    seat: 10,
+    transcribed: true,
+    grade: rubricGrade(['a1', 'b1', 'c1', 'd0', 'e1']),
+  },
+  // With ?rubric=1: the teacher raised Document evidence from Partly to Fully.
+  {
+    key: 'eli',
+    name: 'Eli Vasquez-Hartmann',
+    seat: 11,
+    transcribed: true,
+    grade: rubricGrade(['a1', 'b1', 'c2', 'd0', 'e1']),
   },
 ];
 

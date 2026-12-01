@@ -3,7 +3,11 @@
  * Q21, Q22, Q23). Pure: pages arrive in any order, from any number of scans.
  */
 
-import type { PaperBatch, PaperSeatAssignment } from '@/types';
+import type {
+  PaperBatch,
+  PaperPendingRubricPick,
+  PaperSeatAssignment,
+} from '@/types';
 import {
   paperGridOf,
   questionsPerPage,
@@ -13,6 +17,7 @@ import { mcItemsOf } from './paperPageMap';
 import { paperBatchTag } from './paperSheetMarker';
 import { seatQuestionId } from './paperSheetVersions';
 import { isPaperKeySeat } from './paperSheetPlan';
+import type { ScoreDoubt } from './paperScoreRow';
 import type {
   PageRead,
   PageReadResult,
@@ -50,6 +55,50 @@ export interface SheetWritten {
   scanIndex: number;
   /** A multi-page answer: every page it arrived on, first page first. */
   pages?: number[];
+  /** The map printed score bubbles under this box (QUIZ_PAPER_SCORE_BUBBLES.md D4). */
+  scoreRow?: true;
+  /** Bubbled teacher score, or the one the teacher picked in review; absent = ungraded. */
+  score?: number;
+  /** Why the bubbles gave no score; cleared once the teacher settles it (D5). */
+  scoreDoubt?: ScoreDoubt;
+  /** The teacher settled a doubtful score in review, so the row stays listed. */
+  scoreReviewed?: true;
+}
+
+/** No writing and no bubbled score: a teacher's 0 on an empty box still imports. */
+export const isBlankWritten = (
+  w: Pick<SheetWritten, 'state' | 'score' | 'scoreDoubt'>
+): boolean => w.state === 'blank' && w.score === undefined && !w.scoreDoubt;
+
+/** A score still waiting on the teacher. */
+export const hasScoreDoubt = (w: Pick<SheetWritten, 'scoreDoubt'>): boolean =>
+  !!w.scoreDoubt;
+
+/** One category of a scanned rubric page: the bubbled level, or the one the teacher picked in review. */
+export type SheetRubricPick = PaperPendingRubricPick;
+
+/** A rubric page as the sheet arrived (QUIZ_PAPER_RUBRIC_PAGES.md D5). */
+export interface SheetRubric {
+  /** The seat's question: another version may have printed its own question here (D15). */
+  questionId: string;
+  label: string;
+  /** Printed sheet page; a split rubric arrives as one entry per page. */
+  page: number;
+  scanIndex: number;
+  picks: SheetRubricPick[];
+}
+
+/** A category still waiting on the teacher. */
+export const hasRubricDoubt = (p: Pick<SheetRubricPick, 'doubt'>): boolean =>
+  !!p.doubt;
+
+/** Nothing bubbled and nothing in doubt on the page. */
+export const isBlankRubric = (r: Pick<SheetRubric, 'picks'>): boolean =>
+  r.picks.every((p) => p.levelId === null && !p.doubt);
+
+export interface AssembleOptions {
+  /** Points the seat's question is worth; a bubbled score above it becomes an over-max doubt (D5, D13). */
+  pointsOf?: (questionId: string) => number | undefined;
 }
 
 export type SheetKind = 'student' | 'spare' | 'key';
@@ -64,6 +113,8 @@ export interface AssembledSheet {
   answers: SheetAnswer[];
   /** Handwritten boxes that arrived; present only for page-map batches (layoutVersion 2). */
   written?: SheetWritten[];
+  /** Rubric pages that arrived, in page order; absent when none did. */
+  rubrics?: SheetRubric[];
   pagesSeen: number[];
   missingPages: number[];
   /** No ink on any row or box that arrived — listed as unused, never graded (Q21, D22). */
@@ -141,9 +192,23 @@ function mergeDuplicate(
   return { answers: incoming, conflict };
 }
 
+/** A box's score fields from its read; over-max is judged here, where the seat's question is known. */
+function scoreFieldsOf(
+  read: WrittenBoxRead['score'],
+  points: number | undefined
+): Pick<SheetWritten, 'scoreRow' | 'score' | 'scoreDoubt'> {
+  if (!read) return {};
+  if (read.doubt) return { scoreRow: true, scoreDoubt: read.doubt };
+  if (read.value === null) return { scoreRow: true };
+  if (points !== undefined && read.value > points)
+    return { scoreRow: true, scoreDoubt: 'over-max' };
+  return { scoreRow: true, score: read.value };
+}
+
 export function assemblePaperScan(
   batch: PaperBatch,
-  pages: readonly ScannedPage[]
+  pages: readonly ScannedPage[],
+  options: AssembleOptions = {}
 ): AssembleResult {
   const tag = paperBatchTag(batch.id);
   const grid = paperGridOf(batch);
@@ -157,6 +222,7 @@ export function assemblePaperScan(
     {
       pages: Map<number, SheetAnswer[]>;
       written: Map<number, SheetWritten[]>;
+      rubrics: Map<number, SheetRubric[]>;
       conflict: boolean;
     }
   >();
@@ -187,21 +253,39 @@ export function assemblePaperScan(
       crop: row.crop,
       scanIndex,
     }));
-    const written: SheetWritten[] = read.written.map((w) => ({
+    const written: SheetWritten[] = read.written.map((w) => {
       // The map names version 0's question; this seat may have printed another version.
-      questionId: seatQuestionId(batch, marker.seat, w.questionId),
-      label: w.label,
-      page: w.page,
-      state: w.state,
-      inkMm2: w.inkMm2,
+      const questionId = seatQuestionId(batch, marker.seat, w.questionId);
+      return {
+        questionId,
+        label: w.label,
+        page: w.page,
+        state: w.state,
+        inkMm2: w.inkMm2,
+        scanIndex,
+        ...scoreFieldsOf(w.score, options.pointsOf?.(questionId)),
+      };
+    });
+    const rubrics: SheetRubric[] = (read.rubrics ?? []).map((r) => ({
+      questionId: seatQuestionId(batch, marker.seat, r.questionId),
+      label: r.label,
+      page: r.page,
       scanIndex,
+      picks: r.criteria.map((c) => ({
+        criterionId: c.criterionId,
+        levelId: c.levelId,
+        ...(c.doubt ? { doubt: c.doubt } : {}),
+      })),
     }));
     const entry = bySeat.get(marker.seat) ?? {
       pages: new Map<number, SheetAnswer[]>(),
       written: new Map<number, SheetWritten[]>(),
+      rubrics: new Map<number, SheetRubric[]>(),
       conflict: false,
     };
     entry.written.set(marker.page, written);
+    // A later scan of the page replaces the earlier one, as its answers do.
+    entry.rubrics.set(marker.page, rubrics);
     const prior = entry.pages.get(marker.page);
     if (prior) {
       const merged = mergeDuplicate(prior, answers);
@@ -227,8 +311,11 @@ export function assemblePaperScan(
     const written = joinWrittenPages(
       pagesSeen.flatMap((p) => entry.written.get(p) ?? [])
     );
+    const rubrics = pagesSeen.flatMap((p) => entry.rubrics.get(p) ?? []);
     const isBlank =
-      answers.every(isBlankAnswer) && written.every((w) => w.state === 'blank');
+      answers.every(isBlankAnswer) &&
+      written.every(isBlankWritten) &&
+      rubrics.every(isBlankRubric);
     const flags: SheetFlag[] = [];
     if (missingPages.length > 0) flags.push('missing-page');
     if (answers.some((a) => a.doubt)) flags.push('doubtful-rows');
@@ -239,6 +326,7 @@ export function assemblePaperScan(
       student: batch.seats[seat] ?? null,
       answers,
       ...(byMap ? { written } : {}),
+      ...(rubrics.length ? { rubrics } : {}),
       pagesSeen,
       missingPages,
       isBlank,
@@ -274,12 +362,22 @@ export function joinWrittenPages(
             state: first.state === 'ink' || w.state === 'ink' ? 'ink' : 'blank',
             inkMm2: first.inkMm2 + w.inkMm2,
             pages: [...(first.pages ?? [first.page]), w.page],
+            // The row prints under one page of the answer; keep whichever page carried it.
+            ...(w.scoreRow && !first.scoreRow ? scoreOnly(w) : {}),
           }
         : w
     );
   }
   return [...byId.values()];
 }
+
+const scoreOnly = (
+  w: SheetWritten
+): Pick<SheetWritten, 'scoreRow' | 'score' | 'scoreDoubt'> => ({
+  ...(w.scoreRow ? { scoreRow: w.scoreRow } : {}),
+  ...(w.score !== undefined ? { score: w.score } : {}),
+  ...(w.scoreDoubt ? { scoreDoubt: w.scoreDoubt } : {}),
+});
 
 /** Every page a written answer printed on or arrived on. */
 function writtenPagesOf(
@@ -326,6 +424,7 @@ export function skipSheetPage(
     const written = sheet.written?.filter(
       (w) => !writtenPagesOf(batch, sheet.seat, w).includes(page)
     );
+    const rubrics = sheet.rubrics?.filter((r) => r.page !== page);
     const missingPages = sheet.missingPages.filter((p) => p !== page);
     const flags = sheet.flags.filter(
       (f) =>
@@ -336,12 +435,14 @@ export function skipSheetPage(
       ...sheet,
       answers,
       ...(written ? { written } : {}),
+      ...(rubrics ? { rubrics } : {}),
       pagesSeen: sheet.pagesSeen.filter((p) => p !== page),
       skippedRows,
       missingPages,
       isBlank:
         answers.every(isBlankAnswer) &&
-        (written ?? []).every((w) => w.state === 'blank'),
+        (written ?? []).every(isBlankWritten) &&
+        (rubrics ?? []).every(isBlankRubric),
       flags,
     };
   });

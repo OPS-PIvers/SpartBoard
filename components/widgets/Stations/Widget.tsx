@@ -24,6 +24,7 @@ import { useDashboard } from '@/context/useDashboard';
 import { useBoardTriggerClaim } from '@/hooks/useBoardTriggerClaim';
 import { useRosterGroupsGate } from '@/hooks/useRosterGroupsGate';
 import { ActiveClassChip } from '@/components/common/ActiveClassChip';
+import { useWidgetRoster } from '@/components/common/useWidgetRoster';
 import { AbsentButton } from '@/components/common/AbsentButton';
 import { Button } from '@/components/common/Button';
 import { getLocalIsoDate } from '@/utils/localDate';
@@ -53,8 +54,7 @@ const STATION_DROP_PREFIX = 'station:';
 export const StationsWidget: React.FC<{ widget: WidgetData }> = ({
   widget,
 }) => {
-  const { updateWidget, addToast, rosters, activeRosterId, activeDashboard } =
-    useDashboard();
+  const { updateWidget, addToast, rosters, activeDashboard } = useDashboard();
   const rosterGroupsEnabled = useRosterGroupsGate();
   const connectionsOn = useConnectionsEnabled();
   const showsConnectionTab =
@@ -90,13 +90,9 @@ export const StationsWidget: React.FC<{ widget: WidgetData }> = ({
   // alongside `activeRoster` so the AbsentButton can read/write its absence
   // list — the same Firestore field the Randomizer uses, so marks here flow
   // there and vice-versa.
-  const currentRoster = useMemo(
-    () =>
-      config.rosterMode === 'custom'
-        ? null
-        : (rosters.find((r) => r.id === activeRosterId) ?? rosters[0] ?? null),
-    [config.rosterMode, rosters, activeRosterId]
-  );
+  const widgetRoster = useWidgetRoster(widget, { stamp: true });
+  const currentRoster =
+    config.rosterMode === 'custom' ? null : widgetRoster.roster;
 
   // Each entry pairs a stable identity (`id`) with the display `name`.
   // `assignments` is keyed by `id` — class-roster students use their roster
@@ -483,6 +479,18 @@ export const StationsWidget: React.FC<{ widget: WidgetData }> = ({
                   <ActiveClassChip
                     compact
                     className="min-w-0"
+                    {...(widgetRoster.perWidget
+                      ? {
+                          rosterId: widgetRoster.rosterId,
+                          onSelectRoster: (id: string) =>
+                            widgetRoster.selectRoster(id),
+                          selectAnchor: tourAttr(
+                            'stations.select-class',
+                            widget.id,
+                            widget.type
+                          ),
+                        }
+                      : {})}
                     {...(rosterGroupsEnabled
                       ? {
                           groupSelection: {

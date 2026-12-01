@@ -111,6 +111,10 @@ export interface FriendlyQuestion {
   option_explanations?: { option: string; explanation: string }[] | null;
   /** free_response: library rubric to attach; null removes the attached one. */
   rubric_id?: string | null;
+  /** multiple_choice / choose_all: true shows the choices in `choices_in_order` even when answers are shuffled. */
+  keep_choice_order?: boolean;
+  /** multiple_choice / choose_all: every choice once, in the order students see it with keep_choice_order. */
+  choices_in_order?: string[];
   /** A picture ref to attach to this question as a new image. */
   add_picture?: string;
   picture_placement?: 'beside' | 'in_question';
@@ -212,6 +216,91 @@ function keepPrintedOrder(next: StoredQuestion, existing: StoredQuestion) {
   }
   const order = printed.map((text) => rows.indexOf(text));
   if (order.some((v, i) => v !== i)) next.optionOrder = order;
+}
+
+/** Stored rows in the shape `optionOrder` indexes: right options, then wrong ones. */
+function storedChoiceRows(q: StoredQuestion): string[] {
+  const right =
+    q.type === 'MA' ? q.correctAnswer.split('|') : [q.correctAnswer];
+  return [...right.filter((s) => s.trim() !== ''), ...q.incorrectAnswers];
+}
+
+/** Indices into `rows` for `wanted`, or null when `wanted` isn't the same choices. */
+function orderFor(rows: string[], wanted: string[]): number[] | null {
+  if (wanted.length !== rows.length) return null;
+  const used = new Set<number>();
+  const order: number[] = [];
+  for (const text of wanted) {
+    const i = rows.findIndex((r, j) => !used.has(j) && r === text);
+    if (i < 0) return null;
+    used.add(i);
+    order.push(i);
+  }
+  return order;
+}
+
+/** Sets the per-question shuffle lock and editor order; an unchanged choice set keeps its saved order. */
+function applyChoiceOrder(
+  base: StoredQuestion,
+  input: FriendlyQuestion,
+  existing: StoredQuestion | undefined,
+  n: number
+): void {
+  if (base.type !== 'MC' && base.type !== 'MA') {
+    delete base.keepOptionOrder;
+    return;
+  }
+  if (input.keep_choice_order === true) base.keepOptionOrder = true;
+  else if (input.keep_choice_order === false) delete base.keepOptionOrder;
+  const rows = storedChoiceRows(base);
+  let order: number[] | null = null;
+  if (input.choices_in_order !== undefined) {
+    if (base.paperOwnTest) {
+      throw new ToolError(
+        `Question ${n}: its choices follow the teacher's printed test, so choices_in_order can't change them.`
+      );
+    }
+    order = orderFor(
+      rows,
+      input.choices_in_order.map((c) => c.trim())
+    );
+    if (!order) {
+      throw new ToolError(
+        `Question ${n}: choices_in_order must list every choice exactly once.`
+      );
+    }
+  } else if (base.optionOrder === undefined && existing) {
+    const before = existing.optionOrder ?? [];
+    const old = storedChoiceRows(existing);
+    if (
+      existing.type === base.type &&
+      before.length === old.length &&
+      new Set(before).size === old.length &&
+      before.every((i) => Number.isInteger(i) && i >= 0 && i < old.length)
+    ) {
+      order = orderFor(
+        rows,
+        before.map((i) => old[i])
+      );
+    }
+  }
+  // A locked question would otherwise fall back to answer-first for every student.
+  if (
+    !order &&
+    base.keepOptionOrder === true &&
+    (!existing || existing.keepOptionOrder)
+  ) {
+    const same = existing ? orderFor(storedChoiceRows(existing), rows) : null;
+    if (!same) {
+      throw new ToolError(
+        `Question ${n}: its choices keep their order, so send choices_in_order with the new choices.`
+      );
+    }
+  }
+  if (order) {
+    if (order.some((v, i) => v !== i)) base.optionOrder = order;
+    else delete base.optionOrder;
+  }
 }
 
 /** Choice texts of an MC or MA question, right ones first; mirrors explainableOptions in utils/quizExplanations.ts. */
@@ -426,6 +515,7 @@ export function toStoredQuestion(
       break;
     }
   }
+  applyChoiceOrder(base, input, existing, n);
   applyExplanations(base, input, n);
   return base;
 }
@@ -468,6 +558,17 @@ export function toFriendlyQuestion(q: StoredQuestion): FriendlyQuestion & {
   if (optionExplanations.length > 0)
     out.option_explanations = optionExplanations;
   const split = (s: string) => (s ?? '').split('|').filter((v) => v.length > 0);
+  if ((q.type === 'MC' || q.type === 'MA') && q.keepOptionOrder === true) {
+    out.keep_choice_order = true;
+    const rows = storedChoiceRows(q);
+    const order = q.optionOrder ?? [];
+    out.choices_in_order =
+      order.length === rows.length &&
+      new Set(order).size === rows.length &&
+      order.every((i) => Number.isInteger(i) && i >= 0 && i < rows.length)
+        ? order.map((i) => rows[i])
+        : rows;
+  }
   switch (q.type) {
     case 'MC':
       out.correct_answer = q.correctAnswer;

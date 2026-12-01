@@ -1,0 +1,602 @@
+// Callables and the nightly refresh for the support staff admin route (S7-S10, S13).
+import {
+  onCall,
+  HttpsError,
+  type CallableRequest,
+} from 'firebase-functions/v2/https';
+import { onSchedule } from 'firebase-functions/v2/scheduler';
+import { logger } from 'firebase-functions';
+import type { Firestore } from 'firebase-admin/firestore';
+import * as admin from '../firebaseAdmin';
+import '../functionsInit';
+import {
+  CLASSLINK_CLIENT_ID,
+  CLASSLINK_CLIENT_SECRET,
+  CLASSLINK_TENANT_URL,
+} from '../secrets';
+import { ALLOWED_ORIGINS } from '../classlinkShared';
+import { assertViewAsAllowed } from '../viewAsGuard';
+import { IS_DEV_PROJECT } from '../devDriveWriteGuard';
+import { isDistrictStaffEmail } from '../districtStaff';
+import { readSyncSettings } from '../classlinkRosterSync';
+import { mapWithConcurrency } from '../adminActiveStudents';
+import { addLogEntry, assertSupportStaffFeature } from './grants';
+import { compareLastFirst, lastFirst } from '../studentName.gen';
+import {
+  deleteCaseloadGrants,
+  expandCaseload,
+  liveAdminRouteDeps,
+  readNoticeSetting,
+  removeCaseload,
+  respondToRequests,
+  resolveAdminScope,
+  scopeCovers,
+  staffClassLinkStudents,
+  withMockClasses,
+  type AdminRouteDeps,
+  type AdminScope,
+  type CaseloadStudent,
+} from './adminRoute';
+import {
+  SUPPORT_STAFF_CASELOAD_COLLECTION,
+  SUPPORT_STAFF_GRANTS_COLLECTION,
+  SUPPORT_STAFF_SETTINGS_DOC,
+  schoolYearOf,
+  supportStaffCaseloadId,
+  type SupportStaffCaseloadEntry,
+  type SupportStaffGrant,
+  type SupportStaffRequestRow,
+  type SupportStaffCaseloadRow,
+} from './shared.gen';
+
+const SECRETS = [
+  CLASSLINK_CLIENT_ID,
+  CLASSLINK_CLIENT_SECRET,
+  CLASSLINK_TENANT_URL,
+];
+const EMAIL_RE = /^[^\s@/]+@[^\s@/]+\.[^\s@/]+$/;
+const MAX_SEARCH_RESULTS = 25;
+const MAX_SUGGESTED = 300;
+const MAX_LISTED = 500;
+// A building admin's rows are filtered after the read, so they scan a wider slice.
+const MAX_SCANNED_FOR_BUILDING = 3000;
+const MAX_RESPOND = 200;
+const SYNC_BUDGET_MS = 8 * 60 * 1000;
+
+let depsOverride: AdminRouteDeps | null = null;
+/** Tests swap in fake ClassLink and Auth lookups. */
+export function __setAdminRouteDeps(d: AdminRouteDeps | null): void {
+  depsOverride = d;
+}
+
+function deps(): AdminRouteDeps {
+  if (depsOverride) return depsOverride;
+  const live = liveAdminRouteDeps(
+    {
+      classlinkClientId: CLASSLINK_CLIENT_ID.value(),
+      classlinkClientSecret: CLASSLINK_CLIENT_SECRET.value(),
+      tenantUrl: CLASSLINK_TENANT_URL.value(),
+    },
+    async (uid) => {
+      try {
+        const u = await admin.auth().getUser(uid);
+        return u.email?.toLowerCase() ?? null;
+      } catch (err) {
+        // Only a missing account means "no teacher"; any other error must not prune.
+        if ((err as { code?: unknown }).code === 'auth/user-not-found')
+          return null;
+        throw err;
+      }
+    }
+  );
+  return IS_DEV_PROJECT ? withMockClasses(admin.firestore(), live) : live;
+}
+
+/** A verified staff caller who passes the `support-staff` flag. */
+async function staffCaller(
+  db: Firestore,
+  request: CallableRequest
+): Promise<{ uid: string; email: string }> {
+  if (!request.auth)
+    throw new HttpsError('unauthenticated', 'Sign in required.');
+  const t = request.auth.token;
+  const email = typeof t.email === 'string' ? t.email.trim().toLowerCase() : '';
+  if (!email || t.email_verified !== true || t.studentRole === true) {
+    throw new HttpsError('permission-denied', 'Staff account required.');
+  }
+  await assertSupportStaffFeature(db, email, request.auth.uid);
+  return { uid: request.auth.uid, email };
+}
+
+async function adminCaller(
+  db: Firestore,
+  request: CallableRequest
+): Promise<{ email: string; scope: AdminScope }> {
+  const { email } = await staffCaller(db, request);
+  return { email, scope: await resolveAdminScope(db, email) };
+}
+
+const str = (v: unknown, max = 200): string =>
+  typeof v === 'string' && v.trim() && v.length <= max ? v.trim() : '';
+
+function gradeOf(s: CaseloadStudent): string | null {
+  return s.grades[0] ?? null;
+}
+
+/** Fetches a student the caller may act on, or throws. */
+async function studentInScope(
+  d: AdminRouteDeps,
+  scope: AdminScope,
+  sourcedId: string
+): Promise<CaseloadStudent> {
+  const student = await d.fetchStudent(sourcedId);
+  if (!student) throw new HttpsError('not-found', 'Student not found.');
+  if (!scopeCovers(scope, student)) {
+    throw new HttpsError(
+      'permission-denied',
+      'Student is not in your building.'
+    );
+  }
+  return student;
+}
+
+const callableOpts = {
+  cors: ALLOWED_ORIGINS,
+  secrets: SECRETS,
+  invoker: 'public' as const,
+  timeoutSeconds: 120,
+};
+
+export const findSupportStaffStudentsV1 = onCall(
+  callableOpts,
+  async (request) => {
+    await assertViewAsAllowed(request, { read: true });
+    const db = admin.firestore();
+    const { scope } = await adminCaller(db, request);
+    const query = str((request.data as { query?: unknown } | null)?.query, 60);
+    if (query.length < 2) return { students: [] };
+    const found = await deps().searchStudents(query);
+    const students = found
+      .filter((s) => scopeCovers(scope, s))
+      .sort(compareLastFirst)
+      .slice(0, MAX_SEARCH_RESULTS)
+      .map((s) => ({
+        sourcedId: s.sourcedId,
+        name: lastFirst(s),
+        grade: gradeOf(s),
+      }));
+    return { students };
+  }
+);
+
+/** Staff first: the students in the staff member's own ClassLink classes, to pre-select them. */
+export const suggestSupportStaffCaseloadV1 = onCall(
+  callableOpts,
+  async (request) => {
+    await assertViewAsAllowed(request, { read: true });
+    const db = admin.firestore();
+    const { scope } = await adminCaller(db, request);
+    const staffEmail = str(
+      (request.data as { staffEmail?: unknown } | null)?.staffEmail,
+      320
+    ).toLowerCase();
+    if (!EMAIL_RE.test(staffEmail))
+      throw new HttpsError('invalid-argument', 'Enter a staff email.');
+    const found = await staffClassLinkStudents(deps(), scope, staffEmail);
+    if (!found) return { students: [], classLink: false };
+    const students = found
+      .sort(compareLastFirst)
+      .slice(0, MAX_SUGGESTED)
+      .map((s) => ({
+        sourcedId: s.sourcedId,
+        name: lastFirst(s),
+        grade: gradeOf(s),
+      }));
+    return { students, classLink: true };
+  }
+);
+
+export const listSupportStaffCaseloadV1 = onCall(
+  callableOpts,
+  async (request) => {
+    await assertViewAsAllowed(request, { read: true });
+    const db = admin.firestore();
+    const { scope } = await adminCaller(db, request);
+    const now = Date.now();
+    const [entries, grants, notice] = await Promise.all([
+      db
+        .collection(SUPPORT_STAFF_CASELOAD_COLLECTION)
+        .where('schoolYear', '==', schoolYearOf(now))
+        .limit(
+          scope.kind === 'building' ? MAX_SCANNED_FOR_BUILDING : MAX_LISTED
+        )
+        .get(),
+      db
+        .collection(SUPPORT_STAFF_GRANTS_COLLECTION)
+        .where('route', '==', 'admin')
+        .where('schoolYear', '==', schoolYearOf(now))
+        .get(),
+      readNoticeSetting(db),
+    ]);
+    const counts = new Map<
+      string,
+      { classes: number; waiting: number; declined: number }
+    >();
+    for (const g of grants.docs) {
+      const data = g.data() as Partial<SupportStaffGrant>;
+      if (!data.caseloadId) continue;
+      const c = counts.get(data.caseloadId) ?? {
+        classes: 0,
+        waiting: 0,
+        declined: 0,
+      };
+      if (data.approval === 'approved') c.classes += 1;
+      else if (data.approval === 'pending') c.waiting += 1;
+      else if (data.approval === 'declined') c.declined += 1;
+      counts.set(data.caseloadId, c);
+    }
+    const d = deps();
+    const rows: SupportStaffCaseloadRow[] = [];
+    await mapWithConcurrency(entries.docs, 8, async (doc) => {
+      if (rows.length >= MAX_LISTED) return;
+      const e = doc.data() as SupportStaffCaseloadEntry;
+      let student: CaseloadStudent | null = null;
+      try {
+        student = await d.fetchStudent(e.studentSourcedId);
+      } catch {
+        student = null;
+      }
+      // A building admin sees only students their buildings serve; an unreadable student is left out for them.
+      if (
+        scope.kind === 'building' &&
+        (!student || !scopeCovers(scope, student))
+      )
+        return;
+      if (rows.length >= MAX_LISTED) return;
+      rows.push({
+        id: doc.id,
+        staffEmail: e.staffEmail,
+        studentSourcedId: e.studentSourcedId,
+        studentName: student ? lastFirst(student) : null,
+        grade: student ? gradeOf(student) : null,
+        addedByEmail: e.addedByEmail,
+        addedAt: e.addedAt,
+        ...(counts.get(doc.id) ?? { classes: 0, waiting: 0, declined: 0 }),
+      });
+    });
+    return { entries: rows, notice, district: scope.kind === 'district' };
+  }
+);
+
+export const addSupportStaffCaseloadV1 = onCall(
+  callableOpts,
+  async (request) => {
+    await assertViewAsAllowed(request);
+    const db = admin.firestore();
+    const { email, scope } = await adminCaller(db, request);
+    const raw = (request.data ?? {}) as {
+      staffEmail?: unknown;
+      studentSourcedId?: unknown;
+    };
+    const staffEmail = str(raw.staffEmail).toLowerCase();
+    const studentSourcedId = str(raw.studentSourcedId);
+    if (!EMAIL_RE.test(staffEmail) || !studentSourcedId) {
+      throw new HttpsError(
+        'invalid-argument',
+        'Staff email and student are required.'
+      );
+    }
+    // S9: support staff never attach themselves.
+    if (staffEmail === email) {
+      throw new HttpsError(
+        'permission-denied',
+        'Ask another admin to add you.'
+      );
+    }
+    if (!(await isDistrictStaffEmail(db, staffEmail))) {
+      throw new HttpsError(
+        'failed-precondition',
+        'That address is not district staff.'
+      );
+    }
+    const d = deps();
+    await studentInScope(d, scope, studentSourcedId);
+    const now = Date.now();
+    const id = supportStaffCaseloadId(staffEmail, studentSourcedId);
+    const ref = db.collection(SUPPORT_STAFF_CASELOAD_COLLECTION).doc(id);
+    const entry: SupportStaffCaseloadEntry = {
+      staffEmail,
+      studentSourcedId,
+      buildingId:
+        scope.kind === 'building' ? (scope.buildingIds[0] ?? null) : null,
+      addedByEmail: email,
+      addedAt: now,
+      schoolYear: schoolYearOf(now),
+    };
+    const created = await db.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      if (
+        snap.exists &&
+        (snap.get('schoolYear') as unknown) === entry.schoolYear
+      )
+        return false;
+      tx.set(ref, entry);
+      return true;
+    });
+    if (created) {
+      const batch = db.batch();
+      addLogEntry(db, batch, {
+        action: 'caseload-added',
+        actorEmail: email,
+        at: now,
+        staffEmail,
+        teacherUid: null,
+        classlinkClassId: null,
+        studentSourcedId,
+        detail: { scope: scope.kind },
+      });
+      await batch.commit();
+    }
+    const stored = created
+      ? entry
+      : ((await ref.get()).data() as SupportStaffCaseloadEntry);
+    let result = { added: 0, removed: 0 };
+    let expanded = true;
+    try {
+      result = await expandCaseload(
+        db,
+        d,
+        id,
+        stored,
+        await readNoticeSetting(db),
+        email,
+        now,
+        'add'
+      );
+    } catch (err) {
+      // The entry stands; the nightly refresh expands it once ClassLink answers.
+      expanded = false;
+      logger.warn('addSupportStaffCaseloadV1 expansion deferred', String(err));
+    }
+    return { id, created, expanded, classes: result.added };
+  }
+);
+
+export const removeSupportStaffCaseloadV1 = onCall(
+  callableOpts,
+  async (request) => {
+    await assertViewAsAllowed(request);
+    const db = admin.firestore();
+    const { email, scope } = await adminCaller(db, request);
+    const id = str((request.data as { id?: unknown } | null)?.id, 400);
+    if (!id || id.includes('/'))
+      throw new HttpsError('invalid-argument', 'id is required.');
+    const snap = await db
+      .collection(SUPPORT_STAFF_CASELOAD_COLLECTION)
+      .doc(id)
+      .get();
+    if (!snap.exists) return { removed: 0 };
+    if (scope.kind === 'building') {
+      const e = snap.data() as SupportStaffCaseloadEntry;
+      // A student ClassLink no longer knows falls back to the building the entry was added for.
+      const student = await deps().fetchStudent(e.studentSourcedId);
+      const covered = student
+        ? scopeCovers(scope, student)
+        : e.buildingId !== null && scope.buildingIds.includes(e.buildingId);
+      if (!covered) {
+        throw new HttpsError(
+          'permission-denied',
+          'Student is not in your building.'
+        );
+      }
+    }
+    const removed = await removeCaseload(db, id, email, Date.now());
+    return { removed };
+  }
+);
+
+/** S10 org setting; district admins only (rules keep building admins from writing it directly). */
+export const setSupportStaffNoticeV1 = onCall(callableOpts, async (request) => {
+  await assertViewAsAllowed(request);
+  const db = admin.firestore();
+  const { email, scope } = await adminCaller(db, request);
+  if (scope.kind !== 'district') {
+    throw new HttpsError('permission-denied', 'District admins only.');
+  }
+  const raw = (request.data as { teacherNotice?: unknown } | null)
+    ?.teacherNotice;
+  if (raw !== 'notice' && raw !== 'approval' && raw !== 'silent') {
+    throw new HttpsError('invalid-argument', 'Unknown setting.');
+  }
+  await db
+    .collection('admin_settings')
+    .doc(SUPPORT_STAFF_SETTINGS_DOC)
+    .set(
+      { teacherNotice: raw, updatedBy: email, updatedAt: Date.now() },
+      { merge: true }
+    );
+  return { teacherNotice: raw };
+});
+
+/** S10: the calling teacher's admin-added grants that wait on approval or carry an undismissed notice. */
+export const listSupportStaffRequestsV1 = onCall(
+  callableOpts,
+  async (request) => {
+    await assertViewAsAllowed(request, { read: true });
+    const db = admin.firestore();
+    const { uid } = await staffCaller(db, request);
+    const now = Date.now();
+    const snap = await db
+      .collection(SUPPORT_STAFF_GRANTS_COLLECTION)
+      .where('teacherUid', '==', uid)
+      .where('route', '==', 'admin')
+      .get();
+    const year = schoolYearOf(now);
+    const requests: SupportStaffRequestRow[] = [];
+    for (const d of snap.docs) {
+      const g = d.data() as Partial<SupportStaffGrant>;
+      const approval = g.approval;
+      if (g.schoolYear !== year || !approval) continue;
+      if (approval === 'declined') continue;
+      if (approval === 'approved' && g.teacherNoticePending !== true) continue;
+      requests.push({
+        grantId: d.id,
+        staffEmail: g.staffEmail ?? '',
+        rosterId: g.rosterId ?? '',
+        classlinkClassId: g.classlinkClassId ?? '',
+        studentSourcedId: g.studentSourcedId ?? '',
+        approval,
+        addedByEmail: g.addedByEmail ?? '',
+        addedAt: g.addedAt ?? 0,
+      });
+    }
+    return { requests };
+  }
+);
+
+export const respondSupportStaffRequestsV1 = onCall(
+  callableOpts,
+  async (request) => {
+    await assertViewAsAllowed(request);
+    const db = admin.firestore();
+    const { uid, email } = await staffCaller(db, request);
+    const raw = (request.data ?? {}) as {
+      grantIds?: unknown;
+      decision?: unknown;
+    };
+    const decision = raw.decision;
+    if (
+      decision !== 'approve' &&
+      decision !== 'decline' &&
+      decision !== 'dismiss'
+    ) {
+      throw new HttpsError('invalid-argument', 'Unknown decision.');
+    }
+    const ids = Array.isArray(raw.grantIds)
+      ? [
+          ...new Set(
+            raw.grantIds.filter(
+              (x): x is string =>
+                typeof x === 'string' && x !== '' && !x.includes('/')
+            )
+          ),
+        ]
+      : [];
+    if (ids.length === 0 || ids.length > MAX_RESPOND) {
+      throw new HttpsError('invalid-argument', 'grantIds is required.');
+    }
+    return respondToRequests(db, uid, email, ids, decision, Date.now());
+  }
+);
+
+export interface CaseloadSyncSummary {
+  entries: number;
+  added: number;
+  removed: number;
+  errors: number;
+  budgetExhausted: boolean;
+}
+
+/** S8: re-expands every caseload entry of this school year against ClassLink. */
+export async function runCaseloadSync(
+  db: Firestore,
+  d: AdminRouteDeps,
+  now: () => number
+): Promise<CaseloadSyncSummary> {
+  const started = now();
+  const summary: CaseloadSyncSummary = {
+    entries: 0,
+    added: 0,
+    removed: 0,
+    errors: 0,
+    budgetExhausted: false,
+  };
+  const [snap, notice] = await Promise.all([
+    db
+      .collection(SUPPORT_STAFF_CASELOAD_COLLECTION)
+      .where('schoolYear', '==', schoolYearOf(started))
+      .get(),
+    readNoticeSetting(db),
+  ]);
+  for (const doc of snap.docs) {
+    if (now() - started > SYNC_BUDGET_MS) {
+      summary.budgetExhausted = true;
+      break;
+    }
+    summary.entries += 1;
+    try {
+      const r = await expandCaseload(
+        db,
+        d,
+        doc.id,
+        doc.data() as SupportStaffCaseloadEntry,
+        notice,
+        'classlink-sync',
+        now()
+      );
+      summary.added += r.added;
+      summary.removed += r.removed;
+    } catch (err) {
+      summary.errors += 1;
+      logger.warn('syncSupportStaffCaseloads entry failed', {
+        id: doc.id,
+        err: String(err),
+      });
+    }
+  }
+  // Backstop for S13: admin grants whose entry is gone (a removal that raced an expansion).
+  if (!summary.budgetExhausted) {
+    const live = new Set(snap.docs.map((d) => d.id));
+    const admins = await db
+      .collection(SUPPORT_STAFF_GRANTS_COLLECTION)
+      .where('route', '==', 'admin')
+      .get();
+    const orphans = new Set<string>();
+    for (const g of admins.docs) {
+      const caseloadId: unknown = g.get('caseloadId');
+      const addedAt: unknown = g.get('addedAt');
+      if (
+        typeof caseloadId === 'string' &&
+        !live.has(caseloadId) &&
+        typeof addedAt === 'number' &&
+        addedAt < started
+      )
+        orphans.add(caseloadId);
+    }
+    for (const id of orphans) {
+      // A just-created entry isn't in this run's snapshot; re-check before deleting.
+      const entry = await db
+        .collection(SUPPORT_STAFF_CASELOAD_COLLECTION)
+        .doc(id)
+        .get();
+      if (entry.exists) continue;
+      summary.removed += await deleteCaseloadGrants(
+        db,
+        id,
+        'classlink-sync',
+        now(),
+        'caseload-missing'
+      );
+    }
+  }
+  return summary;
+}
+
+// 03:00 Central: after the 02:30 roster sync and before the 03:30 year purge.
+export const syncSupportStaffCaseloads = onSchedule(
+  {
+    schedule: '0 3 * * *',
+    timeZone: 'America/Chicago',
+    timeoutSeconds: 540,
+    memory: '256MiB',
+    maxInstances: 1,
+    secrets: SECRETS,
+  },
+  async () => {
+    const db = admin.firestore();
+    // The ClassLink sync kill switch stops this step too.
+    if (!(await readSyncSettings(db)).enabled) return;
+    const summary = await runCaseloadSync(db, deps(), () => Date.now());
+    logger.info('syncSupportStaffCaseloads', summary);
+  }
+);

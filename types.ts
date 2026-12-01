@@ -4,6 +4,7 @@ import type {
   WritingTurnedInBy,
 } from '@/utils/writingResponseState';
 import type { FocusSite } from '@/utils/focus/contract';
+import type { StudentVersionServed } from '@/utils/supportStaff/contract';
 import type { ImportAttribution } from '@/utils/import/contract';
 import type { TourConditionRef, TourDoneFact } from '@/config/tourConditions';
 
@@ -78,7 +79,8 @@ export type WidgetType =
   | 'arts-letters-agenda'
   | 'focus'
   | 'writing'
-  | 'agenda';
+  | 'agenda'
+  | 'ai-responsible-use';
 
 // --- ROSTER SYSTEM TYPES ---
 
@@ -2083,6 +2085,8 @@ export interface ChecklistConfig {
   firstNames?: string;
   lastNames?: string;
   completedNames?: string[]; // Tracks IDs or Names checked in roster mode
+  /** This widget's own class (per-widget-class flag). */
+  rosterId?: string;
   /** Pool: the saved class group to draw from. Unset or null = whole class. */
   rosterPoolGroupId?: string | null;
   fontFamily?: string;
@@ -2126,6 +2130,92 @@ export interface AgendaConfig {
   courseId?: string;
   /** A class in that Course, so the pick survives the Course being merged or re-made. */
   rosterId?: string;
+}
+
+export type AiScalePresetId = 'ops-4' | 'oms-3';
+export type AiLevelId = 'free' | 'assisted' | 'enhanced' | 'empowered';
+export type AiResponsibleUseView = 'today' | 'scale' | 'terms' | 'questions';
+
+/** AI Responsible Use widget (docs/plans/AI_RESPONSIBLE_USE_WIDGET.md); every key is per-board content. */
+export interface AiResponsibleUseConfig {
+  view?: AiResponsibleUseView;
+  activeLevel?: AiLevelId | null;
+  activityLabel?: string;
+  featuredQuestionId?: string | null;
+  questionPhaseFilter?: string | null;
+}
+
+export interface AiLevelContent {
+  id: AiLevelId;
+  title: string;
+  subtitle: string;
+  /** Header and body colors from the district poster. */
+  headerColor: string;
+  bodyColor: string;
+  /** Lucide icon name (stand-in for the poster icon). */
+  icon: string;
+  /** `**bold**` spans are kept from the district text. */
+  valueStatement: string;
+  studentValue?: string;
+  /** Paragraphs split on a blank line. */
+  expectation?: string;
+  /** OMS preset only: when AI may be used. */
+  when?: string;
+  /** OMS preset only: "I can" statements. */
+  iCan?: string[];
+}
+
+export interface AiScalePreset {
+  id: AiScalePresetId;
+  label: string;
+  levels: AiLevelContent[];
+}
+
+export interface AiTask {
+  id: string;
+  label: string;
+}
+
+export interface AiTaskGroup {
+  id: string;
+  label: string;
+  tasks: AiTask[];
+}
+
+export interface AiTerm {
+  id: string;
+  term: string;
+  definition: string;
+}
+
+export interface AiQuestion {
+  id: string;
+  label?: string;
+  text: string;
+}
+
+export interface AiQuestionPhase {
+  id: string;
+  title: string;
+  subtitle: string;
+  color: string;
+  questions: AiQuestion[];
+}
+
+export interface AiResponsibleUseBuildingConfig {
+  preset?: AiScalePresetId;
+  levelOverrides?: Partial<
+    Record<AiLevelId, Partial<Omit<AiLevelContent, 'id'>>>
+  >;
+  showPolicyLine?: boolean;
+  /** Each list replaces the district default when present. */
+  taskGroups?: AiTaskGroup[];
+  terms?: AiTerm[];
+  questionPhases?: AiQuestionPhase[];
+}
+
+export interface AiResponsibleUseGlobalConfig {
+  buildingDefaults?: Record<string, AiResponsibleUseBuildingConfig>;
 }
 
 export interface ArtsLettersAgendaConfig {
@@ -2653,7 +2743,7 @@ export interface ActivityWallActivity {
    * signed in via ClassLink see the activity on their `/my-assignments`
    * page, and Firestore rules (`passesStudentClassGate`) enforce that
    * only students enrolled in this class can read the session doc.
-   * Empty/undefined preserves the classic code/PIN-style (`?data=`) flow.
+   * Empty/undefined means no class gate.
    */
   classId?: string;
 }
@@ -2685,7 +2775,7 @@ export interface ActivityWallLibraryEntry {
    * Phase 5A multi-class ClassLink targeting. When non-empty, mirrors the
    * session doc's `classIds` so students see this activity on their
    * `/my-assignments` page if enrolled in any of the listed classes.
-   * Empty / absent preserves the classic code/PIN (`?data=`) flow.
+   * Empty / absent means no class gate.
    */
   classIds?: string[];
   /**
@@ -3675,6 +3765,8 @@ export interface LunchCountConfig {
   recipient?: string;
   syncError?: string | null; // To display E-SYNC-404 etc.
   rosterMode?: 'class' | 'custom';
+  /** This widget's own class (per-widget-class flag). */
+  rosterId?: string;
   /** Pool: the saved class group to draw from. Unset or null = whole class. */
   rosterPoolGroupId?: string | null;
   /** Hour portion of the lunch time (e.g. "11") */
@@ -4281,6 +4373,8 @@ export interface SeatingChartConfig {
   gridSize: number;
   rosterMode?: 'class' | 'custom';
   names?: string; // Line separated names for custom roster
+  /** This widget's own class (per-widget-class flag). */
+  rosterId?: string;
   /** Pool: the saved class group to draw from. Unset or null = whole class. */
   rosterPoolGroupId?: string | null;
   template?: SeatingChartTemplate;
@@ -4635,6 +4729,8 @@ export interface QuizQuestion {
   optionOrder?: number[];
   /** MC from the teacher's own test paper: answer sheets letter options in the editor order above, never shuffled. */
   paperOwnTest?: boolean;
+  /** MC/MA: options always show in the editor order above, even when the assignment shuffles answer options. Absent = shuffle. */
+  keepOptionOrder?: boolean;
   /**
    * Set by a document import that read the question but not its key
    * (docs/plans/shipped/QUIZ_DOCUMENT_IMPORT.md D5). The question saves and prints
@@ -4963,6 +5059,8 @@ export interface QuizSection {
   chooseCount?: number;
   /** Self-paced students stop after this section until the teacher opens the next part. */
   stopAfter?: boolean;
+  /** These questions stay in order even when the assignment shuffles questions. */
+  keepOrder?: boolean;
 }
 
 /** Highest part opened past a Stop; part 1 is always open. Absent = only part 1. */
@@ -5115,6 +5213,8 @@ export interface GradeResult {
    * 0 of 0, so the percentage is computed over the questions that remain.
    */
   excused?: boolean;
+  /** The teacher's override replaced the computed score, which is kept here. */
+  autoPointsEarned?: number;
 }
 
 /**
@@ -5357,6 +5457,8 @@ export interface QuizSessionOptions extends BaseSessionOptions {
   handRaiseEnabled?: boolean;
   /** Score each attempt on submit and show it; ignored when a question needs manual grading. */
   showScoreOnSubmit?: boolean;
+  /** With score on submit, students also see which answers were right or wrong. */
+  showRightWrongOnSubmit?: boolean;
   /** Overall time limit per attempt in minutes, self-paced only; null/absent = none. */
   timeLimitMinutes?: number | null;
   /** Review: leaderboard rows on the board; absent keeps the legacy top 3. */
@@ -5442,8 +5544,10 @@ export interface QuizPublicQuestion {
   /** Projected verbatim from {@link QuizQuestion.modifiedPromptAudio}. */
   modifiedPromptAudio?: QuestionAudio;
   timeLimit: number;
-  /** MC/MA: all answer choices pre-shuffled (correct identity unknown) */
+  /** MC/MA: all answer choices pre-shuffled (correct identity unknown), or in editor order with `keepOptionOrder` */
   choices?: string[];
+  /** MC/MA: `choices` are in the teacher's order; never re-shuffled per student. */
+  keepOptionOrder?: boolean;
   /** FIB only: number of blanks to fill, set only when there are two or more. */
   blankCount?: number;
   /** FIB only: set for dropdown and drag blanks; absent = typed. */
@@ -5708,6 +5812,8 @@ export interface QuizSession
   /** FK back to /users/{teacherUid}/quiz_assignments/{assignmentId}. 1:1 with session. */
   assignmentId: string;
   quizId: string;
+  /** Set by functions when a student has a Student version of this quiz; students then ask for theirs. */
+  hasStudentVersions?: boolean;
   quizTitle: string;
   teacherUid: string;
   /** PLC that pools this session's results (docs/plans/shipped/PLC_ASSESSMENT_DATA.md §3.1). */
@@ -5842,6 +5948,8 @@ export interface QuizSession
   showExplanations?: boolean;
   /** Students see their score as soon as the server grades a submitted attempt. */
   showScoreOnSubmit?: boolean;
+  /** With `showScoreOnSubmit`, students also see right/wrong per question before any publish. */
+  showRightWrongOnSubmit?: boolean;
   /** Overall time limit per attempt in minutes, counted from `QuizResponse.attemptStartedAt`. */
   timeLimitMinutes?: number | null;
   /**
@@ -6796,7 +6904,57 @@ export type PaperPageItem =
       continued?: true;
       /** Question-text sheets: top of the section heading printed above this question. */
       sectionTopMm?: number;
+      /** Teacher score bubbles under the box (`paper-score-bubbles`, QUIZ_PAPER_SCORE_BUBBLES.md D2). */
+      score?: PaperScoreRow;
+    }
+  | {
+      /** A written question's rubric with a bubble per level (`paper-rubric-pages`, QUIZ_PAPER_RUBRIC_PAGES.md D3). */
+      kind: 'rubric';
+      questionId: string;
+      label: string;
+      /** The table's outer edge; the header row is its top `headerMm` mm. */
+      tableMm: PaperRectMm;
+      headerMm: number;
+      /** Width of the category column at the table's left. */
+      criteriaColMm: number;
+      /** Level text size the rows were measured at; the printer sets the same. */
+      textPt: number;
+      /** Criteria printed on this page, top to bottom. */
+      criteria: PaperRubricCriterionItem[];
+      /** A later page of the same rubric: the table carries on from the page before. */
+      continued?: true;
     };
+
+/** One rubric category's printed row; every bubble position is stored, so readers never re-plan. */
+export interface PaperRubricCriterionItem {
+  criterionId: string;
+  rowMm: PaperRectMm;
+  /** Printed level bubbles, left to right; a teacher fills one. */
+  levels: PaperRubricLevelBubble[];
+}
+
+export interface PaperRubricLevelBubble {
+  levelId: string;
+  /** The level's points, printed in the bubble. */
+  points: number;
+  /** The level's cell; a scoring guide row has none (its bubbles share one cell). */
+  cellMm?: PaperRectMm;
+  centerMm: PaperPointMm;
+}
+
+/** One written box's score bubbles: tens (printed 1, 2, … for 10, 20, …), ones (0 up), then ".5"; geometry in `utils/paperScoreRow.ts`. */
+export interface PaperScoreRow {
+  /** Top-left of the row's "Score" label. */
+  originMm: PaperPointMm;
+  /** Tens bubbles printed, labelled 1, 2, … (worth 10, 20, …); 0 when the question is worth under 10. */
+  tens: number;
+  /** Ones bubbles printed, labelled 0 up to `ones - 1`. */
+  ones: number;
+  /** Narrow box: bubbles per line; tens, ones and ".5" flow onto further lines under the first. */
+  wrap?: number;
+  /** The question's points, printed as "Total (N possible):"; the most any printed version asks. */
+  points?: number;
+}
 
 /** How a matching, ordering or choose all question reads its bubbles: `all` fills several in one row, `match` one row per term, `order` one row per position (or per item, bubbling its position, when `across`). */
 export type PaperRowGroup = 'all' | 'match' | 'order';
@@ -6808,6 +6966,8 @@ export interface PaperPageMap {
   items: PaperPageItem[];
   /** Question id whose prompt and figures this item-free page prints, before its box (QUIZ_IMPORT_VERSIONS.md V25). */
   prompt?: string;
+  /** Printed landscape; item positions are landscape millimetres (`utils/paperRubricPage.ts`). */
+  orientation?: 'landscape';
 }
 
 /** One version a stack printed when balanced bank slots were dealt at print time (QUIZ_IMPORT_VERSIONS.md V24). */
@@ -6876,8 +7036,14 @@ export interface PaperBatch {
   columnsPerPage?: PaperColumns;
   /** Set when each row printed with its question text beside the bubbles; overrides `columnsPerPage`. */
   sheetLayout?: 'questions';
+  /** Printed as the response sheet only: no question text, stimuli or test paper, so reprints match. */
+  answersOnly?: true;
   /** Present iff `pageMaps` is: every reader and planner then reads positions from the maps. */
   layoutVersion?: 2;
+  /** Written boxes printed score bubbles (`paper-score-bubbles`); each item's `score` holds its row. */
+  scoreBubbles?: true;
+  /** Each sheet ends with a rubric page per rubric-graded written question (`paper-rubric-pages`). */
+  rubricPages?: true;
   /** One per physical page of a student sheet; `pagesPerSheet` equals its length when present. */
   pageMaps?: PaperPageMap[];
   /** Present iff `seatVersions` is; version 0 is what `pageMaps` carries. */
@@ -6969,11 +7135,39 @@ export interface PaperPendingWrittenBox {
   uploaded: boolean;
   /** The crop's upload type; absent when the crop could not be made. */
   mimeType?: 'image/webp' | 'image/png';
+  /** Score bubbles printed under the box (`paper-score-bubbles`). */
+  scoreRow?: true;
+  /** Bubbled or teacher-picked score; absent = ungraded. */
+  score?: number;
+  /** Why the bubbles gave no score, until the teacher settles it. */
+  scoreDoubt?: 'multiple' | 'unclear' | 'over-max';
+  scoreReviewed?: true;
+}
+
+/** One category of a scanned rubric page, read but not yet imported. */
+export interface PaperPendingRubricPick {
+  criterionId: string;
+  /** Bubbled or teacher-picked level; null = left blank, so the category stays unscored. */
+  levelId: string | null;
+  /** Why the bubbles gave no level, until the teacher settles it. */
+  doubt?: 'multiple' | 'unclear';
+  reviewed?: true;
+}
+
+/** A rubric page of one seat's sheet (`paper-rubric-pages`). */
+export interface PaperPendingRubric {
+  seat: number;
+  questionId: string;
+  /** Printed sheet page the rubric was read from. */
+  page: number;
+  picks: PaperPendingRubricPick[];
 }
 
 export interface PaperPendingWritten {
   scanId: string;
   boxes: PaperPendingWrittenBox[];
+  /** Rubric pages read from the scan. */
+  rubrics?: PaperPendingRubric[];
 }
 
 /**
@@ -6987,6 +7181,10 @@ export interface WrittenAnswerGrade {
    * in Firestore rules once rules can look up the question by id.
    */
   pointsAwarded: number;
+  /** The latest bubbled score from a scanned sheet; a different `pointsAwarded` is the teacher's override. */
+  paperScore?: { scanId: string; score: number };
+  /** The latest bubbled rubric levels from a scanned rubric page; `rubricScores` picking other levels is the teacher's override (QUIZ_PAPER_RUBRIC_PAGES.md D7). */
+  paperRubric?: PaperRubricScore;
   /** Optional summary comment the teacher leaves on the response. */
   overallComment?: string;
   /**
@@ -7023,6 +7221,8 @@ export interface WrittenAnswerGrade {
    * to `GradeResult.state === 'awaiting-grade'` downstream.
    */
   excused?: boolean;
+  /** The teacher's score replaces the computed one on an auto-scored question (QUIZ_ROSTER_GRADING_AND_REOPEN.md D6). */
+  override?: true;
   /** Teacher's auth uid that wrote the grade. */
   gradedBy: string;
   /** Client timestamp (ms) when the grade was saved. */
@@ -7103,6 +7303,12 @@ export interface WrittenAnswerAnnotation {
   rubricCriteria?: { criterionId: string; name: string }[];
   authorUid: string;
   createdAt: number;
+}
+
+/** Rubric levels bubbled on one scanned rubric page; categories left blank are absent. */
+export interface PaperRubricScore {
+  scanId: string;
+  levels: { criterionId: string; levelId: string }[];
 }
 
 /**
@@ -7515,6 +7721,8 @@ export interface StudentOverride {
   supports?: QuizSupport[];
   /** Quiz only: takes a printed copy, so never Missing before the scan (`paper-printed-versions`). */
   onPaper?: boolean;
+  /** Student app only, never stored: this student's Student versions from `getMyStudentVersionsV1`. */
+  studentVersions?: StudentVersionServed;
 }
 
 /** A word bank, a link or a Drive file the teacher gives a student during a quiz. */
@@ -9445,6 +9653,10 @@ export interface WebTourBinding {
   openUrl?: string;
   /** Lights every control like the recorded one, and the learner may pick any of them. */
   pickAny?: true;
+  /** A check stops here for the author to press or skip; absent = decided from the control's name. Never published. */
+  noPress?: boolean;
+  /** What a check types or chooses here; never a password, never published. */
+  checkValue?: string;
 }
 
 export interface WebTourStudentDataCheck {
@@ -9625,6 +9837,11 @@ export interface GuidedLearningSet {
   authorUid?: string;
   /** The author's display name, kept beside `authorUid` so a list can show it without a lookup. */
   authorName?: string;
+  /** Who saved the tour last, written on every web tour save. */
+  updatedByUid?: string;
+  updatedByName?: string;
+  /** The `updatedAt` of that person's save; a later Claude edit leaves it behind. */
+  updatedByAt?: number;
   /**
    * Hotspot pulse animation for the player. Default `'consistent'` (matches
    * pre-feature behavior — a continuous breathing pulse). `'reminder'` does
@@ -10086,6 +10303,8 @@ export interface StationsConfig {
   assignments: Record<string, string | null>;
   rosterMode?: 'class' | 'custom';
   customRoster?: string[];
+  /** This widget's own class (per-widget-class flag). */
+  rosterId?: string;
   /** Pool: the saved class group to draw from. Unset or null = whole class. */
   rosterPoolGroupId?: string | null;
   /** Lock: saved class groups Shuffle keeps in the same station. */
@@ -11170,7 +11389,8 @@ export type WidgetConfig =
   | ArtsLettersAgendaConfig
   | FocusConfig
   | WritingConfig
-  | AgendaConfig;
+  | AgendaConfig
+  | AiResponsibleUseConfig;
 
 // Helper type to get config type for a specific widget
 export type ConfigForWidget<T extends WidgetType> = T extends 'url'
@@ -11315,7 +11535,9 @@ export type ConfigForWidget<T extends WidgetType> = T extends 'url'
                                                                                                                                             ? WritingConfig
                                                                                                                                             : T extends 'agenda'
                                                                                                                                               ? AgendaConfig
-                                                                                                                                              : never;
+                                                                                                                                              : T extends 'ai-responsible-use'
+                                                                                                                                                ? AiResponsibleUseConfig
+                                                                                                                                                : never;
 
 export interface WidgetComponentProps {
   widget: WidgetData;
@@ -11714,6 +11936,8 @@ export interface Dashboard {
   isPinned?: boolean;
   settings?: DashboardSettings;
   libraryOrder?: (WidgetType | InternalToolType)[];
+  /** The class most recently picked by a widget on this board; new roster widgets start on it. */
+  defaultRosterId?: string;
   updatedAt?: number;
   /** Viewport width (px) when the dashboard was last saved. Used for proportional layout scaling on load. */
   viewportWidth?: number;
@@ -11902,6 +12126,7 @@ export type GlobalFeature =
   | 'paper-answer-sheets'
   /** Saved class groups inside board widgets; AND-ed with the district switch. */
   | 'roster-groups'
+  | 'per-widget-class'
   /** Importing a quiz from a test document; AND-ed with the district switch. */
   | 'quiz-document-import'
   /** The AI reader for that import; AND-ed with `quiz-document-import` and `gemini-functions`. */
@@ -11943,11 +12168,18 @@ export type GlobalFeature =
   | 'paper-pages-student-view'
   /** Highlights, shapes, stamps and pinned comments on handwritten answers, printed on the work. */
   | 'paper-image-markup'
+  /** Score bubbles under written boxes on printed sheets, read on scan import as the grade. */
+  | 'paper-score-bubbles'
+  | 'paper-rubric-pages'
+  /** Print button on the full rubric table. */
+  | 'rubric-print'
   /** Claude connector: teachers connect Claude to their library (docs/plans/shipped/CLAUDE_CONNECTOR.md). */
   | 'claude-connector'
   /** Guided Learning tools inside the Claude connector; building and Help Center sets stay admin-only. */
   | 'claude-connector-guided-learning'
   | 'claude-picture-uploads'
+  /** Claude connector: preview cards for flashcard sets and later item types. */
+  | 'claude-preview-cards'
   /** Teacher-paced (live) Video Activity sessions, chosen at assign time (docs/plans/shipped/VA_TEACHER_PACED.md). */
   | 'video-activity-live'
   /** Quiz Student view: teachers take a quiz as students see it, with focus-mode toggles; nothing is saved. */
@@ -11962,9 +12194,11 @@ export type GlobalFeature =
   | 'quiz-live-view-screenshot'
   /** Quiz setting that shows students their score as soon as they submit. */
   | 'quiz-score-on-submit'
-  /** Teacher gradebook route (docs/plans/GRADEBOOK.md). */
+  /** Grade every rostered student and override any score (docs/plans/QUIZ_ROSTER_GRADING_AND_REOPEN.md D16). */
+  | 'quiz-roster-grading'
+  /** Teacher gradebook route (docs/plans/shipped/GRADEBOOK.md). */
   | 'gradebook'
-  /** Student Grades tab in My Assignments (docs/plans/GRADEBOOK.md D35). */
+  /** Student Grades tab in My Assignments (docs/plans/shipped/GRADEBOOK.md D35). */
   | 'student-gradebook'
   /** Quiz assign/edit: an overall time limit per attempt with a student countdown. */
   | 'quiz-time-limit'
@@ -12017,13 +12251,13 @@ export type GlobalFeature =
   | 'server-turn-in'
   /** Embed: a Reload button on the floating toolbar that reloads just the embedded page. */
   | 'embed-reload'
-  /** Dialogs opened from a widget take its library color for the header and brand-blue buttons. */
-  | 'widget-colored-dialogs'
   /** One shared image picker everywhere an image is added: upload, paste, drop, Google Drive or an image link. */
   | 'unified-image-picker'
+  /** Annotation Select tool lets clicks that miss ink reach the widgets beneath (docs/plans/shipped/ANNOTATION_OVERLAY_PR3.md). */
+  | 'annotation-click-through'
   /** Mini App results: helper, server grading, attempts and results table (docs/plans/shipped/MINI_APP_RESULTS.md). */
   | 'mini-app-results'
-  /** Fill in the blank: Dropdown and Drag blank types beside Typed (docs/plans/QUIZ_MCA_PRACTICE.md M6). */
+  /** Fill in the blank: Dropdown and Drag blank types beside Typed (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M6). */
   | 'quiz-blank-types'
   /** Lunch Count redesign: count-first zones, size bands and clear empty and menu states. */
   | 'lunch-count-redesign'
@@ -12048,7 +12282,7 @@ export type GlobalFeature =
   | 'managed-profile-check'
   /** Assign to Staff: district Google sign-in links with named results (any assignment type). */
   | 'staff-audience'
-  /** District library: admin-published quizzes and banks teachers add as linked copies (docs/plans/QUIZ_MCA_PRACTICE.md M26-M31). */
+  /** District library: admin-published quizzes and banks teachers add as linked copies (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M26-M31). */
   | 'district-library'
   /** One Import from any file, URL, page Send or paste into SpartBoard (docs/plans/IMPORT.md D29). */
   | 'universal-import'
@@ -12057,6 +12291,7 @@ export type GlobalFeature =
   | 'import-board-drop'
   | 'import-flashcards'
   | 'import-google-forms'
+  | 'import-rubric'
   | 'import-activity-wall'
   | 'import-new-board'
   | 'import-guided-learning'
@@ -12082,11 +12317,16 @@ export type GlobalFeature =
   /** Teachers record their voice for a quiz question prompt. */
   | 'quiz-question-audio'
   | 'quiz-random-numbers'
+  | 'quiz-keep-option-order'
   /** Live tours on the /subs portal: the help button subs see and the Substitutes audience. */
   | 'subs-live-tours'
   | 'student-live-tours'
+  /** Support staff attached to chosen students, and their Caseload page (docs/plans/SUPPORT_STAFF.md). */
+  | 'support-staff'
   | 'assign-open-check'
   | 'modification-fewer-questions'
+  /** Quiz editor: a section can keep its questions in order when the assignment shuffles. */
+  | 'quiz-section-order'
   /** Quiz monitor "Set a time": one student's own window past a paused class. */
   | 'student-set-time'
   /** Per-student Opens and Closes hold in every student app, and a later close for one student no longer keeps the class open. */
@@ -12094,7 +12334,11 @@ export type GlobalFeature =
   | 'library-duplicate-more'
   | 'activity-wall-library-face'
   /** Share with a sub: the teacher picks the days the share opens, and it ends up to 48 hours after. */
-  | 'sub-share-dates';
+  | 'sub-share-dates'
+  /** Tabs on a build older than a must-reload release's minimum build reload at a safe moment. */
+  | 'force-reload-stale'
+  /** Quiz Assign: a whole-class Read aloud switch; also needs `quiz-read-aloud`. */
+  | 'class-read-aloud';
 
 /** Which paid dictation extras a student's page may use, from `getSpeechToTextAccessV1`. */
 export interface SpeechToTextSettings {
@@ -13651,6 +13895,8 @@ export type SubShareGuidedLearningView = Omit<
 
 export interface SubShareGuidedLearningPayload {
   set: SubShareGuidedLearningView;
+  /** A district building set: it has no teacher library copy, so a sub cannot start it. */
+  building?: boolean;
 }
 
 /** A `content/{kind}_{itemId}` doc: what the sub sees in place of their own. */

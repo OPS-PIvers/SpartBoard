@@ -4,11 +4,14 @@ import {
   getHandlePositions,
   getStrokedBoundingBox,
   hitTestHandle,
+  hitTestInk,
+  hitTestInkObjects,
   hitTestObject,
   hitTestObjects,
   reverseRotatePoint,
   rotatePoint,
 } from '@/components/widgets/DrawingWidget/hitTest';
+import { measureTextObject } from '@/components/widgets/DrawingWidget/renderers/text';
 import type {
   ArrowObject,
   DrawableObject,
@@ -436,5 +439,164 @@ describe('getStrokedBoundingBox', () => {
     expect(out?.y).toBeCloseTo(-25, 5);
     expect(out?.w).toBeCloseTo(50, 5);
     expect(out?.h).toBeCloseTo(100, 5);
+  });
+});
+
+describe('hitTestInk', () => {
+  it('path: hits near a segment, misses inside the bbox off the stroke', () => {
+    const p = path({
+      points: [
+        { x: 0, y: 0 },
+        { x: 100, y: 0 },
+        { x: 100, y: 100 },
+      ],
+    });
+    expect(hitTestInk(p, { x: 50, y: 5 })).toBe(true);
+    expect(hitTestInk(p, { x: 30, y: 60 })).toBe(false);
+    expect(hitTestObject(p, { x: 30, y: 60 })).toBe(false);
+  });
+
+  it('path: tolerance is max(width, 6)', () => {
+    const thin = path({
+      points: [
+        { x: 0, y: 0 },
+        { x: 100, y: 0 },
+      ],
+      width: 2,
+    });
+    expect(hitTestInk(thin, { x: 50, y: 6 })).toBe(true);
+    expect(hitTestInk(thin, { x: 50, y: 7 })).toBe(false);
+    const thick = path({
+      points: [
+        { x: 0, y: 0 },
+        { x: 100, y: 0 },
+      ],
+      width: 20,
+    });
+    expect(hitTestInk(thick, { x: 50, y: 19 })).toBe(true);
+  });
+
+  it('path: a single-point dot is hittable', () => {
+    expect(
+      hitTestInk(path({ points: [{ x: 10, y: 10 }] }), { x: 12, y: 12 })
+    ).toBe(true);
+  });
+
+  it('path: eraser strokes never hit', () => {
+    expect(hitTestInk(path({ color: 'eraser' }), { x: 50, y: 50 })).toBe(false);
+  });
+
+  it('line: hits on the segment, misses off it inside the bbox', () => {
+    expect(hitTestInk(line(), { x: 50, y: 52 })).toBe(true);
+    expect(hitTestInk(line(), { x: 80, y: 20 })).toBe(false);
+  });
+
+  it('arrow: the head counts as ink', () => {
+    // strokeWidth 6: head is 18 long, wings 9px off the shaft; shaft tolerance is 6.
+    const a = arrow({ x1: 0, y1: 0, x2: 100, y2: 0, strokeWidth: 6 });
+    const bare = line({ x1: 0, y1: 0, x2: 100, y2: 0, strokeWidth: 6 });
+    expect(hitTestInk(a, { x: 86, y: 8 })).toBe(true);
+    expect(hitTestInk(bare, { x: 86, y: 8 })).toBe(false);
+    expect(hitTestInk(a, { x: 86, y: 8.5 })).toBe(false);
+  });
+
+  it('arrow: the start head counts only when drawn', () => {
+    const a = arrow({ x1: 0, y1: 0, x2: 100, y2: 0, strokeWidth: 6 });
+    expect(hitTestInk(a, { x: 14, y: 8 })).toBe(false);
+    expect(hitTestInk({ ...a, startHead: true }, { x: 14, y: 8 })).toBe(true);
+  });
+
+  it('rect: outline hits, unfilled interior misses', () => {
+    const r = rect();
+    expect(hitTestInk(r, { x: 12, y: 45 })).toBe(true);
+    expect(hitTestInk(r, { x: 7, y: 45 })).toBe(true);
+    expect(hitTestInk(r, { x: 60, y: 45 })).toBe(false);
+    expect(hitTestObject(r, { x: 60, y: 45 })).toBe(true);
+    expect(hitTestInk(r, { x: 60, y: 100 })).toBe(false);
+  });
+
+  it('rect: filled interior hits', () => {
+    expect(hitTestInk(rect({ fill: '#f00' }), { x: 60, y: 45 })).toBe(true);
+  });
+
+  it('ellipse: outline hits, unfilled interior and corners miss', () => {
+    const e = ellipse();
+    expect(hitTestInk(e, { x: 1, y: 25 })).toBe(true);
+    expect(hitTestInk(e, { x: 50, y: 49 })).toBe(true);
+    expect(hitTestInk(e, { x: 50, y: 25 })).toBe(false);
+    expect(hitTestInk(e, { x: 3, y: 3 })).toBe(false);
+  });
+
+  it('ellipse: filled interior hits', () => {
+    expect(hitTestInk(ellipse({ fill: '#0f0' }), { x: 50, y: 25 })).toBe(true);
+  });
+
+  it('text: hits the glyph box, misses the rest of a wide box', () => {
+    const t = text({ w: 400, h: 100 });
+    const glyphs = measureTextObject(t);
+    expect(hitTestInk(t, { x: t.x + 2, y: t.y + 2 })).toBe(true);
+    expect(
+      hitTestInk(t, { x: t.x + glyphs.w - 1, y: t.y + glyphs.h - 1 })
+    ).toBe(true);
+    expect(hitTestInk(t, { x: t.x + glyphs.w + 20, y: t.y + 5 })).toBe(false);
+    expect(hitTestInk(t, { x: t.x + 5, y: t.y + glyphs.h + 20 })).toBe(false);
+    expect(hitTestObject(t, { x: t.x + glyphs.w + 20, y: t.y + 5 })).toBe(true);
+  });
+
+  it('text: wrapped content grows the glyph box downward', () => {
+    const t = text({
+      content: 'one two three four five six',
+      w: 60,
+      h: 20,
+      wrap: true,
+    });
+    const glyphs = measureTextObject(t);
+    expect(glyphs.h).toBeGreaterThan(20);
+    expect(hitTestInk(t, { x: t.x + 5, y: t.y + glyphs.h - 2 })).toBe(true);
+  });
+
+  it('text: a rotated glyph box hits at its rotated position', () => {
+    const t = text({
+      x: 0,
+      y: 0,
+      w: 200,
+      h: 20,
+      content: 'hi',
+      rotation: Math.PI,
+    });
+    const glyphs = measureTextObject(t);
+    // Rotated 180° around (100, 10): the glyphs now sit at the far right.
+    expect(hitTestInk(t, { x: 200 - 2, y: 20 - 2 })).toBe(true);
+    expect(hitTestInk(t, { x: 2, y: 2 })).toBe(false);
+    expect(glyphs.w).toBeLessThan(100);
+  });
+
+  it('text: a sticky note hits anywhere on the note', () => {
+    const t = text({ w: 180, h: 180, sticky: { fill: '#fde68a' } });
+    expect(hitTestInk(t, { x: 170, y: 170 })).toBe(true);
+    expect(hitTestInk(t, { x: 190, y: 190 })).toBe(false);
+  });
+
+  it('image: hits inside the box only', () => {
+    expect(hitTestInk(image(), { x: 250, y: 240 })).toBe(true);
+    expect(hitTestInk(image(), { x: 310, y: 240 })).toBe(false);
+  });
+
+  it('rotated rect: outline follows the rotation', () => {
+    const r = rect({ x: 0, y: 0, w: 100, h: 20, rotation: Math.PI / 2 });
+    // Rotated 90° around (50, 10): the long edges become vertical at x=40 and x=60.
+    expect(hitTestInk(r, { x: 40, y: 10 })).toBe(true);
+    expect(hitTestInk(r, { x: 50, y: 10 })).toBe(false);
+    expect(hitTestInk(r, { x: 90, y: 10 })).toBe(false);
+  });
+
+  it('hitTestInkObjects returns the top-most mark and skips bbox-only hits', () => {
+    const under = rect({ id: 'under', z: 0, fill: '#fff' });
+    const over = rect({ id: 'over', z: 5 });
+    expect(hitTestInkObjects([over, under], { x: 60, y: 45 })?.id).toBe(
+      'under'
+    );
+    expect(hitTestInkObjects([under, over], { x: 12, y: 45 })?.id).toBe('over');
+    expect(hitTestInkObjects([over], { x: 60, y: 45 })).toBeNull();
   });
 });

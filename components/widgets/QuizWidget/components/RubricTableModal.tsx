@@ -1,6 +1,14 @@
 // Full rubric as a table, opened from the grader's rubric panel; picks are highlighted and the rubric can be edited in place.
-import React, { useState, type ReactNode } from 'react';
-import { ArrowLeftRight, Check, Pencil, Plus, Trash2, X } from 'lucide-react';
+import React, { useContext, useState, type ReactNode } from 'react';
+import {
+  ArrowLeftRight,
+  Check,
+  Pencil,
+  Plus,
+  Printer,
+  Trash2,
+  X,
+} from 'lucide-react';
 import type {
   Rubric,
   RubricCriterion,
@@ -30,6 +38,8 @@ import {
   type GuideFieldAnchor,
 } from './RubricGuideFields';
 import { useRubricTemplateSwitch } from '@/hooks/useRubricTemplateSwitch';
+import { AuthContext } from '@/context/AuthContextValue';
+import { printRubric } from '@/utils/rubricPrint';
 
 interface RubricTableModalProps {
   rubric: Rubric;
@@ -212,6 +222,8 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
+  const [printError, setPrintError] = useState<string | null>(null);
+  const canPrint = !!useContext(AuthContext)?.canAccessFeature('rubric-print');
   const editing = draft !== null;
   const shown = draft ?? rubric;
   const guideEditing = editing && isScoringGuide(shown);
@@ -483,6 +495,30 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
           anchor={tourTypeAttr('quiz-grading.rubric-table-template', 'quiz')}
         />
       )}
+      {canPrint && (
+        <button
+          type="button"
+          onClick={() => {
+            setPrintError(null);
+            try {
+              printRubric(shown, order);
+            } catch (err) {
+              setPrintError(
+                err instanceof Error
+                  ? err.message
+                  : 'The rubric could not print.'
+              );
+            }
+          }}
+          aria-label="Print"
+          title="Print"
+          {...tourTypeAttr('quiz-grading.rubric-table-print', 'quiz')}
+          className="flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white"
+        >
+          <Printer className="h-4 w-4" aria-hidden />
+          <span className="hidden sm:inline">Print</span>
+        </button>
+      )}
       {!guideEditing && (
         <button
           type="button"
@@ -567,6 +603,11 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
         )
       }
     >
+      {printError && (
+        <p className="mb-3 text-sm font-semibold text-brand-red-dark">
+          {printError}
+        </p>
+      )}
       {controlled?.toolbar}
       {editing ? (
         <textarea

@@ -54,3 +54,21 @@ describe('ComposerSheet with text turned off', () => {
     expect(screen.getByLabelText('Your response')).toBeInTheDocument();
   });
 });
+
+describe('ComposerSheet prompt', () => {
+  it('caps a very long prompt and scrolls it', () => {
+    const prompt = 'Describe it. '.repeat(400);
+    render(
+      <ComposerSheet
+        session={makeSession({ layout: 'wall', prompt })}
+        onSubmit={vi.fn()}
+        onClose={vi.fn()}
+        busy={false}
+        progress={null}
+        error={null}
+      />
+    );
+    const el = screen.getByText(/Describe it\./);
+    expect(el).toHaveClass('max-h-32', 'overflow-y-auto');
+  });
+});

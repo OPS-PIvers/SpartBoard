@@ -45,19 +45,39 @@ export function htmlContent(html: string, origin?: string): HtmlContent {
   if (!/[<&]/.test(html)) return { text: html.trim(), imageUrls: [] };
   const doc = new DOMParser().parseFromString(html, 'text/html');
   const imageUrls = Array.from(doc.getElementsByTagName('img'))
-    .map((img) => img.getAttribute('src') ?? '')
+    .map((img) => {
+      const src = img.getAttribute('src') ?? '';
+      // A lazy image keeps its real address in data-src behind a data: placeholder.
+      const lazy = img.getAttribute('data-src');
+      return lazy && (!src || src.startsWith('data:')) ? lazy : src;
+    })
     .filter(Boolean)
     .map((src) => absoluteUrl(src, origin));
   return { text: readableText(doc.body), imageUrls };
 }
 
-function absoluteUrl(src: string, origin?: string): string {
+export function absoluteUrl(src: string, origin?: string): string {
   if (!origin) return src;
   try {
     return new URL(src, origin).toString();
   } catch {
     return src;
   }
+}
+
+/** The images in answer parts the quiz shows as text; each one moves to the question with a note. */
+export function partImages(
+  parts: readonly HtmlContent[],
+  where: string
+): { imageUrls: string[]; warnings: string[] } {
+  const imageUrls = parts.flatMap((p) => p.imageUrls);
+  return {
+    imageUrls,
+    warnings:
+      imageUrls.length > 0
+        ? [`Images in the ${where} were added to the question.`]
+        : [],
+  };
 }
 
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';

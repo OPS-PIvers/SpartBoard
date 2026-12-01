@@ -1,5 +1,6 @@
 // The Import inbox: token and flag checks, Send validation, the block list and the reader-failure log.
 import { describe, it, expect, vi } from 'vitest';
+import { createHash } from 'node:crypto';
 
 vi.mock('./firebaseAdmin', () => ({
   apps: [{ name: '[DEFAULT]' }],
@@ -272,6 +273,24 @@ describe('parseSendRequest', () => {
         },
       },
     ],
+    ['a rubric with no rows', { rubric: { criteria: [] } }],
+    [
+      'a rubric level with negative points',
+      {
+        rubric: {
+          criteria: [{ name: 'a', levels: [{ label: 'x', points: -1 }] }],
+        },
+      },
+    ],
+    [
+      'a rubric level with text points',
+      {
+        rubric: {
+          criteria: [{ name: 'a', levels: [{ label: 'x', points: '4' }] }],
+        },
+      },
+    ],
+    ['an empty discussion prompt', { discussion: { prompt: '  ' } }],
     ['cards that are not a list', { cards: { cards: 'x' } }],
     ['a card without a definition', { cards: { cards: [{ term: 'a' }] } }],
     [
@@ -380,6 +399,62 @@ describe('parseSendRequest', () => {
       ],
       leftOut: { date: 1 },
     });
+  });
+
+  it('keeps a rubric and drops its unknown fields', () => {
+    const rubric = {
+      description: 'Essay',
+      criteria: [
+        {
+          name: 'Thesis',
+          levels: [
+            { label: 'Strong', points: 4, description: 'Clear', color: 'x' },
+            { label: 'Missing', points: null },
+          ],
+          id: 'drop',
+        },
+      ],
+      extra: true,
+    };
+    expect(parseSendRequest(body({ rubric })).rubric).toEqual({
+      description: 'Essay',
+      criteria: [
+        {
+          name: 'Thesis',
+          levels: [
+            { label: 'Strong', points: 4, description: 'Clear' },
+            { label: 'Missing', points: null },
+          ],
+        },
+      ],
+    });
+  });
+
+  it('keeps a discussion prompt only', () => {
+    const discussion = { prompt: 'What is fair?', posts: ['a student post'] };
+    expect(parseSendRequest(body({ discussion })).discussion).toEqual({
+      prompt: 'What is fair?',
+    });
+  });
+
+  it('keeps the id of a Send without a rubric or discussion', () => {
+    const plain = parseSendRequest(body());
+    const withPrompt = parseSendRequest(
+      body({ discussion: { prompt: 'Why?' } })
+    );
+    expect(sendId(withPrompt)).not.toBe(sendId(plain));
+    const before = JSON.stringify([
+      plain.url,
+      plain.selectionOnly,
+      plain.blocks,
+      plain.images,
+      null,
+      null,
+      null,
+    ]);
+    expect(sendId(plain)).toBe(
+      createHash('sha256').update(before).digest('hex').slice(0, 40)
+    );
   });
 
   it('keeps a card set and drops its unknown fields', () => {
@@ -563,6 +638,56 @@ describe('receiveSend', () => {
         expireAt: 5 + IMPORT_READER_FAILURE_TTL_MS,
       },
     ]);
+  });
+
+  it('drops a picture whose address carries credentials and keeps the send', () => {
+    const parsed = parseSendRequest(
+      body({
+        images: [
+          { url: 'https://u:p@cdn.example.org/a.png' },
+          { url: 'https://cdn.example.org/b.png' },
+        ],
+      })
+    );
+    expect(parsed.images).toEqual([{ url: 'https://cdn.example.org/b.png' }]);
+  });
+
+  it('drops only the fragment of a picture address, keeping signed query params', () => {
+    const parsed = parseSendRequest(
+      body({
+        images: [
+          { url: 'https://cdn.example.org/a.png?X-Amz-Signature=s&w=2#frag' },
+        ],
+      })
+    );
+    expect(parsed.images).toEqual([
+      { url: 'https://cdn.example.org/a.png?X-Amz-Signature=s&w=2' },
+    ]);
+  });
+
+  it('writes one failure row per teacher, platform and hour', async () => {
+    const ids: string[] = [];
+    const db = {
+      collection: () => ({
+        doc: (id: string) => {
+          ids.push(id);
+          return { set: () => Promise.resolve() };
+        },
+      }),
+    };
+    const store = defaultStore(db as never);
+    const row = (createdAt: number) => ({
+      uid: 'u1',
+      platform: 'schoology',
+      reason: 'x',
+      url: 'https://a.example/',
+      createdAt,
+    });
+    await store.logFailure(row(10), 99);
+    await store.logFailure(row(20), 99);
+    await store.logFailure(row(3_700_000), 99);
+    expect(ids[0]).toBe(ids[1]);
+    expect(ids[2]).not.toBe(ids[0]);
   });
 
   it('still stores the Send when the failure log fails', async () => {

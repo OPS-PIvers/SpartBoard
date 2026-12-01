@@ -2,6 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   KEEP_MS,
   MAX_BUILDS,
+  MAX_MISSING_SHARE,
+  MCP_PREFIX,
+  assetLocation,
+  dropMissing,
+  gradeMissing,
   isSafeAssetName,
   planCarryForward,
 } from './carryForwardAssets.mjs';
@@ -125,5 +130,69 @@ describe('isSafeAssetName', () => {
     expect(isSafeAssetName('../firebase.json')).toBe(false);
     expect(isSafeAssetName('a/b.js')).toBe(false);
     expect(isSafeAssetName('..')).toBe(false);
+  });
+});
+
+describe('gradeMissing', () => {
+  it('stays quiet when every asset was carried forward', () => {
+    expect(gradeMissing(0, 40)).toEqual({ level: 'ok', message: '' });
+  });
+
+  it('warns with the count when a few assets are missing', () => {
+    const { level, message } = gradeMissing(3, 40);
+    expect(level).toBe('warning');
+    expect(message).toMatch(/^::warning::3 of 40 previous asset/);
+  });
+
+  it('fails when more than the allowed share is missing', () => {
+    expect(gradeMissing(21, 40).level).toBe('error');
+    expect(gradeMissing(20, 40).level).toBe('warning');
+    expect(MAX_MISSING_SHARE).toBe(0.5);
+  });
+});
+
+describe('dropMissing', () => {
+  it('removes unfetched names from kept builds and leaves the new build alone', () => {
+    const manifest = {
+      builds: [
+        { id: 'new', deployedAt: 'x', files: ['a.js', 'gone.js'] },
+        { id: 'old', deployedAt: 'y', files: ['gone.js', 'b.js'] },
+      ],
+    };
+    const next = dropMissing(manifest, ['gone.js']);
+    expect(next.builds[0].files).toEqual(['a.js', 'gone.js']);
+    expect(next.builds[1].files).toEqual(['b.js']);
+    expect(manifest.builds[1].files).toEqual(['gone.js', 'b.js']);
+  });
+});
+
+describe('assetLocation', () => {
+  it('maps card page entries to the mcp-app assets folder', () => {
+    expect(assetLocation(`${MCP_PREFIX}card-A.js`)).toMatchObject({
+      name: 'card-A.js',
+      urlDir: 'mcp-app/assets',
+    });
+    expect(assetLocation('index-A.js')).toMatchObject({
+      name: 'index-A.js',
+      urlDir: 'assets',
+    });
+  });
+
+  it('carries card page assets forward like any other', () => {
+    const previous = {
+      builds: [
+        {
+          id: 'old',
+          deployedAt: ago(1000),
+          files: [`${MCP_PREFIX}card-OLD.js`],
+        },
+      ],
+    };
+    const { toFetch } = planCarryForward(
+      previous,
+      { id: 'new', files: [`${MCP_PREFIX}card-NEW.js`] },
+      NOW
+    );
+    expect(toFetch).toEqual([`${MCP_PREFIX}card-OLD.js`]);
   });
 });

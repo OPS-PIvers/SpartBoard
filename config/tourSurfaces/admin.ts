@@ -147,6 +147,13 @@ export const SURFACES: TourSurfaceMap = {
     opensWith: 'admin.widgets.configure:admin#arts-letters-agenda',
     needs: ['admin'],
   },
+  'admin.widgets.config.ai-responsible-use': {
+    label: 'AI Responsible Use admin configuration',
+    kind: 'modal',
+    files: ['components/admin/AiResponsibleUseConfigurationPanel.tsx'],
+    opensWith: 'admin.widgets.configure:admin#ai-responsible-use',
+    needs: ['admin'],
+  },
   'admin.widgets.config.sound': {
     label: 'Noise Meter admin configuration',
     kind: 'modal',
@@ -872,6 +879,13 @@ export const SURFACES: TourSurfaceMap = {
     kind: 'panel',
     files: ['components/admin/SchoologyCategoriesPanel.tsx'],
     opensWith: 'admin.settings.tab:admin#schoology-categories',
+    needs: ['admin'],
+  },
+  'admin.support-staff': {
+    label: 'Admin Settings > Support staff',
+    kind: 'panel',
+    files: ['components/admin/SupportStaff/SupportStaffAdminPanel.tsx'],
+    opensWith: 'admin.settings.tab:admin#support-staff',
     needs: ['admin'],
   },
   'admin.sub-presets': {

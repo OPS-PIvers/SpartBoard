@@ -55,7 +55,7 @@ export FUNCTION_SNAPSHOT_FILE
 RULES_LOG="$(mktemp)"
 RULES_OUT="$(mktemp)"
 rules_pid=""
-# The rules release runs beside the CLI deploy; the script's exit waits for it and fails if either failed.
+# The rules release runs beside the CLI deploy, after the first delete check; the script's exit waits for it and fails if either failed.
 # Cloud Functions allows 60 changes a minute per region; the CLI waits out each 429 itself, so the log shows one total.
 quota_waits=0
 quota_functions=""
@@ -154,8 +154,8 @@ if [[ -z "$DEPLOY_ONLY" ]]; then
   exit $?
 fi
 
-release_firestore_rules >"$RULES_OUT" 2>&1 &
-rules_pid=$!
+# The rules release starts once the first delete check passes, so a failed check leaves the old rules live.
+rules_started=false
 
 # Function ids whose Cloud Run rollout failed (CPU quota, container import). The CLI can record
 # their new source hash anyway and skip them as unchanged on a plain re-run, so
@@ -194,6 +194,11 @@ while true; do
       echo "ERROR: the pre-deploy delete check failed; nothing was deployed by this attempt." >&2
       exit 1
     fi
+  fi
+  if [[ "$rules_started" == false ]]; then
+    release_firestore_rules >"$RULES_OUT" 2>&1 &
+    rules_pid=$!
+    rules_started=true
   fi
   echo "::group::firebase deploy (attempt ${attempt}/${MAX_ATTEMPTS})"
   # `tee` keeps the deploy output streaming in the CI log while also

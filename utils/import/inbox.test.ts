@@ -92,4 +92,42 @@ describe('parseImportInboxItem', () => {
     });
     expect(parseImportInboxItem('a', stored())).not.toHaveProperty('cards');
   });
+
+  it('keeps a stored rubric and drops broken rows and levels', () => {
+    const rubric = {
+      criteria: [
+        {
+          name: 'Thesis',
+          levels: [
+            { label: 'Strong', points: 4, description: 'Clear' },
+            { label: 'None', points: 'x' },
+            { points: 2 },
+          ],
+        },
+        { name: 'No levels' },
+      ],
+    };
+    expect(parseImportInboxItem('a', stored({ rubric }))?.rubric).toEqual({
+      criteria: [
+        {
+          name: 'Thesis',
+          levels: [
+            { label: 'Strong', points: 4, description: 'Clear' },
+            { label: 'None', points: null },
+          ],
+        },
+      ],
+    });
+    expect(parseImportInboxItem('a', stored())).not.toHaveProperty('rubric');
+  });
+
+  it('keeps a stored discussion prompt and drops an empty one', () => {
+    expect(
+      parseImportInboxItem('a', stored({ discussion: { prompt: 'Why?' } }))
+        ?.discussion
+    ).toEqual({ prompt: 'Why?' });
+    expect(
+      parseImportInboxItem('a', stored({ discussion: { prompt: ' ' } }))
+    ).not.toHaveProperty('discussion');
+  });
 });

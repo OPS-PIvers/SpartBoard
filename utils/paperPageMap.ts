@@ -70,6 +70,8 @@ import {
   type RectMm,
 } from './paperSheetLayout';
 import { MAX_SHEET_PAGE } from './paperSheetMarker';
+import { placeScoreRow, scoreRowLayout } from './paperScoreRow';
+import { planRubricPages, type RubricPageInput } from './paperRubricPage';
 
 /** One thing the sheet prints, in test order. */
 export type PaperSheetEntry =
@@ -91,6 +93,8 @@ export type PaperSheetEntry =
       style?: PaperBoxStyle;
       /** Fill in the blank: one line per blank. */
       blanks?: number;
+      /** Score bubbles: the question's points; absent prints no row. */
+      points?: number;
     };
 
 export interface PlanPaperPagesInput {
@@ -108,6 +112,8 @@ export interface PlanPaperPagesInput {
   stimulusMm?: Readonly<Record<string, number>>;
   /** Question-text sheets: height in mm of the section heading printed above a question. */
   headingMm?: Readonly<Record<string, number>>;
+  /** Rubric pages printed after the answer pages, one or more per rubric (QUIZ_PAPER_RUBRIC_PAGES.md D1). */
+  rubrics?: readonly RubricPageInput[];
 }
 
 /** Room a stimulus block adds to a question-text row: the block and a gap on each side, less the gap the row had. */
@@ -205,6 +211,44 @@ function writtenBlock(
     lines,
     ...styleOf(entry),
   };
+}
+
+/** The box gives up whole lines for its score row (QUIZ_PAPER_SCORE_BUBBLES.md D2); a box too short keeps no row. */
+export function withScoreRow(item: WrittenItem, points: number): WrittenItem {
+  const layout = scoreRowLayout(points, item.boxMm.w);
+  if (!layout) return item;
+  const lines = item.lines - Math.ceil(layout.heightMm / WRITTEN_LINE_PITCH_MM);
+  if (lines < 1) return item;
+  const boxMm = { ...item.boxMm, h: lines * WRITTEN_LINE_PITCH_MM };
+  return {
+    ...item,
+    boxMm,
+    lines,
+    score: { ...placeScoreRow(layout, boxMm), points },
+  };
+}
+
+/** Each scored question's row prints under the last page of its box. */
+function addScoreRows(
+  pages: PaperPageItem[][],
+  entries: readonly PaperSheetEntry[]
+): void {
+  const points = new Map(
+    entries.flatMap((e) =>
+      e.kind === 'written' && e.points ? [[e.questionId, e.points]] : []
+    )
+  );
+  if (points.size === 0) return;
+  const last = new Map<string, [number, number]>();
+  pages.forEach((items, p) =>
+    items.forEach((item, i) => {
+      if (item.kind === 'written' && points.has(item.questionId))
+        last.set(item.questionId, [p, i]);
+    })
+  );
+  for (const [id, [p, i]] of last) {
+    pages[p][i] = withScoreRow(pages[p][i] as WrittenItem, points.get(id) ?? 0);
+  }
 }
 
 const FULL_WIDTH = { x: WRITTEN_BOX_X_MM, w: WRITTEN_BOX_W_MM };
@@ -316,6 +360,27 @@ export function questionSlotsFor(size: PaperBoxSize): number {
 export function planPaperPages(
   input: PlanPaperPagesInput
 ): PlanPaperPagesResult {
+  const answers = planAnswerPages(input);
+  if (!answers.ok || !input.rubrics?.length) return answers;
+  const rubricItems = input.rubrics.flatMap((r) => planRubricPages(r));
+  const pageCount = answers.pageMaps.length + rubricItems.length;
+  if (pageCount > MAX_SHEET_PAGE)
+    return { ok: false, reason: 'too-many-pages', pageCount };
+  return {
+    ok: true,
+    pageMaps: [
+      ...answers.pageMaps,
+      ...rubricItems.map((item, i) => ({
+        page: answers.pageMaps.length + i + 1,
+        grid: input.grid,
+        orientation: 'landscape' as const,
+        items: [item],
+      })),
+    ],
+  };
+}
+
+function planAnswerPages(input: PlanPaperPagesInput): PlanPaperPagesResult {
   if (input.grid === 'questions') return planQuestionTextPages(input);
   const { entries, stems } = input;
   const grid = input.grid;
@@ -552,6 +617,7 @@ export function planPaperPages(
     }
   }
 
+  addScoreRows(pages, entries);
   if (pages.length > MAX_SHEET_PAGE) {
     return { ok: false, reason: 'too-many-pages', pageCount: pages.length };
   }
@@ -754,6 +820,7 @@ function planQuestionTextPages(
     });
   }
 
+  addScoreRows(pages, entries);
   if (pages.length > MAX_SHEET_PAGE) {
     return { ok: false, reason: 'too-many-pages', pageCount: pages.length };
   }

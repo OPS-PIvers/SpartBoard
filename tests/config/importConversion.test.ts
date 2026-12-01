@@ -14,6 +14,7 @@ import {
 import {
   importSourceKind,
   targetChoices,
+  usesAi,
 } from '@/components/import/importTargets';
 import { sourceFromInboxItem } from '@/components/import/sourceFromInbox';
 import type { PendingSource } from '@/components/import/importHandoff';
@@ -57,6 +58,17 @@ const SAMPLES: [PendingSource, string][] = [
   [{ file: file('lesson.notebook') }, 'notebook'],
   [{ text: 'cell\tunit of life\natom\tsmallest part\nion\tcharged' }, 'text'],
   [{ text: 'What would you change about recess?' }, 'text'],
+  [
+    sourceFromInboxItem(
+      page({
+        rubric: {
+          criteria: [{ name: 'Voice', levels: [{ label: 'A', points: 1 }] }],
+        },
+      })
+    ),
+    'schoology',
+  ],
+  [sourceFromInboxItem(page({ discussion: { prompt: 'Why?' } })), 'schoology'],
 ];
 
 describe('import settings', () => {
@@ -113,10 +125,35 @@ describe('import settings', () => {
     }
   });
 
+  it('reads a sent rubric or discussion without AI', () => {
+    const rubric = sourceFromInboxItem(
+      page({
+        rubric: {
+          criteria: [{ name: 'Voice', levels: [{ label: 'A', points: 1 }] }],
+        },
+      })
+    );
+    expect(targetChoices(rubric, () => true, true)).toEqual({
+      targets: ['rubric'],
+      guess: 'rubric',
+    });
+    const discussion = sourceFromInboxItem(
+      page({ discussion: { prompt: 'Why?' } })
+    );
+    expect(targetChoices(discussion, () => true, false).targets).toEqual([
+      'activityWall',
+    ]);
+    expect(usesAi('activityWall', discussion, true)).toBe(false);
+  });
+
   it('matches the server: the kinds that make each widget with AI, and the same switch result', () => {
     for (const t of IMPORT_AI_TARGETS) {
       const kinds = IMPORT_SOURCE_KINDS.filter(
-        (k) => k !== 'spreadsheet' && IMPORT_SOURCE_TARGETS[k].includes(t)
+        // Spreadsheets and Schoology rubrics or discussions are read without AI.
+        (k) =>
+          k !== 'spreadsheet' &&
+          k !== 'schoology' &&
+          IMPORT_SOURCE_TARGETS[k].includes(t)
       );
       expect([...IMPORT_AI_TARGET_SOURCES[t]].sort()).toEqual(
         [...kinds].sort()

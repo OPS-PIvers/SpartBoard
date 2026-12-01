@@ -23,6 +23,12 @@ vi.mock('./functionsInit', () => ({}));
 vi.mock('./quizMediaArchive', () => ({
   archiveQuizArtifactCore: vi.fn(),
   buildDefaultArchiveDeps: vi.fn(),
+  computeHasStuckArchive: (
+    archive?: Record<string, { archiveStatus?: unknown }>
+  ) =>
+    Object.values(archive ?? {}).some(
+      (e) => e?.archiveStatus === 'syncing' || e?.archiveStatus === 'failed'
+    ),
   isLostArchiveError: vi.fn(() => false),
   parsePaperPageArtifactId: (id: string) => {
     const m = /^pg_([A-Za-z0-9-]{1,64})_([1-9]\d?)$/.exec(id);
@@ -69,8 +75,9 @@ function makeStubDb(
   const docs = responses.map((r) => ({
     id: r.id,
     data: () => r.data,
-    ref: { parent: { parent: { id: r.sessionId } } },
+    ref: { id: r.id, parent: { parent: { id: r.sessionId } } },
   }));
+  const settled: { id: string; data: Record<string, unknown> }[] = [];
 
   function makeQuery(cursorId: string | null) {
     const start = cursorId ? docs.findIndex((d) => d.id === cursorId) + 1 : 0;
@@ -90,6 +97,19 @@ function makeStubDb(
   }
 
   const db = {
+    runTransaction: (
+      fn: (tx: {
+        get: (ref: { id: string }) => Promise<{ data: () => unknown }>;
+        set: (ref: { id: string }, data: Record<string, unknown>) => void;
+      }) => Promise<unknown>
+    ) =>
+      fn({
+        get: (ref) =>
+          Promise.resolve({
+            data: () => responses.find((r) => r.id === ref.id)?.data,
+          }),
+        set: (ref, data) => settled.push({ id: ref.id, data }),
+      }),
     collectionGroup: () => makeQuery(null),
     collection: (name: string) => {
       if (name === 'quiz_sessions') {
@@ -112,7 +132,7 @@ function makeStubDb(
       throw new Error(`Unexpected collection ${name}`);
     },
   };
-  return { db, mailWrites };
+  return { db, mailWrites, settled };
 }
 
 function makeDeps(overrides: Partial<SweepDeps> = {}): SweepDeps {
@@ -240,6 +260,248 @@ describe('runSweepStuckQuizArchives', () => {
     expect(deps.archiveOne).toHaveBeenCalledTimes(1);
     expect(summary).toMatchObject({ retried: 1, stillStuck: 1 });
     expect(mailWrites).toHaveLength(1);
+  });
+
+  it('keeps sweeping and mailing when settling one response fails', async () => {
+    const pending = (id: string, artifactId: string) => ({
+      sessionId: 's1',
+      id,
+      data: {
+        hasStuckArchive: true,
+        status: 'completed',
+        turnIn: { at: OLD, claimed: OLD },
+        answers: [
+          {
+            questionId: 'q1',
+            artifacts: [
+              { id: artifactId, kind: 'audio', uploadState: 'pending' },
+            ],
+          },
+        ],
+      },
+    });
+    const stub = makeStubDb([pending('r1', 'a1'), pending('r2', 'a2')], {
+      s1: { teacherUid: 't1', quizTitle: 'Unit 3' },
+    });
+    const runTx = stub.db.runTransaction;
+    let calls = 0;
+    stub.db.runTransaction = (fn) =>
+      ++calls === 1 ? Promise.reject(new Error('INVALID_ARGUMENT')) : runTx(fn);
+    const summary = await runSweepStuckQuizArchives(
+      stub.db as unknown as Parameters<typeof runSweepStuckQuizArchives>[0],
+      makeDeps()
+    );
+    expect(summary).toMatchObject({ scanned: 2, lost: 1, stillStuck: 1 });
+    expect(stub.settled.map((s) => s.id)).toEqual(['r2']);
+    expect(stub.mailWrites).toHaveLength(1);
+  });
+
+  it('stops re-queuing a response Firestore permanently rejects, unless it still owes a retry', async () => {
+    const make = (
+      id: string,
+      artifactArchive: Record<string, unknown> = {}
+    ) => {
+      const update = vi.fn(() => Promise.resolve());
+      return {
+        id,
+        data: () => ({
+          hasStuckArchive: true,
+          status: 'completed',
+          turnIn: { at: OLD, claimed: OLD },
+          answers: [
+            {
+              questionId: 'q1',
+              artifacts: [{ id: 'a1', kind: 'audio', uploadState: 'pending' }],
+            },
+          ],
+          artifactArchive,
+        }),
+        ref: { id, path: `x/${id}`, parent: { parent: { id: 's1' } }, update },
+        update,
+      };
+    };
+    const bad = make('r1');
+    const busy = make('r2');
+    const owed = make('r3', {
+      a2: { archiveStatus: 'syncing', archiveStartedAt: FRESH },
+    });
+    const { db } = makeStubDb([], { s1: { teacherUid: 't1' } });
+    db.collectionGroup = () => ({
+      where() {
+        return this;
+      },
+      orderBy() {
+        return this;
+      },
+      limit() {
+        return this;
+      },
+      startAfter() {
+        return this;
+      },
+      get: () =>
+        Promise.resolve({ empty: false, docs: [bad, busy, owed], size: 3 }),
+    });
+    let calls = 0;
+    db.runTransaction = () =>
+      Promise.reject(
+        Object.assign(new Error('rejected'), { code: ++calls === 2 ? 10 : 3 })
+      );
+    const summary = await runSweepStuckQuizArchives(
+      db as unknown as Parameters<typeof runSweepStuckQuizArchives>[0],
+      makeDeps()
+    );
+    expect(summary).toMatchObject({ scanned: 3 });
+    expect(bad.update).toHaveBeenCalledWith({ hasStuckArchive: false });
+    expect(busy.update).not.toHaveBeenCalled();
+    expect(owed.update).not.toHaveBeenCalled();
+  });
+
+  describe('a pending take that never reached the archive', () => {
+    const pendingResponse = (over: Record<string, unknown> = {}) => ({
+      sessionId: 's1',
+      id: 'r1',
+      data: {
+        hasStuckArchive: true,
+        status: 'completed',
+        pin: '1234',
+        turnIn: { at: OLD, claimed: OLD },
+        answers: [
+          {
+            questionId: 'q1',
+            artifacts: [{ id: 'a1', kind: 'audio', uploadState: 'pending' }],
+          },
+        ],
+        ...over,
+      },
+    });
+    const run = (data: ReturnType<typeof pendingResponse>) => {
+      const stub = makeStubDb([data], {
+        s1: { teacherUid: 't1', quizTitle: 'Unit 3' },
+      });
+      const deps = makeDeps();
+      return {
+        ...stub,
+        deps,
+        done: runSweepStuckQuizArchives(
+          stub.db as unknown as Parameters<typeof runSweepStuckQuizArchives>[0],
+          deps
+        ),
+      };
+    };
+
+    it('marks it lost once the turn-in is older than the window, and mails once', async () => {
+      const { done, settled, mailWrites } = run(pendingResponse());
+      expect(await done).toMatchObject({ lost: 1, retried: 0 });
+      expect(settled).toHaveLength(1);
+      expect(settled[0].data).toMatchObject({
+        artifactArchive: { a1: { archiveStatus: 'lost' } },
+        hasStuckArchive: false,
+      });
+      expect(mailWrites).toHaveLength(1);
+    });
+
+    it('waits while the turn-in is younger than the window', async () => {
+      const { done, settled } = run(
+        pendingResponse({ turnIn: { at: FRESH, claimed: FRESH } })
+      );
+      expect(await done).toMatchObject({ lost: 0 });
+      expect(settled).toHaveLength(0);
+    });
+
+    it('leaves a take that has an archive entry to the retry path', async () => {
+      const { done, settled } = run(
+        pendingResponse({
+          artifactArchive: {
+            a1: { archiveStatus: 'syncing', archiveStartedAt: FRESH },
+          },
+        })
+      );
+      expect(await done).toMatchObject({ lost: 0, retried: 0 });
+      expect(settled).toHaveLength(0);
+    });
+
+    it('leaves a replaced take alone when a later take of the question stands', async () => {
+      const { done, settled, mailWrites } = run(
+        pendingResponse({
+          answers: [
+            {
+              questionId: 'q1',
+              takeIndex: 1,
+              artifacts: [{ id: 'a1', kind: 'audio', uploadState: 'pending' }],
+            },
+            {
+              questionId: 'q1',
+              takeIndex: 2,
+              artifacts: [{ id: 'a2', kind: 'audio', uploadState: 'uploaded' }],
+            },
+          ],
+          artifactArchive: { a2: { archiveStatus: 'archived' } },
+        })
+      );
+      expect(await done).toMatchObject({ lost: 0 });
+      expect(mailWrites).toHaveLength(0);
+      expect(settled[0].data).toEqual({ hasStuckArchive: false });
+    });
+
+    it('clears a flag that nothing explains, such as a take that settled without an archive entry', async () => {
+      const { done, settled } = run(
+        pendingResponse({
+          answers: [
+            {
+              questionId: 'q1',
+              artifacts: [{ id: 'a1', kind: 'audio', uploadState: 'uploaded' }],
+            },
+          ],
+        })
+      );
+      expect(await done).toMatchObject({ lost: 0 });
+      expect(settled[0].data).toEqual({ hasStuckArchive: false });
+    });
+
+    it.each([['x'.repeat(1600)], ['__reserved__'], ['a.b'], ['a/b']])(
+      'never uses a malformed pending id as a map key, and clears the flag (%#)',
+      async (badId) => {
+        const { done, settled, mailWrites } = run(
+          pendingResponse({
+            answers: [
+              {
+                questionId: 'q1',
+                artifacts: [
+                  { id: badId, kind: 'audio', uploadState: 'pending' },
+                ],
+              },
+            ],
+          })
+        );
+        expect(await done).toMatchObject({ lost: 0 });
+        expect(settled).toEqual([
+          { id: 'r1', data: { hasStuckArchive: false } },
+        ]);
+        expect(mailWrites).toHaveLength(0);
+      }
+    );
+
+    it('keeps the flag while another artifact is still stuck', async () => {
+      const { done, settled } = run(
+        pendingResponse({
+          answers: [
+            {
+              questionId: 'q1',
+              artifacts: [
+                { id: 'a1', kind: 'audio', uploadState: 'pending' },
+                { id: 'a2', kind: 'audio', uploadState: 'uploaded' },
+              ],
+            },
+          ],
+          artifactArchive: {
+            a2: { archiveStatus: 'syncing', archiveStartedAt: FRESH },
+          },
+        })
+      );
+      await done;
+      expect(settled[0].data).toMatchObject({ hasStuckArchive: true });
+    });
   });
 
   it('retries an artifact stuck past 2 hours', async () => {

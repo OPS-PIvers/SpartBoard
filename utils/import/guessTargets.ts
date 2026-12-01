@@ -13,6 +13,8 @@ export interface TargetGuess {
   targets: ImportTarget[];
   /** Preselected; always one of `targets`. */
   guess: ImportTarget;
+  /** Offered instead when none of `targets` is available to this teacher. */
+  fallback?: TargetGuess;
 }
 
 const DOCUMENT: ImportTarget[] = [
@@ -173,6 +175,19 @@ export function guessTargets(source: ImportSource): TargetGuess {
           targets: ['videoActivity', ...DOCUMENT],
           guess: 'videoActivity',
         };
+      // A Schoology rubric (D22) or discussion prompt (D10) becomes only that.
+      if (item.rubric)
+        return {
+          targets: ['rubric'],
+          guess: 'rubric',
+          fallback: guessSentPage(item),
+        };
+      if (item.discussion)
+        return {
+          targets: ['activityWall'],
+          guess: 'activityWall',
+          fallback: guessSentPage(item),
+        };
       // A Google Form becomes a quiz or a poll, nothing else.
       if (item.form)
         return {
@@ -188,22 +203,21 @@ export function guessTargets(source: ImportSource): TargetGuess {
           ],
           guess: 'flashcards',
         };
-      // A selection is the content the teacher wants, so it isn't offered as a whole-page embed.
-      if (item.selectionOnly)
-        return byContent(
-          DOCUMENT,
-          blockLines(item.blocks),
-          item.blocks,
-          'flashcards'
-        );
-      const page = guessUrl(item.url);
-      const targets = [...new Set([...page.targets, ...DOCUMENT])];
-      return byContent(
-        targets,
-        blockLines(item.blocks),
-        item.blocks,
-        page.guess
-      );
+      return guessSentPage(item);
     }
   }
+}
+
+function guessSentPage(item: ImportInboxItem): TargetGuess {
+  // A selection is the content the teacher wants, so it isn't offered as a whole-page embed.
+  if (item.selectionOnly)
+    return byContent(
+      DOCUMENT,
+      blockLines(item.blocks),
+      item.blocks,
+      'flashcards'
+    );
+  const page = guessUrl(item.url);
+  const targets = [...new Set([...page.targets, ...DOCUMENT])];
+  return byContent(targets, blockLines(item.blocks), item.blocks, page.guess);
 }

@@ -646,6 +646,9 @@ export const useQuizAssignments = (
         mode: assignmentMode,
       });
       const opts = settings.sessionOptions;
+      // Staff never hear read aloud, so a staff assignment prepares no audio.
+      const readAloudAll =
+        opts.readAloudAll === true && options?.audience !== 'staff';
       const sessionTimeLimit = clampQuizTimeLimitMinutes(opts.timeLimitMinutes);
       // Dedupe once so totalQuestions and publicQuestions can't drift apart.
       const sessionReadAloudText = readAloudTextByStimulusId({
@@ -747,7 +750,7 @@ export const useQuizAssignments = (
         // Omitted entirely for stimulus-free quizzes.
         ...(sessionStimuli.length > 0 ? { stimuli: sessionStimuli } : {}),
         // Read-aloud snapshot (docs/plans/shipped/QUIZ_READ_ALOUD.md §3); omitted when off.
-        ...(opts.readAloudAll ? { readAloudAll: true } : {}),
+        ...(readAloudAll ? { readAloudAll: true } : {}),
         ...(resolveQuizHandRaiseEnabled(handRaiseMode, opts.handRaiseEnabled)
           ? { handRaiseEnabled: true }
           : {}),
@@ -785,7 +788,12 @@ export const useQuizAssignments = (
         ...(scoreOnSubmitOn &&
         opts.showScoreOnSubmit &&
         !quizNeedsManualGrading(sessionQuestions)
-          ? { showScoreOnSubmit: true }
+          ? {
+              showScoreOnSubmit: true,
+              ...(opts.showRightWrongOnSubmit
+                ? { showRightWrongOnSubmit: true }
+                : {}),
+            }
           : {}),
         ...(timeLimitOn && mode === 'student' && sessionTimeLimit != null
           ? { timeLimitMinutes: sessionTimeLimit }
@@ -857,10 +865,10 @@ export const useQuizAssignments = (
 
       const readAloudLocales = readAloudTranslationLocales(
         overridesBySourcedId ?? {},
-        opts.readAloudAll === true
+        readAloudAll
       );
       const readAloudPlanned =
-        opts.readAloudAll === true ||
+        readAloudAll ||
         Object.values(overridesBySourcedId ?? {}).some(
           (o) => o?.readAloud === true
         );
@@ -1383,6 +1391,10 @@ export const useQuizAssignments = (
       if (clearingPerClassDue) {
         assignmentPatch.dueAtByRosterId = deleteField();
       }
+      // Read before the write: the local snapshot updates the row as soon as the batch commits.
+      const priorRow = assignmentsRef.current.find(
+        (a) => a.id === assignmentId
+      );
       const batch = writeBatch(db);
       const assignmentRef = doc(
         db,
@@ -1446,6 +1458,18 @@ export const useQuizAssignments = (
         ],
         () => batch.commit()
       );
+      // Whole-class read aloud switched on after assign: prepare the audio now.
+      if (
+        sessionOptionEdits?.readAloudAll === true &&
+        priorRow?.sessionOptions?.readAloudAll !== true
+      )
+        prepareQuizReadAloudInBackground(
+          assignmentId,
+          readAloudTranslationLocales(
+            priorRow?.overridesBySourcedId ?? {},
+            true
+          )
+        );
       // Accommodated and skipped students read the window off their own pointer doc.
       const pointerWindow: {
         openAt?: number | null;
@@ -1879,8 +1903,11 @@ export const useQuizAssignments = (
           canonicalFields = {
             ...canonicalFields,
             bankSlots: canonicalFields.bankSlots.map((slot) => {
-              // District library banks are readable by all staff and stay linked.
-              if (slot.districtItemId) return slot;
+              // District slots stay linked but unpinned, so the loader verifies the district item.
+              if (slot.districtItemId) {
+                const { syncOwnerUid: _p, ...district } = slot;
+                return district;
+              }
               const { syncGroupId: _g, syncOwnerUid: _o, ...unbound } = slot;
               return unbound;
             }),

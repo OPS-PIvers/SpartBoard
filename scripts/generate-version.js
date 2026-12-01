@@ -47,6 +47,20 @@ const readBuildId = () => {
   }
 };
 
+// A must-reload release bumps config/minBuild.json; tabs built below the served value reload (docs/DEV_WORKFLOW.md).
+const readMinBuild = () => {
+  try {
+    const raw = fs.readFileSync(
+      path.resolve(__dirname, '../config/minBuild.json'),
+      'utf8'
+    );
+    const value = JSON.parse(raw).minBuild;
+    return Number.isInteger(value) && value >= 0 ? value : 0;
+  } catch {
+    return 0;
+  }
+};
+
 const timestamp = new Date().getTime().toString();
 const version = isDev ? 'dev' : (readLatestChangelogVersion() ?? timestamp);
 const buildDate = isDev ? 'dev' : new Date().toISOString();
@@ -56,6 +70,7 @@ const versionInfo = {
   version,
   buildDate,
   buildId,
+  minBuild: readMinBuild(),
 };
 
 try {

@@ -46,6 +46,9 @@ function readSources(): string {
   return parts.join('\n');
 }
 
+// Retired names kept readable for one release so tabs on the previous client still work.
+const PREVIOUS_CLIENT_COMPAT = new Set(['projects_widget']);
+
 const sources = readSources();
 const usedInCode = (name: string) =>
   new RegExp(`['"\`/]${name}['"\`/]`).test(sources);
@@ -93,7 +96,9 @@ describe('firestore.rules has no rules for retired data', () => {
     const list = adminSettingsReadList();
     expect(new Set(list).size).toBe(list.length);
     for (const n of list) expect(n).toMatch(/^[A-Za-z0-9_]+$/);
-    const unused = list.filter((n) => !usedInCode(n));
+    const unused = list.filter(
+      (n) => !usedInCode(n) && !PREVIOUS_CLIENT_COMPAT.has(n)
+    );
     expect(
       unused,
       'A retired rollout switch or setting still sits in the admin_settings read list in firestore.rules. Remove it.'

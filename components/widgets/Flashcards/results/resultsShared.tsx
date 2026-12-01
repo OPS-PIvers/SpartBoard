@@ -1,4 +1,53 @@
 import React from 'react';
+import type { FlashcardStudyRow } from '@/utils/flashcardResults';
+
+const BUCKET_BARS: {
+  key: keyof FlashcardStudyRow['buckets'];
+  label: string;
+  className: string;
+}[] = [
+  { key: 'mastered', label: 'Mastered', className: 'bg-emerald-500' },
+  { key: 'familiar', label: 'Familiar', className: 'bg-sky-500' },
+  { key: 'learning', label: 'Learning', className: 'bg-amber-500' },
+  { key: 'new', label: 'New', className: 'bg-slate-300' },
+];
+
+/** One line naming how many cards sit in each bucket. */
+export const BucketSummary: React.FC<{
+  buckets: FlashcardStudyRow['buckets'];
+}> = ({ buckets }) => (
+  <>
+    {BUCKET_BARS.map((bar) => `${bar.label} ${buckets[bar.key]}`).join(' · ')}
+  </>
+);
+
+export const BucketBar: React.FC<{ buckets: FlashcardStudyRow['buckets'] }> = ({
+  buckets,
+}) => {
+  const total =
+    buckets.new + buckets.learning + buckets.familiar + buckets.mastered;
+  if (total === 0) return null;
+  return (
+    <div
+      className="flex w-full overflow-hidden rounded-full bg-slate-100"
+      style={{ height: 'min(8px, 2cqmin)' }}
+      role="img"
+      aria-label={BUCKET_BARS.map((b) => `${b.label} ${buckets[b.key]}`).join(
+        ', '
+      )}
+    >
+      {BUCKET_BARS.map((bar) =>
+        buckets[bar.key] === 0 ? null : (
+          <span
+            key={bar.key}
+            className={bar.className}
+            style={{ width: `${(buckets[bar.key] / total) * 100}%` }}
+          />
+        )
+      )}
+    </div>
+  );
+};
 
 export const SectionEmpty: React.FC<{ message: string }> = ({ message }) => (
   <p

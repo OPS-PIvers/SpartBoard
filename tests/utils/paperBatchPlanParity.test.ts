@@ -4,7 +4,16 @@
 // decodes against a different seat map than the paper carries.
 
 import { describe, it, expect } from 'vitest';
-import type { ClassRoster, QuizData, QuizQuestion, Student } from '@/types';
+import type {
+  ClassRoster,
+  QuizData,
+  QuizQuestion,
+  Rubric,
+  RubricCriterion,
+  Student,
+} from '@/types';
+import { planRubricPages as clientRubricPages } from '@/utils/paperRubricPage';
+import { planRubricPages as serverRubricPages } from '@/functions/src/paperRubricPlan';
 import {
   analyzePaperQuiz as clientAnalyze,
   paperChoiceOrder as clientChoiceOrder,
@@ -278,6 +287,25 @@ describe('client/server page map parity (layoutVersion 2)', () => {
     }
   });
 
+  it('places score rows identically on every grid', () => {
+    const POINTS = [0.5, 1, 4, 9, 10, 12.5, 37, 99, 100];
+    for (const [name, entries] of Object.entries(SHEETS)) {
+      const scored = entries.map((e, i) =>
+        e.kind === 'written' ? { ...e, points: POINTS[i % POINTS.length] } : e
+      );
+      for (const grid of GRIDS) {
+        const input = { entries: scored, grid, stems: true };
+        const client = clientPages(input);
+        expect(serverPages(input), `${name} / ${grid}`).toEqual(client);
+        if (!client.ok) continue;
+        const withMaps = { pageMaps: client.pageMaps };
+        expect(serverPlan({ ...serverInput, ...withMaps }).batch).toEqual(
+          clientPlan({ ...clientInput, ...withMaps }).batch
+        );
+      }
+    }
+  });
+
   it('sizes question-text rows identically from choice count and stem lines', () => {
     for (const [name, entries] of Object.entries(SHEETS)) {
       for (const choiceCount of [2, 4, 5]) {
@@ -360,9 +388,13 @@ describe('client/server page map parity (layoutVersion 2)', () => {
       QUESTIONS[1],
     ];
     const quiz = writtenQuiz(questions);
-    for (const written of [true, false]) {
-      const client = clientAnalyze(quiz, { written });
-      const server = serverAnalyze(questions, { written });
+    for (const [written, scoreBubbles] of [
+      [true, false],
+      [false, false],
+      [true, true],
+    ]) {
+      const client = clientAnalyze(quiz, { written, scoreBubbles });
+      const server = serverAnalyze(questions, { written, scoreBubbles });
       expect(server.rows).toEqual(client.rows);
       expect(server.written).toEqual(client.written);
       expect(server.entries).toEqual(client.entries);
@@ -525,6 +557,125 @@ describe('client/server parity for matching, ordering and choose all', () => {
       expect(serverPlan({ ...serverInput, ...plan }).batch.choiceOrder).toEqual(
         clientPlan(plan).batch.choiceOrder
       );
+    }
+  });
+});
+
+describe('client/server parity for rubric pages', () => {
+  const level = (id: string, points: number, label: string, text = '') => ({
+    id,
+    label,
+    points,
+    ...(text ? { description: text } : {}),
+  });
+  const words = (n: number) => 'Clear evidence of careful work. '.repeat(n);
+  const criterion = (id: string, n: number, wordy = 1): RubricCriterion => ({
+    id,
+    name: `Category ${id}`,
+    description: words(wordy),
+    levels: Array.from({ length: n }, (_, i) =>
+      level(
+        `${id}${i}`,
+        i * 2,
+        ['Below', 'Approaching', 'Meets', 'Exceeds', 'Beyond', 'Top'][i],
+        words(wordy + i)
+      )
+    ),
+  });
+  const guide: RubricCriterion = {
+    id: 'g',
+    name: 'Thesis',
+    description: words(2),
+    levels: [0, 1, 2].map((p) => level(`g${p}`, p, `${p} of 2`)),
+    guide: { examples: [] },
+  };
+  const rubric = (criteria: RubricCriterion[]): Rubric => ({
+    id: 'r',
+    title: 'R',
+    criteria,
+    createdAt: 0,
+    updatedAt: 0,
+  });
+  const RUBRICS: Record<string, Rubric> = {
+    'four levels': rubric([criterion('a', 4), criterion('b', 4, 2)]),
+    'mixed level counts': rubric([criterion('a', 6), criterion('b', 2)]),
+    'shrinks to fit': rubric(
+      Array.from({ length: 4 }, (_, i) => criterion(`s${i}`, 4, 3))
+    ),
+    'splits across pages': rubric(
+      Array.from({ length: 12 }, (_, i) => criterion(`p${i}`, 4, 6))
+    ),
+    'scoring guide': rubric([guide, { ...guide, id: 'h' }]),
+    'one huge category': rubric([criterion('z', 3, 120)]),
+  };
+
+  it('plans every rubric page identically, in both level orders', () => {
+    for (const [name, r] of Object.entries(RUBRICS))
+      for (const order of ['high-first', 'low-first'] as const) {
+        const input = { questionId: 'q', label: '2', rubric: r, order };
+        expect(serverRubricPages(input), `${name} / ${order}`).toEqual(
+          clientRubricPages(input)
+        );
+      }
+  });
+
+  it('appends the same rubric pages to a sheet and stamps the same batch', () => {
+    const entries: PaperSheetEntry[] = [
+      { kind: 'mc', questionId: 'm1', label: '1' },
+      { kind: 'written', questionId: 'q2', label: '2', size: 'M' },
+    ];
+    const rubrics = [
+      {
+        questionId: 'q2',
+        label: '2',
+        rubric: RUBRICS['four levels'],
+        order: 'high-first' as const,
+      },
+      {
+        questionId: 'q2',
+        label: '2',
+        rubric: RUBRICS['splits across pages'],
+        order: 'high-first' as const,
+      },
+    ];
+    for (const grid of [1, 2, 'questions'] as PaperGrid[]) {
+      const input = { entries, grid, stems: true, rubrics };
+      const client = clientPages(input);
+      expect(serverPages(input), String(grid)).toEqual(client);
+      if (!client.ok) continue;
+      expect(client.pageMaps.at(-1)?.orientation).toBe('landscape');
+    }
+  });
+
+  it('turns a rubric-graded box into a rubric page instead of a score row', () => {
+    const questions: QuizQuestion[] = [
+      {
+        ...question('f1', '', [], 'free-response'),
+        points: 8,
+        rubricSnapshot: RUBRICS['four levels'],
+      },
+      { ...question('f2', '', [], 'free-response'), points: 3 },
+    ];
+    const quiz = {
+      id: 'q',
+      title: 'T',
+      questions,
+      createdAt: 0,
+      updatedAt: 0,
+    } as QuizData;
+    for (const rubricPages of [true, false]) {
+      const options = { written: true, scoreBubbles: true, rubricPages };
+      const client = clientAnalyze(quiz, options);
+      const server = serverAnalyze(questions, options);
+      expect(server.entries).toEqual(client.entries);
+      expect(server.rubrics.map((r) => r.questionId)).toEqual(
+        client.rubrics.map((r) => r.questionId)
+      );
+      const f1 = client.entries.find((e) => e.questionId === 'f1');
+      expect(f1?.kind === 'written' ? f1.points : null).toBe(
+        rubricPages ? undefined : 8
+      );
+      expect(client.rubrics).toHaveLength(rubricPages ? 1 : 0);
     }
   });
 });

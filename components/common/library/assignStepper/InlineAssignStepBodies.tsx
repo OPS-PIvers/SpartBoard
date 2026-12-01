@@ -1,5 +1,5 @@
 // The When body and the Quiz or Video Activity rule bodies laid out flat for pages without the stepper shell (D22).
-import React from 'react';
+import React, { useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ClassRoster, QuizBehaviorSettings } from '@/types';
 import { useQuizHandRaiseMode } from '@/hooks/useQuizHandRaiseMode';
@@ -12,6 +12,7 @@ import { quizRuleStepDefs } from './quizRuleStepDefs';
 import { videoRuleStepDefs } from './videoRuleStepDefs';
 import type { VideoAssignRules } from './VideoRuleStepValues';
 import { tourAttr } from '@/config/tourAnchors';
+import { AuthContext } from '@/context/AuthContextValue';
 
 export interface InlineAssignStepBodiesProps {
   activity: 'quiz' | 'video';
@@ -57,6 +58,7 @@ export const InlineAssignStepBodies: React.FC<InlineAssignStepBodiesProps> = ({
   const { t } = useTranslation();
   const gates = useQuizRuleGates();
   const handRaiseMode = useQuizHandRaiseMode();
+  const auth = useContext(AuthContext);
   const ruleSteps =
     activity === 'quiz' && behavior && onBehaviorChange
       ? quizRuleStepDefs({
@@ -64,6 +66,9 @@ export const InlineAssignStepBodies: React.FC<InlineAssignStepBodiesProps> = ({
           onChange: onBehaviorChange,
           gates,
           handRaiseMode,
+          readAloudAvailable:
+            auth?.canAccessFeature('quiz-read-aloud') === true &&
+            auth.canAccessFeature('class-read-aloud'),
         })
       : activity === 'video' && videoRules && onVideoRulesChange
         ? videoRuleStepDefs({

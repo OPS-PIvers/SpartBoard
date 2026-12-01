@@ -17,6 +17,13 @@ import type {
   PaperRowGroup,
 } from './paperWrittenTypes';
 import { lastFirstOrUnnamed } from './studentName.gen';
+import {
+  paperRubricOf,
+  planRubricPages,
+  type PaperRubric,
+  type RubricPageInput,
+} from './paperRubricPlan';
+import { inEditorOrder, keepsOptionOrder } from './quizChoiceOrder';
 
 /** Mirrors `PaperColumns` in `types.ts`. */
 export type PaperColumns = 1 | 2;
@@ -41,6 +48,8 @@ export interface PaperQuestion {
   optionOrder?: number[];
   /** Mirrors `QuizQuestion.paperOwnTest`: letters follow `optionOrder`, never shuffled. */
   paperOwnTest?: boolean;
+  /** Mirrors `QuizQuestion.keepOptionOrder`: MC/MA letters follow the editor order. */
+  keepOptionOrder?: boolean;
   /** Any truthy value marks a recording question, which never prints. */
   recording?: unknown;
   /** Mirrors `QuizQuestion.answerImages`; only the test paper reads it. */
@@ -48,6 +57,10 @@ export interface PaperQuestion {
   /** Mirrors `QuizQuestion.imageOnlyAnswers`; only the test paper reads it. */
   imageOnlyAnswers?: { text: string; alt?: string }[];
   maxWords?: number;
+  /** Mirrors `QuizQuestion.points`; sizes a score row. */
+  points?: number;
+  /** Mirrors `QuizQuestion.rubricSnapshot`, read tolerantly; prints a rubric page. */
+  rubricSnapshot?: unknown;
   paperBoxSize?: PaperBoxSize;
   paperBoxStyle?: PaperBoxStyle;
   /** Mirrors `QuizQuestion.matchingDistractors`: extra lettered answers. */
@@ -102,7 +115,13 @@ export interface PaperBatchDoc {
   choiceOrder?: Record<string, string[]>;
   pagesPerSheet: number;
   columnsPerPage?: PaperColumns;
+  /** Response sheet only: no question text, stimuli or test paper. */
+  answersOnly?: true;
   layoutVersion?: 2;
+  /** Mirrors `PaperBatch.scoreBubbles`. */
+  scoreBubbles?: true;
+  /** Mirrors `PaperBatch.rubricPages`. */
+  rubricPages?: true;
   pageMaps?: PaperPageMap[];
   createdAt: number;
 }
@@ -117,6 +136,7 @@ export interface PaperBatchInput {
   includeKeySheet: boolean;
   questions?: readonly PaperQuestion[];
   columnsPerPage?: PaperColumns;
+  answersOnly?: true;
   /** From `planPaperPages`; stamps the batch layoutVersion 2 so every reader uses the maps. */
   pageMaps?: PaperPageMap[];
   createdAt: number;
@@ -158,6 +178,8 @@ export type PaperSheetEntry =
       style?: PaperBoxStyle;
       /** Fill in the blank: one line per blank. */
       blanks?: number;
+      /** Score bubbles: the question's points; absent prints no row. */
+      points?: number;
     };
 
 export interface PaperQuizAnalysis {
@@ -170,6 +192,8 @@ export interface PaperQuizAnalysis {
   entries: PaperSheetEntry[];
   /** Matching, ordering and choose all questions that print; only with `groups`. */
   groups: PaperGroupPlan[];
+  /** Mirrors `PaperQuizAnalysis.rubrics`; only with `rubricPages`. */
+  rubrics: { questionId: string; label: string; rubric: PaperRubric }[];
 }
 
 /** Mirrors `PaperGroupPlan` in `utils/paperSheetPlan.ts`. */
@@ -191,6 +215,10 @@ export interface AnalyzePaperQuizOptions {
   order?: unknown;
   /** Print matching, ordering and choose all as bubble rows; the caller's client must draw them. */
   groups?: boolean;
+  /** With `written`: free-response boxes print score bubbles. */
+  scoreBubbles?: boolean;
+  /** With `written`: a rubric-graded box gets a rubric page instead of score bubbles. */
+  rubricPages?: boolean;
 }
 
 /** Mirrors `MAX_ROW_CHOICES` in `utils/paperSheetLayout.ts`. */
@@ -305,7 +333,11 @@ export const isPlaceholderLetterChoices = (
 export function paperChoiceOrder(
   question: Pick<
     PaperQuestion,
-    'correctAnswer' | 'incorrectAnswers' | 'optionOrder' | 'paperOwnTest'
+    | 'correctAnswer'
+    | 'incorrectAnswers'
+    | 'optionOrder'
+    | 'paperOwnTest'
+    | 'keepOptionOrder'
   >
 ): string[] {
   const choices = [
@@ -333,6 +365,8 @@ export function paperChoiceOrder(
       MAX_CHOICE_COUNT
     );
   }
+  if (question.keepOptionOrder === true)
+    return inEditorOrder({ ...question, type: 'MC' }, choices);
   if (isTrueFalse(choices)) {
     return [...choices].sort((a) =>
       a.trim().toLowerCase() === 'true' ? -1 : 1
@@ -350,6 +384,7 @@ export function paperChoiceOrder(
 /** Mirrors `paperGroupOrder` in `utils/paperSheetPlan.ts`; ordering never prints already in order. */
 export function paperGroupOrder(question: PaperQuestion): string[] {
   const options = paperGroupOptions(question);
+  if (keepsOptionOrder(question)) return inEditorOrder(question, options);
   const sorted = [...options].sort();
   const rand = seededRandom(`${question.type}\u0001${sorted.join('\u0001')}`);
   const shuffle = (): string[] => {
@@ -465,6 +500,7 @@ export function analyzePaperQuiz(
   const writtenRefusals: string[] = [];
   const entries: PaperSheetEntry[] = [];
   const groups: PaperGroupPlan[] = [];
+  const rubrics: PaperQuizAnalysis['rubrics'] = [];
   questions.forEach((question, index) => {
     const label = String(index + 1);
     if (options.written && question.type === 'free-response') {
@@ -474,12 +510,19 @@ export function analyzePaperQuiz(
         : defaultPaperBoxSize(question.maxWords);
       const style = paperBoxStyleOf(question);
       written.push({ questionId: question.id, label, size });
+      const rubric = options.rubricPages
+        ? paperRubricOf(question.rubricSnapshot)
+        : null;
+      if (rubric) rubrics.push({ questionId: question.id, label, rubric });
       entries.push({
         kind: 'written',
         questionId: question.id,
         label,
         size,
         ...(style !== 'lines' ? { style } : {}),
+        ...(options.scoreBubbles && !rubric
+          ? { points: question.points ?? 1 }
+          : {}),
       });
       return;
     }
@@ -524,6 +567,7 @@ export function analyzePaperQuiz(
     writtenRefusals,
     entries,
     groups,
+    rubrics,
   };
 }
 
@@ -575,6 +619,8 @@ export interface PlanPaperPagesInput {
   stems: boolean;
   choiceCount?: number;
   stemLines?: Readonly<Record<string, number>>;
+  /** Mirrors `PlanPaperPagesInput.rubrics`. */
+  rubrics?: readonly RubricPageInput[];
 }
 
 export type PlanPaperPagesResult =
@@ -626,6 +672,108 @@ function writtenBlock(
     lines,
     ...styleOf(entry),
   };
+}
+
+/** Mirrors the constants in `utils/paperScoreRow.ts`. */
+const SCORE_PITCH_MM = 6.5;
+const SCORE_LABEL_W_MM = 19;
+const SCORE_DIVIDER_MM = 0.8;
+const SCORE_GAP_ABOVE_MM = 3;
+const SCORE_LINE_GAP_MM = 1.5;
+const MAX_SCORE_ROW_POINTS = 99;
+
+/** Mirrors `scoreRowLayout` in `utils/paperScoreRow.ts`. */
+function scoreRowLayout(
+  points: number,
+  widthMm: number
+): {
+  tens: number;
+  ones: number;
+  wrap?: number;
+  heightMm: number;
+  spanMm: number;
+} | null {
+  if (!Number.isFinite(points) || points <= 0 || points > MAX_SCORE_ROW_POINTS)
+    return null;
+  const tens = Math.floor(points / 10);
+  const ones = Math.min(10, Math.floor(points) + 1);
+  const count = tens + ones + 1;
+  const width =
+    SCORE_LABEL_W_MM +
+    (count - 1) * SCORE_PITCH_MM +
+    BUBBLE_DIAMETER_MM +
+    ((tens > 0 ? 1 : 0) + 1) * SCORE_DIVIDER_MM;
+  const wrap =
+    width > widthMm
+      ? Math.max(
+          1,
+          Math.floor(
+            (widthMm - SCORE_LABEL_W_MM - BUBBLE_DIAMETER_MM) / SCORE_PITCH_MM
+          ) + 1
+        )
+      : undefined;
+  const lines = wrap ? Math.ceil(count / wrap) : 1;
+  return {
+    tens,
+    ones,
+    ...(wrap ? { wrap } : {}),
+    spanMm: wrap
+      ? SCORE_LABEL_W_MM +
+        (Math.min(wrap, count) - 1) * SCORE_PITCH_MM +
+        BUBBLE_DIAMETER_MM
+      : width,
+    heightMm:
+      SCORE_GAP_ABOVE_MM +
+      lines * BUBBLE_DIAMETER_MM +
+      (lines - 1) * SCORE_LINE_GAP_MM,
+  };
+}
+
+/** Mirrors `withScoreRow` in `utils/paperPageMap.ts`. */
+function withScoreRow(item: WrittenItem, points: number): WrittenItem {
+  const layout = scoreRowLayout(points, item.boxMm.w);
+  if (!layout) return item;
+  const lines = item.lines - Math.ceil(layout.heightMm / WRITTEN_LINE_PITCH_MM);
+  if (lines < 1) return item;
+  const boxMm = { ...item.boxMm, h: lines * WRITTEN_LINE_PITCH_MM };
+  return {
+    ...item,
+    boxMm,
+    lines,
+    score: {
+      originMm: {
+        x: Math.max(boxMm.x, boxMm.x + boxMm.w - layout.spanMm),
+        y: boxMm.y + boxMm.h + SCORE_GAP_ABOVE_MM,
+      },
+      tens: layout.tens,
+      ones: layout.ones,
+      ...(layout.wrap ? { wrap: layout.wrap } : {}),
+      points,
+    },
+  };
+}
+
+/** Mirrors `addScoreRows` in `utils/paperPageMap.ts`. */
+function addScoreRows(
+  pages: PaperPageItem[][],
+  entries: readonly PaperSheetEntry[]
+): void {
+  const points = new Map(
+    entries.flatMap((e): [string, number][] =>
+      e.kind === 'written' && e.points ? [[e.questionId, e.points]] : []
+    )
+  );
+  if (points.size === 0) return;
+  const last = new Map<string, [number, number]>();
+  pages.forEach((items, p) =>
+    items.forEach((item, i) => {
+      if (item.kind === 'written' && points.has(item.questionId))
+        last.set(item.questionId, [p, i]);
+    })
+  );
+  for (const [id, [p, i]] of last) {
+    pages[p][i] = withScoreRow(pages[p][i] as WrittenItem, points.get(id) ?? 0);
+  }
 }
 
 const FULL_WIDTH = { x: WRITTEN_BOX_X_MM, w: WRITTEN_BOX_W_MM };
@@ -763,6 +911,7 @@ function planQuestionTextPages(
     });
   }
 
+  addScoreRows(pages, entries);
   if (pages.length > MAX_PAGE) {
     return { ok: false, reason: 'too-many-pages', pageCount: pages.length };
   }
@@ -780,6 +929,34 @@ function planQuestionTextPages(
 export function planPaperPages(
   input: PlanPaperPagesInput
 ): PlanPaperPagesResult {
+  const answers = planAnswerPages(input);
+  if (!answers.ok || !input.rubrics?.length) return answers;
+  const rubricItems = input.rubrics.flatMap((r) => planRubricPages(r));
+  const pageCount = answers.pageMaps.length + rubricItems.length;
+  if (pageCount > MAX_PAGE)
+    return { ok: false, reason: 'too-many-pages', pageCount };
+  return {
+    ok: true,
+    pageMaps: [
+      ...answers.pageMaps,
+      ...rubricItems.map((item, i) => ({
+        page: answers.pageMaps.length + i + 1,
+        grid: input.grid,
+        orientation: 'landscape' as const,
+        items: [item],
+      })),
+    ],
+  };
+}
+
+/** Mirrors `paperRubricInputs`: levels print highest first. */
+export function paperRubricInputs(
+  analysis: Pick<PaperQuizAnalysis, 'rubrics'>
+): RubricPageInput[] {
+  return analysis.rubrics.map((r) => ({ ...r, order: 'high-first' }));
+}
+
+function planAnswerPages(input: PlanPaperPagesInput): PlanPaperPagesResult {
   if (input.grid === 'questions') return planQuestionTextPages(input);
   const { entries, stems } = input;
   const grid = input.grid;
@@ -995,6 +1172,7 @@ export function planPaperPages(
     }
   }
 
+  addScoreRows(pages, entries);
   if (pages.length > MAX_PAGE) {
     return { ok: false, reason: 'too-many-pages', pageCount: pages.length };
   }
@@ -1087,6 +1265,15 @@ export function planPaperBatch(input: PaperBatchInput): PaperBatchPlan {
       ? { layoutVersion: 2 as const, pageMaps: input.pageMaps }
       : {}),
     ...(columnsPerPage === DEFAULT_COLUMNS_PER_PAGE ? {} : { columnsPerPage }),
+    ...(input.answersOnly ? { answersOnly: true as const } : {}),
+    ...(input.pageMaps?.some((m) =>
+      m.items.some((item) => item.kind === 'written' && item.score)
+    )
+      ? { scoreBubbles: true as const }
+      : {}),
+    ...(input.pageMaps?.some((m) => m.items.some((i) => i.kind === 'rubric'))
+      ? { rubricPages: true as const }
+      : {}),
     createdAt: input.createdAt,
   };
 

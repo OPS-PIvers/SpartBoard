@@ -8,6 +8,7 @@
  */
 
 import { calcAnswerAccepted, calcAttemptKey } from '@/utils/quizCalculated';
+import { useBlockReload } from '@/utils/reloadBlockers';
 import { fillCalcPublicQuestion } from '@/utils/quizCalcResponse';
 import { isAnswerKeyboard } from '@/config/studentKeyboards';
 import { alignedOrderingImages } from '@/utils/quizOrderingImages';
@@ -116,6 +117,11 @@ import {
 // QuizSessionOptions from this module before it was moved into types.ts.
 import { normalizeQuizSession } from '@/utils/quizQuestionNormalize';
 import { multiAnswerOptions, scoreMultiAnswer } from '@/utils/quizMultiAnswer';
+import {
+  keepsOptionOrder,
+  permutationLike,
+  rowsFromQuestion,
+} from '@/utils/quizChoiceRows';
 import {
   mergeQuizSessionContent,
   QUIZ_CONTENT_COLLECTION,
@@ -314,6 +320,19 @@ function rubricForScoredResults(rubric: Rubric): Rubric {
   };
 }
 
+/** A rubric as students see it: scored-results fields only while hidden, never its examples. */
+export const projectRubricForStudents = (rubric: Rubric, hidden: boolean) =>
+  hidden ? rubricForScoredResults(rubric) : stripRubricExamples(rubric);
+
+/** A locked question keeps its editor order; every other one is shuffled so the key's position never leaks. */
+function choicePermutation(q: QuizQuestion, english: string[]): number[] {
+  if (!keepsOptionOrder(q)) return randomPermutation(english.length);
+  return permutationLike(
+    english,
+    rowsFromQuestion(q).map((r) => r.text)
+  );
+}
+
 /**
  * Convert a full QuizQuestion (with correctAnswer) to a student-safe
  * QuizPublicQuestion. Each shuffle permutation is computed ONCE and applied to
@@ -351,9 +370,10 @@ export function toPublicQuestion(
     base.calcVariables = q.calc.variables.map((v) => ({ ...v }));
     base.calcSeed = q.calc.seed;
   }
+  if (keepsOptionOrder(q)) base.keepOptionOrder = true;
   if (q.type === 'MC') {
     const english = [q.correctAnswer, ...q.incorrectAnswers.filter(Boolean)];
-    const permutation = randomPermutation(english.length);
+    const permutation = choicePermutation(q, english);
     base.choices = permutation.map((i) => english[i]);
     const images = imagesForLabels(base.choices, q.answerImages);
     if (images) base.choiceImages = images;
@@ -364,7 +384,7 @@ export function toPublicQuestion(
     }
   } else if (q.type === 'MA') {
     const english = multiAnswerOptions(q);
-    const permutation = randomPermutation(english.length);
+    const permutation = choicePermutation(q, english);
     base.choices = permutation.map((i) => english[i]);
     const images = imagesForLabels(base.choices, q.answerImages);
     if (images) base.choiceImages = images;
@@ -463,22 +483,25 @@ export function toPublicQuestion(
     const hideRubric = q.rubricVisibleToStudents !== true;
     if (q.rubricSnapshot) {
       // Example responses are an answer key; they reach students only through published results.
-      base.rubricSnapshot = hideRubric
-        ? rubricForScoredResults(q.rubricSnapshot)
-        : stripRubricExamples(q.rubricSnapshot);
+      base.rubricSnapshot = projectRubricForStudents(
+        q.rubricSnapshot,
+        hideRubric
+      );
       if (hideRubric) base.rubricHidden = true;
       if (q.modifiedRubricSnapshot)
-        base.modifiedRubricSnapshot = hideRubric
-          ? rubricForScoredResults(q.modifiedRubricSnapshot)
-          : stripRubricExamples(q.modifiedRubricSnapshot);
+        base.modifiedRubricSnapshot = projectRubricForStudents(
+          q.modifiedRubricSnapshot,
+          hideRubric
+        );
     }
     for (const [loc, tr] of entries) {
       if (base.placeholder && tr.placeholder)
         localized[loc].placeholder = tr.placeholder;
       if (base.rubricSnapshot && tr.rubricSnapshot)
-        localized[loc].rubricSnapshot = hideRubric
-          ? rubricForScoredResults(tr.rubricSnapshot)
-          : stripRubricExamples(tr.rubricSnapshot);
+        localized[loc].rubricSnapshot = projectRubricForStudents(
+          tr.rubricSnapshot,
+          hideRubric
+        );
     }
   }
   if (isMultiBlank(q)) base.blankCount = fibBlankCount(q);
@@ -719,6 +742,24 @@ export function gradeAnswer(
   paperTranscript?: import('@/types').PaperTranscriptState
 ): GradeResult {
   const max = question.points ?? 1;
+  // A teacher override replaces the computed score on an auto-scored question (D6).
+  if (manualGrade?.override === true && !isFreeResponseType(question.type)) {
+    const auto = gradeAnswer(
+      question,
+      studentAnswer,
+      undefined,
+      acceptedAnswers,
+      paperTranscript
+    );
+    const awarded = Math.min(max, Math.max(0, manualGrade.pointsAwarded));
+    return {
+      isCorrect: awarded === max && max > 0,
+      pointsEarned: awarded,
+      pointsMax: max,
+      state: 'scored',
+      autoPointsEarned: auto.pointsEarned,
+    };
+  }
   const partial = question.allowPartialCredit === true;
   // Blank submissions are a genuine 0, not something still owed a grade.
   const attempted = hasSubmittedContent(studentAnswer);
@@ -1050,6 +1091,13 @@ export const useQuizSessionTeacher = (
   const session = useMemo(
     () => mergeQuizSessionContent(rawSession, content),
     [rawSession, content]
+  );
+  // Teacher-paced runs are live; a self-paced assignment can stay open for weeks.
+  useBlockReload(
+    session !== null &&
+      session.sessionMode !== 'student' &&
+      session.status !== 'ended',
+    'live-quiz'
   );
   // Choose-N sections leave questions out of a student's total (E14); stamped here once for every view.
   const sessionSections = session?.sections;
@@ -3290,8 +3338,11 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
 
         // A draft over a submitted answer is skipped, except a changed Live view revisit, which stays submitted.
         const keepSubmitted = isUnsafeStatusDowngrade(isDraft, priorEntry);
+        // A blank prior has nothing to lose, so a retyped choose-N answer saves as a draft.
+        const blankPrior = priorEntry?.answer === '' && answer !== '';
         if (
           keepSubmitted &&
+          !(blankPrior && opts?.liveRevisit !== true) &&
           (opts?.liveRevisit !== true || priorEntry?.answer === answer)
         ) {
           return { skip: true, snapshot };
@@ -3309,7 +3360,10 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
           questionId,
           answer,
           answeredAt: Date.now(),
-          status: isDraft && !keepSubmitted ? 'draft' : 'submitted',
+          status:
+            isDraft && !(keepSubmitted && opts?.liveRevisit === true)
+              ? 'draft'
+              : 'submitted',
         };
         delete newAnswer.speedBonus;
         delete newAnswer.isCorrect;

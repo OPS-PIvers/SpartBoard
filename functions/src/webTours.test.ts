@@ -3,19 +3,23 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const h = vi.hoisted(() => {
   const store = new Map<string, Record<string, unknown>>();
   const deleted: string[] = [];
+  const collection = (name: string) => ({
+    doc: (id: string) => {
+      const path = `${name}/${id}`;
+      return {
+        get: () =>
+          Promise.resolve({
+            exists: store.has(path),
+            get: (field: string) => store.get(path)?.[field],
+          }),
+        delete: () => Promise.resolve(void store.delete(path)),
+      };
+    },
+  });
   const db = {
-    collection: (name: string) => ({
-      doc: (id: string) => {
-        const path = `${name}/${id}`;
-        return {
-          get: () =>
-            Promise.resolve({
-              exists: store.has(path),
-              get: (field: string) => store.get(path)?.[field],
-            }),
-          delete: () => Promise.resolve(void store.delete(path)),
-        };
-      },
+    collection,
+    doc: (path: string) => ({
+      collection: (name: string) => collection(`${path}/${name}`),
     }),
   };
   return { store, deleted, db };
@@ -49,6 +53,7 @@ import { webTourCleanup } from './webTours';
 type TriggerHandler = (event: { params: { setId: string } }) => Promise<void>;
 const trigger = webTourCleanup as unknown as TriggerHandler;
 const SNAP = 'building_guided_learning_tours';
+const LINK = 'admin_settings/tour_public_links/tours';
 
 beforeEach(() => {
   h.store.clear();
@@ -59,9 +64,11 @@ describe('webTourCleanup', () => {
   it('deletes the web snapshot and the picture folder when the draft is deleted', async () => {
     h.store.set(`${SNAP}/w1`, { surface: 'web', set: {} });
     h.store.set('freshservice_articles/w1', { articleId: 7 });
+    h.store.set(`${LINK}/w1`, { on: true });
     await trigger({ params: { setId: 'w1' } });
     expect(h.store.has(`${SNAP}/w1`)).toBe(false);
     expect(h.store.has('freshservice_articles/w1')).toBe(false);
+    expect(h.store.has(`${LINK}/w1`)).toBe(false);
     expect(h.deleted).toEqual(['web_tour_pictures/w1/']);
   });
 
@@ -75,8 +82,10 @@ describe('webTourCleanup', () => {
   it('does nothing when the draft was re-created before the trigger ran', async () => {
     h.store.set(`${SNAP}/w1`, { surface: 'web', set: {} });
     h.store.set('building_web_tours/w1', { title: 'again' });
+    h.store.set(`${LINK}/w1`, { on: true });
     await trigger({ params: { setId: 'w1' } });
     expect(h.store.has(`${SNAP}/w1`)).toBe(true);
+    expect(h.store.has(`${LINK}/w1`)).toBe(true);
     expect(h.deleted).toEqual([]);
   });
 });

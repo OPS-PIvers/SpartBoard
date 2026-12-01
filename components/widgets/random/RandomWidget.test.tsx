@@ -105,7 +105,61 @@ describe('RandomWidget', () => {
     };
 
     render(<RandomWidget widget={widget} />);
-    expect(screen.getByText('No Names Provided')).toBeInTheDocument();
+    expect(screen.getByText('No classes yet')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Select class')).not.toBeInTheDocument();
+  });
+
+  it('asks for names in custom mode with none entered', () => {
+    const widget: WidgetData = {
+      id: 'test-id',
+      type: 'random',
+      config: {
+        firstNames: '',
+        lastNames: '',
+        mode: 'single',
+        rosterMode: 'custom',
+      },
+      x: 0,
+      y: 0,
+      w: 100,
+      h: 100,
+      z: 1,
+      flipped: false,
+    };
+
+    render(<RandomWidget widget={widget} />);
+    expect(screen.getByText('No names yet')).toBeInTheDocument();
+  });
+
+  it('offers a class picker when no class is selected', () => {
+    (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+      ...mockDashboardContext,
+      rosters: [
+        { id: 'r1', name: 'Period 1', studentCount: 2, students: [] },
+        { id: 'r2', name: 'Period 2', studentCount: 3, students: [] },
+      ],
+    });
+    const widget: WidgetData = {
+      id: 'test-id',
+      type: 'random',
+      config: { firstNames: '', lastNames: '', mode: 'single' },
+      x: 0,
+      y: 0,
+      w: 100,
+      h: 100,
+      z: 1,
+      flipped: false,
+    };
+
+    render(<RandomWidget widget={widget} />);
+    expect(screen.getByText('No class selected')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Select class'), {
+      target: { value: 'r2' },
+    });
+    const configs = mockUpdateWidget.mock.calls.map(
+      (call) => (call[1] as { config?: Partial<RandomConfig> }).config
+    );
+    expect(configs.some((c) => c?.rosterId === 'r2')).toBe(true);
   });
 
   it('renders groups when in groups mode with result', () => {

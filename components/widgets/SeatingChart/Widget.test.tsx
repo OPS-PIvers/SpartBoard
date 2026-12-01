@@ -265,6 +265,18 @@ describe('SeatingChartWidget', () => {
     expect(updates.length).toBe(0);
   });
 
+  it('shows a class picker and no "All assigned!" when no class is selected', () => {
+    vi.mocked(useDashboard).mockReturnValue({
+      ...mockDashboardContext,
+      rosters: [{ id: 'r1', name: 'Period 1', studentCount: 0, students: [] }],
+    } as unknown as DashboardContextValue);
+    render(<SeatingChartWidget widget={createWidget()} />);
+    fireEvent.click(screen.getByText('Assign'));
+    expect(screen.getByLabelText('Select class')).toBeInTheDocument();
+    expect(screen.getByText('No class selected')).toBeInTheDocument();
+    expect(screen.queryByText('All assigned!')).not.toBeInTheDocument();
+  });
+
   it('should apply templates to generate new layouts', () => {
     // Need custom roster for students
     const widget = createWidget();

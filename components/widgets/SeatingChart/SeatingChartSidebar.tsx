@@ -27,6 +27,8 @@ interface SeatingChartSidebarProps {
   addFurniture: (type: FurnitureItem['type']) => void;
   clearAllFurniture: () => void;
   unassignedStudents: { id: string; label: string }[];
+  /** Class mode with no class to seat. */
+  noClass?: boolean;
   addAllRandomly: () => void;
   handleStudentClick: (studentId: string) => void;
   selectedStudent: string | null;
@@ -57,6 +59,7 @@ export const SeatingChartSidebar: React.FC<SeatingChartSidebarProps> = ({
   addFurniture,
   clearAllFurniture,
   unassignedStudents,
+  noClass = false,
   addAllRandomly,
   handleStudentClick,
   selectedStudent,
@@ -261,7 +264,11 @@ export const SeatingChartSidebar: React.FC<SeatingChartSidebarProps> = ({
             )}
           </div>
           <div className="flex-1 overflow-y-auto p-2 space-y-2 custom-scrollbar">
-            {unassignedStudents.length === 0 ? (
+            {noClass ? (
+              <div className="text-center text-xs text-slate-500 py-4 font-bold">
+                No class selected
+              </div>
+            ) : unassignedStudents.length === 0 ? (
               <div className="text-center text-xs text-slate-400 py-4 italic font-bold">
                 All assigned!
               </div>

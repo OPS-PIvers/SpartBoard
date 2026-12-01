@@ -5,6 +5,8 @@ import fixture from './fixtures/assessment.json';
 import { readAssessment } from './assessmentReader';
 import { SchoologyReadError } from './readResult';
 
+const origin = 'https://orono.schoology.com';
+
 /** A one-question assessment around a Learnosity definition. */
 const single = (definition: object, points = 1) => ({
   assessment: { data: { commonAssessment: { title: 'T' } } },
@@ -180,6 +182,71 @@ describe('Learnosity types beyond the fixture', () => {
     });
     expect(read.imageUrls).toEqual([
       'https://orono.schoology.com/file_download/x',
+    ]);
+  });
+
+  it('adds images in matching pairs to the question', () => {
+    const read = readAssessment({
+      ...single({
+        type: 'association',
+        stimulus: 'Match',
+        stimulus_list: ['<img src="/file_download/a">', 'Dog'],
+        possible_responses: [
+          'Cat',
+          '<img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="/file_download/b">',
+        ],
+        validation: { valid_response: { value: ['Cat', 'Bone'] } },
+      }),
+      origin,
+    });
+    expect(read.quiz.questions[0].imageIds).toEqual([
+      `${origin}/file_download/a`,
+      `${origin}/file_download/b`,
+    ]);
+    expect(read.quiz.questions[0].warnings).toContain(
+      'Images in the matching pairs were added to the question.'
+    );
+  });
+
+  it('adds images in ordering items and word banks to the question', () => {
+    const ordering = readAssessment({
+      ...single({
+        type: 'orderlist',
+        stimulus: 'Order',
+        list: ['One', '<p><img src="/file_download/c"> Two</p>'],
+        validation: { valid_response: { value: [0, 1] } },
+      }),
+      origin,
+    });
+    expect(ordering.imageUrls).toEqual([`${origin}/file_download/c`]);
+    const bank = readAssessment({
+      ...single({
+        type: 'clozeassociation',
+        template: 'A {{response}}',
+        possible_responses: ['<img src="/file_download/d">'],
+        validation: { valid_response: { value: ['x'] } },
+      }),
+      origin,
+    });
+    expect(bank.quiz.questions[0].imageIds).toEqual([
+      `${origin}/file_download/d`,
+    ]);
+    expect(bank.quiz.questions[0].warnings).toContain(
+      'Images in the answer options were added to the question.'
+    );
+  });
+
+  it("keeps the picture under a question type SpartBoard can't rebuild", () => {
+    const read = readAssessment({
+      ...single({
+        type: 'hotspot',
+        stimulus: 'Click the heart',
+        image: { source: '/file_download/heart', width: 400 },
+      }),
+      origin,
+    });
+    expect(read.quiz.questions[0].imageIds).toEqual([
+      `${origin}/file_download/heart`,
     ]);
   });
 

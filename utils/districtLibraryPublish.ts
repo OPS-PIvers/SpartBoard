@@ -1,4 +1,4 @@
-// Turns Package file entries into library content (docs/plans/QUIZ_MCA_PRACTICE.md M29, M31).
+// Turns Package file entries into library content (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M29, M31).
 import type {
   QuestionBankData,
   QuestionTargetTag,

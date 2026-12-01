@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { QuizData, QuizQuestion } from '@/types';
 import { gradeAnswer } from '@/hooks/useQuizSession';
+import { inEditorOrder, keepsOptionOrder } from '@/utils/quizChoiceRows';
 import { sampleCalcQuestion } from '@/utils/quizCalcResponse';
 import {
   encodeMultiAnswer,
@@ -108,14 +109,17 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({ quiz, onBack }) => {
 
   // Shuffle once per question
   const shuffledOptions = useMemo(() => {
-    if (question?.type === 'MA')
-      return fisherYatesShuffle(multiAnswerOptions(question));
-    if (question?.type !== 'MC') return [];
-    const all = [
-      question.correctAnswer,
-      ...question.incorrectAnswers.filter(Boolean),
-    ];
-    return fisherYatesShuffle(all);
+    if (question?.type !== 'MA' && question?.type !== 'MC') return [];
+    const all =
+      question.type === 'MA'
+        ? multiAnswerOptions(question)
+        : [
+            question.correctAnswer,
+            ...question.incorrectAnswers.filter(Boolean),
+          ];
+    return keepsOptionOrder(question)
+      ? inEditorOrder(question, all)
+      : fisherYatesShuffle(all);
   }, [question]);
 
   if (!question) {

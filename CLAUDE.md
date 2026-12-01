@@ -25,6 +25,7 @@ are in [docs/ONBOARDING.md](docs/ONBOARDING.md).
 
 - **pnpm only** — never `npm install`. **Node 24+** (`functions/` is pinned to 24).
 - Install with `pnpm run install:all` (root + `functions/`), not bare `pnpm install`.
+- `type-check` and the functions build run TypeScript 7 (native, the `typescript-7` alias). TypeScript 6 stays as `typescript` because typescript-eslint and our TS-API tests need its JS API; `pnpm run type-check:ts6` is the fallback.
 - `pnpm run test:rules` boots the Firestore emulator (`vitest.rules.config.ts`, `tests/rules/`).
 - `pnpm run test:counts` fails if Vitest silently collected fewer suites than baseline. CI shards with `test:shard --shard=I/N` (rules with `RULES_SHARD=I/N pnpm run test:rules`), then `test:merge-reports` before `test:counts`.
 - `pnpm run changelog:draft` prints a draft release note. Save it as a new `changelog.d/<name>.json` file (see `changelog.d/README.md`), never as an edit to the shared `public/changelog.json`. Every bullet must be rewritten before committing — the rules are in [docs/DEV_WORKFLOW.md](docs/DEV_WORKFLOW.md#how-to-write-a-release-note), and both `overview` and `details` are shown to every user.
@@ -133,7 +134,7 @@ allowlist fails toward a cosmetic annoyance.
 
 ## CI and conventions
 
-- **Every PR targets `dev-paul`, never `main`**, including cloud-session PRs. A session branch can start from `main`, so before the first push run `git rebase --onto origin/dev-paul $(git merge-base HEAD origin/main)` if `git log origin/dev-paul..HEAD` shows commits that are not yours. Only Paul's promotion PRs and `/hotfix` PRs go into `main`. Rulesets require a PR and a green `summary` check on `main` and `dev-paul`; only Paul can bypass, and only Paul merges into `main`.
+- **Every PR targets `dev-paul`, never `main`**, including cloud-session PRs. A session branch can start from `main`, so before the first push run `git rebase --onto origin/dev-paul $(git merge-base HEAD origin/main)` if `git log origin/dev-paul..HEAD` shows commits that are not yours (never on a branch that merges `origin/main` back into dev-paul: keep that merge commit and land it with `gh pr merge --merge`). Only Paul's promotion PRs and `/hotfix` PRs go into `main`. Rulesets require a PR and a green `summary` check on `main` and `dev-paul`; only Paul can bypass, and only Paul merges into `main`.
 - Pushes to `dev-*` deploy to `spartboard-dev`; pushes to `main` deploy production. See "Firebase projects" above.
 - **No checks on a PR means look for a merge conflict first.** GitHub runs no `pull_request` checks while a PR conflicts with its base, and shows no error. The PR Conflicts workflow labels it `merge-conflict` and comments. When CI hasn't started a few minutes after a push, check `mergeable` on the PR (`mergeable_state: dirty` is a conflict). If it conflicts, run `git fetch origin <base> && git merge origin/<base>`, resolve keeping both sides' intent, run the related tests, and push without waiting to be asked. Never force-push to fix a conflict.
 - **Don't create shared-file conflicts.** Release notes go in a new `changelog.d/<name>.json` file and merged branches in a new `docs/branch-cleanup/` file, one per PR. Don't append to a shared list in another file.
@@ -150,5 +151,5 @@ allowlist fails toward a cosmetic annoyance.
 ### The two backlogs
 
 - `AGENT_BACKLOG.md` holds work an agent can do without asking, as self-contained `AB-n` briefs; `PAUL_TODO.md` holds work that needs Paul, as `PT-n` items marked "You" (only he can) or "🤖 With an agent" (he approves or steers; the item carries a paste-ready prompt).
-- The nightly backlog drain routine (`docs/routines/backlog-drain.md`) works through Ready, so Ready holds only work that needs nothing from Paul. Release reviews fix S findings as `release fix:` PRs instead of filing them.
+- The nightly backlog drain routine (`docs/routines/backlog-drain.md`) works through Ready, so Ready holds only work that needs nothing from Paul. Release reviews fix S findings as `release fix:` PRs instead of filing them, and PR sweeps and drain workers fix S findings in the PR they're in; file only M+ work or work that needs Paul, and send a no-impact minor (never security) straight to Known limits.
 - Delete an item in the PR that finishes it. Take the "Next free ID" from the file header and bump it in the same PR; IDs are never reused. Anything needing Paul's click, test, decision or OK goes in `PAUL_TODO.md`, with its agent half under Blocked in `AGENT_BACKLOG.md` naming the `PT-` ID. A flag waiting on his prod test goes in the `PAUL_TODO.md` flags table with its retire prompt, not in the agent file.

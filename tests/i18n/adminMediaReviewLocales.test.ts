@@ -81,6 +81,7 @@ const TRANSLATABLE_STATUS_KEYS: (keyof MediaReview['status'])[] = [
   'deleting',
   'deleted',
   'delete-failed',
+  'unmatched',
 ];
 
 describe('EN locale — admin.mediaReview baseline', () => {

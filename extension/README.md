@@ -40,6 +40,16 @@ Add it to the `ExtensionMessage` union and `MESSAGE_SPECS` in `extensionProtocol
 
 ## Playback performance
 
+`scripts/bench/resumeCheck.ts` fixes step 2 after playing up to it, then asks for step 3 and shows the run carrying on in the same page without a reload.
+
+`scripts/bench/playToCheck.ts` plays a tour up to its second step for a fix that is waiting, then picks the control with the first step's menu still open.
+
+`scripts/bench/pickInCheck.ts` runs a check whose second step can't be found, presses Pick the right control and clicks the real control, and prints the fix and the ask to check again.
+
+`scripts/bench/autoCheckCheck.ts` runs an author's check that presses for itself, then the same tour as a learner's, and prints which presses the page heard.
+
+`scripts/bench/fixBarCheck.ts` runs one Fix on site through the built bench extension with no side panel (`node scripts/build.ts --bench && node scripts/bench/fixBarCheck.ts`) and prints the step the editor would get.
+
 `scripts/bench/` plays real tours through the built extension in headless Chromium and times every step change. `pnpm -C extension run bench` builds `dist/bench/` (the dev listing with timing marks, which normal builds compile away) and plays the scenarios in `scripts/bench/scenarios.ts`: ten pages served over local https (a 12k-cell gradebook with a ticking clock, a single-page app with late content, Docs-like menus, shadow DOM, iframes, a long scroller, a slow site, controls that render late and move, and a learner who clicks up to three steps ahead). The tours are recorded with the recorder's own clue capture.
 
 - Flags: `--label=<name>` (results land in `scripts/bench/results/<name>.json`, which is git-ignored; `node scripts/bench/compare.ts <before> <after>` prints a before/after table), `--runs=3`, `--throttle=1,4` (CPU slowdown; 4 is roughly a Chromebook), `--only=heavy,spa`, `--cold` (stops the service worker before each click, as Chrome does after 30 idle seconds), `--video`, `--budget` (fails over the `BUDGETS` in `run.ts`, on any step that shows the picture fallback, on a tip drawn twice, and on a catch-up press handler over 9ms or one that turns its event into a long task; CI runs this).

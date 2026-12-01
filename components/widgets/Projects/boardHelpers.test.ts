@@ -3,6 +3,7 @@ import type { ProjectGroup } from '@/types';
 import {
   boardClassIds,
   boardClassOptions,
+  boardDefaultClassId,
   describeEvent,
   groupColorOf,
   relativeTime,
@@ -203,5 +204,39 @@ describe('submitStatusOf', () => {
     expect(submitStatusOf(g(), run, 500)).toBe('missing');
     expect(submitStatusOf(g({ classId: 'local:x' }), run, 500)).toBeNull();
     expect(submitStatusOf(g(), { studentSubmit: true }, 500)).toBeNull();
+  });
+});
+
+describe('boardDefaultClassId', () => {
+  const rosters = [{ id: 'r1', classlinkClassId: 'cl-1' }, { id: 'r2' }];
+
+  it("honours the board's class on a shared board whatever the viewer's flag", () => {
+    expect(
+      boardDefaultClassId(rosters, 'r1', {
+        perWidgetClass: false,
+        readOnly: true,
+      })
+    ).toBe('cl-1');
+    expect(
+      boardDefaultClassId(rosters, 'gone', {
+        perWidgetClass: false,
+        readOnly: true,
+      })
+    ).toBeNull();
+  });
+
+  it("ignores the board's class for a flag-off owner", () => {
+    expect(
+      boardDefaultClassId(rosters, 'r1', {
+        perWidgetClass: false,
+        readOnly: false,
+      })
+    ).toBeNull();
+    expect(
+      boardDefaultClassId(rosters, 'r1', {
+        perWidgetClass: true,
+        readOnly: false,
+      })
+    ).toBe('cl-1');
   });
 });

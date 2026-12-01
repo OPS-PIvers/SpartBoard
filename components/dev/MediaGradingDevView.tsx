@@ -265,6 +265,20 @@ function makeQuestions(state: MediaGradingStateKey): QuizQuestion[] {
       stimulusIds: [DEV_STIMULUS.id],
     },
   ];
+  if (state === 'override') {
+    return [
+      {
+        id: 'q-mc',
+        text: 'Which gas do plants take in for photosynthesis?',
+        type: 'MC',
+        correctAnswer: 'Carbon dioxide',
+        incorrectAnswers: ['Oxygen', 'Nitrogen'],
+        timeLimit: 0,
+        points: 2,
+      },
+      TYPED_QUESTION,
+    ] as unknown as QuizQuestion[];
+  }
   if (state === 'typed-guide') {
     return [
       { ...TYPED_QUESTION, points: 3, rubricSnapshot: GUIDE_RUBRIC },
@@ -358,6 +372,33 @@ function makeResponses(state: MediaGradingStateKey): QuizResponse[] {
     artifactArchive: { 'kath-take1': archived('drive-kath-1') },
   } as unknown as QuizResponse;
 
+  if (state === 'override') {
+    const mcAnswer = (key: string, answer: string, overridden: boolean) =>
+      ({
+        _responseKey: key,
+        studentUid: `u-${key}`,
+        status: 'completed',
+        answers: [{ questionId: 'q-mc', answer, answeredAt: 1 }],
+        ...(overridden
+          ? {
+              grading: {
+                'q-mc': {
+                  pointsAwarded: 2,
+                  override: true,
+                  overallComment: 'Explained it correctly on paper.',
+                  gradedBy: 'teacher-dev',
+                  gradedAt: 1,
+                },
+              },
+            }
+          : {}),
+      }) as unknown as QuizResponse;
+    return [
+      mcAnswer('r-ada', 'Oxygen', true),
+      mcAnswer('r-grace', 'Carbon dioxide', false),
+      mcAnswer('r-kath', 'Nitrogen', false),
+    ];
+  }
   if (state === 'typed' || state === 'typed-guide') {
     const typed = (key: string, text: string, graded: boolean) =>
       ({
@@ -552,6 +593,13 @@ export const MediaGradingDevView: React.FC<{ state: MediaGradingStateKey }> = ({
         classFilter={classFilter}
         classOptions={classOptions}
         onClassFilterChange={setClassFilter}
+        onClearGrade={() => Promise.resolve()}
+        {...(state === 'override'
+          ? {
+              overrideAutoScores: true,
+              initialTarget: { questionId: 'q-mc', responseKey: 'r-ada' },
+            }
+          : {})}
         onClose={() => undefined}
       />
     </AuthContext.Provider>

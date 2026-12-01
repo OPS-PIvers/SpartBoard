@@ -35,9 +35,13 @@ vi.mock('@/hooks/gradebook/useFinalScoreOverlay', async (importOriginal) => ({
   >()),
   useFinalScoreOverlay: () => null,
 }));
+let lookupDelayMs = 0;
 vi.mock('@/utils/quizJoinCodes', () => ({
-  findQuizSessionsByCode: vi.fn(() =>
-    Promise.resolve([{ id: 'sess-1', data: {} }])
+  findQuizSessionsByCode: vi.fn(
+    () =>
+      new Promise((resolve) =>
+        setTimeout(() => resolve([{ id: 'sess-1', data: {} }]), lookupDelayMs)
+      )
   ),
   addJoinCodePointerToBatch: vi.fn(),
   deleteJoinCodePointerFromBatch: vi.fn(),
@@ -69,9 +73,11 @@ let driveFiles: Record<string, unknown> = {};
 const loadQuizData = vi.fn(
   (id: string) => driveFiles[id] ?? Promise.reject(new Error(id))
 );
+// Stable arrays: a fresh one per render re-runs the route's quiz-load effect forever.
+const quizList = [{ id: 'quiz-1', title: 'My Quiz', driveFileId: 'drive-1' }];
 vi.mock('@/hooks/useQuiz', () => ({
   useQuiz: () => ({
-    quizzes: [{ id: 'quiz-1', title: 'My Quiz', driveFileId: 'drive-1' }],
+    quizzes: quizList,
     loadQuizData,
     loading: false,
   }),
@@ -89,32 +95,36 @@ let bankFiles: Record<string, unknown> = {};
 const loadBankData = vi.fn(
   (id: string) => bankFiles[id] ?? Promise.reject(new Error(id))
 );
+const noPlcs: unknown[] = [];
 vi.mock('@/hooks/usePlcs', () => ({
-  usePlcs: () => ({ plcs: [], loading: false }),
+  usePlcs: () => ({ plcs: noPlcs, loading: false }),
 }));
+const bankList = [{ id: 'bank-1', driveFileId: 'bank-drive-1' }];
 vi.mock('@/hooks/useQuestionBanks', () => ({
   useQuestionBanks: () => ({
-    banks: [{ id: 'bank-1', driveFileId: 'bank-drive-1' }],
+    banks: bankList,
     loading: false,
     loadBankData,
   }),
 }));
 let responses: Record<string, unknown>[] = [];
+const schoologySession = {
+  id: 'sess-1',
+  quizId: 'quiz-1',
+  quizTitle: 'My Quiz',
+  code: 'ABC123',
+  teacherUid: 'teacher-1',
+  ltiNrps: true,
+  ltiAttachment: { resourceLinkId: 'rl-1' },
+};
 vi.mock('@/hooks/useQuizSession', async (importOriginal) => {
   const actual =
     await importOriginal<typeof import('@/hooks/useQuizSession')>();
   return {
     ...actual,
-    useQuizSessionTeacher: () => ({
-      session: {
-        id: 'sess-1',
-        quizId: 'quiz-1',
-        quizTitle: 'My Quiz',
-        code: 'ABC123',
-        teacherUid: 'teacher-1',
-        ltiNrps: true,
-        ltiAttachment: { resourceLinkId: 'rl-1' },
-      },
+    // Like the real hook, no session until the route has resolved its id.
+    useQuizSessionTeacher: (sessionId: string | null) => ({
+      session: sessionId ? schoologySession : null,
       responses,
       loading: false,
     }),
@@ -149,6 +159,7 @@ describe('ClassroomAddonTeacherReview on Schoology', () => {
     driveFiles = { 'drive-1': plainQuiz };
     bankFiles = {};
     assignments = [];
+    lookupDelayMs = 0;
     responses = [{ studentUid: 'stu-1', status: 'completed', answers: [] }];
     window.history.replaceState({}, '', '/lti/teacher?lc=x');
   });
@@ -232,6 +243,7 @@ describe('ClassroomAddonTeacherReview on Schoology', () => {
       },
     };
     assignments = [{ id: 'sess-1', resolvedDriveFileId: 'frozen-1' }];
+    lookupDelayMs = 50;
     responses = [
       {
         studentUid: 'stu-1',

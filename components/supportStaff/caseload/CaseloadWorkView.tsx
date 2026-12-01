@@ -1,0 +1,241 @@
+import React, { useMemo, useState } from 'react';
+import { ChevronDown, ChevronUp, Loader2 } from 'lucide-react';
+import { tourFieldAttr } from '@/config/tourAnchors';
+import {
+  StatusBuckets,
+  type BucketKey,
+} from '@/components/widgets/QuizWidget/components/monitor/StatusBuckets';
+import {
+  RosterRow,
+  RosterScorePill,
+} from '@/components/widgets/QuizWidget/components/monitor/RosterParts';
+import { StudentAnswerLine } from '@/components/widgets/QuizWidget/components/results/StudentAnswerLine';
+import { computeStudentDrilldown } from '@/utils/quizStudentDrilldown';
+import { useCaseloadWork } from '@/hooks/supportStaff/useCaseload';
+import {
+  caseloadStudentName,
+  compareCaseloadStudents,
+  formatCaseloadTime,
+  type CaseloadSource,
+  type CaseloadStudent,
+  type CaseloadWorkInput,
+  type CaseloadWorkResult,
+  type CaseloadWorkRow,
+} from '@/utils/supportStaff/caseload';
+import { ModifyQuestionsButton } from './ModifyQuestionsButton';
+import { CaseloadMessage } from './CaseloadMessage';
+
+const ALL_BUCKETS: BucketKey[] = ['notStarted', 'inProgress', 'done'];
+
+/** One student's answers, built by the same drilldown the Quiz results use. */
+const StudentAnswers: React.FC<{
+  result: CaseloadWorkResult;
+  row: CaseloadWorkRow;
+}> = ({ result, row }) => {
+  const lines = useMemo(
+    () =>
+      result.questions && row.response
+        ? computeStudentDrilldown(result.questions, row.response).lines
+        : [],
+    [result.questions, row.response]
+  );
+  if (!result.answersShown)
+    return (
+      <p
+        className="text-brand-gray-primary"
+        style={{ fontSize: 'min(12px, 4cqmin)' }}
+      >
+        Answers show after all your students submit.
+      </p>
+    );
+  if (!result.questions)
+    return (
+      <p
+        className="text-brand-gray-primary"
+        style={{ fontSize: 'min(12px, 4cqmin)' }}
+      >
+        {"Answers can't be shown right now."}
+      </p>
+    );
+  if (lines.length === 0)
+    return (
+      <p
+        className="text-brand-gray-primary"
+        style={{ fontSize: 'min(12px, 4cqmin)' }}
+      >
+        No answers yet.
+      </p>
+    );
+  return (
+    <ul className="flex flex-col" style={{ gap: 'min(8px, 2cqmin)' }}>
+      {lines.map((line) => (
+        <StudentAnswerLine key={line.questionId} line={line} />
+      ))}
+    </ul>
+  );
+};
+
+const RowBadges: React.FC<{ row: CaseloadWorkRow }> = ({ row }) => {
+  const small = { fontSize: 'min(11px, 3.8cqmin)' };
+  if (row.status === 'done')
+    return (
+      <>
+        {row.submittedAt !== null && (
+          <span className="text-brand-gray-primary tabular-nums" style={small}>
+            {formatCaseloadTime(row.submittedAt)}
+          </span>
+        )}
+        <RosterScorePill
+          score={row.percent}
+          suffix="%"
+          awaitingGrade={row.awaitingGrade}
+        />
+      </>
+    );
+  if (row.status === 'inProgress')
+    return (
+      <span className="text-brand-gray-primary tabular-nums" style={small}>
+        {row.answered !== null ? `${row.answered} answered` : 'Started'}
+      </span>
+    );
+  return null;
+};
+
+/** Results and live progress for one piece of work, only for the caller's students (S3, S6). */
+export const CaseloadWorkView: React.FC<{
+  source: CaseloadSource;
+  input: CaseloadWorkInput;
+  students: CaseloadStudent[];
+  classlinkClassId: string;
+}> = ({ source, input, students, classlinkClassId }) => {
+  const { state, reload } = useCaseloadWork(source, input);
+  const [openBucket, setOpenBucket] = useState<BucketKey | null>(null);
+  const [expanded, setExpanded] = useState<string | null>(null);
+
+  if (state.status === 'loading')
+    return (
+      <div className="flex justify-center py-16">
+        <Loader2
+          className="h-6 w-6 animate-spin text-brand-blue-primary"
+          aria-label="Loading"
+        />
+      </div>
+    );
+  if (state.status === 'error')
+    return (
+      <CaseloadMessage
+        title="This work didn't load."
+        action={{ label: 'Try again', onClick: reload }}
+      />
+    );
+
+  const result = state.data;
+  const byId = new Map(students.map((s) => [s.sourcedId, s]));
+  const rows = [...result.rows].sort((a, b) =>
+    compareCaseloadStudents(
+      byId.get(a.sourcedId) ?? {
+        sourcedId: a.sourcedId,
+        givenName: '',
+        familyName: '',
+      },
+      byId.get(b.sourcedId) ?? {
+        sourcedId: b.sourcedId,
+        givenName: '',
+        familyName: '',
+      }
+    )
+  );
+  const counts = {
+    notStarted: rows.filter((r) => r.status === 'notStarted').length,
+    inProgress: rows.filter((r) => r.status === 'inProgress').length,
+    done: rows.filter((r) => r.status === 'done').length,
+  };
+  const shown = openBucket ? rows.filter((r) => r.status === openBucket) : rows;
+  const canExpand = result.kind === 'quiz';
+
+  return (
+    <div
+      className="flex flex-col"
+      style={{ containerType: 'inline-size', gap: 'min(12px, 3cqmin)' }}
+    >
+      <StatusBuckets
+        counts={counts}
+        handCount={0}
+        idleCount={0}
+        openBucket={openBucket}
+        onToggle={(key) => setOpenBucket((cur) => (cur === key ? null : key))}
+        anchor={(key) =>
+          tourFieldAttr('caseload.status-bucket', 'caseload', key)
+        }
+        keys={ALL_BUCKETS}
+        labels={{ done: 'Submitted' }}
+      />
+      <div className="flex flex-col" style={{ gap: 'min(6px, 1.5cqmin)' }}>
+        {shown.map((row, i) => {
+          const open = expanded === row.sourcedId;
+          return (
+            <RosterRow
+              key={row.sourcedId}
+              name={caseloadStudentName(byId.get(row.sourcedId))}
+              muted={row.status === 'notStarted'}
+              wrapName
+              rowAttrs={tourFieldAttr(
+                'caseload.result-row',
+                'caseload',
+                `row-${i}`
+              )}
+              below={
+                open ? (
+                  <div
+                    className="border-t border-brand-gray-lightest"
+                    style={{ padding: 'min(10px, 2.5cqmin)' }}
+                  >
+                    <StudentAnswers result={result} row={row} />
+                  </div>
+                ) : undefined
+              }
+            >
+              {canExpand && row.status === 'notStarted' && (
+                <ModifyQuestionsButton
+                  student={
+                    byId.get(row.sourcedId) ?? {
+                      sourcedId: row.sourcedId,
+                      givenName: '',
+                      familyName: '',
+                    }
+                  }
+                  teacherUid={input.teacherUid}
+                  classlinkClassId={classlinkClassId}
+                  sessionId={input.sessionId}
+                  source={source}
+                  index={i}
+                />
+              )}
+              <RowBadges row={row} />
+              {canExpand && row.status === 'done' && (
+                <button
+                  type="button"
+                  onClick={() => setExpanded(open ? null : row.sourcedId)}
+                  {...tourFieldAttr(
+                    'caseload.answers-toggle',
+                    'caseload',
+                    `row-${i}`
+                  )}
+                  aria-expanded={open}
+                  aria-label={`${open ? 'Hide' : 'Show'} answers for ${caseloadStudentName(byId.get(row.sourcedId))}`}
+                  className="relative touch-target-expand rounded-md p-1 text-brand-gray-primary hover:bg-brand-gray-lightest hover:text-brand-blue-dark"
+                >
+                  {open ? (
+                    <ChevronUp className="h-4 w-4" aria-hidden />
+                  ) : (
+                    <ChevronDown className="h-4 w-4" aria-hidden />
+                  )}
+                </button>
+              )}
+            </RosterRow>
+          );
+        })}
+      </div>
+    </div>
+  );
+};

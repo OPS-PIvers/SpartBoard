@@ -355,10 +355,11 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                 items={library.map((p) => p.id)}
                 strategy={verticalListSortingStrategy}
               >
-                {library.map((pdf) => (
+                {library.map((pdf, index) => (
                   <SortableRow
                     key={pdf.id}
                     pdf={pdf}
+                    index={index}
                     onOpen={handleOpen}
                     onDelete={handleDelete}
                   />

@@ -261,8 +261,27 @@ const TopOverlay: React.FC<Omit<Props, 'i18n'>> = ({
   // Check mode: Next moves on from any step without the real click (C12).
   const checking = state.check !== undefined;
   const result = state.check && state.check !== 'pending' ? state.check : null;
+  // Read to screen readers on each step; the overlay never moves focus off the page.
+  const announcement =
+    state.status === 'shown' || state.status === 'fallback'
+      ? [
+          t('tours.progress', { current: state.current, total: state.total }),
+          state.title.trim() || t('tours.stepFallbackTitle'),
+          state.text.replace(/\*\*/g, ''),
+        ]
+          .filter(Boolean)
+          .join('. ')
+      : '';
   return (
     <>
+      <div
+        aria-live="polite"
+        aria-atomic="true"
+        data-testid="tour-announcer"
+        className="sr-only"
+      >
+        {announcement}
+      </div>
       {(lit || shownRect) && (
         <TourSpotlight
           rect={shownRect}
@@ -300,6 +319,15 @@ const TopOverlay: React.FC<Omit<Props, 'i18n'>> = ({
                   : {}),
                 ...(state.takeBack
                   ? { onTakeBack: () => onAction('takeBack') }
+                  : {}),
+                // A check's step that wasn't found is fixed from here.
+                ...(state.canPick
+                  ? {
+                      action: {
+                        label: t('tours.webCheckPick'),
+                        onSelect: () => onAction('pick'),
+                      },
+                    }
                   : {}),
               },
             }
@@ -360,6 +388,29 @@ const TopOverlay: React.FC<Omit<Props, 'i18n'>> = ({
                   <p className="whitespace-pre-line text-sm text-slate-700">
                     {renderStepText(state.text.trim())}
                   </p>
+                )}
+                {!done && state.checkWait && (
+                  <p
+                    data-testid="web-tour-check-wait"
+                    className="mt-2 text-sm font-semibold text-slate-700"
+                  >
+                    {t(
+                      state.checkWait === 'value'
+                        ? 'tours.webCheckValue'
+                        : 'tours.webCheckLeft'
+                    )}
+                  </p>
+                )}
+                {!done && state.canPick && (
+                  // no-tour-anchor: tour playback chrome on a website, never a tour's own target
+                  <button
+                    type="button"
+                    data-testid="web-tour-check-pick"
+                    onClick={() => onAction('pick')}
+                    className={`${secondaryBtn} mt-2 -ml-3`}
+                  >
+                    {t('tours.webCheckPick')}
+                  </button>
                 )}
                 {state.status === 'wrong-page' && (
                   <p

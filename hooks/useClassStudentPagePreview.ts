@@ -126,7 +126,6 @@ async function readKind(
 export function useClassStudentPagePreview(
   teacherUid: string | null | undefined,
   classId: string,
-  projectsEnabled: boolean,
   writingEnabled = true
 ): { status: ClassPreviewStatus; assignments: AssignmentSummary[] } {
   const [result, setResult] = useState<{
@@ -166,10 +165,5 @@ export function useClassStudentPagePreview(
   if (isAuthBypass || !teacherUid) return { status: 'ready', assignments: [] };
   if (!result || result.key !== key)
     return { status: 'loading', assignments: [] };
-  return {
-    status: result.status,
-    assignments: projectsEnabled
-      ? result.assignments
-      : result.assignments.filter((a) => a.kind !== 'projects'),
-  };
+  return { status: result.status, assignments: result.assignments };
 }

@@ -3,12 +3,8 @@
 _Audit model: claude-sonnet-4-6_
 _Action model: claude-opus-4-6_
 _Audit cadence: weekly — Wednesday_
-_Last audited: 2026-11-25_
+_Last audited: 2026-11-11_
 _Last action: 2026-09-23 — MEDIUM `FeaturePermissionsManager.tsx` grid/list card-body duplication resolved: extracted a shared `WidgetPermissionCardBody` component (`variant: 'grid' | 'list'`) consumed by both view modes, shrinking the file from 1,078 to 738 lines. Moved to Completed._
-
-_2026-11-25: Weekly audit (Wednesday, light pass). 367 non-test files over 500 lines (345 last week) and 97 over 1000. Largest: `DashboardContext.tsx` 9649, `QuizStudentApp.tsx` 8104, `QuizWidget/Widget.tsx` 5628, `QuizResults.tsx` 5508, `useQuizSession.ts` 4244, `QuizManager.tsx` 4194, `AuthContext.tsx` 3867, `DraggableWindow.tsx` 3751. Existing items cover all of these. No `../../../` imports, no `firebase-functions/v1` imports; `functions/src/index.ts` is 511 lines. 0 new issues._
-
-_2026-11-18: Weekly audit (Wednesday, light pass). 345 non-test files over 500 lines; largest: `DashboardContext.tsx` 9357, `QuizStudentApp.tsx` 7829, `QuizWidget/Widget.tsx` 5845, `QuizResults.tsx` 5373, `useQuizSession.ts` 4557, `useQuizAssignments.ts` 4402 (covered by existing items). No `../../../` imports, no `functionsV1`. 0 new issues._
 
 _2026-11-11: Weekly audit (Wednesday, light pass). 315 non-test files over 500 lines; largest: `DashboardContext.tsx` 9325, `QuizStudentApp.tsx` 6970, `QuizWidget/Widget.tsx` 5151, `QuizResults.tsx` 5009, `useQuizSession.ts` 4311, `useQuizAssignments.ts` 3966, `DraggableWindow.tsx` 3752 (covered by existing items). No `../../../` imports, no `functionsV1`. 0 new issues._
 
@@ -145,7 +141,6 @@ _2026-06-05: Weekly audit pass. DashboardContext.tsx now 5,596 lines (+321 from 
 ### HIGH `DashboardContext.tsx` grew 1262 lines since May 13 extraction — now 5596 lines
 
 - **Detected:** 2026-05-22
-- **Updated:** 2026-11-25 — scheduled action agent skipped: `context/DashboardContext.tsx` was modified recently (`4bb32b15c`, `46e7fa9b3` are its two latest commits) and the BLOCKED status (supervised, runtime-verified refactor) is unchanged; file is now 9,649 lines. No source changes made.
 - **Updated:** 2026-10-16 — scheduled action agent skipped (BLOCKED, needs supervised runtime-verified refactor); picked the next-priority css-scaling LOW instead. No source changes made.
 - **Updated:** 2026-10-09 — scheduled action agent skipped again: `context/DashboardContext.tsx` still has `522dea02` and `3b5dcc3a` among its last 5 commits, and the BLOCKED status (supervised, runtime-verified refactor) is unchanged. No source changes made.
 - **Updated:** 2026-10-08 — scheduled action agent skipped this item: `context/DashboardContext.tsx` was modified within the last 5 branch commits (`522dea02` fix(tours), `3b5dcc3a` Embed token refresh), and the existing BLOCKED status (needs supervised, runtime-verified refactor) is unchanged. File is now 7,647 lines. No source changes made.

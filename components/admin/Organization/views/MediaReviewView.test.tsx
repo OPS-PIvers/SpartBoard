@@ -366,6 +366,25 @@ describe('MediaReviewView question identity (INT-A)', () => {
     });
     expect(screen.getByText('Recording lost')).toBeInTheDocument();
   });
+
+  it('labels a kept page the scan no longer matches', () => {
+    renderView({
+      rows: [
+        {
+          ...ROWS[0],
+          takes: [
+            {
+              artifactId: 'pg_scan-2_1',
+              archiveStatus: 'unmatched',
+              driveFileId: 'd9',
+              hasStorageObject: false,
+            },
+          ],
+        },
+      ],
+    });
+    expect(screen.getByText('Not matched')).toBeInTheDocument();
+  });
 });
 
 describe('whiteboard takes', () => {

@@ -345,16 +345,18 @@ export const NumberLineConfigurationPanel: React.FC<
               >
                 Value
               </label>
-              <input
+              <DraftNumberField
                 id={markerValueId}
                 {...tourFieldAttr(
                   'admin.widget-config.field',
                   'numberLine',
                   'newMarkerValue'
                 )}
-                type="number"
-                value={newMarkerValue}
-                onChange={(e) => setNewMarkerValue(e.target.valueAsNumber)}
+                value={
+                  Number.isFinite(newMarkerValue) ? newMarkerValue : undefined
+                }
+                onCommit={setNewMarkerValue}
+                onInvalid={() => setNewMarkerValue(NaN)}
                 className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               />
             </div>
@@ -466,16 +468,16 @@ export const NumberLineConfigurationPanel: React.FC<
               >
                 Start
               </label>
-              <input
+              <DraftNumberField
                 id={jumpStartId}
                 {...tourFieldAttr(
                   'admin.widget-config.field',
                   'numberLine',
                   'newJumpStart'
                 )}
-                type="number"
-                value={newJumpStart}
-                onChange={(e) => setNewJumpStart(e.target.valueAsNumber)}
+                value={Number.isFinite(newJumpStart) ? newJumpStart : undefined}
+                onCommit={setNewJumpStart}
+                onInvalid={() => setNewJumpStart(NaN)}
                 className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               />
             </div>
@@ -486,16 +488,16 @@ export const NumberLineConfigurationPanel: React.FC<
               >
                 End
               </label>
-              <input
+              <DraftNumberField
                 id={jumpEndId}
                 {...tourFieldAttr(
                   'admin.widget-config.field',
                   'numberLine',
                   'newJumpEnd'
                 )}
-                type="number"
-                value={newJumpEnd}
-                onChange={(e) => setNewJumpEnd(e.target.valueAsNumber)}
+                value={Number.isFinite(newJumpEnd) ? newJumpEnd : undefined}
+                onCommit={setNewJumpEnd}
+                onInvalid={() => setNewJumpEnd(NaN)}
                 className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               />
             </div>

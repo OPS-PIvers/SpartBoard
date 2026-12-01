@@ -94,6 +94,7 @@ export const ASSIGNED_ROSTERS: ClassRoster[] = KEYS.map((id, i) => ({
   driveFileId: null,
   studentCount: 27,
   createdAt: now,
+  classlinkClassId: `cl-${id}`,
   students: Array.from({ length: 28 - (i % 2) }, (_, n) => {
     const [lastName, firstName] = nameFor(i, n);
     return {
@@ -226,6 +227,19 @@ export const ASSIGNED_FIXTURES: QuizAssignment[] = [
     periodAccess: {
       [KEYS[1]]: row(1, { state: 'open', openedAt: now - 10 * MIN }),
     },
+  }),
+  // One student picked inside a class, scheduled for a make-up.
+  base('photo-makeup', 'Unit 4 Test: Photosynthesis Make-up', {
+    createdAt: now - 7 * DAY,
+    rosterIds: [KEYS[2]],
+    targetMode: 'class',
+    targetStudents: [sid(2, 6)],
+    studentTargetClassIds: [`cl-${KEYS[2]}`],
+    periodName: LABELS[2],
+    periodNames: [LABELS[2]],
+    openAt: now - 5 * MIN,
+    closeAt: now + 45 * MIN,
+    periodAccess: undefined,
   }),
   // Every class closed while two students are scheduled for later.
   base('mitosis', 'Mitosis Unit Test', {

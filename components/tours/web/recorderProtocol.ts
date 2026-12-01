@@ -175,16 +175,59 @@ export type RecorderPortMessage =
   | { type: 'recorder/step'; setId: string; step: RecordedWebStep }
   /** Answers `recorder/repick`: the step's new target and picture, under the step's own id. */
   | { type: 'recorder/repicked'; setId: string; step: RecordedWebStep }
-  | { type: 'recorder/stopped'; setId: string };
+  | { type: 'recorder/stopped'; setId: string }
+  /** How a `recorder/fix` ended without a pick: the author cancelled it, or the site couldn't be opened. */
+  | {
+      type: 'recorder/fix-ended';
+      setId: string;
+      stepId: string;
+      why: 'cancelled' | 'failed';
+    }
+  /** Start over was pressed on the Page bar: the editor plays the tour again from its start page for what it last asked. */
+  | { type: 'recorder/restart'; setId: string }
+  /** A step was fixed from a check on the site, and saved: the editor checks the tour again. */
+  | { type: 'recorder/recheck'; setId: string }
+  /** A `recorder/record` is over: how many steps it added, or that the site couldn't be opened. */
+  | {
+      type: 'recorder/record-ended';
+      setId: string;
+      added: number;
+      failed: boolean;
+    };
 
 /** The recorder port message, or null when it isn't one or its fields are wrong. */
 export function parseRecorderPortMessage(
   msg: unknown
 ): RecorderPortMessage | null {
   if (!isObj(msg) || !isStr(msg.setId, 128)) return null;
-  if (msg.type === 'recorder/attached' || msg.type === 'recorder/stopped')
+  if (
+    msg.type === 'recorder/attached' ||
+    msg.type === 'recorder/stopped' ||
+    msg.type === 'recorder/recheck' ||
+    msg.type === 'recorder/restart'
+  )
     return Object.keys(msg).length === 2
       ? { type: msg.type, setId: msg.setId }
+      : null;
+  if (msg.type === 'recorder/record-ended')
+    return Object.keys(msg).length === 4 &&
+      Number.isInteger(msg.added) &&
+      (msg.added as number) >= 0 &&
+      (msg.added as number) <= 1000 &&
+      typeof msg.failed === 'boolean'
+      ? {
+          type: msg.type,
+          setId: msg.setId,
+          added: msg.added as number,
+          failed: msg.failed,
+        }
+      : null;
+  if (msg.type === 'recorder/fix-ended')
+    return Object.keys(msg).length === 4 &&
+      isStr(msg.stepId, 64) &&
+      STEP_ID.test(msg.stepId) &&
+      (msg.why === 'cancelled' || msg.why === 'failed')
+      ? { type: msg.type, setId: msg.setId, stepId: msg.stepId, why: msg.why }
       : null;
   if (
     (msg.type === 'recorder/step' || msg.type === 'recorder/repicked') &&
@@ -200,6 +243,28 @@ export type RecorderPageMessage =
   | { type: 'recorder/ack'; setId: string; stepId: string }
   /** Puts the side panel in pick mode: the next click replaces this step's target and picture. */
   | { type: 'recorder/repick'; setId: string; stepId: string }
+  /** Opens `url` in the tour's site tab with the Page bar; the pick there replaces step `n`'s target, or only its picture on a retake. */
+  | {
+      type: 'recorder/fix';
+      setId: string;
+      stepId: string;
+      url: string;
+      n: number;
+      retake: boolean;
+      /** The Page bar waits for a check started with `stopAt` to reach the step, instead of opening `url` now. */
+      play?: true;
+      /** The tour's site tab is already at the step: the bar goes on it as it stands, and `url` opens only if the tab is gone. */
+      keep?: true;
+    }
+  /** Opens `url` in the tour's site tab with the Page bar to record new steps; `n` is the step they go after, 0 for the start. */
+  | {
+      type: 'recorder/record';
+      setId: string;
+      url: string;
+      n: number;
+      play?: true;
+      keep?: true;
+    }
   /** Sent before attach: the protocol this page reviews; older extensions ignore it. */
   | { type: 'recorder/hello'; setId: string; protocol: number };
 
@@ -233,6 +298,54 @@ export function parseRecorderPageMessage(
     STEP_ID.test(msg.stepId)
   )
     return { type: msg.type, setId: msg.setId, stepId: msg.stepId };
+  // `play` or `keep`, never both: one optional key, present only as true.
+  const play = msg.play === true;
+  const keep = msg.keep === true;
+  const keysOf = (keys: readonly string[]) =>
+    'play' in msg
+      ? play && hasKeys(msg, [...keys, 'play'])
+      : 'keep' in msg
+        ? keep && hasKeys(msg, [...keys, 'keep'])
+        : hasKeys(msg, keys);
+  if (
+    msg.type === 'recorder/fix' &&
+    keysOf(['type', 'setId', 'stepId', 'url', 'n', 'retake']) &&
+    isStr(msg.stepId, 64) &&
+    STEP_ID.test(msg.stepId) &&
+    isStr(msg.url, 2000) &&
+    msg.url.startsWith('https://') &&
+    Number.isInteger(msg.n) &&
+    (msg.n as number) >= 1 &&
+    (msg.n as number) <= 1000 &&
+    typeof msg.retake === 'boolean'
+  )
+    return {
+      type: msg.type,
+      setId: msg.setId,
+      stepId: msg.stepId,
+      url: msg.url,
+      n: msg.n as number,
+      retake: msg.retake,
+      ...(play ? { play } : {}),
+      ...(keep ? { keep } : {}),
+    };
+  if (
+    msg.type === 'recorder/record' &&
+    keysOf(['type', 'setId', 'url', 'n']) &&
+    isStr(msg.url, 2000) &&
+    msg.url.startsWith('https://') &&
+    Number.isInteger(msg.n) &&
+    (msg.n as number) >= 0 &&
+    (msg.n as number) <= 1000
+  )
+    return {
+      type: msg.type,
+      setId: msg.setId,
+      url: msg.url,
+      n: msg.n as number,
+      ...(play ? { play } : {}),
+      ...(keep ? { keep } : {}),
+    };
   return null;
 }
 

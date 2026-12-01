@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useDialog } from '@/context/useDialog';
 import { Check, Pencil, Plus, RefreshCw, Trash2, Users, X } from 'lucide-react';
 import { useAuth } from '@/context/useAuth';
+import { StaffEmailInput } from '@/components/common/StaffEmailInput';
 import { useDashboard } from '@/context/useDashboard';
 import { usePlcs } from '@/hooks/usePlcs';
 import { useOrgBuildings } from '@/hooks/useOrgBuildings';
@@ -319,13 +320,13 @@ export const BuildingGroupsManager: React.FC = () => {
             <label htmlFor="bg-lead" className={labelClass}>
               {t('admin.buildingGroups.lead', { defaultValue: 'Lead email' })}
             </label>
-            <input
+            <StaffEmailInput
               {...tourFieldAttr('admin-plc.group-field', 'plc', 'lead')}
               id="bg-lead"
-              type="email"
+              orgId={orgId}
               className={inputClass}
               value={leadEmail}
-              onChange={(e) => setLeadEmail(e.target.value)}
+              onValueChange={setLeadEmail}
             />
           </div>
           <div>

@@ -31,14 +31,18 @@ import {
   MAX_PAGE,
   matchingPairs,
   planPaperBatch,
+  paperRubricInputs,
   planPaperPages,
   type PaperBatchDoc,
   type PaperBatchSelection,
   type PaperQuestion,
   type PaperSheetPlan,
 } from './paperBatchPlan';
+import type { PaperRubric } from './paperRubricPlan';
 import {
   PAPER_HANDWRITTEN_FEATURE,
+  PAPER_SCORE_BUBBLES_FEATURE,
+  PAPER_RUBRIC_PAGES_FEATURE,
   type PaperRowGroup,
 } from './paperWrittenTypes';
 import {
@@ -89,6 +93,8 @@ export interface CreateTeammatePaperBatchInput {
   written: boolean;
   /** The caller's client can print matching, ordering and choose all rows. */
   groups?: boolean;
+  /** Response sheet only: the client prints no test paper, and reprints match. */
+  answersOnly?: boolean;
   /** Question ids whose custom box image the client loaded; any other image box prints lines. */
   boxImageQuestionIds?: string[];
 }
@@ -185,6 +191,8 @@ export interface CreateTeammatePaperBatchResult {
   testPaper: TeammateTestPaperRow[];
   /** Fill in the blank: each blank's answer by question id, for the answer key. */
   blankAnswers?: Record<string, string[]>;
+  /** The rubric each rubric page prints, by question id (`paper-rubric-pages`). */
+  rubrics?: Record<string, PaperRubric>;
   /** True when this run created the target's copy and joined it to the group (D9). */
   createdCopy: boolean;
   /** True when their copy is deferred to their next sign-in instead (D20). */
@@ -254,6 +262,7 @@ export function parseCreateTeammatePaperBatchInput(
     spareCount,
     written: raw.written === true,
     groups: raw.groups === true,
+    answersOnly: raw.answersOnly === true,
     boxImageQuestionIds: Array.isArray(raw.boxImageQuestionIds)
       ? raw.boxImageQuestionIds
           .filter((id): id is string => typeof id === 'string')
@@ -369,6 +378,7 @@ function toPaperQuestion(raw: unknown): PaperQuestion | null {
       ? { optionOrder: raw.optionOrder }
       : {}),
     ...(raw.paperOwnTest === true ? { paperOwnTest: true } : {}),
+    ...(raw.keepOptionOrder === true ? { keepOptionOrder: true } : {}),
     ...(Array.isArray(raw.matchingDistractors)
       ? {
           matchingDistractors: raw.matchingDistractors.filter(
@@ -403,6 +413,12 @@ function toPaperQuestion(raw: unknown): PaperQuestion | null {
         }
       : {}),
     ...(typeof raw.maxWords === 'number' ? { maxWords: raw.maxWords } : {}),
+    ...(typeof raw.points === 'number' && Number.isFinite(raw.points)
+      ? { points: raw.points }
+      : {}),
+    ...(isRecord(raw.rubricSnapshot)
+      ? { rubricSnapshot: raw.rubricSnapshot }
+      : {}),
     ...(isPaperBoxSize(raw.paperBoxSize)
       ? { paperBoxSize: raw.paperBoxSize }
       : {}),
@@ -697,8 +713,26 @@ export async function handleCreateTeammatePaperBatch(
       actor.email ?? null,
       actor.uid
     ));
+  const rubricOn =
+    writtenOn &&
+    !!deps.isFeatureGranted &&
+    (await deps.isFeatureGranted(
+      PAPER_RUBRIC_PAGES_FEATURE,
+      actor.email ?? null,
+      actor.uid
+    ));
+  const scoreOn =
+    writtenOn &&
+    !!deps.isFeatureGranted &&
+    (await deps.isFeatureGranted(
+      PAPER_SCORE_BUBBLES_FEATURE,
+      actor.email ?? null,
+      actor.uid
+    ));
   const analysis = analyzePaperQuiz(questions, {
     written: writtenOn,
+    scoreBubbles: scoreOn,
+    rubricPages: rubricOn,
     fib: true,
     sections: content.sections,
     order: content.order,
@@ -725,6 +759,7 @@ export async function handleCreateTeammatePaperBatch(
       entries: analysis.entries,
       grid: columnsPerPage,
       stems: true,
+      rubrics: paperRubricInputs(analysis),
     });
     if (!pages.ok)
       throw new HttpsError(
@@ -792,6 +827,7 @@ export async function handleCreateTeammatePaperBatch(
       // answer column — the same rule the owner's own print follows.
       ...(columnsPerPage === 1 ? { columnsPerPage: 1 as const } : {}),
       ...(pageMaps ? { pageMaps } : {}),
+      ...(input.answersOnly ? { answersOnly: true as const } : {}),
       createdAt: now,
     });
   } catch (err) {
@@ -908,6 +944,13 @@ export async function handleCreateTeammatePaperBatch(
     printedForTeacherName: targetName,
     testPaper,
     ...(Object.keys(blankAnswers).length > 0 ? { blankAnswers } : {}),
+    ...(pageMaps && analysis.rubrics.length > 0
+      ? {
+          rubrics: Object.fromEntries(
+            analysis.rubrics.map((r) => [r.questionId, r.rubric])
+          ),
+        }
+      : {}),
     createdCopy,
     pendingCopy: deferCopy,
   };

@@ -2,7 +2,8 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import type { ToolContext } from './activity';
-import { publicOrigin } from './config';
+import { PREVIEW_CARDS_FEATURE_ID, publicOrigin } from './config';
+import type { FlashcardCard, FlashcardSet } from './flashcardStore';
 import {
   questionNeedsKey,
   toFriendlyQuestion,
@@ -12,13 +13,20 @@ import {
 } from './quizStore';
 import { rubricMaxPoints, type Rubric } from './rubricShape';
 import { run } from './toolKit';
+import {
+  toFriendlyVideoQuestion,
+  type VideoContent,
+  type VideoQuestion,
+} from './videoStore';
 import { safeErr } from '../safeLog';
 
 /** Bump the suffix when the page changes shape, so Claude never pairs new data with a cached old page. */
-export const PREVIEW_URI = 'ui://spartboard/preview-v2';
+export const PREVIEW_URI = 'ui://spartboard/preview-v3';
 export const APP_MIME = 'text/html;profile=mcp-app';
 /** Where `vite.mcp-app.config.ts` puts the card page on the app's own hosting. */
 export const CARD_PAGE_PATH = '/mcp-app/mcpApps/quiz-preview.html';
+/** Present only in the card page, so the SPA fallback is never cached as the card. */
+export const CARD_MARKER = 'spartboard-mcp-card';
 const CARD_CACHE_MS = 5 * 60 * 1000;
 
 /** Google Fonts (Lexend), plus the hosts quiz pictures are served from. */
@@ -54,8 +62,12 @@ export async function cardHtml(
     if (!res.ok) throw new Error(`card page ${res.status}`);
     const page = await res.text();
     if (!page.includes('<head>')) throw new Error('card page has no head');
-    const html = page.replace('<head>', `<head><base href="${origin}/">`);
-    cardCache = { origin, html, at: now };
+    // Absolute asset URLs, so the card still loads in a host that ignores the base URL.
+    const html = page
+      .replace(/\b(src|href)="\/(?!\/)/g, `$1="${origin}/`)
+      .replace('<head>', `<head><base href="${origin}/">`);
+    // A page without the marker (live app older than this code, or the SPA fallback) is served but not cached.
+    if (page.includes(CARD_MARKER)) cardCache = { origin, html, at: now };
     return html;
   } catch (err) {
     console.error('[mcpServer] preview card page failed to load', {
@@ -84,7 +96,8 @@ export function registerAppResources(server: McpServer): void {
     PREVIEW_URI,
     {
       mimeType: APP_MIME,
-      description: 'Preview card for quizzes, question banks and rubrics.',
+      description:
+        'Preview card for quizzes, question banks, rubrics, flashcard sets and video activities.',
     },
     async () => {
       const origin = publicOrigin();
@@ -110,6 +123,39 @@ export function registerAppResources(server: McpServer): void {
   );
 }
 
+/** Whether this teacher gets the cards behind the preview-cards flag. */
+export async function moreCardsOn(ctx: ToolContext): Promise<boolean> {
+  const { isGlobalFeatureGranted } = await import('../featureGrant');
+  return isGlobalFeatureGranted(
+    ctx.db,
+    PREVIEW_CARDS_FEATURE_ID,
+    ctx.email,
+    ctx.uid
+  );
+}
+
+/** Tools whose card is behind the preview-cards flag. */
+export const FLAGGED_CARD_TOOLS = [
+  'get_flashcard_set',
+  'create_flashcard_set',
+  'update_flashcard_set',
+  'get_video_activity',
+  'create_video_activity',
+  'update_video_activity',
+] as const;
+
+/** Tools listed without their card `_meta` for this teacher. */
+export async function uncardedToolsFor(
+  ctx: ToolContext
+): Promise<ReadonlySet<string>> {
+  try {
+    if (await moreCardsOn(ctx)) return new Set<string>();
+  } catch {
+    // Fall through: a failed check lists the tools without a card.
+  }
+  return new Set<string>(FLAGGED_CARD_TOOLS);
+}
+
 /** run() plus the card data the preview card draws. */
 export async function runWithPreview(
   name: string,
@@ -117,8 +163,11 @@ export async function runWithPreview(
   body: () => Promise<{
     result: Record<string, unknown>;
     view: Record<string, unknown>;
-  }>
+  }>,
+  enabled: () => Promise<boolean> = () => Promise.resolve(true)
 ): Promise<CallToolResult> {
+  if (!(await enabled().catch(() => false)))
+    return run(name, ctx, async () => (await body()).result);
   let view: Record<string, unknown> | null = null;
   const out = await run(name, ctx, async () => {
     const made = await body();
@@ -160,14 +209,25 @@ export function rubricView(rubric: Rubric) {
 const questionPoints = (q: StoredQuestion): number =>
   typeof q.points === 'number' ? q.points : 1;
 
+/** JSON with object keys sorted, so key order never reads as a change. */
+function stableStringify(value: unknown): string {
+  return JSON.stringify(value, (_k, v: unknown) =>
+    v && typeof v === 'object' && !Array.isArray(v)
+      ? Object.fromEntries(
+          Object.entries(v).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+        )
+      : v
+  );
+}
+
 /** Question ids that are new or differ from the saved version before this edit. */
 export function changedQuestionIds(
   previous: StoredQuestion[],
   next: StoredQuestion[]
 ): string[] {
-  const before = new Map(previous.map((q) => [q.id, JSON.stringify(q)]));
+  const before = new Map(previous.map((q) => [q.id, stableStringify(q)]));
   return next
-    .filter((q) => before.get(q.id) !== JSON.stringify(q))
+    .filter((q) => before.get(q.id) !== stableStringify(q))
     .map((q) => q.id);
 }
 
@@ -211,5 +271,91 @@ export function quizView(
           : null,
       };
     }),
+  };
+}
+
+const sameCard = (a: FlashcardCard, b: FlashcardCard): boolean =>
+  a.term === b.term &&
+  a.definition === b.definition &&
+  (a.termImageUrl ?? null) === (b.termImageUrl ?? null) &&
+  (a.definitionImageUrl ?? null) === (b.definitionImageUrl ?? null);
+
+export function flashcardView(set: FlashcardSet, previous?: FlashcardSet) {
+  const before = new Map((previous?.cards ?? []).map((c) => [c.id, c]));
+  const changed = (card: FlashcardCard): boolean => {
+    if (!previous) return false;
+    const old = before.get(card.id);
+    return !old || !sameCard(old, card);
+  };
+  return {
+    view: 'flashcards',
+    set_id: set.id,
+    title: set.title,
+    description: set.description ?? '',
+    term_language: set.termLanguage,
+    definition_language: set.definitionLanguage,
+    updated_at: set.updatedAt,
+    open_url: publicOrigin(),
+    cards: set.cards.map((c, i) => ({
+      n: i + 1,
+      id: c.id,
+      term: c.term,
+      definition: c.definition,
+      term_image_url: c.termImageUrl ?? null,
+      definition_image_url: c.definitionImageUrl ?? null,
+      changed: changed(c),
+    })),
+  };
+}
+
+const VIDEO_KEY_FIELDS = [
+  'text',
+  'type',
+  'timestamp_seconds',
+  'correct_answer',
+  'correct_answers',
+  'incorrect_answers',
+  'accepted_alternates',
+] as const;
+
+const fieldValue = (v: unknown): string =>
+  Array.isArray(v)
+    ? v.join('\u0000')
+    : typeof v === 'string' || typeof v === 'number'
+      ? String(v)
+      : '';
+
+export function videoView(
+  activityId: string,
+  content: VideoContent,
+  meta: Record<string, unknown>,
+  previous?: VideoContent
+) {
+  const before = new Map(
+    (previous?.questions ?? []).map((q) => [q.id, toFriendlyVideoQuestion(q)])
+  );
+  const changed = (q: VideoQuestion): boolean => {
+    if (!previous) return false;
+    const old = before.get(q.id) as Record<string, unknown> | undefined;
+    if (!old) return true;
+    const now = toFriendlyVideoQuestion(q) as Record<string, unknown>;
+    return VIDEO_KEY_FIELDS.some(
+      (k) => fieldValue(old[k]) !== fieldValue(now[k])
+    );
+  };
+  return {
+    view: 'video',
+    activity_id: activityId,
+    title: content.title,
+    youtube_url: content.youtubeUrl,
+    shared_with_plc: Boolean(meta.sync),
+    updated_at: content.updatedAt,
+    open_url: publicOrigin(),
+    questions: content.questions.map((q, i) => ({
+      n: i + 1,
+      ...toFriendlyVideoQuestion(q),
+      points: typeof q.points === 'number' ? q.points : 1,
+      changed: changed(q),
+    })),
   };
 }

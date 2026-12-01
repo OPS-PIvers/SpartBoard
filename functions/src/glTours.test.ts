@@ -150,6 +150,9 @@ const tourSet = (over: DocData = {}): DocData => ({
   isBuilding: true,
   helpCenter: true,
   authorUid: 'u1',
+  updatedByUid: 'u2',
+  updatedByName: 'Pat',
+  updatedByAt: 2,
   hasLiveTour: true,
   ...over,
 });

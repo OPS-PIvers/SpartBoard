@@ -1,4 +1,4 @@
-// `/gradebook` route grammar (docs/plans/GRADEBOOK.md D4); navigate with spaNavigate from utils/plcPath.
+// `/gradebook` route grammar (docs/plans/shipped/GRADEBOOK.md D4); navigate with spaNavigate from utils/plcPath.
 
 export type GradebookView = 'grid' | 'analysis' | 'student' | 'assignment';
 

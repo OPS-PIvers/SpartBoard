@@ -75,6 +75,25 @@ const stuckSharedBackupIds = new Set<string>();
 /** Drive refused a permission change (403) that reconnecting can't fix. */
 class DrivePermissionForbiddenError extends Error {}
 
+/** Only a rate-limit 403 is transient; every other 403 means the grant can't be changed and stays stuck. */
+const quietForbiddenError = async (
+  response: Response,
+  message: string
+): Promise<Error> => {
+  let reason = '';
+  try {
+    const body = (await response.json()) as {
+      error?: { errors?: Array<{ reason?: string }> };
+    };
+    reason = body.error?.errors?.[0]?.reason ?? '';
+  } catch {
+    // Unreadable body: stays stuck.
+  }
+  return /rateLimitExceeded|dailyLimitExceeded/i.test(reason)
+    ? new Error(`${message} (${reason})`)
+    : new DrivePermissionForbiddenError(message);
+};
+
 export class GoogleDriveService {
   private session: DriveSession;
 
@@ -597,7 +616,8 @@ export class GoogleDriveService {
       });
       if (!response.ok) {
         if (quietForbidden && response.status === 403) {
-          throw new DrivePermissionForbiddenError(
+          throw await quietForbiddenError(
+            response,
             `Not allowed to list permissions on ${fileId}`
           );
         }
@@ -737,7 +757,8 @@ export class GoogleDriveService {
     );
     if (!response.ok && response.status !== 404) {
       if (quietForbidden && response.status === 403) {
-        throw new DrivePermissionForbiddenError(
+        throw await quietForbiddenError(
+          response,
           `Not allowed to delete Drive permission ${permissionId}`
         );
       }

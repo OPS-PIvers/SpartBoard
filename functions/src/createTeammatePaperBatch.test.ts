@@ -945,6 +945,65 @@ describe('createTeammatePaperBatchV1 — handwritten boxes (layoutVersion 2)', (
     expect(result.batch.columnsPerPage).toBe(1);
     expect(result.batch.pageMaps?.[0].grid).toBe(1);
   });
+
+  it('records a response-sheet-only stack so reprints match', async () => {
+    const plain = await create(
+      writtenState(),
+      writtenDeps(),
+      WRITTEN_INPUT
+    ).run();
+    expect(plain.batch.answersOnly).toBeUndefined();
+    const { run } = create(writtenState(), writtenDeps(), {
+      ...WRITTEN_INPUT,
+      answersOnly: true,
+    });
+    const result = await run();
+    expect(result.batch.answersOnly).toBe(true);
+  });
+
+  describe('score bubbles', () => {
+    const scoreRow = (result: { batch: { pageMaps?: unknown[] } }) => {
+      const items = (
+        (result.batch.pageMaps ?? []) as {
+          items: { questionId: string; score?: unknown }[];
+        }[]
+      ).flatMap((m) => m.items);
+      return items.find((i) => i.questionId === 'q-essay')?.score;
+    };
+    const essay4 = {
+      questions: [
+        QUESTIONS[0],
+        { ...WRITTEN_QUESTIONS[1], paperBoxSize: 'M', points: 4 },
+      ],
+    };
+
+    it('prints a row sized to the points when the caller has the feature', async () => {
+      const result = await create(
+        writtenState(essay4),
+        writtenDeps(),
+        WRITTEN_INPUT
+      ).run();
+      expect(granted).toHaveBeenCalledWith(
+        'paper-score-bubbles',
+        null,
+        CALLER_UID
+      );
+      expect(scoreRow(result)).toMatchObject({ tens: 0, ones: 5, points: 4 });
+      expect(result.batch.scoreBubbles).toBe(true);
+    });
+
+    it('prints no row when the caller does not have the feature', async () => {
+      const result = await create(
+        writtenState(essay4),
+        writtenDeps({
+          isFeatureGranted: (id: string) =>
+            Promise.resolve(id !== 'paper-score-bubbles'),
+        }),
+        WRITTEN_INPUT
+      ).run();
+      expect(scoreRow(result)).toBeUndefined();
+    });
+  });
 });
 
 describe('withdrawTeammatePaperBatchV1 (D22)', () => {

@@ -258,4 +258,8 @@ export const WIDGET_CATALOGUE: Readonly<
     name: 'Agenda',
     category: 'Instruction',
   },
+  'ai-responsible-use': {
+    name: 'AI Responsible Use',
+    category: 'Instruction',
+  },
 };

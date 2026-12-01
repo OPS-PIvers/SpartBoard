@@ -42,10 +42,6 @@ vi.mock('@/hooks/useStudentAssignments', () => ({
   }),
 }));
 
-vi.mock('@/hooks/useProjectsWidgetSettings', () => ({
-  useProjectsWidgetSettings: () => ({ enabled: true }),
-}));
-
 vi.mock('@/hooks/useStudentGrades', () => ({
   useStudentGradebookEnabled: () => false,
   useStudentGrades: () => ({ status: 'loading' }),

@@ -55,6 +55,7 @@ const storage = vi.hoisted(() => ({
       return () => undefined;
     }
   ),
+  WebTourSaveConflict: class WebTourSaveConflict extends Error {},
 }));
 vi.mock('@/components/tours/webTours', () => storage);
 vi.mock(
@@ -114,21 +115,36 @@ const rec = vi.hoisted(() => ({
   connect: vi.fn(),
   disconnect: vi.fn(),
   repick: vi.fn(),
+  record: vi.fn(),
+  onRecordEnded: null as null | ((added: number, failed: boolean) => void),
+  onRecheck: null as null | (() => void),
+  onRestart: null as null | (() => void),
   onStep: null as null | ((step: RecordedWebStep) => Promise<void>),
   onRepicked: null as null | ((step: RecordedWebStep) => Promise<void>),
+  onFixEnded: null as
+    null | ((stepId: string, why: 'cancelled' | 'failed') => void),
 }));
 vi.mock('./useWebTourRecorder', () => ({
   useWebTourRecorder: (opts: {
     onStep: (step: RecordedWebStep) => Promise<void>;
     onRepicked?: (step: RecordedWebStep) => Promise<void>;
+    onFixEnded?: (stepId: string, why: 'cancelled' | 'failed') => void;
+    onRecordEnded?: (added: number, failed: boolean) => void;
+    onRecheck?: () => void;
+    onRestart?: () => void;
   }) => {
+    rec.onRecheck = opts.onRecheck ?? null;
+    rec.onRestart = opts.onRestart ?? null;
+    rec.onRecordEnded = opts.onRecordEnded ?? null;
     rec.onStep = opts.onStep;
     rec.onRepicked = opts.onRepicked ?? null;
+    rec.onFixEnded = opts.onFixEnded ?? null;
     return {
       link: rec.link,
       connect: rec.connect,
       disconnect: rec.disconnect,
       repick: rec.repick,
+      record: rec.record,
     };
   },
 }));
@@ -186,7 +202,11 @@ const checked = (set: GuidedLearningSet): GuidedLearningSet => ({
   },
 });
 
-const renderEditor = (set: GuidedLearningSet) =>
+const renderEditor = (
+  set: GuidedLearningSet,
+  startCheck = false,
+  fixStepId?: string
+) =>
   render(
     <DashboardContext.Provider
       value={
@@ -195,9 +215,26 @@ const renderEditor = (set: GuidedLearningSet) =>
         } as unknown as React.ContextType<typeof DashboardContext>
       }
     >
-      <WebTourEditor initial={set} onClose={() => undefined} />
+      <WebTourEditor
+        initial={set}
+        onClose={() => undefined}
+        startCheck={startCheck}
+        initialStepId={fixStepId}
+        startFix={!!fixStepId}
+      />
     </DashboardContext.Provider>
   );
+
+const rowItem = (step: number, name: string) => {
+  fireEvent.click(
+    screen.getByRole('button', { name: `Actions for step ${step}` })
+  );
+  return screen.getByRole('menuitem', { name });
+};
+const rowIds = () =>
+  screen
+    .getAllByTestId('tour-editor-step')
+    .map((el) => el.getAttribute('data-step-id'));
 
 const main = () => screen.getByTestId('tour-shell-main');
 const publishButton = () => {
@@ -413,7 +450,8 @@ describe('WebTourEditor', () => {
         done: true,
       })
     );
-    expect(screen.getByText('Check finished.')).toBeInTheDocument();
+    // The closing line says what the check found.
+    expect(screen.getByText('All 1 step found.')).toBeInTheDocument();
     // Results save on their own, never as an edit that bumps the draft.
     expect(storage.setWebTourCheckRun).toHaveBeenLastCalledWith(
       't1',
@@ -624,6 +662,64 @@ describe('WebTourEditor', () => {
       'noopener,noreferrer'
     );
     open.mockRestore();
+  });
+
+  it('has the extension open the site for Fix on site, with no new tab from the page', async () => {
+    ext.protocol = 17;
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    renderEditor(tour('Biology 7'));
+    const fix = screen.getByRole('button', { name: 'Fix on site' });
+    await waitFor(() => expect(fix).toBeEnabled());
+    await waitFor(() => {
+      fireEvent.click(fix);
+      expect(rec.repick).toHaveBeenLastCalledWith('s1', {
+        url: 'https://orono.schoology.com/',
+        n: 1,
+        retake: false,
+      });
+    });
+    expect(open).not.toHaveBeenCalled();
+    expect(screen.getByTestId('web-tour-status')).toHaveTextContent(
+      'Opening the site to fix step 1.'
+    );
+    act(() => rec.onFixEnded?.('s1', 'failed'));
+    expect(screen.getByTestId('web-tour-status')).toHaveTextContent(
+      "The site couldn't be opened."
+    );
+    act(() => rec.onFixEnded?.('s1', 'cancelled'));
+    expect(screen.queryByTestId('web-tour-status')).toBeNull();
+    open.mockRestore();
+  });
+
+  it('goes to the site by itself for a step the check could not find, when the list asked', async () => {
+    ext.protocol = 17;
+    const set = tour('Biology 7');
+    const failed: GuidedLearningSet = {
+      ...set,
+      webTourChecked: {
+        by: 'admin-1',
+        at: 1,
+        sig: targetsSignature(set),
+        results: { s1: 'none' },
+      },
+    };
+    renderEditor(failed, false, 's1');
+    await waitFor(() =>
+      expect(rec.repick).toHaveBeenCalledWith('s1', {
+        url: 'https://orono.schoology.com/',
+        n: 1,
+        retake: false,
+      })
+    );
+  });
+
+  it('stays in the editor when the opening step was found', async () => {
+    ext.protocol = 17;
+    renderEditor(checked(tour('Biology 7')), false, 's1');
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Fix on site' })).toBeEnabled()
+    );
+    expect(rec.repick).not.toHaveBeenCalled();
   });
 
   it('drops Needs checking once Check tour found a page-position step', () => {
@@ -953,6 +1049,515 @@ describe('WebTourEditor', () => {
     );
   });
 
+  it('deletes a step from its row menu and Undo puts it back in place', () => {
+    const set = checked(tour('Biology 7'));
+    set.steps.push({ ...set.steps[0], id: 's2', label: 'Second' });
+    set.steps.push({ ...set.steps[0], id: 's3', label: 'Third' });
+    renderEditor(set);
+    fireEvent.click(rowItem(2, 'Delete step'));
+    expect(rowIds()).toEqual(['s1', 's3']);
+    expect(screen.getByTestId('tour-shell-notice')).toHaveTextContent(
+      'Step 2 deleted.'
+    );
+    // An edit in between doesn't change what Undo here brings back.
+    fireEvent.change(screen.getByLabelText('Title'), {
+      target: { value: 'Renamed' },
+    });
+    fireEvent.click(
+      within(screen.getByTestId('tour-shell-notice')).getByRole('button', {
+        name: 'Undo',
+      })
+    );
+    expect(rowIds()).toEqual(['s1', 's2', 's3']);
+    expect(screen.queryByTestId('tour-shell-notice')).toBeNull();
+    expect(screen.getByLabelText('Title')).toHaveValue('Second');
+  });
+
+  it('duplicates a step and adds one before or after from the row menu', () => {
+    const set = checked(tour('Biology 7'));
+    set.steps.push({ ...set.steps[0], id: 's2', label: 'Second' });
+    renderEditor(set);
+    fireEvent.click(rowItem(1, 'Duplicate'));
+    expect(rowIds()).toHaveLength(3);
+    expect(rowIds()[0]).toBe('s1');
+    expect(rowIds()[2]).toBe('s2');
+    expect(screen.getByLabelText('Title')).toHaveValue('Open the course');
+    fireEvent.click(rowItem(1, 'Add step before'));
+    expect(rowIds()[1]).toBe('s1');
+    expect(screen.getAllByTestId('tour-editor-step')[0]).toHaveAttribute(
+      'aria-current',
+      'step'
+    );
+    fireEvent.click(rowItem(4, 'Add step after'));
+    expect(rowIds()).toHaveLength(5);
+    expect(rowIds()[3]).toBe('s2');
+  });
+
+  it('records after the step whose row menu asked, and says where steps go', async () => {
+    const set = checked(tour('Biology 7'));
+    set.steps.push({ ...set.steps[0], id: 's2', label: 'Second' });
+    set.steps.push({ ...set.steps[0], id: 's3', label: 'Third' });
+    renderEditor(set);
+    fireEvent.click(rowItem(2, 'Record from here'));
+    expect(rec.connect).toHaveBeenCalled();
+    await act(
+      () =>
+        rec.onStep?.({
+          id: 'r1',
+          urlPattern: 'https://orono.schoology.com/home',
+          action: 'click',
+          locator: { role: 'button', name: 'r1' },
+        }) ?? Promise.resolve()
+    );
+    expect(rowIds()).toEqual(['s1', 's2', 'r1', 's3']);
+  });
+
+  it('records on the site after the step asked for, lands each step there, and says how many were added', async () => {
+    ext.protocol = 18;
+    rec.link = 'connected';
+    const set = checked(tour('Biology 7'));
+    set.steps.push({ ...set.steps[0], id: 's2', label: 'Second' });
+    set.steps.push({ ...set.steps[0], id: 's3', label: 'Third' });
+    renderEditor(set);
+    // The extension has answered once Check tour can run.
+    await waitFor(() => expect(main()).toBeEnabled());
+    fireEvent.click(rowItem(2, 'Record from here'));
+    expect(rec.record).toHaveBeenCalledWith('https://orono.schoology.com/', 2);
+    // The side panel recorder is not asked for.
+    expect(rec.connect).not.toHaveBeenCalled();
+    expect(
+      screen.getByText('Recording on the site. New steps go after step 2.')
+    ).toBeInTheDocument();
+    const recorded = (id: string): RecordedWebStep => ({
+      id,
+      urlPattern: 'https://orono.schoology.com/home',
+      action: 'click',
+      locator: { role: 'button', name: id },
+    });
+    await act(() => rec.onStep?.(recorded('r1')) ?? Promise.resolve());
+    await act(() => rec.onStep?.(recorded('r2')) ?? Promise.resolve());
+    expect(rowIds()).toEqual(['s1', 's2', 'r1', 'r2', 's3']);
+    // One Undo takes the whole recording back out.
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(rowIds()).toEqual(['s1', 's2', 's3']);
+    fireEvent.click(screen.getByRole('button', { name: 'Redo' }));
+    expect(rowIds()).toEqual(['s1', 's2', 'r1', 'r2', 's3']);
+    // A step that arrives after an Undo or Redo can be undone by itself.
+    await act(() => rec.onStep?.(recorded('r3')) ?? Promise.resolve());
+    expect(rowIds()).toEqual(['s1', 's2', 'r1', 'r2', 'r3', 's3']);
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(rowIds()).toEqual(['s1', 's2', 'r1', 'r2', 's3']);
+    act(() => rec.onRecordEnded?.(2, false));
+    expect(screen.getByTestId('web-tour-status')).toHaveTextContent(
+      '2 steps added.'
+    );
+    expect(screen.queryByText(/Recording on the site/)).not.toBeInTheDocument();
+  });
+
+  it('stops saying it is recording on the site once the link to the extension is gone', async () => {
+    ext.protocol = 18;
+    rec.link = 'connected';
+    const view = renderEditor(checked(tour('Biology 7')));
+    await waitFor(() =>
+      expect(screen.getByTestId('tour-shell-check')).toBeEnabled()
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Record from here' }));
+    expect(screen.getByText(/Recording on the site/)).toBeInTheDocument();
+    rec.link = 'off';
+    view.rerender(
+      <DashboardContext.Provider
+        value={
+          { rosters: [] } as unknown as React.ContextType<
+            typeof DashboardContext
+          >
+        }
+      >
+        <WebTourEditor
+          initial={checked(tour('Biology 7'))}
+          onClose={() => undefined}
+        />
+      </DashboardContext.Provider>
+    );
+    expect(screen.queryByText(/Recording on the site/)).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Record from here' })
+    ).toBeInTheDocument();
+  });
+
+  it('falls back to the side panel, and says so, for a tour with no page to open yet', async () => {
+    ext.protocol = 18;
+    rec.connect.mockImplementationOnce(() => {
+      rec.link = 'connected';
+    });
+    const empty: GuidedLearningSet = { ...tour('Biology 7'), steps: [] };
+    renderEditor(empty);
+    // Lets the extension's answer arrive, so the press asks to record on the site first.
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Record steps' }));
+    expect(rec.record).not.toHaveBeenCalled();
+    expect(rec.connect).toHaveBeenCalledTimes(1);
+    expect(
+      screen.getByRole('button', { name: 'Stop receiving steps' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/open the SpartBoard extension/)
+    ).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Stop receiving steps' })
+    );
+    expect(rec.disconnect).toHaveBeenCalled();
+  });
+
+  it('checks again by itself after a step is fixed from the site, and counts the fix in the closing line', async () => {
+    ext.protocol = 20;
+    renderEditor(tour('Biology 7'));
+    const button = screen.getByRole('button', { name: 'Check tour' });
+    await waitFor(() => expect(button).toBeEnabled());
+    fireEvent.click(button);
+    await waitFor(() => expect(ext.startWebTour).toHaveBeenCalledTimes(1));
+    // The link a fix from the site comes back on is open for the check.
+    expect(rec.connect).toHaveBeenCalledTimes(1);
+    act(() => rec.onRecheck?.());
+    await waitFor(() => expect(ext.startWebTour).toHaveBeenCalledTimes(2));
+    const runId = (ext.startWebTour.mock.calls[1] as unknown as string[])[3];
+    act(() =>
+      ext.onCheck?.({
+        type: 'web-tour/check-step',
+        setId: 't1',
+        runId,
+        stepIndex: 0,
+        stepId: 's1',
+        result: 'found',
+      })
+    );
+    act(() =>
+      ext.onCheck?.({
+        type: 'web-tour/check-end',
+        setId: 't1',
+        runId,
+        stepIndex: 0,
+        done: true,
+      })
+    );
+    expect(
+      screen.getByText('All 1 step found. 1 fixed on the site.')
+    ).toBeInTheDocument();
+  });
+
+  it('says how many steps a finished check did not find', async () => {
+    ext.protocol = 6;
+    const set = tour('Biology 7');
+    set.steps.push({ ...set.steps[0], id: 's2', label: 'Second' });
+    renderEditor(set);
+    const button = screen.getByRole('button', { name: 'Check tour' });
+    await waitFor(() => expect(button).toBeEnabled());
+    fireEvent.click(button);
+    await waitFor(() => expect(ext.startWebTour).toHaveBeenCalled());
+    const runId = (ext.startWebTour.mock.calls[0] as unknown as string[])[3];
+    for (const [stepId, result] of [
+      ['s1', 'found'],
+      ['s2', 'none'],
+    ] as const)
+      act(() =>
+        ext.onCheck?.({
+          type: 'web-tour/check-step',
+          setId: 't1',
+          runId,
+          stepIndex: 0,
+          stepId,
+          result,
+        })
+      );
+    act(() =>
+      ext.onCheck?.({
+        type: 'web-tour/check-end',
+        setId: 't1',
+        runId,
+        stepIndex: 1,
+        done: true,
+      })
+    );
+    expect(screen.getByText('1 of 2 steps found.')).toBeInTheDocument();
+    // An older extension is never asked to hold the fix link open.
+    expect(rec.connect).not.toHaveBeenCalled();
+  });
+
+  const selectRow = (index: number) =>
+    fireEvent.click(
+      within(screen.getAllByTestId('tour-editor-step')[index]).getAllByRole(
+        'button'
+      )[0]
+    );
+  const twoSteps = () => {
+    const set = checked(tour('Biology 7'));
+    set.steps.push({ ...set.steps[0], id: 's2', label: 'Second' });
+    return set;
+  };
+  const sentTour = (call = 0) =>
+    (
+      ext.startWebTour.mock.calls[call] as unknown as [
+        { stopAt?: number; fastTo?: number; press?: unknown },
+      ]
+    )[0];
+
+  it('plays the tour up to a later step before fixing it, and only opens the page for the first step', async () => {
+    ext.protocol = 21;
+    renderEditor(twoSteps());
+    await waitFor(() => expect(main()).toBeEnabled());
+    selectRow(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Fix on site' }));
+    expect(rec.repick).toHaveBeenLastCalledWith('s2', {
+      url: 'https://orono.schoology.com/',
+      n: 2,
+      retake: false,
+      play: true,
+    });
+    await waitFor(() => expect(ext.startWebTour).toHaveBeenCalledTimes(1));
+    expect(sentTour()).toMatchObject({ stopAt: 1, press: { s1: '', s2: '' } });
+    expect(screen.getByTestId('web-tour-status')).toHaveTextContent(
+      'Playing the tour up to step 2 on the site.'
+    );
+    // Playing up to a step is not a check: no run is recorded.
+    expect(storage.setWebTourCheckRun).not.toHaveBeenCalled();
+
+    selectRow(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Fix on site' }));
+    expect(rec.repick).toHaveBeenLastCalledWith('s1', {
+      url: 'https://orono.schoology.com/',
+      n: 1,
+      retake: false,
+    });
+    expect(ext.startWebTour).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the step page after all when the tour cannot be played', async () => {
+    ext.protocol = 21;
+    ext.startWebTour.mockResolvedValueOnce({ ok: false, tabId: 0 });
+    renderEditor(twoSteps());
+    await waitFor(() => expect(main()).toBeEnabled());
+    selectRow(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Fix on site' }));
+    await waitFor(() =>
+      expect(rec.repick).toHaveBeenLastCalledWith('s2', {
+        url: 'https://orono.schoology.com/',
+        n: 2,
+        retake: false,
+      })
+    );
+  });
+
+  it('plays the tour to where a recording starts, to the end when it starts after the last step', async () => {
+    ext.protocol = 21;
+    rec.link = 'connected';
+    renderEditor(twoSteps());
+    await waitFor(() => expect(main()).toBeEnabled());
+    fireEvent.click(rowItem(1, 'Record from here'));
+    expect(rec.record).toHaveBeenLastCalledWith(
+      'https://orono.schoology.com/',
+      1,
+      'play'
+    );
+    await waitFor(() => expect(ext.startWebTour).toHaveBeenCalledTimes(1));
+    expect(sentTour().stopAt).toBe(1);
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Stop receiving steps' })
+    );
+    fireEvent.click(rowItem(2, 'Record from here'));
+    await waitFor(() => expect(ext.startWebTour).toHaveBeenCalledTimes(2));
+    expect(sentTour(1).stopAt).toBe(2);
+  });
+
+  const threeSteps = () => {
+    const set = twoSteps();
+    set.steps.push({ ...set.steps[0], id: 's3', label: 'Third' });
+    return set;
+  };
+  const sentIndex = (call: number) =>
+    (ext.startWebTour.mock.calls[call] as unknown as number[])[2];
+  const fixRow = (index: number) => {
+    selectRow(index);
+    fireEvent.click(screen.getByRole('button', { name: 'Fix on site' }));
+  };
+  const repicked = (id: string): RecordedWebStep => ({
+    id,
+    urlPattern: 'https://orono.schoology.com/home',
+    action: 'click',
+    locator: { role: 'button', name: id },
+  });
+
+  it('resumes from where the last fix left the site instead of playing from the start', async () => {
+    ext.protocol = 22;
+    renderEditor(threeSteps());
+    await waitFor(() => expect(main()).toBeEnabled());
+    fixRow(1);
+    await waitFor(() => expect(ext.startWebTour).toHaveBeenCalledTimes(1));
+    // Nothing is known about the site yet, so the first run starts at the start.
+    expect(sentTour(0)).toMatchObject({ stopAt: 1 });
+    expect(sentTour(0)).not.toHaveProperty('resume');
+    expect(sentIndex(0)).toBe(0);
+    // The pick was a real click on step 2, so the site is now ready for step 3.
+    await act(() => rec.onRepicked?.(repicked('s2')) ?? Promise.resolve());
+    fixRow(2);
+    // Step 3 is exactly where the site is: nothing is played, and the tab is used as it stands.
+    expect(rec.repick).toHaveBeenLastCalledWith('s3', {
+      url: 'https://orono.schoology.com/',
+      n: 3,
+      retake: false,
+      keep: true,
+    });
+    expect(ext.startWebTour).toHaveBeenCalledTimes(1);
+  });
+
+  it('resumes part-way when the step asked for is further on, and plays from the start after Start over', async () => {
+    ext.protocol = 22;
+    const set = threeSteps();
+    set.steps.push({ ...set.steps[0], id: 's4', label: 'Fourth' });
+    renderEditor(set);
+    await waitFor(() => expect(main()).toBeEnabled());
+    fixRow(1);
+    await waitFor(() => expect(ext.startWebTour).toHaveBeenCalledTimes(1));
+    // Cancelled on the bar: the site is still at step 2.
+    act(() => rec.onFixEnded?.('s2', 'cancelled'));
+    fixRow(3);
+    await waitFor(() => expect(ext.startWebTour).toHaveBeenCalledTimes(2));
+    expect(sentTour(1)).toMatchObject({ stopAt: 3, resume: true });
+    expect(sentIndex(1)).toBe(1);
+    // Start over on the bar asks for the same step again, from the start page.
+    act(() => rec.onRestart?.());
+    await waitFor(() => expect(ext.startWebTour).toHaveBeenCalledTimes(3));
+    expect(sentTour(2)).toMatchObject({ stopAt: 3 });
+    expect(sentTour(2)).not.toHaveProperty('resume');
+    expect(sentIndex(2)).toBe(0);
+  });
+
+  it('never resumes after a check, which leaves the site somewhere else', async () => {
+    ext.protocol = 22;
+    renderEditor(threeSteps());
+    await waitFor(() => expect(main()).toBeEnabled());
+    fixRow(1);
+    await waitFor(() => expect(ext.startWebTour).toHaveBeenCalledTimes(1));
+    act(() => rec.onFixEnded?.('s2', 'cancelled'));
+    fireEvent.click(main());
+    await waitFor(() => expect(ext.startWebTour).toHaveBeenCalledTimes(2));
+    fixRow(2);
+    await waitFor(() => expect(ext.startWebTour).toHaveBeenCalledTimes(3));
+    expect(sentTour(2)).not.toHaveProperty('resume');
+    expect(sentIndex(2)).toBe(0);
+  });
+
+  it('plays from the start on an extension that cannot resume', async () => {
+    ext.protocol = 21;
+    renderEditor(threeSteps());
+    await waitFor(() => expect(main()).toBeEnabled());
+    fixRow(1);
+    await waitFor(() => expect(ext.startWebTour).toHaveBeenCalledTimes(1));
+    act(() => rec.onFixEnded?.('s2', 'cancelled'));
+    fixRow(2);
+    await waitFor(() => expect(ext.startWebTour).toHaveBeenCalledTimes(2));
+    expect(sentTour(1)).not.toHaveProperty('resume');
+    expect(sentIndex(1)).toBe(0);
+  });
+
+  it('checks from a step by hurrying through the ones before it, as a full check', async () => {
+    ext.protocol = 21;
+    renderEditor(twoSteps());
+    await waitFor(() => expect(main()).toBeEnabled());
+    // The first step has nothing before it to hurry through.
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for step 1' }));
+    expect(
+      screen.queryByRole('menuitem', { name: 'Check from here' })
+    ).toBeNull();
+    fireEvent.keyDown(document.activeElement ?? document.body, {
+      key: 'Escape',
+    });
+    fireEvent.click(rowItem(2, 'Check from here'));
+    await waitFor(() => expect(ext.startWebTour).toHaveBeenCalledTimes(1));
+    expect(sentTour()).toMatchObject({ fastTo: 1 });
+    expect(sentTour().stopAt).toBeUndefined();
+    // It is a real check run with an id the editor watches.
+    expect((ext.startWebTour.mock.calls[0] as unknown as string[])[3]).toEqual(
+      expect.any(String)
+    );
+    expect(storage.setWebTourCheckRun).toHaveBeenCalled();
+  });
+
+  it('says in one sentence what to do next, from first words to Publish', async () => {
+    ext.protocol = 6;
+    const next = () => screen.queryByTestId('web-tour-next-step');
+    const unchecked = tour('Biology 7');
+    const view = renderEditor(unchecked);
+    await waitFor(() =>
+      expect(next()).toHaveTextContent(
+        'Press Check tour to try every step on the website.'
+      )
+    );
+    view.unmount();
+
+    const failed: GuidedLearningSet = {
+      ...unchecked,
+      webTourChecked: {
+        by: 'admin-1',
+        at: 1,
+        sig: targetsSignature(unchecked),
+        results: { s1: 'none' },
+      },
+    };
+    const second = renderEditor(failed);
+    expect(next()).toHaveTextContent(
+      'Step 1 needs fixing. Open it and press Fix on site.'
+    );
+    second.unmount();
+
+    const wordless = checked(tour('Biology 7'));
+    wordless.steps[0] = { ...wordless.steps[0], label: '', text: '' };
+    const third = renderEditor(wordless);
+    expect(next()).toHaveTextContent(
+      'Some steps have no words yet. Press Write text.'
+    );
+    third.unmount();
+
+    renderEditor(checked(tour('Biology 7')));
+    await waitFor(() =>
+      expect(next()).toHaveTextContent('Every step was found. Press Publish.')
+    );
+  });
+
+  it('says nothing next for an empty tour, where the stage already does', () => {
+    renderEditor({ ...tour('Biology 7'), steps: [] });
+    expect(screen.queryByTestId('web-tour-next-step')).toBeNull();
+  });
+
+  it('keeps a Check tour button once the tour has passed its check', async () => {
+    ext.protocol = 6;
+    renderEditor(checked(tour('Biology 7')));
+    expect(main()).toHaveAttribute('data-state', 'publish');
+    const again = screen.getByTestId('tour-shell-check');
+    await waitFor(() => expect(again).toBeEnabled());
+    fireEvent.click(again);
+    await waitFor(() => expect(ext.startWebTour).toHaveBeenCalledTimes(1));
+  });
+
+  it('starts the check by itself when the list asked for one', async () => {
+    ext.protocol = 6;
+    renderEditor(tour('Biology 7'), true);
+    await waitFor(() => expect(ext.startWebTour).toHaveBeenCalledTimes(1));
+    expect((ext.startWebTour.mock.calls[0] as unknown as string[])[1]).toBe(
+      'https://orono.schoology.com/'
+    );
+  });
+
+  it('starts no check by itself when opened to edit', async () => {
+    ext.protocol = 6;
+    renderEditor(tour('Biology 7'));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Check tour' })).toBeEnabled()
+    );
+    expect(ext.startWebTour).not.toHaveBeenCalled();
+  });
+
   it('moves the main button from Write text to Check tour', () => {
     const set = tour('Biology 7');
     set.steps[0] = { ...set.steps[0], label: '' };
@@ -1050,7 +1655,9 @@ describe('WebTourEditor', () => {
     };
     act(() => auth.onSaved?.(fromClaude));
     expect(
-      await screen.findByText('Loaded new changes to this tour.')
+      await screen.findByText(
+        'Loaded new changes to this tour. Undo brings back yours.'
+      )
     ).toBeInTheDocument();
     expect(screen.getByText('Open your course')).toBeInTheDocument();
     // Claude's save isn't written back, so it can't race Claude's next edit.
@@ -1060,6 +1667,42 @@ describe('WebTourEditor', () => {
     act(() => auth.onSaved?.(fromClaude));
     fireEvent.click(screen.getByRole('button', { name: /^undo$/i }));
     expect(await screen.findByText('Open the course')).toBeInTheDocument();
+  });
+
+  it("loads another author's save instead of overwriting it, and Undo brings back the edit", async () => {
+    const set = checked(tour('Biology 7'));
+    const theirs: GuidedLearningSet = {
+      ...set,
+      updatedAt: 9,
+      updatedByName: 'Sam Roe',
+      updatedByAt: 9,
+      steps: [{ ...set.steps[0], label: 'Open their course' }],
+    };
+    storage.saveWebTourDraft.mockRejectedValueOnce(
+      new storage.WebTourSaveConflict()
+    );
+    storage.loadWebTourDraft.mockResolvedValue(theirs);
+    renderEditor(set);
+    fireEvent.change(screen.getByDisplayValue('Open the course'), {
+      target: { value: 'Open your course' },
+    });
+    expect(
+      await screen.findByText(
+        "Loaded Sam Roe's changes to this tour. Undo brings back yours.",
+        undefined,
+        { timeout: 2000 }
+      )
+    ).toBeInTheDocument();
+    expect(storage.saveWebTourDraft).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 't1' }),
+      { base: set.updatedAt }
+    );
+    expect(screen.getByDisplayValue('Open their course')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^undo$/i }));
+    expect(
+      await screen.findByDisplayValue('Open your course')
+    ).toBeInTheDocument();
+    storage.loadWebTourDraft.mockReset();
   });
 });
 

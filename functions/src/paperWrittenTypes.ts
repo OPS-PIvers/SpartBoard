@@ -48,7 +48,42 @@ export type PaperPageItem =
       /** A later page of a multi-page answer; mirrors root `types.ts`. */
       continued?: true;
       sectionTopMm?: number;
+      /** Mirrors root `types.ts`. */
+      score?: PaperScoreRow;
+    }
+  | {
+      /** Mirrors root `types.ts`. */
+      kind: 'rubric';
+      questionId: string;
+      label: string;
+      tableMm: PaperRectMm;
+      headerMm: number;
+      criteriaColMm: number;
+      textPt: number;
+      criteria: PaperRubricCriterionItem[];
+      continued?: true;
     };
+
+/** Mirrors `PaperRubricCriterionItem` in `types.ts`. */
+export interface PaperRubricCriterionItem {
+  criterionId: string;
+  rowMm: PaperRectMm;
+  levels: {
+    levelId: string;
+    points: number;
+    cellMm?: PaperRectMm;
+    centerMm: PaperPointMm;
+  }[];
+}
+
+/** Mirrors `PaperScoreRow` in `types.ts`. */
+export interface PaperScoreRow {
+  originMm: PaperPointMm;
+  tens: number;
+  ones: number;
+  wrap?: number;
+  points?: number;
+}
 
 export interface PaperPageMap {
   page: number;
@@ -56,6 +91,8 @@ export interface PaperPageMap {
   items: PaperPageItem[];
   /** Item-free page printing a question's prompt; mirrors root `types.ts`. */
   prompt?: string;
+  /** Mirrors root `types.ts`. */
+  orientation?: 'landscape';
 }
 
 export type PaperBoxSize = 'S' | 'M' | 'L' | 'full' | PaperBoxPages | number;
@@ -118,11 +155,27 @@ export interface PaperWrittenPayloadBox {
   page: number;
   state: 'ink' | 'blank';
   storagePath: string;
+  /** Bubbled teacher score; absent when nothing was marked or a doubt was left unresolved. */
+  score?: number;
+}
+
+/** One scanned rubric page (`paper-rubric-pages`); categories left blank are absent. */
+export interface PaperRubricPayload {
+  questionId: string;
+  /** Printed sheet page; the batch map must print this rubric there. */
+  page: number;
+  levels: { criterionId: string; levelId: string }[];
 }
 
 /** Result fields `importPaperResponsesV1` adds for v2 imports. */
 export interface PaperWrittenImportResult {
   keptWritten: { seat: number; questionId: string }[];
+  /** Bubbled scores that differ from a teacher's override; the override was kept and the paper score saved beside it. */
+  keptScores?: { seat: number; questionId: string; score: number }[];
+  /** Bubbled rubrics that differ from a teacher's override; the override was kept and the paper rubric saved beside it. */
+  keptRubrics?: { seat: number; questionId: string }[];
+  /** Bubbled categories the student's own rubric lacks (D9); they were skipped. */
+  skippedRubrics?: { seat: number; questionId: string; criterionId: string }[];
   jobsCreated: number;
   pagesQueued: number;
   pagesOverQuota: number;
@@ -165,6 +218,8 @@ export type GetPaperPageResponse =
 
 export const PAPER_HANDWRITTEN_FEATURE = 'paper-handwritten-responses';
 export const PAPER_KEPT_PAGES_FEATURE = 'paper-kept-pages';
+export const PAPER_SCORE_BUBBLES_FEATURE = 'paper-score-bubbles';
+export const PAPER_RUBRIC_PAGES_FEATURE = 'paper-rubric-pages';
 /** Students see their own kept pages with their results (K1 lifted behind this flag). */
 export const PAPER_PAGES_STUDENT_VIEW_FEATURE = 'paper-pages-student-view';
 export const PAPER_IMAGE_MARKUP_FEATURE = 'paper-image-markup';

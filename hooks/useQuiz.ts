@@ -11,6 +11,8 @@ import {
   doc,
   onSnapshot,
   setDoc,
+  updateDoc,
+  deleteField,
   deleteDoc,
   getDoc,
   addDoc,
@@ -102,8 +104,11 @@ export interface UseQuizResult {
   ) => Promise<QuizMetadata>;
   /** Load full quiz data from Drive by its driveFileId */
   loadQuizData: (driveFileId: string) => Promise<QuizData>;
-  /** Drive-only copy of a resolved assignment (no Firestore metadata); returns the file id. */
-  saveDriveSnapshot: (quiz: QuizData) => Promise<string>;
+  /** Drive-only copy of a resolved assignment (no Firestore metadata); returns the file id. Given a file id, only patches that copy and throws on failure. */
+  saveDriveSnapshot: (
+    quiz: QuizData,
+    existingDriveFileId?: string
+  ) => Promise<string>;
   /** Delete a quiz from Drive and Firestore */
   deleteQuiz: (quizId: string, driveFileId: string) => Promise<void>;
   /**
@@ -192,6 +197,8 @@ export interface UseQuizResult {
     quizId: string,
     linkage: QuizMetadataSyncLinkage
   ) => Promise<void>;
+  /** Clear a quiz's local sync linkage (only if it still points at `groupId`); leaves the group untouched. */
+  detachSyncLinkage: (quizId: string, groupId: string) => Promise<void>;
   /**
    * Load the owner's translation sidecars so a share site can seed the group
    * doc with them (peers cannot read `drive.file`-scoped sidecars).
@@ -556,6 +563,22 @@ export const useQuiz = (userId: string | undefined): UseQuizResult => {
     [userId]
   );
 
+  const detachSyncLinkage = useCallback(
+    async (quizId: string, groupId: string): Promise<void> => {
+      if (!userId) throw new Error('Not authenticated');
+      const metaRef = doc(db, 'users', userId, QUIZZES_COLLECTION, quizId);
+      const snap = await getDoc(metaRef);
+      if (!snap.exists()) return;
+      if (migrateQuizMetadataShape(snap.data()).sync?.groupId !== groupId) {
+        return;
+      }
+      await viewAsDirectSave(metaRef, ['sync'], () =>
+        updateDoc(metaRef, { sync: deleteField() })
+      );
+    },
+    [userId]
+  );
+
   const detachSyncedQuiz = useCallback(
     async (quizMeta: QuizMetadata): Promise<QuizMetadata> => {
       if (!userId) throw new Error('Not authenticated');
@@ -620,10 +643,14 @@ export const useQuiz = (userId: string | undefined): UseQuizResult => {
   );
 
   const saveDriveSnapshot = useCallback(
-    async (quiz: QuizData): Promise<string> => {
+    async (quiz: QuizData, existingDriveFileId?: string): Promise<string> => {
       if (!userId) throw new Error('Not authenticated');
       const drive = getDriveService();
       const now = Date.now();
+      if (existingDriveFileId) {
+        await drive.patchQuiz({ ...quiz, updatedAt: now }, existingDriveFileId);
+        return existingDriveFileId;
+      }
       const snapshot: QuizData = {
         ...quiz,
         id: crypto.randomUUID(),
@@ -1027,6 +1054,7 @@ export const useQuiz = (userId: string | undefined): UseQuizResult => {
     pullSyncedQuiz,
     detachSyncedQuiz,
     attachSyncLinkage,
+    detachSyncLinkage,
     loadSyncedTranslations,
     isDriveConnected: isAuthBypass || isConnected,
   });

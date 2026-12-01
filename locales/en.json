@@ -98,6 +98,7 @@
       "backgrounds": "Backgrounds",
       "assignments": "Assignments",
       "gradebook": "Gradebook",
+      "caseload": "Caseload",
       "classes": "My Classes",
       "plcs": "My Teams",
       "widgets": "Widgets",
@@ -119,9 +120,7 @@
       "create": "Create",
       "enterBoardData": "Paste your board data here:",
       "imported": "Imported",
-      "activeCollection": "Active Folder",
-      "rootBoards": "Boards",
-      "manageAll": "Manage all boards"
+      "rootBoards": "Boards"
     },
     "classes": {
       "title": "My Classes",
@@ -1245,6 +1244,10 @@
   },
   "widgetSettings": {
     "agenda": {},
+    "ai-responsible-use": {
+      "activityLabel": "Activity",
+      "activityPlaceholder": "Persuasive essay draft"
+    },
     "qr": {
       "destinationUrl": "Destination URL",
       "linkRepeater": "Link repeater",
@@ -1925,7 +1928,6 @@
     "projects": {
       "library": "Project library",
       "goToLibrary": "Go to library",
-      "rolloutOff": "Projects is off for your district.",
       "groupRows": "Group rows"
     },
     "activity-wall": {
@@ -2610,7 +2612,18 @@
       "left": "{{count}} left",
       "refreshMenu": "Refresh menu",
       "clearAll": "Clear all assignments",
-      "assignMoreOutsideGroup": "Assign {{count}} more, {{hidden}} outside this group"
+      "assignMoreOutsideGroup": "Assign {{count}} more, {{hidden}} outside this group",
+      "dailyLunchCount": "Daily Lunch Count",
+      "submitReport": "Submit Report",
+      "assignMore": "Assign {{count}} More Students",
+      "bentoBox": "Bento Box",
+      "homeOther": "Home / Other",
+      "fieldTripsAbsent": "Field Trips / Absent",
+      "unassigned": "Unassigned",
+      "unassignedCount": "Unassigned ({{count}})",
+      "outsideGroup": "{{hidden}} outside this group",
+      "showPhotoOf": "Show photo of {{name}}",
+      "closePhoto": "Close photo"
     },
     "quiz": {
       "leaderboard": {
@@ -3174,7 +3187,8 @@
         "lost": "Recording lost",
         "deleting": "Delete pending",
         "deleted": "Deleted",
-        "delete-failed": "Delete failed"
+        "delete-failed": "Delete failed",
+        "unmatched": "Not matched"
       }
     }
   },
@@ -3513,7 +3527,12 @@
     "target": "Target",
     "dok": "DOK"
   },
+  "quizRightWrongOnSubmit": {
+    "label": "Show per-question result on submit",
+    "hint": "Students see their answers marked correct or incorrect after submitting their quiz attempt. Applies after each allowed attempt."
+  },
   "quizScoreOnSubmit": {
+    "hint": "Students see their earned score (Score / Total) after submitting their quiz.",
     "label": "Show score on submit",
     "on": "Students see their score as soon as they submit.",
     "off": "Students see their score when you publish results.",
@@ -4068,7 +4087,9 @@
         "paper-over-quota": "Daily limit",
         "paper-blank": "Blank",
         "paper-image": "Not transcribed",
-        "not-counted": "Extra, not scored"
+        "not-counted": "Extra, not scored",
+        "auto-scored": "Auto-scored",
+        "overridden": "Overridden"
       },
       "points": "Score",
       "resizeList": "Resize student list",
@@ -4173,6 +4194,10 @@
         "emptyAnnotations": "Can't save annotations: the student didn't answer this question."
       },
       "undoExcuse": "Undo excuse",
+      "autoScore": "Auto score: {{points}} / {{max}}",
+      "resetToAuto": "Reset to auto",
+      "fullCredit": "Full credit",
+      "noCredit": "No credit",
       "emptyQuestions": {
         "title": "No Free Response questions in this quiz",
         "body": "Manual grading is only available for Free Response questions."
@@ -4231,6 +4256,7 @@
         "retry": "Retry",
         "transcribeBlank": "Not blank? Transcribe",
         "useNewScan": "Use new scan",
+        "clearOverride": "Clear override",
         "awaitingDrive": "Not in Drive yet",
         "connectDrive": "Connect Drive",
         "edit": "Edit transcript",
@@ -4862,6 +4888,7 @@
     "widgetHelp": "Guides for this widget",
     "search": "Search help",
     "close": "Close help",
+    "webTours": "Web tours",
     "noResults": "No matches for your search",
     "onboardingTask": "Open the Help center",
     "footer": "Press <kbd>Ctrl/⌘</kbd> + <kbd>/</kbd> anytime to open Help",
@@ -5719,6 +5746,11 @@
       "unbound": "No control picked",
       "wholeBoard": "Whole board",
       "reorder": "Move step {{n}}",
+      "stepMenu": "Actions for step {{n}}",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "addAfter": "Add step after",
+      "stepDeleted": "Step {{n}} deleted.",
       "startOptions": "How the tour starts",
       "startAutopilot": "Start with Autopilot on",
       "open": "Edit tour",
@@ -5791,6 +5823,9 @@
     "webCheckWeak": "Weak match",
     "webCheckAmbiguous": "Matches more than one",
     "webCheckNone": "Not found",
+    "webCheckLeft": "The check stops here. Press it yourself, or press Next to skip it.",
+    "webCheckValue": "The check stops here. Type or choose it yourself, or press Next to skip it.",
+    "webCheckPick": "Pick the right control",
     "shell": {
       "menu": "More actions",
       "play": "Play",
@@ -6402,6 +6437,9 @@
     "pageEyebrow": "SpartBoard tour",
     "notFoundTitle": "This tour isn't available",
     "notFoundBody": "The link may have been turned off, or it may be mistyped.",
+    "retryTitle": "This tour couldn't load",
+    "retryBody": "The page is busy or the connection dropped. Try again in a minute.",
+    "tryAgain": "Try again",
     "confirmPictureFailed": "A picture couldn't load, so the tour can't be made public yet.",
     "pausedConfirmer": "The admin who made this public is no longer an admin. Review and turn it on again.",
     "reviewProgress": "Scroll to review all {{count}} steps ({{seen}} of {{count}} seen).",

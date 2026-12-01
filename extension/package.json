@@ -2,7 +2,7 @@
   "name": "spartboard-extension",
   "description": "SpartBoard Chrome extension (docs/plans/CHROME_EXTENSION.md)",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.1.64",
   "type": "module",
   "packageManager": "pnpm@10.30.2",
   "engines": {
@@ -12,11 +12,11 @@
     "build": "node scripts/build.ts",
     "package": "node scripts/build.ts --zip",
     "bench": "node scripts/build.ts --bench && node scripts/bench/run.ts",
-    "type-check": "node ../node_modules/typescript/bin/tsc --noEmit -p tsconfig.json",
+    "type-check": "node ../node_modules/typescript-7/bin/tsc --noEmit -p tsconfig.json",
     "lint": "node ../node_modules/eslint/bin/eslint.js . --max-warnings 0",
     "lint:fix": "node ../node_modules/eslint/bin/eslint.js . --fix"
   },
   "devDependencies": {
-    "@types/chrome": "0.3.8"
+    "@types/chrome": "0.3.9"
   }
 }

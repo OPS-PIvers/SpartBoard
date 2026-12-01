@@ -841,6 +841,27 @@ describe('QuizAssignmentSettingsModal — on the assign stepper', () => {
     expect(screen.getByLabelText('Closes')).toBeInTheDocument();
   });
 
+  it('keeps the date editor for a legacy assessment whose close equals its due', () => {
+    render(
+      <QuizAssignmentSettingsModal
+        assignment={saved({
+          openAt: undefined,
+          closeAt: closes,
+          dueAt: closes,
+          accessMode: 'assessment',
+          periodAccess: {
+            c1: { state: 'closed' },
+          } as unknown as QuizAssignment['periodAccess'],
+        })}
+        rosters={rosters}
+        onSave={vi.fn()}
+        onClose={vi.fn()}
+      />
+    );
+    openWhen();
+    expect(screen.getByLabelText('Closes')).toBeInTheDocument();
+  });
+
   it('shows the Manual state for a Manual due date (dueLocks)', () => {
     render(
       <QuizAssignmentSettingsModal

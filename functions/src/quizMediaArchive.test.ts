@@ -757,6 +757,7 @@ describe('archiveQuizArtifactCore', () => {
     expect(failed).toMatchObject({
       archiveStatus: 'failed',
       driveFileId: 'drive-1',
+      sourcePath: expect.stringMatching(/\S/) as unknown,
       lastAttemptAt: 1_700_000_000_000,
     });
 
@@ -1845,6 +1846,76 @@ describe('handwriting crops', () => {
     await expect(archiveAs(deps, null)).rejects.toMatchObject({
       code: 'permission-denied',
     });
+    expect(deps.deleteObject).not.toHaveBeenCalled();
+  });
+
+  it('settles a refused entry that already has a Drive copy, without deleting Storage or mailing a loss', async () => {
+    const seed = cropSeed({ storagePath: VICTIM_PATH });
+    seed.response!.artifactArchive = {
+      [ARTIFACT_ID]: {
+        archiveStatus: 'failed',
+        driveFileId: 'drive-1',
+        attemptCount: 2,
+      },
+    };
+    const { db, response } = makeStubDb(seed);
+    const deps = cropDeps(db);
+    const refusal: unknown = await archiveAs(deps, null).catch(
+      (e: unknown) => e
+    );
+    expect(refusal).toMatchObject({ code: 'permission-denied' });
+    expect(isLostArchiveError(refusal)).toBe(false);
+    expect(deps.deleteObject).not.toHaveBeenCalled();
+    const entry = (response!.artifactArchive as Bag)[ARTIFACT_ID] as Bag;
+    expect(entry.archiveStatus).toBe('archived');
+    expect(entry.driveFileId).toBe('drive-1');
+    expect(response!.hasStuckArchive).toBe(false);
+    await expect(archiveAs(deps, null)).rejects.toMatchObject({
+      code: 'permission-denied',
+    });
+    expect(deps.deleteObject).not.toHaveBeenCalled();
+  });
+
+  it('settling a refused entry deletes only the transit object recorded at upload', async () => {
+    const seed = cropSeed({ storagePath: VICTIM_PATH });
+    seed.response!.artifactArchive = {
+      [ARTIFACT_ID]: {
+        archiveStatus: 'failed',
+        driveFileId: 'drive-1',
+        sourcePath: CROP_PATH,
+      },
+    };
+    const { db, response } = makeStubDb(seed);
+    const deps = cropDeps(db);
+    await expect(archiveAs(deps, null)).rejects.toMatchObject({
+      code: 'permission-denied',
+    });
+    expect(deps.deleteObject).toHaveBeenCalledTimes(1);
+    expect(deps.deleteObject).toHaveBeenCalledWith(CROP_PATH);
+    const entry = (response!.artifactArchive as Bag)[ARTIFACT_ID] as Bag;
+    expect(entry.archiveStatus).toBe('archived');
+    expect(entry.sourcePath).toBe(CROP_PATH);
+  });
+
+  it.each([
+    'pronunciation-models/model.onnx',
+    `paper_written_crops/other-teacher/${SCAN_ID}/3/${QUESTION_ID}.webp`,
+    `quiz_response_media/other-session/${RESPONSE_KEY}/take.webm`,
+  ])('never deletes a forged sourcePath %s when settling', async (forged) => {
+    const seed = cropSeed({ storagePath: VICTIM_PATH });
+    seed.response!.artifactArchive = {
+      [ARTIFACT_ID]: {
+        archiveStatus: 'failed',
+        driveFileId: 'drive-1',
+        sourcePath: forged,
+      },
+    };
+    const { db } = makeStubDb(seed);
+    const deps = cropDeps(db);
+    await expect(archiveAs(deps, TEACHER_UID)).rejects.toMatchObject({
+      code: 'permission-denied',
+    });
+    expect(deps.statObject).not.toHaveBeenCalledWith(forged);
     expect(deps.deleteObject).not.toHaveBeenCalled();
   });
 

@@ -67,6 +67,14 @@ describe('Schoology worker', () => {
     expect(student.deps.inject).not.toHaveBeenCalled();
   });
 
+  it('injects again when Materials moves into a subfolder', async () => {
+    const { deps, worker } = setup();
+    const root = 'https://orono.schoology.com/course/7595131723/materials';
+    await worker.navigated(1, 0, root);
+    await worker.navigated(1, 0, `${root}?f=998122482`);
+    expect(deps.inject).toHaveBeenCalledTimes(2);
+  });
+
   it('refuses readers on pages the Send block list covers', async () => {
     const { deps, worker } = setup({
       blocked: (url) => Promise.resolve(url.includes('/assignment/5')),
@@ -113,7 +121,7 @@ describe('Schoology worker', () => {
     expect(deps.openTab).not.toHaveBeenCalled();
   });
 
-  it('loads the review URL in a board that is discarded, loading or not listening', async () => {
+  it('loads the review URL in a board that is discarded or loading, and opens a new tab for one not listening', async () => {
     const asleep = {
       id: 7,
       windowId: 2,
@@ -134,8 +142,8 @@ describe('Schoology worker', () => {
       askForReview: vi.fn(() => Promise.resolve(false)),
     });
     await second.worker.openReview();
-    expect(second.deps.navigate).toHaveBeenCalledWith(
-      7,
+    expect(second.deps.navigate).not.toHaveBeenCalled();
+    expect(second.deps.openTab).toHaveBeenCalledWith(
       'http://localhost:3000/?schoologyImport=1'
     );
 
@@ -144,7 +152,26 @@ describe('Schoology worker', () => {
       askForReview: vi.fn(() => Promise.reject(new Error('no tab'))),
     });
     await failing.worker.openReview();
-    expect(failing.deps.navigate).toHaveBeenCalledOnce();
+    expect(failing.deps.navigate).not.toHaveBeenCalled();
+    expect(failing.deps.openTab).toHaveBeenCalledOnce();
+  });
+
+  it('focuses a tab already showing the review instead of opening another', async () => {
+    const shown = {
+      id: 7,
+      windowId: 2,
+      origin: 'http://localhost:3000',
+      ready: true,
+      reviewing: true,
+    };
+    const { deps, worker } = setup({
+      boardTabs: () => Promise.resolve([shown]),
+      askForReview: vi.fn(() => Promise.resolve(false)),
+    });
+    await worker.openReview();
+    expect(deps.focus).toHaveBeenCalledWith(shown);
+    expect(deps.openTab).not.toHaveBeenCalled();
+    expect(deps.navigate).not.toHaveBeenCalled();
   });
 
   it('opens a new tab on the review when no board is open', async () => {

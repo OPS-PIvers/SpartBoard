@@ -74,3 +74,23 @@ describe('NumberLineConfigurationPanel', () => {
     expect(updated.buildingDefaults?.['schumann-elementary']).toBeUndefined();
   });
 });
+
+describe('NumberLineConfigurationPanel new marker value', () => {
+  it('keeps a typed leading minus so a negative marker can be added', async () => {
+    const { default: userEvent } = await import('@testing-library/user-event');
+    mockUseAdminBuildings.mockReturnValue([]);
+    const onChange = vi.fn();
+    render(
+      <NumberLineConfigurationPanel
+        config={{ buildingDefaults: {} }}
+        onChange={onChange}
+      />
+    );
+    const input = screen.getAllByRole('spinbutton')[3];
+    await userEvent.clear(input);
+    await userEvent.type(input, '-5');
+    expect(input).toHaveValue(-5);
+    fireEvent.click(screen.getByRole('button', { name: 'Add default marker' }));
+    expect(onChange).toHaveBeenCalled();
+  });
+});

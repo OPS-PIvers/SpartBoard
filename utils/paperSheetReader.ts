@@ -7,7 +7,12 @@
  * fed upside down are all corrected rather than trusted.
  */
 
-import type { PaperPageItem, PaperPageMap } from '@/types';
+import type {
+  PaperPageItem,
+  PaperPageMap,
+  PaperRubricCriterionItem,
+  PaperScoreRow,
+} from '@/types';
 import {
   itemBubbleRectMm,
   itemChoiceCount,
@@ -38,6 +43,20 @@ import {
   type PaperMarkerPayload,
 } from './paperSheetMarker';
 import { PAPER_KEPT_PAGE_DPI } from './paperWritten';
+import {
+  LANDSCAPE_HEIGHT_MM,
+  LANDSCAPE_WIDTH_MM,
+  landscapeMarkerCellRectMm,
+  readRubricCriterion,
+  rubricBubbleRectMm,
+  rubricItemsOf,
+} from './paperRubricPage';
+import {
+  SCORE_BUBBLE_MM,
+  readScoreRow,
+  scoreBubbles,
+  type ScoreDoubt,
+} from './paperScoreRow';
 
 /** RGBA pixels, the shape of a canvas `ImageData`. */
 export interface RasterPage {
@@ -483,16 +502,55 @@ export interface WrittenBoxRead {
   inkMm2: number;
   /** Axis-aligned bounds on the source page, for a quick thumbnail; the upload uses `cropWrittenBox`. */
   crop: RectPx;
+  /** Teacher score bubbles under the box; present when the map printed a row (QUIZ_PAPER_SCORE_BUBBLES.md D4, D5). */
+  score?: ScoreRead;
+}
+
+/** A score row as read, before the question's points are known; over-max is judged at assembly. */
+export interface ScoreRead {
+  /** Bubbled score, or null when nothing was marked or the row is in doubt. */
+  value: number | null;
+  doubt?: ScoreDoubt;
+  /** Fill ratio per bubble, in `scoreBubbles` order. */
+  fills: number[];
+  /** Where the row sits on the source page, for the review crop. */
+  crop: RectPx;
+}
+
+/** One rubric category as read from a rubric page (QUIZ_PAPER_RUBRIC_PAGES.md D5). */
+export interface RubricCriterionRead {
+  criterionId: string;
+  /** Bubbled level; null when the row is blank or in doubt. */
+  levelId: string | null;
+  doubt?: RowDoubt;
+  /** Fill ratio per printed bubble, left to right. */
+  fills: number[];
+  /** The category's row, in the page's (landscape) millimetres, for an upright review crop. */
+  rowMm: RectMm;
+}
+
+/** One rubric item on a map-read rubric page. */
+export interface RubricPageRead {
+  /** The page map's question id (version 0's). */
+  questionId: string;
+  label: string;
+  /** 1-based page of the student's sheet. */
+  page: number;
+  criteria: RubricCriterionRead[];
 }
 
 export interface PageRead {
   status: 'ok';
+  /** Printed landscape: `mmToPx` takes landscape millimetres (D2). */
+  orientation?: 'landscape';
   marker: PaperMarkerPayload;
   /** The page was scanned upside down; everything above already accounts for it. */
   rotated: boolean;
   rows: RowRead[];
   /** Handwritten boxes; empty on arithmetic pages and on the key sheet (D16). */
   written: WrittenBoxRead[];
+  /** Rubric pages' categories; absent when the page printed none, and never read on the key sheet. */
+  rubrics?: RubricPageRead[];
   /** Page millimetres to source pixels, rotation included; `cropWrittenBox` takes it. */
   mmToPx: AffineMmToPx;
   registrationResidualMm: number;
@@ -579,6 +637,66 @@ function turnedAffine(t: AffineMmToPx): AffineMmToPx {
     d: -t.d,
     e: -t.e,
     f: t.d * PAGE_WIDTH_MM + t.e * PAGE_HEIGHT_MM + t.f,
+  };
+}
+
+/** A landscape page lying on the portrait scan: `t` applied to its point turned into portrait millimetres (`landscapeToPortraitMm`). */
+function landscapeAffine(t: AffineMmToPx, turn: 'cw' | 'ccw'): AffineMmToPx {
+  return turn === 'cw'
+    ? {
+        a: t.b,
+        b: -t.a,
+        c: t.a * PAGE_WIDTH_MM + t.c,
+        d: t.e,
+        e: -t.d,
+        f: t.d * PAGE_WIDTH_MM + t.f,
+      }
+    : {
+        a: -t.b,
+        b: t.a,
+        c: t.b * PAGE_HEIGHT_MM + t.c,
+        d: -t.e,
+        e: t.d,
+        f: t.e * PAGE_HEIGHT_MM + t.f,
+      };
+}
+
+/** The raster turned 90° clockwise, so a page delivered wider than tall reads like a portrait scan (D2). */
+export function turnRasterClockwise(page: RasterPage): RasterPage {
+  const { width: w, height: h, data } = page;
+  const out = new Uint8ClampedArray(data.length);
+  for (let y = 0; y < h; y += 1) {
+    for (let x = 0; x < w; x += 1) {
+      // Source (x, y) lands at (h - 1 - y, x) in a raster h wide.
+      const o = (y * w + x) * 4;
+      const t = (x * h + (h - 1 - y)) * 4;
+      out[t] = data[o];
+      out[t + 1] = data[o + 1];
+      out[t + 2] = data[o + 2];
+      out[t + 3] = data[o + 3];
+    }
+  }
+  return { width: h, height: w, data: out };
+}
+
+/** A read of the turned raster, with its pixel positions put back on the raster as delivered (`h` = its height). */
+function unturnRead(read: PageRead, h: number): PageRead {
+  const t = read.mmToPx;
+  const back = (r: RectPx): RectPx => ({
+    x: r.y,
+    y: h - r.x - r.w,
+    w: r.h,
+    h: r.w,
+  });
+  return {
+    ...read,
+    mmToPx: { a: t.d, b: t.e, c: t.f, d: -t.a, e: -t.b, f: h - t.c },
+    rows: read.rows.map((r) => ({ ...r, crop: back(r.crop) })),
+    written: read.written.map((w) => ({
+      ...w,
+      crop: back(w.crop),
+      ...(w.score ? { score: { ...w.score, crop: back(w.score.crop) } } : {}),
+    })),
   };
 }
 
@@ -736,17 +854,37 @@ export function blankWrittenCrop(boxMm: RectMm): GrayCrop {
 /** The whole sheet page, deskewed and upright, at `PAPER_KEPT_PAGE_DPI`: pixel = mm × 150 / 25.4 (K5, K16). */
 export function straightenPage(
   page: RasterPage,
-  mmToPx: AffineMmToPx
+  mmToPx: AffineMmToPx,
+  orientation?: 'landscape'
 ): GrayCrop {
+  const landscape = orientation === 'landscape';
   return warpToGray(
     page,
     mmToPx,
-    { x: 0, y: 0, w: PAGE_WIDTH_MM, h: PAGE_HEIGHT_MM },
+    {
+      x: 0,
+      y: 0,
+      w: landscape ? LANDSCAPE_WIDTH_MM : PAGE_WIDTH_MM,
+      h: landscape ? LANDSCAPE_HEIGHT_MM : PAGE_HEIGHT_MM,
+    },
     PAPER_KEPT_PAGE_DPI
   );
 }
 
 export function readPaperPage(
+  page: RasterPage,
+  options: ReadPageOptions
+): PageReadResult {
+  // D2: a copier that turns a landscape page upright delivers it wider than tall.
+  // A Letter page lying either way is 1.29 times as long one way; near-square rasters stay as given.
+  if (page.width > page.height * 1.1) {
+    const read = readUprightPage(turnRasterClockwise(page), options);
+    return read.status === 'ok' ? unturnRead(read, page.height) : read;
+  }
+  return readUprightPage(page, options);
+}
+
+function readUprightPage(
   page: RasterPage,
   options: ReadPageOptions
 ): PageReadResult {
@@ -767,32 +905,74 @@ export function readPaperPage(
     return { status: 'no-registration' };
   }
 
-  const upright: MapMm = (p) => applyAffine(fit.transform, p);
-  const cellsUnder = (map: MapMm): boolean[] =>
+  const cellsUnder = (
+    t: AffineMmToPx,
+    cellRect: (i: number) => RectMm
+  ): boolean[] =>
     Array.from({ length: MARKER_CELL_COUNT }, (_, i) => {
-      const cell = shrink(
-        markerCellRectMm(i),
-        1 - READER_THRESHOLDS.markerSampleInset
-      );
+      const cell = shrink(cellRect(i), 1 - READER_THRESHOLDS.markerSampleInset);
       return (
-        fillRatio(dark, width, height, map, cell, false) >=
+        fillRatio(dark, width, height, (p) => applyAffine(t, p), cell, false) >=
         READER_THRESHOLDS.markerInked
       );
     });
   // Corner marks are symmetric, so an upside-down page fits the same transform
   // and only the marker can say so: look for it where a 180° turn would put it.
-  const turned: MapMm = (p) =>
-    upright({ x: PAGE_WIDTH_MM - p.x, y: PAGE_HEIGHT_MM - p.y });
-  let rotated = false;
-  let marker = decodePaperMarker(cellsUnder(upright));
-  if (!marker) {
-    marker = decodePaperMarker(cellsUnder(turned));
-    rotated = true;
+  // A landscape rubric page shares the corner marks; its marker sits top-right in landscape terms (D2).
+  const hasLandscape = !!options.pageMaps?.some(
+    (m) => m.orientation === 'landscape'
+  );
+  const candidates: {
+    mmToPx: AffineMmToPx;
+    rotated: boolean;
+    landscape: boolean;
+  }[] = [
+    { mmToPx: fit.transform, rotated: false, landscape: false },
+    { mmToPx: turnedAffine(fit.transform), rotated: true, landscape: false },
+    ...(hasLandscape
+      ? [
+          {
+            mmToPx: landscapeAffine(fit.transform, 'cw'),
+            rotated: false,
+            landscape: true,
+          },
+          {
+            mmToPx: landscapeAffine(fit.transform, 'ccw'),
+            rotated: true,
+            landscape: true,
+          },
+        ]
+      : []),
+  ];
+  let found: (typeof candidates)[number] | null = null;
+  let marker: PaperMarkerPayload | null = null;
+  for (const candidate of candidates) {
+    const decoded = decodePaperMarker(
+      cellsUnder(
+        candidate.mmToPx,
+        candidate.landscape ? landscapeMarkerCellRectMm : markerCellRectMm
+      )
+    );
+    if (!decoded) continue;
+    // The map says how the page printed; a marker found the other way is a misread.
+    const printed = options.pageMaps?.find((m) => m.page === decoded.page);
+    if (
+      decoded.page !== RESOURCE_PAGE &&
+      printed &&
+      decoded.readByMap &&
+      (printed.orientation === 'landscape') !== candidate.landscape
+    ) {
+      continue;
+    }
+    found = candidate;
+    marker = decoded;
+    break;
   }
-  if (!marker) return { status: 'no-marker' };
+  if (!marker || !found) return { status: 'no-marker' };
   if (marker.page === RESOURCE_PAGE) return { status: 'resource-page' };
-  const map = rotated ? turned : upright;
-  const mmToPx = rotated ? turnedAffine(fit.transform) : fit.transform;
+  const rotated = found.rotated;
+  const mmToPx = found.mmToPx;
+  const map: MapMm = (p) => applyAffine(mmToPx, p);
 
   // D14, D15: a map-printed page is read from its map; arithmetic would misread a flagged one.
   const pageMap = options.pageMaps?.find((m) => m.page === marker.page);
@@ -803,7 +983,7 @@ export function readPaperPage(
   // would drag the page-wide Otsu cut until grey choice letters read as marks;
   // re-cut without them.
   const ignoreMm: RectMm[] = [];
-  if (grid === 1) ignoreMm.push(stimulusOtsuBand());
+  if (grid === 1 && !found.landscape) ignoreMm.push(stimulusOtsuBand());
   if (pageMap) {
     for (const w of writtenItemsOf(pageMap)) ignoreMm.push(w.headerMm, w.boxMm);
   }
@@ -853,8 +1033,71 @@ export function readPaperPage(
     };
   };
 
+  // Points are not known here, so over-max waits for assembly.
+  const readScore = (row: PaperScoreRow): ScoreRead => {
+    const bubbles = scoreBubbles(row);
+    const r = SCORE_BUBBLE_MM / 2;
+    const fills = bubbles.map((b) =>
+      fillRatio(
+        bubbleDark,
+        width,
+        height,
+        map,
+        shrink(
+          { x: b.centerMm.x - r, y: b.centerMm.y - r, w: r * 2, h: r * 2 },
+          READER_THRESHOLDS.bubbleSampleRadius
+        ),
+        true
+      )
+    );
+    const xs = bubbles.map((b) => b.centerMm.x);
+    const ys = bubbles.map((b) => b.centerMm.y);
+    const read = readScoreRow(row, fills, Number.POSITIVE_INFINITY);
+    return {
+      value: read.score,
+      ...(read.doubt ? { doubt: read.doubt } : {}),
+      fills,
+      crop: pixelBounds(
+        map,
+        {
+          x: row.originMm.x - 1,
+          y: Math.min(...ys) - r - 1.5,
+          w: Math.max(...xs) + r + 2 - row.originMm.x,
+          h: Math.max(...ys) - Math.min(...ys) + r * 2 + 3,
+        },
+        width,
+        height
+      ),
+    };
+  };
+
+  // D5: one row read per category; the bubble is the MC bubble, so its thresholds carry over.
+  const readCriterion = (
+    criterion: PaperRubricCriterionItem
+  ): RubricCriterionRead => {
+    const fills = criterion.levels.map((b) =>
+      fillRatio(
+        bubbleDark,
+        width,
+        height,
+        map,
+        shrink(rubricBubbleRectMm(b), READER_THRESHOLDS.bubbleSampleRadius),
+        true
+      )
+    );
+    const read = readRubricCriterion(criterion, fills);
+    return {
+      criterionId: criterion.criterionId,
+      levelId: read.levelId,
+      ...(read.doubt ? { doubt: read.doubt } : {}),
+      fills,
+      rowMm: criterion.rowMm,
+    };
+  };
+
   const rows: RowRead[] = [];
   const written: WrittenBoxRead[] = [];
+  const rubrics: RubricPageRead[] = [];
   if (pageMap) {
     const items = mcItemsOf(pageMap).sort((a, b) => a.sheetRow - b.sheetRow);
     items.forEach((item, i) => {
@@ -876,6 +1119,7 @@ export function readPaperPage(
       for (const item of writtenItemsOf(pageMap)) {
         const inkMm2 = writtenInkMm2(gray, width, height, map, item, inkCut);
         const m = READER_THRESHOLDS.writtenCropMarginMm;
+        const score = item.score ? readScore(item.score) : null;
         written.push({
           questionId: item.questionId,
           label: item.label,
@@ -899,6 +1143,15 @@ export function readPaperPage(
             width,
             height
           ),
+          ...(score ? { score } : {}),
+        });
+      }
+      for (const item of rubricItemsOf(pageMap)) {
+        rubrics.push({
+          questionId: item.questionId,
+          label: item.label,
+          page: marker.page,
+          criteria: item.criteria.map(readCriterion),
         });
       }
     }
@@ -921,6 +1174,8 @@ export function readPaperPage(
     rotated,
     rows,
     written,
+    ...(rubrics.length ? { rubrics } : {}),
+    ...(found.landscape ? { orientation: 'landscape' as const } : {}),
     mmToPx,
     registrationResidualMm,
     pxPerMm,

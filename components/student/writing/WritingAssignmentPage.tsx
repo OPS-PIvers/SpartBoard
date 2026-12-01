@@ -1,4 +1,5 @@
 // `/writing/{sessionId}`: the student's Writing assignment, read live from the session and their own response.
+import { writingSessionId } from '@/utils/publicPagePaths';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { doc, onSnapshot } from 'firebase/firestore';
@@ -30,9 +31,6 @@ import { StudentWritingRecordButton } from './StudentWritingRecord';
 import { WritingReturnedFeedback } from './WritingReturnedFeedback';
 
 const SESSIONS = 'writing_assignment_sessions';
-
-const writingSessionIdFromPath = (pathname: string): string =>
-  decodeURIComponent(pathname.replace(/^\/writing\//, '').split('/')[0] ?? '');
 
 type View =
   | { kind: 'loading' }
@@ -258,7 +256,7 @@ const WritingPiecePage: React.FC<{
 
 export const WritingAssignmentPage: React.FC = () => {
   const { pseudonymUid, pinLogin } = useStudentAuth();
-  const sessionId = writingSessionIdFromPath(window.location.pathname);
+  const sessionId = writingSessionId(window.location.pathname);
   const [view, setView] = useState<View>({ kind: 'loading' });
 
   // Live view's watch and its faster saves are timed on the server's clock.

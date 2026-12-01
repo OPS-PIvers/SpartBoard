@@ -1,4 +1,4 @@
-// Student Grades tab view model (docs/plans/GRADEBOOK.md D35, D36) and the teacher's Preview as student builder.
+// Student Grades tab view model (docs/plans/shipped/GRADEBOOK.md D35, D36) and the teacher's Preview as student builder.
 import {
   buildStudentGradeEntry,
   buildStudentStandards,

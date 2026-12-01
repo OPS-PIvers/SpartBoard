@@ -52,6 +52,20 @@ describe('tourPublishStatus', () => {
     ).toBe('published');
   });
 
+  it('never publishes the last editor, so an edit-then-undo stays Published', () => {
+    const published = stored(set());
+    const edited = set({
+      updatedByUid: 'u9',
+      updatedByName: 'Pat',
+      updatedByAt: 99,
+    });
+    expect(tourPublishStatus(edited, published)).toBe('published');
+    const content = buildTourContent(edited);
+    expect(content).not.toHaveProperty('updatedByUid');
+    expect(content).not.toHaveProperty('updatedByName');
+    expect(content).not.toHaveProperty('updatedByAt');
+  });
+
   it('stays Published after a web tour check run, which is never published', () => {
     const published = stored(set());
     const checkedSet = set({
@@ -87,6 +101,32 @@ describe('parsePublishedTour', () => {
 });
 
 describe('buildTourContent', () => {
+  it("never publishes a web step's check settings", () => {
+    const web = set({
+      surface: 'web',
+      steps: [
+        {
+          id: 's1',
+          xPct: 50,
+          yPct: 50,
+          imageIndex: 0,
+          interactionType: 'tooltip',
+          web: {
+            urlPattern: 'https://a.example/*',
+            action: 'type',
+            locator: { role: 'textbox', name: 'Title' },
+            noPress: false,
+            checkValue: 'Test class',
+          },
+        },
+      ],
+    });
+    const published = buildTourContent(web).steps[0].web;
+    expect(published).not.toHaveProperty('noPress');
+    expect(published).not.toHaveProperty('checkValue');
+    expect(published?.locator).toEqual({ role: 'textbox', name: 'Title' });
+  });
+
   it("never publishes a web step's uncropped capture, but keeps its picture and markup", () => {
     const picture = {
       path: 'web_tour_pictures/t/a.jpg',

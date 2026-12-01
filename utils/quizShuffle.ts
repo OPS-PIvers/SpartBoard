@@ -83,10 +83,12 @@ export function shuffleQuestionForStudent(
   studentSeed: string
 ): QuizPublicQuestion {
   const seed = `${studentSeed}:${q.id}`;
+  // A locked MC/MA question falls through and keeps the teacher's order.
   if (
     (q.type === 'MC' || q.type === 'MA') &&
     q.choices &&
-    q.choices.length > 1
+    q.choices.length > 1 &&
+    q.keepOptionOrder !== true
   ) {
     return reindexChoiceArray(
       q,

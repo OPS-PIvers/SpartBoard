@@ -2,7 +2,8 @@
 
 Status: planned 2026-10-29 (grill with Paul). Built (verified 2026-11-01): Wave 1 slices S1-S8, the
 Edpuzzle, YouTube, Quizlet and Google Forms readers, all behind `universal-import` and the per-type `import-*`
-flags. Not built: Wave 2 (Canvas/QTI files), Wave 3 readers, S8 PR2. Terms are defined in `GLOSSARY.md`; the
+flags. S8 PR2 (Schoology rubric and discussion Send, D40) built 2026-11-28 behind `import-rubric` and
+`import-activity-wall`. Not built: Wave 2 (Canvas/QTI files), Wave 3 readers. Terms are defined in `GLOSSARY.md`; the
 extension-side reading decision is `docs/adr/0001-platform-readers-run-in-the-extension.md`.
 
 ## Goal
@@ -144,6 +145,11 @@ board. Schoology is one Source among many. This picks up the out-of-scope list o
   - **Quiz:** choice and dropdown become MC, checkboxes MA, short answer FIB with a key or written without, paragraph written, each grid row its own MC or MA, scales and ratings left out ("Rating scales are not supported in quizzes."), a name or email question unticked. Choices past the editor's caps are left out with a row note. Date, time, file upload and video are counted as left out.
   - **Poll:** choices become choice questions with the key marked, a 1-5 or 1-10 scale stays a scale (other ranges vote as numbers), short answer becomes a word cloud and paragraph open text; at most 20 questions; pictures are left out.
   - **Fixture:** `extension/src/googleForms/fixtures/questionTypes.json` is a public form covering every question type, probed read-only 2026-11-14.
+
+- **D40 Schoology rubric and discussion Send (S8 PR2, 2026-11-28).** Exact readers with no AI, in `extension/src/schoology/rubric.ts` and `discussion.ts`.
+  - **Rubric:** a Schoology page with one rubric grid (a table marked `rubric`) sends its rows as categories and each rating cell as a level with its points, label and description. Typed scores are never read. Add to board offers Rubric, behind the new `import-rubric` flag; it opens the rubric table editor to review, then saves to the Rubric Library. Levels are sorted low to high; levels with no points or repeated points are skipped, and the six highest are kept. A page with no readable grid falls back to the page text (`schoology-rubric` reader failure).
+  - **Discussion:** a course or group discussion page (`/discussion/view/<id>`) sends only the prompt, as an Activity Wall prompt with no AI (`import-activity-wall`). Posts and replies are never read, and generic rich text (`.s-rte`) is never taken as the prompt, since posts use it too. An unreadable prompt sends nothing, because the generic read would take students' posts (D10); the note asks the teacher to select the prompt.
+  - **Fixtures (D27 exception):** no cloud session can open Schoology, so `fixtures/rubric.html` and `fixtures/discussion.html` are modelled, not probed. PT-345 is the first real-page check before the flag opens.
 
 ### Guards and release
 

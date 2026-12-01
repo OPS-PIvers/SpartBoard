@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useDashboard } from '@/context/useDashboard';
+import { ImportClassSelect } from '@/components/common/ImportClassSelect';
+import { useImportClass } from '@/components/common/useImportClass';
 import {
   WidgetData,
   ScoreboardConfig,
@@ -107,6 +109,14 @@ export const ScoreboardSettings: React.FC<{
       )
     : undefined;
 
+  // A Review leader also owns the teams; its next sync overwrites hand edits.
+  const leaderIsReview =
+    !!leaderId &&
+    activeDashboard?.widgets.some(
+      (w) => w.id === leaderId && w.type === 'review'
+    ) === true;
+  const teamsFollowed = !!leaderRandomizer || leaderIsReview;
+
   const editConnection = () => {
     if (!activeDashboard || !leaderRandomizer) return;
     const live = liveConnections(
@@ -139,10 +149,21 @@ export const ScoreboardSettings: React.FC<{
 
   // --- Class groups (docs/plans/shipped/ROSTER_GROUPS_INTEGRATION.md D17/D20) ---
   const rosterGroupsEnabled = useRosterGroupsGate();
-  const activeRoster = useMemo(
+  // Resync reads the class the linked teams came from.
+  const linkedRosterId =
+    rosters.find((r) =>
+      r.groups?.some((g) =>
+        teams.some((team) => team.linkedRosterGroupId === g.id)
+      )
+    )?.id ?? null;
+  const importClass = useImportClass(linkedRosterId);
+  const starRoster = useMemo(
     () => rosters.find((r) => r.id === activeRosterId) ?? rosters[0],
     [rosters, activeRosterId]
   );
+  const activeRoster = importClass.perWidget
+    ? (importClass.roster ?? undefined)
+    : starRoster;
   const rosterGroups = useMemo(
     () => groupMakerGroups(activeRoster),
     [activeRoster]
@@ -454,7 +475,7 @@ export const ScoreboardSettings: React.FC<{
             {t('widgetSettings.scoreboard.editConnection')}
           </Button>
         </div>
-      ) : (
+      ) : leaderIsReview ? null : (
         <div className="p-4 bg-indigo-50 border border-indigo-100 rounded-2xl flex flex-col gap-3">
           <div className="flex justify-between items-center">
             <div className="flex items-center gap-2 text-indigo-900">
@@ -487,60 +508,75 @@ export const ScoreboardSettings: React.FC<{
         </div>
       )}
 
-      {!leaderRandomizer && rosterGroupsEnabled && rosterGroups.length > 0 && (
-        <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl flex flex-col gap-3">
-          <div className="flex items-center gap-2 text-slate-700">
-            <Users className="w-4 h-4" />
-            <span className="text-xs font-black uppercase tracking-wider">
-              {t('widgetSettings.scoreboard.classGroups')}
-            </span>
-          </div>
-          <label className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={useGroupNames}
-              onChange={(e) => setUseGroupNames(e.target.checked)}
-              className="rounded-sm border-slate-300 text-brand-blue-primary focus:ring-brand-blue-primary/40"
-              {...tourAttr(
-                'widget-settings.scoreboard.use-group-names',
-                widget.id,
-                widget.type
-              )}
-            />
-            <span>{t('widgetSettings.scoreboard.useGroupNames')}</span>
-          </label>
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={() => void importClassGroups()}
-            icon={<Plus className="w-3 h-3" />}
-            {...tourAttr(
-              'widget-settings.scoreboard.import-class-groups',
-              widget.id,
-              widget.type
+      {!teamsFollowed &&
+        rosterGroupsEnabled &&
+        (rosterGroups.length > 0 ||
+          (importClass.perWidget &&
+            rosters.some((r) => groupMakerGroups(r).length > 0))) && (
+          <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl flex flex-col gap-3">
+            <div className="flex items-center gap-2 text-slate-700">
+              <Users className="w-4 h-4" />
+              <span className="text-xs font-black uppercase tracking-wider">
+                {t('widgetSettings.scoreboard.classGroups')}
+              </span>
+            </div>
+            <label className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={useGroupNames}
+                onChange={(e) => setUseGroupNames(e.target.checked)}
+                className="rounded-sm border-slate-300 text-brand-blue-primary focus:ring-brand-blue-primary/40"
+                {...tourAttr(
+                  'widget-settings.scoreboard.use-group-names',
+                  widget.id,
+                  widget.type
+                )}
+              />
+              <span>{t('widgetSettings.scoreboard.useGroupNames')}</span>
+            </label>
+            {importClass.perWidget && (
+              <ImportClassSelect
+                value={importClass.rosterId}
+                onChange={importClass.setRosterId}
+                anchor={tourAttr(
+                  'widget-settings.scoreboard.import-class',
+                  widget.id,
+                  widget.type
+                )}
+              />
             )}
-          >
-            {t('widgetSettings.scoreboard.importClassGroups', {
-              count: rosterGroups.length,
-            })}
-          </Button>
-          {hasLinkedTeams && (
             <Button
               size="sm"
-              variant="ghost"
-              onClick={resyncMembers}
-              icon={<RefreshCw className="w-3 h-3" />}
+              variant="secondary"
+              onClick={() => void importClassGroups()}
+              icon={<Plus className="w-3 h-3" />}
               {...tourAttr(
-                'widget-settings.scoreboard.resync-members',
+                'widget-settings.scoreboard.import-class-groups',
                 widget.id,
                 widget.type
               )}
             >
-              {t('widgetSettings.scoreboard.resyncMembers')}
+              {t('widgetSettings.scoreboard.importClassGroups', {
+                count: rosterGroups.length,
+              })}
             </Button>
-          )}
-        </div>
-      )}
+            {hasLinkedTeams && (
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={resyncMembers}
+                icon={<RefreshCw className="w-3 h-3" />}
+                {...tourAttr(
+                  'widget-settings.scoreboard.resync-members',
+                  widget.id,
+                  widget.type
+                )}
+              >
+                {t('widgetSettings.scoreboard.resyncMembers')}
+              </Button>
+            )}
+          </div>
+        )}
 
       <div className="space-y-3">
         <div className="flex justify-between items-center h-6">
@@ -626,7 +662,7 @@ export const ScoreboardSettings: React.FC<{
               <div className="text-xs font-mono text-slate-400 w-8 text-right">
                 {team.score}
               </div>
-              {!leaderRandomizer && (
+              {!teamsFollowed && (
                 <button
                   onClick={() => removeTeam(team.id)}
                   className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
@@ -644,7 +680,7 @@ export const ScoreboardSettings: React.FC<{
           ))}
         </div>
 
-        {!leaderRandomizer && (
+        {!teamsFollowed && (
           <Button
             onClick={addTeam}
             className="w-full py-3 border-2 border-dashed border-slate-200 text-slate-400 hover:border-brand-blue-primary hover:text-brand-blue-primary"

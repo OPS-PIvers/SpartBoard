@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
@@ -6,13 +8,16 @@ import type { ToolContext } from './activity';
 import { registerQuizTools } from './quizTools';
 import { registerRubricTools } from './rubricTools';
 import {
+  CARD_MARKER,
   CARD_PAGE_PATH,
   PREVIEW_URI,
   cardHtml,
+  changedQuestionIds,
   registerAppResources,
   resetCardCacheForTests,
 } from './apps';
 import { slimToolListing } from './toolKit';
+import type { StoredQuestion } from './quizStore';
 
 const drive = vi.hoisted(() => ({ files: new Map<string, unknown>() }));
 vi.mock('./drive', () => ({
@@ -287,7 +292,9 @@ describe('preview card', () => {
     resetCardCacheForTests();
     const fetcher = vi.fn(() =>
       Promise.resolve(
-        new Response('<!doctype html><html><head></head><body></body></html>')
+        new Response(
+          '<!doctype html><html><head><meta name="spartboard-mcp-card"><link rel="stylesheet" href="https://fonts.example/x.css"><script type="module" src="/mcp-app/assets/card.js"></script><link rel="stylesheet" href="/mcp-app/assets/card.css"></head><body></body></html>'
+        )
       )
     );
     vi.stubGlobal('fetch', fetcher);
@@ -304,6 +311,13 @@ describe('preview card', () => {
         `https://app.example${CARD_PAGE_PATH}`
       );
       expect(page.text).toContain('<head><base href="https://app.example/">');
+      expect(page.text).toContain(
+        'src="https://app.example/mcp-app/assets/card.js"'
+      );
+      expect(page.text).toContain(
+        'href="https://app.example/mcp-app/assets/card.css"'
+      );
+      expect(page.text).toContain('href="https://fonts.example/x.css"');
       expect(page._meta).toMatchObject({
         ui: {
           csp: {
@@ -321,6 +335,34 @@ describe('preview card', () => {
       delete process.env.MCP_PUBLIC_ORIGIN;
       resetCardCacheForTests();
     }
+  });
+
+  it('serves a page without the marker but does not cache it', async () => {
+    resetCardCacheForTests();
+    const bare = vi.fn(() =>
+      Promise.resolve(new Response('<html><head></head></html>'))
+    );
+    const f = bare as unknown as typeof fetch;
+    expect(await cardHtml(f)).toContain('<base ');
+    await cardHtml(f);
+    expect(bare).toHaveBeenCalledTimes(2);
+    resetCardCacheForTests();
+  });
+
+  it('keeps the marker in the real card page', () => {
+    const page = readFileSync(
+      path.resolve(__dirname, '../../../mcpApps/quiz-preview.html'),
+      'utf8'
+    );
+    expect(page).toContain(CARD_MARKER);
+  });
+
+  it('treats reordered keys as unchanged questions', () => {
+    const a = { id: 'q1', text: 'x', type: 'MC' } as unknown as StoredQuestion;
+    const b = { type: 'MC', text: 'x', id: 'q1' } as unknown as StoredQuestion;
+    const c = { ...b, text: 'y' } as unknown as StoredQuestion;
+    expect(changedQuestionIds([a], [b])).toEqual([]);
+    expect(changedQuestionIds([a], [c, b])).toEqual(['q1']);
   });
 
   it('serves a message page when the hosted card cannot load', async () => {

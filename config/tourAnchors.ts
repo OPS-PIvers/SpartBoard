@@ -399,6 +399,10 @@ export const TOUR_ANCHORS = {
     label: 'Copy board link in the board right-click menu',
     panel: true,
   },
+  'class.switch-others': {
+    label: 'Switch the other widgets too button on the class-changed notice',
+    panel: true,
+  },
   'board.claude-editing-show': {
     label: 'Show button on the "Claude is editing" notice',
     panel: true,
@@ -456,6 +460,14 @@ export const TOUR_ANCHORS = {
     label: 'Upload button in PDF',
     perWidget: true,
     requires: 'widget-restored',
+  },
+  'pdf.open': {
+    label: 'Open button on a saved PDF in the PDF library, keyed row-N',
+    perField: true,
+    keyPattern: 'pdf#row-[1-9]\\d*',
+    keyHint: 'pdf#row-1 for the first saved PDF',
+    rows: true,
+    rowList: 'pdf-library',
   },
   'projects.board-grid': {
     label: 'Projects step grid',
@@ -1158,6 +1170,14 @@ export const TOUR_ANCHORS = {
     label: 'Add tasks button on an empty Checklist',
     perWidget: true,
   },
+  'checklist.class-chip': {
+    label: 'Class picker chip in the Checklist roster list',
+    perWidget: true,
+  },
+  'checklist.select-class': {
+    label: 'Select class button on a Checklist with no class',
+    perWidget: true,
+  },
   'checklist.remove-completed': {
     label: 'Remove completed items button in Checklist',
     perWidget: true,
@@ -1405,7 +1425,7 @@ export const TOUR_ANCHORS = {
   'target-picker.close': {
     label: 'Close button in the learning target picker',
     panel: true,
-    closes: 'own',
+    closes: 'board.target-picker',
   },
   'target-picker.search': {
     label: 'Search box in the learning target picker',
@@ -1426,17 +1446,17 @@ export const TOUR_ANCHORS = {
   'target-picker.cancel': {
     label: 'Cancel button in the learning target picker',
     panel: true,
-    closes: 'own',
+    closes: 'board.target-picker',
   },
   'target-picker.replace': {
     label: 'Replace tags button in the learning target picker',
     panel: true,
-    closes: 'own',
+    closes: 'board.target-picker',
   },
   'target-picker.apply': {
     label: 'Add tags or Apply button in the learning target picker',
     panel: true,
-    closes: 'own',
+    closes: 'board.target-picker',
   },
   'schoology-push.cancel': {
     label: 'Cancel button in the Push to Schoology dialog',
@@ -1452,10 +1472,20 @@ export const TOUR_ANCHORS = {
   'schoology-push.add-category': {
     label: 'Add category button in the Push to Schoology dialog',
     panel: true,
+    perField: true,
+    keyPattern: 'schoology-push#row-[1-9]\\d*',
+    keyHint: 'schoology-push#row-1 for the first course listed',
+    rows: true,
+    rowList: 'schoology-push-courses',
   },
   'schoology-push.create-categories': {
     label: 'Create categories button in the Push to Schoology dialog',
     panel: true,
+    perField: true,
+    keyPattern: 'schoology-push#row-[1-9]\\d*',
+    keyHint: 'schoology-push#row-1 for the first course listed',
+    rows: true,
+    rowList: 'schoology-push-courses',
     persists: true,
   },
   'schoology-push.due-date': {
@@ -1465,6 +1495,11 @@ export const TOUR_ANCHORS = {
   'schoology-push.skip-course': {
     label: 'Skip this course button in the Push to Schoology dialog',
     panel: true,
+    perField: true,
+    keyPattern: 'schoology-push#row-[1-9]\\d*',
+    keyHint: 'schoology-push#row-1 for the first course listed',
+    rows: true,
+    rowList: 'schoology-push-courses',
   },
   'assign-step.classes': {
     label: 'Classes step header in the Assign dialog',
@@ -2002,6 +2037,46 @@ export const TOUR_ANCHORS = {
   },
   'assign-mods.add-student': {
     label: 'Add a student dropdown in the Assign dialog modifications view',
+    panel: true,
+  },
+  'assign-mods.student-version': {
+    label:
+      'Modify questions button on a student in the Assign dialog modifications view',
+    perField: true,
+    panel: true,
+  },
+  'student-version.question': {
+    label: 'Question menu in the Student versions dialog',
+    panel: true,
+  },
+  'student-version.text': {
+    label: 'Wording box in the Student versions dialog',
+    panel: true,
+  },
+  'student-version.add-passage': {
+    label: 'Add passage button in the Student versions dialog',
+    panel: true,
+  },
+  'student-version.remove-stimulus': {
+    label:
+      'Remove button on a picture or passage in the Student versions dialog',
+    panel: true,
+  },
+  'student-version.use': {
+    label: 'Use this button that puts an older Student version back in use',
+    panel: true,
+  },
+  'student-version.remove': {
+    label: 'Remove button on a saved Student version',
+    panel: true,
+    destructive: true,
+  },
+  'student-version.cancel': {
+    label: 'Cancel button in the Student versions dialog',
+    panel: true,
+  },
+  'student-version.save': {
+    label: 'Save button in the Student versions dialog',
     panel: true,
   },
   'assign-mods.skip-student': {
@@ -2645,6 +2720,11 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
+  'quiz-editor.choice-shuffle': {
+    label: 'Allow shuffled answer options checkbox in the Quiz editor',
+    perWidgetType: true,
+    panel: true,
+  },
   'quiz-editor.fib-blank': {
     label: 'Blank N answer input in the Quiz editor',
     perField: true,
@@ -3187,6 +3267,11 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
+  'quiz-editor.section-order': {
+    label: '"Question order" menu, section in the Quiz editor',
+    perWidgetType: true,
+    panel: true,
+  },
   'quiz-editor.section-stop': {
     label: '"After this section" menu in the Quiz editor',
     perWidgetType: true,
@@ -3554,6 +3639,28 @@ export const TOUR_ANCHORS = {
   },
   'quiz-import.paper-answer-blank': {
     label: 'Blank answer in Quiz import, by item',
+    perField: true,
+    panel: true,
+  },
+  'quiz-import.paper-score': {
+    label: 'Score field for a doubtful score row in Quiz import, by item',
+    perField: true,
+    panel: true,
+  },
+  'quiz-import.paper-score-ungraded': {
+    label: 'Ungraded button for a doubtful score row in Quiz import, by item',
+    perField: true,
+    panel: true,
+  },
+  'quiz-import.paper-rubric-level': {
+    label:
+      'Level buttons for a doubtful rubric category in Quiz import, by item',
+    perField: true,
+    panel: true,
+  },
+  'quiz-import.paper-rubric-blank': {
+    label:
+      'Blank button for a doubtful rubric category in Quiz import, by item',
     perField: true,
     panel: true,
   },
@@ -4172,6 +4279,17 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
+  'quiz-print.preview-zoom': {
+    label: 'Preview size select in the Quiz widget print',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-print.print-what': {
+    label:
+      'Questions & Responses or Responses only choice in the Quiz widget print',
+    perWidgetType: true,
+    panel: true,
+  },
   'quiz-print.spare-count': {
     label: 'Spare sheets count input in the Quiz widget',
     perWidgetType: true,
@@ -4269,6 +4387,11 @@ export const TOUR_ANCHORS = {
   },
   'quiz-stimuli.picker-text': {
     label: 'Text or word bank text box in the Quiz widget stimulus picker',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-stimuli.picker-name': {
+    label: 'Stimulus name box in the Quiz widget stimulus picker',
     perWidgetType: true,
     panel: true,
   },
@@ -5054,6 +5177,30 @@ export const TOUR_ANCHORS = {
     destructive: true,
     panel: true,
   },
+  'quiz-grading.full-credit': {
+    label: 'Full credit in the Quiz grader',
+    perWidgetType: true,
+    persists: true,
+    panel: true,
+  },
+  'quiz-grading.clear-paper-override': {
+    label: 'Clear override of a paper score in the Quiz grader',
+    perWidgetType: true,
+    persists: true,
+    panel: true,
+  },
+  'quiz-grading.no-credit': {
+    label: 'No credit in the Quiz grader',
+    perWidgetType: true,
+    persists: true,
+    panel: true,
+  },
+  'quiz-grading.reset-to-auto': {
+    label: 'Reset to auto in the Quiz grader',
+    perWidgetType: true,
+    destructive: true,
+    panel: true,
+  },
   'quiz-grading.highlight-select': {
     label: 'Highlight list item in the Quiz grader, by position',
     perField: true,
@@ -5123,6 +5270,11 @@ export const TOUR_ANCHORS = {
     label: 'Level order switch on the full rubric table',
     perWidgetType: true,
     persists: true,
+    panel: true,
+  },
+  'quiz-grading.rubric-table-print': {
+    label: 'Print button on the full rubric table',
+    perWidgetType: true,
     panel: true,
   },
   'quiz-grading.rubric-table-edit': {
@@ -5895,6 +6047,11 @@ export const TOUR_ANCHORS = {
     perWidget: true,
     panel: true,
   },
+  'widget-settings.poll.import-class': {
+    label: 'Class to import from in Poll settings',
+    perWidget: true,
+    panel: true,
+  },
   'widget-settings.poll.ai-draft': {
     label: 'AI draft section in Poll settings',
     perWidget: true,
@@ -6142,6 +6299,11 @@ export const TOUR_ANCHORS = {
   },
   'widget-settings.scoreboard.import-class-groups': {
     label: 'Import class groups button in Scoreboard settings',
+    perWidget: true,
+    panel: true,
+  },
+  'widget-settings.scoreboard.import-class': {
+    label: 'Class to import groups from in Scoreboard settings',
     perWidget: true,
     panel: true,
   },
@@ -7496,6 +7658,95 @@ export const TOUR_ANCHORS = {
     rows: true,
     rowList: 'classes',
   },
+  'classes.support-staff': {
+    label: 'Support staff button in My Classes',
+    perField: true,
+    panel: true,
+    rows: true,
+    rowList: 'classes',
+  },
+  'classes.support-staff-note': {
+    label: 'Support staff waiting or new line on a class in My Classes',
+    perField: true,
+    panel: true,
+    rows: true,
+    rowList: 'classes',
+  },
+  'support-staff.staff-email': {
+    label: 'Staff email box in the Support staff dialog',
+    panel: true,
+  },
+  'support-staff.search': {
+    label: 'Search students box in the Support staff dialog',
+    panel: true,
+  },
+  'support-staff.add-staff': {
+    label: 'Add support staff button in the Support staff dialog',
+    panel: true,
+  },
+  'support-staff.cancel-add': {
+    label: 'Cancel button for adding support staff in the Support staff dialog',
+    panel: true,
+  },
+  'support-staff.change-staff': {
+    label: 'Change staff member button in the Support staff dialog',
+    panel: true,
+  },
+  'support-staff.student': {
+    label: 'Student checkbox in the Support staff dialog',
+    perField: true,
+    panel: true,
+    rows: true,
+    rowList: 'support-staff-student',
+  },
+  'support-staff.save': {
+    label: 'Add or Save button in the Support staff dialog',
+    persists: true,
+    panel: true,
+  },
+  'support-staff.cancel-edit': {
+    label: 'Cancel button for editing students in the Support staff dialog',
+    panel: true,
+  },
+  'support-staff.edit': {
+    label: 'Edit students button on a staff row in the Support staff dialog',
+    perField: true,
+    panel: true,
+    rows: true,
+    rowList: 'support-staff',
+  },
+  'support-staff.remove': {
+    label: 'Remove button on a staff row in the Support staff dialog',
+    perField: true,
+    panel: true,
+    destructive: true,
+    persists: true,
+  },
+  'support-staff.approve': {
+    label: 'Approve button on a waiting staff row in the Support staff dialog',
+    perField: true,
+    panel: true,
+    persists: true,
+    rows: true,
+    rowList: 'support-staff-waiting',
+  },
+  'support-staff.decline': {
+    label: 'Decline button on a waiting staff row in the Support staff dialog',
+    perField: true,
+    panel: true,
+    persists: true,
+    rows: true,
+    rowList: 'support-staff-waiting',
+  },
+  'support-staff.history': {
+    label: 'Show history button in the Support staff dialog',
+    panel: true,
+  },
+  'support-staff.done': {
+    label: 'Done button in the Support staff dialog',
+    panel: true,
+    closes: 'own',
+  },
   'classes.delete-roster': {
     label: 'Delete class button in My Classes',
     perField: true,
@@ -7842,6 +8093,11 @@ export const TOUR_ANCHORS = {
     perField: true,
     panel: true,
     rowList: 'plc-print-rosters',
+  },
+  'plc-print.print-what': {
+    label:
+      'Questions & Responses or Responses only choice in the teammate print dialog',
+    panel: true,
   },
   'plc-print.spares': {
     label: 'Spares field in the teammate print dialog',
@@ -9731,6 +9987,10 @@ export const TOUR_ANCHORS = {
     label: 'Close button in the Help Center',
     panel: true,
   },
+  'help-center.web-tours-link': {
+    label: 'Web tours link in the Help Center',
+    panel: true,
+  },
   'help-center.tab': {
     label: 'Shortcuts/Guides tab in the Help Center',
     perField: true,
@@ -11222,6 +11482,70 @@ export const TOUR_ANCHORS = {
     label: 'Upload area in the sticker library',
     persists: true,
     panel: true,
+  },
+  'admin.support-staff.notice': {
+    label: 'When an admin adds support staff switch in Admin Settings',
+    persists: true,
+    panel: true,
+  },
+  'admin.support-staff.staff-email': {
+    label: 'Staff member box in Admin Settings > Support staff',
+    panel: true,
+  },
+  'admin.support-staff.student-search': {
+    label: 'Student search box in Admin Settings > Support staff',
+    panel: true,
+  },
+  'admin.support-staff.student': {
+    label: 'Student result row in Admin Settings > Support staff',
+    perField: true,
+    panel: true,
+    rows: true,
+    rowList: 'admin-support-staff-student',
+  },
+  'admin.support-staff.edit-students': {
+    label:
+      'Edit students button on a staff row in the add list in Admin Settings > Support staff',
+    perField: true,
+    panel: true,
+    rows: true,
+    rowList: 'admin-support-staff-pending',
+  },
+  'admin.support-staff.drop-staff': {
+    label:
+      'Take off the list button on a staff row in the add list in Admin Settings > Support staff',
+    perField: true,
+    panel: true,
+    rows: true,
+    rowList: 'admin-support-staff-pending',
+  },
+  'admin.support-staff.pick': {
+    label: 'Student checkbox in the add list in Admin Settings > Support staff',
+    perField: true,
+    panel: true,
+    rows: true,
+    rowList: 'admin-support-staff-pick',
+  },
+  'admin.support-staff.select-all': {
+    label:
+      'Select all checkbox in the add list in Admin Settings > Support staff',
+    panel: true,
+  },
+  'admin.support-staff.add': {
+    label: 'Add button in Admin Settings > Support staff',
+    persists: true,
+    panel: true,
+  },
+  'admin.support-staff.filter': {
+    label: 'Filter box for the student list in Admin Settings > Support staff',
+    panel: true,
+  },
+  'admin.support-staff.remove': {
+    label: 'Remove button on a student row in Admin Settings > Support staff',
+    perField: true,
+    panel: true,
+    destructive: true,
+    persists: true,
   },
   'admin.sub-presets.add-email': {
     label: 'Add email button in Preset sub emails',
@@ -13012,19 +13336,6 @@ export const TOUR_ANCHORS = {
     persists: true,
     panel: true,
   },
-  'flashcards.let-in': {
-    label: 'Let in now button in Flashcards Study results',
-    perWidgetType: true,
-    persists: true,
-    panel: true,
-  },
-  'flashcards.reset-student': {
-    label: 'Reset this student button in Flashcards Study results',
-    perWidgetType: true,
-    destructive: true,
-    persists: true,
-    panel: true,
-  },
   'flashcards.paste-close': {
     label: 'Close button in the Flashcards paste drawer',
     perWidgetType: true,
@@ -13853,6 +14164,9 @@ export const TOUR_ANCHORS = {
     persists: true,
   },
   'tour-editor.play': { label: 'Play button in the tour editor header' },
+  'tour-editor.check-again': {
+    label: 'Check tour button beside the main button in the tour editor header',
+  },
   'tour-editor.menu': {
     label: 'More actions menu button in the tour editor header',
   },
@@ -13955,6 +14269,10 @@ export const TOUR_ANCHORS = {
   },
   'web-tour-editor.check': {
     label: 'Main button in the web tour editor header while it says Check tour',
+  },
+  'web-tour-editor.check-again': {
+    label:
+      'Check tour button beside the main button in the web tour editor header',
   },
   'web-tour-editor.record': {
     label: 'Record steps button in the web tour editor',
@@ -14802,6 +15120,7 @@ export const TOUR_ANCHORS = {
   'sidebar.quick-link': { label: 'Shorten URL button in the top bar' },
   'sidebar.back': { label: 'Back button in the menu', panel: true },
   'sidebar.gradebook': { label: 'Gradebook item in the menu', panel: true },
+  'sidebar.caseload': { label: 'Caseload item in the menu', panel: true },
   'sidebar.google-drive': {
     label: 'Google Drive item in the menu',
     panel: true,
@@ -14810,17 +15129,6 @@ export const TOUR_ANCHORS = {
     label: 'Sign out button in the menu',
     panel: true,
     persists: true,
-  },
-  'sidebar.board-item': {
-    label: 'Board button in the menu boards list',
-    perField: true,
-    panel: true,
-    rows: true,
-    rowList: 'sidebar-board-item',
-  },
-  'sidebar.manage-boards': {
-    label: 'Manage all boards button in the menu',
-    panel: true,
   },
   'sidebar.drive-refresh': {
     label: 'Refresh Google Drive button in the menu',
@@ -15389,6 +15697,10 @@ export const TOUR_ANCHORS = {
   },
   'sub-share.calendar': {
     label: 'Calendar checkbox in the sub share dialog',
+    panel: true,
+  },
+  'sub-share.class': {
+    label: 'Class checkbox in the sub share dialog',
     panel: true,
   },
   'share-collection.mode-synced': {
@@ -16289,6 +16601,11 @@ export const TOUR_ANCHORS = {
     perWidget: true,
     panel: true,
   },
+  'widget-settings.next-up.import-class-select': {
+    label: 'Class to import from in Next Up settings',
+    perWidget: true,
+    panel: true,
+  },
   'widget-settings.next-up.import-class': {
     label: 'Import active class button in Next Up settings',
     perWidget: true,
@@ -16357,6 +16674,10 @@ export const TOUR_ANCHORS = {
   'random.show-absent': {
     label:
       'Mark absent students button on the Random Picker everyone-absent screen',
+    perWidget: true,
+  },
+  'random.select-class': {
+    label: 'Select class button on a Randomizer with no class',
     perWidget: true,
   },
   'random.group-rename': {
@@ -17182,6 +17503,20 @@ export const TOUR_ANCHORS = {
     label: 'Class picker chip in the Seating Chart toolbar',
     perWidget: true,
   },
+  'seating.select-class': {
+    label:
+      'Select class button in the Seating Chart toolbar when no class is selected',
+    perWidget: true,
+  },
+  'stations.select-class': {
+    label:
+      'Select class button in the Stations header when no class is selected',
+    perWidget: true,
+  },
+  'lunch-count.select-class': {
+    label: 'Select class button in Lunch Count when no class is selected',
+    perWidget: true,
+  },
   'lunch-count.class-chip': {
     label: 'Class picker chip in Lunch Count',
     perWidget: true,
@@ -17683,6 +18018,44 @@ export const TOUR_ANCHORS = {
     label: 'Grades and Data analysis tabs in the gradebook header',
   },
   'gradebook.close': { label: 'Close button in the gradebook header' },
+  'caseload.close': { label: 'Back to board button in the Caseload header' },
+  'caseload.back': {
+    label: 'Back to Caseload button in the Caseload header',
+  },
+  'caseload.retry': { label: 'Try again button on the Caseload page' },
+  'caseload.student-row': {
+    label: 'Student row on the Caseload page',
+    perField: true,
+  },
+  'caseload.work-row': {
+    label: 'Assigned work row on the Caseload page',
+    perField: true,
+  },
+  'caseload.status-bucket': {
+    label: 'Not started, In progress or Submitted count on Caseload work',
+    perField: true,
+  },
+  'caseload.result-row': {
+    label: 'Student row in Caseload work results',
+    perField: true,
+  },
+  'caseload.answers-toggle': {
+    label: 'Show answers button on a Caseload work row',
+    perField: true,
+  },
+  'caseload.student-version': {
+    label: 'Modify questions button on a student row in a Caseload quiz',
+    perField: true,
+  },
+  'caseload.accommodations-scope': {
+    label: "Applies to class picker for a student's accommodations on Caseload",
+  },
+  'caseload.accommodations-save': {
+    label: "Save button for a student's accommodations on Caseload",
+  },
+  'caseload.accommodations-retry': {
+    label: 'Try again button when Caseload accommodations fail to load',
+  },
   'gradebook.class-select': {
     label: 'Class dropdown in the gradebook toolbar',
   },
@@ -19043,6 +19416,17 @@ export const TOUR_ANCHORS = {
       'Whole course button for a Schoology course export in the Add to board window',
     panel: true,
   },
+  // A Schoology rubric sent from the extension, reviewed before it saves (IMPORT.md D22).
+  'import-rubric.cancel': {
+    label:
+      'Cancel button on the review of a Schoology rubric sent to SpartBoard',
+    panel: true,
+  },
+  'import-rubric.save': {
+    label:
+      'Save to library button on the review of a Schoology rubric sent to SpartBoard',
+    panel: true,
+  },
   // Whole-course import from a Schoology export (IMPORT.md D23, D24).
   'import-course.close': {
     label: 'Close button in the Schoology course import',
@@ -20252,6 +20636,47 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
   },
   // Expectations widget face.
+  'ai-responsible-use.tab': {
+    label: 'View tab in AI Responsible Use, by view id',
+    perField: true,
+  },
+  'ai-responsible-use.level': {
+    label: 'Level button in the AI Responsible Use header, by level id',
+    perField: true,
+  },
+  'ai-responsible-use.empty-level': {
+    label: 'Level choice when AI Responsible Use has no level, by level id',
+    perField: true,
+  },
+  'ai-responsible-use.clear-level': {
+    label: 'Clear level button in AI Responsible Use',
+    perWidget: true,
+  },
+  'ai-responsible-use.scale-column': {
+    label: 'Level column in the AI Responsible Use full scale, by level id',
+    perField: true,
+  },
+  'ai-responsible-use.term': {
+    label: 'Term card in AI Responsible Use, by term id',
+    perField: true,
+  },
+  'ai-responsible-use.phase-filter': {
+    label: 'Phase menu in AI Responsible Use questions',
+    perWidget: true,
+  },
+  'ai-responsible-use.random-question': {
+    label: 'Random question button in AI Responsible Use',
+    perWidget: true,
+  },
+  'ai-responsible-use.feature-question': {
+    label:
+      'Show large button on an AI Responsible Use question, by question id',
+    perField: true,
+  },
+  'ai-responsible-use.clear-featured': {
+    label: 'Stop showing the large question in AI Responsible Use',
+    perWidget: true,
+  },
   'expectations.volume': {
     label: 'Volume category button in Expectations',
     perWidget: true,
@@ -20420,6 +20845,25 @@ export const TOUR_ANCHORS = {
   'flashcards.present-shuffle': {
     label: 'Shuffle switch in the Flashcards settings panel',
     panel: true,
+  },
+  'flashcards.present-speak-attempts': {
+    label: 'Attempts per card menu in the Flashcards Speak settings panel',
+    panel: true,
+  },
+  'flashcards.present-speak-example': {
+    label:
+      'Play the example first switch in the Flashcards Speak settings panel',
+    panel: true,
+  },
+  'flashcards.present-speak-auto-continue': {
+    label: 'Move on by itself switch in the Flashcards Speak settings panel',
+    panel: true,
+  },
+  'flashcards.present-speak-hear-it': {
+    label: 'Hear it button in Flashcards Speak',
+  },
+  'flashcards.present-speak-mic': {
+    label: 'Speak button in Flashcards Speak',
   },
   'flashcards.public-link': {
     label: 'Share link box in the flashcard Share dialog',

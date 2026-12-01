@@ -134,11 +134,19 @@ import { RubricScoringPanel } from './RubricScoringPanel';
 import { useForgetOpenCriteriaOnUnmount } from '@/hooks/useRubricOpenCriteriaMemory';
 import { RubricStrandPills } from './RubricStrandChips';
 import { PaperCropPanel } from '@/components/quiz/paper/PaperCropPanel';
+import { PaperScoreNote } from './PaperScoreNote';
+import {
+  paperRubricScores,
+  resolvePaperRubric,
+  rubricMatchesPaper,
+} from '@/utils/paperRubricGrade';
 import {
   handwritingArtifact,
   isPaperFibOwed,
   isPaperWrittenAnswer,
 } from '@/utils/paperWritten';
+import { gradeQuestionForResponse } from '@/utils/quizQuestionStats';
+import type { FibGradingContext } from '@/utils/quizFibAnswers';
 import {
   paperPrivateKey,
   type PaperCropResolver,
@@ -272,6 +280,10 @@ export interface FreeResponseGraderProps {
   allowExcuse?: boolean;
   /** Header color; defaults to brand blue. */
   headerAccent?: string;
+  /** Lists auto-scored answers too, so the teacher can change their score (D6). */
+  overrideAutoScores?: boolean;
+  /** Quiz's translated FIB keys and modified copies, so Auto score matches Results. */
+  fibGrading?: FibGradingContext | null;
   renderFooterActions?: (ctx: GraderFooterContext) => React.ReactNode;
   /** Replaces answer playback with the caller's own record (Writing's), behind the same toggle. */
   writingRecord?: GraderWritingRecord;
@@ -321,8 +333,19 @@ const targetSlot = (target: GradeTarget): ArtifactSlot =>
 const targetGrade = (target: GradeTarget): WrittenAnswerGrade | undefined =>
   target.kind === 'media' ? target.slot.grade : target.grade;
 
+/** An auto-scored answer the teacher may override (D6); an unread paper blank is graded as written. */
+const isOverrideTarget = (
+  question: Pick<QuizQuestion, 'type' | 'recording'>,
+  target: GradeTarget
+) =>
+  !isFreeResponseType(question.type) &&
+  !question.recording &&
+  !(target.kind === 'text' && isPaperFibOwed(target.entry));
+
 /** Graded means a grade exists and no rubric criterion is still open; a blank paper box is a 0. */
 const targetIsGraded = (question: QuizQuestion, target: GradeTarget) => {
+  // An auto score is already a grade; an override only replaces it.
+  if (isOverrideTarget(question, target)) return true;
   const grade = targetGrade(target);
   if (!grade)
     return target.kind === 'text' && target.entry.paperTranscript === 'blank';
@@ -388,8 +411,20 @@ const PAPER_CHIP: Record<Exclude<PaperPrivateStatus, 'done'>, string> = {
 
 const targetVocabulary = (
   target: GradeTarget | undefined,
-  paperStatus?: PaperPrivateStatus
+  paperStatus?: PaperPrivateStatus,
+  autoScored?: boolean
 ): { key: string; chip: string } => {
+  if (autoScored && target?.kind === 'text') {
+    return target.grade?.override
+      ? {
+          key: 'quizMediaResponse.grading.state.overridden',
+          chip: 'bg-emerald-100 text-emerald-700',
+        }
+      : {
+          key: 'quizMediaResponse.grading.state.auto-scored',
+          chip: 'bg-slate-200 text-slate-600',
+        };
+  }
   if (target?.kind === 'media' && isSlotExcused(target.slot)) {
     return {
       key: 'quizMediaResponse.grading.state.excused',
@@ -501,7 +536,8 @@ const draftFromGrade = (grade: WrittenAnswerGrade | undefined): GradeDraft => ({
 function buildQueue(
   question: QuizQuestion | undefined,
   responses: QuizResponse[],
-  sections?: readonly QuizSessionSection[]
+  sections?: readonly QuizSessionSection[],
+  overrideAuto = false
 ): QueueRow[] {
   if (!question) return [];
   const rows: QueueRow[] = [];
@@ -553,7 +589,7 @@ function buildQueue(
       // Fill in the blank is graded here only while its paper box is unread.
       targets =
         question.type === 'FIB'
-          ? entry && isPaperFibOwed(entry)
+          ? entry && (isPaperFibOwed(entry) || (overrideAuto && answered))
             ? [{ kind: 'text', key: question.id, entry, grade }]
             : []
           : answered || grade
@@ -583,22 +619,36 @@ function initialIndexes(
   questions: QuizQuestion[],
   responses: QuizResponse[],
   mode: GraderMode,
-  target: { questionId: string; responseKey: string } | undefined
+  target: { questionId: string; responseKey: string } | undefined,
+  overrideAuto = false
 ): { questionIdx: number; studentIdx: number } {
   const questionIdx = target
     ? questions.findIndex((q) => q.id === target.questionId)
     : -1;
-  if (!target || questionIdx < 0) return { questionIdx: 0, studentIdx: 0 };
+  if (!target || questionIdx < 0) {
+    // With auto scores listed, open on the first question still owed a grade.
+    const owed = overrideAuto
+      ? questions.findIndex((q) =>
+          buildQueue(q, responses, undefined, true).some((row) =>
+            row.targets.some((x) => !targetIsGraded(q, x))
+          )
+        )
+      : -1;
+    return { questionIdx: Math.max(0, owed), studentIdx: 0 };
+  }
   let keys: (string | undefined)[];
   if (mode === 'question') {
-    keys = buildQueue(questions[questionIdx], responses).map(
-      (r) => r.responseKey
-    );
+    keys = buildQueue(
+      questions[questionIdx],
+      responses,
+      undefined,
+      overrideAuto
+    ).map((r) => r.responseKey);
   } else {
     const seen = new Set<string | undefined>();
     keys = [];
     for (const q of questions) {
-      for (const row of buildQueue(q, responses)) {
+      for (const row of buildQueue(q, responses, undefined, overrideAuto)) {
         if (seen.has(row.responseKey)) continue;
         seen.add(row.responseKey);
         keys.push(row.responseKey);
@@ -646,6 +696,8 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
   scoreless = false,
   allowExcuse = false,
   headerAccent = BRAND_BLUE_HEADER,
+  overrideAutoScores: overrideAuto = false,
+  fibGrading = null,
   renderFooterActions,
   writingRecord,
   onClose,
@@ -783,11 +835,18 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
                 r.answers.some(
                   (a) => a.questionId === q.id && isPaperFibOwed(a)
                 )
-              ))) &&
+              )) ||
+            (overrideAuto && !q.recording)) &&
           (mediaEnabled || !q.recording) &&
           (q.recording?.mode !== 'whiteboard' || whiteboardEnabled)
       ),
-    [quiz.questions, allResponses, mediaEnabled, whiteboardEnabled]
+    [
+      quiz.questions,
+      allResponses,
+      mediaEnabled,
+      whiteboardEnabled,
+      overrideAuto,
+    ]
   );
 
   // Option counts match the rail: students with something to grade, per class.
@@ -796,7 +855,8 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
     if (!showClassFilter) return counts;
     const gradable = new Set<QuizResponse>();
     for (const q of questions) {
-      for (const row of buildQueue(q, allResponses)) gradable.add(row.response);
+      for (const row of buildQueue(q, allResponses, undefined, overrideAuto))
+        gradable.add(row.response);
     }
     counts.set('all', gradable.size);
     for (const r of gradable) {
@@ -804,12 +864,18 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
         counts.set(r.classPeriod, (counts.get(r.classPeriod) ?? 0) + 1);
     }
     return counts;
-  }, [showClassFilter, questions, allResponses]);
+  }, [showClassFilter, questions, allResponses, overrideAuto]);
 
   const [mode, setMode] = useState<GraderMode>(graderMode);
   const [autoAdvanceOn, setAutoAdvanceOn] = useState(autoAdvance);
   const [initial] = useState(() =>
-    initialIndexes(questions, responses, graderMode, initialTarget)
+    initialIndexes(
+      questions,
+      responses,
+      graderMode,
+      initialTarget,
+      overrideAuto
+    )
   );
   const [questionIdx, setQuestionIdx] = useState(initial.questionIdx);
   const [studentIdx, setStudentIdx] = useState(initial.studentIdx);
@@ -826,8 +892,11 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
 
   const extraSections = countedChoices?.sections;
   const queuesByQuestion = useMemo(
-    () => questions.map((q) => buildQueue(q, responses, extraSections)),
-    [questions, responses, extraSections]
+    () =>
+      questions.map((q) =>
+        buildQueue(q, responses, extraSections, overrideAuto)
+      ),
+    [questions, responses, extraSections, overrideAuto]
   );
   const queue = queuesByQuestion[questionIdx] ?? [];
   // An unanswered question must not trap the teacher in the modal-level empty state.
@@ -903,6 +972,21 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
   const [playbackOpenKey, setPlaybackOpenKey] = useState<string | null>(null);
   const [showQuotes, setShowQuotes] = useState(false);
   const savedGrade = target ? targetGrade(target) : undefined;
+  const autoTarget =
+    overrideAuto &&
+    !!question &&
+    !!target &&
+    isOverrideTarget(question, target);
+  // The computed score, shown beside an override (D6).
+  const autoPoints =
+    autoTarget && question && textEntry && response
+      ? gradeQuestionForResponse(
+          question,
+          textEntry.answer,
+          { ...response, grading: undefined },
+          fibGrading
+        ).pointsEarned
+      : null;
   const position = findPosition(
     traversal,
     questionIdx,
@@ -955,6 +1039,8 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
   const [draftRubricScores, setDraftRubricScores] = useState<
     WrittenAnswerRubricScore[]
   >([]);
+  // Bumped by Clear override so the rubric panel remounts on the paper levels.
+  const [rubricReset, setRubricReset] = useState(0);
   const [pinnedTakeIndex, setPinnedTakeIndex] = useState<number | null>(null);
   const [adjudication, setAdjudication] = useState<Adjudication>('none');
   const [hydrationKey, setHydrationKey] = useState('');
@@ -1025,6 +1111,18 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
         existingSnapshot: savedGrade?.gradingSnapshot,
         gradedTakeIndex: activeTake?.takeIndex,
         ...(scoreless ? { scoreless: true } : {}),
+        ...(autoTarget ? { override: true } : {}),
+        ...(savedGrade?.paperScore
+          ? {
+              paperScore: {
+                scanId: savedGrade.paperScore.scanId,
+                score: savedGrade.paperScore.score,
+              },
+            }
+          : {}),
+        ...(savedGrade?.paperRubric
+          ? { paperRubric: savedGrade.paperRubric }
+          : {}),
       }
     : null;
 
@@ -1036,9 +1134,9 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
   const hasReplay = !!writingPlayback || recordView != null;
   const showPlayback = hasReplay && playbackOpenKey === targetKey;
   const isPaperAnswer = !!textEntry && isPaperWrittenAnswer(textEntry);
-  // A landed or edited transcript rewrites the snapshot server-side; rehydrate so stale highlights never save back.
+  // A landed transcript or newer bubbled score rewrites the grade server-side; rehydrate so stale values never save back.
   const hydrateKey = isPaperAnswer
-    ? `${targetKey}::${textEntry?.paperScanId ?? ''}::${textEntry?.paperTranscript ?? ''}::${textEntry?.answer ?? ''}`
+    ? `${targetKey}::${textEntry?.paperScanId ?? ''}::${textEntry?.paperTranscript ?? ''}::${textEntry?.answer ?? ''}::${savedGrade?.paperScore?.scanId ?? ''}::${savedGrade?.paperRubric?.scanId ?? ''}`
     : targetKey;
   if (hydrateKey !== hydrationKey) {
     setHydrationKey(hydrateKey);
@@ -1047,6 +1145,7 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
     setComment(hydrated.comment);
     setDraftAnnotations(hydrated.annotations);
     setDraftRubricScores(hydrated.rubricScores);
+    setRubricReset(0);
     setActiveAnnotationId(null);
     setSeek({ ms: 0, nonce: 0 });
     // eslint-disable-next-line react-hooks/refs -- reset alongside the hydrate state adjust
@@ -1295,6 +1394,14 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
       !annotationListsEqual(draftAnnotations, savedGrade?.annotations) ||
       !rubricScoreListsEqual(draftRubricScores, savedGrade?.rubricScores) ||
       markupDirty;
+  const paperScore = savedGrade?.paperScore;
+  // On a rubric question the bubbled levels are the paper grade; an older bubbled score is ignored.
+  const paperRubric = isUnavailable
+    ? undefined
+    : resolvePaperRubric(effectiveRubric, savedGrade?.paperRubric);
+  const paperOverridden = paperRubric
+    ? !rubricMatchesPaper(draftRubricScores, paperRubric)
+    : !!paperScore && parsePoints(pointsInput, maxPoints) !== paperScore.score;
   const complete = draftCtx ? isGradeComplete(draft, draftCtx) : false;
   const pointsOutOfRange =
     pointsInput.trim() !== '' && parsePoints(pointsInput, maxPoints) === null;
@@ -1596,7 +1703,6 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
     [cancelPendingWrite, complete, commitDraft, arm]
   );
 
-  // eslint-disable-next-line react-hooks/preserve-manual-memoization -- deps kept as written
   const handleUndoExcuse = useCallback(async () => {
     if (!onClearGrade || !target || !responseKey) return;
     setClearing(true);
@@ -1732,9 +1838,30 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
     key ? (paperPrivate?.get(paperPrivateKey(key, question.id)) ?? null) : null;
   const privateDoc = isPaperAnswer ? paperDocFor(responseKey) : null;
   const paperCrop = textEntry ? handwritingArtifact(textEntry) : null;
+  const handleClearPaperOverride = () => {
+    if (paperRubric && effectiveRubric) {
+      const scores = paperRubricScores(
+        effectiveRubric,
+        paperRubric,
+        draftRubricScores
+      );
+      const total = String(
+        clampPoints(sumRubricScorePoints(scores), maxPoints)
+      );
+      editSourceRef.current = 'rubric';
+      setDraftRubricScores(scores);
+      setRubricReset((n) => n + 1);
+      lastAutoFilledPointsRef.current = total;
+      setPointsInput(total);
+      return;
+    }
+    if (!paperScore) return;
+    editSourceRef.current = 'points';
+    setPointsInput(String(paperScore.score));
+  };
   const headerVocabulary = row?.notCounted
     ? NOT_COUNTED_VOCABULARY
-    : targetVocabulary(target, privateDoc?.status);
+    : targetVocabulary(target, privateDoc?.status, autoTarget);
   // The over-answered section this answer belongs to, for the counted-answers menu.
   const extraSection =
     countedChoices && response && question
@@ -2027,7 +2154,11 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
         ? NOT_COUNTED_VOCABULARY
         : targetVocabulary(
             entryTarget,
-            paper ? paperDocFor(entryRow?.responseKey)?.status : undefined
+            paper ? paperDocFor(entryRow?.responseKey)?.status : undefined,
+            overrideAuto &&
+              !!question &&
+              !!entryTarget &&
+              isOverrideTarget(question, entryTarget)
           ),
     };
   });
@@ -2040,6 +2171,8 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
   const gradedCount = railRows.filter(
     ({ vocabulary }) =>
       vocabulary.key.endsWith('.scored') ||
+      vocabulary.key.endsWith('.overridden') ||
+      vocabulary.key.endsWith('.auto-scored') ||
       vocabulary.key.endsWith('.excused') ||
       vocabulary.key.endsWith('.not-counted') ||
       vocabulary.key.endsWith('.paper-blank')
@@ -2287,7 +2420,7 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
             >
               <span
                 aria-hidden
-                className="absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-transparent transition-colors touch:bg-slate-300 group-hover:bg-brand-blue-primary/40 group-focus-visible:bg-brand-blue-primary group-active:bg-brand-blue-primary"
+                className="absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-transparent transition-colors touch:bg-slate-300 touch:group-active:bg-brand-blue-primary touch:group-focus-visible:bg-brand-blue-primary group-hover:bg-brand-blue-primary/40 group-focus-visible:bg-brand-blue-primary group-active:bg-brand-blue-primary"
               />
             </div>
           </>
@@ -2298,23 +2431,28 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
           <div className="sticky top-0 z-10 border-b border-slate-200 bg-white/95 px-6 py-3 backdrop-blur-sm">
             <div className="mb-1 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">
               {labels?.questionLabel ?? tg('questionLabel')}
-              <span className="text-slate-300">·</span>
-              {question.recording?.mode === 'whiteboard' ? (
-                <PenTool aria-hidden className="h-3 w-3" />
-              ) : question.recording ? (
-                <Mic aria-hidden className="h-3 w-3" />
-              ) : (
-                <Pencil aria-hidden className="h-3 w-3" />
+              {!question.recording &&
+              !isFreeResponseType(question.type) ? null : (
+                <>
+                  <span className="text-slate-300">·</span>
+                  {question.recording?.mode === 'whiteboard' ? (
+                    <PenTool aria-hidden className="h-3 w-3" />
+                  ) : question.recording ? (
+                    <Mic aria-hidden className="h-3 w-3" />
+                  ) : (
+                    <Pencil aria-hidden className="h-3 w-3" />
+                  )}
+                  <span>
+                    {tg(
+                      question.recording?.mode === 'whiteboard'
+                        ? 'format.whiteboard'
+                        : question.recording
+                          ? 'format.spoken'
+                          : 'format.typed'
+                    )}
+                  </span>
+                </>
               )}
-              <span>
-                {tg(
-                  question.recording?.mode === 'whiteboard'
-                    ? 'format.whiteboard'
-                    : question.recording
-                      ? 'format.spoken'
-                      : 'format.typed'
-                )}
-              </span>
               <span
                 role="group"
                 aria-label={labels?.questionLabel ?? tg('questionLabel')}
@@ -2488,11 +2626,13 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
                     <h4 className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
                       {tg('responseLabel')}
                     </h4>
-                    <span
-                      className={`font-mono text-xs ${outsideWordRange ? 'text-amber-700' : 'text-slate-500'}`}
-                    >
-                      {wordCounterLabel(answerWordCount, question)}
-                    </span>
+                    {!autoTarget && (
+                      <span
+                        className={`font-mono text-xs ${outsideWordRange ? 'text-amber-700' : 'text-slate-500'}`}
+                      >
+                        {wordCounterLabel(answerWordCount, question)}
+                      </span>
+                    )}
                     {textEntry?.timedOutUnderMinimum && (
                       <span className="inline-flex items-center gap-1 rounded-sm bg-amber-100 px-1.5 py-0.5 text-xxs uppercase tracking-wider text-amber-700">
                         <Clock aria-hidden className="h-3 w-3" />
@@ -2769,7 +2909,7 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
         >
           <span
             aria-hidden
-            className="absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-transparent transition-colors touch:bg-slate-300 group-hover:bg-brand-blue-primary/40 group-focus-visible:bg-brand-blue-primary group-active:bg-brand-blue-primary"
+            className="absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-transparent transition-colors touch:bg-slate-300 touch:group-active:bg-brand-blue-primary touch:group-focus-visible:bg-brand-blue-primary group-hover:bg-brand-blue-primary/40 group-focus-visible:bg-brand-blue-primary group-active:bg-brand-blue-primary"
           />
         </div>
 
@@ -2779,39 +2919,98 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
         >
           {target && showPoints && (
             <div>
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                 <label
                   htmlFor="grade-points"
                   className="text-lg font-bold uppercase tracking-wider text-slate-500"
                 >
                   {tg('points')}
                 </label>
-                <input
-                  id="grade-points"
-                  type="number"
-                  inputMode="decimal"
-                  step="0.5"
-                  min={0}
-                  max={maxPoints}
-                  value={pointsInput}
-                  onChange={(e) => {
-                    editSourceRef.current = 'points';
-                    setPointsInput(e.target.value);
-                  }}
-                  onKeyDown={handlePointsKeyDown}
-                  {...tourTypeAttr('quiz-grading.points', 'quiz')}
-                  aria-invalid={pointsOutOfRange || undefined}
-                  className="w-28 rounded-lg border-2 border-emerald-500/30 bg-white px-3 py-2 text-lg font-bold text-emerald-800 focus:border-emerald-500 focus:outline-hidden aria-[invalid]:border-brand-red-primary/60"
-                  placeholder="0"
-                />
-                <span className="whitespace-nowrap font-mono text-base text-slate-500">
-                  / {maxPoints}
-                </span>
+                <div className="flex min-w-0 max-w-full items-center gap-3">
+                  <input
+                    id="grade-points"
+                    type="number"
+                    inputMode="decimal"
+                    step="0.5"
+                    min={0}
+                    max={maxPoints}
+                    value={pointsInput}
+                    onChange={(e) => {
+                      editSourceRef.current = 'points';
+                      setPointsInput(e.target.value);
+                    }}
+                    onKeyDown={handlePointsKeyDown}
+                    {...tourTypeAttr('quiz-grading.points', 'quiz')}
+                    aria-invalid={pointsOutOfRange || undefined}
+                    className="w-28 min-w-0 shrink rounded-lg border-2 border-emerald-500/30 bg-white px-3 py-2 text-lg font-bold text-emerald-800 focus:border-emerald-500 focus:outline-hidden aria-[invalid]:border-brand-red-primary/60"
+                    placeholder={
+                      autoPoints !== null
+                        ? String(Math.round(autoPoints * 100) / 100)
+                        : '0'
+                    }
+                  />
+                  <span className="whitespace-nowrap font-mono text-base text-slate-500">
+                    / {maxPoints}
+                  </span>
+                  {paperOverridden && (
+                    <PaperScoreNote
+                      onClearOverride={handleClearPaperOverride}
+                    />
+                  )}
+                </div>
               </div>
               {pointsOutOfRange && (
                 <p className="mt-1.5 text-xs font-bold text-brand-red-dark">
                   {tg('errors.range', { max: maxPoints })}
                 </p>
+              )}
+              {autoPoints !== null && (
+                <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600">
+                  <span
+                    className={
+                      savedGrade?.override ? 'line-through' : undefined
+                    }
+                  >
+                    {tg('autoScore', {
+                      points: Math.round(autoPoints * 100) / 100,
+                      max: maxPoints,
+                    })}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      editSourceRef.current = 'points';
+                      setPointsInput(String(maxPoints));
+                    }}
+                    {...tourTypeAttr('quiz-grading.full-credit', 'quiz')}
+                    className="inline-flex items-center rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2"
+                  >
+                    {tg('fullCredit')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      editSourceRef.current = 'points';
+                      setPointsInput('0');
+                    }}
+                    {...tourTypeAttr('quiz-grading.no-credit', 'quiz')}
+                    className="inline-flex items-center rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2"
+                  >
+                    {tg('noCredit')}
+                  </button>
+                  {savedGrade?.override && onClearGrade && (
+                    <button
+                      type="button"
+                      onClick={handleUndoExcuse}
+                      {...tourTypeAttr('quiz-grading.reset-to-auto', 'quiz')}
+                      disabled={clearing}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <Undo2 aria-hidden className="h-3.5 w-3.5" />
+                      {tg('resetToAuto')}
+                    </button>
+                  )}
+                </div>
               )}
 
               {target &&
@@ -2820,10 +3019,14 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
                 slot?.slot !== 'addendum' && (
                   <div className="mt-4">
                     <RubricScoringPanel
-                      key={`${targetKey}::${effectiveRubric.criteria.map((c) => c.levels.map((l) => l.points).join(',')).join('|')}`}
+                      key={`${targetKey}::${effectiveRubric.criteria.map((c) => c.levels.map((l) => l.points).join(',')).join('|')}::${savedGrade?.paperRubric?.scanId ?? ''}::${rubricReset}`}
                       rubric={effectiveRubric}
                       maxPoints={maxPoints}
-                      initialScores={savedGrade?.rubricScores}
+                      initialScores={
+                        rubricReset > 0
+                          ? draftRubricScores
+                          : savedGrade?.rubricScores
+                      }
                       onChange={handleRubricScoresChange}
                       overrideNote={
                         resolvedRubric.overrideMode === 'rubric'
@@ -2874,7 +3077,7 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
             </div>
           )}
 
-          {target && !isMedia && (
+          {target && !isMedia && !autoTarget && (
             <div className="border-t border-slate-200 pt-3">
               <h4 className="mb-2 text-sm font-bold uppercase tracking-wider text-slate-500">
                 {tg('highlights', { count: draftAnnotations.length })}

@@ -6,10 +6,14 @@ import type {
 } from '@/types';
 import { startWebTour, watchWebTourCheck } from './extensionClient';
 import {
+  AUTO_CHECK_PROTOCOL,
+  PLAY_TO_PROTOCOL,
+  RESUME_PROTOCOL,
   CONDITIONS_PROTOCOL,
   OPEN_URL_PROTOCOL,
   PICK_ANY_PROTOCOL,
 } from './extensionProtocol';
+import { handoffPress } from './handoff';
 import { buildHandoff, hubStepsOf, startUrlOf } from './webTourHub';
 import { targetsSignature } from './webStepReview';
 
@@ -26,6 +30,8 @@ export interface WebTourCheckHandlers {
   /** A better candidate's clues for a step this run missed or found weakly (C14). */
   onSuggest?: (sig: string, stepId: string, locator: WebTourLocator) => void;
   onStatus: (message: string) => void;
+  /** What to say when a run finishes, e.g. how many steps it found; "Check finished." when absent. */
+  summary?: () => string;
 }
 
 /** Plays a draft in check mode (C12) and hands back only this run's results, reconnecting while the extension's worker restarts. */
@@ -83,7 +89,11 @@ export function useWebTourCheck(handlers: WebTourCheckHandlers) {
           latest.current.onSuggest?.(sig, event.stepId, event.locator);
           return;
         }
-        end(event.done ? 'Check finished.' : 'Check stopped.');
+        end(
+          event.done
+            ? (latest.current.summary?.() ?? 'Check finished.')
+            : 'Check stopped.'
+        );
       },
       () => {
         stop.current = null;
@@ -101,8 +111,69 @@ export function useWebTourCheck(handlers: WebTourCheckHandlers) {
     );
   };
 
-  /** `protocol`: the extension's, which decides whether it gets step conditions and set pages. */
-  const start = async (set: GuidedLearningSet, protocol = 0) => {
+  /** The tour as a check takes it, with the steps it does itself when this extension can. */
+  const tourFor = (
+    set: GuidedLearningSet,
+    hub: ReturnType<typeof hubStepsOf>,
+    protocol: number
+  ) => {
+    const handoff = buildHandoff(
+      set.id,
+      set.updatedAt,
+      set.title,
+      hub,
+      new Map(),
+      true,
+      protocol >= CONDITIONS_PROTOCOL,
+      protocol >= OPEN_URL_PROTOCOL,
+      protocol >= PICK_ANY_PROTOCOL
+    );
+    // A newer extension does the steps it safely can itself and stops for the author on the rest.
+    return protocol >= AUTO_CHECK_PROTOCOL
+      ? { ...handoff, press: handoffPress(hub) }
+      : handoff;
+  };
+
+  /**
+   * Plays the tour on the site up to `stepId` (or to its end with 'end') and leaves the tab there for a fix or a recording.
+   * Nothing is recorded as a check. False when this extension or tour can't, so the caller opens the page itself.
+   */
+  const playTo = async (
+    set: GuidedLearningSet,
+    protocol: number,
+    stepId: string,
+    /** The step the site tab is already at: the run resumes there when the extension finds the tab on its page. */
+    resumeAt?: string
+  ): Promise<boolean> => {
+    if (protocol < PLAY_TO_PROTOCOL) return false;
+    const hub = hubStepsOf(set.steps);
+    const url = startUrlOf(hub, set.webStartUrl);
+    const at =
+      stepId === 'end' ? hub.length : hub.findIndex((s) => s.id === stepId);
+    if (!url || at <= 0) return false;
+    halt();
+    setChecking(false);
+    const from = resumeAt ? hub.findIndex((s) => s.id === resumeAt) : -1;
+    const resume = protocol >= RESUME_PROTOCOL && from > 0 && from <= at;
+    const result = await startWebTour(
+      {
+        ...tourFor(set, hub, protocol),
+        stopAt: at,
+        ...(resume ? { resume: true as const } : {}),
+      },
+      url,
+      resume ? from : 0,
+      crypto.randomUUID()
+    );
+    return result.ok;
+  };
+
+  /** `protocol`: the extension's, which decides whether it gets step conditions and set pages. `fromStepId`: the steps before it are hurried through. */
+  const start = async (
+    set: GuidedLearningSet,
+    protocol = 0,
+    fromStepId?: string
+  ) => {
     const hub = hubStepsOf(set.steps);
     const url = startUrlOf(hub, set.webStartUrl);
     if (hub.length === 0 || !url) {
@@ -120,21 +191,15 @@ export function useWebTourCheck(handlers: WebTourCheckHandlers) {
     watch(set.id, sig, runId, CHECK_RECONNECTS);
     setChecking(true);
     latest.current.onStatus('');
-    const handoff = buildHandoff(
-      set.id,
-      set.updatedAt,
-      set.title,
-      hub,
-      new Map(),
-      true,
-      protocol >= CONDITIONS_PROTOCOL,
-      protocol >= OPEN_URL_PROTOCOL,
-      protocol >= PICK_ANY_PROTOCOL
-    );
-    const result = await startWebTour(handoff, url, 0, runId);
+    const from = fromStepId ? hub.findIndex((s) => s.id === fromStepId) : -1;
+    const tour = {
+      ...tourFor(set, hub, protocol),
+      ...(protocol >= PLAY_TO_PROTOCOL && from > 0 ? { fastTo: from } : {}),
+    };
+    const result = await startWebTour(tour, url, 0, runId);
     if (!result.ok && runRef.current === runId)
       end("The check couldn't start.");
   };
 
-  return { checking, start };
+  return { checking, start, playTo };
 }

@@ -98,6 +98,7 @@
       "backgrounds": "Fondos",
       "assignments": "Tareas",
       "gradebook": "Libro de calificaciones",
+      "caseload": "Estudiantes a cargo",
       "classes": "Mis Clases",
       "plcs": "Mis Comunidades",
       "widgets": "Widgets",
@@ -119,9 +120,7 @@
       "create": "Crear",
       "enterBoardData": "Pega los datos de tu tablero aquí:",
       "imported": "Importado",
-      "activeCollection": "Carpeta activa",
-      "rootBoards": "Tableros",
-      "manageAll": "Administrar todos los tableros"
+      "rootBoards": "Tableros"
     },
     "classes": {
       "title": "Mis Clases",
@@ -1428,7 +1427,18 @@
       "left": "Faltan {{count}}",
       "refreshMenu": "Actualizar menú",
       "clearAll": "Borrar todas las asignaciones",
-      "assignMoreOutsideGroup": "Asigna {{count}} más, {{hidden}} fuera de este grupo"
+      "assignMoreOutsideGroup": "Asigna {{count}} más, {{hidden}} fuera de este grupo",
+      "dailyLunchCount": "Conteo diario de almuerzo",
+      "submitReport": "Enviar informe",
+      "assignMore": "Asigna {{count}} estudiantes más",
+      "bentoBox": "Bento Box",
+      "homeOther": "Casa / Otro",
+      "fieldTripsAbsent": "Excursiones / Ausente",
+      "unassigned": "Sin asignar",
+      "unassignedCount": "Sin asignar ({{count}})",
+      "outsideGroup": "{{hidden}} fuera de este grupo",
+      "showPhotoOf": "Mostrar foto de {{name}}",
+      "closePhoto": "Cerrar foto"
     },
     "quiz": {
       "leaderboard": {
@@ -1944,7 +1954,8 @@
         "lost": "Grabación perdida",
         "deleting": "Eliminación pendiente",
         "deleted": "Eliminado",
-        "delete-failed": "Error al eliminar"
+        "delete-failed": "Error al eliminar",
+        "unmatched": "Sin coincidencia"
       }
     }
   },
@@ -2208,7 +2219,12 @@
     "target": "Objetivo",
     "dok": "DOK"
   },
+  "quizRightWrongOnSubmit": {
+    "label": "Mostrar el resultado de cada pregunta al entregar",
+    "hint": "Los estudiantes ven sus respuestas marcadas como correctas o incorrectas al entregar su intento. Se aplica después de cada intento permitido."
+  },
   "quizScoreOnSubmit": {
+    "hint": "Los estudiantes ven su calificación obtenida (Puntos / Total) al entregar el cuestionario.",
     "label": "Mostrar la calificación al entregar",
     "on": "Los estudiantes ven su calificación en cuanto entregan.",
     "off": "Los estudiantes ven su calificación cuando publicas los resultados.",
@@ -2763,7 +2779,9 @@
         "paper-over-quota": "Límite diario",
         "paper-blank": "En blanco",
         "paper-image": "No transcrito",
-        "not-counted": "Extra, sin puntuar"
+        "not-counted": "Extra, sin puntuar",
+        "auto-scored": "Auto-scored",
+        "overridden": "Overridden"
       },
       "points": "Score",
       "resizeList": "Resize student list",
@@ -2868,6 +2886,10 @@
         "emptyAnnotations": "No se pueden guardar anotaciones: el estudiante no respondió esta pregunta."
       },
       "undoExcuse": "Undo excuse",
+      "autoScore": "Auto score: {{points}} / {{max}}",
+      "resetToAuto": "Reset to auto",
+      "fullCredit": "Full credit",
+      "noCredit": "No credit",
       "emptyQuestions": {
         "title": "Este cuestionario no tiene preguntas de respuesta libre",
         "body": "La calificación manual solo está disponible para preguntas de respuesta libre."
@@ -2922,6 +2944,7 @@
         "retry": "Reintentar",
         "transcribeBlank": "¿No está en blanco? Transcribir",
         "useNewScan": "Usar nuevo escaneo",
+        "clearOverride": "Quitar ajuste manual",
         "awaitingDrive": "Aún no está en Drive",
         "connectDrive": "Conectar Drive",
         "edit": "Editar transcripción",
@@ -3553,6 +3576,7 @@
     "widgetHelp": "Guías para este widget",
     "search": "Buscar en la ayuda",
     "close": "Cerrar la ayuda",
+    "webTours": "Recorridos web",
     "noResults": "No hay resultados para tu búsqueda",
     "onboardingTask": "Abrir el centro de ayuda",
     "footer": "Pulsa <kbd>Ctrl/⌘</kbd> + <kbd>/</kbd> en cualquier momento para abrir la ayuda",
@@ -4485,6 +4509,11 @@
       "unbound": "Ningún control elegido",
       "wholeBoard": "Tablero completo",
       "reorder": "Mover el paso {{n}}",
+      "stepMenu": "Acciones del paso {{n}}",
+      "moveUp": "Subir",
+      "moveDown": "Bajar",
+      "addAfter": "Añadir un paso después",
+      "stepDeleted": "Paso {{n}} eliminado.",
       "startOptions": "Cómo empieza el recorrido",
       "startAutopilot": "Empezar con el piloto automático activado",
       "open": "Editar el recorrido",
@@ -4557,6 +4586,9 @@
     "webCheckWeak": "Coincidencia débil",
     "webCheckAmbiguous": "Coincide con más de uno",
     "webCheckNone": "No encontrado",
+    "webCheckLeft": "La comprobación se detiene aquí. Púlsalo tú o pulsa Siguiente para omitirlo.",
+    "webCheckValue": "La comprobación se detiene aquí. Escríbelo o elígelo tú, o pulsa Siguiente para omitirlo.",
+    "webCheckPick": "Elegir el control correcto",
     "shell": {
       "menu": "Más acciones",
       "play": "Reproducir",
@@ -5039,6 +5071,9 @@
     "pageEyebrow": "Recorrido de SpartBoard",
     "notFoundTitle": "Este recorrido no está disponible",
     "notFoundBody": "Puede que el enlace se haya desactivado o esté mal escrito.",
+    "retryTitle": "No se pudo cargar este recorrido",
+    "retryBody": "La página está ocupada o se perdió la conexión. Inténtalo de nuevo en un minuto.",
+    "tryAgain": "Intentar de nuevo",
     "confirmPictureFailed": "No se pudo cargar una imagen, así que el recorrido aún no puede hacerse público.",
     "pausedConfirmer": "Quien hizo público este recorrido ya no es administrador. Revísalo y vuelve a activarlo.",
     "reviewProgress": "Desplázate para revisar los {{count}} pasos ({{seen}} de {{count}} vistos).",

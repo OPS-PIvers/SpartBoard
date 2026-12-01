@@ -9,6 +9,7 @@ const ACTIONS: readonly OverlayAction[] = [
   'start',
   'takeBack',
   'go',
+  'pick',
 ];
 
 /** A frame's clues for a fix: a valid locator without frames, which the step keeps. */
@@ -26,6 +27,7 @@ export function isFrameReport(msg: unknown): msg is FrameReport {
   if (
     m.type === 'wt:lost' ||
     m.type === 'wt:acted' ||
+    m.type === 'wt:auto' ||
     m.type === 'wt:ambiguous'
   )
     return true;

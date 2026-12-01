@@ -100,6 +100,24 @@ jobs:
           echo "Quiz flow test needed: $quiz"
           echo "quiz_e2e=$quiz" >> "$GITHUB_OUTPUT"
 
+  # A PR into main whose merge would ship a tree it never tested also makes the prod deploy rerun every check (~12 min).
+  release-tree:
+    if: github.base_ref == 'main'
+    runs-on: ubuntu-24.04
+    name: Release tree matches PR head
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+      - run: |
+          if [[ "$(git rev-parse 'HEAD^{tree}')" == "$(git rev-parse 'HEAD^2^{tree}')" ]]; then
+            echo "Merging this PR ships exactly the tested PR head."
+            exit 0
+          fi
+          echo "::warning::main has changes this branch lacks, so the merge ships an untested tree and the prod deploy reruns every check. Merge origin/main into this branch first."
+          { echo "### Merge tree differs from the PR head"; echo '```'; git diff --stat 'HEAD^2' HEAD; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          git diff --stat 'HEAD^2' HEAD
+
   # A dev-* push already ran lint, type-check, unit tests, rules tests and the build on this exact
   # commit. When that run succeeds (waiting for it if it's still going), only E2E runs here.
   preflight:
@@ -321,7 +339,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     container:
-      image: mcr.microsoft.com/playwright:v1.64.0-jammy
+      image: mcr.microsoft.com/playwright:v1.65.1-jammy
       options: --shm-size=1g
     name: E2E Tests
     steps:
@@ -443,7 +461,7 @@ jobs:
     if: needs.grader-scope.outputs.shard_count > 0
     runs-on: ubuntu-24.04
     container:
-      image: mcr.microsoft.com/playwright:v1.64.0-jammy
+      image: mcr.microsoft.com/playwright:v1.65.1-jammy
       options: --shm-size=1g
     name: Widget Grader Gates (${{ matrix.shard }}/${{ needs.grader-scope.outputs.shard_count }})
     timeout-minutes: 150
@@ -654,7 +672,7 @@ jobs:
         continue-on-error: true
         uses: actions/github-script@v7
         with:
-          github-token: ${{ secrets.GH_PR_COMMENT_TOKEN || secrets.GITHUB_TOKEN }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
             const reused = '${{ needs.preflight.outputs.reuse }}' === 'true';
             github.rest.issues.createComment({
@@ -671,7 +689,7 @@ jobs:
         continue-on-error: true
         uses: actions/github-script@v7
         with:
-          github-token: ${{ secrets.GH_PR_COMMENT_TOKEN || secrets.GITHUB_TOKEN }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
             github.rest.issues.createComment({
               issue_number: context.issue.number,

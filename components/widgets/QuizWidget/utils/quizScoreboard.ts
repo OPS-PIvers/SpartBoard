@@ -12,7 +12,6 @@ import {
   ScoreboardTeam,
   QuizSession,
   QuizLeaderboardEntry,
-  isFreeResponseType,
 } from '@/types';
 import { gradeAnswer, hasPaperWrittenAwaiting } from '@/hooks/useQuizSession';
 import { gradingPaperTranscript } from '@/utils/paperWritten';
@@ -26,8 +25,8 @@ import {
   applyMediaSlots,
   collectMediaSlots,
   questionPointsFor,
-  readSlotGrade,
   resolveSlotState,
+  scoringGradeFor,
 } from '@/utils/mediaGrading';
 import type { StudentName } from '@/hooks/useAssignmentPseudonyms';
 import { LEGACY_FORMER_PINS_AT } from '@/utils/rosterPins';
@@ -96,10 +95,7 @@ export function getEarnedPoints(
     // totals and streaks treat every essay as 0 points / incorrect, which
     // would break a student's streak any time their quiz mixes auto-graded
     // and written items.
-    const manualGrade =
-      isFreeResponseType(q.type) || q.type === 'FIB'
-        ? readSlotGrade(r.grading, q.id)
-        : undefined;
+    const manualGrade = scoringGradeFor(r.grading, q);
     // Media slots fold in here (and only for questions with a `recording`
     // block) so a recorded answer isn't scored as a silent 0.
     const grade = applyMediaSlots(
@@ -321,10 +317,7 @@ export function isResponseAwaitingGrade(
   for (const ans of representative.values()) {
     const q = qMap.get(ans.questionId);
     if (!q || r._notChosen?.includes(q.id)) continue;
-    const manualGrade =
-      isFreeResponseType(q.type) || q.type === 'FIB'
-        ? readSlotGrade(r.grading, q.id)
-        : undefined;
+    const manualGrade = scoringGradeFor(r.grading, q);
     const grade = applyMediaSlots(
       q,
       r,

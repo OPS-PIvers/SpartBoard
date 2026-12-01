@@ -70,7 +70,7 @@ service cloud.firestore {
     function isTimestamp(k) { return request.resource.data[k] is timestamp; }
 
     // Server collection-group queries trust any doc in these subcollections, so wildcard admin paths may not create one.
-    function notServerCgPath(p) { return !string(p).matches('(?s)(.*/)?(domains|group_email_alerts|members|rosters|dashboards|responses|submissions|recordings|assessments|aggregates|keys|userProfile|gradebook_classes|paperPrivate|paper_transcription_jobs|guided_learning|claude_revisions|gl_media_tombstones|quizzes|quiz_assignments|miniapps|activity_wall_activities|notebooks|rubrics)/.*'); }
+    function notServerCgPath(p) { return !string(p).matches('(?s)(.*/)?(claude_activity|mcp_grants|assignments|video_activities|domains|group_email_alerts|members|rosters|dashboards|responses|submissions|recordings|assessments|aggregates|keys|userProfile|gradebook_classes|paperPrivate|paper_transcription_jobs|guided_learning|claude_revisions|gl_media_tombstones|quizzes|quiz_assignments|miniapps|activity_wall_activities|notebooks|rubrics)/.*'); }
 
     // True if the caller's email has an /admins/{email} doc.
     // token.get('email','') (not direct .email) avoids a CEL "undefined" throw on
@@ -186,10 +186,6 @@ service cloud.firestore {
     function optInt(d, k) { return !(k in d) || d[k] is int; }
     function optBool(d, k) { return !(k in d) || d[k] is bool; }
     function optNumber(d, k) { return !(k in d) || d[k] is number; }
-    // The 200-character form used across the activity-wall item validators.
-    function optShortString(d, k) {
-      return !(k in d) || (d[k] is string && d[k].size() <= 200);
-    }
 
     // Keys an update adds, removes or changes (affectedKeys, not changedKeys,
     // so a smuggled new field counts).
@@ -930,9 +926,9 @@ service cloud.firestore {
         allow read: if coll in ['claude_activity', 'claude_revisions', 'courses', 'mcp_grants', 'writing_assignment_records'] && (ownsUserTeacher(userId));
         allow read, delete: if coll in ['district_links', 'gradebook_classes', 'gradebook_settings', 'group_email_alerts', 'import_inbox', 'music_stations', 'projects', 'rubrics', 'schoology_import_inbox', 'writing_assignments'] && (ownsUserTeacher(userId));
         allow read, delete: if coll in ['plc_state', 'quiz_assignments'] && (ownsUser(userId));
-        allow read, write: if coll in ['activity_wall_folders', 'dashboards', 'flashcard_assignments', 'flashcard_folders', 'flashcard_sets', 'projects_folders', 'writing_folders'] && (ownsUserTeacher(userId));
-        allow read, write: if coll in ['activity_wall_activities', 'collections', 'gl_media_tombstones', 'guided_learning', 'guided_learning_assignments', 'guided_learning_folders', 'mini_app_keys', 'miniapp_assignments', 'miniapp_folders', 'miniapps', 'notebooks', 'pdfs', 'question_bank_folders', 'question_banks', 'quiz_folders', 'quizzes', 'saved_widgets', 'video_activities', 'video_activity_assignments', 'video_activity_folders'] && (ownsUser(userId));
-        allow read, write: if coll in ['board_item_picks', 'paper_batches'] && (ownsUserTeacher(userId) && notAnon());
+        allow read, write: if coll in ['dashboards', 'flashcard_assignments', 'flashcard_sets'] && (ownsUserTeacher(userId));
+        allow read, write: if coll in ['activity_wall_activities', 'collections', 'gl_media_tombstones', 'guided_learning', 'guided_learning_assignments', 'mini_app_keys', 'miniapp_assignments', 'miniapps', 'notebooks', 'pdfs', 'question_banks', 'quizzes', 'saved_widgets', 'video_activities', 'video_activity_assignments'] && (ownsUser(userId));
+        allow read, write: if coll in ['activity_wall_folders', 'board_item_picks', 'flashcard_folders', 'guided_learning_folders', 'miniapp_folders', 'paper_batches', 'projects_folders', 'question_bank_folders', 'quiz_folders', 'video_activity_folders', 'writing_folders'] && (ownsUserTeacher(userId) && notAnon());
       }
     }
 
@@ -979,11 +975,12 @@ service cloud.firestore {
     match /admin_settings/{document=**} {
       allow read: if isAdmin();
       allow write: if notServerCgPath(document) &&
-                      ((isAdmin() && !string(document).matches('(.*/)?(user_roles|view_as|lti_config|sub_launch_as_teacher|classlink_sync|verified_classes_fill|focus_sessions|claude_managed_auth|claude_connector_cimd)(/.*)?')) ||
+                      ((isAdmin() && !string(document).matches('(?s)(.*/)?(user_roles|view_as|lti_config|sub_launch_as_teacher|classlink_sync|verified_classes_fill|focus_sessions|claude_managed_auth|claude_connector_cimd|support_staff)(/.*)?')) ||
                        isSuperAdmin());
     }
 
     // Docs every signed-in user reads (district settings and rollout switches); tests/rulesDeadPaths.test.ts fails on a retired name.
+    // projects_widget stays one release so tabs on the previous client keep Projects (AB: drop it next release).
     match /admin_settings/{docId} {
       allow read: if (signedIn() && docId.matches('subjects|flashcardsSpeak|flashcardsSpeakWordFixes|import_conversion|quiz_translation|plc_note_collab|paper_answer_sheets|sub_launch_as_teacher|plc_delegated_printing|roster_groups_integration|projects_widget|quiz_document_import|group_reminder_emails|claude_review_reminders|quiz_recording_notice|getting_started|board_backgrounds|student_context_menu|student_grammarly')) ||
                      (staffSignedIn() && docId.matches('gradebook|focus_sessions')) ||
@@ -2239,7 +2236,7 @@ service cloud.firestore {
         && newKeys().hasOnly(['ownerUid', 'at']);
     }
 
-    // ---- District library (docs/plans/QUIZ_MCA_PRACTICE.md M26-M30) ----
+    // ---- District library (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M26-M30) ----
     // Site admins publish quizzes and banks to buildings, grades or named staff; content
     // lives in synced_quizzes / synced_question_banks, reached only through syncGroupId here.
     // District staff only (M30): no anonymous, student or outside reader on any path.
@@ -2903,7 +2900,7 @@ service cloud.firestore {
       }
     }
 
-    // ---- Gradebook (docs/plans/GRADEBOOK.md data model) ----
+    // ---- Gradebook (docs/plans/shipped/GRADEBOOK.md data model) ----
     // Teacher docs are owner-only in v1; editorUids is stored empty for later co-teaching (D12).
     function gbOwned() {
       return signedIn() && myOldOwner() && notDeactivated();
@@ -3352,7 +3349,6 @@ service cloud.firestore {
           // The time-limit clock starts server-side; time-up is set only on submit.
           (incoming().get('attemptStartedAt', null) == null ||
            incoming().attemptStartedAt == request.time) &&
-          incoming().get('timeUp', null) == null &&
           // A join starts a fresh attempt: nothing turned in, no submit time.
           incoming().get('status', '') != 'completed' &&
           incoming().get('submittedAt', null) == null &&
@@ -3367,6 +3363,16 @@ service cloud.firestore {
           // Block forging teacher/cron-only fields at create (autoSubmitted,
           // unlocked, unlockedAt, grading.*). Explicit denials; the UPDATE rule's
           // hasOnly whitelist is the source of truth for the student's surface.
+          // Each may be absent or null; a join sends none of them, so one hasAny() skips the 22 checks (expression limit).
+          !incoming().keys().hasAny(['turnIn', 'inputSignals', 'dictated']) &&
+          (!incoming().keys().hasAny([
+             'timeUp', 'autoSubmitted', 'unlocked', 'unlockedAt', 'grading',
+             'servedQuestionIds', 'tabExits', 'partHeld', 'liveView', 'partsDone',
+             'dealtQuestionIds', 'resultsOverride', 'revealedAnswers', 'countedChoices',
+             'artifactArchive', 'hasStuckArchive', 'backTranslations', 'paperSeat',
+             'paperBatchId', 'paperWrittenBatchId', 'paperWrittenSeat', 'game'
+           ]) ||
+          (incoming().get('timeUp', null) == null &&
           incoming().get('autoSubmitted', null) == null &&
           incoming().get('unlocked', null) == null &&
           incoming().get('unlockedAt', null) == null &&
@@ -3378,7 +3384,6 @@ service cloud.firestore {
           incoming().get('tabExits', null) == null &&
           incoming().get('partHeld', null) == null &&
           incoming().get('liveView', null) == null &&
-          !incoming().keys().hasAny(['turnIn', 'inputSignals', 'dictated']) &&
           incoming().get('partsDone', null) == null &&
           incoming().get('dealtQuestionIds', null) == null &&
           // Per-student publication and the answer key are teacher-written only.
@@ -3394,7 +3399,7 @@ service cloud.firestore {
           incoming().get('paperWrittenBatchId', null) == null &&
           incoming().get('paperWrittenSeat', null) == null &&
           // Review games: checkQuizGameAnswerV1 alone writes points, verdicts and answers.
-          incoming().get('game', null) == null &&
+          incoming().get('game', null) == null)) &&
           // A timed attempt's clock starts at the join; answers wait for it.
           clockOk(sessionData()) &&
           (sessionData().get('sessionMode', '') != 'game' ||
@@ -3591,7 +3596,7 @@ service cloud.firestore {
           // The teacher can update any field but the student identity the gradebook keys on (a missing class may be filled in); another admin also can't touch the server-written archive, override and paper fields.
           (liveUidPin(sessionTeacherUid()) && !changed(['studentUid']) &&
            (!changed(['classId']) || existing().get('classId', null) in [null, ''])) ||
-          (isSiteAdmin() && !changed(['studentUid', 'artifactArchive', 'hasStuckArchive', 'resultsOverride', 'paperSeat', 'paperBatchId', 'paperWrittenBatchId', 'paperWrittenSeat', 'backTranslations', 'liveView']))
+          (isSiteAdmin() && !changed(['studentUid', 'artifactArchive', 'hasStuckArchive', 'resultsOverride', 'paperSeat', 'paperBatchId', 'paperWrittenBatchId', 'paperWrittenSeat', 'backTranslations', 'liveView', 'countedChoices']))
         );
         allow delete: if signedIn() &&
           (liveUidPin(sessionTeacherUid()) || isSiteAdmin());
@@ -4775,26 +4780,30 @@ service cloud.firestore {
       // The host pin stops anyone re-creating a deleted share at the same id.
       // `mod` (approve, hide, pin, move, edit, delete, post) also needs the caller to be the
       // host or a collaborator on a share that isn't View-Only; members only read approved posts.
-      function awBoardShareOk(entry, mod, u) {
+      // `owner` is the session id's uid prefix, split once by the caller. A missing share reads as null.
+      function awBoardShareOk(entry, mod, u, owner) {
         let parts = entry.split('/');
-        let ref = /databases/$(database)/documents/shared_boards/$(parts[0]);
-        let sb = get(ref).data;
+        let share = get(/databases/$(database)/documents/shared_boards/$(parts[0]));
+        let sb = share.data;
+        let host = sb.originalAuthor;
         let members = sb.get('participants', {});
-        return exists(ref) && sb.originalAuthor == parts[1]
-          && (sb.originalAuthor == u
+        return share != null && host == parts[1]
+          && (host == u
               || (u in members
-                  && (!mod || (members[u].get('role', '') == 'collaborator'
-                               && sb.get('intendedMode', '') != 'view-only'))))
-          && (sessionId.matches(sb.originalAuthor + '_.*')
-              || sessionId.split('_')[0] in members);
+                  && (!mod || (sb.get('intendedMode', '') != 'view-only'
+                               && members[u].get('role', '') == 'collaborator'))))
+          && (sessionId.matches(host + '_.*')
+              || owner in members);
       }
       // Verified district accounts only (the /subs rule): anyone with a Synced or View-Only link joins through shareMembershipV1.
       function awBoardMemberOk(mod, u) {
         let ids = get(/databases/$(database)/documents/activity_wall_sessions/$(sessionId)/boardAccess/boards).data.get('boardShareIds', []);
-        return isDistrictStaff() && ids is list && ids.size() <= 3
-          && ((ids.size() > 0 && awBoardShareOk(ids[0], mod, u))
-              || (ids.size() > 1 && awBoardShareOk(ids[1], mod, u))
-              || (ids.size() > 2 && awBoardShareOk(ids[2], mod, u)));
+        let owner = sessionId.split('_')[0];
+        let n = ids.size();
+        return isDistrictStaff() && ids is list && n <= 3
+          && ((n > 0 && awBoardShareOk(ids[0], mod, u, owner))
+              || (n > 1 && awBoardShareOk(ids[1], mod, u, owner))
+              || (n > 2 && awBoardShareOk(ids[2], mod, u, owner)));
       }
       match /boardAccess/{docId} {
         function awAccessGetOk(u) { return awIsOwner(u) || (docId == 'boards' && awBoardMemberOk(false, u)); }
@@ -4823,14 +4832,6 @@ service cloud.firestore {
         function awSession() {
           return get(/databases/$(database)/documents/activity_wall_sessions/$(sessionId)).data;
         }
-        function awSessionClassId() {
-          return awSession().get('classId', '');
-        }
-        // Phase-5A multi-class targeting field. Mirrors the quiz/VA/GL/miniapp
-        // session shape so the create gate below can use the compat helper.
-        function awSessionClassIds() {
-          return awSession().get('classIds', []);
-        }
         // Moderation flag: when true the client submits 'pending' for teacher
         // review; when false/absent it auto-approves. Pinning create's status
         // to this value (instead of allowing either) closes a bypass where a
@@ -4858,13 +4859,14 @@ service cloud.firestore {
         }
         // `word` is wordcloud-only and `text` is everywhere else; the four
         // media types each need their per-wall toggle.
+        // Callers run awFieldTypesOk() first, which already limits `type` to the six kinds.
         function awTypeAllowed() {
           let t = incoming().get('type', 'text');
-          return t in ['text', 'word', 'photo', 'link', 'file', 'video'] &&
-                 (t != 'word' || awSession().get('layout', '') == 'wordcloud') &&
-                 (t != 'text' || awSession().get('layout', '') != 'wordcloud') &&
+          let s = awSession();
+          return (t != 'word' || s.get('layout', '') == 'wordcloud') &&
+                 (t != 'text' || s.get('layout', '') != 'wordcloud') &&
                  (!(t in ['photo', 'link', 'file', 'video']) ||
-                  awSession().get('allowedTypes', {}).get(t, false) == true);
+                  s.get('allowedTypes', {}).get(t, false) == true);
         }
         // Students post text unless the wall turned it off (absent = on); teacher posts skip this.
         function awTextOk() {
@@ -4881,48 +4883,40 @@ service cloud.firestore {
                   int(submissionId.split('__')[1]) < cap);
         }
 
-        // Short authored labels stay bounded so no branch can grow a doc every
-        // gallery viewer re-downloads on each snapshot.
-        function awBoundedStrings() {
-          let d = incoming();
-          return optShortString(d, 'title') &&
-                 optShortString(d, 'label') &&
-                 optShortString(d, 'sectionId') &&
-                 optShortString(d, 'cellKey') &&
-                 optShortString(d, 'fileName') &&
-                 optShortString(d, 'mimeType') &&
-                 optShortString(d, 'participantLabel');
-        }
-        // linkPreview is fetched metadata: closed key set, bounded text.
-        function awLinkPreviewOk() {
-          let lp = incoming().get('linkPreview', {});
-          return !('linkPreview' in incoming()) ||
-                 (isMap('linkPreview') &&
-                  lp.keys().hasOnly(['title', 'description', 'image', 'domain', 'videoId']) &&
-                  (!('title' in lp) || (lp.title is string && lp.title.size() <= 500)) &&
-                  (!('description' in lp) || (lp.description is string && lp.description.size() <= 500)) &&
-                  (!('image' in lp) || (lp.image is string && lp.image.size() <= 2048)) &&
-                  (!('domain' in lp) || (lp.domain is string && lp.domain.size() <= 2048)) &&
-                  optShortString(lp, 'videoId'));
-        }
-        // Per-field type contract shared by create, the owner/admin update
-        // branch, and the student self-edit branch (all see the merged doc).
+        // Per-field types for create and every update (all see the merged doc); labels stay short for gallery viewers.
+        // Inline checks and one hasAny() per field group keep this cheap: it runs near the 1,000-expression limit.
         function awFieldTypesOk() {
           let d = incoming();
+          let lp = d.get('linkPreview', {});
           return (!('type' in d) || d.type in ['text', 'word', 'photo', 'link', 'file', 'video']) &&
-                 optString(d, 'authorUid') &&
-                 optBool(d, 'isGuest') &&
-                 optBool(d, 'pinned') &&
-                 optNumber(d, 'order') &&
-                 optNumber(d, 'lat') &&
-                 optNumber(d, 'lng') &&
-                 optInt(d, 'sizeBytes') &&
-                 optInt(d, 'editedAt') &&
-                 optString(d, 'storagePath') &&
-                 optString(d, 'activityId') &&
+                 d.get('authorUid', '') is string &&
+                 d.get('isGuest', false) is bool &&
+                 d.get('activityId', '') is string &&
                  (!('authorRole' in d) || d.authorRole == 'teacher') &&
-                 awBoundedStrings() &&
-                 awLinkPreviewOk();
+                 (!('title' in d) || (d.title is string && d.title.size() <= 200)) &&
+                 (!('participantLabel' in d) || (d.participantLabel is string && d.participantLabel.size() <= 200)) &&
+                 (!d.keys().hasAny(['lat', 'lng']) ||
+                  (d.get('lat', 0) is number && d.get('lng', 0) is number)) &&
+                 (!('cellKey' in d) || (d.cellKey is string && d.cellKey.size() <= 200)) &&
+                 (!d.keys().hasAny(['order', 'sectionId', 'label']) ||
+                  (d.get('order', 0) is number &&
+                   d.get('sectionId', '') is string && d.get('sectionId', '').size() <= 200 &&
+                   d.get('label', '') is string && d.get('label', '').size() <= 200)) &&
+                 (!d.keys().hasAny(['storagePath', 'fileName', 'mimeType', 'sizeBytes', 'pinned', 'editedAt']) ||
+                  (d.get('storagePath', '') is string &&
+                   d.get('fileName', '') is string && d.get('fileName', '').size() <= 200 &&
+                   d.get('mimeType', '') is string && d.get('mimeType', '').size() <= 200 &&
+                   d.get('sizeBytes', 0) is int &&
+                   d.get('pinned', false) is bool &&
+                   d.get('editedAt', 0) is int)) &&
+                 (!('linkPreview' in d) ||
+                  (lp is map &&
+                   lp.keys().hasOnly(['title', 'description', 'image', 'domain', 'videoId']) &&
+                   lp.get('title', '') is string && lp.get('title', '').size() <= 500 &&
+                   lp.get('description', '') is string && lp.get('description', '').size() <= 500 &&
+                   lp.get('image', '') is string && lp.get('image', '').size() <= 2048 &&
+                   lp.get('domain', '') is string && lp.get('domain', '').size() <= 2048 &&
+                   (!('videoId' in lp) || (lp.videoId is string && lp.videoId.size() <= 200))));
         }
 
         // storagePath names only this submission's own transit object; compared literally, since ids aren't regex-safe.
@@ -4931,11 +4925,8 @@ service cloud.firestore {
           let parts = p is string ? p.split('/') : [];
           return p == null ||
                  (parts.size() == 4 &&
-                  parts[0] == 'activity_wall_media' &&
-                  parts[1] == sessionId &&
-                  parts[2] == submissionId &&
                   parts[3].size() > 0 &&
-                  p.size() == sessionId.size() + submissionId.size() + parts[3].size() + 22);
+                  p == 'activity_wall_media/' + sessionId + '/' + submissionId + '/' + parts[3]);
         }
 
         // Content edits only on text-like posts; an untyped legacy post counts as text while it holds no media or URL.
@@ -4948,8 +4939,9 @@ service cloud.firestore {
         }
         // An upload's media is its own transit object: content names that storagePath, never an outside URL.
         function awUploadPathOk() {
-          return !(incoming().get('type', 'text') in ['photo', 'file', 'video']) ||
-                 incoming().get('storagePath', '') == incoming().content;
+          let d = incoming();
+          return !(d.get('type', 'text') in ['photo', 'file', 'video']) ||
+                 d.get('storagePath', '') == d.content;
         }
 
         // Any authed user (incl. anon) can create a submission (photo subs may carry storage
@@ -4958,40 +4950,46 @@ service cloud.firestore {
         // unbounded-field-injection gap: without it a caller could smuggle arbitrary extra
         // keys - incl. a large junk string toward the 1MB cap - past every per-field check,
         // and every gallery viewer's onSnapshot would pay to download it on each emission.
-        // authorRole first: a teacher post fails here before the class gate spends the 1,000-expression budget.
-        allow create: if signedIn() && viewAsOk() &&
+        // authorRole first: a teacher post fails here before viewAsOk() and the class gate spend the 1,000-expression budget.
+        allow create: if signedIn() &&
           !('authorRole' in incoming()) &&
+          viewAsOk() &&
           exists(/databases/$(database)/documents/activity_wall_sessions/$(sessionId)) &&
-          passesStudentClassGateCompat(awSessionClassIds(), awSessionClassId()) &&
-          incoming().keys().hasOnly([
+          passesStudentClassGateCompat(awSession().get('classIds', []), awSession().get('classId', '')) &&
+          awStudentPostOk(incoming(), authUid());
+        // `d` is the incoming doc, bound once: both post rules run close to the 1,000-expression limit.
+        // authorUid is an ownership claim on every session shape, not just padlet ones.
+        // Every key a new post may carry; a teacher post adds authorRole.
+        function awPostKeys() {
+          return [
             'id', 'activityId', 'content', 'submittedAt', 'status',
             'participantLabel', 'storagePath', 'archiveStatus',
             'type', 'authorUid', 'isGuest', 'title', 'sectionId', 'cellKey',
             'label', 'lat', 'lng', 'linkPreview', 'order',
             'fileName', 'mimeType', 'sizeBytes', 'editedAt'
-          ]) &&
-          incoming().id == submissionId &&
-          isStr('content') &&
-          incoming().content.size() > 0 &&
-          incoming().content.size() <= 5000 &&
-          isInt('submittedAt') &&
-          incoming().status == (awSessionModerationEnabled() ? 'pending' : 'approved') &&
-          awFieldTypesOk() &&
-          wallLabelOk(wallNamesHidden(awSession())) &&
-          awStudentPostOk(authUid());
-        // authorUid is an ownership claim on every session shape, not just padlet ones.
-        function awStudentPostOk(u) {
-          return (!('authorUid' in incoming()) ||
-                  (incoming().authorUid == u &&
-                   incoming().authorUid.size() <= 200)) &&
-                 (!('archiveStatus' in incoming()) || incoming().archiveStatus == 'firebase') &&
+          ];
+        }
+        function awStudentPostOk(d, u) {
+          return d.keys().hasOnly(awPostKeys()) &&
+                 d.id == submissionId &&
+                 d.content is string &&
+                 d.content.size() > 0 &&
+                 d.content.size() <= 5000 &&
+                 d.submittedAt is int &&
+                 d.status == (awSessionModerationEnabled() ? 'pending' : 'approved') &&
+                 awFieldTypesOk() &&
+                 wallLabelOk(wallNamesHidden(awSession())) &&
+                 (!('authorUid' in d) ||
+                  (d.authorUid == u &&
+                   d.authorUid.size() <= 200)) &&
+                 (!('archiveStatus' in d) || d.archiveStatus == 'firebase') &&
                  awStoragePathOk() &&
                  awUploadPathOk() &&
                  (!awIsPadletSession() ||
-                   ('type' in incoming() &&
+                   ('type' in d &&
                     awAcceptingResponses() &&
                     awPadletAccessOk() &&
-                    incoming().authorUid == u &&
+                    d.authorUid == u &&
                     awTypeAllowed() &&
                     awTextOk() &&
                     awWithinPostCap(u)));
@@ -5002,34 +5000,28 @@ service cloud.firestore {
           notAnon() &&
           viewAsOk() &&
           awIsPadletSession() &&
-          incoming().keys().hasOnly([
-            'id', 'activityId', 'content', 'submittedAt', 'status',
-            'participantLabel', 'storagePath', 'archiveStatus',
-            'type', 'authorUid', 'isGuest', 'title', 'sectionId', 'cellKey',
-            'label', 'lat', 'lng', 'linkPreview', 'order',
-            'fileName', 'mimeType', 'sizeBytes', 'editedAt', 'authorRole'
-          ]) &&
-          incoming().id == submissionId &&
-          isStr('content') &&
-          incoming().content.size() > 0 &&
-          incoming().content.size() <= 5000 &&
-          isInt('submittedAt') &&
-          incoming().status == 'approved' &&
-          incoming().authorRole == 'teacher' &&
-          awTeacherPostOk(authUid());
-        function awTeacherPostOk(u) {
-          return incoming().authorUid == u &&
-                 'type' in incoming() &&
+          awTeacherPostOk(incoming(), authUid());
+        function awTeacherPostOk(d, u) {
+          return d.keys().hasOnly(awPostKeys().concat(['authorRole'])) &&
+                 d.id == submissionId &&
+                 d.content is string &&
+                 d.content.size() > 0 &&
+                 d.content.size() <= 5000 &&
+                 d.submittedAt is int &&
+                 d.status == 'approved' &&
+                 d.authorRole == 'teacher' &&
+                 d.authorUid == u &&
+                 'type' in d &&
                  awFieldTypesOk() &&
                  awTypeAllowed() &&
-                 (!('archiveStatus' in incoming()) || incoming().archiveStatus == 'firebase') &&
-                 awStoragePathOk() &&
-                 awUploadPathOk() &&
-                 // Storage takes uploads only from the owner, so a co-teacher posts text, words and links. Raw owner check: this rule sits at the 1,000-expression limit.
-                 (sessionId.matches(u + '_.*') || isSiteAdmin() ||
-                  (incoming().get('type', 'text') in ['text', 'word', 'link'] &&
-                   !incoming().keys().hasAny(['storagePath', 'fileName', 'mimeType', 'sizeBytes']) &&
-                   awBoardMemberOk(true, u)));
+                 (!('archiveStatus' in d) || d.archiveStatus == 'firebase') &&
+                 // Co-teachers post only text, words and links, so the media path checks run for the owner and admins.
+                 (sessionId.matches(u + '_.*')
+                   ? notDeactivated() && awStoragePathOk() && awUploadPathOk()
+                   : ((d.get('type', 'text') in ['text', 'word', 'link'] &&
+                       !d.keys().hasAny(['storagePath', 'fileName', 'mimeType', 'sizeBytes']) &&
+                       awBoardMemberOk(true, u)) ||
+                      (isSiteAdmin() && awStoragePathOk() && awUploadPathOk())));
         }
         // Teacher/admins read+delete submissions, EXCEPT a published view-only gallery
         // (publiclyShared) is readable by any authed caller. Delete stays teacher/admin-only.

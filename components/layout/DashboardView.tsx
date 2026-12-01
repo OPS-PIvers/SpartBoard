@@ -1,4 +1,5 @@
 import React, { useMemo, useEffect } from 'react';
+import { useBlockReload } from '@/utils/reloadBlockers';
 import { isSpotlightLive } from '@/utils/spotlightOverlay';
 import { createPortal } from 'react-dom';
 import { useGesture } from '@use-gesture/react';
@@ -101,7 +102,6 @@ import {
   UNIVERSAL_IMPORT_FEATURE,
   type ImportTarget,
 } from '@/utils/import/contract';
-import { ImportScreenHost } from '@/components/import/ImportScreenHost';
 import {
   importSourceKind,
   importTypeOn,
@@ -145,6 +145,12 @@ const Dock = React.lazy(() =>
 const WebTourEditorHost = React.lazy(() =>
   import('@/components/tours/web/WebTourEditorHost').then((m) => ({
     default: m.WebTourEditorHost,
+  }))
+);
+// Import is admin-previewed, so its screens stay out of the main chunk until the flag is on.
+const ImportScreenHost = React.lazy(() =>
+  import('@/components/import/ImportScreenHost').then((m) => ({
+    default: m.ImportScreenHost,
   }))
 );
 const BoardMenuHost = React.lazy(() =>
@@ -246,6 +252,7 @@ export const DashboardView: React.FC = () => {
     selectedWidgetIds,
     setSelectedWidgetIds,
     annotationActive,
+    annotationState,
     isActiveBoardReadOnly,
     undoWidgets,
     redoWidgets,
@@ -513,8 +520,13 @@ export const DashboardView: React.FC = () => {
   ): boolean =>
     importTypeOn(target, canAccessFeature) &&
     importSourceOffers(importSettings, importSourceKind(source), target);
+  // A drawing tool owns the pointer; with click-through on, Select lets board gestures through.
+  const annotationDrawing =
+    annotationActive &&
+    (annotationState?.activeTool !== 'select' ||
+      !canAccessFeature('annotation-click-through'));
   const boxSelectEnabled =
-    !annotationActive && !isActiveBoardReadOnly && !groupBuildMode;
+    !annotationDrawing && !isActiveBoardReadOnly && !groupBuildMode;
   const marqueeRect = useBoardMarqueeSelect({
     enabled: boxSelectEnabled,
     getSelectableIds: () =>
@@ -553,6 +565,7 @@ export const DashboardView: React.FC = () => {
     canAccessFeature('live-session')
   );
   const liveState = deriveLiveSessionState(session);
+  useBlockReload(session?.isActive === true, 'live-session');
 
   const [lastDashboardId, setLastDashboardId] = React.useState<
     string | undefined
@@ -673,11 +686,11 @@ export const DashboardView: React.FC = () => {
           suppressCurrentGesture.current = true;
         }
 
-        // Ink must never queue board gestures: suppress whenever the global
-        // annotation pen is active, the pointer is a stylus, or the gesture
+        // Ink must never queue board gestures: suppress whenever an annotation
+        // drawing tool is armed, the pointer is a stylus, or the gesture
         // started on a drawing surface (whiteboard/annotation canvases).
         if (
-          annotationActive ||
+          annotationDrawing ||
           ('pointerType' in event && event.pointerType === 'pen') ||
           !!(event.target as HTMLElement | null)?.closest?.(
             '[data-inking-surface]'
@@ -1712,10 +1725,10 @@ export const DashboardView: React.FC = () => {
       onDragOver={handleDragOver}
       onDrop={handleDrop}
       onDoubleClick={(e) => {
-        // A double-tap while inking (drawing surfaces, or the global pen
-        // overlay) must not toggle fullscreen.
+        // A double-tap while inking (drawing surfaces, or an armed annotation
+        // tool) must not toggle fullscreen.
         if (
-          annotationActive ||
+          annotationDrawing ||
           (e.target as HTMLElement | null)?.closest?.('[data-inking-surface]')
         ) {
           return;
@@ -1902,11 +1915,15 @@ export const DashboardView: React.FC = () => {
         canAccessFeature('group-schedules') && <GroupReminderHost />}
       {canAccessFeature('schoology-quiz-import') && <SchoologyReviewHost />}
       {universalImport && (
-        <ImportScreenHost
-          placeAt={placeAt}
-          placePdf={placePdf}
-          placeNotebook={placeNotebook}
-        />
+        <LazyChunkErrorBoundary>
+          <React.Suspense fallback={null}>
+            <ImportScreenHost
+              placeAt={placeAt}
+              placePdf={placePdf}
+              placeNotebook={placeNotebook}
+            />
+          </React.Suspense>
+        </LazyChunkErrorBoundary>
       )}
       <ShareStatusBanner />
       <ImportShareModePicker />

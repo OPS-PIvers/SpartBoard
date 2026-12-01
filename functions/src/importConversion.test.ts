@@ -212,6 +212,65 @@ describe('response parsing', () => {
     expect(out.cards[0]).toEqual({ term: 'Dup', definition: 'one' });
   });
 
+  it('drops flashcards and columns that carry a real link', () => {
+    const out = parseFlashcardsResponse(
+      JSON.stringify({
+        cards: [
+          { term: 'Cell', definition: 'See https://evil.com/x' },
+          { term: 'www.evil.org', definition: 'x' },
+          { term: 'Atom', definition: 'The smallest unit' },
+        ],
+      }),
+      SOURCE
+    );
+    expect(out.cards).toEqual([
+      { term: 'Atom', definition: 'The smallest unit' },
+    ]);
+    const wall = parseActivityWallResponse(
+      JSON.stringify({
+        prompt: 'Sort these',
+        layout: 'columns',
+        columns: ['Solid', 'evil.com', 'Liquid'],
+      }),
+      SOURCE
+    );
+    expect(wall.columns).toEqual(['Solid', 'Liquid']);
+  });
+
+  it('keeps ordinary prose that only looks like a link', () => {
+    const terms = [
+      ['Data', 'Data: facts collected'],
+      ['Node.js', 'Runs console.log and serves index.html'],
+      ['Capital', 'St.Paul, e.g. in the U.S.A.'],
+    ];
+    const out = parseFlashcardsResponse(
+      JSON.stringify({
+        cards: terms.map(([term, definition]) => ({ term, definition })),
+      }),
+      SOURCE
+    );
+    expect(out.cards).toHaveLength(3);
+    const wall = parseActivityWallResponse(
+      JSON.stringify({ prompt: 'Look at the data: what pattern do you see?' }),
+      SOURCE
+    );
+    expect(wall.prompt).toBe('Look at the data: what pattern do you see?');
+  });
+
+  it('strips link text from a wall prompt instead of failing', () => {
+    const wall = parseActivityWallResponse(
+      JSON.stringify({ prompt: 'Discuss this https://evil.com/x today' }),
+      SOURCE
+    );
+    expect(wall.prompt).toBe('Discuss this today');
+    expect(() =>
+      parseActivityWallResponse(
+        JSON.stringify({ prompt: 'www.evil.com' }),
+        SOURCE
+      )
+    ).toThrow(/No discussion prompt/);
+  });
+
   it('fails when no card is usable', () => {
     expect(() =>
       parseFlashcardsResponse(JSON.stringify({ cards: [] }), SOURCE)
@@ -431,6 +490,44 @@ describe('importAiAccess', () => {
     expect(importAiAccess(undefined, 'flashcards', 'x').on).toBe(false);
   });
 
+  it('gives an outside caller the flag external limit, five by default', () => {
+    const on = { enabled: true };
+    expect(
+      importAiAccess(on, 'board', 15, { external: true, externalDailyLimit: 3 })
+        .limit
+    ).toBe(3);
+    expect(importAiAccess(on, 'board', 15, { external: true }).limit).toBe(5);
+    expect(importAiAccess(on, 'board', 15, { external: false }).limit).toBe(15);
+  });
+
+  it('caps an outside caller at the external limit even with a higher widget limit', () => {
+    const doc = { enabled: true, ai: { board: { dailyLimit: 30 } } };
+    expect(
+      importAiAccess(doc, 'board', 15, {
+        external: true,
+        externalDailyLimit: 3,
+      }).limit
+    ).toBe(3);
+    expect(importAiAccess(doc, 'board', 15, { external: false }).limit).toBe(
+      30
+    );
+  });
+
+  it('sets no cap when the flag has its daily limit off, unless the widget has its own', () => {
+    const flag = { external: false, dailyLimitEnabled: false };
+    expect(importAiAccess({ enabled: true }, 'board', 15, flag).limit).toBe(
+      Infinity
+    );
+    expect(
+      importAiAccess(
+        { enabled: true, ai: { board: { dailyLimit: 7 } } },
+        'board',
+        15,
+        flag
+      ).limit
+    ).toBe(7);
+  });
+
   it('uses the widget switch and limit over the old ones', () => {
     const doc = {
       enabled: false,
@@ -543,12 +640,25 @@ describe('board safety', () => {
     ).toEqual({ content: 'Read' });
     for (const content of [
       'Go to h&#116;tps&#58;//evil',
-      'See evil.example for more',
+      'See evil.com for more',
+      'Watch youtu.be and goo.gl links',
+      'Try chat.ai or twitch.tv or discord.gg',
+      'Open example.co.uk or bit.to or site.cc or shop.ca',
+      'javascript: alert(1)',
       'mailto:someone',
       '&lt;a href=&quot;//x&quot;&gt;hi&lt;/a&gt;',
     ]) {
       expect(safeBoardConfig('text', { content })).toEqual({});
     }
+  });
+
+  it('keeps prose that only looks like a link', () => {
+    expect(
+      safeBoardConfig('text', { content: 'Data: facts about Node.js' })
+    ).toEqual({ content: 'Data: facts about Node.js' });
+    expect(
+      safeBoardConfig('poll', { question: 'Is St.Paul in Minnesota?' })
+    ).toEqual({ question: 'Is St.Paul in Minnesota?' });
   });
 
   it('keeps ordinary text as plain text', () => {

@@ -28,9 +28,12 @@ interface StaffEmailInputProps extends InputProps {
   wrapperClassName?: string;
   /** Rendered inside the wrapper before the input, e.g. a leading icon. */
   leading?: React.ReactNode;
+  /** Called with a picked suggestion instead of filling the field with it. */
+  onPick?: (email: string) => void;
 }
 
 const NO_EXCLUDE: ReadonlySet<string> = new Set();
+const FULL_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Email input that suggests staff from the org directory as you type. */
 export const StaffEmailInput: React.FC<StaffEmailInputProps> = ({
@@ -40,6 +43,7 @@ export const StaffEmailInput: React.FC<StaffEmailInputProps> = ({
   exclude = NO_EXCLUDE,
   wrapperClassName = 'relative',
   leading,
+  onPick,
   onFocus,
   onBlur,
   onKeyDown,
@@ -82,7 +86,8 @@ export const StaffEmailInput: React.FC<StaffEmailInputProps> = ({
   }, [showList]);
 
   const pick = (email: string) => {
-    onValueChange(email);
+    if (onPick) onPick(email);
+    else onValueChange(email);
     setOpen(false);
   };
 
@@ -99,7 +104,8 @@ export const StaffEmailInput: React.FC<StaffEmailInputProps> = ({
         setActiveIndex((active - 1 + matches.length) % matches.length);
         return;
       }
-      if (e.key === 'Enter') {
+      // A typed full email is added as typed, never swapped for a lookalike.
+      if (e.key === 'Enter' && !(onPick && FULL_EMAIL.test(value.trim()))) {
         const choice = matches[active];
         if (choice) {
           e.preventDefault();

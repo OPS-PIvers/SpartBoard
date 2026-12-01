@@ -50,6 +50,7 @@ import {
   paperTranscriptionJobId,
   type PaperPageMap,
   type PaperPrivateAnswer,
+  type PaperRubricPayload,
   type PaperTranscriptionJob,
   type PaperWrittenImportResult,
   type PaperWrittenPayloadBox,
@@ -75,12 +76,112 @@ const SEAT_TX_CONCURRENCY = 10;
 // Keeps a seat's transaction (response, private docs, jobs) far below Firestore's 500 writes.
 const MAX_WRITTEN_PER_SHEET = 100;
 const MAX_PAGE = 63;
+// D15: a question worth more prints no score row.
+const MAX_BUBBLED_SCORE = 99.5;
+// Rubric pages per sheet and bubbled categories per page; real rubrics stay far below both.
+const MAX_RUBRICS_PER_SHEET = 40;
+const MAX_RUBRIC_LEVELS = 64;
 // Runaway guard on one chunk's kept pages; entries past it are dropped.
 const MAX_KEPT_PAGES_PER_CALL = MAX_SHEETS_PER_CALL * 10;
 const SCAN_ID_PATTERN = /^[A-Za-z0-9-]{1,64}$/;
 // Mirrors storage.rules for the crop path; older Safari uploads PNG under the same name.
 const CROP_MIMES = ['image/webp', 'image/png'] as const;
 type CropMime = (typeof CROP_MIMES)[number];
+
+const IMPORT_GRADE_KEYS = new Set([
+  'pointsAwarded',
+  'gradedBy',
+  'gradedAt',
+  'paperScore',
+  'paperRubric',
+  'rubricScores',
+]);
+
+type RubricLevelPick = PaperRubricPayload['levels'][number];
+
+/** A stored `paperRubric`'s levels, or null when absent or malformed. */
+function readPaperRubric(
+  raw: unknown
+): { scanId: unknown; levels: RubricLevelPick[] } | null {
+  if (!isRecord(raw) || !Array.isArray(raw.levels)) return null;
+  return {
+    scanId: raw.scanId,
+    levels: raw.levels.filter(
+      (l: unknown): l is RubricLevelPick =>
+        isRecord(l) &&
+        typeof l.criterionId === 'string' &&
+        typeof l.levelId === 'string'
+    ),
+  };
+}
+
+/** D7: the grade's rubric picks are exactly these levels, so nobody changed them by hand. */
+function rubricScoresMatch(
+  scores: unknown,
+  levels: readonly RubricLevelPick[],
+  noNotes = false
+): boolean {
+  if (!Array.isArray(scores) || scores.length !== levels.length) return false;
+  const want = new Map(levels.map((l) => [l.criterionId, l.levelId]));
+  return scores.every(
+    (s: unknown) =>
+      isRecord(s) &&
+      typeof s.criterionId === 'string' &&
+      want.get(s.criterionId) === s.levelId &&
+      !(noNotes && s.note)
+  );
+}
+
+const rubricTotal = (scores: unknown, maxPoints: number): number =>
+  Math.min(
+    maxPoints,
+    (Array.isArray(scores) ? scores : []).reduce(
+      (sum: number, s: unknown) =>
+        sum + (isRecord(s) && typeof s.points === 'number' ? s.points : 0),
+      0
+    )
+  );
+
+/** D7: the grade is still exactly the paper levels and their capped total, with no category notes. */
+function paperOwnsRubric(
+  grade: Record<string, unknown>,
+  levels: readonly RubricLevelPick[],
+  maxPoints: number
+): boolean {
+  return (
+    rubricScoresMatch(grade.rubricScores, levels, true) &&
+    grade.pointsAwarded === rubricTotal(grade.rubricScores, maxPoints)
+  );
+}
+
+/** A grade only bubbles wrote (a score row or a rubric page): a rescan may still replace its answer. */
+function isImportOnlyGrade(grade: unknown, maxPoints: number): boolean {
+  if (!isRecord(grade)) return false;
+  const paperRubric = readPaperRubric(grade.paperRubric);
+  if (paperRubric && grade.rubricScores !== undefined) {
+    if (!paperOwnsRubric(grade, paperRubric.levels, maxPoints)) return false;
+  } else if (
+    !isRecord(grade.paperScore) ||
+    grade.pointsAwarded !== grade.paperScore.score
+  )
+    return false;
+  // Without paperRubric, rubricScores are the teacher's own picks.
+  return Object.keys(grade).every(
+    (k) => IMPORT_GRADE_KEYS.has(k) && (k !== 'rubricScores' || paperRubric)
+  );
+}
+
+/** Ids a pick on the completed current attempt brought back from passed; a rescan's cleared pick sets them aside again. */
+function revivedPickIds(existing: Record<string, unknown> | null): Set<string> {
+  const picks = existing?.countedChoices;
+  if (!isRecord(picks) || existing?.status !== 'completed') return new Set();
+  if (picks.attempt !== (existing.completedAttempts ?? 0)) return new Set();
+  return new Set(
+    Array.isArray(picks.revived)
+      ? picks.revived.filter((id): id is string => typeof id === 'string')
+      : []
+  );
+}
 
 /** Local mirror of the `unresponded` reasons paper can emit (root `types.ts`). */
 type PaperUnresponded = 'passed' | 'paper-unclear';
@@ -100,7 +201,14 @@ export interface ImportPaperSheet {
   replaceExisting?: boolean;
   /** Payload v2 only; the storage path is re-derived server-side, never trusted. */
   written?: ParsedWrittenBox[];
+  /** Payload v2 only: scanned rubric pages (`paper-rubric-pages`). */
+  rubrics?: ParsedRubric[];
 }
+
+export type ParsedRubric = PaperRubricPayload & {
+  /** Set server-side from the batch map: every category this page printed, bubbled or not. */
+  printedCriteria?: string[];
+};
 
 export type ParsedWrittenBox = Omit<PaperWrittenPayloadBox, 'storagePath'> & {
   mimeType: CropMime;
@@ -201,12 +309,27 @@ function parseWrittenBox(raw: unknown): ParsedWrittenBox {
   const mimeType = raw.mimeType ?? 'image/webp';
   if (!(CROP_MIMES as readonly unknown[]).includes(mimeType))
     invalid('Unsupported crop type.');
+  const score = raw.score;
+  if (score !== undefined && !isBubbledScore(score))
+    invalid('A written answer has an unreadable score.');
   return {
     questionId: parseId(raw.questionId, 'questionId'),
     page: page as number,
     state: raw.state,
     mimeType: mimeType as CropMime,
+    ...(score !== undefined ? { score } : {}),
   };
+}
+
+/** D6: a whole or half point the bubbles can print; the question's own points are checked once the session is read. */
+function isBubbledScore(value: unknown): value is number {
+  return (
+    typeof value === 'number' &&
+    Number.isFinite(value) &&
+    value >= 0 &&
+    value <= MAX_BUBBLED_SCORE &&
+    Number.isInteger(value * 2)
+  );
 }
 
 function parseWritten(
@@ -230,6 +353,56 @@ function parseWritten(
   return boxes;
 }
 
+function parseRubric(raw: unknown): ParsedRubric {
+  if (!isRecord(raw)) return invalid('Malformed rubric page.');
+  const page = raw.page;
+  if (
+    !Number.isInteger(page) ||
+    (page as number) < 1 ||
+    (page as number) > MAX_PAGE
+  )
+    invalid('Each rubric page needs a page number.');
+  if (!Array.isArray(raw.levels) || raw.levels.length > MAX_RUBRIC_LEVELS)
+    invalid(`levels must be an array of at most ${MAX_RUBRIC_LEVELS}.`);
+  const levels = (raw.levels as unknown[]).map((l) => {
+    if (!isRecord(l)) return invalid('Malformed rubric level.');
+    return {
+      criterionId: parseId(l.criterionId, 'criterionId'),
+      levelId: parseId(l.levelId, 'levelId'),
+    };
+  });
+  return {
+    questionId: parseId(raw.questionId, 'questionId'),
+    page: page as number,
+    levels,
+  };
+}
+
+function parseRubrics(raw: unknown, v2: boolean): ParsedRubric[] | undefined {
+  if (raw === undefined) return undefined;
+  if (!v2) {
+    if (Array.isArray(raw) && raw.length === 0) return undefined;
+    return invalid('Rubric pages need layoutVersion 2.');
+  }
+  if (!Array.isArray(raw) || raw.length > MAX_RUBRICS_PER_SHEET)
+    invalid(`rubrics must be an array of at most ${MAX_RUBRICS_PER_SHEET}.`);
+  const rubrics = (raw as unknown[]).map(parseRubric);
+  const pages = new Set<string>();
+  const criteria = new Set<string>();
+  for (const r of rubrics) {
+    const pageKey = `${r.questionId}\u0000${r.page}`;
+    if (pages.has(pageKey)) invalid('A sheet repeats a rubric page.');
+    pages.add(pageKey);
+    for (const l of r.levels) {
+      // One level per category, across every page of the question's rubric.
+      const key = `${r.questionId}\u0000${l.criterionId}`;
+      if (criteria.has(key)) invalid('A rubric category is marked twice.');
+      criteria.add(key);
+    }
+  }
+  return rubrics;
+}
+
 function parseSheet(raw: unknown, v2: boolean): ImportPaperSheet {
   if (!isRecord(raw)) return invalid('Malformed sheet.');
   const seat = raw.seat;
@@ -246,6 +419,7 @@ function parseSheet(raw: unknown, v2: boolean): ImportPaperSheet {
   const pin = parseText(raw.pin, MAX_PIN_LENGTH, 'pin').trim();
   if (!pin) invalid('Each sheet needs a pin.');
   const written = parseWritten(raw.written, v2, answers);
+  const rubrics = parseRubrics(raw.rubrics, v2);
   return {
     seat: seat as number,
     rosterId: parseId(raw.rosterId, 'rosterId'),
@@ -258,6 +432,7 @@ function parseSheet(raw: unknown, v2: boolean): ImportPaperSheet {
     answers,
     ...(raw.replaceExisting === true ? { replaceExisting: true } : {}),
     ...(written ? { written } : {}),
+    ...(rubrics ? { rubrics } : {}),
   };
 }
 
@@ -442,9 +617,16 @@ function seatMapIndex(
       [...index.written].map(([id, pages]) => [swap(id), pages] as const)
     ),
     image: new Set([...index.image].map(swap)),
+    scored: new Set([...index.scored].map(swap)),
     blanks: new Map([...index.blanks].map(([id, n]) => [swap(id), n] as const)),
+    rubric: new Map(
+      [...index.rubric].map(([id, pages]) => [swap(id), pages] as const)
+    ),
   };
 }
+
+/** Printed rubric levels by page: page -> criterionId -> level ids. */
+type RubricPrint = Map<number, Map<string, Set<string>>>;
 
 interface BatchMapIndex {
   mc: Set<string>;
@@ -452,8 +634,12 @@ interface BatchMapIndex {
   written: Map<string, number[]>;
   /** Written boxes that printed a custom image: graded from the scan, never transcribed. */
   image: Set<string>;
+  /** Written boxes that printed a score row (`paper-score-bubbles`). */
+  scored: Set<string>;
   /** Fill-in-the-blank boxes: questionId -> write-in lines. */
   blanks: Map<string, number>;
+  /** Rubric pages (`paper-rubric-pages`): questionId -> what each page printed. */
+  rubric: Map<string, RubricPrint>;
 }
 
 function indexPageMaps(pageMaps: unknown): BatchMapIndex {
@@ -461,7 +647,9 @@ function indexPageMaps(pageMaps: unknown): BatchMapIndex {
     mc: new Set(),
     written: new Map(),
     image: new Set(),
+    scored: new Set(),
     blanks: new Map(),
+    rubric: new Map(),
   };
   if (!Array.isArray(pageMaps)) return index;
   for (const map of pageMaps as Partial<PaperPageMap>[]) {
@@ -476,8 +664,29 @@ function indexPageMaps(pageMaps: unknown): BatchMapIndex {
           map.page,
         ]);
         if (item.style === 'image') index.image.add(item.questionId);
+        if (isRecord(item.score)) index.scored.add(item.questionId);
         const blanks = cleanBlanks(item.blanks);
         if (blanks) index.blanks.set(item.questionId, blanks);
+      } else if (
+        item.kind === 'rubric' &&
+        typeof map.page === 'number' &&
+        Array.isArray(item.criteria)
+      ) {
+        const pages: RubricPrint =
+          index.rubric.get(item.questionId) ??
+          new Map<number, Map<string, Set<string>>>();
+        const criteria = pages.get(map.page) ?? new Map<string, Set<string>>();
+        for (const c of item.criteria as unknown[]) {
+          if (!isRecord(c) || typeof c.criterionId !== 'string') continue;
+          const levels = criteria.get(c.criterionId) ?? new Set<string>();
+          for (const l of Array.isArray(c.levels) ? c.levels : []) {
+            if (isRecord(l) && typeof l.levelId === 'string')
+              levels.add(l.levelId);
+          }
+          criteria.set(c.criterionId, levels);
+        }
+        pages.set(map.page, criteria);
+        index.rubric.set(item.questionId, pages);
       }
     }
   }
@@ -561,11 +770,23 @@ export async function handleImportPaperResponses(
     assignment.writtenOnPaper === true &&
     assignment.paperBatchId === input.batchId;
 
+  const publicQuestions: unknown[] = Array.isArray(session.publicQuestions)
+    ? session.publicQuestions
+    : [];
   const questionIds = new Set(
-    (Array.isArray(session.publicQuestions) ? session.publicQuestions : [])
+    publicQuestions
       .map((q: unknown) => (isRecord(q) ? q.id : undefined))
       .filter((id: unknown): id is string => typeof id === 'string')
   );
+  // A written question's max score; mirrors the grader's `question.points ?? 1`.
+  const pointsById = new Map<string, number>();
+  for (const q of publicQuestions) {
+    if (isRecord(q) && typeof q.id === 'string')
+      pointsById.set(
+        q.id,
+        typeof q.points === 'number' && Number.isFinite(q.points) ? q.points : 1
+      );
+  }
   const mapIndex = batchV2 ? indexPageMaps(batch.pageMaps) : null;
 
   const versionBySeat = new Map<number, SeatVersion>();
@@ -600,8 +821,30 @@ export async function handleImportPaperResponses(
       if (!seatIndex?.written.get(box.questionId)?.includes(box.page))
         invalid('A written answer is not a box on that page of this batch.');
       if (seatIndex?.image.has(box.questionId)) box.noTranscript = true;
+      if (box.score !== undefined) {
+        // D6: only a row this seat's sheet printed, and never above the served question's points (D13).
+        if (!seatIndex?.scored.has(box.questionId))
+          invalid('A score is not a score row on this batch.');
+        // Points edited after the sheet printed: the box imports ungraded rather than failing the chunk.
+        if (box.score > (pointsById.get(box.questionId) ?? 1)) delete box.score;
+      }
       const blanks = seatIndex?.blanks.get(box.questionId);
       if (blanks) box.blanks = blanks;
+    }
+    for (const rubric of sheet.rubrics ?? []) {
+      if (!questionIds.has(rubric.questionId))
+        invalid('A sheet references a question not in this session.');
+      // D6: only a rubric page this seat's sheet printed, with each bubbled level on it.
+      const printed = seatIndex?.rubric
+        .get(rubric.questionId)
+        ?.get(rubric.page);
+      if (!printed)
+        invalid('A rubric is not a rubric page on that page of this batch.');
+      for (const l of rubric.levels) {
+        if (!printed.get(l.criterionId)?.has(l.levelId))
+          invalid('A rubric level is not printed on that rubric page.');
+      }
+      rubric.printedCriteria = [...printed.keys()];
     }
   }
 
@@ -733,6 +976,11 @@ export async function handleImportPaperResponses(
     inkPages.slice(0, allowed).forEach((key) => allowedPages.add(key));
   }
 
+  const questionById = new Map<string, Record<string, unknown>>();
+  for (const q of publicQuestions) {
+    if (isRecord(q) && typeof q.id === 'string') questionById.set(q.id, q);
+  }
+
   const jobs = userRef.collection(PAPER_TRANSCRIPTION_JOBS);
   const outcomes = await mapLimited(resolved, SEAT_TX_CONCURRENCY, (r) =>
     db.runTransaction((tx) =>
@@ -750,6 +998,13 @@ export async function handleImportPaperResponses(
           overrideSubset(assignment, r.studentUid, questionIds),
         hybrid,
         transcribe,
+        pointsById,
+        rubrics: studentRubrics(
+          r.sheet.rubrics ?? [],
+          questionById,
+          assignment,
+          r.studentUid
+        ),
         keptPages: keptPages
           ? (keptPages.bySeat.get(r.sheet.seat) ?? [])
           : null,
@@ -764,6 +1019,11 @@ export async function handleImportPaperResponses(
   const written: number[] = [];
   const collisions: ImportPaperCollision[] = [];
   const keptWritten: PaperWrittenImportResult['keptWritten'] = [];
+  const keptScores: NonNullable<PaperWrittenImportResult['keptScores']> = [];
+  const keptRubrics: NonNullable<PaperWrittenImportResult['keptRubrics']> = [];
+  const skippedRubrics: NonNullable<
+    PaperWrittenImportResult['skippedRubrics']
+  > = [];
   let jobsCreated = 0;
   let pagesQueued = 0;
   let pagesOverQuota = 0;
@@ -777,6 +1037,11 @@ export async function handleImportPaperResponses(
     written.push(o.seat);
     keptWritten.push(
       ...o.kept.map((questionId) => ({ seat: o.seat, questionId }))
+    );
+    keptScores.push(...o.keptScores.map((k) => ({ seat: o.seat, ...k })));
+    keptRubrics.push(...o.keptRubrics.map((k) => ({ seat: o.seat, ...k })));
+    skippedRubrics.push(
+      ...o.skippedRubrics.map((k) => ({ seat: o.seat, ...k }))
     );
     jobsCreated += o.jobs;
     pagesQueued += o.queued;
@@ -822,6 +1087,9 @@ export async function handleImportPaperResponses(
     collisions,
     ...kept,
     keptWritten,
+    ...(keptScores.length > 0 ? { keptScores } : {}),
+    ...(keptRubrics.length > 0 ? { keptRubrics } : {}),
+    ...(skippedRubrics.length > 0 ? { skippedRubrics } : {}),
     jobsCreated,
     pagesQueued,
     pagesOverQuota,
@@ -848,6 +1116,10 @@ interface SeatContext {
   hybrid: boolean;
   /** Transcription is on, so inked pages count as queued or over quota. */
   transcribe: boolean;
+  /** Each question's max points; mirrors the grader's `question.points ?? 1`. */
+  pointsById: ReadonlyMap<string, number>;
+  /** Each scanned rubric question's levels and points in the student's own rubric; null = graded by points. */
+  rubrics: Map<string, StudentRubric | null>;
   /** This seat's kept pages when they are on for this import; null clears any older scan's (K12). */
   keptPages: KeptPage[] | null;
   /** Page numbers this seat's sheet covered; pages outside it survive (K12). Null replaces every older page. */
@@ -859,6 +1131,12 @@ interface SeatOutcome {
   seat: number;
   collision: ImportPaperCollision | null;
   kept: string[];
+  /** Bubbled scores that differ from a teacher's override; the override stays. */
+  keptScores: { questionId: string; score: number }[];
+  /** Bubbled rubrics that differ from a teacher's override; the override stays. */
+  keptRubrics: { questionId: string }[];
+  /** Bubbled categories the student's own rubric lacks (D9). */
+  skippedRubrics: { questionId: string; criterionId: string }[];
   jobs: number;
   queued: number;
   overQuota: number;
@@ -988,6 +1266,154 @@ async function keptPageFields(
   };
 }
 
+/** One rubric as the student is graded on it: categories in order, each level's points. */
+export interface StudentRubric {
+  criteria: { id: string; levels: Map<string, number> }[];
+}
+
+function toStudentRubric(raw: unknown): StudentRubric | null {
+  if (!isRecord(raw) || !Array.isArray(raw.criteria)) return null;
+  const criteria: StudentRubric['criteria'] = [];
+  for (const c of raw.criteria as unknown[]) {
+    if (!isRecord(c) || typeof c.id !== 'string' || !Array.isArray(c.levels))
+      continue;
+    const levels = new Map<string, number>();
+    for (const l of c.levels as unknown[]) {
+      if (
+        isRecord(l) &&
+        typeof l.id === 'string' &&
+        typeof l.points === 'number' &&
+        Number.isFinite(l.points) &&
+        l.points >= 0
+      )
+        levels.set(l.id, l.points);
+    }
+    criteria.push({ id: c.id, levels });
+  }
+  return criteria.length > 0 ? { criteria } : null;
+}
+
+/** D6/D9: the rubric this student is graded on (their own, else their group's modified one, else the question's); mirrors `resolveRubricForResponse`. */
+export function studentRubrics(
+  rubrics: readonly ParsedRubric[],
+  questionById: ReadonlyMap<string, Record<string, unknown>>,
+  assignment: Record<string, unknown>,
+  studentUid: string
+): Map<string, StudentRubric | null> {
+  const out = new Map<string, StudentRubric | null>();
+  const overrides = isRecord(assignment.overridesByStudentUid)
+    ? assignment.overridesByStudentUid[studentUid]
+    : undefined;
+  const own = isRecord(overrides) ? overrides : null;
+  const byQuestion = isRecord(own?.rubricOverrideByQuestion)
+    ? own.rubricOverrideByQuestion
+    : {};
+  for (const { questionId } of rubrics) {
+    if (out.has(questionId)) continue;
+    const question = questionById.get(questionId);
+    const override = byQuestion[questionId];
+    const base = question?.rubricSnapshot;
+    const rubric =
+      override === 'points'
+        ? null
+        : override !== undefined
+          ? override
+          : own?.modifiedQuestions === true &&
+              isRecord(base) &&
+              isRecord(question?.modifiedRubricSnapshot)
+            ? question.modifiedRubricSnapshot
+            : base;
+    out.set(questionId, toStudentRubric(rubric));
+  }
+  return out;
+}
+
+/** D7: the latest bubbled levels are always saved as `paperRubric`; they become the grade unless the teacher's picks differ. */
+function applyRubricPages(
+  pages: readonly ParsedRubric[],
+  grading: Record<string, unknown>,
+  paperGrades: Record<string, Record<string, unknown>>,
+  ctx: SeatContext,
+  outcome: SeatOutcome,
+  scanId: string
+): void {
+  const byQuestion = new Map<string, ParsedRubric[]>();
+  for (const p of pages)
+    byQuestion.set(p.questionId, [...(byQuestion.get(p.questionId) ?? []), p]);
+  for (const [questionId, entries] of byQuestion) {
+    const stored = grading[questionId];
+    const prev = paperGrades[questionId] ?? (isRecord(stored) ? stored : null);
+    const prevPaper = readPaperRubric(prev?.paperRubric);
+    // A replay of this same scan (a retried call) changes nothing.
+    if (prevPaper?.scanId === scanId) continue;
+    const rubric = ctx.rubrics.get(questionId) ?? null;
+    const bubbled = new Map<string, string>();
+    for (const e of entries) {
+      for (const l of e.levels) {
+        if (
+          rubric?.criteria
+            .find((c) => c.id === l.criterionId)
+            ?.levels.has(l.levelId)
+        )
+          bubbled.set(l.criterionId, l.levelId);
+        else
+          outcome.skippedRubrics.push({
+            questionId,
+            criterionId: l.criterionId,
+          });
+      }
+    }
+    if (!rubric || bubbled.size === 0) continue;
+    // Categories on pages this scan did not cover keep their earlier paper levels.
+    const covered = new Set(entries.flatMap((e) => e.printedCriteria ?? []));
+    for (const l of prevPaper?.levels ?? []) {
+      if (covered.has(l.criterionId) || bubbled.has(l.criterionId)) continue;
+      const known = rubric.criteria
+        .find((c) => c.id === l.criterionId)
+        ?.levels.has(l.levelId);
+      if (known) bubbled.set(l.criterionId, l.levelId);
+    }
+    const levels: RubricLevelPick[] = rubric.criteria
+      .filter((c) => bubbled.has(c.id))
+      .map((c) => ({
+        criterionId: c.id,
+        levelId: bubbled.get(c.id) as string,
+      }));
+    const paperRubric = { scanId, levels };
+    const maxPoints = ctx.pointsById.get(questionId) ?? 1;
+    // A grade only an older score row wrote counts as no grade.
+    const overridden =
+      prev !== null &&
+      (prevPaper === null
+        ? prev.rubricScores !== undefined || !isImportOnlyGrade(prev, maxPoints)
+        : !paperOwnsRubric(prev, prevPaper.levels, maxPoints));
+    if (overridden) {
+      paperGrades[questionId] = { ...prev, paperRubric };
+      if (!rubricScoresMatch(prev.rubricScores, levels))
+        outcome.keptRubrics.push({ questionId });
+      continue;
+    }
+    const rubricScores = levels.map((l) => ({
+      ...l,
+      points: rubric.criteria
+        .find((c) => c.id === l.criterionId)
+        ?.levels.get(l.levelId) as number,
+    }));
+    // A rubric page replaces an older score row's grade (D8), so its paper score goes too.
+    const base = { ...(prev ?? {}) };
+    delete base.paperScore;
+    paperGrades[questionId] = {
+      ...base,
+      rubricScores,
+      // The grader caps a rubric total at the question's points; so does the scan.
+      pointsAwarded: rubricTotal(rubricScores, maxPoints),
+      gradedBy: ctx.uid,
+      gradedAt: ctx.now,
+      paperRubric,
+    };
+  }
+}
+
 // D28: MC answers always replace; a written answer replaces only when ungraded and unedited.
 async function importSeat(
   tx: admin.firestore.Transaction,
@@ -998,6 +1424,9 @@ async function importSeat(
     seat: sheet.seat,
     collision: null,
     kept: [],
+    keptScores: [],
+    keptRubrics: [],
+    skippedRubrics: [],
     jobs: 0,
     queued: 0,
     overQuota: 0,
@@ -1022,10 +1451,19 @@ async function importSeat(
     return outcome;
   }
 
-  const prior: AnswerEntry[] = Array.isArray(existing?.answers)
-    ? (existing.answers as unknown[]).filter(isRecord)
-    : [];
+  const revivedIds = revivedPickIds(existing);
+  const prior: AnswerEntry[] = (
+    Array.isArray(existing?.answers)
+      ? (existing.answers as unknown[]).filter(isRecord)
+      : []
+  ).map((e) =>
+    typeof e.questionId === 'string' && revivedIds.has(e.questionId)
+      ? { ...e, unresponded: 'passed' }
+      : e
+  );
   const grading = isRecord(existing?.grading) ? existing.grading : {};
+  // The latest bubbled score is the default grade; a teacher's different score is an override it never replaces.
+  const paperGrades: Record<string, Record<string, unknown>> = {};
   const written = sheet.written ?? [];
   const privateRef = (questionId: string) =>
     ctx.ref.collection(PAPER_PRIVATE_SUBCOLLECTION).doc(questionId);
@@ -1056,8 +1494,35 @@ async function importSeat(
     // A replay of this same scan (a retried call) leaves its own answers and jobs alone.
     if (priorEntries.some((e) => e.paperScanId === scanId)) return;
     const privateData = privateSnaps[i]?.exists ? privateSnaps[i].data() : null;
-    const graded = grading[box.questionId] != null;
+    const grade = grading[box.questionId];
+    const graded =
+      grade != null &&
+      !isImportOnlyGrade(grade, ctx.pointsById.get(box.questionId) ?? 1);
     const edited = typeof privateData?.editedAt === 'number';
+    if (box.score !== undefined) {
+      const paperScore = { scanId, score: box.score };
+      const prev = isRecord(grade) ? grade : null;
+      const prevPaper = isRecord(prev?.paperScore) ? prev.paperScore : null;
+      const overridden =
+        prev !== null &&
+        (prevPaper === null || prev.pointsAwarded !== prevPaper.score);
+      if (!overridden)
+        paperGrades[box.questionId] = {
+          ...(prev ?? {}),
+          pointsAwarded: box.score,
+          gradedBy: ctx.uid,
+          gradedAt: ctx.now,
+          paperScore,
+        };
+      else {
+        paperGrades[box.questionId] = { ...prev, paperScore };
+        if (prev.pointsAwarded !== box.score)
+          outcome.keptScores.push({
+            questionId: box.questionId,
+            score: box.score,
+          });
+      }
+    }
     if (graded || edited) {
       outcome.kept.push(box.questionId);
       if (privateData)
@@ -1135,6 +1600,16 @@ async function importSeat(
     if (box.state === 'ink' && !box.noTranscript) inkPages.add(box.page);
   });
 
+  if (scanId)
+    applyRubricPages(
+      sheet.rubrics ?? [],
+      grading,
+      paperGrades,
+      ctx,
+      outcome,
+      scanId
+    );
+
   const answers = [
     ...prior.filter(
       (e) => typeof e.questionId !== 'string' || !replaced.has(e.questionId)
@@ -1149,17 +1624,23 @@ async function importSeat(
     ctx.coveredPages
   );
   outcome.pagesRecorded = ctx.keptPages?.length ?? 0;
+  const gradeFields =
+    Object.keys(paperGrades).length > 0
+      ? { grading: { ...grading, ...paperGrades } }
+      : {};
   tx.set(
     ctx.ref,
     ctx.hybrid
       ? {
           ...hybridResponseFields(ctx, existing, answers),
           ...pageFields,
+          ...gradeFields,
           // New answers from a scan; the teacher picks which count again.
           countedChoices: admin.firestore.FieldValue.delete(),
         }
       : {
           ...pageFields,
+          ...gradeFields,
           countedChoices: admin.firestore.FieldValue.delete(),
           studentUid,
           pin: sheet.pin,

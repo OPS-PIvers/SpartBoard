@@ -6,6 +6,8 @@ type Props = Omit<
 > & {
   value: number | undefined;
   onCommit: (n: number) => void;
+  /** Called when the text is not a number yet (empty or "-"). */
+  onInvalid?: () => void;
   normalize?: (n: number) => number;
 };
 
@@ -13,6 +15,7 @@ type Props = Omit<
 export const DraftNumberField: React.FC<Props> = ({
   value,
   onCommit,
+  onInvalid,
   normalize,
   onBlur,
   ...rest
@@ -29,7 +32,8 @@ export const DraftNumberField: React.FC<Props> = ({
         const stored = Number.isFinite(n) ? normalize?.(n) : undefined;
         // Show the stored value when normalizing changed what was typed.
         setDraft(stored !== undefined && stored !== n ? null : e.target.value);
-        if (Number.isFinite(n) && n !== value) onCommit(n);
+        if (!Number.isFinite(n)) onInvalid?.();
+        else if (n !== value) onCommit(n);
       }}
       onBlur={(e) => {
         setDraft(null);

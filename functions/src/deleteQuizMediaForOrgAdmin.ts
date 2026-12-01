@@ -37,10 +37,13 @@ import {
   deleteQuizArchiveDriveFile,
   isArtifactStoragePathOwned,
   isArtifactStoragePathValid,
+  hasPaperPageStoragePrefix,
+  paperPageInScanSeats,
   parsePaperPageArtifactId,
   QUIZ_MEDIA_ARCHIVE_SECRETS,
   STUCK_ARCHIVE_AGE_MS,
 } from './quizMediaArchive';
+import { PAPER_PAGE_SCANS, paperPageStoragePath } from './paperWrittenTypes';
 import { ALLOWED_ORIGINS } from './classlinkShared';
 import { isRevokedMemberStatus, isSiteSuperAdmin } from './authz';
 import './functionsInit';
@@ -199,9 +202,12 @@ export interface QuestionArtifact {
   takeKey: string;
   takeIndex: number;
   part?: string;
+  /** A kept page whose scan record no longer names this response; only its Drive copy is offered. */
+  unmatched?: boolean;
 }
 
 type ArchiveEntry = {
+  claimedStoragePath?: unknown;
   archiveStatus?: unknown;
   driveFileId?: unknown;
   archivedAt?: unknown;
@@ -261,12 +267,25 @@ export function collectQuestionArtifacts(
   return out;
 }
 
-/** Kept scan pages: the live ones in `paperPages`, plus any older scan's page whose Drive copy only `artifactArchive` still names. */
+/** What the scan records say about a response's `paperPages` rows: proven here, or not readable right now. */
+export interface KeptPageProof {
+  proven: ReadonlySet<string>;
+  /** Pages whose scan record could not be read; never listed or deleted until it can be. */
+  unreadable: ReadonlySet<string>;
+}
+
+export const NO_KEPT_PAGE_PROOF: KeptPageProof = {
+  proven: new Set(),
+  unreadable: new Set(),
+};
+
+/** Kept scan pages: the proven ones in `paperPages`, plus any page whose Drive copy only `artifactArchive` still names. */
 export function collectKeptPageArtifacts(
-  data: Record<string, unknown>
+  data: Record<string, unknown>,
+  proof: KeptPageProof
 ): QuestionArtifact[] {
   const out: QuestionArtifact[] = [];
-  const add = (id: string, storagePath: string) => {
+  const add = (id: string, storagePath: string, unmatched = false) => {
     const parsed = parsePaperPageArtifactId(id);
     if (!parsed || out.some((a) => a.id === id)) return;
     out.push({
@@ -275,26 +294,36 @@ export function collectKeptPageArtifacts(
       storagePath,
       takeKey: id,
       takeIndex: parsed.page,
+      ...(unmatched ? { unmatched } : {}),
     });
   };
   const pages = Array.isArray(data.paperPages)
     ? (data.paperPages as StoredArtifact[])
     : [];
+  const unproven = new Set<string>();
   for (const page of pages) {
-    if (page?.kind === 'paper-page')
-      add(asString(page.id), asString(page.storagePath));
+    const id = asString(page?.id);
+    if (page?.kind !== 'paper-page') continue;
+    if (proof.proven.has(id)) add(id, asString(page.storagePath));
+    else unproven.add(id);
   }
-  for (const id of Object.keys(readArchiveMap(data))) add(id, '');
+  // An unproven row's Drive copy was archived while the scan still named it (re-imported since); a forged row never got one.
+  for (const [id, entry] of Object.entries(readArchiveMap(data))) {
+    if (proof.unreadable.has(id)) continue;
+    if (!unproven.has(id)) add(id, '');
+    else if (asString(entry?.driveFileId)) add(id, '', true);
+  }
   return out;
 }
 
-/** The media set one delete target names: a question's takes, or the response's kept pages. */
+/** The media set one delete target names: a question's takes, or the response's proven kept pages. */
 export function collectTargetArtifacts(
   data: Record<string, unknown>,
-  questionId: string
+  questionId: string,
+  proof: KeptPageProof
 ): QuestionArtifact[] {
   return questionId === KEPT_PAGES_QUESTION_ID
-    ? collectKeptPageArtifacts(data)
+    ? collectKeptPageArtifacts(data, proof)
     : collectQuestionArtifacts(data.answers, questionId);
 }
 
@@ -427,6 +456,74 @@ export function chunkList<T>(items: readonly T[], size: number): T[][] {
   return out;
 }
 
+const UNREADABLE_SCAN = Symbol('unreadable scan record');
+
+/** Kept pages of one response that a server-written scan record names; a forged `paperPages` row is dropped. */
+export async function provenKeptPageIds(
+  db: Firestore,
+  input: { teacherUid: string; sessionId: string; responseKey: string },
+  data: Record<string, unknown>,
+  seatsCache: Map<string, Promise<unknown>>
+): Promise<KeptPageProof> {
+  const proven = new Set<string>();
+  const unreadable = new Set<string>();
+  if (!Array.isArray(data.paperPages) || !input.teacherUid)
+    return { proven, unreadable };
+  for (const raw of data.paperPages as StoredArtifact[]) {
+    const id = asString(raw?.id);
+    const storagePath = asString(raw?.storagePath);
+    const parsed = parsePaperPageArtifactId(id);
+    if (
+      raw?.kind !== 'paper-page' ||
+      !parsed ||
+      !hasPaperPageStoragePrefix(storagePath, input.teacherUid)
+    )
+      continue;
+    const key = `${input.teacherUid}/${parsed.scanId}`;
+    let seats = seatsCache.get(key);
+    if (!seats) {
+      seats = db
+        .collection('users')
+        .doc(input.teacherUid)
+        .collection(PAPER_PAGE_SCANS)
+        .doc(parsed.scanId)
+        .get()
+        .then(
+          (snap): unknown => snap.data()?.seats,
+          // One unreadable scan record holds back only its own pages.
+          (err: unknown) => {
+            console.error(
+              '[deleteQuizMediaForOrgAdmin] scan record read failed',
+              safeErr(err)
+            );
+            return UNREADABLE_SCAN;
+          }
+        );
+      seatsCache.set(key, seats);
+    }
+    const resolved = await seats;
+    if (resolved === UNREADABLE_SCAN) unreadable.add(id);
+    else if (paperPageInScanSeats(resolved, { ...input, storagePath }, parsed))
+      proven.add(id);
+  }
+  return { proven, unreadable };
+}
+
+const UNMATCHED_STATUS = 'unmatched';
+const SCAN_UNREADABLE_MESSAGE =
+  'This page was kept. Its scan record could not be read. Try again later.';
+
+/** A settled unmatched page reads as such; a failure or a delete in flight keeps its own status. */
+function listedStatus(
+  artifact: QuestionArtifact,
+  entry: ArchiveEntry | undefined
+): string {
+  const status = asString(entry?.archiveStatus) || 'syncing';
+  return artifact.unmatched && (status === 'archived' || status === 'syncing')
+    ? UNMATCHED_STATUS
+    : status;
+}
+
 /** Builds one row per (response, question) from a response document. */
 export function buildRowsForResponse(
   input: {
@@ -437,6 +534,8 @@ export function buildRowsForResponse(
     teacherEmail: string;
     /** questionId -> truncated prompt; `{}` when the session lists none. */
     questionTextById?: Record<string, string>;
+    /** What the scan records prove about the kept pages (`provenKeptPageIds`). */
+    keptPages: KeptPageProof;
   },
   data: Record<string, unknown>
 ): MediaResponseRow[] {
@@ -455,7 +554,7 @@ export function buildRowsForResponse(
 
   const rows: MediaResponseRow[] = [];
   for (const questionId of [...questionIds, KEPT_PAGES_QUESTION_ID]) {
-    const artifacts = collectTargetArtifacts(data, questionId);
+    const artifacts = collectTargetArtifacts(data, questionId, input.keptPages);
     const grouped = new Map<
       string,
       {
@@ -483,7 +582,7 @@ export function buildRowsForResponse(
         artifactId: artifact.id,
         kind: artifact.kind,
         ...(artifact.part ? { part: artifact.part } : {}),
-        archiveStatus: asString(entry?.archiveStatus) || 'syncing',
+        archiveStatus: listedStatus(artifact, entry),
         ...(asString(entry?.driveFileId)
           ? { driveFileId: asString(entry?.driveFileId) }
           : {}),
@@ -604,6 +703,7 @@ export async function listOrgQuizMedia(
   let sessionsScanned = 0;
   let responsesScanned = 0;
   let truncated = false;
+  const scanSeats = new Map<string, Promise<unknown>>();
 
   // Labelled so a response-cap hit stops every remaining teacher chunk too.
   scan: for (const chunk of chunkList(uids, TEACHER_CHUNK)) {
@@ -636,6 +736,12 @@ export async function listOrgQuizMedia(
       for (const responseDoc of responses.docs) {
         responsesScanned++;
         const data = responseDoc.data() ?? {};
+        const keptPages = await provenKeptPageIds(
+          db,
+          { teacherUid, sessionId: sessionDoc.id, responseKey: responseDoc.id },
+          data,
+          scanSeats
+        );
         rows.push(
           ...buildRowsForResponse(
             {
@@ -645,6 +751,7 @@ export async function listOrgQuizMedia(
               teacherUid,
               teacherEmail: teacherMap.get(teacherUid) ?? '',
               questionTextById,
+              keptPages,
             },
             data
           )
@@ -693,7 +800,8 @@ async function claimArtifactForDeletion(
   responseRef: admin.firestore.DocumentReference,
   artifactId: string,
   now: number,
-  deletedBy: string
+  deletedBy: string,
+  claimedStoragePath = ''
 ): Promise<DeletionClaim> {
   return db.runTransaction(async (tx) => {
     const fresh = await tx.get(responseRef);
@@ -716,6 +824,7 @@ async function claimArtifactForDeletion(
       ...(entry ?? {}),
       archiveStatus: 'deleting',
       ...(driveFileId ? { driveFileId } : {}),
+      ...(claimedStoragePath ? { claimedStoragePath } : {}),
     };
     delete claimed.storageCleanupPending;
     delete claimed.orphanedDriveFileId;
@@ -730,6 +839,7 @@ async function claimArtifactForDeletion(
             deletedBy: attributedTo,
             deleteAttemptedAt: now,
             ...(driveFileId ? { driveFileId } : {}),
+            ...(claimedStoragePath ? { claimedStoragePath } : {}),
             storageCleanupPending: admin.firestore.FieldValue.delete(),
             orphanedDriveFileId: admin.firestore.FieldValue.delete(),
             archiveError: admin.firestore.FieldValue.delete(),
@@ -765,6 +875,7 @@ async function finalizeDeletedEntry(
     };
     delete settled.storageCleanupPending;
     delete settled.orphanedDriveFileId;
+    delete settled.claimedStoragePath;
     archive[artifactId] = settled;
     tx.set(
       responseRef,
@@ -772,6 +883,7 @@ async function finalizeDeletedEntry(
         artifactArchive: {
           [artifactId]: {
             archiveStatus: 'deleted',
+            claimedStoragePath: admin.firestore.FieldValue.delete(),
             deleteAttemptedAt: admin.firestore.FieldValue.delete(),
             storageCleanupPending: admin.firestore.FieldValue.delete(),
             orphanedDriveFileId: admin.firestore.FieldValue.delete(),
@@ -939,6 +1051,7 @@ export async function deleteOrgQuizMediaSets(
   const teacherMap = await loadOrgTeacherUids(db, input.orgId);
   const results: DeleteItemResult[] = [];
   const tokenFor = createTokenResolver(deps);
+  const scanSeats = new Map<string, Promise<unknown>>();
 
   for (const target of input.targets) {
     const base = {
@@ -992,7 +1105,28 @@ export async function deleteOrgQuizMediaSets(
     }
     const data = responseSnap.data() ?? {};
     const studentUid = asString(data.studentUid);
-    const artifacts = collectTargetArtifacts(data, target.questionId);
+    const proof =
+      target.questionId === KEPT_PAGES_QUESTION_ID
+        ? await provenKeptPageIds(
+            db,
+            {
+              teacherUid,
+              sessionId: target.sessionId,
+              responseKey: target.responseKey,
+            },
+            data,
+            scanSeats
+          )
+        : NO_KEPT_PAGE_PROOF;
+    for (const artifactId of proof.unreadable)
+      results.push({
+        ...base,
+        artifactId,
+        status: 'failed',
+        error: SCAN_UNREADABLE_MESSAGE,
+      });
+    const artifacts = collectTargetArtifacts(data, target.questionId, proof);
+    if (artifacts.length === 0 && proof.unreadable.size > 0) continue;
     if (artifacts.length === 0) {
       results.push({
         ...base,
@@ -1004,12 +1138,30 @@ export async function deleteOrgQuizMediaSets(
     }
 
     for (const artifact of artifacts) {
+      const pathInput = {
+        kind: artifact.kind,
+        storagePath: artifact.storagePath,
+        sessionId: target.sessionId,
+        responseKey: target.responseKey,
+        studentUid,
+        teacherUid,
+        questionId: target.questionId,
+      };
+      const owned = await isArtifactStoragePathOwned({
+        ...pathInput,
+        responseRef,
+        response: data,
+        artifactId: artifact.id,
+        db,
+      });
+      const storagePath = owned ? artifact.storagePath : '';
       const claim = await claimArtifactForDeletion(
         db,
         responseRef,
         artifact.id,
         deps.now(),
-        input.deletedBy
+        input.deletedBy,
+        artifact.kind === 'paper-page' ? storagePath : ''
       );
       if (claim.kind === 'already-deleted') {
         results.push({
@@ -1028,23 +1180,6 @@ export async function deleteOrgQuizMediaSets(
         });
         continue;
       }
-      const pathInput = {
-        kind: artifact.kind,
-        storagePath: artifact.storagePath,
-        sessionId: target.sessionId,
-        responseKey: target.responseKey,
-        studentUid,
-        teacherUid,
-        questionId: target.questionId,
-      };
-      const owned = await isArtifactStoragePathOwned({
-        ...pathInput,
-        responseRef,
-        response: data,
-        artifactId: artifact.id,
-        db,
-      });
-      const storagePath = owned ? artifact.storagePath : '';
       // A crop this response cannot prove is its own is left, so the item must not read as deleted.
       const cropLeft = !owned && isArtifactStoragePathValid(pathInput);
 
@@ -1089,6 +1224,45 @@ export interface StuckDeleteTarget {
   artifactId: string;
 }
 
+/** The kept-page path recorded at claim, unless a scan seat now gives it to another response. */
+async function unclaimedKeptPagePath(
+  db: Firestore,
+  who: { teacherUid: string; sessionId: string; responseKey: string },
+  artifactId: string,
+  entry: ArchiveEntry
+): Promise<string> {
+  const { teacherUid } = who;
+  const path = asString(entry.claimedStoragePath);
+  const parsed = parsePaperPageArtifactId(artifactId);
+  if (!parsed || !hasPaperPageStoragePrefix(path, teacherUid)) return '';
+  const scan = await db
+    .collection('users')
+    .doc(teacherUid)
+    .collection(PAPER_PAGE_SCANS)
+    .doc(parsed.scanId)
+    .get();
+  const seats: unknown = scan.data()?.seats;
+  const taken =
+    typeof seats === 'object' &&
+    seats !== null &&
+    Object.entries(seats).some(([seat, target]) => {
+      const t = target as { sessionId?: unknown; responseKey?: unknown } | null;
+      return (
+        /^[1-9]\d*$/.test(seat) &&
+        !(
+          t?.sessionId === who.sessionId && t.responseKey === who.responseKey
+        ) &&
+        paperPageStoragePath(
+          teacherUid,
+          parsed.scanId,
+          Number(seat),
+          parsed.page
+        ) === path
+      );
+    });
+  return taken ? '' : path;
+}
+
 /**
  * Finishes a compliance delete that a crash or a lost archive race left owing
  * bytes: a `'deleting'` claim whose physical deletes never confirmed, or a
@@ -1117,13 +1291,28 @@ export async function finishStuckMediaDelete(
     ? asString(entry.driveFileId) || orphaned
     : orphaned;
   const studentUid = asString(data.studentUid);
+  const proof = parsePaperPageArtifactId(input.artifactId)
+    ? await provenKeptPageIds(
+        db,
+        {
+          teacherUid,
+          sessionId: input.sessionId,
+          responseKey: input.responseKey,
+        },
+        data,
+        new Map()
+      )
+    : NO_KEPT_PAGE_PROOF;
+  // Throwing leaves the claim for the next sweep instead of orphaning the Storage object.
+  if (proof.unreadable.has(input.artifactId))
+    throw new Error(SCAN_UNREADABLE_MESSAGE);
   const artifact = (
     parsePaperPageArtifactId(input.artifactId)
-      ? collectKeptPageArtifacts(data)
+      ? collectKeptPageArtifacts(data, proof)
       : collectQuestionArtifacts(data.answers, input.questionId)
   ).find((a) => a.id === input.artifactId);
   const rawPath = artifact?.storagePath ?? '';
-  const storagePath =
+  const ownedPath =
     (claimed || entry.storageCleanupPending === true) &&
     (await isArtifactStoragePathOwned({
       kind: artifact?.kind,
@@ -1140,6 +1329,16 @@ export async function finishStuckMediaDelete(
     }))
       ? rawPath
       : '';
+  const storagePath =
+    ownedPath ||
+    (claimed && parsePaperPageArtifactId(input.artifactId)
+      ? await unclaimedKeptPagePath(
+          db,
+          { teacherUid, ...input },
+          input.artifactId,
+          entry
+        )
+      : '');
 
   const failure = await runPhysicalDelete(
     { teacherUid, driveFileId, storagePath },

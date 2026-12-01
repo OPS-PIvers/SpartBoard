@@ -16,6 +16,16 @@ export interface ParsedStart {
   check?: boolean;
   /** Check mode: the page's id for this run, echoed in every result. */
   runId?: string;
+  /** Check mode: the run does the steps that carry `press` itself and moves past messages. */
+  auto?: boolean;
+  /** Check mode: the SpartBoard tab that asked, brought back to the front when the run ends. */
+  editorTabId?: number;
+  /** Check mode: steps before this index are done without the pause that shows them. */
+  fastTo?: number;
+  /** Check mode: the run ends on reaching this step's page and hands its tab over. */
+  stopAt?: number;
+  /** Check mode: the editor asked to resume at `stepIndex` in the tour's site tab, if that tab is on that step's page. */
+  resume?: boolean;
 }
 
 /** Turns a checked `web-tour/start` message into what playback keeps. */
@@ -39,6 +49,9 @@ export function toPlayback(
         message: true,
       };
     const { frames = [], ...locator } = s.web.locator;
+    // Only an author's check presses for itself; a learner's tour never does, whatever it carries.
+    const press =
+      msg.type === 'web-tour/check' ? msg.tour.press?.[s.id] : undefined;
     const clues = msg.tour.pickAny?.includes(s.id)
       ? { ...locator, any: true as const }
       : locator;
@@ -73,6 +86,7 @@ export function toPlayback(
       ...(msg.tour.openUrls?.[s.id]
         ? { openUrl: msg.tour.openUrls[s.id] }
         : {}),
+      ...(press !== undefined ? { press } : {}),
     };
   });
   return {
@@ -85,6 +99,15 @@ export function toPlayback(
     stepIndex: Math.min(msg.stepIndex, steps.length - 1),
     version: msg.tour.version,
     pictures,
-    ...(msg.type === 'web-tour/check' ? { check: true, runId: msg.runId } : {}),
+    ...(msg.type === 'web-tour/check'
+      ? {
+          check: true,
+          runId: msg.runId,
+          ...(msg.tour.press ? { auto: true } : {}),
+          ...(msg.tour.fastTo !== undefined ? { fastTo: msg.tour.fastTo } : {}),
+          ...(msg.tour.stopAt !== undefined ? { stopAt: msg.tour.stopAt } : {}),
+          ...(msg.tour.resume ? { resume: true } : {}),
+        }
+      : {}),
   };
 }

@@ -4,6 +4,7 @@ import React, {
   useContext,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -26,7 +27,10 @@ import { deleteWebTourDraft } from '@/components/tours/webTours';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { chromeMuted, focusRing } from '@/components/common/lightChrome';
 import { usePublishedTour } from '@/components/tours/publishedTours';
-import type { PublishedTour } from '@/components/tours/tourSnapshot';
+import {
+  tourPublishStatus,
+  type PublishedTour,
+} from '@/components/tours/tourSnapshot';
 import { usePublicLinkControls } from '@/components/tours/publicLink/usePublicLinkControls';
 import { isWebTourSet } from '@/components/widgets/GuidedLearning/utils/liveTour';
 import { logError } from '@/utils/logError';
@@ -420,7 +424,7 @@ const ShareMenu: React.FC<{
 
 const WebTourRow: React.FC<{
   set: GuidedLearningSet;
-  onEdit: (set: GuidedLearningSet, stepId?: string) => void;
+  onEdit: (set: GuidedLearningSet, stepId?: string, fix?: boolean) => void;
   onCheck: (set: GuidedLearningSet) => void;
   onRename: (set: GuidedLearningSet, title: string) => Promise<boolean>;
   copyLink: (setId: string, title: string) => Promise<boolean>;
@@ -468,13 +472,10 @@ const WebTourRow: React.FC<{
   const status = tourStatus(set, rows);
   const problems = rows.filter((r) => r.problem);
 
-  const publish: PublishState | null = !published.loaded
-    ? null
-    : !live
-      ? 'draft'
-      : (set.updatedAt ?? 0) > live.publishedAt
-        ? 'changed'
-        : 'published';
+  const publish: PublishState | null = useMemo(
+    () => (published.loaded ? tourPublishStatus(set, live) : null),
+    [published.loaded, set, live]
+  );
   const publicOn = publicLink.status.kind === 'on';
   const article = articles?.[set.id];
   const fresh = freshStateOf(article, live?.publishedAt ?? null);
@@ -532,7 +533,7 @@ const WebTourRow: React.FC<{
           name: `Fix issues in ${title}`,
           hint: problems.map(stepName).join('\n'),
           tone: 'bg-red-50 text-red-800 ring-1 ring-inset ring-red-300 hover:bg-red-100',
-          go: () => onEdit(set, problems[0]?.stepId),
+          go: () => onEdit(set, problems[0]?.stepId, true),
           anchor: tourFieldAttr('web-tours.status', 'web-tours', set.id),
         }
       : publish === 'published'
@@ -541,9 +542,9 @@ const WebTourRow: React.FC<{
             label: 'Published',
             icon: Check,
             name: `${title} is published. Check it again`,
-            hint: 'Published with no changes since. Opens the editor to check it again.',
+            hint: 'Published with no changes since. Open the editor to check it again.',
             tone: 'bg-emerald-50 text-emerald-800 ring-1 ring-inset ring-emerald-300 hover:bg-emerald-100',
-            go: () => onCheck(set),
+            go: () => onEdit(set),
             anchor: tourFieldAttr('web-tours.check', 'web-tours', set.id),
           }
         : status === 'passed'
@@ -557,7 +558,7 @@ const WebTourRow: React.FC<{
                   ? 'Your changes passed the check. Open the editor to publish them.'
                   : 'Every step passed the check. Open the editor to publish.',
               tone: 'bg-brand-blue-lighter text-brand-blue-dark ring-1 ring-inset ring-brand-blue-primary/30 hover:ring-brand-blue-primary/60',
-              go: () => onCheck(set),
+              go: () => onEdit(set),
               anchor: tourFieldAttr('web-tours.check', 'web-tours', set.id),
             }
           : {
@@ -571,7 +572,7 @@ const WebTourRow: React.FC<{
               hint:
                 publish === 'changed'
                   ? 'You changed this tour after publishing. Check it, then publish again.'
-                  : 'Opens the editor to play the tour on its website and check every step',
+                  : 'Opens the tour on its website and checks every step',
               tone: amber,
               go: () => onCheck(set),
               anchor: tourFieldAttr('web-tours.check', 'web-tours', set.id),
@@ -615,6 +616,9 @@ const WebTourRow: React.FC<{
       {site && <span className="2xl:hidden">{` · ${site}`}</span>}
       {set.authorName && (
         <span className="2xl:hidden">{` · by ${set.authorName}`}</span>
+      )}
+      {set.updatedByName && set.updatedByUid !== set.authorUid && (
+        <span className="2xl:hidden">{` · changed by ${set.updatedByName}`}</span>
       )}
       {publicOn && ' · public link on'}
       {counts && (
@@ -738,7 +742,7 @@ export const WebTourList: React.FC<{
   /** Ids to hide; rows stay mounted so their facts keep reporting. */
   hiddenIds?: ReadonlySet<string>;
   sort?: TourSort;
-  onEdit: (set: GuidedLearningSet, stepId?: string) => void;
+  onEdit: (set: GuidedLearningSet, stepId?: string, fix?: boolean) => void;
   onCheck: (set: GuidedLearningSet) => void;
   onRename: (set: GuidedLearningSet, title: string) => Promise<boolean>;
   onNotice: (n: Notice) => void;

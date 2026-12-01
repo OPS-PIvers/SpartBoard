@@ -8,10 +8,12 @@ import {
 import type { GuidedLearningSet } from '@/types';
 import { logError } from '@/utils/logError';
 import {
+  loadWebTourDraft,
   setWebTourCheckRun,
   setWebTourFixes,
   sweepWebTourPictures,
   watchWebTourDraft,
+  WebTourSaveConflict,
 } from '@/components/tours/webTours';
 import { webTourEditorDevSeed } from './webEditorDevSeed';
 import { saveStepDraft } from './webPictures';
@@ -69,8 +71,8 @@ const sweep = (
 /** A web tour draft being edited: undoable edits, debounced autosave, and the side saves that never count as edits. */
 export function useWebTourDraft(
   initial: GuidedLearningSet,
-  /** Runs after a save made outside this tab (Claude through the connector) replaces the steps. */
-  onLoadedElsewhere?: () => void
+  /** Runs after a save made outside this tab (Claude, another author) replaces the steps, with the saver's name when known. */
+  onLoadedElsewhere?: (by?: string) => void
 ) {
   const [set, setSet] = useState<GuidedLearningSet>(initial);
   const [saveState, setSaveState] = useState<TourShellSaveState>('saved');
@@ -85,7 +87,10 @@ export function useWebTourDraft(
   // Every picture an earlier version in this session used; once the editor closes, undo can't bring them back.
   const replaced = useRef(new Set<string>());
 
+  // The batch of saves that already has its one undo entry, e.g. one recording on the site.
+  const batch = useRef<string | null>(null);
   const pushHistory = (prev: GuidedLearningSet, coalesce?: string) => {
+    batch.current = null;
     picturePaths(prev).forEach((p) => replaced.current.add(p));
     const h = pushTourEdit(history.current, prev, coalesce, Date.now());
     history.current = h;
@@ -115,6 +120,8 @@ export function useWebTourDraft(
   const restore = (from: 'past' | 'future') => {
     const stepped = stepTourHistory(history.current, from, latest.current);
     if (!stepped) return;
+    // A step recorded after an Undo or Redo starts a new entry of its own.
+    batch.current = null;
     history.current = stepped.history;
     setDepth({
       past: stepped.history.past.length,
@@ -145,28 +152,9 @@ export function useWebTourDraft(
     return run;
   };
 
-  // Debounced draft save while the admin edits.
-  useEffect(() => {
-    if (!dirty.current) return;
-    const timer = setTimeout(() => {
-      if (deleted.current) return;
-      dirty.current = false;
-      void track(saveStepDraft(set)).then(
-        () => {
-          if (!dirty.current) setSaveState('saved');
-        },
-        (err: unknown) => {
-          logError('web tour draft save', err, { setId: set.id });
-          setSaveState('error');
-        }
-      );
-    }, SAVE_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, [set]);
-
   // A save from outside this tab replaces what is shown, as one undoable edit, so the next save can't put old words back.
   const seen = useRef(initial.updatedAt);
-  const loadElsewhere = useEffectEvent((saved: GuidedLearningSet) => {
+  const adopt = (saved: GuidedLearningSet) => {
     if (deleted.current || saved.updatedAt === seen.current) return;
     seen.current = saved.updatedAt;
     const words = (s: GuidedLearningSet) =>
@@ -180,12 +168,53 @@ export function useWebTourDraft(
       dirty.current = true;
       setSaveState('saving');
     }
-    onLoadedElsewhere?.();
-  });
+    // A Claude edit after a person's save keeps their name, so the name counts only for its own save.
+    onLoadedElsewhere?.(
+      saved.updatedByAt === saved.updatedAt ? saved.updatedByName : undefined
+    );
+  };
+  const loadElsewhere = useEffectEvent(adopt);
   useEffect(() => {
     if (webTourEditorDevSeed()) return;
     return watchWebTourDraft(initial.id, loadElsewhere);
   }, [initial.id]);
+
+  // A save refused because someone else saved first loads theirs; ours stays in Undo.
+  const loadAfterConflict = (setId: string): Promise<void> =>
+    loadWebTourDraft(setId).then(
+      (saved) => {
+        if (saved) adopt(saved);
+        if (!dirty.current) setSaveState('saved');
+      },
+      (err: unknown) => {
+        logError('web tour draft reload', err, { setId });
+        setSaveState('error');
+      }
+    );
+  const conflictInSave = useEffectEvent(loadAfterConflict);
+
+  // Debounced draft save while the admin edits.
+  useEffect(() => {
+    if (!dirty.current) return;
+    const timer = setTimeout(() => {
+      if (deleted.current) return;
+      dirty.current = false;
+      void track(saveStepDraft(set, { base: seen.current })).then(
+        () => {
+          if (!dirty.current) setSaveState('saved');
+        },
+        (err: unknown) => {
+          if (err instanceof WebTourSaveConflict) {
+            void conflictInSave(set.id);
+            return;
+          }
+          logError('web tour draft save', err, { setId: set.id });
+          setSaveState('error');
+        }
+      );
+    }, SAVE_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [set]);
 
   // Opening sweeps pictures an earlier session left behind (a tab closed without Close).
   useEffect(() => {
@@ -197,7 +226,9 @@ export function useWebTourDraft(
     () => () => {
       if (deleted.current) return;
       const last = latest.current;
-      const saving = dirty.current ? saveStepDraft(last) : Promise.resolve();
+      const saving = dirty.current
+        ? saveStepDraft(last, { base: seen.current })
+        : Promise.resolve();
       dirty.current = false;
       saving.then(
         () =>
@@ -207,25 +238,36 @@ export function useWebTourDraft(
                 keep: picturePaths(last),
                 replaced: replaced.current,
               }),
-        (err: unknown) =>
-          logError('web tour draft save', err, { setId: last.id })
+        (err: unknown) => {
+          // Someone else's later save stays; the next open sweeps any leftover pictures.
+          if (err instanceof WebTourSaveConflict) return;
+          logError('web tour draft save', err, { setId: last.id });
+        }
       );
     },
     []
   );
 
-  /** Saves `next` now, as an undoable edit unless `edit` is false. */
-  const saveNow = async (next: GuidedLearningSet, edit = true) => {
-    if (edit && next !== latest.current) pushHistory(latest.current);
+  /** Saves `next` now, as an undoable edit unless `edit` is false; saves sharing `inBatch` undo as one. */
+  const saveNow = async (
+    next: GuidedLearningSet,
+    edit = true,
+    inBatch?: string
+  ) => {
+    if (edit && next !== latest.current) {
+      if (!inBatch || batch.current !== inBatch) pushHistory(latest.current);
+      batch.current = inBatch ?? null;
+    }
     latest.current = next;
     dirty.current = false;
     setSet(next);
     setSaveState('saving');
     try {
-      await track(saveStepDraft(next));
+      await track(saveStepDraft(next, { base: seen.current }));
       if (!dirty.current) setSaveState('saved');
     } catch (err) {
-      setSaveState('error');
+      if (err instanceof WebTourSaveConflict) await loadAfterConflict(next.id);
+      else setSaveState('error');
       throw err;
     }
   };

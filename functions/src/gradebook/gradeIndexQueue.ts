@@ -74,6 +74,7 @@ const SESSION_WATCHED = [
   'publicSteps',
   'publicQuestions',
   'questionsInContent',
+  'rubricRefreshedAt',
   'sections',
   'kind',
   'workKind',
@@ -90,15 +91,20 @@ export function sessionWriteMatters(
   );
 }
 
-/** Queues a whole-session recompute, oldest first; an entry already backing off keeps its backoff. Entries queued before the key carried a kind are keyed by session id alone. */
+/** Queues a whole-session recompute, oldest first; fresh data is due at once unless the session keeps failing, which keeps its backoff. Entries queued before the key carried a kind are keyed by session id alone. */
 export async function markSessionDirty(
   db: Firestore,
   kind: GradeKind,
   sessionId: string,
   now = Date.now()
 ): Promise<void> {
-  await db
-    .collection(GRADE_INDEX_QUEUE)
-    .doc(`${kind}__${sessionId}`)
-    .set({ kind, sessionId, dirtyAt: now }, { merge: true });
+  const ref = db.collection(GRADE_INDEX_QUEUE).doc(`${kind}__${sessionId}`);
+  await db.runTransaction(async (tx) => {
+    const failing = Number((await tx.get(ref)).data()?.failures) > 0;
+    tx.set(
+      ref,
+      { kind, sessionId, dirtyAt: now, ...(failing ? {} : { retryAt: 0 }) },
+      { merge: true }
+    );
+  });
 }

@@ -4,6 +4,7 @@
  */
 
 import { plainPromptText } from '@/utils/promptMath';
+import { useBlockReload } from '@/utils/reloadBlockers';
 import { PromptText } from '@/components/common/PromptText';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import React, { useMemo, useRef, useState } from 'react';
@@ -25,6 +26,7 @@ import type {
   VideoActivitySession,
 } from '@/types';
 import { useAuth } from '@/context/useAuth';
+import { canShowJoinCode } from '@/utils/anonymousJoin';
 import { useDashboard } from '@/context/useDashboard';
 import { useDialog } from '@/context/useDialog';
 import { useAssignmentPseudonymsMulti } from '@/hooks/useAssignmentPseudonyms';
@@ -101,7 +103,9 @@ const answersFor = (
 export const VideoActivityLivePlayer: React.FC<
   VideoActivityLivePlayerProps
 > = ({ session, responses, onEnd, onBack }) => {
-  const { canAccessFeature, orgId } = useAuth();
+  const auth = useAuth();
+  const { orgId } = auth;
+  const joinCodeAllowed = canShowJoinCode(auth);
   const { rosters, addToast } = useDashboard();
   const { showConfirm } = useDialog();
   const outward = useViewAsOutward();
@@ -187,6 +191,7 @@ export const VideoActivityLivePlayer: React.FC<
   };
 
   const pacing = deriveVaLiveState(session);
+  useBlockReload(pacing.phase !== 'ended', 'live-video');
   const openId = openLiveQuestionId(pacing);
   const resultsShown = pacing.phase === 'question' && pacing.resultsShown;
   const openQuestion = openId
@@ -347,7 +352,7 @@ export const VideoActivityLivePlayer: React.FC<
 
   if (pacing.phase === 'lobby') {
     const joinUrl = `${window.location.origin}/activity/${encodeURIComponent(session.id)}`;
-    const showJoin = canAccessFeature('anonymous-join');
+    const showJoin = joinCodeAllowed;
     return (
       <div className="flex flex-col h-full font-sans bg-slate-50">
         <SessionViewHeader

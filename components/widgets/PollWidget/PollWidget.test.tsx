@@ -1169,6 +1169,40 @@ describe('PollSettings', () => {
     });
   });
 
+  describe('the join link on a copied board', () => {
+    const withCode = (joinCodeOwnerUid: string): WidgetData => ({
+      id: 'poll-1',
+      type: 'poll',
+      w: 2,
+      h: 2,
+      x: 0,
+      y: 0,
+      z: 1,
+      flipped: false,
+      config: {
+        question: 'Pick one',
+        options: [{ id: 'opt-1', label: 'A', votes: 0 }],
+        joinCode: 'K3F9Q',
+        joinCodeOwnerUid,
+      },
+    });
+
+    it("hides another teacher's link until Start mints this teacher's own", () => {
+      render(<PollSettings widget={withCode('someone-else')} />);
+      expect(
+        screen.queryByTestId('poll-settings-join-code')
+      ).not.toBeInTheDocument();
+      expect(screen.queryByText(/K3F9Q/)).not.toBeInTheDocument();
+    });
+
+    it('still shows the teacher’s own link', () => {
+      render(<PollSettings widget={withCode('teacher-1')} />);
+      expect(screen.getByTestId('poll-settings-join-code')).toHaveTextContent(
+        'K3F9Q'
+      );
+    });
+  });
+
   it('names the starter on the board when the shared-board preview is on', async () => {
     const widget: WidgetData = {
       id: 'poll-1',

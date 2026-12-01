@@ -14,6 +14,7 @@ import {
   PenLine,
   Presentation,
   Sparkles,
+  Table2,
   Type,
   type LucideIcon,
 } from 'lucide-react';
@@ -95,6 +96,11 @@ const SOURCES: Record<
     hint: 'A form sent with the Chrome extension.',
     Icon: ClipboardList,
   },
+  schoology: {
+    label: 'Schoology rubric or discussion',
+    hint: 'A rubric or discussion sent with the Chrome extension.',
+    Icon: Table2,
+  },
   slides: {
     label: 'Slides',
     hint: 'PowerPoint files or Google Slides links.',
@@ -125,6 +131,7 @@ const SOURCES: Record<
 /** A lone widget is placed for the teacher only when it reads without AI and needs no sign-in click. */
 const addsStraight = (kind: ImportSourceKind, target: ImportTarget): boolean =>
   kind !== 'form' &&
+  kind !== 'schoology' &&
   target !== 'activityWall' &&
   target !== 'board' &&
   (target !== 'flashcards' || kind === 'spreadsheet');
@@ -186,21 +193,34 @@ const PreviewAccess: React.FC<{
   );
 };
 
-/** The tester list for a flag at Beta, saved as it changes. */
+/** The tester list for a flag at Beta and its excluded users, saved as they change. */
 const PreviewTesters: React.FC<{
   featureId: GlobalFeature;
   editor: Editor;
 }> = ({ featureId, editor }) => {
   const permission = editor.getPermission(featureId);
-  if (permission.accessLevel !== 'beta') return null;
   return (
     <div className="py-2">
-      <BetaUsersPanel
-        betaUsers={permission.betaUsers}
-        onChange={(betaUsers) => saveNow(editor, featureId, { betaUsers })}
-        showMessage={editor.showMessage}
-        variant="expanded"
-      />
+      {permission.accessLevel === 'beta' && (
+        <BetaUsersPanel
+          betaUsers={permission.betaUsers}
+          onChange={(betaUsers) => saveNow(editor, featureId, { betaUsers })}
+          showMessage={editor.showMessage}
+          variant="expanded"
+        />
+      )}
+      {(permission.accessLevel !== 'admin' ||
+        (permission.excludedUsers?.length ?? 0) > 0) && (
+        <BetaUsersPanel
+          kind="excluded"
+          betaUsers={permission.excludedUsers ?? []}
+          onChange={(excludedUsers) =>
+            saveNow(editor, featureId, { excludedUsers })
+          }
+          showMessage={editor.showMessage}
+          variant="expanded"
+        />
+      )}
     </div>
   );
 };

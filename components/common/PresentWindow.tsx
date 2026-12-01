@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useBlockReload } from '@/utils/reloadBlockers';
 
 interface PresentWindowProps {
   /** Popup document title. */
@@ -41,6 +42,7 @@ export const PresentWindow: React.FC<PresentWindowProps> = ({
     return el;
   });
   const winRef = useRef<Window | null>(null);
+  useBlockReload(true, 'present-window');
   const cbRef = useRef({ onClose, onBlocked, onWindowReady });
   // Declared before the mount effect so the popup always sees fresh callbacks.
   useEffect(() => {

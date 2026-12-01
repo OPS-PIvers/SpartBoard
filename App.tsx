@@ -14,6 +14,10 @@ import { useDashboard } from './context/useDashboard';
 import { DialogProvider } from './context/DialogContext';
 import { DialogContainer } from './components/common/DialogContainer';
 import { UpdateNotification } from './components/layout/UpdateNotification';
+import {
+  ForceReloadWatcher,
+  StudentForceReloadWatcher,
+} from './components/layout/ForceReloadWatcher';
 import { DriveDisconnectBanner } from './components/common/DriveDisconnectBanner';
 import { DriveOfflineGrantCard } from './components/common/DriveOfflineGrantCard';
 import { SchoologyLinkNudge } from './components/classes/SchoologyLinkNudge';
@@ -259,6 +263,11 @@ const GradebookRouteHost = lazy(() =>
     default: module.GradebookRouteHost,
   }))
 );
+const CaseloadRouteHost = lazy(() =>
+  import('./components/supportStaff/caseload/CaseloadRouteHost').then(
+    (module) => ({ default: module.CaseloadRouteHost })
+  )
+);
 const GettingStartedPage = lazy(() =>
   import('./components/gettingStarted/GettingStartedPage').then((module) => ({
     default: module.GettingStartedPage,
@@ -315,6 +324,13 @@ const NotebookEditorDevHarness = import.meta.env.DEV
       }))
     )
   : null;
+const SupportAccommodationsDevHarness = import.meta.env.DEV
+  ? lazy(() =>
+      import('./components/dev/SupportAccommodationsDevHarness').then(
+        (module) => ({ default: module.SupportAccommodationsDevHarness })
+      )
+    )
+  : null;
 const LibraryDevHarness = import.meta.env.DEV
   ? lazy(() =>
       import('./components/dev/LibraryDevHarness').then((module) => ({
@@ -326,6 +342,13 @@ const GradebookDevHarness = import.meta.env.DEV
   ? lazy(() =>
       import('./components/dev/GradebookDevHarness').then((module) => ({
         default: module.GradebookDevHarness,
+      }))
+    )
+  : null;
+const CaseloadDevHarness = import.meta.env.DEV
+  ? lazy(() =>
+      import('./components/dev/CaseloadDevHarness').then((module) => ({
+        default: module.CaseloadDevHarness,
       }))
     )
   : null;
@@ -498,6 +521,13 @@ const FamilyLinkDevHarness = import.meta.env.DEV
   ? lazy(() =>
       import('./components/dev/FamilyLinkDevHarness').then((module) => ({
         default: module.FamilyLinkDevHarness,
+      }))
+    )
+  : null;
+const SupportStaffDevHarness = import.meta.env.DEV
+  ? lazy(() =>
+      import('./components/dev/SupportStaffDevHarness').then((module) => ({
+        default: module.SupportStaffDevHarness,
       }))
     )
   : null;
@@ -986,6 +1016,7 @@ const AppContent: React.FC = () => {
       )}
       <DashboardView />
       <UpdateNotification />
+      <ForceReloadWatcher enabled={canAccessFeature('force-reload-stale')} />
       <DriveDisconnectBanner />
       <DriveOfflineGrantCard />
       <SchoologyLinkNudge />
@@ -1002,6 +1033,11 @@ const AppContent: React.FC = () => {
       {gradebookParsed && (
         <Suspense fallback={<FullPageLoader />}>
           <GradebookRouteHost parsed={gradebookParsed} />
+        </Suspense>
+      )}
+      {pathname === '/caseload' && canAccessFeature('support-staff') && (
+        <Suspense fallback={<FullPageLoader />}>
+          <CaseloadRouteHost />
         </Suspense>
       )}
       {isGettingStartedRoute(pathname) && (
@@ -1389,10 +1425,36 @@ const App: React.FC = () => {
   // DEV-ONLY: visual harness for the unified Library primitives (shell,
   // toolbar, cards, assignment rows) at multiple widget sizes. Same
   // import.meta.env.DEV gating as the notebook harness above.
+  if (
+    import.meta.env.DEV &&
+    SupportAccommodationsDevHarness &&
+    pathname === '/support-accommodations-dev'
+  ) {
+    return (
+      <Suspense fallback={<FullPageLoader />}>
+        <SupportAccommodationsDevHarness />
+      </Suspense>
+    );
+  }
+
   if (import.meta.env.DEV && LibraryDevHarness && pathname === '/library-dev') {
     return (
       <Suspense fallback={<FullPageLoader />}>
         <LibraryDevHarness />
+      </Suspense>
+    );
+  }
+
+  // DEV-ONLY: Caseload page against fixtures, for layout checks.
+  if (
+    import.meta.env.DEV &&
+    CaseloadDevHarness &&
+    isAuthBypass &&
+    pathname === '/caseload-dev'
+  ) {
+    return (
+      <Suspense fallback={<FullPageLoader />}>
+        <CaseloadDevHarness />
       </Suspense>
     );
   }
@@ -1645,6 +1707,22 @@ const App: React.FC = () => {
       <Suspense fallback={<FullPageLoader />}>
         <FamilyLinkDevHarness />
       </Suspense>
+    );
+  }
+
+  // Support staff teacher views on a fixture class; auth-bypass only.
+  if (
+    SupportStaffDevHarness &&
+    isAuthBypass &&
+    pathname === '/support-staff-dev'
+  ) {
+    return (
+      <DialogProvider>
+        <Suspense fallback={<FullPageLoader />}>
+          <SupportStaffDevHarness />
+        </Suspense>
+        <DialogContainer />
+      </DialogProvider>
     );
   }
 
@@ -2210,6 +2288,7 @@ const App: React.FC = () => {
               <MyAssignmentsPage />
             </Suspense>
             <StudentTours />
+            <StudentForceReloadWatcher />
           </RequireStudentAuth>
         </StudentAuthProvider>
         <DialogContainer />

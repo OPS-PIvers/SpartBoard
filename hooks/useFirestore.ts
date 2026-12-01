@@ -17,6 +17,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
+import { BoardSaveError } from '@/utils/boardSaveError';
 import { assertViewAsCanWrite, isViewAsTab } from '@/utils/viewAsTab';
 import { callShareMembership } from '@/utils/shareMembershipClient';
 import {
@@ -414,6 +415,59 @@ const commitMergedSave = (
     tx.set(docRef, { ...toWrite, updatedAt });
   });
 
+interface BoardWrite {
+  docRef: DocumentReference;
+  dashboard: Dashboard;
+  // Present: merged per widget against the server copy; absent: written whole.
+  baseline?: SaveBaseline;
+}
+
+// Below Firestore's 500-write and 10 MiB per-commit limits.
+const MAX_BOARDS_PER_TRANSACTION = 400;
+const MAX_TRANSACTION_CHARS = 8 * 1024 * 1024;
+
+// Splits writes into commits Firestore accepts; nearly always one.
+const chunkBoardWrites = (writes: BoardWrite[]): BoardWrite[][] => {
+  const chunks: BoardWrite[][] = [];
+  let chunk: BoardWrite[] = [];
+  let chars = 0;
+  for (const write of writes) {
+    const size = JSON.stringify(write.dashboard).length;
+    if (
+      chunk.length > 0 &&
+      (chunk.length >= MAX_BOARDS_PER_TRANSACTION ||
+        chars + size > MAX_TRANSACTION_CHARS)
+    ) {
+      chunks.push(chunk);
+      chunk = [];
+      chars = 0;
+    }
+    chunk.push(write);
+    chars += size;
+  }
+  if (chunk.length > 0) chunks.push(chunk);
+  return chunks;
+};
+
+// One transaction for several boards, so a cross-board change lands on all of them or none.
+const commitMergedSaves = (writes: BoardWrite[], updatedAt: number) =>
+  runTransaction(db, async (tx) => {
+    const snaps = await Promise.all(
+      writes.map((w) => (w.baseline ? tx.get(w.docRef) : Promise.resolve(null)))
+    );
+    writes.forEach((w, i) => {
+      const snap = snaps[i];
+      const server = snap?.exists()
+        ? normalizeServerBoard({ ...snap.data(), id: snap.id } as Dashboard)
+        : null;
+      const toWrite =
+        server && w.baseline
+          ? mergeDashboardForSave(w.dashboard, server, w.baseline)
+          : w.dashboard;
+      tx.set(w.docRef, { ...toWrite, updatedAt });
+    });
+  });
+
 /** Resolves when `promise` settles or after `ms`, whichever is first. */
 const settleWithin = (promise: Promise<unknown>, ms: number) =>
   new Promise<void>((resolve) => {
@@ -575,11 +629,18 @@ export const useFirestore = (
     async (
       dashboard: Dashboard,
       baseline?: SaveBaseline,
-      onDeferredWriteFailed?: (err: unknown) => void
+      onDeferredWriteFailed?: (err: unknown) => void,
+      // True writes only when the board is absent and resolves 0 when it already exists.
+      createOnly = false
     ): Promise<number> => {
       // View as never autosaves boards (plan D11); the tab edits a local copy.
       if (isViewAsTab) return Date.now();
       if (isAuthBypass) {
+        if (
+          createOnly &&
+          mockStore.getDashboards().some((d) => d.id === dashboard.id)
+        )
+          return 0;
         mockStore.saveDashboard(dashboard, baseline !== undefined);
         return Date.now();
       }
@@ -587,6 +648,13 @@ export const useFirestore = (
       if (!dashboardsRef) throw new Error('User not authenticated');
       const docRef = doc(dashboardsRef, dashboard.id);
       const updatedAt = Date.now();
+      if (createOnly) {
+        return runTransaction(db, async (tx) => {
+          if ((await tx.get(docRef)).exists()) return 0;
+          tx.set(docRef, { ...dashboard, updatedAt });
+          return updatedAt;
+        });
+      }
       if (!baseline) {
         // The whole board supersedes any queued offline save of it.
         deferredSavesRef.current.delete(dashboard.id);
@@ -620,35 +688,78 @@ export const useFirestore = (
 
       if (!dashboardsRef) throw new Error('User not authenticated');
       const updatedAt = Date.now();
-      const whole = dashboards.filter((d) => !baselines?.has(d.id));
-      const writes = dashboards.flatMap((d) => {
+      const writes: BoardWrite[] = [];
+      for (const d of dashboards) {
+        const docRef = doc(dashboardsRef, d.id);
         const baseline = baselines?.get(d.id);
-        return baseline
-          ? [
-              saveWithBaseline(
-                doc(dashboardsRef, d.id),
-                d,
-                baseline,
-                updatedAt,
-                onDeferredWriteFailed
-              ),
-            ]
-          : [];
-      });
-      if (whole.length > 0) {
-        const batch = writeBatch(db);
-        whole.forEach((dashboard) => {
-          deferredSavesRef.current.delete(dashboard.id);
-          batch.set(doc(dashboardsRef, dashboard.id), {
-            ...dashboard,
-            updatedAt,
-          });
-        });
-        writes.push(batch.commit());
+        if (!baseline) {
+          // The whole board supersedes any queued offline save of it.
+          deferredSavesRef.current.delete(d.id);
+          writes.push({ docRef, dashboard: d });
+        } else if (deferredSavesRef.current.has(d.id)) {
+          // Its queued offline saves must land first; this one merges after them.
+          deferSave(docRef, d, baseline, updatedAt, onDeferredWriteFailed);
+        } else {
+          writes.push({ docRef, dashboard: d, baseline });
+        }
       }
-      await Promise.all(writes);
+      if (writes.length === 0) return;
+
+      // Only whole writes: a batch queues offline, which a transaction can't.
+      if (writes.every((w) => !w.baseline)) {
+        const batch = writeBatch(db);
+        for (const w of writes)
+          batch.set(w.docRef, { ...w.dashboard, updatedAt });
+        await batch.commit();
+        return;
+      }
+
+      const results = await Promise.allSettled(
+        chunkBoardWrites(writes).map(async (chunk) => {
+          try {
+            await commitMergedSaves(chunk, updatedAt);
+          } catch (err) {
+            if (!isOfflineError(err)) {
+              throw new BoardSaveError(
+                err,
+                chunk.map((w) => w.dashboard.id)
+              );
+            }
+            // Offline: each board queues on its own and merges once back, so retrying is safe.
+            const whole = chunk.filter((w) => !w.baseline);
+            for (const w of chunk) {
+              if (w.baseline)
+                deferSave(
+                  w.docRef,
+                  w.dashboard,
+                  w.baseline,
+                  updatedAt,
+                  onDeferredWriteFailed
+                );
+            }
+            if (whole.length > 0) {
+              const batch = writeBatch(db);
+              for (const w of whole)
+                batch.set(w.docRef, { ...w.dashboard, updatedAt });
+              await batch.commit();
+            }
+          }
+        })
+      );
+      const failures = results.flatMap((r) =>
+        r.status === 'rejected' ? [r.reason as unknown] : []
+      );
+      if (failures.length === 0) return;
+      const failedIds = failures.flatMap((f) =>
+        f instanceof BoardSaveError ? f.failedIds : []
+      );
+      const first = failures[0];
+      throw new BoardSaveError(
+        first instanceof BoardSaveError ? first.original : first,
+        failedIds.length > 0 ? failedIds : writes.map((w) => w.dashboard.id)
+      );
     },
-    [dashboardsRef, saveWithBaseline]
+    [dashboardsRef, deferSave]
   );
 
   const deleteDashboard = useCallback(
@@ -773,9 +884,13 @@ export const useFirestore = (
         const oldShareId = dashboard.linkedShareId;
         const own = () => ownBoardItemPicks(dashboard.widgets ?? [], userId);
         if (oldShareId) {
-          if (dashboard.linkedShareRole !== 'owner') return;
-          // A share made before picks existed has none to carry, so the board's own items stand in (legacy only).
           const old = await readBoardItemPicks(userId, oldShareId);
+          // A collaborator carries only what they picked themselves, so the owner's items are not theirs to publish.
+          if (dashboard.linkedShareRole !== 'owner') {
+            await recordBoardItemPicks(userId, id, old ?? []);
+            return;
+          }
+          // A share made before picks existed has none to carry, so the board's own items stand in (legacy only).
           await recordBoardItemPicks(
             userId,
             id,

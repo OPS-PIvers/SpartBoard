@@ -132,9 +132,19 @@ const rubricContent = (r: Rubric): string =>
 export const sameRubricContent = (a: Rubric, b: Rubric): boolean =>
   rubricContent(a) === rubricContent(b);
 
-/** Grades whose picked levels changed points; typed overrides (points not equal to the old level) are left alone. */
+const levelPointsKey = (r: Rubric): string =>
+  JSON.stringify(
+    r.criteria.flatMap((c) => c.levels.map((l) => [c.id, l.id, l.points]))
+  );
+
+/** False for an edit that keeps every level's points, such as a label-only edit. */
+export const rubricPointsChanged = (before: Rubric, after: Rubric): boolean =>
+  rubricMaxPoints(before) !== rubricMaxPoints(after) ||
+  levelPointsKey(before) !== levelPointsKey(after);
+
+/** Grades whose picked levels changed points; typed overrides (points matching no earlier version of the level) are left alone. */
 export const rescoreRubricGrades = (
-  before: Rubric,
+  before: Rubric | Rubric[],
   after: Rubric,
   grading: Record<string, WrittenAnswerGrade>
 ): Array<[string, WrittenAnswerGrade]> => {
@@ -144,7 +154,9 @@ export const rescoreRubricGrades = (
         c.levels.map((l): [string, number] => [`${c.id}|${l.id}`, l.points])
       )
     );
-  const oldPoints = levelPoints(before);
+  const oldPoints = (Array.isArray(before) ? before : [before]).map(
+    levelPoints
+  );
   const newPoints = levelPoints(after);
   const newMax = new Map(
     after.criteria.map((c) => [c.id, criterionMaxPoints(c)])
@@ -155,7 +167,6 @@ export const rescoreRubricGrades = (
     let delta = 0;
     const rubricScores = grade.rubricScores.map((s) => {
       const id = `${s.criterionId}|${s.levelId}`;
-      const was = oldPoints.get(id);
       const now = newPoints.get(id);
       const max = newMax.get(s.criterionId);
       // A score on a removed level stays as a typed score, capped at the row's new max.
@@ -164,13 +175,12 @@ export const rescoreRubricGrades = (
         return { ...s, points: max };
       }
       if (
-        was === undefined ||
         now === undefined ||
-        s.points !== was ||
-        now === was
+        now === s.points ||
+        !oldPoints.some((m) => m.get(id) === s.points)
       )
         return s;
-      delta += now - was;
+      delta += now - s.points;
       return { ...s, points: now };
     });
     if (
@@ -193,8 +203,14 @@ export const rescoreRubricGrades = (
 export const RUBRIC_MIN_LEVELS = 2;
 export const RUBRIC_MAX_LEVELS = 6;
 
+/** The rubric saved, but something after it did not; scores are still rescored. */
+export class RubricSavedError extends Error {}
+
 /** The quiz saved but the library rubric did not. */
-export class RubricLibraryError extends Error {}
+export class RubricLibraryError extends RubricSavedError {}
+
+export const RUBRIC_SCORES_FAILED =
+  'Rubric saved, but some scores did not update.';
 
 // The library content a failed write meant to replace, per rubric id, so a retry still overwrites it.
 const pendingLibraryBaselines = new Map<string, Rubric>();
@@ -240,11 +256,11 @@ export const saveRubricThenRescore = async (
   save: () => Promise<void>,
   rescore: () => Promise<void>
 ): Promise<void> => {
-  let libraryError: RubricLibraryError | undefined;
+  let libraryError: RubricSavedError | undefined;
   try {
     await save();
   } catch (err) {
-    if (!(err instanceof RubricLibraryError)) throw err;
+    if (!(err instanceof RubricSavedError)) throw err;
     libraryError = err;
   }
   await rescore();

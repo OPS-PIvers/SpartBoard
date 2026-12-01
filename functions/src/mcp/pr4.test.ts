@@ -132,7 +132,7 @@ async function connect(setup: (server: McpServer) => void) {
 }
 
 describe('starter prompts', () => {
-  it('lists five prompts and carries the review loop and the inputs', async () => {
+  it('lists nine prompts and carries the review loop and the inputs', async () => {
     const client = await connect(registerPrompts);
     const { prompts } = await client.listPrompts();
     expect(prompts.map((p) => p.name)).toEqual([
@@ -140,8 +140,27 @@ describe('starter prompts', () => {
       'flashcards_from_vocab',
       'video_activity_from_youtube',
       'rubric_for_assignment',
+      'board_for_lesson',
+      'question_bank_for_unit',
+      'activity_wall_discussion',
+      'mini_app_for_practice',
       'how_did_my_class_do',
     ]);
+    const bank = await client.getPrompt({
+      name: 'question_bank_for_unit',
+      arguments: { topic: 'Fractions', grade: '4' },
+    });
+    const bankText = (bank.messages[0].content as { text: string }).text;
+    expect(bankText).toContain(REVIEW_LOOP);
+    expect(bankText).toContain('Fractions');
+    expect(bankText).toContain('Grade: 4');
+    const board = await client.getPrompt({
+      name: 'board_for_lesson',
+      arguments: {},
+    });
+    const boardText = (board.messages[0].content as { text: string }).text;
+    expect(boardText.length).toBeGreaterThan(0);
+    expect(boardText).not.toContain(REVIEW_LOOP);
     const quiz = await client.getPrompt({
       name: 'quiz_from_reading',
       arguments: { grade: '7', reading: 'The mitochondria...' },

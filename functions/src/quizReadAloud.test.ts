@@ -1088,6 +1088,25 @@ describe('picture-only answers in read aloud', () => {
   });
 });
 
+describe('drawn-math choices in read aloud', () => {
+  const q = {
+    id: 'm1',
+    type: 'MC',
+    text: 'Solve ⟦x+1=3⟧',
+    choices: ['⟦x=2⟧', '⟦x=-2⟧'],
+  };
+
+  it('speaks each choice as words, never the markers', () => {
+    expect(resolvePartText(q, { kind: 'choice', index: 1 })).toEqual([
+      { text: 'x equals negative 2' },
+    ]);
+    const spoken = wholeSubParts(q)
+      .map((p) => p.text)
+      .join(' ');
+    expect(spoken).not.toMatch(/[⟦⟧]/);
+  });
+});
+
 describe('blank types read aloud (QUIZ_MCA_PRACTICE M10)', () => {
   const dropdown = {
     id: 'fib1',

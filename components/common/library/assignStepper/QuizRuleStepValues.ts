@@ -79,8 +79,11 @@ export function formatQuizFeedbackValue(
     context.scoreOnSubmitOn === true &&
     !context.hasManualGrading &&
     o.showScoreOnSubmit === true;
-  const rightWrong = o.showResultToStudent ?? false;
-  const reveal = rightWrong && (o.showCorrectAnswerToStudent ?? false);
+  const rightWrong =
+    (o.showResultToStudent ?? false) ||
+    (score && !context.flashcards && o.showRightWrongOnSubmit === true);
+  const reveal =
+    (o.showResultToStudent ?? false) && (o.showCorrectAnswerToStudent ?? false);
   if (score && rightWrong && reveal)
     return 'Score, right and wrong, and the correct answers';
   if (score && rightWrong) return 'Their score and which answers were right';

@@ -24,6 +24,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   chmodSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -472,7 +473,11 @@ describe('firebase-deploy-with-retry.sh rules release retry', () => {
 });
 
 // Runs the CLI deploy and the rules release together against stubs; returns what each did.
-function runDeployAndRelease(deployExit: number, releaseExit: number) {
+function runDeployAndRelease(
+  deployExit: number,
+  releaseExit: number,
+  preCheckExit = 0
+) {
   const dir = mkdtempSync(join(tmpdir(), 'deploy-and-release-'));
   const bin = join(dir, 'bin');
   mkdirSync(bin);
@@ -493,6 +498,7 @@ function runDeployAndRelease(deployExit: number, releaseExit: number) {
   stub(
     'node',
     [
+      `[[ $1 == *function-delete-check.mjs && $2 == pre ]] && exit ${preCheckExit}`,
       '[[ $1 == scripts/releaseFirestoreRules.mjs ]] || exit 0',
       `touch "${dir}/released"`,
       `echo "release ran"; exit ${releaseExit}`,
@@ -516,8 +522,9 @@ function runDeployAndRelease(deployExit: number, releaseExit: number) {
       return false;
     }
   })();
+  const released = existsSync(join(dir, 'released'));
   rmSync(dir, { recursive: true, force: true });
-  return { status: result.status, stdout: result.stdout, overlapped };
+  return { status: result.status, stdout: result.stdout, overlapped, released };
 }
 
 describe('firebase-deploy-with-retry.sh rules release beside the deploy', () => {
@@ -534,6 +541,12 @@ describe('firebase-deploy-with-retry.sh rules release beside the deploy', () => 
 
   it('keeps the deploy failure when the release passed', () => {
     expect(runDeployAndRelease(3, 0).status).toBe(3);
+  });
+
+  it('releases no rules when the function delete check fails', () => {
+    const { status, released } = runDeployAndRelease(0, 0, 1);
+    expect(status).toBe(1);
+    expect(released).toBe(false);
   });
 });
 

@@ -67,6 +67,7 @@ export const getTitle = (
   if (widget.type === 'arts-letters-agenda') return 'Arts & Letters Agenda';
   if (widget.type === 'focus') return 'Focus';
   if (widget.type === 'agenda') return 'Agenda';
+  if (widget.type === 'ai-responsible-use') return 'AI Responsible Use';
   return widget.type.charAt(0).toUpperCase() + widget.type.slice(1);
 };
 

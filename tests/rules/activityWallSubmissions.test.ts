@@ -369,6 +369,42 @@ describe('activity wall submissions — type gating', () => {
   });
 });
 
+describe('activity wall submissions — grouped field type checks', () => {
+  it('allows well-typed placement, map and media fields', async () => {
+    await seedSession(padletSession());
+    await assertSucceeds(
+      setDoc(
+        doc(asStudent(), submissionPath('sub-1')),
+        newSubmission({
+          order: 1,
+          sectionId: 'sec-1',
+          label: 'L'.repeat(200),
+          lat: 44.9,
+          lng: -93.5,
+          sizeBytes: 10,
+          editedAt: 1_700_001,
+        })
+      )
+    );
+  });
+
+  it.each([
+    ['sizeBytes as a string', { sizeBytes: '10' }],
+    ['label at 201 characters', { label: 'L'.repeat(201) }],
+    ['lat as a string', { lat: '44.9', lng: -93.5 }],
+    ['lng alone as a string', { lng: 'west' }],
+    ['editedAt as a non-int', { editedAt: 1.5 }],
+    ['order as a string', { order: '1' }],
+    ['sectionId as a number', { sectionId: 7 }],
+    ['fileName at 201 characters', { fileName: 'f'.repeat(201) }],
+  ])('denies %s', async (_name, extra) => {
+    await seedSession(padletSession());
+    await assertFails(
+      setDoc(doc(asStudent(), submissionPath('sub-1')), newSubmission(extra))
+    );
+  });
+});
+
 describe('activity wall submissions — text toggle', () => {
   const textOff = {
     text: false,
@@ -419,6 +455,27 @@ describe('activity wall submissions — text toggle', () => {
         doc(asTeacher(), submissionPath('teacher-1')),
         newSubmission({
           id: 'teacher-1',
+          authorUid: TEACHER_UID,
+          authorRole: 'teacher',
+        })
+      )
+    );
+  });
+
+  it('refuses a teacher post from a deactivated owner', async () => {
+    await seedSession(padletSession());
+    const db = testEnv
+      .authenticatedContext(TEACHER_UID, {
+        email: 'teacher@example.com',
+        deactivated: true,
+        firebase: { sign_in_provider: 'google.com' },
+      })
+      .firestore();
+    await assertFails(
+      setDoc(
+        doc(db, submissionPath('teacher-2')),
+        newSubmission({
+          id: 'teacher-2',
           authorUid: TEACHER_UID,
           authorRole: 'teacher',
         })

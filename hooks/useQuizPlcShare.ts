@@ -22,6 +22,7 @@ import {
   unsharedBanksMessage,
 } from '@/utils/questionBankShare';
 import { logError } from '@/utils/logError';
+import { rollbackMintedSyncGroup } from '@/utils/plcSyncRollback';
 import { getPlcMemberEmail } from '@/utils/plc';
 import { getQuizBehavior } from '@/utils/quizBehavior';
 import { syncedQuizContentFields } from '@/utils/syncedQuizContent';
@@ -35,6 +36,7 @@ interface UseQuizPlcShareArgs {
   loadQuizData: UseQuizResult['loadQuizData'];
   saveQuiz: UseQuizResult['saveQuiz'];
   attachSyncLinkage: UseQuizResult['attachSyncLinkage'];
+  detachSyncLinkage: UseQuizResult['detachSyncLinkage'];
   loadSyncedTranslations: UseQuizResult['loadSyncedTranslations'];
   addToast: DashboardContextValue['addToast'];
   showConfirm: DialogContextValue['showConfirm'];
@@ -52,6 +54,7 @@ export const useQuizPlcShare = ({
   loadQuizData,
   saveQuiz,
   attachSyncLinkage,
+  detachSyncLinkage,
   loadSyncedTranslations,
   addToast,
   showConfirm,
@@ -83,11 +86,8 @@ export const useQuizPlcShare = ({
    *      fresh uuid so the same quiz can be shared with multiple PLCs
    *      without doc-id collisions.
    *
-   * If step 3 fails after step 2 succeeded, the synced group + sync
-   * linkage stay in place — the canonical doc is reachable from the
-   * user's library card as the "Synced" pill (self-only group), and a
-   * retry of "Share with PLC" reuses the existing groupId rather than
-   * minting a new one. Idempotent on retry.
+   * If step 3 fails after step 2 minted a group, `rollbackMintedSyncGroup`
+   * unlinks the quiz and leaves the group, so a retry starts clean.
    */
   const handleShareWithPlc = useCallback(
     async (quizMeta: QuizMetadata, plcId: string): Promise<void> => {
@@ -118,6 +118,7 @@ export const useQuizPlcShare = ({
       }
 
       let syncGroupId: string;
+      let minted = false;
       if (quizMeta.sync) {
         syncGroupId = quizMeta.sync.groupId;
       } else {
@@ -160,6 +161,7 @@ export const useQuizPlcShare = ({
           }
           throw linkageErr;
         }
+        minted = true;
       }
 
       const ownerEmailLower =
@@ -168,21 +170,36 @@ export const useQuizPlcShare = ({
       // Run-settings ride along so a teammate's pickup starts from the same config.
       const { sessionMode, sessionOptions, attemptLimit } =
         getQuizBehavior(quizMeta);
-      await writePlcQuizEntry(plcId, user.uid, {
-        plcQuizId: crypto.randomUUID(),
-        syncGroupId,
-        title: data.title,
-        questionCount: quizServedQuestionCount(data),
-        sharedByName: user.displayName ?? '',
-        sharedByEmail: ownerEmailLower,
-        sessionMode,
-        sessionOptions,
-        attemptLimit,
-        quizId: quizMeta.id,
-      });
+      try {
+        await writePlcQuizEntry(plcId, user.uid, {
+          plcQuizId: crypto.randomUUID(),
+          syncGroupId,
+          title: data.title,
+          questionCount: quizServedQuestionCount(data),
+          sharedByName: user.displayName ?? '',
+          sharedByEmail: ownerEmailLower,
+          sessionMode,
+          sessionOptions,
+          attemptLimit,
+          quizId: quizMeta.id,
+        });
+      } catch (entryErr) {
+        if (minted) {
+          await rollbackMintedSyncGroup({
+            itemId: quizMeta.id,
+            groupId: syncGroupId,
+            detachSyncLinkage,
+            leaveGroup: callLeaveSyncedQuizGroup,
+            logScope: 'QuizWidget.shareWithPlc',
+            context: { plcId },
+          });
+        }
+        throw entryErr;
+      }
     },
     [
       attachSyncLinkage,
+      detachSyncLinkage,
       loadQuizData,
       loadSyncedTranslations,
       plcs,

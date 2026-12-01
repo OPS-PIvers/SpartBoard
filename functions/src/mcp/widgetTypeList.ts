@@ -64,4 +64,5 @@ export const WIDGET_TYPE_LIST: readonly string[] = [
   'focus',
   'writing',
   'agenda',
+  'ai-responsible-use',
 ];

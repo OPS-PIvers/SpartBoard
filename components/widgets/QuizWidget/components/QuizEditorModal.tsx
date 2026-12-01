@@ -189,6 +189,8 @@ const questionsEqual = (a: QuizQuestion[], b: QuizQuestion[]): boolean => {
       qa.timeLimit !== qb.timeLimit ||
       (qa.points ?? 1) !== (qb.points ?? 1) ||
       (qa.allowPartialCredit === true) !== (qb.allowPartialCredit === true) ||
+      (qa.keepOptionOrder === true) !== (qb.keepOptionOrder === true) ||
+      (qa.optionOrder ?? []).join() !== (qb.optionOrder ?? []).join() ||
       qa.incorrectAnswers.length !== qb.incorrectAnswers.length ||
       (qa.placeholder ?? '') !== (qb.placeholder ?? '') ||
       (qa.sourceLabel ?? '') !== (qb.sourceLabel ?? '') ||
@@ -245,7 +247,7 @@ const questionsEqual = (a: QuizQuestion[], b: QuizQuestion[]): boolean => {
   return true;
 };
 
-// Blank type fields (docs/plans/QUIZ_MCA_PRACTICE.md M7) in one comparable string.
+// Blank type fields (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M7) in one comparable string.
 const blankTypeKey = (q: QuizQuestion): string =>
   JSON.stringify([
     q.blankType ?? 'typed',

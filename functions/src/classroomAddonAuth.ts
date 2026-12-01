@@ -383,6 +383,11 @@ function isAllowedOrigin(origin: string): boolean {
   );
 }
 
+const ONEROSTER_PAGE_LIMIT = 200;
+const ONEROSTER_MAX_PAGES = 10;
+// Per-class paging budget; three bridged classes must still fit a 60 s callable.
+const ONEROSTER_TOTAL_BUDGET_MS = 15000;
+
 /**
  * Seam for the two outbound Google calls. Exported as a mutable object so the
  * unit test can `vi.spyOn(classroomAddonNet, 'fetchAddOnContext')` without a
@@ -559,12 +564,54 @@ export const classroomAddonNet = {
     const url = `${cleanTenant}${ONEROSTER_BASE}/classes/${encodeURIComponent(
       classId
     )}/students`;
-    const headers = getOAuthHeaders(url, {}, 'GET', clientId, clientSecret);
-    const res = await axios.get<{ users?: ClassLinkStudent[] }>(url, {
-      headers,
-      timeout: API_TIMEOUT_MS,
-    });
-    return res.data.users ?? [];
+    const out: ClassLinkStudent[] = [];
+    const deadline = Date.now() + ONEROSTER_TOTAL_BUDGET_MS;
+    for (let page = 0; page < ONEROSTER_MAX_PAGES; page += 1) {
+      const remaining = deadline - Date.now();
+      if (page > 0 && remaining <= 0) {
+        console.warn(
+          '[classroomAddon] fetchClassStudents hit the time budget; roster may be partial.'
+        );
+        break;
+      }
+      const params = {
+        limit: String(ONEROSTER_PAGE_LIMIT),
+        offset: String(page * ONEROSTER_PAGE_LIMIT),
+      };
+      const headers = getOAuthHeaders(
+        url,
+        params,
+        'GET',
+        clientId,
+        clientSecret
+      );
+      let batch: ClassLinkStudent[];
+      try {
+        const res = await axios.get<{ users?: ClassLinkStudent[] }>(url, {
+          params,
+          headers,
+          timeout:
+            page === 0 ? API_TIMEOUT_MS : Math.min(API_TIMEOUT_MS, remaining),
+        });
+        batch = res.data.users ?? [];
+      } catch (err) {
+        if (page === 0) throw err;
+        // A later page failing keeps the pages already fetched.
+        console.warn(
+          '[classroomAddon] fetchClassStudents later page failed; roster may be partial:',
+          safeErr(err)
+        );
+        break;
+      }
+      out.push(...batch);
+      if (batch.length < ONEROSTER_PAGE_LIMIT) break;
+      if (page === ONEROSTER_MAX_PAGES - 1) {
+        console.warn(
+          '[classroomAddon] fetchClassStudents hit the page cap; roster may be partial.'
+        );
+      }
+    }
+    return out;
   },
 
   async createAttachment(

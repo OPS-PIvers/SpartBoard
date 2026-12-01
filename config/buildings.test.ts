@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  canonicalizeBuildingKeyedRecord,
   buildingRecordToBuilding,
   canonicalBuildingId,
   gradeLabelFromType,
@@ -48,5 +49,26 @@ describe('building id lookups ignore Object.prototype keys', () => {
   it('toLunchCountSchoolSite returns null for inherited-name ids', () => {
     expect(toLunchCountSchoolSite('constructor')).toBeNull();
     expect(toLunchCountSchoolSite('high')).toBe('orono-high-school');
+  });
+});
+
+describe('canonicalizeBuildingKeyedRecord', () => {
+  it.each([
+    [
+      'alias after canonical',
+      { schumann: 'new', 'schumann-elementary': 'old' },
+    ],
+    [
+      'alias before canonical',
+      { 'schumann-elementary': 'old', schumann: 'new' },
+    ],
+  ])('prefers the canonical key (%s)', (_name, record) => {
+    expect(canonicalizeBuildingKeyedRecord(record).schumann).toBe('new');
+  });
+
+  it('maps a lone legacy alias to its canonical id', () => {
+    expect(
+      canonicalizeBuildingKeyedRecord({ 'schumann-elementary': 'old' }).schumann
+    ).toBe('old');
   });
 });

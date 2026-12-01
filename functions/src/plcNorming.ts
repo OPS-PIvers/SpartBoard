@@ -249,6 +249,9 @@ export function extractNormingContent(
       ? str(take.answer)
       : str(textArtifact?.text);
   const text = raw.trim();
+  if (!text && take.paperTranscript === 'image') {
+    throw notAvailable('Graded on paper.');
+  }
   if (!text) throw notAvailable('This answer is empty.');
   return {
     kind: 'text',

@@ -66,6 +66,7 @@ import {
   assertOrgMediaAdmin,
   buildQuestionTextMap,
   buildRowsForResponse,
+  NO_KEPT_PAGE_PROOF,
   callerEmailFrom,
   aggregateTakeStatus,
   collectQuestionArtifacts,
@@ -135,6 +136,7 @@ type CollectionApi = {
 
 function createFakeDb() {
   const docs = new Map<string, Doc>();
+  const failReads = new Set<string>();
 
   const snapshot = (path: string): SnapshotApi => {
     const data = docs.get(path);
@@ -150,7 +152,10 @@ function createFakeDb() {
   const doc = (path: string): DocApi => ({
     path,
     id: path.split('/').pop() ?? '',
-    get: () => Promise.resolve(snapshot(path)),
+    get: () =>
+      failReads.has(path)
+        ? Promise.reject(new Error('unavailable'))
+        : Promise.resolve(snapshot(path)),
     collection: (name: string) => collection(`${path}/${name}`),
     set: (data: Doc, options?: { merge?: boolean }) => {
       const prior = docs.get(path) ?? {};
@@ -228,6 +233,7 @@ function createFakeDb() {
 
   return {
     docs,
+    failReads,
     set: (path: string, data: Doc) => docs.set(path, data),
     doc,
     collection,
@@ -599,6 +605,7 @@ describe('buildRowsForResponse', () => {
         quizTitle: 'Q',
         teacherUid: 't',
         teacherEmail: 't@x.org',
+        keptPages: NO_KEPT_PAGE_PROOF,
       },
       { answers: [{ questionId: 'q1', answer: 'text only' }] }
     );
@@ -1260,6 +1267,7 @@ describe('question prompt projection', () => {
         teacherUid: 't',
         teacherEmail: 't@x.org',
         questionTextById: { q1: 'Read the passage aloud' },
+        keptPages: NO_KEPT_PAGE_PROOF,
       },
       {
         answers: [
@@ -1669,6 +1677,64 @@ describe('kept scan pages', () => {
     });
   });
 
+  it('does not list a forged paperPages row the scan record never named', async () => {
+    const response = db.docs.get('quiz_sessions/s1/responses/r1') as Doc;
+    (response.paperPages as Doc[]).push({
+      id: 'pg_scan-9_1',
+      slot: 'primary',
+      kind: 'paper-page',
+      storagePath: 'paper_pages/teacher-uid/scan-9/4/1.webp',
+      uploadState: 'uploaded',
+    });
+    const { rows } = await listOrgQuizMedia(
+      { orgId: ORG },
+      { db: asFirestore(db) }
+    );
+    expect(rows[0].takes.map((t) => t.artifactId)).toEqual([
+      'pg_scan-2_1',
+      'pg_scan-1_2',
+    ]);
+  });
+
+  it('does not list a forged row that names a real scan with another seat’s path', async () => {
+    const response = db.docs.get('quiz_sessions/s1/responses/r1') as Doc;
+    (response.paperPages as Doc[]).push({
+      id: 'pg_scan-2_2',
+      slot: 'primary',
+      kind: 'paper-page',
+      storagePath: 'paper_pages/teacher-uid/scan-2/5/2.webp',
+      uploadState: 'uploaded',
+    });
+    const { rows } = await listOrgQuizMedia(
+      { orgId: ORG },
+      { db: asFirestore(db) }
+    );
+    expect(rows[0].takes.map((t) => t.artifactId)).not.toContain('pg_scan-2_2');
+  });
+
+  it('does not claim or stamp a forged paperPages row when deleting the set', async () => {
+    const response = db.docs.get('quiz_sessions/s1/responses/r1') as Doc;
+    (response.paperPages as Doc[]).push({
+      id: 'pg_scan-9_1',
+      slot: 'primary',
+      kind: 'paper-page',
+      storagePath: 'paper_pages/teacher-uid/scan-9/4/1.webp',
+      uploadState: 'uploaded',
+    });
+    const deps = makeDeps(db);
+    const { results } = await deleteOrgQuizMediaSets(
+      { orgId: ORG, targets: [pagesTarget], deletedBy: 'admin-uid' },
+      deps
+    );
+    expect(results.map((r) => r.artifactId)).toEqual([
+      'pg_scan-2_1',
+      'pg_scan-1_2',
+    ]);
+    const archive = (db.docs.get('quiz_sessions/s1/responses/r1') as Doc)
+      .artifactArchive as Record<string, Doc>;
+    expect(archive['pg_scan-9_1']).toBeUndefined();
+  });
+
   it('deletes the live page from Storage and the older copy from Drive', async () => {
     const deps = makeDeps(db);
     const { results } = await deleteOrgQuizMediaSets(
@@ -1687,7 +1753,7 @@ describe('kept scan pages', () => {
     expect(archive['pg_scan-1_2'].archiveStatus).toBe('deleted');
   });
 
-  it('keeps a page the scan lookup does not trace to this response, and says so', async () => {
+  it('leaves alone a page the scan lookup does not trace to this response', async () => {
     db.set('users/teacher-uid/paper_page_scans/scan-2', {
       seats: { 4: { sessionId: 's1', responseKey: 'someone-else' } },
     });
@@ -1696,11 +1762,114 @@ describe('kept scan pages', () => {
       { orgId: ORG, targets: [pagesTarget], deletedBy: 'admin-uid' },
       deps
     );
-    expect(results[0]).toMatchObject({
-      artifactId: 'pg_scan-2_1',
-      status: 'failed',
-    });
+    expect(results.map((r) => r.artifactId)).not.toContain('pg_scan-2_1');
     expect(deps.deleteStorageObject).not.toHaveBeenCalled();
+  });
+
+  it('lists a re-imported page’s Drive copy as unmatched and deletes only that copy', async () => {
+    db.set('users/teacher-uid/paper_page_scans/scan-2', {
+      seats: { 4: { sessionId: 's1', responseKey: 'someone-else' } },
+    });
+    const response = db.docs.get('quiz_sessions/s1/responses/r1') as Doc;
+    (response.artifactArchive as Record<string, Doc>)['pg_scan-2_1'] = {
+      archiveStatus: 'archived',
+      driveFileId: 'drive-live',
+      archivedAt: 60,
+    };
+    const { rows } = await listOrgQuizMedia(
+      { orgId: ORG },
+      { db: asFirestore(db) }
+    );
+    expect(rows[0].takes[0]).toMatchObject({
+      artifactId: 'pg_scan-2_1',
+      archiveStatus: 'unmatched',
+      driveFileId: 'drive-live',
+      hasStorageObject: false,
+    });
+    const deps = makeDeps(db);
+    const { results } = await deleteOrgQuizMediaSets(
+      { orgId: ORG, targets: [pagesTarget], deletedBy: 'admin-uid' },
+      deps
+    );
+    expect(results.map((r) => [r.artifactId, r.status])).toEqual([
+      ['pg_scan-2_1', 'deleted'],
+      ['pg_scan-1_2', 'deleted'],
+    ]);
+    expect(deps.deleteDriveFile).toHaveBeenCalledWith('token', 'drive-live');
+    expect(deps.deleteStorageObject).not.toHaveBeenCalledWith(LIVE);
+  });
+
+  it('holds back an archived page whose scan record cannot be read, without failing the rest', async () => {
+    const response = db.docs.get('quiz_sessions/s1/responses/r1') as Doc;
+    (response.artifactArchive as Record<string, Doc>)['pg_scan-2_1'] = {
+      archiveStatus: 'archived',
+      driveFileId: 'drive-live',
+      archivedAt: 60,
+    };
+    db.failReads.add('users/teacher-uid/paper_page_scans/scan-2');
+    const { rows } = await listOrgQuizMedia(
+      { orgId: ORG },
+      { db: asFirestore(db) }
+    );
+    expect(rows[0].takes.map((t) => t.artifactId)).toEqual(['pg_scan-1_2']);
+    const deps = makeDeps(db);
+    const { results } = await deleteOrgQuizMediaSets(
+      { orgId: ORG, targets: [pagesTarget], deletedBy: 'admin-uid' },
+      deps
+    );
+    expect(results.map((r) => [r.artifactId, r.status])).toEqual([
+      ['pg_scan-2_1', 'failed'],
+      ['pg_scan-1_2', 'deleted'],
+    ]);
+    expect(deps.deleteDriveFile).not.toHaveBeenCalledWith(
+      'token',
+      'drive-live'
+    );
+    expect(deps.deleteStorageObject).not.toHaveBeenCalled();
+    const archive = (db.docs.get('quiz_sessions/s1/responses/r1') as Doc)
+      .artifactArchive as Record<string, Doc>;
+    expect(archive['pg_scan-2_1'].archiveStatus).toBe('archived');
+  });
+
+  it('keeps a stuck page delete for the next sweep while its scan record cannot be read', async () => {
+    const response = db.docs.get('quiz_sessions/s1/responses/r1') as Doc;
+    (response.artifactArchive as Record<string, Doc>)['pg_scan-2_1'] = {
+      archiveStatus: 'deleting',
+      driveFileId: 'drive-live',
+      deletedAt: 1,
+    };
+    db.failReads.add('users/teacher-uid/paper_page_scans/scan-2');
+    const deps = makeDeps(db);
+    await expect(
+      finishStuckMediaDelete(
+        { ...pagesTarget, artifactId: 'pg_scan-2_1' },
+        deps
+      )
+    ).rejects.toThrow(/could not be read/);
+    expect(deps.deleteDriveFile).not.toHaveBeenCalled();
+    expect(deps.deleteStorageObject).not.toHaveBeenCalled();
+    const archive = (db.docs.get('quiz_sessions/s1/responses/r1') as Doc)
+      .artifactArchive as Record<string, Doc>;
+    expect(archive['pg_scan-2_1'].archiveStatus).toBe('deleting');
+  });
+
+  it('keeps a failed status on an unmatched page instead of reading Not matched', async () => {
+    db.set('users/teacher-uid/paper_page_scans/scan-2', {
+      seats: { 4: { sessionId: 's1', responseKey: 'someone-else' } },
+    });
+    const response = db.docs.get('quiz_sessions/s1/responses/r1') as Doc;
+    (response.artifactArchive as Record<string, Doc>)['pg_scan-2_1'] = {
+      archiveStatus: 'delete-failed',
+      driveFileId: 'drive-live',
+    };
+    const { rows } = await listOrgQuizMedia(
+      { orgId: ORG },
+      { db: asFirestore(db) }
+    );
+    expect(rows[0].takes[0]).toMatchObject({
+      artifactId: 'pg_scan-2_1',
+      archiveStatus: 'delete-failed',
+    });
   });
 
   it('finishes a stuck page delete through the sweep path', async () => {
@@ -1715,5 +1884,50 @@ describe('kept scan pages', () => {
       deps
     );
     expect(deps.deleteStorageObject).toHaveBeenCalledWith(LIVE);
+  });
+
+  it('records the claimed page path so a retry still deletes it after its scan record is gone', async () => {
+    const deps = makeDeps(db);
+    await deleteOrgQuizMediaSets(
+      { orgId: ORG, targets: [pagesTarget], deletedBy: 'admin-uid' },
+      makeDeps(db, {
+        deleteStorageObject: vi.fn(() => Promise.reject(new Error('down'))),
+      })
+    );
+    const response = db.docs.get('quiz_sessions/s1/responses/r1') as Doc;
+    const entry = (response.artifactArchive as Record<string, Doc>)[
+      'pg_scan-2_1'
+    ];
+    expect(entry.archiveStatus).toBe('delete-failed');
+    expect(entry.claimedStoragePath).toBe(LIVE);
+    entry.archiveStatus = 'deleting';
+    db.docs.delete('users/teacher-uid/paper_page_scans/scan-2');
+    await finishStuckMediaDelete(
+      { ...pagesTarget, artifactId: 'pg_scan-2_1' },
+      deps
+    );
+    expect(deps.deleteStorageObject).toHaveBeenCalledWith(LIVE);
+    const done = (db.docs.get('quiz_sessions/s1/responses/r1') as Doc)
+      .artifactArchive as Record<string, Doc>;
+    expect(done['pg_scan-2_1'].archiveStatus).toBe('deleted');
+    expect(done['pg_scan-2_1'].claimedStoragePath).toBeUndefined();
+  });
+
+  it('does not delete a claimed page path that a scan seat now gives to another response', async () => {
+    const response = db.docs.get('quiz_sessions/s1/responses/r1') as Doc;
+    (response.artifactArchive as Record<string, Doc>)['pg_scan-2_1'] = {
+      archiveStatus: 'deleting',
+      claimedStoragePath: LIVE,
+      deletedAt: 1,
+    };
+    db.set('users/teacher-uid/paper_page_scans/scan-2', {
+      seats: { 4: { sessionId: 's1', responseKey: 'someone-else' } },
+    });
+    const deps = makeDeps(db);
+    await finishStuckMediaDelete(
+      { ...pagesTarget, artifactId: 'pg_scan-2_1' },
+      deps
+    );
+    expect(deps.deleteStorageObject).not.toHaveBeenCalled();
   });
 });

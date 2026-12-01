@@ -152,7 +152,10 @@ export function parseManualGrades(
           )
           .filter((id) => id.length > 0)
       : [];
-    out[key] = { pointsAwarded: points, scoredCriterionIds };
+    out[key] =
+      (value as Record<string, unknown>).override === true
+        ? { pointsAwarded: points, scoredCriterionIds, override: true }
+        : { pointsAwarded: points, scoredCriterionIds };
   }
   return Object.keys(out).length > 0 ? out : undefined;
 }

@@ -17,6 +17,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { SUPPORT_STAFF_FEATURE_ID } from '@/utils/supportStaff/contract';
 import { useQuizTranslations } from '@/hooks/useQuizTranslations';
 import { useTranslation } from 'react-i18next';
 import {
@@ -180,6 +181,7 @@ import { useFolders } from '@/hooks/useFolders';
 import { useSessionViewCount } from '@/hooks/useSessionViewCount';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { useAuth } from '@/context/useAuth';
+import { canShowJoinCode } from '@/utils/anonymousJoin';
 import { useQuizHandRaiseMode } from '@/hooks/useQuizHandRaiseMode';
 import { QUIZ_TRANSLATION_FEATURE } from '@/config/quizTranslation';
 import { useDialog } from '@/context/useDialog';
@@ -937,8 +939,9 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
   onAssignOpened,
 }) => {
   const isReview = variant === 'review';
-  const { canAccessFeature } = useAuth();
+  const { canAccessFeature, user } = useAuth();
   const openCheckOn = canAccessFeature('assign-open-check');
+  const supportStaffOn = canAccessFeature(SUPPORT_STAFF_FEATURE_ID);
   // A whole-quiz assignment moves to class rows when reopened for selected students.
   const setTimeOn = canAccessFeature('student-set-time');
   // ASSIGNED_TAB.md D12/D19: Library and Assigned, Quiz only, behind the preview flag.
@@ -2307,6 +2310,15 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
   );
   const assignQuizContext = {
     questions: toOverrideEditorQuestions(assignQuizData),
+    ...(supportStaffOn && assignTarget && user?.uid && user.email
+      ? {
+          studentVersions: {
+            teacherUid: user.uid,
+            quizId: assignTarget.id,
+            myEmail: user.email.toLowerCase(),
+          },
+        }
+      : {}),
     rubrics: assignRubrics,
     // Bank draws and a teacher's own printed test (fixed numbering) can't take a subset.
     fewerQuestions:
@@ -3921,10 +3933,9 @@ const QuizArchiveRow: React.FC<QuizArchiveRowProps> = ({
   // Admin-only by default — view-count display fires one Firestore
   // aggregation per visible card per dashboard tab-focus, gated behind the
   // `share-link-tracking` global permission.
-  const { canAccessFeature } = useAuth();
-  const trackingEnabled = canAccessFeature('share-link-tracking');
-  const showJoinCode =
-    urlLive && !a.paper && canAccessFeature('anonymous-join');
+  const auth = useAuth();
+  const trackingEnabled = auth.canAccessFeature('share-link-tracking');
+  const showJoinCode = urlLive && !a.paper && canShowJoinCode(auth);
   const { count } = useSessionViewCount(
     'quiz_sessions',
     // Quiz assignment id is also the underlying session id (1:1 — see the

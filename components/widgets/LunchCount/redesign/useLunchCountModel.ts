@@ -8,6 +8,7 @@ import type {
   LunchCountGlobalConfig,
 } from '@/types';
 import { useRosterGroupsGate } from '@/hooks/useRosterGroupsGate';
+import { useWidgetRoster } from '@/components/common/useWidgetRoster';
 import { rosterGroupMemberIds } from '@/utils/rosterGroups';
 import { logError } from '@/utils/logError';
 import { toLunchCountSchoolSite } from '@/config/buildings';
@@ -28,6 +29,7 @@ import {
   sheetRowKey,
 } from './lunchCountFormat';
 import { useSentDetails } from '../useSentDetails';
+import { applyAssignment } from '../applyAssignment';
 
 export interface LunchStudent {
   id: string;
@@ -38,8 +40,9 @@ export type LunchZoneId = 'hot' | 'bento' | 'home';
 
 // State and handlers for the elementary Lunch Count face.
 export function useLunchCountModel(widget: WidgetData) {
-  const { updateWidget, addToast, rosters, activeRosterId, activeDashboard } =
-    useDashboard();
+  const { updateWidget, addToast, rosters, activeDashboard } = useDashboard();
+  const widgetRoster = useWidgetRoster(widget, { stamp: true });
+  const widgetClass = widgetRoster.roster ?? undefined;
   const { user, featurePermissions, selectedBuildings } = useAuth();
   const subShareHost = useSubShareHost();
   const reportName = subShareHost
@@ -92,21 +95,17 @@ export function useLunchCountModel(widget: WidgetData) {
     if (rosterMode === 'custom') {
       return roster.map((name) => ({ id: name, name }));
     }
-    const currentRoster =
-      rosters.find((r) => r.id === activeRosterId) ?? rosters[0];
+    const currentRoster = widgetClass;
     return (
       currentRoster?.students.map((s) => ({
         id: s.id,
         name: `${s.firstName} ${s.lastName}`.trim(),
       })) ?? []
     );
-  }, [rosterMode, roster, rosters, activeRosterId]);
+  }, [rosterMode, roster, widgetClass]);
 
   const activeRoster = useMemo(() => {
-    const currentRoster =
-      rosterMode === 'custom'
-        ? undefined
-        : (rosters.find((r) => r.id === activeRosterId) ?? rosters[0]);
+    const currentRoster = rosterMode === 'custom' ? undefined : widgetClass;
     const inPool = rosterGroupMemberIds(
       currentRoster,
       rosterPoolGroupId,
@@ -118,18 +117,14 @@ export function useLunchCountModel(widget: WidgetData) {
   }, [
     allRosterStudents,
     rosterMode,
-    rosters,
-    activeRosterId,
+    widgetClass,
     rosterPoolGroupId,
     rosterGroupsEnabled,
   ]);
   const sentClass = submittedClassKey(
     formatLunchTime(lunchTimeHour, lunchTimeMinute),
     formatGradeLabel(gradeLevel),
-    rosterMode === 'custom'
-      ? null
-      : ((rosters.find((r) => r.id === activeRosterId) ?? rosters[0])?.id ??
-          null)
+    rosterMode === 'custom' ? null : (widgetClass?.id ?? null)
   );
 
   const groupedStudents = useMemo(() => {
@@ -199,14 +194,12 @@ export function useLunchCountModel(widget: WidgetData) {
 
   const updateAssignment = useCallback(
     (student: string, type: LunchZoneId | null) => {
-      const newAssignments = { ...assignmentsRef.current };
-      const legacyName = activeRoster.find((s) => s.id === student)?.name;
-      if (legacyName) delete newAssignments[legacyName];
-      if (type === null) {
-        delete newAssignments[student];
-      } else {
-        newAssignments[student] = type;
-      }
+      const newAssignments = applyAssignment(
+        assignmentsRef.current,
+        activeRoster,
+        student,
+        type
+      );
       assignmentsRef.current = newAssignments;
       updateWidget(widget.id, { config: { assignments: newAssignments } });
     },
@@ -401,6 +394,7 @@ export function useLunchCountModel(widget: WidgetData) {
     needsGrade,
     rosterGroupsEnabled,
     rosterPoolGroupId,
+    widgetRoster,
     isSyncing,
     fetchNutrislice,
     allRosterStudents,

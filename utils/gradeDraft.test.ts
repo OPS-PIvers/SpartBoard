@@ -125,6 +125,19 @@ describe('buildGradeFromDraft', () => {
     });
   });
 
+  it('marks a score on an auto-scored question as an override', () => {
+    const r = buildGradeFromDraft(
+      draft({ pointsInput: '1', comment: 'Shown on paper' }),
+      ctx({ override: true, answerText: 'B' }),
+      5
+    );
+    expect(r.ok && r.grade).toMatchObject({
+      pointsAwarded: 1,
+      overallComment: 'Shown on paper',
+      override: true,
+    });
+  });
+
   it('rejects a comment with no score, and an out-of-range score', () => {
     expect(buildGradeFromDraft(draft({ comment: 'nice' }), ctx())).toEqual({
       ok: false,
@@ -256,5 +269,46 @@ describe('buildGradeFromDraft', () => {
         gradedAt: 1,
       },
     });
+  });
+});
+
+describe('paper score', () => {
+  const paper = { scanId: 'scan1', score: 4 };
+  const paperCtx = ctx({ paperScore: paper });
+
+  it('keeps paperScore when the score matches', () => {
+    const built = buildGradeFromDraft(draft({ pointsInput: '4' }), paperCtx);
+    expect(built.ok && built.grade.paperScore).toEqual(paper);
+  });
+
+  it('keeps paperScore on an override', () => {
+    const built = buildGradeFromDraft(draft({ pointsInput: '3' }), paperCtx);
+    expect(built.ok && built.grade.pointsAwarded).toBe(3);
+    expect(built.ok && built.grade.paperScore).toEqual(paper);
+  });
+
+  it('never adds paperScore without a paper score', () => {
+    const built = buildGradeFromDraft(draft({ pointsInput: '4' }), ctx());
+    expect(built.ok && 'paperScore' in built.grade).toBe(false);
+  });
+});
+
+describe('paper rubric', () => {
+  const paper = {
+    scanId: 'scan1',
+    levels: [{ criterionId: 'c1', levelId: 'l1' }],
+  };
+
+  it('keeps paperRubric on save', () => {
+    const built = buildGradeFromDraft(
+      draft({ pointsInput: '2' }),
+      ctx({ paperRubric: paper })
+    );
+    expect(built.ok && built.grade.paperRubric).toEqual(paper);
+  });
+
+  it('never adds paperRubric without one', () => {
+    const built = buildGradeFromDraft(draft({ pointsInput: '2' }), ctx());
+    expect(built.ok && 'paperRubric' in built.grade).toBe(false);
   });
 });

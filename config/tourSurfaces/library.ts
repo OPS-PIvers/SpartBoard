@@ -95,6 +95,12 @@ export const SURFACES: TourSurfaceMap = {
     kind: 'shared',
     files: ['components/common/library/OverrideEditorRow.tsx'],
   },
+  'library.student-version': {
+    label: 'Modify questions dialog',
+    kind: 'modal',
+    files: ['components/common/library/StudentVersionEditor.tsx'],
+    opensWith: 'assign-mods.student-version:assign',
+  },
   'library.publish-scores': {
     label: 'Publish scores dialog',
     kind: 'shared',
@@ -507,7 +513,7 @@ export const SURFACES: TourSurfaceMap = {
       'library-shell.archive-edit-classes':
         'library-shell.archive-menu:miniApp#row-1',
       'mini-app.archive-publish-scores':
-        'library-shell.archive-menu:miniApp#row-1',
+        'library-shell.assigned-publish:miniApp#row-1',
       'mini-app.archive-results': 'library-shell.archive-menu:miniApp#row-1',
       'mini-app.preview-open-editor': 'library-shell.card-open:miniApp#row-1',
     },

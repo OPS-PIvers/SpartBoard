@@ -9,7 +9,7 @@
  * `sweepStuckQuizArchives` sweep can pick it up, and so the student still sees
  * the question as not yet submitted.
  *
- * Modeled on `driveArchive.ts` (`archiveActivityWallPhoto`) for the Drive
+ * Modeled on the deleted `archiveActivityWallPhoto` callable for the Drive
  * folder/upload mechanics, with one deliberate difference: this callable mints
  * its own access token via `refreshGoogleAccessTokenForUid(teacherUid)` instead
  * of taking a client-supplied one, because archival must work with no teacher
@@ -319,7 +319,20 @@ export async function isOwnPaperPagePath(
     .collection(PAPER_PAGE_SCANS)
     .doc(parsed.scanId)
     .get();
-  const seats: unknown = snap.data()?.seats;
+  return paperPageInScanSeats(snap.data()?.seats, input, parsed);
+}
+
+/** The pure check behind `isOwnPaperPagePath`, for callers that cache the scan record. */
+export function paperPageInScanSeats(
+  seats: unknown,
+  input: {
+    teacherUid: string;
+    sessionId: string;
+    responseKey: string;
+    storagePath: string;
+  },
+  parsed: { scanId: string; page: number }
+): boolean {
   if (typeof seats !== 'object' || seats === null) return false;
   return Object.entries(seats as Record<string, unknown>).some(
     ([seatText, target]) => {
@@ -928,23 +941,43 @@ export function isLostArchiveError(error: unknown): boolean {
   return details?.artifactLost === true;
 }
 
-/** A refusal no retry can pass: settles a pending entry at 'lost' so the sweep stops; true when it did. */
+/** A refusal no retry can pass: settles a pending entry ('lost', or 'archived' when Drive already holds the copy, leaving the refused Storage object alone). */
 async function settleRefusedArchive(
   deps: ArchiveDeps,
   responseRef: admin.firestore.DocumentReference,
   artifactId: string,
-  message: string
-): Promise<boolean> {
-  return deps.db.runTransaction(async (tx) => {
+  message: string,
+  ownsSource: (path: string) => Promise<boolean>
+): Promise<'lost' | 'archived' | null> {
+  let recordedSource: string | null = null;
+  const outcome = await deps.db.runTransaction(async (tx) => {
     const fresh = await tx.get(responseRef);
     const archive = readArchiveMap(fresh.data());
     const previous = archive[artifactId];
-    if (
-      !previous ||
-      isDeleteTombstoned(previous) ||
-      typeof previous.driveFileId === 'string'
-    ) {
-      return false;
+    if (!previous || isDeleteTombstoned(previous)) return null;
+    if (typeof previous.driveFileId === 'string') {
+      if (previous.archiveStatus === 'archived') return null;
+      if (typeof previous.sourcePath === 'string')
+        recordedSource = previous.sourcePath;
+      archive[artifactId] = { ...previous, archiveStatus: 'archived' };
+      tx.set(
+        responseRef,
+        {
+          artifactArchive: {
+            [artifactId]: {
+              archiveStatus: 'archived',
+              archivedAt: deps.now(),
+              archiveStartedAt: admin.firestore.FieldValue.delete(),
+              lastAttemptAt: admin.firestore.FieldValue.delete(),
+              archiveError: admin.firestore.FieldValue.delete(),
+              awaitingDriveSince: admin.firestore.FieldValue.delete(),
+            },
+          },
+          hasStuckArchive: computeHasStuckArchive(archive),
+        },
+        { merge: true }
+      );
+      return 'archived' as const;
     }
     archive[artifactId] = { ...previous, archiveStatus: 'lost' };
     tx.set(
@@ -961,8 +994,21 @@ async function settleRefusedArchive(
       },
       { merge: true }
     );
-    return true;
+    return 'lost' as const;
   });
+  // `sourcePath` is teacher-writable: only this response's own proven transit object goes.
+  if (outcome === 'archived' && recordedSource) {
+    try {
+      if (
+        (await ownsSource(recordedSource)) &&
+        (await deps.statObject(recordedSource))
+      )
+        await deps.deleteObject(recordedSource);
+    } catch {
+      await markStorageCleanupPending(deps.db, responseRef, artifactId);
+    }
+  }
+  return outcome;
 }
 
 /** Rethrow shape: tags a terminal failure so the sweep can mail it just once. */
@@ -982,6 +1028,7 @@ type ArchiveEntryShape = {
   archiveStatus?: unknown;
   awaitingDriveSince?: unknown;
   driveFileId?: unknown;
+  sourcePath?: unknown;
   archiveStartedAt?: unknown;
   attemptCount?: unknown;
   storageCleanupPending?: unknown;
@@ -1073,7 +1120,20 @@ export async function archiveQuizArtifactCore(
     if (!keptPage) throw missing;
     throw toArchiveFailure(
       missing,
-      await settleRefusedArchive(deps, responseRef, artifactId, missing.message)
+      (await settleRefusedArchive(
+        deps,
+        responseRef,
+        artifactId,
+        missing.message,
+        (path) =>
+          isOwnPaperPagePath(db, {
+            teacherUid,
+            sessionId,
+            responseKey,
+            artifactId,
+            storagePath: path,
+          })
+      )) === 'lost'
     );
   }
   const kind = artifact.kind;
@@ -1171,7 +1231,26 @@ export async function archiveQuizArtifactCore(
     );
     throw toArchiveFailure(
       refused,
-      await settleRefusedArchive(deps, responseRef, artifactId, refused.message)
+      (await settleRefusedArchive(
+        deps,
+        responseRef,
+        artifactId,
+        refused.message,
+        (path) =>
+          isArtifactStoragePathOwned({
+            kind,
+            storagePath: path,
+            sessionId,
+            responseKey,
+            studentUid,
+            teacherUid,
+            questionId,
+            responseRef,
+            response,
+            artifactId,
+            db,
+          })
+      )) === 'lost'
     );
   }
 
@@ -1300,7 +1379,7 @@ export async function archiveQuizArtifactCore(
         ...previous,
         archiveStatus,
         attemptCount,
-        ...(driveFileId ? { driveFileId } : {}),
+        ...(driveFileId ? { driveFileId, sourcePath: storagePath } : {}),
       };
       tx.set(
         responseRef,
@@ -1311,7 +1390,7 @@ export async function archiveQuizArtifactCore(
               archiveError: message.slice(0, 180),
               lastAttemptAt: deps.now(),
               attemptCount,
-              ...(driveFileId ? { driveFileId } : {}),
+              ...(driveFileId ? { driveFileId, sourcePath: storagePath } : {}),
             },
           },
           hasStuckArchive: computeHasStuckArchive(archive),

@@ -3,10 +3,8 @@
 _Audit model: claude-sonnet-4-6_
 _Action model: claude-opus-4-6_
 _Audit cadence: weekly — Sunday_
-_Last audited: 2026-11-29_
+_Last audited: 2026-11-08_
 _Last action: 2026-08-09 — Deleted the entire `scripts/tools/` directory (9 stale Python/Playwright dev-session scripts, zero references anywhere, including `fix_buttons.py` which auto-edited widget source). Resolves the source-modification-risk portion of the "scripts/tools/\*.py" MEDIUM; the root `scripts/*.js` audit portion remains Open (narrowed)._
-
-_2026-11-29: Sunday Audit D2, against `origin/dev-paul` (`15eef0333`). 0 `console.log` in components/context/hooks/utils (non-test). 0 commented-out code blocks over 10 lines. `scripts/tools/` no longer exists. `migrateLocalStorageToFirestore` still called at `context/DashboardContext.tsx:3299` (existing MEDIUM stays Open). `utils/migration.ts` still converts legacy `timer`/`stopwatch`/`workSymbols` types; no generator of those type strings remains outside tests. Dead-export scan not re-run; existing LOW items stand. 0 new issues._
 
 _2026-11-08: Sunday Audit D2. 0 `console.log` in components/context/hooks/utils; `migrateLocalStorageToFirestore` still called at `context/DashboardContext.tsx:3080`; no `scripts/tools/`; all 8 listed dead exports still have no production call sites; `imageProcessing.ts:111` console.warn still present. 0 new issues._
 
@@ -27,12 +25,6 @@ _Nothing currently in progress._
 ---
 
 ## Open
-
-### [LOW] ~296 exports in utils/ and hooks/ referenced nowhere outside their own file
-- **Detected:** 2026-11-15
-- **File:** utils/, hooks/ (e.g. `utils/quizJoinCodes.ts`, `utils/paperSheetReader.ts`, `utils/paperPageMap.ts`)
-- **Detail:** Word-match scan across components, context, hooks, utils, config, tests, scripts, extension found no outside reference. Many are likely used inside their own file, so the `export` keyword is the surplus.
-- **Fix:** Drop `export` where the symbol is used only locally and delete symbols that are dead; verify with `pnpm type-check`.
 
 _2026-10-04: Weekly D2 (Sunday). `migrateLocalStorageToFirestore` still invoked at `context/DashboardContext.tsx:2710` (existing MEDIUM stands). No `timer`/`stopwatch`/`workSymbols` type strings generated; 0 `console.log` calls in app code; no commented-out code runs over 10 lines; `scripts/tools/` stays deleted. All 8 previously-filed dead exports still have a single (definition-only) non-test reference. 0 new issues._
 

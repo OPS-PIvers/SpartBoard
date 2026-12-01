@@ -9,6 +9,7 @@ import {
   ChevronsRight,
   ClipboardCopy,
   LayoutDashboard,
+  ListEnd,
   MousePointerClick,
   Pause,
   Play,
@@ -110,6 +111,7 @@ import { stepNeedsText, tourMainAction } from './shell/tourMainAction';
 import type {
   TourShellAdapter,
   TourShellMenuItem,
+  TourShellNotice,
   TourShellStep,
 } from './shell/types';
 
@@ -243,10 +245,48 @@ export const TourEditorPanel: React.FC<TourEditorPanelProps> = ({
       );
     setPicking(null);
   };
-  const addStep = () => {
-    const created = session.insertStepAfter(set.steps[selected]?.id ?? null);
+  const addStepAfter = (afterId: string | null) => {
+    const created = session.insertStepAfter(afterId);
     setPicking({ stepId: created.id, from: 'board' });
   };
+  const addStep = () => addStepAfter(set.steps[selected]?.id ?? null);
+  // The last deleted step and the ids that came before it, nearest first.
+  const [deleted, setDeleted] = useState<{
+    removed: GuidedLearningStep;
+    before: string[];
+    n: number;
+  } | null>(null);
+  const deleteStep = (stepId: string) => {
+    const at = set.steps.findIndex((s) => s.id === stepId);
+    const removed = set.steps[at];
+    if (!removed) return;
+    session.deleteStep(stepId);
+    setDeleted({
+      removed,
+      before: set.steps
+        .slice(0, at)
+        .map((s) => s.id)
+        .reverse(),
+      n: at + 1,
+    });
+  };
+  // Undo puts the step back after the nearest step before it that is still here.
+  const notice: TourShellNotice | null = deleted
+    ? {
+        key: deleted.removed.id,
+        text: t('tours.editor.stepDeleted', { n: deleted.n }),
+        actionLabel: t('glStudio.undo'),
+        onAction: () => {
+          const after =
+            deleted.before.find((id) => set.steps.some((s) => s.id === id)) ??
+            null;
+          if (!set.steps.some((s) => s.id === deleted.removed.id))
+            session.insertStepsAfter(after, [deleted.removed]);
+          setDeleted(null);
+        },
+        onDismiss: () => setDeleted(null),
+      }
+    : null;
   // The step new recorded clicks go after; the panel steps aside while recording.
   const [recording, setRecording] = useState<{ afterId: string | null } | null>(
     null
@@ -438,6 +478,22 @@ export const TourEditorPanel: React.FC<TourEditorPanelProps> = ({
     selected,
     onSelect: session.select,
     onMove: session.moveStep,
+    stepMenu: (stepId) => [
+      {
+        id: 'add-after',
+        label: t('tours.editor.addAfter'),
+        icon: ListEnd,
+        onSelect: () => addStepAfter(stepId),
+      },
+      {
+        id: 'delete',
+        label: t('glStudio.deleteStep'),
+        icon: Trash2,
+        danger: true,
+        onSelect: () => deleteStep(stepId),
+      },
+    ],
+    notice,
     renderCard: (stepId) => {
       const step = set.steps.find((s) => s.id === stepId);
       return step ? (
@@ -446,6 +502,7 @@ export const TourEditorPanel: React.FC<TourEditorPanelProps> = ({
           session={session}
           slots={playback.slots}
           onPick={() => setPicking({ stepId, from: 'board' })}
+          onDelete={() => deleteStep(stepId)}
         />
       ) : null;
     },
@@ -802,7 +859,8 @@ const LiveStepCard: React.FC<{
   session: TourEditorSession;
   slots: TourSlots;
   onPick: () => void;
-}> = ({ step, session, slots, onPick }) => {
+  onDelete: () => void;
+}> = ({ step, session, slots, onPick, onDelete }) => {
   const { t } = useTranslation();
   const tour = step.tour;
   // A choice step on a native dropdown lists its real options instead of a raw value.
@@ -1025,7 +1083,7 @@ const LiveStepCard: React.FC<{
         <div className="flex justify-end">
           <button
             type="button"
-            onClick={() => session.deleteStep(step.id)}
+            onClick={onDelete}
             className="flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1.5 text-xs font-semibold text-brand-red-primary hover:bg-red-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-red-primary/40"
           >
             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />

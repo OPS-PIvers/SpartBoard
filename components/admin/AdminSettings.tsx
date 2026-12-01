@@ -27,6 +27,7 @@ import {
   ClipboardList,
   History,
   ShieldBan,
+  HandHeart,
 } from 'lucide-react';
 
 import { useAuth } from '@/context/useAuth';
@@ -59,6 +60,7 @@ import { GradebookAdminPanel } from './Gradebook/GradebookAdminPanel';
 import { ViewAsLogPanel } from './ViewAsLog/ViewAsLogPanel';
 import { ImportBlockListPanel } from './ImportBlockList/ImportBlockListPanel';
 import { DistrictLibraryPanel } from './DistrictLibrary/DistrictLibraryPanel';
+import { SupportStaffAdminPanel } from './SupportStaff/SupportStaffAdminPanel';
 import type { GlobalFeature } from '@/types';
 
 interface AdminSettingsProps {
@@ -182,6 +184,13 @@ const TAB_GROUPS = [
         label: 'Schoology categories',
         icon: GraduationCap,
         component: SchoologyCategoriesPanel,
+      },
+      {
+        id: 'support-staff',
+        label: 'Support staff',
+        icon: HandHeart,
+        component: SupportStaffAdminPanel,
+        feature: 'support-staff',
       },
       {
         id: 'sub-presets',

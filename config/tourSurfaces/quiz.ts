@@ -45,9 +45,9 @@ export const SURFACES: TourSurfaceMap = {
       'quiz-library.archive-pause': 'library-shell.archive-menu:quiz#row-1',
       'quiz-library.archive-end': 'library-shell.archive-menu:quiz#row-1',
       'quiz-library.archive-publish-scores':
-        'library-shell.archive-menu:quiz#row-1',
+        'library-shell.assigned-publish:quiz#row-1',
       'quiz-library.archive-unpublish-scores':
-        'library-shell.archive-menu:quiz#row-1',
+        'library-shell.assigned-publish:quiz#row-1',
       'quiz-library.archive-reopen': 'library-shell.archive-menu:quiz#row-1',
       'quiz-library.archive-reactivate':
         'library-shell.archive-menu:quiz#row-1',
@@ -383,6 +383,7 @@ export const SURFACES: TourSurfaceMap = {
     needs: ['student-data'],
     files: [
       `${C}FreeResponseGrader.tsx`,
+      `${C}PaperScoreNote.tsx`,
       `${C}AnnotatedResponseView.tsx`,
       `${C}AudioAnnotatedResponseView.tsx`,
       `${C}BackTranslationPanel.tsx`,

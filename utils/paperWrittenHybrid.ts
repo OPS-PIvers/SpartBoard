@@ -13,11 +13,13 @@ import { paperBoxStyleOf } from './paperWritten';
 import type { AssignClassesValue } from '@/utils/assignTargets';
 import {
   analyzePaperQuiz,
+  paperRubricInputs,
   planPaperBatch,
   type PaperQuizAnalysis,
   type PaperSheetPlan,
 } from './paperSheetPlan';
 import { planPaperPages } from './paperPageMap';
+import { rubricOfQuestion, rubricsJobField } from './paperRubricPage';
 import type { PaperPrintJob } from './paperSheetPrint';
 import { paperSelectedStudentIds } from './paperAssignClasses';
 import { compareLastFirst } from '@/utils/studentName';
@@ -25,8 +27,16 @@ import { compareLastFirst } from '@/utils/studentName';
 export const PAPER_WRITTEN_HYBRID_FEATURE = 'paper-written-hybrid';
 
 /** The quiz's paper analysis with the bubble rows dropped: only written boxes print. */
-export function writtenOnlyAnalysis(quiz: QuizData): PaperQuizAnalysis {
-  const full = analyzePaperQuiz(quiz, { written: true });
+export function writtenOnlyAnalysis(
+  quiz: QuizData,
+  scoreBubbles = false,
+  rubricPages = false
+): PaperQuizAnalysis {
+  const full = analyzePaperQuiz(quiz, {
+    written: true,
+    scoreBubbles,
+    rubricPages,
+  });
   return {
     ...full,
     rows: [],
@@ -88,15 +98,24 @@ export function planHybridWrittenBatch(input: {
   spareCount: number;
   batchId: string;
   now: number;
+  /** Score bubbles under each box (`paper-score-bubbles`). */
+  scoreBubbles?: boolean;
+  /** A rubric page per rubric-graded box (`paper-rubric-pages`). */
+  rubricPages?: boolean;
 }): HybridBatchPlan {
   const { quiz, classes, rosters } = input;
-  const analysis = writtenOnlyAnalysis(quiz);
+  const analysis = writtenOnlyAnalysis(
+    quiz,
+    input.scoreBubbles,
+    input.rubricPages
+  );
   const questionIds = paperWrittenQuestionIds(quiz);
   if (questionIds.length === 0) return { ok: false, reason: 'none' };
   const pages = planPaperPages({
     entries: analysis.entries,
     grid: 2,
     stems: true,
+    rubrics: paperRubricInputs(analysis),
   });
   if (!pages.ok)
     return {
@@ -144,6 +163,9 @@ export function hybridPrintJob(
     sheets,
     ...(batch.pageMaps ? { pageMaps: batch.pageMaps } : {}),
     writtenTexts: Object.fromEntries(quiz.questions.map((q) => [q.id, q.text])),
+    ...rubricsJobField(batch.pageMaps, (id) =>
+      rubricOfQuestion(quiz.questions.find((q) => q.id === id))
+    ),
     ...(Object.keys(writtenImages).length > 0 ? { writtenImages } : {}),
   };
 }

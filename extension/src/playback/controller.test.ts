@@ -713,6 +713,214 @@ describe('playback controller, check mode (C12)', () => {
     await flush();
   };
 
+  const autoStart = (): ParsedStart => {
+    const start = checkStart();
+    return {
+      ...start,
+      auto: true,
+      editorTabId: 4,
+      tour: {
+        ...start.tour,
+        steps: start.tour.steps.map((s) => ({ ...s, press: '' })),
+      },
+    };
+  };
+
+  it('tells the frame to do a step only in a check that runs itself, and moves on when it has', async () => {
+    const h = fakeHost();
+    const c = createPlaybackController(h.host);
+    await c.start(autoStart());
+    await c.committed(7, 0, 'https://a.example/home');
+    const seek = h.lastSeek();
+    expect(seek.msg).toMatchObject({ press: '' });
+    const token = seek.msg.token as string;
+    await c.frameReport(7, 0, {
+      type: 'wt:found',
+      token,
+      weak: false,
+      url: '',
+    });
+    expect(h.lastRender()).toMatchObject({ status: 'shown', check: 'found' });
+    await c.frameReport(7, 0, { type: 'wt:auto', token });
+    expect(h.lastRender()).toMatchObject({ current: 2 });
+  });
+
+  it('never moves a learner tour, or a check the author drives, on wt:auto', async () => {
+    for (const start of [parsed(), checkStart()]) {
+      const h = fakeHost();
+      const c = createPlaybackController(h.host);
+      await c.start(start);
+      await c.committed(7, 0, 'https://a.example/home');
+      const seek = h.lastSeek();
+      expect(seek.msg.press).toBeUndefined();
+      const token = seek.msg.token as string;
+      await c.frameReport(7, 0, {
+        type: 'wt:found',
+        token,
+        weak: false,
+        url: '',
+      });
+      await c.frameReport(7, 0, { type: 'wt:auto', token });
+      expect(h.lastRender()).toMatchObject({ current: 1, status: 'shown' });
+    }
+  });
+
+  it('leaves a step with nothing to press for the author', async () => {
+    const h = fakeHost();
+    const c = createPlaybackController(h.host);
+    const start = autoStart();
+    delete start.tour.steps[0].press;
+    await c.start(start);
+    await c.committed(7, 0, 'https://a.example/home');
+    expect(h.lastSeek().msg.press).toBeUndefined();
+  });
+
+  it('brings the asking SpartBoard tab back when the check ends', async () => {
+    const h = fakeHost();
+    const c = createPlaybackController(h.host);
+    await c.start(autoStart());
+    await c.committed(7, 0, 'https://a.example/home');
+    await c.overlayAction(7, 0, 'exit');
+    await flush();
+    expect(h.focused).toContain(4);
+  });
+
+  it('says on the tip why a check that runs itself stopped on a found step', async () => {
+    const h = fakeHost();
+    const c = createPlaybackController(h.host);
+    const start = autoStart();
+    delete start.tour.steps[0].press;
+    await c.start(start);
+    await c.committed(7, 0, 'https://a.example/home');
+    await c.frameReport(7, 0, {
+      type: 'wt:found',
+      token: h.lastSeek().msg.token as string,
+      weak: false,
+      url: '',
+    });
+    expect(h.lastRender()).toMatchObject({
+      check: 'found',
+      checkWait: 'press',
+    });
+  });
+
+  it('offers Pick on a step the check could not find, hands it over and leaves the author on the site', async () => {
+    const h = fakeHost();
+    const picks: unknown[][] = [];
+    const c = createPlaybackController({
+      ...h.host,
+      pickHere: (...args) => {
+        picks.push(args);
+        return Promise.resolve(true);
+      },
+    });
+    await c.start(autoStart());
+    await c.committed(7, 0, 'https://a.example/home');
+    await timeOut(h, c);
+    expect(h.lastRender()).toMatchObject({ check: 'none', canPick: true });
+    await c.overlayAction(7, 0, 'pick');
+    await flush();
+    expect(picks).toEqual([[7, 'set1', 'a', 1]]);
+    expect(await c.isPlaying(7)).toBe(false);
+    // The author is picking on the site, so SpartBoard is not brought forward.
+    expect(h.focused).not.toContain(4);
+  });
+
+  it('keeps the check going when nothing can take a pick', async () => {
+    const h = fakeHost();
+    const c = createPlaybackController({
+      ...h.host,
+      pickHere: () => Promise.resolve(false),
+    });
+    await c.start(autoStart());
+    await c.committed(7, 0, 'https://a.example/home');
+    await timeOut(h, c);
+    await c.overlayAction(7, 0, 'pick');
+    expect(await c.isPlaying(7)).toBe(true);
+  });
+
+  it('never offers Pick in a check the author drives, or on a learner tour', async () => {
+    for (const start of [checkStart(), parsed()]) {
+      const h = fakeHost();
+      const picks: unknown[] = [];
+      const c = createPlaybackController({
+        ...h.host,
+        pickHere: () => {
+          picks.push(1);
+          return Promise.resolve(true);
+        },
+      });
+      await c.start(start);
+      await c.committed(7, 0, 'https://a.example/home');
+      await timeOut(h, c);
+      expect(h.lastRender().canPick).toBeUndefined();
+      await c.overlayAction(7, 0, 'pick');
+      expect(picks).toEqual([]);
+    }
+  });
+
+  it('hurries through the steps before the one a check was asked to start from', async () => {
+    const h = fakeHost();
+    const c = createPlaybackController(h.host);
+    await c.start({ ...autoStart(), fastTo: 1 });
+    await c.committed(7, 0, 'https://a.example/home');
+    const first = h.lastSeek();
+    expect(first.msg).toMatchObject({ hurry: true });
+    const token = first.msg.token as string;
+    await c.frameReport(7, 0, {
+      type: 'wt:found',
+      token,
+      weak: false,
+      url: '',
+    });
+    await c.frameReport(7, 0, { type: 'wt:auto', token });
+    await c.committed(7, 0, 'https://a.example/course/1');
+    expect(h.lastSeek().msg.hurry).toBeUndefined();
+  });
+
+  it('ends on the page of the step it was playing up to and hands the tab over', async () => {
+    const h = fakeHost();
+    const arrived: unknown[][] = [];
+    const c = createPlaybackController({
+      ...h.host,
+      arrived: (...args) => {
+        arrived.push(args);
+        return Promise.resolve();
+      },
+    });
+    await c.start({ ...autoStart(), stopAt: 1 });
+    await c.committed(7, 0, 'https://a.example/home');
+    const token = h.lastSeek().msg.token as string;
+    await c.frameReport(7, 0, {
+      type: 'wt:found',
+      token,
+      weak: false,
+      url: '',
+    });
+    await c.frameReport(7, 0, { type: 'wt:auto', token });
+    // Step 2 is on another page: nothing is handed over until the site is there.
+    expect(arrived).toEqual([]);
+    await c.committed(7, 0, 'https://a.example/course/1');
+    expect(arrived).toEqual([[7, 'set1']]);
+    expect(await c.isPlaying(7)).toBe(false);
+    // The run was never a check the editor is waiting on.
+    expect(h.posts.some((p) => p.type === 'web-tour/check-end')).toBe(false);
+  });
+
+  it('resumes at a later step in the tab as it stands, without opening anything', async () => {
+    const h = fakeHost();
+    const c = createPlaybackController(h.host);
+    await c.resume(
+      { ...autoStart(), stepIndex: 1, stopAt: 2 },
+      7,
+      'https://a.example/course/1'
+    );
+    expect(h.navigated).toEqual([]);
+    // It is already looking for step 2 on the page it found the tab on.
+    expect(h.lastSeek().msg).toMatchObject({ stepId: 'b', hurry: true });
+    expect(await c.isPlaying(7)).toBe(true);
+  });
+
   it('reports a clear find as Found, and Next moves on without a click', async () => {
     const h = fakeHost();
     const c = createPlaybackController(h.host);

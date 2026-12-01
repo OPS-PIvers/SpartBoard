@@ -172,6 +172,7 @@ import { FinalScoreNote } from '@/components/gradebook/FinalScoreNote';
 import { CountedChoicesPicker } from './results/CountedChoicesPicker';
 import { saveCountedChoices } from '@/hooks/quizCountedChoicesWrite';
 import { acceptFibAnswer } from '@/hooks/quizAcceptFibAnswer';
+import { refreshRubricForSession } from '@/hooks/quizRubricRefresh';
 import { languageDisplayLabel } from '@/utils/languageDisplayLabel';
 import { overAnsweredResponseSections } from '@/utils/quizSections';
 import {
@@ -195,8 +196,8 @@ import {
 } from '@/utils/quizStudentReportPrint';
 import { resolveRubricForResponse } from '@/utils/rubricOverrideResolution';
 import {
-  rescoreRubricGrades,
   applyRubricEdit,
+  RUBRIC_SCORES_FAILED,
   saveRubricThenRescore,
 } from '@/utils/rubricPoints';
 import { ResultsPrintModal } from './ResultsPrintModal';
@@ -829,6 +830,8 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
       rawResponses.some((r) => r.answers?.some((a) => isPaperFibOwed(a))),
     [quiz.questions, rawResponses]
   );
+  // D16: the grader also lists auto-scored answers, so any score can be overridden.
+  const overrideAutoScores = canAccessFeature('quiz-roster-grading');
 
   // Hidden, not disabled, when the fail-closed gate is off or the session was
   // assigned by a client that never enabled media responses.
@@ -945,22 +948,23 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
   // Students graded at a level take its new points; typed overrides keep theirs.
   const saveRubricAndRescore = onSaveRubric
     ? async (rubric: import('@/types').Rubric) => {
-        const { before } = applyRubricEdit(quiz.questions, rubric);
+        const { before, questions: edited } = applyRubricEdit(
+          quiz.questions,
+          rubric
+        );
         await saveRubricThenRescore(
           () => onSaveRubric(rubric),
           async () => {
             if (!before || !session || user?.uid !== session.teacherUid) return;
-            const writes = responses.flatMap((r) => {
-              const key = r._responseKey ?? r.studentUid;
-              if (!key || !r.grading) return [];
-              return rescoreRubricGrades(before, rubric, r.grading).map(
-                ([gradingKeyStr, grade]) =>
-                  saveWrittenGrade(key, gradingKeyStr, grade)
-              );
+            // Served questions, the server key and saved scores follow the new total.
+            await refreshRubricForSession({
+              sessionId: session.id,
+              rubric,
+              before,
+              quiz: { ...quiz, questions: edited },
+            }).catch(() => {
+              throw new Error(RUBRIC_SCORES_FAILED);
             });
-            const results = await Promise.allSettled(writes);
-            if (results.some((x) => x.status === 'rejected'))
-              throw new Error('Rubric saved, but some scores did not update.');
           }
         );
       }
@@ -1518,9 +1522,10 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
   const canGradeQuestion = useCallback(
     (question: QuizQuestion) =>
       canOpenGrader &&
-      isFreeResponseType(question.type) &&
-      (showMediaGrading || !question.recording),
-    [canOpenGrader, showMediaGrading]
+      (isFreeResponseType(question.type)
+        ? showMediaGrading || !question.recording
+        : overrideAutoScores && !question.recording),
+    [canOpenGrader, showMediaGrading, overrideAutoScores]
   );
   const openGrader = useCallback(
     (target?: GraderTarget) => {
@@ -2875,7 +2880,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
             padding: 'min(10px, 2.5cqmin) min(12px, 3cqmin)',
           }}
         >
-          {hasWrittenQuestions && !isReview && (
+          {(hasWrittenQuestions || overrideAutoScores) && !isReview && (
             <button
               onClick={() => openGrader()}
               {...tourTypeAttr('quiz-grading.open', 'quiz')}
@@ -3214,6 +3219,8 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
           onSaveGrade={saveGraderGrade}
           onSaveBackTranslation={saveBackTranslation}
           onClearGrade={clearGraderGrade}
+          overrideAutoScores={overrideAutoScores}
+          fibGrading={fibGrading}
           overridesBySourcedId={overridesBySourcedId}
           targetRefKeyByStudentUid={targetRefKeyByStudentUid}
           graderMode={quizGraderMode}

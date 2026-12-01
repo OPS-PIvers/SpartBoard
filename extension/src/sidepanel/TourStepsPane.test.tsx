@@ -95,6 +95,15 @@ describe('TourStepsPane', () => {
     expect(send).toHaveBeenCalledTimes(2);
   });
 
+  it('offers Sign in when signed out, and asks again', async () => {
+    send.mockResolvedValueOnce({ ok: false, why: 'signed-out' });
+    render(pane());
+    send.mockResolvedValueOnce(ok);
+    fireEvent.click(await screen.findByRole('button', { name: 'Sign in' }));
+    expect(await screen.findByText('Open the gradebook')).toBeTruthy();
+    expect(send).toHaveBeenCalledTimes(2);
+  });
+
   it('says the tour is gone when it is no longer published', async () => {
     send.mockResolvedValue({ ok: false, why: 'not-found' });
     render(pane());

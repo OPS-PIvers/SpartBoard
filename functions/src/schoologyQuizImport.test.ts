@@ -144,7 +144,7 @@ describe('parseInboxPayload', () => {
     expect(p.questions[0].points).toBe(2);
     expect(p.settings).toEqual({ shuffleQuestions: true, attempts: 2 });
     expect(p.pictures[0].bytes.equals(PNG)).toBe(true);
-    expect(p.pictures[0].name).toBe('Picture 1');
+    expect(p.pictures[0].name).toBe('Image 1');
   });
 
   it('refuses a bad source, type, picture or empty quiz', async () => {
@@ -265,7 +265,7 @@ describe('inboxDoc', () => {
         id: PIC,
         path: 'schoology_import/uid-1/testQuiz_1/send-1/0',
         contentType: 'image/png',
-        name: 'Picture 1',
+        name: 'Image 1',
       },
     ]);
   });

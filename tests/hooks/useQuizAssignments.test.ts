@@ -995,11 +995,12 @@ describe('useQuizAssignments - importSharedAssignment', () => {
         saveQuiz.mock.calls[0][0] as { bankSlots: Record<string, unknown>[] }
       ).bankSlots;
       const slot = slots[0];
-      // District library slots stay linked for everyone.
+      // District library slots stay linked for everyone; only a member keeps the sharer's pin.
       expect(slots[1]).toMatchObject({
         syncGroupId: 'lib-group',
-        syncOwnerUid: 'admin-uid',
+        districtItemId: 'lib1',
       });
+      expect(slots[1].syncOwnerUid).toBe(member ? 'admin-uid' : undefined);
       if (member) {
         expect(slot.syncGroupId).toBe('atk');
       } else {
@@ -3428,6 +3429,18 @@ describe('useQuizAssignments - createAssignment (PLC index side effect)', () => 
       readAloudAll: true,
       language: 'es-US',
     });
+  });
+
+  it('leaves readAloudAll off a staff assignment', async () => {
+    const { result } = renderHook(() => useQuizAssignments(TEACHER_UID));
+    await act(async () => {
+      await result.current.createAssignment(
+        QUIZ,
+        { sessionMode: 'student', sessionOptions: { readAloudAll: true } },
+        { audience: 'staff' }
+      );
+    });
+    expect(findSessionSet()).not.toHaveProperty('readAloudAll');
   });
 
   it('writes neither readAloudAll nor language when the quiz has no read-aloud settings', async () => {

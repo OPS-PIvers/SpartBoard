@@ -19,7 +19,9 @@ interface Hoisted {
   };
   published: unknown;
   pictures: Map<string, unknown>;
-  loadPicturesOverride?: () => Promise<Map<string, unknown>>;
+  loadPicturesOverride?: (
+    onPicture?: (id: string, pic: unknown) => void
+  ) => Promise<Map<string, unknown>>;
   ping: ExtensionStatus;
   start: Mock<(...args: unknown[]) => Promise<unknown>>;
   open: Mock<(...args: unknown[]) => Promise<unknown>>;
@@ -69,7 +71,17 @@ vi.mock('@/components/tours/tourRuns', async (orig) => ({
 }));
 vi.mock('./webTourHub', async (orig) => ({
   ...(await orig<typeof import('./webTourHub')>()),
-  loadPictures: () => h.loadPicturesOverride?.() ?? Promise.resolve(h.pictures),
+  loadPictures: (
+    _setId: string,
+    _steps: unknown,
+    _read: unknown,
+    onPicture?: (id: string, pic: unknown) => void
+  ) =>
+    h.loadPicturesOverride?.(onPicture) ??
+    Promise.resolve(h.pictures).then((map) => {
+      map.forEach((pic, id) => onPicture?.(id, pic));
+      return map;
+    }),
 }));
 const link = vi.hoisted(() => ({
   setId: vi.fn<(t: string) => Promise<string | null>>(),
@@ -306,6 +318,37 @@ describe('WebTourHubPage', () => {
     const img = await screen.findByAltText('Picture of step 1');
     expect(img.getAttribute('src')).toBe('blob:picture');
     expect(await screen.findByText("The picture couldn't load")).toBeTruthy();
+  });
+
+  it('shows each step picture as it arrives, before the rest have loaded', async () => {
+    URL.createObjectURL = vi.fn(() => 'blob:picture');
+    URL.revokeObjectURL = vi.fn();
+    const tour = webTour();
+    tour.set.steps[0].web = {
+      ...tour.set.steps[0].web,
+      picture: { path: 'web_tour_pictures/s1/a.png', w: 800, h: 450 },
+    } as never;
+    tour.set.steps[1].web = {
+      ...tour.set.steps[1].web,
+      picture: { path: 'web_tour_pictures/s1/b.png', w: 800, h: 450 },
+    } as never;
+    h.published = tour;
+    h.loadPicturesOverride = (onPicture) => {
+      onPicture?.('a', {
+        mime: 'image/png',
+        bytes: new Uint8Array([1]),
+        w: 800,
+        h: 450,
+      });
+      return new Promise(() => undefined);
+    };
+    render(<WebTourHubPage />);
+    const img = await screen.findByAltText('Picture of step 1');
+    expect(img.getAttribute('src')).toBe('blob:picture');
+    const states = screen
+      .getAllByTestId('step-picture')
+      .map((el) => el.getAttribute('data-state'));
+    expect(states).toEqual(['ready', 'loading']);
   });
 
   it('keeps the progress list, not the Steps view, once the extension can play the tour', async () => {

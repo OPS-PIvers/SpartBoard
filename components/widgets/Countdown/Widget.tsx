@@ -236,7 +236,7 @@ export const CountdownWidget: React.FC<{ widget: WidgetData }> = ({
                   className="flex flex-wrap justify-center items-center h-full w-full content-center overflow-y-auto"
                   style={{
                     gap: 'min(4px, 1cqmin)',
-                    paddingBottom: 'max(12px, 3cqmin)',
+                    paddingBottom: 'min(12px, 3cqmin)',
                   }}
                 >
                   {gridData.map((item) => (

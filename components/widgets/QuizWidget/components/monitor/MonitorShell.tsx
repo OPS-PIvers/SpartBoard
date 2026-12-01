@@ -112,7 +112,7 @@ import {
   type ClassStatus,
 } from '@/utils/assignedStatus';
 import { HeldStudentsDialog } from '@/components/common/library/assigned/HeldStudents';
-import { joinCodesAllowedForBuildings } from './monitorUtils';
+import { canShowJoinCode } from '@/utils/anonymousJoin';
 import {
   EXTEND_MS,
   todaysBell,
@@ -318,15 +318,8 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
   const { addToast, setAbsentStudents } = useDashboard();
   // Read via context so a provider-less (sub portal) mount keeps today's behavior.
   const authContext = useContext(AuthContext);
-  const showJoinCode =
-    !!session.code &&
-    authContext?.canAccessFeature?.('anonymous-join') !== false &&
-    joinCodesAllowedForBuildings(
-      authContext?.globalPermissions?.find(
-        (p) => p.featureId === 'anonymous-join'
-      ),
-      authContext?.selectedBuildings ?? []
-    );
+  const joinCodeAllowed = canShowJoinCode(authContext);
+  const showJoinCode = !!session.code && joinCodeAllowed;
   const paperCopiesOn = authContext?.user?.uid === session.teacherUid;
   const paperSeats = usePaperCopySeats(
     session.teacherUid,
@@ -1554,7 +1547,9 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
                   onSubmitForStudent ? handleSubmitForStudent : undefined
                 }
                 onReleasePaperRow={
-                  onReleasePaperRow ? handleReleasePaperRow : undefined
+                  onReleasePaperRow && ownsSession
+                    ? handleReleasePaperRow
+                    : undefined
                 }
                 onUnlockResults={
                   onUnlockResultsForStudent ? handleUnlockResults : undefined

@@ -63,7 +63,10 @@ export function useSubShareContentLoader(
               : null
           )
           .catch((err: unknown) => {
-            logError('useSubShareContentLoader.load', err, { shareId, id });
+            // Calendar content is refused for link-only subs; that is expected.
+            if (!(kind === 'calendar' && isPermissionDenied(err))) {
+              logError('useSubShareContentLoader.load', err, { shareId, id });
+            }
             return null;
           });
         cache.set(id, read);

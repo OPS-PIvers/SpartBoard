@@ -1,6 +1,8 @@
-import React from 'react';
+import React, { useContext, useMemo, useState } from 'react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { Plus, Trash2 } from 'lucide-react';
+import { AuthContext } from '@/context/AuthContextValue';
+import { StaffEmailInput } from '@/components/common/StaffEmailInput';
 
 interface BetaUsersPanelProps {
   betaUsers: string[];
@@ -41,6 +43,13 @@ export const BetaUsersPanel: React.FC<BetaUsersPanelProps> = ({
   kind = 'beta',
 }) => {
   const text = KIND_TEXT[kind];
+  // Read directly so the panel still renders (without suggestions) outside AuthProvider.
+  const orgId = useContext(AuthContext)?.orgId ?? null;
+  const [draft, setDraft] = useState('');
+  const listed = useMemo(
+    () => new Set(betaUsers.map((e) => e.toLowerCase())),
+    [betaUsers]
+  );
   const addBetaUser = (email: string): boolean => {
     const trimmedEmail = email.trim().toLowerCase();
     if (!trimmedEmail) return true;
@@ -85,24 +94,26 @@ export const BetaUsersPanel: React.FC<BetaUsersPanelProps> = ({
         ))}
 
         <div className="flex gap-2">
-          <input
-            type="email"
+          <StaffEmailInput
+            wrapperClassName="flex-1 min-w-0 relative"
+            orgId={orgId}
+            exclude={listed}
+            value={draft}
+            onValueChange={setDraft}
+            onPick={(email) => {
+              if (addBetaUser(email)) setDraft('');
+            }}
             placeholder="user@example.com"
             aria-label={`Add ${text.noun} email`}
             {...text.email}
-            className="flex-1 px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
+            className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
             onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                const target = e.target as HTMLInputElement;
-                if (addBetaUser(target.value)) target.value = '';
-              }
+              if (e.key === 'Enter' && addBetaUser(draft)) setDraft('');
             }}
           />
           <button
-            onClick={(e) => {
-              const input = e.currentTarget
-                .previousElementSibling as HTMLInputElement;
-              if (addBetaUser(input.value)) input.value = '';
+            onClick={() => {
+              if (addBetaUser(draft)) setDraft('');
             }}
             className="px-3 py-2 bg-brand-blue-primary text-white rounded-lg hover:bg-brand-blue-dark transition-colors"
             aria-label={`Add ${text.noun}`}

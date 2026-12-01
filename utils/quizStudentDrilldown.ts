@@ -20,6 +20,7 @@ import {
   parseMultiAnswer,
 } from '@/utils/quizMultiAnswer';
 import { seededShuffle } from '@/utils/quizShuffle';
+import { inEditorOrder, keepsOptionOrder } from '@/utils/quizChoiceRows';
 import { orderServedQuestions } from '@/utils/questionBanks';
 import { sanitizeQuizResponse } from '@/utils/security';
 import {
@@ -50,6 +51,8 @@ export interface StudentQuestionLine {
   pointsEarned: number;
   /** 0 when excused: the question leaves this student's denominator. */
   pointsMax: number;
+  /** Set when a teacher override replaced the computed score (D6). */
+  autoPointsEarned?: number;
   answerText: string;
   /** Answer key text on every auto-graded line with a key; null for written ones. */
   correctAnswerText: string | null;
@@ -176,13 +179,15 @@ function multiAnswerOptionLines(
   const key = new Set(
     multiAnswerCorrectOptions(q.correctAnswer).map(normalizeAnswer)
   );
-  return seededShuffle(multiAnswerOptions(q), `results-print:${q.id}`).map(
-    (text) => ({
-      text,
-      picked: picked.has(normalizeAnswer(text)),
-      correct: key.has(normalizeAnswer(text)),
-    })
-  );
+  const options = multiAnswerOptions(q);
+  const ordered = keepsOptionOrder(q)
+    ? inEditorOrder(q, options)
+    : seededShuffle(options, `results-print:${q.id}`);
+  return ordered.map((text) => ({
+    text,
+    picked: picked.has(normalizeAnswer(text)),
+    correct: key.has(normalizeAnswer(text)),
+  }));
 }
 
 const splitPair = (pair: string): [string, string] => {
@@ -397,6 +402,9 @@ export function computeStudentDrilldown(
       mark,
       pointsEarned: mark === 'excused' ? 0 : grade.pointsEarned,
       pointsMax: mark === 'excused' ? 0 : grade.pointsMax,
+      ...(grade.autoPointsEarned !== undefined
+        ? { autoPointsEarned: grade.autoPointsEarned }
+        : {}),
       answerText: readableAnswer(q, entry),
     });
   });

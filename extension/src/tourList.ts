@@ -1,5 +1,5 @@
 // The Tours tab and badge's cached list (docs/plans/shipped/WEB_TOURS_HELP_PANEL.md H5, H6).
-import type { ApiFailure } from './spartboardApi';
+import type { TourFailure } from './spartboardApi';
 
 export interface ListedTour {
   id: string;
@@ -19,7 +19,7 @@ export interface TourListCache {
 
 /** What the side panel asks the worker for and gets back. */
 export type TourListReply =
-  { ok: true; list: TourListCache } | { ok: false; why: ApiFailure };
+  { ok: true; list: TourListCache } | { ok: false; why: TourFailure };
 
 export const TOUR_LIST_KEY = 'wt:list';
 export const TOUR_LIST_ALARM = 'wt:list-refresh';
@@ -102,18 +102,25 @@ export function toursForPanel(
 
 /** The side panel's requests to the worker. */
 export type TourPanelMessage =
-  | { type: 'tours/list'; refresh: boolean }
+  /** `ask` lets Chrome show its sign-in prompt; only a button press sets it. */
+  | { type: 'tours/list'; refresh: boolean; ask: boolean }
   | { type: 'tours/start'; setId: string; tabId: number | null }
-  | { type: 'tours/steps'; setId: string };
+  | { type: 'tours/steps'; setId: string }
+  | { type: 'tours/update' };
 
-export type TourStartReply = { ok: true } | { ok: false; why: ApiFailure };
+export type TourStartReply = { ok: true } | { ok: false; why: TourFailure };
 
 const SET_ID = /^[A-Za-z0-9_-]{1,128}$/;
 
 export function parseTourPanelMessage(msg: unknown): TourPanelMessage | null {
   if (!isObj(msg)) return null;
-  if (msg.type === 'tours/list' && typeof msg.refresh === 'boolean')
-    return { type: 'tours/list', refresh: msg.refresh };
+  if (
+    msg.type === 'tours/list' &&
+    typeof msg.refresh === 'boolean' &&
+    (msg.ask === undefined || typeof msg.ask === 'boolean')
+  )
+    return { type: 'tours/list', refresh: msg.refresh, ask: msg.ask === true };
+  if (msg.type === 'tours/update') return { type: 'tours/update' };
   if (
     msg.type === 'tours/start' &&
     typeof msg.setId === 'string' &&

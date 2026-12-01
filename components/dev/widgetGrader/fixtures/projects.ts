@@ -23,21 +23,15 @@ const makeProject = (
   updatedAt: T0 - i * 86_400_000,
 });
 
-// The widget face stays off until the admin rollout switch is on, so every fixture turns it on.
-const ROLLOUT_ON = { 'admin_settings/projects_widget': { enabled: true } };
-
 const docsFor = (
   projects: ProjectDefinition[]
-): Record<string, Record<string, unknown>> => ({
-  ...ROLLOUT_ON,
-  ...Object.fromEntries(
+): Record<string, Record<string, unknown>> =>
+  Object.fromEntries(
     projects.map((p) => [userPath(`projects/${p.id}`), { ...p }])
-  ),
-});
+  );
 
 export const projectsFixtures = defineFixtures<'projects'>({
   empty: {
-    firestoreDocs: ROLLOUT_ON,
     config: { view: 'manager', managerTab: 'library' },
   },
   typical: {

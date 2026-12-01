@@ -35,15 +35,19 @@ interface UpdateNotificationProps {
 export const UpdateNotification = ({
   checkInterval = 60000,
 }: UpdateNotificationProps) => {
-  const { updateAvailable, reloadApp } = useAppVersion(checkInterval);
-  const [dismissed, setDismissed] = useState(
-    () => readDismissedBuild() === currentBuildId()
-  );
+  const { updateAvailable, mustReload, reloadApp } =
+    useAppVersion(checkInterval);
+  // A must-reload release gets its own key, so muting an ordinary update doesn't mute it.
+  const dismissKey = mustReload
+    ? `${currentBuildId()}:must-reload`
+    : currentBuildId();
+  const [dismissedKey, setDismissedKey] = useState(readDismissedBuild);
+  const dismissed = dismissedKey === dismissKey;
   const [showWhatsNew, setShowWhatsNew] = useState(false);
 
   const dismiss = () => {
-    writeDismissedBuild(currentBuildId());
-    setDismissed(true);
+    writeDismissedBuild(dismissKey);
+    setDismissedKey(dismissKey);
   };
 
   if (!updateAvailable || dismissed) {
