@@ -315,7 +315,7 @@ export const AssignWhenStep: React.FC<{
               const inClass = roster ? [roster] : [];
               return (
                 <div key={student.key} className="space-y-2">
-                  <p className="truncate text-xs font-bold text-slate-500">
+                  <p className="truncate text-sm font-bold text-brand-blue-primary">
                     {student.name}
                   </p>
                   <SpecRows
@@ -411,7 +411,7 @@ export const AssignWhenStep: React.FC<{
             ))}
 
           {(eachStudent || eachClass || scoped || studentList.length > 0) && (
-            <div className="flex flex-wrap gap-x-4 gap-y-1">
+            <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3">
               {eachStudent
                 ? scopeButton(
                     t('assignWhen.sameTimeStudents', {
@@ -449,6 +449,15 @@ export const AssignWhenStep: React.FC<{
                       ),
                     }),
                   tourAttr('assign-when.scope')
+                )}
+              {!eachStudent &&
+                !eachClass &&
+                scoped &&
+                studentList.length > 0 && (
+                  <span
+                    aria-hidden="true"
+                    className="hidden h-4 w-px bg-slate-300 sm:block"
+                  />
                 )}
               {!eachStudent &&
                 !eachClass &&
