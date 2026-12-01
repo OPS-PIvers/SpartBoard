@@ -3,7 +3,7 @@
 _Audit model: claude-sonnet-4-6_
 _Action model: claude-opus-4-6_
 _Audit cadence: daily_
-_Last audited: 2026-11-30_
+_Last audited: 2026-12-01_
 _Last action: never_
 
 _2026-11-30: Daily audit (Monday) vs dev-paul `ff7e07f29`. `pnpm type-check` exit 0. `pnpm lint`: `lint:app` and `lint:functions` clean; `lint:extension` reported 1736 errors, all `no-unsafe-*` in `extension/` — an artifact of the audit worktree having no `extension/node_modules` ("node_modules missing"), not a code regression; extension lint not independently verified. 0 new issues._
@@ -106,6 +106,8 @@ _Nothing currently in progress._
 ---
 
 ## Open
+
+_2026-12-01: Daily audit (Tuesday). `pnpm type-check` exit 0, 0 errors (Node v24.23). `pnpm lint` (app, functions, extension; `--max-warnings 0`) exit 0, 0 errors/warnings. 0 issues._
 
 _2026-11-13: Daily audit (Friday). `pnpm type-check` exit 0, 0 errors. `pnpm lint` did not finish within the 580s session limit (killed, exit 124, no rule output emitted), so the lint result is inconclusive this cycle; CI lint gate is authoritative. 0 new issues._
 

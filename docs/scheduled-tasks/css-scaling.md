@@ -3,7 +3,7 @@
 _Audit model: claude-sonnet-4-6_
 _Action model: claude-opus-4-6_
 _Audit cadence: daily_
-_Last audited: 2026-11-30_
+_Last audited: 2026-12-01_
 _Last action: 2026-10-22 — LOW SmartNotebook Viewer page-counter `minWidth` scaled with cqmin (moved to Completed). Prior: 2026-10-21 — LOW MusicWidget landscape status row `gap-2` replaced with `min(8px, 2cqh)` gap (moved to Completed). Prior: 2026-10-18 — LOW `MiniAppAssignModal` skipped-students warning text scaled with cqmin (both duplicate entries moved to Completed). Prior: 2026-10-17 — LOW Soundboard active-sound dot scaled with cqmin._
 
 _2026-11-30: Daily audit (Monday) vs dev-paul `ff7e07f29`. No `max-h/max-w-[Npx]` caps on Widget.tsx content areas. Remaining fixed-px sizes are small decorative handles/borders (`NeedDoPutThen/Widget.tsx:475-500` 18/60/40px handles, `LunchCount/Widget.tsx:1320` 14px font) — LOW, no new Open item. Container-query breakpoints (`@container(max-width:…)`) are the sanctioned pattern. 0 new issues._
@@ -138,6 +138,8 @@ _Nothing currently in progress._
 ---
 
 ## Open
+
+_2026-12-01: Daily audit (Tuesday). Scanned all 73 `Widget.tsx`/`*Widget.tsx` under `components/widgets/`: 0 `max-h/max-w-[Npx]` caps; the only fixed-px classes are the two exempt portaled DrawingWidget popovers (`min-w-[200px]`, `w-[260px]`); ActivityWall's `cqmin` uses are the capped `min(Npx, Ncqmin)` form. Existing LOW/MEDIUM Open items not re-verified line by line. 0 new issues._
 
 _2026-11-13: Daily audit (Friday). 0 `max-w/h-[Npx]` caps in any `Widget.tsx`; only fixed-px hits are the two exempt portaled DrawingWidget popovers. 0 new issues._
 

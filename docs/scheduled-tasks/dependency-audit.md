@@ -3,7 +3,7 @@
 _Audit model: claude-sonnet-4-6_
 _Action model: claude-opus-4-6_
 _Audit cadence: weekly — Tuesday_
-_Last audited: 2026-11-24_
+_Last audited: 2026-12-01_
 _Last action: 2026-09-15 — HIGH `browserslist`/`baseline-browser-mapping` resolved: added `pnpm.overrides.browserslist: "^4.28.7"` to both `package.json` and `functions/package.json`, clearing two HIGH + one moderate advisory in the Babel/Jest build-toolchain chain. PR opened against dev-paul. Item moved to Completed._
 
 _2026-11-10: Tuesday Audit B2 (read-only). Root: 4 moderate (glob, minimatch); `functions/`: 2 moderate (same). The `zod` and `@hono/node-server` advisories no longer appear and moved to Completed; `qs` also no longer appears (open `qs` items left for a manual check). New: `glob`/`minimatch` item. `pnpm outdated`: patch/minor only for tailwindcss, typescript-eslint, vite 8.3.5→8.3.7, hono, axios; functions `@google/genai` 2.32→3.0.0, `typescript` 6→7, `@anthropic-ai/sdk` 1.3→1.7, vitest 5.0→5.1; `crypto-js`/`fluent-ffmpeg` deprecated. `firebase` and `react` not flagged. 1 new issue._
@@ -28,6 +28,8 @@ _Nothing currently in progress._
 
 ## Open
 
+_2026-12-01: Tuesday Audit B2 (read-only). Root: 2 moderate+ (1 critical `cross-spawn`, 1 moderate `glob`); functions/: the same 2. `pnpm outdated` root: `typescript` 6.0.3 vs 7.0.2 (intentional, TS 7 runs via alias) and `crypto-js` deprecated. functions/: `crypto-js` and `fluent-ffmpeg` deprecated, `jose` 6.2.18 vs 6.2.19, `@anthropic-ai/sdk` 1.14.0 vs 1.15.0. firebase, react and vite are not listed as outdated, so the 'Major version updates' LOW item's firebase/react/vite versions are stale and were not rewritten this cycle. 3 new items, 3 resolved._
+
 _2026-10-27 action note: HIGH `zod` item skipped this run — the only fix is forcing `@imgly/background-removal` from zod 3 to 4, which cannot be verified in an unattended pass. Selected the next fixable item (fast-uri)._
 
 _2026-10-08: Thursday Audit B2 (read-only). Root `pnpm audit --audit-level=moderate`: **8 vulnerabilities (1 low | 2 moderate | 5 high)**, up from 7. New vs 2026-10-06: HIGH `@modelcontextprotocol/sdk` (>=1.12.0 <1.31.0, patched >=1.31.0) via `@google/genai`; functions/ has 1.30.1 installed direct (latest 1.32.1). Others unchanged: `@grpc/grpc-js` <1.13.6 via `firebase>@firebase/firestore`, `basic-ftp`, `braces`, `sprintf-js`, `source-map-js`, `postcss-selector-parser`. `functions/`: 4 (1 moderate | 3 high): `braces`, `sprintf-js`, `source-map-js`, `@modelcontextprotocol/sdk`. Outdated, >1 major behind: `firebase` 12.19.0→13.0.0 (higher priority, 1 major), `vite` 6.4.3→8.3.3 (root, 2 majors), `typescript` 5.9.3→7.0.2, `vitest` 4.1.11→5.0.3, `eslint` 9→10, `tailwindcss` 3→4, `@google/genai` 1.52→2.28, `lucide-react` 0.563→1.52, `jose` 4.15.9→6.2.12 (functions). `react` current. Deprecated: `crypto-js`, `fluent-ffmpeg`._
@@ -36,11 +38,27 @@ _2026-10-06: Tuesday Audit B2 (read-only). Root `pnpm audit --audit-level=modera
 
 _2026-11-17: Tuesday Audit B2 (read-only), audited against `origin/dev-paul` (`6d3b439ec`). Root `pnpm audit --audit-level=moderate`: **0 moderate+ (1 low)** — `fast-xml-parser` via `firebase-admin>@google-cloud/storage`. `functions/`: same, 1 low. Every earlier advisory item (braces, grpc-js, zod, vitest, protobufjs, ws, dompurify, postcss, vite, hono, etc.) no longer appears, so the two still-Open advisory items (`@grpc/grpc-js`, dev-toolchain `braces` group) were moved to Completed as resolved outside the journal workflow. Outdated >1 major behind: `eslint` 9→10, `@eslint/js` 9→10, `typescript` 6→7 (root+functions), `@google/genai` 2→3 (root+functions), `@modelcontextprotocol/ext-apps` 1→2. 1 major behind and higher priority: `firebase` 13.3.0→13.4.0 (minor only), `react` and `vite` not listed (current). Deprecated: `crypto-js` (root+functions), `fluent-ffmpeg` (functions). 1 new LOW filed._
 
-### LOW `fast-xml-parser` low-severity quadratic-CPU advisory via `firebase-admin>@google-cloud/storage`
-- **Detected:** 2026-11-17
+
+### HIGH `cross-spawn` critical advisory (GHSA-ghv9-86vm-4v8m) via `@modelcontextprotocol/sdk` in root and functions
+
+- **Detected:** 2026-12-01
+- **File:** package.json, functions/package.json (transitive: `@google/genai>@modelcontextprotocol/sdk>cross-spawn` in root; `@modelcontextprotocol/sdk>cross-spawn` in functions)
+- **Detail:** `pnpm audit --audit-level=moderate` reports a critical command injection on Windows for `cross-spawn` >=7.0.0 <7.1.0 (patched >=7.1.0). Cloud Functions and CI run Linux so practical exposure is low, but it fails the audit gate.
+- **Fix:** Add a `pnpm.overrides` entry forcing `cross-spawn` >=7.1.0 in root and functions, or bump `@modelcontextprotocol/sdk`/`@google/genai`; re-run `pnpm audit`.
+
+### MEDIUM `glob` moderate advisory (GHSA-qxr8-q827-836c) via `firebase-admin>@google-cloud/firestore>google-gax>rimraf`
+
+- **Detected:** 2026-12-01
 - **File:** package.json, functions/package.json (transitive)
-- **Detail:** `pnpm audit` reports one low advisory in both root and functions; below the moderate threshold but the only one remaining.
-- **Fix:** Wait for a `firebase-admin`/`@google-cloud/storage` bump, or add a `pnpm.overrides` entry for `fast-xml-parser` once a patched version is identified.
+- **Detail:** `glob` >=13.0.5 <=14.0.5 lacks a `braceExpandMax` limit on `ignore` patterns (patched >=14.0.6). Reported in both root and functions.
+- **Fix:** Add a `pnpm.overrides` entry for `glob` >=14.0.6 if compatible with `rimraf`, or wait for a `google-gax` bump.
+
+### LOW `fluent-ffmpeg@2.1.3` is deprecated — production dependency in functions/
+
+- **Detected:** 2026-12-01
+- **File:** functions/package.json
+- **Detail:** `pnpm outdated` in functions/ reports `fluent-ffmpeg` as Deprecated; it is a runtime dependency.
+- **Fix:** Check the deprecation notice and plan a migration to direct `ffmpeg` spawn or a maintained wrapper; verify with `pnpm -C functions type-check`.
 
 ### LOW `crypto-js@4.2.0` is deprecated — production dependency in functions/
 
@@ -49,19 +67,7 @@ _2026-11-17: Tuesday Audit B2 (read-only), audited against `origin/dev-paul` (`6
 - **Detail:** `pnpm outdated` reports `crypto-js@4.2.0` as "Deprecated" in the Latest column, in both root and functions/. Unlike the existing `@types/tesseract.js` deprecated-package item (a devDependency-only types package), `crypto-js` in `functions/package.json` is a **runtime** dependency (used for OAuth/LTI-related signing per the functions dependency list). No active CVE is currently reported by `pnpm audit` against 4.2.0, but a deprecated crypto library with no further security patches is a maintenance/security risk over time, especially since it is production-facing in Cloud Functions.
 - **Fix:** Check the npm deprecation notice for `crypto-js` to see what the maintainers recommend as a replacement (commonly Node's built-in `crypto` module or a maintained alternative like `crypto-es`). Audit `functions/` usage sites, plan a migration, and verify with `pnpm -C functions type-check` and `pnpm -C functions test` after switching. Lower urgency than active CVEs, but track given the production usage in functions/.
 
-### LOW `@types/tesseract.js@2.0.0` is deprecated — may become a resolution problem
 
-- **Detected:** 2026-06-30
-- **File:** package.json (devDependency `@types/tesseract.js@2.0.0`)
-- **Detail:** `pnpm outdated` reports `@types/tesseract.js@2.0.0` as "Deprecated" in the Latest column. Deprecated DefinitelyTyped packages are removed from the registry or superseded by bundled types. `tesseract.js` itself is installed at 7.0.0 — newer versions of tesseract.js may bundle their own types, making the separate `@types/tesseract.js` package redundant. If the DefinitelyTyped package is removed or falls out of sync, `tsc` may produce errors or use stale types.
-- **Fix:** Check whether `tesseract.js@7.0.0` bundles its own TypeScript types (inspect `node_modules/tesseract.js/package.json` for `"types"` or `"typings"` fields). If it does, remove `@types/tesseract.js` from `devDependencies` entirely and verify `pnpm type-check` still passes. If it doesn't bundle types, keep `@types/tesseract.js@2.0.0` but add a comment explaining why the deprecated package is retained.
-
-### LOW `jose@4.15.9` (functions) is 2 major versions behind — JWT library in production Cloud Functions
-
-- **Detected:** 2026-07-07
-- **File:** functions/package.json (direct dependency `jose@4.15.9`)
-- **Detail:** `jose` is the JWT/JWK library used in Firebase Cloud Functions for LTI and student auth token verification. Current installed version is 4.15.9; latest is 6.2.4 (2 major versions ahead; updated 2026-07-23). No active CVE on jose 4.x is currently reported by `pnpm audit`, but being 2 major versions behind on a security-sensitive JWT library is a maintenance risk. jose 5.x and 6.x include important security-relevant changes (e.g., stricter algorithm validation, updated algorithm support). This is a production dependency (not dev-only), unlike most other outdated packages.
-- **Fix:** Review the jose 5.x and 6.x migration guides for breaking API changes. Update `functions/package.json` `jose` to `^6.2.4` and run `pnpm -C functions type-check`, `pnpm -C functions test` to catch any breaking changes. Priority: plan migration within the next 2-4 weeks before a CVE is published against jose 4.x.
 
 ### LOW Major version updates available — require planned migration
 
@@ -85,6 +91,35 @@ _2026-11-17: Tuesday Audit B2 (read-only), audited against `origin/dev-paul` (`6
 ---
 
 ## Completed
+
+### RESOLVED 2026-12-01 LOW `jose@4.15.9` (functions) is 2 major versions behind — JWT library in production Cloud Functions
+
+- **Detected:** 2026-07-07
+- **File:** functions/package.json (direct dependency `jose@4.15.9`)
+- **Detail:** `jose` is the JWT/JWK library used in Firebase Cloud Functions for LTI and student auth token verification. Current installed version is 4.15.9; latest is 6.2.4 (2 major versions ahead; updated 2026-07-23). No active CVE on jose 4.x is currently reported by `pnpm audit`, but being 2 major versions behind on a security-sensitive JWT library is a maintenance risk. jose 5.x and 6.x include important security-relevant changes (e.g., stricter algorithm validation, updated algorithm support). This is a production dependency (not dev-only), unlike most other outdated packages.
+- **Fix:** Review the jose 5.x and 6.x migration guides for breaking API changes. Update `functions/package.json` `jose` to `^6.2.4` and run `pnpm -C functions type-check`, `pnpm -C functions test` to catch any breaking changes. Priority: plan migration within the next 2-4 weeks before a CVE is published against jose 4.x.
+
+- **Resolved 2026-12-01:** functions now pins `jose` ^6.2.18 (6.2.19 latest, patch only).
+
+
+### RESOLVED 2026-12-01 LOW `@types/tesseract.js@2.0.0` is deprecated — may become a resolution problem
+
+- **Detected:** 2026-06-30
+- **File:** package.json (devDependency `@types/tesseract.js@2.0.0`)
+- **Detail:** `pnpm outdated` reports `@types/tesseract.js@2.0.0` as "Deprecated" in the Latest column. Deprecated DefinitelyTyped packages are removed from the registry or superseded by bundled types. `tesseract.js` itself is installed at 7.0.0 — newer versions of tesseract.js may bundle their own types, making the separate `@types/tesseract.js` package redundant. If the DefinitelyTyped package is removed or falls out of sync, `tsc` may produce errors or use stale types.
+- **Fix:** Check whether `tesseract.js@7.0.0` bundles its own TypeScript types (inspect `node_modules/tesseract.js/package.json` for `"types"` or `"typings"` fields). If it does, remove `@types/tesseract.js` from `devDependencies` entirely and verify `pnpm type-check` still passes. If it doesn't bundle types, keep `@types/tesseract.js@2.0.0` but add a comment explaining why the deprecated package is retained.
+
+- **Resolved 2026-12-01:** `@types/tesseract.js` is no longer in package.json.
+
+
+### RESOLVED 2026-12-01 LOW `fast-xml-parser` low-severity quadratic-CPU advisory via `firebase-admin>@google-cloud/storage`
+- **Detected:** 2026-11-17
+- **File:** package.json, functions/package.json (transitive)
+- **Detail:** `pnpm audit` reports one low advisory in both root and functions; below the moderate threshold but the only one remaining.
+- **Fix:** Wait for a `firebase-admin`/`@google-cloud/storage` bump, or add a `pnpm.overrides` entry for `fast-xml-parser` once a patched version is identified.
+
+- **Resolved 2026-12-01:** `pnpm audit` no longer reports it in root or functions.
+
 
 _2026-11-17: Resolved outside journal workflow — advisories below no longer appear in `pnpm audit`._
 
