@@ -22,6 +22,8 @@ const ClassesWidget: React.FC<Props> = ({ widget }) => {
   return (
     <ScaledEmptyState
       icon={Users}
+      iconClassName="text-slate-400"
+      titleClassName="text-slate-600"
       title={t('sidebar.classes.movedToSidebar', {
         defaultValue: 'Classes moved to the sidebar',
       })}
