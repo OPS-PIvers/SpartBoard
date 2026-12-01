@@ -68,7 +68,6 @@ import {
   Settings2,
   Users,
   UserCheck,
-  CopyX,
 } from 'lucide-react';
 import type {
   AccessLevel,
@@ -668,17 +667,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     stage: 'permanent',
     afterLaunch: 'keep',
     category: 'students',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  'quiz-modified-stimuli': {
-    label: 'Modified stimuli',
-    icon: Layers,
-    description:
-      "A question's modified version can show different stimuli to students with modified questions.",
-    stage: 'preview',
-    afterLaunch: 'retire',
     defaultAccessLevel: 'admin',
     defaultEnabled: true,
     missingDocPublic: false,
@@ -1316,17 +1304,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  'lms-push-final-scores': {
-    label: 'Grade push: Send final scores',
-    icon: Send,
-    description:
-      'Classroom and Schoology pushes send the score shown in the gradebook.',
-    stage: 'preview',
-    afterLaunch: 'retire',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
   'embed-reload': {
     label: 'Embed: Reload button',
     icon: RefreshCw,
@@ -1764,7 +1741,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     description:
       'Fill in the Blank questions with random numbers. Each student gets their own numbers.',
     group: 'questions',
-    stage: 'preview',
+    stage: 'permanent',
     afterLaunch: 'keep',
     widget: 'quiz',
     defaultAccessLevel: 'admin',
@@ -1788,17 +1765,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     label: 'Assigned tab',
     icon: ClipboardList,
     description: 'Library and Assigned tabs. Each class has its own status.',
-    stage: 'preview',
-    afterLaunch: 'retire',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  'picked-student-names': {
-    label: 'Assigned students',
-    icon: Users,
-    description:
-      'Assignment rows list the students an assignment went to. Names show under each class.',
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',
@@ -1850,56 +1816,11 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  'assign-open-check': {
-    label: 'Assign: no duplicate classes',
-    icon: CopyX,
-    description:
-      'Assign locks classes that already have the item open. New classes can join that assignment.',
-    stage: 'preview',
-    afterLaunch: 'retire',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
   'quiz-section-order': {
     label: 'Quiz: section question order',
     icon: ListChecks,
     description:
       'A quiz section can keep its questions in order when the assignment shuffles questions.',
-    stage: 'preview',
-    afterLaunch: 'retire',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  'student-set-time': {
-    label: 'Quiz: schedule one student',
-    icon: CalendarClock,
-    description:
-      'The quiz monitor can schedule a quiz for one student. Their class can stay paused.',
-    stage: 'preview',
-    afterLaunch: 'retire',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  'student-windows': {
-    label: 'Opens and Closes for one student',
-    icon: CalendarClock,
-    description:
-      "A student's own Opens and Closes work in every assignment. One student's later close no longer keeps the class open.",
-    stage: 'preview',
-    afterLaunch: 'retire',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  // Server only: functions/src/turnInQueue.ts checks it when a run ends (AB-388).
-  'server-turn-in': {
-    label: 'Submit work after End',
-    icon: ClipboardCheck,
-    description:
-      'A Quiz, Video Activity or Guided Learning activity is submitted when it ends.',
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',

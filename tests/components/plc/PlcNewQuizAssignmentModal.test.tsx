@@ -309,16 +309,16 @@ describe('PlcNewQuizAssignmentModal on the Quiz stepper (D21)', () => {
     expect(settings.sessionMode).toBe('student');
     expect(settings.attemptLimit).toBe(3);
     expect((settings.plc as { id: string }).id).toBe('plc-42');
-    expect(options.initialStatus).toBe('paused');
+    expect(options.initialStatus).toBe('active');
     expect(options).toHaveProperty('openAt');
     expect(mockSaveLastUsed).toHaveBeenCalledWith(
       expect.objectContaining({ sessionMode: 'student', attemptLimit: 3 })
     );
     // Whole classes need no per-student fan-out.
     expect(mockSetAssignmentTargets).not.toHaveBeenCalled();
-    // No period gate, so it starts paused and the toast says so.
+    // Every class gets its own gate, so it starts active.
     expect(mockAddToast).toHaveBeenCalledWith(
-      '"{{title}}" created (paused) and shared with this group.',
+      '"{{title}}" created and shared with this group.',
       'success'
     );
   });

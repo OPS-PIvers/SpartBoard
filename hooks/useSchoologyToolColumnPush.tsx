@@ -39,10 +39,10 @@ export const startingDueDate = (
 
 export interface ToolColumnPayload {
   maxPoints: number;
-  /** With `finalScores` set this is a preview for the dialog; the server builds what is sent. */
+  /** A preview for the dialog; the server builds what is sent. */
   grades: ToolColumnGradeEntry[];
   /** AB-389: push the gradebook final scores, built on the server. */
-  finalScores?: { includeMissing: boolean; scopeUids?: string[] };
+  finalScores: { includeMissing: boolean; scopeUids?: string[] };
 }
 
 /** The callable request for a payload; `only` limits a Retry to those students. */
@@ -52,20 +52,12 @@ export function toolColumnRequestFields(
 ): {
   maxPoints: number;
   grades: ToolColumnGradeEntry[];
-  source?: 'final-scores';
-  includeMissing?: boolean;
+  source: 'final-scores';
+  includeMissing: boolean;
   missingWithoutWork?: string[];
   onlyUids?: string[];
   scopeUids?: string[];
 } {
-  if (!payload.finalScores) {
-    return {
-      maxPoints: payload.maxPoints,
-      grades: only
-        ? payload.grades.filter((g) => only.has(g.pseudonymUid))
-        : payload.grades,
-    };
-  }
   return {
     maxPoints: payload.maxPoints,
     grades: [],

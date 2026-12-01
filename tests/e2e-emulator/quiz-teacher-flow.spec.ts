@@ -50,13 +50,14 @@ test('a teacher assigns, runs, ends, reopens and deletes a quiz', async ({
       library.getByRole('tab', { name: 'In Progress' })
     ).toHaveAttribute('aria-selected', 'true');
     await expect(row.getByText(QUIZ)).toBeVisible();
-    await expect(row.getByText('Paused', { exact: true })).toBeVisible();
+    await expect(row.getByText('Live', { exact: true })).toBeVisible();
     await expect(row.getByRole('button', { name: '1 class' })).toBeVisible();
     expect(await rowMenuItems(page, library)).toEqual([
       'Results',
       'Settings',
       'Share',
       'Assign to Google Classroom',
+      'Pause',
       'End',
       'Delete',
     ]);
@@ -67,8 +68,8 @@ test('a teacher assigns, runs, ends, reopens and deletes a quiz', async ({
     await expect(settings).toBeHidden();
   });
 
-  await test.step('start it and open the monitor', async () => {
-    await row.getByRole('button', { name: 'Start', exact: true }).click();
+  await test.step('open the monitor', async () => {
+    await row.getByRole('button', { name: 'Monitor', exact: true }).click();
     await expect(widget.getByText('Live', { exact: true })).toBeVisible();
     await expect(widget.getByText(QUIZ)).toBeVisible();
     // A first start is not a resume, so no "Assignment resumed." toast.
@@ -164,6 +165,10 @@ test('a teacher assigns, runs, ends, reopens and deletes a quiz', async ({
 
   await test.step('reopen it', async () => {
     await page.getByRole('menuitem', { name: 'Reopen' }).click();
+    await page
+      .getByRole('menu', { name: 'Reopen' })
+      .getByRole('menuitem', { name: 'All students' })
+      .click();
     await expectToast(
       page,
       "Reopened and paused. Students can't submit until you start it."

@@ -358,7 +358,6 @@ const TeacherGuidedLearningWidget: React.FC<{
     unpublishAssignmentScores,
     setAssignmentClasses,
   } = useGuidedLearningAssignments(user?.uid, canAccessFeature('assigned-tab'));
-  const openCheckOn = canAccessFeature('assign-open-check');
   const openInputs = (target: AssignDialogTarget) =>
     openInputsFor(
       assignments,
@@ -368,7 +367,6 @@ const TeacherGuidedLearningWidget: React.FC<{
     );
   const { setAssignmentTargets: setTargets } = useSetAssignmentTargets();
   const uid = user?.uid;
-  const studentWindows = canAccessFeature('student-windows');
   // ASSIGNED_TAB.md D21: the whole-run writes the Assigned tab's class actions drive.
   const classLifecycle = useMemo(
     () =>
@@ -376,10 +374,9 @@ const TeacherGuidedLearningWidget: React.FC<{
         ? guidedLearningLifecycle(uid, {
             archiveAssignment,
             setAssignmentTargets: setTargets,
-            studentWindows,
           })
         : null,
-    [uid, archiveAssignment, setTargets, studentWindows]
+    [uid, archiveAssignment, setTargets]
   );
   const [assignedFocus, setAssignedFocus] = useState(0);
 
@@ -482,9 +479,10 @@ const TeacherGuidedLearningWidget: React.FC<{
         );
       }
       setPickerValue({
-        rosterIds: openCheckOn
-          ? withoutLiveClasses(rememberedRosters, openInputs(assignTarget))
-          : rememberedRosters,
+        rosterIds: withoutLiveClasses(
+          rememberedRosters,
+          openInputs(assignTarget)
+        ),
       });
     }
   }
@@ -2031,29 +2029,22 @@ const TeacherGuidedLearningWidget: React.FC<{
           periodAccess={assignPeriodCtx}
           onClose={() => setAssignTarget(null)}
           onAssign={handleStepperAssign}
-          {...(openCheckOn
-            ? {
-                openAssignments: openInputs(assignTarget),
-                onAddToOpen: async (
-                  assignmentId: string,
-                  addRosterIds: string[]
-                ) => {
-                  const added = await addToOpenAssignment({
-                    assignments,
-                    assignmentId,
-                    rosters,
-                    addRosterIds,
-                    save: (a, edit) => setAssignmentClasses(a.id, edit),
-                    toast: addToast,
-                    onError: (err) =>
-                      logError('GuidedLearningWidget.addClasses', err, {
-                        assignmentId,
-                      }),
-                  });
-                  if (added) setAssignTarget(null);
-                },
-              }
-            : {})}
+          openAssignments={openInputs(assignTarget)}
+          onAddToOpen={async (assignmentId: string, addRosterIds: string[]) => {
+            const added = await addToOpenAssignment({
+              assignments,
+              assignmentId,
+              rosters,
+              addRosterIds,
+              save: (a, edit) => setAssignmentClasses(a.id, edit),
+              toast: addToast,
+              onError: (err) =>
+                logError('GuidedLearningWidget.addClasses', err, {
+                  assignmentId,
+                }),
+            });
+            if (added) setAssignTarget(null);
+          }}
         />
       )}
 

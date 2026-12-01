@@ -30,8 +30,7 @@ vi.mock('@/context/useAuth', () => ({
     orgId: null,
     // The grade-push button is additionally gated on the admin-managed
     // `google-classroom` feature doc; default-allow in this suite.
-    canAccessFeature: (id: string) =>
-      id !== 'gradebook' && id !== 'lms-push-final-scores',
+    canAccessFeature: (id: string) => id !== 'gradebook',
   }),
 }));
 // Auto-confirm the "Push grades?" dialog so the handler proceeds.
@@ -144,7 +143,7 @@ describe('QuizResults — Push grades to Google Classroom (live add-on token)', 
   it('mints a fresh add-on token and forwards it to the CF, then shows a success toast', async () => {
     mockToken.mockResolvedValue('live-token');
     mockPush.mockResolvedValue({
-      results: [],
+      results: [{ pseudonymUid: 'pseudo-A', ok: true }],
       pushed: 1,
       skipped: 0,
       failed: 0,
@@ -166,21 +165,22 @@ describe('QuizResults — Push grades to Google Classroom (live add-on token)', 
     await waitFor(() => expect(mockToken).toHaveBeenCalledTimes(1));
     expect(mockToken).toHaveBeenCalledWith('teacher@orono.k12.mn.us');
 
-    // The CF receives the freshly minted token alongside the ids + grades.
+    // The CF receives the freshly minted token and asks the server for final scores.
     await waitFor(() => expect(mockPush).toHaveBeenCalledTimes(1));
     const args = mockPush.mock.calls[0][1] as {
       courseId: string;
       itemId: string;
       attachmentId: string;
       accessToken: string;
-      grades: Array<{ pseudonymUid: string; pointsEarned: number }>;
+      source: string;
+      grades?: unknown;
     };
     expect(args.courseId).toBe('C1');
     expect(args.itemId).toBe('I1');
     expect(args.attachmentId).toBe('ATT1');
     expect(args.accessToken).toBe('live-token');
-    expect(args.grades).toHaveLength(1);
-    expect(args.grades[0].pseudonymUid).toBe('pseudo-A');
+    expect(args.source).toBe('final-scores');
+    expect(args.grades).toBeUndefined();
 
     await waitFor(() =>
       expect(addToast).toHaveBeenCalledWith(

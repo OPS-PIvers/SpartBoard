@@ -549,7 +549,6 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
     assignments.some((a) => a.appId === activeApp.id && a.mode !== 'view-only');
   const { setAssignmentTargets: setTargets } = useSetAssignmentTargets();
   const uid = user?.uid;
-  const studentWindows = canAccessFeature('student-windows');
   // ASSIGNED_TAB.md D21: the whole-run writes the Assigned tab's class actions drive.
   const classLifecycle = useMemo(
     () =>
@@ -558,13 +557,11 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
             endAssignment,
             reactivateAssignment,
             setAssignmentTargets: setTargets,
-            studentWindows,
           })
         : null,
-    [uid, endAssignment, reactivateAssignment, setTargets, studentWindows]
+    [uid, endAssignment, reactivateAssignment, setTargets]
   );
   const assignedTabOn = canAccessFeature('assigned-tab');
-  const openCheckOn = canAccessFeature('assign-open-check');
   const openInputs = (appId: string) =>
     openInputsFor(
       assignments,
@@ -624,9 +621,11 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
       );
     }
     setAssignPickerValue({
-      rosterIds: openCheckOn
-        ? withoutLiveClasses(lastRosterIds, openInputs(app.id), defaultWorkKind)
-        : lastRosterIds,
+      rosterIds: withoutLiveClasses(
+        lastRosterIds,
+        openInputs(app.id),
+        defaultWorkKind
+      ),
     });
   };
 
@@ -1506,29 +1505,22 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
         onSubmit={handleConfirmAssign}
         onClose={closeAssign}
         resultsDefault={resultsOn ? DEFAULT_MINI_APP_RESULTS : undefined}
-        {...(openCheckOn
-          ? {
-              openAssignments: openInputs(assigningApp.id),
-              onAddToOpen: async (
-                assignmentId: string,
-                addRosterIds: string[]
-              ) => {
-                const added = await addToOpenAssignment({
-                  assignments,
-                  assignmentId,
-                  rosters,
-                  addRosterIds,
-                  save: (a, edit) => setAssignmentClasses(a.id, edit),
-                  toast: addToast,
-                  onError: (err) =>
-                    logError('MiniAppWidget.addClasses', err, {
-                      assignmentId,
-                    }),
-                });
-                if (added) closeAssign();
-              },
-            }
-          : {})}
+        openAssignments={openInputs(assigningApp.id)}
+        onAddToOpen={async (assignmentId: string, addRosterIds: string[]) => {
+          const added = await addToOpenAssignment({
+            assignments,
+            assignmentId,
+            rosters,
+            addRosterIds,
+            save: (a, edit) => setAssignmentClasses(a.id, edit),
+            toast: addToast,
+            onError: (err) =>
+              logError('MiniAppWidget.addClasses', err, {
+                assignmentId,
+              }),
+          });
+          if (added) closeAssign();
+        }}
       />
     ) : (
       <MiniAppAssignModal

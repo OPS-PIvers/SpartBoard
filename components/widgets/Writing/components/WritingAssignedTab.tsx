@@ -15,7 +15,6 @@ import {
 import { Trash2 } from 'lucide-react';
 import { db } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
-import { useShowPickedStudents } from '@/hooks/useShowPickedStudents';
 import { useDashboard } from '@/context/useDashboard';
 import type { ClassRoster, WritingAssignmentRecord } from '@/types';
 import {
@@ -62,13 +61,12 @@ function useWritingLifecycle(): {
   uid: string;
   lifecycle: AssignmentLifecycle;
 } {
-  const { user, canAccessFeature } = useAuth();
+  const { user } = useAuth();
   const { setAssignmentTargets } = useSetAssignmentTargets();
   const uid = user?.uid ?? '';
-  const studentWindows = canAccessFeature('student-windows');
   const lifecycle = useMemo(
-    () => writingLifecycle(uid, { setAssignmentTargets, studentWindows }),
-    [uid, setAssignmentTargets, studentWindows]
+    () => writingLifecycle(uid, { setAssignmentTargets }),
+    [uid, setAssignmentTargets]
   );
   return { uid, lifecycle };
 }
@@ -250,7 +248,6 @@ export const WritingAssignedTab: React.FC<WritingAssignedTabProps> = ({
   ...handlers
 }) => {
   const { featurePermissions } = useAuth();
-  const showPicked = useShowPickedStudents();
   const now = useNow();
   const live = useMemo(() => records.filter(wantsLiveData), [records]);
   const liveIds = useMemo(() => live.map((r) => r.id), [live]);
@@ -310,10 +307,9 @@ export const WritingAssignedTab: React.FC<WritingAssignedTabProps> = ({
           {
             responses: isLive ? responses : [],
             needsGrading: isLive ? needsGrading : 0,
-            classSizes:
-              picked && showPicked
-                ? pickedClassSizes(picked, r.periodAccess, classSizes)
-                : classSizes,
+            classSizes: picked
+              ? pickedClassSizes(picked, r.periodAccess, classSizes)
+              : classSizes,
             bellFor: (access) => bellFor({ rosterId: access.rosterId }),
           }
         );
@@ -323,15 +319,7 @@ export const WritingAssignedTab: React.FC<WritingAssignedTabProps> = ({
         );
         return { id: r.id, status, record: r, needsGrading, bells, picked };
       }),
-    [
-      records,
-      countsById,
-      gradingById,
-      rosters,
-      featurePermissions,
-      showPicked,
-      now,
-    ]
+    [records, countsById, gradingById, rosters, featurePermissions, now]
   );
 
   // D17: only a just-assigned row that nothing has opened yet sits on top.

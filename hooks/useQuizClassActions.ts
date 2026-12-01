@@ -6,7 +6,6 @@ import {
   type AssignmentLifecycle,
 } from '@/hooks/useAssignmentClassActions';
 import { useSetAssignmentTargets } from '@/hooks/useSetAssignmentTargets';
-import { useAuth } from '@/context/useAuth';
 import { hasStudentPointers } from '@/utils/studentTargetRef';
 import {
   clearedWindowRule,
@@ -51,9 +50,6 @@ export function useQuizClassActions(
     reopenAssignment,
   } = lifecycle;
   const { setAssignmentTargets } = useSetAssignmentTargets();
-  // Schedule for later's flag also keeps a fully closed quiz live for its scheduled students.
-  const keepLiveForPasses =
-    useAuth().canAccessFeature?.('student-set-time') === true;
   // Accommodated and skipped students read the window off their pointer docs.
   const syncStudentWindows = useCallback(
     (
@@ -88,7 +84,8 @@ export function useQuizClassActions(
       turnInDelayMs: END_TURN_IN_DELAY_MS,
       endTurnsIn: true,
       reopenClearsMarks: true,
-      keepLiveForPasses,
+      // A fully closed quiz stays live for its scheduled students.
+      keepLiveForPasses: true,
       onHeld,
       // Once the class close is gone, any per-student close (even one not yet reached) would cut that student off alone.
       onWindowCleared: (assignmentId, patch) =>
@@ -106,7 +103,6 @@ export function useQuizClassActions(
       deactivateAssignment,
       reopenAssignment,
       syncStudentWindows,
-      keepLiveForPasses,
       onHeld,
     ]
   );

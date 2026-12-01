@@ -11,13 +11,13 @@ const setDocMock = vi.fn(
   (_ref: { path: string }, _data: unknown, _opts?: unknown) => Promise.resolve()
 );
 const snapshotData: Record<string, Record<string, unknown> | undefined> = {
-  plc_note_collab: { enabled: true },
+  quiz_recording_notice: { enabled: true },
   paper_answer_sheets: undefined,
-  plc_delegated_printing: undefined,
+  student_grammarly: undefined,
   roster_groups_integration: undefined,
   quiz_document_import: undefined,
   sub_launch_as_teacher: undefined,
-  view_as: undefined,
+  verified_classes_fill: undefined,
   focus_sessions: undefined,
   graduated_switches: undefined,
 };
@@ -80,7 +80,7 @@ const renderPanel = async () => {
   render(<PreviewsPanel />);
   await screen.findByRole(
     'switch',
-    { name: 'Print response sheets for a PLC teammate district switch' },
+    { name: 'Turn off Grammarly for students district switch' },
     { timeout: 5000 }
   );
 };
@@ -284,28 +284,30 @@ describe('PreviewsPanel', () => {
 
   it('graduates a district switch to Features and retires one by issue', async () => {
     await renderPanel();
-    openMenu('plc_delegated_printing');
-    const retire = screen.getByTestId('retire-plc_delegated_printing');
+    openMenu('student_grammarly');
+    const retire = screen.getByTestId('retire-student_grammarly');
     const url = new URL(retire.getAttribute('href') ?? '');
     expect(url.searchParams.get('title')).toBe(
-      'Retire district switch: Print response sheets for a PLC teammate'
+      'Retire district switch: Turn off Grammarly for students'
     );
     expect(url.searchParams.get('body')).toContain('is off and staying');
-    fireEvent.click(screen.getByTestId('graduate-plc_delegated_printing'));
+    fireEvent.click(screen.getByTestId('graduate-student_grammarly'));
     await waitFor(() => expect(setDocMock).toHaveBeenCalledOnce());
     expect(setDocMock.mock.calls[0][0].path).toBe(
       'admin_settings/graduated_switches'
     );
     expect(setDocMock.mock.calls[0][1]).toEqual({
-      keys: { arrayUnion: ['plc_delegated_printing'] },
+      keys: { arrayUnion: ['student_grammarly'] },
     });
   });
 
   it('keeps a graduated district switch off the Previews tab', async () => {
-    snapshotData.graduated_switches = { keys: ['plc_note_collab'] };
+    snapshotData.graduated_switches = { keys: ['quiz_recording_notice'] };
     try {
       await renderPanel();
-      expect(screen.queryByTestId('rollout-row-plc_note_collab')).toBeNull();
+      expect(
+        screen.queryByTestId('rollout-row-quiz_recording_notice')
+      ).toBeNull();
     } finally {
       snapshotData.graduated_switches = undefined;
     }
@@ -352,12 +354,10 @@ describe('PreviewsPanel', () => {
 
   it('shows each switch at its saved state, with a missing doc reading as off', async () => {
     await renderPanel();
-    expect(district('PLC collaborative notes')).toBeChecked();
+    expect(district('Recording notice in quizzes')).toBeChecked();
     expect(district('Paper response sheets')).not.toBeChecked();
     expect(district('Class groups in widgets')).not.toBeChecked();
-    expect(
-      district('Print response sheets for a PLC teammate')
-    ).not.toBeChecked();
+    expect(district('Turn off Grammarly for students')).not.toBeChecked();
   });
 
   it('writes to the roster-groups doc from its own row', async () => {
@@ -370,12 +370,12 @@ describe('PreviewsPanel', () => {
     expect(setDocMock.mock.calls[0][1]).toEqual({ enabled: true });
   });
 
-  it('writes to the delegated-printing doc from its own row', async () => {
+  it('writes to the Grammarly doc from its own row', async () => {
     await renderPanel();
-    fireEvent.click(district('Print response sheets for a PLC teammate'));
+    fireEvent.click(district('Turn off Grammarly for students'));
     await waitFor(() => expect(setDocMock).toHaveBeenCalledOnce());
     expect(setDocMock.mock.calls[0][0].path).toBe(
-      'admin_settings/plc_delegated_printing'
+      'admin_settings/student_grammarly'
     );
     expect(setDocMock.mock.calls[0][1]).toEqual({ enabled: true });
   });
@@ -406,36 +406,11 @@ describe('PreviewsPanel', () => {
     expect(setDocMock.mock.calls[0][1]).toEqual({ enabled: true });
   });
 
-  it('offers super admin View as, off, and writes to its own doc', async () => {
-    await renderPanel();
-    const toggle = district('Super admin View as');
-    expect(toggle).not.toBeChecked();
-
-    fireEvent.click(toggle);
-
-    await waitFor(() => expect(setDocMock).toHaveBeenCalledOnce());
-    expect(setDocMock.mock.calls[0][0].path).toBe('admin_settings/view_as');
-    expect(setDocMock.mock.calls[0][1]).toEqual({ enabled: true });
-  });
-
-  it('offers View as unlock, off, and merges allowUnlock into the View as doc', async () => {
-    await renderPanel();
-    const toggle = district('View as: unlock edits');
-    expect(toggle).not.toBeChecked();
-
-    fireEvent.click(toggle);
-
-    await waitFor(() => expect(setDocMock).toHaveBeenCalledOnce());
-    expect(setDocMock.mock.calls[0][0].path).toBe('admin_settings/view_as');
-    expect(setDocMock.mock.calls[0][1]).toEqual({ allowUnlock: true });
-    expect(setDocMock.mock.calls[0][2]).toEqual({ merge: true });
-  });
-
   it('locks super-admin-only switches for an org admin', async () => {
     authState.roleId = 'domain_admin';
     try {
       await renderPanel();
-      fireEvent.click(district('Super admin View as'));
+      fireEvent.click(district('Fill verified class lists'));
       fireEvent.click(district('Substitutes can start an activity'));
       expect(setDocMock).not.toHaveBeenCalled();
     } finally {
@@ -445,10 +420,10 @@ describe('PreviewsPanel', () => {
 
   it('writes {enabled:false} when a switch is turned off', async () => {
     await renderPanel();
-    fireEvent.click(district('PLC collaborative notes'));
+    fireEvent.click(district('Recording notice in quizzes'));
     await waitFor(() => expect(setDocMock).toHaveBeenCalledOnce());
     expect(setDocMock.mock.calls[0][0].path).toBe(
-      'admin_settings/plc_note_collab'
+      'admin_settings/quiz_recording_notice'
     );
     expect(setDocMock.mock.calls[0][1]).toEqual({ enabled: false });
   });

@@ -13,10 +13,6 @@ import {
 } from 'firebase/firestore';
 import * as Y from 'yjs';
 import { db } from '@/config/firebase';
-import {
-  normalizePlcNoteCollabSettings,
-  PLC_NOTE_COLLAB_SETTINGS_DOC,
-} from '@/config/plcNoteCollab';
 import { writeVersionedNoteFields } from '@/hooks/usePlcNoteCrdt';
 import type { PlcActionItem } from '@/types';
 import { logError } from '@/utils/logError';
@@ -43,8 +39,6 @@ export interface ActionItemDoneChange {
 }
 
 export interface ApplyActionItemDoneOptions {
-  /** Whether live note collaboration is on (`admin_settings/plc_note_collab`). */
-  collab: boolean;
   now?: number;
 }
 
@@ -65,20 +59,6 @@ export function flipActionItems(
       : { ...item, done, doneAt: null, clearedAt: null };
   });
   return changed ? next : null;
-}
-
-/** One-shot read of the live-collaboration switch; falls back to off. */
-export async function readPlcNoteCollabEnabled(): Promise<boolean> {
-  try {
-    const snap = await getDoc(
-      doc(db, 'admin_settings', PLC_NOTE_COLLAB_SETTINGS_DOC)
-    );
-    return snap.exists()
-      ? normalizePlcNoteCollabSettings(snap.data()).enabled
-      : false;
-  } catch {
-    return false;
-  }
 }
 
 async function applyToDoc(
@@ -195,17 +175,14 @@ async function applyToNote(
   noteId: string,
   uid: string,
   doneById: ReadonlyMap<string, boolean>,
-  opts: ApplyActionItemDoneOptions,
   now: number
 ): Promise<void> {
-  if (opts.collab) {
-    const snap = await getDoc(doc(db, 'plcs', plcId, 'notes', noteId));
-    if (!snap.exists()) return;
-    const yState: unknown = snap.data().yState;
-    if (typeof yState === 'string' && yState.length > 0) {
-      await applyToCrdtNote(plcId, noteId, uid, yState, doneById, now);
-      return;
-    }
+  const snap = await getDoc(doc(db, 'plcs', plcId, 'notes', noteId));
+  if (!snap.exists()) return;
+  const yState: unknown = snap.data().yState;
+  if (typeof yState === 'string' && yState.length > 0) {
+    await applyToCrdtNote(plcId, noteId, uid, yState, doneById, now);
+    return;
   }
   await applyToPlainNote(plcId, noteId, uid, doneById, now);
 }
@@ -214,7 +191,7 @@ async function applyToNote(
 export async function applyActionItemDoneChanges(
   changes: readonly ActionItemDoneChange[],
   uid: string,
-  opts: ApplyActionItemDoneOptions
+  opts: ApplyActionItemDoneOptions = {}
 ): Promise<void> {
   const now = opts.now ?? Date.now();
   const groups = new Map<
@@ -235,7 +212,7 @@ export async function applyActionItemDoneChanges(
         if (source === 'doc') {
           await applyToDoc(plcId, parentId, doneById, now);
         } else {
-          await applyToNote(plcId, parentId, uid, doneById, opts, now);
+          await applyToNote(plcId, parentId, uid, doneById, now);
         }
       } catch (err) {
         logError('applyActionItemDoneChanges', err, {

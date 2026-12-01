@@ -168,8 +168,6 @@ export const Results: React.FC<ResultsProps> = ({
     isExternalUser,
   } = useAuth();
   const tabAwayTimerOn = canAccessFeature('tab-away-timer');
-  // AB-389: the server sends each student's gradebook final score.
-  const sendFinalScores = canAccessFeature('lms-push-final-scores');
   const { showConfirm } = useDialog();
   const { addToast, rosters } = useDashboard();
   // Use the multi-class variant — `session.classId` is a transitional
@@ -575,10 +573,8 @@ export const Results: React.FC<ResultsProps> = ({
       })),
       requestToken: () =>
         requestClassroomTeacherToken(user?.email ?? undefined),
-      finalScores: sendFinalScores
-        ? { sessionId: session.id, kind: 'va' }
-        : null,
-      buildGrades: () => grades,
+      // The server sends each student's gradebook final score (AB-389).
+      finalScores: { sessionId: session.id, kind: 'va' },
       confirm: () =>
         showConfirm(
           `Push ${grades.length} grade${grades.length === 1 ? '' : 's'} to Google ` +
@@ -621,27 +617,6 @@ export const Results: React.FC<ResultsProps> = ({
       return;
     }
 
-    // The gradebook denominator = the activity's summed question points (= the
-    // line item `scoreMaximum` the picker set at deep-link time). Shared with
-    // LtiDeepLinkPicker.addVideoActivity via videoActivityMaxPoints, so
-    // scoreGiven/scoreMaximum always match the Schoology column. Entries are
-    // built via the shared helper (same filter + scaling as the Classroom VA
-    // push and the Publish=Push chaining) so nothing drifts.
-    const maxPoints = videoActivityMaxPoints(questions);
-    const grades = withFinalScores(
-      buildVideoActivityGradeEntries(
-        responses,
-        scoredQuestions,
-        maxPoints,
-        isLive
-      ),
-      maxPoints
-    );
-    if (!sendFinalScores && grades.length === 0) {
-      addToast('No completed responses to push yet.', 'info');
-      return;
-    }
-
     setPushingSchoology(true);
     try {
       const callable = httpsCallable<LtiPushGradesRequest, LtiPushGradesData>(
@@ -649,11 +624,11 @@ export const Results: React.FC<ResultsProps> = ({
         'ltiPushGradesForAssignmentV1',
         LTI_PUSH_GRADES_CALL_OPTS
       );
-      const { data } = await callable(
-        sendFinalScores
-          ? { sessionId: session.id, kind: 'va', source: 'final-scores' }
-          : { sessionId: session.id, kind: 'va', maxPoints, grades }
-      );
+      const { data } = await callable({
+        sessionId: session.id,
+        kind: 'va',
+        source: 'final-scores',
+      });
       if (data.total === 0) {
         addToast(
           'No completed responses to push yet.' +
@@ -714,7 +689,7 @@ export const Results: React.FC<ResultsProps> = ({
       );
       return {
         maxPoints,
-        ...(sendFinalScores ? { finalScores: { includeMissing: true } } : {}),
+        finalScores: { includeMissing: true },
         grades: await buildToolColumnGrades({
           kind: 'va',
           ownerUid: user?.uid,

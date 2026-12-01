@@ -29,6 +29,13 @@ const FEATURE_PREFIX = 'feature:';
 
 /** Retired flags are on for everyone; saved tours may still name them. Add each id you retire. */
 export const RETIRED_TOUR_FEATURES: readonly string[] = [
+  'student-windows',
+  'lms-push-final-scores',
+  'server-turn-in',
+  'student-set-time',
+  'assign-open-check',
+  'picked-student-names',
+  'quiz-modified-stimuli',
   'blooms-ai',
   'unified-image-picker',
   'per-widget-class',

@@ -1580,7 +1580,6 @@ describe('getStudentClassDirectoryV1 — co-teachers, order and re-check', () =>
       targetUid: 't',
       expiresAt: Date.now() + 60_000,
     });
-    h.docStore.set('admin_settings/view_as', { enabled: true });
     h.docStore.set('organizations/orono/members/boss@school.org', {
       roleId: 'super_admin',
     });

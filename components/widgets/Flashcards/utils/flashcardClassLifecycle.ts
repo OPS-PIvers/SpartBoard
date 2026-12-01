@@ -7,7 +7,6 @@ import type { UseSetAssignmentTargetsResult } from '@/hooks/useSetAssignmentTarg
 import {
   clearedWindowRule,
   syncPointerWindows,
-  type StudentWindowsOption,
 } from '@/utils/pointerWindowSync';
 
 const ASSIGNMENTS = 'flashcard_assignments';
@@ -36,8 +35,7 @@ export function flashcardLifecycle(
     UseFlashcardAssignmentsResult,
     'endAssignment' | 'reopenAssignment'
   > &
-    Pick<UseSetAssignmentTargetsResult, 'setAssignmentTargets'> &
-    StudentWindowsOption
+    Pick<UseSetAssignmentTargetsResult, 'setAssignmentTargets'>
 ): FlashcardLifecycle {
   return {
     end: (id) => actions.endAssignment(id),
@@ -53,7 +51,7 @@ export function flashcardLifecycle(
           sessionIdOnRow: true,
         },
         patch,
-        actions.studentWindows ? clearedWindowRule(patch) : null
+        clearedWindowRule(patch)
       ),
   };
 }

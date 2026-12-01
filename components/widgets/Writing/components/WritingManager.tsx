@@ -740,17 +740,13 @@ export const WritingManager: React.FC<{ widget: WidgetData }> = ({
           rosters={rosters}
           onClose={() => setAssigningId(null)}
           onAssign={performAssign}
-          openAssignments={
-            canAccessFeature('assign-open-check')
-              ? openInputsFor(
-                  sessions.records,
-                  rosters,
-                  (r) => r.itemId === assigning.id,
-                  (r) => r.status !== 'ended',
-                  { canAddClasses: () => false }
-                )
-              : null
-          }
+          openAssignments={openInputsFor(
+            sessions.records,
+            rosters,
+            (r) => r.itemId === assigning.id,
+            (r) => r.status !== 'ended',
+            { canAddClasses: () => false }
+          )}
         />
       )}
 

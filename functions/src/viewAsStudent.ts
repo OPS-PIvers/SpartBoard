@@ -5,7 +5,6 @@ import { ALLOWED_ORIGINS } from './classlinkShared';
 import './functionsInit';
 import {
   VIEW_AS_SESSIONS,
-  assertEnabled,
   assertStrictSuperAdmin,
   auditEntry,
   readSession,
@@ -191,7 +190,6 @@ export const startViewAsStudentV1 = onCall(
         'This View as session has ended.'
       );
     }
-    await assertEnabled(db);
     await assertStrictSuperAdmin(db, claim.by);
 
     const student = await resolvePreviewStudent(db, request.auth.uid, req);

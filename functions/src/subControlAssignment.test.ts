@@ -149,7 +149,7 @@ function stubDb(state: StubState = {}) {
   return { db: db as never, written };
 }
 
-const deps = { now: () => NOW, serverTurnIn: () => Promise.resolve(false) };
+const deps = { now: () => NOW };
 
 const input = (over: Partial<ControlSubAssignmentInput> = {}) => ({
   shareId: SHARE,
@@ -199,128 +199,12 @@ describe('handleControlSubAssignment — ending a quiz', () => {
     expect(written[1].data.status).toBe('inactive');
   });
 
-  // A student still answering when the sub ends the run would otherwise never
-  // reach the teacher's results.
-  it('marks the students still working as completed', async () => {
+  it('leaves turn-in to the server queue', async () => {
     const { run, written } = control({
-      responses: {
-        a: { status: 'in-progress' },
-        b: { status: 'joined' },
-        c: { status: 'completed' },
-      },
+      responses: { a: { status: 'in-progress' }, b: { status: 'joined' } },
     });
-
     await run();
-
-    const finalized = written.filter((w) => w.path.includes('/responses/'));
-    expect(finalized.map((w) => w.path.split('/').pop())).toEqual(['a', 'b']);
-    expect(finalized[0].data.status).toBe('completed');
-    expect(finalized[0].data.submittedAt).toBe(NOW);
-    expect(finalized[0].data.unlocked).toBe(false);
-    // A blank attempt uses no slot, as in the idle sweep and Submit for student.
-    expect(finalized[0].data).not.toHaveProperty('completedAttempts');
-  });
-
-  it('leaves turn-in to the server queue for a teacher with the preview', async () => {
-    const { db, written } = stubDb({
-      responses: { a: { status: 'in-progress' } },
-    });
-    await handleControlSubAssignment(db, SUB, input(), {
-      now: () => NOW,
-      serverTurnIn: () => Promise.resolve(true),
-    });
     expect(written.some((w) => w.path.includes('/responses/'))).toBe(false);
-  });
-
-  it('finalizes every unfinished response past the first page', async () => {
-    const responses: Record<string, Record<string, unknown>> = {};
-    for (let i = 0; i < 1000; i++) {
-      responses[`r${String(i).padStart(4, '0')}`] = { status: 'in-progress' };
-    }
-    const { run, written } = control({ responses });
-    await run();
-    expect(written.filter((w) => w.path.includes('/responses/'))).toHaveLength(
-      1000
-    );
-  });
-
-  it('runs no more than 50 finalize transactions at once', async () => {
-    const responses: Record<string, Record<string, unknown>> = {};
-    for (let i = 0; i < 120; i++) {
-      responses[`r${String(i).padStart(4, '0')}`] = { status: 'in-progress' };
-    }
-    const { db, written } = stubDb({ responses });
-    const real = (
-      db as unknown as { runTransaction: (fn: unknown) => Promise<unknown> }
-    ).runTransaction;
-    let open = 0;
-    let peak = 0;
-    (
-      db as unknown as { runTransaction: (fn: unknown) => Promise<unknown> }
-    ).runTransaction = async (fn) => {
-      open += 1;
-      peak = Math.max(peak, open);
-      await new Promise((resolve) => setTimeout(resolve, 1));
-      try {
-        return await real(fn);
-      } finally {
-        open -= 1;
-      }
-    };
-    await handleControlSubAssignment(db, SUB, input(), deps);
-    expect(peak).toBeLessThanOrEqual(50);
-    expect(written.filter((w) => w.path.includes('/responses/'))).toHaveLength(
-      120
-    );
-  });
-
-  it('promotes drafts, clears unlocked and counts the attempt once', async () => {
-    const { run, written } = control({
-      session: stamped({
-        publicQuestions: [{ id: 'q1' }, { id: 'q2' }],
-        completenessModel: 1,
-      }),
-      responses: {
-        a: {
-          status: 'in-progress',
-          unlocked: true,
-          completedAttempts: 1,
-          answers: [{ questionId: 'q1', answer: 'x', status: 'draft' }],
-        },
-      },
-    });
-
-    await run();
-
-    const [finalized] = written.filter((w) => w.path.includes('/responses/'));
-    expect(finalized.data).toEqual({
-      status: 'completed',
-      submittedAt: NOW,
-      turnIn: { at: NOW, claimed: NOW },
-      unlocked: false,
-      completedAttempts: 2,
-      answers: [
-        { questionId: 'q1', answer: 'x', status: 'submitted' },
-        {
-          questionId: 'q2',
-          answer: '',
-          answeredAt: NOW,
-          status: 'submitted',
-          unresponded: 'abandoned',
-        },
-      ],
-    });
-  });
-
-  it('leaves a response the student turned in after the read', async () => {
-    const { run, written } = control({
-      responses: { a: { status: 'in-progress', completedAttempts: 0 } },
-      raced: { a: { status: 'completed', completedAttempts: 1 } },
-    });
-
-    await run();
-
-    expect(written.filter((w) => w.path.includes('/responses/'))).toEqual([]);
   });
 });
 

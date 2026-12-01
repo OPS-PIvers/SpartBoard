@@ -153,18 +153,12 @@ vi.mock('@/hooks/usePlcNotes', () => ({
   }),
 }));
 
-// The rollout switch and the CRDT session are stubbed so this suite can drive
-// both editor paths without Firestore.
-let collabEnabled = false;
+// The CRDT session is stubbed so this suite runs without Firestore.
 let crdtStatus: 'idle' | 'loading' | 'ready' | 'error' = 'ready';
 let crdtContent = { title: '', body: '', actionItems: [] as PlcActionItem[] };
 const setTitleMock = vi.fn();
 const setBodyMock = vi.fn();
 const setActionItemsMock = vi.fn();
-
-vi.mock('@/hooks/usePlcNoteCollabSettings', () => ({
-  usePlcNoteCollabSettings: () => ({ enabled: collabEnabled }),
-}));
 
 vi.mock('@/hooks/usePlcNoteCrdt', () => ({
   usePlcNoteCrdt: () => ({
@@ -213,12 +207,11 @@ beforeEach(() => {
   setTitleMock.mockClear();
   setBodyMock.mockClear();
   setActionItemsMock.mockClear();
-  collabEnabled = false;
   docs = [];
   getOrCreateDocUrlMock.mockClear();
   recorderStart.mockClear();
   crdtStatus = 'ready';
-  crdtContent = { title: '', body: '', actionItems: [] };
+  crdtContent = { title: 'Shared note', body: 'Hello', actionItems: [] };
   notes = [noteAt('Hello', 1000, 1)];
 });
 
@@ -226,159 +219,8 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe('NotesBody concurrent editing', () => {
-  it('keeps text typed while a save is in flight when a teammate edit lands', () => {
-    const { rerender } = render(<NotesBody plc={plc} />);
-    expect(bodyText()).toBe('Hello');
-
-    // Local edit, then let the debounce dispatch the write.
-    typeBody('Hello world');
-    act(() => {
-      vi.advanceTimersByTime(600);
-    });
-    expect(updateNoteMock).toHaveBeenCalledTimes(1);
-
-    // The teammate's edit arrives before our write resolves. This is the exact
-    // window in which the old `pendingNoteId` guard was already open.
-    notes = [noteAt('Hello there', 2000, 2)];
-    rerender(<NotesBody plc={plc} />);
-
-    expect(bodyText()).toBe('Hello world');
-  });
-
-  it('keeps unsaved text when a teammate edit lands mid-typing', () => {
-    const { rerender } = render(<NotesBody plc={plc} />);
-
-    typeBody('Hello draft');
-    notes = [noteAt('Hello there', 2000, 2)];
-    rerender(<NotesBody plc={plc} />);
-
-    expect(bodyText()).toBe('Hello draft');
-  });
-
-  it('still pulls in a teammate edit when the draft has no unsaved work', () => {
-    const { rerender } = render(<NotesBody plc={plc} />);
-    expect(bodyText()).toBe('Hello');
-
-    notes = [noteAt('Hello there', 2000, 2)];
-    rerender(<NotesBody plc={plc} />);
-
-    expect(bodyText()).toBe('Hello there');
-  });
-
-  it('keeps auto-pull alive on a note selected while a save was in flight', async () => {
-    // handleSelect flushes the outgoing note's save and then re-baselines for
-    // the incoming one. If that in-flight write marks its own captured draft
-    // clean when it lands, the baseline describes the wrong note and the
-    // visible draft reads dirty forever — auto-pull dies silently.
-    notes = [
-      noteAt('Hello', 1000, 1),
-      noteAt('Second', 1000, 1, 'n2', 'Other'),
-    ];
-    const { rerender } = render(<NotesBody plc={plc} />);
-
-    typeBody('Hello world');
-    fireEvent.click(screen.getByText('Other'));
-    expect(bodyText()).toBe('Second');
-
-    // The first note's write now lands, after the selection already moved.
-    await act(async () => {
-      vi.advanceTimersByTime(600);
-      await Promise.resolve();
-    });
-
-    notes = [
-      noteAt('Hello world', 2000, 2),
-      noteAt('Second, edited by a teammate', 2000, 2, 'n2', 'Other'),
-    ];
-    rerender(<NotesBody plc={plc} />);
-
-    expect(bodyText()).toBe('Second, edited by a teammate');
-  });
-
-  it('resumes auto-pull once the local edit has been saved', async () => {
-    const { rerender } = render(<NotesBody plc={plc} />);
-
-    typeBody('Hello world');
-    await act(async () => {
-      vi.advanceTimersByTime(600);
-      await Promise.resolve();
-    });
-
-    // Our own write echoes back as canonical — draft is clean again.
-    notes = [noteAt('Hello world', 2000, 2)];
-    rerender(<NotesBody plc={plc} />);
-    expect(bodyText()).toBe('Hello world');
-
-    // A later teammate edit is now safe to absorb.
-    notes = [noteAt('Hello world and more', 3000, 3)];
-    rerender(<NotesBody plc={plc} />);
-    expect(bodyText()).toBe('Hello world and more');
-  });
-});
-
-describe('NotesBody saves in a row', () => {
-  const titleBox = () =>
-    screen.getByPlaceholderText<HTMLInputElement>('Note title');
-  const flushSaves = async () => {
-    await act(async () => {
-      vi.advanceTimersByTime(600);
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-  };
-
+describe('NotesBody collaborative editor', () => {
   beforeEach(() => {
-    notes = [noteAt('', 1000, 0, 'n1', '')];
-  });
-
-  it('builds the next save on the version its own last save produced', async () => {
-    const { rerender } = render(<NotesBody plc={plc} />);
-
-    fireEvent.change(titleBox(), { target: { value: 'Tech Tips Planning' } });
-    await flushSaves();
-    // Typing resumes before the echo of the title save arrives.
-    typeBody('Once a week');
-    notes = [noteAt('', 2000, 1, 'n1', 'Tech Tips Planning')];
-    rerender(<NotesBody plc={plc} />);
-    await flushSaves();
-
-    expect(updateNoteMock.mock.calls).toEqual([
-      ['n1', { title: 'Tech Tips Planning' }, { expectedVersion: 0 }],
-      ['n1', { body: 'Once a week' }, { expectedVersion: 1 }],
-    ]);
-  });
-
-  it('waits for a save still in flight before sending the next one', async () => {
-    let land: () => void = () => undefined;
-    updateNoteMock.mockImplementationOnce(
-      () => new Promise<void>((resolve) => (land = resolve))
-    );
-    render(<NotesBody plc={plc} />);
-
-    fireEvent.change(titleBox(), { target: { value: 'Tech Tips Planning' } });
-    await flushSaves();
-    typeBody('Once a week');
-    await flushSaves();
-    expect(updateNoteMock).toHaveBeenCalledTimes(1);
-
-    await act(async () => {
-      land();
-      await Promise.resolve();
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-    expect(updateNoteMock).toHaveBeenLastCalledWith(
-      'n1',
-      { body: 'Once a week' },
-      { expectedVersion: 1 }
-    );
-  });
-});
-
-describe('NotesBody with the collaborative editor enabled', () => {
-  beforeEach(() => {
-    collabEnabled = true;
     crdtContent = { title: 'Shared note', body: 'Hello', actionItems: [] };
   });
 
@@ -444,6 +286,11 @@ describe('NotesBody with the collaborative editor enabled', () => {
 describe('NotesBody rich text editor', () => {
   beforeEach(() => {
     notes = [noteAt('## Agenda\n- **Tech** tips\nplain line', 1000, 1)];
+    crdtContent = {
+      title: 'Shared note',
+      body: '## Agenda\n- **Tech** tips\nplain line',
+      actionItems: [],
+    };
   });
 
   it('opens straight into formatted, editable text with no preview toggle', () => {
@@ -456,23 +303,6 @@ describe('NotesBody rich text editor', () => {
     expect(screen.getByRole('toolbar', { name: 'Formatting' })).toBeTruthy();
   });
 
-  it('saves edits back as Markdown', () => {
-    render(<NotesBody plc={plc} />);
-    const box = bodyBox();
-    const p = box.querySelector('p');
-    if (!p) throw new Error('missing paragraph');
-    p.textContent = 'edited line';
-    fireEvent.input(box);
-    act(() => {
-      vi.advanceTimersByTime(600);
-    });
-    expect(updateNoteMock).toHaveBeenCalledWith(
-      'n1',
-      { body: '## Agenda\n- **Tech** tips\nedited line' },
-      { expectedVersion: 1 }
-    );
-  });
-
   it('does not write anything just from opening a note', () => {
     render(<NotesBody plc={plc} />);
     act(() => {
@@ -481,8 +311,7 @@ describe('NotesBody rich text editor', () => {
     expect(updateNoteMock).not.toHaveBeenCalled();
   });
 
-  it('keeps the rich editor when collaboration is on and writes through it', () => {
-    collabEnabled = true;
+  it('keeps the rich editor and writes through the CRDT', () => {
     crdtContent = { title: 'Shared note', body: 'Hello', actionItems: [] };
     render(<NotesBody plc={plc} />);
     expect(screen.getByRole('toolbar', { name: 'Formatting' })).toBeTruthy();

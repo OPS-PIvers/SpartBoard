@@ -3,7 +3,6 @@ import {
   isGettingStartedRoute,
   moveGettingStartedEntry,
   normalizeGettingStartedSettings,
-  normalizeGettingStartedSidebarSwitch,
   type GettingStartedEntry,
 } from './gettingStarted';
 
@@ -13,21 +12,8 @@ const entry = (
 ): GettingStartedEntry => ({ itemId, tier, doneWhen: 'finished' });
 
 describe('normalizeGettingStartedSettings', () => {
-  it('defaults to an empty list with the sidebar item on', () => {
-    expect(normalizeGettingStartedSettings(undefined)).toEqual({
-      showInSidebar: true,
-      tours: [],
-    });
-  });
-
-  it('only an explicit false hides the sidebar item', () => {
-    expect(
-      normalizeGettingStartedSidebarSwitch({ showInSidebar: false }).enabled
-    ).toBe(false);
-    expect(normalizeGettingStartedSidebarSwitch({}).enabled).toBe(true);
-    expect(
-      normalizeGettingStartedSidebarSwitch({ showInSidebar: 'no' }).enabled
-    ).toBe(true);
+  it('defaults to an empty list', () => {
+    expect(normalizeGettingStartedSettings(undefined)).toEqual({ tours: [] });
   });
 
   it('drops bad entries and repeats, and falls back on unknown values', () => {
