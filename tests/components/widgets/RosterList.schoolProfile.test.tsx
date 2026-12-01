@@ -39,7 +39,7 @@ function show(
 ) {
   render(
     <RosterList
-      bucket="working"
+      bucket="inProgress"
       students={[makeStudent(response)]}
       session={
         {
