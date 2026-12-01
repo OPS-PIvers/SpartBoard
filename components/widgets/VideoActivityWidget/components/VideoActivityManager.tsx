@@ -581,7 +581,6 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
   const { showConfirm } = useDialog();
   const { canAccessFeature } = useAuth();
   const canOfferAnonymousJoin = canAccessFeature('anonymous-join');
-  const openCheckOn = canAccessFeature('assign-open-check');
   const openInputs = (activityId: string) =>
     openInputsFor(
       assignments,
@@ -673,13 +672,11 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
     setPickerValue({
       rosterIds: activePending
         ? activePending.rosterIds
-        : openCheckOn
-          ? withoutLiveClasses(
-              rememberedRosters,
-              openInputs(assignTarget.id),
-              'student'
-            )
-          : rememberedRosters,
+        : withoutLiveClasses(
+            rememberedRosters,
+            openInputs(assignTarget.id),
+            'student'
+          ),
     });
   } else if (!assignTarget && prevAssignTargetId !== null) {
     setPrevAssignTargetId(null);
@@ -1685,7 +1682,7 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
             boardPlayerSettings
           )}
           onSubmit={handleStepperSubmit}
-          {...(openCheckOn && onAddClassesToAssignment && !activePending
+          {...(onAddClassesToAssignment && !activePending
             ? {
                 openAssignments: openInputs(assignTarget.id),
                 onAddToOpen: async (id: string, rosterIds: string[]) => {

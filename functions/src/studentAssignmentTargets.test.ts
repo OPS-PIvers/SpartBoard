@@ -1824,16 +1824,14 @@ describe('handleSetAssignmentTargets — session close bound', () => {
 
 describe('handleSetAssignmentTargets — class close beside the widened bound', () => {
   const session = () => state.docs.get(`quiz_sessions/${ASSIGNMENT_ID}`);
-  const runFlagged = (input: SetAssignmentTargetsInput, flag = true) =>
+  const runFlagged = (input: SetAssignmentTargetsInput) =>
     handleSetAssignmentTargets(
       makeDb(state) as never,
       TEACHER_UID,
       HMAC,
       input,
       () => Promise.resolve(ctx()),
-      [],
-      undefined,
-      { studentWindows: flag }
+      []
     );
   const extended = baseInput({
     window: { openAt: null, closeAt: 200, dueAt: null },
@@ -1847,12 +1845,6 @@ describe('handleSetAssignmentTargets — class close beside the widened bound', 
       classCloseAt: 200,
       closeAt: 500,
     });
-  });
-
-  it('writes nothing new with the flag off', async () => {
-    await runFlagged(extended, false);
-    expect(session()?.closeAt).toBe(500);
-    expect(session()?.studentWindows).toBeUndefined();
   });
 
   it('matches the class close once the extension is cleared', async () => {

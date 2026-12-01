@@ -944,10 +944,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
 }) => {
   const isReview = variant === 'review';
   const { canAccessFeature, user } = useAuth();
-  const openCheckOn = canAccessFeature('assign-open-check');
   const supportStaffOn = canAccessFeature(SUPPORT_STAFF_FEATURE_ID);
-  // A whole-quiz assignment moves to class rows when reopened for selected students.
-  const setTimeOn = canAccessFeature('student-set-time');
   // ASSIGNED_TAB.md D12/D19: Library and Assigned, Quiz only, behind the preview flag.
   const assignedOn =
     !isReview && !!classLifecycle && canAccessFeature('assigned-tab');
@@ -1149,20 +1146,16 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
         resolveDefaultPlcSelection(assignTarget, config, plcs, syncedGroups)
       );
       // A remembered class that already has this quiz open would make a second copy.
-      setAssignOptions(
-        openCheckOn
-          ? {
-              ...defaults,
-              picker: {
-                ...defaults.picker,
-                rosterIds: withoutLiveClasses(
-                  defaults.picker.rosterIds,
-                  quizOpenInputs(assignments, assignTarget.id, rosters)
-                ),
-              },
-            }
-          : defaults
-      );
+      setAssignOptions({
+        ...defaults,
+        picker: {
+          ...defaults.picker,
+          rosterIds: withoutLiveClasses(
+            defaults.picker.rosterIds,
+            quizOpenInputs(assignments, assignTarget.id, rosters)
+          ),
+        },
+      });
     }
   }
 
@@ -2240,7 +2233,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       anchor: tourTypeAttr('quiz-library.archive-reopen', 'quiz'),
       onClick: reopenAll,
       ...(onArchiveReopenStudents &&
-      (a.periodAccess || (setTimeOn && (a.rosterIds?.length ?? 0) > 0)) &&
+      (a.periodAccess || (a.rosterIds?.length ?? 0) > 0) &&
       a.sessionMode === 'student'
         ? {
             submenu: [
@@ -3402,7 +3395,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
           onClose={resetAssign}
           onSubmit={handleStepperAssign}
           error={assignError}
-          {...(openCheckOn && onAddClassesToAssignment
+          {...(onAddClassesToAssignment
             ? {
                 openAssignments: quizOpenInputs(
                   assignments,

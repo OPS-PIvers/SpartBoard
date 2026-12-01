@@ -201,7 +201,6 @@ export const FlashcardsWidget: React.FC<{ widget: WidgetData }> = ({
   } = useFlashcardAssignments(inShare ? undefined : user?.uid);
   const { setAssignmentTargets } = useSetAssignmentTargets();
   const uid = user?.uid;
-  const studentWindows = canAccessFeature('student-windows');
   // ASSIGNED_TAB.md D21: the Assigned tab's class actions drive these whole-run writes.
   const classLifecycle = useMemo(
     () =>
@@ -210,20 +209,11 @@ export const FlashcardsWidget: React.FC<{ widget: WidgetData }> = ({
             endAssignment,
             reopenAssignment,
             setAssignmentTargets,
-            studentWindows,
           })
         : undefined,
-    [
-      uid,
-      inShare,
-      endAssignment,
-      reopenAssignment,
-      setAssignmentTargets,
-      studentWindows,
-    ]
+    [uid, inShare, endAssignment, reopenAssignment, setAssignmentTargets]
   );
   const assignedOn = !!classLifecycle && canAccessFeature('assigned-tab');
-  const openCheckOn = canAccessFeature('assign-open-check');
   const openInputs = (setId: string) =>
     openInputsFor(
       assignments,
@@ -1105,39 +1095,28 @@ export const FlashcardsWidget: React.FC<{ widget: WidgetData }> = ({
           isOpen
           set={assigningSet}
           rosters={rosters}
-          initialRosterIds={
-            openCheckOn
-              ? withoutLiveClasses(
-                  config.lastRosterIdsBySetId?.[assigningSet.id] ?? [],
-                  openInputs(assigningSet.id),
-                  'study'
-                )
-              : config.lastRosterIdsBySetId?.[assigningSet.id]
-          }
+          initialRosterIds={withoutLiveClasses(
+            config.lastRosterIdsBySetId?.[assigningSet.id] ?? [],
+            openInputs(assigningSet.id),
+            'study'
+          )}
           onClose={() => setAssigningSet(null)}
           onAssign={performAssign}
           periodAccess={assignPeriodCtx}
           plcs={plcSharing.enabled ? plcSharing.editablePlcs : []}
-          {...(openCheckOn
-            ? {
-                openAssignments: openInputs(assigningSet.id),
-                onAddToOpen: async (
-                  assignmentId: string,
-                  addRosterIds: string[]
-                ) => {
-                  const added = await addToOpenAssignment({
-                    assignments,
-                    assignmentId,
-                    rosters,
-                    addRosterIds,
-                    save: (a, classEdit) =>
-                      updateAssignmentSettings(a.id, { classEdit }),
-                    toast: addToast,
-                  });
-                  if (added) setAssigningSet(null);
-                },
-              }
-            : {})}
+          openAssignments={openInputs(assigningSet.id)}
+          onAddToOpen={async (assignmentId: string, addRosterIds: string[]) => {
+            const added = await addToOpenAssignment({
+              assignments,
+              assignmentId,
+              rosters,
+              addRosterIds,
+              save: (a, classEdit) =>
+                updateAssignmentSettings(a.id, { classEdit }),
+              toast: addToast,
+            });
+            if (added) setAssigningSet(null);
+          }}
         />
       )}
     </>

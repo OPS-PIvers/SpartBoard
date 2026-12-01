@@ -94,7 +94,7 @@ test('switching views reloads the quiz no more than it does today', async ({
     await stepper.getByRole('checkbox', { name: /Period 1/ }).check();
     await stepper.getByRole('button', { name: 'Assign', exact: true }).click();
     await expect(stepper).toBeHidden();
-    await panel.getByRole('button', { name: 'Start', exact: true }).click();
+    await panel.getByRole('button', { name: 'Monitor', exact: true }).click();
     await expect(widget.getByText('Live', { exact: true })).toBeVisible();
     await widget.getByRole('button', { name: 'Back' }).click();
     await libraryTab.click();

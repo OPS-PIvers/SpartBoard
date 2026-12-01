@@ -55,7 +55,7 @@ describe('planPlcQuizStepperAssign', () => {
     expect(plan.mixed.targeting.openAt ?? null).toBeNull();
   });
 
-  it('Scheduled without bell periods has no gate', () => {
+  it('Scheduled without bell periods still gates each class', () => {
     const plan = planPlcQuizStepperAssign({
       classes: { classIds: ['r1', 'r2'], studentsByClass: {} },
       when: {
@@ -65,7 +65,8 @@ describe('planPlcQuizStepperAssign', () => {
       rosters,
       bellWindow: undefined,
     });
-    expect(plan.periodGate).toBeUndefined();
+    expect(plan.periodGate?.accessMode).toBe('assignment');
+    expect(Object.keys(plan.periodGate?.periodAccess ?? {})).toHaveLength(2);
     expect(plan.rosters).toHaveLength(2);
   });
 

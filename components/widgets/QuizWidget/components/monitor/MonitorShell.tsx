@@ -465,8 +465,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
   const canSetTime =
     session.sessionMode === 'student' &&
     session.status !== 'ended' &&
-    (perPeriod || (ownsSession && canConvertToPerClass(session))) &&
-    authContext?.canAccessFeature?.('student-set-time') === true;
+    (perPeriod || (ownsSession && canConvertToPerClass(session)));
   const runPeriod = async (fn: () => Promise<void>) => {
     try {
       await fn();
