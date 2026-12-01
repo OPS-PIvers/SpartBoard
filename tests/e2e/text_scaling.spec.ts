@@ -78,5 +78,7 @@ test('Text Widget scaling verification', async ({ page }) => {
   const finalStyle = await contentArea.evaluate((el) =>
     el.getAttribute('style')
   );
-  expect(finalStyle).toMatch(/font-size: (7\.2cqmin|min\(.*,.*cqmin\))/);
+  expect(finalStyle).toMatch(
+    /font-size: (calc\()?(7\.2cqmin|min\(.*,.*cqmin\))( \* var\(--widget-text-scale, 1\)\))?/
+  );
 });
