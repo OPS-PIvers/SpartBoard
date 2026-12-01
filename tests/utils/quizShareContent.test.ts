@@ -200,3 +200,60 @@ describe('restoreSharedQuizContent', () => {
     expect(content.bankSlots?.[0]).not.toHaveProperty('syncOwnerUid');
   });
 });
+
+describe('restoreSharedQuizContent rubric snapshots', () => {
+  const rubricQuestion = (points: unknown): QuizQuestion =>
+    ({
+      ...q('r1'),
+      type: 'free-response',
+      rubricSnapshot: {
+        id: 'rub',
+        title: 'Essay',
+        createdAt: 1,
+        updatedAt: 1,
+        extra: 'dropped',
+        criteria: [
+          {
+            id: 'c1',
+            name: 'Thesis',
+            levels: [{ id: 'l1', label: 'Meets', points }],
+          },
+        ],
+      },
+    }) as unknown as QuizQuestion;
+
+  it('rebuilds a valid snapshot from its known fields', async () => {
+    const { content } = await restoreSharedQuizContent({
+      title: 'Essay',
+      questions: [rubricQuestion(3)],
+    });
+    expect(content.questions[0].rubricSnapshot).toEqual({
+      id: 'rub',
+      title: 'Essay',
+      createdAt: 1,
+      updatedAt: 1,
+      criteria: [
+        {
+          id: 'c1',
+          name: 'Thesis',
+          levels: [{ id: 'l1', label: 'Meets', points: 3 }],
+        },
+      ],
+    });
+  });
+
+  it('fails the import before saving banks when a snapshot is malformed', async () => {
+    const saveBank = vi.fn();
+    await expect(
+      restoreSharedQuizContent(
+        {
+          ...bankOnlyQuiz,
+          questions: [rubricQuestion('<img src=x>')],
+          banks: [],
+        },
+        saveBank
+      )
+    ).rejects.toThrow(/incomplete/i);
+    expect(saveBank).not.toHaveBeenCalled();
+  });
+});

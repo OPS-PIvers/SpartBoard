@@ -4,6 +4,7 @@ import type {
   QuizData,
   QuizOrderEntry,
   QuizSection,
+  Rubric,
 } from '@/types';
 import {
   bankSlotKey,
@@ -11,6 +12,7 @@ import {
   type BankContent,
 } from '@/utils/questionBanks';
 import { assertShareableOutsideLibrary } from '@/utils/districtLibraryOrigin';
+import { parseRubric } from '@/utils/rubricParse';
 
 /** A bank a shared quiz draws from, inlined so the importer needs no access to it. */
 export interface SharedQuizBank extends BankContent {
@@ -101,6 +103,31 @@ export interface RestoredSharedQuiz {
   banks: Map<string, BankContent>;
 }
 
+type RubricFields = {
+  rubricSnapshot?: Rubric;
+  modifiedRubricSnapshot?: Rubric;
+};
+
+// Rebuilds a shared question's rubric snapshots; a malformed one fails the import.
+function withParsedRubrics<Q>(questions: Q[]): Q[] {
+  return questions.map((q) => {
+    const rec = q as Q & RubricFields;
+    if (
+      !rec ||
+      (rec.rubricSnapshot == null && rec.modifiedRubricSnapshot == null)
+    )
+      return q;
+    const out: Q & RubricFields = { ...rec };
+    for (const key of ['rubricSnapshot', 'modifiedRubricSnapshot'] as const) {
+      if (out[key] == null) continue;
+      const parsed = parseRubric(out[key]);
+      if (!parsed) throw new Error('A rubric in this quiz is incomplete');
+      out[key] = parsed;
+    }
+    return out;
+  });
+}
+
 /**
  * Rebuild shared content in the importer's library: each inlined bank is saved
  * as a new bank of theirs and the slots are pointed at it. Slots whose bank
@@ -112,7 +139,12 @@ export async function restoreSharedQuizContent(
   newId: () => string = () => crypto.randomUUID(),
   now: number = Date.now()
 ): Promise<RestoredSharedQuiz> {
-  const { banks: sharedBanks, ...rest } = shared;
+  const { banks: rawBanks, ...rest } = shared;
+  const questions = withParsedRubrics(rest.questions ?? []);
+  const sharedBanks = rawBanks?.map((b) => ({
+    ...b,
+    questions: withParsedRubrics(b.questions ?? []),
+  }));
   const slots = randomBankSlots(shared);
   const banks = new Map<string, BankContent>();
   let bankSlots: QuizBankSlot[] | undefined;
@@ -125,7 +157,7 @@ export async function restoreSharedQuizContent(
       const data: QuestionBankData = {
         id,
         title: bank.title,
-        questions: bank.questions ?? [],
+        questions: bank.questions,
         ...(bank.stimuli?.length ? { stimuli: bank.stimuli } : {}),
         ...(bank.targets?.length ? { targets: bank.targets } : {}),
         createdAt: now,
@@ -165,7 +197,7 @@ export async function restoreSharedQuizContent(
   return {
     content: {
       title: rest.title,
-      questions: rest.questions ?? [],
+      questions,
       ...(rest.stimuli?.length ? { stimuli: rest.stimuli } : {}),
       ...(rest.paperSheetStimuli?.length
         ? { paperSheetStimuli: rest.paperSheetStimuli }

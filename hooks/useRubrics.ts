@@ -20,7 +20,8 @@ import {
   orderBy,
 } from 'firebase/firestore';
 import { db } from '@/config/firebase';
-import type { Rubric, SharedRubric } from '@/types';
+import type { Rubric } from '@/types';
+import { parseRubric } from '@/utils/rubricParse';
 
 const RUBRICS_COLLECTION = 'rubrics';
 const SHARED_RUBRICS_COLLECTION = 'shared_rubrics';
@@ -134,15 +135,11 @@ export const useRubrics = (userId: string | undefined): UseRubricsResult => {
       if (!userId) throw new Error('Not authenticated');
       const snap = await getDoc(doc(db, SHARED_RUBRICS_COLLECTION, shareId));
       if (!snap.exists()) throw new Error('Shared rubric not found');
-      const shared = snap.data() as SharedRubric;
-      const {
-        originalAuthor: _originalAuthor,
-        sharedAt: _sharedAt,
-        ...rest
-      } = shared;
+      const shared = parseRubric(snap.data());
+      if (!shared) throw new Error('Shared rubric is incomplete');
       const now = Date.now();
       const imported: Rubric = {
-        ...rest,
+        ...shared,
         id: crypto.randomUUID(),
         createdAt: now,
         updatedAt: now,

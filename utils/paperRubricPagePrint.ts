@@ -28,7 +28,8 @@ import { escapeHtml } from './printHtmlDocument';
 const mm = (n: number): string => `${n.toFixed(3)}mm`;
 const box = (r: PaperRectMm): string =>
   `left:${mm(r.x)};top:${mm(r.y)};width:${mm(r.w)};height:${mm(r.h)}`;
-const pts = (n: number): string => `${n} pt${n === 1 ? '' : 's'}`;
+const pts = (n: number): string =>
+  `${escapeHtml(String(n))} pt${n === 1 ? '' : 's'}`;
 const text = (value: string | undefined): string =>
   escapeHtml((value ?? '').trim());
 
@@ -154,7 +155,7 @@ function bubbleHtml(
   const size = String(points).length > 2 ? 5.5 : 7;
   return `<div class="rb-bub${filled ? ' filled' : ''}" style="left:${mm(center.x - r)};top:${mm(
     center.y - r
-  )};width:${mm(RUBRIC_BUBBLE_MM)};height:${mm(RUBRIC_BUBBLE_MM)};font-size:${size}pt">${points}</div>`;
+  )};width:${mm(RUBRIC_BUBBLE_MM)};height:${mm(RUBRIC_BUBBLE_MM)};font-size:${size}pt">${escapeHtml(String(points))}</div>`;
 }
 
 /** One landscape rubric page; reprints leave off the corner marks and page code so they never scan back in. */
