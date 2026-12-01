@@ -202,7 +202,7 @@ const pictureRef = z
   );
 const cardInput = z.object({
   term: z.string().min(1).max(MAX_TERM),
-  definition: z.string().min(1).max(MAX_DEFINITION),
+  definition: z.string().max(MAX_DEFINITION),
   term_picture: pictureRef,
   definition_picture: pictureRef,
 });

@@ -165,9 +165,11 @@ export const PlcFlashcardResultRow: React.FC<{
                   >
                     <td className="py-1.5 pr-2 text-slate-700">
                       <div className="font-semibold truncate">{card.term}</div>
-                      <div className="text-slate-500 truncate">
-                        {card.definition}
-                      </div>
+                      {card.definition && (
+                        <div className="text-slate-500 truncate">
+                          {card.definition}
+                        </div>
+                      )}
                     </td>
                     <td className="py-1.5 text-right font-bold text-slate-800">
                       {pct(card.correct, card.answered)}%

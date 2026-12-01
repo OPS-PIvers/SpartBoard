@@ -13,6 +13,7 @@ import {
   buildStudyRows,
   checkCardAccuracy,
   filterResultsByClass,
+  flashcardPrompt,
   flashcardBucketOf,
   hardestFlashcards,
   type FlashcardResultRecord,
@@ -357,5 +358,21 @@ describe('card subsets', () => {
       [{ ...subsetResult, cardSubset: ['gone'] }]
     );
     expect(gone.total).toBe(3);
+  });
+});
+
+describe('flashcardPrompt', () => {
+  const termOnly = { id: 'c4', term: 'the', definition: '' };
+
+  it('shows the term first by default', () => {
+    expect(flashcardPrompt(session(), CARDS[0])).toBe('el perro');
+  });
+
+  it('falls back to the term when a term-only card has no definition to show first', () => {
+    const definitionFirst = session({
+      lockedSettings: { showFirst: 'definition' },
+    } as Partial<FlashcardSession>);
+    expect(flashcardPrompt(definitionFirst, termOnly)).toBe('the');
+    expect(flashcardPrompt(definitionFirst, CARDS[0])).toBe('dog');
   });
 });
