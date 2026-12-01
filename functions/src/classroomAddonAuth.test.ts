@@ -253,6 +253,13 @@ const VALID_STUDENT_INFO = {
   email_verified: true,
 };
 
+// The mocked defineSecret returns 'test-hmac-secret' for every secret, including the OAuth client id.
+const OWN_TOKEN = {
+  ok: true,
+  status: 200,
+  info: { aud: 'test-hmac-secret', azp: 'test-hmac-secret', expires_in: 3000 },
+};
+
 const baseData = {
   accessToken: 'at',
   courseId: 'C1',
@@ -271,6 +278,7 @@ beforeEach(() => {
   submissionsByPath.clear();
   failGradeSyncWrite = false;
   vi.restoreAllMocks();
+  vi.spyOn(classroomAddonNet, 'fetchTokenInfo').mockResolvedValue(OWN_TOKEN);
 });
 
 describe('classroomAddonLoginV1 (spike)', () => {
@@ -3321,5 +3329,165 @@ describe('classroomAddonNet.fetchClassStudents pagination', () => {
       'c1'
     );
     expect(get).toHaveBeenCalledTimes(10);
+  });
+});
+
+describe('Google token audience and owner checks', () => {
+  const linkAs = (token: Record<string, unknown>) =>
+    (
+      linkClassroomCourse as unknown as (req: {
+        data: unknown;
+        auth: { uid: string; token: Record<string, unknown> };
+      }) => Promise<unknown>
+    )({ data: linkData, auth: { uid: 'teacher-1', token } });
+
+  function studentLaunch() {
+    const ctx = vi
+      .spyOn(classroomAddonNet, 'fetchAddOnContext')
+      .mockResolvedValue(STUDENT_CTX);
+    vi.spyOn(classroomAddonNet, 'fetchUserInfo').mockResolvedValue(
+      VALID_STUDENT_INFO
+    );
+    return ctx;
+  }
+
+  it('refuses a student token issued to another OAuth client', async () => {
+    const ctx = studentLaunch();
+    vi.spyOn(classroomAddonNet, 'fetchTokenInfo').mockResolvedValue({
+      ok: true,
+      status: 200,
+      info: {
+        aud: 'other-addon-client',
+        azp: 'other-addon-client',
+        expires_in: 3000,
+      },
+    });
+    await expect(callLogin({ data: baseData })).rejects.toMatchObject({
+      code: 'unauthenticated',
+    });
+    expect(ctx).not.toHaveBeenCalled();
+    expect(lastCustomTokenArgs).toBeNull();
+  });
+
+  it('refuses a token with no audience', async () => {
+    studentLaunch();
+    vi.spyOn(classroomAddonNet, 'fetchTokenInfo').mockResolvedValue({
+      ok: true,
+      status: 200,
+      info: { expires_in: 3000 },
+    });
+    await expect(callLogin({ data: baseData })).rejects.toMatchObject({
+      code: 'unauthenticated',
+    });
+    expect(lastCustomTokenArgs).toBeNull();
+  });
+
+  it('refuses a token whose azp is another client', async () => {
+    studentLaunch();
+    vi.spyOn(classroomAddonNet, 'fetchTokenInfo').mockResolvedValue({
+      ok: true,
+      status: 200,
+      info: { aud: 'test-hmac-secret', azp: 'other', expires_in: 3000 },
+    });
+    await expect(callLogin({ data: baseData })).rejects.toMatchObject({
+      code: 'unauthenticated',
+    });
+  });
+
+  it('fails closed when Google cannot be asked', async () => {
+    studentLaunch();
+    vi.spyOn(classroomAddonNet, 'fetchTokenInfo').mockResolvedValue({
+      ok: false,
+      status: 0,
+      info: null,
+    });
+    await expect(callLogin({ data: baseData })).rejects.toMatchObject({
+      code: 'unavailable',
+    });
+    expect(lastCustomTokenArgs).toBeNull();
+  });
+
+  it('refuses a token Google rejects', async () => {
+    studentLaunch();
+    vi.spyOn(classroomAddonNet, 'fetchTokenInfo').mockResolvedValue({
+      ok: false,
+      status: 400,
+      info: null,
+    });
+    await expect(callLogin({ data: baseData })).rejects.toMatchObject({
+      code: 'unauthenticated',
+    });
+  });
+
+  it('refuses a foreign teacher token on course link before any write', async () => {
+    const verify = vi
+      .spyOn(classroomAddonNet, 'verifyTeacherOfCourse')
+      .mockResolvedValue({ ok: true, status: 200, isTeacher: true });
+    vi.spyOn(classroomAddonNet, 'fetchTokenInfo').mockResolvedValue({
+      ok: true,
+      status: 200,
+      info: { aud: 'other-app', expires_in: 3000 },
+    });
+    await expect(
+      callLink({ data: linkData, auth: { uid: 'anon-1' } })
+    ).rejects.toMatchObject({ code: 'unauthenticated' });
+    expect(verify).not.toHaveBeenCalled();
+    expect(findLinkWrite()).toBeUndefined();
+  });
+
+  it("refuses a teacher token for another Google account than the caller's", async () => {
+    vi.spyOn(classroomAddonNet, 'verifyTeacherOfCourse').mockResolvedValue({
+      ok: true,
+      status: 200,
+      isTeacher: true,
+    });
+    vi.spyOn(classroomAddonNet, 'fetchTokenInfo').mockResolvedValue({
+      ok: true,
+      status: 200,
+      info: { ...OWN_TOKEN.info, sub: 'google-other' },
+    });
+    await expect(
+      linkAs({ firebase: { identities: { 'google.com': ['google-me'] } } })
+    ).rejects.toMatchObject({ code: 'permission-denied' });
+    expect(findLinkWrite()).toBeUndefined();
+  });
+
+  it('falls back to email when the caller has no Google identity', async () => {
+    vi.spyOn(classroomAddonNet, 'verifyTeacherOfCourse').mockResolvedValue({
+      ok: true,
+      status: 200,
+      isTeacher: true,
+    });
+    vi.spyOn(classroomAddonNet, 'fetchTokenInfo').mockResolvedValue({
+      ok: true,
+      status: 200,
+      info: { ...OWN_TOKEN.info, email: 'Other@orono.k12.mn.us' },
+    });
+    await expect(linkAs({ email: 'me@orono.k12.mn.us' })).rejects.toMatchObject(
+      { code: 'permission-denied' }
+    );
+  });
+
+  it("links with the caller's own token", async () => {
+    vi.spyOn(classroomAddonNet, 'verifyTeacherOfCourse').mockResolvedValue({
+      ok: true,
+      status: 200,
+      isTeacher: true,
+    });
+    vi.spyOn(classroomAddonNet, 'fetchTokenInfo').mockResolvedValue({
+      ok: true,
+      status: 200,
+      info: {
+        ...OWN_TOKEN.info,
+        sub: 'google-me',
+        email: 'ME@orono.k12.mn.us',
+      },
+    });
+    await expect(
+      linkAs({
+        email: 'me@orono.k12.mn.us',
+        firebase: { identities: { 'google.com': ['google-me'] } },
+      })
+    ).resolves.toMatchObject({ ok: true });
   });
 });

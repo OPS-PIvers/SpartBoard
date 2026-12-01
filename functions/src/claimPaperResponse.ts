@@ -169,7 +169,10 @@ export async function handleClaimPaperResponse(
     const shared = rest
       .slice(0, -1)
       .map((snap) => readPinLoginSession(snap.data(), now));
-    const limited = pinLoginLimited(a, shared, [], caller.uid, indexKey);
+    // Paper claims keep the strict lockout until the paper-claim design is settled.
+    const limited = pinLoginLimited(a, shared, [], caller.uid, indexKey, {
+      cleanTry: false,
+    });
     const claimable =
       !isRetired &&
       row !== null &&

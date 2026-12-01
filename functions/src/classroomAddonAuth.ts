@@ -71,6 +71,8 @@ const STUDENT_PSEUDONYM_HMAC_SECRET = defineSecret(
 const CLASSLINK_CLIENT_ID = defineSecret('CLASSLINK_CLIENT_ID');
 const CLASSLINK_CLIENT_SECRET = defineSecret('CLASSLINK_CLIENT_SECRET');
 const CLASSLINK_TENANT_URL = defineSecret('CLASSLINK_TENANT_URL');
+// SpartBoard's own web OAuth client; every caller-supplied Google token must be issued to it.
+const GOOGLE_OAUTH_CLIENT_ID = defineSecret('GOOGLE_OAUTH_CLIENT_ID');
 
 const CLASSROOM_API = 'https://classroom.googleapis.com/v1';
 const USERINFO_URL = 'https://www.googleapis.com/oauth2/v3/userinfo';
@@ -294,6 +296,17 @@ function bearer(accessToken: string): Record<string, string> {
   return { Authorization: `Bearer ${accessToken}` };
 }
 
+/** What Google's tokeninfo says about an access token. */
+export interface GoogleTokenInfo {
+  aud?: unknown;
+  azp?: unknown;
+  sub?: unknown;
+  email?: unknown;
+  expires_in?: unknown;
+}
+
+const TOKENINFO_URL = 'https://oauth2.googleapis.com/tokeninfo';
+
 /**
  * Convert a SpartBoard `dueAt` (epoch ms) to Classroom `dueDate` + `dueTime`.
  *
@@ -394,6 +407,29 @@ const ONEROSTER_TOTAL_BUDGET_MS = 15000;
  * network or a live Classroom install.
  */
 export const classroomAddonNet = {
+  /** Google's tokeninfo: ok false when Google refuses the token, status 0 when Google can't be reached. */
+  async fetchTokenInfo(
+    accessToken: string
+  ): Promise<{ ok: boolean; status: number; info: GoogleTokenInfo | null }> {
+    try {
+      const res = await fetch(TOKENINFO_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ access_token: accessToken }).toString(),
+        signal: AbortSignal.timeout(API_TIMEOUT_MS),
+      });
+      if (!res.ok) return { ok: false, status: res.status, info: null };
+      return {
+        ok: true,
+        status: res.status,
+        info: (await res.json()) as GoogleTokenInfo,
+      };
+    } catch (err) {
+      console.warn('[classroomAddon] tokeninfo fetch failed:', safeErr(err));
+      return { ok: false, status: 0, info: null };
+    }
+  },
+
   async fetchAddOnContext(
     accessToken: string,
     courseId: string,
@@ -960,10 +996,76 @@ export const classroomAddonNet = {
   },
 };
 
+/** The Firebase caller's claims this file reads when binding a Google token to its owner. */
+interface GoogleTokenCaller {
+  token?: {
+    email?: unknown;
+    firebase?: { identities?: Record<string, unknown> };
+  };
+}
+
+/** Refuses a Google token not issued to SpartBoard's OAuth client, or not the Firebase caller's own account. */
+export async function assertOwnGoogleToken(
+  accessToken: string,
+  caller: GoogleTokenCaller | null | undefined,
+  label: string
+): Promise<void> {
+  const clientId = GOOGLE_OAUTH_CLIENT_ID.value();
+  if (!clientId) {
+    console.error(`[${label}] Missing GOOGLE_OAUTH_CLIENT_ID.`);
+    throw new HttpsError('internal', 'Server configuration missing.');
+  }
+  const res = await classroomAddonNet.fetchTokenInfo(accessToken);
+  if (!res.ok || !res.info) {
+    if (res.status === 0 || res.status >= 500) {
+      throw new HttpsError('unavailable', "Couldn't reach Google. Try again.");
+    }
+    throw new HttpsError(
+      'unauthenticated',
+      "Couldn't confirm your Google sign-in. Sign in again."
+    );
+  }
+  const info = res.info;
+  if (
+    info.aud !== clientId ||
+    (info.azp !== undefined && info.azp !== clientId) ||
+    !(Number(info.expires_in) > 0)
+  ) {
+    console.warn(`[${label}] Refused a Google token from another client.`);
+    throw new HttpsError(
+      'unauthenticated',
+      "Couldn't confirm your Google sign-in. Sign in again."
+    );
+  }
+  const claims = caller?.token;
+  if (!claims) return;
+  const googleIds = claims.firebase?.identities?.['google.com'];
+  const callerSub =
+    Array.isArray(googleIds) && typeof googleIds[0] === 'string'
+      ? googleIds[0]
+      : '';
+  const tokenSub = typeof info.sub === 'string' ? info.sub : '';
+  const callerEmail =
+    typeof claims.email === 'string' ? claims.email.toLowerCase() : '';
+  const tokenEmail =
+    typeof info.email === 'string' ? info.email.toLowerCase() : '';
+  const mismatch =
+    callerSub && tokenSub
+      ? callerSub !== tokenSub
+      : !!callerEmail && !!tokenEmail && callerEmail !== tokenEmail;
+  if (mismatch) {
+    throw new HttpsError(
+      'permission-denied',
+      'Sign in to Google with your SpartBoard account.'
+    );
+  }
+}
+
 export const classroomAddonLoginV1 = onCall(
   {
     memory: '256MiB',
     secrets: [
+      GOOGLE_OAUTH_CLIENT_ID,
       STUDENT_PSEUDONYM_HMAC_SECRET,
       CLASSLINK_CLIENT_ID,
       CLASSLINK_CLIENT_SECRET,
@@ -1001,6 +1103,7 @@ export const classroomAddonLoginV1 = onCall(
       throw new HttpsError('internal', 'Server configuration missing.');
     }
 
+    await assertOwnGoogleToken(accessToken, null, 'classroomAddonLoginV1');
     // 1. Trust anchor: confirm the launch + role via getAddOnContext. The
     //    student VIEW iframe carries an `attachmentId` (no addOnToken), and
     //    getAddOnContext requires it — forward it.
@@ -1261,6 +1364,7 @@ export const classroomAddonLoginV1 = onCall(
  */
 export const createClassroomAttachment = onCall(
   {
+    secrets: [GOOGLE_OAUTH_CLIENT_ID],
     memory: '256MiB',
     invoker: 'public',
     cors: ALLOWED_ORIGINS,
@@ -1306,6 +1410,11 @@ export const createClassroomAttachment = onCall(
     if (!origin || !isAllowedOrigin(origin)) {
       throw new HttpsError('invalid-argument', 'origin is missing or invalid.');
     }
+    await assertOwnGoogleToken(
+      accessToken,
+      request.auth,
+      'createClassroomAttachment'
+    );
 
     // Build the runner-specific content query shared by BOTH view URIs. Each
     // identifier is embedded verbatim into the stored URI, so each is
@@ -1416,6 +1525,7 @@ export const createClassroomAttachment = onCall(
 /** Teacher discovery, before a session exists: proves a teacher launch and returns the class ids that session may target. */
 export const verifyClassroomTeacherV1 = onCall(
   {
+    secrets: [GOOGLE_OAUTH_CLIENT_ID],
     memory: '256MiB',
     invoker: 'public',
     cors: ALLOWED_ORIGINS,
@@ -1438,6 +1548,11 @@ export const verifyClassroomTeacherV1 = onCall(
     if (!accessToken || !courseId || !itemId || !addOnToken) {
       throw new HttpsError('invalid-argument', 'Missing launch details.');
     }
+    await assertOwnGoogleToken(
+      accessToken,
+      request.auth,
+      'verifyClassroomTeacherV1'
+    );
     const ctxResult = await classroomAddonNet.fetchAddOnContext(
       accessToken,
       courseId,
@@ -1518,6 +1633,7 @@ export const verifyClassroomTeacherV1 = onCall(
  */
 export const assignToClassroomV1 = onCall(
   {
+    secrets: [GOOGLE_OAUTH_CLIENT_ID],
     memory: '256MiB',
     invoker: 'public',
     cors: ALLOWED_ORIGINS,
@@ -1559,6 +1675,11 @@ export const assignToClassroomV1 = onCall(
     if (!origin || !isAllowedOrigin(origin)) {
       throw new HttpsError('invalid-argument', 'origin is missing or invalid.');
     }
+    await assertOwnGoogleToken(
+      accessToken,
+      request.auth,
+      'assignToClassroomV1'
+    );
     // sessionId is ALWAYS required — it's the doc we verify the caller owns (and
     // for VA, the studentView discriminator). Same charset as a Firestore id.
     if (!sessionId || !/^[A-Za-z0-9_-]{1,128}$/.test(sessionId)) {
@@ -1851,6 +1972,7 @@ export const assignToClassroomV1 = onCall(
  */
 export const linkClassroomCourse = onCall(
   {
+    secrets: [GOOGLE_OAUTH_CLIENT_ID],
     memory: '256MiB',
     // Public IAM invoker like the other add-on callables: the Firebase Auth
     // check happens IN the callable framework (the ID token is in the request),
@@ -1893,6 +2015,11 @@ export const linkClassroomCourse = onCall(
       typeof data.classlinkOrgId === 'string' ? data.classlinkOrgId : null;
     const rosterId = typeof data.rosterId === 'string' ? data.rosterId : null;
 
+    await assertOwnGoogleToken(
+      accessToken,
+      request.auth,
+      'linkClassroomCourse'
+    );
     // TRUST ANCHOR: prove the caller teaches this Google course via
     // verifyTeacherOfCourse (courses.list?teacherId=me). Fail CLOSED on any
     // UNVERIFIABLE outcome (network/timeout/401/403/5xx) — never link on a token
@@ -2023,6 +2150,7 @@ export const linkClassroomCourse = onCall(
  */
 export const unlinkClassroomCourse = onCall(
   {
+    secrets: [GOOGLE_OAUTH_CLIENT_ID],
     memory: '256MiB',
     // Same public-IAM rationale as linkClassroomCourse: the Firebase Auth check
     // runs in the callable framework, not at IAM; auth is still enforced below.
@@ -2055,6 +2183,11 @@ export const unlinkClassroomCourse = onCall(
       throw new HttpsError('invalid-argument', 'courseId is required.');
     }
 
+    await assertOwnGoogleToken(
+      accessToken,
+      request.auth,
+      'unlinkClassroomCourse'
+    );
     // TRUST ANCHOR: prove the caller teaches this Google course via
     // verifyTeacherOfCourse (courses.list?teacherId=me; mirrors
     // linkClassroomCourse). Fail CLOSED on any UNVERIFIABLE outcome
@@ -2292,6 +2425,7 @@ async function finalScoreGrades(
  */
 export const pushClassroomGradesForAssignment = onCall(
   {
+    secrets: [GOOGLE_OAUTH_CLIENT_ID],
     memory: '256MiB',
     cors: ALLOWED_ORIGINS,
   },
@@ -2318,6 +2452,11 @@ export const pushClassroomGradesForAssignment = onCall(
         'accessToken is required (the teacher add-on token to PATCH grades with).'
       );
     }
+    await assertOwnGoogleToken(
+      accessToken,
+      request.auth,
+      'pushClassroomGradesForAssignment'
+    );
     const db = admin.firestore();
     const fromFinal = wantsFinalScores(request.data)
       ? await finalScoreGrades(db, request.auth?.uid ?? '', request.data, {
@@ -2524,6 +2663,7 @@ const FINAL_PUSH_BENIGN_SKIPS = new Set([
  */
 export const pushClassroomFinalGradesForAssignment = onCall(
   {
+    secrets: [GOOGLE_OAUTH_CLIENT_ID],
     memory: '256MiB',
     cors: ALLOWED_ORIGINS,
   },
@@ -2550,6 +2690,11 @@ export const pushClassroomFinalGradesForAssignment = onCall(
         'accessToken is required (a classroom.coursework.students teacher token).'
       );
     }
+    await assertOwnGoogleToken(
+      accessToken,
+      request.auth,
+      'pushClassroomFinalGradesForAssignment'
+    );
     const db = admin.firestore();
     const fromFinal = wantsFinalScores(request.data)
       ? await finalScoreGrades(db, request.auth?.uid ?? '', request.data, {

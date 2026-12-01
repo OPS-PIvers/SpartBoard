@@ -2044,6 +2044,8 @@ export const PIN_LOGIN_SESSION_MAX_FAILURES = 30;
 // A day-long budget too, so a roster can't be walked 15 minutes at a time or across old sessions.
 export const PIN_LOGIN_SESSION_MAX_DAILY_FAILURES = 150;
 const PIN_LOGIN_SESSION_DAY_MS = 24 * 60 * 60 * 1000;
+// Past the budgets above each caller gets one clean try; this hard daily cap is the backstop on fresh-uid guessing.
+export const PIN_LOGIN_SESSION_HARD_DAILY_FAILURES = 1000;
 export const PIN_LOGIN_MAX_CALLERS_PER_STUDENT = 3;
 const PIN_LOGIN_CLAIM_TTL_MS = 24 * 60 * 60 * 1000;
 
@@ -2157,17 +2159,23 @@ export function pinLoginRefs(
   };
 }
 
-/** Blocked by a caller limit, or by a shared budget unless this caller is rejoining as a student it already holds. */
+/** Blocked by a caller limit, the hard cap, or a spent shared budget unless the caller rejoins or has a clean first try. */
 export function pinLoginLimited(
   a: PinLoginAttempts,
   shared: readonly PinLoginSessionBudget[],
   callers: readonly string[],
   callerUid: string,
-  indexKey: string
+  indexKey: string,
+  { cleanTry = true }: { cleanTry?: boolean } = {}
 ): boolean {
   if (pinLoginBlocked(a, indexKey)) return true;
   if (callers.includes(callerUid)) return false;
-  return shared.some(pinLoginSessionBlocked);
+  if (
+    shared.some((s) => s.dayFailures >= PIN_LOGIN_SESSION_HARD_DAILY_FAILURES)
+  )
+    return true;
+  if (!shared.some(pinLoginSessionBlocked)) return false;
+  return !cleanTry || a.failures > 0 || a.indexKeys.length > 0;
 }
 
 /** Counts one miss on the caller and every shared budget; every miss is counted, even once blocked, so the stored total matches the probes made. */
