@@ -928,6 +928,23 @@ describe('runExpireSubShares — server-side Drive revoke', () => {
       expect(logged).toContain('sub@example.com@f1:p1');
     });
 
+    it('keeps a share past the cutoff when the Drive revoke throws', async () => {
+      const { db, stores } = makeStubDb({
+        shared_boards: [{ id: 'old', data: stuck(61) }],
+      });
+      const { revoker } = fakeRevoker({
+        getPermission: vi.fn(() => Promise.reject(new Error('503'))),
+      });
+      const warn = vi
+        .spyOn(console, 'warn')
+        .mockImplementation(() => undefined);
+
+      await runExpireSubShares(db, NOW, revoker);
+      warn.mockRestore();
+
+      expect(stores.shared_boards.has('old')).toBe(true);
+    });
+
     it('keeps a share past the cutoff when Drive was not tried', async () => {
       const { db, stores } = makeStubDb({
         shared_boards: [{ id: 'old', data: stuck(90) }],

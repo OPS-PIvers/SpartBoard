@@ -2200,10 +2200,11 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       const dashboard = withoutTransient(withTourWidgets);
       // Always save to Firestore for real-time sync
       let driveFileId = dashboard.driveFileId;
+      const createOnly = options?.createOnly === true;
       const skipDrive = options?.skipDrive === true;
 
       // MANDATE: Save to Drive for non-admins (full dashboard with PII goes to Drive)
-      if (!skipDrive && !isAdmin && driveService) {
+      if (!skipDrive && !createOnly && !isAdmin && driveService) {
         try {
           // Only perform immediate export if it's a new dashboard or doesn't have an ID yet
           // Background effect handles ongoing sync
@@ -2215,7 +2216,10 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
 
       // Teardown skips the awaits, not the backup itself: scrubbing PII into
       // Firestore without refreshing the Drive copy resurrects stale rosters.
-      if (skipDrive) {
+      // A create-only write may lose to another tab; background sync exports once the board exists.
+      if (createOnly) {
+        // No Drive work.
+      } else if (skipDrive) {
         void backupDashboardPIIToDrive(dashboard).catch((e) =>
           console.error('[PII] Teardown PII backup failed:', e)
         );
@@ -2249,7 +2253,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
           },
           scrubbedBaseline,
           handleDeferredWriteFailed,
-          options?.createOnly === true
+          createOnly
         );
         if (updatedAt > 0) rememberSelfWrite(updatedAt);
         return updatedAt;

@@ -343,7 +343,8 @@ function assertNotSynced(kind: QuizKind, meta: Record<string, unknown>): void {
 /** Server twin of the editor's canAccessFeature('quiz-keep-option-order'): without it the lock fields are dropped. */
 async function withOrderLockGate(
   ctx: ToolContext,
-  inputs: FriendlyQuestion[]
+  inputs: FriendlyQuestion[],
+  previous: StoredQuestion[]
 ): Promise<FriendlyQuestion[]> {
   const sent = inputs.some(
     (q) => q.keep_choice_order !== undefined || q.choices_in_order !== undefined
@@ -360,10 +361,15 @@ async function withOrderLockGate(
   ) {
     return inputs;
   }
+  const locked = new Set(
+    previous.filter((q) => q.keepOptionOrder === true).map((q) => q.id)
+  );
   return inputs.map((q) => {
     const rest = { ...q };
-    delete rest.keep_choice_order;
-    delete rest.choices_in_order;
+    // A question already locked keeps its order edits; nothing newly locks or unlocks.
+    if (!(q.id && locked.has(q.id))) delete rest.choices_in_order;
+    if (!(q.id && locked.has(q.id) && q.keep_choice_order === true))
+      delete rest.keep_choice_order;
     return rest;
   });
 }
@@ -373,7 +379,7 @@ async function buildQuestions(
   rawInputs: FriendlyQuestion[],
   previous: StoredQuestion[]
 ): Promise<StoredQuestion[]> {
-  const inputs = await withOrderLockGate(ctx, rawInputs);
+  const inputs = await withOrderLockGate(ctx, rawInputs, previous);
   const byId = new Map(previous.map((q) => [q.id, q]));
   const used = new Set<string>();
   const applyTargets = await prepareTargets(

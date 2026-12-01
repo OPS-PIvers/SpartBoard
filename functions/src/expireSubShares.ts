@@ -131,8 +131,8 @@ const DRIVE_BUDGET_MS = 300_000;
 /** Marks a token fetch that failed transiently, so the host is not emailed. */
 const TOKEN_ERROR = Symbol('tokenError');
 
-/** `defer`: Drive was not tried (budget or transient token error); `needs-host`: only the host can fix it. */
-type RevokeOutcome = 'revoked' | 'defer' | 'needs-host';
+/** `defer`: Drive was not tried (budget or transient token error); `needs-host`: only the host can fix it; `failed`: a Drive or Firestore error that may pass, kept and logged but never purged. */
+type RevokeOutcome = 'revoked' | 'defer' | 'needs-host' | 'failed';
 
 /** Per-run caches shared by both collection sweeps. */
 interface RevokeContext {
@@ -231,7 +231,8 @@ async function revokeShareGrants(
       `[expireSubShares] Drive revoke failed for share ${doc.id}:`,
       safeErr(err)
     );
-    return 'needs-host';
+    // A transient Drive or Firestore error must never lead to a purge.
+    return 'failed';
   }
 }
 
@@ -388,7 +389,8 @@ async function sweepCollection(
                   })
               : false;
           // Always log the grant list so it survives a host who cannot be emailed.
-          const purge = expiredAt <= now - PURGE_AFTER_MS;
+          const purge =
+            outcome === 'needs-host' && expiredAt <= now - PURGE_AFTER_MS;
           console.warn(
             `[expireSubShares] ${purge ? 'DELETING' : 'KEEPING'} ${collectionName} share ${doc.id} (host ${host}) ` +
               `with ${grants.length} unrevoked Drive permissions ${purge ? `after ${PURGE_AFTER_DAYS} days` : 'until the host reconnects Drive'}` +
