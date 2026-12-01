@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   COVER_TEXT,
   COVER_TITLE,
+  coverCopyFor,
   FOCUS_FULLSCREEN_MESSAGE,
   NOTICE_TEXT,
   showPageNotice,
@@ -112,5 +113,18 @@ describe('showPageNotice', () => {
       document.removeEventListener('focusin', pull);
       trap.remove();
     }
+  });
+});
+
+describe('coverCopyFor', () => {
+  it('speaks the browser language and falls back to English', () => {
+    expect(coverCopyFor('es-419').title).toBe('Volver a pantalla completa');
+    expect(coverCopyFor('FR').title).toBe('Revenir en plein écran');
+    expect(coverCopyFor('de-AT').title).toBe('Zurück zum Vollbild');
+    expect(coverCopyFor('ja')).toEqual({
+      title: COVER_TITLE,
+      text: COVER_TEXT,
+    });
+    expect(coverCopyFor(undefined).title).toBe(COVER_TITLE);
   });
 });

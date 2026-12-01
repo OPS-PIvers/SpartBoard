@@ -6525,6 +6525,71 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "assign-rule.written-box-size",
+    "label": "Written box size select in the Quiz Assign dialog",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "assign-rule.written-box-style",
+    "label": "Written answer style select in the Quiz Assign dialog",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "assign-rule.written-box-image",
+    "label": "Written answer custom image select in the Quiz Assign dialog",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "assign-rule.written-box-pages",
+    "label": "Written box page count in the Quiz Assign dialog",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "assign-rule.written-box-lines",
+    "label": "Written box custom line count in the Quiz Assign dialog",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
     "id": "assign-rule.number",
     "label": "Setting number box in the Assign dialog quiz steps",
     "scope": "field",
@@ -7482,6 +7547,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
           "assign-mods.students"
         ],
         "reveal": "assign-mods.students"
@@ -7502,6 +7568,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
           "assign-mods.students"
         ],
         "reveal": "assign-mods.students"
@@ -7518,6 +7585,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
           "assign-mods.students"
         ],
         "reveal": "assign-mods.students"
@@ -7534,6 +7602,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
           "assign-mods.students"
         ],
         "reveal": "assign-mods.students"
@@ -7566,6 +7635,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
           "assign-mods.questions"
         ],
         "reveal": "assign-mods.questions"
@@ -7582,6 +7652,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
           "assign-mods.questions"
         ],
         "reveal": "assign-mods.questions"
@@ -7598,6 +7669,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
           "assign-mods.questions"
         ],
         "reveal": "assign-mods.questions"
@@ -7618,6 +7690,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
           "assign-mods.questions"
         ],
         "reveal": "assign-mods.questions"
@@ -7634,6 +7707,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
           "assign-mods.questions"
         ],
         "reveal": "assign-mods.questions"
@@ -7650,6 +7724,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
           "assign-mods.questions"
         ],
         "reveal": "assign-mods.questions"
@@ -7666,6 +7741,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
           "assign-mods.questions"
         ],
         "reveal": "assign-mods.questions"
@@ -7686,6 +7762,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
           "assign-mods.students"
         ],
         "reveal": "assign-mods.students"
@@ -7862,6 +7939,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
           "assign-mods.supports-add"
         ],
         "reveal": "assign-mods.supports-add"
@@ -7878,6 +7956,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
           "assign-mods.supports-add"
         ],
         "reveal": "assign-mods.supports-add"
@@ -7894,6 +7973,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
           "assign-mods.supports-add"
         ],
         "reveal": "assign-mods.supports-add"
@@ -7910,6 +7990,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
           "assign-mods.supports-add"
         ],
         "reveal": "assign-mods.supports-add"
@@ -7926,6 +8007,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
           "assign-mods.supports-add"
         ],
         "reveal": "assign-mods.supports-add"
@@ -7942,6 +8024,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
+          "assign-mods.supports-add",
           "assign-mods.supports-kind:assign#drive"
         ],
         "reveal": "assign-mods.supports-kind:assign#drive"
@@ -7958,6 +8042,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
+          "assign-mods.supports-add",
           "assign-mods.supports-kind:assign#drive"
         ],
         "reveal": "assign-mods.supports-kind:assign#drive"
@@ -7974,6 +8060,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
+          "assign-mods.supports-add",
           "assign-mods.supports-kind:assign#drive"
         ],
         "reveal": "assign-mods.supports-kind:assign#drive"
@@ -7990,6 +8078,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.assign-stepper",
         "kind": "shared",
         "path": [
+          "assign-step.modifications",
+          "assign-mods.supports-add",
           "assign-mods.supports-kind:assign#drive"
         ],
         "reveal": "assign-mods.supports-kind:assign#drive"
@@ -29291,6 +29381,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
+          "library-shell.assigned-status",
           "library-shell.assigned-reopen"
         ],
         "reveal": "library-shell.assigned-reopen"
@@ -29307,6 +29398,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
+          "library-shell.assigned-status",
           "library-shell.assigned-reopen"
         ],
         "reveal": "library-shell.assigned-reopen"
@@ -29323,6 +29415,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
+          "library-shell.assigned-status",
           "library-shell.assigned-reopen"
         ],
         "reveal": "library-shell.assigned-reopen"
@@ -29340,6 +29433,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
+          "library-shell.assigned-status",
           "library-shell.assigned-reopen"
         ],
         "reveal": "library-shell.assigned-reopen"
@@ -40573,6 +40667,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "board.widget",
         "kind": "widget",
         "path": [
+          "widget.maximize",
           "widget.more-actions"
         ],
         "reveal": "widget.more-actions",
@@ -40592,6 +40687,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "board.widget",
         "kind": "widget",
         "path": [
+          "widget.maximize",
           "widget.more-actions"
         ],
         "reveal": "widget.more-actions",
@@ -40611,6 +40707,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "board.widget",
         "kind": "widget",
         "path": [
+          "widget.maximize",
           "widget.more-actions"
         ],
         "reveal": "widget.more-actions",
@@ -61352,6 +61449,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "path": [
           "web-tours.new",
+          "web-tour-editor.picture",
           "web-tour-editor.picture-markup"
         ],
         "reveal": "web-tour-editor.picture-markup",
@@ -61372,6 +61470,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "path": [
           "web-tours.new",
+          "web-tour-editor.picture",
           "web-tour-editor.picture-markup"
         ],
         "reveal": "web-tour-editor.picture-markup",
@@ -61392,6 +61491,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "path": [
           "web-tours.new",
+          "web-tour-editor.picture",
           "web-tour-editor.picture-markup"
         ],
         "reveal": "web-tour-editor.picture-markup",
@@ -61413,6 +61513,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "path": [
           "web-tours.new",
+          "web-tour-editor.picture",
           "web-tour-editor.picture-markup"
         ],
         "reveal": "web-tour-editor.picture-markup",
@@ -61433,6 +61534,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "editor",
         "path": [
           "web-tours.new",
+          "web-tour-editor.picture",
           "web-tour-editor.picture-markup"
         ],
         "reveal": "web-tour-editor.picture-markup",
@@ -63476,6 +63578,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "library-shell.card-open:guided-learning#row-1",
           "gl-manager.preview-open-editor",
+          "studio.timeline-step",
           "studio.narration-open-recorder"
         ],
         "reveal": "studio.narration-open-recorder",
@@ -63500,6 +63603,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "library-shell.card-open:guided-learning#row-1",
           "gl-manager.preview-open-editor",
+          "studio.timeline-step",
           "studio.narration-open-recorder"
         ],
         "reveal": "studio.narration-open-recorder",
@@ -63524,6 +63628,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "library-shell.card-open:guided-learning#row-1",
           "gl-manager.preview-open-editor",
+          "studio.timeline-step",
           "studio.narration-open-recorder"
         ],
         "reveal": "studio.narration-open-recorder",
@@ -63547,6 +63652,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "library-shell.card-open:guided-learning#row-1",
           "gl-manager.preview-open-editor",
+          "studio.timeline-step",
           "studio.narration-open-recorder"
         ],
         "reveal": "studio.narration-open-recorder",
@@ -63570,6 +63676,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "library-shell.card-open:guided-learning#row-1",
           "gl-manager.preview-open-editor",
+          "studio.timeline-step",
           "studio.narration-open-recorder"
         ],
         "reveal": "studio.narration-open-recorder",
@@ -68563,6 +68670,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
+          "library-shell.folder-menu",
           "library-shell.folder-menu-rename"
         ],
         "reveal": "library-shell.folder-menu-rename"
@@ -68685,6 +68793,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
+          "library-shell.folder-menu",
           "library-shell.folder-menu-delete"
         ],
         "reveal": "library-shell.folder-menu-delete"
@@ -68701,6 +68810,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
+          "library-shell.folder-menu",
           "library-shell.folder-menu-delete"
         ],
         "reveal": "library-shell.folder-menu-delete"
@@ -68718,6 +68828,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
+          "library-shell.folder-menu",
           "library-shell.folder-menu-delete"
         ],
         "reveal": "library-shell.folder-menu-delete"
@@ -68734,6 +68845,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
+          "library-shell.folder-menu",
           "library-shell.folder-menu-delete"
         ],
         "reveal": "library-shell.folder-menu-delete"
@@ -68752,6 +68864,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": [
+          "library-shell.folder-menu",
           "library-shell.folder-menu-delete"
         ],
         "reveal": "library-shell.folder-menu-delete"
@@ -86004,6 +86117,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "library-shell.tab:quiz#active"
         ],
         "reveal": "library-shell.tab:quiz#active",
+        "opened_by": [
+          "quiz-library.archive-paper-menu:quiz"
+        ],
         "needs": [
           "widget-on-stage"
         ]
@@ -86050,6 +86166,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "library-shell.archive-menu:quiz#row-1"
         ],
         "reveal": "library-shell.archive-menu:quiz#row-1",
+        "opened_by": [
+          "quiz-library.archive-paper-menu:quiz"
+        ],
         "needs": [
           "widget-on-stage"
         ]
@@ -86073,6 +86192,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "library-shell.archive-menu:quiz#row-1"
         ],
         "reveal": "library-shell.archive-menu:quiz#row-1",
+        "opened_by": [
+          "quiz-library.archive-paper-menu:quiz"
+        ],
         "needs": [
           "widget-on-stage"
         ]
@@ -86096,6 +86218,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "library-shell.archive-menu:quiz#row-1"
         ],
         "reveal": "library-shell.archive-menu:quiz#row-1",
+        "opened_by": [
+          "quiz-library.archive-paper-menu:quiz"
+        ],
         "needs": [
           "widget-on-stage"
         ]
@@ -86119,6 +86244,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "library-shell.archive-menu:quiz#row-1"
         ],
         "reveal": "library-shell.archive-menu:quiz#row-1",
+        "opened_by": [
+          "quiz-library.archive-paper-menu:quiz"
+        ],
         "needs": [
           "widget-on-stage"
         ]
@@ -86142,6 +86270,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "library-shell.archive-menu:quiz#row-1"
         ],
         "reveal": "library-shell.archive-menu:quiz#row-1",
+        "opened_by": [
+          "quiz-library.archive-paper-menu:quiz"
+        ],
         "needs": [
           "widget-on-stage"
         ]
@@ -86281,6 +86412,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "library-shell.archive-menu:quiz#row-1"
         ],
         "reveal": "library-shell.archive-menu:quiz#row-1",
+        "opened_by": [
+          "quiz-library.archive-share-menu:quiz"
+        ],
         "needs": [
           "widget-on-stage"
         ]
@@ -86290,6 +86424,75 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "quiz-library.archive-results",
     "label": "Results item in a quiz In Progress row menu",
+    "scope": "widget type",
+    "panel": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.face",
+        "kind": "widget",
+        "widget_type": "quiz",
+        "path": [
+          "library-shell.archive-menu:quiz#row-1"
+        ],
+        "reveal": "library-shell.archive-menu:quiz#row-1",
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-library.archive-paper-menu",
+    "label": "Paper row in a quiz assignment row menu; opens the paper side menu",
+    "scope": "widget type",
+    "panel": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.face",
+        "kind": "widget",
+        "widget_type": "quiz",
+        "path": [
+          "library-shell.archive-menu:quiz#row-1"
+        ],
+        "reveal": "library-shell.archive-menu:quiz#row-1",
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-library.archive-share-menu",
+    "label": "Share row in a quiz assignment row menu; opens the share side menu",
+    "scope": "widget type",
+    "panel": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.face",
+        "kind": "widget",
+        "widget_type": "quiz",
+        "path": [
+          "library-shell.archive-menu:quiz#row-1"
+        ],
+        "reveal": "library-shell.archive-menu:quiz#row-1",
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-library.archive-published-menu",
+    "label": "Published scores row in a quiz assignment row menu; opens the published scores side menu",
     "scope": "widget type",
     "panel": true,
     "keys": [
@@ -86328,6 +86531,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "library-shell.archive-menu:quiz#row-1"
         ],
         "reveal": "library-shell.archive-menu:quiz#row-1",
+        "opened_by": [
+          "quiz-library.archive-share-menu:quiz"
+        ],
         "needs": [
           "widget-on-stage"
         ]
@@ -86399,6 +86605,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "library-shell.assigned-publish:quiz#row-1"
         ],
         "reveal": "library-shell.assigned-publish:quiz#row-1",
+        "opened_by": [
+          "quiz-library.archive-published-menu:quiz"
+        ],
         "needs": [
           "widget-on-stage"
         ]
@@ -86423,6 +86632,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "library-shell.assigned-publish:quiz#row-1"
         ],
         "reveal": "library-shell.assigned-publish:quiz#row-1",
+        "opened_by": [
+          "quiz-library.archive-published-menu:quiz"
+        ],
         "needs": [
           "widget-on-stage"
         ]

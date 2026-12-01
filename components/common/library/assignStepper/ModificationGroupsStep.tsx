@@ -371,9 +371,7 @@ export const ModificationGroupsStep: React.FC<ModificationGroupsStepProps> = ({
     auth?.canAccessFeature?.(SPEECH_TO_TEXT_FEATURE) === true;
   const translationOn = auth?.canAccessFeature?.('quiz-translation') === true;
   const fewerQuestionsOn =
-    quizContext.fewerQuestions === true &&
-    quizContext.questions.length > 1 &&
-    auth?.canAccessFeature?.('modification-fewer-questions') === true;
+    quizContext.fewerQuestions === true && quizContext.questions.length > 1;
   // A subset saved before (per student, or from a class preset) stays visible so it can be cleared.
   const questionsRowFor = (g: ModificationGroup) =>
     fewerQuestionsOn ||

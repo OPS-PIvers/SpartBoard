@@ -3404,10 +3404,14 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
                       }
                       if (!shownTips.includes('screenshot-gesture')) {
                         shownTips.push('screenshot-gesture');
-                        localStorage.setItem(
-                          'spart_shown_tips',
-                          JSON.stringify(shownTips)
-                        );
+                        try {
+                          localStorage.setItem(
+                            'spart_shown_tips',
+                            JSON.stringify(shownTips)
+                          );
+                        } catch {
+                          // Storage blocked — still show the tip this once
+                        }
                         setTimeout(() => {
                           addToast(
                             t('widgetWindow.screenshotGestureProTip'),

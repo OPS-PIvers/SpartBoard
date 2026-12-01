@@ -473,7 +473,7 @@ const MessageGap: React.FC<{ index: number; adapter: TourShellAdapter }> = ({
   return (
     <li
       data-testid="tour-editor-add-message-gap"
-      className="relative h-1.5 shrink-0"
+      className="relative h-1.5 shrink-0 touch:h-4"
     >
       {/* no-tour-anchor: repeats between every step; the Add a message button is the anchor */}
       <button

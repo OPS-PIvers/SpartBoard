@@ -374,6 +374,20 @@ describe('send worker', () => {
       `${ORIGIN}/?importInbox=1`
     );
   });
+
+  it('opens a new tab instead of navigating a PLC page away', async () => {
+    const plc = {
+      id: 3,
+      windowId: 1,
+      origin: ORIGIN,
+      path: '/plc/p1/notes',
+      ready: false,
+    };
+    const { worker, deps } = setup({ boardTabs: () => Promise.resolve([plc]) });
+    await worker.openInbox();
+    expect(deps.navigate).not.toHaveBeenCalled();
+    expect(deps.openTab).toHaveBeenCalledWith(`${ORIGIN}/?importInbox=1`);
+  });
 });
 
 describe('right-click inside an embedded frame', () => {

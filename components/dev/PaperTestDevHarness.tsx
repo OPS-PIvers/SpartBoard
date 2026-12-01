@@ -734,7 +734,7 @@ const PRINT_RUBRIC_QUIZ: QuizData = {
 };
 
 const VIEWS = {
-  // Needs the paper-print-preview and paper-rubric-pages flags (admins have them).
+  // Needs the paper-rubric-pages flag (admins have it).
   rubric: () => (
     <PaperPrintModal
       quiz={PRINT_RUBRIC_QUIZ}
@@ -749,7 +749,7 @@ const VIEWS = {
       onError={noop}
     />
   ),
-  // Needs the paper-print-preview and paper-score-bubbles flags (admins have them).
+  // Needs the paper-score-bubbles flag (admins have it).
   score: () => (
     <PaperPrintModal
       quiz={PRINT_SCORE_QUIZ}
@@ -764,7 +764,6 @@ const VIEWS = {
       onError={noop}
     />
   ),
-  // Needs the paper-print-preview flag (admins have it).
   groups: () => (
     <PaperPrintModal
       quiz={GROUPS_QUIZ}
@@ -951,7 +950,6 @@ const VIEWS = {
       />
     );
   },
-  // Needs the paper-print-preview flag (admins have it).
   preview: () => (
     <PaperPrintModal
       quiz={PREVIEW_QUIZ}
@@ -966,7 +964,6 @@ const VIEWS = {
       onError={noop}
     />
   ),
-  // Needs the paper-print-preview flag (admins have it).
   bank: () => (
     <PaperPrintModal
       quiz={BANK_QUIZ}

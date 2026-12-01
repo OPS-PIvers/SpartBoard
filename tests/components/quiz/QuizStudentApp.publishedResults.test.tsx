@@ -14,7 +14,7 @@
  * QuizSubmittedWaitScreen renders <h1>Quiz Submitted!</h1>.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import type { QuizSession, QuizResponse, QuizPublicQuestion } from '@/types';
 
@@ -127,6 +127,10 @@ vi.mock('@/hooks/useQuizSession', () => ({
 }));
 
 import { QuizStudentApp } from '@/components/quiz/QuizStudentApp';
+import {
+  MyQuizAttemptsLoaderContext,
+  type MyQuizAttemptsLoader,
+} from '@/hooks/useQuizResponseAttempts';
 
 const QUESTIONS: QuizPublicQuestion[] = [
   { id: 'q1', type: 'MC', text: '2 + 2?', timeLimit: 0, choices: ['3', '4'] },
@@ -622,6 +626,59 @@ describe('QuizStudentApp — choose-N section with an extra written answer', () 
     render(<QuizStudentApp />);
 
     expect(await screen.findByText('100%')).toBeInTheDocument();
+    expect(screen.queryByText(/^Provisional\b/)).toBeNull();
+    expect(screen.queryByText(/still being graded/)).toBeNull();
+  });
+
+  it('opens an earlier attempt with its own choose-N pick, not the live one', async () => {
+    hookState.session = buildSession({
+      scoreVisibility: 'score-and-responses',
+      publicQuestions: CHOOSE_QUESTIONS,
+      totalQuestions: 2,
+      sections: [
+        { id: 's1', title: 'Pick', chooseCount: 1, questionIds: ['w1', 'w2'] },
+      ],
+    });
+    const answers = [
+      { questionId: 'w1', answer: 'First essay', answeredAt: 3 },
+      { questionId: 'w2', answer: 'Second essay', answeredAt: 4 },
+    ];
+    // Attempt 1 picked w2 (graded); the live attempt 2 picked w1, which is also the default.
+    hookState.myResponse = {
+      ...buildResponse({
+        score: 100,
+        completedAttempts: 2,
+        answers,
+        grading: {
+          w1: { pointsAwarded: 1, gradedAt: 9, gradedBy: 'teacher-1' },
+        },
+        countedChoices: { attempt: 2, bySection: { s1: ['w1'] } },
+      }),
+      _responseKey: 'sso-uid-1',
+    };
+    const loader: MyQuizAttemptsLoader = () =>
+      Promise.resolve({
+        attempts: [
+          {
+            n: 1,
+            submittedAt: 1,
+            score: 100,
+            answers: answers.map((a) => ({ ...a })),
+            grading: {
+              w2: { pointsAwarded: 1, gradedAt: 9, gradedBy: 'teacher-1' },
+            },
+            countedChoices: { attempt: 1, bySection: { s1: ['w2'] } },
+          },
+        ],
+      });
+
+    render(
+      <MyQuizAttemptsLoaderContext.Provider value={loader}>
+        <QuizStudentApp />
+      </MyQuizAttemptsLoaderContext.Provider>
+    );
+    fireEvent.click(await screen.findByRole('button', { name: '1 · 100%' }));
+
     expect(screen.queryByText(/^Provisional\b/)).toBeNull();
     expect(screen.queryByText(/still being graded/)).toBeNull();
   });

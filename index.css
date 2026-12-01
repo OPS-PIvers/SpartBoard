@@ -14,6 +14,13 @@
   --default-ring-color: rgb(59 130 246 / 0.5);
 }
 
+/* `touch:` applies on touch panels, where nothing can hover. */
+@custom-variant touch {
+  @media (hover: none), (pointer: coarse) {
+    @slot;
+  }
+}
+
 /* Motion curves. `static` keeps them in the build even when no utility uses them. */
 @theme static {
   --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);

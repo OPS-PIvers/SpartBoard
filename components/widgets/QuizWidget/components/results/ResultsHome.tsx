@@ -89,41 +89,71 @@ export const ScoreDistributionBars: React.FC<{ scores: readonly number[] }> = ({
   </div>
 );
 
-/** A Results home row that opens a drill-down screen. */
+/** A Results home row that opens a drill-down screen; without `onClick` it is a plain tally row. */
 export const ResultsDrillRow: React.FC<{
   label: string;
   detail: string;
-  onClick: () => void;
+  /** A muted line under the label. */
+  secondary?: string;
+  /** 'danger' colors the detail rose, e.g. a miss count. */
+  tone?: 'danger';
+  onClick?: () => void;
   anchor?: TourAnchorAttrs;
-}> = ({ label, detail, onClick, anchor }) => (
-  <button
-    onClick={onClick}
-    {...anchor}
-    className="flex items-center justify-between bg-white border border-brand-gray-lighter rounded-lg hover:border-brand-blue-light transition-colors text-left"
-    style={{
-      padding: 'min(10px, 2.5cqmin) min(12px, 3cqmin)',
-      gap: 'min(8px, 2cqmin)',
-    }}
-  >
-    <p
-      className="font-sans font-semibold text-brand-gray-dark truncate"
-      style={{ fontSize: 'min(13px, 4.5cqmin)' }}
+}> = ({ label, detail, secondary, tone, onClick, anchor }) => {
+  const body = (
+    <>
+      <div className="min-w-0">
+        <p
+          className="font-sans font-semibold text-brand-gray-dark truncate"
+          style={{ fontSize: 'min(13px, 4.5cqmin)' }}
+        >
+          {label}
+        </p>
+        {secondary && (
+          <p
+            className="text-brand-gray-primary truncate"
+            style={{ fontSize: 'min(11px, 3.8cqmin)' }}
+          >
+            {secondary}
+          </p>
+        )}
+      </div>
+      <span
+        className={`flex items-center shrink-0 ${tone === 'danger' ? 'font-semibold text-rose-600' : 'text-brand-gray-primary'}`}
+        style={{ gap: 'min(6px, 1.5cqmin)', fontSize: 'min(11px, 3.8cqmin)' }}
+      >
+        {detail}
+        {onClick && (
+          <ChevronRight
+            className="text-brand-gray-light"
+            aria-hidden
+            style={{
+              width: 'min(14px, 4.5cqmin)',
+              height: 'min(14px, 4.5cqmin)',
+            }}
+          />
+        )}
+      </span>
+    </>
+  );
+  const shell =
+    'flex items-center justify-between bg-white border border-brand-gray-lighter rounded-lg text-left';
+  const style = {
+    padding: 'min(10px, 2.5cqmin) min(12px, 3cqmin)',
+    gap: 'min(8px, 2cqmin)',
+  };
+  return onClick ? (
+    <button
+      onClick={onClick}
+      {...anchor}
+      className={`${shell} hover:border-brand-blue-light transition-colors`}
+      style={style}
     >
-      {label}
-    </p>
-    <span
-      className="flex items-center shrink-0 text-brand-gray-primary"
-      style={{ gap: 'min(6px, 1.5cqmin)', fontSize: 'min(11px, 3.8cqmin)' }}
-    >
-      {detail}
-      <ChevronRight
-        className="text-brand-gray-light"
-        aria-hidden
-        style={{
-          width: 'min(14px, 4.5cqmin)',
-          height: 'min(14px, 4.5cqmin)',
-        }}
-      />
-    </span>
-  </button>
-);
+      {body}
+    </button>
+  ) : (
+    <div {...anchor} className={shell} style={style}>
+      {body}
+    </div>
+  );
+};

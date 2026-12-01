@@ -743,53 +743,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Written answer boxes up to four pages long; a page count over 1 needs this.
-  'paper-multi-page-answers': {
-    label: 'Multi-page written answers',
-    icon: TextCursorInput,
-    description: 'Written answers on paper sheets can take up to four pages.',
-    stage: 'preview',
-    afterLaunch: 'retire',
-    widget: 'quiz',
-    modalLabel: 'Multi-page written answers',
-    group: 'questions',
-    requires: 'paper-handwritten-responses',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  // Live page preview beside the paper print options.
-  'paper-print-preview': {
-    label: 'Paper print preview',
-    icon: Eye,
-    description:
-      'See each printed page while you set up paper response sheets.',
-    stage: 'preview',
-    afterLaunch: 'retire',
-    widget: 'quiz',
-    modalLabel: 'Print preview',
-    group: 'questions',
-    requires: 'paper-answer-sheets',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  // Print paper copy in the live Quiz monitor's student row menu.
-  'paper-student-copy': {
-    label: 'Print for one student',
-    icon: Printer,
-    description:
-      'Print a paper copy of a live quiz for one student from the monitor.',
-    stage: 'preview',
-    afterLaunch: 'retire',
-    widget: 'quiz',
-    modalLabel: 'Print for one student',
-    group: 'questions',
-    requires: 'paper-answer-sheets',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
   // Handwritten answer boxes on paper sheets; AND-ed with the paper-answer-sheets gate.
   'paper-handwritten-responses': {
     label: 'Handwritten answers on paper sheets',
@@ -861,7 +814,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: ScanLine,
     description:
       "Saves a copy of each student's scanned pages and prints results on them.",
-    stage: 'preview',
+    stage: 'permanent',
     afterLaunch: 'keep',
     widget: 'quiz',
     modalLabel: 'Keep scanned pages',
@@ -877,7 +830,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: ScanLine,
     description:
       'Students see their own scanned pages with their results once you return written answers.',
-    stage: 'preview',
+    stage: 'permanent',
     afterLaunch: 'keep',
     widget: 'quiz',
     modalLabel: 'Students see scanned pages',
@@ -1338,18 +1291,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     stage: 'preview',
     afterLaunch: 'retire',
     widget: 'routineGuide',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  // Admin-only until saved, like the per-building toggle it replaced (default off).
-  'blooms-ai': {
-    label: "Bloom's Taxonomy: AI",
-    icon: Sparkles,
-    description: 'Writes question stems for a topic.',
-    stage: 'permanent',
-    afterLaunch: 'keep',
-    widget: 'blooms-taxonomy',
     defaultAccessLevel: 'admin',
     defaultEnabled: true,
     missingDocPublic: false,
@@ -1996,17 +1937,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: CopyX,
     description:
       'Assign locks classes that already have the item open. New classes can join that assignment.',
-    stage: 'preview',
-    afterLaunch: 'retire',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  'modification-fewer-questions': {
-    label: 'Modifications: fewer questions',
-    icon: ListChecks,
-    description:
-      'A quiz modification group can answer fewer questions. Scores count only those questions.',
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',

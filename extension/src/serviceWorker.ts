@@ -77,6 +77,7 @@ import {
   SEND_STATUS_KEY,
   type SendStatusCache,
 } from './send/worker';
+import { isBoardTabPath } from './appOrigin';
 import { IMPORT_INBOX_EVENT, SEND_CONTENT_FILE } from './send/messages';
 import { parseSendSettings, SEND_SETTINGS_KEY } from './send/settings';
 
@@ -239,7 +240,10 @@ const send = createSendWorker({
       tabs
         // Board tabs only, so the inbox never replaces /web-tours or another page.
         .filter(
-          (t) => t.id !== undefined && t.url && new URL(t.url).pathname === '/'
+          (t) =>
+            t.id !== undefined &&
+            t.url &&
+            isBoardTabPath(new URL(t.url).pathname)
         )
         .sort(
           (a, b) =>
@@ -250,6 +254,7 @@ const send = createSendWorker({
           id: t.id as number,
           windowId: t.windowId,
           origin: new URL(t.url as string).origin,
+          path: new URL(t.url as string).pathname,
           ready: t.status === 'complete' && !t.discarded,
         }))
     );
@@ -351,7 +356,10 @@ const schoology = createSchoologyWorker({
     return (
       tabs
         .filter(
-          (t) => t.id !== undefined && t.url && new URL(t.url).pathname === '/'
+          (t) =>
+            t.id !== undefined &&
+            t.url &&
+            isBoardTabPath(new URL(t.url).pathname)
         )
         // `lastAccessed` is Chrome 121+; on older Chrome the tab showing in its window comes first.
         .sort(
@@ -363,6 +371,7 @@ const schoology = createSchoologyWorker({
           id: t.id as number,
           windowId: t.windowId,
           origin: new URL(t.url as string).origin,
+          path: new URL(t.url as string).pathname,
           ready: t.status === 'complete' && !t.discarded,
           reviewing: new URL(t.url as string).searchParams.has(
             'schoologyImport'

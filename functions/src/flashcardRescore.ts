@@ -1,5 +1,6 @@
 // Re-scores submitted Write and Test Checks after the teacher fixes the set's cards.
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
+import { FieldValue } from 'firebase-admin/firestore';
 import * as admin from './firebaseAdmin';
 import './functionsInit';
 import { ALLOWED_ORIGINS } from './classlinkShared';
@@ -78,7 +79,7 @@ export async function handleRescoreFlashcardCheck(
   db: admin.firestore.Firestore,
   caller: RescoreCaller | null,
   rawInput: unknown
-): Promise<{ rescored: number }> {
+): Promise<{ rescored: number; failed: number }> {
   if (!caller) throw new HttpsError('unauthenticated', 'Sign in required.');
   if (caller.studentRole)
     throw new HttpsError('permission-denied', 'Teacher sign-in required.');
@@ -101,7 +102,7 @@ export async function handleRescoreFlashcardCheck(
   if (session.kind !== 'check' || session.status !== 'active')
     throw new HttpsError('failed-precondition', 'Not an open Check.');
   if (session.checkMode !== 'write' && session.checkMode !== 'test')
-    return { rescored: 0 };
+    return { rescored: 0, failed: 0 };
   const cards = sessionCards(
     session.cardsInContent === true
       ? (await sessionRef.collection('content').doc('cards').get()).get('cards')
@@ -125,13 +126,23 @@ export async function handleRescoreFlashcardCheck(
       : [];
   });
   let rescored = 0;
+  let failed = 0;
   for (let i = 0; i < writes.length; i += WRITE_CHUNK) {
     const results = await Promise.allSettled(
       writes.slice(i, i + WRITE_CHUNK).map((write) => write())
     );
     rescored += results.filter((r) => r.status === 'fulfilled').length;
+    failed += results.filter((r) => r.status === 'rejected').length;
   }
-  return { rescored };
+  // Cleared only when every write landed and no newer save changed the marker mid-run.
+  const started = session.rescorePending;
+  if (failed === 0 && (typeof started === 'string' || started === true))
+    await db.runTransaction(async (tx) => {
+      const latest = await tx.get(sessionRef);
+      if (latest.get('rescorePending') === started)
+        tx.update(sessionRef, { rescorePending: FieldValue.delete() });
+    });
+  return { rescored, failed };
 }
 
 export const rescoreFlashcardCheckV1 = onCall(

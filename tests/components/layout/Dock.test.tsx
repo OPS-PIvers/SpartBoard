@@ -263,6 +263,8 @@ function setupMocks({
   annotationActive = false,
   annotationTool = 'pen',
   activeDashboard = null,
+  isActiveBoardReadOnly = false,
+  addToast = vi.fn(),
 }: {
   canAccessWidget?: ReturnType<typeof vi.fn>;
   canAccessFeature?: ReturnType<typeof vi.fn>;
@@ -272,14 +274,17 @@ function setupMocks({
   annotationActive?: boolean;
   annotationTool?: string;
   activeDashboard?: unknown;
+  isActiveBoardReadOnly?: boolean;
+  addToast?: ReturnType<typeof vi.fn>;
 } = {}) {
   vi.mocked(useDashboard).mockReturnValue({
     addWidget,
     removeWidget: vi.fn(),
     removeWidgets: vi.fn(),
     activeDashboard,
+    isActiveBoardReadOnly,
     updateWidget: vi.fn(),
-    addToast: vi.fn(),
+    addToast,
     setPendingLibraryShare: vi.fn(),
     annotationActive,
     annotationState: { activeTool: annotationTool },
@@ -1106,9 +1111,9 @@ describe('Dock smart-paste – YouTube links offer Embed or Video Activity', () 
     });
   });
 
-  it('Video Activity adds the widget and hands it the video', () => {
+  it('Video Activity adds the widget and hands it the pasted link with its start time', () => {
     const addWidget = vi.fn();
-    setupMocks({ addWidget });
+    setupMocks({ addWidget, activeDashboard: { id: 'b1', widgets: [] } });
     render(<Dock />);
     pasteText(YT);
     fireEvent.click(screen.getByText('pick-va'));
@@ -1119,9 +1124,46 @@ describe('Dock smart-paste – YouTube links offer Embed or Video Activity', () 
     expect(takeImportHandoff(id)).toMatchObject({
       widgetType: 'video-activity',
       target: 'videoActivity',
-      source: { url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' },
+      source: { url: YT },
     });
   });
+
+  it('adds https:// to a pasted link with no scheme', () => {
+    const addWidget = vi.fn();
+    setupMocks({ addWidget, activeDashboard: { id: 'b1', widgets: [] } });
+    render(<Dock />);
+    pasteText('youtu.be/dQw4w9WgXcQ?t=5');
+    fireEvent.click(screen.getByText('pick-va'));
+    const [, { id }] = addWidget.mock.calls[0] as [string, { id: string }];
+    expect(takeImportHandoff(id)).toMatchObject({
+      source: { url: 'https://youtu.be/dQw4w9WgXcQ?t=5' },
+    });
+  });
+
+  it.each([
+    ['a read-only board', { id: 'b1', widgets: [] }, true],
+    ['no active board', null, false],
+  ])(
+    'Video Activity adds nothing and offers no handoff on %s',
+    (_n, board, ro) => {
+      const addWidget = vi.fn();
+      const addToast = vi.fn();
+      setupMocks({
+        addWidget,
+        addToast,
+        activeDashboard: board,
+        isActiveBoardReadOnly: ro,
+      });
+      render(<Dock />);
+      pasteText(YT);
+      fireEvent.click(screen.getByText('pick-va'));
+      expect(addWidget).not.toHaveBeenCalled();
+      expect(addToast).toHaveBeenCalledWith(
+        'Open one of your own boards to import.',
+        'error'
+      );
+    }
+  );
 
   it('adds an Embed straight away without Video Activity access', () => {
     const addWidget = vi.fn();

@@ -1615,6 +1615,31 @@ export const TOUR_ANCHORS = {
     perField: true,
     panel: true,
   },
+  'assign-rule.written-box-size': {
+    label: 'Written box size select in the Quiz Assign dialog',
+    perField: true,
+    panel: true,
+  },
+  'assign-rule.written-box-style': {
+    label: 'Written answer style select in the Quiz Assign dialog',
+    perField: true,
+    panel: true,
+  },
+  'assign-rule.written-box-image': {
+    label: 'Written answer custom image select in the Quiz Assign dialog',
+    perField: true,
+    panel: true,
+  },
+  'assign-rule.written-box-pages': {
+    label: 'Written box page count in the Quiz Assign dialog',
+    perField: true,
+    panel: true,
+  },
+  'assign-rule.written-box-lines': {
+    label: 'Written box custom line count in the Quiz Assign dialog',
+    perField: true,
+    panel: true,
+  },
   'assign-rule.number': {
     label: 'Setting number box in the Assign dialog quiz steps',
     perField: true,
@@ -20195,6 +20220,22 @@ export const TOUR_ANCHORS = {
   },
   'quiz-library.archive-results': {
     label: 'Results item in a quiz In Progress row menu',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-library.archive-paper-menu': {
+    label: 'Paper row in a quiz assignment row menu; opens the paper side menu',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-library.archive-share-menu': {
+    label: 'Share row in a quiz assignment row menu; opens the share side menu',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-library.archive-published-menu': {
+    label:
+      'Published scores row in a quiz assignment row menu; opens the published scores side menu',
     perWidgetType: true,
     panel: true,
   },
