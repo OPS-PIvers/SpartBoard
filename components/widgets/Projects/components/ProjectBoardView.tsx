@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ChevronLeft,
@@ -11,7 +11,6 @@ import {
 import type { ProjectStepState, ProjectsConfig, WidgetData } from '@/types';
 import { useDashboard } from '@/context/useDashboard';
 import { useAuth } from '@/context/useAuth';
-import { AuthContext } from '@/context/AuthContextValue';
 import { clearRunClassIds, setRunClassIds } from '../runClassRegistry';
 import { useProjectRun } from '@/hooks/useProjectRun';
 import { tourAttr } from '@/config/tourAnchors';
@@ -85,8 +84,6 @@ export const ProjectBoardView: React.FC<ProjectBoardViewProps> = ({
   const { updateWidget, updateDashboard, rosters, addToast, activeDashboard } =
     useDashboard();
   const { user } = useAuth();
-  const perWidgetClass =
-    useContext(AuthContext)?.canAccessFeature('per-widget-class') ?? false;
   const shared = useSubShareProject(projectId);
   // On a Synced or View-Only board the project may be another member's; their
   // client keeps a copy of the tracker under the share.
@@ -173,8 +170,7 @@ export const ProjectBoardView: React.FC<ProjectBoardViewProps> = ({
   // S13: a board with no class of its own starts on the board's class.
   const defaultClassId = boardDefaultClassId(
     rosters,
-    activeDashboard?.defaultRosterId,
-    { perWidgetClass, readOnly }
+    activeDashboard?.defaultRosterId
   );
   const savedClassId = config.boardClassId ?? defaultClassId;
   const selectedClassId = resolveBoardClassId(
@@ -267,8 +263,7 @@ export const ProjectBoardView: React.FC<ProjectBoardViewProps> = ({
     }
     updateWidget(widget.id, { config: { ...config, boardClassId: classId } });
     const picked = rosterForClass(rosters, classId);
-    if (perWidgetClass && picked)
-      updateDashboard({ defaultRosterId: picked.id });
+    if (picked) updateDashboard({ defaultRosterId: picked.id });
   };
 
   const backButton = (

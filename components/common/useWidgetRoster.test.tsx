@@ -1,4 +1,3 @@
-import React from 'react';
 import { renderHook, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import {
@@ -9,7 +8,6 @@ import {
   widgetsOnOtherClass,
 } from './useWidgetRoster';
 import { useDashboard } from '@/context/useDashboard';
-import { AuthContext } from '@/context/AuthContextValue';
 import type { WidgetData } from '@/types';
 
 vi.mock('@/context/useDashboard');
@@ -27,16 +25,16 @@ const widget = (
   ({ id, type, config, x: 0, y: 0, w: 1, h: 1, z: 1 }) as unknown as WidgetData;
 
 describe('startingRosterId', () => {
-  it('prefers the board default, then the star, then the only class', () => {
-    expect(startingRosterId(rosters, 'r2', 'r1')).toBe('r2');
-    expect(startingRosterId(rosters, 'gone', 'r1')).toBe('r1');
-    expect(startingRosterId(rosters, undefined, null)).toBeNull();
-    expect(startingRosterId([rosters[0]], undefined, null)).toBe('r1');
+  it('prefers the board default, then the only class', () => {
+    expect(startingRosterId(rosters, 'r2')).toBe('r2');
+    expect(startingRosterId(rosters, 'gone')).toBeNull();
+    expect(startingRosterId(rosters, undefined)).toBeNull();
+    expect(startingRosterId([rosters[0]], undefined)).toBe('r1');
   });
 });
 
 describe('resolveWidgetRosterId', () => {
-  const base = { rosters, defaultRosterId: undefined, starId: 'r1' };
+  const base = { rosters, defaultRosterId: undefined, viewerId: 'r1' };
   it('keeps its own class', () => {
     expect(resolveWidgetRosterId({ ...base, own: 'r2', readOnly: false })).toBe(
       'r2'
@@ -57,10 +55,15 @@ describe('resolveWidgetRosterId', () => {
       })
     ).toBe('r2');
   });
-  it("falls back to the viewer's star on a view-only board", () => {
+  it("falls back to the viewer's pick on a view-only board", () => {
     expect(
       resolveWidgetRosterId({ ...base, own: 'host-class', readOnly: true })
     ).toBe('r1');
+  });
+  it("ignores the viewer's pick on the teacher's own board", () => {
+    expect(resolveWidgetRosterId({ ...base, own: null, readOnly: false })).toBe(
+      null
+    );
   });
 });
 
@@ -106,13 +109,13 @@ describe('useWidgetRoster', () => {
   const updateWidget = vi.fn();
   const updateDashboard = vi.fn();
   const addToast = vi.fn();
-  const setActiveRoster = vi.fn();
+  const setViewerRoster = vi.fn();
 
   const mockDashboard = (overrides: Record<string, unknown> = {}) =>
     (useDashboard as Mock).mockReturnValue({
       rosters,
-      activeRosterId: 'r1',
-      setActiveRoster,
+      viewerRosterId: 'r1',
+      setViewerRoster,
       updateWidget,
       updateDashboard,
       addToast,
@@ -121,44 +124,30 @@ describe('useWidgetRoster', () => {
       ...overrides,
     });
 
-  const flagOn = ({ children }: { children: React.ReactNode }) => (
-    <AuthContext.Provider
-      value={
-        {
-          canAccessFeature: (id: string) => id === 'per-widget-class',
-        } as unknown as React.ContextType<typeof AuthContext>
-      }
-    >
-      {children}
-    </AuthContext.Provider>
-  );
-
   beforeEach(() => {
     vi.clearAllMocks();
     mockDashboard();
   });
 
-  it('reads the star with the flag off', () => {
-    const { result } = renderHook(() =>
-      useWidgetRoster(widget('seating-chart', { rosterId: 'r2' }))
-    );
-    expect(result.current.perWidget).toBe(false);
-    expect(result.current.rosterId).toBe('r1');
-    act(() => result.current.selectRoster('r2'));
-    expect(setActiveRoster).toHaveBeenCalledWith('r2');
-    expect(updateWidget).not.toHaveBeenCalled();
-  });
-
-  it("keeps the owner's class on a view-only board with the viewer's flag off", () => {
+  it("keeps the owner's class on a view-only board", () => {
     mockDashboard({ isActiveBoardReadOnly: true });
     const { result } = renderHook(() =>
       useWidgetRoster(widget('seating-chart', { rosterId: 'r2' }))
     );
-    expect(result.current.perWidget).toBe(false);
     expect(result.current.rosterId).toBe('r2');
   });
 
-  it('keeps the star on a view-only board when the saved class is not shared', () => {
+  it("switches the viewer's pick, not the widget, on a view-only board", () => {
+    mockDashboard({ isActiveBoardReadOnly: true });
+    const { result } = renderHook(() =>
+      useWidgetRoster(widget('seating-chart', { rosterId: 'r1' }))
+    );
+    act(() => result.current.selectRoster('r2'));
+    expect(setViewerRoster).toHaveBeenCalledWith('r2');
+    expect(updateWidget).not.toHaveBeenCalled();
+  });
+
+  it("keeps the viewer's pick on a view-only board when the saved class is not shared", () => {
     mockDashboard({ isActiveBoardReadOnly: true });
     const { result } = renderHook(() =>
       useWidgetRoster(widget('seating-chart', { rosterId: 'gone' }))
@@ -167,18 +156,16 @@ describe('useWidgetRoster', () => {
   });
 
   it("reads the widget's own class with the flag on", () => {
-    const { result } = renderHook(
-      () => useWidgetRoster(widget('seating-chart', { rosterId: 'r2' })),
-      { wrapper: flagOn }
+    const { result } = renderHook(() =>
+      useWidgetRoster(widget('seating-chart', { rosterId: 'r2' }))
     );
     expect(result.current.rosterId).toBe('r2');
     expect(result.current.roster?.name).toBe('Period 2');
   });
 
-  it('stamps an older widget with the star and seeds the board default', () => {
-    renderHook(() => useWidgetRoster(widget('stations', {}), { stamp: true }), {
-      wrapper: flagOn,
-    });
+  it('stamps an older widget with the only class and seeds the board default', () => {
+    mockDashboard({ rosters: [rosters[0]], viewerRosterId: null });
+    renderHook(() => useWidgetRoster(widget('stations', {}), { stamp: true }));
     expect(updateWidget).toHaveBeenCalledWith('w1', {
       config: { rosterId: 'r1' },
     });
@@ -186,17 +173,13 @@ describe('useWidgetRoster', () => {
   });
 
   it('does not stamp a typed list or a view-only board', () => {
-    renderHook(
-      () =>
-        useWidgetRoster(widget('stations', { rosterMode: 'custom' }), {
-          stamp: true,
-        }),
-      { wrapper: flagOn }
+    renderHook(() =>
+      useWidgetRoster(widget('stations', { rosterMode: 'custom' }), {
+        stamp: true,
+      })
     );
     mockDashboard({ isActiveBoardReadOnly: true });
-    renderHook(() => useWidgetRoster(widget('stations', {}), { stamp: true }), {
-      wrapper: flagOn,
-    });
+    renderHook(() => useWidgetRoster(widget('stations', {}), { stamp: true }));
     expect(updateWidget).not.toHaveBeenCalled();
   });
 
@@ -210,16 +193,15 @@ describe('useWidgetRoster', () => {
         ],
       },
     });
-    const { result } = renderHook(
-      () => useWidgetRoster(widget('random', { rosterId: 'r1' })),
-      { wrapper: flagOn }
+    const { result } = renderHook(() =>
+      useWidgetRoster(widget('random', { rosterId: 'r1' }))
     );
     act(() => result.current.selectRoster('r2'));
     expect(updateWidget).toHaveBeenCalledWith('w1', {
       config: classSwitchPatch('random', 'r2'),
     });
     expect(updateDashboard).toHaveBeenCalledWith({ defaultRosterId: 'r2' });
-    expect(setActiveRoster).not.toHaveBeenCalled();
+    expect(setViewerRoster).not.toHaveBeenCalled();
     const [message, , action] = addToast.mock.calls[0] as [
       string,
       string,
@@ -238,9 +220,8 @@ describe('useWidgetRoster', () => {
   });
 
   it('shows no toast when no other widget is on another class', () => {
-    const { result } = renderHook(
-      () => useWidgetRoster(widget('random', { rosterId: 'r1' })),
-      { wrapper: flagOn }
+    const { result } = renderHook(() =>
+      useWidgetRoster(widget('random', { rosterId: 'r1' }))
     );
     act(() => result.current.selectRoster('r2'));
     expect(addToast).not.toHaveBeenCalled();

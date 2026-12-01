@@ -153,7 +153,7 @@ describe('ProjectsWidget', () => {
           students: [],
         },
       ],
-      activeRosterId: 'roster-1',
+      viewerRosterId: 'roster-1',
       activeDashboard: { globalStyle: { fontFamily: 'sans' } },
     });
     (useAuth as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
@@ -435,7 +435,7 @@ describe('ProjectsWidget', () => {
       updateWidget,
       addToast: vi.fn(),
       rosters: [{ id: 'roster-2', name: 'Club', students: [] }],
-      activeRosterId: null,
+      viewerRosterId: null,
       activeDashboard: { globalStyle: { fontFamily: 'sans' } },
     });
     mockRun({
@@ -453,7 +453,7 @@ describe('ProjectsWidget', () => {
       updateWidget,
       addToast: vi.fn(),
       rosters: [],
-      activeRosterId: null,
+      viewerRosterId: null,
       activeDashboard: { globalStyle: { fontFamily: 'sans' } },
     });
     render(<ProjectsWidget widget={widget()} />);

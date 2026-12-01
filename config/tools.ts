@@ -289,14 +289,6 @@ export const TOOLS: ToolMetadata[] = [
     keywords: ['lunch count', 'meal', 'attendance', 'cafeteria', 'food'],
   },
   {
-    type: 'classes',
-    icon: Users,
-    label: 'Class',
-    color: 'bg-indigo-600',
-    category: 'management',
-    keywords: ['roster', 'students', 'attendance', 'groups'],
-  },
-  {
     type: 'car-rider-pro',
     icon: CarFront,
     label: 'Car Rider',

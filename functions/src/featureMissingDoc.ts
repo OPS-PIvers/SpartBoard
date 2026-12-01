@@ -11,7 +11,6 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'quiz-import-versions-plain',
   'paper-answer-sheets',
   'roster-groups',
-  'per-widget-class',
   'quiz-document-import',
   'tab-away-timer',
   'live-tour-editing-v2',

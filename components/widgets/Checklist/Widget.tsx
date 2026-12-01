@@ -308,31 +308,29 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
         <div
           className={`h-full w-full relative overflow-hidden flex flex-col group font-${globalStyle.fontFamily}`}
         >
-          {widgetRoster.perWidget &&
-            mode === 'roster' &&
-            rosterMode === 'class' && (
-              <div
-                className="flex shrink-0 justify-end"
-                style={{ padding: 'min(8px, 1.5cqmin) min(12px, 2.5cqmin) 0' }}
-              >
-                <ActiveClassChip
-                  compact
-                  className="min-w-0"
-                  rosterId={widgetRoster.rosterId}
-                  onSelectRoster={(id) => widgetRoster.selectRoster(id)}
-                  anchor={tourAttr(
-                    'checklist.class-chip',
-                    widget.id,
-                    widget.type
-                  )}
-                  selectAnchor={tourAttr(
-                    'checklist.select-class',
-                    widget.id,
-                    widget.type
-                  )}
-                />
-              </div>
-            )}
+          {mode === 'roster' && rosterMode === 'class' && (
+            <div
+              className="flex shrink-0 justify-end"
+              style={{ padding: 'min(8px, 1.5cqmin) min(12px, 2.5cqmin) 0' }}
+            >
+              <ActiveClassChip
+                compact
+                className="min-w-0"
+                rosterId={widgetRoster.rosterId}
+                onSelectRoster={(id) => widgetRoster.selectRoster(id)}
+                anchor={tourAttr(
+                  'checklist.class-chip',
+                  widget.id,
+                  widget.type
+                )}
+                selectAnchor={tourAttr(
+                  'checklist.select-class',
+                  widget.id,
+                  widget.type
+                )}
+              />
+            </div>
+          )}
           <div
             role="list"
             className={`flex-1 min-h-0 overflow-y-auto flex flex-col ${getFontClass()}`}

@@ -21,8 +21,6 @@ const mockUseDashboard = (
 ) => {
   (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
     rosters: [],
-    activeRosterId: null,
-    setActiveRoster: vi.fn(),
     ...overrides,
   });
 };
@@ -32,17 +30,19 @@ describe('ActiveClassChip', () => {
     vi.clearAllMocks();
   });
 
-  it('renders null when there is no active roster', () => {
-    mockUseDashboard({ rosters: [], activeRosterId: null });
-    const { container } = render(<ActiveClassChip />);
+  it('renders nothing when the teacher has no classes', () => {
+    mockUseDashboard({ rosters: [] });
+    const { container } = render(
+      <ActiveClassChip rosterId={null} onSelectRoster={vi.fn()} />
+    );
     expect(container.firstChild).toBeNull();
   });
 
   it('renders a static chip (no button, no chevron) when only one roster exists', () => {
     const rosters = [makeRoster('r1', 'Period 1')];
-    mockUseDashboard({ rosters, activeRosterId: 'r1' });
+    mockUseDashboard({ rosters });
 
-    render(<ActiveClassChip />);
+    render(<ActiveClassChip rosterId="r1" onSelectRoster={vi.fn()} />);
 
     expect(screen.getByText('Period 1')).toBeInTheDocument();
     expect(
@@ -56,9 +56,9 @@ describe('ActiveClassChip', () => {
       makeRoster('r1', 'Period 1', 24),
       makeRoster('r2', 'Period 2', 27),
     ];
-    mockUseDashboard({ rosters, activeRosterId: 'r1' });
+    mockUseDashboard({ rosters });
 
-    render(<ActiveClassChip />);
+    render(<ActiveClassChip rosterId="r1" onSelectRoster={vi.fn()} />);
 
     const select = screen.getByRole('combobox', {
       name: /active class: period 1/i,
@@ -69,21 +69,20 @@ describe('ActiveClassChip', () => {
     ).toBeInTheDocument();
   });
 
-  it('calls setActiveRoster when another class is picked', () => {
-    const setActiveRoster = vi.fn();
+  it('calls onSelectRoster when another class is picked', () => {
+    const onSelectRoster = vi.fn();
     mockUseDashboard({
       rosters: [makeRoster('r1', 'Period 1'), makeRoster('r2', 'Period 2')],
-      activeRosterId: 'r1',
-      setActiveRoster,
     });
-    render(<ActiveClassChip />);
+    render(<ActiveClassChip rosterId="r1" onSelectRoster={onSelectRoster} />);
     fireEvent.change(screen.getByRole('combobox'), { target: { value: 'r2' } });
-    expect(setActiveRoster).toHaveBeenCalledWith('r2');
+    expect(onSelectRoster).toHaveBeenCalledWith('r2');
   });
 });
 
 describe('ActiveClassChip — group submenu', () => {
   beforeEach(() => vi.clearAllMocks());
+  const onSelectRoster = vi.fn();
 
   const rosterWithGroup = () => ({
     ...makeRoster('r1', 'Sample 3', 32),
@@ -103,16 +102,18 @@ describe('ActiveClassChip — group submenu', () => {
   });
 
   it('stays a plain class switcher when no groupSelection is passed', () => {
-    mockUseDashboard({ rosters: [rosterWithGroup()], activeRosterId: 'r1' });
-    render(<ActiveClassChip />);
+    mockUseDashboard({ rosters: [rosterWithGroup()] });
+    render(<ActiveClassChip rosterId="r1" onSelectRoster={vi.fn()} />);
     // One roster and no group picker ⇒ the static, non-interactive chip.
     expect(screen.queryByRole('combobox')).toBeNull();
   });
 
   it('lists the class and its groups under the class name', () => {
-    mockUseDashboard({ rosters: [rosterWithGroup()], activeRosterId: 'r1' });
+    mockUseDashboard({ rosters: [rosterWithGroup()] });
     render(
       <ActiveClassChip
+        rosterId="r1"
+        onSelectRoster={onSelectRoster}
         groupSelection={{ selectedGroupId: null, onSelectGroup: vi.fn() }}
       />
     );
@@ -125,9 +126,11 @@ describe('ActiveClassChip — group submenu', () => {
 
   it('reports the picked group to the host', () => {
     const onSelectGroup = vi.fn();
-    mockUseDashboard({ rosters: [rosterWithGroup()], activeRosterId: 'r1' });
+    mockUseDashboard({ rosters: [rosterWithGroup()] });
     render(
       <ActiveClassChip
+        rosterId="r1"
+        onSelectRoster={onSelectRoster}
         groupSelection={{ selectedGroupId: null, onSelectGroup }}
       />
     );
@@ -138,9 +141,11 @@ describe('ActiveClassChip — group submenu', () => {
   });
 
   it('shows the group size on the front face, never the group name', () => {
-    mockUseDashboard({ rosters: [rosterWithGroup()], activeRosterId: 'r1' });
+    mockUseDashboard({ rosters: [rosterWithGroup()] });
     const { container } = render(
       <ActiveClassChip
+        rosterId="r1"
+        onSelectRoster={onSelectRoster}
         groupSelection={{ selectedGroupId: 'g1', onSelectGroup: vi.fn() }}
       />
     );
@@ -153,9 +158,11 @@ describe('ActiveClassChip — group submenu', () => {
   it('counts only members still on the roster', () => {
     const roster = rosterWithGroup();
     roster.groups[0].studentIds = ['s0', 's1', 'left-the-class'];
-    mockUseDashboard({ rosters: [roster], activeRosterId: 'r1' });
+    mockUseDashboard({ rosters: [roster] });
     render(
       <ActiveClassChip
+        rosterId="r1"
+        onSelectRoster={onSelectRoster}
         groupSelection={{ selectedGroupId: 'g1', onSelectGroup: vi.fn() }}
       />
     );
@@ -165,9 +172,11 @@ describe('ActiveClassChip — group submenu', () => {
   it('falls back to the whole class when the selected group is gone', () => {
     const roster = rosterWithGroup();
     roster.groups = [];
-    mockUseDashboard({ rosters: [roster], activeRosterId: 'r1' });
+    mockUseDashboard({ rosters: [roster] });
     render(
       <ActiveClassChip
+        rosterId="r1"
+        onSelectRoster={onSelectRoster}
         groupSelection={{ selectedGroupId: 'g1', onSelectGroup: vi.fn() }}
       />
     );
@@ -177,19 +186,18 @@ describe('ActiveClassChip — group submenu', () => {
 
   it('clears the group when the teacher switches class', () => {
     const onSelectGroup = vi.fn();
-    const setActiveRoster = vi.fn();
     mockUseDashboard({
       rosters: [rosterWithGroup(), makeRoster('r2', 'Period 4')],
-      activeRosterId: 'r1',
-      setActiveRoster,
     });
     render(
       <ActiveClassChip
+        rosterId="r1"
+        onSelectRoster={onSelectRoster}
         groupSelection={{ selectedGroupId: 'g1', onSelectGroup }}
       />
     );
     fireEvent.change(screen.getByRole('combobox'), { target: { value: 'r2' } });
-    expect(setActiveRoster).toHaveBeenCalledWith('r2');
+    expect(onSelectRoster).toHaveBeenCalledWith('r2');
     expect(onSelectGroup).toHaveBeenCalledWith(null);
   });
 });

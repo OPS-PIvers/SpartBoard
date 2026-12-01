@@ -25,7 +25,6 @@ import { BUILDINGS, canonicalBuildingId } from '@/config/buildings';
 import { logError } from '@/utils/logError';
 import {
   collectShareRosterIds,
-  effectiveActiveRosterId,
   shareRosterEntries,
   flattenSharedCollection,
   singleBoardTree,
@@ -99,7 +98,6 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
     dashboards,
     collectionsApi,
     rosters,
-    activeRosterId,
     addToast,
     shareSubstituteCollection,
     updateSubstituteCollectionShare,
@@ -153,15 +151,11 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
   }, [target, collectionsApi.collections, dashboards]);
 
   // S11: every class the shared boards use, each on by default.
-  const perWidgetClass = canAccessFeature('per-widget-class');
   const boardClasses = useMemo(() => {
-    if (!perWidgetClass || !tree) return [];
-    const ids = collectShareRosterIds(tree.orderedBoards, null, true, {
-      rosters,
-      starId: activeRosterId,
-    });
+    if (!tree) return [];
+    const ids = collectShareRosterIds(tree.orderedBoards, rosters);
     return rosters.filter((r) => ids.includes(r.id) && !!r.driveFileId);
-  }, [perWidgetClass, tree, rosters, activeRosterId]);
+  }, [tree, rosters]);
   const [untickedClasses, setUntickedClasses] = useState<string[]>([]);
 
   // A co-teacher may have written these ids, so only ticked ones are read (share-content-safeguards).
@@ -385,14 +379,9 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
 
     // Every roster the shared boards read, so the sub's class lists match the
     // teacher's. Only rosters with a Drive file can be granted.
-    const rosterIds = perWidgetClass
-      ? boardClasses
-          .map((r) => r.id)
-          .filter((id) => !untickedClasses.includes(id))
-      : collectShareRosterIds(
-          tree.orderedBoards,
-          effectiveActiveRosterId(rosters, activeRosterId)
-        );
+    const rosterIds = boardClasses
+      .map((r) => r.id)
+      .filter((id) => !untickedClasses.includes(id));
     const sharedRosters = shareRosterEntries(
       rosters,
       rosterIds,
@@ -517,8 +506,6 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
     selectedEmails,
     approvedCalendarIds,
     rosters,
-    activeRosterId,
-    perWidgetClass,
     boardClasses,
     untickedClasses,
     canAccessFeature,
@@ -703,44 +690,42 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
             </p>
           </div>
 
-          {perWidgetClass && (
-            <fieldset className="space-y-1">
-              <legend className="block text-xs font-bold text-slate-500 uppercase tracking-wider">
-                {t('shareWithSub.classes', {
-                  defaultValue: 'Classes to include',
+          <fieldset className="space-y-1">
+            <legend className="block text-xs font-bold text-slate-500 uppercase tracking-wider">
+              {t('shareWithSub.classes', {
+                defaultValue: 'Classes to include',
+              })}
+            </legend>
+            {boardClasses.length === 0 ? (
+              <p className="text-xs text-amber-700">
+                {t('shareWithSub.noClasses', {
+                  defaultValue:
+                    'These boards use no class. Your sub will see no student names.',
                 })}
-              </legend>
-              {boardClasses.length === 0 ? (
-                <p className="text-xs text-amber-700">
-                  {t('shareWithSub.noClasses', {
-                    defaultValue:
-                      'These boards use no class. Your sub will see no student names.',
-                  })}
-                </p>
-              ) : (
-                boardClasses.map((roster) => (
-                  <label
-                    key={roster.id}
-                    className="flex items-center gap-2 text-xs text-slate-700"
-                  >
-                    <input
-                      type="checkbox"
-                      {...tourAttr('sub-share.class')}
-                      checked={!untickedClasses.includes(roster.id)}
-                      onChange={(e) =>
-                        setUntickedClasses((prev) =>
-                          e.target.checked
-                            ? prev.filter((x) => x !== roster.id)
-                            : [...prev, roster.id]
-                        )
-                      }
-                    />
-                    {roster.name}
-                  </label>
-                ))
-              )}
-            </fieldset>
-          )}
+              </p>
+            ) : (
+              boardClasses.map((roster) => (
+                <label
+                  key={roster.id}
+                  className="flex items-center gap-2 text-xs text-slate-700"
+                >
+                  <input
+                    type="checkbox"
+                    {...tourAttr('sub-share.class')}
+                    checked={!untickedClasses.includes(roster.id)}
+                    onChange={(e) =>
+                      setUntickedClasses((prev) =>
+                        e.target.checked
+                          ? prev.filter((x) => x !== roster.id)
+                          : [...prev, roster.id]
+                      )
+                    }
+                  />
+                  {roster.name}
+                </label>
+              ))
+            )}
+          </fieldset>
 
           {calendarIds.length > 0 && (
             <fieldset className="space-y-1">

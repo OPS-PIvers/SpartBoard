@@ -28,7 +28,7 @@ vi.mock('@/context/useDashboard', () => ({
     dashboards,
     collectionsApi: { collections },
     rosters: mockRosters,
-    activeRosterId: null,
+    viewerRosterId: null,
     addToast,
     listSubstituteCollectionShares,
     updateSubstituteCollectionShare,
@@ -173,7 +173,6 @@ describe('useSubShares', () => {
       ).sharedRosters.map((r) => r.id);
 
     beforeEach(() => {
-      flags.add('per-widget-class');
       mockRosters = [roster('r1'), roster('r2')];
       dashboards = [
         {
@@ -185,7 +184,6 @@ describe('useSubShares', () => {
         },
       ];
     });
-    afterEach(() => flags.delete('per-widget-class'));
 
     const push = async () => {
       const { result } = await load();

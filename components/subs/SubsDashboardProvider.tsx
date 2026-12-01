@@ -123,7 +123,7 @@ export const SubsDashboardProvider: React.FC<SubsDashboardProviderProps> = ({
     return () => publishSubsTourRosters(null);
   }, [rosters]);
   const [selectedRosterId, setSelectedRosterId] = useState<string | null>(null);
-  const activeRosterId = rosters.some((r) => r.id === selectedRosterId)
+  const viewerRosterId = rosters.some((r) => r.id === selectedRosterId)
     ? selectedRosterId
     : (rosters[0]?.id ?? null);
 
@@ -320,8 +320,8 @@ export const SubsDashboardProvider: React.FC<SubsDashboardProviderProps> = ({
         updateWidget,
         bringToFront,
         rosters,
-        activeRosterId,
-        setActiveRoster: setSelectedRosterId,
+        viewerRosterId,
+        setViewerRoster: setSelectedRosterId,
         toasts,
         addToast,
         removeToast,
@@ -331,7 +331,7 @@ export const SubsDashboardProvider: React.FC<SubsDashboardProviderProps> = ({
       updateWidget,
       bringToFront,
       rosters,
-      activeRosterId,
+      viewerRosterId,
       toasts,
       addToast,
       removeToast,

@@ -57,7 +57,7 @@ const renderWith = (
     updateDashboard: vi.fn(),
     addToast: vi.fn(),
     rosters: [],
-    activeRosterId: null,
+    viewerRosterId: null,
     activeDashboard: {
       id: 'board',
       widgets: [leader, scoreboard],

@@ -98,10 +98,6 @@ export const WIDGET_CATALOGUE: Readonly<
     name: 'Lunch',
     category: 'Management',
   },
-  classes: {
-    name: 'Class',
-    category: 'Management',
-  },
   'car-rider-pro': {
     name: 'Car Rider',
     category: 'Management',

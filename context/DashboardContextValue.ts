@@ -516,7 +516,8 @@ export interface DashboardContextValue {
 
   // Roster system
   rosters: ClassRoster[];
-  activeRosterId: string | null;
+  /** The class a viewer picked on a view-only board; in memory only. */
+  viewerRosterId: string | null;
   addRoster: (
     name: string,
     students: Student[],
@@ -524,7 +525,8 @@ export interface DashboardContextValue {
   ) => Promise<string>;
   updateRoster: (id: string, updates: Partial<ClassRoster>) => Promise<void>;
   deleteRoster: (id: string) => Promise<void>;
-  setActiveRoster: (id: string | null) => void;
+  /** Picks the class shown on a view-only board without saving it. */
+  setViewerRoster: (id: string | null) => void;
   setAbsentStudents: (rosterId: string, studentIds: string[]) => Promise<void>;
   /** Re-reads the Drive file before appending, so a concurrent group edit survives. */
   appendRosterGroups: (

@@ -737,9 +737,6 @@ export const SURFACES: TourSurfaceMap = {
     files: ['components/widgets/random/'],
     widgetType: 'random',
     needs: ['widget-on-stage'],
-    inner: {
-      'random.mark-absent': 'random.class-context',
-    },
   },
   'widgets.random.settings': {
     label: 'Random settings',

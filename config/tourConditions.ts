@@ -31,6 +31,7 @@ const FEATURE_PREFIX = 'feature:';
 export const RETIRED_TOUR_FEATURES: readonly string[] = [
   'blooms-ai',
   'unified-image-picker',
+  'per-widget-class',
   'claude-picture-uploads',
   'classlink-clean-names',
   'va-student-tab-rules',

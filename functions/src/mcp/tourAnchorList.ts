@@ -4553,7 +4553,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "random.class-context",
-    "label": "Active class button in the Randomizer header",
+    "label": "Class chip in the Randomizer header",
     "scope": "widget",
     "routes": [
       {
@@ -4569,18 +4569,14 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "random.mark-absent",
-    "label": "Mark absent students item in the Randomizer class menu",
-    "scope": "board",
-    "panel": true,
+    "label": "Mark absent students button in the Randomizer header",
+    "scope": "widget",
     "routes": [
       {
         "surface": "widgets.random.face",
         "kind": "widget",
         "widget_type": "random",
-        "path": [
-          "random.class-context"
-        ],
-        "reveal": "random.class-context",
+        "path": [],
         "needs": [
           "widget-on-stage"
         ]
@@ -29999,25 +29995,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         ],
         "needs": [
           "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "classes.set-active",
-    "label": "Set active class star in My Classes",
-    "scope": "field",
-    "panel": true,
-    "persists": true,
-    "row_wildcard": true,
-    "row_list": "classes",
-    "routes": [
-      {
-        "surface": "board.sidebar-classes",
-        "kind": "sidebar",
-        "path": [
-          "sidebar.open-menu",
-          "sidebar.classes"
         ]
       }
     ]
@@ -65822,40 +65799,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "classes.roster-menu-item",
-    "label": "Class row in the dock class menu",
-    "scope": "field",
-    "panel": true,
-    "row_wildcard": true,
-    "row_list": "classes-roster-menu-item",
-    "routes": [
-      {
-        "surface": "board.class-roster-menu",
-        "kind": "menu",
-        "path": [
-          "dock.open-tools",
-          "dock.item:classes"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "classes.open-full-editor",
-    "label": "Open Full Editor button in the dock class menu",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "board.class-roster-menu",
-        "kind": "menu",
-        "path": [
-          "dock.open-tools",
-          "dock.item:classes"
-        ]
-      }
-    ]
-  },
-  {
     "id": "board-nav.breadcrumb",
     "label": "Collection breadcrumb button",
     "scope": "board",
@@ -70247,42 +70190,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "classes-widget.manage",
-    "label": "Manage classes button in Classes",
+    "label": "Open sidebar button on a retired Classes widget",
     "scope": "widget",
-    "routes": [
-      {
-        "surface": "widgets.classes.face",
-        "kind": "widget",
-        "widget_type": "classes",
-        "path": [],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "classes-widget.clear-active",
-    "label": "Clear active class star button in Classes",
-    "scope": "widget",
-    "routes": [
-      {
-        "surface": "widgets.classes.face",
-        "kind": "widget",
-        "widget_type": "classes",
-        "path": [],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "classes-widget.roster-row",
-    "label": "Class to switch to in Classes",
-    "scope": "field",
-    "row_wildcard": true,
-    "row_list": "classes-widget-roster-row",
     "routes": [
       {
         "surface": "widgets.classes.face",
@@ -71677,26 +71586,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "id": "random.chip-done",
     "label": "Done check button on a student chip in Random Picker Shuffle mode",
     "scope": "widget type",
-    "keys": [
-      "random"
-    ],
-    "routes": [
-      {
-        "surface": "widgets.random.face",
-        "kind": "widget",
-        "widget_type": "random",
-        "path": [],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "random.class-option",
-    "label": "Class choice in the Randomizer class menu",
-    "scope": "widget type",
-    "panel": true,
     "keys": [
       "random"
     ],
@@ -75134,25 +75023,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "random.class-group",
-    "label": "Group row under a class in the Randomizer class menu",
-    "scope": "field",
-    "panel": true,
-    "row_wildcard": true,
-    "row_list": "random-class-group",
-    "routes": [
-      {
-        "surface": "widgets.random.face",
-        "kind": "widget",
-        "widget_type": "random",
-        "path": [],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
     "id": "absent-students.clear-all",
     "label": "Clear all button in the absent students dialog",
     "scope": "board",
@@ -75162,7 +75032,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "board.absent-students",
         "kind": "modal",
         "path": [
-          "random.class-context",
           "random.mark-absent"
         ],
         "needs": [
@@ -75182,7 +75051,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "board.absent-students",
         "kind": "modal",
         "path": [
-          "random.class-context",
           "random.mark-absent"
         ],
         "needs": [
@@ -75205,7 +75073,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "board.absent-students",
         "kind": "modal",
         "path": [
-          "random.class-context",
           "random.mark-absent"
         ],
         "needs": [

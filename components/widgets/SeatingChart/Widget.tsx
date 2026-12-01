@@ -1068,15 +1068,10 @@ export const SeatingChartWidget: React.FC<{ widget: WidgetData }> = ({
         rotateSelected={rotateSelected}
         deleteSelected={deleteSelected}
         rosterMode={rosterMode}
-        hasClass={!noClass}
-        {...(widgetRoster.perWidget
-          ? {
-              classSelection: {
-                rosterId: widgetRoster.rosterId,
-                onSelectRoster: (id: string) => widgetRoster.selectRoster(id),
-              },
-            }
-          : {})}
+        classSelection={{
+          rosterId: widgetRoster.rosterId,
+          onSelectRoster: (id: string) => widgetRoster.selectRoster(id),
+        }}
         {...(rosterGroupsEnabled
           ? {
               groupSelection: {

@@ -130,8 +130,6 @@
       "emptyTitle": "Aucune classe pour l'instant",
       "emptySubtitle": "Créez une classe ou importez depuis ClassLink pour commencer.",
       "createNewClass": "Créer une nouvelle classe",
-      "activeClass": "Classe active",
-      "setActive": "Définir comme active",
       "edit": "Modifier la classe",
       "syncClassLink": "Synchroniser avec ClassLink",
       "delete": "Supprimer la classe",
@@ -178,12 +176,6 @@
       "removeStudent": "Retirer l'élève",
       "emptyRosterTitle": "Aucun élève pour l'instant",
       "emptyRosterSubtitle": "Collez une liste de noms pour en ajouter plusieurs à la fois.",
-      "manageClasses": "Gérer les classes",
-      "switchTo": "Passer à",
-      "noClassSelected": "Aucune classe sélectionnée",
-      "pickClass": "Choisissez une classe ci-dessous",
-      "clearActive": "Effacer la classe active",
-      "noActive": "Aucune classe active",
       "addRestrictions": "+ Restrictions",
       "hideRestrictions": "− Restrictions",
       "restrictionsHeader": "Ne peut pas travailler avec",
@@ -216,7 +208,9 @@
       "accommodationsTab": "Aménagements ({{count}})",
       "accommodationsHelp": "Ils s'appliquent à chaque nouveau devoir.",
       "emptyAccommodationsTitle": "Pas encore d'élèves",
-      "emptyAccommodationsSubtitle": "Ajoute d'abord des élèves, puis définis leurs aménagements permanents."
+      "emptyAccommodationsSubtitle": "Ajoute d'abord des élèves, puis définis leurs aménagements permanents.",
+      "movedToSidebar": "Les classes sont maintenant dans la barre latérale",
+      "openSidebar": "Ouvrir la barre latérale"
     },
     "plcs": {
       "title": "Mes Communautés",
@@ -1397,18 +1391,6 @@
         "emptyRoster": "Cette classe n'a pas encore d'élèves.",
         "unnamedStudent": "Élève sans nom",
         "ariaLabel": "Ouvrir les présences — {{count}} marqués absents aujourd'hui"
-      },
-      "classContext": {
-        "label": "Classes",
-        "triggerAria": "Classe active : {{name}}",
-        "triggerAriaWithAbsent_one": "Classe active : {{name}}. {{count}} élève marqué absent aujourd'hui.",
-        "triggerAriaWithAbsent_other": "Classe active : {{name}}. {{count}} élèves marqués absents aujourd'hui.",
-        "menuAria": "Contexte de classe pour le Randomiseur",
-        "switchHeading": "Changer de classe",
-        "markAbsentAction": "Marquer les élèves absents",
-        "poolHeading": "Tirer parmi",
-        "poolAria_one": "Tirage dans un groupe de {{count}} élève.",
-        "poolAria_other": "Tirage dans un groupe de {{count}} élèves."
       },
       "lockedGroupOverridesKeepApart": "Un groupe verrouillé a été gardé ensemble bien qu'il contienne des élèves à séparer."
     },
@@ -4342,10 +4324,6 @@
       "imageUploadFailed": "Échec de l'importation de l'image.",
       "rosterAuto": "Automatique",
       "rosterCustom": "Personnalisé",
-      "rosterActive": "Classe active",
-      "rosterNone": "Aucune classe active",
-      "rosterStudentCount_one": "{{count}} élève",
-      "rosterStudentCount_other": "{{count}} élèves",
       "partner": {
         "add": "Ajouter le widget {{name}}"
       },

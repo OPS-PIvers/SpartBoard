@@ -90,7 +90,7 @@ export const PollSettings: React.FC<{
   section?: 'all' | 'content' | 'behavior';
 }> = ({ widget, section = 'all' }) => {
   const { t } = useTranslation();
-  const { updateWidget, addToast, rosters, activeRosterId } = useDashboard();
+  const { updateWidget, addToast } = useDashboard();
   const { showConfirm } = useDialog();
   const { canAccessFeature, user } = useAuth();
   const boardShareId = useBoardLinkedShareId();
@@ -300,13 +300,7 @@ export const PollSettings: React.FC<{
   const options = editing.options;
 
   const importClass = useImportClass();
-  const starRoster = useMemo(
-    () => rosters.find((r) => r.id === activeRosterId),
-    [rosters, activeRosterId]
-  );
-  const activeRoster = importClass.perWidget
-    ? (importClass.roster ?? undefined)
-    : starRoster;
+  const activeRoster = importClass.roster ?? undefined;
 
   // Group-scoped import (docs/plans/shipped/ROSTER_GROUPS_INTEGRATION.md D21). The
   // scope is a one-shot import choice, not saved config — the list stays a
@@ -628,21 +622,19 @@ export const PollSettings: React.FC<{
                 {t('widgetSettings.poll.importClass')}
               </Button>
             </div>
-            {importClass.perWidget && (
-              <ImportClassSelect
-                value={importClass.rosterId}
-                onChange={(id) => {
-                  importClass.setRosterId(id);
-                  setImportGroupId(null);
-                }}
-                disabled={isLive}
-                anchor={tourAttr(
-                  'widget-settings.poll.import-class',
-                  widget.id,
-                  widget.type
-                )}
-              />
-            )}
+            <ImportClassSelect
+              value={importClass.rosterId}
+              onChange={(id) => {
+                importClass.setRosterId(id);
+                setImportGroupId(null);
+              }}
+              disabled={isLive}
+              anchor={tourAttr(
+                'widget-settings.poll.import-class',
+                widget.id,
+                widget.type
+              )}
+            />
             {rosterGroupsEnabled && activeRoster && (
               <RosterGroupSelect
                 roster={activeRoster}

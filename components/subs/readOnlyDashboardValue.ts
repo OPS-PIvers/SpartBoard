@@ -14,8 +14,8 @@ export type ReadOnlyDashboardParts = Pick<
   | 'updateWidget'
   | 'bringToFront'
   | 'rosters'
-  | 'activeRosterId'
-  | 'setActiveRoster'
+  | 'viewerRosterId'
+  | 'setViewerRoster'
   | 'toasts'
   | 'addToast'
   | 'removeToast'
@@ -80,7 +80,7 @@ export function buildReadOnlyDashboardValue(
     pendingAssignmentEditId: null,
     pendingQuizReveal: null,
     rosters: parts.rosters,
-    activeRosterId: parts.activeRosterId,
+    viewerRosterId: parts.viewerRosterId,
 
     // === No-op actions =================================================
     addToast: parts.addToast,
@@ -203,7 +203,7 @@ export function buildReadOnlyDashboardValue(
     addRoster: () => Promise.resolve(''),
     updateRoster: NOOP_ASYNC,
     deleteRoster: NOOP_ASYNC,
-    setActiveRoster: parts.setActiveRoster,
+    setViewerRoster: parts.setViewerRoster,
     setAbsentStudents: NOOP_ASYNC,
     appendRosterGroups: NOOP_ASYNC,
   };

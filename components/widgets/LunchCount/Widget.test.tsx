@@ -27,6 +27,7 @@ vi.mock('@/hooks/useRosterGroupsGate', () => ({
 
 const mockDashboardContext = {
   updateWidget: vi.fn(),
+  updateDashboard: vi.fn(),
   addToast: vi.fn(),
   rosters: [
     {
@@ -38,7 +39,7 @@ const mockDashboardContext = {
       ],
     },
   ],
-  activeRosterId: 'roster-1',
+  viewerRosterId: 'roster-1',
   activeDashboard: {
     widgets: [{ id: 'lunch-1' }],
   },
@@ -647,7 +648,11 @@ describe('LunchCountWidget — missing lunch time or grade', () => {
   });
 
   it('will not continue without a grade', () => {
-    render(<LunchCountWidget widget={allAssigned({ lunchTimeHour: '12' })} />);
+    render(
+      <LunchCountWidget
+        widget={allAssigned({ lunchTimeHour: '12', rosterId: 'roster-1' })}
+      />
+    );
     fireEvent.click(screen.getByRole('button', { name: /Submit Report/i }));
 
     expect(screen.getByText('Set your grade')).toBeInTheDocument();

@@ -468,13 +468,6 @@ export const SURFACES: TourSurfaceMap = {
     opensWith: 'dock.item:magic',
     parent: 'board.dock',
   },
-  'board.class-roster-menu': {
-    label: 'Dock classes menu',
-    kind: 'menu',
-    files: ['components/layout/ClassRosterMenu.tsx'],
-    opensWith: 'dock.item:classes',
-    parent: 'board.dock',
-  },
   'board.remote-control-menu': {
     label: 'Remote control menu',
     kind: 'menu',

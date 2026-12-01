@@ -130,8 +130,6 @@
       "emptyTitle": "Aún no hay clases",
       "emptySubtitle": "Crea una clase o impórtala desde ClassLink para comenzar.",
       "createNewClass": "Crear Nueva Clase",
-      "activeClass": "Clase Activa",
-      "setActive": "Marcar como Activa",
       "edit": "Editar Clase",
       "syncClassLink": "Sincronizar con ClassLink",
       "delete": "Eliminar Clase",
@@ -178,12 +176,6 @@
       "removeStudent": "Quitar estudiante",
       "emptyRosterTitle": "Aún no hay estudiantes",
       "emptyRosterSubtitle": "Pega una lista de nombres para añadir varios a la vez.",
-      "manageClasses": "Gestionar clases",
-      "switchTo": "Cambiar a",
-      "noClassSelected": "Sin clase seleccionada",
-      "pickClass": "Elige una clase abajo",
-      "clearActive": "Quitar clase activa",
-      "noActive": "Sin clase activa",
       "addRestrictions": "+ Restricciones",
       "hideRestrictions": "− Restricciones",
       "restrictionsHeader": "No puede trabajar con",
@@ -216,7 +208,9 @@
       "accommodationsTab": "Adaptaciones ({{count}})",
       "accommodationsHelp": "Se aplican a cada nueva tarea.",
       "emptyAccommodationsTitle": "Todavía no hay estudiantes",
-      "emptyAccommodationsSubtitle": "Agrega estudiantes primero y luego define sus adaptaciones permanentes."
+      "emptyAccommodationsSubtitle": "Agrega estudiantes primero y luego define sus adaptaciones permanentes.",
+      "movedToSidebar": "Las clases ahora están en la barra lateral",
+      "openSidebar": "Abrir barra lateral"
     },
     "plcs": {
       "title": "Mis Comunidades",
@@ -1397,18 +1391,6 @@
         "emptyRoster": "Esta clase aún no tiene estudiantes.",
         "unnamedStudent": "Estudiante sin nombre",
         "ariaLabel": "Abrir asistencia — {{count}} marcados ausentes hoy"
-      },
-      "classContext": {
-        "label": "Clases",
-        "triggerAria": "Clase activa: {{name}}",
-        "triggerAriaWithAbsent_one": "Clase activa: {{name}}. {{count}} estudiante marcado ausente hoy.",
-        "triggerAriaWithAbsent_other": "Clase activa: {{name}}. {{count}} estudiantes marcados ausentes hoy.",
-        "menuAria": "Contexto de clase para Aleatorizador",
-        "switchHeading": "Cambiar clase",
-        "markAbsentAction": "Marcar estudiantes ausentes",
-        "poolHeading": "Elegir de",
-        "poolAria_one": "Eligiendo de un grupo de {{count}} estudiante.",
-        "poolAria_other": "Eligiendo de un grupo de {{count}} estudiantes."
       },
       "lockedGroupOverridesKeepApart": "Se mantuvo unido un grupo bloqueado aunque incluye estudiantes que deben estar separados."
     },
@@ -4342,10 +4324,6 @@
       "imageUploadFailed": "No se pudo subir la imagen.",
       "rosterAuto": "Automático",
       "rosterCustom": "Personalizado",
-      "rosterActive": "Clase activa",
-      "rosterNone": "Sin clase activa",
-      "rosterStudentCount_one": "{{count}} estudiante",
-      "rosterStudentCount_other": "{{count}} estudiantes",
       "partner": {
         "add": "Añadir widget {{name}}"
       },

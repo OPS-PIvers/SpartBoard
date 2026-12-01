@@ -479,18 +479,15 @@ export const StationsWidget: React.FC<{ widget: WidgetData }> = ({
                   <ActiveClassChip
                     compact
                     className="min-w-0"
-                    {...(widgetRoster.perWidget
-                      ? {
-                          rosterId: widgetRoster.rosterId,
-                          onSelectRoster: (id: string) =>
-                            widgetRoster.selectRoster(id),
-                          selectAnchor: tourAttr(
-                            'stations.select-class',
-                            widget.id,
-                            widget.type
-                          ),
-                        }
-                      : {})}
+                    rosterId={widgetRoster.rosterId}
+                    onSelectRoster={(id: string) =>
+                      widgetRoster.selectRoster(id)
+                    }
+                    selectAnchor={tourAttr(
+                      'stations.select-class',
+                      widget.id,
+                      widget.type
+                    )}
                     {...(rosterGroupsEnabled
                       ? {
                           groupSelection: {

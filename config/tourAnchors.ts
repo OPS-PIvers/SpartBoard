@@ -1075,12 +1075,12 @@ export const TOUR_ANCHORS = {
     perWidget: true,
   },
   'random.class-context': {
-    label: 'Active class button in the Randomizer header',
+    label: 'Class chip in the Randomizer header',
     perWidget: true,
   },
   'random.mark-absent': {
-    label: 'Mark absent students item in the Randomizer class menu',
-    panel: true,
+    label: 'Mark absent students button in the Randomizer header',
+    perWidget: true,
   },
   'random.reset': {
     label: 'Reset student pool button in Random Picker',
@@ -7472,14 +7472,6 @@ export const TOUR_ANCHORS = {
     label: 'Locked-group checkbox in Random Picker settings',
     perField: true,
     panel: true,
-  },
-  'classes.set-active': {
-    label: 'Set active class star in My Classes',
-    persists: true,
-    perField: true,
-    panel: true,
-    rows: true,
-    rowList: 'classes',
   },
   'classes.course-expand': {
     label: 'Show the classes in a linked Course in My Classes',
@@ -15154,17 +15146,6 @@ export const TOUR_ANCHORS = {
     panel: true,
     opensEmpty: 'roster-editor',
   },
-  'classes.roster-menu-item': {
-    label: 'Class row in the dock class menu',
-    perField: true,
-    panel: true,
-    rows: true,
-    rowList: 'classes-roster-menu-item',
-  },
-  'classes.open-full-editor': {
-    label: 'Open Full Editor button in the dock class menu',
-    panel: true,
-  },
   'board-nav.breadcrumb': { label: 'Collection breadcrumb button' },
   'board-nav.board-item': {
     label: 'Board row in the boards menu',
@@ -16297,18 +16278,8 @@ export const TOUR_ANCHORS = {
     perWidget: true,
   },
   'classes-widget.manage': {
-    label: 'Manage classes button in Classes',
+    label: 'Open sidebar button on a retired Classes widget',
     perWidget: true,
-  },
-  'classes-widget.clear-active': {
-    label: 'Clear active class star button in Classes',
-    perWidget: true,
-  },
-  'classes-widget.roster-row': {
-    label: 'Class to switch to in Classes',
-    perField: true,
-    rows: true,
-    rowList: 'classes-widget-roster-row',
   },
   'classes-widget.editor-back': {
     label: 'Back button in the Classes roster editor',
@@ -16696,11 +16667,6 @@ export const TOUR_ANCHORS = {
   'random.chip-done': {
     label: 'Done check button on a student chip in Random Picker Shuffle mode',
     perWidgetType: true,
-  },
-  'random.class-option': {
-    label: 'Class choice in the Randomizer class menu',
-    perWidgetType: true,
-    panel: true,
   },
   'catalyst.set': {
     label: 'Set button in Catalyst',
@@ -17530,13 +17496,6 @@ export const TOUR_ANCHORS = {
     label: 'Pen color row in the Drawing tool options',
     perWidget: true,
     panel: true,
-  },
-  'random.class-group': {
-    label: 'Group row under a class in the Randomizer class menu',
-    perField: true,
-    panel: true,
-    rows: true,
-    rowList: 'random-class-group',
   },
   'absent-students.clear-all': {
     label: 'Clear all button in the absent students dialog',
