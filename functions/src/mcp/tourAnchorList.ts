@@ -26463,6 +26463,45 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "widget-settings.need-do-put-then.link-materials",
+    "label": "Use the Materials widget button in Need Do Put Then settings",
+    "scope": "widget",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.settings",
+        "kind": "settings-drawer",
+        "widget_type": "need-do-put-then",
+        "path": [
+          "widget.settings-opener"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "widget-settings.need-do-put-then.materials-connection",
+    "label": "Edit connection button where Need Do Put Then items come from Materials",
+    "scope": "widget",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.settings",
+        "kind": "settings-drawer",
+        "widget_type": "need-do-put-then",
+        "path": [
+          "widget.settings-opener"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "widget-settings.random.names-connection",
     "label": "Edit connection button where Random Picker names come from Stations",
     "scope": "widget",
