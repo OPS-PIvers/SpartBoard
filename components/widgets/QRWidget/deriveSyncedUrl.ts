@@ -93,9 +93,10 @@ export const resolveQRSource = (
   if (leader && LINK_LEADER_TYPES.has(leader.type)) {
     return { followedTextId: null, linkLeaderId: leader.id };
   }
-  // A Follow wins; otherwise the old toggle applies unless this widget was migrated.
-  return {
-    followedTextId:
-      leaderId ?? (usesLegacyToggles(connectionsOn, config) ? undefined : null),
-  };
+  if (leaderId) return { followedTextId: leaderId };
+  if (!usesLegacyToggles(connectionsOn, config))
+    return { followedTextId: null };
+  // With Connections the old toggle is hidden, so one with no Text widget to convert into counts as off.
+  const noText = connectionsOn && !widgets.some((w) => w.type === 'text');
+  return { followedTextId: noText ? null : undefined };
 };

@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import type { LunchMenuItem } from '@/types';
 import { DragChip } from '../components/DragChip';
 import type { LunchStudent, LunchZoneId } from './useLunchCountModel';
@@ -85,6 +86,7 @@ export const LunchZone: React.FC<LunchZoneProps> = ({
   draggingIds,
   handlers,
 }) => {
+  const { t } = useTranslation();
   const tone = ZONE_TONE[zone];
   const menuText =
     menu.kind === 'item'
@@ -140,7 +142,10 @@ export const LunchZone: React.FC<LunchZoneProps> = ({
                 width: 'clamp(28px, 11cqmin, 96px)',
                 height: 'clamp(28px, 11cqmin, 96px)',
               }}
-              aria-label={`Show photo of ${menuItem.name}`}
+              aria-label={t('widgets.lunchCount.showPhotoOf', {
+                name: menuItem.name,
+                interpolation: { escapeValue: false },
+              })}
             >
               <img
                 src={imageUrl}
@@ -182,7 +187,10 @@ export const LunchZone: React.FC<LunchZoneProps> = ({
                         type="button"
                         onClick={() => onPeekItem(s)}
                         className="underline decoration-slate-400 underline-offset-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary"
-                        aria-label={`Show photo of ${s.name}`}
+                        aria-label={t('widgets.lunchCount.showPhotoOf', {
+                          name: s.name,
+                          interpolation: { escapeValue: false },
+                        })}
                       >
                         {s.name}
                       </button>

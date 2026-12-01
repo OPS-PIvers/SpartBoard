@@ -2612,7 +2612,18 @@
       "left": "{{count}} left",
       "refreshMenu": "Refresh menu",
       "clearAll": "Clear all assignments",
-      "assignMoreOutsideGroup": "Assign {{count}} more, {{hidden}} outside this group"
+      "assignMoreOutsideGroup": "Assign {{count}} more, {{hidden}} outside this group",
+      "dailyLunchCount": "Daily Lunch Count",
+      "submitReport": "Submit Report",
+      "assignMore": "Assign {{count}} More Students",
+      "bentoBox": "Bento Box",
+      "homeOther": "Home / Other",
+      "fieldTripsAbsent": "Field Trips / Absent",
+      "unassigned": "Unassigned",
+      "unassignedCount": "Unassigned ({{count}})",
+      "outsideGroup": "{{hidden}} outside this group",
+      "showPhotoOf": "Show photo of {{name}}",
+      "closePhoto": "Close photo"
     },
     "quiz": {
       "leaderboard": {
