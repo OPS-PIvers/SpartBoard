@@ -99,6 +99,7 @@ const sessionsByKind = (
 
 const staleCheck = {
   title: 'Animales',
+  checkMode: 'write',
   cards: [card('a', 'gato', 'dog'), card('b', 'perro', 'dog')],
 };
 
@@ -141,7 +142,10 @@ describe('useFlashcardSets open Check sync', () => {
   });
 
   it('writes a per-period Check’s cards into its content doc', async () => {
-    sessionsByKind([], [{ title: 'Old', cardsInContent: true, cards: [] }]);
+    sessionsByKind(
+      [],
+      [{ title: 'Old', checkMode: 'write', cardsInContent: true, cards: [] }]
+    );
     (getDoc as Mock).mockResolvedValue({
       get: (key: string) => (key === 'cards' ? staleCheck.cards : undefined),
     });
@@ -196,6 +200,7 @@ describe('useFlashcardSets open Check sync', () => {
       [
         {
           title: 'Animales',
+          checkMode: 'write',
           cards: [card('a', 'gato', 'cat'), card('b', 'perro', 'dog')],
           rescorePending: true,
         },
@@ -207,7 +212,7 @@ describe('useFlashcardSets open Check sync', () => {
     await vi.waitFor(() => expect(rescore).toHaveBeenCalledTimes(2));
   });
 
-  it.each(['flashcards', 'speak'])(
+  it.each(['flashcards', 'speak', undefined])(
     'skips the re-score for a %s Check',
     async (checkMode) => {
       sessionsByKind([], [{ ...staleCheck, checkMode }]);

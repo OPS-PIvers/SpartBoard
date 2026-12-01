@@ -236,7 +236,7 @@ const rewriteOpenCheckSessions = async (
     );
     const retitled = sessionDoc.get('title') !== set.title;
     const mode: unknown = sessionDoc.get('checkMode');
-    const graded = mode !== 'flashcards' && mode !== 'speak';
+    const graded = mode === 'write' || mode === 'test';
     const retry = graded && sessionDoc.get('rescorePending') === true;
     if (!cards && !retitled && !retry) continue;
     if (cards || retitled) {
