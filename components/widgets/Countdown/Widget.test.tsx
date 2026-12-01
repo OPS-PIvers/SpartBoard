@@ -98,6 +98,20 @@ describe('CountdownWidget', () => {
     expect(screen.getByText('26936')).toBeInTheDocument();
   });
 
+  it('keeps the grid bottom padding from adding a scrollbar at small sizes', () => {
+    const { container } = render(
+      <CountdownWidget
+        widget={buildWidget({
+          startDate: '2026-04-03',
+          eventDate: '2026-04-20',
+          viewMode: 'grid',
+        })}
+      />
+    );
+    const grid = container.querySelector<HTMLElement>('.overflow-y-auto');
+    expect(grid?.style.paddingBottom).toBe('min(12px, 3cqmin)');
+  });
+
   it('counts weekdays only across a long span without looping', () => {
     render(
       <CountdownWidget

@@ -12,6 +12,7 @@ import { LunchCountRedesign as LunchCountWidget } from './RedesignedLunchCount';
 import { useDashboard } from '@/context/useDashboard';
 import { useAuth } from '@/context/useAuth';
 import { WidgetData, LunchCountConfig } from '@/types';
+import i18n from '@/i18n';
 import { mockPointerEvent } from '@/tests/testHelpers/mocks';
 import { SubShareHostContext } from '@/context/SubShareHostContextValue';
 import { getCentralDayKey, submittedMarker } from './lunchCountFormat';
@@ -1267,5 +1268,21 @@ describe('LunchCountRedesign — new face', () => {
       />
     );
     expect(screen.getByTestId('middle-high-face')).toBeInTheDocument();
+  });
+
+  it('renders its labels in Spanish', async () => {
+    await i18n.changeLanguage('es');
+    try {
+      render(
+        <LunchCountWidget widget={widgetWith({ assignments: { s1: 'hot' } })} />
+      );
+      expect(screen.getByText('Conteo diario de almuerzo')).toBeInTheDocument();
+      expect(screen.getByText('Asigna 1 estudiantes más')).toBeInTheDocument();
+      expect(screen.getByText(/Sin asignar \(1\)/)).toBeInTheDocument();
+      expect(screen.getByTestId('home-zone')).toHaveTextContent('Casa / Otro');
+      expect(screen.queryByText('Daily Lunch Count')).toBeNull();
+    } finally {
+      await i18n.changeLanguage('en');
+    }
   });
 });
