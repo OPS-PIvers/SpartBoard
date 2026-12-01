@@ -268,7 +268,7 @@ export const WorkRow: React.FC<WorkRowProps> = ({
       : periodLocked
         ? periodLockLine(gate, nowMs, pseudonymUid)
         : profileBlocked
-          ? 'Needs your school Chrome profile'
+          ? 'Requires your school-managed Chrome profile'
           : null;
   const live = workAvailability(row, nowMs, pseudonymUid) === 'live';
   const tour = tourFieldAttr(
