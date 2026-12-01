@@ -295,6 +295,8 @@ export function printedReprintGroups(
   quiz: QuizData;
   batch: PaperBatch;
   translation?: PrintedTranslation;
+  /** The group wants a language that has nothing to print yet. */
+  untranslated?: boolean;
 }[] {
   return printedStackOrder(batches).map((batch, i) => {
     const record = batch.printedGroup;
@@ -309,6 +311,7 @@ export function printedReprintGroups(
       quiz: printedGroupQuiz(quiz, record ?? { answerChoices: 'all' }, record),
       batch,
       ...(translation ? { translation } : {}),
+      ...(record?.language && !translation ? { untranslated: true } : {}),
     };
   });
 }

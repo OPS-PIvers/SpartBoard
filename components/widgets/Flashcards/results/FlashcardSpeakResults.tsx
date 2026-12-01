@@ -1,8 +1,5 @@
 import React, { useMemo } from 'react';
-import { Mic, Sparkles, UserX } from 'lucide-react';
 import type { FlashcardSession, SpeakLanguage } from '@/types';
-import { StatTile } from '@/components/common/sessionViews/StatTile';
-import { SessionRow } from '@/components/common/sessionViews/SessionRow';
 import { ScorePill } from '@/components/common/sessionViews/ScorePill';
 import { speakSoundName } from '@/config/pronunciationSoundNames';
 import {
@@ -15,6 +12,7 @@ import {
   type FlashcardResultRecord,
   type FlashcardSpeakRow,
 } from '@/utils/flashcardResults';
+import { ResultsSummaryCard } from '@/components/widgets/QuizWidget/components/results/ResultsHome';
 import { ResultsSection, SectionEmpty } from './resultsShared';
 
 interface FlashcardSpeakResultsProps {
@@ -88,6 +86,23 @@ const RowText: React.FC<{
   </div>
 );
 
+const SpeakListRow: React.FC<{
+  children: React.ReactNode;
+  trailing?: React.ReactNode;
+}> = ({ children, trailing }) => (
+  <div
+    data-testid="speak-row"
+    className="flex items-center border-b border-slate-200/60 last:border-b-0"
+    style={{
+      gap: 'min(10px, 2.2cqmin)',
+      padding: 'min(10px, 2.2cqmin) min(12px, 2.6cqmin)',
+    }}
+  >
+    {children}
+    {trailing != null && <div className="shrink-0">{trailing}</div>}
+  </div>
+);
+
 const Count: React.FC<{ children: React.ReactNode; className?: string }> = ({
   children,
   className = 'text-slate-700',
@@ -142,37 +157,22 @@ export const FlashcardSpeakResults: React.FC<FlashcardSpeakResultsProps> = ({
       style={{ gap: 'min(16px, 3.5cqmin)' }}
       data-testid="flashcard-speak-results"
     >
-      <div className="grid grid-cols-3" style={{ gap: 'min(10px, 2.2cqmin)' }}>
-        <StatTile
-          icon={<Mic aria-hidden="true" />}
-          tone="green"
-          value={
-            anyoneRan
-              ? `${Math.round(aggregate.averageMasteredPercent)}%`
-              : NEVER_RAN
-          }
-          label="Said well"
-        />
-        <StatTile
-          icon={<Sparkles aria-hidden="true" />}
-          value={aggregate.ran}
-          label="Started"
-        />
-        <StatTile
-          icon={<UserX aria-hidden="true" />}
-          tone="amber"
-          value={aggregate.notRan}
-          label="Not started"
-        />
-      </div>
+      <ResultsSummaryCard
+        label="Said well"
+        value={
+          anyoneRan
+            ? `${Math.round(aggregate.averageMasteredPercent)}%`
+            : NEVER_RAN
+        }
+        detail={`${aggregate.ran} started · ${aggregate.notRan} not started`}
+      />
 
       {wordsToCheck.length > 0 && (
         <ResultsSection title="Words to check" count={wordsToCheck.length}>
           <SectionEmpty message="Most students who attempted these missed them. Check the card's pronunciation." />
           {wordsToCheck.map((word) => (
-            <SessionRow
+            <SpeakListRow
               key={word.card.id}
-              dot={{ tone: 'danger' }}
               trailing={
                 <Count className="text-rose-600">
                   {word.failed}/{word.tried}
@@ -183,7 +183,7 @@ export const FlashcardSpeakResults: React.FC<FlashcardSpeakResultsProps> = ({
                 primary={word.card.term}
                 secondary={word.card.definition}
               />
-            </SessionRow>
+            </SpeakListRow>
           ))}
         </ResultsSection>
       )}
@@ -193,9 +193,8 @@ export const FlashcardSpeakResults: React.FC<FlashcardSpeakResultsProps> = ({
           <SectionEmpty message="No student has opened this assignment yet." />
         ) : (
           sortedRows.map((row) => (
-            <SessionRow
+            <SpeakListRow
               key={row.studentUid}
-              dot={{ tone: row.ran ? 'success' : 'neutral' }}
               trailing={
                 row.ran ? (
                   <ScorePill score={row.masteredPercent} display="percent" />
@@ -240,7 +239,7 @@ export const FlashcardSpeakResults: React.FC<FlashcardSpeakResultsProps> = ({
                   </div>
                 )}
               </div>
-            </SessionRow>
+            </SpeakListRow>
           ))
         )}
       </ResultsSection>
@@ -252,7 +251,7 @@ export const FlashcardSpeakResults: React.FC<FlashcardSpeakResultsProps> = ({
           <SectionEmpty message="No misses recorded yet." />
         ) : (
           missed.map((sound) => (
-            <SessionRow
+            <SpeakListRow
               key={sound.token}
               trailing={
                 <Count className="text-rose-600">
@@ -261,7 +260,7 @@ export const FlashcardSpeakResults: React.FC<FlashcardSpeakResultsProps> = ({
               }
             >
               <RowText primary={soundLabel(language, sound.token)} />
-            </SessionRow>
+            </SpeakListRow>
           ))
         )}
       </ResultsSection>
@@ -269,7 +268,7 @@ export const FlashcardSpeakResults: React.FC<FlashcardSpeakResultsProps> = ({
       {forgiven.length > 0 && (
         <ResultsSection title="Sounds let go most" count={forgiven.length}>
           {forgiven.map((sound) => (
-            <SessionRow
+            <SpeakListRow
               key={sound.token}
               trailing={
                 <Count>
@@ -278,7 +277,7 @@ export const FlashcardSpeakResults: React.FC<FlashcardSpeakResultsProps> = ({
               }
             >
               <RowText primary={soundLabel(language, sound.token)} />
-            </SessionRow>
+            </SpeakListRow>
           ))}
         </ResultsSection>
       )}
