@@ -1401,6 +1401,12 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'widget-settings.random.clear-names': ['widgets.random.settings'],
     'widget-settings.random.save-as-groups': ['widgets.random.settings'],
     'widget-settings.random.send-stations': ['widgets.random.settings'],
+    'widget-settings.need-do-put-then.link-materials': [
+      'widgets.need-do-put-then.settings',
+    ],
+    'widget-settings.need-do-put-then.materials-connection': [
+      'widgets.need-do-put-then.settings',
+    ],
     'widget-settings.random.names-connection': ['widgets.random.settings'],
     'widget-settings.random.send-projects': ['widgets.random.settings'],
     'annotate.pen-color': ['board.shared-shells'],
@@ -3710,6 +3716,17 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'need-do-put-then.toggle-need': ['widgets.need-do-put-then.face'],
     'need-do-put-then.toggle-then': ['widgets.need-do-put-then.face'],
     'need-do-put-then.toggle-put': ['widgets.need-do-put-then.face'],
+    'need-do-put-then.column-title': ['widgets.need-do-put-then.face'],
+    'need-do-put-then.column-style': ['widgets.need-do-put-then.face'],
+    'need-do-put-then.column-close': ['widgets.need-do-put-then.face'],
+    'need-do-put-then.add-need': ['widgets.need-do-put-then.face'],
+    'need-do-put-then.add-do': ['widgets.need-do-put-then.face'],
+    'need-do-put-then.add-put': ['widgets.need-do-put-then.face'],
+    'need-do-put-then.add-then': ['widgets.need-do-put-then.face'],
+    'need-do-put-then.show-need': ['widgets.need-do-put-then.face'],
+    'need-do-put-then.show-do': ['widgets.need-do-put-then.face'],
+    'need-do-put-then.show-put': ['widgets.need-do-put-then.face'],
+    'need-do-put-then.show-then': ['widgets.need-do-put-then.face'],
     'webcam.retry-camera': ['widgets.webcam.face'],
     'webcam.take-photo': ['widgets.webcam.face'],
     'webcam.extract-text': ['widgets.webcam.face'],
@@ -3815,6 +3832,21 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
       'widgets.need-do-put-then.settings',
     ],
     'widget-settings.need-do-put-then.add-item': [
+      'widgets.need-do-put-then.settings',
+    ],
+    'widget-settings.need-do-put-then.section-title': [
+      'widgets.need-do-put-then.settings',
+    ],
+    'widget-settings.need-do-put-then.section-show-title': [
+      'widgets.need-do-put-then.settings',
+    ],
+    'widget-settings.need-do-put-then.section-color': [
+      'widgets.need-do-put-then.settings',
+    ],
+    'widget-settings.need-do-put-then.save-starting-items': [
+      'widgets.need-do-put-then.settings',
+    ],
+    'widget-settings.need-do-put-then.use-starting-items': [
       'widgets.need-do-put-then.settings',
     ],
     'random.group-size-down': ['widgets.random.face'],

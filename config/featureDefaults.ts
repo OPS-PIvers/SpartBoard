@@ -69,6 +69,7 @@ import {
   Settings2,
   Users,
   UserCheck,
+  ListTodo,
 } from 'lucide-react';
 import type {
   AccessLevel,
@@ -1402,6 +1403,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     stage: 'preview',
     afterLaunch: 'retire',
     widget: 'lunchCount',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'need-do-put-then-redesign': {
+    label: 'Need Do Put Then redesign',
+    icon: ListTodo,
+    description:
+      'Columns you turn on and off, edit on the board and Materials sync.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    widget: 'need-do-put-then',
     defaultAccessLevel: 'admin',
     defaultEnabled: true,
     missingDocPublic: false,

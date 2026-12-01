@@ -1949,6 +1949,10 @@
       "dokAlignment": "DOK alignment"
     },
     "need-do-put-then": {
+      "materialsLink": "Materials",
+      "useMaterials": "Use the Materials widget",
+      "materialsFrom": "Materials come from {{title}}",
+      "editConnection": "Edit connection",
       "needItems": "What you need",
       "doItems": "What you do",
       "putItems": "Where it goes",
@@ -1969,7 +1973,19 @@
       "addItem": "Add item",
       "stepPlaceholder": "Step {{number}}",
       "removeLine": "Remove line",
-      "addLine": "Add line"
+      "addLine": "Add line",
+      "columns": "Columns",
+      "sectionTitleLabel": "{{column}} title",
+      "showTitle": "Show title",
+      "showTitleLabel": "Show the {{column}} title",
+      "sectionColor": "Color",
+      "sectionColorLabel": "{{column}} color",
+      "defaultColor": "Default",
+      "starterItems": "Starting items",
+      "starterItemsHint": "Board changes stay on this board. New widgets start with your starting items.",
+      "saveStarterItems": "Save as starting items",
+      "starterItemsSaved": "Saved",
+      "useStarterItems": "Use starting items"
     },
     "stations": {
       "stations": "Stations",

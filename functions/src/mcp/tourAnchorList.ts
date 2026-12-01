@@ -660,6 +660,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "need-do-put-then#fontFamily",
       "need-do-put-then#needItems",
       "need-do-put-then#putItems",
+      "need-do-put-then#sections",
       "need-do-put-then#textSizePreset",
       "need-do-put-then#thenItems",
       "nextUp#activeDriveFileId",
@@ -921,7 +922,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "music#behavior",
       "music#content",
       "music#display",
+      "need-do-put-then#behavior",
       "need-do-put-then#content",
+      "need-do-put-then#display",
       "nextUp#behavior",
       "nextUp#content",
       "nextUp#display",
@@ -26425,6 +26428,45 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "widgets.random.settings",
         "kind": "settings-drawer",
         "widget_type": "random",
+        "path": [
+          "widget.settings-opener"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "widget-settings.need-do-put-then.link-materials",
+    "label": "Use the Materials widget button in Need Do Put Then settings",
+    "scope": "widget",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.settings",
+        "kind": "settings-drawer",
+        "widget_type": "need-do-put-then",
+        "path": [
+          "widget.settings-opener"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "widget-settings.need-do-put-then.materials-connection",
+    "label": "Edit connection button where Need Do Put Then items come from Materials",
+    "scope": "widget",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.settings",
+        "kind": "settings-drawer",
+        "widget_type": "need-do-put-then",
         "path": [
           "widget.settings-opener"
         ],
@@ -69792,6 +69834,193 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "need-do-put-then.column-title",
+    "label": "Column title in Need Do Put Then",
+    "scope": "widget",
+    "requires": "widget-selected",
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.face",
+        "kind": "widget",
+        "widget_type": "need-do-put-then",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "need-do-put-then.column-style",
+    "label": "Edit column button in Need Do Put Then",
+    "scope": "widget",
+    "requires": "widget-selected",
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.face",
+        "kind": "widget",
+        "widget_type": "need-do-put-then",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "need-do-put-then.column-close",
+    "label": "Hide column button in Need Do Put Then",
+    "scope": "widget",
+    "requires": "widget-selected",
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.face",
+        "kind": "widget",
+        "widget_type": "need-do-put-then",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "need-do-put-then.add-need",
+    "label": "Add row in the Need column of Need Do Put Then",
+    "scope": "widget",
+    "requires": "widget-selected",
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.face",
+        "kind": "widget",
+        "widget_type": "need-do-put-then",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "need-do-put-then.add-do",
+    "label": "Add row in the Do column of Need Do Put Then",
+    "scope": "widget",
+    "requires": "widget-selected",
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.face",
+        "kind": "widget",
+        "widget_type": "need-do-put-then",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "need-do-put-then.add-put",
+    "label": "Add row in the Put column of Need Do Put Then",
+    "scope": "widget",
+    "requires": "widget-selected",
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.face",
+        "kind": "widget",
+        "widget_type": "need-do-put-then",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "need-do-put-then.add-then",
+    "label": "Add row in the Next column of Need Do Put Then",
+    "scope": "widget",
+    "requires": "widget-selected",
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.face",
+        "kind": "widget",
+        "widget_type": "need-do-put-then",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "need-do-put-then.show-need",
+    "label": "Show Need column button in Need Do Put Then",
+    "scope": "widget",
+    "requires": "widget-selected",
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.face",
+        "kind": "widget",
+        "widget_type": "need-do-put-then",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "need-do-put-then.show-do",
+    "label": "Show Do column button in Need Do Put Then",
+    "scope": "widget",
+    "requires": "widget-selected",
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.face",
+        "kind": "widget",
+        "widget_type": "need-do-put-then",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "need-do-put-then.show-put",
+    "label": "Show Put column button in Need Do Put Then",
+    "scope": "widget",
+    "requires": "widget-selected",
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.face",
+        "kind": "widget",
+        "widget_type": "need-do-put-then",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "need-do-put-then.show-then",
+    "label": "Show Next column button in Need Do Put Then",
+    "scope": "widget",
+    "requires": "widget-selected",
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.face",
+        "kind": "widget",
+        "widget_type": "need-do-put-then",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "webcam.retry-camera",
     "label": "Retry camera button in Webcam",
     "scope": "widget",
@@ -71495,6 +71724,102 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "widget-settings.need-do-put-then.add-item",
     "label": "Add item button in Need Do Put Then settings",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.settings",
+        "kind": "settings-drawer",
+        "widget_type": "need-do-put-then",
+        "path": [
+          "widget.settings-opener"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "widget-settings.need-do-put-then.section-title",
+    "label": "Column title box in Need Do Put Then settings, by column",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.settings",
+        "kind": "settings-drawer",
+        "widget_type": "need-do-put-then",
+        "path": [
+          "widget.settings-opener"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "widget-settings.need-do-put-then.section-show-title",
+    "label": "Show title switch in Need Do Put Then settings, by column",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.settings",
+        "kind": "settings-drawer",
+        "widget_type": "need-do-put-then",
+        "path": [
+          "widget.settings-opener"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "widget-settings.need-do-put-then.section-color",
+    "label": "Column color swatches in Need Do Put Then settings, by column",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.settings",
+        "kind": "settings-drawer",
+        "widget_type": "need-do-put-then",
+        "path": [
+          "widget.settings-opener"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "widget-settings.need-do-put-then.save-starting-items",
+    "label": "Save as starting items button in Need Do Put Then settings",
+    "scope": "field",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "widgets.need-do-put-then.settings",
+        "kind": "settings-drawer",
+        "widget_type": "need-do-put-then",
+        "path": [
+          "widget.settings-opener"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "widget-settings.need-do-put-then.use-starting-items",
+    "label": "Use starting items button in Need Do Put Then settings",
     "scope": "field",
     "panel": true,
     "routes": [

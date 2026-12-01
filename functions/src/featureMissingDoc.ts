@@ -60,6 +60,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'quiz-calculator-stimulus',
   'quiz-word-bank',
   'lunch-count-redesign',
+  'need-do-put-then-redesign',
   'weather-details',
   'seating-chart-plans',
   'noise-meter-pro',

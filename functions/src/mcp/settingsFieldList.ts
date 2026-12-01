@@ -1339,6 +1339,19 @@ export const SETTINGS_FIELD_LIST: Readonly<
       kind: 'custom',
     },
     {
+      anchor: 'settings.group:need-do-put-then#behavior',
+      label: 'Behavior',
+    },
+    {
+      anchor: 'settings.group:need-do-put-then#display',
+      label: 'Display',
+    },
+    {
+      anchor: 'settings.field:need-do-put-then#sections',
+      label: 'Columns',
+      kind: 'custom',
+    },
+    {
       anchor: 'settings.field:need-do-put-then#fontFamily',
       label: 'Font',
       kind: 'fontFamily',
