@@ -160,6 +160,32 @@ _Avoid_: lockdown, Focus session (that is the extension limiting a student's tab
 An accommodation that lets a student speak a written answer instead of typing it. The student's control for it is called Dictate. Only the words are kept, never the recording, and the teacher can see that an answer was dictated.
 _Avoid_: voice typing, dictation (as the accommodation's name), voice input, STT
 
+## Rubrics and scores
+
+**Rubric**:
+A Library item a teacher grades written, spoken or project work against. It has two templates: Levels, where each criterion has described levels, and Scoring guide. "Rubric" covers both unless a sentence says otherwise.
+_Avoid_: scoring rubric, grading scale
+
+**Scoring guide**:
+A Rubric made of parts, each worth a small whole number of points with guidelines and example responses, as on an AP exam. Only a Scoring guide can carry a Scale.
+_Avoid_: checklist, guide rubric
+
+**Rubric score**:
+The points a student earned on the Rubric as graded, out of the sum of its criteria or parts ("5 of 6"). It is what the teacher picks, before any conversion.
+_Avoid_: raw score, rubric points
+
+**Total points**:
+What a Rubric is worth when graded. It equals the sum of the criteria until the teacher types another number, and then stays as typed. The Rubric score is converted to a Score out of it.
+_Avoid_: points possible, max points, weight
+
+**Scale**:
+An optional table on a Scoring guide that says what percent each possible Rubric score is worth ("5 = 95%"). Without one, a Rubric score is worth its plain percent.
+_Avoid_: curve, grading scale (that is Schoology's), conversion table, weighting
+
+**Score**:
+The points that count for a question or an assignment, shown in results, the gradebook and the LMS. On rubric-graded work it is the Rubric score's percent, from the Scale when there is one, applied to Total points. A number the teacher types is the Score itself.
+_Avoid_: final score (that is a course grade in the gradebook), scaled score, grade (for the number)
+
 ## Assigned work
 
 **Assignment**:
