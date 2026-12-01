@@ -3195,7 +3195,6 @@ export interface BloomsTaxonomyConfig {
   enabledCategories?: BloomsCategoryKey[];
   cardColor?: string;
   cardOpacity?: number;
-  aiTopic?: string;
   themeColor?: string;
 }
 
@@ -12226,7 +12225,6 @@ export type GlobalFeature =
   | 'mini-app-ai'
   | 'drawing-ai'
   | 'webcam-ai'
-  | 'blooms-ai'
   | 'flashcards-ai'
   | 'dashboard-layout'
   | 'instructional-routine'

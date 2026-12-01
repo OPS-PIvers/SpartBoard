@@ -44,7 +44,6 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'assigned-tab',
   'assignment-modes',
   'assignments-hub',
-  'blooms-ai',
   'class-read-aloud',
   'class-student-page',
   'classlink-clean-names',

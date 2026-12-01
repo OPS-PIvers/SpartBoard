@@ -51,7 +51,6 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'share-content-safeguards',
   'guided-learning-ai',
   'routine-guide',
-  'blooms-ai',
   'flashcards-ai',
   'plc-meeting-ai-notes',
   'google-tasks-sync',

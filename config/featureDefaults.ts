@@ -1342,18 +1342,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Admin-only until saved, like the per-building toggle it replaced (default off).
-  'blooms-ai': {
-    label: "Bloom's Taxonomy: AI",
-    icon: Sparkles,
-    description: 'Writes question stems for a topic.',
-    stage: 'permanent',
-    afterLaunch: 'keep',
-    widget: 'blooms-taxonomy',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
   'dashboard-layout': {
     label: 'Magic Layout: AI',
     icon: Sparkles,
