@@ -12,6 +12,9 @@ export function assignStartLine(start: AssignStart, now: number): string {
   if (start.initialStatus === 'paused')
     return 'Press Play when you’re ready to start.';
   const rows = Object.values(start.periodAccess ?? {});
+  // Only "Different time for each student" closes a new run's classes, each with a closed time.
+  if (rows.length > 0 && rows.every((row) => row.closedAt != null))
+    return 'Each student can start at their own time.';
   if (rows.some((row) => row.state === 'closed'))
     return 'Start each class when you’re ready.';
   if (rows.some((row) => (row.openAt ?? 0) > now))

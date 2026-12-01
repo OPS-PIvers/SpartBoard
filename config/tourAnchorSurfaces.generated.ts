@@ -370,6 +370,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'assign-quiz-time.toggle': ['library.assign-behavior'],
     'assign-when.mode': ['library.assign-stepper'],
     'assign-when.scope': ['library.assign-stepper'],
+    'assign-when.student-scope': ['library.assign-stepper'],
     'assign-when.allow-late': ['library.assign-stepper'],
     'assign-when.due': ['library.assign-stepper'],
     'assign-when.window': ['library.inline-assign'],

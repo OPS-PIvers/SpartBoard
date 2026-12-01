@@ -137,6 +137,8 @@ export interface CreateAssignmentOptions extends AudienceSessionFields {
   periodAccess?: Record<string, PeriodAccess>;
   /** A Manual due date that allows late work, so no period locks at it. */
   manualLate?: boolean;
+  /** "Different time for each student": classes stay closed and each student's own times become their pass. */
+  studentTimes?: boolean;
 }
 
 /**

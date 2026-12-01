@@ -13,6 +13,8 @@ export interface PeriodPlanRow {
 export interface PeriodPlan {
   mode: AccessMode;
   rows?: Record<string, PeriodPlanRow>;
+  /** Each student has their own time; rows span the class's students. */
+  studentTimes?: boolean;
 }
 
 export type PeriodRoster = Pick<

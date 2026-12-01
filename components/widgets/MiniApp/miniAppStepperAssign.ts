@@ -3,7 +3,11 @@ import type { AssignmentAudience, ClassRoster } from '@/types';
 import type { AssignClassesValue } from '@/components/common/library/assignStepper/assignClassesValue';
 import type { AssignWhenValue } from '@/components/common/library/assignStepper/assignWhenValue';
 import type { AssignKind } from '@/components/common/library/assignStepper/assignSteps';
-import { applyWhen, type BellWindowFn } from '@/utils/assignAvailability';
+import {
+  applyWhen,
+  type AvailabilityStudent,
+  type BellWindowFn,
+} from '@/utils/assignAvailability';
 import { buildPeriodGate } from '@/utils/periodPlan';
 import {
   buildMixedTargetsPayload,
@@ -22,6 +26,8 @@ export interface MiniAppStepperChoices {
   targeting: AssignTargetingValue;
   /** Staff: no classes; the link needs district Google sign-in. */
   audience?: AssignmentAudience;
+  /** The picked students the When step offered a time each. */
+  students?: readonly AvailabilityStudent[];
 }
 
 export interface MiniAppStepperAssignPlan {
@@ -59,6 +65,7 @@ export function planMiniAppStepperAssign(
       bellWindow,
       workKind: { default: kind, locked: true },
       now,
+      students: choices.students,
     }
   );
   const periodGate = buildPeriodGate({

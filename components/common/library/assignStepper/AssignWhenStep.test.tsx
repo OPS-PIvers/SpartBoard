@@ -5,6 +5,7 @@ import i18n from '@/i18n';
 import type { ClassRoster } from '@/types';
 import type { AssignPeriodAccessContext } from '../AssignPeriodAccessSection';
 import { AssignWhenStep } from './AssignWhenStep';
+import type { AvailabilityStudent } from '@/utils/assignAvailability';
 import {
   defaultWhenValue,
   formatWhenValue,
@@ -54,12 +55,14 @@ const Harness: React.FC<{
   rosters?: ClassRoster[];
   noBells?: boolean;
   onValue?: (v: AssignWhenValue) => void;
+  students?: AvailabilityStudent[];
 }> = ({
   initial = BELL,
   variant = 'when',
   rosters = [roster(1)],
   noBells,
   onValue,
+  students,
 }) => {
   const [value, setValue] = useState(initial);
   return (
@@ -72,6 +75,7 @@ const Harness: React.FC<{
       variant={variant}
       rosters={rosters}
       periodAccess={noBells ? undefined : CTX}
+      students={students}
     />
   );
 };
@@ -482,5 +486,122 @@ describe('Scheduled opens Now', () => {
     render(<Harness initial={value} />);
     expect(screen.getByLabelText('Opens')).toHaveValue('open');
     expect(fmt(value)).toBe('Open now to Oct 8, end of class');
+  });
+});
+
+describe('Different time for each student', () => {
+  const STUDENTS: AvailabilityStudent[] = [
+    { key: 'classlink:a', rosterId: 'r1', name: 'Bremer, David' },
+    { key: 'classlink:b', rosterId: 'r2', name: 'Kelly, Scarlett' },
+  ];
+
+  it('offers only the student choice for picked students in one class', () => {
+    render(<Harness students={[STUDENTS[0]]} />);
+    expect(
+      screen.getByRole('button', { name: 'Different time for each student' })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Different time for each class' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('offers both choices for picked students across classes', () => {
+    render(<Harness rosters={[roster(1), roster(2)]} students={STUDENTS} />);
+    expect(
+      screen.getByRole('button', { name: 'Different time for each student' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Different time for each class' })
+    ).toBeInTheDocument();
+  });
+
+  it('hides the student choice when whole classes are picked', () => {
+    render(<Harness rosters={[roster(1), roster(2)]} />);
+    expect(
+      screen.queryByRole('button', { name: 'Different time for each student' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('gives each student their own Opens and Closes, and goes back', () => {
+    const onValue = vi.fn();
+    render(
+      <Harness
+        rosters={[roster(1), roster(2)]}
+        students={STUDENTS}
+        onValue={onValue}
+      />
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Different time for each student' })
+    );
+    const value = onValue.mock.lastCall?.[0] as AssignWhenValue;
+    expect(Object.keys(value.availability.byStudent ?? {})).toEqual([
+      'classlink:a',
+      'classlink:b',
+    ]);
+    expect(value.availability.byRoster).toBeUndefined();
+    expect(screen.getByText('Bremer, David')).toBeInTheDocument();
+    expect(screen.getByText('Kelly, Scarlett')).toBeInTheDocument();
+    expect(screen.getAllByText('Opens')).toHaveLength(2);
+    expect(
+      screen.queryByText('Allow submissions after close')
+    ).not.toBeInTheDocument();
+    expect(
+      formatWhenValue(value, {
+        variant: 'when',
+        rosterCount: 2,
+        manualAvailable: true,
+        students: STUDENTS,
+        t,
+      })
+    ).toBe('Open on different dates for each student');
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Same time for all students' })
+    );
+    expect(
+      (onValue.mock.lastCall?.[0] as AssignWhenValue).availability.byStudent
+    ).toBeUndefined();
+  });
+
+  it('flags a student whose time closes before it opens', () => {
+    const value: AssignWhenValue = {
+      mode: 'scheduled',
+      availability: {
+        all: BELL.availability.all,
+        allowLate: false,
+        byStudent: {
+          'classlink:a': {
+            opens: { day: '2030-10-08', time: '10:00' },
+            closes: { day: '2030-10-08', time: '09:00' },
+          },
+        },
+      },
+    };
+    render(<Harness initial={value} students={[STUDENTS[0]]} />);
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Closes before it opens.'
+    );
+    expect(
+      whenBackwards(value, [roster(1)], undefined, undefined, 0, [STUDENTS[0]])
+    ).toBe(true);
+    expect(whenBackwards(value, [roster(1)], undefined)).toBe(false);
+  });
+});
+
+describe('Opens Now with a close already past', () => {
+  it('says Already closed, not Closes before it opens', () => {
+    const value: AssignWhenValue = {
+      mode: 'scheduled',
+      availability: {
+        all: {
+          opens: { day: '2020-01-01', time: '08:00' },
+          closes: { day: '2020-01-01', time: '09:00' },
+        },
+        allowLate: false,
+        opensOnAssign: true,
+      },
+    };
+    render(<Harness initial={value} noBells />);
+    expect(screen.getByRole('alert')).toHaveTextContent('Already closed.');
   });
 });

@@ -148,6 +148,7 @@ import { AssignmentClassNames } from '@/components/common/library/AssignmentClas
 import { pickedStudents } from '@/utils/assignedStudents';
 import { applyWhen } from '@/utils/assignAvailability';
 import { QuizAssignStepper } from './QuizAssignStepper';
+import { studentsToTime } from '@/components/common/library/assignStepper/assignClassesValue';
 import {
   quizOpenInputs,
   withoutLiveClasses,
@@ -2401,6 +2402,16 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       ...(assignOptions.plcMode ? { plcLibrary: assignPlcLibrary } : {}),
     };
     const bellWindow = periodAccess?.bellWindow;
+    const timedStudents =
+      !assignToStaff && canAccessFeature('student-times-assign')
+        ? studentsToTime(
+            {
+              classIds: validRosterIds,
+              studentsByClass: assignStudentsByClass,
+            },
+            validRosters
+          )
+        : undefined;
     const applied = applyWhen(
       {
         ...(assignToStaff
@@ -2417,6 +2428,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
         manualAvailable: true,
         rosters: validRosters,
         bellWindow,
+        students: timedStudents,
       }
     );
     const perClassDue = applied.dueAtByRosterId;

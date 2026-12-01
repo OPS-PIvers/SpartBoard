@@ -128,6 +128,7 @@ export const SURFACES: TourSurfaceMap = {
       'assign-when.mode': 'assign-step.when',
       'assign-when.mode-option': 'assign-step.when',
       'assign-when.scope': 'assign-step.when',
+      'assign-when.student-scope': 'assign-step.when',
       'assign-when.allow-late': 'assign-step.when',
       'assign-when.due': 'assign-step.when',
       'sharing.plc-toggle': 'assign-step.sharing',

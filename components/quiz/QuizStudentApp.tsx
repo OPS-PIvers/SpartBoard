@@ -1785,7 +1785,12 @@ const QuizJoinFlow: React.FC<{
               override={myOverride}
               drawIds={drawIds}
               fullscreenRequired={protections.fullscreen && !isViewOnly}
-              effectiveCloseAt={myEffectiveWindow.closeAt}
+              effectiveCloseAt={
+                // On a per-student run the student's own pass, moved or let in from the monitor, is their close.
+                (session.studentTimes === true && authedUid
+                  ? session.studentAccess?.[authedUid]
+                  : undefined) ?? myEffectiveWindow.closeAt
+              }
               readAloudRequested={
                 isStudentRole &&
                 (myOverride?.readAloud === true ||

@@ -159,6 +159,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'staff-audience',
   'student-gradebook',
   'student-live-tours',
+  'student-times-assign',
   'subs-live-tours',
   'substitute-sharing',
   'support-staff',

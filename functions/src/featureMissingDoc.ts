@@ -41,6 +41,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'gradebook',
   'student-gradebook',
   'quiz-time-limit',
+  'student-times-assign',
   'group-reminders',
   'share-content-safeguards',
   'guided-learning-ai',

@@ -1679,6 +1679,11 @@ export const TOUR_ANCHORS = {
       'Same time or different time for each class button in the Assign dialog',
     panel: true,
   },
+  'assign-when.student-scope': {
+    label:
+      'Same time or different time for each student button in the Assign dialog',
+    panel: true,
+  },
   'assign-when.allow-late': {
     label: 'Allow submissions after close switch in the Assign dialog',
     panel: true,

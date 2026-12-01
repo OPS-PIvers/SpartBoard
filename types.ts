@@ -5791,6 +5791,8 @@ export interface PeriodAccessSessionFields {
   reopenedFor?: string[];
   /** Every class closed while students still had passes; the run ends when the last one runs out. */
   passHold?: PassHold | null;
+  /** Assigned with "Different time for each student": each student's own Opens and Closes become their pass. */
+  studentTimes?: boolean;
 }
 
 /** Students whose Let in or Schedule pass kept a fully closed run live, and when the last pass ends. */
@@ -12215,6 +12217,8 @@ export type GlobalFeature =
   | 'student-gradebook'
   /** Quiz assign/edit: an overall time limit per attempt with a student countdown. */
   | 'quiz-time-limit'
+  /** Assign When step: a time for each picked student, saved as their own Opens and Closes. */
+  | 'student-times-assign'
   /** Routine Guide widget, the instructional routines redesign. */
   | 'routine-guide'
   /** Class groups with a weekly schedule that pop a reminder on the open board. */

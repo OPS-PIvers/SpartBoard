@@ -11,7 +11,10 @@ import {
   type ManualDue,
   opensFromNow,
   specForRoster,
+  specForStudent,
+  timesEachStudent,
   type AssignAvailability,
+  type AvailabilityStudent,
   type AssignWhenMode,
   type AvailabilitySpec,
 } from '@/utils/assignAvailability';
@@ -106,6 +109,8 @@ export const AssignWhenStep: React.FC<{
   sharedOpens?: boolean;
   /** Offers a window per class; defaults to on only with bell periods, since only a period gate saves one. */
   perClass?: boolean;
+  /** Picked students who can each get their own time; absent hides "Different time for each student". */
+  students?: readonly AvailabilityStudent[];
 }> = ({
   value,
   onChange,
@@ -116,6 +121,7 @@ export const AssignWhenStep: React.FC<{
   staff = false,
   sharedOpens,
   perClass = !!periodAccess,
+  students,
 }) => {
   const { t } = useTranslation();
   const [openedAt] = useState(() => Date.now());
@@ -134,8 +140,10 @@ export const AssignWhenStep: React.FC<{
   const manual = manualAvailable && value.mode === 'manual';
   const { availability } = value;
   const bellAvailable = !!periodAccess && rosters.length > 0;
+  const eachStudent = !available && timesEachStudent(availability, students);
+  const studentList = !available && students ? students : [];
   const scoped = perClass && rosters.length > 1;
-  const eachClass = scoped && !!availability.byRoster;
+  const eachClass = scoped && !!availability.byRoster && !eachStudent;
   const bellWindow = periodAccess?.bellWindow;
   const setAvailability = (next: AssignAvailability) =>
     onChange({ ...value, availability: next });
@@ -145,6 +153,7 @@ export const AssignWhenStep: React.FC<{
     !available && availability.opensOnAssign !== undefined;
   const opensNow =
     !eachClass &&
+    !eachStudent &&
     (available ? !!availability.opensNow : !!availability.opensOnAssign);
   const noEnd = available && !!availability.noEnd;
   const sharedSpec = opensNow
@@ -158,11 +167,43 @@ export const AssignWhenStep: React.FC<{
       ? rosters.filter(
           (r) =>
             !r.bellPeriod &&
-            usesBell(
-              eachClass ? specForRoster(availability, r.id) : availability.all
-            )
+            (eachStudent
+              ? studentList.some(
+                  (s) =>
+                    s.rosterId === r.id &&
+                    usesBell(specForStudent(availability, s.key))
+                )
+              : usesBell(
+                  eachClass
+                    ? specForRoster(availability, r.id)
+                    : availability.all
+                ))
         )
       : [];
+  // Leaving a per-class or per-student time keeps only the shared one.
+  const sharedOnly: AssignAvailability = {
+    all: availability.all,
+    allowLate: availability.allowLate,
+    opensOnAssign: availability.opensOnAssign,
+    manualDue: availability.manualDue,
+    ...(available
+      ? { opensNow: availability.opensNow, noEnd: availability.noEnd }
+      : {}),
+  };
+  const scopeButton = (
+    label: string,
+    onClick: () => void,
+    anchor: ReturnType<typeof tourAttr>
+  ) => (
+    <button
+      type="button"
+      onClick={onClick}
+      className="text-xs font-bold text-brand-blue-primary hover:underline"
+      {...anchor}
+    >
+      {label}
+    </button>
+  );
   const allowLateLabel = t('assignWhen.allowLate', {
     defaultValue: 'Allow submissions after close',
   });
@@ -267,7 +308,35 @@ export const AssignWhenStep: React.FC<{
               noEnd
             />
           )}
-          {eachClass ? (
+          {eachStudent ? (
+            studentList.map((student) => {
+              const roster = rosters.find((r) => r.id === student.rosterId);
+              const spec = specForStudent(availability, student.key);
+              const inClass = roster ? [roster] : [];
+              return (
+                <div key={student.key} className="space-y-2">
+                  <p className="truncate text-sm font-bold text-brand-blue-primary">
+                    {student.name}
+                  </p>
+                  <SpecRows
+                    spec={spec}
+                    bellAvailable={bellAvailable}
+                    backwards={closesBeforeOpens(spec, inClass, bellWindow)}
+                    closed={closesInPast(spec, inClass, bellWindow, openedAt)}
+                    onChange={(next) =>
+                      setAvailability({
+                        ...availability,
+                        byStudent: {
+                          ...availability.byStudent,
+                          [student.key]: next,
+                        },
+                      })
+                    }
+                  />
+                </div>
+              );
+            })
+          ) : eachClass ? (
             rosters.map((roster) => (
               <div key={roster.id} className="space-y-2">
                 <p className="truncate text-xs font-bold text-slate-500">
@@ -304,7 +373,9 @@ export const AssignWhenStep: React.FC<{
               spec={availability.all}
               bellAvailable={bellAvailable}
               backwards={
-                !noEnd && closesBeforeOpens(sharedSpec, rosters, bellWindow)
+                !noEnd &&
+                !opensNow &&
+                closesBeforeOpens(sharedSpec, rosters, bellWindow)
               }
               closed={
                 !noEnd &&
@@ -339,45 +410,75 @@ export const AssignWhenStep: React.FC<{
               />
             ))}
 
-          {scoped && (
-            <button
-              type="button"
-              onClick={() =>
-                setAvailability(
-                  eachClass
-                    ? {
-                        all: availability.all,
-                        allowLate: availability.allowLate,
-                        opensOnAssign: availability.opensOnAssign,
-                        manualDue: availability.manualDue,
-                      }
-                    : {
-                        ...availability,
-                        opensNow: false,
-                        noEnd: false,
-                        byRoster: Object.fromEntries(
-                          rosters.map((r) => [
-                            r.id,
-                            specForRoster(availability, r.id),
-                          ])
-                        ),
-                      }
-                )
-              }
-              className="text-xs font-bold text-brand-blue-primary hover:underline"
-              {...tourAttr('assign-when.scope')}
-            >
-              {eachClass
-                ? t('assignWhen.sameTime', {
-                    defaultValue: 'Same time for all classes',
-                  })
-                : t('assignWhen.eachTime', {
+          {(eachStudent || eachClass || scoped || studentList.length > 0) && (
+            <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3">
+              {eachStudent
+                ? scopeButton(
+                    t('assignWhen.sameTimeStudents', {
+                      defaultValue: 'Same time for all students',
+                    }),
+                    () => setAvailability(sharedOnly),
+                    tourAttr('assign-when.student-scope')
+                  )
+                : eachClass
+                  ? scopeButton(
+                      t('assignWhen.sameTime', {
+                        defaultValue: 'Same time for all classes',
+                      }),
+                      () => setAvailability(sharedOnly),
+                      tourAttr('assign-when.scope')
+                    )
+                  : null}
+              {!eachStudent &&
+                !eachClass &&
+                scoped &&
+                scopeButton(
+                  t('assignWhen.eachTime', {
                     defaultValue: 'Different time for each class',
-                  })}
-            </button>
+                  }),
+                  () =>
+                    setAvailability({
+                      ...sharedOnly,
+                      opensNow: false,
+                      noEnd: false,
+                      byRoster: Object.fromEntries(
+                        rosters.map((r) => [
+                          r.id,
+                          specForRoster(availability, r.id),
+                        ])
+                      ),
+                    }),
+                  tourAttr('assign-when.scope')
+                )}
+              {!eachStudent &&
+                !eachClass &&
+                scoped &&
+                studentList.length > 0 && (
+                  <span
+                    aria-hidden="true"
+                    className="hidden h-4 w-px bg-slate-300 sm:block"
+                  />
+                )}
+              {!eachStudent &&
+                !eachClass &&
+                studentList.length > 0 &&
+                scopeButton(
+                  t('assignWhen.eachStudentTime', {
+                    defaultValue: 'Different time for each student',
+                  }),
+                  () =>
+                    setAvailability({
+                      ...sharedOnly,
+                      byStudent: Object.fromEntries(
+                        studentList.map((st) => [st.key, sharedSpec])
+                      ),
+                    }),
+                  tourAttr('assign-when.student-scope')
+                )}
+            </div>
           )}
 
-          {!available && allowLateRow}
+          {!available && !eachStudent && allowLateRow}
         </>
       )}
     </div>

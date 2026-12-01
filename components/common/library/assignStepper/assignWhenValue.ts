@@ -5,6 +5,8 @@ import {
   manualDueAt,
   type AssignAvailability,
   type AssignWhenMode,
+  timesEachStudent,
+  type AvailabilityStudent,
   type BellWindowFn,
 } from '@/utils/assignAvailability';
 import type { PeriodRoster } from '@/utils/periodPlan';
@@ -66,6 +68,8 @@ type FormatWhenOptions = {
   manualAvailable: boolean;
   /** Staff audience: Manual starts the whole assignment, not each class. */
   staff?: boolean;
+  /** The picked students the When step offers a time each. */
+  students?: readonly AvailabilityStudent[];
   t: TFunction;
 };
 
@@ -80,7 +84,7 @@ export function formatWhenValue(
   const manual = value.mode === 'manual' && manualAvailable;
   const lateShows = manual
     ? !staff && value.availability.manualDue?.kind === 'date'
-    : true;
+    : !timesEachStudent(value.availability, options.students);
   return lateShows
     ? t('assignWhen.lateAllowedValue', {
         when: base,
@@ -91,7 +95,14 @@ export function formatWhenValue(
 
 function formatWhenBase(
   value: AssignWhenValue,
-  { variant, rosterCount, manualAvailable, staff = false, t }: FormatWhenOptions
+  {
+    variant,
+    rosterCount,
+    manualAvailable,
+    staff = false,
+    students,
+    t,
+  }: FormatWhenOptions
 ): string {
   if (variant === 'live')
     return t('assignWhen.liveValue', {
@@ -123,6 +134,10 @@ function formatWhenBase(
           defaultValue: 'Manual. You start and pause each class.',
         });
   const available = variant === 'available';
+  if (!available && timesEachStudent(value.availability, students))
+    return t('assignWhen.openEachStudent', {
+      defaultValue: 'Open on different dates for each student',
+    });
   if (value.availability.byRoster && rosterCount > 1)
     return available
       ? t('assignWhen.availableEach', {
@@ -188,7 +203,9 @@ export function whenBackwards(
   rosters: readonly PeriodRoster[],
   bellWindow: BellWindowFn | undefined,
   workKind?: WorkKind,
-  now: number = Date.now()
+  now: number = Date.now(),
+  /** The picked students the When step offers a time each. */
+  students?: readonly AvailabilityStudent[]
 ): boolean {
   if (when.mode === 'manual' && workKind !== 'resource') {
     // A Manual due date opens now, so one already past closes before it opens.
@@ -198,6 +215,7 @@ export function whenBackwards(
   return availabilityBackwards(
     { availability: when.availability, workKind },
     rosters,
-    bellWindow
+    bellWindow,
+    students
   );
 }

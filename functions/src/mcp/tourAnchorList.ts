@@ -6731,6 +6731,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "assign-when.student-scope",
+    "label": "Same time or different time for each student button in the Assign dialog",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": [
+          "assign-step.when"
+        ],
+        "reveal": "assign-step.when"
+      }
+    ]
+  },
+  {
     "id": "assign-when.allow-late",
     "label": "Allow submissions after close switch in the Assign dialog",
     "scope": "board",

@@ -30,6 +30,7 @@ import {
   ModificationsView,
 } from '@/components/common/library/assignStepper/ModificationsView';
 import { AssignWhenStep } from '@/components/common/library/assignStepper/AssignWhenStep';
+import { useStudentsToTime } from '@/components/common/library/assignStepper/useStudentsToTime';
 import {
   useAssignAudience,
   withAudienceSwitch,
@@ -359,6 +360,7 @@ export const FlashcardAssignStepper: React.FC<FlashcardAssignStepperProps> = ({
     cardCount === 0 ? 0 : chosenCount || cardCount
   );
   const hasSsoClass = pickedRosters.some(rosterHasSsoClass);
+  const timedStudents = useStudentsToTime(classes, rosters, staff);
   const disabledReason =
     formError === 'no-cards'
       ? 'Add cards to this set before assigning it.'
@@ -368,7 +370,14 @@ export const FlashcardAssignStepper: React.FC<FlashcardAssignStepperProps> = ({
           ? 'Choose at least one question type.'
           : !hasSsoClass && !staff
             ? 'Choose at least one ClassLink class.'
-            : whenBackwards(when, pickedRosters, periodAccess?.bellWindow, kind)
+            : whenBackwards(
+                  when,
+                  pickedRosters,
+                  periodAccess?.bellWindow,
+                  kind,
+                  undefined,
+                  timedStudents
+                )
               ? t(
                   'assignAvailability.closesBeforeOpens',
                   'Closes before it opens.'
@@ -435,6 +444,7 @@ export const FlashcardAssignStepper: React.FC<FlashcardAssignStepperProps> = ({
         variant: whenVariant,
         rosterCount: pickedRosters.length,
         manualAvailable,
+        students: timedStudents,
         t,
       }),
       body: (
@@ -445,6 +455,7 @@ export const FlashcardAssignStepper: React.FC<FlashcardAssignStepperProps> = ({
           rosters={pickedRosters}
           periodAccess={periodAccess}
           manualAvailable={manualAvailable}
+          students={timedStudents}
         />
       ),
     },
@@ -548,6 +559,7 @@ export const FlashcardAssignStepper: React.FC<FlashcardAssignStepperProps> = ({
         rosters: pickedRosters,
         bellWindow: periodAccess?.bellWindow,
         workKind: { default: kind, locked: true },
+        students: timedStudents,
       }
     );
     const assignedSet = useCardChoice
