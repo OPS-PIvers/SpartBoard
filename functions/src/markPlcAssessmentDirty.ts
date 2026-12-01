@@ -26,13 +26,25 @@ function asString(v: unknown): string {
   return typeof v === 'string' ? v : '';
 }
 
+/** A client-written id the triggers may use as one document id under `plcs/{plcId}/assessments`. */
+export function isSingleDocId(id: string): boolean {
+  return (
+    id.length > 0 &&
+    id.length <= 256 &&
+    !id.includes('/') &&
+    id !== '.' &&
+    id !== '..' &&
+    !/^__.*__$/.test(id)
+  );
+}
+
 /** Session fields the triggers need; `null` when the doc is absent or not PLC-linked. */
 export function parseLinkedSession(raw: unknown): LinkedSession | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const r = raw as Record<string, unknown>;
   const plcId = asString(r.plcId);
   const syncGroupId = asString(r.syncGroupId);
-  if (plcId.length === 0 || syncGroupId.length === 0) return null;
+  if (!isSingleDocId(plcId) || !isSingleDocId(syncGroupId)) return null;
   return {
     kind: 'quiz',
     plcId,
@@ -54,7 +66,11 @@ export function parseLinkedFlashcardSession(
   const r = raw as Record<string, unknown>;
   const plcId = asString(r.plcId);
   const syncGroupId = asString(r.syncGroupId);
-  if (plcId.length === 0 || syncGroupId.length === 0 || r.kind !== 'check')
+  if (
+    !isSingleDocId(plcId) ||
+    !isSingleDocId(syncGroupId) ||
+    r.kind !== 'check'
+  )
     return null;
   return {
     kind: 'flashcard-check',
