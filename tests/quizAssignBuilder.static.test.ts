@@ -35,11 +35,17 @@ function topLevelArgs(args: string): string[] {
 const BUILT_OPTIONS =
   /^(buildAssignCreateOptions\(|reviewCreateOptions\(|fields\.options$)/;
 
-/** Options that aren't the builder's output (a literal, a variable or none) mean the assign built its own. */
-function handBuiltOptions(args: string): boolean {
+/** Options that aren't the builder's output (a literal, other variable or none) mean the assign built its own. */
+function handBuiltOptions(args: string, src: string): boolean {
   const code = args.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
   const options = topLevelArgs(code)[2];
-  return !options || !BUILT_OPTIONS.test(options);
+  if (!options) return true;
+  if (BUILT_OPTIONS.test(options)) return false;
+  // A const holding the builder's output counts as built.
+  return !(
+    /^\w+$/.test(options) &&
+    new RegExp(`\\bconst ${options} = buildAssignCreateOptions\\(`).test(src)
+  );
 }
 
 // file -> number of createAssignment calls that may hand-build options, and why.
@@ -91,7 +97,7 @@ describe('quiz assigns use the shared options builder', () => {
       const src = readFileSync(resolve(repoRoot, file), 'utf8');
       if (file !== QUIZ_HOOK_FILE && !QUIZ_HOOK.test(src)) continue;
       for (const args of createAssignmentCalls(src)) {
-        if (!handBuiltOptions(args)) continue;
+        if (!handBuiltOptions(args, src)) continue;
         seen[file] = (seen[file] ?? 0) + 1;
         if (seen[file] > (ALLOWED[file]?.count ?? 0)) offenders.push(file);
       }
