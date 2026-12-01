@@ -154,6 +154,12 @@ describe('ImportOffersSection', () => {
     expect(savePermissionMock).toHaveBeenCalledWith('import-google-forms');
   });
 
+  it('lets a flag on a row be given an excluded user', () => {
+    render(<ImportOffersSection editor={editor} />);
+    const web = open('Web link');
+    expect(web.getAllByText('Excluded Users').length).toBeGreaterThan(0);
+  });
+
   it('lists the ways in with their own access', () => {
     render(<ImportOffersSection editor={editor} />);
     for (const label of [

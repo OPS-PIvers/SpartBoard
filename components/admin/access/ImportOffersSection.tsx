@@ -193,18 +193,28 @@ const PreviewAccess: React.FC<{
   );
 };
 
-/** The tester list for a flag at Beta, saved as it changes. */
+/** The tester list for a flag at Beta and its excluded users, saved as they change. */
 const PreviewTesters: React.FC<{
   featureId: GlobalFeature;
   editor: Editor;
 }> = ({ featureId, editor }) => {
   const permission = editor.getPermission(featureId);
-  if (permission.accessLevel !== 'beta') return null;
   return (
     <div className="py-2">
+      {permission.accessLevel === 'beta' && (
+        <BetaUsersPanel
+          betaUsers={permission.betaUsers}
+          onChange={(betaUsers) => saveNow(editor, featureId, { betaUsers })}
+          showMessage={editor.showMessage}
+          variant="expanded"
+        />
+      )}
       <BetaUsersPanel
-        betaUsers={permission.betaUsers}
-        onChange={(betaUsers) => saveNow(editor, featureId, { betaUsers })}
+        kind="excluded"
+        betaUsers={permission.excludedUsers ?? []}
+        onChange={(excludedUsers) =>
+          saveNow(editor, featureId, { excludedUsers })
+        }
         showMessage={editor.showMessage}
         variant="expanded"
       />

@@ -894,8 +894,15 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
     // A publish that kept right/wrong hidden leaves the published score as the only figure.
     const verdictsWithheld =
       showScore && !isLive && myResponse?.verdictsWithheld === true;
+    // A retake finished after the publish still carries the old attempt's score.
+    const scoreIsStale =
+      typeof published.publishedAt === 'number' &&
+      typeof myResponse?.completedAt === 'number' &&
+      myResponse.completedAt > published.publishedAt;
     const withheldScore =
-      typeof myResponse?.score === 'number' ? myResponse.score : null;
+      !scoreIsStale && typeof myResponse?.score === 'number'
+        ? myResponse.score
+        : null;
 
     return (
       <ResultsProtectionGate

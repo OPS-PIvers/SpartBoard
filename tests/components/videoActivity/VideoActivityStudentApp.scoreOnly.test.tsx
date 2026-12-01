@@ -168,4 +168,13 @@ describe('VideoActivityStudentApp: score-only completion', () => {
     ).toBeInTheDocument();
     expect(screen.queryByText('0%')).toBeNull();
   });
+
+  it('hides the old score when the attempt finished after the publish', async () => {
+    published({ score: 80, verdictsWithheld: true, completedAt: 4 });
+    render(<VideoActivityStudentApp />);
+    expect(
+      await screen.findByText('Your teacher is still marking your answers.')
+    ).toBeInTheDocument();
+    expect(screen.queryByText('80%')).toBeNull();
+  });
 });
