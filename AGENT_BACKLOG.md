@@ -85,8 +85,6 @@ Last audited 2026-11-15 (drift and blocker check; see the backlog drain routine)
 
 From the [One Path Audit](https://claude.ai/artifact/KLgtqQcpLr6FLTjP7mtPvF): places where two or more code paths do the same job and teachers or students get different results. Each item names the path that becomes the only one. Student-visible behaviour changes ship behind a flag per CLAUDE.md. Assignment widgets keep reusing the Quiz shells (`.claude/rules/assignment-shells.md`).
 
-- **AB-401 Escape on a confirm inside a captureEscape Modal closes the outer modal** (S, admin-only today). Release 2026.11.25d review: in `components/admin/InstructionalRoutinesManager.tsx` the outer `<Modal captureEscape>` handles Escape before `DialogContainer`, so Escape on the routine delete confirm closes the whole manager and leaves the confirm open (Cancel and Delete still work). Fix in the shared pieces: let `DialogContainer` own Escape while a dialog is open (or have `Modal` skip capture when a dialog layer is on top), with a test. Any future `captureEscape` Modal that calls `showConfirm` has the same bug.
-
 ### Performance and cost
 
 - **AB-379 Skip Writing reads when nothing is in use** (M, from #6648 review). The student landing page opens Writing listeners and reads `class_pages` even when no Writing assignment or Agenda is in use. Add a public "in use" marker (design, writes, rules) and skip the reads when it's absent.
