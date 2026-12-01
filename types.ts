@@ -10260,6 +10260,8 @@ export interface NeedDoPutThenConfig {
   visibleSections?: NeedDoPutThenSectionId[];
   /** Width per column weight from the last column toggle, trusted while the widget is still `w` wide. */
   columnUnit?: { px: number; w: number };
+  /** Column width weights the teacher set by dragging the borders. */
+  columnWeights?: Partial<Record<NeedDoPutThenSectionId, number>>;
   /** Per-column title and color (redesign). */
   sections?: Partial<Record<NeedDoPutThenSectionId, NeedDoPutThenSectionStyle>>;
 }

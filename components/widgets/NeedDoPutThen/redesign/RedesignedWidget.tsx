@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
 import type {
   NeedDoPutThenConfig,
@@ -29,14 +29,21 @@ import {
   resolveVisibleSections,
 } from './sections';
 import {
+  type ColumnWeights,
+  dragBorder,
   longestWord,
   nextVisibleSections,
   rowFontSize,
+  weightFor,
   widthAfterToggle,
 } from './layout';
 import { ColumnShell, StepList, TileList } from './SectionColumn';
 import { TileGrid } from './TileGrid';
-import { useMaterialsNeedItems } from './useMaterialsNeedItems';
+import { MaterialsTray } from './MaterialsTray';
+import {
+  useMaterialCatalogTiles,
+  useMaterialsNeedItems,
+} from './useMaterialsNeedItems';
 
 const MAX_STEPS = 12;
 
@@ -68,6 +75,9 @@ export const NeedDoPutThenRedesign: React.FC<{ widget: WidgetData }> = ({
   const readOnly = useIsActiveBoardReadOnly();
   const config = widget.config as NeedDoPutThenConfig;
   const materials = useMaterialsNeedItems(widget);
+  const catalog = useMaterialCatalogTiles();
+  const rowRef = useRef<HTMLDivElement>(null);
+  const [draftWeights, setDraftWeights] = useState<ColumnWeights | null>(null);
   const editing = isSelected && !readOnly;
 
   const {
@@ -114,7 +124,8 @@ export const NeedDoPutThenRedesign: React.FC<{ widget: WidgetData }> = ({
       id,
       show,
       config.columnUnit,
-      window.innerWidth - widget.x - 16
+      window.innerWidth - widget.x - 16,
+      config.columnWeights
     );
     updateWidget(widget.id, {
       w,
@@ -137,53 +148,90 @@ export const NeedDoPutThenRedesign: React.FC<{ widget: WidgetData }> = ({
   const styleFor = (id: NeedDoPutThenSectionId) =>
     resolveSectionStyle(config, id);
 
-  // TEMP: look options for Paul's pick; removed before merge.
-  const devLook = (key: string, fallback: string) => {
-    try {
-      return import.meta.env.DEV
-        ? (localStorage.getItem(key) ?? fallback)
-        : fallback;
-    } catch {
-      return fallback;
-    }
-  };
-  const look = devLook('ndptLook', 'tint');
-  const addLook = devLook('ndptAdd', 'strip');
-  const surfaceFor = (
-    id: NeedDoPutThenSectionId
-  ): { surface?: React.CSSProperties; header?: React.CSSProperties } => {
-    const accent = styleFor(id).accent;
-    if (look === 'tint')
-      return {
-        surface: {
-          background: hexToRgba(accent, 0.08),
-          borderRadius: '0.6em',
-          padding: '0.5em 0.6em',
+  // Colored title row per column; columns are split by hairlines, not cards.
+  const headerSurface = (id: NeedDoPutThenSectionId): React.CSSProperties => ({
+    background: hexToRgba(styleFor(id).accent, 0.13),
+    borderRadius: '0.45em',
+    padding: '0.2em 0.5em',
+  });
+
+  // Need offers the Materials widget's picker: the leader's materials when following, else the catalog.
+  const needAll = tiles.needItems;
+  const needTray = materials
+    ? {
+        items: materials.offered,
+        active: new Set(materials.items.map((t) => t.id)),
+        toggle: materials.toggle,
+      }
+    : {
+        items: [
+          ...needAll,
+          ...catalog.filter(
+            (m) =>
+              !needAll.some(
+                (t) =>
+                  t.id === m.id ||
+                  t.label.trim().toLowerCase() === m.label.toLowerCase()
+              )
+          ),
+        ],
+        active: new Set(
+          needAll.filter((t) => t.checked !== false).map((t) => t.id)
+        ),
+        toggle: (id: string) => {
+          const existing = needAll.find((t) => t.id === id);
+          const next = existing
+            ? needAll.map((t) => {
+                if (t.id !== id) return t;
+                if (t.checked === false) {
+                  const { checked: _checked, ...rest } = t;
+                  return rest;
+                }
+                return { ...t, checked: false };
+              })
+            : [...needAll, ...catalog.filter((m) => m.id === id)];
+          updateWidget(widget.id, { config: { needItems: next } });
         },
       };
-    if (look === 'band')
-      return {
-        header: {
-          background: hexToRgba(accent, 0.13),
-          borderRadius: '0.45em',
-          padding: '0.2em 0.5em',
-        },
-      };
-    return {
-      surface: {
-        background: hexToRgba(accent, 0.05),
-        borderRadius: '0.6em',
-        padding: '0 0.6em 0.5em',
-      },
-      header: {
-        background: hexToRgba(accent, 0.14),
-        borderRadius: '0.6em 0.6em 0 0',
-        margin: '0 -0.6em',
-        padding: '0.3em 0.6em',
-      },
+
+  const weights = draftWeights ?? config.columnWeights;
+  const startBorderDrag = (
+    e: React.PointerEvent<HTMLDivElement>,
+    left: NeedDoPutThenSectionId,
+    right: NeedDoPutThenSectionId
+  ) => {
+    const row = rowRef.current;
+    if (!row) return;
+    e.stopPropagation();
+    e.preventDefault();
+    const target = e.currentTarget;
+    target.setPointerCapture(e.pointerId);
+    const startX = e.clientX;
+    const width = row.getBoundingClientRect().width;
+    const base = config.columnWeights;
+    let latest = base;
+    const move = (ev: PointerEvent) => {
+      latest = dragBorder(
+        visible,
+        left,
+        right,
+        (ev.clientX - startX) / width,
+        base
+      );
+      setDraftWeights(latest);
     };
+    const end = () => {
+      target.removeEventListener('pointermove', move);
+      target.removeEventListener('pointerup', end);
+      target.removeEventListener('pointercancel', end);
+      setDraftWeights(null);
+      if (latest !== base)
+        updateWidget(widget.id, { config: { columnWeights: latest } });
+    };
+    target.addEventListener('pointermove', move);
+    target.addEventListener('pointerup', end);
+    target.addEventListener('pointercancel', end);
   };
-  const separated = look !== 'band';
 
   const renderBody = (id: NeedDoPutThenSectionId) => {
     const style = styleFor(id);
@@ -213,7 +261,7 @@ export const NeedDoPutThenRedesign: React.FC<{ widget: WidgetData }> = ({
           sectionId={id}
           items={shownTiles(id)}
           editing={editing}
-          readOnlyItems={id === 'need' && !!materials}
+          readOnlyItems={id === 'need'}
           maxItems={MAX_TILE_ITEMS - hiddenTiles(key).length}
           multiplier={multiplier}
           onChange={(next) =>
@@ -268,23 +316,38 @@ export const NeedDoPutThenRedesign: React.FC<{ widget: WidgetData }> = ({
                         : tiles.thenItems.map((t) => t.label)
                     ),
                   ])
-              )
+              ),
+              weights
             ),
             // Controls stay clear of the window's 16px inner drag strips.
             padding: 'max(0.6em, 17px) max(0.3em, 9px)',
           }}
         >
-          <div
-            className="flex min-h-0 flex-1"
-            style={{ gap: separated ? '0.45em' : 0 }}
-          >
-            {visible.map((id, index) => {
-              const { surface, header } = surfaceFor(id);
-              return (
+          <div ref={rowRef} className="flex min-h-0 flex-1">
+            {visible.map((id, index) => (
+              <React.Fragment key={id}>
+                {index > 0 && (
+                  <div
+                    // no-tour-anchor: column borders are dragged, not clicked
+                    role="separator"
+                    aria-orientation="vertical"
+                    aria-label={`Resize ${styleFor(visible[index - 1]).title} and ${styleFor(id).title}`}
+                    onPointerDown={
+                      editing
+                        ? (e) => startBorderDrag(e, visible[index - 1], id)
+                        : undefined
+                    }
+                    className={`group/border relative flex shrink-0 justify-center ${editing ? 'cursor-col-resize' : ''}`}
+                    style={{ width: '0.9em', touchAction: 'none' }}
+                  >
+                    <span
+                      className={`h-full w-px transition-colors ${editing ? 'bg-slate-900/15 group-hover/border:w-0.5 group-hover/border:bg-slate-400' : 'bg-slate-900/10'}`}
+                    />
+                  </div>
+                )}
                 <div
-                  key={id}
                   className="flex min-w-0"
-                  style={{ flex: `${id === 'do' ? 1.5 : 1} 1 0` }}
+                  style={{ flex: `${weightFor(id, weights)} 1 0` }}
                 >
                   <ColumnShell
                     widgetId={widget.id}
@@ -301,91 +364,53 @@ export const NeedDoPutThenRedesign: React.FC<{ widget: WidgetData }> = ({
                         : undefined
                     }
                     rowCount={rowsFor(id)}
-                    divider={!separated && index > 0}
+                    divider={false}
                     last={
                       index === visible.length - 1 &&
                       !(editing && hidden.length > 0)
                     }
-                    surface={surface}
-                    headerSurface={header}
+                    surface={{ padding: 0 }}
+                    headerSurface={headerSurface(id)}
+                    footer={
+                      editing && id === 'need' && needTray.items.length > 0 ? (
+                        <MaterialsTray
+                          widgetId={widget.id}
+                          widgetType={widget.type}
+                          items={needTray.items}
+                          activeIds={needTray.active}
+                          onToggle={needTray.toggle}
+                        />
+                      ) : undefined
+                    }
                   >
                     {renderBody(id)}
                   </ColumnShell>
                 </div>
-              );
-            })}
-            {editing && hidden.length > 0 && addLook === 'strip' && (
+              </React.Fragment>
+            ))}
+            {editing && hidden.length > 0 && (
               <div
-                className="flex shrink-0 flex-col items-center border-l border-dashed border-slate-300"
-                style={{ gap: '0.8em', padding: '0.2em 0 0 0.45em' }}
+                className="flex shrink-0 flex-col items-start"
+                style={{
+                  gap: '0.5em',
+                  paddingLeft: '0.6em',
+                  paddingTop: '0.25em',
+                }}
               >
-                {hidden.map((id) => {
-                  const { title, accent } = styleFor(id);
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      {...showAnchor(id, widget.id, widget.type)}
-                      onClick={() => toggleSection(id, true)}
-                      aria-label={`Show ${title}`}
-                      className="flex flex-col items-center font-semibold transition-opacity hover:opacity-75"
-                      style={{
-                        gap: '0.2em',
-                        color: accent,
-                        fontSize: '0.75em',
-                      }}
-                    >
-                      <span
-                        className="flex items-center justify-center rounded-full"
-                        style={{
-                          width: '1.9em',
-                          height: '1.9em',
-                          border: `1.5px solid ${accent}`,
-                          background: hexToRgba(accent, 0.08),
-                        }}
-                      >
-                        <Plus style={{ width: '1.1em', height: '1.1em' }} />
-                      </span>
-                      {title}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-            {editing && hidden.length > 0 && addLook === 'ghost' && (
-              <div
-                className="flex min-w-0 flex-col rounded-[0.6em] border-[1.5px] border-dashed border-slate-300"
-                style={{ flex: '0.75 1 0', padding: '0.45em 0.6em' }}
-              >
-                <span
-                  className="font-semibold text-slate-500"
-                  style={{ fontSize: '0.8em', paddingBottom: '0.3em' }}
-                >
-                  Add column
-                </span>
-                {hidden.map((id) => {
-                  const { title, accent } = styleFor(id);
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      {...showAnchor(id, widget.id, widget.type)}
-                      onClick={() => toggleSection(id, true)}
-                      className="flex items-center border-t border-slate-900/10 text-left font-bold transition-opacity hover:opacity-75"
-                      style={{
-                        gap: '0.35em',
-                        padding: '0.4em 0',
-                        color: accent,
-                      }}
-                    >
-                      <Plus
-                        className="shrink-0"
-                        style={{ width: '1em', height: '1em' }}
-                      />
-                      <span className="min-w-0 wrap-break-word">{title}</span>
-                    </button>
-                  );
-                })}
+                {hidden.map((id) => (
+                  <button
+                    key={id}
+                    type="button"
+                    {...showAnchor(id, widget.id, widget.type)}
+                    onClick={() => toggleSection(id, true)}
+                    aria-label={`Show ${styleFor(id).title}`}
+                    className="flex items-center text-slate-400 transition-colors hover:text-slate-700"
+                    style={{ gap: '0.2em', fontSize: '0.7em' }}
+                  >
+                    <Plus style={{ width: '1em', height: '1em' }} />
+                    {styleFor(id).title}
+                  </button>
+                ))}
               </div>
             )}
           </div>

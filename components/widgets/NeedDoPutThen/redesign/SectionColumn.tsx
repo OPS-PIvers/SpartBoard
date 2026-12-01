@@ -47,6 +47,8 @@ interface ColumnShellProps {
   /** Column surface, such as its tint. */
   surface?: React.CSSProperties;
   headerSurface?: React.CSSProperties;
+  /** Pinned under the rows, such as the Materials tray. */
+  footer?: React.ReactNode;
   children: React.ReactNode;
 }
 
@@ -65,10 +67,15 @@ export const ColumnShell: React.FC<ColumnShellProps> = ({
   last = false,
   surface,
   headerSurface,
+  footer,
   children,
 }) => {
   const [setScroller, overflows] = useOverflow(rowCount);
   const showHeader = style.showTitle || (editing && canClose);
+  // Long titles shrink to fit a narrow column instead of clipping.
+  const titleChars = Math.max(4, style.title.length);
+  const reserve = editing && canClose ? 4.5 : 2;
+  const titleSize = `min(1.05em, ${(100 / (titleChars * 0.68 + reserve)).toFixed(2)}cqi)`;
   return (
     <section
       data-testid={`ndpt-column-${sectionId}`}
@@ -77,6 +84,7 @@ export const ColumnShell: React.FC<ColumnShellProps> = ({
       style={{
         padding: '0 0.7em',
         gap: '0.35em',
+        containerType: 'inline-size',
         ...surface,
       }}
     >
@@ -106,12 +114,12 @@ export const ColumnShell: React.FC<ColumnShellProps> = ({
                 maxLength={MAX_TITLE_LENGTH}
                 aria-label="Column title"
                 className="min-w-0 flex-1 bg-transparent font-bold outline-none focus:underline focus:decoration-slate-300 focus:underline-offset-4"
-                style={{ color: style.accent, fontSize: '1.05em' }}
+                style={{ color: style.accent, fontSize: titleSize }}
               />
             ) : (
               <h3
                 className="min-w-0 flex-1 font-bold leading-tight wrap-break-word"
-                style={{ color: style.accent, fontSize: '1.05em' }}
+                style={{ color: style.accent, fontSize: titleSize }}
               >
                 {style.title}
               </h3>
@@ -147,6 +155,7 @@ export const ColumnShell: React.FC<ColumnShellProps> = ({
       >
         {children}
       </div>
+      {footer}
     </section>
   );
 };

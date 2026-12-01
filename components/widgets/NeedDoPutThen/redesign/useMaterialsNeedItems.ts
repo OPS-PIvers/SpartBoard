@@ -30,6 +30,13 @@ export const followedMaterials = (
   return leader?.type === 'materials' ? leader : null;
 };
 
+const toTile = (m: MaterialDefinition): NeedDoPutThenTile => ({
+  id: m.id,
+  label: m.label,
+  icon: m.icon,
+  color: m.color,
+});
+
 /** The leader's shown materials as Need tiles, in its order; unknown ids drop out. */
 export const materialsToNeedTiles = (
   config: MaterialsConfig,
@@ -37,9 +44,7 @@ export const materialsToNeedTiles = (
 ): NeedDoPutThenTile[] =>
   (config.activeItems ?? []).flatMap((id) => {
     const m = map.get(id);
-    return m
-      ? [{ id: m.id, label: m.label, icon: m.icon, color: m.color }]
-      : [];
+    return m ? [toTile(m)] : [];
   });
 
 /** Catalog ids whose names match this widget's Need items, so a new Materials widget starts with them. */
@@ -59,11 +64,35 @@ export const materialIdsForNeedItems = (
   return [...new Set(ids)];
 };
 
+/** Every material this teacher can pick, as Need tiles. */
+export const useMaterialCatalogTiles = (): NeedDoPutThenTile[] => {
+  const { featurePermissions, customMaterials } = useAuth();
+  const adminConfig = featurePermissions.find(
+    (p) => p.widgetType === 'materials'
+  )?.config as Partial<MaterialsGlobalConfig> | undefined;
+  return useMemo(
+    () =>
+      [
+        ...getMaterialMap(adminConfig, {
+          teacherMaterials: customMaterials,
+        }).values(),
+      ].map(toTile),
+    [adminConfig, customMaterials]
+  );
+};
+
 /** Need items from a Materials widget this one follows, or null when not connected. */
 export const useMaterialsNeedItems = (
   widget: WidgetData
-): { items: NeedDoPutThenTile[]; leaderId: string } | null => {
+): {
+  items: NeedDoPutThenTile[];
+  /** The leader's offered materials, for the picker. */
+  offered: NeedDoPutThenTile[];
+  leaderId: string;
+  toggle: (id: string) => void;
+} | null => {
   const connectionsOn = useConnectionsEnabled();
+  const { updateWidget } = useDashboardActions();
   const leader = useDashboardCanvasSelector((s) =>
     connectionsOn ? followedMaterials(s.activeDashboard, widget.id) : null
   );
@@ -78,11 +107,25 @@ export const useMaterialsNeedItems = (
       teacherMaterials: customMaterials,
       snapshots: leaderConfig.customMaterialSnapshots,
     });
+    const active = leaderConfig.activeItems ?? [];
     return {
       items: materialsToNeedTiles(leaderConfig, map),
+      offered: (leaderConfig.selectedItems ?? []).flatMap((id) => {
+        const m = map.get(id);
+        return m ? [toTile(m)] : [];
+      }),
       leaderId: leader.id,
+      // Same toggle as the Materials widget's own tray.
+      toggle: (id: string) =>
+        updateWidget(leader.id, {
+          config: {
+            activeItems: active.includes(id)
+              ? active.filter((a) => a !== id)
+              : [...active, id],
+          },
+        }),
     };
-  }, [leader, leaderConfig, adminConfig, customMaterials]);
+  }, [leader, leaderConfig, adminConfig, customMaterials, updateWidget]);
 };
 
 /** One tap: Follow a free Materials widget on the board, or add one beside this widget. */

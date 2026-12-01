@@ -40,7 +40,7 @@ export const TileGrid: React.FC<TileGridProps> = ({
     6,
     ...items.flatMap((t) => t.label.split(/\s+/).map((w) => w.length))
   );
-  const fontSize = `calc(min(24cqh, ${(88 / (chars * 0.82)).toFixed(2)}cqw) * ${multiplier} * var(--widget-text-scale, 1))`;
+  const fontSize = `min(1em, calc(min(24cqh, ${(88 / (chars * 0.82)).toFixed(2)}cqw) * ${multiplier} * var(--widget-text-scale, 1)))`;
 
   const update = (id: string, patch: Partial<NeedDoPutThenTile>) =>
     onChange(items.map((t) => (t.id === id ? { ...t, ...patch } : t)));
@@ -62,16 +62,16 @@ export const TileGrid: React.FC<TileGridProps> = ({
   };
 
   const iconStyle = {
-    width: 'min(40cqmin, 36cqh)',
-    height: 'min(40cqmin, 36cqh)',
+    width: 'min(1.8em, 40cqmin, 36cqh)',
+    height: 'min(1.8em, 40cqmin, 36cqh)',
   };
 
   return (
     <div
-      className="grid min-h-full w-full"
+      className="grid h-full w-full"
       style={{
         gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
-        gridAutoRows: 'minmax(2.6em, 1fr)',
+        gridTemplateRows: `repeat(${Math.ceil(count / cols)}, minmax(0, 1fr))`,
         paddingBottom: 3,
         gap: 'min(8px, 0.5em)',
       }}

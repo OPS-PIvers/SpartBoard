@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  dragBorder,
   longestWord,
   nextVisibleSections,
   rowFontSize,
@@ -49,6 +50,18 @@ describe('need do put then columns', () => {
     expect(
       widthAfterToggle(500, ['need', 'do'], 'put', true, undefined, 300).w
     ).toBe(500);
+  });
+
+  it('moves width between the two columns beside a dragged border', () => {
+    // Need 1 + Do 1.5 = 2.5; dragging right by 10% moves 0.25 weight to Need.
+    expect(dragBorder(['need', 'do'], 'need', 'do', 0.1)).toEqual({
+      need: 1.25,
+      do: 1.25,
+    });
+    expect(dragBorder(['need', 'do'], 'need', 'do', -1)).toEqual({
+      need: 0.4,
+      do: 2.1,
+    });
   });
 
   it('sizes text from the container with the window text scale and no px cap', () => {
