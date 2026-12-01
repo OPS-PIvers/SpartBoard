@@ -17,6 +17,7 @@ import {
 import { TOUR_ANCHOR_SURFACES } from '@/config/tourAnchorSurfaces.generated';
 import {
   innerReveal,
+  revealChain,
   openerSurface,
   surfaceShowing,
   surfacePath,
@@ -320,6 +321,12 @@ describe('side-menu rows on assignment rows', () => {
       });
     }
   );
+
+  it('offers a second route for a grouped item through its group row', () => {
+    const { also } = innerReveal(def, 'quiz-library.reprint-sheets');
+    const groupId = parseTourAnchorRef(also[0]).id;
+    expect([...revealChain(def, groupId), also[0]]).toEqual([KEBAB, paper]);
+  });
 
   it('reaches each group row through the row kebab', () => {
     for (const group of [paper, share, published]) {
