@@ -57,6 +57,13 @@ const asStudentRole = (uid: string) =>
     })
     .firestore();
 
+const asAnonymous = (uid: string) =>
+  testEnv
+    .authenticatedContext(uid, {
+      firebase: { sign_in_provider: 'anonymous' },
+    })
+    .firestore();
+
 const folder = (overrides: Record<string, unknown> = {}) => ({
   name: 'Unit 3',
   parentId: null,
@@ -138,6 +145,26 @@ describe.each(FOLDER_COLLECTIONS)(
         await setDoc(doc(ctx.firestore(), path), folder());
       });
       const db = asStudentRole(STUDENT_UID);
+      await assertFails(getDoc(doc(db, path)));
+      await assertFails(updateDoc(doc(db, path), { updatedAt: 2000 }));
+      await assertFails(
+        setDoc(doc(db, `users/${STUDENT_UID}/${collection}/f2`), folder())
+      );
+      await assertFails(deleteDoc(doc(db, path)));
+    });
+  }
+);
+
+describe.each(FOLDER_COLLECTIONS)(
+  'users/{uid}/%s anonymous sign-in',
+  (collection) => {
+    const path = `users/${STUDENT_UID}/${collection}/f1`;
+
+    it('an anonymous (PIN) token is denied even under its own uid', async () => {
+      await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        await setDoc(doc(ctx.firestore(), path), folder());
+      });
+      const db = asAnonymous(STUDENT_UID);
       await assertFails(getDoc(doc(db, path)));
       await assertFails(updateDoc(doc(db, path), { updatedAt: 2000 }));
       await assertFails(
