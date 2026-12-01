@@ -1392,6 +1392,18 @@
         "unnamedStudent": "Namenloser Schüler / Namenlose Schülerin",
         "ariaLabel": "Anwesenheit öffnen – {{count}} heute als abwesend markiert"
       },
+      "classContext": {
+        "label": "Klassen",
+        "triggerAria": "Aktive Klasse: {{name}}",
+        "triggerAriaWithAbsent_one": "Aktive Klasse: {{name}}. {{count}} Schüler/in heute als abwesend markiert.",
+        "triggerAriaWithAbsent_other": "Aktive Klasse: {{name}}. {{count}} Schüler/innen heute als abwesend markiert.",
+        "menuAria": "Klassenkontext für Zufallsgenerator",
+        "switchHeading": "Klasse wechseln",
+        "markAbsentAction": "Abwesende Schüler/innen markieren",
+        "poolHeading": "Auswählen aus",
+        "poolAria_one": "Auswahl aus einer Gruppe von {{count}} Schüler/in.",
+        "poolAria_other": "Auswahl aus einer Gruppe von {{count}} Schüler/innen."
+      },
       "lockedGroupOverridesKeepApart": "Eine gesperrte Gruppe wurde zusammengehalten, obwohl sie Schüler/innen enthält, die getrennt bleiben sollen."
     },
     "lunchCount": {

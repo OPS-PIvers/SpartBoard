@@ -1392,6 +1392,18 @@
         "unnamedStudent": "Estudiante sin nombre",
         "ariaLabel": "Abrir asistencia — {{count}} marcados ausentes hoy"
       },
+      "classContext": {
+        "label": "Clases",
+        "triggerAria": "Clase activa: {{name}}",
+        "triggerAriaWithAbsent_one": "Clase activa: {{name}}. {{count}} estudiante marcado ausente hoy.",
+        "triggerAriaWithAbsent_other": "Clase activa: {{name}}. {{count}} estudiantes marcados ausentes hoy.",
+        "menuAria": "Contexto de clase para Aleatorizador",
+        "switchHeading": "Cambiar clase",
+        "markAbsentAction": "Marcar estudiantes ausentes",
+        "poolHeading": "Elegir de",
+        "poolAria_one": "Eligiendo de un grupo de {{count}} estudiante.",
+        "poolAria_other": "Eligiendo de un grupo de {{count}} estudiantes."
+      },
       "lockedGroupOverridesKeepApart": "Se mantuvo unido un grupo bloqueado aunque incluye estudiantes que deben estar separados."
     },
     "lunchCount": {

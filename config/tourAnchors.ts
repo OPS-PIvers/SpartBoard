@@ -1075,12 +1075,12 @@ export const TOUR_ANCHORS = {
     perWidget: true,
   },
   'random.class-context': {
-    label: 'Class chip in the Randomizer header',
+    label: 'Active class button in the Randomizer header',
     perWidget: true,
   },
   'random.mark-absent': {
-    label: 'Mark absent students button in the Randomizer header',
-    perWidget: true,
+    label: 'Mark absent students item in the Randomizer class menu',
+    panel: true,
   },
   'random.reset': {
     label: 'Reset student pool button in Random Picker',
@@ -16668,6 +16668,11 @@ export const TOUR_ANCHORS = {
     label: 'Done check button on a student chip in Random Picker Shuffle mode',
     perWidgetType: true,
   },
+  'random.class-option': {
+    label: 'Class choice in the Randomizer class menu',
+    perWidgetType: true,
+    panel: true,
+  },
   'catalyst.set': {
     label: 'Set button in Catalyst',
     perWidget: true,
@@ -17496,6 +17501,13 @@ export const TOUR_ANCHORS = {
     label: 'Pen color row in the Drawing tool options',
     perWidget: true,
     panel: true,
+  },
+  'random.class-group': {
+    label: 'Group row under a class in the Randomizer class menu',
+    perField: true,
+    panel: true,
+    rows: true,
+    rowList: 'random-class-group',
   },
   'absent-students.clear-all': {
     label: 'Clear all button in the absent students dialog',

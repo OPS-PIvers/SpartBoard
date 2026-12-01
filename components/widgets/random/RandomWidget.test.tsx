@@ -987,7 +987,9 @@ describe('RandomWidget — class groups', () => {
 
   // The class chip's accessible name carries the pool SIZE, never the group's name.
   const classChipLabel = () =>
-    screen.getByLabelText(/Active class/i).getAttribute('aria-label') ?? '';
+    screen
+      .getByRole('button', { name: /Active class/i })
+      .getAttribute('aria-label') ?? '';
 
   // Runs a groups-mode randomize and returns the names actually drawn.
   const drawnNames = (config: Partial<RandomConfig>): string[] => {
@@ -1064,8 +1066,10 @@ describe('RandomWidget — class groups', () => {
   });
 
   it('never shows the group name on the front face', () => {
-    render(<RandomWidget widget={widgetWith({ rosterPoolGroupId: 'g1' })} />);
-    expect(screen.getByText('Sample 3 · 2 students')).toBeInTheDocument();
+    const { container } = render(
+      <RandomWidget widget={widgetWith({ rosterPoolGroupId: 'g1' })} />
+    );
+    expect(container.textContent).not.toContain('Modified Assessments');
     expect(classChipLabel()).not.toContain('Modified Assessments');
   });
 
@@ -1082,11 +1086,9 @@ describe('RandomWidget — class groups', () => {
       setViewerRoster: vi.fn(),
     });
     render(<RandomWidget widget={widgetWith({ rosterPoolGroupId: 'g1' })} />);
-    // The chip reports the group's size; the absent button counts today's absences.
-    expect(classChipLabel()).toMatch(/2 students/i);
-    expect(
-      screen.getByRole('button', { name: /1 marked absent/i })
-    ).toBeInTheDocument();
+    // The button counts today's absences alongside the group's size.
+    expect(classChipLabel()).toMatch(/1 student.*marked absent/i);
+    expect(classChipLabel()).toMatch(/group of 2/i);
   });
 
   it('falls back to the whole class when the group is gone', () => {
@@ -1191,7 +1193,13 @@ describe('RandomWidget — each widget keeps its own class', () => {
       (c) => (c[1] as { config: Partial<RandomConfig> }).config
     );
   const chip = (name: string) =>
-    screen.getByRole('combobox', { name: new RegExp(`Active class: ${name}`) });
+    screen.getByRole('button', { name: new RegExp(`Active class: ${name}`) });
+  const pickClass = (from: string, to: string) => {
+    fireEvent.click(chip(from));
+    fireEvent.click(
+      screen.getByRole('menuitemradio', { name: new RegExp(to) })
+    );
+  };
   const groupsOfA: RandomGroup[] = [
     { id: 'g1', names: ['a1 L', 'a2 L'], studentIds: ['a1', 'a2'] },
   ];
@@ -1258,7 +1266,7 @@ describe('RandomWidget — each widget keeps its own class', () => {
       setViewerRoster,
     });
     render(<RandomWidget widget={widgetWith({})} />);
-    fireEvent.change(chip('Class A'), { target: { value: 'rB' } });
+    pickClass('Class A', 'Class B');
     expect(setViewerRoster).toHaveBeenCalledWith('rB');
     expect(configWrites().some((c) => c.rosterId === 'rB')).toBe(false);
   });
@@ -1270,7 +1278,7 @@ describe('RandomWidget — each widget keeps its own class', () => {
         widget={widgetWith({ rosterId: 'rA', lastResult: groupsOfA })}
       />
     );
-    fireEvent.change(chip('Class A'), { target: { value: 'rB' } });
+    pickClass('Class A', 'Class B');
     const write = configWrites().find((c) => c.rosterId === 'rB');
     expect(write).toMatchObject({ rosterId: 'rB', lastResult: null });
   });

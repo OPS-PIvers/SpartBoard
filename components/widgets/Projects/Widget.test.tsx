@@ -45,6 +45,7 @@ vi.mock('./components/ProjectsManager', () => ({
 
 const setStepState = vi.fn().mockResolvedValue(undefined);
 const updateWidget = vi.fn();
+const updateDashboard = vi.fn();
 
 const link = {
   id: 'l1',
@@ -144,6 +145,7 @@ describe('ProjectsWidget', () => {
     vi.clearAllMocks();
     (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
       updateWidget,
+      updateDashboard,
       addToast: vi.fn(),
       rosters: [
         {

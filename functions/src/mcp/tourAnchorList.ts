@@ -4553,7 +4553,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "random.class-context",
-    "label": "Class chip in the Randomizer header",
+    "label": "Active class button in the Randomizer header",
     "scope": "widget",
     "routes": [
       {
@@ -4569,14 +4569,18 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "random.mark-absent",
-    "label": "Mark absent students button in the Randomizer header",
-    "scope": "widget",
+    "label": "Mark absent students item in the Randomizer class menu",
+    "scope": "board",
+    "panel": true,
     "routes": [
       {
         "surface": "widgets.random.face",
         "kind": "widget",
         "widget_type": "random",
-        "path": [],
+        "path": [
+          "random.class-context"
+        ],
+        "reveal": "random.class-context",
         "needs": [
           "widget-on-stage"
         ]
@@ -71602,6 +71606,26 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "random.class-option",
+    "label": "Class choice in the Randomizer class menu",
+    "scope": "widget type",
+    "panel": true,
+    "keys": [
+      "random"
+    ],
+    "routes": [
+      {
+        "surface": "widgets.random.face",
+        "kind": "widget",
+        "widget_type": "random",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "catalyst.set",
     "label": "Set button in Catalyst",
     "scope": "widget",
@@ -75023,6 +75047,25 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "random.class-group",
+    "label": "Group row under a class in the Randomizer class menu",
+    "scope": "field",
+    "panel": true,
+    "row_wildcard": true,
+    "row_list": "random-class-group",
+    "routes": [
+      {
+        "surface": "widgets.random.face",
+        "kind": "widget",
+        "widget_type": "random",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "absent-students.clear-all",
     "label": "Clear all button in the absent students dialog",
     "scope": "board",
@@ -75032,6 +75075,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "board.absent-students",
         "kind": "modal",
         "path": [
+          "random.class-context",
           "random.mark-absent"
         ],
         "needs": [
@@ -75051,6 +75095,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "board.absent-students",
         "kind": "modal",
         "path": [
+          "random.class-context",
           "random.mark-absent"
         ],
         "needs": [
@@ -75073,6 +75118,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "board.absent-students",
         "kind": "modal",
         "path": [
+          "random.class-context",
           "random.mark-absent"
         ],
         "needs": [

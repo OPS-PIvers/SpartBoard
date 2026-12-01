@@ -23,8 +23,7 @@ import {
 import { Button } from '@/components/common/Button';
 import { getRandomInt, shuffleArray } from '@/utils/randomHelpers';
 import { AbsentStudentsModal } from '@/components/common/AbsentStudentsModal';
-import { ActiveClassChip } from '@/components/common/ActiveClassChip';
-import { AbsentButton } from '@/components/common/AbsentButton';
+import { RandomClassContextButton } from './RandomClassContextButton';
 import { useRosterGroupsGate } from '@/hooks/useRosterGroupsGate';
 import {
   Users,
@@ -2145,43 +2144,19 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
               className="flex items-center shrink-0"
               style={{ gap: 'clamp(6px, 1.5cqmin, 10px)' }}
             >
-              {rosterMode === 'class' && (
-                <>
-                  <AbsentButton
-                    roster={activeRoster}
-                    onClick={() => setAbsentModalOpen(true)}
-                    anchor={tourAttr(
-                      'random.mark-absent',
-                      widget.id,
-                      widget.type
-                    )}
-                  />
-                  <ActiveClassChip
-                    compact
-                    className="min-w-0"
-                    rosterId={widgetRosterId}
-                    onSelectRoster={(id) => handleSelectClass(id, null)}
-                    anchor={tourAttr(
-                      'random.class-context',
-                      widget.id,
-                      widget.type
-                    )}
-                    selectAnchor={tourAttr(
-                      'random.select-class',
-                      widget.id,
-                      widget.type
-                    )}
-                    {...(rosterGroupsEnabled
-                      ? {
-                          groupSelection: {
-                            selectedGroupId: rosterPoolGroupId,
-                            onSelectGroup: handleSelectPoolGroup,
-                          },
-                        }
-                      : {})}
-                  />
-                </>
-              )}
+              <RandomClassContextButton
+                roster={activeRoster}
+                rosterMode={rosterMode}
+                onSelectClass={handleSelectClass}
+                onOpenAbsentModal={() => setAbsentModalOpen(true)}
+                widgetId={widget.id}
+                {...(rosterGroupsEnabled
+                  ? {
+                      poolGroupId: rosterPoolGroupId,
+                      onSelectPoolGroup: handleSelectPoolGroup,
+                    }
+                  : {})}
+              />
             </div>
           </div>
         }
