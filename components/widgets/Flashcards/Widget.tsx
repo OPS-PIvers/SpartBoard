@@ -581,7 +581,7 @@ export const FlashcardsWidget: React.FC<{ widget: WidgetData }> = ({
         addToast(`“${set.title}” assigned.`, 'success');
       } else {
         await copyLinkWithToast(url, addToast, {
-          success: `“${set.title}” assigned. Student link copied.`,
+          success: `“${set.title}” assigned. ${input.audience === 'staff' ? 'Link' : 'Student link'} copied.`,
           failure: `“${set.title}” assigned.`,
           failureType: 'success',
         });
