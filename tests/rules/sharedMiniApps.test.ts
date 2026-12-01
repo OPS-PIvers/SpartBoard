@@ -145,10 +145,19 @@ describe('shared_mini_apps create', () => {
 });
 
 describe('shared_mini_apps update and delete', () => {
-  it('refuses both, even for the author', async () => {
+  it('refuses updates, even for the author', async () => {
     await assertFails(
       updateDoc(doc(staff(AUTHOR_UID), 'shared_mini_apps/s1'), { title: 'X' })
     );
-    await assertFails(deleteDoc(doc(staff(AUTHOR_UID), 'shared_mini_apps/s1')));
+  });
+  it('refuses a colleague deleting the share', async () => {
+    await assertFails(
+      deleteDoc(doc(staff(COLLEAGUE_UID), 'shared_mini_apps/s1'))
+    );
+  });
+  it('lets the author revoke the share', async () => {
+    await assertSucceeds(
+      deleteDoc(doc(staff(AUTHOR_UID), 'shared_mini_apps/s1'))
+    );
   });
 });

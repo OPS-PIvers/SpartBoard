@@ -1,6 +1,13 @@
-import { addDoc, collection, doc, getDoc, setDoc } from 'firebase/firestore';
+import {
+  addDoc,
+  collection,
+  doc,
+  getDoc,
+  writeBatch,
+} from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import { librarySharePath } from '@/utils/shareRoutes';
+import { readAnswerKey, readManifest } from '@/utils/miniAppGrading';
 import type { MiniAppAnswerKey, MiniAppItem, MiniAppManifest } from '@/types';
 
 export const SHARED_MINI_APPS_COLLECTION = 'shared_mini_apps';
@@ -52,6 +59,9 @@ export async function importSharedMiniApp(
   if (typeof shared.html !== 'string' || typeof shared.title !== 'string') {
     throw new Error('Shared mini app is incomplete.');
   }
+  // The share doc has no schema, so keep only well-formed questions and key entries.
+  const questions = readManifest(shared.manifest);
+  const collectsResults = shared.collectsResults === true;
   const now = Date.now();
   const app: MiniAppItem = {
     id: crypto.randomUUID(),
@@ -60,15 +70,18 @@ export async function importSharedMiniApp(
     createdAt: now,
     // Manual order sorts ascending, so a negative time lands it at the top.
     order: -now,
-    ...(shared.collectsResults ? { collectsResults: true } : {}),
-    ...(shared.manifest ? { manifest: shared.manifest } : {}),
+    ...(collectsResults ? { collectsResults: true } : {}),
+    ...(questions.length > 0 ? { manifest: { questions } } : {}),
   };
-  // Key first: a results app must never exist without its key.
-  if (shared.collectsResults && shared.answerKey) {
-    await setDoc(doc(db, 'users', uid, 'mini_app_keys', app.id), {
-      questions: shared.answerKey.questions ?? {},
+  const key = readAnswerKey(shared.answerKey);
+  // One batch: a results app never lands without its key.
+  const batch = writeBatch(db);
+  if (collectsResults && key.size > 0) {
+    batch.set(doc(db, 'users', uid, 'mini_app_keys', app.id), {
+      questions: Object.fromEntries(key),
     });
   }
-  await setDoc(doc(db, 'users', uid, 'miniapps', app.id), app);
+  batch.set(doc(db, 'users', uid, 'miniapps', app.id), app);
+  await batch.commit();
   return app;
 }
