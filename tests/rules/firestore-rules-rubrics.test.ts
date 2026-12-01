@@ -161,6 +161,28 @@ describe('/users/{uid}/rubrics — owner access', () => {
     );
   });
 
+  it('owner can create and read back a rubric with Total points and a Scale', async () => {
+    const path = `users/${TEACHER_UID}/rubrics/rubric-scaled`;
+    await assertSucceeds(
+      setDoc(doc(asTeacher(), path), {
+        ...rubricFields('rubric-scaled'),
+        totalPoints: 10,
+        scale: [0, 50, 100],
+      })
+    );
+    await assertSucceeds(getDoc(doc(asTeacher(), path)));
+    await assertFails(getDoc(doc(asOtherTeacher(), path)));
+  });
+
+  it('another teacher cannot write Total points onto the owner rubric', async () => {
+    await assertFails(
+      setDoc(doc(asOtherTeacher(), teacherRubricPath), {
+        ...rubricFields(),
+        totalPoints: 10,
+      })
+    );
+  });
+
   it('owner can delete their own rubric', async () => {
     await assertSucceeds(deleteDoc(doc(asTeacher(), teacherRubricPath)));
   });
@@ -262,6 +284,18 @@ describe('/shared_rubrics — create/get/delete gates', () => {
         smuggled: true,
       })
     );
+  });
+
+  it('author can share a rubric with Total points and a Scale, and a colleague can GET it', async () => {
+    await assertSucceeds(
+      setDoc(doc(asTeacher(), sharePath), {
+        ...sharedRubricFields(),
+        totalPoints: 10,
+        scale: [0, 50, 100],
+      })
+    );
+    await assertSucceeds(getDoc(doc(asOtherTeacher(), sharePath)));
+    await assertFails(getDoc(doc(asUnauth(), sharePath)));
   });
 
   it('any authenticated user can GET a share doc', async () => {

@@ -370,10 +370,13 @@ export const ClockWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       : showDate
         ? 'min(90cqw, calc(100cqh - 16cqmin))'
         : 'min(92cqw, 92cqh)';
-  const dialLabel = time.toLocaleTimeString(i18n.language, {
-    hour: 'numeric',
-    minute: '2-digit',
-  });
+  const dialLabel =
+    face === 'analog'
+      ? time.toLocaleTimeString(i18n.language, {
+          hour: 'numeric',
+          minute: '2-digit',
+        })
+      : undefined;
 
   const dial = showDial && (
     <div
@@ -386,7 +389,7 @@ export const ClockWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
         themeColor={themeColor}
         showSecondHand={showSeconds}
         fontClass={fontClass}
-        label={face === 'analog' ? dialLabel : undefined}
+        label={dialLabel}
         size={dialSize}
       />
       {face === 'analog' && showDate && (

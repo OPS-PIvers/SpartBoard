@@ -10266,7 +10266,7 @@ export interface NeedDoPutThenConfig {
     then?: number;
     put?: number;
   };
-  /** Columns shown, in display order (redesign); unset shows Need and Do. */
+  /** Columns shown, in display order (redesign); unset shows all four. */
   visibleSections?: NeedDoPutThenSectionId[];
   /** Width per column weight from the last column toggle, trusted while the widget is still `w` wide. */
   columnUnit?: { px: number; w: number };

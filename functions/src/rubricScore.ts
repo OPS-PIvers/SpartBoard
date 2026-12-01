@@ -1,4 +1,4 @@
-// Server mirror of the Rubric score conversion in utils/rubricPoints.ts; tests/utils/rubricScoreParity.test.ts holds the two together.
+// Server mirror of the Rubric score conversion in utils/rubricPoints.ts; tests/utils/rubricScoreConversion.test.ts holds the two together.
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null;
