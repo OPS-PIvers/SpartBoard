@@ -777,6 +777,18 @@ export const SURFACES: TourSurfaceMap = {
     ],
     opensWith: 'profile.tab-connected-apps',
   },
+  'board.profile-previews': {
+    label: 'Profile & Settings Previews',
+    kind: 'panel',
+    files: ['components/settingsModal/sections/PreviewsSection.tsx'],
+    opensWith: 'profile.tab-previews',
+  },
+  'board.shared.preview-opt-ins': {
+    label:
+      'Switches to join a preview, in widget settings and Profile & Settings',
+    kind: 'shared',
+    files: ['components/common/PreviewOptInList.tsx'],
+  },
 
   'board.quick-access-modal': {
     label: 'Quick Access',

@@ -3705,6 +3705,11 @@
       "resetGrades": "Rétablir la valeur du bâtiment",
       "noGrades": "Affichage de tous les niveaux.",
       "subjectsTaught": "Domaines enseignés (facultatif)"
+    },
+    "previews": {
+      "title": "Aperçus",
+      "hint": "Essayez les nouvelles fonctions avant tout le monde. Vous pouvez désactiver un aperçu à tout moment.",
+      "failed": "Impossible de modifier cet aperçu. Réessayez."
     }
   },
   "quizHandRaise": {

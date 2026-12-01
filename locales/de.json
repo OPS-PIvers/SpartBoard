@@ -3705,6 +3705,11 @@
       "resetGrades": "Auf Gebäudestandard zurücksetzen",
       "noGrades": "Alle Klassenstufen werden angezeigt.",
       "subjectsTaught": "Unterrichtete Fachbereiche (optional)"
+    },
+    "previews": {
+      "title": "Vorschauen",
+      "hint": "Teste neue Funktionen vor allen anderen. Du kannst eine Vorschau jederzeit ausschalten.",
+      "failed": "Diese Vorschau konnte nicht geändert werden. Versuche es erneut."
     }
   },
   "quizHandRaise": {

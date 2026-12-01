@@ -57,6 +57,7 @@ const CALLABLE_MODES: Record<string, Mode> = {
   tourPublicLinkStartV1: 'read',
   // Writes: need an unlocked View as session.
   addSupportStaffCaseloadV1: 'write',
+  setPreviewOptInV1: 'write',
   removeSupportStaffCaseloadV1: 'write',
   respondSupportStaffRequestsV1: 'write',
   setSupportStaffNoticeV1: 'write',

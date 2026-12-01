@@ -17,6 +17,7 @@ import React, { useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
+  FlaskConical,
   Globe,
   PanelBottom,
   Plug,
@@ -37,6 +38,8 @@ import { BehaviorSection } from './sections/BehaviorSection';
 import { LanguageSection } from './sections/LanguageSection';
 import { WidgetDefaultsSection } from './sections/WidgetDefaultsSection';
 import { ConnectedAppsSection } from './sections/ConnectedAppsSection';
+import { PreviewsSection } from './sections/PreviewsSection';
+import { usePreviewOptIns } from '@/hooks/usePreviewOptIns';
 import { Modal } from '@/components/common/Modal';
 import { tourAttr } from '@/config/tourAnchors';
 
@@ -47,7 +50,8 @@ export type SettingsSectionId =
   | 'behavior'
   | 'widgetDefaults'
   | 'language'
-  | 'connectedApps';
+  | 'connectedApps'
+  | 'previews';
 
 interface SettingsModalProps {
   onClose: () => void;
@@ -115,6 +119,13 @@ const SECTIONS: readonly SectionConfig[] = [
     fallback: 'Connected apps',
     icon: Plug,
   },
+  {
+    id: 'previews',
+    tour: tourAttr('profile.tab-previews'),
+    labelKey: 'settings.previews.title',
+    fallback: 'Previews',
+    icon: FlaskConical,
+  },
 ];
 
 // One nav entry in the light vertical rail. Collapses to icon-only between md
@@ -154,12 +165,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const { t } = useTranslation();
   const editor = useGlobalStyleEditor();
   const { canAccessFeature } = useAuth();
-  const sections = SECTIONS.filter(
-    (s) =>
+  // The Previews tab shows only while an admin has opened at least one preview to this teacher.
+  const hasPreviews = usePreviewOptIns().items.length > 0;
+  const sections = SECTIONS.filter((s) => {
+    if (s.id === 'previews') return hasPreviews;
+    return (
       s.id !== 'connectedApps' ||
       canAccessFeature('claude-connector') ||
       canAccessFeature('google-tasks-sync')
-  );
+    );
+  });
   const [activeSection, setActiveSection] = useState<SectionId>(initialSection);
   // Mobile only: the drill-in list (true) vs. the selected panel (false). The
   // rail is always visible on md+, so this flag is inert there.
@@ -191,6 +206,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         return <LanguageSection />;
       case 'connectedApps':
         return <ConnectedAppsSection />;
+      case 'previews':
+        return <PreviewsSection />;
     }
   };
 
