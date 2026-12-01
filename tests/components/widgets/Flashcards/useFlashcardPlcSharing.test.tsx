@@ -12,14 +12,11 @@ const mocks = vi.hoisted(() => ({
   updateShared: vi.fn((_title: string, run: () => Promise<unknown>) =>
     run().then<boolean>(() => true)
   ),
-  flagOn: false,
 }));
 
 vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({
     user: { uid: 'u1', displayName: 'T', email: 't@x.org' },
-    canAccessFeature: (id: string) =>
-      id === 'plc-update-shared-copy' && mocks.flagOn,
   }),
 }));
 vi.mock('@/hooks/usePlcLibraryActions', () => ({
@@ -130,8 +127,7 @@ describe('useFlashcardPlcSharing', () => {
     });
   };
 
-  it('offers Update the shared copy for an already-shared set when the flag is on', async () => {
-    mocks.flagOn = true;
+  it('offers Update the shared copy for an already-shared set', async () => {
     mocks.writeSet.mockResolvedValueOnce('already-shared');
     mocks.writeSet.mockResolvedValueOnce('updated');
     const { result } = setup();
@@ -145,14 +141,5 @@ describe('useFlashcardPlcSharing', () => {
       'u1',
       expect.objectContaining({ update: true })
     );
-  });
-
-  it('keeps the already-shared notice when the flag is off', async () => {
-    mocks.flagOn = false;
-    mocks.writeSet.mockResolvedValueOnce('already-shared');
-    const { result } = setup();
-    await shareSetTo(result);
-    expect(mocks.updateShared).not.toHaveBeenCalled();
-    expect(mocks.writeSet).toHaveBeenCalledTimes(1);
   });
 });

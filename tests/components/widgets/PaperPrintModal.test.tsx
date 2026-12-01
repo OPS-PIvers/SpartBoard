@@ -571,7 +571,11 @@ describe('PaperPrintModal', () => {
       fireEvent.click(
         screen.getByRole('button', { name: /Add to the response sheet/ })
       );
-      fireEvent.click(screen.getByRole('button', { name: 'From Drive' }));
+      fireEvent.change(fileInput(), {
+        target: {
+          files: [new File(['x'], 'photo.png', { type: 'image/png' })],
+        },
+      });
       await screen.findByText('1 item');
       // The band takes the right half, so the questions move to a test paper and 30 rows fill one column of two pages (D1).
       expect(screen.getByText(/2 sheets · 4 pages/)).toBeInTheDocument();
@@ -675,7 +679,11 @@ describe('PaperPrintModal', () => {
       fireEvent.click(
         screen.getByRole('button', { name: /Add to the response sheet/ })
       );
-      fireEvent.click(screen.getByRole('button', { name: 'From Drive' }));
+      fireEvent.change(fileInput(), {
+        target: {
+          files: [new File(['x'], 'photo.png', { type: 'image/png' })],
+        },
+      });
       await screen.findByText('1 item');
       fireEvent.click(screen.getByRole('button', { name: /^Print$/ }));
       await waitFor(() => expect(print).toHaveBeenCalled());
@@ -972,23 +980,6 @@ describe('PaperPrintModal', () => {
       // Nothing here clicks Cancel, so only unmount can release the worker.
       unmount();
       expect(closePdf).toHaveBeenCalled();
-    });
-
-    it('still turns away a file that is neither an image nor a PDF', async () => {
-      const { onError } = setup({ quiz: quiz() });
-      fireEvent.click(
-        screen.getByRole('button', { name: /Add to the response sheet/ })
-      );
-      fireEvent.change(fileInput(), {
-        target: {
-          files: [new File(['x'], 'notes.txt', { type: 'text/plain' })],
-        },
-      });
-      await waitFor(() =>
-        expect(onError).toHaveBeenCalledWith(
-          '"notes.txt" is not an image or a PDF.'
-        )
-      );
     });
   });
 });

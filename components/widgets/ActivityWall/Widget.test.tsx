@@ -30,9 +30,7 @@ const {
   editorProps,
   mockUpdateDashboard,
   mockCanvas,
-  mockFlags,
 } = vi.hoisted(() => ({
-  mockFlags: { libraryFace: false },
   mockUpdateDashboard: vi.fn(),
   mockCanvas: {
     current: {
@@ -97,8 +95,7 @@ vi.mock('@/context/useAuth', () => ({
     user: { uid: 'teacher-1', email: 't@example.com' },
     featurePermissions: [],
     selectedBuildings: [],
-    canAccessFeature: (id: string) =>
-      id === 'activity-wall-library-face' ? mockFlags.libraryFace : true,
+    canAccessFeature: () => true,
   }),
 }));
 
@@ -237,7 +234,6 @@ beforeEach(() => {
   snapshotDocs = [];
   sessionDocData = {};
   mockLibraryEntries.current = [makeEntry()];
-  mockFlags.libraryFace = false;
   mockLinkedShareId.current = null;
   mockRecordedHost.current = null;
   mockReadOnly.current = false;
@@ -357,11 +353,12 @@ describe('ActivityWallWidget', () => {
   });
 
   it('duplicates a wall from the library with a new id and no posts', async () => {
-    renderWidget();
-
-    await userEvent.click(
-      await screen.findByRole('button', { name: /open wall library/i })
+    render(
+      <ActivityWallWidget
+        widget={{ ...baseWidget, config: { activeActivityId: null } }}
+      />
     );
+
     await userEvent.click(
       await screen.findByRole('button', { name: /more actions/i })
     );
@@ -573,7 +570,7 @@ describe('ActivityWallWidget', () => {
     expect((field as HTMLInputElement).value).toContain('teacher-1_wall-1');
   });
 
-  it('shows the empty state and opens the library when no wall is active', async () => {
+  it('shows the empty library when no wall is active', async () => {
     mockLibraryEntries.current = [];
     render(
       <ActivityWallWidget
@@ -581,9 +578,6 @@ describe('ActivityWallWidget', () => {
       />
     );
 
-    await userEvent.click(
-      await screen.findByRole('button', { name: /open library/i })
-    );
     expect(await screen.findByText(/no walls yet/i)).toBeInTheDocument();
   });
 });
@@ -1148,9 +1142,6 @@ describe('ActivityWallWidget on a Synced or View-Only board', () => {
     render(<ActivityWallWidget widget={{ ...baseWidget, config: {} }} />);
 
     await userEvent.click(
-      await screen.findByRole('button', { name: 'Open library' })
-    );
-    await userEvent.click(
       (
         await screen.findAllByRole('button', { name: /open on board|warm up/i })
       )[0]
@@ -1161,6 +1152,7 @@ describe('ActivityWallWidget on a Synced or View-Only board', () => {
         config: {
           activeActivityId: 'wall-1',
           activeActivityOwnerUid: 'teacher-1',
+          libraryOverWallId: null,
         },
       })
     );
@@ -1183,23 +1175,29 @@ describe('ActivityWallWidget on a Synced or View-Only board', () => {
       makeEntry(),
       makeEntry({ id: 'wall-2', title: 'Exit Ticket' }),
     ];
-    renderWidget();
-    await screen.findByText('Warm Up');
+    render(
+      <ActivityWallWidget
+        widget={{
+          ...baseWidget,
+          config: {
+            ...baseWidget.config,
+            activeActivityId: 'wall-1',
+            libraryOverWallId: 'wall-1',
+          },
+        }}
+      />
+    );
     // Another widget on the board may still show wall-1, so the widget never closes it itself.
-    for (const index of [0, 1]) {
-      await userEvent.click(
-        await screen.findByRole('button', { name: 'Open wall library' })
-      );
-      const buttons = await screen.findAllByRole('button', {
-        name: /open on board/i,
-      });
-      await userEvent.click(buttons[index]);
-    }
+    const buttons = await screen.findAllByRole('button', {
+      name: /open on board/i,
+    });
+    await userEvent.click(buttons[buttons.length - 1]);
     await waitFor(() =>
       expect(mockUpdateWidget).toHaveBeenLastCalledWith('widget-1', {
         config: {
           activeActivityId: 'wall-2',
           activeActivityOwnerUid: 'teacher-1',
+          libraryOverWallId: null,
         },
       })
     );
@@ -1236,10 +1234,6 @@ describe('ActivityWallWidget on a Synced or View-Only board', () => {
 });
 
 describe('ActivityWallWidget with the library on the widget', () => {
-  beforeEach(() => {
-    mockFlags.libraryFace = true;
-  });
-
   it('shows the library on the widget when no wall is open', async () => {
     render(
       <ActivityWallWidget

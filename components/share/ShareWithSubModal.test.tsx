@@ -564,29 +564,6 @@ describe('ShareWithSubModal — how long it runs', () => {
     cleanup();
   });
 
-  it('writes nothing when the end time is past the 14-day cap', async () => {
-    openModal();
-
-    const far = new Date(Date.now() + 20 * 24 * 60 * 60 * 1000);
-    const pad = (n: number) => String(n).padStart(2, '0');
-    fireEvent.change(screen.getByLabelText('Ends'), {
-      target: {
-        value:
-          `${far.getFullYear()}-${pad(far.getMonth() + 1)}-${pad(far.getDate())}` +
-          `T${pad(far.getHours())}:${pad(far.getMinutes())}`,
-      },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
-
-    await waitFor(() =>
-      expect(addToast).toHaveBeenCalledWith(
-        'A sub share can run for at most 14 days.',
-        'error'
-      )
-    );
-    expect(shareSubstituteCollection).not.toHaveBeenCalled();
-  });
-
   it('writes nothing when the end time is already past', async () => {
     openModal();
 
@@ -713,9 +690,8 @@ describe('ShareWithSubModal — what could not be collected', () => {
   });
 });
 
-describe('ShareWithSubModal — the days it opens (sub-share-dates)', () => {
+describe('ShareWithSubModal — the days it opens', () => {
   beforeEach(() => {
-    flags.add('sub-share-dates');
     usePresetSubEmailsMock.mockReturnValue({ emails: [], loading: false });
     Object.assign(navigator, {
       clipboard: { writeText: vi.fn(() => Promise.resolve()) },
@@ -788,18 +764,5 @@ describe('ShareWithSubModal — the days it opens (sub-share-dates)', () => {
       )
     );
     expect(shareSubstituteCollection).not.toHaveBeenCalled();
-  });
-
-  it('flag off shows no day fields and writes no days', async () => {
-    flags.delete('sub-share-dates');
-    openModal();
-    expect(screen.queryByLabelText('Available')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
-    await waitFor(() => expect(shareSubstituteCollection).toHaveBeenCalled());
-    const input = shareSubstituteCollection.mock.calls[0]?.[0] as Record<
-      string,
-      unknown
-    >;
-    expect(input.availableFrom).toBeUndefined();
   });
 });

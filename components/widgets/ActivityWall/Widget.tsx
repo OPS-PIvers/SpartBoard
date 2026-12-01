@@ -148,7 +148,6 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
   const { showConfirm } = useDialog();
   const claudeReview = useClaudeReview('activity_wall_activities');
   const canOfferAnonymousJoin = canAccessFeature('anonymous-join');
-  const libraryOnFace = canAccessFeature('activity-wall-library-face');
   const config = widget.config as ActivityWallConfig;
   const imageSize = isWallImageSize(config.imageSize)
     ? config.imageSize
@@ -383,15 +382,15 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
         config: {
           activeActivityId: entryId,
           activeActivityOwnerUid: entryId ? (user?.uid ?? null) : null,
-          ...(libraryOnFace ? { libraryOverWallId: null } : {}),
+          libraryOverWallId: null,
         },
       });
     },
-    [libraryOnFace, updateWidget, user?.uid, widget.id]
+    [updateWidget, user?.uid, widget.id]
   );
 
   // A View-Only board can't save the widget, so it keeps the dialog.
-  const libraryDialog = !libraryOnFace || isActiveBoardReadOnly;
+  const libraryDialog = isActiveBoardReadOnly;
   const openLibrary = useCallback(() => {
     if (libraryDialog) {
       setLibraryOpen(true);
@@ -404,7 +403,6 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
 
   // The library is the widget face until a wall is opened, as in Quiz and Video Activity.
   const showLibraryFace =
-    libraryOnFace &&
     !inShare &&
     // Tied to the open wall, so a wall opened from anywhere else shows at once.
     ((!!config.activeActivityId &&

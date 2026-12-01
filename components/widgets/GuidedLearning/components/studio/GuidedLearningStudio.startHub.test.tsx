@@ -188,7 +188,9 @@ describe('Studio start hub', () => {
   it('shows the always-available targets on an empty set, and nothing AI-gated without its flag', () => {
     renderStudio(emptySet());
     expect(screen.getByTestId('gl-studio-hub')).toBeInTheDocument();
-    expect(target('upload')).toHaveTextContent('Upload or drop');
+    expect(
+      document.querySelector('[data-tour="studio.hub-upload"]')
+    ).toHaveTextContent('Upload or drop');
     expect(target('paste')).toBeEnabled();
     expect(target('capture')).toBeInTheDocument();
     expect(target('record')).toBeInTheDocument();

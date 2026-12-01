@@ -8512,7 +8512,7 @@ export interface VideoActivitySessionOptions extends BaseSessionOptions {
   dueAtHasTime?: boolean;
   /** Stamped by assigns that carry their own rules; only then does the player honor shuffle, right/wrong and reveal answer. */
   answerRulesSet?: boolean;
-  /** Stamped with the va-student-tab-rules flag: each student's tab accommodations apply. */
+  /** Each student's tab accommodations apply; sessions made before this shipped lack it. */
   studentTabRules?: boolean;
 }
 
@@ -12139,8 +12139,6 @@ export type GlobalFeature =
   | 'freshservice-sync'
   /** Tab-away clock, auto-submit when away too long, and the teacher's exit log. */
   | 'tab-away-timer'
-  /** Video Activity honors each student's tab-warning and away-limit accommodations. */
-  | 'va-student-tab-rules'
   /** Students add selected passage or PDF text to a written answer as a tracked quote. */
   | 'quiz-stimulus-quotes'
   /** Students cross out multiple-choice options while they work; display only, never graded. */
@@ -12173,7 +12171,6 @@ export type GlobalFeature =
   | 'claude-connector'
   /** Guided Learning tools inside the Claude connector; building and Help Center sets stay admin-only. */
   | 'claude-connector-guided-learning'
-  | 'claude-picture-uploads'
   /** Claude connector: preview cards for flashcard sets and later item types. */
   | 'claude-preview-cards'
   /** Teacher-paced (live) Video Activity sessions, chosen at assign time (docs/plans/shipped/VA_TEACHER_PACED.md). */
@@ -12202,7 +12199,6 @@ export type GlobalFeature =
   | 'routine-guide'
   /** Class groups with a weekly schedule that pop a reminder on the open board. */
   | 'group-reminders'
-  | 'classlink-clean-names'
   /** Group reminders: the Symbol step of the class group editor. */
   | 'group-symbols'
   /** Group reminders: the Schedule step and the reminders it pops on the board. */
@@ -12238,16 +12234,12 @@ export type GlobalFeature =
   | 'help-center-ai'
   /** Video Activity share links offer Synced or Make a copy, like quiz assignment links. */
   | 'video-activity-share-sync'
-  /** Flashcards and Rubrics shared with a group can push the teacher's edits to the shared copy. */
-  | 'plc-update-shared-copy'
   /** Every Classroom and Schoology grade push sends the gradebook final score, built on the server (AB-389). */
   | 'lms-push-final-scores'
   /** Class Close, End and sub End turn open work in from the server, with no teacher tab open (AB-388). */
   | 'server-turn-in'
   /** Embed: a Reload button on the floating toolbar that reloads just the embedded page. */
   | 'embed-reload'
-  /** One shared image picker everywhere an image is added: upload, paste, drop, Google Drive or an image link. */
-  | 'unified-image-picker'
   /** Annotation Select tool lets clicks that miss ink reach the widgets beneath (docs/plans/shipped/ANNOTATION_OVERLAY_PR3.md). */
   | 'annotation-click-through'
   /** Mini App results: helper, server grading, attempts and results table (docs/plans/shipped/MINI_APP_RESULTS.md). */
@@ -12325,12 +12317,6 @@ export type GlobalFeature =
   | 'student-set-time'
   /** Per-student Opens and Closes hold in every student app, and a later close for one student no longer keeps the class open. */
   | 'student-windows'
-  | 'library-duplicate-more'
-  | 'activity-wall-library-face'
-  /** Share with a sub: the teacher picks the days the share opens, and it ends up to 48 hours after. */
-  | 'sub-share-dates'
-  /** Tabs on a build older than a must-reload release's minimum build reload at a safe moment. */
-  | 'force-reload-stale'
   /** Quiz Assign: a whole-class Read aloud switch; also needs `quiz-read-aloud`. */
   | 'class-read-aloud';
 

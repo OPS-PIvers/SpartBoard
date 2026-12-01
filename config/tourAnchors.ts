@@ -6981,11 +6981,6 @@ export const TOUR_ANCHORS = {
     perField: true,
     panel: true,
   },
-  'widget-settings.stations.replace-image': {
-    label: 'Replace image button of a station in Stations settings',
-    perField: true,
-    panel: true,
-  },
   'widget-settings.stations.remove-image': {
     label: 'Remove image button of a station in Stations settings',
     perField: true,
@@ -10762,16 +10757,6 @@ export const TOUR_ANCHORS = {
     destructive: true,
     panel: true,
   },
-  'admin.backgrounds.drive-picker-close': {
-    label: 'Close button in the Google Drive picker',
-    panel: true,
-  },
-  'admin.backgrounds.drive-picker-file': {
-    label: 'Image option in the Google Drive picker',
-    perField: true,
-    persists: true,
-    panel: true,
-  },
   'admin.backgrounds.featured-toggle': {
     label: 'Featured star button on a background',
     perField: true,
@@ -10877,11 +10862,6 @@ export const TOUR_ANCHORS = {
   },
   'admin.backgrounds.upload': {
     label: 'Upload new button in Backgrounds',
-    persists: true,
-    panel: true,
-  },
-  'admin.backgrounds.upload-input': {
-    label: 'File upload input in Backgrounds',
     persists: true,
     panel: true,
   },

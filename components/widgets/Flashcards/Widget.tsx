@@ -457,7 +457,6 @@ export const FlashcardsWidget: React.FC<{ widget: WidgetData }> = ({
     addToast,
   });
 
-  const duplicateOn = canAccessFeature('library-duplicate-more');
   const setDuplicate = useLibraryDuplicate<FlashcardSet>({
     duplicate: async (set) => {
       const now = Date.now();
@@ -910,9 +909,9 @@ export const FlashcardsWidget: React.FC<{ widget: WidgetData }> = ({
                 onAssign={handleAssign}
                 onDelete={(set) => void setDelete.deleteOne(set)}
                 onDuplicate={
-                  duplicateOn && !inShare
-                    ? (set) => void setDuplicate.duplicate(set)
-                    : undefined
+                  inShare
+                    ? undefined
+                    : (set) => void setDuplicate.duplicate(set)
                 }
                 isDuplicating={setDuplicate.isDuplicating}
                 folderDeleteActions={setDelete.folderActions(
