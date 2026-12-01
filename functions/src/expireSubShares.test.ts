@@ -84,6 +84,20 @@ function makeStubDb(seed: {
     ),
   };
 
+  const pending = new Map<string, Record<string, unknown>>();
+  const subRef = (id: string, subName: string) => {
+    if (!['boards', 'content', 'keys'].includes(subName)) {
+      throw new Error(`Unexpected subcollection in stub: ${subName}`);
+    }
+    const prefix = `${id}/${subName}/`;
+    const docs = [...subDocs]
+      .filter((k) => k.startsWith(prefix))
+      .map((k) => ({ id: k, ref: { id: k } }));
+    return {
+      get: () => Promise.resolve({ empty: docs.length === 0, docs }),
+    };
+  };
+
   type Filter = [string, string, unknown];
 
   function matches(
@@ -194,21 +208,7 @@ function makeStubDb(seed: {
                 store.delete(id);
                 return Promise.resolve();
               },
-              collection: (subName: string) => {
-                if (!['boards', 'content', 'keys'].includes(subName)) {
-                  throw new Error(
-                    `Unexpected subcollection in stub: ${subName}`
-                  );
-                }
-                const prefix = `${id}/${subName}/`;
-                const docs = [...subDocs]
-                  .filter((k) => k.startsWith(prefix))
-                  .map((k) => ({ id: k, ref: { id: k } }));
-                return {
-                  get: () =>
-                    Promise.resolve({ empty: docs.length === 0, docs }),
-                };
-              },
+              collection: (subName: string) => subRef(id, subName),
             },
           })),
         });
@@ -218,6 +218,47 @@ function makeStubDb(seed: {
 
   const db = {
     collection: (name: string) => {
+      if (name === 'sub_share_pending_reaps') {
+        return {
+          doc: (id: string) => ({
+            id,
+            set: (data: Record<string, unknown>) => {
+              pending.set(id, data);
+              return Promise.resolve();
+            },
+            delete: () => {
+              pending.delete(id);
+              return Promise.resolve();
+            },
+          }),
+          limit: () => ({
+            get: () =>
+              Promise.resolve({
+                docs: [...pending.keys()].map((id) => ({
+                  id,
+                  ref: {
+                    delete: () => {
+                      pending.delete(id);
+                      return Promise.resolve();
+                    },
+                  },
+                })),
+              }),
+          }),
+        };
+      }
+      if (name === 'shared_collections') {
+        const base = collectionRef(name);
+        return {
+          ...base,
+          doc: (id: string) => ({
+            id,
+            get: () =>
+              Promise.resolve({ exists: stores.shared_collections.has(id) }),
+            collection: (subName: string) => subRef(id, subName),
+          }),
+        };
+      }
       if (!(name in stores)) {
         throw new Error(`Unexpected collection in stub: ${name}`);
       }
@@ -255,6 +296,7 @@ function makeStubDb(seed: {
     db: db as unknown as Parameters<typeof runExpireSubShares>[0],
     stores,
     subDocs,
+    pending,
     failPrecondition,
   };
 }
@@ -852,5 +894,101 @@ describe('runExpireSubShares — server-side Drive revoke', () => {
 
     expect(result.boards.deleted).toBe(2);
     expect([...stores.shared_boards.keys()]).toEqual(['b']);
+  });
+
+  describe('runExpireSubShares — retention and reap order', () => {
+    const stuck = (daysPast: number) => ({
+      intendedMode: 'substitute',
+      originalAuthor: 'host-1',
+      expiresAt: NOW - daysPast * DAY,
+      driveGrants: [grant('f1', 'p1')],
+    });
+
+    it('deletes an unrevokable share after the purge cutoff and logs its grants', async () => {
+      const { db, stores } = makeStubDb({
+        shared_boards: [
+          { id: 'old', data: stuck(61) },
+          { id: 'recent', data: stuck(30) },
+        ],
+      });
+      const { revoker } = fakeRevoker({
+        getAccessToken: vi.fn(() => Promise.resolve(null)),
+      });
+      const warn = vi
+        .spyOn(console, 'warn')
+        .mockImplementation(() => undefined);
+
+      const result = await runExpireSubShares(db, NOW, revoker);
+      const logged = warn.mock.calls.map((c) => String(c[0])).join('\n');
+      warn.mockRestore();
+
+      expect(result.boards.deleted).toBe(1);
+      expect(stores.shared_boards.has('old')).toBe(false);
+      expect(stores.shared_boards.has('recent')).toBe(true);
+      expect(logged).toContain('sub@example.com@f1:p1');
+    });
+
+    it('keeps a share past the cutoff when Drive was not tried', async () => {
+      const { db, stores } = makeStubDb({
+        shared_boards: [{ id: 'old', data: stuck(90) }],
+      });
+      const { revoker } = fakeRevoker({
+        getAccessToken: vi.fn(() => Promise.reject(new Error('503'))),
+      });
+      const warn = vi
+        .spyOn(console, 'warn')
+        .mockImplementation(() => undefined);
+
+      await runExpireSubShares(db, NOW, revoker);
+      warn.mockRestore();
+
+      expect(stores.shared_boards.has('old')).toBe(true);
+    });
+
+    it('reaps subcollections a crashed run left behind a deleted parent', async () => {
+      const { db, subDocs, pending } = makeStubDb({
+        subcollections: { 'gone-1': { boards: ['b1'], keys: ['k1'] } },
+      });
+      pending.set('gone-1', { markedAt: NOW - DAY });
+
+      await runExpireSubShares(db, NOW);
+
+      expect([...subDocs]).toEqual([]);
+      expect(pending.size).toBe(0);
+    });
+
+    it('drops a marker whose parent still exists without reaping it', async () => {
+      const { db, subDocs, pending } = makeStubDb({
+        shared_collections: [
+          {
+            id: 'live-1',
+            data: { intendedMode: 'substitute', expiresAt: NOW + DAY },
+          },
+        ],
+        subcollections: { 'live-1': { boards: ['b1'] } },
+      });
+      pending.set('live-1', { markedAt: NOW - DAY });
+
+      await runExpireSubShares(db, NOW);
+
+      expect([...subDocs]).toEqual(['live-1/boards/b1']);
+      expect(pending.size).toBe(0);
+    });
+
+    it('leaves no marker behind after a normal delete', async () => {
+      const { db, pending } = makeStubDb({
+        shared_collections: [
+          {
+            id: 'c1',
+            data: { intendedMode: 'substitute', expiresAt: NOW - DAY },
+          },
+        ],
+        subcollections: { c1: { boards: ['b1'] } },
+      });
+
+      await runExpireSubShares(db, NOW);
+
+      expect(pending.size).toBe(0);
+    });
   });
 });

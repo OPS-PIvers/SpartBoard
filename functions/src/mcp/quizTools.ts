@@ -143,7 +143,7 @@ const questionSchema = z.object({
     .boolean()
     .optional()
     .describe(
-      'multiple_choice and choose_all: true keeps the choices in choices_in_order even when the assignment shuffles answer options (for "All of the above" or ordered numbers). false lets them shuffle; omit to keep the saved setting.'
+      'multiple_choice and choose_all: true keeps the choices in choices_in_order even when the assignment shuffles answer options (for "All of the above" or ordered numbers); a new locked question needs choices_in_order. false lets them shuffle; omit to keep the saved setting. Ignored unless this teacher has answer order per question.'
     ),
   choices_in_order: z
     .array(z.string().max(1000))
@@ -340,11 +340,40 @@ function assertNotSynced(kind: QuizKind, meta: Record<string, unknown>): void {
   }
 }
 
+/** Server twin of the editor's canAccessFeature('quiz-keep-option-order'): without it the lock fields are dropped. */
+async function withOrderLockGate(
+  ctx: ToolContext,
+  inputs: FriendlyQuestion[]
+): Promise<FriendlyQuestion[]> {
+  const sent = inputs.some(
+    (q) => q.keep_choice_order !== undefined || q.choices_in_order !== undefined
+  );
+  if (!sent) return inputs;
+  const { isGlobalFeatureGranted } = await import('../featureGrant');
+  if (
+    await isGlobalFeatureGranted(
+      ctx.db,
+      'quiz-keep-option-order',
+      ctx.email,
+      ctx.uid
+    )
+  ) {
+    return inputs;
+  }
+  return inputs.map((q) => {
+    const rest = { ...q };
+    delete rest.keep_choice_order;
+    delete rest.choices_in_order;
+    return rest;
+  });
+}
+
 async function buildQuestions(
   ctx: ToolContext,
-  inputs: FriendlyQuestion[],
+  rawInputs: FriendlyQuestion[],
   previous: StoredQuestion[]
 ): Promise<StoredQuestion[]> {
+  const inputs = await withOrderLockGate(ctx, rawInputs);
   const byId = new Map(previous.map((q) => [q.id, q]));
   const used = new Set<string>();
   const applyTargets = await prepareTargets(

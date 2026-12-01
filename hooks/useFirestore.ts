@@ -629,11 +629,18 @@ export const useFirestore = (
     async (
       dashboard: Dashboard,
       baseline?: SaveBaseline,
-      onDeferredWriteFailed?: (err: unknown) => void
+      onDeferredWriteFailed?: (err: unknown) => void,
+      // True writes only when the board is absent and resolves 0 when it already exists.
+      createOnly = false
     ): Promise<number> => {
       // View as never autosaves boards (plan D11); the tab edits a local copy.
       if (isViewAsTab) return Date.now();
       if (isAuthBypass) {
+        if (
+          createOnly &&
+          mockStore.getDashboards().some((d) => d.id === dashboard.id)
+        )
+          return 0;
         mockStore.saveDashboard(dashboard, baseline !== undefined);
         return Date.now();
       }
@@ -641,6 +648,13 @@ export const useFirestore = (
       if (!dashboardsRef) throw new Error('User not authenticated');
       const docRef = doc(dashboardsRef, dashboard.id);
       const updatedAt = Date.now();
+      if (createOnly) {
+        return runTransaction(db, async (tx) => {
+          if ((await tx.get(docRef)).exists()) return 0;
+          tx.set(docRef, { ...dashboard, updatedAt });
+          return updatedAt;
+        });
+      }
       if (!baseline) {
         // The whole board supersedes any queued offline save of it.
         deferredSavesRef.current.delete(dashboard.id);

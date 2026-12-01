@@ -2193,7 +2193,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       // Teardown flushes pass this: the page is already going away, so the two
       // Drive round-trips below would run out the clock before Firestore is
       // even reached. The PII backup still fires, just unawaited.
-      options?: { skipDrive?: boolean }
+      options?: { skipDrive?: boolean; createOnly?: boolean }
     ): Promise<number> => {
       // View as never autosaves boards (plan D11); the tab edits a local copy.
       if (isViewAsTab) return Date.now();
@@ -2248,9 +2248,10 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
             driveFileId,
           },
           scrubbedBaseline,
-          handleDeferredWriteFailed
+          handleDeferredWriteFailed,
+          options?.createOnly === true
         );
-        rememberSelfWrite(updatedAt);
+        if (updatedAt > 0) rememberSelfWrite(updatedAt);
         return updatedAt;
       } finally {
         settleSaved();
@@ -3247,7 +3248,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
           roleId !== 'student'
         ) {
           const defaultDb: Dashboard = {
-            id: crypto.randomUUID(),
+            id: `first-board-${user.uid}`,
             name: 'My First Board',
             background: DEFAULT_BOARD_BACKGROUND,
             widgets: [],
@@ -3266,9 +3267,11 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
             return;
           }
           defaultBoardStartedForUidRef.current = user.uid;
+          // A fixed id plus create-only makes a second tab or device's first board a no-op.
           void saveDashboardRef
-            .current(defaultDb)
-            .then(() => {
+            .current(defaultDb, undefined, { createOnly: true })
+            .then((savedAt) => {
+              if (savedAt === 0) return;
               const created = user.metadata.creationTime;
               void markFirstRun(user.uid, created ? Date.parse(created) : null);
               setToasts((prev) => [

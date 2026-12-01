@@ -188,4 +188,21 @@ describe('DashboardProvider default board creation', () => {
     );
     expect(created).toHaveLength(2);
   });
+
+  it('gives every client the same first-board id and writes it create-only', async () => {
+    render(
+      <DashboardProvider>
+        <div />
+      </DashboardProvider>
+    );
+    await act(async () => {
+      capturedSnapshotCb?.([], false);
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    const [board, , , createOnly] = saveDashboardMock.mock.calls.find(
+      ([db]) => (db as Dashboard).name === 'My First Board'
+    ) as [Dashboard, unknown, unknown, boolean];
+    expect(board.id).toBe('first-board-test-user');
+    expect(createOnly).toBe(true);
+  });
 });

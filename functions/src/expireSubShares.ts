@@ -12,7 +12,8 @@
  * permission a live share of the same host still uses. A share whose grants
  * cannot be revoked (no stored grant, Drive error) is kept, never deleted, so
  * the host's own reconciler (`useReconcileExpiredSubShares`) still finds it and
- * prompts them; past the grace window it is also logged as a warning.
+ * prompts them; past the grace window it is also logged as a warning, and
+ * past the purge cutoff the doc is deleted (the warning still logs the grants).
  *
  * PAGINATION: the expired-doc lookup PAGINATES (`startAfter` cursor on
  * `orderBy('expiresAt').orderBy(FieldPath.documentId())`, mirroring the
@@ -60,6 +61,13 @@ export const SWEEP_PAGE_SIZE = 500;
 /** Days before an unrevokable share is logged as needing an admin. */
 const ORPHAN_GRACE_DAYS = 7;
 const ORPHAN_GRACE_MS = ORPHAN_GRACE_DAYS * 24 * 60 * 60 * 1000;
+
+/** An unrevokable share this long past expiry is deleted so it stops costing a lookup every hour. */
+const PURGE_AFTER_DAYS = 60;
+const PURGE_AFTER_MS = PURGE_AFTER_DAYS * 24 * 60 * 60 * 1000;
+
+/** Collection shares about to lose their parent doc; a crash leaves the marker so the next run reaps their subcollections. */
+const PENDING_REAPS = 'sub_share_pending_reaps';
 
 interface SubstituteShareData {
   intendedMode?: string;
@@ -273,6 +281,40 @@ async function fetchExpiredDocsPaginated(
   return results;
 }
 
+/** Deletes a Collection share's boards, content and keys docs. */
+async function reapSubcollections(
+  db: FirebaseFirestore.Firestore,
+  parent: FirebaseFirestore.DocumentReference
+): Promise<void> {
+  const boardBatchSize = 250;
+  for (const name of SHARE_SUBCOLLECTIONS) {
+    const subSnap = await parent.collection(name).get();
+    if (subSnap.empty) continue;
+    for (let j = 0; j < subSnap.docs.length; j += boardBatchSize) {
+      const batch = db.batch();
+      for (const b of subSnap.docs.slice(j, j + boardBatchSize)) {
+        batch.delete(b.ref);
+      }
+      await batch.commit();
+    }
+  }
+}
+
+/** Finishes reaps a crashed run left: a marker whose parent is gone is reaped, one whose parent lives is dropped. */
+async function reapPendingCollections(
+  db: FirebaseFirestore.Firestore
+): Promise<void> {
+  const pending = await db
+    .collection(PENDING_REAPS)
+    .limit(SWEEP_PAGE_SIZE)
+    .get();
+  for (const marker of pending.docs) {
+    const parent = db.collection('shared_collections').doc(marker.id);
+    if (!(await parent.get()).exists) await reapSubcollections(db, parent);
+    await marker.ref.delete();
+  }
+}
+
 /**
  * Sweep one substitute-share collection. `hostField` is the doc field holding
  * the host uid (`originalAuthor` on /shared_boards, `hostUid` on
@@ -287,6 +329,7 @@ async function sweepCollection(
   deleteBoardsSubcollection: boolean,
   ctx: RevokeContext
 ): Promise<SweepResult> {
+  if (deleteBoardsSubcollection) await reapPendingCollections(db);
   const expiredDocs = await fetchExpiredDocsPaginated(db, collectionName, now);
 
   if (expiredDocs.length === 0) {
@@ -345,14 +388,16 @@ async function sweepCollection(
                   })
               : false;
           // Always log the grant list so it survives a host who cannot be emailed.
+          const purge = expiredAt <= now - PURGE_AFTER_MS;
           console.warn(
-            `[expireSubShares] KEEPING ${collectionName} share ${doc.id} (host ${host}) ` +
-              `with ${grants.length} unrevoked Drive permissions until the host ` +
-              `reconnects Drive${notified ? ' (host emailed)' : ''}. Manual revocation needed for: ` +
+            `[expireSubShares] ${purge ? 'DELETING' : 'KEEPING'} ${collectionName} share ${doc.id} (host ${host}) ` +
+              `with ${grants.length} unrevoked Drive permissions ${purge ? `after ${PURGE_AFTER_DAYS} days` : 'until the host reconnects Drive'}` +
+              `${notified ? ' (host emailed)' : ''}. Manual revocation needed for: ` +
               grants
                 .map((g) => `${g.email}@${g.fileId}:${g.permissionId}`)
                 .join(', ')
           );
+          if (purge) readyToDelete.push(doc);
         }
         continue;
       }
@@ -369,6 +414,15 @@ async function sweepCollection(
       inGrace: stillInGrace,
       orphanedGrants: orphanedGrantCount,
     };
+  }
+
+  // Mark first, so a crash after the parent delete still leaves the subcollections findable.
+  if (deleteBoardsSubcollection) {
+    await Promise.all(
+      readyToDelete.map((doc) =>
+        db.collection(PENDING_REAPS).doc(doc.id).set({ markedAt: now })
+      )
+    );
   }
 
   // Delete each parent only if unchanged since the query, so a host extending a share mid-sweep keeps it.
@@ -392,9 +446,17 @@ async function sweepCollection(
         }
       })
     );
-    group.forEach((doc, k) => {
-      if (results[k]) deletedDocs.push(doc);
-    });
+    await Promise.all(
+      group.flatMap((doc, k) => {
+        if (results[k]) {
+          deletedDocs.push(doc);
+          return [];
+        }
+        return deleteBoardsSubcollection
+          ? [db.collection(PENDING_REAPS).doc(doc.id).delete()]
+          : [];
+      })
+    );
   }
   const deleted = deletedDocs.length;
 
@@ -402,22 +464,12 @@ async function sweepCollection(
   // the parent delete succeeds, since subcollections aren't cascaded.
   if (deleteBoardsSubcollection) {
     const BOARD_CLEANUP_CONCURRENCY = 10;
-    const boardBatchSize = 250;
     for (let i = 0; i < deletedDocs.length; i += BOARD_CLEANUP_CONCURRENCY) {
       const group = deletedDocs.slice(i, i + BOARD_CLEANUP_CONCURRENCY);
       await Promise.all(
         group.map(async (doc) => {
-          for (const name of SHARE_SUBCOLLECTIONS) {
-            const subSnap = await doc.ref.collection(name).get();
-            if (subSnap.empty) continue;
-            for (let j = 0; j < subSnap.docs.length; j += boardBatchSize) {
-              const batch = db.batch();
-              for (const b of subSnap.docs.slice(j, j + boardBatchSize)) {
-                batch.delete(b.ref);
-              }
-              await batch.commit();
-            }
-          }
+          await reapSubcollections(db, doc.ref);
+          await db.collection(PENDING_REAPS).doc(doc.id).delete();
         })
       );
     }
@@ -519,6 +571,7 @@ function driveGrantRevoker(): GrantRevoker {
   });
   const permUrl = (fileId: string, permissionId: string) =>
     `${DRIVE_FILES}/${encodeURIComponent(fileId)}/permissions/${encodeURIComponent(permissionId)}`;
+  const departed = new Set<string>();
   return {
     getAccessToken: async (hostUid) => {
       const { DRIVE_FILE_SCOPE, refreshGoogleAccessTokenForUid } =
@@ -587,7 +640,16 @@ function driveGrantRevoker(): GrantRevoker {
       );
     },
     notifyHost: async (hostUid, shareKey) => {
-      const email = (await admin.auth().getUser(hostUid)).email;
+      if (departed.has(hostUid)) return false;
+      let email: string | undefined;
+      try {
+        email = (await admin.auth().getUser(hostUid)).email;
+      } catch (err) {
+        if ((err as { code?: unknown }).code !== 'auth/user-not-found')
+          throw err;
+        departed.add(hostUid);
+        return false;
+      }
       if (!email) return false;
       try {
         await admin
