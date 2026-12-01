@@ -521,7 +521,8 @@ function turnInPatch(
     return update ? withServerTurnIn(update, stamp) : null;
   }
   if (r.completedAt != null) return null;
-  if (kind === 'guidedLearning') return { completedAt: stamp };
+  if (kind === 'guidedLearning')
+    return { completedAt: stamp, turnIn: { at: stamp, claimed: stamp } };
   const prior =
     typeof r.completedAttempts === 'number' ? r.completedAttempts : 0;
   return {

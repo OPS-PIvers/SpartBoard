@@ -1,4 +1,4 @@
-// Server-held turn-in time for quiz and video responses, and the server side of the quiz time limit.
+// Server-held turn-in time for quiz, video and Guided Learning responses, and the server side of the quiz time limit.
 import * as logger from 'firebase-functions/logger';
 import * as admin from './firebaseAdmin';
 import { toMillis } from './gradebook/gradeRowMath';
@@ -7,7 +7,7 @@ import { pendingArtifactsWithoutArchive } from './pendingTakes';
 
 type Firestore = admin.firestore.Firestore;
 type Doc = Record<string, unknown>;
-export type TurnInKind = 'quiz' | 'video-activity';
+export type TurnInKind = 'quiz' | 'video-activity' | 'guided-learning';
 
 /** Turn-ins and answers this long past the deadline count as over time (client auto-submit lag). */
 export const TIME_LIMIT_GRACE_MS = 120_000;
@@ -15,10 +15,12 @@ export const TIME_LIMIT_GRACE_MS = 120_000;
 const COLLECTION: Record<TurnInKind, string> = {
   quiz: 'quiz_sessions',
   'video-activity': 'video_activity_sessions',
+  'guided-learning': 'guided_learning_sessions',
 };
 const CLAIMED: Record<TurnInKind, 'submittedAt' | 'completedAt'> = {
   quiz: 'submittedAt',
   'video-activity': 'completedAt',
+  'guided-learning': 'completedAt',
 };
 
 /** True when this write is the one that finishes an attempt. */
@@ -55,15 +57,21 @@ export function withServerTurnIn(
   };
 }
 
-/** True when the response already carries a stamp for this exact submission (a server turn-in wrote its own). */
-function alreadyStamped(kind: TurnInKind, after: Doc): boolean {
+/** True when this turn-in write itself carried a stamp for its submission (a server turn-in); an earlier attempt's leftover stamp never counts. */
+function alreadyStamped(
+  kind: TurnInKind,
+  before: Doc | undefined,
+  after: Doc
+): boolean {
   const stamp = after.turnIn as Doc | undefined;
+  const prior = before?.turnIn as Doc | undefined;
   const claimed = toMillis(after[CLAIMED[kind]]);
   return (
     !!stamp &&
     typeof stamp.at === 'number' &&
     claimed !== null &&
-    toMillis(stamp.claimed) === claimed
+    toMillis(stamp.claimed) === claimed &&
+    !(prior && prior.at === stamp.at && prior.claimed === stamp.claimed)
   );
 }
 
@@ -257,7 +265,7 @@ export async function stampTurnIn(
 ): Promise<Doc | undefined> {
   if (!after || !isTurnInWrite(kind, before, after)) return after;
   if (kind === 'quiz') await flagPendingTakes(db, sessionId, docId, after);
-  if (alreadyStamped(kind, after)) return after;
+  if (alreadyStamped(kind, before, after)) return after;
   const stamped = withTurnInStamp(kind, after, eventAt);
   try {
     const sessionRef = db.collection(COLLECTION[kind]).doc(sessionId);
