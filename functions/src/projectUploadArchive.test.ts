@@ -184,6 +184,7 @@ function makeDeps(
       Promise.resolve({ size: 2048, contentType: 'application/pdf' })
     ),
     downloadObject: vi.fn(() => Promise.resolve(Buffer.from('bytes'))),
+    readObjectHead: vi.fn(() => Promise.resolve(Buffer.from('%PDF-1.7'))),
     downloadObjectToTempFile: vi.fn(() => Promise.resolve('/tmp/media.bin')),
     deleteObject: vi.fn(() => Promise.resolve()),
     getAccessToken: vi.fn(() => Promise.resolve('token')),

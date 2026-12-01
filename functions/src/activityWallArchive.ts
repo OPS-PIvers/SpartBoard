@@ -106,6 +106,8 @@ export interface WallArchiveDeps {
     storagePath: string
   ) => Promise<{ size: number; contentType: string } | null>;
   downloadObject: (storagePath: string) => Promise<Buffer>;
+  /** The first OBJECT_HEAD_BYTES of the object, for the content check. */
+  readObjectHead: (storagePath: string) => Promise<Buffer>;
   /** Large objects go to disk instead of into the instance's heap. */
   downloadObjectToTempFile: (storagePath: string) => Promise<string>;
   deleteObject: (storagePath: string) => Promise<void>;
@@ -258,8 +260,12 @@ const capCodePoints = (s: string, max: number): string =>
 
 const FILE_EXTENSION_RE = /\.[A-Za-z0-9]{1,8}$/;
 
+// Bidi overrides, isolates and marks can make `exe.pdf` display as `fdp.exe`.
+const BIDI_CONTROL_RE = /[\u200E\u200F\u202A-\u202E\u2066-\u2069]/g;
+
 /** A file name capped at 60 characters that keeps its extension. */
-function sanitizeDriveFileName(raw: string): string {
+function sanitizeDriveFileName(input: string): string {
+  const raw = input.replace(BIDI_CONTROL_RE, '');
   const ext = FILE_EXTENSION_RE.exec(raw.trim())?.[0] ?? '';
   if (!ext) return capCodePoints(cleanDriveName(raw), 60);
   const stem = capCodePoints(
@@ -289,7 +295,56 @@ const EXTENSION_BY_MIME: Readonly<Record<string, string>> = {
   'video/webm': 'webm',
   'video/quicktime': 'mov',
   'application/pdf': 'pdf',
+  'application/msword': 'doc',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document':
+    'docx',
+  'application/vnd.ms-powerpoint': 'ppt',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation':
+    'pptx',
+  'application/vnd.ms-excel': 'xls',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'xlsx',
 };
+
+const EXTRA_EXTENSIONS_BY_MIME: Readonly<Record<string, readonly string[]>> = {
+  'image/jpeg': ['jpeg', 'jpe', 'jfif'],
+  'image/heic': ['heif'],
+  'video/mp4': ['m4v'],
+  'video/quicktime': ['qt'],
+};
+
+const IMAGE_EXTENSIONS = new Set([
+  'jpg',
+  'jpeg',
+  'jpe',
+  'jfif',
+  'png',
+  'gif',
+  'webp',
+  'heic',
+  'heif',
+]);
+
+/** Extensions a name may keep for this MIME; null means the MIME is not one we vouch for. */
+function allowedExtensionsFor(mimeType: string): Set<string> | null {
+  // A legacy photo has no MIME and was checked as an image.
+  if (!mimeType) return IMAGE_EXTENSIONS;
+  const main = EXTENSION_BY_MIME[mimeType];
+  if (!main) return null;
+  return new Set([main, ...(EXTRA_EXTENSIONS_BY_MIME[mimeType] ?? [])]);
+}
+
+/** Replaces an extension that does not match the validated MIME, so the name cannot pose as another type. */
+function withExtensionFor(name: string, mimeType: string): string {
+  const allowed = allowedExtensionsFor(mimeType);
+  if (!allowed) return name;
+  const ext = FILE_EXTENSION_RE.exec(name)?.[0] ?? '';
+  if (ext && allowed.has(ext.slice(1).toLowerCase())) return name;
+  const stem = (ext ? name.slice(0, -ext.length) : name).trim();
+  const stemExt = FILE_EXTENSION_RE.exec(stem)?.[0] ?? '';
+  if (stemExt && allowed.has(stemExt.slice(1).toLowerCase())) return stem;
+  const canonical = EXTENSION_BY_MIME[mimeType] ?? 'jpg';
+  return `${capCodePoints(stem, 59 - canonical.length) || 'file'}.${canonical}`;
+}
 
 /** The student's own file name where there is one, else `{id}.{ext}`. */
 export function buildArchiveFileName(
@@ -299,10 +354,62 @@ export function buildArchiveFileName(
 ): string {
   const provided =
     typeof rawFileName === 'string' ? sanitizeDriveFileName(rawFileName) : '';
-  if (provided) return provided;
+  if (provided) return withExtensionFor(provided, mimeType);
   const extension = EXTENSION_BY_MIME[mimeType] ?? 'bin';
   return `${sanitizeDriveNameSegment(submissionId) || 'submission'}.${extension}`;
 }
+
+const ISO_BMFF_BOXES = new Set([
+  'ftyp',
+  'moov',
+  'mdat',
+  'wide',
+  'free',
+  'skip',
+  'pnot',
+]);
+const OLE_MAGIC = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1];
+const ZIP_MAGIC = [0x50, 0x4b, 0x03, 0x04];
+
+function startsWithBytes(head: Buffer, bytes: number[]): boolean {
+  return bytes.every((b, i) => head[i] === b);
+}
+
+// Families, not exact formats: a mislabelled PNG is still an image, an `.exe` is not.
+function isImageHead(head: Buffer): boolean {
+  const ascii = head.toString('latin1', 0, 12);
+  return (
+    startsWithBytes(head, [0xff, 0xd8, 0xff]) ||
+    startsWithBytes(head, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]) ||
+    ascii.startsWith('GIF87a') ||
+    ascii.startsWith('GIF89a') ||
+    (ascii.startsWith('RIFF') && ascii.slice(8, 12) === 'WEBP') ||
+    ascii.slice(4, 8) === 'ftyp'
+  );
+}
+
+function isVideoHead(head: Buffer): boolean {
+  return (
+    ISO_BMFF_BOXES.has(head.toString('latin1', 4, 8)) ||
+    startsWithBytes(head, [0x1a, 0x45, 0xdf, 0xa3])
+  );
+}
+
+/** True when the object's leading bytes fit its validated MIME; the declared type alone is client-chosen. */
+export function headMatchesMime(head: Buffer, mimeType: string): boolean {
+  if (!mimeType || ALLOWED_IMAGE_MIME.has(mimeType)) return isImageHead(head);
+  if (ALLOWED_VIDEO_MIME.has(mimeType)) return isVideoHead(head);
+  if (mimeType === 'application/pdf') {
+    // Readers accept a `%PDF-` header anywhere in the first 1 KB.
+    return head.subarray(0, 1024).includes('%PDF-', 0, 'latin1');
+  }
+  if (ALLOWED_FILE_MIME.has(mimeType)) {
+    return startsWithBytes(head, OLE_MAGIC) || startsWithBytes(head, ZIP_MAGIC);
+  }
+  return false;
+}
+
+export const OBJECT_HEAD_BYTES = 1024;
 
 /** Rendering URL per the brief; never the `lh3.googleusercontent.com` form. */
 export function buildDriveUrl(type: ArchivableType, fileId: string): string {
@@ -679,6 +786,12 @@ export function buildDefaultWallArchiveDeps(): WallArchiveDeps {
       const [buffer] = await bucket().file(storagePath).download();
       return buffer;
     },
+    readObjectHead: async (storagePath) => {
+      const [buffer] = await bucket()
+        .file(storagePath)
+        .download({ start: 0, end: OBJECT_HEAD_BYTES - 1 });
+      return buffer;
+    },
     downloadObjectToTempFile: async (storagePath) => {
       const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'wallmedia-'));
       const destination = path.join(dir, 'media.bin');
@@ -856,6 +969,16 @@ export async function archiveActivityWallMediaCore(
         Number.isFinite(stat.size)
           ? `File exceeds the ${Math.round(limit / 1024 / 1024)} MB archive limit.`
           : 'File size unknown; cannot safely archive.'
+      );
+    }
+    if (
+      !driveFileId &&
+      !headMatchesMime(await deps.readObjectHead(storagePath), mimeType)
+    ) {
+      unrecoverable = true;
+      throw new HttpsError(
+        'invalid-argument',
+        'File content does not match its type.'
       );
     }
 

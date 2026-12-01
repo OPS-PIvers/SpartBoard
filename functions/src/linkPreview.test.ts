@@ -43,7 +43,7 @@ function makeRedirectError(status: number, location: string) {
   };
 }
 
-import { fetchLinkPreview } from './linkPreview';
+import { fetchLinkPreview, parseLinkPreviewHtml } from './linkPreview';
 
 type Handler = (request: {
   auth: {
@@ -374,4 +374,38 @@ describe('fetchLinkPreview', () => {
 
 afterEach(() => {
   vi.useRealTimers();
+});
+
+describe('parseLinkPreviewHtml', () => {
+  it('reads the first matching tag, case-insensitively', () => {
+    const parsed = parseLinkPreviewHtml(
+      `<TITLE lang="en">T &amp; U</Title><META name="x" PROPERTY="og:title" content="First"><meta property="og:title" content="Second"><metadata content="no">`
+    );
+    expect(parsed.title).toBe('T & U');
+    expect(parsed.meta.get('og:title')).toBe('First');
+    expect(parsed.meta.get('x')).toBe('First');
+  });
+
+  it('skips an unterminated <title and finds a later one', () => {
+    const parsed = parseLinkPreviewHtml(
+      '<title junk <b>x</b> <title>Real</title>'
+    );
+    expect(parsed.title).toBe('Real');
+  });
+
+  it('stays fast on 1 MiB of unterminated tag openings', () => {
+    const size = 1_048_576;
+    const inputs = [
+      '<meta '.repeat(size / 6),
+      '<title'.repeat(size / 6),
+      '<meta a="x" '.repeat(size / 12),
+      `<meta ${'a'.repeat(size)}>`,
+      `<meta ${'a='.repeat(size / 2)}>`,
+    ];
+    for (const html of inputs) {
+      const started = Date.now();
+      parseLinkPreviewHtml(html);
+      expect(Date.now() - started).toBeLessThan(1000);
+    }
+  });
 });
