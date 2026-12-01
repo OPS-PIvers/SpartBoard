@@ -3719,6 +3719,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'need-do-put-then.toggle-then': ['widgets.need-do-put-then.face'],
     'need-do-put-then.toggle-put': ['widgets.need-do-put-then.face'],
     'need-do-put-then.column-title': ['widgets.need-do-put-then.face'],
+    'need-do-put-then.column-style': ['widgets.need-do-put-then.face'],
     'need-do-put-then.column-close': ['widgets.need-do-put-then.face'],
     'need-do-put-then.add-need': ['widgets.need-do-put-then.face'],
     'need-do-put-then.add-do': ['widgets.need-do-put-then.face'],

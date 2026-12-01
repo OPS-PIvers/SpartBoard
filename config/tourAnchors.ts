@@ -16190,6 +16190,11 @@ export const TOUR_ANCHORS = {
     perWidget: true,
     requires: 'widget-selected',
   },
+  'need-do-put-then.column-style': {
+    label: 'Edit column button in Need Do Put Then',
+    perWidget: true,
+    requires: 'widget-selected',
+  },
   'need-do-put-then.column-close': {
     label: 'Hide column button in Need Do Put Then',
     perWidget: true,

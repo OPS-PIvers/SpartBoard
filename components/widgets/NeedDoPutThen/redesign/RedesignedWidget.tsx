@@ -146,6 +146,18 @@ export const NeedDoPutThenRedesign: React.FC<{ widget: WidgetData }> = ({
     });
   };
 
+  const setSectionStyle = (
+    id: NeedDoPutThenSectionId,
+    patch: { showTitle?: false; color?: string }
+  ) => {
+    const next = { ...config.sections?.[id], ...patch };
+    if (next.showTitle === undefined) delete next.showTitle;
+    if (next.color === undefined) delete next.color;
+    updateWidget(widget.id, {
+      config: { sections: { ...config.sections, [id]: next } },
+    });
+  };
+
   const styleFor = (id: NeedDoPutThenSectionId) =>
     resolveSectionStyle(config, id);
 
@@ -236,7 +248,6 @@ export const NeedDoPutThenRedesign: React.FC<{ widget: WidgetData }> = ({
 
   const renderBody = (id: NeedDoPutThenSectionId) => {
     const style = styleFor(id);
-    const textColor = style.color ?? fontColor;
     if (id === 'do') {
       return (
         <StepList
@@ -244,7 +255,7 @@ export const NeedDoPutThenRedesign: React.FC<{ widget: WidgetData }> = ({
           widgetType={widget.type}
           steps={doItems}
           editing={editing}
-          textColor={textColor}
+          textColor={fontColor}
           numberColor={style.accent}
           maxSteps={MAX_STEPS}
           onChange={(next) =>
@@ -281,7 +292,7 @@ export const NeedDoPutThenRedesign: React.FC<{ widget: WidgetData }> = ({
         items={shownTiles(id)}
         editing={editing}
         readOnlyItems={false}
-        textColor={textColor}
+        textColor={fontColor}
         maxItems={MAX_TILE_ITEMS - hiddenTiles(key).length}
         onChange={(next) =>
           updateWidget(widget.id, {
@@ -359,6 +370,12 @@ export const NeedDoPutThenRedesign: React.FC<{ widget: WidgetData }> = ({
                     canClose={visible.length > 1}
                     onClose={() => toggleSection(id, false)}
                     onTitleChange={(title) => setTitle(id, title)}
+                    onShowTitle={(show) =>
+                      setSectionStyle(id, {
+                        showTitle: show ? undefined : false,
+                      })
+                    }
+                    onColor={(color) => setSectionStyle(id, { color })}
                     note={
                       id === 'need' && materials
                         ? 'From the Materials widget'

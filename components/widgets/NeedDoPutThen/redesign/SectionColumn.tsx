@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Package, Plus, X } from 'lucide-react';
+import { Package, Palette, Plus, X } from 'lucide-react';
 import type { NeedDoPutThenSectionId, NeedDoPutThenTile } from '@/types';
 import { getNamedLucideIcon } from '@/utils/lucideIconMap';
 import { tourAttr } from '@/config/tourAnchors';
@@ -9,6 +9,7 @@ import {
   type ResolvedSectionStyle,
 } from './sections';
 import { InlineIconMenu } from './InlineIconMenu';
+import { ColumnMenu } from './ColumnMenu';
 import { TILE_COLORS, addAnchor, newId, useFocusQueue } from './columnHelpers';
 import { getContrastingTextColor } from '@/components/widgets/MaterialsWidget/constants';
 
@@ -39,6 +40,8 @@ interface ColumnShellProps {
   canClose: boolean;
   onClose: () => void;
   onTitleChange: (title: string) => void;
+  onShowTitle: (show: boolean) => void;
+  onColor: (hex: string | undefined) => void;
   note?: string;
   rowCount: number;
   divider: boolean;
@@ -61,6 +64,8 @@ export const ColumnShell: React.FC<ColumnShellProps> = ({
   canClose,
   onClose,
   onTitleChange,
+  onShowTitle,
+  onColor,
   note,
   rowCount,
   divider,
@@ -71,10 +76,11 @@ export const ColumnShell: React.FC<ColumnShellProps> = ({
   children,
 }) => {
   const [setScroller, overflows] = useOverflow(rowCount);
-  const showHeader = style.showTitle || (editing && canClose);
+  const [menuAnchor, setMenuAnchor] = useState<DOMRect | null>(null);
+  const showHeader = style.showTitle || editing;
   // Long titles shrink to fit a narrow column instead of clipping.
   const titleChars = Math.max(4, style.title.length);
-  const reserve = editing && canClose ? 4.5 : 2;
+  const reserve = editing ? (canClose ? 6.5 : 4.5) : 2;
   const titleSize = `min(1.05em, ${(100 / (titleChars * 0.68 + reserve)).toFixed(2)}cqi)`;
   return (
     <section
@@ -125,6 +131,26 @@ export const ColumnShell: React.FC<ColumnShellProps> = ({
               </h3>
             ))}
           {!style.showTitle && <span className="flex-1" />}
+          {editing && (
+            <button
+              type="button"
+              {...tourAttr(
+                'need-do-put-then.column-style',
+                widgetId,
+                widgetType
+              )}
+              onClick={(e) =>
+                setMenuAnchor(e.currentTarget.getBoundingClientRect())
+              }
+              aria-label={`Edit ${style.title} column`}
+              aria-expanded={menuAnchor !== null}
+              title="Edit column"
+              className="touch-target-expand shrink-0 rounded-full text-slate-500 transition-colors hover:bg-slate-900/5 hover:text-slate-800"
+              style={{ padding: '0.15em' }}
+            >
+              <Palette style={{ width: CONTROL_SIZE, height: CONTROL_SIZE }} />
+            </button>
+          )}
           {editing && canClose && (
             <button
               type="button"
@@ -143,6 +169,17 @@ export const ColumnShell: React.FC<ColumnShellProps> = ({
             </button>
           )}
         </header>
+      )}
+      {editing && menuAnchor && (
+        <ColumnMenu
+          anchor={menuAnchor}
+          sectionId={sectionId}
+          style={style}
+          onTitle={onTitleChange}
+          onShowTitle={onShowTitle}
+          onColor={onColor}
+          onClose={() => setMenuAnchor(null)}
+        />
       )}
       {editing && note && (
         <p className="shrink-0 text-slate-500" style={{ fontSize: '0.7em' }}>
