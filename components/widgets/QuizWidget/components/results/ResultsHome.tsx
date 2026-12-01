@@ -93,19 +93,33 @@ export const ScoreDistributionBars: React.FC<{ scores: readonly number[] }> = ({
 export const ResultsDrillRow: React.FC<{
   label: string;
   detail: string;
+  /** A muted line under the label. */
+  secondary?: string;
+  /** 'danger' colors the detail rose, e.g. a miss count. */
+  tone?: 'danger';
   onClick?: () => void;
   anchor?: TourAnchorAttrs;
-}> = ({ label, detail, onClick, anchor }) => {
+}> = ({ label, detail, secondary, tone, onClick, anchor }) => {
   const body = (
     <>
-      <p
-        className="font-sans font-semibold text-brand-gray-dark truncate"
-        style={{ fontSize: 'min(13px, 4.5cqmin)' }}
-      >
-        {label}
-      </p>
+      <div className="min-w-0">
+        <p
+          className="font-sans font-semibold text-brand-gray-dark truncate"
+          style={{ fontSize: 'min(13px, 4.5cqmin)' }}
+        >
+          {label}
+        </p>
+        {secondary && (
+          <p
+            className="text-brand-gray-primary truncate"
+            style={{ fontSize: 'min(11px, 3.8cqmin)' }}
+          >
+            {secondary}
+          </p>
+        )}
+      </div>
       <span
-        className="flex items-center shrink-0 text-brand-gray-primary"
+        className={`flex items-center shrink-0 ${tone === 'danger' ? 'font-semibold text-rose-600' : 'text-brand-gray-primary'}`}
         style={{ gap: 'min(6px, 1.5cqmin)', fontSize: 'min(11px, 3.8cqmin)' }}
       >
         {detail}

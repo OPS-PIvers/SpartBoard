@@ -135,7 +135,9 @@ export const FlashcardSpeakResults: React.FC<FlashcardSpeakResultsProps> = ({
               <ResultsDrillRow
                 key={word.card.id}
                 label={word.card.term}
+                secondary={word.card.definition}
                 detail={`${word.failed}/${word.tried}`}
+                tone="danger"
               />
             ))}
           </div>
@@ -212,6 +214,7 @@ export const FlashcardSpeakResults: React.FC<FlashcardSpeakResultsProps> = ({
                 key={sound.token}
                 label={soundLabel(language, sound.token)}
                 detail={`${sound.m}/${sound.n}`}
+                tone="danger"
               />
             ))}
           </div>

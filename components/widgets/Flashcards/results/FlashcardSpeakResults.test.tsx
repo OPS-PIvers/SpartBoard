@@ -79,6 +79,6 @@ describe('FlashcardSpeakResults', () => {
     showSpeaking(failing);
     expect(screen.getByText('Words to check (1)')).toBeTruthy();
     expect(screen.getByText('5/5')).toBeTruthy();
-    expect(screen.getByText('casa')).toBeTruthy();
+    expect(screen.getByText('house')).toBeTruthy();
   });
 });
