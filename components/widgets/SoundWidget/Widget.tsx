@@ -540,7 +540,7 @@ export const SoundWidget: React.FC<{
       className="font-black uppercase tracking-widest rounded-full text-white shadow-md transition-all duration-300 inline-block border-2 border-white/20"
       style={{
         backgroundColor: level.color,
-        fontSize: 'min(12px, 3.5cqmin)',
+        fontSize: 'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
         paddingLeft: 'min(24px, 6cqmin)',
         paddingRight: 'min(24px, 6cqmin)',
         paddingTop: 'min(8px, 2cqmin)',
@@ -635,7 +635,8 @@ export const SoundWidget: React.FC<{
                     gap: 'min(8px, 2cqmin)',
                     padding: 'min(10px, 2.5cqmin)',
                     borderRadius: 'min(12px, 3cqmin)',
-                    fontSize: 'min(20px, 6cqmin)',
+                    fontSize:
+                      'calc(min(20px, 6cqmin) * var(--widget-text-scale, 1))',
                   }}
                 >
                   <Ear
@@ -657,7 +658,8 @@ export const SoundWidget: React.FC<{
                     gap: 'min(10px, 2.5cqmin)',
                     padding: 'min(10px, 2.5cqmin)',
                     borderRadius: 'min(12px, 3cqmin)',
-                    fontSize: 'min(32px, 9cqmin)',
+                    fontSize:
+                      'calc(min(32px, 9cqmin) * var(--widget-text-scale, 1))',
                   }}
                 >
                   <PartyPopper
@@ -678,7 +680,8 @@ export const SoundWidget: React.FC<{
                     gap: 'min(10px, 2.5cqmin)',
                     padding: 'min(10px, 2.5cqmin)',
                     borderRadius: 'min(12px, 3cqmin)',
-                    fontSize: 'min(40px, 11cqmin)',
+                    fontSize:
+                      'calc(min(40px, 11cqmin) * var(--widget-text-scale, 1))',
                   }}
                 >
                   <AlertTriangle
@@ -738,7 +741,10 @@ export const SoundWidget: React.FC<{
               </div>
               <span
                 className="font-bold tabular-nums text-slate-700 whitespace-nowrap"
-                style={{ fontSize: 'min(14px, 5.5cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 {formatGoalTime(quietGoal.elapsedMs)} / {formatGoalTime(goalMs)}
               </span>

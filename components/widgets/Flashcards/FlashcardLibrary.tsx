@@ -655,7 +655,12 @@ export const FlashcardLibrary: React.FC<FlashcardLibraryProps> = ({
               height: 'min(30px, 8cqmin)',
             }}
           />
-          <span className="font-bold" style={{ fontSize: 'min(13px, 4cqmin)' }}>
+          <span
+            className="font-bold"
+            style={{
+              fontSize: 'calc(min(13px, 4cqmin) * var(--widget-text-scale, 1))',
+            }}
+          >
             Loading flashcards…
           </span>
         </div>
@@ -664,7 +669,7 @@ export const FlashcardLibrary: React.FC<FlashcardLibraryProps> = ({
           className="rounded-2xl border border-rose-200 bg-rose-50 font-bold text-rose-700"
           style={{
             padding: 'min(14px, 3.5cqmin)',
-            fontSize: 'min(12px, 3.8cqmin)',
+            fontSize: 'calc(min(12px, 3.8cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           {error}

@@ -27,7 +27,9 @@ export const LevelNameView: React.FC<{
     >
       <span
         className="font-black leading-none tabular-nums"
-        style={{ fontSize: '40cqmin' }}
+        style={{
+          fontSize: 'min(40cqmin, calc(40cqmin * var(--widget-text-scale, 1)))',
+        }}
       >
         {number}
       </span>
@@ -35,7 +37,7 @@ export const LevelNameView: React.FC<{
         className="font-black uppercase tracking-wide leading-tight text-center"
         // Sized by length so the longest name (Conversation) still fits the width.
         style={{
-          fontSize: `${Math.min(13, 110 / name.length).toFixed(1)}cqmin`,
+          fontSize: `calc(${Math.min(13, 110 / name.length).toFixed(1)}cqmin * var(--widget-text-scale, 1))`,
         }}
       >
         {name}
@@ -43,7 +45,7 @@ export const LevelNameView: React.FC<{
       {targetLevel !== null && (
         <span
           className="font-bold leading-tight"
-          style={{ fontSize: '6cqmin' }}
+          style={{ fontSize: 'calc(6cqmin * var(--widget-text-scale, 1))' }}
         >
           {t('widgets.sound.targetIs', {
             level: splitLabel(POSTER_LEVELS[targetLevel].label).name,

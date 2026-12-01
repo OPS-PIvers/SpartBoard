@@ -54,14 +54,16 @@ export const StatTile: React.FC<StatTileProps> = ({
       </div>
       <div
         className={`font-black leading-none ${ICON_TONE[tone]}`}
-        style={{ fontSize: 'min(22px, 7cqmin)' }}
+        style={{
+          fontSize: 'calc(min(22px, 7cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         {value}
       </div>
       <div
         className="font-bold uppercase tracking-wider text-slate-500"
         style={{
-          fontSize: 'min(10px, 3cqmin)',
+          fontSize: 'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
           marginTop: 'min(3px, 0.8cqmin)',
         }}
       >

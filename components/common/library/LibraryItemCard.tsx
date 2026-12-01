@@ -142,7 +142,7 @@ const BadgeChip: React.FC<{ badge: LibraryBadge }> = ({ badge }) => {
   // card chrome (kebab button, icon-action buttons) on smaller widgets.
   const baseClasses = `inline-flex items-center whitespace-nowrap rounded-full font-bold uppercase tracking-wider ${tone.bg} ${tone.fg}`;
   const baseStyle: React.CSSProperties = {
-    fontSize: 'min(11px, 4cqmin)',
+    fontSize: 'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
     paddingInline: 'min(8px, 2.5cqmin)',
     paddingBlock: 'min(2px, 0.6cqmin)',
     gap: 'min(4px, 1.2cqmin)',
@@ -218,7 +218,7 @@ const FolderPathChip: React.FC<{ label: string }> = ({ label }) => (
   <span
     className="inline-flex items-center rounded-full bg-slate-100 font-semibold text-slate-600 wrap-break-word"
     style={{
-      fontSize: 'min(11px, 4cqmin)',
+      fontSize: 'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
       paddingInline: 'min(8px, 2.5cqmin)',
       paddingBlock: 'min(2px, 0.6cqmin)',
       gap: 'min(4px, 1.2cqmin)',
@@ -436,7 +436,9 @@ function CardBody<TMeta>(props: CardBodyProps<TMeta>) {
         <h3
           className="truncate font-black text-slate-800"
           style={{
-            fontSize: isList ? 'min(14px, 4.5cqmin)' : 'min(15px, 4.8cqmin)',
+            fontSize: isList
+              ? 'calc(min(14px, 4.5cqmin) * var(--widget-text-scale, 1))'
+              : 'calc(min(15px, 4.8cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           {title.trim() || 'Untitled'}
@@ -444,7 +446,10 @@ function CardBody<TMeta>(props: CardBodyProps<TMeta>) {
         {subtitle && (
           <div
             className="truncate font-medium text-slate-500"
-            style={{ fontSize: 'min(12px, 3.8cqmin)' }}
+            style={{
+              fontSize:
+                'calc(min(12px, 3.8cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             {subtitle}
           </div>
@@ -511,7 +516,8 @@ function CardBody<TMeta>(props: CardBodyProps<TMeta>) {
             style={{
               paddingInline: 'min(14px, 3.2cqmin)',
               paddingBlock: 'min(6px, 1.6cqmin)',
-              fontSize: 'min(12px, 3.8cqmin)',
+              fontSize:
+                'calc(min(12px, 3.8cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             {SecondaryPrimaryIcon && (
@@ -550,7 +556,8 @@ function CardBody<TMeta>(props: CardBodyProps<TMeta>) {
             style={{
               paddingInline: 'min(14px, 3.2cqmin)',
               paddingBlock: 'min(6px, 1.6cqmin)',
-              fontSize: 'min(12px, 3.8cqmin)',
+              fontSize:
+                'calc(min(12px, 3.8cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             {PrimaryIcon && (
@@ -697,7 +704,7 @@ function SortableCard<TMeta>(props: SortableCardProps<TMeta>) {
           className="pointer-events-none absolute right-3 top-1/2 flex -translate-y-1/2 items-center rounded-full bg-brand-blue-primary font-bold text-white shadow-md"
           style={{
             gap: 'min(4px, 1.2cqmin)',
-            fontSize: 'min(12px, 3.8cqmin)',
+            fontSize: 'calc(min(12px, 3.8cqmin) * var(--widget-text-scale, 1))',
             paddingInline: 'min(10px, 3cqmin)',
             paddingBlock: 'min(4px, 1.2cqmin)',
           }}

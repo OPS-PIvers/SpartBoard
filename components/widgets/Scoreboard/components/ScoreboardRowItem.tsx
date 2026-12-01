@@ -63,7 +63,7 @@ export const ScoreboardRowItem = React.memo(
     const multi = pointValues.length > 1;
     const amountButtonClass = `bg-white ${getText(normalizeScoreboardColor(team.color))} rounded-lg shadow-xs hover:bg-slate-50 active:scale-95 transition font-black tabular-nums leading-none`;
     const amountButtonStyle: React.CSSProperties = {
-      fontSize: 'min(11px, 3.5cqmin)',
+      fontSize: 'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
       padding: 'min(4px, 1cqmin) min(6px, 1.5cqmin)',
       minWidth: 'min(28px, 7cqmin)',
     };
@@ -87,7 +87,7 @@ export const ScoreboardRowItem = React.memo(
         <span
           className="text-white/70 font-black tabular-nums shrink-0 text-center"
           style={{
-            fontSize: 'min(11px, 3.5cqmin)',
+            fontSize: 'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
             width: 'min(24px, 6cqmin)',
           }}
         >
@@ -97,7 +97,9 @@ export const ScoreboardRowItem = React.memo(
         {/* Name */}
         <span
           className={`flex-1 font-bold text-white min-w-0 line-clamp-2 wrap-break-word leading-tight`}
-          style={{ fontSize: 'min(13px, 4cqmin)' }}
+          style={{
+            fontSize: 'calc(min(13px, 4cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           {team.name}
         </span>
@@ -106,7 +108,8 @@ export const ScoreboardRowItem = React.memo(
           <span
             className="flex items-center font-bold text-white shrink-0"
             style={{
-              fontSize: 'min(11px, 3.5cqmin)',
+              fontSize:
+                'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
               gap: 'min(3px, 0.8cqmin)',
             }}
           >
@@ -126,7 +129,7 @@ export const ScoreboardRowItem = React.memo(
         <span
           className="font-black text-white tabular-nums shrink-0"
           style={{
-            fontSize: 'min(16px, 5cqmin)',
+            fontSize: 'calc(min(16px, 5cqmin) * var(--widget-text-scale, 1))',
             minWidth: 'min(32px, 8cqmin)',
             textAlign: 'right',
           }}

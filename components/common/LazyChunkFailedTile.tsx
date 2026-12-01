@@ -7,7 +7,7 @@ import { useShowSparty } from '@/components/sparty/useShowSparty';
 const RETRY_BUTTON_CLASS =
   'rounded-md bg-slate-700/80 font-medium text-white transition hover:bg-slate-600';
 const RETRY_BUTTON_STYLE: React.CSSProperties = {
-  fontSize: 'min(12px, 4cqmin)',
+  fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
   padding: 'min(6px, 1.5cqmin) min(12px, 3cqmin)',
 };
 

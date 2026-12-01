@@ -291,7 +291,8 @@ const Keypad: React.FC<{
         <div
           className="flex items-center font-mono font-black tabular-nums shrink-0"
           style={{
-            fontSize: 'min(16cqh, 12cqw)',
+            fontSize:
+              'min(min(16cqh, 12cqw), calc(min(16cqh, 12cqw) * var(--widget-text-scale, 1)))',
 
             gap: 'min(8px, 2cqmin)',
           }}
@@ -340,7 +341,7 @@ const Keypad: React.FC<{
           style={{
             gap: 'min(8px, 1.5cqmin)',
 
-            fontSize: 'min(4cqh, 4cqmin)',
+            fontSize: 'calc(min(4cqh, 4cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           {PRESETS.map((s) => (
@@ -363,7 +364,7 @@ const Keypad: React.FC<{
           style={{
             gap: 'min(8px, 1.5cqmin)',
 
-            fontSize: 'min(6cqh, 6cqmin)',
+            fontSize: 'calc(min(6cqh, 6cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
@@ -424,7 +425,7 @@ const Keypad: React.FC<{
           onClick={onCancel}
           className="shrink-0 font-black uppercase tracking-widest text-slate-400 hover:text-brand-red-primary hover:bg-brand-red-lighter/20 transition-all"
           style={{
-            fontSize: 'min(12px, 3.5cqmin)',
+            fontSize: 'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
 
             padding: 'min(4px, 1cqh) min(16px, 4cqw)',
 

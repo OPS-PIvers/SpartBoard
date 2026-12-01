@@ -43,7 +43,9 @@ export const ResumePrompt: React.FC<Props> = ({
         <p
           id={titleId}
           className="text-slate-900 font-bold"
-          style={{ fontSize: 'min(16px, 4.5cqmin)' }}
+          style={{
+            fontSize: 'calc(min(16px, 4.5cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           {t('glPlayer.resume.question', { n: stepNumber })}
         </p>
@@ -58,7 +60,8 @@ export const ResumePrompt: React.FC<Props> = ({
             className={`${secondaryBtn} border border-slate-200`}
             style={{
               padding: 'min(8px, 2cqmin) min(16px, 4cqmin)',
-              fontSize: 'min(14px, 3.6cqmin)',
+              fontSize:
+                'calc(min(14px, 3.6cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             {t('glPlayer.resume.startOver')}
@@ -71,7 +74,8 @@ export const ResumePrompt: React.FC<Props> = ({
             className={`${primaryBtn} font-bold`}
             style={{
               padding: 'min(8px, 2cqmin) min(16px, 4cqmin)',
-              fontSize: 'min(14px, 3.6cqmin)',
+              fontSize:
+                'calc(min(14px, 3.6cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             {t('glPlayer.resume.resume')}

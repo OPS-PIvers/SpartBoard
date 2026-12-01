@@ -759,7 +759,7 @@ export const Results: React.FC<ResultsProps> = ({
           style={{
             padding: 'min(8px, 2cqmin) min(16px, 4cqmin)',
             gap: 'min(8px, 2cqmin)',
-            fontSize: 'min(11px, 3.5cqmin)',
+            fontSize: 'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           <AlertTriangle
@@ -788,7 +788,8 @@ export const Results: React.FC<ResultsProps> = ({
               gap: 'min(8px, 2cqmin)',
               padding: 'min(8px, 2cqmin) min(12px, 3cqmin)',
               marginBottom: 'min(10px, 2.5cqmin)',
-              fontSize: 'min(12px, 3.8cqmin)',
+              fontSize:
+                'calc(min(12px, 3.8cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             <PenLine aria-hidden="true" style={MARK_ICON_STYLE} />
@@ -884,7 +885,8 @@ export const Results: React.FC<ResultsProps> = ({
                             style={{
                               gap: 'min(4px, 1cqmin)',
                               padding: 'min(4px, 1cqmin) min(8px, 2cqmin)',
-                              fontSize: 'min(11px, 3.5cqmin)',
+                              fontSize:
+                                'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
                             }}
                           >
                             <PenLine
@@ -901,13 +903,19 @@ export const Results: React.FC<ResultsProps> = ({
                           <div className="shrink-0 text-right">
                             <p
                               className={`font-black tabular-nums ${colors.text}`}
-                              style={{ fontSize: 'min(16px, 5cqmin)' }}
+                              style={{
+                                fontSize:
+                                  'calc(min(16px, 5cqmin) * var(--widget-text-scale, 1))',
+                              }}
                             >
                               {accuracy}%
                             </p>
                             <p
                               className="text-slate-400"
-                              style={{ fontSize: 'min(9px, 2.5cqmin)' }}
+                              style={{
+                                fontSize:
+                                  'calc(min(9px, 2.5cqmin) * var(--widget-text-scale, 1))',
+                              }}
                             >
                               accuracy
                             </p>
@@ -928,7 +936,10 @@ export const Results: React.FC<ResultsProps> = ({
                         />
                         <p
                           className="text-slate-700 font-medium truncate"
-                          style={{ fontSize: 'min(12px, 3.5cqmin)' }}
+                          style={{
+                            fontSize:
+                              'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
+                          }}
                         >
                           {idx + 1}. {plainPromptText(q.text)}
                         </p>
@@ -1166,7 +1177,10 @@ export const Results: React.FC<ResultsProps> = ({
                           ) : (
                             <span
                               className="font-black tabular-nums shrink-0 text-slate-400"
-                              style={{ fontSize: 'min(14px, 4.5cqmin)' }}
+                              style={{
+                                fontSize:
+                                  'calc(min(14px, 4.5cqmin) * var(--widget-text-scale, 1))',
+                              }}
                             >
                               —
                             </span>
@@ -1203,7 +1217,10 @@ export const Results: React.FC<ResultsProps> = ({
                     >
                       <p
                         className="font-bold text-slate-800 truncate"
-                        style={{ fontSize: 'min(13px, 4cqmin)' }}
+                        style={{
+                          fontSize:
+                            'calc(min(13px, 4cqmin) * var(--widget-text-scale, 1))',
+                        }}
                       >
                         {displayName}
                       </p>
@@ -1233,7 +1250,10 @@ export const Results: React.FC<ResultsProps> = ({
                         )}
                         <span
                           className="text-slate-400"
-                          style={{ fontSize: 'min(10px, 3cqmin)' }}
+                          style={{
+                            fontSize:
+                              'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
+                          }}
                         >
                           {correct}/{scoredQuestions.length} correct
                         </span>

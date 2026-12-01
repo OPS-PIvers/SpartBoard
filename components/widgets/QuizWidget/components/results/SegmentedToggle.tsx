@@ -33,7 +33,8 @@ export function SegmentedToggle<T extends string>({
                 : 'bg-white text-brand-gray-primary hover:text-brand-gray-dark'
             }`}
             style={{
-              fontSize: 'min(11px, 3.5cqmin)',
+              fontSize:
+                'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
               padding: 'min(3px, 0.8cqmin) min(8px, 2cqmin)',
             }}
           >

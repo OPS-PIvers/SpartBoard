@@ -10,7 +10,6 @@ export const BloomsTaxonomyWidget: React.FC<{ widget: WidgetData }> = ({
   return (
     <BloomsQuestionStarters
       widgetType={widget.type}
-      baseTextSize={widget.baseTextSize}
       cardColor={config.cardColor}
       cardOpacity={config.cardOpacity}
     />

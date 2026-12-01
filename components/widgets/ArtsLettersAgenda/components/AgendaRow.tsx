@@ -79,7 +79,7 @@ export const AgendaRow = React.memo<AgendaRowProps>(
             htmlFor={checkboxId}
             className={`font-bold leading-none truncate cursor-pointer select-none ${textClass}`}
             style={{
-              fontSize: titleSize,
+              fontSize: `calc(${titleSize} * var(--widget-text-scale, 1))`,
               minHeight: 'min(44px, 42cqh)',
               ...textStyle,
             }}
@@ -106,7 +106,10 @@ export const AgendaRow = React.memo<AgendaRowProps>(
             }}
             className={`w-full flex-1 resize-none bg-transparent italic leading-tight outline-hidden overflow-hidden rounded-sm placeholder:opacity-0 hover:placeholder:opacity-50 focus:placeholder:opacity-50 focus:bg-white/40 [@container(max-height:48px)]:hidden ${textClass}`}
             placeholder="Add details"
-            style={{ fontSize: descSize, ...textStyle }}
+            style={{
+              fontSize: `calc(${descSize} * var(--widget-text-scale, 1))`,
+              ...textStyle,
+            }}
           />
         </div>
       </div>

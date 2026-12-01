@@ -53,13 +53,19 @@ export const ItemResultsList: React.FC<{
         <div className="min-w-0">
           <p
             className="font-sans font-semibold text-brand-blue-primary uppercase tracking-wider"
-            style={{ fontSize: 'min(10px, 3.5cqmin)' }}
+            style={{
+              fontSize:
+                'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             {item.label}
           </p>
           <p
             className="font-sans text-brand-gray-dark truncate"
-            style={{ fontSize: 'min(13px, 4.5cqmin)' }}
+            style={{
+              fontSize:
+                'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             <MathText text={item.text} format />
           </p>
@@ -70,7 +76,10 @@ export const ItemResultsList: React.FC<{
         >
           <span
             className="text-brand-gray-primary tabular-nums"
-            style={{ fontSize: 'min(11px, 3.8cqmin)' }}
+            style={{
+              fontSize:
+                'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             {item.answered} answered
           </span>
@@ -136,13 +145,18 @@ export const ItemDetailView: React.FC<{
     <div>
       <p
         className="font-sans font-semibold text-brand-blue-primary uppercase tracking-wider"
-        style={{ fontSize: 'min(10px, 3.5cqmin)' }}
+        style={{
+          fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         {heading} · {totalAnswered} answered
       </p>
       <p
         className="font-sans font-semibold text-brand-blue-dark"
-        style={{ fontSize: 'min(15px, 5.5cqmin)', lineHeight: 1.3 }}
+        style={{
+          fontSize: 'calc(min(15px, 5.5cqmin) * var(--widget-text-scale, 1))',
+          lineHeight: 1.3,
+        }}
       >
         <MathText text={text} format />
       </p>
@@ -159,7 +173,9 @@ export const ItemDetailView: React.FC<{
       ) : (
         <p
           className="text-brand-gray-primary"
-          style={{ fontSize: 'min(12px, 4cqmin)' }}
+          style={{
+            fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           No answers yet.
         </p>
@@ -168,7 +184,10 @@ export const ItemDetailView: React.FC<{
     {live && (
       <p
         className="inline-flex items-center text-brand-gray-primary"
-        style={{ gap: 'min(4px, 1cqmin)', fontSize: 'min(11px, 3.8cqmin)' }}
+        style={{
+          gap: 'min(4px, 1cqmin)',
+          fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+        }}
       >
         <Lock
           aria-hidden
@@ -264,7 +283,9 @@ export const QuestionDetail: React.FC<QuestionDetailProps> = ({
         hasDistribution ? undefined : (
           <p
             className="text-brand-gray-primary"
-            style={{ fontSize: 'min(12px, 4cqmin)' }}
+            style={{
+              fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             {totalAnswered} response{totalAnswered === 1 ? '' : 's'}. Grade them
             in results.

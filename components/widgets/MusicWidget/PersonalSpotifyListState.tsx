@@ -45,7 +45,7 @@ export const SpotifyReconnectBanner: React.FC<{ onReconnect: () => void }> = ({
     style={{
       margin: 'min(12px, 3cqmin)',
       padding: 'min(16px, 4cqmin)',
-      fontSize: 'min(15px, 4.5cqmin)',
+      fontSize: 'calc(min(15px, 4.5cqmin) * var(--widget-text-scale, 1))',
     }}
   >
     <div style={{ marginBottom: 'min(8px, 2cqmin)' }} className="font-semibold">
@@ -63,7 +63,7 @@ export const SpotifyReconnectBanner: React.FC<{ onReconnect: () => void }> = ({
       {...tourTypeAttr('music.spotify-reconnect', 'music')}
       className="rounded-md bg-amber-500 text-amber-950 font-semibold focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-amber-300"
       style={{
-        fontSize: 'min(15px, 4.5cqmin)',
+        fontSize: 'calc(min(15px, 4.5cqmin) * var(--widget-text-scale, 1))',
         padding: 'min(8px, 2cqmin) min(16px, 4cqmin)',
       }}
     >

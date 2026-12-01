@@ -13,7 +13,6 @@ import { Package } from 'lucide-react';
 import { getMaterialMap } from './constants';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { useAuth } from '@/context/useAuth';
-import { resolveBaseTextScale } from '@/config/widgetAppearance';
 import { tourFieldAttr } from '@/config/tourAnchors';
 
 import { WidgetLayout } from '../WidgetLayout';
@@ -24,7 +23,6 @@ export const MaterialsWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
   const globalStyle = useGlobalStyle();
   const config = widget.config as MaterialsConfig;
   const isFocused = useIsWidgetSelected(widget.id);
-  const textScale = resolveBaseTextScale(widget.baseTextSize);
   const permission = featurePermissions.find(
     (item) => item.widgetType === 'materials'
   );
@@ -140,7 +138,8 @@ export const MaterialsWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
             className={`w-full text-center font-bold leading-tight truncate ${getTitleFontClass()}`}
             style={{
               marginBottom: 'min(8px, 2cqmin)',
-              fontSize: `min(${24 * textScale}px, max(${14 * textScale}px, ${7 * textScale}cqmin))`,
+              fontSize:
+                'calc(min(24px, max(14px, 7cqmin)) * var(--widget-text-scale, 1))',
               color: titleColor,
               opacity: gridItems.length === 0 ? 0.3 : 1,
             }}
@@ -186,7 +185,7 @@ export const MaterialsWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
                       className="uppercase tracking-wide text-center font-black leading-tight truncate w-full"
                       style={{
                         // Width cap keeps a long label whole at large text sizes.
-                        fontSize: `min(${18 * textScale}px, ${14 * textScale}cqmin, ${(110 / Math.max(item.label.length, 1)).toFixed(2)}cqw)`,
+                        fontSize: `calc(min(18px, 14cqmin, ${(110 / Math.max(item.label.length, 1)).toFixed(2)}cqw) * var(--widget-text-scale, 1))`,
                       }}
                     >
                       {item.label}
@@ -247,7 +246,8 @@ export const MaterialsWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
                     <span
                       className="text-xxxs font-bold uppercase truncate w-full text-center"
                       style={{
-                        fontSize: 'max(8px, min(10px, 3cqmin))',
+                        fontSize:
+                          'calc(max(8px, min(10px, 3cqmin)) * var(--widget-text-scale, 1))',
                         paddingLeft: 'min(4px, 1cqmin)',
                         paddingRight: 'min(4px, 1cqmin)',
                       }}

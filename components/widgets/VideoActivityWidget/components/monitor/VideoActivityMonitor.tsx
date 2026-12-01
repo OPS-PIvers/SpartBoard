@@ -67,7 +67,7 @@ const footerButton =
 const footerButtonStyle = {
   gap: 'min(6px, 1.5cqmin)',
   padding: 'min(8px, 2cqmin) min(14px, 3cqmin)',
-  fontSize: 'min(13px, 4.5cqmin)',
+  fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
 };
 const footerIcon = {
   width: 'min(14px, 4.5cqmin)',
@@ -443,7 +443,10 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
           <div className="flex flex-col" style={{ gap: 'min(4px, 1cqmin)' }}>
             <p
               className="font-semibold text-brand-gray-dark"
-              style={{ fontSize: 'min(13px, 4.5cqmin)' }}
+              style={{
+                fontSize:
+                  'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
+              }}
             >
               {keyLoading
                 ? 'Loading questions…'
@@ -454,7 +457,10 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
             {keyFailed && !keyLoading && (
               <p
                 className="text-brand-gray-primary"
-                style={{ fontSize: 'min(12px, 4cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 Reload to try again. Scores stay hidden until it loads.
               </p>
@@ -487,13 +493,19 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
                   <div className="min-w-0">
                     <p
                       className="font-semibold text-brand-blue-primary uppercase tracking-wider tabular-nums"
-                      style={{ fontSize: 'min(10px, 3.5cqmin)' }}
+                      style={{
+                        fontSize:
+                          'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+                      }}
                     >
                       Q{i + 1} · {formatTimestamp(q.timestamp)}
                     </p>
                     <p
                       className="text-brand-gray-dark truncate"
-                      style={{ fontSize: 'min(13px, 4.5cqmin)' }}
+                      style={{
+                        fontSize:
+                          'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
+                      }}
                     >
                       {plainPromptText(q.text)}
                     </p>
@@ -504,7 +516,10 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
                   >
                     <span
                       className="text-brand-gray-primary tabular-nums"
-                      style={{ fontSize: 'min(11px, 3.8cqmin)' }}
+                      style={{
+                        fontSize:
+                          'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+                      }}
                     >
                       {answered} answered
                     </span>
@@ -633,14 +648,19 @@ const QuestionDetail: React.FC<{
       <div>
         <p
           className="font-semibold text-brand-blue-primary uppercase tracking-wider tabular-nums"
-          style={{ fontSize: 'min(10px, 3.5cqmin)' }}
+          style={{
+            fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           Question {index + 1} · {formatTimestamp(question.timestamp)} ·{' '}
           {totalAnswered} answered
         </p>
         <p
           className="font-semibold text-brand-blue-dark whitespace-pre-line wrap-break-word"
-          style={{ fontSize: 'min(15px, 5.5cqmin)', lineHeight: 1.3 }}
+          style={{
+            fontSize: 'calc(min(15px, 5.5cqmin) * var(--widget-text-scale, 1))',
+            lineHeight: 1.3,
+          }}
         >
           <PromptText text={question.text} />
         </p>
@@ -649,7 +669,9 @@ const QuestionDetail: React.FC<{
         // Short answers are marked in Results, not charted here.
         <p
           className="text-brand-gray-primary"
-          style={{ fontSize: 'min(12px, 4cqmin)' }}
+          style={{
+            fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           {totalAnswered === 0
             ? 'No answers yet.'
@@ -665,7 +687,9 @@ const QuestionDetail: React.FC<{
       ) : (
         <p
           className="text-brand-gray-primary"
-          style={{ fontSize: 'min(12px, 4cqmin)' }}
+          style={{
+            fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           No answers yet.
         </p>

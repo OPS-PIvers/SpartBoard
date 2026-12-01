@@ -275,7 +275,7 @@ export const ProjectBoardView: React.FC<ProjectBoardViewProps> = ({
       style={{
         gap: 'min(3px, 0.8cqmin)',
         padding: 'min(4px, 0.9cqmin) min(9px, 2cqmin)',
-        fontSize: 'min(12px, 3.6cqmin)',
+        fontSize: 'calc(min(12px, 3.6cqmin) * var(--widget-text-scale, 1))',
       }}
       aria-label="Back to the project library"
     >
@@ -332,7 +332,7 @@ export const ProjectBoardView: React.FC<ProjectBoardViewProps> = ({
       style={{
         gap: 'min(4px, 1cqmin)',
         padding: 'min(6px, 1.4cqmin) min(12px, 2.8cqmin)',
-        fontSize: 'min(13px, 4cqmin)',
+        fontSize: 'calc(min(13px, 4cqmin) * var(--widget-text-scale, 1))',
       }}
     >
       <Users
@@ -408,7 +408,10 @@ export const ProjectBoardView: React.FC<ProjectBoardViewProps> = ({
                           key={step.id}
                           title={step.title}
                           className="flex-1 min-w-0 wrap-break-word line-clamp-2 text-center leading-tight"
-                          style={{ fontSize: 'min(18px, 3cqmin)' }}
+                          style={{
+                            fontSize:
+                              'calc(min(18px, 3cqmin) * var(--widget-text-scale, 1))',
+                          }}
                         >
                           {step.title}
                         </span>
@@ -417,7 +420,10 @@ export const ProjectBoardView: React.FC<ProjectBoardViewProps> = ({
                     <span
                       aria-hidden
                       className="invisible shrink-0 tabular-nums"
-                      style={{ fontSize: 'min(12px, 3.4cqmin)' }}
+                      style={{
+                        fontSize:
+                          'calc(min(12px, 3.4cqmin) * var(--widget-text-scale, 1))',
+                      }}
                     >
                       {steps.length}/{steps.length}
                     </span>
@@ -435,8 +441,8 @@ export const ProjectBoardView: React.FC<ProjectBoardViewProps> = ({
                       width: `${100 / steps.length}%`,
                       padding: HEADER_PAD,
                       fontSize: dense
-                        ? 'min(16px, 2.8cqmin)'
-                        : 'min(22px, 3.4cqmin)',
+                        ? 'calc(min(16px, 2.8cqmin) * var(--widget-text-scale, 1))'
+                        : 'calc(min(22px, 3.4cqmin) * var(--widget-text-scale, 1))',
                     }}
                   >
                     <span
@@ -509,7 +515,10 @@ export const ProjectBoardView: React.FC<ProjectBoardViewProps> = ({
           <span
             className="font-black text-slate-800 truncate"
             title={run.title}
-            style={{ fontSize: 'min(18px, 5.4cqmin)' }}
+            style={{
+              fontSize:
+                'calc(min(18px, 5.4cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             {run.title}
           </span>
@@ -528,7 +537,8 @@ export const ProjectBoardView: React.FC<ProjectBoardViewProps> = ({
               style={{
                 gap: 'min(4px, 1cqmin)',
                 padding: 'min(4px, 0.9cqmin) min(9px, 2cqmin)',
-                fontSize: 'min(12px, 3.6cqmin)',
+                fontSize:
+                  'calc(min(12px, 3.6cqmin) * var(--widget-text-scale, 1))',
               }}
             >
               <Flag
@@ -588,7 +598,8 @@ export const ProjectBoardView: React.FC<ProjectBoardViewProps> = ({
                     }`}
                     style={{
                       padding: 'min(3px, 0.7cqmin) min(9px, 2cqmin)',
-                      fontSize: 'min(12px, 3.6cqmin)',
+                      fontSize:
+                        'calc(min(12px, 3.6cqmin) * var(--widget-text-scale, 1))',
                     }}
                   >
                     {option.label}
@@ -628,7 +639,10 @@ export const ProjectBoardView: React.FC<ProjectBoardViewProps> = ({
         <p
           className="shrink-0 flex items-center text-amber-800"
           title={NO_STUDENT_SIGN_IN_WARNING}
-          style={{ gap: 'min(4px, 1cqmin)', fontSize: 'min(11px, 3.2cqmin)' }}
+          style={{
+            gap: 'min(4px, 1cqmin)',
+            fontSize: 'calc(min(11px, 3.2cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           <AlertTriangle
             aria-hidden
@@ -649,7 +663,7 @@ export const ProjectBoardView: React.FC<ProjectBoardViewProps> = ({
           className="shrink-0 flex flex-wrap items-center text-slate-600"
           style={{
             gap: 'min(10px, 2.2cqmin)',
-            fontSize: 'min(11px, 3.2cqmin)',
+            fontSize: 'calc(min(11px, 3.2cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           {STEP_STATE_ORDER.map((state) => (

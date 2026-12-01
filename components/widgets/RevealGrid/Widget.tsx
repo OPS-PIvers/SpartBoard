@@ -193,7 +193,9 @@ export const RevealGridWidget: React.FC<{ widget: WidgetData }> = ({
         <div className="flex justify-between items-center w-full">
           <span
             className="font-bold text-gray-700"
-            style={{ fontSize: 'min(14px, 5cqmin)' }}
+            style={{
+              fontSize: 'calc(min(14px, 5cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             Vocabulary Review
           </span>
@@ -211,7 +213,8 @@ export const RevealGridWidget: React.FC<{ widget: WidgetData }> = ({
                   paddingBottom: 'min(4px, 1cqmin)',
                   paddingLeft: 'min(12px, 3cqmin)',
                   paddingRight: 'min(12px, 3cqmin)',
-                  fontSize: 'min(12px, 4.5cqmin)',
+                  fontSize:
+                    'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
                 }}
               >
                 Start Over
@@ -220,7 +223,10 @@ export const RevealGridWidget: React.FC<{ widget: WidgetData }> = ({
               <>
                 <span
                   className="text-gray-600 font-medium"
-                  style={{ fontSize: 'min(12px, 4.5cqmin)' }}
+                  style={{
+                    fontSize:
+                      'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
+                  }}
                 >
                   Show Answers
                 </span>
@@ -261,7 +267,8 @@ export const RevealGridWidget: React.FC<{ widget: WidgetData }> = ({
                     gap: 'min(8px, 2cqmin)',
                     padding:
                       'max(6px, min(10px, 2.5cqmin)) max(12px, min(18px, 4.5cqmin))',
-                    fontSize: 'max(11px, min(16px, 4.5cqmin))',
+                    fontSize:
+                      'calc(max(11px, min(16px, 4.5cqmin)) * var(--widget-text-scale, 1))',
                   }}
                 >
                   <Plus
@@ -327,7 +334,8 @@ export const RevealGridWidget: React.FC<{ widget: WidgetData }> = ({
                           <span
                             className="font-bold text-center text-slate-400"
                             style={{
-                              fontSize: 'min(64px, 40cqmin)',
+                              fontSize:
+                                'calc(min(64px, 40cqmin) * var(--widget-text-scale, 1))',
                             }}
                           >
                             {index + 1}
@@ -426,7 +434,8 @@ export const RevealGridWidget: React.FC<{ widget: WidgetData }> = ({
                               <span
                                 className="uppercase tracking-wider block opacity-75"
                                 style={{
-                                  fontSize: 'min(12px, 7cqmin)',
+                                  fontSize:
+                                    'calc(min(12px, 7cqmin) * var(--widget-text-scale, 1))',
                                   marginBottom: 'min(4px, 1.5cqmin)',
                                 }}
                               >

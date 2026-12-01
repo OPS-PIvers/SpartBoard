@@ -221,7 +221,10 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                     />
                     <span
                       className="font-black uppercase tracking-wider"
-                      style={{ fontSize: 'min(9px, 2.5cqmin)' }}
+                      style={{
+                        fontSize:
+                          'calc(min(9px, 2.5cqmin) * var(--widget-text-scale, 1))',
+                      }}
                     >
                       Library
                     </span>
@@ -234,7 +237,10 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
               )}
               <span
                 className="text-slate-600 font-bold truncate flex-1 min-w-0"
-                style={{ fontSize: 'min(11px, 3cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(11px, 3cqmin) * var(--widget-text-scale, 1))',
+                }}
                 title={config.activePdfName ?? ''}
               >
                 {config.activePdfName}
@@ -276,14 +282,18 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
           <div>
             <h2
               className="font-black text-slate-800 tracking-tight uppercase"
-              style={{ fontSize: 'min(16px, 4cqmin)' }}
+              style={{
+                fontSize:
+                  'calc(min(16px, 4cqmin) * var(--widget-text-scale, 1))',
+              }}
             >
               PDF Library
             </h2>
             <p
               className="text-slate-400 font-bold uppercase tracking-wider"
               style={{
-                fontSize: 'min(9px, 2.5cqmin)',
+                fontSize:
+                  'calc(min(9px, 2.5cqmin) * var(--widget-text-scale, 1))',
                 marginTop: 'min(2px, 0.5cqmin)',
               }}
             >
@@ -298,7 +308,8 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
             style={{
               padding: 'min(8px, 2cqmin) min(14px, 3cqmin)',
               gap: 'min(6px, 1.5cqmin)',
-              fontSize: 'min(10px, 2.5cqmin)',
+              fontSize:
+                'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
             }}
             title="Upload PDF"
             {...tourAttr('pdf.upload', widget.id, widget.type)}
@@ -374,7 +385,7 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
           className="shrink-0 text-center font-black text-slate-400 uppercase tracking-widest border-t border-slate-100"
           style={{
             padding: 'min(8px, 2cqmin)',
-            fontSize: 'min(9px, 2.5cqmin)',
+            fontSize: 'calc(min(9px, 2.5cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           Drag a PDF onto the board to add it.

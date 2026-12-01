@@ -518,7 +518,7 @@ export const NumberLineWidget: React.FC<{ widget: WidgetData }> = ({
             style={{
               bottom: 'min(8px, 4cqmin)',
               left: 'min(16px, 8cqmin)',
-              fontSize: 'min(12px, 6cqmin)',
+              fontSize: 'calc(min(12px, 6cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             Click the line to add a marker.

@@ -35,7 +35,7 @@ const ClassesWidget: React.FC<Props> = ({ widget }) => {
           className="bg-brand-blue-primary text-white font-black uppercase tracking-widest rounded-xl hover:bg-brand-blue-dark shadow-xs transition-colors"
           style={{
             padding: 'min(10px, 2.5cqmin) min(16px, 4cqmin)',
-            fontSize: 'min(12px, 3.5cqmin)',
+            fontSize: 'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
             marginTop: 'min(8px, 2cqmin)',
           }}
         >

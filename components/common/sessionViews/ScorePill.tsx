@@ -48,7 +48,9 @@ export const ScorePill: React.FC<ScorePillProps> = ({
     <span
       data-testid="score-pill"
       className={`font-black tabular-nums shrink-0 ${colorClass}`}
-      style={{ fontSize: 'min(14px, 4.5cqmin)' }}
+      style={{
+        fontSize: 'calc(min(14px, 4.5cqmin) * var(--widget-text-scale, 1))',
+      }}
     >
       {text}
     </span>

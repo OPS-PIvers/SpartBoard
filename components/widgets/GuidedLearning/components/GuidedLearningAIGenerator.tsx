@@ -122,7 +122,8 @@ const SortableImageRow: React.FC<SortableImageRowProps> = ({
           <span
             className="absolute top-1 left-1 font-bold bg-black/60 text-white rounded-sm"
             style={{
-              fontSize: 'min(10px, 3.5cqmin)',
+              fontSize:
+                'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
               padding: 'min(2px, 0.5cqmin) min(6px, 1.5cqmin)',
             }}
           >
@@ -137,7 +138,9 @@ const SortableImageRow: React.FC<SortableImageRowProps> = ({
         <div className="flex items-start" style={{ gap: 'min(8px, 2cqmin)' }}>
           <span
             className="text-slate-700 font-medium truncate flex-1"
-            style={{ fontSize: 'min(11px, 4cqmin)' }}
+            style={{
+              fontSize: 'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
+            }}
             title={image.fileName}
           >
             {image.fileName}
@@ -171,7 +174,8 @@ const SortableImageRow: React.FC<SortableImageRowProps> = ({
             // Editable text a teacher types into, not display text — floor
             // it at 10px instead of letting cqmin shrink it unbounded on a
             // narrowed widget.
-            fontSize: 'clamp(10px, 4cqmin, 11px)',
+            fontSize:
+              'calc(clamp(10px, 4cqmin, 11px) * var(--widget-text-scale, 1))',
           }}
         />
       </div>
@@ -382,7 +386,9 @@ export const GuidedLearningAIGenerator: React.FC<Props> = ({
       >
         <h4
           className="font-black text-slate-800"
-          style={{ fontSize: 'min(18px, 6.5cqmin)' }}
+          style={{
+            fontSize: 'calc(min(18px, 6.5cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           Draft with AI
         </h4>
@@ -430,7 +436,10 @@ export const GuidedLearningAIGenerator: React.FC<Props> = ({
         {uploadingImages && (
           <div
             className="flex items-center text-slate-500"
-            style={{ gap: 'min(8px, 2cqmin)', fontSize: 'min(11px, 4cqmin)' }}
+            style={{
+              gap: 'min(8px, 2cqmin)',
+              fontSize: 'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             <Loader2
               className="animate-spin"
@@ -448,7 +457,10 @@ export const GuidedLearningAIGenerator: React.FC<Props> = ({
             <div className="flex items-center justify-between">
               <label
                 className="font-bold uppercase tracking-widest text-slate-500"
-                style={{ fontSize: 'min(11px, 4cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 {images.length} image{images.length === 1 ? '' : 's'}
               </label>
@@ -486,7 +498,7 @@ export const GuidedLearningAIGenerator: React.FC<Props> = ({
           <label
             className="block font-bold uppercase tracking-widest text-slate-500"
             style={{
-              fontSize: 'min(11px, 4cqmin)',
+              fontSize: 'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
               marginBottom: 'min(4px, 1cqmin)',
             }}
           >
@@ -501,7 +513,8 @@ export const GuidedLearningAIGenerator: React.FC<Props> = ({
             className="w-full bg-white border border-slate-200 rounded-lg text-slate-800 resize-none focus:border-brand-blue-primary focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/20 placeholder:text-slate-400"
             style={{
               padding: 'min(8px, 2cqmin) min(12px, 3cqmin)',
-              fontSize: 'min(14px, 5.5cqmin)',
+              fontSize:
+                'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
             }}
           />
         </div>
@@ -512,7 +525,8 @@ export const GuidedLearningAIGenerator: React.FC<Props> = ({
             style={{
               padding: 'min(12px, 3cqmin)',
               gap: 'min(8px, 2cqmin)',
-              fontSize: 'min(14px, 5.5cqmin)',
+              fontSize:
+                'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             <AlertTriangle
@@ -540,7 +554,7 @@ export const GuidedLearningAIGenerator: React.FC<Props> = ({
           className="bg-brand-blue-primary hover:bg-brand-blue-dark disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl font-bold shadow-xs transition-colors flex items-center justify-center"
           style={{
             padding: 'min(8px, 2cqmin) min(20px, 5cqmin)',
-            fontSize: 'min(14px, 5cqmin)',
+            fontSize: 'calc(min(14px, 5cqmin) * var(--widget-text-scale, 1))',
             gap: 'min(6px, 1.5cqmin)',
           }}
         >

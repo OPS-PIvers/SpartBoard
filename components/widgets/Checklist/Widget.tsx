@@ -205,7 +205,8 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
   const lines = config.rowStyle === 'lines';
   const footerButtonSize = {
     padding: 'min(6px, 1.5cqmin) min(10px, 2.5cqmin)',
-    fontSize: 'max(10px, min(12px, 2.8cqmin))',
+    fontSize:
+      'calc(max(10px, min(12px, 2.8cqmin)) * var(--widget-text-scale, 1))',
   };
 
   if (
@@ -281,7 +282,8 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
                     gap: 'min(8px, 2cqmin)',
                     padding:
                       'max(6px, min(8px, 2cqmin)) max(12px, min(16px, 4cqmin))',
-                    fontSize: 'max(11px, min(14px, 3.5cqmin))',
+                    fontSize:
+                      'calc(max(11px, min(14px, 3.5cqmin)) * var(--widget-text-scale, 1))',
                   }}
                 >
                   <Plus

@@ -2878,7 +2878,8 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
                   style={{
                     gap: 'min(6px, 1.5cqmin)',
                     padding: 'min(6px, 1.5cqmin) min(10px, 2.5cqmin)',
-                    fontSize: 'min(11px, 4cqmin)',
+                    fontSize:
+                      'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
                   }}
                   title="Review what you sent from Schoology"
                 >
@@ -2901,7 +2902,8 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
                   style={{
                     gap: 'min(6px, 1.5cqmin)',
                     padding: 'min(6px, 1.5cqmin) min(10px, 2.5cqmin)',
-                    fontSize: 'min(11px, 4cqmin)',
+                    fontSize:
+                      'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
                   }}
                   title="Quizzes and banks from your district"
                 >
@@ -2923,7 +2925,8 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
                 style={{
                   gap: 'min(6px, 1.5cqmin)',
                   padding: 'min(6px, 1.5cqmin) min(10px, 2.5cqmin)',
-                  fontSize: 'min(11px, 4cqmin)',
+                  fontSize:
+                    'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
                 }}
                 title={t('learningTargets.personal.title', {
                   defaultValue: 'My learning targets',
@@ -3091,7 +3094,10 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
           />
           <span
             className="font-medium"
-            style={{ fontSize: 'min(14px, 5.5cqmin)' }}
+            style={{
+              fontSize:
+                'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             Loading quizzes…
           </span>
@@ -3537,7 +3543,8 @@ const LibraryTabContent: React.FC<{
             style={{
               gap: 'min(8px, 2cqmin)',
               padding: 'min(10px, 2.5cqmin) min(20px, 5cqmin)',
-              fontSize: 'min(14px, 5.5cqmin)',
+              fontSize:
+                'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             <Plus
@@ -3554,7 +3561,7 @@ const LibraryTabContent: React.FC<{
       <div
         className="font-medium text-slate-500 text-center"
         style={{
-          fontSize: 'min(14px, 5.5cqmin)',
+          fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
           padding: 'min(32px, 8cqmin) 0',
         }}
       >
@@ -3572,7 +3579,8 @@ const LibraryTabContent: React.FC<{
               marginBottom: 'min(16px, 4cqmin)',
               gap: 'min(8px, 2cqmin)',
               padding: 'min(8px, 2cqmin) min(12px, 3cqmin)',
-              fontSize: 'min(14px, 5.5cqmin)',
+              fontSize:
+                'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             <AlertCircle
@@ -3721,7 +3729,10 @@ const QuizPreviewPaneContent: React.FC<{ quiz: QuizMetadata }> = ({ quiz }) => {
   return (
     <div
       className="flex flex-col text-slate-700"
-      style={{ gap: 'min(12px, 3cqmin)', fontSize: 'min(14px, 5.5cqmin)' }}
+      style={{
+        gap: 'min(12px, 3cqmin)',
+        fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
+      }}
     >
       <div className="grid grid-cols-2" style={{ gap: 'min(12px, 3cqmin)' }}>
         <Stat label="Questions" value={String(quiz.questionCount)} />
@@ -3740,14 +3751,16 @@ const Stat: React.FC<{ label: string; value: string }> = ({ label, value }) => (
   >
     <div
       className="font-bold uppercase tracking-wider text-slate-400"
-      style={{ fontSize: 'min(10px, 3.5cqmin)' }}
+      style={{
+        fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+      }}
     >
       {label}
     </div>
     <div
       className="font-semibold text-slate-800"
       style={{
-        fontSize: 'min(14px, 5.5cqmin)',
+        fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
         marginTop: 'min(2px, 0.5cqmin)',
       }}
     >
@@ -3822,7 +3835,11 @@ const AssignmentsList: React.FC<{
           className="animate-spin"
           style={{ width: 'min(28px, 7cqmin)', height: 'min(28px, 7cqmin)' }}
         />
-        <span style={{ fontSize: 'min(14px, 5.5cqmin)' }}>
+        <span
+          style={{
+            fontSize: 'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
+          }}
+        >
           Loading assignments…
         </span>
       </div>
@@ -4027,7 +4044,8 @@ const QuizArchiveRow: React.FC<QuizArchiveRowProps> = ({
             const pillStyle = {
               gap: 'min(4px, 1cqmin)',
               padding: 'min(2px, 0.5cqmin) min(6px, 1.5cqmin)',
-              fontSize: 'min(10px, 3.5cqmin)',
+              fontSize:
+                'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
             };
             const pillInner = (
               <>
@@ -4093,7 +4111,8 @@ const QuizArchiveRow: React.FC<QuizArchiveRowProps> = ({
             style={{
               gap: 'min(4px, 1cqmin)',
               padding: 'min(2px, 0.5cqmin) min(6px, 1.5cqmin)',
-              fontSize: 'min(10px, 3.5cqmin)',
+              fontSize:
+                'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             <AlertTriangle

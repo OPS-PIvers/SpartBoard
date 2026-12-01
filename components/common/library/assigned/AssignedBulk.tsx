@@ -78,7 +78,9 @@ export const AssignedBulkBar: React.FC<{
     />
     <span
       className="font-bold text-brand-blue-dark tabular-nums"
-      style={{ fontSize: 'min(13px, 3.8cqmin)' }}
+      style={{
+        fontSize: 'calc(min(13px, 3.8cqmin) * var(--widget-text-scale, 1))',
+      }}
       aria-live="polite"
     >
       {count} selected
@@ -92,7 +94,7 @@ export const AssignedBulkBar: React.FC<{
       style={{
         paddingInline: 'min(10px, 2.4cqmin)',
         paddingBlock: 'min(6px, 1.4cqmin)',
-        fontSize: 'min(12px, 3.5cqmin)',
+        fontSize: 'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
       }}
     >
       Cancel
@@ -123,7 +125,8 @@ export const AssignedBulkBar: React.FC<{
               gap: 'min(6px, 1.4cqmin)',
               paddingInline: 'min(10px, 2.4cqmin)',
               paddingBlock: 'min(6px, 1.4cqmin)',
-              fontSize: 'min(12px, 3.5cqmin)',
+              fontSize:
+                'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             <Icon aria-hidden="true" style={MARK} />

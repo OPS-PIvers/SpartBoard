@@ -93,7 +93,7 @@ const renderActionButton = (
       style={{
         paddingInline: labelsHidden ? '0' : 'min(14px, 3cqmin)',
         paddingBlock: 'min(8px, 1.8cqmin)',
-        fontSize: 'min(14px, 4cqmin)',
+        fontSize: 'calc(min(14px, 4cqmin) * var(--widget-text-scale, 1))',
         minWidth: labelsHidden ? 'min(36px, 10cqmin)' : undefined,
         height: labelsHidden ? 'min(36px, 10cqmin)' : undefined,
       }}
@@ -366,7 +366,8 @@ export const LibraryShell: React.FC<LibraryShellProps> = ({
                     triggerStyle={{
                       paddingInline: labelsHidden ? '0' : 'min(14px, 3cqmin)',
                       paddingBlock: 'min(8px, 1.8cqmin)',
-                      fontSize: 'min(14px, 4cqmin)',
+                      fontSize:
+                        'calc(min(14px, 4cqmin) * var(--widget-text-scale, 1))',
                       minWidth: labelsHidden ? 'min(36px, 10cqmin)' : undefined,
                       height: labelsHidden ? 'min(36px, 10cqmin)' : undefined,
                     }}
@@ -422,7 +423,8 @@ export const LibraryShell: React.FC<LibraryShellProps> = ({
                     triggerStyle={{
                       paddingInline: labelsHidden ? '0' : 'min(14px, 3cqmin)',
                       paddingBlock: 'min(8px, 1.8cqmin)',
-                      fontSize: 'min(14px, 4cqmin)',
+                      fontSize:
+                        'calc(min(14px, 4cqmin) * var(--widget-text-scale, 1))',
                       minWidth: labelsHidden ? 'min(36px, 10cqmin)' : undefined,
                       height: labelsHidden ? 'min(36px, 10cqmin)' : undefined,
                     }}

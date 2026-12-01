@@ -95,7 +95,8 @@ export const StarterPackWidget = ({ isStudentView }: WidgetComponentProps) => {
                   <h3
                     className="font-bold text-slate-800 leading-tight"
                     style={{
-                      fontSize: 'min(14px, 5.5cqmin)',
+                      fontSize:
+                        'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
                       marginBottom: 'min(4px, 1cqmin)',
                     }}
                   >
@@ -104,7 +105,10 @@ export const StarterPackWidget = ({ isStudentView }: WidgetComponentProps) => {
                   {pack.description && (
                     <p
                       className="text-slate-500 line-clamp-2"
-                      style={{ fontSize: 'min(11px, 4cqmin)' }}
+                      style={{
+                        fontSize:
+                          'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
+                      }}
                     >
                       {pack.description}
                     </p>

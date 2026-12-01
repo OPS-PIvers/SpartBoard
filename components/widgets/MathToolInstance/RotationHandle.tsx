@@ -138,7 +138,9 @@ export const RotationHandle: React.FC<RotationHandleProps> = ({
       >
         <span
           className="bg-brand-blue-primary text-white font-black rounded-sm px-1 py-0.5 shadow-sm"
-          style={{ fontSize: 'min(9px, 3cqmin)' }}
+          style={{
+            fontSize: 'calc(min(9px, 3cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           {displayRotation}°
         </span>

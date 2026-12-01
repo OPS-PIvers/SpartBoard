@@ -27,7 +27,7 @@ export const LibrarySelectToggle: React.FC<LibrarySelectToggleProps> = ({
     style={{
       gap: 'min(6px, 1.5cqmin)',
       padding: 'min(6px, 1.5cqmin) min(10px, 2.5cqmin)',
-      fontSize: 'min(11px, 4cqmin)',
+      fontSize: 'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
     }}
     aria-pressed={selectionMode}
     title={selectionMode ? 'Exit selection mode' : 'Enter selection mode'}

@@ -55,7 +55,8 @@ export const Library: React.FC<LibraryProps> = ({
           <h2
             className="font-black text-slate-700 uppercase tracking-widest flex items-center"
             style={{
-              fontSize: 'min(14px, 3.5cqmin)',
+              fontSize:
+                'calc(min(14px, 3.5cqmin) * var(--widget-text-scale, 1))',
               gap: 'min(8px, 2cqmin)',
             }}
           >
@@ -139,7 +140,8 @@ export const Library: React.FC<LibraryProps> = ({
               className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-black uppercase tracking-widest flex items-center shadow-lg shadow-indigo-500/20 transition-all disabled:opacity-50 active:scale-95"
               style={{
                 padding: 'min(8px, 2cqmin) min(16px, 3.5cqmin)',
-                fontSize: 'min(12px, 3cqmin)',
+                fontSize:
+                  'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
                 gap: 'min(8px, 2cqmin)',
               }}
             >
@@ -206,7 +208,8 @@ export const Library: React.FC<LibraryProps> = ({
                 <p
                   className="font-black uppercase tracking-widest"
                   style={{
-                    fontSize: 'min(14px, 3.5cqmin)',
+                    fontSize:
+                      'calc(min(14px, 3.5cqmin) * var(--widget-text-scale, 1))',
                     marginBottom: 'min(4px, 1cqmin)',
                   }}
                 >
@@ -214,7 +217,10 @@ export const Library: React.FC<LibraryProps> = ({
                 </p>
                 <p
                   className="font-bold uppercase tracking-tighter opacity-60"
-                  style={{ fontSize: 'min(12px, 3cqmin)' }}
+                  style={{
+                    fontSize:
+                      'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
+                  }}
                 >
                   {acceptsSlides
                     ? 'Import a .notebook or .spartnb file, a PDF or a PowerPoint to begin.'
@@ -267,13 +273,19 @@ export const Library: React.FC<LibraryProps> = ({
                     <div className="flex-1 min-w-0">
                       <p
                         className="font-black text-slate-700 uppercase tracking-tight truncate"
-                        style={{ fontSize: 'min(13px, 3.2cqmin)' }}
+                        style={{
+                          fontSize:
+                            'calc(min(13px, 3.2cqmin) * var(--widget-text-scale, 1))',
+                        }}
                       >
                         {notebook.title}
                       </p>
                       <p
                         className="font-bold text-slate-400 uppercase tracking-widest"
-                        style={{ fontSize: 'min(10px, 2.5cqmin)' }}
+                        style={{
+                          fontSize:
+                            'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
+                        }}
                       >
                         {notebook.pageUrls.length} pages
                       </p>
@@ -367,7 +379,10 @@ export const Library: React.FC<LibraryProps> = ({
                     ) : (
                       <div
                         className="w-full h-full flex items-center justify-center bg-slate-50 text-slate-300 font-black uppercase tracking-widest"
-                        style={{ fontSize: 'min(12px, 3cqmin)' }}
+                        style={{
+                          fontSize:
+                            'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
+                        }}
                       >
                         No Preview
                       </div>
@@ -381,14 +396,18 @@ export const Library: React.FC<LibraryProps> = ({
                     >
                       <p
                         className="text-white font-black uppercase tracking-tight truncate"
-                        style={{ fontSize: 'min(12px, 3cqmin)' }}
+                        style={{
+                          fontSize:
+                            'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
+                        }}
                       >
                         {notebook.title}
                       </p>
                       <p
                         className="text-white/60 font-bold uppercase tracking-widest"
                         style={{
-                          fontSize: 'min(10px, 2.5cqmin)',
+                          fontSize:
+                            'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
                           marginTop: 'min(2px, 0.5cqmin)',
                         }}
                       >

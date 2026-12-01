@@ -277,7 +277,8 @@ export const ScoreboardWidget: React.FC<{ widget: WidgetData }> = ({
   const footerButtonStyle: React.CSSProperties = {
     padding: 'min(5px, 1.2cqmin) min(10px, 2.5cqmin)',
     gap: 'min(5px, 1.2cqmin)',
-    fontSize: 'max(11px, min(13px, 3cqmin))',
+    fontSize:
+      'calc(max(11px, min(13px, 3cqmin)) * var(--widget-text-scale, 1))',
     minHeight: 'max(28px, min(36px, 8cqmin))',
   };
   const footerIconStyle: React.CSSProperties = {
@@ -340,7 +341,8 @@ export const ScoreboardWidget: React.FC<{ widget: WidgetData }> = ({
               style={{
                 top: 'min(4px, 1cqmin)',
                 left: 'min(4px, 1cqmin)',
-                fontSize: 'min(10px, 3cqmin)',
+                fontSize:
+                  'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
                 padding: 'min(4px, 1cqmin) min(8px, 2cqmin)',
                 gap: 'min(4px, 1cqmin)',
               }}

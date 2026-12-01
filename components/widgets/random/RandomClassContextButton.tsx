@@ -274,7 +274,10 @@ export const RandomClassContextButton: React.FC<
       )}
       <span
         className="hidden @min-[280px]:inline font-black uppercase text-brand-blue-primary tracking-widest whitespace-nowrap"
-        style={{ fontSize: 'clamp(min(13px, 10cqmin), 3.5cqmin, 18px)' }}
+        style={{
+          fontSize:
+            'calc(clamp(min(13px, 10cqmin), 3.5cqmin, 18px) * var(--widget-text-scale, 1))',
+        }}
         aria-hidden="true"
       >
         {t('widgets.random.classContext.label', { defaultValue: 'Classes' })}
@@ -285,7 +288,8 @@ export const RandomClassContextButton: React.FC<
           style={{
             top: 'clamp(-3px, -0.6cqmin, -2px)',
             right: 'clamp(-3px, -0.6cqmin, -2px)',
-            fontSize: 'clamp(9px, 3cqmin, 12px)',
+            fontSize:
+              'calc(clamp(9px, 3cqmin, 12px) * var(--widget-text-scale, 1))',
             padding: 'clamp(2px, 0.6cqmin, 3px) clamp(5px, 1.6cqmin, 8px)',
           }}
           aria-hidden="true"

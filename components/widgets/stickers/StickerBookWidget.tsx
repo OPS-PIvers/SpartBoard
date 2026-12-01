@@ -485,7 +485,7 @@ export const StickerBookWidget: React.FC<{ widget: WidgetData }> = ({
     'flex items-center bg-blue-600 text-white rounded-full font-black uppercase tracking-widest cursor-pointer hover:bg-blue-700 transition-all shadow-md shadow-blue-500/20';
   const uploadButtonStyle: React.CSSProperties = {
     gap: 'min(8px, 2cqmin)',
-    fontSize: 'min(10px, 2.5cqmin)',
+    fontSize: 'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
     padding: 'min(6px, 1.5cqmin) min(16px, 3.5cqmin)',
   };
   const uploadButtonContent = (busy: boolean) => (
@@ -546,13 +546,19 @@ export const StickerBookWidget: React.FC<{ widget: WidgetData }> = ({
           <span className="text-left">
             <span
               className="block font-black uppercase text-slate-500 group-hover:text-blue-600 tracking-tight"
-              style={{ fontSize: 'min(12px, 3cqmin)' }}
+              style={{
+                fontSize:
+                  'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
+              }}
             >
               {t('widgets.stickers.dropOrPaste')}
             </span>
             <span
               className="block font-bold text-slate-400 uppercase tracking-widest"
-              style={{ fontSize: 'min(10px, 2.5cqmin)' }}
+              style={{
+                fontSize:
+                  'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
+              }}
             >
               {t('widgets.stickers.toAddCustom')}
             </span>
@@ -572,7 +578,9 @@ export const StickerBookWidget: React.FC<{ widget: WidgetData }> = ({
         >
           <span
             className="text-slate-700 font-black uppercase tracking-widest"
-            style={{ fontSize: 'min(12px, 3cqmin)' }}
+            style={{
+              fontSize: 'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             {t('widgets.stickers.collectionTitle')}
           </span>
@@ -583,7 +591,8 @@ export const StickerBookWidget: React.FC<{ widget: WidgetData }> = ({
               className="flex items-center bg-red-50 text-red-600 rounded-full hover:bg-red-100 transition-colors uppercase font-black tracking-widest border border-red-100 shadow-xs"
               style={{
                 gap: 'min(4px, 1cqmin)',
-                fontSize: 'min(10px, 2.5cqmin)',
+                fontSize:
+                  'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
                 padding: 'min(6px, 1.5cqmin) min(12px, 2.5cqmin)',
               }}
               title={t('widgets.stickers.clearAll')}
@@ -630,7 +639,8 @@ export const StickerBookWidget: React.FC<{ widget: WidgetData }> = ({
               {...tourFieldAttr('stickers.filter', 'stickers', 'all')}
               className={`flex-1 text-center font-bold uppercase tracking-widest rounded-lg transition-all ${filter === 'all' ? 'bg-white text-slate-700 shadow-xs scale-100' : 'text-slate-500 hover:text-slate-600 hover:bg-white/50 scale-95'}`}
               style={{
-                fontSize: 'min(10px, 2.5cqmin)',
+                fontSize:
+                  'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
                 padding: 'min(8px, 2cqmin)',
               }}
             >
@@ -642,7 +652,8 @@ export const StickerBookWidget: React.FC<{ widget: WidgetData }> = ({
               {...tourFieldAttr('stickers.filter', 'stickers', 'favorites')}
               className={`flex-1 text-center font-bold uppercase tracking-widest rounded-lg transition-all ${filter === 'favorites' ? 'bg-white text-slate-700 shadow-xs scale-100' : 'text-slate-500 hover:text-slate-600 hover:bg-white/50 scale-95'}`}
               style={{
-                fontSize: 'min(10px, 2.5cqmin)',
+                fontSize:
+                  'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
                 padding: 'min(8px, 2cqmin)',
               }}
             >
@@ -654,7 +665,8 @@ export const StickerBookWidget: React.FC<{ widget: WidgetData }> = ({
               {...tourFieldAttr('stickers.filter', 'stickers', 'mine')}
               className={`flex-1 text-center font-bold uppercase tracking-widest rounded-lg transition-all ${filter === 'mine' ? 'bg-white text-slate-700 shadow-xs scale-100' : 'text-slate-500 hover:text-slate-600 hover:bg-white/50 scale-95'}`}
               style={{
-                fontSize: 'min(10px, 2.5cqmin)',
+                fontSize:
+                  'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
                 padding: 'min(8px, 2cqmin)',
               }}
             >
@@ -733,7 +745,10 @@ export const StickerBookWidget: React.FC<{ widget: WidgetData }> = ({
           />
           <span
             className="font-black text-slate-400 uppercase tracking-widest text-center flex-1"
-            style={{ fontSize: 'min(9px, 2.2cqmin)' }}
+            style={{
+              fontSize:
+                'calc(min(9px, 2.2cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             {t('widgets.stickers.dragFromLibrary')}
           </span>

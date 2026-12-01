@@ -2062,7 +2062,7 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
         style={{
           gap: 'min(8px, 2cqmin)',
           padding: 'min(8px, 2cqmin) min(16px, 4cqmin)',
-          fontSize: 'min(14px, 3.5cqmin)',
+          fontSize: 'calc(min(14px, 3.5cqmin) * var(--widget-text-scale, 1))',
         }}
       >
         <UserX
@@ -2159,7 +2159,8 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                   <span
                     className="font-black uppercase text-brand-blue-primary truncate min-w-0 tracking-widest"
                     style={{
-                      fontSize: 'clamp(min(13px, 10cqmin), 3.5cqmin, 18px)',
+                      fontSize:
+                        'calc(clamp(min(13px, 10cqmin), 3.5cqmin, 18px) * var(--widget-text-scale, 1))',
                     }}
                   >
                     {currentModeLabel}
@@ -2170,13 +2171,19 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                     <span
                       aria-hidden="true"
                       className="text-brand-blue-primary opacity-40 select-none shrink-0"
-                      style={{ fontSize: 'clamp(11px, 2.8cqmin, 14px)' }}
+                      style={{
+                        fontSize:
+                          'calc(clamp(11px, 2.8cqmin, 14px) * var(--widget-text-scale, 1))',
+                      }}
                     >
                       ·
                     </span>
                     <span
                       className="font-black uppercase text-slate-500 tabular-nums tracking-wide shrink-0"
-                      style={{ fontSize: 'clamp(11px, 2.8cqmin, 14px)' }}
+                      style={{
+                        fontSize:
+                          'calc(clamp(11px, 2.8cqmin, 14px) * var(--widget-text-scale, 1))',
+                      }}
                     >
                       {remainingStudents.length} Left
                     </span>
@@ -2356,7 +2363,10 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
               >
                 <span
                   className="font-black uppercase tracking-wider truncate"
-                  style={{ fontSize: 'clamp(11px, 3cqmin, 18px)' }}
+                  style={{
+                    fontSize:
+                      'calc(clamp(11px, 3cqmin, 18px) * var(--widget-text-scale, 1))',
+                  }}
                 >
                   {t('widgets.random.launchJigsawShort', {
                     defaultValue: 'Expert',
@@ -2405,7 +2415,10 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
               >
                 <span
                   className="font-black uppercase tracking-wider truncate"
-                  style={{ fontSize: 'clamp(11px, 3cqmin, 18px)' }}
+                  style={{
+                    fontSize:
+                      'calc(clamp(11px, 3cqmin, 18px) * var(--widget-text-scale, 1))',
+                  }}
                 >
                   {t('widgets.random.launchHomeGroupShort', {
                     defaultValue: 'Home',

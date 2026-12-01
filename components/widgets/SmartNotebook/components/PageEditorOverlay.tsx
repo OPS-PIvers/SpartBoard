@@ -258,7 +258,10 @@ export const PageEditorOverlay: React.FC<PageEditorOverlayProps> = ({
               <Pencil className="text-indigo-600 shrink-0" style={iconStyle} />
               <h3
                 className="font-black text-slate-700 uppercase tracking-widest truncate"
-                style={{ fontSize: 'min(12px, 3cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 {title}
               </h3>
@@ -266,7 +269,8 @@ export const PageEditorOverlay: React.FC<PageEditorOverlayProps> = ({
             <p
               className="font-bold text-slate-400 uppercase tracking-tighter"
               style={{
-                fontSize: 'min(10px, 2.5cqmin)',
+                fontSize:
+                  'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
                 marginTop: 'min(2px, 0.5cqmin)',
               }}
             >
@@ -303,7 +307,8 @@ export const PageEditorOverlay: React.FC<PageEditorOverlayProps> = ({
                 }
                 className="rounded-xl bg-white text-slate-700 font-bold uppercase tracking-tight border border-slate-200 shadow-xs cursor-pointer hover:bg-slate-50 transition-all"
                 style={{
-                  fontSize: 'min(11px, 2.8cqmin)',
+                  fontSize:
+                    'calc(min(11px, 2.8cqmin) * var(--widget-text-scale, 1))',
                   padding: 'min(8px, 2cqmin) min(10px, 2.5cqmin)',
                   maxWidth: '44cqmin',
                 }}
@@ -395,7 +400,10 @@ export const PageEditorOverlay: React.FC<PageEditorOverlayProps> = ({
               />
               <span
                 className="font-bold uppercase tracking-tight"
-                style={{ fontSize: 'min(11px, 2.8cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(11px, 2.8cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 Present
               </span>
@@ -431,7 +439,10 @@ export const PageEditorOverlay: React.FC<PageEditorOverlayProps> = ({
               />
               <p
                 className="font-semibold max-w-xs"
-                style={{ fontSize: 'min(14px, 5.5cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 {error}
               </p>
@@ -618,7 +629,10 @@ export const PageEditorOverlay: React.FC<PageEditorOverlayProps> = ({
               >
                 <span
                   className="font-black text-slate-700 tracking-widest uppercase"
-                  style={{ fontSize: 'min(12px, 3cqmin)' }}
+                  style={{
+                    fontSize:
+                      'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
+                  }}
                 >
                   {currentPage + 1} / {totalPages}
                 </span>
@@ -949,7 +963,10 @@ const Toolbar: React.FC<{
           <PaintBucket className="h-4 w-4" />
           <span
             className="font-bold uppercase tracking-tight"
-            style={{ fontSize: 'min(11px, 2.6cqmin)' }}
+            style={{
+              fontSize:
+                'calc(min(11px, 2.6cqmin) * var(--widget-text-scale, 1))',
+            }}
           >
             Background
           </span>
@@ -1057,7 +1074,10 @@ const Toolbar: React.FC<{
               >
                 <span
                   className="leading-none"
-                  style={{ fontSize: 'min(16px, 4cqmin)' }}
+                  style={{
+                    fontSize:
+                      'calc(min(16px, 4cqmin) * var(--widget-text-scale, 1))',
+                  }}
                   aria-hidden
                 >
                   +
@@ -1145,7 +1165,8 @@ const Toolbar: React.FC<{
                 <span
                   className="font-mono text-slate-300 text-right tabular-nums"
                   style={{
-                    fontSize: 'min(12px, 3cqmin)',
+                    fontSize:
+                      'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
                     width: 'min(48px, 10cqmin)',
                   }}
                 >
@@ -1240,7 +1261,7 @@ const BackgroundPicker: React.FC<{
       }`}
       style={{
         padding: 'min(6px, 1.5cqmin) min(12px, 2.5cqmin)',
-        fontSize: 'min(11px, 2.6cqmin)',
+        fontSize: 'calc(min(11px, 2.6cqmin) * var(--widget-text-scale, 1))',
       }}
     >
       {label}
@@ -1280,7 +1301,10 @@ const BackgroundPicker: React.FC<{
             />
             <span
               className="font-black text-slate-700 uppercase tracking-widest"
-              style={{ fontSize: 'min(12px, 3cqmin)' }}
+              style={{
+                fontSize:
+                  'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
+              }}
             >
               Page background
             </span>
@@ -1326,7 +1350,8 @@ const BackgroundPicker: React.FC<{
               <div
                 className="font-black uppercase tracking-widest text-slate-400"
                 style={{
-                  fontSize: 'min(10px, 2.5cqmin)',
+                  fontSize:
+                    'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
                   marginBottom: 'min(8px, 2cqmin)',
                 }}
               >
@@ -1382,7 +1407,8 @@ const BackgroundPicker: React.FC<{
               <div
                 className="font-black uppercase tracking-widest text-slate-400"
                 style={{
-                  fontSize: 'min(10px, 2.5cqmin)',
+                  fontSize:
+                    'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
                   marginBottom: 'min(8px, 2cqmin)',
                 }}
               >
@@ -1426,7 +1452,8 @@ const BackgroundPicker: React.FC<{
                           : 'bg-slate-50 text-slate-700'
                       }`}
                       style={{
-                        fontSize: 'min(10px, 2.5cqmin)',
+                        fontSize:
+                          'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
                         padding: 'min(2px, 0.5cqmin)',
                       }}
                     >
@@ -1470,7 +1497,8 @@ const BackgroundPicker: React.FC<{
             className="bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition-colors font-bold uppercase tracking-tight"
             style={{
               padding: 'min(8px, 2cqmin) min(16px, 3cqmin)',
-              fontSize: 'min(11px, 2.6cqmin)',
+              fontSize:
+                'calc(min(11px, 2.6cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             Cancel
@@ -1485,7 +1513,8 @@ const BackgroundPicker: React.FC<{
             className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition-colors font-bold uppercase tracking-tight disabled:opacity-40 disabled:cursor-not-allowed"
             style={{
               padding: 'min(8px, 2cqmin) min(16px, 3cqmin)',
-              fontSize: 'min(11px, 2.6cqmin)',
+              fontSize:
+                'calc(min(11px, 2.6cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             Apply
@@ -1550,7 +1579,10 @@ const SaveIndicator: React.FC<{ status: 'idle' | 'saving' | 'error' }> = ({
     return (
       <span
         className="flex items-center text-slate-500 font-bold uppercase tracking-tight"
-        style={{ gap: 'min(4px, 1cqmin)', fontSize: 'min(11px, 2.8cqmin)' }}
+        style={{
+          gap: 'min(4px, 1cqmin)',
+          fontSize: 'calc(min(11px, 2.8cqmin) * var(--widget-text-scale, 1))',
+        }}
         title="Autosaving"
       >
         <Loader2
@@ -1568,7 +1600,10 @@ const SaveIndicator: React.FC<{ status: 'idle' | 'saving' | 'error' }> = ({
     return (
       <span
         className="flex items-center text-red-600 font-bold uppercase tracking-tight"
-        style={{ gap: 'min(4px, 1cqmin)', fontSize: 'min(11px, 2.8cqmin)' }}
+        style={{
+          gap: 'min(4px, 1cqmin)',
+          fontSize: 'calc(min(11px, 2.8cqmin) * var(--widget-text-scale, 1))',
+        }}
         title="Autosave failed — edits are kept locally"
       >
         <RotateCcw
@@ -1584,7 +1619,10 @@ const SaveIndicator: React.FC<{ status: 'idle' | 'saving' | 'error' }> = ({
   return (
     <span
       className="flex items-center text-emerald-600 font-bold uppercase tracking-tight"
-      style={{ gap: 'min(4px, 1cqmin)', fontSize: 'min(11px, 2.8cqmin)' }}
+      style={{
+        gap: 'min(4px, 1cqmin)',
+        fontSize: 'calc(min(11px, 2.8cqmin) * var(--widget-text-scale, 1))',
+      }}
       title="All changes saved"
     >
       <CheckCircle2

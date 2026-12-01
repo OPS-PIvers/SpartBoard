@@ -91,7 +91,8 @@ export const GroupSizeStepper: React.FC<GroupSizeStepperProps> = ({
               aria-label={labelTitle}
               className="uppercase tracking-wider text-slate-500 font-bold leading-none rounded-sm bg-slate-100 hover:bg-slate-200 transition-colors"
               style={{
-                fontSize: 'clamp(9px, 1.8cqmin, 12px)',
+                fontSize:
+                  'calc(clamp(9px, 1.8cqmin, 12px) * var(--widget-text-scale, 1))',
                 padding: '1px clamp(3px, 0.8cqmin, 6px)',
               }}
             >
@@ -100,14 +101,20 @@ export const GroupSizeStepper: React.FC<GroupSizeStepperProps> = ({
           ) : (
             <span
               className="uppercase tracking-wider text-slate-400 font-bold leading-none"
-              style={{ fontSize: 'clamp(9px, 1.8cqmin, 12px)' }}
+              style={{
+                fontSize:
+                  'calc(clamp(9px, 1.8cqmin, 12px) * var(--widget-text-scale, 1))',
+              }}
             >
               {label}
             </span>
           ))}
         <span
           className="font-bold font-mono text-slate-700 tabular-nums leading-tight"
-          style={{ fontSize: 'clamp(14px, 3.5cqmin, 22px)' }}
+          style={{
+            fontSize:
+              'calc(clamp(14px, 3.5cqmin, 22px) * var(--widget-text-scale, 1))',
+          }}
         >
           {value}
         </span>

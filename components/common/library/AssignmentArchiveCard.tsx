@@ -129,7 +129,10 @@ export function AssignmentArchiveCard<TAssignment>({
         <div className="flex-1 min-w-0">
           <div
             className={`font-bold truncate ${titleClass}`}
-            style={{ fontSize: 'min(14px, 4.2cqmin)' }}
+            style={{
+              fontSize:
+                'calc(min(14px, 4.2cqmin) * var(--widget-text-scale, 1))',
+            }}
             title={title}
           >
             {title}
@@ -140,7 +143,8 @@ export function AssignmentArchiveCard<TAssignment>({
             style={{
               columnGap: 'min(8px, 2cqmin)',
               rowGap: 'min(2px, 0.5cqmin)',
-              fontSize: 'min(12px, 3.5cqmin)',
+              fontSize:
+                'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
             }}
           >
             {subtitle !== undefined && subtitle !== null && (
@@ -165,7 +169,7 @@ export function AssignmentArchiveCard<TAssignment>({
             minWidth: 'min(60px, 14cqmin)',
             paddingInline: 'min(8px, 2cqmin)',
             paddingBlock: 'min(2px, 0.6cqmin)',
-            fontSize: 'min(10px, 3cqmin)',
+            fontSize: 'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           {status.label}
@@ -202,7 +206,8 @@ export function AssignmentArchiveCard<TAssignment>({
                 gap: 'min(6px, 1.5cqmin)',
                 paddingInline: 'min(10px, 2.4cqmin)',
                 paddingBlock: 'min(5px, 1.2cqmin)',
-                fontSize: 'min(12px, 3.5cqmin)',
+                fontSize:
+                  'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
               }}
             >
               {PrimaryIcon && (

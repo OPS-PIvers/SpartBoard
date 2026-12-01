@@ -120,7 +120,10 @@ const TimeLeft: React.FC<{ deadline: number }> = ({ deadline }) => {
       }`}
       title="Time left"
       aria-label={`Time left ${text}`}
-      style={{ gap: 'min(2px, 0.5cqmin)', fontSize: 'min(11px, 3.8cqmin)' }}
+      style={{
+        gap: 'min(2px, 0.5cqmin)',
+        fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+      }}
     >
       <Timer aria-hidden style={iconSize} />
       {text}
@@ -145,7 +148,10 @@ const SetTimeText: React.FC<{ time: { from: number; until: number } }> = ({
   <span
     className="inline-flex shrink-0 items-center whitespace-nowrap font-sans text-brand-blue-primary"
     title={formatStudentTime(time)}
-    style={{ gap: 'min(3px, 0.8cqmin)', fontSize: 'min(11px, 3.8cqmin)' }}
+    style={{
+      gap: 'min(3px, 0.8cqmin)',
+      fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+    }}
   >
     <CalendarClock aria-hidden className="shrink-0" style={iconSize} />
     {formatStudentTimeStart(time.from)}
@@ -428,13 +434,19 @@ export const RosterList: React.FC<RosterListProps> = ({
             <div className="min-w-0">
               <p
                 className="font-sans font-semibold text-brand-gray-dark truncate"
-                style={{ fontSize: 'min(13px, 4.5cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 {s.name}
               </p>
               <p
                 className="text-brand-blue-dark"
-                style={{ fontSize: 'min(10px, 3.5cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 {`Raised hand${(s.hand ?? 0) >= 1 ? ` ${s.hand} min ago` : ''} · Q${s.onQuestion}`}
               </p>
@@ -460,7 +472,10 @@ export const RosterList: React.FC<RosterListProps> = ({
       {rest.length === 0 && hands.length === 0 && absent.length === 0 && (
         <p
           className="text-brand-gray-primary text-center"
-          style={{ fontSize: 'min(12px, 4cqmin)', padding: 'min(8px, 2cqmin)' }}
+          style={{
+            fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
+            padding: 'min(8px, 2cqmin)',
+          }}
         >
           {students.length === 0
             ? 'No students here yet.'
@@ -510,7 +525,10 @@ export const RosterList: React.FC<RosterListProps> = ({
                 <span
                   className="shrink-0 text-brand-red-primary font-sans"
                   title="Possible duplicate identity"
-                  style={{ fontSize: 'min(9px, 3cqmin)' }}
+                  style={{
+                    fontSize:
+                      'calc(min(9px, 3cqmin) * var(--widget-text-scale, 1))',
+                  }}
                 >
                   duplicate?
                 </span>
@@ -526,7 +544,10 @@ export const RosterList: React.FC<RosterListProps> = ({
             {showJoined && bucket === 'notStarted' && (
               <span
                 className="font-sans font-medium text-emerald-700"
-                style={{ fontSize: 'min(11px, 3.8cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+                }}
               >
                 Joined
               </span>
@@ -539,7 +560,8 @@ export const RosterList: React.FC<RosterListProps> = ({
                 className="inline-flex items-center text-brand-gray-primary font-sans"
                 style={{
                   gap: 'min(2px, 0.5cqmin)',
-                  fontSize: 'min(11px, 3.8cqmin)',
+                  fontSize:
+                    'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
                 }}
               >
                 <FileScan aria-hidden style={iconSize} />
@@ -552,7 +574,8 @@ export const RosterList: React.FC<RosterListProps> = ({
                 title="Submitted when time ran out"
                 style={{
                   gap: 'min(2px, 0.5cqmin)',
-                  fontSize: 'min(11px, 3.8cqmin)',
+                  fontSize:
+                    'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
                 }}
               >
                 <Timer aria-hidden style={iconSize} />
@@ -575,7 +598,10 @@ export const RosterList: React.FC<RosterListProps> = ({
                 exits={r.tabExits}
                 completed={r.status === 'completed'}
                 sessionActive={session.status === 'active'}
-                style={{ fontSize: 'min(11px, 3.8cqmin)' }}
+                style={{
+                  fontSize:
+                    'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+                }}
               />
             )}
             {showTabs && s.tabWarnings > 0 && (
@@ -591,7 +617,8 @@ export const RosterList: React.FC<RosterListProps> = ({
                   title={`${s.tabWarnings} tab-switch warning${s.tabWarnings === 1 ? '' : 's'}`}
                   style={{
                     gap: 'min(2px, 0.5cqmin)',
-                    fontSize: 'min(11px, 3.8cqmin)',
+                    fontSize:
+                      'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
                   }}
                 >
                   <AlertTriangle
@@ -626,7 +653,8 @@ export const RosterList: React.FC<RosterListProps> = ({
                     }
                     style={{
                       gap: 'min(2px, 0.5cqmin)',
-                      fontSize: 'min(11px, 3.8cqmin)',
+                      fontSize:
+                        'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
                     }}
                   >
                     <SignIcon
@@ -784,7 +812,10 @@ export const RosterList: React.FC<RosterListProps> = ({
               !s.absent && (
                 <span
                   className="font-sans text-brand-gray-primary"
-                  style={{ fontSize: 'min(11px, 3.8cqmin)' }}
+                  style={{
+                    fontSize:
+                      'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+                  }}
                 >
                   {s.onPaper ? 'On paper' : 'Not joined'}
                 </span>
@@ -805,7 +836,10 @@ export const RosterList: React.FC<RosterListProps> = ({
               s.absent && (
                 <span
                   className="font-sans text-brand-gray-primary"
-                  style={{ fontSize: 'min(11px, 3.8cqmin)' }}
+                  style={{
+                    fontSize:
+                      'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+                  }}
                 >
                   Absent
                 </span>

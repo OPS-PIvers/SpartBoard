@@ -128,9 +128,11 @@ const BTN =
 const BTN_STYLE: React.CSSProperties = {
   paddingInline: 'min(6px, 1.4cqmin)',
   paddingBlock: 'min(6px, 1.4cqmin)',
-  fontSize: 'min(12px, 3.5cqmin)',
+  fontSize: 'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
 };
-const GREY_TEXT: React.CSSProperties = { fontSize: 'min(12.5px, 3.6cqmin)' };
+const GREY_TEXT: React.CSSProperties = {
+  fontSize: 'calc(min(12.5px, 3.6cqmin) * var(--widget-text-scale, 1))',
+};
 // Title, status word and grey text share the first three tracks in the row and in its panel.
 const ROW_GRID = `grid items-center grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1.4fr)_var(--asg-btn)_var(--asg-ic)_var(--asg-ic)] [@container(max-width:600px)]:grid-cols-[minmax(0,1fr)_var(--asg-btn)_var(--asg-ic)_var(--asg-ic)]`;
 const PANEL_GRID = `grid items-center grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1.4fr)_calc(var(--asg-btn)+2*var(--asg-ic)+2*var(--asg-gap))] [@container(max-width:600px)]:grid-cols-[minmax(0,1fr)_calc(var(--asg-btn)+2*var(--asg-ic)+2*var(--asg-gap))]`;
@@ -315,7 +317,11 @@ export const AssignedRow: React.FC<AssignedRowProps> = ({
         >
           <div
             className={`min-w-0 [overflow-wrap:anywhere] ${done ? 'font-semibold text-slate-500' : 'font-bold text-brand-blue-dark'}`}
-            style={{ fontSize: 'min(14px, 4.2cqmin)', lineHeight: 1.3 }}
+            style={{
+              fontSize:
+                'calc(min(14px, 4.2cqmin) * var(--widget-text-scale, 1))',
+              lineHeight: 1.3,
+            }}
             {...(onSelect
               ? {
                   ...selectAnchor,
@@ -520,7 +526,8 @@ export const AssignedRow: React.FC<AssignedRowProps> = ({
                 <div
                   className="min-w-0 font-semibold text-brand-blue-dark [overflow-wrap:anywhere]"
                   style={{
-                    fontSize: 'min(13px, 3.8cqmin)',
+                    fontSize:
+                      'calc(min(13px, 3.8cqmin) * var(--widget-text-scale, 1))',
                     paddingLeft: 'min(14px, 3.2cqmin)',
                   }}
                 >
@@ -592,7 +599,10 @@ export const AssignedRow: React.FC<AssignedRowProps> = ({
                 <div key={`${gi}-${g.label}`}>
                   <div
                     className="font-semibold text-brand-blue-dark [overflow-wrap:anywhere]"
-                    style={{ fontSize: 'min(13px, 3.8cqmin)' }}
+                    style={{
+                      fontSize:
+                        'calc(min(13px, 3.8cqmin) * var(--widget-text-scale, 1))',
+                    }}
                   >
                     {g.label}
                   </div>

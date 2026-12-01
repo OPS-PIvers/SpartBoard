@@ -99,7 +99,7 @@ export const PersonalSpotifyDefaultTabBar: React.FC<Props> = ({
     padding: showLabels
       ? 'clamp(6px, 2cqmin, 8px) clamp(8px, 3cqmin, 12px)'
       : 'clamp(6px, 2cqmin, 8px)',
-    fontSize: 'clamp(12px, 5cqmin, 16px)',
+    fontSize: 'calc(clamp(12px, 5cqmin, 16px) * var(--widget-text-scale, 1))',
   };
   const iconStyle: React.CSSProperties = {
     width: 'clamp(15px, 5cqmin, 18px)',
@@ -208,7 +208,8 @@ export const PersonalSpotifyDefaultTabBar: React.FC<Props> = ({
                 paddingRight: 'min(38px, 9.5cqmin)',
                 paddingTop: 'min(8px, 2cqmin)',
                 paddingBottom: 'min(8px, 2cqmin)',
-                fontSize: 'min(16px, 5cqmin)',
+                fontSize:
+                  'calc(min(16px, 5cqmin) * var(--widget-text-scale, 1))',
               }}
             />
             <button

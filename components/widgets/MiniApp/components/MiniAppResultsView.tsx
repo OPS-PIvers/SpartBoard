@@ -75,7 +75,9 @@ const writeStored = (key: string, value: string): void => {
   }
 };
 
-const SMALL_TEXT = { fontSize: 'min(11px, 3.8cqmin)' } as const;
+const SMALL_TEXT = {
+  fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+} as const;
 const SMALL_ICON = {
   width: 'min(12px, 3.8cqmin)',
   height: 'min(12px, 3.8cqmin)',
@@ -147,7 +149,8 @@ function SegmentedToggle<T extends string>({
                 : 'bg-white text-brand-gray-primary hover:text-brand-gray-dark'
             }`}
             style={{
-              fontSize: 'min(11px, 3.5cqmin)',
+              fontSize:
+                'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
               padding: 'min(3px, 0.8cqmin) min(8px, 2cqmin)',
             }}
           >
@@ -175,13 +178,18 @@ const DrillRow: React.FC<{
   >
     <p
       className="font-sans font-semibold text-brand-gray-dark truncate"
-      style={{ fontSize: 'min(13px, 4.5cqmin)' }}
+      style={{
+        fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
+      }}
     >
       {label}
     </p>
     <span
       className="flex items-center shrink-0 text-brand-gray-primary"
-      style={{ gap: 'min(6px, 1.5cqmin)', fontSize: 'min(11px, 3.8cqmin)' }}
+      style={{
+        gap: 'min(6px, 1.5cqmin)',
+        fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+      }}
     >
       {detail}
       <ChevronRight
@@ -196,7 +204,9 @@ const DrillRow: React.FC<{
 const FromApp: React.FC = () => (
   <span
     className="font-sans text-brand-gray-primary shrink-0"
-    style={{ fontSize: 'min(10px, 3cqmin)' }}
+    style={{
+      fontSize: 'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
+    }}
     title="Scored by the app, not by your answer key"
   >
     from app
@@ -389,7 +399,9 @@ export const MiniAppResultsView: React.FC<{
         </button>
         <p
           className="font-sans font-semibold truncate flex-1"
-          style={{ fontSize: 'min(14px, 5cqmin)' }}
+          style={{
+            fontSize: 'calc(min(14px, 5cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           {headerTitle}
         </p>
@@ -412,7 +424,7 @@ export const MiniAppResultsView: React.FC<{
         <span
           className="shrink-0 rounded-full font-sans font-semibold uppercase tracking-wider bg-black/20 text-white"
           style={{
-            fontSize: 'min(10px, 3.5cqmin)',
+            fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
             padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
           }}
         >
@@ -432,7 +444,9 @@ export const MiniAppResultsView: React.FC<{
       {exportError && (
         <div
           className="mx-4 mt-3 p-3 bg-brand-red-lighter/40 border border-brand-red-primary/20 rounded-xl text-brand-red-dark"
-          style={{ fontSize: 'min(11px, 3.5cqmin)' }}
+          style={{
+            fontSize: 'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
+          }}
         >
           <div className="font-bold text-center">{exportError}</div>
         </div>
@@ -460,19 +474,29 @@ export const MiniAppResultsView: React.FC<{
               >
                 <p
                   className={SECTION_LABEL}
-                  style={{ fontSize: 'min(10px, 3.5cqmin)' }}
+                  style={{
+                    fontSize:
+                      'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+                  }}
                 >
                   Class average
                 </p>
                 <p
                   className="font-sans font-bold text-brand-blue-dark tabular-nums"
-                  style={{ fontSize: 'min(26px, 10cqmin)', lineHeight: 1.15 }}
+                  style={{
+                    fontSize:
+                      'calc(min(26px, 10cqmin) * var(--widget-text-scale, 1))',
+                    lineHeight: 1.15,
+                  }}
                 >
                   {avgScore !== null ? `${avgScore}%` : '—'}
                 </p>
                 <p
                   className="text-brand-blue-dark/70"
-                  style={{ fontSize: 'min(11px, 3.8cqmin)' }}
+                  style={{
+                    fontSize:
+                      'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+                  }}
                 >
                   {`${finished} of ${rows.length} students finished`}
                 </p>
@@ -485,7 +509,10 @@ export const MiniAppResultsView: React.FC<{
                 >
                   <p
                     className={SECTION_LABEL}
-                    style={{ fontSize: 'min(10px, 3.5cqmin)' }}
+                    style={{
+                      fontSize:
+                        'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+                    }}
                   >
                     Score distribution
                   </p>
@@ -502,13 +529,19 @@ export const MiniAppResultsView: React.FC<{
                         >
                           <span
                             className="font-sans text-brand-gray-dark"
-                            style={{ fontSize: 'min(12px, 4cqmin)' }}
+                            style={{
+                              fontSize:
+                                'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
+                            }}
                           >
                             {b.label}
                           </span>
                           <span
                             className="text-brand-gray-primary tabular-nums shrink-0"
-                            style={{ fontSize: 'min(11px, 3.8cqmin)' }}
+                            style={{
+                              fontSize:
+                                'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+                            }}
                           >
                             {count} · {share}%
                           </span>
@@ -565,14 +598,20 @@ export const MiniAppResultsView: React.FC<{
                   >
                     <span
                       className={`${SECTION_LABEL} shrink-0`}
-                      style={{ fontSize: 'min(10px, 3.5cqmin)' }}
+                      style={{
+                        fontSize:
+                          'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+                      }}
                     >
                       Q{i + 1}
                     </span>
                     {p !== null && (
                       <span
                         className={`font-sans font-semibold tabular-nums shrink-0 ${scoreColorClasses(p).text}`}
-                        style={{ fontSize: 'min(13px, 4.5cqmin)' }}
+                        style={{
+                          fontSize:
+                            'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
+                        }}
                       >
                         {p}%
                       </span>
@@ -580,7 +619,10 @@ export const MiniAppResultsView: React.FC<{
                   </span>
                   <span
                     className="block font-sans text-brand-gray-dark wrap-break-word"
-                    style={{ fontSize: 'min(13px, 4.5cqmin)' }}
+                    style={{
+                      fontSize:
+                        'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
+                    }}
                   >
                     {q.prompt}
                   </span>
@@ -595,7 +637,8 @@ export const MiniAppResultsView: React.FC<{
                       className="flex items-center text-emerald-700 font-sans font-medium shrink-0"
                       style={{
                         gap: 'min(4px, 1cqmin)',
-                        fontSize: 'min(11px, 3.8cqmin)',
+                        fontSize:
+                          'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
                       }}
                     >
                       <CheckCircle2
@@ -611,7 +654,8 @@ export const MiniAppResultsView: React.FC<{
                       className="flex items-center text-brand-red-primary font-sans font-medium shrink-0"
                       style={{
                         gap: 'min(4px, 1cqmin)',
-                        fontSize: 'min(11px, 3.8cqmin)',
+                        fontSize:
+                          'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
                       }}
                     >
                       <XCircle
@@ -715,7 +759,10 @@ export const MiniAppResultsView: React.FC<{
                           />
                           <span
                             className="font-sans font-medium text-brand-gray-dark truncate"
-                            style={{ fontSize: 'min(13px, 4.5cqmin)' }}
+                            style={{
+                              fontSize:
+                                'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
+                            }}
                           >
                             {shownName(row)}
                           </span>
@@ -735,7 +782,10 @@ export const MiniAppResultsView: React.FC<{
                             />
                             <p
                               className="text-brand-gray-primary tabular-nums"
-                              style={{ fontSize: 'min(10px, 3cqmin)' }}
+                              style={{
+                                fontSize:
+                                  'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
+                              }}
                             >
                               {view.display === 'points'
                                 ? `${score}%`
@@ -747,13 +797,19 @@ export const MiniAppResultsView: React.FC<{
                           <>
                             <span
                               className="font-black tabular-nums text-slate-400"
-                              style={{ fontSize: 'min(14px, 4.5cqmin)' }}
+                              style={{
+                                fontSize:
+                                  'calc(min(14px, 4.5cqmin) * var(--widget-text-scale, 1))',
+                              }}
                             >
                               —
                             </span>
                             <p
                               className="text-brand-gray-primary"
-                              style={{ fontSize: 'min(10px, 3cqmin)' }}
+                              style={{
+                                fontSize:
+                                  'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
+                              }}
                             >
                               {row.doneOnly ? 'Done' : attemptsText}
                             </p>
@@ -809,7 +865,10 @@ export const MiniAppResultsView: React.FC<{
                               <div style={{ marginTop: 'min(10px, 2.5cqmin)' }}>
                                 <p
                                   className={SECTION_LABEL}
-                                  style={{ fontSize: 'min(10px, 3.5cqmin)' }}
+                                  style={{
+                                    fontSize:
+                                      'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+                                  }}
                                 >
                                   Attempts
                                 </p>
@@ -898,7 +957,8 @@ export const MiniAppResultsView: React.FC<{
               style={{
                 gap: 'min(6px, 1.5cqmin)',
                 padding: 'min(8px, 2cqmin) min(14px, 3cqmin)',
-                fontSize: 'min(13px, 4.5cqmin)',
+                fontSize:
+                  'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
               }}
             >
               <ExternalLink
@@ -919,7 +979,8 @@ export const MiniAppResultsView: React.FC<{
               style={{
                 gap: 'min(6px, 1.5cqmin)',
                 padding: 'min(8px, 2cqmin) min(14px, 3cqmin)',
-                fontSize: 'min(13px, 4.5cqmin)',
+                fontSize:
+                  'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
               }}
             >
               {exporting ? (
