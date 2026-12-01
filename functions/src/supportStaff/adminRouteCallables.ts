@@ -89,7 +89,7 @@ function deps(): AdminRouteDeps {
       }
     }
   );
-  return IS_DEV_PROJECT ? withMockClasses(admin.firestore(), live) : live;
+  return withMockClasses(admin.firestore(), live, IS_DEV_PROJECT);
 }
 
 /** A verified staff caller who passes the `support-staff` flag. */
