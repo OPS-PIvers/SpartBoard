@@ -4,6 +4,7 @@ import { HttpsError } from 'firebase-functions/v2/https';
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
 import {
   OPERATOR_ORG_ID,
+  isLiveAdmin,
   isRevokedMemberStatus,
   isSiteSuperAdmin,
 } from '../authz';
@@ -55,8 +56,10 @@ export interface AdminRouteDeps {
   /** Students ClassLink enrolls in a class. Throws on an outage or a truncated list. */
   classStudents: (classId: string) => Promise<CaseloadStudent[]>;
   emailForUid: (uid: string) => Promise<string | null>;
-  /** spartboard-dev only: mock classes whose members include this `test:` key's email. */
+  /** Mock classes whose members include this `test:` key's email. */
   testClassIds?: (studentKey: string) => Promise<string[]>;
+  /** Whether this roster owner may hold a mock class; absent means anyone may. */
+  mockRosterOwner?: (email: string) => Promise<boolean>;
 }
 
 export interface StaffClass {
@@ -206,7 +209,7 @@ async function desiredGrants(
 ): Promise<Map<string, GrantTarget>> {
   const out = new Map<string, GrantTarget>();
   const isTest = entry.studentSourcedId.startsWith(TEST_KEY_PREFIX);
-  // A mock-class student (spartboard-dev) is matched by testClassId; there is no ClassLink to confirm the teacher.
+  // A mock-class student is matched by testClassId; there is no ClassLink to confirm the teacher.
   const testIds = deps.testClassIds;
   if (isTest && !testIds) return out;
   const classIds =
@@ -232,7 +235,9 @@ async function desiredGrants(
           !email || email.toLowerCase() === entry.staffEmail
             ? null
             : isTest
-              ? new Set(classIds)
+              ? ((await deps.mockRosterOwner?.(email)) ?? true)
+                ? new Set(classIds)
+                : null
               : await deps.teacherClassIds(email);
         taughtCache.set(teacherUid, taught);
       }
@@ -637,10 +642,11 @@ export function liveAdminRouteDeps(
   };
 }
 
-/** spartboard-dev: adds the mock classes (`organizations/orono/testClasses`) so the tool can be tried without ClassLink. */
+/** Adds the mock classes (`organizations/orono/testClasses`) so the tool can be tried without ClassLink; unless `open`, only an admin's roster counts. */
 export function withMockClasses(
   db: Firestore,
-  base: AdminRouteDeps
+  base: AdminRouteDeps,
+  open = true
 ): AdminRouteDeps {
   const members = async (): Promise<Map<string, string[]>> => {
     const snap = await db
@@ -687,5 +693,6 @@ export function withMockClasses(
       return [...mock, ...(await safely(() => base.searchStudents(query), []))];
     },
     testClassIds: async (key) => (await members()).get(key) ?? [],
+    ...(open ? {} : { mockRosterOwner: (email) => isLiveAdmin(db, email) }),
   };
 }

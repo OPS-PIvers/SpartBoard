@@ -608,6 +608,36 @@ describe('withMockClasses', () => {
       )
     ).toMatchObject({ classlinkClassId: 'mock-a', studentSourcedId: key });
   });
+
+  it("expands only into an admin's mock class when not open", async () => {
+    const key = 'test:kid1@orono.k12.mn.us';
+    const id = supportStaffCaseloadId(STAFF, key);
+    const mockEntry = { ...entry, studentSourcedId: key };
+    const stub = makeStubFirestore({
+      'organizations/orono/testClasses/mock-a': {
+        memberEmails: ['kid1@orono.k12.mn.us'],
+      },
+      'admins/math@orono.k12.mn.us': {},
+      'users/tMath/rosters/r5': { testClassId: 'mock-a' },
+      'users/tSci/rosters/r6': { testClassId: 'mock-a' },
+      [`support_staff_caseload/${id}`]: mockEntry,
+    });
+    const d = withMockClasses(asDb(stub.db), fakeDeps(), false);
+    expect((await d.searchStudents('kid1')).map((s) => s.sourcedId)).toEqual([
+      key,
+    ]);
+    await expandCaseload(asDb(stub.db), d, id, mockEntry, 'notice', 'x', NOW);
+    expect(
+      stub.has(
+        `support_staff_grants/${supportStaffGrantId(STAFF, 'tMath', 'r5', key)}`
+      )
+    ).toBe(true);
+    expect(
+      stub.has(
+        `support_staff_grants/${supportStaffGrantId(STAFF, 'tSci', 'r6', key)}`
+      )
+    ).toBe(false);
+  });
 });
 
 describe('staffClassLinkStudents', () => {
