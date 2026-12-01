@@ -16,6 +16,8 @@ import { loadTeacherClassIds } from '../studentIdentity';
 import { isTestClassAuthority } from '../studentTargetDirectory';
 import { staffEmailFromToken } from '../verifiedClassList';
 import { assertViewAsAllowed } from '../viewAsGuard';
+import { isLiveAdmin } from '../authz';
+import { isDistrictStaffEmail } from '../districtStaff';
 import {
   COURSE_FEATURE_ID,
   handleSaveCourse,
@@ -38,6 +40,8 @@ const liveDeps: CourseDeps = {
     const domain = normalizeEmailDomain(email);
     return domain ? resolveOrgIdForDomain(db, domain) : null;
   },
+  isStaff: async (db, email) =>
+    (await isDistrictStaffEmail(db, email)) || isLiveAdmin(db, email),
   featureGranted: async (db, email, uid) => {
     // Lazy: quizMediaArchive pulls heavy deps this callable otherwise doesn't need.
     const { isGlobalFeatureGranted } = await import('../featureGrant');

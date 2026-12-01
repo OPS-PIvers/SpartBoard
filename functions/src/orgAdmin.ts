@@ -747,15 +747,31 @@ export async function runOrgAdminAction(
           const read = txReader(db, tx);
           const t = await resolveTier(read, caller, action.orgId);
           await planMembers(read, t, action, part);
-          for (const id of part) {
+          // The tombstone keeps the account's uid so a later address change can't lift its lockout.
+          const uids =
+            action.action === 'removeMembers'
+              ? await Promise.all(
+                  part.map(async (id) => {
+                    const uid: unknown = (
+                      await tx.get(db.doc(`${base}/members/${id}`))
+                    ).get('uid');
+                    return typeof uid === 'string' && uid ? uid : null;
+                  })
+                )
+              : [];
+          part.forEach((id, k) => {
             const ref = db.doc(`${base}/members/${id}`);
             if (action.action === 'updateMembers') {
               tx.update(ref, action.patch);
             } else {
+              const uid = uids[k];
               tx.delete(ref);
-              tx.set(db.doc(`${base}/removedMembers/${id}`), { removedAt });
+              tx.set(db.doc(`${base}/removedMembers/${id}`), {
+                removedAt,
+                ...(uid ? { uid } : {}),
+              });
             }
-          }
+          });
         });
       }
       return { changed: ids.length };

@@ -78,6 +78,9 @@ import {
   truncateQuestionText,
   MAX_QUESTION_TEXT_CHARS,
   MAX_RESPONSES_SCANNED,
+  MAX_KEPT_PAGE_SCANS_CHECKED,
+  MAX_SCAN_READS_PER_CALL,
+  provenKeptPageIds,
   parseDeleteRequest,
   parseListRequest,
   type OrgMediaDeps,
@@ -1929,5 +1932,53 @@ describe('kept scan pages', () => {
       deps
     );
     expect(deps.deleteStorageObject).not.toHaveBeenCalled();
+  });
+});
+
+describe('provenKeptPageIds read bounds', () => {
+  const input = {
+    teacherUid: 'teacher-uid',
+    sessionId: 's1',
+    responseKey: 'r1',
+  };
+  const forged = (n: number, offset = 0) => ({
+    paperPages: Array.from({ length: n }, (_, i) => ({
+      id: `pg_scan-${i + offset}_1`,
+      kind: 'paper-page',
+      storagePath: `paper_pages/teacher-uid/scan-${i + offset}/4/1.webp`,
+    })),
+  });
+  const countingDb = () => {
+    const reads = { count: 0 };
+    const doc = (): unknown => ({
+      collection: () => ({ doc }),
+      get: () => {
+        reads.count += 1;
+        return Promise.resolve({ data: () => undefined });
+      },
+    });
+    const db = { collection: () => ({ doc }) };
+    return {
+      db: db as unknown as Parameters<typeof provenKeptPageIds>[0],
+      reads,
+    };
+  };
+
+  it('reads a bounded number of scan records for thousands of forged rows', async () => {
+    const { db, reads } = countingDb();
+    const proof = await provenKeptPageIds(db, input, forged(5000), new Map());
+    expect(reads.count).toBeLessThanOrEqual(MAX_KEPT_PAGE_SCANS_CHECKED);
+    expect(proof.proven.size).toBe(0);
+  });
+
+  it('stops reading scan records once one call hits its budget', async () => {
+    const { db, reads } = countingDb();
+    const cache = new Map<string, Promise<unknown>>();
+    const responses =
+      Math.ceil(MAX_SCAN_READS_PER_CALL / MAX_KEPT_PAGE_SCANS_CHECKED) + 5;
+    for (let r = 0; r < responses; r++) {
+      await provenKeptPageIds(db, input, forged(50, r * 50), cache);
+    }
+    expect(reads.count).toBe(MAX_SCAN_READS_PER_CALL);
   });
 });
