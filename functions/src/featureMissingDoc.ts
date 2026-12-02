@@ -104,6 +104,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'student-live-tours',
   'support-staff',
   'support-notes',
+  'support-staff-run',
   'quiz-section-order',
   'class-read-aloud',
   'help-center-ai',

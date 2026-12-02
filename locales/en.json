@@ -6645,5 +6645,16 @@
   },
   "studentOffline": {
     "banner": "You're offline. Keep this tab open until you reconnect."
+  },
+  "supportStaff": {
+    "log": {
+      "runReopen": "{{actor}} reopened an assignment for {{student}}.",
+      "runUnlock": "{{actor}} unlocked an attempt for {{student}}.",
+      "runPause": "{{actor}} paused an attempt for {{student}}.",
+      "runResume": "{{actor}} resumed an attempt for {{student}}.",
+      "runEnd": "{{actor}} submitted an assignment for {{student}}.",
+      "runAddTime": "{{actor}} added time for {{student}}.",
+      "runPaperCopy": "{{actor}} printed a paper copy for {{student}}."
+    }
   }
 }

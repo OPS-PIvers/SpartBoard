@@ -1965,6 +1965,19 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'support-staff-run': {
+    label: 'Support staff run controls',
+    icon: HandHeart,
+    description:
+      'Support staff reopen, unlock, pause, end or add time on a quiz or writing assignment for one of their students.',
+    previewWidgets: ['quiz'],
+    stage: 'preview',
+    afterLaunch: 'keep',
+    category: 'students',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'student-live-tours': {
     label: 'Live tours for students',
     icon: GraduationCap,

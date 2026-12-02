@@ -1,4 +1,4 @@
-// DEV-ONLY: the Caseload page against fixtures (/caseload-dev, auth bypass). `?empty=1` shows the empty state; `?page=supports` shows the teacher's Student supports page; `?drive=off` shows the Notes tab before Drive is connected.
+// DEV-ONLY: the Caseload page against fixtures (/caseload-dev, auth bypass). `?empty=1` shows the empty state; `?norun=1` hides the run controls; `?page=supports` shows the teacher's Student supports page; `?drive=off` shows the Notes tab before Drive is connected.
 import React, { useMemo, useRef, useState } from 'react';
 import { AuthProvider } from '@/context/AuthContext';
 import { DialogProvider } from '@/context/DialogContext';
@@ -10,6 +10,9 @@ import type { StudentSupportsSource } from '@/utils/supportStaff/studentSupports
 import type { ClassRoster } from '@/types';
 import type {
   CaseloadClass,
+  CaseloadRunInput,
+  CaseloadRunLive,
+  CaseloadRunSource,
   CaseloadSource,
   CaseloadStudentClass,
   CaseloadStudentWork,
@@ -427,7 +430,96 @@ const LOG: SupportStaffLogRow[] = [
     at: NOW - 10 * DAY,
   }),
   logRow('l5', { studentSourcedId: 's2', at: NOW - 4 * DAY }),
+  logRow('l6', {
+    action: 'run-add-time',
+    studentSourcedId: 's2',
+    detail: { kind: 'quiz', sessionId: 'quiz-1', minutes: 10 },
+    at: NOW - 3_600_000,
+  }),
 ];
+
+const PIECE =
+  '<p>The river was higher than anyone remembered.</p><p>We carried the boxes up to the second floor.</p>';
+
+/** Run controls against fixtures that change as the buttons are used. */
+function fixtureRun(): CaseloadRunSource {
+  const held = new Map<string, CaseloadRunLive>();
+  const liveFor = (input: CaseloadRunInput): CaseloadRunLive => {
+    const id = `${input.kind}:${input.sessionId}:${input.studentSourcedId}`;
+    const found = held.get(id);
+    if (found) return found;
+    const row = WORK[input.sessionId]?.rows.find(
+      (r) => r.sourcedId === input.studentSourcedId
+    ) ?? {
+      sourcedId: input.studentSourcedId,
+      status: 'inProgress' as const,
+      percent: null,
+      awaitingGrade: false,
+      submittedAt: null,
+      answered: null,
+      response: null,
+    };
+    const made: CaseloadRunLive = {
+      kind: input.kind,
+      title: '',
+      row,
+      ended: false,
+      locked: false,
+      paused: false,
+      timed: true,
+      deadline: Date.now() + 12 * 60_000,
+      handRaised: input.kind === 'quiz' && row.status === 'inProgress',
+      tabWarnings: 0,
+      response:
+        input.kind === 'quiz'
+          ? row.response
+          : { status: 'writing', html: PIECE, summary: { wordCount: 17 } },
+      questions: input.kind === 'quiz' ? QUESTIONS : null,
+    } as CaseloadRunLive;
+    held.set(id, made);
+    return made;
+  };
+  return {
+    live: (input) => Promise.resolve({ ...liveFor(input) }),
+    act: (input, action, minutes) => {
+      const cur = liveFor(input);
+      const id = `${input.kind}:${input.sessionId}:${input.studentSourcedId}`;
+      const next = { ...cur, row: { ...cur.row } };
+      if (action === 'pause') next.paused = true;
+      if (action === 'resume') next.paused = false;
+      if (action === 'unlock') next.locked = false;
+      if (action === 'add-time' && next.deadline !== null)
+        next.deadline += (minutes ?? 0) * 60_000;
+      if (action === 'end') {
+        next.row.status = 'done';
+        next.row.submittedAt = Date.now();
+        next.paused = false;
+      }
+      if (action === 'reopen') {
+        next.row.status = 'inProgress';
+        next.row.submittedAt = null;
+      }
+      held.set(id, next);
+      return Promise.resolve();
+    },
+    paperCopy: () =>
+      Promise.resolve({
+        title: 'Fractions check',
+        questions: QUESTIONS.map((q) => ({
+          id: q.id,
+          type: q.type,
+          text: q.text,
+          timeLimit: 0,
+          ...(q.type === 'MC'
+            ? { choices: [q.correctAnswer, ...q.incorrectAnswers].sort() }
+            : {}),
+        })),
+        stimuli: [],
+        override: {},
+        studentVersions: {},
+      }),
+  };
+}
 
 const rosterStudent = (id: string, firstName: string, lastName: string) => ({
   id,
@@ -589,12 +681,13 @@ export const CaseloadDevHarness: React.FC = () => (
 );
 
 const Harness: React.FC = () => {
-  const [{ empty, page, notes }] = useState(() => {
+  const [{ empty, page, notes, run }] = useState(() => {
     const params = new URLSearchParams(window.location.search);
     return {
       empty: params.has('empty'),
       page: params.get('page'),
       notes: notesFixture(params.get('drive') === 'off'),
+      run: params.has('norun') ? undefined : fixtureRun(),
     };
   });
   const versions = useRef<StudentVersionRow[]>(VERSIONS);
@@ -607,6 +700,7 @@ const Harness: React.FC = () => {
       notes,
       notesUnread,
       agendaEmbedUrl: () => 'about:blank',
+      run,
       loadWork: (input) =>
         Promise.resolve(
           WORK[input.sessionId] ?? {
@@ -635,7 +729,7 @@ const Harness: React.FC = () => {
         } satisfies StudentVersionCalls,
       },
     }),
-    [empty, notes]
+    [empty, notes, run]
   );
   const supports = useMemo(
     () => ({ ...SUPPORTS, notes, notesUnread }),

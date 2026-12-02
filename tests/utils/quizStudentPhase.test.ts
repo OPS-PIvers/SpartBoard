@@ -292,6 +292,15 @@ describe('deriveQuizStudentScreen', () => {
     });
   });
 
+  it("shows the paused screen while Support staff hold the student's attempt", () => {
+    expect(
+      kindOf({ response: response({ supportRun: { pausedAt: 5000 } }) })
+    ).toBe('paused');
+    expect(
+      kindOf({ response: response({ supportRun: { pausedAt: null } }) })
+    ).not.toBe('paused');
+  });
+
   it('lets a submitted student past a closed period', () => {
     expect(
       kindOf({

@@ -188,7 +188,8 @@ export function liveViewStats(
           timestampMillis(response.attemptStartedAt),
           session.timeLimitMinutes,
           override?.timeMultiplier,
-          pauses.pauseSpans
+          pauses.pauseSpans,
+          response.supportRun
         ),
     questionNumber,
     questionCount,

@@ -2206,7 +2206,8 @@ export const ActiveQuiz: React.FC<{
           timestampMillis(myResponse?.attemptStartedAt),
           session.timeLimitMinutes,
           override?.timeMultiplier,
-          myPauses.pauseSpans
+          myPauses.pauseSpans,
+          myResponse?.supportRun
         )
       : null;
   // Any open timed attempt without a clock (a limit added mid-assignment, or a row a paper scan created) starts it.
