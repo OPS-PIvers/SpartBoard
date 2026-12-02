@@ -287,7 +287,8 @@ const StudentExperience: React.FC<{
 
   // Writes run one at a time, each carrying the latest answers.
   const saveResponse = (completedAt: number | null): Promise<void> => {
-    const trimmedPin = pin.trim() || undefined;
+    // A signed-in student is graded under their own account, never a PIN.
+    const trimmedPin = isStudentRole ? undefined : pin.trim() || undefined;
     const run = async () => {
       const response: GuidedLearningResponse = {
         sessionId,

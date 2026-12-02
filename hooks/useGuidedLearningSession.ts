@@ -606,7 +606,7 @@ export const useGuidedLearningSessionStudent = (
         await setDoc(ref, { ...response, completedAt: null });
         if (response.completedAt === null) return;
       }
-      // The student update rule allows only answers, completedAt and pin to change.
+      // The student update rule allows only answers and completedAt to change; pin is fixed at join.
       await setDoc(
         ref,
         {

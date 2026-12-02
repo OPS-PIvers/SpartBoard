@@ -568,7 +568,10 @@ describe('guided learning responses', () => {
   it('takes a response created already turned in (older tabs), and the start then turn-in', async () => {
     await seedGl();
     await assertSucceeds(
-      setDoc(glResponse(asAnon()), glStart({ answers: [], completedAt: 5 }))
+      setDoc(
+        glResponse(asAnon()),
+        glStart({ answers: [], completedAt: Date.now() })
+      )
     );
   });
 
@@ -577,14 +580,18 @@ describe('guided learning responses', () => {
     await assertSucceeds(
       setDoc(glResponse(asAnon()), glStart({ answers: [] }))
     );
-    await assertSucceeds(updateDoc(glResponse(asAnon()), { completedAt: 5 }));
+    await assertSucceeds(
+      updateDoc(glResponse(asAnon()), { completedAt: Date.now() })
+    );
   });
 
   it('turns in once with a number and then keeps the work', async () => {
     await seedGl();
     await seed(`${GL}/responses/${ANON_UID}`, glStart());
     await assertFails(updateDoc(glResponse(asAnon()), { completedAt: 'now' }));
-    await assertSucceeds(updateDoc(glResponse(asAnon()), { completedAt: 10 }));
+    await assertSucceeds(
+      updateDoc(glResponse(asAnon()), { completedAt: Date.now() })
+    );
     await assertFails(
       updateDoc(glResponse(asAnon()), {
         answers: [
@@ -593,7 +600,9 @@ describe('guided learning responses', () => {
         ],
       })
     );
-    await assertFails(updateDoc(glResponse(asAnon()), { completedAt: 20 }));
+    await assertFails(
+      updateDoc(glResponse(asAnon()), { completedAt: Date.now() + 1 })
+    );
     await assertFails(updateDoc(glResponse(asAnon()), { completedAt: null }));
   });
 
