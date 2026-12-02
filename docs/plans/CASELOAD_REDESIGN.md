@@ -27,6 +27,7 @@ It is also view-only. When a student takes a test in the Support staff member's 
 - **C10. No approval step.** A change takes effect at once. The teacher sees it in the student's activity log and as a marker on that student's row in the monitor and results (for example "Reopened by" with the name). No notification beyond C17.
 - **C11. A live view of the one student.** Opening work the student is doing shows that student's monitor row live: progress, raised hand, tab-switch warnings and locks, with the controls beside it. It replaces the 15-second refresh.
 - **C12. Quiz and Writing get the controls first.** Video Activity, Guided Learning, Flashcards and Mini Apps are listed and viewable from the start and get controls in a later PR.
+- **C25. A student can be held until an adult starts them** (added 2026-12-02, from a case manager's concern that a student sent to another room could take the test somewhere else). A student is marked "Takes tests with Support staff" for a Class, by the teacher or by Support staff attached to them. The teacher still opens or schedules the quiz as usual. A marked student who joins waits until a Support staff member attached to them, or the teacher, presses Start for that student. Their time begins at that Start. The teacher can switch the hold off for one quiz. A password was considered and dropped: it shows the student has the password, not where they are.
 
 ### Support notes
 
@@ -83,6 +84,17 @@ Built as the fallback: `getCaseloadLiveV1` serves the one student's row, answers
 
 The design considered first, kept for the record: the live row is served for one student only. Preferred design: the function mirrors that student's live state to a function-written doc keyed by (staff uid, session, student pseudonymous uid), which a small rule lets that staff member read, and stops mirroring when the grant ends or the attempt is submitted. If that mirror costs too much to keep current, fall back to a 3-second poll of the existing callable while the tab is open. Do not add a rule that lets Support staff read the Class's responses or `live` subcollection.
 
+### Hold until started (C25, not built)
+
+- **The mark** is kept with the student's Class adjustments in the shared accommodations: function-written, keyed by ClassLink IDs, no name. The Accommodations tab on both pages shows it as a switch, and a change is logged like any accommodation change.
+- **The hold is enforced on the server**, where the attempt begins. A waiting screen alone is not enough: a held student's response can't be created, and questions are not served, until a Start is recorded for that student on that assignment.
+- **Start** is one more run callable (`caseloadStartAttemptV1`) with the same checks as the others. It works only while the teacher's assignment is open to that student (C8). The teacher gets the same Start on the student's monitor row, so an absent Support staff member never blocks the student.
+- **Time** for a timed quiz counts from the Start, not from when the Class opened.
+- **The student sees** "Waiting for your teacher to start your quiz." No name, as with the other run actions.
+- **The record**: the Start is logged, and the monitor row shows "Started by" with the name through the existing C10 marker.
+- **Quiz first.** Writing and the other kinds follow C12.
+- **What it does not show**: that an adult stayed for the whole attempt. The live view (C11), Pause and End cover the rest. Say so in the help text for the switch.
+
 ### Support notes
 
 Writing a note: the client saves the text as a file in the writer's Drive folder (`GoogleDriveService.uploadFile`, not made public), then calls a function that records the pointer in a function-written `support_notes` collection: file ID, writer, student ClassLink ID, Class IDs, reader list, time, school year. Reading: a callable checks the reader against the pointer and the current grants and Classes, reads each file with its writer's stored Drive token, and returns the text. Text is never cached in Firestore or logged.
@@ -105,11 +117,12 @@ On dev, note files fall under the dev Drive write guard: they are created by tha
 
 ## PRs
 
-Three PRs, one per flag.
+Three PRs, one per flag, then a fourth for C25.
 
 1. **The pages (built).** Behind `support-staff`. The two-pane Caseload page with the student rail folded by student and the four tabs (C2 to C4); the Assignments tab with its student-assignments callable, the open, expired and completed sections and the Class agenda (C5); and the teacher's Student supports sidebar entry and page (C18 to C21). Accommodations and Activity log use today's callables. The Notes tab stays hidden until PR 3. Update `/caseload-dev`.
 2. **Run controls for Quiz and Writing (built).** The `support-staff-run` flag, the action callables for both kinds, the log entries, the teacher-side marker in the shared shells, the paper copy, and the live view (C7 to C11).
 3. **Support notes.** The `support-notes` flag, the Drive folder and connect prompt, the pointer collection, the read callable, reader choice, replies and markers (C13 to C17), shown on both Caseload and Student supports.
+4. **Hold until started.** Behind `support-staff-run`. The mark in the shared accommodations, the server hold on a marked student's Quiz attempt, Start for Support staff and for the teacher, the log entry and the "Started by" marker (C25). Builds on PR 2.
 
 PR 1 merges first, since 2 and 3 add to its tabs. PRs 2 and 3 touch different surfaces and can be built alongside each other. Paul OKs PR 1 on `spartboard-dev` before 2 and 3 merge.
 
