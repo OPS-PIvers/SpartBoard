@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   compute: vi.fn(),
   isAdmin: vi.fn(),
   resultsOn: vi.fn(),
+  rescore: vi.fn(),
   restores: {
     quiz: vi.fn(),
     video: vi.fn(),
@@ -62,6 +63,9 @@ vi.mock('./writingTools', async (importOriginal) => ({
         "The Writing widget isn't turned on for this account yet."
       );
   },
+}));
+vi.mock('../flashcardRescore', () => ({
+  handleRescoreFlashcardCheck: mocks.rescore,
 }));
 vi.mock('./pictureUploads', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./pictureUploads')>()),
@@ -125,9 +129,35 @@ function fakeDb(seed: Record<string, Data> = {}, hooks: FakeHooks = {}) {
       select: () => query,
       startAfter: () => query,
       limit: () => query,
-      where: () => ({
-        get: () => Promise.resolve({ empty: true, size: 0, docs: [] }),
-      }),
+      where: (...first: unknown[]) => {
+        const filters: unknown[][] = [first];
+        const chain: Data = {
+          where: (...args: unknown[]) => {
+            filters.push(args);
+            return chain;
+          },
+          get: () => {
+            const rows =
+              path === 'flashcard_sessions'
+                ? [...docs.keys()]
+                    .filter(
+                      (k) =>
+                        k.startsWith('flashcard_sessions/') &&
+                        filters.every(
+                          ([f, , v]) => docs.get(k)?.[f as string] === v
+                        )
+                    )
+                    .map(snap)
+                : [];
+            return Promise.resolve({
+              empty: rows.length === 0,
+              size: rows.length,
+              docs: rows,
+            });
+          },
+        };
+        return chain;
+      },
       get: () => {
         const rows = [...docs.keys()]
           .filter(
@@ -1033,6 +1063,30 @@ describe('update_flashcard_set', () => {
       itemType: 'flashcard_set',
       itemId: id,
       title: 'Cells',
+    });
+  });
+
+  it('marks an open Check for rescore and does not wait for it', async () => {
+    const { call, id, docs } = await created();
+    const [first] = (docs.get(setPath(id)) as { cards: Data[] }).cards;
+    docs.set('flashcard_sessions/chk1', {
+      teacherUid: 'u1',
+      setId: id,
+      kind: 'check',
+      status: 'active',
+      checkMode: 'write',
+      title: 'Cells',
+      cards: [{ ...first, definition: 'stale' }],
+    });
+    mocks.rescore.mockReturnValue(new Promise(() => undefined));
+    const res = await call('update_flashcard_set', {
+      set_id: id,
+      cards: [{ ...first, term: 'T' }, card(2)],
+    });
+    expect(res).toMatchObject({ open_checks_updated: 1 });
+    expect(mocks.rescore).toHaveBeenCalledTimes(1);
+    expect(docs.get('flashcard_sessions/chk1')).toMatchObject({
+      rescorePending: expect.any(String) as unknown,
     });
   });
 

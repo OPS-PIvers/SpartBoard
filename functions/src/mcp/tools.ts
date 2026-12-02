@@ -274,8 +274,9 @@ async function saveFlashcardEdit(
   try {
     const synced = await rewriteOpenCheckSessions(ctx.db, ctx.uid, normalized);
     checksUpdated = synced.updated;
+    // Not awaited: the marker stays set until the server clears it, so a failure is retried by the next save.
     for (const assignmentId of synced.cardsChanged) {
-      await handleRescoreFlashcardCheck(
+      void handleRescoreFlashcardCheck(
         ctx.db,
         { uid: ctx.uid, email: ctx.email, studentRole: false },
         { assignmentId }

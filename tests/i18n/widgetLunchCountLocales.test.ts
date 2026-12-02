@@ -85,3 +85,18 @@ describe.each([
     }
   });
 });
+
+describe('widgets.lunchCount.assignMore plural forms', () => {
+  it.each([
+    ['en', en],
+    ['es', es],
+    ['fr', fr],
+    ['de', de],
+  ] as const)('%s has one and other forms', (_code, locale) => {
+    const lunch = (locale as unknown as { widgets: { lunchCount: object } })
+      .widgets.lunchCount;
+    expect(lunch).toHaveProperty('assignMore_one');
+    expect(lunch).toHaveProperty('assignMore_other');
+    expect(lunch).not.toHaveProperty('assignMore');
+  });
+});

@@ -75,4 +75,20 @@ describe('MagicLayoutModal Enter', () => {
     await waitFor(() => expect(confirm).toHaveBeenCalledTimes(2));
     expect(generate).not.toHaveBeenCalled();
   });
+
+  it('locks Cancel and Escape while the View As confirm is pending', async () => {
+    generate.mockReset();
+    generate.mockReturnValue(new Promise(() => undefined));
+    const confirm = vi.fn(() => new Promise<boolean>(() => undefined));
+    outwardMock.value = { locked: false, active: true, confirm };
+    const onClose = vi.fn();
+    render(<MagicLayoutModal onClose={onClose} />);
+    const box = screen.getByPlaceholderText(/Math rotations/);
+    fireEvent.change(box, { target: { value: 'Morning meeting' } });
+    fireEvent.keyDown(box, { key: 'Enter' });
+    await waitFor(() => expect(confirm).toHaveBeenCalledTimes(1));
+    expect(screen.getByText('Cancel').closest('button')).toBeDisabled();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(onClose).not.toHaveBeenCalled();
+  });
 });

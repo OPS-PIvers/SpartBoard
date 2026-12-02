@@ -3272,27 +3272,44 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
             setLoading(false);
             return;
           }
-          defaultBoardStartedForUidRef.current = user.uid;
           // A fixed id plus create-only makes a second tab or device's first board a no-op.
-          void saveDashboardRef
-            .current(defaultDb, undefined, { createOnly: true })
-            .then((savedAt) => {
-              if (savedAt === 0) return;
-              const created = user.metadata.creationTime;
-              void markFirstRun(user.uid, created ? Date.parse(created) : null);
-              setToasts((prev) => [
-                ...prev,
-                {
-                  id: crypto.randomUUID(),
-                  message: 'Welcome! Board created',
-                  type: 'info' as const,
-                },
-              ]);
-            })
-            .catch((err) => {
-              defaultBoardStartedForUidRef.current = null;
-              console.error(err);
-            });
+          const createFirstBoard = () => {
+            defaultBoardStartedForUidRef.current = user.uid;
+            void saveDashboardRef
+              .current(defaultDb, undefined, { createOnly: true })
+              .then((savedAt) => {
+                if (savedAt === 0) return;
+                const created = user.metadata.creationTime;
+                void markFirstRun(
+                  user.uid,
+                  created ? Date.parse(created) : null
+                );
+                setToasts((prev) => [
+                  ...prev,
+                  {
+                    id: crypto.randomUUID(),
+                    message: 'Welcome! Board created',
+                    type: 'info' as const,
+                  },
+                ]);
+              })
+              .catch((err) => {
+                defaultBoardStartedForUidRef.current = null;
+                console.error(err);
+                // An offline first sign-in retries once the connection is back.
+                if (!navigator.onLine) {
+                  window.addEventListener(
+                    'online',
+                    () => {
+                      if (defaultBoardStartedForUidRef.current === null)
+                        createFirstBoard();
+                    },
+                    { once: true }
+                  );
+                }
+              });
+          };
+          createFirstBoard();
         }
 
         setLoading(false);
