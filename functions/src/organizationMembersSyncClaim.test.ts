@@ -32,12 +32,14 @@ vi.mock('./firebaseAdmin', () => ({
   initializeApp: vi.fn(),
   auth: () => h.auth,
   firestore: () => ({
-    collection: () => ({
+    collection: (path: string) => ({
       where: () => ({
-        get: () =>
-          Promise.resolve({
-            docs: h.linked.map((d) => ({ get: (k: string) => d[k] })),
-          }),
+        get: () => {
+          const docs = path.endsWith('/removedMembers')
+            ? []
+            : h.linked.map((d) => ({ get: (k: string) => d[k] }));
+          return Promise.resolve({ empty: docs.length === 0, docs });
+        },
       }),
     }),
     doc: () => ({
