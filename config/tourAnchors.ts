@@ -5163,6 +5163,11 @@ export const TOUR_ANCHORS = {
     perField: true,
     panel: true,
   },
+  'quiz-grading.attempt': {
+    label: 'Attempt picker for a student in the Quiz grader',
+    perWidgetType: true,
+    panel: true,
+  },
   'quiz-grading.auto-advance': {
     label: 'Auto-advance switch in the Quiz grader',
     perWidgetType: true,

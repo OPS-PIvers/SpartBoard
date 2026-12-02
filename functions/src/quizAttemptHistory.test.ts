@@ -485,6 +485,124 @@ describe('applyAttemptWrite', () => {
   });
 });
 
+describe('blank retakes', () => {
+  const graded = { q1: { pointsAwarded: 2 } };
+  const abandoned = [
+    {
+      questionId: 'q1',
+      answer: '',
+      status: 'submitted',
+      unresponded: 'abandoned',
+    },
+  ];
+  // Attempt 1 answered and graded, then a retake left open.
+  async function retaken() {
+    const stub = seed();
+    const first = done({ grading: graded });
+    await apply(stub, write(undefined, first));
+    await apply(stub, write(first, reset(), T + 1));
+    return stub;
+  }
+
+  it('puts attempt 1 back when the end of class submits an empty retake', async () => {
+    const stub = await retaken();
+    const blank = done({
+      submittedAt: T + 100,
+      answers: abandoned,
+      autoSubmitted: true,
+    });
+    await apply(stub, write(reset(), blank, T + 100));
+    expect(stub.get(RESPONSE)).toMatchObject({
+      status: 'completed',
+      completedAttempts: 1,
+      submittedAt: T,
+      answers: [{ questionId: 'q1', answer: 'A' }],
+      grading: graded,
+      autoSubmitted: DELETE,
+      unlocked: false,
+    });
+    expect(stub.get(`${RESPONSE}/attempts/1`)).toMatchObject({
+      closed: DELETE,
+      eventAt: T + 101,
+    });
+    expect(stub.has(`${RESPONSE}/attempts/2`)).toBe(false);
+    expect(stub.get(SCORES)?.attempts).toEqual([
+      { n: 1, at: T, points: 2, max: 2, state: 'scored' },
+    ]);
+  });
+
+  it('puts attempt 1 back when a student submits a retake with nothing answered', async () => {
+    const stub = await retaken();
+    const blank = done({
+      completedAttempts: 2,
+      submittedAt: T + 100,
+      answers: [],
+    });
+    await apply(stub, write(reset(), blank, T + 100));
+    expect(stub.get(RESPONSE)).toMatchObject({
+      completedAttempts: 1,
+      submittedAt: T,
+      answers: [{ questionId: 'q1', answer: 'A' }],
+    });
+    expect(stub.has(`${RESPONSE}/attempts/2`)).toBe(false);
+  });
+
+  it('writes nothing when the same blank event is delivered again after the restore', async () => {
+    const stub = await retaken();
+    const blank = done({ submittedAt: T + 100, answers: abandoned });
+    const w = write(reset(), blank, T + 100);
+    await apply(stub, w);
+    const copy = stub.get(`${RESPONSE}/attempts/1`);
+    const live = stub.get(RESPONSE);
+    await applyAttemptWrite(stub.db as unknown as Db, w);
+    expect(stub.get(`${RESPONSE}/attempts/1`)).toEqual(copy);
+    expect(stub.get(RESPONSE)).toEqual(live);
+    expect(stub.has(`${RESPONSE}/attempts/2`)).toBe(false);
+  });
+
+  it('ignores a late write on the blank attempt that lands after the restore', async () => {
+    const stub = await retaken();
+    const blank = done({ submittedAt: T + 100, answers: abandoned });
+    await apply(stub, write(reset(), blank, T + 100));
+    const copy = stub.get(`${RESPONSE}/attempts/1`);
+    await applyAttemptWrite(
+      stub.db as unknown as Db,
+      write(
+        blank,
+        { ...blank, turnIn: { at: T + 100, claimed: T + 100 } },
+        T + 200
+      )
+    );
+    expect(stub.get(`${RESPONSE}/attempts/1`)).toEqual(copy);
+    expect(stub.has(`${RESPONSE}/attempts/2`)).toBe(false);
+  });
+
+  it('keeps a blank first attempt as attempt 1', async () => {
+    const stub = seed();
+    const blank = done({ answers: abandoned });
+    await apply(stub, write(reset({ status: 'in-progress' }), blank));
+    expect(stub.get(`${RESPONSE}/attempts/1`)).toMatchObject({
+      n: 1,
+      answers: abandoned,
+    });
+    expect(stub.get(RESPONSE)?.answers).toEqual(abandoned);
+  });
+
+  it('keeps a retake that answered something', async () => {
+    const stub = await retaken();
+    const second = done({
+      completedAttempts: 2,
+      submittedAt: T + 100,
+      answers: [{ questionId: 'q1', answer: 'B' }],
+    });
+    await apply(stub, write(reset(), second, T + 100));
+    expect(stub.get(RESPONSE)?.answers).toEqual([
+      { questionId: 'q1', answer: 'B' },
+    ]);
+    expect(stub.get(`${RESPONSE}/attempts/2`)).toMatchObject({ n: 2 });
+  });
+});
+
 describe('applyAttemptGradeWrite', () => {
   const COPY = `${RESPONSE}/attempts/1`;
 

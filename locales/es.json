@@ -2767,6 +2767,8 @@
       "questionOf": "Question {{index}} of {{total}}",
       "studentOf": "Student {{index}} of {{total}}",
       "queueLabel": "Students on this question",
+      "attemptLabel": "Intento",
+      "attemptNoAnswers": "{{n}} · Sin respuestas",
       "slotLabel": "Response slot",
       "slot": {
         "primary": "Recorded answer",
@@ -2836,6 +2838,8 @@
         "blankHelp": "Count it as a zero, like an unanswered question.",
         "substitute": "Offline substitute",
         "substituteHelp": "You heard the answer another way. A note is required.",
+        "noResponseTitle": "Sin respuesta",
+        "noResponseBody": "Este estudiante entregó sin responder. Selecciona cómo cuenta esta pregunta.",
         "deviceGatedTitle": "Este estudiante no pudo dibujar",
         "deviceGatedBody": "Su dispositivo estaba en vertical, así que la pizarra nunca se abrió. Elija cómo cuenta esta pregunta antes de que la calificación sea final.",
         "substituteHelpWhiteboard": "Vio el trabajo de otra manera. Se requiere una nota."
