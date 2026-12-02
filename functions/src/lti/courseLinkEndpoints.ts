@@ -420,11 +420,16 @@ export const linkLtiCourseV1 = onCall(
     ).data()?.teacherUid as unknown;
     const takenByOther =
       typeof owner === 'string' && !!owner && owner !== callerUid;
-    if (!teaches && !takenByOther) {
-      throw new HttpsError(
-        'permission-denied',
-        'Your Schoology account is not listed as a teacher of this section.'
-      );
+    if (!teaches) {
+      throw takenByOther
+        ? new HttpsError(
+            'already-exists',
+            'This Schoology section is already linked by another teacher.'
+          )
+        : new HttpsError(
+            'permission-denied',
+            'Your Schoology account is not listed as a teacher of this section.'
+          );
     }
     // A section another teacher linked gets the caller's own link only when Schoology lists them as its teacher.
     const coTeacher = takenByOther && teaches;
