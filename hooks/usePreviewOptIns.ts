@@ -1,7 +1,10 @@
 import { useCallback, useContext, useMemo, useState } from 'react';
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '@/config/firebase';
-import { FEATURE_DEFAULTS } from '@/config/featureDefaults';
+import {
+  FEATURE_DEFAULTS,
+  previewOptInWidgets,
+} from '@/config/featureDefaults';
 import { canonicalizeBuildingIds } from '@/config/buildings';
 import { AuthContext } from '@/context/AuthContextValue';
 import { isExcludedUser } from '@/utils/betaAccess';
@@ -67,7 +70,8 @@ export const usePreviewOptIns = (widget?: string) => {
       (globalPermissions ?? [])
         .filter(
           (p) =>
-            (!widget || FEATURE_DEFAULTS[p.featureId]?.widget === widget) &&
+            (!widget ||
+              previewOptInWidgets(p.featureId).some((w) => w === widget)) &&
             isOpenToOptIn(
               p,
               email,

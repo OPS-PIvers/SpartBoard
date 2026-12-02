@@ -120,6 +120,8 @@ export interface FeatureDefault {
   afterLaunch: 'retire' | 'keep';
   /** Owning widget: once permanent, the switch sits on that widget's card. */
   widget?: WidgetType;
+  /** More widgets whose Settings tab offers this preview's teacher opt-in switch. */
+  previewWidgets?: readonly WidgetType[];
   /** Section on the Features tab; required for permanent rows with no widget or home. */
   category?: FeatureCategory;
   /** Controlled somewhere other than Features or Previews. */
@@ -570,6 +572,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     label: 'Split versions without AI',
     icon: Layers,
     description: 'Splits a typed PDF with version headings without using AI.',
+    previewWidgets: ['quiz'],
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',
@@ -598,6 +601,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     label: 'Class groups in widgets',
     icon: UsersRound,
     description: 'Target a class group from a widget.',
+    previewWidgets: ['checklist', 'random'],
     stage: 'preview',
     afterLaunch: 'keep',
     category: 'students',
@@ -626,6 +630,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     label: 'Tab-away timer',
     icon: Timer,
     description: 'Shows how long a student was away.',
+    previewWidgets: ['quiz', 'video-activity'],
     stage: 'preview',
     afterLaunch: 'keep',
     category: 'students',
@@ -651,6 +656,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: Quote,
     description:
       'Students add selected passage or PDF text to a written answer as a quote.',
+    previewWidgets: ['quiz'],
     stage: 'preview',
     afterLaunch: 'keep',
     category: 'students',
@@ -664,6 +670,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: Strikethrough,
     description:
       'Students cross out multiple-choice options they have ruled out.',
+    previewWidgets: ['quiz'],
     stage: 'preview',
     afterLaunch: 'keep',
     category: 'students',
@@ -676,6 +683,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     label: 'Calculator stimulus',
     icon: Calculator,
     description: 'Teachers attach a Desmos calculator to quiz questions.',
+    previewWidgets: ['quiz'],
     stage: 'preview',
     afterLaunch: 'keep',
     category: 'students',
@@ -881,6 +889,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     label: 'Print rubrics',
     icon: Printer,
     description: 'Teachers print a rubric from the full rubric table.',
+    previewWidgets: ['quiz'],
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',
@@ -943,6 +952,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     label: 'Claude connector',
     icon: Bot,
     description: 'Teachers connect Claude to create and edit their library.',
+    previewWidgets: ['guided-learning'],
     stage: 'preview',
     afterLaunch: 'keep',
     category: 'integrations',
@@ -983,6 +993,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: MonitorPlay,
     description:
       "Teachers watch one student's quiz in progress from Monitor, with Nudge and screenshots.",
+    previewWidgets: ['writing'],
     stage: 'preview',
     afterLaunch: 'keep',
     widget: 'quiz',
@@ -996,6 +1007,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     label: 'Quiz Live view: Nudge',
     icon: BellRing,
     description: 'Teachers send a Nudge from Live view.',
+    previewWidgets: ['writing'],
     stage: 'preview',
     afterLaunch: 'keep',
     widget: 'quiz',
@@ -1010,6 +1022,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     label: 'Quiz Live view: Nudge note',
     icon: MessageSquare,
     description: 'Teachers add a short note to a Nudge.',
+    previewWidgets: ['writing'],
     stage: 'preview',
     afterLaunch: 'keep',
     widget: 'quiz',
@@ -1069,6 +1082,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: Table2,
     description:
       'Every class score in one grid, with overrides, flags and analysis.',
+    previewWidgets: ['quiz', 'video-activity', 'guided-learning'],
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',
@@ -1104,6 +1118,15 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: Presentation,
     description:
       'Link classes into a Course and show its daily Agenda to students.',
+    previewWidgets: [
+      'quiz',
+      'agenda',
+      'video-activity',
+      'guided-learning',
+      'miniApp',
+      'flashcards',
+      'writing',
+    ],
     stage: 'preview',
     afterLaunch: 'keep',
     category: 'students',
@@ -1174,6 +1197,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     label: 'Quiz time limit',
     icon: Timer,
     description: 'Set an overall time limit on a quiz assignment.',
+    previewWidgets: ['writing', 'flashcards'],
     stage: 'preview',
     afterLaunch: 'keep',
     widget: 'quiz',
@@ -1188,6 +1212,14 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: CalendarClock,
     description:
       'Give each picked student their own Opens and Closes when you assign. A quiz lets each student in at their own time.',
+    previewWidgets: [
+      'quiz',
+      'video-activity',
+      'guided-learning',
+      'miniApp',
+      'flashcards',
+      'writing',
+    ],
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',
@@ -1531,6 +1563,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: Target,
     description:
       'Block copy, paste and print, and require fullscreen, on quizzes and video activities.',
+    previewWidgets: ['quiz', 'video-activity', 'writing'],
     stage: 'preview',
     afterLaunch: 'keep',
     category: 'students',
@@ -1544,6 +1577,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: MousePointerClick,
     description:
       'Flags quiz answers that look entered by another app (clicks with no mouse movement, machine-like typing, pasted text) and replays how written answers were typed.',
+    previewWidgets: ['quiz', 'writing'],
     stage: 'preview',
     afterLaunch: 'keep',
     category: 'students',
@@ -1595,6 +1629,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: Download,
     description:
       'Bring a file, link, web page or pasted text into SpartBoard, and send pages with the Chrome extension.',
+    previewWidgets: ['guided-learning', 'smartNotebook'],
     stage: 'preview',
     afterLaunch: 'keep',
     category: 'integrations',
@@ -1690,6 +1725,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: GraduationCap,
     description:
       'Offers Guided Learning for slides and Guided Learning files, in Add to board and in the widget.',
+    previewWidgets: ['guided-learning'],
     stage: 'preview',
     afterLaunch: 'retire',
     requires: 'universal-import',
@@ -1702,6 +1738,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: PenLine,
     description:
       'Offers Notebook for notebook files and slides, in Add to board and in the widget.',
+    previewWidgets: ['smartNotebook'],
     stage: 'preview',
     afterLaunch: 'retire',
     requires: 'universal-import',
@@ -1853,6 +1890,14 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     label: 'Assigned tab',
     icon: ClipboardList,
     description: 'Library and Assigned tabs. Each class has its own status.',
+    previewWidgets: [
+      'quiz',
+      'video-activity',
+      'guided-learning',
+      'miniApp',
+      'flashcards',
+      'writing',
+    ],
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',
@@ -1864,6 +1909,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: Users,
     description:
       "Teachers pair students to read, comment on or suggest edits to each other's writing.",
+    previewWidgets: ['writing'],
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',
@@ -1886,6 +1932,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: HandHeart,
     description:
       'Teachers add support staff to chosen students in a class. Staff see that work on a Caseload page.',
+    previewWidgets: ['quiz'],
     stage: 'preview',
     afterLaunch: 'keep',
     category: 'students',
@@ -1909,6 +1956,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: ListChecks,
     description:
       'A quiz section can keep its questions in order when the assignment shuffles questions.',
+    previewWidgets: ['quiz'],
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',
@@ -1931,6 +1979,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: Volume2,
     description:
       'A Read aloud switch in the quiz Assign steps. It reads the quiz aloud to every student.',
+    previewWidgets: ['quiz'],
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',
@@ -1942,6 +1991,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: Users,
     description:
       'Each group starts with its own color and an animal name. Adds a Display name setting.',
+    previewWidgets: ['random', 'scoreboard'],
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',
@@ -2028,3 +2078,16 @@ export const getWidgetDefaultAccessLevel = (
   widgetType: WidgetType | InternalToolType
 ): AccessLevel =>
   WIDGET_DEFAULT_ACCESS_LEVEL[widgetType as WidgetType] ?? 'public';
+
+/** Widgets whose Settings tab offers a preview's opt-in switch: its owner plus `previewWidgets`. */
+export const previewOptInWidgets = (
+  id: GlobalFeature
+): readonly WidgetType[] => {
+  const def = FEATURE_DEFAULTS[id];
+  if (!def) return [];
+  const widgets = def.widget ? [def.widget] : [];
+  for (const w of def.previewWidgets ?? []) {
+    if (!widgets.includes(w)) widgets.push(w);
+  }
+  return widgets;
+};
