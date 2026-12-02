@@ -230,7 +230,6 @@ function appendAnswer(questionId: string, answer: string): void {
 beforeEach(() => {
   vi.clearAllMocks();
   window.sessionStorage.clear();
-  window.sessionStorage.clear();
   mockShowConfirm.mockResolvedValue(true);
   hookState.session = buildSession();
   hookState.myResponse = buildResponse();
