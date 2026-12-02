@@ -68,13 +68,20 @@ export function publicPictureUrl(raw: string, maxLength = 2048): URL | null {
   if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
   if (url.username || url.password || url.port || raw.length > maxLength)
     return null;
-  const host = url.hostname.toLowerCase();
+  const host = url.hostname.toLowerCase().replace(/\.+$/, '');
   if (!host.includes('.') || host.startsWith('[')) return null;
   if (/^[\d.]+$/.test(host)) return null;
-  if (/(^|\.)(localhost|local|internal|lan|home|corp|intranet)$/.test(host))
+  if (
+    /(^|\.)(localhost|localdomain|local|internal|lan|home|corp|intranet|test|invalid|arpa)$/.test(
+      host
+    )
+  )
     return null;
   return url;
 }
+
+/** A stalled picture download gives up so Send never hangs. */
+const PICTURE_TIMEOUT_MS = 30_000;
 
 /** The body, refused past `max` bytes without reading the rest. */
 async function readCapped(
@@ -175,11 +182,14 @@ export function createSchoologyWorker(deps: SchoologyWorkerDeps) {
   async function picture(raw: string): Promise<PictureReply> {
     const url = publicPictureUrl(raw);
     if (!url || !deps.fetchPicture) return { ok: false };
+    const schoology = isSchoologyHost(url.hostname);
+    if (schoology && url.protocol !== 'https:') return { ok: false };
     try {
       // Only Schoology's own files need the teacher's sign-in; no other site gets their cookies.
       const res = await deps.fetchPicture(url.toString(), {
-        credentials: isSchoologyHost(url.hostname) ? 'include' : 'omit',
+        credentials: schoology ? 'include' : 'omit',
         redirect: 'follow',
+        signal: AbortSignal.timeout(PICTURE_TIMEOUT_MS),
       });
       // A redirect must land on a public address too; signed file links can be long.
       if (!res.ok || (res.url && !publicPictureUrl(res.url, 16_384)))
