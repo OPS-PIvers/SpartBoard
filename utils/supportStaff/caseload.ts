@@ -7,6 +7,7 @@ import type {
   StaffSharedSets,
 } from '@/utils/supportStaff/sharedAccommodations';
 import type { StudentVersionCalls } from '@/hooks/useStudentVersions';
+import type { SupportStaffLogRow } from '@/utils/supportStaff/contract';
 
 export type CaseloadKind =
   | 'quiz'
@@ -42,6 +43,66 @@ export interface CaseloadClass {
   className: string;
   students: CaseloadStudent[];
   work: CaseloadWorkItem[];
+}
+
+/** One piece of work as one student has it (getCaseloadStudentV1). */
+export interface CaseloadStudentWork extends Omit<
+  CaseloadWorkItem,
+  'studentIds'
+> {
+  /** The teacher ended it, or its close time has passed. */
+  closed: boolean;
+  status: CaseloadRowStatus;
+  percent: number | null;
+  awaitingGrade: boolean;
+  submittedAt: number | null;
+}
+
+export interface CaseloadStudentClass {
+  teacherUid: string;
+  teacherName: string;
+  rosterId: string;
+  classlinkClassId: string;
+  className: string;
+  /** The teacher's Class page copy as stored; read it with `readClassPageCopy`. */
+  classPage: Record<string, unknown> | null;
+  work: CaseloadStudentWork[];
+}
+
+export const caseloadClassKey = (c: { teacherUid: string; rosterId: string }) =>
+  `${c.teacherUid}/${c.rosterId}`;
+
+export type CaseloadSection = 'open' | 'expired' | 'completed';
+
+/** Where a piece of work sits on the Assignments tab (C5). */
+export const caseloadSection = (
+  w: Pick<CaseloadStudentWork, 'status' | 'closed'>
+): CaseloadSection =>
+  w.status === 'done' ? 'completed' : w.closed ? 'expired' : 'open';
+
+/** One student on the rail, with every Class the caller sees them in (C3). */
+export interface CaseloadRailStudent extends CaseloadStudent {
+  classes: CaseloadClass[];
+  /** Work assigned since the caller was added that they have not opened. */
+  hasNew: boolean;
+}
+
+/** The Classes folded so each student appears once, A to Z. */
+export function foldCaseloadStudents(
+  classes: readonly CaseloadClass[]
+): CaseloadRailStudent[] {
+  const byId = new Map<string, CaseloadRailStudent>();
+  for (const cls of classes) {
+    for (const s of cls.students) {
+      const row = byId.get(s.sourcedId) ?? { ...s, classes: [], hasNew: false };
+      row.classes.push(cls);
+      row.hasNew ||= cls.work.some(
+        (w) => w.isNew && w.studentIds.includes(s.sourcedId)
+      );
+      byId.set(s.sourcedId, row);
+    }
+  }
+  return [...byId.values()].sort(compareCaseloadStudents);
 }
 
 export interface CaseloadWorkInput {
@@ -84,6 +145,11 @@ export interface CaseloadSource {
     input: CaseloadWorkInput,
     opening: boolean
   ) => Promise<CaseloadWorkResult>;
+  loadStudent: (studentSourcedId: string) => Promise<CaseloadStudentClass[]>;
+  /** One student's activity log; absent means the live callable. */
+  loadLog?: (studentSourcedId: string) => Promise<SupportStaffLogRow[]>;
+  /** Fixture decks on the dev harness, which can't reach Google. */
+  agendaEmbedUrl?: (fileId: string) => string;
   /** Accommodations editor data; absent means the live callables. */
   accommodations?: {
     load: (studentSourcedId: string) => Promise<StaffSharedSets>;
@@ -127,6 +193,13 @@ export const callableCaseloadSource: CaseloadSource = {
       { classes: CaseloadClass[] }
     >(functions, 'getCaseloadV1');
     return (await call({})).data.classes;
+  },
+  loadStudent: async (studentSourcedId) => {
+    const call = httpsCallable<
+      { studentSourcedId: string },
+      { classes: CaseloadStudentClass[] }
+    >(functions, 'getCaseloadStudentV1', { timeout: 120_000 });
+    return (await call({ studentSourcedId })).data.classes;
   },
   loadWork: async (input, opening) => {
     const call = httpsCallable<

@@ -65861,6 +65861,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "sidebar.student-supports",
+    "label": "Student supports item in the menu",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board",
+        "kind": "board",
+        "path": [
+          "sidebar.open-menu"
+        ],
+        "reveal": "sidebar.open-menu"
+      }
+    ]
+  },
+  {
     "id": "sidebar.google-drive",
     "label": "Google Drive item in the menu",
     "scope": "board",
@@ -77549,7 +77565,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "caseload.close",
-    "label": "Back to board button in the Caseload header",
+    "label": "Back button in the Caseload header",
     "scope": "board",
     "routes": [
       {
@@ -77567,7 +77583,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "caseload.back",
-    "label": "Back to Caseload button in the Caseload header",
+    "label": "Back to assignments button on a piece of Caseload work",
     "scope": "board",
     "routes": [
       {
@@ -77604,8 +77620,80 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "caseload.search",
+    "label": "Search students field on the Caseload page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload"
+        ],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
     "id": "caseload.student-row",
-    "label": "Student row on the Caseload page",
+    "label": "Student row in the Caseload student list",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload"
+        ],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.tab",
+    "label": "Assignments, Accommodations or Activity log tab for a Caseload student",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload"
+        ],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.class-filter",
+    "label": "Class picker above a Caseload student's assignments",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload"
+        ],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.agenda-toggle",
+    "label": "Show agenda button on a class in a Caseload student's assignments",
     "scope": "field",
     "routes": [
       {
@@ -77623,7 +77711,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "caseload.work-row",
-    "label": "Assigned work row on the Caseload page",
+    "label": "Assigned work row in a Caseload student's assignments",
     "scope": "field",
     "routes": [
       {
@@ -77632,6 +77720,134 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload"
+        ],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.close",
+    "label": "Back button in the Student supports header",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports"
+        ],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.retry",
+    "label": "Try again button on the Student supports page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports"
+        ],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.search",
+    "label": "Search students field on the Student supports page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports"
+        ],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.student-row",
+    "label": "Student row in the Student supports student list",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports"
+        ],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.tab",
+    "label": "Support staff, Accommodations or Activity log tab for a student on Student supports",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports"
+        ],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.edit-staff",
+    "label": "Add or edit support staff button on a class in Student supports",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports"
+        ],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.remove-staff",
+    "label": "Remove button on a support staff member in Student supports",
+    "scope": "field",
+    "destructive": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports"
         ],
         "needs": [
           "student-data"
@@ -77730,9 +77946,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
-          "caseload.student-row:caseload#row-0"
+          "caseload.tab:caseload#accommodations"
         ],
-        "reveal": "caseload.student-row:caseload#row-0",
+        "reveal": "caseload.tab:caseload#accommodations",
         "needs": [
           "student-data"
         ]
@@ -77750,9 +77966,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
-          "caseload.student-row:caseload#row-0"
+          "caseload.tab:caseload#accommodations"
         ],
-        "reveal": "caseload.student-row:caseload#row-0",
+        "reveal": "caseload.tab:caseload#accommodations",
         "needs": [
           "student-data"
         ]
@@ -77770,9 +77986,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
-          "caseload.student-row:caseload#row-0"
+          "caseload.tab:caseload#accommodations"
         ],
-        "reveal": "caseload.student-row:caseload#row-0",
+        "reveal": "caseload.tab:caseload#accommodations",
         "needs": [
           "student-data"
         ]

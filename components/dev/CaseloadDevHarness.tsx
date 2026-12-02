@@ -1,17 +1,26 @@
-// DEV-ONLY: the Caseload page against fixtures (/caseload-dev, auth bypass). `?empty=1` shows the empty state.
-import React, { useMemo, useRef } from 'react';
+// DEV-ONLY: the Caseload page against fixtures (/caseload-dev, auth bypass). `?empty=1` shows the empty state; `?page=supports` shows the teacher's Student supports page.
+import React, { useMemo, useRef, useState } from 'react';
 import { AuthProvider } from '@/context/AuthContext';
 import { DialogProvider } from '@/context/DialogContext';
 import type { StaffSharedSets } from '@/utils/supportStaff/sharedAccommodations';
 import type { QuizQuestion, QuizResponse } from '@/types';
 import { CaseloadPage } from '@/components/supportStaff/caseload/CaseloadPage';
+import { StudentSupportsPage } from '@/components/supportStaff/studentSupports/StudentSupportsPage';
+import type { StudentSupportsSource } from '@/utils/supportStaff/studentSupports';
+import type { ClassRoster } from '@/types';
 import type {
   CaseloadClass,
   CaseloadSource,
+  CaseloadStudentClass,
+  CaseloadStudentWork,
   CaseloadWorkResult,
 } from '@/utils/supportStaff/caseload';
 import type { StudentVersionCalls } from '@/hooks/useStudentVersions';
-import type { StudentVersionRow } from '@/utils/supportStaff/contract';
+import type {
+  StudentVersionRow,
+  SupportStaffListEntry,
+  SupportStaffLogRow,
+} from '@/utils/supportStaff/contract';
 
 const NOW = Date.UTC(2026, 10, 30, 18);
 const DAY = 86_400_000;
@@ -325,6 +334,183 @@ const VERSIONS: StudentVersionRow[] = [
   },
 ];
 
+/** How each fixture student stands on each piece of work; anything not listed is not started. */
+const PROGRESS: Record<string, Partial<CaseloadStudentWork>> = {
+  's1:quiz-1': {
+    status: 'done',
+    percent: 67,
+    submittedAt: NOW - 2_400_000,
+  },
+  's1:quiz-2': { status: 'done', percent: 67, submittedAt: NOW - DAY },
+  's1:va-1': { status: 'inProgress' },
+  's2:quiz-1': { status: 'inProgress' },
+  's2:quiz-2': { status: 'done', percent: 33, submittedAt: NOW - DAY },
+  's2:wr-1': {
+    status: 'done',
+    percent: 80,
+    awaitingGrade: true,
+    submittedAt: NOW - 2 * DAY,
+  },
+  's3:quiz-2': { status: 'done', percent: 100, submittedAt: NOW - DAY },
+};
+
+const studentClasses = (sid: string): CaseloadStudentClass[] =>
+  CLASSES.filter((c) => c.students.some((s) => s.sourcedId === sid)).map(
+    (c) => ({
+      teacherUid: c.teacherUid,
+      teacherName: c.teacherName,
+      rosterId: c.rosterId,
+      classlinkClassId: c.classlinkClassId,
+      className: c.className,
+      classPage:
+        c.rosterId === 'r1'
+          ? {
+              teacherName: c.teacherName,
+              agenda: {
+                fileId: '1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789abcdEF',
+                title: 'Math 7 agenda',
+              },
+              pinnedLinks: [
+                { title: 'Fraction strips', url: 'https://example.com/strips' },
+              ],
+            }
+          : null,
+      work: c.work
+        .filter((w) => w.studentIds.includes(sid))
+        .map(({ studentIds: _ids, ...w }) => ({
+          ...w,
+          closed: w.sessionId === 'quiz-2' || w.sessionId === 'wr-1',
+          status: 'notStarted' as const,
+          percent: null,
+          awaitingGrade: false,
+          submittedAt: null,
+          ...PROGRESS[`${sid}:${w.sessionId}`],
+        })),
+    })
+  );
+
+const logRow = (
+  id: string,
+  over: Partial<SupportStaffLogRow>
+): SupportStaffLogRow => ({
+  id,
+  action: 'accommodations-changed',
+  actorEmail: 'casey.manager@orono.k12.mn.us',
+  at: NOW - DAY,
+  staffEmail: 'casey.manager@orono.k12.mn.us',
+  teacherUid: 't1',
+  classlinkClassId: 'c1',
+  studentSourcedId: 's1',
+  detail: {},
+  schoolYear: '2026-27',
+  ...over,
+});
+
+const LOG: SupportStaffLogRow[] = [
+  logRow('l1', {
+    at: NOW - 3 * 3_600_000,
+    actorEmail: 'jordan.lee@orono.k12.mn.us',
+    staffEmail: null,
+  }),
+  logRow('l2', { at: NOW - 26 * 3_600_000 }),
+  logRow('l3', {
+    action: 'student-version-saved',
+    actorEmail: 'jordan.lee@orono.k12.mn.us',
+    staffEmail: null,
+    at: NOW - 2 * DAY,
+  }),
+  logRow('l4', {
+    action: 'grant-added',
+    actorEmail: 'jordan.lee@orono.k12.mn.us',
+    at: NOW - 10 * DAY,
+  }),
+  logRow('l5', { studentSourcedId: 's2', at: NOW - 4 * DAY }),
+];
+
+const rosterStudent = (id: string, firstName: string, lastName: string) => ({
+  id,
+  firstName,
+  lastName,
+  pin: '',
+  classLinkSourcedId: id,
+});
+
+const ROSTERS = [
+  {
+    id: 'r1',
+    name: 'Period 3 Math 7',
+    driveFileId: null,
+    studentCount: 3,
+    createdAt: NOW - 90 * DAY,
+    origin: 'classlink',
+    classlinkClassId: 'c1',
+    students: [
+      rosterStudent('s1', 'Ana', 'Rivera'),
+      rosterStudent('s2', 'Mohammed', 'Abdul-Rahman Castellanos-Whitfield'),
+      rosterStudent('s3', 'Jo', 'Ng'),
+    ],
+  },
+  {
+    id: 'r3',
+    name: 'Period 5 Math 7 Advisory and Intervention Block',
+    driveFileId: null,
+    studentCount: 1,
+    createdAt: NOW - 90 * DAY,
+    origin: 'classlink',
+    classlinkClassId: 'c3',
+    students: [rosterStudent('s1', 'Ana', 'Rivera')],
+  },
+] as unknown as ClassRoster[];
+
+const staffStudent = (
+  studentSourcedId: string,
+  over: Partial<SupportStaffListEntry['students'][number]> = {}
+) => ({
+  studentSourcedId,
+  route: 'teacher' as const,
+  approval: 'approved' as const,
+  addedByEmail: 'jordan.lee@orono.k12.mn.us',
+  addedAt: NOW - 10 * DAY,
+  ...over,
+});
+
+const STAFF: Record<string, SupportStaffListEntry[]> = {
+  r1: [
+    {
+      staffEmail: 'casey.manager@orono.k12.mn.us',
+      students: [staffStudent('s1'), staffStudent('s2')],
+    },
+    {
+      staffEmail: 'pat.speech@orono.k12.mn.us',
+      students: [staffStudent('s1', { route: 'admin', approval: 'pending' })],
+    },
+  ],
+  r3: [
+    {
+      staffEmail: 'casey.manager@orono.k12.mn.us',
+      students: [staffStudent('s1', { route: 'admin' })],
+    },
+  ],
+};
+
+const SUPPORTS: StudentSupportsSource = {
+  loadStaff: (rosterId) => Promise.resolve(STAFF[rosterId] ?? []),
+  removeStaff: () => Promise.resolve(),
+  loadLog: (sid) =>
+    Promise.resolve(LOG.filter((r) => r.studentSourcedId === sid)),
+  accommodations: {
+    load: () =>
+      Promise.resolve({
+        ...ACCOMMODATIONS,
+        classes: [
+          ...ACCOMMODATIONS.classes,
+          { teacherUid: 't1', classlinkClassId: 'c3', cls: null },
+        ],
+      }),
+    save: () => Promise.resolve(),
+  },
+};
+
 export const CaseloadDevHarness: React.FC = () => (
   <DialogProvider>
     <AuthProvider>
@@ -334,11 +520,18 @@ export const CaseloadDevHarness: React.FC = () => (
 );
 
 const Harness: React.FC = () => {
-  const empty = new URLSearchParams(window.location.search).has('empty');
+  const [{ empty, page }] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    return { empty: params.has('empty'), page: params.get('page') };
+  });
   const versions = useRef<StudentVersionRow[]>(VERSIONS);
   const source = useMemo<CaseloadSource>(
     () => ({
       loadCaseload: () => Promise.resolve(empty ? [] : CLASSES),
+      loadStudent: (sid) => Promise.resolve(studentClasses(sid)),
+      loadLog: (sid) =>
+        Promise.resolve(LOG.filter((r) => r.studentSourcedId === sid)),
+      agendaEmbedUrl: () => 'about:blank',
       loadWork: (input) =>
         Promise.resolve(
           WORK[input.sessionId] ?? {
@@ -369,6 +562,15 @@ const Harness: React.FC = () => {
     }),
     [empty]
   );
+  if (page === 'supports')
+    return (
+      <StudentSupportsPage
+        source={SUPPORTS}
+        rosters={empty ? [] : ROSTERS}
+        enabled
+        onClose={() => undefined}
+      />
+    );
   return (
     <CaseloadPage source={source} enabled now={NOW} onClose={() => undefined} />
   );
