@@ -3,8 +3,10 @@
 _Audit model: claude-sonnet-4-6_
 _Action model: claude-opus-4-6_
 _Audit cadence: weekly — Friday_
-_Last audited: 2026-11-30_
+_Last audited: 2026-12-02_
 _Last action: 2026-05-01_
+
+_2026-12-02: Wednesday weekly audit (E1) against `origin/dev-paul`. `Object.assign({}, defaults.config, adminConfig...)` in `context/DashboardContext.tsx`: 0 remaining. `as WidgetConfig` 11 sites; `as unknown as` 276 sites in components/context/hooks/utils (non-test) — already tracked by the settings-schema cast and BuildingConfigPanel bridge items. Hooks over 5 useState/useRef mentions: `useWritingPiece` 41, `useQuizSession` 33, `useVideoActivitySession` 24, `useMeetingRecorder` 24, `useWhiteboardRecording` 23, `useLinkedCollectionSync` 23, `useAudioRecording` 23, `useDictation`/`useAutosave` 15, `useSpotifyWebPlayback`/`useHelpResources` 14, `useScreenRecord` 13. Six are not individually tracked (filed below)._
 
 _2026-11-30: Weekly audit (Monday) vs dev-paul `ff7e07f29`. `Object.assign({}, defaults…)` pattern no longer present in `DashboardContext.tsx` (0). `as WidgetConfig`: 8 non-test sites; `as unknown as`: 273 non-test sites (not re-classified this run). Hooks with >5 useState/useRef: 35, largest `useWritingPiece` 39, `useQuizSession` 31, `useMeetingRecorder` 23, `useVideoActivitySession` 22, `useAudioRecording`/`useLinkedCollectionSync`/`useWhiteboardRecording` 21. No new Open items._
 
@@ -70,6 +72,14 @@ _Nothing currently in progress._
 ---
 
 ## Open
+
+### LOW Six untracked hooks have 15-41 useState/useRef calls
+
+- **Detected:** 2026-12-02
+- **File:** hooks/useWritingPiece.ts (41), hooks/useMeetingRecorder.ts (24), hooks/useWhiteboardRecording.ts (23), hooks/useLinkedCollectionSync.ts (23), hooks/useDictation.ts (15), hooks/useAutosave.ts (15)
+- **Detail:** Counts are grep mentions of `useState`/`useRef` (includes imports, so slightly inflated). `useWritingPiece` is the densest hook in the repo.
+- **Fix:** Consolidate related state into `useReducer` or split into focused sub-hooks, as proposed for the tracked `useAudioRecording` item.
+
 
 _2026-11-13: Daily audit (Friday). Weekly light pass. `Object.assign({}, defaults` in `DashboardContext.tsx`: 0. `as WidgetConfig`: 8 non-test; `as unknown as`: 227 non-test (213 on 2026-11-09, growth consistent with the tracked settings-schema cast cluster). Top hooks: `useQuizSession` 30, `useVideoActivitySession` 24, `useMeetingRecorder` 24, `useWhiteboardRecording` 23, `useLinkedCollectionSync` 23, `useAudioRecording` 23, all tracked. Nested-ternary and passthrough scans not re-run. 0 new issues._
 

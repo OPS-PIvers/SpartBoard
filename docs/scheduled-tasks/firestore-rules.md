@@ -3,8 +3,10 @@
 _Audit model: claude-sonnet-4-6_
 _Action model: claude-opus-4-6_
 _Audit cadence: weekly — Monday_
-_Last audited: 2026-11-30_
+_Last audited: 2026-12-02_
 _Last action: 2026-08-30 (starterPacks `notDeactivated()` gate, via nightly debugger routine)_
+
+_2026-12-02: Wednesday weekly audit (A2) against `origin/dev-paul`. Extracted 127 collection names from client + `functions/src`; those lacking an explicit `match` and with zero mentions in `firestore.rules` are all Admin-SDK-only (functions-side) and fall to default-deny: `ai_usage_refunds`, `notesJobs` (plc recording subcollection), `paper_reword_log`, `peer_links`, `plcCreators`, `plc_recompute_failures`, `recompute_failures`, `poll_voter_salts`, `student_sections`, plus `focus_class_locks` (no direct call found). Same shape as the existing LOW 'relies solely on catch-all' items — no client access, so safe; no HIGH findings. Filed one aggregate LOW. Existing Open items not re-diffed._
 
 _2026-11-30: Weekly audit (Monday) vs dev-paul `ff7e07f29` (`firestore.rules` 6026 lines). Of 125 collection names found in code, 11 never appear in the rules (`ai_usage_refunds`, `focus_class_locks`, `mcp_oauth_codes`, `notesJobs`, `paper_reword_log`, `peer_links`, `plcCreators`, `plc_recompute_failures`, `poll_voter_salts`, `recompute_failures`, `student_sections`) — same set as prior audits: server-only (Admin SDK) collections covered by the default-deny catch-all, so not exposed. No HIGH findings._
 
@@ -33,6 +35,14 @@ _Nothing currently in progress._
 ---
 
 ## Open
+
+### LOW Admin-SDK-only collections rely on the catch-all with no explicit deny block
+
+- **Detected:** 2026-12-02
+- **File:** firestore.rules
+- **Detail:** `ai_usage_refunds`, `plcCreators`, `plc_recompute_failures`, `recompute_failures`, `poll_voter_salts`, `student_sections`, `paper_reword_log`, `peer_links` and `notesJobs` are written only from `functions/src` and have no `match` block. Default-deny protects them, but a future client read would fail silently with no rules-level documentation of intent.
+- **Fix:** Add a short explicit `allow read, write: if false` block (or a comment group) for these, consistent with the other catch-all-reliant items above.
+
 
 _2026-10-12: Weekly rules audit (Monday), after merging `origin/dev-paul` @ `c7605470` (`firestore.rules` +25 lines from #4087, Mini App attempts). Re-ran the collection cross-reference over `components/`, `context/`, `hooks/`, `utils/`, `functions/src/`: every client-side name has a matching rule path; the only names without a `match` block are Admin SDK subcollections/collection-group names (`notesJobs`, `student_sections`, plus the already-tracked `contributions`, `mcp_oauth_codes`), all covered by the default deny. 0 new issues._
 

@@ -3,7 +3,7 @@
 _Audit model: claude-sonnet-4-6_
 _Action model: claude-opus-4-6_
 _Audit cadence: weekly — Friday_
-_Last audited: 2026-11-30_
+_Last audited: 2026-12-02_
 _Last action: 2026-11-27 — MEDIUM unconfigurable per-feature AI rate-limit docs verified already fixed (quiz, blooms-ai, dashboard-layout, instructional-routine, ocr and the video/mini-app/drawing/webcam/flashcards switches are now `GlobalFeature` ids with `FEATURE_DEFAULTS` rows; `widget-builder`/`widget-explainer` no longer exist server-side); moved to Completed (journal only). Prior: 2026-10-30 — MEDIUM `transcribeVideoWithGemini` kill-switch gap verified already fixed in code; moved to Completed (journal only). Prior: 2026-09-18 — MEDIUM per-feature AI permission enforcement gap resolved: `generateWithAI`'s `specificFeatureId` branch now enforces `enabled`/`accessLevel`/`betaUsers` server-side, mirroring the existing global `gemini-functions` check, so a disabled/admin-only/beta-restricted feature (e.g. `embed-mini-app`) can no longer be reached by calling the Cloud Function directly. Moved to Completed._
 
 _2026-11-30: Weekly audit (Monday) vs dev-paul `ff7e07f29`. All model calls route through `aiRouter`/`aiIntegrations` with admin-selected models; no hardcoded model strings outside `aiModelConfig.ts`/`aiModels.ts`/`aiIntegrations.ts`; no `JSON.parse` of AI text in widget Settings/schemas. Old per-type checklist superseded by the registry. 0 new issues._
@@ -39,6 +39,8 @@ _2026-11-02: Weekly audit (Monday), light pass. All AI calls route through `gene
 _2026-10-30: Friday weekly audit (E2), light pass. Model ids are centralized in `functions/src/aiModels.ts`/`aiModelConfig.ts` (Gemini defaults `gemini-3.7-flash` advanced, `gemini-3.5-flash-lite` standard; Claude ids `claude-*-5-x`); no hard-coded model strings elsewhere in `functions/src`. 18 integrations in `functions/src/aiIntegrations.ts` with server and client registries kept in parity by test. Every callable still reads the `gemini-functions` permission doc. No client AI response is hand-parsed outside JSON mode. 0 new issues._
 
 _2026-10-21: Wednesday weekly audit (E2), light pass. Model strings in `functions/src`: Gemini ids limited to `gemini-3.5-flash-lite`/`3.7-flash`/`3.8-flash`/`2.5-*` and Claude `sonnet-5-5`/`opus-5-5`/`haiku-5-5`, all resolved through the router; `gemini-1.`/`gemini-2.0-` are only in the `RETIRED_MODEL_ID_PREFIXES` guard (`shared.ts:50`). Generation-type table and AI-opportunity items not re-audited. 0 new issues._
+
+_2026-12-02: Wednesday weekly audit (E2) against `origin/dev-paul` @ `2eaffa820` via worktree (scheduled-tasks rebase still impractical — unrelated history). Model strings: server literals only appear in `aiModelConfig`/integration defaults (gemini-3.7-flash / 3.5-flash-lite etc.), no stray divergence found. Two RevealGrid items resolved (generator button removed from `settingsFields.tsx`) and moved to Completed. Other Open items not re-diffed. 0 new issues; 2 resolved._
 
 _2026-10-16: Friday weekly audit (E2). Every model call now routes through `generateAi` in `functions/src/aiRouter.ts` with 20 integration ids in `functions/src/aiIntegrations.ts` (mirrored in `config/aiIntegrations.ts`); the only direct `GoogleGenAI`/Anthropic client construction is in `aiRouter.ts`. Default model strings live only in `functions/src/aiModelConfig.ts` (`DEFAULT_ADVANCED_MODEL`/`DEFAULT_STANDARD_MODEL`), no hardcoded literals elsewhere. Two Open MEDIUM items verified resolved and moved to Completed: MiniApp editor gate (now `gemini-functions` && `mini-app-ai`) and Video Activity Creator AI gate (widget resolves `canUseAi` once and passes `aiEnabled`). Other Open items not re-diffed. AI-opportunity review of RevealGrid/ConceptWeb/etc. unchanged (all Settings now schema-driven under `settingsFields.tsx`). 0 new issues._
 
@@ -136,23 +138,6 @@ _2026-07-01: Full AI integration audit (Audit E2 — Wednesday). Reviewed utils/
 - **Detail:** The Gemini API supports `responseSchema` (structured output / JSON mode with schema enforcement) which causes the model to produce JSON that strictly conforms to a provided schema, greatly reducing hallucination of missing fields, wrong types, or unexpected keys. Currently only the `quiz` generation type passes a `responseSchema` to the Gemini call (verified at line 1139 approx). All other structured-output types — `poll`, `dashboard-layout`, `instructional-routine`, `blooms-ai`, `guided-learning`, and `mini-app` — use plain JSON mode (`responseMimeType: 'application/json'` without a schema). Plain JSON mode instructs the model to output JSON syntax but does not enforce structure, so the model can omit required fields, use wrong types, or add unexpected keys; the current `parseGeminiJson` + per-type validation handles some of this but is applied inconsistently. Types most at risk: `poll` (simple schema, easy to add), `dashboard-layout` (structured widget placement), `instructional-routine` (nested step array).
 - **Fix:** For each structured-output generation type, define a `responseSchema` object matching the expected output interface and pass it to the Gemini API call alongside `responseMimeType: 'application/json'`. Prioritize: (1) `poll` — simple schema, high call volume; (2) `dashboard-layout` — layout accuracy matters for user trust; (3) `instructional-routine` — nested structure prone to field omission. For `mini-app` (code generation), structured output is not applicable since the output is a free-form HTML/JS string. Use the `quiz` implementation as the reference pattern.
 
-### MEDIUM RevealGrid "Generate" button has Sparkles icon and AI label but performs no actual AI generation
-
-- **Detected:** 2026-06-22
-- **Updated:** 2026-08-17 — root cause changed from "no onClick handler at all" to "onClick wired to a placeholder toast." Button now has `onClick={() => addToast('AI set generation is coming soon!', 'info')}` — it responds to clicks but still performs no AI generation. Severity unchanged.
-- **Updated:** 2026-09-21 — file path only. The widget settings-drawer migration (wave 11, PR #3188 and earlier waves) split `RevealGrid/Settings.tsx` into `settings.schema.ts` + `settingsFields.tsx`; the button now lives at `components/widgets/RevealGrid/settingsFields.tsx:349-355` (`onClick={() => addToast(t('generatorComingSoon'), 'info')}`, `Sparkles` icon at `:354`). Same file split hit `ConceptWeb`, `SyntaxFramer`, `GraphicOrganizer`, and `Checklist` — see the refreshed paths in AI Assistance Opportunities below. Behavior and severity unchanged.
-- **File:** components/widgets/RevealGrid/settingsFields.tsx:349-355 (was Settings.tsx before the settings-drawer migration)
-- **Detail:** The "Reveal Grid Set Generator" button renders with the `Sparkles` icon (AI visual signal) and appears in the settings drawer as a primary action button, in a 2-col grid alongside "Paste from Sheet" / "Upload CSV". It shows an informational "coming soon" toast on click rather than doing nothing, but it still does not call `generateWithAI` or produce any actual content. The button continues to signal a working AI feature that does not exist.
-- **Fix:** Either (a) implement the AI generation path: wire the button to `generateWithAI` with a `reveal-grid` type, accepting a topic prompt and returning `RevealCard[]` matching the existing `RevealGridConfig.cards` interface — this is the preferred fix since the Sparkles icon correctly signals AI intent; or (b) remove the button (and its "coming soon" toast) if AI generation is not planned, to eliminate the dead affordance.
-
-### LOW RevealGrid "Sparkles" icon mismatch with paste-import behavior — superseded by MEDIUM 2026-06-22
-
-- **Detected:** 2026-04-17
-- **Superseded:** 2026-06-22 — current audit found the button has no onClick handler at all (not just the wrong icon). See MEDIUM item above.
-- **File:** components/widgets/RevealGrid/Settings.tsx:457, :477 (original detection)
-- **Detail (original):** The "Reveal Grid Set Generator" button displayed the `Sparkles` icon but only toggled a paste-import UI. The MEDIUM item detected 2026-06-22 supersedes this with a more critical finding: the button now has no onClick handler at all.
-- **Fix:** See MEDIUM item above.
-
 ---
 
 ## AI Assistance Opportunities (Enhancement — not bugs)
@@ -170,6 +155,27 @@ The following widgets have structured config schemas well-suited for AI content 
 ---
 
 ## Completed
+
+### LOW RevealGrid "Sparkles" icon mismatch with paste-import behavior — superseded by MEDIUM 2026-06-22
+
+- **Detected:** 2026-04-17
+- **Superseded:** 2026-06-22 — current audit found the button has no onClick handler at all (not just the wrong icon). See MEDIUM item above.
+- **File:** components/widgets/RevealGrid/Settings.tsx:457, :477 (original detection)
+- **Detail (original):** The "Reveal Grid Set Generator" button displayed the `Sparkles` icon but only toggled a paste-import UI. The MEDIUM item detected 2026-06-22 supersedes this with a more critical finding: the button now has no onClick handler at all.
+- **Fix:** See MEDIUM item above.
+- **Completed:** 2026-12-02 — Resolved outside journal workflow. `components/widgets/RevealGrid/settingsFields.tsx` no longer renders a Sparkles/"coming soon" generator button (only a stale `generatorComingSoon` label remains in `Settings.test.tsx`).
+
+
+### MEDIUM RevealGrid "Generate" button has Sparkles icon and AI label but performs no actual AI generation
+
+- **Detected:** 2026-06-22
+- **Updated:** 2026-08-17 — root cause changed from "no onClick handler at all" to "onClick wired to a placeholder toast." Button now has `onClick={() => addToast('AI set generation is coming soon!', 'info')}` — it responds to clicks but still performs no AI generation. Severity unchanged.
+- **Updated:** 2026-09-21 — file path only. The widget settings-drawer migration (wave 11, PR #3188 and earlier waves) split `RevealGrid/Settings.tsx` into `settings.schema.ts` + `settingsFields.tsx`; the button now lives at `components/widgets/RevealGrid/settingsFields.tsx:349-355` (`onClick={() => addToast(t('generatorComingSoon'), 'info')}`, `Sparkles` icon at `:354`). Same file split hit `ConceptWeb`, `SyntaxFramer`, `GraphicOrganizer`, and `Checklist` — see the refreshed paths in AI Assistance Opportunities below. Behavior and severity unchanged.
+- **File:** components/widgets/RevealGrid/settingsFields.tsx:349-355 (was Settings.tsx before the settings-drawer migration)
+- **Detail:** The "Reveal Grid Set Generator" button renders with the `Sparkles` icon (AI visual signal) and appears in the settings drawer as a primary action button, in a 2-col grid alongside "Paste from Sheet" / "Upload CSV". It shows an informational "coming soon" toast on click rather than doing nothing, but it still does not call `generateWithAI` or produce any actual content. The button continues to signal a working AI feature that does not exist.
+- **Fix:** Either (a) implement the AI generation path: wire the button to `generateWithAI` with a `reveal-grid` type, accepting a topic prompt and returning `RevealCard[]` matching the existing `RevealGridConfig.cards` interface — this is the preferred fix since the Sparkles icon correctly signals AI intent; or (b) remove the button (and its "coming soon" toast) if AI generation is not planned, to eliminate the dead affordance.
+- **Completed:** 2026-12-02 — Resolved outside journal workflow. `components/widgets/RevealGrid/settingsFields.tsx` no longer renders a Sparkles/"coming soon" generator button (only a stale `generatorComingSoon` label remains in `Settings.test.tsx`).
+
 
 ### [RESOLVED 2026-11-27] MEDIUM 8 of 10 per-feature AI rate-limit docs were unconfigurable
 

@@ -3,8 +3,10 @@
 _Audit model: claude-sonnet-4-6_
 _Action model: claude-opus-4-6_
 _Audit cadence: daily_
-_Last audited: 2026-12-01_
+_Last audited: 2026-12-02_
 _Last action: never_
+
+_2026-12-02: Daily audit (Wednesday) against `origin/dev-paul` @ `2eaffa820`. `pnpm run type-check` (TypeScript 7) exit 0, 0 errors. `eslint . --max-warnings 0` exit 0, 0 errors/warnings (~9 min). 0 issues._
 
 _2026-11-30: Daily audit (Monday) vs dev-paul `ff7e07f29`. `pnpm type-check` exit 0. `pnpm lint`: `lint:app` and `lint:functions` clean; `lint:extension` reported 1736 errors, all `no-unsafe-*` in `extension/` — an artifact of the audit worktree having no `extension/node_modules` ("node_modules missing"), not a code regression; extension lint not independently verified. 0 new issues._
 

@@ -3,8 +3,10 @@
 _Audit model: claude-sonnet-4-6_
 _Action model: claude-opus-4-6_
 _Audit cadence: daily_
-_Last audited: 2026-12-01_
+_Last audited: 2026-12-02_
 _Last action: 2026-10-07 — LOW `projects` scaling base updated to 620×560 to match its spawn size. Prior: 2026-09-26 — LOW `WIDGET_DEFAULTS` `as XConfig` trio resolved for `specialist-schedule`/`graphic-organizer`/`reveal-grid`: changed all three from `as` to `satisfies` per the skill's Step 5 guidance, with no field changes needed since every required field was already present. Moved to Completed._
+
+_2026-12-02: Daily audit (Wednesday) against `origin/dev-paul` @ `2eaffa820` via worktree. `WidgetType` 72; `WIDGET_COMPONENTS` 71/72 (only `sticker`, documented); `WIDGET_SCALING_CONFIG` 72/72; `WIDGET_DEFAULTS` 72/72; `WIDGET_GRADE_LEVELS` 75 (72 + `magic`/`record`/`remote`); `config/tools.ts` 68 (gap = 7 documented exclusions); `WIDGET_SETTINGS_SCHEMAS` 69/72 (`blooms-detail`/`onboarding`/`sticker` absent, documented); legacy `WIDGET_SETTINGS_COMPONENTS`/`WIDGET_APPEARANCE_COMPONENTS` intentionally empty. All 69 `lazyNamed()` export names resolve. 0 new issues._
 
 _2026-11-30: Daily audit (Monday) against `origin/dev-paul` @ `ff7e07f29` (read via worktree; `scheduled-tasks` shares only an ancient merge-base with dev-paul so `git rebase` replays ~8.6k commits and conflicts on README.md — rebase aborted, not performed). `WidgetType` = 72 members. `WIDGET_COMPONENTS` 71/72 (only `sticker`, documented), `WIDGET_SCALING_CONFIG` 72/72, `WIDGET_DEFAULTS` 72/72, `WIDGET_GRADE_LEVELS` 75 (72 + `magic`/`record`/`remote` InternalToolType), `config/tools.ts` 68 (gap = 7 documented exclusions). Architecture change: `WIDGET_SETTINGS_COMPONENTS` and `WIDGET_APPEARANCE_COMPONENTS` are now intentionally empty (legacy hand-written panels only); settings are schema-driven via `WIDGET_SETTINGS_SCHEMAS` — all `settings.schema` import paths resolve. 69 `lazyNamed()` calls: all export names resolve; the 3 Catalyst entries import the `Catalyst` directory whose `index.ts` re-exports them (valid). 0 new issues._
 
