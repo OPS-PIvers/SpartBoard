@@ -183,6 +183,15 @@ import {
 } from '@/utils/quizCountedChoices';
 import { StudentAnswerLine } from './results/StudentAnswerLine';
 import {
+  UploadStudentAudioButton,
+  type RenderUploadAudio,
+} from './results/UploadStudentAudioButton';
+import {
+  questionTakesTeacherAudio,
+  responseTakesTeacherAudio,
+  TEACHER_AUDIO_UPLOAD_FEATURE,
+} from '@/utils/teacherAudioUpload';
+import {
   computeQuestionStats,
   makeQuestionGradeFn,
   type QuestionStat,
@@ -918,6 +927,61 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
     });
     return m;
   }, [responses, resolveTargetExportName]);
+
+  // Only the assigning teacher's Drive holds student audio, so only they upload for a student.
+  const canUploadStudentAudio =
+    canAccessFeature(TEACHER_AUDIO_UPLOAD_FEATURE) &&
+    showMediaGrading &&
+    !plcView &&
+    !isReview &&
+    !!session &&
+    !!user?.uid &&
+    user.uid === session.teacherUid;
+  const renderUploadAudio = useMemo<RenderUploadAudio | undefined>(() => {
+    if (!canUploadStudentAudio || !session) return undefined;
+    const byKey = new Map(
+      responses.map((r) => [getResponseDocKey(r) as string, r])
+    );
+    const questionById = new Map(quiz.questions.map((q) => [q.id, q]));
+    const RenderUpload: RenderUploadAudio = (args) => {
+      const response = byKey.get(args.responseKey);
+      const question = questionById.get(args.questionId);
+      if (
+        !response ||
+        !questionTakesTeacherAudio(question) ||
+        !responseTakesTeacherAudio(response, session.status)
+      )
+        return null;
+      return (
+        <UploadStudentAudioButton
+          key={`${args.responseKey}::${args.questionId}`}
+          sessionId={session.id}
+          quizTitle={quiz.title}
+          responseKey={args.responseKey}
+          questionId={args.questionId}
+          questionNumber={args.questionNumber}
+          studentName={graderNameByResponseKey.get(args.responseKey) ?? ''}
+          addToast={addToast}
+          expect={{
+            completedAttempts: response.completedAttempts ?? 0,
+            sessionEnded: session.status === 'ended',
+          }}
+          variant={args.variant}
+          style={args.style}
+          iconStyle={args.iconStyle}
+        />
+      );
+    };
+    return RenderUpload;
+  }, [
+    canUploadStudentAudio,
+    session,
+    responses,
+    quiz.questions,
+    quiz.title,
+    graderNameByResponseKey,
+    addToast,
+  ]);
 
   // Save a manual grade for a single response/question pair. Uses
   // Firestore's dotted-field-path syntax so concurrent grades on
@@ -2841,6 +2905,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
               expandedKey={expandedStudentKey}
               onExpandedKeyChange={setExpandedStudentKey}
               onSaveCountedChoices={saveCountedChoicesFor}
+              renderUploadAudio={renderUploadAudio}
               onAcceptFibAnswer={acceptFibAnswerFor}
               focusKey={focusStudentKey}
               onFocused={() => setFocusStudentKey(null)}
@@ -3199,6 +3264,19 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
           }
           teacherUid={user.uid}
           resolveTakeUrl={showMediaGrading ? resolveTakeUrl : undefined}
+          renderUploadAudio={
+            renderUploadAudio
+              ? (args) =>
+                  renderUploadAudio({
+                    ...args,
+                    questionNumber:
+                      quiz.questions.findIndex(
+                        (q) => q.id === args.questionId
+                      ) + 1,
+                    variant: 'button',
+                  })
+              : undefined
+          }
           sessionId={session.id}
           paperPrivate={paperPrivate}
           resolvePaperCrop={resolvePaperCrop}
@@ -4327,6 +4405,7 @@ const StudentDrilldownPanel: React.FC<{
   onSaveCountedChoices?: SaveCountedChoices;
   /** Accepts a typed fill-in-the-blank answer for this assignment; absent hides Accept. */
   onAcceptFibAnswer?: AcceptFibAnswer;
+  renderUploadAudio?: RenderUploadAudio;
 }> = ({
   rubricFor,
   drawOrder,
@@ -4347,6 +4426,7 @@ const StudentDrilldownPanel: React.FC<{
   paperWrittenQuestionIds,
   onSaveCountedChoices,
   onAcceptFibAnswer,
+  renderUploadAudio,
 }) => {
   const [includeAnswers, setIncludeAnswers] = useState(true);
   const liveKey = getResponseDocKey(liveResponse) as string;
@@ -4586,6 +4666,18 @@ const StudentDrilldownPanel: React.FC<{
                     !picked &&
                     (liveResponse.dictated ?? []).includes(line.questionId)
                   }
+                  uploadAction={
+                    !picked && line.mark !== 'notChosen' && renderUploadAudio
+                      ? renderUploadAudio({
+                          responseKey,
+                          questionId: line.questionId,
+                          questionNumber: line.number,
+                          variant: 'link',
+                          style: SMALL_TEXT,
+                          iconStyle: SMALL_ICON,
+                        })
+                      : undefined
+                  }
                   onCountInstead={
                     line.mark === 'notChosen' && line.answerText
                       ? countInsteadFor(line.questionId)
@@ -4695,6 +4787,8 @@ const StudentsScreen: React.FC<{
   paperCopyBatchIds?: readonly string[];
   onSaveCountedChoices?: SaveCountedChoices;
   onAcceptFibAnswer?: AcceptFibAnswer;
+  /** Upload audio for a recording question; absent hides it. */
+  renderUploadAudio?: RenderUploadAudio;
 }> = ({
   rubricFor,
   liveLogByKey,
@@ -4730,6 +4824,7 @@ const StudentsScreen: React.FC<{
   onViewChange,
   onSaveCountedChoices,
   onAcceptFibAnswer,
+  renderUploadAudio,
 }) => {
   const questionOrder = useMemo(() => questions.map((q) => q.id), [questions]);
   const questionWords = useMemo(
@@ -5551,6 +5646,7 @@ const StudentsScreen: React.FC<{
                   paperWrittenQuestionIds={session?.paperWrittenQuestionIds}
                   onSaveCountedChoices={onSaveCountedChoices}
                   onAcceptFibAnswer={onAcceptFibAnswer}
+                  renderUploadAudio={renderUploadAudio}
                   resultsControl={
                     resultsActions ? (
                       <StudentResultsControl

@@ -4857,6 +4857,12 @@ export const TOUR_ANCHORS = {
     perField: true,
     persists: true,
   },
+  'quiz-results.upload-audio': {
+    label:
+      'Upload audio button beside a recording question in a student report in Quiz results or in the grader, by question',
+    perField: true,
+    persists: true,
+  },
   'quiz-results.count-instead': {
     label:
       'Count this instead button beside a question in a student report in Quiz results, by question',
