@@ -1,5 +1,5 @@
 // Poll join codes resolve here, under per-caller and sharded global miss caps reserved before the lookup, so the short code space can't be swept.
-import { createHmac, randomBytes, randomInt } from 'crypto';
+import { createHash, createHmac, randomBytes, randomInt } from 'crypto';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as logger from 'firebase-functions/logger';
 import * as admin from './firebaseAdmin';
@@ -11,6 +11,7 @@ import { isStaffMemberData } from './districtStaff';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { pointerMembers } from './pollCodeMembers';
 import { safeErr } from './safeLog';
+import { clientKey } from './clientKey';
 
 type Firestore = admin.firestore.Firestore;
 type DocRef = admin.firestore.DocumentReference;
@@ -30,6 +31,10 @@ export const POLL_CODE_SHARD_MAX_MISSES = Math.floor(
 );
 // A full shard sends the lookup to another one, so a refusal means the district is near its cap.
 export const POLL_CODE_SHARD_PROBES = 5;
+// Once the district budget is spent, a caller with no misses still gets one lookup, charged to its network address.
+export const POLL_CODE_OVERFLOW_PER_IP = 30;
+// The most recent joins checked when a capped device rejoins.
+const REJOIN_SCAN = 100;
 // Mirrors utils/pollCode.ts.
 const ALPHABET = 'ACDEFGHJKMNPQRTUVWXY34679';
 const CODE_LENGTH = 5;
@@ -104,13 +109,49 @@ async function reserveOnShard(
   });
 }
 
+/** A caller with no misses this window gets one lookup on its address's overflow budget, or null. */
+async function reserveOverflow(
+  db: Firestore,
+  callerRef: DocRef,
+  ip: string,
+  code: string,
+  now: number
+): Promise<LookupSlot | null> {
+  const ipKey = createHash('sha256').update(ip).digest('hex').slice(0, 32);
+  const ipRef = db
+    .collection(LIMITS)
+    .doc(`ip__${ipKey}__${Math.floor(now / GLOBAL_WINDOW_MS)}`);
+  return db.runTransaction(async (tx) => {
+    const codes = codesOf((await tx.get(callerRef)).data());
+    if (codes.includes(code)) return { callerRef, shardRef: null };
+    if (codes.length > 0) return null;
+    const misses = countOf((await tx.get(ipRef)).data());
+    if (misses >= POLL_CODE_OVERFLOW_PER_IP) return null;
+    tx.set(
+      callerRef,
+      {
+        codes: [code],
+        expireAt: expireAt(now + 2 * CALLER_WINDOW_MS),
+      },
+      { merge: true }
+    );
+    tx.set(
+      ipRef,
+      { misses: misses + 1, expireAt: expireAt(now + 2 * GLOBAL_WINDOW_MS) },
+      { merge: true }
+    );
+    return { callerRef, shardRef: ipRef };
+  });
+}
+
 /** Reserves the caller's slot and one global miss before the lookup, probing shards one transaction at a time; throws resource-exhausted at either cap. */
 export async function takeLookupSlot(
   db: Firestore,
   uid: string,
   code: string,
   now: number,
-  pickShard: () => number = () => randomInt(POLL_CODE_GLOBAL_SHARDS)
+  pickShard: () => number = () => randomInt(POLL_CODE_GLOBAL_SHARDS),
+  ip = ''
 ): Promise<LookupSlot> {
   const bucket = Math.floor(now / GLOBAL_WINDOW_MS);
   const callerRef = db
@@ -130,6 +171,10 @@ export async function takeLookupSlot(
     );
     if (slot) return slot;
   }
+  const overflow = ip
+    ? await reserveOverflow(db, callerRef, ip, code, now)
+    : null;
+  if (overflow) return overflow;
   if (warnedGlobalBucket !== bucket) {
     warnedGlobalBucket = bucket;
     logger.warn('[pollCode] global miss cap reached; refusing new codes', {
@@ -215,22 +260,34 @@ async function recordJoin(
   return voterId;
 }
 
-/** A device that already joined the session behind `code` rejoins even at a cap, since that reveals nothing it doesn't hold. */
+/** A device that already joined a session under `code` rejoins even at a cap; only its own joins decide, so a capped probe learns nothing about the code. */
 async function rejoinExisting(
   db: Firestore,
   uid: string,
   code: string,
   now: number
 ): Promise<PollJoin | null> {
+  const joins = await db
+    .collection(JOINS)
+    .where('uid', '==', uid)
+    .limit(REJOIN_SCAN)
+    .get();
+  // Session ids end in their code (mintPollCode), so the caller's joins say which session it may rejoin.
+  const held = new Set(
+    joins.docs
+      .map((d) => d.data().sessionId as unknown)
+      .filter(
+        (id): id is string => typeof id === 'string' && id.endsWith(`_${code}`)
+      )
+  );
+  if (held.size === 0) return null;
   const sessionId: unknown = (
     await db.collection('poll_codes').doc(code).get()
   ).data()?.sessionId;
-  if (typeof sessionId !== 'string' || !sessionId) return null;
-  const [session, joined] = await Promise.all([
-    db.collection('poll_sessions').doc(sessionId).get(),
-    db.collection(JOINS).doc(pollJoinId(sessionId, uid)).get(),
-  ]);
-  if (!session.exists || joined.data()?.uid !== uid) return null;
+  if (typeof sessionId !== 'string' || !held.has(sessionId)) return null;
+  if (!(await db.collection('poll_sessions').doc(sessionId).get()).exists) {
+    return null;
+  }
   return { sessionId, voterId: await recordJoin(db, sessionId, uid, now) };
 }
 
@@ -240,12 +297,13 @@ export async function resolvePollCode(
   uid: string,
   code: string,
   now: number = Date.now(),
-  pickShard?: () => number
+  pickShard?: () => number,
+  ip = ''
 ): Promise<PollJoin | null> {
   if (!code) return null;
   let slot: LookupSlot;
   try {
-    slot = await takeLookupSlot(db, uid, code, now, pickShard);
+    slot = await takeLookupSlot(db, uid, code, now, pickShard, ip);
   } catch (err) {
     if (err instanceof HttpsError && err.code === 'resource-exhausted') {
       const rejoin = await rejoinExisting(db, uid, code, now);
@@ -353,7 +411,13 @@ export const resolvePollCodeV1 = onCall(
     const join = await resolvePollCode(
       admin.firestore(),
       request.auth.uid,
-      normalizePollCodeInput(data.code)
+      normalizePollCodeInput(data.code),
+      Date.now(),
+      undefined,
+      clientKey(
+        request.rawRequest?.get?.('x-forwarded-for'),
+        request.rawRequest?.ip
+      )
     );
     return {
       sessionId: join?.sessionId ?? null,
@@ -437,12 +501,13 @@ export async function claimPollCode(
   code: string,
   shareId: string,
   now: number = Date.now(),
-  pickShard?: () => number
+  pickShard?: () => number,
+  ip = ''
 ): Promise<true> {
   if (!code || !shareId || shareId.includes('/') || shareId.length > 128) {
     throw new HttpsError('invalid-argument', 'A code and board are required.');
   }
-  const slot = await takeLookupSlot(db, uid, code, now, pickShard);
+  const slot = await takeLookupSlot(db, uid, code, now, pickShard, ip);
   let claimed = false;
   try {
     claimed = await claimPollCodeTx(db, uid, code, shareId);
@@ -500,6 +565,19 @@ async function claimPollCodeTx(
     ) {
       throw notOnBoard();
     }
+    // The share doc is claimant-writable, so the code must also be on the holder's own linked board.
+    const holderBoards = await tx.get(
+      db
+        .collection('users')
+        .doc(holder)
+        .collection('dashboards')
+        .where('linkedShareId', '==', shareId)
+        .limit(5)
+    );
+    const holderRows = holderBoards.docs
+      .map((d) => d.data())
+      .filter((d) => d.linkedShareEnded !== true && boardShowsCode(d, code));
+    if (holderRows.length === 0) throw notOnBoard();
     // The share's host can list anyone as a participant, so the holder's place must be one they made.
     const holderLinked =
       share.originalAuthor === holder ||
@@ -509,24 +587,10 @@ async function claimPollCodeTx(
         isRecord(link.participants) &&
         isRecord(link.participants[holder]) &&
         link.participants[holder].role === 'collaborator');
-    const holderBoards = holderLinked
-      ? null
-      : await tx.get(
-          db
-            .collection('users')
-            .doc(holder)
-            .collection('dashboards')
-            .where('linkedShareId', '==', shareId)
-            .limit(5)
-        );
     if (
       !holderLinked &&
       // An owner is the share's host, checked above; an owner row here is stale.
-      !holderBoards?.docs.some(
-        (d) =>
-          d.data().linkedShareRole === 'collaborator' &&
-          d.data().linkedShareEnded !== true
-      )
+      !holderRows.some((d) => d.linkedShareRole === 'collaborator')
     ) {
       throw notOnBoard();
     }
@@ -555,7 +619,13 @@ export const claimPollCodeV1 = onCall(
       admin.firestore(),
       request.auth.uid,
       normalizePollCodeInput(data.code),
-      typeof data.shareId === 'string' ? data.shareId : ''
+      typeof data.shareId === 'string' ? data.shareId : '',
+      Date.now(),
+      undefined,
+      clientKey(
+        request.rawRequest?.get?.('x-forwarded-for'),
+        request.rawRequest?.ip
+      )
     );
     return { claimed };
   }
