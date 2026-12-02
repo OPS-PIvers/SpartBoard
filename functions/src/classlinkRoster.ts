@@ -27,6 +27,7 @@ import './functionsInit';
 import { assertViewAsAllowed } from './viewAsGuard';
 import * as admin from './firebaseAdmin';
 import { writeVerifiedClasses } from './verifiedClassList';
+import { fetchOneRosterPages } from './oneRosterPages';
 
 export const getClassLinkRosterV1 = onCall(
   {
@@ -107,36 +108,31 @@ export const getClassLinkRosterV1 = onCall(
 
       const teacherSourcedId = teacher.sourcedId;
 
-      const classesUrl = `${cleanTenantUrl}${ONEROSTER_BASE}/users/${teacherSourcedId}/classes`;
-      const classesHeaders = getOAuthHeaders(
-        classesUrl,
-        {},
-        'GET',
-        clientId,
-        clientSecret
+      const creds = {
+        classlinkClientId: clientId,
+        classlinkClientSecret: clientSecret,
+      };
+      const classes = await fetchOneRosterPages<ClassLinkClass>(
+        `${cleanTenantUrl}${ONEROSTER_BASE}/users/${encodeURIComponent(teacherSourcedId)}/classes`,
+        'classes',
+        creds
       );
-
-      const classesResponse = await axios.get<{ classes: ClassLinkClass[] }>(
-        classesUrl,
-        { headers: { ...classesHeaders } }
-      );
-      const classes = classesResponse.data.classes;
+      // A cut-off list would add only some classes to the verified list, so fail instead.
+      if (!classes) throw new Error('class list truncated');
       // The dialog can import only these classes, so they join the caller's verified list (a full re-read is the refresh job's).
-      if (Array.isArray(classes)) {
-        try {
-          await writeVerifiedClasses(admin.firestore(), request.auth.uid, {
-            classlink: null,
-            test: null,
-            addClasslink: classes
-              .map((c) => c.sourcedId)
-              .filter((id): id is string => typeof id === 'string'),
-          });
-        } catch (err) {
-          console.error(
-            '[getClassLinkRosterV1] verified class list write failed:',
-            err instanceof Error ? err.message : 'unexpected'
-          );
-        }
+      try {
+        await writeVerifiedClasses(admin.firestore(), request.auth.uid, {
+          classlink: null,
+          test: null,
+          addClasslink: classes
+            .map((c) => c.sourcedId)
+            .filter((id): id is string => typeof id === 'string'),
+        });
+      } catch (err) {
+        console.error(
+          '[getClassLinkRosterV1] verified class list write failed:',
+          err instanceof Error ? err.message : 'unexpected'
+        );
       }
       const studentsByClass: Record<string, ClassLinkStudent[]> = {};
 
@@ -147,20 +143,15 @@ export const getClassLinkRosterV1 = onCall(
       for (const classBatch of chunk(classes, CLASSLINK_FANOUT_CHUNK)) {
         await Promise.all(
           classBatch.map(async (cls: ClassLinkClass) => {
-            const studentsUrl = `${cleanTenantUrl}${ONEROSTER_BASE}/classes/${cls.sourcedId}/students`;
-            const studentsHeaders = getOAuthHeaders(
-              studentsUrl,
-              {},
-              'GET',
-              clientId,
-              clientSecret
-            );
             try {
-              const studentsResponse = await axios.get<{
-                users: ClassLinkStudent[];
-              }>(studentsUrl, { headers: { ...studentsHeaders } });
-              studentsByClass[cls.sourcedId] =
-                studentsResponse.data.users ?? [];
+              const students = await fetchOneRosterPages<ClassLinkStudent>(
+                `${cleanTenantUrl}${ONEROSTER_BASE}/classes/${encodeURIComponent(cls.sourcedId)}/students`,
+                'users',
+                creds,
+                true
+              );
+              if (!students) throw new Error('student list truncated');
+              studentsByClass[cls.sourcedId] = students;
             } catch (err) {
               // Single-class failures aren't fatal (the teacher's other
               // classes should still load), but they must be visible —

@@ -24,6 +24,7 @@ import { useAutosave } from '@/hooks/useAutosave';
 import { DialogContext } from '@/context/DialogContextValue';
 import { assignPins } from '@/utils/rosterPins';
 import { mergeOverrideEdits } from '@/utils/rosterDefaultOverrides';
+import { mergeGroupEdits } from '@/utils/rosterGroups';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { ChecklistSelect } from '@/components/common/ChecklistSelect';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
@@ -164,6 +165,9 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
   >('students');
   const initialGroups = useMemo(() => roster?.groups ?? [], [roster]);
   const [groups, setGroups] = useState<RosterGroup[]>(initialGroups);
+  // What the groups tab last matched in the saved class; only edits since then are written.
+  const savedGroupsRef = useRef(initialGroups);
+  const latestGroupsRef = useRef(initialGroups);
   const initialOverrides = useMemo(
     () => roster?.defaultOverridesByStudentId ?? {},
     [roster]
@@ -176,6 +180,9 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
   useLayoutEffect(() => {
     latestOverridesRef.current = initialOverrides;
   }, [initialOverrides]);
+  useLayoutEffect(() => {
+    latestGroupsRef.current = initialGroups;
+  }, [initialGroups]);
 
   const initialBell = roster?.bellPeriod ?? null;
   const [bellPeriod, setBellPeriod] = useState<RosterBellPeriod | null>(
@@ -235,21 +242,34 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
       Object.entries(defaultOverrides).filter(([id]) => ids.has(id))
     );
     const groupsChanged =
-      JSON.stringify(keptGroups) !== JSON.stringify(initialGroups);
+      JSON.stringify(keptGroups) !== JSON.stringify(savedGroupsRef.current);
+    const mergedGroups = mergeGroupEdits(
+      latestGroupsRef.current,
+      savedGroupsRef.current,
+      keptGroups
+    ).map((g) =>
+      g.studentIds.every((id) => ids.has(id))
+        ? g
+        : { ...g, studentIds: g.studentIds.filter((id) => ids.has(id)) }
+    );
     const overridesChanged =
       JSON.stringify(keptOverrides) !==
       JSON.stringify(savedOverridesRef.current);
-    const mergedOverrides = mergeOverrideEdits(
-      latestOverridesRef.current,
-      savedOverridesRef.current,
-      keptOverrides
+    const mergedOverrides = Object.fromEntries(
+      Object.entries(
+        mergeOverrideEdits(
+          latestOverridesRef.current,
+          savedOverridesRef.current,
+          keptOverrides
+        )
+      ).filter(([id]) => ids.has(id))
     );
     const bellChanged = bellKey(bellPeriod) !== bellKey(initialBell);
     if (bellChanged) {
       await onSave(
         rosterName,
         students,
-        groupsChanged ? keptGroups : undefined,
+        groupsChanged ? mergedGroups : undefined,
         overridesChanged ? mergedOverrides : undefined,
         bellPeriod
       );
@@ -257,11 +277,11 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
       await onSave(
         rosterName,
         students,
-        groupsChanged ? keptGroups : undefined,
+        groupsChanged ? mergedGroups : undefined,
         mergedOverrides
       );
     } else if (groupsChanged) {
-      await onSave(rosterName, students, keptGroups);
+      await onSave(rosterName, students, mergedGroups);
     } else {
       await onSave(rosterName, students);
     }
@@ -282,7 +302,21 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
           })
         );
     }
-    if (overridesChanged) savedOverridesRef.current = keptOverrides;
+    if (groupsChanged) {
+      savedGroupsRef.current = mergedGroups;
+      // Show what was merged in, keeping any edit made while this save ran.
+      setGroups((cur) => {
+        const next = mergeGroupEdits(mergedGroups, keptGroups, cur);
+        return JSON.stringify(next) === JSON.stringify(cur) ? cur : next;
+      });
+    }
+    if (overridesChanged) {
+      savedOverridesRef.current = mergedOverrides;
+      setDefaultOverrides((cur) => {
+        const next = mergeOverrideEdits(mergedOverrides, keptOverrides, cur);
+        return JSON.stringify(next) === JSON.stringify(cur) ? cur : next;
+      });
+    }
   };
 
   // New Class only: an existing class saves on its own below.

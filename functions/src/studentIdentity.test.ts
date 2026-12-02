@@ -419,6 +419,7 @@ import {
   commitRosterPinIndexV1,
   pinLoginV1,
   loadTeacherClassIds,
+  loadConfirmableTeacherClassIds,
   loadClassStudentIds,
   PIN_LOGIN_MAX_CALLERS_PER_STUDENT,
   PIN_LOGIN_SESSION_MAX_FAILURES,
@@ -3329,6 +3330,21 @@ describe('loadTeacherClassIds paging', () => {
     });
   });
 
+  it('reads a list too long to read as unconfirmed for callers that tell it from an outage (AB-365)', async () => {
+    h.axiosGet = async (url: string) => {
+      if (url.endsWith('/users'))
+        return { data: { users: [{ sourcedId: 'T1', role: 'teacher' }] } };
+      return { data: { classes: classes(200) } };
+    };
+    await expect(
+      loadConfirmableTeacherClassIds('teacher@school.org', creds)
+    ).resolves.toBeNull();
+    h.axiosGet = async () => ({ data: { status: 'maintenance' } });
+    await expect(
+      loadConfirmableTeacherClassIds('teacher@school.org', creds)
+    ).rejects.toMatchObject({ code: 'unavailable' });
+  });
+
   it('fails as unavailable when the users lookup has no list', async () => {
     h.axiosGet = async () => ({ data: { status: 'maintenance' } });
     await expect(
@@ -3358,6 +3374,38 @@ describe('loadTeacherClassIds paging', () => {
     };
     const ids = await loadTeacherClassIds('teacher@school.org', creds);
     expect(ids?.size).toBe(200);
+  });
+
+  it('stops paging a class roster once the ClassLink budget has passed', async () => {
+    let requests = 0;
+    h.axiosGet = async () => {
+      requests += 1;
+      return { data: { users: Array.from({ length: 200 }, () => ({})) } };
+    };
+    await expect(
+      loadClassStudentIds('class-1', creds, Date.now() - 100_000)
+    ).rejects.toMatchObject({ code: 'unavailable' });
+    expect(requests).toBe(0);
+  });
+
+  it('requests no second page once the budget passes after the first', async () => {
+    let requests = 0;
+    const start = Date.now();
+    const spy = vi.spyOn(Date, 'now');
+    h.axiosGet = async () => {
+      requests += 1;
+      spy.mockReturnValue(start + 100_000);
+      return { data: { users: Array.from({ length: 200 }, () => ({})) } };
+    };
+    try {
+      spy.mockReturnValue(start);
+      await expect(
+        loadClassStudentIds('class-1', creds, start)
+      ).rejects.toMatchObject({ code: 'unavailable' });
+      expect(requests).toBe(1);
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it('reads a class with no students when the key is left out', async () => {

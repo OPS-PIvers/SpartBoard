@@ -28,6 +28,10 @@ import {
   previousRosterIdsFor,
   uncheckedRosterClassIds,
 } from '@/utils/assignmentClassEdit';
+import {
+  syncTabWarningsEdit,
+  withLiveTabWarnings,
+} from './utils/liveTabWarnings';
 import { dueLockAt } from '@/utils/periodAccess';
 import { addToOpenAssignment } from '@/utils/openAssignmentClasses';
 import { getAssignmentWidgetKind } from '@/utils/quizWidgetKind';
@@ -3248,23 +3252,14 @@ const TeacherQuizWidget: React.FC<{
     });
   };
 
-  // The live session's Tab warnings value wins, since the old monitor switch wrote only the session.
-  const withLiveTabWarnings = (a: QuizAssignment): QuizAssignment =>
-    liveSession?.id === a.id && liveSession.tabWarningsEnabled !== undefined
-      ? {
-          ...a,
-          sessionOptions: {
-            ...a.sessionOptions,
-            tabWarningsEnabled: liveSession.tabWarningsEnabled,
-          },
-        }
-      : a;
+  const liveTabWarnings = (a: QuizAssignment): QuizAssignment =>
+    withLiveTabWarnings(a, liveSession);
   const renderAssignmentSettings = (
     target: QuizAssignment,
     inline: boolean
   ) => (
     <QuizAssignmentSettingsModal
-      assignment={withLiveTabWarnings(
+      assignment={liveTabWarnings(
         assignments.find((a) => a.id === target.id) ?? target
       )}
       rosters={rosters}
@@ -3318,25 +3313,17 @@ const TeacherQuizWidget: React.FC<{
           // targeting field added to the patch can't silently leak into
           // `updateAssignmentSettings`.
           // Sync both docs to the Tab warnings value the modal showed (the live session's).
-          const shownTab =
-            withLiveTabWarnings(target).sessionOptions?.tabWarningsEnabled;
           const {
             rosterIds,
             periodName: _periodName,
             periodNames: _periodNames,
             periodAccessRows,
             ...settingsPatch
-          } = shownTab !== undefined &&
-          shownTab !== target.sessionOptions?.tabWarningsEnabled &&
-          !('tabWarningsEnabled' in (patch.sessionOptionEdits ?? {}))
-            ? {
-                ...patch,
-                sessionOptionEdits: {
-                  ...patch.sessionOptionEdits,
-                  tabWarningsEnabled: shownTab,
-                },
-              }
-            : patch;
+          } = syncTabWarningsEdit(
+            patch,
+            liveTabWarnings(target).sessionOptions?.tabWarningsEnabled,
+            target.sessionOptions?.tabWarningsEnabled
+          );
           // These are two separate writeBatch.commit()s, not one
           // transaction. To keep the non-atomic window benign, apply the
           // secondary settings FIRST and the class targeting LAST. Targeting

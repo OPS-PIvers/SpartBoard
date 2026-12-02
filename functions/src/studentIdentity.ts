@@ -11,6 +11,7 @@ import {
   GOOGLE_OAUTH_CLIENT_ID,
 } from './secrets';
 import { chunk } from './utils/chunk';
+import { fetchOneRosterPages } from './oneRosterPages';
 import { computeAssignmentPseudonym } from './assignmentPseudonym';
 import {
   ALLOWED_ORIGINS,
@@ -1380,51 +1381,6 @@ const PIN_INDEX_SUBCOLLECTION = 'pin_index';
  *  than mirroring the literal and silently drifting from it. */
 export const PIN_INDEX_MAX_ENTRIES = 200;
 
-const ONEROSTER_PAGE_LIMIT = 200;
-const ONEROSTER_MAX_PAGES = 10;
-
-/** Every page of a OneRoster list endpoint, or null if it ran past the page cap. */
-export async function fetchOneRosterPages<T>(
-  url: string,
-  key: string,
-  creds: { classlinkClientId: string; classlinkClientSecret: string },
-  // True where an empty first page means "none" (a class with no students), not an outage.
-  firstPageMayOmitKey = false
-): Promise<T[] | null> {
-  const out: T[] = [];
-  for (let page = 0; page < ONEROSTER_MAX_PAGES; page += 1) {
-    // OneRoster signs the query string, so the same params go to both.
-    const params = {
-      limit: String(ONEROSTER_PAGE_LIMIT),
-      offset: String(page * ONEROSTER_PAGE_LIMIT),
-    };
-    const headers = getOAuthHeaders(
-      url,
-      params,
-      'GET',
-      creds.classlinkClientId,
-      creds.classlinkClientSecret
-    );
-    const res = await axios.get<Record<string, T[] | undefined>>(url, {
-      params,
-      headers: { ...headers },
-      timeout: CLASSLINK_TIMEOUT_MS,
-    });
-    const body: unknown = res.data;
-    // A non-JSON body (maintenance page, proxy) is an outage, never an empty roster.
-    if (!body || typeof body !== 'object' || Array.isArray(body)) {
-      throw new Error('OneRoster page without a list');
-    }
-    const raw = (body as Record<string, T[] | undefined>)[key];
-    if (raw === undefined && (page > 0 || firstPageMayOmitKey)) return out;
-    if (!Array.isArray(raw)) throw new Error('OneRoster page without a list');
-    const batch = raw;
-    out.push(...batch);
-    if (batch.length < ONEROSTER_PAGE_LIMIT) return out;
-  }
-  return null;
-}
-
 type ClassLinkCreds = {
   classlinkClientId: string;
   classlinkClientSecret: string;
@@ -1523,10 +1479,24 @@ export async function loadTeacherClassIds(
   return classes ? new Set(classes.map((c) => c.sourcedId)) : null;
 }
 
+/** Like `loadTeacherClassIds`, but a list too long to read is null (unconfirmed) and only an outage throws. */
+export async function loadConfirmableTeacherClassIds(
+  teacherEmail: string,
+  creds: ClassLinkCreds
+): Promise<Set<string> | null> {
+  try {
+    return await loadTeacherClassIds(teacherEmail, creds);
+  } catch (err) {
+    if (isClassListTruncated(err)) return null;
+    throw err;
+  }
+}
+
 /** Sourced ids of the students ClassLink enrolls in `classId`. Throws `unavailable` when ClassLink can't answer or the list is truncated. */
 export async function loadClassStudentIds(
   classId: string,
-  creds: ClassLinkCreds
+  creds: ClassLinkCreds,
+  started?: number
 ): Promise<Set<string>> {
   assertClassLinkCreds(creds);
   try {
@@ -1535,7 +1505,8 @@ export async function loadClassStudentIds(
       `${base}/classes/${encodeURIComponent(classId)}/students`,
       'users',
       creds,
-      true
+      true,
+      started
     );
     if (!students) throw new Error('student list truncated');
     return new Set(

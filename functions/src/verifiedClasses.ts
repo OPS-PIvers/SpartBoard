@@ -13,7 +13,7 @@ import {
   CLASSLINK_CLIENT_SECRET,
   CLASSLINK_TENANT_URL,
 } from './secrets';
-import { loadTeacherClassIds } from './studentIdentity';
+import { loadConfirmableTeacherClassIds } from './studentIdentity';
 import { isTestClassAuthority } from './studentTargetDirectory';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { chunk } from './utils/chunk';
@@ -66,7 +66,7 @@ const readCreds = (): ClassLinkCreds => ({
   tenantUrl: CLASSLINK_TENANT_URL.value(),
 });
 
-/** ClassLink's taught classes; [] for a non-teacher; null when ClassLink can't answer (keep the stored list). */
+/** ClassLink's taught classes; [] for a non-teacher or a list too long to read; null when ClassLink can't answer (keep the stored list). */
 async function taughtClassIdsOrNull(
   email: string,
   creds: ClassLinkCreds
@@ -74,7 +74,7 @@ async function taughtClassIdsOrNull(
   if (!creds.classlinkClientId || !creds.classlinkClientSecret) return null;
   if (!creds.tenantUrl) return null;
   try {
-    const taught = await loadTeacherClassIds(email, creds);
+    const taught = await loadConfirmableTeacherClassIds(email, creds);
     return taught ? [...taught] : [];
   } catch {
     return null;
