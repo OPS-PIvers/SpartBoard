@@ -659,14 +659,15 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
     !plcView &&
     ((session.attemptLimit ?? null) !== 1 || hasRetakes);
   const changeFinalScore = async (policy: AttemptPolicy) => {
-    if (!user?.uid || !session?.id || policy === shownPolicy) return;
+    if (!user?.uid || !session?.id || policy === shownPolicy || outward.locked)
+      return;
     const sessionId = session.id;
     setPickedPolicy({ sessionId, policy });
     try {
       await saveAttemptPolicy(user.uid, sessionId, 'quiz', policy);
     } catch (err) {
       logError('QuizResults.finalScore', err, { sessionId });
-      setPickedPolicy(null);
+      setPickedPolicy((cur) => (cur?.policy === policy ? null : cur));
       addToast("Couldn't save the final score. Try again.", 'error');
     }
   };
@@ -5187,11 +5188,12 @@ const StudentsScreen: React.FC<{
             final.points !== null &&
             final.max !== null
               ? { points: roundScore(final.points), max: final.max }
-              : finalPct !== null && !gamified
-                ? {
-                    points: roundScore((finalPct / 100) * maxPoints),
-                    max: maxPoints,
-                  }
+              : finalPct !== null &&
+                  !gamified &&
+                  final?.source === 'raw' &&
+                  final.points !== null &&
+                  final.max !== null
+                ? { points: roundScore(final.points), max: final.max }
                 : null;
           const warnings = r.tabSwitchWarnings ?? 0;
           const resultsLockedOut = r.resultsLockedOut === true;
