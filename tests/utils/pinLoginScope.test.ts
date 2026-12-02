@@ -9,11 +9,14 @@ vi.mock('firebase/auth', () => ({
 import {
   dropPinLogin,
   dropPinLoginFromOtherSession,
+  dropPinLoginFromOtherTab,
+  markPinLoginInThisTab,
 } from '@/utils/pinLoginScope';
 
 const anon = { isAnonymous: true } as User;
-const custom = (claims: Record<string, unknown>) =>
+const custom = (claims: Record<string, unknown>, uid = 'pseudo-1') =>
   ({
+    uid,
     isAnonymous: false,
     getIdTokenResult: () => Promise.resolve({ claims }),
   }) as unknown as User;
@@ -28,7 +31,11 @@ function authWith(user: User | null) {
 }
 
 describe('dropPinLoginFromOtherSession', () => {
-  beforeEach(() => signInAnonymously.mockReset());
+  beforeEach(() => {
+    signInAnonymously.mockReset();
+    sessionStorage.clear();
+    markPinLoginInThisTab('pseudo-1');
+  });
 
   it('swaps a PIN token proven for another session back to anonymous', async () => {
     const auth = authWith(custom({ pinLogin: true, pinSessionId: 's-a' }));
@@ -67,6 +74,38 @@ describe('dropPinLogin', () => {
     const sso = custom({ studentRole: true, sso: true });
     expect(await dropPinLogin(authWith(sso))).toBe(sso);
     expect(await dropPinLogin(authWith(anon))).toBe(anon);
+    expect(signInAnonymously).not.toHaveBeenCalled();
+  });
+});
+
+describe('PIN token proven in another tab', () => {
+  beforeEach(() => {
+    signInAnonymously.mockReset();
+    sessionStorage.clear();
+  });
+
+  it('drops a same-session PIN token this tab never proved', async () => {
+    const auth = authWith(custom({ pinLogin: true, pinSessionId: 's-a' }));
+    expect(await dropPinLoginFromOtherSession(auth, 's-a')).toBe(anon);
+    expect(signInAnonymously).toHaveBeenCalledOnce();
+  });
+
+  it('drops a leftover PIN token on page load unless this tab typed its PIN', async () => {
+    const leftover = authWith(custom({ pinLogin: true, pinSessionId: 's-a' }));
+    expect(await dropPinLoginFromOtherTab(leftover)).toBe(anon);
+
+    markPinLoginInThisTab('pseudo-1');
+    const reload = custom({ pinLogin: true, pinSessionId: 's-a' });
+    expect(await dropPinLoginFromOtherTab(authWith(reload))).toBe(reload);
+    const otherStudent = custom({ pinLogin: true }, 'pseudo-2');
+    expect(await dropPinLoginFromOtherTab(authWith(otherStudent))).toBe(anon);
+    expect(signInAnonymously).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps SSO tokens and anonymous users on page load', async () => {
+    const sso = custom({ studentRole: true, sso: true });
+    expect(await dropPinLoginFromOtherTab(authWith(sso))).toBe(sso);
+    expect(await dropPinLoginFromOtherTab(authWith(anon))).toBe(anon);
     expect(signInAnonymously).not.toHaveBeenCalled();
   });
 });

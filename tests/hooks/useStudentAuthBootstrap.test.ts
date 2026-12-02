@@ -6,28 +6,33 @@ interface MockUser {
   getIdTokenResult: () => Promise<{ claims: Record<string, unknown> }>;
 }
 
-const { mockAuth, signInAnonymously, dropPinLogin } = vi.hoisted(() => {
-  const mockAuth = {
-    authStateReady: vi.fn<() => Promise<void>>(),
-    currentUser: null as MockUser | null,
-  };
-  return {
-    mockAuth,
-    signInAnonymously: vi.fn(() => {
-      mockAuth.currentUser = {
-        uid: 'anon-1',
-        isAnonymous: true,
-        getIdTokenResult: () => Promise.resolve({ claims: {} }),
-      };
-      return Promise.resolve({ user: mockAuth.currentUser });
-    }),
-    dropPinLogin: vi.fn(() => Promise.resolve(null)),
-  };
-});
+const { mockAuth, signInAnonymously, dropPinLogin, dropPinLoginFromOtherTab } =
+  vi.hoisted(() => {
+    const mockAuth = {
+      authStateReady: vi.fn<() => Promise<void>>(),
+      currentUser: null as MockUser | null,
+    };
+    return {
+      mockAuth,
+      signInAnonymously: vi.fn(() => {
+        mockAuth.currentUser = {
+          uid: 'anon-1',
+          isAnonymous: true,
+          getIdTokenResult: () => Promise.resolve({ claims: {} }),
+        };
+        return Promise.resolve({ user: mockAuth.currentUser });
+      }),
+      dropPinLogin: vi.fn(() => Promise.resolve(null)),
+      dropPinLoginFromOtherTab: vi.fn(() => Promise.resolve(null)),
+    };
+  });
 
 vi.mock('@/config/firebase', () => ({ auth: mockAuth }));
 vi.mock('firebase/auth', () => ({ signInAnonymously }));
-vi.mock('@/utils/pinLoginScope', () => ({ dropPinLogin }));
+vi.mock('@/utils/pinLoginScope', () => ({
+  dropPinLogin,
+  dropPinLoginFromOtherTab,
+}));
 vi.mock('@/utils/logError', () => ({ logError: vi.fn() }));
 
 import { bootstrapStudentAuth } from '@/hooks/useStudentAuthBootstrap';
@@ -89,6 +94,7 @@ describe('bootstrapStudentAuth', () => {
       readClaims: true,
     });
     expect(dropPinLogin).not.toHaveBeenCalled();
+    expect(dropPinLoginFromOtherTab).toHaveBeenCalledTimes(1);
     expect(kept.isPinLogin).toBe(true);
   });
 

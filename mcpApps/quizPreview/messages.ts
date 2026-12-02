@@ -1,4 +1,4 @@
-// Messages the preview card puts in the chat; each names the item so Claude can find it.
+// Messages the preview card posts as the teacher: only their own words plus ids, never stored item text another author could write.
 import type {
   FlashcardCardView,
   FlashcardsView,
@@ -36,7 +36,7 @@ const clip = (text: string, max: number) =>
   text.length > max ? `${text.slice(0, max - 1)}…` : text;
 
 export const quizName = (v: QuizView) =>
-  `the ${v.kind === 'quiz' ? 'quiz' : 'question bank'} "${v.title}" (${v.kind === 'quiz' ? 'quiz_id' : 'bank_id'} ${v.id})`;
+  `the ${v.kind === 'quiz' ? 'quiz' : 'question bank'} with ${v.kind === 'quiz' ? 'quiz_id' : 'bank_id'} ${v.id}`;
 
 export function questionMessage(
   v: QuizView,
@@ -50,7 +50,7 @@ export function questionMessage(
 
 export function rubricDraftMessage(v: QuizView, q: QuestionView): string {
   return cleanMessage(
-    `${PREFIX} draft a scoring rubric for question ${q.n} of ${quizName(v)} and attach it to that question. Ask me anything you need first. The question reads: "${clip(q.text, 400)}"`
+    `${PREFIX} draft a scoring rubric for question ${q.n} of ${quizName(v)} and attach it to that question. Ask me anything you need first.`
   );
 }
 
@@ -66,13 +66,13 @@ export function criterionMessage(
   ask: string
 ): string {
   return cleanMessage(
-    `${PREFIX} in the rubric "${v.title}" (rubric_id ${v.rubric_id}), change the "${c.name}" criterion: ${clip(ask.trim(), MAX_ASK)}`
+    `${PREFIX} in the rubric with rubric_id ${v.rubric_id}, change criterion ${v.criteria.indexOf(c) + 1}: ${clip(ask.trim(), MAX_ASK)}`
   );
 }
 
 export function wholeRubricMessage(v: RubricView, ask: string): string {
   return cleanMessage(
-    `${PREFIX} change the rubric "${v.title}" (rubric_id ${v.rubric_id}): ${clip(ask.trim(), MAX_ASK)}`
+    `${PREFIX} change the rubric with rubric_id ${v.rubric_id}: ${clip(ask.trim(), MAX_ASK)}`
   );
 }
 
@@ -82,13 +82,13 @@ export function flashcardMessage(
   ask: string
 ): string {
   return cleanMessage(
-    `${PREFIX} in the flashcard set "${v.title}" (set_id ${v.set_id}), change card ${card.n} ("${clip(card.term, 80)}"): ${clip(ask.trim(), MAX_ASK)}`
+    `${PREFIX} in the flashcard set with set_id ${v.set_id}, change card ${card.n}: ${clip(ask.trim(), MAX_ASK)}`
   );
 }
 
 export function wholeSetMessage(v: FlashcardsView, ask: string): string {
   return cleanMessage(
-    `${PREFIX} change the flashcard set "${v.title}" (set_id ${v.set_id}): ${clip(ask.trim(), MAX_ASK)}`
+    `${PREFIX} change the flashcard set with set_id ${v.set_id}: ${clip(ask.trim(), MAX_ASK)}`
   );
 }
 
@@ -98,12 +98,12 @@ export function videoQuestionMessage(
   ask: string
 ): string {
   return cleanMessage(
-    `${PREFIX} in the video activity "${v.title}" (activity_id ${v.activity_id}), change question ${q.n} at ${videoTime(q.timestamp_seconds)}: ${clip(ask.trim(), MAX_ASK)}`
+    `${PREFIX} in the video activity with activity_id ${v.activity_id}, change question ${q.n} at ${videoTime(q.timestamp_seconds)}: ${clip(ask.trim(), MAX_ASK)}`
   );
 }
 
 export function wholeVideoMessage(v: VideoView, ask: string): string {
   return cleanMessage(
-    `${PREFIX} change the video activity "${v.title}" (activity_id ${v.activity_id}): ${clip(ask.trim(), MAX_ASK)}`
+    `${PREFIX} change the video activity with activity_id ${v.activity_id}: ${clip(ask.trim(), MAX_ASK)}`
   );
 }

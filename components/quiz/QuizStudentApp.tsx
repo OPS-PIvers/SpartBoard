@@ -67,6 +67,7 @@ import { QuizStopScreen } from './QuizStopScreen';
 import { StudentExplanation } from './StudentExplanation';
 import {
   openedPartFor,
+  partGrantKeys,
   partOfQuestion,
   partsDoneOf,
   periodOfResponse,
@@ -3797,7 +3798,7 @@ export const ActiveQuiz: React.FC<{
     const opened = openedPartFor(
       session.partsOpen,
       periodOfResponse(session, myResponse),
-      myResponse._responseKey
+      partGrantKeys(myResponse)
     );
     try {
       await onSubmitPart(part, opened <= part);

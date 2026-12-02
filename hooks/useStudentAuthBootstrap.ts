@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { signInAnonymously } from 'firebase/auth';
 import { auth } from '@/config/firebase';
-import { dropPinLogin } from '@/utils/pinLoginScope';
+import { dropPinLogin, dropPinLoginFromOtherTab } from '@/utils/pinLoginScope';
 import { logError } from '@/utils/logError';
 
 export interface StudentAuthBootstrapOptions {
@@ -50,7 +50,9 @@ export async function bootstrapStudentAuth(
       if (!options.continueOnHydrationError) throw err;
       console.warn(`[${options.label}] authStateReady failed:`, err);
     }
-    if (!options.keepPinLogin) await dropPinLogin(auth);
+    await (options.keepPinLogin
+      ? dropPinLoginFromOtherTab(auth)
+      : dropPinLogin(auth));
     const existing = auth.currentUser;
     const user = existing ?? (await signInAnonymously(auth)).user;
     const result: StudentAuthBootstrap = {

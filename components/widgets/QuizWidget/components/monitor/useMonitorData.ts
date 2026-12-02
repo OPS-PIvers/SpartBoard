@@ -37,6 +37,7 @@ import {
   type NotJoinedStudent,
 } from './rosterNotJoined';
 import { getLocalIsoDate } from '@/utils/localDate';
+import { sessionQuestionAt } from '@/utils/quizSessionPhase';
 import { lastFirst } from '@/utils/studentName';
 
 export interface MonitorStudent {
@@ -206,10 +207,11 @@ export function useMonitorData(
   );
   const isGamified = isGamificationActive(scoringConfig);
 
-  const currentQ =
-    session.currentQuestionIndex >= 0
-      ? quizData.questions[session.currentQuestionIndex]
-      : undefined;
+  const currentQ = sessionQuestionAt(
+    session,
+    quizData.questions,
+    session.currentQuestionIndex
+  );
 
   const students = useMemo<MonitorStudent[]>(
     () =>

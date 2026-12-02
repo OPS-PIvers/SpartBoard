@@ -57,7 +57,10 @@ import {
   withLeaderboardNames,
   type LeaderboardNames,
 } from '@/utils/quizLeaderboardNames';
-import { dropPinLoginFromOtherSession } from '@/utils/pinLoginScope';
+import {
+  dropPinLoginFromOtherSession,
+  markPinLoginInThisTab,
+} from '@/utils/pinLoginScope';
 import { db, auth, functions } from '@/config/firebase';
 import { turnInResponses } from '@/utils/quizFinalizeOpenResponses';
 import { signInAnonymously, signInWithCustomToken } from 'firebase/auth';
@@ -2607,6 +2610,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
             }
             if (res.data.matched && res.data.customToken) {
               await signInWithCustomToken(auth, res.data.customToken);
+              if (auth.currentUser) markPinLoginInThisTab(auth.currentUser.uid);
               const refreshed = auth.currentUser;
               if (refreshed) {
                 currentUser = refreshed;
