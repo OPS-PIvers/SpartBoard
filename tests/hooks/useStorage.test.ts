@@ -186,16 +186,49 @@ describe('useStorage', () => {
 
   describe('deleteFile', () => {
     it('should delete file from Firebase Storage', async () => {
+      const { auth } = await import('@/config/firebase');
+      Object.assign(auth, { currentUser: { uid: 'u1' } });
       const { result } = renderHook(() => useStorage());
 
       await act(async () => {
-        await result.current.deleteFile('path/to/delete.png');
+        await result.current.deleteFile('users/u1/stickers/delete.png');
       });
 
       expect(mockRef).toHaveBeenCalledWith(
         expect.anything(),
-        'path/to/delete.png'
+        'users/u1/stickers/delete.png'
       );
+      expect(mockDeleteObject).toHaveBeenCalledWith('mock-ref');
+      Object.assign(auth, { currentUser: null });
+    });
+
+    it('never deletes a file outside the user folder named by board config', async () => {
+      const { auth } = await import('@/config/firebase');
+      Object.assign(auth, { currentUser: { uid: 'u1' } });
+      const { result } = renderHook(() => useStorage());
+
+      await act(async () => {
+        await result.current.deleteFile('users/u2/stickers/theirs.png');
+        await result.current.deleteFile('admin_stickers/district.png');
+        await result.current.deleteFile('gs://other-bucket/users/u1/a.png');
+        await result.current.deleteFile('users/u1/../u2/a.png');
+      });
+
+      expect(mockDeleteObject).not.toHaveBeenCalled();
+      Object.assign(auth, { currentUser: null });
+    });
+
+    it('deletes admin assets only through deleteAdminAsset', async () => {
+      const { result } = renderHook(() => useStorage());
+
+      await act(async () => {
+        await result.current.deleteAdminAsset('users/u2/stickers/theirs.png');
+      });
+      expect(mockDeleteObject).not.toHaveBeenCalled();
+
+      await act(async () => {
+        await result.current.deleteAdminAsset('admin_stickers/district.png');
+      });
       expect(mockDeleteObject).toHaveBeenCalledWith('mock-ref');
     });
 

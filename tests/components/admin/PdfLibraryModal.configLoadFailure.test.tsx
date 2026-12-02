@@ -14,6 +14,7 @@ const mockBuildings = [
 const mockStorage = {
   uploadAdminPdf: vi.fn(),
   deleteFile: vi.fn(),
+  deleteAdminAsset: vi.fn(),
 };
 
 vi.mock('@/context/useDialog', () => ({

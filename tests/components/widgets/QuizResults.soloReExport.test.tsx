@@ -359,4 +359,36 @@ describe('QuizResults — PLC assignment with no shared sheet', () => {
       'https://docs.google.com/spreadsheets/d/MINE/edit'
     );
   });
+
+  it('never exports to a sheet named only by widget config', async () => {
+    mockExportResultsToSheet.mockResolvedValue(
+      'https://docs.google.com/spreadsheets/d/MINE/edit'
+    );
+    const config = {
+      ...soloConfig(),
+      plcMode: true,
+      plcSheetUrl: 'https://docs.google.com/spreadsheets/d/FOREIGN/edit',
+    } as QuizConfig;
+
+    render(
+      <QuizResults
+        quiz={makeQuiz()}
+        responses={[makeResponse('01')]}
+        config={config}
+        onBack={vi.fn()}
+        initialExportUrl={null}
+        plcSheetUrl={null}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /export to sheets/i }));
+
+    await waitFor(() => {
+      expect(mockExportResultsToSheet).toHaveBeenCalledTimes(1);
+    });
+    expect(mockExportResultsToSheet.mock.calls[0][3]).toMatchObject({
+      plcMode: false,
+      plcSheetUrl: undefined,
+    });
+  });
 });
