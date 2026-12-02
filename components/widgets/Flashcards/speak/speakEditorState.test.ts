@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { FlashcardCard, FlashcardSpeakSettings } from '@/types';
 import {
   applySpeakPreset,
@@ -232,5 +232,24 @@ describe('cardNeedsLookup with a pending card from a trailing function', () => {
     expect(cardNeedsLookup(waiting, ['es-419'], {})).toBe(true);
     noteServedG2pVersion('v-old');
     expect(cardNeedsLookup(waiting, ['es-419'], {})).toBe(false);
+  });
+});
+
+describe('served engine version across page loads', () => {
+  it('still treats a card from a trailing function as current after a reload', async () => {
+    noteServedG2pVersion('v-old');
+    vi.resetModules();
+    const fresh = await import('./speakEditorState');
+    const waiting = card({
+      speak: {
+        ...readySpeak(),
+        g2pVersion: 'v-old/pending',
+        dialects: ['es-419'],
+      },
+    });
+    expect(fresh.speakVersionMatches('v-old/pending', true)).toBe(true);
+    expect(fresh.cardNeedsLookup(waiting, ['es-419'], {})).toBe(false);
+    fresh.resetServedG2pVersion();
+    expect(fresh.speakVersionMatches('v-old/pending', true)).toBe(false);
   });
 });

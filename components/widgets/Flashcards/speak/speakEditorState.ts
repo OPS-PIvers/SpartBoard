@@ -205,16 +205,39 @@ export const refsFitDialects = (
         // A language has at most two accents, so a recorded failure explains the missing one.
         (speak.reasons ?? []).some((r) => NO_REF_REASONS.includes(r))));
 
-let servedG2pVersion = '';
+const SERVED_G2P_KEY = 'speakServedG2pVersion';
+let servedG2pVersion: string | null = null;
 
-/** Remembers the engine version the lookup function reports, which can trail this client's after a deploy. */
-export const noteServedG2pVersion = (version: string) => {
-  if (version) servedG2pVersion = version;
+const servedVersion = (): string => {
+  if (servedG2pVersion === null) {
+    try {
+      servedG2pVersion = localStorage.getItem(SERVED_G2P_KEY) ?? '';
+    } catch {
+      servedG2pVersion = '';
+    }
+  }
+  return servedG2pVersion;
 };
 
-/** Test-only: forgets the served engine version. */
+/** Remembers the engine version the lookup function reports, across page loads, since it can trail this client's after a deploy. */
+export const noteServedG2pVersion = (version: string) => {
+  if (!version) return;
+  servedG2pVersion = version;
+  try {
+    localStorage.setItem(SERVED_G2P_KEY, version);
+  } catch {
+    // Storage can be blocked; the version still holds for this page.
+  }
+};
+
+/** Test-only: forgets the served engine version, in memory and in storage. */
 export const resetServedG2pVersion = () => {
-  servedG2pVersion = '';
+  servedG2pVersion = null;
+  try {
+    localStorage.removeItem(SERVED_G2P_KEY);
+  } catch {
+    // Nothing stored to forget.
+  }
 };
 
 /** The version is this client's engine or the one the function reports, with or without the voices-pending suffix. */
@@ -225,7 +248,7 @@ export const speakVersionMatches = (
   const suffix = pending ? '/pending' : '';
   return (
     version === `${SPEAK_G2P_VERSION}${suffix}` ||
-    (!!servedG2pVersion && version === `${servedG2pVersion}${suffix}`)
+    (!!servedVersion() && version === `${servedVersion()}${suffix}`)
   );
 };
 
