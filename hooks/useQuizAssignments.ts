@@ -241,9 +241,12 @@ export {
   classPublishPatch,
   gradeResponseForPublish,
   hiddenResultsPatch,
+  hasVerdicts,
   publishScoreFields,
   refreshedKeyFields,
+  rescoreReveals,
   selectQuestionTranslations,
+  verdictsPatch,
   withholdsPublishedResults,
 } from './quizAssignments/publishGrading';
 export {

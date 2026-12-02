@@ -488,7 +488,7 @@ describe('refreshRubricForSession', () => {
     });
 
   it('leaves a typed score alone and flips a shown full-marks verdict', async () => {
-    seedSession('a1');
+    seedSession('a1', { scoreVisibility: 'score-and-responses' });
     setResponse({
       grading: { w1: { pointsAwarded: 4 } },
       answers: [
@@ -505,6 +505,22 @@ describe('refreshRubricForSession', () => {
     expect(r.grading.w1.pointsAwarded).toBe(4);
     expect(r.scorePoints).toMatchObject({ earned: 5, possible: 8 });
     expect(r.answers.map((a) => a.isCorrect)).toEqual([false, true]);
+  });
+
+  it('strips verdicts the student planted when the class sees only scores', async () => {
+    seedSession('a1', { scoreVisibility: 'score-only' });
+    setResponse({
+      grading: { w1: { pointsAwarded: 4 } },
+      answers: [
+        { questionId: 'w1', answer: 'Because', answeredAt: 1, isCorrect: true },
+        { questionId: 'm1', answer: 'a', answeredAt: 1, isCorrect: true },
+      ],
+    });
+    await rescore();
+    const r = store.get('quiz_sessions/a1/responses/s1') as {
+      answers: Array<{ isCorrect?: boolean }>;
+    };
+    expect(r.answers.map((a) => a.isCorrect)).toEqual([undefined, undefined]);
   });
 
   it('keeps the saved score while a rubric grade is still pending', async () => {

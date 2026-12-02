@@ -96,6 +96,7 @@ function makeDb(state: State): Db {
       Promise.resolve({
         exists: state.docs[path] !== undefined,
         data: () => state.docs[path],
+        get: (field: string) => state.docs[path]?.[field],
         createTime: at(state.times?.[path]?.create ?? 100),
         updateTime: at(state.times?.[path]?.update ?? 100),
       }),
@@ -242,6 +243,26 @@ describe('authorization ladder', () => {
     expect(await codeOf(run(baseState(), { ...caller, anonymous: true }))).toBe(
       'permission-denied'
     );
+  });
+
+  it('rejects a deactivated caller before any cross-user read', async () => {
+    const state = baseState();
+    state.docs['organizations/orono/members/helper@x.org'] = {
+      status: 'inactive',
+    };
+    const getAccessToken = vi.fn(() => Promise.resolve('token'));
+    for (const claims of [
+      { email: 'helper@x.org' },
+      { email: 'live@x.org', deactivated: true },
+    ]) {
+      expect(
+        await codeOf(run(state, { ...caller, claims }, { getAccessToken }))
+      ).toBe('permission-denied');
+    }
+    expect(getAccessToken).not.toHaveBeenCalled();
+    expect(
+      await codeOf(run(state, { ...caller, claims: { email: 'live@x.org' } }))
+    ).toBe('resolved');
   });
 
   it('rejects printing for yourself through this door', async () => {

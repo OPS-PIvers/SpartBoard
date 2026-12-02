@@ -121,6 +121,7 @@ function makeDb(state: State): { db: Db; writes: Writes } {
       Promise.resolve({
         exists: state.docs[path] !== undefined,
         data: () => state.docs[path],
+        get: (field: string) => state.docs[path]?.[field],
         createTime: { toMillis: () => 100 },
       }),
     set: (data: Doc) => {
@@ -1044,6 +1045,22 @@ describe('withdrawTeammatePaperBatchV1 (D22)', () => {
     };
     const { go } = run(state);
     await expect(go()).resolves.toEqual({ deleted: true });
+  });
+
+  it('refuses a deactivated caller on a claim-free token', async () => {
+    const state = withdrawState({
+      quizId: THEIR_QUIZ_ID,
+      printedByUid: CALLER_UID,
+    });
+    state.docs['organizations/orono/members/helper@x.org'] = {
+      status: 'inactive',
+    };
+    const { go, writes } = run(state, {
+      ...caller,
+      claims: { email: 'helper@x.org' },
+    });
+    await expect(go()).rejects.toMatchObject({ code: 'permission-denied' });
+    expect(writes.deletes).toHaveLength(0);
   });
 
   it('refuses a stack someone else printed', async () => {

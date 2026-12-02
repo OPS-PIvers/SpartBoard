@@ -967,6 +967,8 @@ export const useVideoActivitySessionStudent =
           const sessionHasRosters =
             Array.isArray(sessionData.rosterIds) &&
             sessionData.rosterIds.length > 0;
+          // A uid-keyed seat may carry the PIN only once pinLoginV1 proved it.
+          let pinProven = false;
           if (
             isAnonymous &&
             studentPin &&
@@ -993,6 +995,7 @@ export const useVideoActivitySessionStudent =
                 await signInWithCustomToken(auth, res.data.customToken);
                 if (auth.currentUser)
                   markPinLoginInThisTab(auth.currentUser.uid);
+                pinProven = true;
                 const refreshed = auth.currentUser;
                 if (refreshed) {
                   currentUser = refreshed;
@@ -1312,7 +1315,9 @@ export const useVideoActivitySessionStudent =
               completedAttempts: 0,
               tabSwitchWarnings: 0,
               ...staffResponseFields(staffIdentity),
-              ...(studentPin ? { pin: studentPin } : {}),
+              ...(studentPin && (isAnonymous || pinProven)
+                ? { pin: studentPin }
+                : {}),
               ...(effectiveClassPeriod
                 ? { classPeriod: effectiveClassPeriod }
                 : {}),
