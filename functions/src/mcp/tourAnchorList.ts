@@ -86329,6 +86329,11 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "student.quiz.rubric-view",
+    "label": "View rubric button on a scored written answer in results",
+    "scope": "board"
+  },
+  {
     "id": "student.quiz.choice",
     "label": "An answer choice on a multiple choice question, keyed row-N",
     "scope": "field",

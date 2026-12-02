@@ -43,6 +43,7 @@ const opts = {
   answerKey: { q0: 'a', q1: 'b', q2: 'c' },
   rubricExamples: null,
   explanations: null,
+  rubrics: null,
 };
 
 describe('answer key limited to served questions', () => {

@@ -2427,7 +2427,8 @@
       "points_other": "{{count}} pts",
       "label": "Rúbrica",
       "stale": "Calificado con una versión anterior de esta rúbrica.",
-      "notScored": "sin calificar aún"
+      "notScored": "sin calificar aún",
+      "view": "Ver rúbrica"
     },
     "written": {
       "teacherComment": "Comentario del maestro",

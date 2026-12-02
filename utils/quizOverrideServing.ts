@@ -9,6 +9,7 @@ import type {
   LocalizedQuestionStrings,
   QuizPublicQuestion,
   QuizStimulus,
+  RevealedRubrics,
   StudentOverride,
 } from '@/types';
 import type { StudentVersionServed } from '@/utils/supportStaff/contract';
@@ -96,6 +97,21 @@ export function applyModifiedWording(
 }
 
 /** The modified rubric in place of the original, in every language until it has its own translation. */
+/** Swaps in the full rubric published with results for one the teacher hid while answering. */
+export function applyRevealedRubric(
+  question: QuizPublicQuestion,
+  revealed: RevealedRubrics[string] | undefined
+): QuizPublicQuestion {
+  if (!revealed || !question.rubricSnapshot) return question;
+  return {
+    ...question,
+    rubricSnapshot: revealed.rubric,
+    ...(question.modifiedRubricSnapshot && revealed.modified
+      ? { modifiedRubricSnapshot: revealed.modified }
+      : {}),
+  };
+}
+
 export function applyModifiedRubric(
   question: QuizPublicQuestion,
   on: boolean | undefined

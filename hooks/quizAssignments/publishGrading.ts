@@ -19,9 +19,13 @@ import type {
   QuizTranslation,
   RevealedExplanations,
   RevealedRubricExamples,
+  RevealedRubrics,
   StudentOverride,
 } from '@/types';
-import { rubricExamplesByCriterion } from '@/utils/rubricGuide';
+import {
+  rubricExamplesByCriterion,
+  stripRubricExamples,
+} from '@/utils/rubricGuide';
 import { notChosenQuestionIds } from '@/utils/quizSections';
 import { dedupeQuestionsById } from '@/utils/quizMaxPoints';
 import { buildRevealedExplanations } from '@/utils/quizExplanations';
@@ -191,6 +195,23 @@ export function buildRevealedRubricExamples(
         : {}),
     };
     if (Object.keys(examples).length > 0) out[q.id] = examples;
+  }
+  return Object.keys(out).length > 0 ? out : null;
+}
+
+/** Full rubrics the teacher hid while answering, without examples; null when every rubric was shown. */
+export function buildRevealedRubrics(
+  quizData: QuizData
+): RevealedRubrics | null {
+  const out: RevealedRubrics = {};
+  for (const q of dedupeQuestionsById(quizData.questions)) {
+    if (!q.rubricSnapshot || q.rubricVisibleToStudents === true) continue;
+    out[q.id] = {
+      rubric: stripRubricExamples(q.rubricSnapshot),
+      ...(q.modifiedRubricSnapshot && {
+        modified: stripRubricExamples(q.modifiedRubricSnapshot),
+      }),
+    };
   }
   return Object.keys(out).length > 0 ? out : null;
 }
@@ -455,6 +476,13 @@ export function refreshedKeyFields(
     override?.revealedRubricExamples != null,
     () => buildRevealedRubricExamples(quiz)
   );
+  // Rubrics ride every level that shows responses, so a held copy is refreshed wherever it is.
+  refresh(
+    'revealedRubrics',
+    data.revealedRubrics != null,
+    override?.revealedRubrics != null,
+    () => buildRevealedRubrics(quiz)
+  );
   refresh(
     'revealedExplanations',
     classKey && data.revealedExplanations != null,
@@ -542,6 +570,8 @@ export function classPublishPatch(
     answerKey: Record<string, string> | null;
     rubricExamples: RevealedRubricExamples | null;
     explanations: RevealedExplanations | null;
+    /** Hidden rubrics; kept only where this publish shows responses. */
+    rubrics: RevealedRubrics | null;
   }
 ): Record<string, unknown> {
   const withhold = withholdsPublishedResults(data, opts.now);
@@ -571,6 +601,10 @@ export function classPublishPatch(
         ? null
         : limitKeyToServed(opts.explanations, graded.servedIds)) ??
       deleteField(),
+    revealedRubrics:
+      (withhold || !visibilityShowsResponses(opts.visibility)
+        ? null
+        : limitKeyToServed(opts.rubrics, graded.servedIds)) ?? deleteField(),
   };
 }
 
@@ -584,6 +618,7 @@ export function hiddenResultsPatch(
     revealedAnswers: deleteField(),
     revealedRubricExamples: deleteField(),
     revealedExplanations: deleteField(),
+    revealedRubrics: deleteField(),
     ...(Array.isArray(data.answers)
       ? { answers: answersWithoutVerdicts(data.answers) }
       : {}),

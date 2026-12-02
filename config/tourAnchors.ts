@@ -20209,6 +20209,9 @@ export const TOUR_ANCHORS = {
   'student.quiz.rubric-toggle': {
     label: 'Show or hide the rubric on a results screen',
   },
+  'student.quiz.rubric-view': {
+    label: 'View rubric button on a scored written answer in results',
+  },
   'student.quiz.choice': {
     label: 'An answer choice on a multiple choice question, keyed row-N',
     perField: true,

@@ -2,6 +2,8 @@
 import React, { useMemo, useState } from 'react';
 import type { WritingGrading } from '@/types';
 import { RubricScaleTable } from '@/components/quiz/RubricScaleTable';
+import { StudentRubricButton } from '@/components/quiz/StudentRubricButton';
+import { stripRubricExamples } from '@/utils/rubricGuide';
 import { AnnotatedResponseView } from '@/components/widgets/QuizWidget/components/AnnotatedResponseView';
 import { useWritingReturnedDrafts } from '@/hooks/useWritingReturnedDrafts';
 import type { WritingDraftWithId } from '@/hooks/useWritingResults';
@@ -76,6 +78,14 @@ export const WritingReturnedFeedbackView: React.FC<{
             );
           })}
         </ul>
+      )}
+      {rubric && draft.grade && (
+        <div className="flex justify-end">
+          <StudentRubricButton
+            rubric={stripRubricExamples(rubric)}
+            scores={draft.grade.rubricScores ?? []}
+          />
+        </div>
       )}
       {rubric && <RubricScaleTable rubric={rubric} />}
       {comment && (

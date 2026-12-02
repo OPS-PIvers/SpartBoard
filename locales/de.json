@@ -2427,7 +2427,8 @@
       "points_other": "{{count}} Pkt.",
       "label": "Raster",
       "stale": "Mit einer früheren Version dieses Rasters bewertet.",
-      "notScored": "noch nicht bewertet"
+      "notScored": "noch nicht bewertet",
+      "view": "Bewertungsraster ansehen"
     },
     "written": {
       "teacherComment": "Kommentar der Lehrkraft",

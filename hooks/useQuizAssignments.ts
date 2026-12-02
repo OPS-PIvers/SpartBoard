@@ -195,6 +195,7 @@ import {
   buildResponseGradingContext,
   buildRevealedAnswers,
   buildRevealedRubricExamples,
+  buildRevealedRubrics,
   classPublishPatch,
   gradeResponseForPublish,
   hiddenResultsPatch,
@@ -238,6 +239,7 @@ export {
   buildResponseGradingContext,
   buildRevealedAnswers,
   buildRevealedRubricExamples,
+  buildRevealedRubrics,
   classPublishPatch,
   gradeResponseForPublish,
   hiddenResultsPatch,
@@ -2735,7 +2737,8 @@ export const useQuizAssignments = (
           return (
             data.revealedAnswers != null ||
             data.revealedRubricExamples != null ||
-            data.revealedExplanations != null
+            data.revealedExplanations != null ||
+            data.revealedRubrics != null
           );
         })
         .map((d) => d.ref);
@@ -2749,6 +2752,7 @@ export const useQuizAssignments = (
               revealedAnswers: deleteField(),
               revealedRubricExamples: deleteField(),
               revealedExplanations: deleteField(),
+              revealedRubrics: deleteField(),
             },
           }))
         );
@@ -2836,6 +2840,9 @@ export const useQuizAssignments = (
         visibility === 'score-responses-and-answers'
           ? buildRevealedRubricExamples(quizData)
           : null;
+      const rubrics = visibilityShowsResponses(visibility)
+        ? buildRevealedRubrics(quizData)
+        : null;
       const explanations =
         visibility === 'score-responses-and-answers' &&
         (
@@ -2874,6 +2881,7 @@ export const useQuizAssignments = (
             ),
             rubricExamples,
             explanations,
+            rubrics,
           }
         );
       const updates: ResponsePatch[] = [];
@@ -3060,6 +3068,9 @@ export const useQuizAssignments = (
         visibility === 'score-responses-and-answers'
           ? buildRevealedRubricExamples(quizData)
           : null;
+      const revealedRubrics = visibilityShowsResponses(visibility)
+        ? buildRevealedRubrics(quizData)
+        : null;
       const revealedExplanations =
         visibility === 'score-responses-and-answers' &&
         (
@@ -3101,6 +3112,10 @@ export const useQuizAssignments = (
           revealedExplanations,
           graded.servedIds
         );
+        const rubricsForStudent = limitKeyToServed(
+          revealedRubrics,
+          graded.servedIds
+        );
         return {
           ...publishScoreFields(graded),
           answers: keepVerdicts
@@ -3119,6 +3134,9 @@ export const useQuizAssignments = (
               : {}),
             ...(explanationsForStudent
               ? { revealedExplanations: explanationsForStudent }
+              : {}),
+            ...(rubricsForStudent
+              ? { revealedRubrics: rubricsForStudent }
               : {}),
             ...(protection ? { protection } : {}),
           },
@@ -3286,6 +3304,9 @@ export const useQuizAssignments = (
         now: Date.now(),
         answerKey: withKey ? buildRevealedAnswers(quizData) : null,
         rubricExamples: withKey ? buildRevealedRubricExamples(quizData) : null,
+        rubrics: visibilityShowsResponses(visibility)
+          ? buildRevealedRubrics(quizData)
+          : null,
         explanations:
           withKey &&
           (
