@@ -26,7 +26,7 @@ It is also view-only. When a student takes a test in the Support staff member's 
 - **C9. No grading.** Grading free responses, changing a score, publishing and the gradebook stay with the teacher. Support staff can't assign work the teacher has not assigned.
 - **C10. No approval step.** A change takes effect at once. The teacher sees it in the student's activity log and as a marker on that student's row in the monitor and results (for example "Reopened by" with the name). No notification beyond C17.
 - **C11. A live view of the one student.** Opening work the student is doing shows that student's monitor row live: progress, raised hand, tab-switch warnings and locks, with the controls beside it. It replaces the 15-second refresh.
-- **C12. Quiz and Writing get the controls first.** Video Activity, Guided Learning, Flashcards and Mini Apps are listed and viewable from the start and get controls in a later slice.
+- **C12. Quiz and Writing get the controls first.** Video Activity, Guided Learning, Flashcards and Mini Apps are listed and viewable from the start and get controls in a later PR.
 
 ### Support notes
 
@@ -78,7 +78,7 @@ The live row is served for one student only. Preferred design: the function mirr
 
 Writing a note: the client saves the text as a file in the writer's Drive folder (`GoogleDriveService.uploadFile`, not made public), then calls a function that records the pointer in a function-written `support_notes` collection: file ID, writer, student ClassLink ID, Class IDs, reader list, time, school year. Reading: a callable checks the reader against the pointer and the current grants and Classes, reads each file with its writer's stored Drive token, and returns the text. Text is never cached in Firestore or logged.
 
-A writer without the offline Drive grant is asked to connect Drive before their first note. Coverage of that grant was low when last measured, so slice 5 starts by checking today's number and the connect prompt is part of that slice, not a follow-up. If a writer later revokes Drive access or deletes the file, readers see "This note is no longer available", and the pointer stays in the log.
+A writer without the offline Drive grant is asked to connect Drive before their first note. Coverage of that grant was low when last measured, so PR 3 starts by checking today's number and the connect prompt is part of that PR, not a follow-up. If a writer later revokes Drive access or deletes the file, readers see "This note is no longer available", and the pointer stays in the log.
 
 On dev, note files fall under the dev Drive write guard: they are created by that tab, so writes pass.
 
@@ -94,18 +94,20 @@ On dev, note files fall under the dev Drive write guard: they are created by tha
 - A student never sees who reopened, unlocked or extended their work, as with accommodations.
 - `firestore.rules` changes follow `.claude/rules/firestore-rules.md`. Only the live mirror doc needs a new match.
 
-## Slices
+## PRs
 
-1. **Layout.** Two-pane Caseload page, student rail folded by student, the four tabs with Accommodations and Activity log wired to today's callables, Assignments showing today's work list per Class, Notes hidden. Update `/caseload-dev`. Behind `support-staff`.
-2. **Assignments tab.** The student-assignments callable, open, expired and completed sections, and the Class agenda (C5).
-3. **Run controls on Quiz.** The `support-staff-run` flag, the action callables, the log entries, the teacher-side marker in the shared shells, the paper copy, and the live view (C7 to C11).
-4. **Run controls on Writing.** The same actions through the Writing paths.
-5. **Support notes.** The `support-notes` flag, the Drive folder and connect prompt, the pointer collection, the read callable, reader choice, replies and markers (C13 to C17).
-6. **Student supports.** The teacher's sidebar entry and page (C18 to C21), with Notes shown once slice 5 is in.
-7. **Run controls for the other kinds** (C12).
-8. **Document links** (C22). Needs its own short grill on the Drive share and unshare steps before it starts.
+Three PRs, one per flag.
 
-Slices 1, 2 and 6 touch different surfaces from 3 to 5 and can run alongside them. Paul OKs slice 1 on `spartboard-dev` before the others merge.
+1. **The pages.** Behind `support-staff`. The two-pane Caseload page with the student rail folded by student and the four tabs (C2 to C4); the Assignments tab with its student-assignments callable, the open, expired and completed sections and the Class agenda (C5); and the teacher's Student supports sidebar entry and page (C18 to C21). Accommodations and Activity log use today's callables. The Notes tab stays hidden until PR 3. Update `/caseload-dev`.
+2. **Run controls for Quiz and Writing.** The `support-staff-run` flag, the action callables for both kinds, the log entries, the teacher-side marker in the shared shells, the paper copy, and the live view (C7 to C11).
+3. **Support notes.** The `support-notes` flag, the Drive folder and connect prompt, the pointer collection, the read callable, reader choice, replies and markers (C13 to C17), shown on both Caseload and Student supports.
+
+PR 1 merges first, since 2 and 3 add to its tabs. PRs 2 and 3 touch different surfaces and can be built alongside each other. Paul OKs PR 1 on `spartboard-dev` before 2 and 3 merge.
+
+### Later
+
+- **Run controls for the other kinds** (C12): Video Activity, Guided Learning, Flashcards and Mini Apps.
+- **Document links** (C22). Needs its own short grill on the Drive share and unshare steps before it starts.
 
 ## Before prod is switched on
 
