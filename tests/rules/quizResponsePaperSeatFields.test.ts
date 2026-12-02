@@ -122,7 +122,7 @@ describe('quiz response CREATE — server-owned archive fields', () => {
           asStudentRole(),
           `quiz_sessions/${SESSION_ID}/responses/${SSO_UID}`
         ),
-        baseResponse(SSO_UID)
+        { ...baseResponse(SSO_UID), pin: '' }
       )
     );
     await assertSucceeds(
@@ -150,7 +150,7 @@ describe('quiz response CREATE — server-owned archive fields', () => {
             asStudentRole(),
             `quiz_sessions/${SESSION_ID}/responses/${SSO_UID}`
           ),
-          { ...baseResponse(SSO_UID), [field]: value }
+          { ...baseResponse(SSO_UID), pin: '', [field]: value }
         )
       );
     });

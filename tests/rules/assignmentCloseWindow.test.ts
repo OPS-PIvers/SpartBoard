@@ -97,7 +97,7 @@ describe('quiz_sessions/responses — session closeAt gate', () => {
     joinedAt: 1000,
     score: null,
     answers: [] as unknown[],
-    status: 'active',
+    status: 'joined',
     tabSwitchWarnings: 0,
     completedAttempts: 0,
   });
@@ -380,7 +380,7 @@ describe('quiz closeAt — grace window and post-close exemptions', () => {
     joinedAt: 1000,
     score: null,
     answers: [] as unknown[],
-    status: 'active',
+    status: 'joined',
     tabSwitchWarnings: 0,
     completedAttempts: 0,
     ...extra,

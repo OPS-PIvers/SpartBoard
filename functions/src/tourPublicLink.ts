@@ -26,6 +26,8 @@ import {
   type PublicTourKind,
 } from './tourPublicLinkModel';
 import { isListedTourAuthor } from './tourAuthors';
+import { clientKey } from './clientKey';
+export { clientKey };
 
 const CONTROL_IDS = new Set(['_meta', '_lock']);
 
@@ -198,15 +200,6 @@ export const RATE_PER_CLIENT = 600;
 export const RATE_PER_INSTANCE = 3000;
 const hits = new Map<string, number[]>();
 let instanceHits: number[] = [];
-
-/** The caller as the platform saw it: the last X-Forwarded-For hop is appended by Google's front end; earlier ones are the caller's to forge. */
-export function clientKey(forwarded: unknown, ip: unknown): string {
-  const hops = (typeof forwarded === 'string' ? forwarded : '')
-    .split(',')
-    .map((h) => h.trim())
-    .filter(Boolean);
-  return hops.at(-1) ?? (typeof ip === 'string' && ip ? ip : 'unknown');
-}
 
 export function rateLimited(client: string, now: number): boolean {
   instanceHits = instanceHits.filter((t) => now - t < RATE_WINDOW_MS);
