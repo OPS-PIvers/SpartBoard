@@ -1082,7 +1082,8 @@ describe('RosterEditorModal', () => {
       const pinInput = screen.getByDisplayValue('07');
       await user.clear(pinInput);
       await user.type(pinInput, '42');
-      await user.click(screen.getByRole('button', { name: /^close$/i }));
+      expect(pinInput).toHaveFocus();
+      await user.keyboard('{Escape}');
       await waitFor(() => expect(onClose).toHaveBeenCalled());
       const last = onSave.mock.calls.at(-1) as [string, Student[]];
       expect(last[1][0].pin).toBe('42');
