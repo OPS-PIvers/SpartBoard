@@ -224,3 +224,25 @@ describe('pickShuffleLayout at the smallest size', () => {
     expect(oneLine || twoLines).toBe(true);
   });
 });
+
+describe('pickShuffleLayout columns', () => {
+  it('never leaves a whole column blank', () => {
+    for (const n of [7, 21, 27, 33]) {
+      const names = Array.from({ length: n }, (_, i) => `Kid${i}`);
+      for (const [w, h] of [
+        [1900, 150],
+        [1200, 400],
+        [600, 600],
+      ]) {
+        const l = pickShuffleLayout({
+          count: n,
+          width: w,
+          height: h,
+          names,
+          measure,
+        });
+        expect(Math.ceil(n / l.rows)).toBe(l.cols);
+      }
+    }
+  });
+});

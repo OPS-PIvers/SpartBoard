@@ -312,6 +312,8 @@ export const pickShuffleLayout = ({
     const rows = Math.ceil(n / cols);
     // Skip grids that leave more than a fifth of their cells empty.
     if (n > 1 && (cols * rows - n) / (cols * rows) > 0.2) continue;
+    // Names fill column by column, so skip grids that would leave a whole column blank.
+    if (Math.ceil(n / rows) < cols) continue;
     const cellW = (width - columnGap * (cols - 1)) / cols;
     const cellH = (height - rowGap * (rows - 1)) / rows;
     // Compared before the 10px floor, so a crowded widget still picks the roomiest grid.
@@ -320,9 +322,12 @@ export const pickShuffleLayout = ({
       namesFitPx(cellW - BORDER_PX, cellH - BORDER_PX, widths, chromeEm)
     );
     const fontPx = Math.max(10, raw);
-    const oneLine = (widths.one + chromeEm) * fontPx <= cellW - BORDER_PX;
+    // The position number never drops under 10px, so it takes more of a small name's room.
+    const floorChromeEm =
+      chromeEm + Math.max(0, 10 / fontPx - SHUFFLE_INDEX_EM) * indexEm;
+    const oneLine = (widths.one + floorChromeEm) * fontPx <= cellW - BORDER_PX;
     const twoLinesFit =
-      (widths.two + chromeEm) * fontPx <= cellW - BORDER_PX &&
+      (widths.two + floorChromeEm) * fontPx <= cellW - BORDER_PX &&
       fontPx * (2 * LINE_HEIGHT) <= cellH - BORDER_PX;
     // At the 10px floor, a grid where every name still shows beats one that cuts names off.
     const oneLineShows = oneLine && fontPx * LINE_HEIGHT <= cellH - BORDER_PX;
