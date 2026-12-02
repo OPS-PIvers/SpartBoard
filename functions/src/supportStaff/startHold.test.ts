@@ -397,7 +397,7 @@ describe("the student's own check", () => {
         uid('s1'),
         { sessionId: 'q1' },
         NOW,
-        async () => false
+        () => Promise.resolve(false)
       )
     ).toEqual({ waiting: false, released: true });
     expect(stub.store.get(HOLD)).toMatchObject({

@@ -275,7 +275,8 @@ export async function handleCheckStartHold(
   raw: unknown,
   now: number,
   /** Whether the quiz's teacher can see Start; a hold never bites a quiz whose teacher can't press it. */
-  teacherCanStart: (teacherUid: string) => Promise<boolean> = async () => true
+  teacherCanStart: (teacherUid: string) => Promise<boolean> = () =>
+    Promise.resolve(true)
 ): Promise<{ waiting: boolean; released: boolean }> {
   const sessionId = cleanId((raw as Doc | null)?.sessionId);
   if (!sessionId) throw new HttpsError('invalid-argument', 'Invalid request.');
