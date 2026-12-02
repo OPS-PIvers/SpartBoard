@@ -405,12 +405,12 @@ const GalleryReady: React.FC<GalleryReadyProps> = ({
   // A signed-in student comments under the name on their token, so the name/PIN boxes are skipped.
   const studentFirstName = useStudentTokenFirstName(viewer);
   // Anyone else comments under their account's first name, the only name the rules accept here.
-  const accountFirstName = viewer.displayName?.trim().split(' ')[0];
+  const accountFirstName = viewer.displayName?.trim().split(' ')[0] ?? '';
   const tokenFirstName =
     studentFirstName ??
     (viewer.isAnonymous
       ? undefined
-      : accountFirstName
+      : accountFirstName !== ''
         ? accountFirstName
         : 'Guest');
   const renderFooter = useMemo(
