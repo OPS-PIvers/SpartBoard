@@ -120,6 +120,13 @@ export async function authorize(
   if (decision !== 'approve') {
     throw new HttpsError('invalid-argument', 'Unknown decision.');
   }
+  // A View as session never mints a grant for the account it is viewing.
+  if (caller.token.viewAs != null) {
+    throw new HttpsError(
+      'permission-denied',
+      "Claude can't be connected while using View as."
+    );
+  }
   if (!eligibility.ok) {
     throw new HttpsError(
       'permission-denied',

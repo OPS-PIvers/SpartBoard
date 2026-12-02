@@ -237,8 +237,34 @@ export const gradeIndexVideoResponse = onDocumentWritten(
   },
   (event) => handleVideoResponseWrite(event as unknown as WriteEvent)
 );
-export const gradeIndexGuidedLearningResponse =
-  studentDocTrigger('guided-learning');
+/** Guided Learning responses get the server's turn-in stamp before the index step, as video does. */
+export async function handleGuidedLearningResponseWrite(
+  event: WriteEvent
+): Promise<void> {
+  const { sessionId, docId } = event.params;
+  const parsed = event.time ? Date.parse(event.time) : NaN;
+  await failUnlessStale(event.time, async () => {
+    await stampTurnIn(
+      admin.firestore(),
+      'guided-learning',
+      sessionId,
+      docId,
+      dataOf(event.data?.before),
+      dataOf(event.data?.after),
+      Number.isFinite(parsed) ? parsed : Date.now()
+    );
+    await handleStudentDocWrite('guided-learning', event);
+  });
+}
+
+export const gradeIndexGuidedLearningResponse = onDocumentWritten(
+  {
+    ...TRIGGER_OPTS,
+    retry: true,
+    document: `${SESSION_COLLECTION['guided-learning']}/{sessionId}/${STUDENT_SUBCOLLECTION['guided-learning']}/{docId}`,
+  },
+  (event) => handleGuidedLearningResponseWrite(event as unknown as WriteEvent)
+);
 export const gradeIndexFlashcardProgress = studentDocTrigger('flashcards');
 export const gradeIndexProjectGrade = studentDocTrigger('projects');
 export const gradeIndexMiniAppSubmission = studentDocTrigger('mini-app');

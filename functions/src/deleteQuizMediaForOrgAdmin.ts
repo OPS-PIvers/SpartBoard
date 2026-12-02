@@ -458,6 +458,14 @@ export function chunkList<T>(items: readonly T[], size: number): T[][] {
 
 const UNREADABLE_SCAN = Symbol('unreadable scan record');
 
+/** A real sheet's kept pages span a few scans and well under 100 pages; rows past these caps stay unproven. */
+export const MAX_KEPT_PAGE_ROWS_CHECKED = 100;
+export const MAX_KEPT_PAGE_SCANS_CHECKED = 10;
+/** A real response's live pages all trace to their scan; after this many scans that don't, the rest of its rows stay unproven. */
+export const MAX_UNPROVEN_SCANS_PER_RESPONSE = 2;
+/** Distinct scan records one list or delete call reads; past it a page reads as unreadable. */
+export const MAX_SCAN_READS_PER_CALL = 2000;
+
 /** Kept pages of one response that a server-written scan record names; a forged `paperPages` row is dropped. */
 export async function provenKeptPageIds(
   db: Firestore,
@@ -469,7 +477,12 @@ export async function provenKeptPageIds(
   const unreadable = new Set<string>();
   if (!Array.isArray(data.paperPages) || !input.teacherUid)
     return { proven, unreadable };
-  for (const raw of data.paperPages as StoredArtifact[]) {
+  const scans = new Set<string>();
+  const unprovenScans = new Set<string>();
+  for (const raw of (data.paperPages as StoredArtifact[]).slice(
+    0,
+    MAX_KEPT_PAGE_ROWS_CHECKED
+  )) {
     const id = asString(raw?.id);
     const storagePath = asString(raw?.storagePath);
     const parsed = parsePaperPageArtifactId(id);
@@ -479,8 +492,16 @@ export async function provenKeptPageIds(
       !hasPaperPageStoragePrefix(storagePath, input.teacherUid)
     )
       continue;
+    if (!scans.has(parsed.scanId)) {
+      if (scans.size >= MAX_KEPT_PAGE_SCANS_CHECKED) continue;
+      scans.add(parsed.scanId);
+    }
     const key = `${input.teacherUid}/${parsed.scanId}`;
     let seats = seatsCache.get(key);
+    if (!seats && seatsCache.size >= MAX_SCAN_READS_PER_CALL) {
+      unreadable.add(id);
+      continue;
+    }
     if (!seats) {
       seats = db
         .collection('users')
@@ -505,6 +526,10 @@ export async function provenKeptPageIds(
     if (resolved === UNREADABLE_SCAN) unreadable.add(id);
     else if (paperPageInScanSeats(resolved, { ...input, storagePath }, parsed))
       proven.add(id);
+    else {
+      unprovenScans.add(parsed.scanId);
+      if (unprovenScans.size >= MAX_UNPROVEN_SCANS_PER_RESPONSE) break;
+    }
   }
   return { proven, unreadable };
 }

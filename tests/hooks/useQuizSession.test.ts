@@ -1147,7 +1147,8 @@ describe('useQuizSessionStudent — joinQuizSession', () => {
       studentUid: string;
       status: string;
     };
-    expect(writtenResponse.pin).toBe('1234');
+    // A signed-in joiner keys by uid, and a uid seat carries no unproven PIN.
+    expect(writtenResponse.pin).toBeUndefined();
     expect(writtenResponse.studentUid).toBe('student-uid-1');
     expect(writtenResponse.status).toBe('joined');
   });
@@ -1165,6 +1166,11 @@ describe('useQuizSessionStudent — joinQuizSession', () => {
     const setDocMock = firestore.setDoc as unknown as ReturnType<typeof vi.fn>;
     setDocMock.mockResolvedValueOnce(undefined);
 
+    (
+      auth as unknown as {
+        currentUser: { uid: string; isAnonymous: boolean } | null;
+      }
+    ).currentUser = { uid: 'anon-uid', isAnonymous: true };
     const { result } = renderHook(() => useQuizSessionStudent());
     await act(async () => {
       await result.current.joinQuizSession('ABC123', '123456789012345');

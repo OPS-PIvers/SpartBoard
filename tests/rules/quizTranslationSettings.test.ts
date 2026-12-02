@@ -131,7 +131,7 @@ describe('quiz response backTranslations', () => {
         studentUid: STUDENT_UID,
         studentName: 'Student',
         pin: '1234',
-        answers: {},
+        answers: [],
         status: 'in-progress',
         joinedAt: Date.now(),
       });
@@ -141,7 +141,9 @@ describe('quiz response backTranslations', () => {
   // Positive controls: without these the assertFails below could pass vacuously.
   it('a student can still write their own answers', async () => {
     await assertSucceeds(
-      updateDoc(doc(asStudent(), responsePath), { answers: { q1: 'hola' } })
+      updateDoc(doc(asStudent(), responsePath), {
+        answers: [{ questionId: 'q1', answer: 'hola', answeredAt: 1 }],
+      })
     );
   });
 

@@ -193,12 +193,12 @@ describe('holdsRevokedMember (security #10)', () => {
       }),
       collection: (path: string) => ({
         where: (_f: string, _op: string, uid: string) => ({
-          get: () =>
-            Promise.resolve({
-              docs: Object.entries(docs)
-                .filter(([p, d]) => p.startsWith(`${path}/`) && d.uid === uid)
-                .map(([, d]) => ({ get: (k: string) => d[k] })),
-            }),
+          get: () => {
+            const hits = Object.entries(docs)
+              .filter(([p, d]) => p.startsWith(`${path}/`) && d.uid === uid)
+              .map(([, d]) => ({ get: (k: string) => d[k] }));
+            return Promise.resolve({ empty: hits.length === 0, docs: hits });
+          },
         }),
       }),
     }) as never;
@@ -219,6 +219,22 @@ describe('holdsRevokedMember (security #10)', () => {
     expect(
       await holdsRevokedMember(
         fakeDb({ 'organizations/orono/removedMembers/a@orono.k12.mn.us': {} }),
+        'orono',
+        user
+      )
+    ).toBe(true);
+  });
+
+  it('holds after the deactivated doc is removed and the account moves to a live address', async () => {
+    expect(
+      await holdsRevokedMember(
+        fakeDb({
+          'organizations/orono/members/a@orono.k12.mn.us': { status: 'active' },
+          'organizations/orono/removedMembers/old@orono.k12.mn.us': {
+            removedAt: 'x',
+            uid: 'u1',
+          },
+        }),
         'orono',
         user
       )

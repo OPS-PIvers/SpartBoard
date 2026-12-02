@@ -93,6 +93,27 @@ describe('webm duration', () => {
     expect(readDuration(again)).toBe(1500);
   });
 
+  it('gives up quickly on many late-failing fake Cluster ids', () => {
+    // Each block hides a Cluster id plus Timecode, so every backward try walks to a bad final block.
+    const fake = Buffer.concat([
+      Buffer.from([0x81, 0x00, 0x00, 0x80]),
+      Buffer.from([0x1f, 0x43, 0xb6, 0x75]),
+      UNKNOWN,
+      Buffer.from([0xe7, 0x82, 0x00, 0x00]),
+    ]);
+    const blocks = Array.from({ length: 40_000 }, () => el([0xa3], fake));
+    const crafted = Buffer.concat([
+      HEAD,
+      cluster(0, 1),
+      ...blocks,
+      el([0xa3], Buffer.from([0x81])),
+    ]);
+    const started = Date.now();
+    expect(() => computeDurationMs(crafted)).toThrow();
+    expect(withDuration(crafted, HEAD.length)).toBeNull();
+    expect(Date.now() - started).toBeLessThan(1000);
+  });
+
   it('refuses input that is not a timeslice WebM', () => {
     expect(withDuration(Buffer.from('not webm at all'), 4)).toBeNull();
     expect(withDuration(Buffer.alloc(0), 0)).toBeNull();

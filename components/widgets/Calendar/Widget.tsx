@@ -23,7 +23,7 @@ import { getLocalIsoDate } from '@/utils/localDate';
 import { resolveTextPresetMultiplier } from '@/config/widgetAppearance';
 import { useSubShareCalendar } from './useSubShareCalendar';
 import { CalendarAgenda } from './CalendarAgenda';
-import { toSeconds } from './agendaUtils';
+import { dedupeEvents, toSeconds } from './agendaUtils';
 import { tourTypeAttr } from '@/config/tourAnchors';
 
 export const CalendarWidget: React.FC<{ widget: WidgetData }> = ({
@@ -224,13 +224,7 @@ export const CalendarWidget: React.FC<{ widget: WidgetData }> = ({
     ];
 
     // Deduplicate by date + title + start time
-    const seen = new Set<string>();
-    const unique = combined.filter((e) => {
-      const key = `${e.date}-${e.title}-${toSeconds(e.time)}`;
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
+    const unique = dedupeEvents(combined);
 
     const sorted = unique.sort(
       (a, b) =>
