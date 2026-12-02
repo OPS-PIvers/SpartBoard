@@ -25,6 +25,7 @@ import {
   updateDoc,
 } from 'firebase/firestore';
 import { getBytes, ref, uploadBytes } from 'firebase/storage';
+import { storageRulesWithTestStaff } from './storageStaffGate';
 import { seedDistrictStaff } from './districtStaffSeed';
 
 const PROJECT_ID = 'spartboard-view-as-rules-test';
@@ -63,6 +64,8 @@ const token = (
   email,
   email_verified: true,
   studentRole: false,
+  // Stands in for the staff member lookup the Storage emulator can't resolve.
+  testStaff: true,
   classIds: [],
   firebase: { sign_in_provider: viewAs ? 'custom' : 'google.com' },
   ...(viewAs ? { viewAs } : {}),
@@ -98,7 +101,10 @@ beforeAll(async () => {
   testEnv = await initializeTestEnvironment({
     projectId: PROJECT_ID,
     firestore: { rules: readFileSync(FIRESTORE_RULES, 'utf8'), ...fs },
-    storage: { rules: readFileSync(STORAGE_RULES, 'utf8'), ...st },
+    storage: {
+      rules: storageRulesWithTestStaff(readFileSync(STORAGE_RULES, 'utf8')),
+      ...st,
+    },
   });
 });
 
