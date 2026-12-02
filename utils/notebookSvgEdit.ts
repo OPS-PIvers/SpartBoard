@@ -87,8 +87,30 @@ const SAFE_STYLE_PROPS = new Set([
 
 /** A value may only point at something inside the page itself. */
 const hasOutsideUrl = (value: string): boolean =>
-  /url\(\s*(?!['"]?#)/i.test(value) ||
-  /@import|expression\s*\(|javascript:/i.test(value);
+  // A backslash can spell `url(` as a CSS escape, so no escaped value is kept.
+  value.includes('\\') ||
+  /url\(\s*(?![\s'"]*#)/i.test(value) ||
+  /image-set\(|image\(|cross-fade\(|src\(|element\(|@import|expression\s*\(|javascript:/i.test(
+    value
+  );
+
+/** Properties that point at another element; they may only name one inside the page. */
+const REFERENCE_PROPS = new Set([
+  'mask',
+  'filter',
+  'clip-path',
+  'marker',
+  'marker-start',
+  'marker-mid',
+  'marker-end',
+]);
+
+const IN_PAGE_REFERENCE = /^\s*(?:none|url\(\s*['"]?#[^)'"\\]*['"]?\s*\))\s*$/i;
+
+const isSafeValue = (prop: string, value: string): boolean =>
+  REFERENCE_PROPS.has(prop)
+    ? IN_PAGE_REFERENCE.test(value)
+    : !hasOutsideUrl(value);
 
 const cleanStyle = (style: string): string =>
   style
@@ -99,7 +121,7 @@ const cleanStyle = (style: string): string =>
       if (colon <= 0) return false;
       const prop = decl.slice(0, colon).trim().toLowerCase();
       return (
-        SAFE_STYLE_PROPS.has(prop) && !hasOutsideUrl(decl.slice(colon + 1))
+        SAFE_STYLE_PROPS.has(prop) && isSafeValue(prop, decl.slice(colon + 1))
       );
     })
     .join(';');
@@ -131,7 +153,7 @@ const pagePurifier = (): ReturnType<typeof DOMPurify> => {
       if (!isInPageHref(data.attrValue)) data.keepAttr = false;
       return;
     }
-    if (hasOutsideUrl(data.attrValue)) data.keepAttr = false;
+    if (!isSafeValue(name, data.attrValue)) data.keepAttr = false;
   });
   purifier = instance;
   return instance;

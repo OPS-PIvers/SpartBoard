@@ -205,3 +205,26 @@ describe('sanitizePageSvg styling and remote resources', () => {
     expect(clean).toContain('style="fill:#fff"');
   });
 });
+
+describe('sanitizePageSvg escape and image-function tricks', () => {
+  it('drops escaped url() and image-set() references', () => {
+    const clean = sanitizePageSvg(`<svg xmlns="http://www.w3.org/2000/svg">
+      <rect width="1" height="1" style="fill:\\75rl(https://evil.test/x)"/>
+      <rect width="1" height="1" style="filter:u\\rl(https://evil.test/f.svg#f)"/>
+      <rect width="1" height="1" style="mask:image-set(&quot;https://evil.test/x.png&quot; 1x)"/>
+      <rect width="1" height="1" mask="image-set('https://evil.test/x.png' 1x)"/>
+      <rect width="1" height="1" filter="\\75rl(https://evil.test/f.svg#f)"/>
+    </svg>`);
+    expect(clean).not.toContain('evil.test');
+  });
+
+  it('keeps in-page references, with or without spaces', () => {
+    const clean = sanitizePageSvg(`<svg xmlns="http://www.w3.org/2000/svg">
+      <rect width="1" height="1" style="fill:url( #grad);clip-path:url(#c)"/>
+      <rect width="1" height="1" mask="url('#m')"/>
+    </svg>`);
+    expect(clean).toContain('fill:url( #grad)');
+    expect(clean).toContain('clip-path:url(#c)');
+    expect(clean).toContain(`mask="url('#m')"`);
+  });
+});

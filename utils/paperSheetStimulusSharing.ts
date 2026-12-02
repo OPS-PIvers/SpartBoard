@@ -15,6 +15,9 @@ import { isDriveFileId } from './driveAppFolder';
 /** The Drive folder the print dialog uploads sheet images to. */
 export const SHEET_IMAGE_FOLDER = 'Assets/PaperSheetStimuli';
 
+/** Where a sheet image can live: uploaded for the sheet, or reused from the quiz's own pictures. */
+export const SHEET_IMAGE_FOLDERS = [SHEET_IMAGE_FOLDER, 'Assets/QuizStimuli'];
+
 /** Drive files behind a quiz's sheet images, each one once. */
 export function sheetImageFileIds(
   stimuli: readonly PaperSheetStimulus[]
