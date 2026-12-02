@@ -6600,7 +6600,8 @@ export const TOUR_ANCHORS = {
     panel: true,
   },
   'roster-editor.save': {
-    label: 'Save button in the roster editor',
+    label:
+      'Save button in the roster editor (an existing class shows its Saved status here instead)',
     persists: true,
     panel: true,
   },

@@ -77,6 +77,17 @@ interface RosterEditorModalProps {
   groupSteps?: GroupEditorSteps;
 }
 
+const rosterFingerprint = (students: Student[]): string =>
+  JSON.stringify(
+    students.map((st) => [
+      st.id,
+      st.firstName,
+      st.lastName,
+      st.classLinkSourcedId ?? '',
+      st.email ?? '',
+    ])
+  );
+
 const bellKey = (b: RosterBellPeriod | null | undefined): string =>
   b ? `${b.buildingId}|${b.periodId}` : '';
 
@@ -194,6 +205,13 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
 
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // The row whose PIN is being typed keeps its saved PIN until focus leaves, so a half-typed one is never replaced.
+  const pinEditingRef = useRef<string | null>(null);
+  const [pinBlurs, setPinBlurs] = useState(0);
+  // Fingerprints of every roster this editor opened on or wrote, to spot a change from somewhere else.
+  const [knownRosters, setKnownRosters] = useState(
+    () => new Set([rosterFingerprint(roster?.students ?? [])])
+  );
   // Count of Drive shares in flight, so Save and close wait for every one of them.
   const [sharesInFlight, setSharesInFlight] = useState(0);
   const viewAs = useViewAs();
@@ -306,8 +324,19 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
 
   // Autosave for an existing class. PINs are filled in here so the rows show what was saved.
   const persist = async () => {
-    const sent = validStudents;
+    const editing = pinEditingRef.current;
+    const sent = editing
+      ? validStudents.map((st) =>
+          st.id === editing
+            ? {
+                ...st,
+                pin: roster?.students.find((r) => r.id === editing)?.pin ?? '',
+              }
+            : st
+        )
+      : validStudents;
     const withPins = assignPins(sent);
+    setKnownRosters((k) => new Set(k).add(rosterFingerprint(withPins)));
     try {
       await writeRoster(name.trim() || (roster?.name ?? ''), withPins);
       setSaveError(null);
@@ -325,6 +354,10 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
     sharesRef.current = sharesInFlight;
   });
 
+  // A sync or another tab rewrote the class under this draft; saving now would overwrite it.
+  const changedElsewhere =
+    roster !== null && !knownRosters.has(rosterFingerprint(roster.students));
+
   const draftToken = useMemo(
     () => [
       name.trim(),
@@ -332,14 +365,15 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
       JSON.stringify(groups),
       JSON.stringify(defaultOverrides),
       bellKey(bellPeriod),
+      pinBlurs,
     ],
-    [name, validStudents, groups, defaultOverrides, bellPeriod]
+    [name, validStudents, groups, defaultOverrides, bellPeriod, pinBlurs]
   );
   const autosave = useAutosave({
     draftToken,
     resetKey: roster?.id,
     // A class whose file failed to load opens empty, so saving it would wipe the real one.
-    enabled: roster !== null && !loadFailed,
+    enabled: roster !== null && !loadFailed && !changedElsewhere,
     delayMs: 1500,
     onSave: () => persistRef.current(),
   });
@@ -485,6 +519,19 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
             </button>
           )}
         </div>
+
+        {changedElsewhere && !loadFailed && (
+          <div
+            role="alert"
+            className="flex items-center gap-1.5 px-3 py-2 bg-amber-50 border border-amber-300 rounded-lg text-amber-900 text-xs font-semibold shrink-0"
+          >
+            <AlertTriangle size={14} className="text-amber-600 shrink-0" />
+            {t('sidebar.classes.changedElsewhere', {
+              defaultValue:
+                'This class changed while it was open. Close and reopen it to keep editing.',
+            })}
+          </div>
+        )}
 
         {saveError && (
           <div
@@ -704,6 +751,18 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
                           defaultValue: 'Remove student',
                         })}
                         onChange={(patch) => updateRow(row.id, patch)}
+                        onPinFocus={() => {
+                          pinEditingRef.current = row.id;
+                        }}
+                        onPinBlur={() => {
+                          if (pinEditingRef.current === row.id)
+                            pinEditingRef.current = null;
+                          const savedPin = roster?.students.find(
+                            (st) => st.id === row.id
+                          )?.pin;
+                          if ((savedPin ?? '') !== row.pin.trim())
+                            setPinBlurs((n) => n + 1);
+                        }}
                         onDelete={() => deleteRow(row.id)}
                         onBulkPaste={(text) =>
                           bulkPasteInto(row.id, text, showLastNames)
@@ -797,6 +856,8 @@ interface RosterRowProps {
   emailPlaceholder: string;
   removeLabel: string;
   onChange: (patch: Partial<DraftRow>) => void;
+  onPinFocus: () => void;
+  onPinBlur: () => void;
   onDelete: () => void;
   onBulkPaste: (text: string) => void;
   onToggleRestriction: (otherId: string) => void;
@@ -817,6 +878,8 @@ const RosterRow: React.FC<RosterRowProps> = ({
   emailPlaceholder,
   removeLabel,
   onChange,
+  onPinFocus,
+  onPinBlur,
   onDelete,
   onBulkPaste,
   onToggleRestriction,
@@ -871,6 +934,8 @@ const RosterRow: React.FC<RosterRowProps> = ({
           }`}
           value={row.pin}
           onChange={(e) => onChange({ pin: e.target.value })}
+          onFocus={onPinFocus}
+          onBlur={onPinBlur}
           {...tourFieldAttr(
             'roster-editor.pin',
             'roster-editor',
