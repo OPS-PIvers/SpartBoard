@@ -294,7 +294,9 @@ export function planBuildingUpdate(
     scoped &&
     deepEqual(next.id, existing.id) &&
     deepEqual(next.orgId, existing.orgId) &&
-    changedOnly(existing, next, BUILDING_EDIT_KEYS)
+    changedOnly(existing, next, BUILDING_EDIT_KEYS) &&
+    // Grades set a building admin's Support Staff scope, so only district admins change them.
+    (t.orgRole === 'domain_admin' || deepEqual(next.grades, existing.grades))
   ) {
     return next;
   }
