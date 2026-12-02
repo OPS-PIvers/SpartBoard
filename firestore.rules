@@ -3375,7 +3375,7 @@ service cloud.firestore {
           (incoming().get('attemptStartedAt', null) == null ||
            (incoming().attemptStartedAt == request.time && timedRun(sessionData()))) &&
           // A join starts a fresh attempt in the join state the sweeps look for, with a list of answers.
-          incoming().get('status', '') == 'joined' && incoming().answers is list &&
+          incoming().get('status', '') == 'joined' && isList('answers') &&
           incoming().get('submittedAt', null) == null &&
           // Students cannot forge a score on creation
           incoming().score == null &&
@@ -3502,7 +3502,7 @@ service cloud.firestore {
            // Turned-in answers are final unless the teacher unlocks the attempt or a retake clears them.
            // One k.hasAny() check for all three: this function sits near the 1,000-expression limit.
            (!k.hasAny(['answers']) ||
-            (s.get('sessionMode', '') != 'game' && clockOk(s) && incoming().answers is list &&
+            (s.get('sessionMode', '') != 'game' && clockOk(s) && isList('answers') &&
              (existing().get('status', '') != 'completed' ||
               existing().get('unlocked', false) == true || incoming().get('status', '') == 'joined') &&
              paperKept(existing(), incoming()))) &&
