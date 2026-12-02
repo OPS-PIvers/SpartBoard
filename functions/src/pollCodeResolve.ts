@@ -591,14 +591,9 @@ async function claimPollCodeTx(
     ]);
     if (!pointer.exists) return false;
     const members = pointerMembers(pointer.data());
-    const bound: unknown = pointer.data()?.shareId;
-    if (members.includes(uid)) {
-      // A code made before binding existed gets bound by its own teacher, once.
-      if (bound === undefined) tx.update(pointerRef, { shareId });
-      return true;
-    }
-    // Only the shared board a code was made on, or first bound to, lets colleagues take it over.
-    if (bound !== shareId) throw notOnBoard();
+    if (members.includes(uid)) return true;
+    // Only the shared board a code was made on lets colleagues take it over; older codes have none.
+    if (pointer.data()?.shareId !== shareId) throw notOnBoard();
     const share: Record<string, unknown> = shareSnap.data() ?? {};
     const mode = share.intendedMode;
     if (!shareSnap.exists || mode === 'substitute' || mode === 'copy') {
@@ -677,6 +672,7 @@ export const claimPollCodeV1 = onCall(
       throw new HttpsError('permission-denied', 'Teacher sign-in required.');
     }
     const data = (request.data ?? {}) as { code?: unknown; shareId?: unknown };
+    // A refusal answers false, so the client can tell it from a failed call and mint its own code.
     const claimed = await claimPollCode(
       admin.firestore(),
       request.auth.uid,
@@ -688,7 +684,12 @@ export const claimPollCodeV1 = onCall(
         request.rawRequest?.get?.('x-forwarded-for'),
         request.rawRequest?.ip
       )
-    );
+    ).catch((err: unknown) => {
+      if (err instanceof HttpsError && err.code === 'permission-denied') {
+        return false;
+      }
+      throw err;
+    });
     return { claimed };
   }
 );

@@ -30,6 +30,7 @@ import * as admin from './firebaseAdmin';
 
 import {
   claimPollCode,
+  claimPollCodeV1,
   isPollStaffCaller,
   mintPollCode,
   mintPollCodeV1,
@@ -1020,24 +1021,50 @@ describe('claimPollCode', () => {
     }
   });
 
-  it('lets the holder bind an older unbound code once, and never rebind it', async () => {
+  it('never binds an older unbound code, so colleagues stay refused', async () => {
     const legacy = seed(board(), {
       'poll_codes/K3F9Q': { sessionId: 'tA_K3F9Q', teacherUid: 'tA' },
     });
+    expect(await claim(legacy, 'tA')).toBe(true);
+    expect(legacy.get('poll_codes/K3F9Q')?.shareId).toBeUndefined();
     await expect(claim(legacy, 'tB')).rejects.toMatchObject({
       code: 'permission-denied',
     });
-    expect(await claim(legacy, 'tA')).toBe(true);
-    expect(legacy.get('poll_codes/K3F9Q')?.shareId).toBe('sb1');
-    expect(await claim(legacy, 'tB')).toBe(true);
-    expect(await claim(legacy, 'tA', 'sb2')).toBe(true);
-    expect(legacy.get('poll_codes/K3F9Q')?.shareId).toBe('sb1');
   });
 
   it('rejects a malformed board id', async () => {
     await expect(claim(seed(board()), 'tB', 'a/b')).rejects.toMatchObject({
       code: 'invalid-argument',
     });
+  });
+});
+
+describe('claimPollCodeV1', () => {
+  it('answers false for a refused claim instead of throwing', async () => {
+    const { db } = setup({
+      'organizations/orono/members/t@orono.k12.mn.us': {
+        roleId: 'teacher',
+        status: 'active',
+      },
+      'poll_codes/K3F9Q': { sessionId: 'tA_K3F9Q', teacherUid: 'tA' },
+    });
+    vi.mocked(admin.firestore).mockReturnValue(db);
+    const call = claimPollCodeV1 as unknown as (
+      req: unknown
+    ) => Promise<{ claimed: boolean }>;
+    expect(
+      await call({
+        auth: {
+          uid: 'tB',
+          token: {
+            email: 't@orono.k12.mn.us',
+            email_verified: true,
+            firebase: { sign_in_provider: 'google.com' },
+          },
+        },
+        data: { code: 'K3F9Q', shareId: 'sb1' },
+      })
+    ).toEqual({ claimed: false });
   });
 });
 

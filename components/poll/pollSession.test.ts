@@ -279,7 +279,7 @@ describe('startPollSession', () => {
   });
 
   it('gets its own code, bound to the board, when the claim is refused', async () => {
-    mockClaim.mockRejectedValueOnce({ code: 'functions/permission-denied' });
+    mockClaim.mockResolvedValueOnce({ data: { claimed: false } });
     mockMint.mockResolvedValueOnce({ data: { code: 'MINE1' } });
     const next = await startPollSession(
       { ...baseConfig, joinCode: 'K3F9Q', joinCodeOwnerUid: 'teacher-1' },
@@ -296,7 +296,7 @@ describe('startPollSession', () => {
 
   it('still starts on the same code when the claim call fails', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    mockClaim.mockRejectedValueOnce({ code: 'functions/unavailable' });
+    mockClaim.mockRejectedValueOnce({ code: 'functions/permission-denied' });
     const next = await startPollSession(
       { ...baseConfig, joinCode: 'K3F9Q' },
       'teacher-2',
@@ -308,8 +308,8 @@ describe('startPollSession', () => {
     warn.mockRestore();
   });
 
-  it('asks the server to bind the code when this teacher ran the last session', async () => {
-    const next = await startPollSession(
+  it('skips the claim when this teacher ran the last session', async () => {
+    await startPollSession(
       {
         ...baseConfig,
         joinCode: 'K3F9Q',
@@ -320,11 +320,7 @@ describe('startPollSession', () => {
       'resume',
       'share-1'
     );
-    expect(mockClaim).toHaveBeenCalledWith({
-      code: 'K3F9Q',
-      shareId: 'share-1',
-    });
-    expect(next.joinCode).toBe('K3F9Q');
+    expect(mockClaim).not.toHaveBeenCalled();
   });
 
   it('claims nothing for a new code or off a shared board', async () => {

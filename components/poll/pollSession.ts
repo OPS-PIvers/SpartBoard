@@ -155,7 +155,7 @@ const claimSharedPollCode = async (
 ): Promise<boolean> => {
   if (isAuthBypass) return true;
   try {
-    await httpsCallable<
+    const { data } = await httpsCallable<
       { code: string; shareId: string },
       { claimed: boolean }
     >(
@@ -163,16 +163,13 @@ const claimSharedPollCode = async (
       'claimPollCodeV1',
       CALL_TIMEOUT
     )({ code, shareId: boardShareId });
-  } catch (err: unknown) {
     // A code made on another board can't move here, so the session gets its own.
-    if (
-      (err as { code?: string } | null)?.code === 'functions/permission-denied'
-    )
-      return false;
-    // Otherwise the session still starts; joiners keep reaching the colleague's session until a claim lands.
+    return data.claimed !== false;
+  } catch (err: unknown) {
+    // The session still starts; joiners keep reaching the colleague's session until a claim lands.
     console.warn('[pollSession] code claim failed', err);
+    return true;
   }
-  return true;
 };
 
 const writeSessionDoc = async (
@@ -336,6 +333,7 @@ export const startPollSession = async (
     !rotate &&
     !!boardShareId &&
     !!config.joinCode &&
+    config.lastPollSessionOwnerUid !== teacherUid &&
     !(await claimSharedPollCode(config.joinCode, boardShareId));
   const foreignCode =
     refused || isForeignPollCode(config, teacherUid, boardShareId);
