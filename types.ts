@@ -6241,6 +6241,8 @@ export interface ResponseArtifact {
   uploadState: ArtifactUploadState;
   /** `kind: 'whiteboard'` only: the final picture or the drawing log of the take. */
   part?: WhiteboardArtifactPart;
+  /** The teacher uploaded this file for the student; it plays as stored, not as an archived M4A. */
+  teacherUpload?: true;
 }
 
 /** A whiteboard take is up to three artifacts: audio, `picture` and `log`. */
@@ -12409,7 +12411,9 @@ export type GlobalFeature =
   /** Quiz editor: a section can keep its questions in order when the assignment shuffles. */
   | 'quiz-section-order'
   /** Quiz Assign: a whole-class Read aloud switch; also needs `quiz-read-aloud`. */
-  | 'class-read-aloud';
+  | 'class-read-aloud'
+  /** Quiz results and grader: the teacher uploads an audio file as a student's recording answer. */
+  | 'quiz-teacher-audio-upload';
 
 /** Which paid dictation extras a student's page may use, from `getSpeechToTextAccessV1`. */
 export interface SpeechToTextSettings {

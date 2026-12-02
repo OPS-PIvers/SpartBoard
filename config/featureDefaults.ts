@@ -2012,6 +2012,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'quiz-teacher-audio-upload': {
+    label: 'Quiz: upload audio for a student',
+    icon: FileUp,
+    description:
+      "An Upload audio button on recording questions in quiz results. The file becomes the student's answer.",
+    previewWidgets: ['quiz'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'class-read-aloud': {
     label: 'Quiz: read aloud for the whole class',
     icon: Volume2,

@@ -32,11 +32,16 @@ interface NoteFileMeta {
   shared?: boolean;
 }
 
-const driveGet = (token: string, path: string) =>
-  fetch(`${DRIVE_API}/files/${path}`, {
+const driveGet = async (token: string, path: string) => {
+  const res = await fetch(`${DRIVE_API}/files/${path}`, {
     headers: { Authorization: `Bearer ${token}` },
     signal: AbortSignal.timeout(20_000),
   });
+  // A missing file is expected; anything else is worth seeing in the logs.
+  if (!res.ok && res.status !== 404)
+    console.warn('[supportNotes] Drive read failed', res.status);
+  return res;
+};
 
 async function fileMeta(
   token: string,
