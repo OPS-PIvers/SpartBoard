@@ -354,6 +354,45 @@ describe('QuizStudentApp — question timer runs out', () => {
   }, 10000);
 });
 
+describe('QuizStudentApp — question timer locks the answer', () => {
+  it('disables the choices once time runs out', async () => {
+    startQuiz([mcQuestion('q1', 'Pick one'), mcQuestion('q2', 'Pick two')]);
+    render(<QuizStudentApp />);
+    await screen.findByText(/Pick one/i);
+    fireEvent.click(screen.getByRole('button', { name: /Beta/ }));
+
+    await screen.findByRole(
+      'button',
+      { name: /NEXT QUESTION/ },
+      { timeout: 4000 }
+    );
+    expect(screen.getByRole('button', { name: /Alpha/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Beta/ })).toBeDisabled();
+  }, 10000);
+
+  it('moves on from a timed-out written answer without saving it again', async () => {
+    const essay: QuizPublicQuestion = {
+      id: 'q1',
+      type: 'free-response',
+      text: 'Explain it',
+      timeLimit: 1,
+    };
+    startQuiz([essay, { ...mcQuestion('q2', 'Pick two'), timeLimit: 0 }]);
+    render(<QuizStudentApp />);
+    await screen.findByText(/Explain it/i);
+
+    await waitFor(
+      () =>
+        expect(mockSubmitAnswer).toHaveBeenCalledWith('q1', '', 0, undefined),
+      { timeout: 4000 }
+    );
+    mockSubmitAnswer.mockClear();
+    fireEvent.click(screen.getByRole('button', { name: /^Next/i }));
+    await screen.findByText(/Pick two/i);
+    expect(mockSubmitAnswer).not.toHaveBeenCalled();
+  }, 10000);
+});
+
 describe('QuizStudentApp — question timer with the review step', () => {
   const withReview = (questions: QuizPublicQuestion[]) => {
     startQuiz(questions);

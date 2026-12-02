@@ -40,6 +40,7 @@ import {
   needsAttemptClock,
   questionStepReducer,
   questionTimedOut,
+  questionTimeLocked,
   quizJoinFlowReducer,
   type QuestionStepState,
 } from '@/utils/quizStudentPhase';
@@ -2779,6 +2780,13 @@ export const ActiveQuiz: React.FC<{
   );
   const { submitted, timeLeft } = step;
   const autoSubmitTriggeredFor = step.timedOutFor;
+  // A timed self-paced question can't be changed once its answer is sent, on a revisit too.
+  const timeLocked = questionTimeLocked(
+    isStudentPaced,
+    effectiveTimeLimit,
+    submitted
+  );
+  const answerLocked = (submitted && !isStudentPaced) || timeLocked;
   const [stimulusDrawerOpen, setStimulusDrawerOpen] = useState(false);
   const [panelPct, setPanelPct] = useStimulusPanelWidth();
 
@@ -2999,6 +3007,7 @@ export const ActiveQuiz: React.FC<{
     !(
       liveViewUntil > 0 &&
       isStudentPaced &&
+      !timeLocked &&
       step.alreadyAnswered &&
       step.timedOutFor !== currentQuestion?.id
     );
@@ -3702,6 +3711,8 @@ export const ActiveQuiz: React.FC<{
     // Self-paced revisits are intentional re-submissions — let them through
     // even when `submitted=true`. Teacher-paced still locks after first submit.
     if (submitted && !isStudentPaced) return;
+    // A time-locked question moves on without saving over its sent answer.
+    const skipSave = skipWrite || timeLocked;
     // Cancel any pending draft autosave (see handleSubmit for the
     // double-fire-downgrade rationale).
     if (draftAutosaveTimer.current) {
@@ -3713,7 +3724,7 @@ export const ActiveQuiz: React.FC<{
     setSubmitting(true);
     setSaveError(null);
     try {
-      if (!skipWrite) {
+      if (!skipSave) {
         let computedSpeedBonus: number | undefined;
         if (speedBonusOn && effectiveTimeLimit > 0) {
           const remaining = Math.max(0, timeLeft ?? 0);
@@ -3943,7 +3954,7 @@ export const ActiveQuiz: React.FC<{
     displayQuestion.type === 'MC' || displayQuestion.type === 'MA'
       ? (displayQuestion.choices ?? [])
       : [];
-  const choiceLocked = submitted && !isStudentPaced;
+  const choiceLocked = answerLocked;
   // MA: the chosen options in display form; locked falls back like MC's highlight.
   const multiPicked = isMultiAnswer
     ? new Set(
@@ -4099,7 +4110,7 @@ export const ActiveQuiz: React.FC<{
     currentQuestion.type === 'FIB' &&
     !hasChoiceBlanks(currentQuestion) &&
     !mathKeyboardOn &&
-    !(submitted && !isStudentPaced)
+    !answerLocked
       ? (choice: string) => {
           const last = lastBlankRef.current;
           // The next tap fills the next empty blank unless a blank is focused again.
@@ -4709,7 +4720,7 @@ export const ActiveQuiz: React.FC<{
                 <SectionCapNotice
                   progress={sectionState}
                   light={light}
-                  canClear={isStudentPaced}
+                  canClear={isStudentPaced && !timeLocked}
                 />
                 {saveError && <SaveErrorBanner message={saveError} />}
                 {isStudentPaced &&
@@ -5111,7 +5122,8 @@ export const ActiveQuiz: React.FC<{
                               {t('quizStudent.common.quizComplete')}
                             </SuccessPill>
                           ) : submitted &&
-                            autoSubmitTriggeredFor === currentQuestion.id ? (
+                            (timeLocked ||
+                              autoSubmitTriggeredFor === currentQuestion.id) ? (
                             // Timeout-auto-submit fallback: timer expired without an
                             // answer; give the student a way to advance. Only fires for
                             // questions the timer actually ran out on, not back-nav
@@ -5222,7 +5234,7 @@ export const ActiveQuiz: React.FC<{
                           ? undefined
                           : accentKeys
                       }
-                      disabled={submitted && !isStudentPaced}
+                      disabled={answerLocked}
                       light={light}
                     >
                       {hasChoiceBlanks(currentQuestion) ? (
@@ -5231,7 +5243,7 @@ export const ActiveQuiz: React.FC<{
                           question={currentQuestion}
                           value={liveAnswer ?? ''}
                           onChange={setCacheForCurrent}
-                          disabled={submitted && !isStudentPaced}
+                          disabled={answerLocked}
                           light={light}
                         />
                       ) : (currentQuestion.blankCount ?? 0) >= 2 ? (
@@ -5242,7 +5254,7 @@ export const ActiveQuiz: React.FC<{
                           count={currentQuestion.blankCount ?? 0}
                           value={liveAnswer ?? ''}
                           onChange={setCacheForCurrent}
-                          disabled={submitted && !isStudentPaced}
+                          disabled={answerLocked}
                           light={light}
                           inputClassName={fibInputCls}
                           math={mathKeyboardOn}
@@ -5265,7 +5277,7 @@ export const ActiveQuiz: React.FC<{
                             key={mathSeedKey}
                             value={liveAnswer ?? ''}
                             onChange={(plain) => setCacheForCurrent(plain)}
-                            disabled={submitted && !isStudentPaced}
+                            disabled={answerLocked}
                             ariaLabel={t('quizStudent.answer.label')}
                             className={fibInputCls}
                             onEnter={() => {
@@ -5291,7 +5303,7 @@ export const ActiveQuiz: React.FC<{
                             type="text"
                             value={liveAnswer ?? ''}
                             onChange={(e) => setCacheForCurrent(e.target.value)}
-                            disabled={submitted && !isStudentPaced}
+                            disabled={answerLocked}
                             placeholder={t('quizStudent.answer.placeholder')}
                             className={`w-full min-w-0 px-5 py-4 border-2 rounded-2xl text-base focus:outline-hidden focus:ring-0 disabled:opacity-50 ${fibInputCls}`}
                             onKeyDown={(e) => {
@@ -5312,7 +5324,7 @@ export const ActiveQuiz: React.FC<{
                               key={currentQuestion.id}
                               dictation={dictation}
                               onPhrase={setCacheForCurrent}
-                              disabled={submitted && !isStudentPaced}
+                              disabled={answerLocked}
                               light={light}
                             />
                           )}
@@ -5328,7 +5340,8 @@ export const ActiveQuiz: React.FC<{
                             {t('quizStudent.common.quizComplete')}
                           </SuccessPill>
                         ) : submitted &&
-                          autoSubmitTriggeredFor === currentQuestion.id ? (
+                          (timeLocked ||
+                            autoSubmitTriggeredFor === currentQuestion.id) ? (
                           <button
                             {...tourAttr('student.quiz.next')}
                             onClick={handleNext}
@@ -5429,6 +5442,7 @@ export const ActiveQuiz: React.FC<{
                       question={displayQuestion}
                       submitted={submitted}
                       isAutoSubmitted={
+                        timeLocked ||
                         autoSubmitTriggeredFor === currentQuestion.id
                       }
                       savedAnswer={toDisplayAnswer(
@@ -5515,7 +5529,7 @@ export const ActiveQuiz: React.FC<{
                       ) : (
                         <AccentKeysArea
                           accents={accentKeys}
-                          disabled={submitted && !isStudentPaced}
+                          disabled={answerLocked}
                           light={light}
                         >
                           <React.Suspense
@@ -5560,7 +5574,7 @@ export const ActiveQuiz: React.FC<{
                                 currentQuestion.enforceWordLimit
                               }
                               spellCheck={currentQuestion.noSpellCheck !== true}
-                              disabled={submitted && !isStudentPaced}
+                              disabled={answerLocked}
                               blockClipboard={blockCopyPaste}
                               light={light}
                               mathEnabled={mathKeyboardOn}
@@ -5572,7 +5586,7 @@ export const ActiveQuiz: React.FC<{
                       )}
                       {session.allowStimulusQuotes === true &&
                         !answerOnPaper &&
-                        !(submitted && !isStudentPaced) &&
+                        !answerLocked &&
                         currentStimuli.some(
                           (s) => s.type === 'text' || s.type === 'pdf'
                         ) && (

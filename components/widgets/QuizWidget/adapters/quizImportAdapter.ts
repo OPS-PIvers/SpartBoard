@@ -57,6 +57,8 @@ const AI_READABLE_KINDS = new Set<string | null>(['pdf', 'docx']);
 export interface QuizImportAdapterDeps {
   /** Wizard copy label; defaults to 'Quiz'. */
   widgetLabel?: string;
+  /** Review games keep the AI's per-question time limits; a Quiz draft gets none. */
+  aiTimeLimits?: boolean;
   /** Uploads the supplied data to Drive + mirrors metadata into Firestore. */
   saveQuiz: (data: QuizData) => Promise<void>;
   /**
@@ -237,7 +239,10 @@ const QUESTION_TYPES: ReadonlyArray<QuizQuestion['type']> = [
   'MA',
 ];
 
-function coerceGeneratedQuestion(q: GeneratedQuestion): QuizQuestion {
+export function coerceGeneratedQuestion(
+  q: GeneratedQuestion,
+  keepTimeLimit = false
+): QuizQuestion {
   const rawType = q.type ?? 'MC';
   const type = (
     QUESTION_TYPES.includes(rawType as QuizQuestion['type']) ? rawType : 'MC'
@@ -245,7 +250,7 @@ function coerceGeneratedQuestion(q: GeneratedQuestion): QuizQuestion {
   return {
     id: crypto.randomUUID(),
     text: q.text,
-    timeLimit: q.timeLimit ?? 30,
+    timeLimit: keepTimeLimit ? (q.timeLimit ?? 30) : 0,
     type,
     correctAnswer: q.correctAnswer ?? '',
     incorrectAnswers: q.incorrectAnswers ?? [],
@@ -409,7 +414,9 @@ export function createQuizImportAdapter(
               return {
                 id: crypto.randomUUID(),
                 title: result.title,
-                questions: result.questions.map(coerceGeneratedQuestion),
+                questions: result.questions.map((q) =>
+                  coerceGeneratedQuestion(q, deps.aiTimeLimits === true)
+                ),
                 createdAt: Date.now(),
                 updatedAt: Date.now(),
               };

@@ -1496,7 +1496,7 @@ export class QuizDriveService {
 
   private static readonly QUIZ_TEMPLATE_EXAMPLES = [
     [
-      '30',
+      '',
       'What is the capital of France?',
       'MC',
       'Paris',
@@ -1506,7 +1506,7 @@ export class QuizDriveService {
       'Rome',
     ],
     [
-      '20',
+      '',
       'The powerhouse of the cell is the ___.',
       'FIB',
       'mitochondria',
@@ -1516,7 +1516,7 @@ export class QuizDriveService {
       '',
     ],
     [
-      '45',
+      '',
       'Match the country to its capital.',
       'Matching',
       'France:Paris|Germany:Berlin|Japan:Tokyo',
@@ -1526,7 +1526,7 @@ export class QuizDriveService {
       '',
     ],
     [
-      '40',
+      '',
       'Put these events in chronological order.',
       'Ordering',
       'Declaration of Independence|Civil War|World War I|Moon Landing',
