@@ -1506,3 +1506,129 @@ export function makeVocabQuizSession(blankType?: 'drag'): QuizSession {
     ],
   };
 }
+
+/* ─── Teacher audio upload (results) ─────────────────────────────────────── */
+
+const RECORDING_BLOCK = {
+  prepSeconds: 0,
+  limitSeconds: 120,
+  prepExpiry: 'armed' as const,
+  takeLimit: null,
+};
+
+/** One spoken question and one typed one, for the Upload audio results view. */
+export function makeRecordingUploadQuizData(): QuizData {
+  return {
+    id: QUIZ_ID,
+    title: 'Spanish Speaking Check',
+    createdAt: NOW - 86_400_000,
+    updatedAt: NOW - 3_600_000,
+    questions: [
+      {
+        id: 'rec-q1',
+        type: 'free-response',
+        text: 'Describe your weekend plans in Spanish.',
+        timeLimit: 0,
+        correctAnswer: '',
+        incorrectAnswers: [],
+        points: 4,
+        recording: RECORDING_BLOCK,
+      },
+      {
+        id: 'rec-q2',
+        type: 'MC',
+        text: 'Which word means "tomorrow"?',
+        timeLimit: 0,
+        correctAnswer: 'mañana',
+        incorrectAnswers: ['ayer', 'hoy', 'tarde'],
+      },
+    ],
+  };
+}
+
+export function makeRecordingUploadSession(): QuizSession {
+  return {
+    ...makeQuizSession('ended'),
+    quizTitle: 'Spanish Speaking Check',
+    mediaResponseEnabled: true,
+    totalQuestions: 2,
+  };
+}
+
+/** A recorded student, one with nothing recorded, and one whose mic never worked. */
+export function makeRecordingUploadResponses(uploaded = false): QuizResponse[] {
+  const base = (i: number) => {
+    const key = `pin-Period 3-40${i + 1}`;
+    return {
+      _responseKey: key,
+      studentUid: key,
+      pin: `40${i + 1}`,
+      joinedAt: NOW - 600_000,
+      status: 'completed' as const,
+      score: null,
+      submittedAt: NOW - 300_000,
+      classPeriod: 'Period 3',
+      completedAttempts: 1,
+    };
+  };
+  const mc = {
+    questionId: 'rec-q2',
+    answer: 'mañana',
+    answeredAt: NOW - 400_000,
+  };
+  const take = (id: string, extra: object = {}) => ({
+    questionId: 'rec-q1',
+    answer: '',
+    answeredAt: NOW - 450_000,
+    takeIndex: 0,
+    artifacts: [
+      {
+        id,
+        slot: 'primary' as const,
+        kind: 'audio' as const,
+        mimeType: 'audio/webm',
+        durationMs: 42_000,
+        uploadState: 'uploaded' as const,
+        ...extra,
+      },
+    ],
+  });
+  const archived = (id: string) => ({
+    [id]: { archiveStatus: 'archived' as const, driveFileId: `drive-${id}` },
+  });
+  return [
+    {
+      ...base(0),
+      answers: [take('art-ana'), mc],
+      artifactArchive: archived('art-ana'),
+    },
+    uploaded
+      ? {
+          ...base(1),
+          answers: [
+            take('art-teacher', {
+              mimeType: 'audio/mpeg',
+              teacherUpload: true,
+            }),
+            mc,
+          ],
+          artifactArchive: archived('art-teacher'),
+        }
+      : {
+          ...base(1),
+          answers: [mc],
+        },
+    {
+      ...base(2),
+      answers: [
+        {
+          questionId: 'rec-q1',
+          answer: '',
+          answeredAt: NOW - 450_000,
+          unresponded: 'capture-unavailable' as const,
+        },
+        mc,
+      ],
+    },
+  ];
+}

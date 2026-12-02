@@ -19489,6 +19489,19 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "quiz-results.upload-audio",
+    "label": "Upload audio button beside a recording question in a student report in Quiz results or in the grader, by question",
+    "scope": "field",
+    "persists": true,
+    "routes": [
+      {
+        "surface": "quiz.student-answer-line",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
     "id": "quiz-results.count-instead",
     "label": "Count this instead button beside a question in a student report in Quiz results, by question",
     "scope": "field",
