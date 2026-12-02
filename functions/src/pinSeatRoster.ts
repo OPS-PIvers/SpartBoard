@@ -45,7 +45,7 @@ export async function isUnrosteredPinSeat(
   // A uid-keyed seat belongs to a signed-in or PIN-proven student.
   if (responseId === callerUid) return false;
   const rosterIds = asStringList(session.rosterIds).filter(isId);
-  // Sessions without a ClassLink roster take any PIN, as the rules' pinOpen does.
+  // No roster ids means nothing to check the seat against.
   if (rosterIds.length === 0 || asStringList(session.classIds).length === 0)
     return false;
   const teacherUid = session.teacherUid;

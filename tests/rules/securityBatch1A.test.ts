@@ -286,8 +286,9 @@ describe('rostered sessions: sign-in PINs join through the bridge', () => {
     );
   });
 
-  it('still takes a long PIN on a session with no roster', async () => {
-    await assertSucceeds(
+  // A ClassLink class without rosterIds is still rostered (N4wfY): the PIN goes through the bridge.
+  it('refuses a long PIN on a ClassLink session missing its rosterIds', async () => {
+    await assertFails(
       setDoc(
         doc(
           anonDb(ANON),

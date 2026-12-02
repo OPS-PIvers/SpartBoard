@@ -164,9 +164,9 @@ service cloud.firestore {
     function joinedAtOk(t) {
       return t is number && t > request.time.toMillis() - 300000 && t < request.time.toMillis() + 300000;
     }
-    // Sessions not ClassLink-rostered take any PIN length, and check retirement only for an off-clock join.
+    // Sessions with no ClassLink class take any PIN length, and check retirement only for an off-clock join.
     function pinOpen(s) {
-      return s.get('rosterIds', []).size() == 0 || s.get('classIds', []).size() == 0;
+      return s.get('classIds', []).size() == 0;
     }
     // A linked student's retired PIN (users/{teacher}/retired_pins, server-written) seats no one on that roster's sessions.
     function pinRetired(s, per, c) {
@@ -420,14 +420,14 @@ service cloud.firestore {
       return signedIn() &&
              u in s.get('subMonitorUids', []) &&
              request.time.toMillis() < s.get('subMonitorUntil', 0) &&
-             (s.get('launchedBy', null) == null || subShareLive(s.launchedBy.shareId)) &&
+             (s.get('launchedBy', null) == null || subShareLive(s.launchedBy.shareId, s.teacherUid)) &&
              notDeactivated();
     }
     function isSubMonitorPin(s) {
       return signedIn() &&
              pinUid() in s.get('subMonitorUids', []) &&
              request.time.toMillis() < s.get('subMonitorUntil', 0) &&
-             (s.get('launchedBy', null) == null || subShareLive(s.launchedBy.shareId)) &&
+             (s.get('launchedBy', null) == null || subShareLive(s.launchedBy.shareId, s.teacherUid)) &&
              notDeactivated();
     }
     // The teacher name a substitute share shows in /subs: absent, null or a short string.
@@ -435,10 +435,10 @@ service cloud.firestore {
       let v = incoming().get(k, '');
       return v == null || (v is string && v.size() <= 100);
     }
-    // A launched run stays readable only while its share is live, still names the sub, and the switch is on.
-    function subShareLive(id) {
+    // A launched run stays readable only while its share is live, is the run teacher's own, still names the sub, and the switch is on.
+    function subShareLive(id, t) {
       let sh = get(/databases/$(database)/documents/shared_collections/$(id)).data;
-      return sh.get('expiresAt', 0) > request.time.toMillis() &&
+      return sh.get('expiresAt', 0) > request.time.toMillis() && sh.hostUid == t &&
              request.auth.token.get('email', '').lower() in sh.get('subEmails', []) &&
              get(/databases/$(database)/documents/admin_settings/sub_launch_as_teacher).data.get('enabled', false) == true;
     }
@@ -1218,23 +1218,25 @@ service cloud.firestore {
       allow create, update: if isTourAuthor() &&
         ((incoming().get('confirmedBy', '') == tok().email.lower() && incoming().get('kind', '') == 'web' &&
           (noDoc() || existing().get('kind', '') == 'web')) ||
-         (changedOnly(['off']) && incoming().get('off', null) != null));
+         (changedOnly(['off']) && linkOffOk(incoming().off)));
+      // An off marker the server reads as off: an allowed reason and a numeric time.
+      function linkOffOk(o) {
+        return o is map && o.keys().hasOnly(['reason', 'at']) && o.reason in ['pictures', 'unpublished', 'confirmer', 'admin'] && o.at is number;
+      }
     }
 
     // Published live tours (P7-3): staff read, admins publish; students never run tours.
-    // A web tour (surface 'web') is district staff only; a missing doc stays readable (_meta, unpublished ids).
-    // A list can't rule out web snapshots, so only district staff list.
+    // A published tour is district staff only (it can carry sample answers); a missing doc stays readable (_meta, unpublished ids).
     match /building_guided_learning_tours/{setId} {
       // A student reads only a snapshot published from a students Help item.
-      allow get: if (staffSignedIn() && (noDoc() || existing().get('surface', 'spartboard') == 'spartboard' || isDistrictStaff() || isAdmin()))
+      allow get: if (staffSignedIn() && (noDoc() || isDistrictStaff() || isAdmin()))
         || (isStudentRoleUser() && existing().get('audience', '') == 'students' && existing().get('surface', 'spartboard') == 'spartboard');
       allow list: if staffSignedIn() && (isDistrictStaff() || isAdmin());
-      // A tour author publishes web tours only (WEB_TOUR_AUTHORS.md B3); removing a snapshot stays with admins and the server.
-      allow create: if isAdmin() || (isTourAuthor() && incoming().surface == 'web');
+      // A tour author publishes web tours only, at a web tour draft's id (WEB_TOUR_AUTHORS.md B3); removing a snapshot stays with admins and the server.
+      allow create: if isAdmin() || (isTourAuthor() && incoming().surface == 'web' && exists(/databases/$(database)/documents/building_web_tours/$(setId)));
       allow delete: if isAdmin();
-      // The read gate rests on surface, so a republish never changes it.
-      allow update: if (isAdmin() || (isTourAuthor() && existing().surface == 'web')) &&
-        incoming().get('surface', 'spartboard') == existing().get('surface', 'spartboard');
+      // An author's republish keeps a web tour web; an admin may replace any snapshot.
+      allow update: if isAdmin() || (isTourAuthor() && existing().surface == 'web' && incoming().get('surface', '') == 'web');
       // An author reads the runs and counts of web tours only.
       function authorOfWebTour() {
         return isTourAuthor() &&
@@ -1582,7 +1584,7 @@ service cloud.firestore {
       // shares stay listable (never `get`-able) until the sweep. email_verified is
       // REQUIRED on the @orono branch, same reason as the GET rule above.
       allow list: if signedIn() && (
-        isAdmin()
+        isSiteAdmin()
         || existing().get('hostUid', null) == authUid()
         || (
           existing().get('intendedMode', null) == 'substitute'
@@ -1595,8 +1597,11 @@ service cloud.firestore {
       // a 14-day TTL cap (1209600000ms) + non-empty buildingId (mirrors
       // /shared_boards). Optional subEmails/driveGrants are allowed at create and
       // constrained again by the update rule below.
+      // Hosts are district staff or admins. An id the expiry sweep is still reaping can't be re-created over its leftovers.
       allow create: if signedIn()
         && incoming().hostUid == authUid()
+        && (isDistrictStaff() || isAdmin())
+        && !exists(/databases/$(database)/documents/sub_share_pending_reaps/$(shareId))
         && validCollectionShareShape()
         && incoming().intendedMode in ['copy', 'substitute']
         && (
@@ -1632,8 +1637,10 @@ service cloud.firestore {
       // from the allowlist. expiresAt is capped at 14 days out, the same cap as
       // create; it may be set into the past, which is how "End now" cuts the
       // sub off.
+      // Another host's share is open only to a site admin, and only to end it.
       allow update: if signedIn()
-        && (existing().get('hostUid', null) == authUid() || isAdmin())
+        && (existing().get('hostUid', null) == authUid()
+            || (isSiteAdmin() && changedOnly(['expiresAt', 'updatedAt']) && incoming().expiresAt <= nowMs()))
         && validCollectionShareShape()
         && incoming().get('intendedMode', null)
            == existing().get('intendedMode', null)
@@ -1658,7 +1665,7 @@ service cloud.firestore {
         );
 
       allow delete: if signedIn()
-        && (existing().get('hostUid', null) == authUid() || isAdmin());
+        && (existing().get('hostUid', null) == authUid() || isSiteAdmin());
 
       // The parent's gates, written once for every sub-collection below. Reads
       // mirror parent semantics (incl. the substitute expiresAt cutoff); writes
@@ -1716,8 +1723,10 @@ service cloud.firestore {
         allow read: if canReadKeys();
       }
       // One rule for the subcollections listed: Google's compiler expands every copy of a rule separately.
+      // A board snapshot is written only for a board the share lists.
       match /{coll}/{collDocId} {
-        allow create, update, delete: if coll in ['boards', 'content', 'keys'] && (isShareHost());
+        allow create, update, delete: if coll in ['boards', 'content', 'keys'] && isShareHost() &&
+          (coll != 'boards' || request.method == 'delete' || collDocId in shareData().boardIds);
       }
     }
 
@@ -1849,8 +1858,10 @@ service cloud.firestore {
     // Same owner-write / authed-read pattern as shared_quizzes.
     match /shared_notebooks/{shareId} {
       allow get: if signedIn();
+      // District staff or admins share, with only the fields a share carries.
       allow create: if signedIn() &&
-        myOrigAuthor();
+        myOrigAuthor() && (isDistrictStaff() || isAdmin()) &&
+        newKeys().hasOnly(['title', 'pageUrls', 'assetUrls', 'sections', 'objectLinks', 'hiddenPages', 'originalAuthor', 'sharedAt']);
       allow update, delete: if signedIn() &&
         authorOrAdmin();
     }
@@ -4078,8 +4089,7 @@ service cloud.firestore {
                 : (d.setId is string && d.url == null && d.embedType == null))
           && d.createdByEmail is string && d.createdAt is int && d.updatedAt is int;
       }
-      // Teacher-only: anon PIN and studentRole tokens carry no email claim, so
-      // the same idiom isAdmin() uses keeps student sessions out of the library.
+      // Teacher-only: a global item needs a district staff member doc (students share the domain).
       // isSuperAdmin(), not isAdmin(): a bare /admins/{email} doc also mirrors
       // org-scoped roles like building_admin (see functions/src/authz.ts), so
       // isAdmin() here let a building_admin of one org read another org's
@@ -4087,8 +4097,7 @@ service cloud.firestore {
       // client's useHelpResources({allOrgs: isSuperAdmin}) assumption.
       function helpReaderOk() {
         return signedIn()
-          && tok().get('email', '') != ''
-          && (existing().orgId == null || isOrgMember(existing().orgId) || isSuperAdmin());
+          && ((existing().orgId == null && (isDistrictStaff() || isAdmin())) || (existing().orgId != null && isOrgMember(existing().orgId)) || isSuperAdmin());
       }
       // A student reads only Published students items in their own org.
       function helpStudentReaderOk() {
@@ -6020,7 +6029,7 @@ service cloud.firestore {
         let m = s.get('subMonitorShares', {});
         let sh = !(u in m) ? null : dbGet('shared_collections', m[u]).data;
         return sh == null ||
-               (sh.get('expiresAt', 0) > request.time.toMillis() &&
+               (sh.get('expiresAt', 0) > request.time.toMillis() && sh.hostUid in s.teacherUids &&
                 request.auth.token.get('email', '').lower() in sh.get('subEmails', []));
       }
       allow get: if focusReader(existing());
