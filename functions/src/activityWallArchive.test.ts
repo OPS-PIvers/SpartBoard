@@ -785,6 +785,17 @@ describe('archiveActivityWallMediaCore', () => {
     );
   });
 
+  it('removes a fresh upload it could not record', async () => {
+    const { db, state } = makeStubDb(baseSeed());
+    const deps = makeDeps(db, {
+      recordDriveUpload: vi.fn(() => Promise.reject(new Error('db down'))),
+    });
+    await expect(call(deps)).rejects.toThrow('db down');
+    expect(deps.deleteDriveFile).toHaveBeenCalledWith('token', 'drive-1');
+    expect(deps.setDrivePermission).not.toHaveBeenCalled();
+    expect(state?.driveFileId).toBeUndefined();
+  });
+
   it('treats a failed record lookup as untrusted', async () => {
     const { db } = makeStubDb(
       baseSeed({

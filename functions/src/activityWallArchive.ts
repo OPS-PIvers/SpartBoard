@@ -1066,8 +1066,14 @@ export async function archiveActivityWallMediaCore(
           folderPath
         );
       }
+      // An unrecorded copy could never be resumed, so remove it rather than orphan it.
+      await deps.recordDriveUpload(uploadKey, driveFile.id).catch(async (e) => {
+        await deps
+          .deleteDriveFile(accessToken, driveFile.id)
+          .catch(() => undefined);
+        throw e;
+      });
       driveFileId = driveFile.id;
-      await deps.recordDriveUpload(uploadKey, driveFileId);
     }
     // Re-applied even when resuming: a prior attempt may have uploaded the
     // file and then failed to share it, so the permission was never set.
