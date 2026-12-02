@@ -47,6 +47,8 @@ import {
   POLL_CODE_SHARD_PROBES,
   POLL_CODE_MINT_MAX_PER_HOUR,
   POLL_CODE_OVERFLOW_PER_IP,
+  POLL_CODE_OVERFLOW_GLOBAL_MAX,
+  addressKey,
   PARKED_CODE_TTL_MS,
   RESERVATION_TTL_MS,
 } from './pollCodeResolve';
@@ -249,6 +251,7 @@ describe('resolvePollCode', () => {
       [`poll_joins/${pollJoinId('t1_K3F9Q', 'member')}`]: {
         sessionId: 't1_K3F9Q',
         uid: 'member',
+        code: 'K3F9Q',
       },
     });
     expect(await resolve('member', 'K3F9Q')).toBe('t1_K3F9Q');
@@ -288,6 +291,30 @@ describe('resolvePollCode', () => {
     expect(await at('kid2', 'K3F9Q', '10.0.0.2')).toBe('t1_K3F9Q');
   });
 
+  it('keys an IPv6 caller on its /64 and caps overflow district-wide', async () => {
+    expect(addressKey('2001:db8:1:2:aaaa::1')).toBe('2001:db8:1:2');
+    expect(addressKey('2001:db8:1:2:ffff:ffff:ffff:ffff')).toBe('2001:db8:1:2');
+    expect(addressKey('2001:db8::5')).toBe('2001:db8:0:0');
+    expect(addressKey('10.1.2.3')).toBe('10.1.2.3');
+    const { stub } = setup({
+      ...live,
+      ...fullShards(),
+      [`poll_code_limits/overflow__${Math.floor(NOW / GLOBAL_WINDOW_MS)}`]: {
+        misses: POLL_CODE_OVERFLOW_GLOBAL_MAX,
+      },
+    });
+    await expect(
+      resolvePollCode(
+        stub.db as unknown as Db,
+        'kid',
+        'K3F9Q',
+        NOW,
+        () => 0,
+        '10.0.0.1'
+      )
+    ).rejects.toMatchObject({ code: 'resource-exhausted' });
+  });
+
   it("decides a capped rejoin from the caller's own joins, with the same reads for a live or missing code", async () => {
     const { stub, resolve } = setup({ ...live, ...fullShards() });
     const before = stub.reads.length;
@@ -311,6 +338,7 @@ describe('resolvePollCode', () => {
       [`poll_joins/${pollJoinId('t1_K3F9Q', 'member')}`]: {
         sessionId: 't1_K3F9Q',
         uid: 'member',
+        code: 'K3F9Q',
       },
     });
     await fillCaller(resolve, 'member', POLL_CODE_CALLER_MAX_MISSES);

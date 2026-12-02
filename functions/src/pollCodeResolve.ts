@@ -33,8 +33,8 @@ export const POLL_CODE_SHARD_MAX_MISSES = Math.floor(
 export const POLL_CODE_SHARD_PROBES = 5;
 // Once the district budget is spent, a caller with no misses still gets one lookup, charged to its network address.
 export const POLL_CODE_OVERFLOW_PER_IP = 30;
-// The most recent joins checked when a capped device rejoins.
-const REJOIN_SCAN = 100;
+// The district-wide ceiling on overflow lookups, so more addresses can't sweep without bound.
+export const POLL_CODE_OVERFLOW_GLOBAL_MAX = 300;
 // Mirrors utils/pollCode.ts.
 const ALPHABET = 'ACDEFGHJKMNPQRTUVWXY34679';
 const CODE_LENGTH = 5;
@@ -109,6 +109,25 @@ async function reserveOnShard(
   });
 }
 
+/** An IPv6 address keys on its /64, since one host can hold the whole block. */
+export function addressKey(ip: string): string {
+  if (!ip.includes(':') || ip.includes('.')) return ip;
+  const [head, tail = ''] = ip.split('::');
+  const left = head ? head.split(':') : [];
+  const right = tail ? tail.split(':') : [];
+  const groups = ip.includes('::')
+    ? [
+        ...left,
+        ...Array<string>(Math.max(0, 8 - left.length - right.length)).fill('0'),
+        ...right,
+      ]
+    : left;
+  return groups
+    .slice(0, 4)
+    .map((g) => (parseInt(g, 16) || 0).toString(16))
+    .join(':');
+}
+
 /** A caller with no misses this window gets one lookup on its address's overflow budget, or null. */
 async function reserveOverflow(
   db: Firestore,
@@ -117,16 +136,34 @@ async function reserveOverflow(
   code: string,
   now: number
 ): Promise<LookupSlot | null> {
-  const ipKey = createHash('sha256').update(ip).digest('hex').slice(0, 32);
-  const ipRef = db
-    .collection(LIMITS)
-    .doc(`ip__${ipKey}__${Math.floor(now / GLOBAL_WINDOW_MS)}`);
+  const bucket = Math.floor(now / GLOBAL_WINDOW_MS);
+  const ipKey = createHash('sha256')
+    .update(addressKey(ip))
+    .digest('hex')
+    .slice(0, 32);
+  const ipRef = db.collection(LIMITS).doc(`ip__${ipKey}__${bucket}`);
+  const allRef = db.collection(LIMITS).doc(`overflow__${bucket}`);
   return db.runTransaction(async (tx) => {
     const codes = codesOf((await tx.get(callerRef)).data());
     if (codes.includes(code)) return { callerRef, shardRef: null };
     if (codes.length > 0) return null;
-    const misses = countOf((await tx.get(ipRef)).data());
-    if (misses >= POLL_CODE_OVERFLOW_PER_IP) return null;
+    const [ipSnap, allSnap] = await Promise.all([
+      tx.get(ipRef),
+      tx.get(allRef),
+    ]);
+    const misses = countOf(ipSnap.data());
+    const all = countOf(allSnap.data());
+    if (
+      misses >= POLL_CODE_OVERFLOW_PER_IP ||
+      all >= POLL_CODE_OVERFLOW_GLOBAL_MAX
+    )
+      return null;
+    // Counts every overflow lookup, hits too, so the district ceiling can't be refunded away.
+    tx.set(
+      allRef,
+      { misses: all + 1, expireAt: expireAt(now + 2 * GLOBAL_WINDOW_MS) },
+      { merge: true }
+    );
     tx.set(
       callerRef,
       {
@@ -250,9 +287,12 @@ async function recordJoin(
     .update(uid)
     .digest('hex')
     .slice(0, 20);
+  // Session ids end in their code (mintPollCode); the code lets a capped rejoin find this join by caller.
+  const code = sessionId.slice(sessionId.lastIndexOf('_') + 1);
   await ref.set({
     sessionId,
     uid,
+    code,
     voterId,
     joinedAt: now,
     expireAt: expireAt(now + JOIN_TTL_MS),
@@ -270,15 +310,13 @@ async function rejoinExisting(
   const joins = await db
     .collection(JOINS)
     .where('uid', '==', uid)
-    .limit(REJOIN_SCAN)
+    .where('code', '==', code)
+    .limit(5)
     .get();
-  // Session ids end in their code (mintPollCode), so the caller's joins say which session it may rejoin.
   const held = new Set(
     joins.docs
       .map((d) => d.data().sessionId as unknown)
-      .filter(
-        (id): id is string => typeof id === 'string' && id.endsWith(`_${code}`)
-      )
+      .filter((id): id is string => typeof id === 'string')
   );
   if (held.size === 0) return null;
   const sessionId: unknown = (
@@ -572,7 +610,7 @@ async function claimPollCodeTx(
         .doc(holder)
         .collection('dashboards')
         .where('linkedShareId', '==', shareId)
-        .limit(5)
+        .limit(20)
     );
     const holderRows = holderBoards.docs
       .map((d) => d.data())
