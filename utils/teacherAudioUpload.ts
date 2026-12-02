@@ -1,5 +1,12 @@
 // A teacher uploads an audio file as a student's answer to an audio recording question.
-import { doc, runTransaction, type Firestore } from 'firebase/firestore';
+import {
+  deleteField,
+  doc,
+  FieldPath,
+  runTransaction,
+  type Firestore,
+} from 'firebase/firestore';
+import { nextTakeIndex } from '@/utils/answerTakeOrdering';
 import type {
   ArtifactArchiveEntry,
   QuizQuestion,
@@ -89,11 +96,21 @@ export interface TeacherAudioTake {
   at: number;
 }
 
-/** An entry with nothing in it: a skipped or unavailable answer the upload replaces. */
+/** An entry with no recording and no text: a skip or a dead mic the upload replaces. A set-aside answer that holds a recording is kept. */
 function isEmptyEntry(entry: QuizResponseAnswer): boolean {
-  return (
-    !!entry.unresponded ||
-    ((entry.artifacts?.length ?? 0) === 0 && !(entry.answer ?? '').trim())
+  return (entry.artifacts?.length ?? 0) === 0 && !(entry.answer ?? '').trim();
+}
+
+/** True when the question had no recording before, so any saved grade was about having none. */
+export function teacherAudioClearsGrade(
+  answers: readonly QuizResponseAnswer[],
+  questionId: string
+): boolean {
+  return !answers.some(
+    (a) =>
+      a.questionId === questionId &&
+      !a.unresponded &&
+      (a.artifacts ?? []).some((x) => (x.slot ?? 'primary') === 'primary')
   );
 }
 
@@ -106,9 +123,7 @@ export function withTeacherAudioTake(
   const kept = answers.filter(
     (a) => a.questionId !== questionId || !isEmptyEntry(a)
   );
-  const prior = kept.filter((a) => a.questionId === questionId);
-  const takeIndex =
-    prior.length > 0 ? Math.max(...prior.map((a) => a.takeIndex ?? 0)) + 1 : 0;
+  const takeIndex = nextTakeIndex([...answers], questionId);
   const artifact: ResponseArtifact = {
     id: take.artifactId,
     slot: 'primary',
@@ -144,6 +159,12 @@ export function teacherAudioArchiveEntry(
   };
 }
 
+/** What the button saw when the teacher picked the file; the save is refused if the response moved on. */
+export interface TeacherAudioExpect {
+  completedAttempts: number;
+  sessionEnded: boolean;
+}
+
 /** Records the uploaded file on the student's response; only the assigning teacher may write it. */
 export async function saveTeacherAudioTake(
   db: Firestore,
@@ -151,7 +172,8 @@ export async function saveTeacherAudioTake(
   sessionId: string,
   responseKey: string,
   questionId: string,
-  take: TeacherAudioTake
+  take: TeacherAudioTake,
+  expect: TeacherAudioExpect
 ): Promise<void> {
   const responseRef = doc(
     db,
@@ -164,10 +186,26 @@ export async function saveTeacherAudioTake(
     const snap = await tx.get(responseRef);
     if (!snap.exists()) throw new Error('response-missing');
     const data = snap.data() as Partial<QuizResponse>;
-    tx.update(responseRef, {
-      answers: withTeacherAudioTake(data.answers ?? [], questionId, take),
-      [`artifactArchive.${take.artifactId}`]: teacherAudioArchiveEntry(take),
-    });
+    // A retake started during the upload must not receive this file.
+    if (
+      (data.status !== 'completed' && !expect.sessionEnded) ||
+      (data.completedAttempts ?? 0) !== expect.completedAttempts
+    )
+      throw new Error('response-changed');
+    const answers = data.answers ?? [];
+    const clearGrade =
+      teacherAudioClearsGrade(answers, questionId) &&
+      data.grading?.[questionId] !== undefined;
+    tx.update(
+      responseRef,
+      'answers',
+      withTeacherAudioTake(answers, questionId, take),
+      new FieldPath('artifactArchive', take.artifactId),
+      teacherAudioArchiveEntry(take),
+      ...(clearGrade
+        ? [new FieldPath('grading', questionId), deleteField()]
+        : [])
+    );
   });
 }
 

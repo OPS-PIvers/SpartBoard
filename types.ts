@@ -6236,7 +6236,8 @@ export interface ResponseArtifact {
   /** `'pending'` is an expected value, not an error: metadata lands before the bytes do. */
   uploadState: ArtifactUploadState;
   /** `kind: 'whiteboard'` only: the final picture or the drawing log of the take. */
-  part?: WhiteboardArtifactPart; /** The teacher uploaded this file for the student; it plays as stored, not as an archived M4A. */
+  part?: WhiteboardArtifactPart;
+  /** The teacher uploaded this file for the student; it plays as stored, not as an archived M4A. */
   teacherUpload?: true;
 }
 

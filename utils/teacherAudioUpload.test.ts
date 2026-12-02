@@ -6,6 +6,7 @@ import {
   questionTakesTeacherAudio,
   responseTakesTeacherAudio,
   teacherAudioArchiveEntry,
+  teacherAudioClearsGrade,
   teacherAudioFolder,
   teacherAudioMimeType,
   withTeacherAudioTake,
@@ -103,7 +104,7 @@ describe('who can take an upload', () => {
 });
 
 describe('withTeacherAudioTake', () => {
-  it('replaces an unanswered entry and starts at attempt index 0', () => {
+  it('replaces an unanswered entry with the next attempt', () => {
     const answers: QuizResponseAnswer[] = [
       { questionId: 'q1', answer: '', answeredAt: 1, unresponded: 'passed' },
       { questionId: 'q2', answer: 'B', answeredAt: 2 },
@@ -116,7 +117,7 @@ describe('withTeacherAudioTake', () => {
       answer: '',
       answeredAt: 5000,
       status: 'submitted',
-      takeIndex: 0,
+      takeIndex: 1,
       artifacts: [
         {
           id: 'art-teacher',
@@ -168,6 +169,30 @@ describe('withTeacherAudioTake', () => {
     expect(next[2].takeIndex).toBe(3);
   });
 
+  it('keeps a set-aside recording and its place in the list', () => {
+    const answers: QuizResponseAnswer[] = [
+      {
+        questionId: 'q1',
+        answer: '',
+        answeredAt: 1,
+        takeIndex: 1,
+        unresponded: 'passed',
+        artifacts: [
+          {
+            id: 'art-1',
+            slot: 'primary',
+            kind: 'audio',
+            uploadState: 'uploaded',
+          },
+        ],
+      },
+    ];
+    const next = withTeacherAudioTake(answers, 'q1', take);
+    expect(next).toHaveLength(2);
+    expect(next[0]).toBe(answers[0]);
+    expect(next[1].takeIndex).toBe(2);
+  });
+
   it('omits an unknown length instead of writing undefined', () => {
     const next = withTeacherAudioTake([], 'q1', {
       ...take,
@@ -197,6 +222,48 @@ describe('withTeacherAudioTake', () => {
       selectPlaybackTake(answers, 'q1', 'primary', undefined, artifactArchive)
         ?.artifact.id
     ).toBe('art-teacher');
+  });
+});
+
+describe('teacherAudioClearsGrade', () => {
+  it('clears a grade saved while the question had no recording', () => {
+    expect(teacherAudioClearsGrade([], 'q1')).toBe(true);
+    expect(
+      teacherAudioClearsGrade(
+        [
+          {
+            questionId: 'q1',
+            answer: '',
+            answeredAt: 1,
+            unresponded: 'capture-unavailable',
+          },
+        ],
+        'q1'
+      )
+    ).toBe(true);
+  });
+
+  it('keeps a grade on a question that already had a recording', () => {
+    expect(
+      teacherAudioClearsGrade(
+        [
+          {
+            questionId: 'q1',
+            answer: '',
+            answeredAt: 1,
+            artifacts: [
+              {
+                id: 'a',
+                slot: 'primary',
+                kind: 'audio',
+                uploadState: 'uploaded',
+              },
+            ],
+          },
+        ],
+        'q1'
+      )
+    ).toBe(false);
   });
 });
 

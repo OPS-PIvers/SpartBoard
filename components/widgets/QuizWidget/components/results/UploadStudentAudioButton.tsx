@@ -15,6 +15,7 @@ import {
   TEACHER_AUDIO_TYPES,
   teacherAudioFolder,
   teacherAudioMimeType,
+  type TeacherAudioExpect,
   type TeacherAudioFileProblem,
 } from '@/utils/teacherAudioUpload';
 import { tourFieldAttr } from '@/config/tourAnchors';
@@ -35,6 +36,8 @@ export interface UploadStudentAudioButtonProps {
   /** "Last, First"; names the Drive file. */
   studentName: string;
   addToast: (message: string, type?: Toast['type']) => void;
+  /** The response's attempt count and the session state when the button rendered. */
+  expect: TeacherAudioExpect;
   /** `link` sits in a student report line; `button` sits in the grader. */
   variant?: 'link' | 'button';
   style?: React.CSSProperties;
@@ -71,6 +74,7 @@ export const UploadStudentAudioButton: React.FC<
   questionNumber,
   studentName,
   addToast,
+  expect,
   variant = 'link',
   style,
   iconStyle,
@@ -127,7 +131,8 @@ export const UploadStudentAudioButton: React.FC<
           bytes: file.size,
           ...(durationMs > 0 ? { durationMs } : {}),
           at: Date.now(),
-        }
+        },
+        expect
       );
       addToast('Audio uploaded.', 'success');
     } catch (err) {

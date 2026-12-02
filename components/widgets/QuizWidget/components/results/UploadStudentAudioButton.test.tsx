@@ -42,6 +42,7 @@ function setup() {
       questionNumber={2}
       studentName="Lee, Ana"
       addToast={addToast}
+      expect={{ completedAttempts: 1, sessionEnded: false }}
     />
   );
   const input = document.querySelector(
@@ -76,9 +77,10 @@ describe('UploadStudentAudioButton', () => {
       'Quiz Responses/Unit 3'
     );
     expect(makePublic).not.toHaveBeenCalled();
-    const [, , sessionId, responseKey, questionId, take] =
+    const [, , sessionId, responseKey, questionId, take, expected] =
       saveTeacherAudioTake.mock.calls[0];
     expect([sessionId, responseKey, questionId]).toEqual(['s1', 'r1', 'q1']);
+    expect(expected).toEqual({ completedAttempts: 1, sessionEnded: false });
     expect(take).toMatchObject({
       driveFileId: 'drive-9',
       mimeType: 'audio/mp4',

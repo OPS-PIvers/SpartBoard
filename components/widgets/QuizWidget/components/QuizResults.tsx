@@ -959,6 +959,10 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
           questionNumber={args.questionNumber}
           studentName={graderNameByResponseKey.get(args.responseKey) ?? ''}
           addToast={addToast}
+          expect={{
+            completedAttempts: response.completedAttempts ?? 0,
+            sessionEnded: session.status === 'ended',
+          }}
           variant={args.variant}
           style={args.style}
           iconStyle={args.iconStyle}
@@ -4686,7 +4690,7 @@ const StudentDrilldownPanel: React.FC<{
                     (liveResponse.dictated ?? []).includes(line.questionId)
                   }
                   uploadAction={
-                    !picked && renderUploadAudio
+                    !picked && line.mark !== 'notChosen' && renderUploadAudio
                       ? renderUploadAudio({
                           responseKey,
                           questionId: line.questionId,
