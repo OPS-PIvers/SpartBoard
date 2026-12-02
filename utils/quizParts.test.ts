@@ -3,6 +3,8 @@ import {
   isWaitingAtStop,
   nextPartToOpen,
   openedPartFor,
+  partGrantKey,
+  partGrantKeys,
   partOfQuestion,
   partsDoneOf,
   periodOfResponse,
@@ -54,6 +56,26 @@ describe('quizParts', () => {
     expect(openedPartFor({ periods: { P1: 2 } }, 'P2', 'k')).toBe(1);
     expect(openedPartFor({ students: { k: 3 } }, 'P2', 'k')).toBe(3);
     expect(openedPartFor({ all: -4, periods: { P1: 1.5 } }, 'P1', 'k')).toBe(1);
+  });
+
+  it('keys a one-student grant by the auth uid, never the PIN-bearing response key', () => {
+    const pinJoiner = { studentUid: 'anon-7', _responseKey: 'pin-P1-1234' };
+    expect(partGrantKey(pinJoiner)).toBe('anon-7');
+    expect(
+      openedPartFor(
+        { students: { 'anon-7': 2 } },
+        'P1',
+        partGrantKeys(pinJoiner)
+      )
+    ).toBe(2);
+    // A grant written before the change still opens the part.
+    expect(
+      openedPartFor(
+        { students: { 'pin-P1-1234': 3 } },
+        'P1',
+        partGrantKeys(pinJoiner)
+      )
+    ).toBe(3);
   });
 
   it('reads the period from the response or its class', () => {

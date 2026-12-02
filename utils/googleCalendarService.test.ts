@@ -168,6 +168,35 @@ describe('GoogleCalendarService', () => {
     ]);
   });
 
+  it('stops a multi-day all-day event before the exclusive timeMax day', async () => {
+    (global.fetch as Mock).mockResolvedValue({
+      ok: true,
+      json: () =>
+        Promise.resolve({
+          items: [
+            {
+              id: '1',
+              summary: 'Break',
+              start: { date: '2026-03-30' },
+              end: { date: '2026-04-10' },
+            },
+          ],
+        }),
+    });
+
+    const events = await service.getEvents(
+      'test-cal',
+      new Date(2026, 2, 30).toISOString(),
+      new Date(2026, 3, 2).toISOString()
+    );
+
+    expect(events.map((e) => e.date)).toEqual([
+      '2026-03-30',
+      '2026-03-31',
+      '2026-04-01',
+    ]);
+  });
+
   it('dates a timed event by the viewer day, matching its clock time', async () => {
     (global.fetch as Mock).mockResolvedValue({
       ok: true,

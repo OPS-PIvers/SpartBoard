@@ -517,6 +517,16 @@ export const TOUR_ANCHORS = {
     label: 'Previews tab in Profile & Settings',
     panel: true,
   },
+  'profile.previews-list': {
+    label: 'List of preview switches in Profile & Settings',
+    panel: true,
+  },
+  'settings.previews': {
+    label: 'Previews section at the foot of a widget Settings tab',
+    perField: true,
+    panel: true,
+    requires: 'settings-open',
+  },
   'previews.opt-in': {
     label: 'Switch to join a preview',
     perField: true,

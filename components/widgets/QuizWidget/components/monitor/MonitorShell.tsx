@@ -1586,10 +1586,10 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
                 }
                 onOpenPart={
                   session.status !== 'ended' && !outward.locked
-                    ? (key, part) =>
+                    ? (response, part) =>
                         void openQuizPart(
                           session.id,
-                          { kind: 'student', responseKey: key },
+                          { kind: 'student', response },
                           part
                         ).catch(partFailed)
                     : undefined
