@@ -318,6 +318,10 @@ describe('QuizStudentApp — question timer runs out', () => {
       )
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Retry Submit/i })).toBeEnabled();
+    // A reload must retry the save, not come up locked with nothing saved.
+    expect(
+      window.sessionStorage.getItem('sb_quiz_question_timer:session-1:0:q1')
+    ).toBe('1');
     expect(screen.queryByText('Quiz complete!')).not.toBeInTheDocument();
     expect(mockCompleteQuiz).not.toHaveBeenCalled();
     consoleSpy.mockRestore();
