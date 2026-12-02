@@ -40,6 +40,7 @@ import {
   gradeVideoActivityAnswer,
   computeVideoActivityScorePct,
   computeVideoActivityScoreParts,
+  hasNoMarkedVideoActivityScore,
   canScoreVideoActivityResponse,
   videoActivityMaxPoints,
   buildVideoActivityGradeEntries,
@@ -1015,10 +1016,13 @@ export const Results: React.FC<ResultsProps> = ({
                   // answers map to no loaded question), the score is a phantom
                   // 0 rather than a real result — show a neutral "—" instead of
                   // "0%". See `canScoreVideoActivityResponse`.
-                  const scoreable = canScoreVideoActivityResponse(
-                    scoredQuestions,
-                    r.answers
-                  );
+                  const scoreable =
+                    canScoreVideoActivityResponse(scoredQuestions, r.answers) &&
+                    !hasNoMarkedVideoActivityScore(
+                      scoredQuestions,
+                      (isLive ? liveScoredResponse(r) : r).answers,
+                      r.grading
+                    );
                   const correct = countCorrectAnswers(
                     isLive ? liveScoredResponse(r) : r,
                     scoredQuestions

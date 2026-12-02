@@ -253,6 +253,20 @@ export function computeVideoActivityScorePct(
   return Math.round((earned / max) * 100);
 }
 
+/** True when every scoreable point is an unmarked short answer, so there is no score yet. */
+export function hasNoMarkedVideoActivityScore(
+  questions: VideoActivityQuestion[],
+  answers: { questionId: string; answer: string }[],
+  grading?: Record<string, WrittenAnswerGrade>
+): boolean {
+  const { max, awaitingMax } = computeVideoActivityScoreParts(
+    questions,
+    answers,
+    grading
+  );
+  return max === 0 && awaitingMax > 0;
+}
+
 /** True when any answered short-answer question still owes the teacher a mark. */
 export function isVideoActivityResponseAwaitingGrade(
   questions: VideoActivityQuestion[],

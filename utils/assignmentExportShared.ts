@@ -132,6 +132,8 @@ export interface BuildResultsSheetDataOptions<
   timeAway?: boolean;
   /** Live video activity: questions the class was never asked; "Not asked" cells, out of every row's max. */
   notAskedQuestionIds?: string[];
+  /** Hybrid paper quiz: an unscanned written answer is ungraded, so it leaves the row totals. */
+  paperWrittenQuestionIds?: readonly string[];
   /** Appends one column after the question columns, filled per response before rows are sorted. */
   extraColumn?: { header: string; cell: (response: R) => string };
   /** Adds one column after "PIN" (quiz attempt history). */
@@ -241,6 +243,7 @@ export function buildResultsSheetData<
   const timestamp = new Date().toISOString();
   const formatAnswer = options?.formatAnswer;
   const notAsked = new Set(options?.notAskedQuestionIds ?? []);
+  const paperWritten = new Set(options?.paperWrittenQuestionIds ?? []);
 
   // Deduplicate questions by id before all downstream point math. Drive-
   // sync duplication and arrayUnion races on the template doc can leave
@@ -400,12 +403,16 @@ export function buildResultsSheetData<
       }
       return cols;
     });
-    const awaitingGrade = questions.some(
-      (q) => grades.get(q.id)?.state === 'awaiting-grade'
-    );
+
     // Ungraded answers leave both totals until graded, like every results chart.
     const isAwaiting = (q: (typeof questions)[number]) =>
-      grades.get(q.id)?.state === 'awaiting-grade';
+      grades.get(q.id)?.state === 'awaiting-grade' ||
+      (paperWritten.has(q.id) &&
+        !answerMap.has(q.id) &&
+        !r.grading?.[q.id] &&
+        !r._notChosen?.includes(q.id) &&
+        !notAsked.has(q.id));
+    const awaitingGrade = questions.some(isAwaiting);
     const earnedPoints = questions.reduce((sum, q) => {
       const grade = grades.get(q.id);
       return grade && !isAwaiting(q) ? sum + grade.pointsEarned : sum;

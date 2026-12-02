@@ -14,6 +14,7 @@ import {
 import {
   canScoreVideoActivityResponse,
   computeVideoActivityScorePct,
+  hasNoMarkedVideoActivityScore,
   firstVaAnswers,
   gradeVideoActivityAnswer,
   liveScoredResponse,
@@ -81,7 +82,9 @@ export function buildVaStudent(
     bucket,
     marks,
     score:
-      bucket === 'done' && canScoreVideoActivityResponse(questions, answers)
+      bucket === 'done' &&
+      canScoreVideoActivityResponse(questions, answers) &&
+      !hasNoMarkedVideoActivityScore(questions, answers, r.grading)
         ? computeVideoActivityScorePct(questions, answers, r.grading)
         : null,
     tabWarnings: r.tabSwitchWarnings ?? 0,

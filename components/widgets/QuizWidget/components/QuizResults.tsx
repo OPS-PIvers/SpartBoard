@@ -1887,6 +1887,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
         plcMode: exportsToSharedSheet,
         plcSheetUrl: sharedSheetUrl ?? undefined,
         fibGrading,
+        paperWrittenQuestionIds: session?.paperWrittenQuestionIds,
         timeAway: canAccessFeature('tab-away-timer'),
         attempts: await exportAttempts(),
       };
@@ -2029,6 +2030,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
           plcMode: false,
           plcSheetUrl: undefined,
           fibGrading,
+          paperWrittenQuestionIds: session?.paperWrittenQuestionIds,
           timeAway: canAccessFeature('tab-away-timer'),
         }
       );
@@ -2132,6 +2134,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
         plcMode: true,
         plcSheetUrl: exportUrl,
         fibGrading,
+        paperWrittenQuestionIds: session?.paperWrittenQuestionIds,
       };
       let regeneratedSheet = false;
       try {
@@ -5044,11 +5047,15 @@ const StudentsScreen: React.FC<{
               session?.paperWrittenQuestionIds
             );
           // Ungraded answers leave the score, so they leave the points shown too.
-          const rowMaxPoints = awaitingGrade
-            ? getResponseScoreBreakdown(r, questions, session, fibGrading)
-                .possible
-            : maxPoints;
-          const nothingGraded = awaitingGrade && rowMaxPoints === 0;
+          const breakdown =
+            scoreable && !isGame
+              ? getResponseScoreBreakdown(r, questions, session, fibGrading)
+              : null;
+          const rowMaxPoints =
+            breakdown && breakdown.awaitingPossible > 0
+              ? breakdown.possible
+              : maxPoints;
+          const nothingGraded = breakdown?.percent === null;
           const final =
             finalOverlay && r.studentUid && !isGame
               ? finalScoreFor(
