@@ -34,7 +34,11 @@ import {
   releaseNextUpDrain,
   trackNextUpController,
 } from './nextUpDrainLease';
-import { assertNextUpQueueFile } from './nextUpDriveFile';
+import {
+  assertNextUpQueueFile,
+  isNextUpSessionOnBoard,
+  type NextUpBoardRef,
+} from './nextUpDriveFile';
 import {
   collection,
   onSnapshot,
@@ -95,6 +99,56 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
     return `${user.uid}_${safeWidgetId}`;
   }, [user, widget.id]);
 
+  // The board this widget is on; the session record must bind the widget to it before any read or write.
+  const boardId = activeDashboard?.id;
+  const boardCreatedAt = activeDashboard?.createdAt;
+  const boardShareId = activeDashboard?.linkedShareId;
+  const boardShareRole = activeDashboard?.linkedShareRole;
+  const board = useMemo<NextUpBoardRef | null>(
+    () =>
+      boardId
+        ? {
+            id: boardId,
+            createdAt: boardCreatedAt,
+            linkedShareId: boardShareId,
+            linkedShareRole: boardShareRole,
+          }
+        : null,
+    [boardId, boardCreatedAt, boardShareId, boardShareRole]
+  );
+  const bindingKey =
+    sessionId && board
+      ? `${sessionId}|${board.id}|${activeDriveFileId ?? ''}|${isActive ? 1 : 0}`
+      : null;
+  const [boundKey, setBoundKey] = useState<string | null>(null);
+  useEffect(() => {
+    if (!bindingKey || !sessionId || !board || inShare) return;
+    let cancelled = false;
+    let attempt = 0;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    // A failed check stays closed but is retried, so a network blip doesn't stop joins for the day.
+    const check = () => {
+      clearTimeout(retry);
+      void isNextUpSessionOnBoard(sessionId, board)
+        .then((ok) => {
+          if (!cancelled) setBoundKey(ok ? bindingKey : null);
+        })
+        .catch(() => {
+          if (cancelled) return;
+          setBoundKey(null);
+          retry = setTimeout(check, Math.min(60_000, 2000 * 2 ** attempt++));
+        });
+    };
+    check();
+    window.addEventListener('online', check);
+    return () => {
+      cancelled = true;
+      clearTimeout(retry);
+      window.removeEventListener('online', check);
+    };
+  }, [bindingKey, sessionId, board, inShare]);
+  const sessionBound = !!bindingKey && boundKey === bindingKey;
+
   // Tick every minute so the auto-expiry check below re-evaluates across a
   // midnight boundary even when `config` never changes (e.g. a queue with no
   // student activity left open on a classroom display overnight). Without
@@ -116,13 +170,19 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
       return;
     }
     updateWidget(widget.id, { config: { isActive: false } });
-    // Close the student join link too, so no one can join yesterday's queue.
-    if (sessionId) {
-      updateDoc(doc(db, SESSIONS_COLLECTION, sessionId), {
-        isActive: false,
-      }).catch((error: unknown) => {
-        console.error('[NextUp] Failed to close expired session:', error);
-      });
+    // Close the student join link too, so no one can join yesterday's queue; only a session bound to this board.
+    if (sessionId && board) {
+      void isNextUpSessionOnBoard(sessionId, board)
+        .then((ok) =>
+          ok
+            ? updateDoc(doc(db, SESSIONS_COLLECTION, sessionId), {
+                isActive: false,
+              })
+            : undefined
+        )
+        .catch((error: unknown) => {
+          console.error('[NextUp] Failed to close expired session:', error);
+        });
     }
   }, [
     isActive,
@@ -132,16 +192,22 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
     nowTick,
     inShare,
     sessionId,
+    board,
   ]);
 
   const downloadQueue = useCallback(async () => {
-    if (!driveService || !activeDriveFileId || !sessionId) {
+    if (!driveService || !activeDriveFileId || !sessionId || !board) {
       throw new Error('Google Drive is not connected');
     }
-    await assertNextUpQueueFile(driveService, activeDriveFileId, sessionId);
+    await assertNextUpQueueFile(
+      driveService,
+      activeDriveFileId,
+      sessionId,
+      board
+    );
     const blob = await driveService.downloadFile(activeDriveFileId);
     return JSON.parse(await blob.text()) as NextUpQueueItem[];
-  }, [driveService, activeDriveFileId, sessionId]);
+  }, [driveService, activeDriveFileId, sessionId, board]);
 
   // Sync from Drive when triggered by Firestore
   useEffect(() => {
@@ -176,15 +242,15 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
 
   const writeQueue = useCallback(
     async (fileId: string, updatedQueue: NextUpQueueItem[]) => {
-      if (!driveService || !sessionId)
+      if (!driveService || !sessionId || !board)
         throw new Error('Google Drive is not connected');
-      await assertNextUpQueueFile(driveService, fileId, sessionId);
+      await assertNextUpQueueFile(driveService, fileId, sessionId, board);
       const blob = new Blob([JSON.stringify(updatedQueue)], {
         type: 'application/json',
       });
       await driveService.updateFileContent(fileId, blob);
     },
-    [driveService, sessionId]
+    [driveService, sessionId, board]
   );
 
   // Patch only lastUpdated, so a write finishing after End can't reopen the queue.
@@ -203,7 +269,8 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
       !isActive ||
       !activeDriveFileId ||
       !driveService ||
-      !sessionId
+      !sessionId ||
+      !sessionBound
     )
       return;
 
@@ -294,6 +361,7 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
     writeQueue,
     announceQueueChange,
     downloadQueue,
+    sessionBound,
   ]);
 
   const syncToDrive = useCallback(

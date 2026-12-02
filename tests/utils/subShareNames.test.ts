@@ -218,7 +218,11 @@ describe('withSubShareQueues', () => {
       readQueue
     );
 
-    expect(readQueue).toHaveBeenCalledWith('queue-file', 'b1-q');
+    expect(readQueue).toHaveBeenCalledWith(
+      'queue-file',
+      'b1-q',
+      expect.objectContaining({ id: 'b1' })
+    );
     expect(names.boards.b1['b1-q']).toEqual({ subShareQueue: items });
     expect(unreadable).toEqual([]);
     expect(subShareNamesIsEmpty(names)).toBe(false);
@@ -345,7 +349,7 @@ describe('driveQueueReader', () => {
   const bound = (fileId: string | null) =>
     fsMock.getDoc.mockResolvedValue({
       exists: () => fileId !== null,
-      data: () => ({ activeDriveFileId: fileId }),
+      data: () => ({ activeDriveFileId: fileId, boardId: 'b1' }),
     });
 
   it('is absent without a Drive connection or teacher', () => {
@@ -363,7 +367,7 @@ describe('driveQueueReader', () => {
     const isInAppFolder = vi.fn().mockResolvedValue(true);
     const read = driveQueueReader({ downloadFile, isInAppFolder }, 'me');
 
-    expect(await read?.('queue-file', 'w1')).toEqual([
+    expect(await read?.('queue-file', 'w1', { id: 'b1' })).toEqual([
       { id: 'q1', name: 'Ada' },
     ]);
     expect(isInAppFolder).toHaveBeenCalledWith('queue-file', ['NextUp']);
@@ -377,7 +381,7 @@ describe('driveQueueReader', () => {
       'me'
     );
 
-    await expect(read?.('roster-file', 'w1')).rejects.toThrow();
+    await expect(read?.('roster-file', 'w1', { id: 'b1' })).rejects.toThrow();
     expect(downloadFile).not.toHaveBeenCalled();
   });
 
@@ -389,7 +393,9 @@ describe('driveQueueReader', () => {
       'me'
     );
 
-    await expect(read?.('other-queue-file', 'w1')).rejects.toThrow();
+    await expect(
+      read?.('other-queue-file', 'w1', { id: 'b1' })
+    ).rejects.toThrow();
     expect(downloadFile).not.toHaveBeenCalled();
   });
 });

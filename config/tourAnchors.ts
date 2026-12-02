@@ -517,6 +517,16 @@ export const TOUR_ANCHORS = {
     label: 'Previews tab in Profile & Settings',
     panel: true,
   },
+  'profile.previews-list': {
+    label: 'List of preview switches in Profile & Settings',
+    panel: true,
+  },
+  'settings.previews': {
+    label: 'Previews section at the foot of a widget Settings tab',
+    perField: true,
+    panel: true,
+    requires: 'settings-open',
+  },
   'previews.opt-in': {
     label: 'Switch to join a preview',
     perField: true,
@@ -10393,6 +10403,11 @@ export const TOUR_ANCHORS = {
   },
   'admin.access.opt-in': {
     label: 'Let teachers opt in switch on a preview row',
+    perField: true,
+    panel: true,
+  },
+  'admin.access.rollout': {
+    label: 'Rollout percent picker on a public preview row',
     perField: true,
     panel: true,
   },

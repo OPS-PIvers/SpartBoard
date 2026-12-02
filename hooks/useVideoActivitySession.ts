@@ -44,7 +44,10 @@ import {
   targetingKey,
   targetsFromKey,
 } from '@/utils/sessionClassFilter';
-import { dropPinLoginFromOtherSession } from '@/utils/pinLoginScope';
+import {
+  dropPinLoginFromOtherSession,
+  markPinLoginInThisTab,
+} from '@/utils/pinLoginScope';
 import {
   PAGE_PROTECTIONS_FEATURE,
   SCHOOL_PROFILE_FEATURE,
@@ -990,6 +993,8 @@ export const useVideoActivitySessionStudent =
               });
               if (res.data.matched && res.data.customToken) {
                 await signInWithCustomToken(auth, res.data.customToken);
+                if (auth.currentUser)
+                  markPinLoginInThisTab(auth.currentUser.uid);
                 pinProven = true;
                 const refreshed = auth.currentUser;
                 if (refreshed) {

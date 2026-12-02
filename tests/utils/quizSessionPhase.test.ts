@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { QuizSession } from '@/types';
 import { deleteField, FieldValue } from 'firebase/firestore';
 import {
   AUTO_ADVANCE_DELAY_MS,
@@ -10,6 +11,8 @@ import {
   reopenIndexPatch,
   reopenSessionPatch,
   autoRevealCount,
+  sessionQuestionAt,
+  sessionQuestionCount,
   type QuizSessionEvent,
   type QuizSessionPhase,
   type QuizSessionPhaseFields,
@@ -656,5 +659,39 @@ describe('podium is a Review game feature only', () => {
     });
     const write = quizSessionWrite(review, { type: 'advance' }, NOW);
     expect(write?.patch.questionPhase).toBe('reviewing');
+  });
+});
+
+describe('sessionQuestionAt', () => {
+  const library = [{ id: 'b' }, { id: 'c' }, { id: 'a' }];
+  const frozen = {
+    publicQuestions: [
+      { id: 'a' },
+      { id: 'b' },
+    ] as QuizSession['publicQuestions'],
+  };
+
+  it('finds the question the class sees by its frozen id, not its library position', () => {
+    expect(sessionQuestionAt(frozen, library, 0)).toEqual({ id: 'a' });
+    expect(sessionQuestionAt(frozen, library, 1)).toEqual({ id: 'b' });
+    expect(sessionQuestionCount(frozen, library)).toBe(2);
+  });
+
+  it('finds nothing when the frozen question left the library or the index is out of range', () => {
+    expect(sessionQuestionAt(frozen, [{ id: 'b' }], 0)).toBeUndefined();
+    expect(sessionQuestionAt(frozen, library, 2)).toBeUndefined();
+    expect(sessionQuestionAt(frozen, library, -1)).toBeUndefined();
+  });
+
+  it('falls back to position without a frozen order or with bank slots', () => {
+    expect(sessionQuestionAt({ publicQuestions: [] }, library, 0)).toEqual({
+      id: 'b',
+    });
+    const banked = {
+      ...frozen,
+      bankSlots: [{}] as unknown as QuizSession['bankSlots'],
+    };
+    expect(sessionQuestionAt(banked, library, 0)).toEqual({ id: 'b' });
+    expect(sessionQuestionCount(banked, library)).toBe(3);
   });
 });

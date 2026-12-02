@@ -1,4 +1,5 @@
 import type { GlobalFeaturePermission } from '@/types';
+import { rolloutLimit } from '@/utils/rolloutBucket';
 
 /** ` except 2 people` when the exclude list holds anyone. */
 export const exceptSuffix = (permission: {
@@ -20,8 +21,13 @@ const liveFor = (permission: GlobalFeaturePermission): string => {
       const n = permission.betaUsers.length;
       return `Live for: admins and ${n} tester${n === 1 ? '' : 's'}${where}`;
     }
-    default:
-      return `Live for: everyone${where}`;
+    default: {
+      const limit = rolloutLimit(permission.rolloutPercent);
+      if (limit === null) return `Live for: everyone${where}`;
+      const n = permission.betaUsers.length;
+      const testers = n > 0 ? ` and ${n} tester${n === 1 ? '' : 's'}` : '';
+      return `Live for: ${limit}% of teachers${testers}${where}`;
+    }
   }
 };
 
@@ -44,6 +50,7 @@ export const isReadyToGraduate = (
   districtOn !== false &&
   permission.enabled &&
   permission.accessLevel === 'public' &&
+  rolloutLimit(permission.rolloutPercent) === null &&
   !permission.minTier &&
   (permission.buildings?.length ?? 0) === 0 &&
   (permission.excludedUsers?.length ?? 0) === 0;
