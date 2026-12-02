@@ -143,10 +143,14 @@ describe('the public gallery is read-only (CApvd)', () => {
     await assertSucceeds(getDoc(doc(student(), `${WALL}/comments/c1`)));
   });
 
-  it('lets a guest comment once the wall allows guests, under a placeholder only', async () => {
+  it('lets a guest comment once the wall allows guests, named like their posts', async () => {
     await seed(WALL, wall({ publiclyShared: true, allowGuests: true }));
     await assertSucceeds(
-      setDoc(doc(anon(), `${WALL}/comments/c1`), comment('r3-anon', 'Guest'))
+      setDoc(doc(anon(), `${WALL}/comments/c1`), comment('r3-anon', 'Jo'))
+    );
+    await seed(
+      WALL,
+      wall({ publiclyShared: true, allowGuests: true, showNames: false })
     );
     await assertFails(
       setDoc(
@@ -154,6 +158,39 @@ describe('the public gallery is read-only (CApvd)', () => {
         comment('r3-anon', 'Ms. R', 'c2')
       )
     );
+    await assertSucceeds(getDoc(doc(anon(), `${WALL}/comments/c1`)));
+  });
+
+  it('lets a signed-in gallery viewer comment only under their own first name', async () => {
+    const staff = () => google('r3-staff', 'r3-staff@orono.k12.mn.us');
+    const colleague = () =>
+      env
+        .authenticatedContext('r3-staff', {
+          email: 'r3-staff@orono.k12.mn.us',
+          email_verified: true,
+          name: 'Robin Lee',
+          firebase: { sign_in_provider: 'google.com' },
+        })
+        .firestore();
+    await assertSucceeds(
+      setDoc(
+        doc(colleague(), `${WALL}/comments/c1`),
+        comment('r3-staff', 'Robin')
+      )
+    );
+    await assertFails(
+      setDoc(
+        doc(colleague(), `${WALL}/comments/c2`),
+        comment('r3-staff', 'Ms. R', 'c2')
+      )
+    );
+    await assertFails(
+      setDoc(
+        doc(student(OTHER_STUDENT, [CLASS_B]), `${WALL}/comments/c3`),
+        comment(OTHER_STUDENT, 'Ms. R', 'c3')
+      )
+    );
+    await assertSucceeds(getDoc(doc(staff(), `${WALL}/comments/c1`)));
   });
 });
 
@@ -180,6 +217,11 @@ describe('archive bookkeeping is server-written (DQKHu part 2)', () => {
       );
       await assertFails(
         updateDoc(doc(db, `${WALL}/submissions/p1`), { driveFileId: 'f-x' })
+      );
+      await assertFails(
+        updateDoc(doc(db, `${WALL}/submissions/p1`), {
+          storageCleanupPending: true,
+        })
       );
       await assertSucceeds(
         updateDoc(doc(db, `${WALL}/submissions/p1`), { status: 'pending' })

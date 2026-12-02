@@ -721,16 +721,12 @@ describe('activity wall submissions — owner update whitelist', () => {
   });
 
   // The archive bookkeeping is server-written (DQKHu): no client, owner or admin, sets it.
-  it('teacher can write the other archive fields, never the bookkeeping', async () => {
-    await assertSucceeds(
-      updateDoc(doc(asTeacher(), submissionPath('sub-1')), {
-        archivedAt: 1_800_100,
-        lastAttemptAt: 1_800_050,
-        storageCleanupPending: true,
-        archiveError: 'needs-consent',
-      })
-    );
+  it('teacher never writes the archive bookkeeping', async () => {
     for (const [field, value] of [
+      ['archivedAt', 1_800_100],
+      ['lastAttemptAt', 1_800_050],
+      ['storageCleanupPending', true],
+      ['archiveError', 'needs-consent'],
       ['archiveStatus', 'archived'],
       ['archiveStartedAt', 1_800_000],
       ['attemptCount', 2],

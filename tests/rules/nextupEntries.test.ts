@@ -414,11 +414,26 @@ describe('nextup sessions — listing, writers and one entry per caller', () => 
         joinedAt: 2000,
       })
     );
-    await assertFails(
+    // "Join again with a different name" rewrites the caller's own entry.
+    await assertSucceeds(
       setDoc(myEntry(asAnonStudent(), STUDENT_UID), {
         name: 'Alex again',
         joinedAt: 2001,
       })
     );
+    await assertFails(
+      setDoc(myEntry(asStudentRole(), STUDENT_UID), {
+        name: 'Not Alex',
+        joinedAt: 2002,
+      })
+    );
+    await assertFails(
+      setDoc(myEntry(asAnonStudent(), STUDENT_UID), {
+        name: 'Alex',
+        joinedAt: 2003,
+        extra: 1,
+      })
+    );
+    await assertFails(getDoc(myEntry(asAnonStudent(), STUDENT_UID)));
   });
 });

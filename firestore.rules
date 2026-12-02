@@ -4178,8 +4178,8 @@ service cloud.firestore {
         // orderBy('joinedAt'), so a doc missing that field is invisible to it
         // and would accumulate forever; an unbounded name string would bloat
         // the teacher's Drive queue export.
-        // One entry per caller, keyed by their uid.
-        allow create: if signedIn() && entryId == authUid() &&
+        // One entry per caller, keyed by their uid; rejoining before the drain rewrites it.
+        allow create, update: if signedIn() && entryId == authUid() &&
           dbExists('nextup_sessions', sessionId) &&
           dbGet('nextup_sessions', sessionId).data.get('isActive', false) == true &&
           newKeys().hasOnly(['name', 'joinedAt']) &&
@@ -5137,18 +5137,9 @@ service cloud.firestore {
                             isInt('submittedAt') &&
                             incoming().status in ['approved', 'pending'] &&
                             awFieldTypesOk() &&
-                            (!('archiveStatus' in incoming()) || incoming().archiveStatus in ['firebase', 'syncing', 'archived', 'failed', 'lost']) &&
-                            optString(incoming(), 'driveFileId') &&
-                            optString(incoming(), 'driveUrl') &&
-                            optString(incoming(), 'archiveError') &&
-                            optInt(incoming(), 'archivedAt') &&
-                            optInt(incoming(), 'archiveStartedAt') &&
-                            optInt(incoming(), 'attemptCount') &&
-                            optInt(incoming(), 'lastAttemptAt') &&
-                            optBool(incoming(), 'storageCleanupPending') &&
-                            optString(incoming(), 'drivePermission') &&
-                            // The archive bookkeeping is the server's to write.
-                            !changed(['driveFileId', 'driveUrl', 'archiveStatus', 'attemptCount', 'archiveStartedAt', 'drivePermission']) &&
+                            // The archive bookkeeping is the server's to write (storageCleanupPending makes the sweep delete media).
+                            !changed(['driveFileId', 'driveUrl', 'archiveStatus', 'attemptCount', 'archiveStartedAt', 'drivePermission',
+                                      'storageCleanupPending', 'archivedAt', 'archiveError', 'lastAttemptAt']) &&
                             (!changed(['storagePath']) || awStoragePathOk());
         // Student self-edit: only the author, only while the wall is open and the teacher
         // enabled editing, only text and placement fields (media and link previews stay as
@@ -5217,13 +5208,14 @@ service cloud.firestore {
       // Comments — replies need allowCommentResponses; commenter or owner deletes.
       match /comments/{commentId} {
         allow create: if signedIn() && awCommentOk(authUid());
-        // The public gallery is read-only: commenters are the owner or the student-page audience (students, or guests the wall allows).
-        // A guest's name is a placeholder or their own account's first name, never a chosen one.
+        // Commenters: the owner, the student-page audience (labelled like their posts), or a signed-in
+        // public-gallery viewer under a placeholder or their own account's first name, never a chosen one.
         function awCommentOk(u) {
           return (awIsOwner(u) ||
-                  (awStudentAudienceOk() && awParentSession().get('studentsCanSeePosts', true) != false &&
-                   (isStudentRoleUser() || incoming().get('participantLabel', '') in ['Guest', 'Anonymous', 'Student', 'Visitor'] ||
-                    (notAnon() && incoming().get('participantLabel', '') == tok().get('name', '').split(' ')[0])))) &&
+                  (awStudentAudienceOk() && awParentSession().get('studentsCanSeePosts', true) != false) ||
+                  (awParentSession().get('publiclyShared', false) == true && notAnon() &&
+                   (incoming().get('participantLabel', '') in ['Guest', 'Anonymous', 'Student', 'Visitor'] ||
+                    incoming().get('participantLabel', '') == tok().get('name', '').split(' ')[0]))) &&
           (awIsOwner(u) || awSessionAcceptingResponses()) &&
           awParentSession().get('allowComments', false) == true &&
           awEngagementSubmissionOk(incoming().get('submissionId', '')) &&
