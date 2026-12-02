@@ -1,4 +1,4 @@
-// DEV-ONLY: the Caseload page against fixtures (/caseload-dev, auth bypass). `?empty=1` shows the empty state; `?norun=1` hides the run controls; `?page=supports` shows the teacher's Student supports page.
+// DEV-ONLY: the Caseload page against fixtures (/caseload-dev, auth bypass). `?empty=1` shows the empty state; `?norun=1` hides the run controls; `?page=supports` shows the teacher's Student supports page; `?drive=off` shows the Notes tab before Drive is connected.
 import React, { useMemo, useRef, useState } from 'react';
 import { AuthProvider } from '@/context/AuthContext';
 import { DialogProvider } from '@/context/DialogContext';
@@ -21,9 +21,11 @@ import type {
 import type { StudentVersionCalls } from '@/hooks/useStudentVersions';
 import type {
   StudentVersionRow,
+  SupportNoteRow,
   SupportStaffListEntry,
   SupportStaffLogRow,
 } from '@/utils/supportStaff/contract';
+import type { SupportNotesSource } from '@/utils/supportStaff/notes';
 
 const NOW = Date.UTC(2026, 10, 30, 18);
 const DAY = 86_400_000;
@@ -603,6 +605,73 @@ const SUPPORTS: StudentSupportsSource = {
   },
 };
 
+const NOTES: Record<string, SupportNoteRow[]> = {
+  s1: [
+    {
+      id: 'n1',
+      replyTo: null,
+      writerEmail: 'casey.manager@orono.k12.mn.us',
+      mine: false,
+      at: NOW - 2 * DAY,
+      readerUids: ['t1', 't2'],
+      text: 'Ana does best with the passage read aloud before she starts. She used the full extra time on Friday.',
+    },
+    {
+      id: 'n2',
+      replyTo: 'n1',
+      writerEmail: 'jordan.lee@orono.k12.mn.us',
+      mine: false,
+      at: NOW - DAY,
+      readerUids: ['t1', 't2'],
+      text: 'Thanks. I will read it with her before Thursday’s quiz.',
+    },
+    {
+      id: 'n3',
+      replyTo: null,
+      writerEmail: 'pat.speech@orono.k12.mn.us',
+      mine: false,
+      at: NOW - 6 * DAY,
+      readerUids: ['t1'],
+      text: null,
+    },
+  ],
+};
+
+/** In-memory notes; a saved note shows at once and nothing leaves the page. */
+function notesFixture(driveOff: boolean): SupportNotesSource {
+  const rows: Record<string, SupportNoteRow[]> = structuredClone(NOTES);
+  let connected = !driveOff;
+  return {
+    load: (sid) =>
+      Promise.resolve({
+        notes: rows[sid] ?? [],
+        teacherUids: ['t1', 't2'],
+        teacherNames: { t1: 'Jordan Lee', t2: 'Sam Okafor' },
+        driveConnected: connected,
+      }),
+    save: (note) => {
+      const list = (rows[note.studentSourcedId] ??= []);
+      list.push({
+        id: `new-${list.length}`,
+        replyTo: note.replyTo ?? null,
+        writerEmail: 'you@orono.k12.mn.us',
+        mine: true,
+        at: NOW,
+        readerUids: note.teacherUids ?? ['t1', 't2'],
+        text: note.text,
+      });
+      return Promise.resolve();
+    },
+    connectDrive: () => {
+      connected = true;
+      return Promise.resolve(true);
+    },
+  };
+}
+
+const UNREAD = { caseload: { s1: 2 }, supports: { s1: 2 } };
+const notesUnread = () => Promise.resolve(UNREAD);
+
 export const CaseloadDevHarness: React.FC = () => (
   <DialogProvider>
     <AuthProvider>
@@ -612,11 +681,12 @@ export const CaseloadDevHarness: React.FC = () => (
 );
 
 const Harness: React.FC = () => {
-  const [{ empty, page, run }] = useState(() => {
+  const [{ empty, page, notes, run }] = useState(() => {
     const params = new URLSearchParams(window.location.search);
     return {
       empty: params.has('empty'),
       page: params.get('page'),
+      notes: notesFixture(params.get('drive') === 'off'),
       run: params.has('norun') ? undefined : fixtureRun(),
     };
   });
@@ -627,6 +697,8 @@ const Harness: React.FC = () => {
       loadStudent: (sid) => Promise.resolve(studentClasses(sid)),
       loadLog: (sid) =>
         Promise.resolve(LOG.filter((r) => r.studentSourcedId === sid)),
+      notes,
+      notesUnread,
       agendaEmbedUrl: () => 'about:blank',
       run,
       loadWork: (input) =>
@@ -657,12 +729,16 @@ const Harness: React.FC = () => {
         } satisfies StudentVersionCalls,
       },
     }),
-    [empty, run]
+    [empty, notes, run]
+  );
+  const supports = useMemo(
+    () => ({ ...SUPPORTS, notes, notesUnread }),
+    [notes]
   );
   if (page === 'supports')
     return (
       <StudentSupportsPage
-        source={SUPPORTS}
+        source={supports}
         rosters={empty ? [] : ROSTERS}
         enabled
         onClose={() => undefined}

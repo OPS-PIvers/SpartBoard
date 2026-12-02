@@ -231,7 +231,10 @@ describe('FreeResponseGrader queue shape', () => {
     fireEvent.click(screen.getByRole('button', { name: /next question/i }));
     expect(await screen.findByText('Question 3 of 3')).toBeTruthy();
     expect(screen.getByText('Typed')).toBeTruthy();
-    expect(screen.getByText('Student 1 of 1')).toBeTruthy();
+    // Ada submitted without answering it, so she is listed too.
+    expect(screen.getByText('Student 1 of 2')).toBeTruthy();
+    fireEvent.click(screen.getByText('Grace Hopper', { selector: 'nav *' }));
+    expect(screen.getByText('Student 2 of 2')).toBeTruthy();
     expect(screen.getByText('3 words')).toBeTruthy();
     expect(screen.getByText('2 tab switches')).toBeTruthy();
     expect(screen.getByLabelText(/^Score$/)).toBeTruthy();
@@ -313,7 +316,7 @@ describe('FreeResponseGrader class filter', () => {
     const noAnswers = {
       _responseKey: 'grace',
       studentUid: 'u-grace',
-      status: 'completed',
+      status: 'in-progress',
       answers: [],
       classPeriod: 'Period 2',
     } as unknown as QuizResponse;

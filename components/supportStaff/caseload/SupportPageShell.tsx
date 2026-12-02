@@ -180,7 +180,7 @@ export function SupportPageShell<T extends string>({
               <div
                 role="tablist"
                 aria-label={selected.name}
-                className="flex gap-6 border-b border-slate-200"
+                className="flex gap-4 overflow-x-auto border-b border-slate-200 md:gap-6"
               >
                 {tabs.map((t) => (
                   <button
@@ -192,7 +192,7 @@ export function SupportPageShell<T extends string>({
                     aria-controls="support-tab-panel"
                     onClick={() => onTab(t.id)}
                     {...anchors.tab(t.id)}
-                    className={`-mb-px min-h-[44px] border-b-2 px-0.5 text-sm font-semibold focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary ${
+                    className={`-mb-px min-h-[44px] shrink-0 whitespace-nowrap border-b-2 px-0.5 text-sm font-semibold focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary ${
                       tab === t.id
                         ? 'border-brand-blue-primary text-brand-blue-dark'
                         : 'border-transparent text-slate-500 hover:text-slate-800'

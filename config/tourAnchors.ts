@@ -5169,6 +5169,11 @@ export const TOUR_ANCHORS = {
     perField: true,
     panel: true,
   },
+  'quiz-grading.attempt': {
+    label: 'Attempt picker for a student in the Quiz grader',
+    perWidgetType: true,
+    panel: true,
+  },
   'quiz-grading.auto-advance': {
     label: 'Auto-advance switch in the Quiz grader',
     perWidgetType: true,
@@ -18170,7 +18175,7 @@ export const TOUR_ANCHORS = {
   },
   'caseload.tab': {
     label:
-      'Assignments, Accommodations or Activity log tab for a Caseload student',
+      'Assignments, Accommodations, Notes or Activity log tab for a Caseload student',
     perField: true,
   },
   'caseload.class-filter': {
@@ -18199,7 +18204,7 @@ export const TOUR_ANCHORS = {
   },
   'student-supports.tab': {
     label:
-      'Support staff, Accommodations or Activity log tab for a student on Student supports',
+      'Support staff, Accommodations, Notes or Activity log tab for a student on Student supports',
     perField: true,
   },
   'student-supports.edit-staff': {
@@ -18211,6 +18216,69 @@ export const TOUR_ANCHORS = {
     perField: true,
     destructive: true,
     persists: true,
+  },
+  'caseload.note-connect': {
+    label: 'Connect Google Drive button on the Notes tab on Caseload',
+  },
+  'caseload.note-text': {
+    label: 'New note field on the Notes tab on Caseload',
+  },
+  'caseload.note-readers': {
+    label: 'All teachers or Select teachers picker for a new note on Caseload',
+  },
+  'caseload.note-reader': {
+    label: 'Teacher checkbox for a new note on Caseload',
+    perField: true,
+  },
+  'caseload.note-save': {
+    label: 'Save note button on the Notes tab on Caseload',
+    persists: true,
+  },
+  'caseload.note-reply': {
+    label: 'Reply button on a note on Caseload',
+    perField: true,
+  },
+  'caseload.note-reply-text': {
+    label: 'Reply field on a note on Caseload',
+  },
+  'caseload.note-reply-save': {
+    label: 'Save reply button on a note on Caseload',
+    persists: true,
+  },
+  'caseload.note-reply-cancel': {
+    label: 'Cancel button on a note reply on Caseload',
+  },
+  'student-supports.note-connect': {
+    label: 'Connect Google Drive button on the Notes tab on Student supports',
+  },
+  'student-supports.note-text': {
+    label: 'New note field on the Notes tab on Student supports',
+  },
+  'student-supports.note-readers': {
+    label:
+      'All teachers or Select teachers picker for a new note on Student supports',
+  },
+  'student-supports.note-reader': {
+    label: 'Teacher checkbox for a new note on Student supports',
+    perField: true,
+  },
+  'student-supports.note-save': {
+    label: 'Save note button on the Notes tab on Student supports',
+    persists: true,
+  },
+  'student-supports.note-reply': {
+    label: 'Reply button on a note on Student supports',
+    perField: true,
+  },
+  'student-supports.note-reply-text': {
+    label: 'Reply field on a note on Student supports',
+  },
+  'student-supports.note-reply-save': {
+    label: 'Save reply button on a note on Student supports',
+    persists: true,
+  },
+  'student-supports.note-reply-cancel': {
+    label: 'Cancel button on a note reply on Student supports',
   },
   'caseload.status-bucket': {
     label: 'Not started, In progress or Submitted count on Caseload work',

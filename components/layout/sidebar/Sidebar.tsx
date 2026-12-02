@@ -66,6 +66,11 @@ import { SidebarGettingStarted } from './SidebarGettingStarted';
 import { usePlcs } from '@/hooks/usePlcs';
 import { usePlcInvitations } from '@/hooks/usePlcInvitations';
 import { buildPlcPath, spaNavigate } from '@/utils/plcPath';
+import {
+  useSupportNotesEnabled,
+  useSupportNotesUnread,
+} from '@/hooks/supportStaff/useSupportNotes';
+import { unreadTotal } from '@/utils/supportStaff/notes';
 import { BoardsModal } from '@/components/boardsModal/BoardsModal';
 import { tourAttr } from '@/config/tourAnchors';
 import {
@@ -157,6 +162,11 @@ export const Sidebar: React.FC = () => {
     roleId,
     orgId,
   } = useAuth();
+  const unreadNotes = useSupportNotesUnread(useSupportNotesEnabled());
+  const noteCounts = {
+    caseload: unreadTotal(unreadNotes.caseload),
+    supports: unreadTotal(unreadNotes.supports),
+  };
   const orgOnlyAdmin = isOrgOnlyAdmin(isAdmin, roleId, orgId);
   usePreloadAdminSettings(isAdmin === true || orgOnlyAdmin);
   const {
@@ -679,6 +689,12 @@ export const Sidebar: React.FC = () => {
                           defaultValue: 'Caseload',
                         })}
                       </span>
+                      {noteCounts.caseload > 0 && (
+                        <span className="text-xxs bg-brand-blue-lighter text-brand-blue-primary px-2 py-0.5 rounded-full font-bold">
+                          {noteCounts.caseload}
+                          <span className="sr-only"> new notes</span>
+                        </span>
+                      )}
                       <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-brand-blue-primary transition-colors" />
                     </button>
                   )}
@@ -699,6 +715,12 @@ export const Sidebar: React.FC = () => {
                           defaultValue: 'Student supports',
                         })}
                       </span>
+                      {noteCounts.supports > 0 && (
+                        <span className="text-xxs bg-brand-blue-lighter text-brand-blue-primary px-2 py-0.5 rounded-full font-bold">
+                          {noteCounts.supports}
+                          <span className="sr-only"> new notes</span>
+                        </span>
+                      )}
                       <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-brand-blue-primary transition-colors" />
                     </button>
                   )}

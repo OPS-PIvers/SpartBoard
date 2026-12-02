@@ -80,6 +80,8 @@ import {
   makeChooseNSession,
   makeQuizFrqData,
   makeQuizFrqClassResponses,
+  makeFrqAttemptsResponses,
+  makeFrqAttemptCopies,
   makeOrderingQuizData,
   makePictureOnlyQuizData,
   makePictureOnlyResponses,
@@ -557,6 +559,25 @@ const SessionView: React.FC<{
         classAverage={82}
         showNames={showNames}
       />
+    );
+  }
+
+  if (view === 'quiz-results' && state === 'frq-attempts') {
+    return (
+      <QuizAttemptSourceContext.Provider
+        value={(_sessionId, key) => makeFrqAttemptCopies(key)}
+      >
+        <QuizResults
+          quiz={makeQuizFrqData()}
+          responses={makeFrqAttemptsResponses()}
+          config={makeQuizConfig()}
+          session={makeQuizSession('ended')}
+          onBack={() => undefined}
+          onSubmitStudent={noop}
+          studentResultsActions={HARNESS_RESULTS_ACTIONS}
+          onPublishScores={() => undefined}
+        />
+      </QuizAttemptSourceContext.Provider>
     );
   }
 
