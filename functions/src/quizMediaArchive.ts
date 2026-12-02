@@ -1787,8 +1787,17 @@ export async function retryStorageCleanup(
   const snap = await responseRef.get();
   if (!snap.exists) return;
   const data = snap.data() ?? {};
+  const current = readArchiveMap(data)[input.artifactId];
   // A compliance delete already swept this artifact; nothing is owed.
-  if (isDeleteTombstoned(readArchiveMap(data)[input.artifactId] ?? {})) return;
+  if (isDeleteTombstoned(current ?? {})) return;
+  // Only an entry whose Drive copy exists may lose its transit object.
+  if (
+    current?.archiveStatus !== 'archived' ||
+    typeof current.driveFileId !== 'string' ||
+    !current.driveFileId
+  ) {
+    return;
+  }
   const studentUid = typeof data.studentUid === 'string' ? data.studentUid : '';
   const answers: StoredAnswer[] = Array.isArray(data.answers)
     ? (data.answers as StoredAnswer[])
