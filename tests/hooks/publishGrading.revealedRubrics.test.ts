@@ -41,7 +41,7 @@ const frq = (id: string, extra: Record<string, unknown> = {}) => ({
   id,
   timeLimit: 0,
   text: id,
-  type: 'FRQ' as const,
+  type: 'free-response' as const,
   correctAnswer: '',
   incorrectAnswers: [],
   points: 1,
@@ -104,7 +104,7 @@ describe('buildRevealedRubrics', () => {
       buildRevealedRubrics({
         ...quiz,
         questions: [frq('a', { rubricVisibleToStudents: true })],
-      } as unknown as QuizData)
+      })
     ).toBeNull();
   });
 });
