@@ -196,7 +196,8 @@ function dueLine(row: LandingRow, nowMs: number): React.ReactNode {
       </>
     );
   }
-  if (row.state === 'upcoming' && a.openAt !== undefined) {
+  // A class row's lock line names that class's own open, so the earliest class's open stays off.
+  if (row.state === 'upcoming' && a.openAt !== undefined && !a.periodGate) {
     return <span className="text-slate-500">{formatOpensLabel(a.openAt)}</span>;
   }
   if (a.dueAt === undefined) {

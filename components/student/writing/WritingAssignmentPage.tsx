@@ -68,7 +68,12 @@ const WritingPiecePage: React.FC<{
   });
   const override = pointer?.override;
   const pointerFacts = pointer
-    ? { closeAt: pointer.closeAt ?? null, dueAt: pointer.dueAt ?? null }
+    ? {
+        closeAt: pointer.closeAt ?? null,
+        dueAt: pointer.dueAt ?? null,
+        classId: pointer.classId ?? null,
+        letInUntil: session.studentAccess?.[studentUid] ?? null,
+      }
     : null;
   const piece = useWritingPiece({
     sessionId: session.id,

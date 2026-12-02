@@ -45,7 +45,7 @@ import {
 } from '@/components/common/library/assignStepper/writingAssignValues';
 import { useQuizRuleGates } from '@/components/common/library/assignStepper/QuizRuleStepGates';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
-import { applyWhen } from '@/utils/assignAvailability';
+import { applyWhen, timesEachStudent } from '@/utils/assignAvailability';
 import { AuthContext } from '@/context/AuthContextValue';
 import { SPEECH_TO_TEXT_FEATURE } from '@/utils/speechToText/types';
 import { buildPeriodGate } from '@/utils/periodPlan';
@@ -184,7 +184,6 @@ export const WritingAssignStepper: React.FC<WritingAssignStepperProps> = ({
           rosters={picked}
           manualAvailable
           perClass
-          sharedOpens
           students={timedStudents}
         />
       ),
@@ -220,12 +219,20 @@ export const WritingAssignStepper: React.FC<WritingAssignStepperProps> = ({
         students: timedStudents,
       }
     );
+    const manualStart = when.mode === 'manual';
+    // A different time for each class lives on class rows, as a quiz's does.
+    const eachClass =
+      !manualStart &&
+      picked.length > 1 &&
+      !!when.availability.byRoster &&
+      !timesEachStudent(when.availability, timedStudents);
     const periodGate = buildPeriodGate({
       plan: resolved.targeting.periodPlan,
       rosters: picked,
       sharedWindow: resolved.targeting,
       bellWindow: undefined,
-      manualStart: when.mode === 'manual',
+      manualStart,
+      everyClass: eachClass,
     });
     await onAssign(
       buildWritingAssignSubmission({
