@@ -4085,6 +4085,8 @@
       "questionOf": "Question {{index}} of {{total}}",
       "studentOf": "Student {{index}} of {{total}}",
       "queueLabel": "Students on this question",
+      "attemptLabel": "Attempt",
+      "attemptNoAnswers": "{{n}} · No answers",
       "slotLabel": "Response slot",
       "slot": {
         "primary": "Recorded answer",
@@ -4154,6 +4156,8 @@
         "blankHelp": "Count it as a zero, like an unanswered question.",
         "substitute": "Offline substitute",
         "substituteHelp": "You heard the answer another way. A note is required.",
+        "noResponseTitle": "No response",
+        "noResponseBody": "This student submitted without answering. Select how this question counts.",
         "deviceGatedTitle": "This student could not draw",
         "deviceGatedBody": "Their device was held upright, so the whiteboard never opened. Choose how this question counts before the grade is final.",
         "substituteHelpWhiteboard": "You saw the work another way. A note is required."

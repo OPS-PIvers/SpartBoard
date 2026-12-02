@@ -111,6 +111,15 @@ describe('writingGraderShape', () => {
     });
   });
 
+  it('owes each student only their own copies, so a shorter history shows no blank steps', () => {
+    const responses = writingGraderResponses(rows, drafts);
+    expect(responses[0].servedQuestionIds).toEqual([
+      'draft-back-0',
+      'draft-back-1',
+    ]);
+    expect(responses[1].servedQuestionIds).toEqual(['draft-back-0']);
+  });
+
   it('sends comments only on ungraded work and Excused without a score', () => {
     const grade = {
       pointsAwarded: 5,

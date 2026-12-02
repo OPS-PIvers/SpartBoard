@@ -173,6 +173,7 @@ import {
   hasEarlierAttempts,
   loadEveryAttempt,
   QuizAttemptSourceContext,
+  useEveryQuizAttempt,
   useQuizResponseAttempts,
 } from '@/hooks/useQuizResponseAttempts';
 import { FinalScoreNote } from '@/components/gradebook/FinalScoreNote';
@@ -511,6 +512,8 @@ const writeStudentView = (
     // Storage blocked: the choice still holds for this visit.
   }
 };
+
+const responseDocKeyString = (r: QuizResponse): string => getResponseDocKey(r);
 
 type GraderTarget = {
   questionId: string;
@@ -1230,38 +1233,16 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
     [session?.id]
   );
 
-  // Grading an earlier attempt reads and writes its saved copy instead of the live response.
-  const graderAttempt = graderTarget?.attempt ?? null;
-  const graderCopies = useQuizResponseAttempts(
+  // The grader lists every attempt; a grade on an earlier one goes to its saved copy.
+  const graderAttempts = useEveryQuizAttempt(
     session?.id,
-    graderAttempt !== null ? graderTarget?.responseKey : null,
-    graderAttempt !== null
+    responses,
+    responseDocKeyString,
+    showGrader,
+    session?.sections
   );
-  const graderCopy = graderCopies?.find((c) => c.n === graderAttempt) ?? null;
-  const graderLive =
-    graderAttempt !== null
-      ? (responses.find(
-          (r) => getResponseDocKey(r) === graderTarget?.responseKey
-        ) ?? null)
-      : null;
-  const graderResponses =
-    graderAttempt === null
-      ? responses
-      : graderLive && graderCopy
-        ? [attemptAsResponse(graderLive, graderCopy, session?.sections)]
-        : null;
-  // The attempt's copy is gone (student removed), so the grader has nothing to show.
-  if (
-    showGrader &&
-    graderAttempt !== null &&
-    graderCopies !== null &&
-    !graderCopy
-  ) {
-    setShowGrader(false);
-    setGraderTarget(undefined);
-  }
-  const attemptGradeRef = (responseKey: string) => {
-    if (!session?.id || graderAttempt === null) {
+  const attemptGradeRef = (responseKey: string, attempt: number) => {
+    if (!session?.id) {
       throw new Error('Cannot save grade: no attempt in scope.');
     }
     return doc(
@@ -1271,32 +1252,34 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
       RESPONSES_COLLECTION,
       responseKey,
       'attempts',
-      String(graderAttempt)
+      String(attempt)
     );
   };
   const saveGraderGrade = async (
     responseKey: string,
     gradingKeyStr: string,
-    grade: import('@/types').WrittenAnswerGrade
+    grade: import('@/types').WrittenAnswerGrade,
+    attempt?: number
   ) => {
-    if (graderAttempt === null) {
+    if (attempt === undefined) {
       return saveWrittenGrade(responseKey, gradingKeyStr, grade);
     }
     await updateDoc(
-      attemptGradeRef(responseKey),
+      attemptGradeRef(responseKey, attempt),
       new FieldPath('grading', gradingKeyStr),
       grade
     );
   };
   const clearGraderGrade = async (
     responseKey: string,
-    gradingKeyStr: string
+    gradingKeyStr: string,
+    attempt?: number
   ) => {
-    if (graderAttempt === null) {
+    if (attempt === undefined) {
       return clearWrittenGrade(responseKey, gradingKeyStr);
     }
     await updateDoc(
-      attemptGradeRef(responseKey),
+      attemptGradeRef(responseKey, attempt),
       new FieldPath('grading', gradingKeyStr),
       deleteField()
     );
@@ -3332,13 +3315,13 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
         />
       )}
 
-      {showGrader && session?.id && user?.uid && graderResponses && (
+      {showGrader && session?.id && user?.uid && (
         <FreeResponseGrader
           quiz={quiz}
-          responses={graderResponses}
-          attemptNumber={graderAttempt ?? undefined}
+          responses={responses}
+          attemptsByResponseKey={graderAttempts}
           countedChoices={
-            saveCountedChoicesFor && graderAttempt === null && session?.sections
+            saveCountedChoicesFor && session?.sections
               ? { sections: session.sections, onSave: saveCountedChoicesFor }
               : undefined
           }
@@ -3375,7 +3358,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
           teacherUid={user.uid}
           resolveTakeUrl={showMediaGrading ? resolveTakeUrl : undefined}
           renderUploadAudio={
-            graderAttempt === null && renderUploadAudio
+            renderUploadAudio
               ? (args) =>
                   renderUploadAudio({
                     ...args,
@@ -3388,11 +3371,9 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
               : undefined
           }
           sessionId={session.id}
-          paperPrivate={graderAttempt === null ? paperPrivate : undefined}
-          resolvePaperCrop={
-            graderAttempt === null ? resolvePaperCrop : undefined
-          }
-          paperActions={graderAttempt === null ? paperActions : undefined}
+          paperPrivate={paperPrivate}
+          resolvePaperCrop={resolvePaperCrop}
+          paperActions={paperActions}
           onConnectDrive={() => void connectDrive()}
           onSaveGrade={saveGraderGrade}
           onSaveBackTranslation={saveBackTranslation}
@@ -3414,13 +3395,9 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
             }).catch(() => undefined)
           }
           onSaveRubric={saveRubricAndRescore}
-          {...(graderAttempt === null
-            ? {
-                classFilter: periodFilter,
-                classOptions: availablePeriods,
-                onClassFilterChange: setPeriodFilter,
-              }
-            : {})}
+          classFilter={periodFilter}
+          classOptions={availablePeriods}
+          onClassFilterChange={setPeriodFilter}
           onClose={() => {
             setShowGrader(false);
             setGraderTarget(undefined);

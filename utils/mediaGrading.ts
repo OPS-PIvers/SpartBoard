@@ -124,7 +124,8 @@ export interface MediaTake {
 }
 
 /** Why a slot has no take: no capture at all, or the portrait gate. */
-export type SlotUnavailableReason = 'capture-unavailable' | 'device-gated';
+export type SlotUnavailableReason =
+  'capture-unavailable' | 'device-gated' | 'no-response';
 
 export interface MediaGradingSlot {
   questionId: string;

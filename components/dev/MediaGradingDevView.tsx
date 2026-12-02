@@ -473,6 +473,8 @@ function makeResponses(state: MediaGradingStateKey): QuizResponse[] {
   }
   if (state === 'capture-unavailable' || state === 'device-gated')
     return [grace, ada, kath];
+  // Submitted with nothing recorded.
+  if (state === 'no-recording') return [{ ...grace, answers: [] }, ada, kath];
   if (state === 'whiteboard') {
     const wbTake = (key: string, drawOnly: boolean): QuizResponse =>
       ({

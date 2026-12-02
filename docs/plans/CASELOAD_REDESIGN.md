@@ -85,15 +85,25 @@ The design considered first, kept for the record: the live row is served for one
 
 ### Support notes
 
-Writing a note: the client saves the text as a file in the writer's Drive folder (`GoogleDriveService.uploadFile`, not made public), then calls a function that records the pointer in a function-written `support_notes` collection: file ID, writer, student ClassLink ID, Class IDs, reader list, time, school year. Reading: a callable checks the reader against the pointer and the current grants and Classes, reads each file with its writer's stored Drive token, and returns the text. Text is never cached in Firestore or logged.
+Built in PR 3 (`functions/src/supportStaff/notes.ts`, `notesCallables.ts`; `components/supportStaff/notes/NotesTab.tsx`).
 
-A writer without the offline Drive grant is asked to connect Drive before their first note. Coverage of that grant was low when last measured, so PR 3 starts by checking today's number and the connect prompt is part of that PR, not a follow-up. If a writer later revokes Drive access or deletes the file, readers see "This note is no longer available", and the pointer stays in the log.
+Writing a note: the client saves the text as a plain-text file in the writer's Drive, in `Caseload` inside the app folder (`GoogleDriveService.uploadFile`, never shared). The file name is "Support note" and the time, with no student name. It then calls `saveSupportNoteV1`, which checks with the writer's stored token that the file is theirs, is plain text, is not in the trash and is shared with nobody, and records a pointer in the function-written `support_notes` collection: Drive file ID, writer uid and email, student ClassLink ID, the Classes the note was written through (`classKeys`), the chosen teachers' uids (`readerUids`), the note it replies to, time and school year. A refused note's file goes to the writer's Drive trash.
 
-On dev, note files fall under the dev Drive write guard: they are created by that tab, so writes pass.
+Who can be chosen (C14): a Support staff writer picks from the teachers of the Classes where they hold a grant for the student, all of them by default. A teacher's own note goes to the Support staff attached to the student in that teacher's Classes; the student's other teachers are not offered, because a teacher's reach is their own Classes. A reply copies the note's Classes and readers.
+
+Reading: `listSupportNotesV1` checks the caller against each pointer and the current grants and Classes, then reads each file with its writer's stored Drive token and returns the text. The writer, Support staff with a live grant in one of the note's Classes, and a chosen teacher who still teaches one of them can read it. Both sides are checked through a live grant and the live ClassLink check, so a teacher reads a student's notes while the student has Support staff in their Class. Text is never cached in Firestore or logged, the Drive file ID is never sent to a reader, and View as lists the notes without reading any text.
+
+Markers (C17): `support_notes_seen/{email}` holds the time the reader last opened each student's notes. `getSupportNotesUnreadV1` counts the notes written since, for the rail dots and the two sidebar counts. There is no per-note marker and nothing is written for a reader when a note is saved.
+
+A writer without the offline Drive grant sees "Connect Google Drive to write notes" in place of the note field, and can still read. If a writer later revokes Drive access or deletes the file, readers see "This note is no longer available", and the pointer stays in the log.
+
+Coverage of the offline grant, checked 2026-12-02: 3 of the 4 accounts on `spartboard-dev` have a stored grant, which says nothing about the district. The prod number is Paul's to read.
+
+On dev, note files fall under the dev Drive write guard: they are created by that tab inside the dev folder, so writes pass.
 
 ### Year rollover
 
-`purgeSupportStaffYear` also deletes note pointers and unread markers (no live mirror docs exist). Note files stay in the writer's Drive; nothing in SpartBoard points to them after the purge.
+`purgeSupportStaffYear` deletes every collection in `SUPPORT_STAFF_COLLECTIONS`, which now lists `support_notes` and `support_notes_seen` (no live mirror docs exist). Note files stay in the writer's Drive; nothing in SpartBoard points to them after the purge.
 
 ### Rules for the build
 
@@ -109,7 +119,7 @@ Three PRs, one per flag.
 
 1. **The pages (built).** Behind `support-staff`. The two-pane Caseload page with the student rail folded by student and the four tabs (C2 to C4); the Assignments tab with its student-assignments callable, the open, expired and completed sections and the Class agenda (C5); and the teacher's Student supports sidebar entry and page (C18 to C21). Accommodations and Activity log use today's callables. The Notes tab stays hidden until PR 3. Update `/caseload-dev`.
 2. **Run controls for Quiz and Writing (built).** The `support-staff-run` flag, the action callables for both kinds, the log entries, the teacher-side marker in the shared shells, the paper copy, and the live view (C7 to C11).
-3. **Support notes.** The `support-notes` flag, the Drive folder and connect prompt, the pointer collection, the read callable, reader choice, replies and markers (C13 to C17), shown on both Caseload and Student supports.
+3. **Support notes (built).** The `support-notes` flag, the Drive folder and connect prompt, the pointer collection, the read callable, reader choice, replies and markers (C13 to C17), shown on both Caseload and Student supports.
 
 PR 1 merges first, since 2 and 3 add to its tabs. PRs 2 and 3 touch different surfaces and can be built alongside each other. Paul OKs PR 1 on `spartboard-dev` before 2 and 3 merge.
 

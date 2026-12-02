@@ -2,7 +2,9 @@
 import type { ClassRoster } from '@/types';
 import { compareNameText, lastFirstOrUnnamed } from '@/utils/studentName';
 import { supportStaffStudentKey } from './api';
+import type { SupportNotesSource } from './notes';
 import type {
+  SupportNotesUnread,
   SupportStaffApproval,
   SupportStaffListEntry,
   SupportStaffLogRow,
@@ -46,6 +48,9 @@ export interface StudentSupportsSource {
     studentIds: string[];
   }) => Promise<unknown>;
   loadLog?: (studentKey: string) => Promise<SupportStaffLogRow[]>;
+  /** Support notes data; absent means the live callables and the writer's own Drive. */
+  notes?: SupportNotesSource;
+  notesUnread?: () => Promise<SupportNotesUnread>;
   accommodations: {
     load: (studentKey: string) => Promise<StaffSharedSets>;
     save: (input: SaveSharedInput) => Promise<void>;

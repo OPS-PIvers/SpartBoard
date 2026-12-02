@@ -64,6 +64,7 @@ export type StateKey =
   | 'bank-draw'
   | 'retakes'
   | 'translated-fib'
+  | 'frq-attempts'
   | 'recording-upload'
   | 'recording-uploaded'
   | AudioCaptureStateKey
@@ -134,6 +135,7 @@ const SESSION_STATE_LABELS: Record<string, string> = {
   'bank-draw': 'Bank draw, 3 of 5 questions (results)',
   retakes: 'Retakes with a Final score (results, ?policy=)',
   'translated-fib': 'Spanish fill-in-the-blank answers (results)',
+  'frq-attempts': 'Written answers over two attempts (results)',
   'recording-upload': 'Recording question, Upload audio (results)',
   'recording-uploaded': 'Recording question, audio uploaded (results)',
 };
