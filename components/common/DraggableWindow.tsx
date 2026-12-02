@@ -2810,6 +2810,12 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
                 onClearAll={() => {
                   if (pageAnnotationHost) {
                     pageAnnotationHost.clearAll();
+                    // Window strokes drawn before the page host took over aren't shown, so clear them too.
+                    if (widget.annotation?.paths?.length) {
+                      updateWidget(widget.id, {
+                        annotation: { ...widget.annotation, paths: [] },
+                      });
+                    }
                     return;
                   }
                   updateWidget(widget.id, {

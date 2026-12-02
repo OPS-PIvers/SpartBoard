@@ -79,7 +79,8 @@ interface PageProps {
   scrollRoot: HTMLDivElement | null;
   strokes: PdfPageStroke[];
   drawing: { color: string; width: number } | null;
-  onStroke: (pageNumber: number, points: Point[], cssWidth: number) => void;
+  /** Returns false when the stroke was not saved. */
+  onStroke: (pageNumber: number, points: Point[], cssWidth: number) => boolean;
 }
 
 const PdfPage: React.FC<PageProps> = ({
@@ -97,6 +98,11 @@ const PdfPage: React.FC<PageProps> = ({
   const inkCanvasRef = useRef<HTMLCanvasElement>(null);
   const [visible, setVisible] = useState(false);
   const livePoints = useRef<Point[] | null>(null);
+  const activePointer = useRef<number | null>(null);
+  const strokesRef = useRef(strokes);
+  useLayoutEffect(() => {
+    strokesRef.current = strokes;
+  });
 
   useEffect(() => {
     const el = boxRef.current;
@@ -144,6 +150,7 @@ const PdfPage: React.FC<PageProps> = ({
           canvas.getContext('2d')?.drawImage(off, 0, 0);
           off.width = 0;
           off.height = 0;
+          page.cleanup();
         } catch {
           // A cancelled render rejects; the next size or visibility change paints again.
         }
@@ -155,6 +162,17 @@ const PdfPage: React.FC<PageProps> = ({
       task?.cancel();
     };
   }, [doc, pageNumber, visible, pxW, pxH, cssWidth]);
+
+  // Off-screen pages give back their canvas memory and repaint when they return.
+  useEffect(() => {
+    if (visible) return;
+    for (const c of [pdfCanvasRef.current, inkCanvasRef.current]) {
+      if (c) {
+        c.width = 0;
+        c.height = 0;
+      }
+    }
+  }, [visible]);
 
   // Paint the saved drawing at the current size.
   useEffect(() => {
@@ -198,8 +216,9 @@ const PdfPage: React.FC<PageProps> = ({
 
   const finish = (e: React.PointerEvent) => {
     const pts = livePoints.current;
-    if (!pts) return;
+    if (!pts || e.pointerId !== activePointer.current) return;
     livePoints.current = null;
+    activePointer.current = null;
     e.stopPropagation();
     try {
       if (e.currentTarget.hasPointerCapture(e.pointerId)) {
@@ -208,7 +227,12 @@ const PdfPage: React.FC<PageProps> = ({
     } catch {
       // Capture was never taken.
     }
-    onStroke(pageNumber, pts, cssWidth);
+    const saved =
+      e.type !== 'pointercancel' && onStroke(pageNumber, pts, cssWidth);
+    if (!saved) {
+      const ctx = inkCanvasRef.current?.getContext('2d');
+      if (ctx) paintStrokes(ctx, strokesRef.current, pxW);
+    }
   };
 
   return (
@@ -233,7 +257,7 @@ const PdfPage: React.FC<PageProps> = ({
           cursor: drawing ? 'crosshair' : undefined,
         }}
         onPointerDown={(e) => {
-          if (!drawing || e.button > 0) return;
+          if (!drawing || e.button > 0 || livePoints.current) return;
           e.stopPropagation();
           e.preventDefault();
           try {
@@ -242,12 +266,13 @@ const PdfPage: React.FC<PageProps> = ({
             // Drawing still works without capture.
           }
           const p = localPoint(e);
+          activePointer.current = e.pointerId;
           livePoints.current = [p];
           drawSegment(p, p);
         }}
         onPointerMove={(e) => {
           const pts = livePoints.current;
-          if (!pts) return;
+          if (!pts || e.pointerId !== activePointer.current) return;
           e.stopPropagation();
           const p = localPoint(e);
           drawSegment(pts[pts.length - 1], p);
@@ -266,7 +291,8 @@ export interface PdfPageViewerProps {
   widgetId: string;
   widgetType: string;
   strokes: PdfPageStroke[];
-  onAddStroke: (stroke: PdfPageStroke) => void;
+  /** Returns false when the stroke was refused. */
+  onAddStroke: (stroke: PdfPageStroke) => boolean;
   onUndo: () => void;
   onClearAll: () => void;
   onLoadFailed: () => void;
@@ -319,6 +345,7 @@ export const PdfPageViewer: React.FC<PdfPageViewerProps> = ({
       try {
         const bytes = await loadPdfBytes(url, downloadRef.current);
         const pdfjs = await import('pdfjs-dist');
+        if (cancelled) return;
         pdfjs.GlobalWorkerOptions.workerSrc = new URL(
           'pdfjs-dist/build/pdf.worker.min.mjs',
           import.meta.url
@@ -326,13 +353,16 @@ export const PdfPageViewer: React.FC<PdfPageViewerProps> = ({
         task = pdfjs.getDocument({ data: bytes, wasmUrl: '/pdfjs-wasm/' });
         const loaded = await task.promise;
         const sizes: { w: number; h: number }[] = [];
-        for (let n = 1; n <= loaded.numPages; n++) {
+        for (let n = 1; n <= loaded.numPages && !cancelled; n++) {
           const page = await loaded.getPage(n);
           const vp = page.getViewport({ scale: 1 });
           sizes.push({ w: vp.width, h: vp.height });
-          if (cancelled) return;
         }
-        if (cancelled) return;
+        // The cleanup may have run before the task existed, so destroy it here too.
+        if (cancelled) {
+          void task.destroy();
+          return;
+        }
         setPageSizes(sizes);
         setDoc(loaded);
         setCurrentPage(1);
@@ -453,7 +483,7 @@ export const PdfPageViewer: React.FC<PdfPageViewerProps> = ({
 
   const handleStroke = useCallback(
     (pageNumber: number, points: Point[], cssWidth: number) => {
-      if (!drawing) return;
+      if (!drawing) return false;
       const stroke = toPageStroke(
         pageNumber,
         drawing.color,
@@ -461,7 +491,7 @@ export const PdfPageViewer: React.FC<PdfPageViewerProps> = ({
         points,
         cssWidth
       );
-      if (stroke) onAddStroke(stroke);
+      return stroke ? onAddStroke(stroke) : false;
     },
     [drawing, onAddStroke]
   );

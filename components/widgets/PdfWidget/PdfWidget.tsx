@@ -64,7 +64,7 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     const all = { ...(config.pageStrokes ?? {}) };
     if (next.length > 0) all[strokeKey] = next;
     else delete all[strokeKey];
-    updateWidget(widget.id, { config: { ...config, pageStrokes: all } });
+    updateWidget(widget.id, { config: { pageStrokes: all } });
   };
 
   const handleAddStroke = (stroke: PdfPageStroke) => {
@@ -75,10 +75,11 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
         'Drawing limit reached. Undo or clear some drawing to keep going.',
         'error'
       );
-      return;
+      return false;
     }
     markPreviewUsed('pdf-page-drawing');
     saveStrokes(next);
+    return true;
   };
 
   const handleUndoStroke = () => {
@@ -203,7 +204,7 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       } else if (config.pageStrokes?.[id]) {
         const rest = { ...config.pageStrokes };
         delete rest[id];
-        updateWidget(widget.id, { config: { ...config, pageStrokes: rest } });
+        updateWidget(widget.id, { config: { pageStrokes: rest } });
       }
       addToast('PDF removed', 'info');
     } catch (err) {
