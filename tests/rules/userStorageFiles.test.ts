@@ -1,6 +1,6 @@
-// Storage rules for per-user teacher files under users/{uid}/...: owner uploads within a
-// per-folder size and type cap, never from an anonymous or studentRole account; deletes
-// stay open to the owner. The owner branch compares uids only, so allows are observable.
+// Storage rules for per-user teacher files under users/{uid}/...: a district-staff owner uploads within a
+// per-folder size and type cap, never from an anonymous, studentRole or student Google account (162fP);
+// deletes stay open to the owner.
 //
 // Requires the Firestore and Storage emulators. Invoke via:
 //   pnpm run test:rules
@@ -17,6 +17,8 @@ import {
   type TokenOptions,
 } from '@firebase/rules-unit-testing';
 import { deleteObject, getBytes, ref, uploadBytes } from 'firebase/storage';
+import { STUDENT_GOOGLE_EMAIL } from './districtStaffSeed';
+import { storageRulesWithTestStaff } from './storageStaffGate';
 
 const PROJECT_ID = 'spartboard-user-storage-files-rules-test';
 const TEACHER_UID = 'teacher-uid-1';
@@ -28,6 +30,8 @@ const MB = 1024 * 1024;
 const STORAGE_RULES = fileURLToPath(
   new URL('../../storage.rules', import.meta.url)
 );
+const T1 = 't1@orono.k12.mn.us';
+const T2 = 't2@orono.k12.mn.us';
 
 let testEnv: RulesTestEnvironment;
 
@@ -40,7 +44,8 @@ const hostPort = (envValue: string | undefined, fallbackPort: number) => {
 };
 
 const teacherToken: TokenOptions = {
-  email: 't1@school.edu',
+  testStaff: true,
+  email: T1,
   email_verified: true,
   firebase: { sign_in_provider: 'google.com' },
 };
@@ -57,7 +62,14 @@ const asTeacher = () => testEnv.authenticatedContext(TEACHER_UID, teacherToken);
 const asOther = () =>
   testEnv.authenticatedContext(OTHER_UID, {
     ...teacherToken,
-    email: 't2@school.edu',
+    email: T2,
+  });
+// A student's ordinary district Google sign-in: verified domain email, no studentRole claim.
+const asStudentGoogle = () =>
+  testEnv.authenticatedContext('student-google-uid', {
+    ...teacherToken,
+    testStaff: false,
+    email: STUDENT_GOOGLE_EMAIL,
   });
 const asAnon = () => testEnv.authenticatedContext(ANON_UID, anonToken);
 const asStudent = () => testEnv.authenticatedContext(STUDENT_UID, studentToken);
@@ -78,7 +90,10 @@ beforeAll(async () => {
   const st = hostPort(process.env.FIREBASE_STORAGE_EMULATOR_HOST, 9199);
   testEnv = await initializeTestEnvironment({
     projectId: PROJECT_ID,
-    storage: { rules: readFileSync(STORAGE_RULES, 'utf8'), ...st },
+    storage: {
+      rules: storageRulesWithTestStaff(readFileSync(STORAGE_RULES, 'utf8')),
+      ...st,
+    },
   });
 });
 
@@ -122,8 +137,18 @@ const FOLDERS: {
     badType: 'text/html',
     maxMb: 25,
   },
-  { folder: 'hotspot_images', okType: 'video/mp4', maxMb: 250 },
-  { folder: 'notebooks', okType: 'image/svg+xml', maxMb: 250 },
+  {
+    folder: 'hotspot_images',
+    okType: 'video/mp4',
+    badType: 'text/html',
+    maxMb: 250,
+  },
+  {
+    folder: 'notebooks',
+    okType: 'image/svg+xml',
+    badType: 'application/javascript',
+    maxMb: 250,
+  },
   {
     folder: 'pdfs',
     okType: 'application/pdf',
@@ -156,6 +181,16 @@ describe.each(FOLDERS)(
     it('an anonymous account cannot upload to its own folder', async () => {
       await assertFails(
         upload(asAnon(), `users/${ANON_UID}/${folder}/x-${seq}`, okType)
+      );
+    });
+
+    it('a student signed in with Google cannot upload to its own folder', async () => {
+      await assertFails(
+        upload(
+          asStudentGoogle(),
+          `users/student-google-uid/${folder}/x-${seq}`,
+          okType
+        )
       );
     });
 
@@ -195,6 +230,20 @@ describe('users/{uid}/instructional', () => {
     await assertFails(getBytes(ref(asOther().storage(), own())));
     await assertSucceeds(getBytes(ref(asTeacher().storage(), own())));
     await assertSucceeds(deleteObject(ref(asTeacher().storage(), own())));
+  });
+});
+
+describe('storage userFileUpload()', () => {
+  it('needs a district staff owner or a site admin, and refuses active web content', () => {
+    const rules = readFileSync(STORAGE_RULES, 'utf8');
+    const body =
+      /function userFileUpload\(userId, maxBytes, typePattern\) \{([\s\S]*?)\n {4}\}/.exec(
+        rules
+      )?.[1] ?? '';
+    expect(body).toContain(
+      '((request.auth.uid == userId && liveToken() && isDistrictStaff()) || isSiteAdmin())'
+    );
+    expect(body).toContain('text/html|application/xhtml[+]xml|.*javascript.*');
   });
 });
 

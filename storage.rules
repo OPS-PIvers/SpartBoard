@@ -99,8 +99,13 @@ service firebase.storage {
     function userFileOwner(userId) {
       return request.auth != null && ((request.auth.uid == userId && liveToken()) || isSiteAdmin());
     }
+    // Students share the staff domain, so the owner must also be district staff (162fP); no active web content.
     function userFileUpload(userId, maxBytes, typePattern) {
-      return userFileOwner(userId) && viewAsWriteOk() &&
+      return request.auth != null &&
+             ((request.auth.uid == userId && liveToken() && isDistrictStaff()) || isSiteAdmin()) &&
+             viewAsWriteOk() &&
+             !(request.resource.contentType is string &&
+               request.resource.contentType.lower().matches('(text/html|application/xhtml[+]xml|.*javascript.*)(;.*)?')) &&
              request.auth.token.get('firebase', {}).get('sign_in_provider', '') != 'anonymous' &&
              request.auth.token.get('studentRole', false) != true &&
              request.resource.size <= maxBytes &&
@@ -224,7 +229,7 @@ service firebase.storage {
 
     // Legacy Activity Wall photos (pre-redesign client): read-only so unarchived old posts still render.
     match /activity_wall_photos/{sessionId}/{fileName} {
-      allow read: if request.auth != null &&
+      allow read: if request.auth != null && viewAsReadOk() &&
         (
           (sessionId.matches(request.auth.uid + '_.*') && notDeactivated()) ||
           isSiteAdmin() ||
@@ -295,7 +300,7 @@ service firebase.storage {
       // posts' media, so pending media never leaks; the uploader can also read
       // their own object (submissionId path segment matches the create rule's
       // ownership proof) before archival/publish.
-      allow read: if request.auth != null &&
+      allow read: if request.auth != null && viewAsReadOk() &&
         (
           (sessionId.matches(request.auth.uid + '_.*') && notDeactivated()) ||
           isSiteAdmin() ||
@@ -361,7 +366,7 @@ service firebase.storage {
     // response key, so ownership is proven by the response doc's studentUid.
     match /quiz_response_media/{sessionId}/{responseKey}/{fileName} {
       // Teacher, admin, then student: each path stays within two Firestore reads (students have no email, so skip the admin read).
-      allow read: if request.auth != null &&
+      allow read: if request.auth != null && viewAsReadOk() &&
         (
           (firestore.get(
             /databases/(default)/documents/quiz_sessions/$(sessionId)
@@ -436,7 +441,7 @@ service firebase.storage {
 
     // PLC norming audio copies: members read, only setPlcNormingFlagV1 writes.
     match /plc_norming_media/{plcId}/{fileName} {
-      allow read: if request.auth != null
+      allow read: if request.auth != null && viewAsReadOk()
         && request.auth.uid in firestore.get(/databases/(default)/documents/plcs/$(plcId)).data.memberUids
         && notDeactivated();
       allow write: if false;
@@ -470,7 +475,9 @@ service firebase.storage {
     // Quiz read-aloud MP3 cache (docs/plans/shipped/QUIZ_READ_ALOUD.md §5): content-hashed,
     // PII-free, written only by Cloud Functions; SSO students read via the SDK.
     match /quiz_tts_cache/{voice}/{fileName} {
-      allow read: if request.auth != null;
+      // Players fetch a path they already hold; only admins list the cache (Q9PAC).
+      allow get: if request.auth != null;
+      allow list: if isAdmin();
       allow write: if false;
     }
 
@@ -496,7 +503,7 @@ service firebase.storage {
       }
       // Mirrors the Firestore upload doc: the teacher and the group's own
       // members, nobody else — not a classmate in another group.
-      allow read: if isSiteAdmin() || pjOwnsRun() || pjIsGroupMember();
+      allow read: if viewAsReadOk() && (isSiteAdmin() || pjOwnsRun() || pjIsGroupMember());
       // Work products are wider than Activity Wall's three fixed kinds, so the
       // gate is a family allowlist rather than an exact MIME list. Anything
       // outside it (executables, archives) is refused.
