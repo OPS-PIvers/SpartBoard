@@ -229,10 +229,14 @@ describe('Schoology worker pictures', () => {
     await expect(
       worker.message({ type: 'schoology/picture', url: LEARNOSITY }, QUIZ_URL)
     ).resolves.toEqual({ ok: true, data: toBase64(PNG) });
-    expect(fetchPicture).toHaveBeenCalledWith(LEARNOSITY, {
-      credentials: 'omit',
-      redirect: 'follow',
-    });
+    const [calledUrl, init] = fetchPicture.mock.calls[0] as unknown as [
+      string,
+      RequestInit,
+    ];
+    expect(calledUrl).toBe(LEARNOSITY);
+    expect(init.credentials).toBe('omit');
+    expect(init.redirect).toBe('follow');
+    expect(init.signal).toBeInstanceOf(AbortSignal);
   });
 
   it("sends the sign-in only to Schoology's own file host", async () => {
@@ -240,10 +244,14 @@ describe('Schoology worker pictures', () => {
     const { worker } = setup({ fetchPicture });
     const url = 'https://files-cdn.schoology.com/abc';
     await worker.message({ type: 'schoology/picture', url }, QUIZ_URL);
-    expect(fetchPicture).toHaveBeenCalledWith(url, {
-      credentials: 'include',
-      redirect: 'follow',
-    });
+    const [calledUrl, init] = fetchPicture.mock.calls[0] as unknown as [
+      string,
+      RequestInit,
+    ];
+    expect(calledUrl).toBe(url);
+    expect(init.credentials).toBe('include');
+    expect(init.redirect).toBe('follow');
+    expect(init.signal).toBeInstanceOf(AbortSignal);
   });
 
   it('refuses local and intranet addresses, and other pages asking', async () => {
@@ -252,6 +260,10 @@ describe('Schoology worker pictures', () => {
     for (const url of [
       'http://192.168.1.10/a.png',
       'http://localhost/a.png',
+      'http://localhost./a.png',
+      'http://printer.corp./a.png',
+      'http://nas.localdomain/a.png',
+      'http://files-cdn.schoology.com/abc',
       'http://printer/a.png',
       'https://router.lan/a.png',
       'https://[::1]/a.png',
