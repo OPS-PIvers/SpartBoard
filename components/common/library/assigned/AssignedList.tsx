@@ -221,12 +221,12 @@ export function AssignedList<T extends AssignedListItem>({
     if (statusFilter === 'grade')
       return (
         item.status.grading === 'needs-grading' &&
-        pool.some((c) => c.submitted > 0)
+        (!focusClass || pool.some((c) => c.submitted > 0))
       );
     if (statusFilter === 'publish')
       return (
         item.status.grading === 'scores-unpublished' &&
-        pool.some((c) => c.status === 'closed')
+        (!focusClass || pool.some((c) => c.status === 'closed'))
       );
     if (statusFilter === 'ready')
       return pool.some((c) => c.status === 'ready' || c.status === 'scheduled');

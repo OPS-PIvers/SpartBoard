@@ -389,7 +389,24 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
     while (sharesRef.current > 0 && Date.now() < giveUpAt) {
       await new Promise((resolve) => setTimeout(resolve, 100));
     }
-    const saved = sharesRef.current === 0 && (await autosave.flush());
+    // Closing from inside a PIN field never blurs it, so save that PIN now.
+    const editing = pinEditingRef.current;
+    pinEditingRef.current = null;
+    const typedPin = editing
+      ? validStudents.find((st) => st.id === editing)?.pin
+      : undefined;
+    const pinUnsaved =
+      editing !== null &&
+      typedPin !== undefined &&
+      typedPin !== (roster.students.find((st) => st.id === editing)?.pin ?? '');
+    let saved = sharesRef.current === 0 && (await autosave.flush());
+    if (saved && pinUnsaved) {
+      try {
+        await persistRef.current();
+      } catch {
+        saved = false;
+      }
+    }
     if (!saved && dialog) {
       const leave = await dialog.showConfirm(
         t('sidebar.classes.closeUnsaved', {

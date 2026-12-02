@@ -150,6 +150,7 @@
       "classLinkMerge": "Zusammenführen",
       "duplicatePins": "Doppelte PINs: {{pins}}",
       "saveFailed": "Diese Klasse konnte nicht gespeichert werden. Ihre Änderungen sind noch vorhanden — prüfen Sie Ihre Google Drive-Verbindung und versuchen Sie es erneut.",
+      "changedElsewhere": "Diese Klasse wurde geändert, während sie geöffnet war. Schließe sie und öffne sie erneut, um weiter zu bearbeiten.",
       "saveViewOnly": "Nur Lesen in Ansicht als, daher wurde diese Klasse nicht gespeichert.",
       "namesOnePerLine": "Namen (eine pro Zeile)",
       "firstNames": "Vornamen",

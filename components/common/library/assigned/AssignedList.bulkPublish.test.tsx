@@ -117,4 +117,16 @@ describe('AssignedList status filter with a class picked', () => {
     await pick('P1', 'publish');
     expect(screen.getByText('row r')).toBeTruthy();
   });
+
+  it('without a class picked, the filters follow the assignment alone', async () => {
+    renderList([
+      two(
+        'scores-unpublished',
+        { status: 'open', submitted: 0 },
+        { status: 'open', submitted: 0 }
+      ),
+    ]);
+    await userEvent.selectOptions(screen.getByLabelText('Status'), 'publish');
+    expect(screen.getByText('row r')).toBeTruthy();
+  });
 });

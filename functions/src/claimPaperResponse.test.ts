@@ -225,6 +225,17 @@ describe('handleClaimPaperResponse', () => {
     );
   });
 
+  it('does not charge the shared budget when the only scanned row is already claimed by a device', async () => {
+    store.delete(ROW_PATH);
+    store.set(`quiz_sessions/${SESSION}/responses/pin-period_1-5678`, {
+      studentUid: 'anon-other',
+      status: 'joined',
+      paperWrittenBatchId: 'batch-1',
+    });
+    await claim();
+    expect(store.has(`pin_login_attempts/session__${SESSION}`)).toBe(false);
+  });
+
   it('refuses a row with no scanned written answers', async () => {
     row({ paperWrittenBatchId: undefined });
     await expect(claim()).resolves.toMatchObject({ claimed: false });

@@ -64,6 +64,15 @@ function resolvePeriodClassId(
   return matching.length === 1 ? matching[0] : null;
 }
 
+/** A scan-first row the paper import left at its PIN key, no device owning it yet. */
+const isUnownedScannedRow = (
+  row: admin.firestore.DocumentData,
+  key: string
+): boolean =>
+  row.status === 'joined' &&
+  row.studentUid === key &&
+  typeof row.paperWrittenBatchId === 'string';
+
 /** True when a scan-first row is still waiting at its PIN key for a device to claim it. */
 async function scannedRowWaiting(
   tx: admin.firestore.Transaction,
@@ -73,10 +82,7 @@ async function scannedRowWaiting(
     sessionRef.collection('responses').where('status', '==', 'joined')
   );
   return joined.docs.some((d) => {
-    const r = d.data();
-    return (
-      typeof r.paperWrittenBatchId === 'string' && r.studentUid === d.ref.id
-    );
+    return isUnownedScannedRow(d.data(), d.ref.id);
   });
 }
 
@@ -189,14 +195,13 @@ export async function handleClaimPaperResponse(
     const claimable =
       !isRetired &&
       row !== null &&
-      row.studentUid === responseKey &&
-      typeof row.paperWrittenBatchId === 'string' &&
+      isUnownedScannedRow(row, responseKey) &&
       (periodNames.length === 0 ||
         periodNames.includes(String(row.classPeriod)));
     if (!claimable) {
       // Only a guess that finds nothing (or a retired PIN) is a miss; an owned row is an ordinary rejoin on another device.
       if (isRetired) recordPinLoginMiss(tx, refs, a, shared);
-      else if (row === null) {
+      else if (row === null && !limited) {
         // With no scanned row waiting, a denial is not a guess at one, so it spends only the caller's own budget.
         const waiting = await scannedRowWaiting(tx, sessionSnap.ref);
         recordPinLoginMiss(

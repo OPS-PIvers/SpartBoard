@@ -1061,6 +1061,33 @@ describe('RosterEditorModal', () => {
       expect(second[0].pin).not.toBe('654321');
     });
 
+    it('saves a PIN typed in a focused field when the modal closes', async () => {
+      const user = userEvent.setup();
+      const onSave = vi.fn().mockResolvedValue(undefined);
+      const onClose = vi.fn();
+      render(
+        <RosterEditorModal
+          isOpen
+          roster={{
+            ...existing,
+            students: [
+              { id: 's1', firstName: 'Ada', lastName: 'Lovelace', pin: '07' },
+            ],
+          }}
+          onClose={onClose}
+          onSave={onSave}
+        />
+      );
+      await toggleColumn(user, /quiz pin/i);
+      const pinInput = screen.getByDisplayValue('07');
+      await user.clear(pinInput);
+      await user.type(pinInput, '42');
+      await user.click(screen.getByRole('button', { name: /^close$/i }));
+      await waitFor(() => expect(onClose).toHaveBeenCalled());
+      const last = onSave.mock.calls.at(-1) as [string, Student[]];
+      expect(last[1][0].pin).toBe('42');
+    });
+
     it('stops saving and says so when the class changes under the open editor', async () => {
       const user = userEvent.setup();
       const onSave = vi.fn().mockResolvedValue(undefined);

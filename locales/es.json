@@ -150,6 +150,7 @@
       "classLinkMerge": "Fusionar",
       "duplicatePins": "PIN duplicados: {{pins}}",
       "saveFailed": "No se pudo guardar esta clase. Tus cambios siguen aquí: comprueba tu conexión con Google Drive e inténtalo de nuevo.",
+      "changedElsewhere": "Esta clase cambió mientras estaba abierta. Ciérrala y ábrela de nuevo para seguir editando.",
       "saveViewOnly": "Solo lectura en Ver como, así que esta clase no se guardó.",
       "namesOnePerLine": "Nombres (uno por línea)",
       "firstNames": "Nombres",
