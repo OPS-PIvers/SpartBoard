@@ -1,5 +1,6 @@
 import {
   collection,
+  deleteDoc,
   doc,
   getDocs,
   query,
@@ -172,13 +173,13 @@ const itemFor = async (
   set: ItemSource,
   author: HelpAuthor,
   existing: readonly HelpResourceItem[] | undefined
-): Promise<HelpResourceItem> => {
+): Promise<{ item: HelpResourceItem; created: boolean }> => {
   const known = existing ?? (await findHelpItemsForSet(set.id, author));
-  return (
-    known.find(
-      (item) => item.kind === 'guided-learning' && item.setId === set.id
-    ) ?? createHiddenHelpItem(set, author)
+  const found = known.find(
+    (item) => item.kind === 'guided-learning' && item.setId === set.id
   );
+  if (found) return { item: found, created: false };
+  return { item: await createHiddenHelpItem(set, author), created: true };
 };
 
 /** Moves a library set into the Help Center in one step (H4-H6). */
@@ -191,8 +192,19 @@ export async function moveSetToHelpCenter(
   helpScopeFor(author);
   if (source.kind === 'building') {
     // Filed before the flag, so a failed filing never leaves a set that no screen lists.
-    const item = await itemFor(source.set, author, deps.existingItems);
-    await setHelpCenterFlag(source.set.id, true);
+    const { item, created } = await itemFor(
+      source.set,
+      author,
+      deps.existingItems
+    );
+    await setHelpCenterFlag(source.set.id, true).catch(async (err: unknown) => {
+      // Best-effort: drop the item filed here so a retry leaves no orphan.
+      if (created)
+        await deleteDoc(doc(db, HELP_ITEMS_COLLECTION, item.id)).catch(
+          () => undefined
+        );
+      throw err;
+    });
     return { item, setId: source.set.id, original: 'flagged' };
   }
 
@@ -219,7 +231,7 @@ export async function moveSetToHelpCenter(
   } else if (!copy.helpCenter) {
     await setHelpCenterFlag(copyId, true);
   }
-  const item = await itemFor(copy, author, deps.existingItems);
+  const { item } = await itemFor(copy, author, deps.existingItems);
   if (!replaceable) return { item, setId: copyId, original: 'kept' };
 
   // Removed only after the copy is saved, and kept while students still work on it.

@@ -14,6 +14,10 @@ import {
   type Data,
   type PlcContentWrite,
 } from './plcContentRules';
+import {
+  PLC_DETACHED_SUBCOLLECTION,
+  plcHeaderMarkerId,
+} from './plcSyncJoinGuards';
 
 if (!admin.apps.length) {
   admin.initializeApp();
@@ -101,6 +105,34 @@ const realDeps: ContentWriteDeps = {
   now: () => Timestamp.now(),
 };
 
+const HEADER_GROUP_COLLECTION: Partial<Record<string, string>> = {
+  quizzes: 'synced_quizzes',
+  assignments: 'synced_quizzes',
+  video_activities: 'synced_video_activities',
+};
+
+/** A header's sync-join marker stops counting once the header is unshared, restored or deleted. */
+function staleDetachMarker(
+  db: admin.firestore.Firestore,
+  plcId: string,
+  w: PlcContentWrite,
+  existing: Data | null,
+  incoming: Data
+): admin.firestore.DocumentReference | null {
+  const groupColl = HEADER_GROUP_COLLECTION[w.coll];
+  if (!groupColl || !existing) return null;
+  const groupId = existing.syncGroupId;
+  if (!validId(groupId)) return null;
+  const tombstoneChanged =
+    w.op === 'delete' || !!existing.deletedAt !== !!incoming.deletedAt;
+  if (!tombstoneChanged) return null;
+  return db
+    .collection(groupColl)
+    .doc(groupId)
+    .collection(PLC_DETACHED_SUBCOLLECTION)
+    .doc(plcHeaderMarkerId(plcId, w.coll, w.id));
+}
+
 /** Applies a batch of PLC content writes in one transaction, each checked as firestore.rules checks it. */
 export async function runPlcContentWrites(
   db: admin.firestore.Firestore,
@@ -140,12 +172,16 @@ export async function runPlcContentWrites(
         existing,
       });
       if (!allowed) denied();
-      return { w, ref: refs[i], payload };
+      return { w, ref: refs[i], payload, existing, incoming };
     });
     for (const { w, ref, payload } of planned) {
       if (w.op === 'delete') tx.delete(ref);
       else if (w.op === 'update') tx.update(ref, payload);
       else tx.set(ref, payload);
+    }
+    for (const { w, existing, incoming } of planned) {
+      const marker = staleDetachMarker(db, req.plcId, w, existing, incoming);
+      if (marker) tx.delete(marker);
     }
     return { written: planned.length };
   });

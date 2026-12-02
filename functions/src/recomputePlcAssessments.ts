@@ -651,8 +651,22 @@ export async function runRecomputePlcAssessments(
     doc: admin.firestore.QueryDocumentSnapshot
   ): Promise<void> => {
     counts.scanned++;
-    const plcId = doc.ref.parent.parent?.id;
-    if (!plcId) return;
+    const segments = doc.ref.path.split('/');
+    if (
+      segments.length !== 4 ||
+      segments[0] !== 'plcs' ||
+      (segments[2] !== 'assessments' && segments[2] !== 'aggregates')
+    ) {
+      // A stray collection-group hit would hold a batch slot forever; drop its mark instead.
+      if (doc.ref.parent.id === 'assessments') {
+        await doc.ref.update({ dirtyAt: null }).catch(() => undefined);
+      }
+      logger.warn('recomputePlcAssessments: skipped a stray document', {
+        path: doc.ref.path,
+      });
+      return;
+    }
+    const plcId = segments[1];
     try {
       if (await recordAttempt(db, plcId, doc.id)) {
         logger.error('recomputePlcAssessments: parked after unfinished runs', {

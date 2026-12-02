@@ -68,7 +68,10 @@ import {
   type PdfPages,
 } from '@/utils/paperSheetPdfPage';
 import { stimulusLoadErrorMessage } from '@/utils/paperSheetStimulusImages';
-import { shareSheetImagesPrompt } from '@/utils/paperSheetStimulusSharing';
+import {
+  SHEET_IMAGE_FOLDER,
+  shareSheetImagesPrompt,
+} from '@/utils/paperSheetStimulusSharing';
 import { PaperSheetStimuliSection } from './PaperSheetStimuliSection';
 import { PaperPrintPreview, type PaperPreviewZoom } from './PaperPrintPreview';
 import {
@@ -181,7 +184,6 @@ const printBoxTour = (key: string): BoxTourAttrs => {
 const MAX_SPARES = 20;
 /** Upload cap for a sheet image; a page of toner cannot use more than this. */
 const MAX_SHEET_IMAGE_BYTES = 10 * 1024 * 1024;
-const SHEET_IMAGE_FOLDER = 'Assets/PaperSheetStimuli';
 
 /** Natural pixel size, so auto-fit knows the shape without loading the file. */
 async function imagePixelSize(

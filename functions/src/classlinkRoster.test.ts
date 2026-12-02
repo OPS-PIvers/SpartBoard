@@ -164,3 +164,65 @@ describe('getClassLinkRosterV1 — caller identity verification', () => {
     }
   });
 });
+
+describe('getClassLinkRosterV1 — paging past ClassLink default page size', () => {
+  // ClassLink returns 100 rows unless asked for more, and pages with limit/offset.
+  const paged = (rows: unknown[], cfg: unknown) => {
+    const params = (cfg as { params?: Record<string, string> } | undefined)
+      ?.params;
+    const offset = Number(params?.offset ?? 0);
+    const limit = Number(params?.limit ?? 100);
+    return rows.slice(offset, offset + limit);
+  };
+  const rows = (prefix: string, n: number) =>
+    Array.from({ length: n }, (_, i) => ({ sourcedId: `${prefix}-${i}` }));
+  const verified = {
+    uid: 'teacher-uid',
+    token: { email: 'teacher@school.org', email_verified: true },
+  };
+
+  it('reads all 150 classes and all 150 students of a class', async () => {
+    writeVerifiedClasses.mockClear();
+    const classes = rows('cl', 150);
+    const students = rows('st', 150);
+    h.axiosGet = vi.fn((url: string, cfg?: unknown) => {
+      if (url.endsWith('/users')) {
+        return Promise.resolve({
+          data: { users: [{ sourcedId: 'teacher-1', role: 'teacher' }] },
+        });
+      }
+      if (url.endsWith('/users/teacher-1/classes')) {
+        return Promise.resolve({ data: { classes: paged(classes, cfg) } });
+      }
+      if (url.endsWith('/classes/cl-0/students')) {
+        return Promise.resolve({ data: { users: paged(students, cfg) } });
+      }
+      return Promise.resolve({ data: { users: [] } });
+    });
+
+    const result = await callRoster({ auth: verified, data: {} });
+
+    expect(result.classes).toHaveLength(150);
+    expect(result.studentsByClass['cl-0']).toHaveLength(150);
+    expect(result.studentsByClass['cl-149']).toEqual([]);
+    const added = (
+      writeVerifiedClasses.mock.calls[0]?.[2] as { addClasslink: string[] }
+    ).addClasslink;
+    expect(added).toHaveLength(150);
+  });
+
+  it('fails rather than return a class list cut off at the page cap', async () => {
+    writeVerifiedClasses.mockClear();
+    const classes = rows('cl', 5000);
+    h.axiosGet = vi.fn((url: string, cfg?: unknown) =>
+      url.endsWith('/users')
+        ? Promise.resolve({
+            data: { users: [{ sourcedId: 'teacher-1', role: 'teacher' }] },
+          })
+        : Promise.resolve({ data: { classes: paged(classes, cfg) } })
+    );
+
+    await expectCode(callRoster({ auth: verified, data: {} }), 'internal');
+    expect(writeVerifiedClasses).not.toHaveBeenCalled();
+  });
+});

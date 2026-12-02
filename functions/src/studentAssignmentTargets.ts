@@ -1071,7 +1071,7 @@ export async function handleSetAssignmentTargets(
     input.window.openAt !== undefined ||
     input.window.closeAt !== undefined ||
     input.window.dueAt !== undefined;
-  const refreshTargets = [...carriedByKey.entries()]
+  const refreshCandidates = [...carriedByKey.entries()]
     .filter(
       ([key]) =>
         !admittedKeys.has(key) &&
@@ -1079,6 +1079,37 @@ export async function handleSetAssignmentTargets(
     )
     .map(([key, ref]) => ({ key, ref, uid: uidForRef(ref, hmacSecret) }))
     .filter((t) => !removeUids.includes(t.uid));
+  // Stored refs are owner-writable, so only one backed by the caller's own pointer counts.
+  await readPointers(
+    db,
+    refreshCandidates
+      .filter((t) => !pointerByUid.has(t.uid))
+      .map((t) => itemsPath(t.uid)),
+    pointerByUid
+  );
+  const refreshTargets = refreshCandidates.filter(
+    (t) => pointerByUid.has(t.uid) && !isForeign(t.uid)
+  );
+  const refreshKeys = new Set(refreshTargets.map((t) => t.key));
+  const storedMirrorRaw: unknown = assignmentSnap.get('overridesByStudentUid');
+  const storedMirrorUids = new Set(
+    typeof storedMirrorRaw === 'object' && storedMirrorRaw !== null
+      ? Object.keys(storedMirrorRaw)
+      : []
+  );
+  // An unbacked stored ref may still clear a mirror entry only history could have written.
+  const clearOnly: typeof refreshCandidates = [];
+  const unbackedSkips: SetAssignmentTargetsResult['skipped'] = [];
+  for (const t of refreshCandidates) {
+    if (refreshKeys.has(t.key) || !(t.key in input.overridesBySourcedId))
+      continue;
+    if (
+      input.overridesBySourcedId[t.key] === null &&
+      storedMirrorUids.has(t.uid)
+    )
+      clearOnly.push(t);
+    else unbackedSkips.push({ ref: t.ref, reason: 'not-in-teacher-classes' });
+  }
 
   // An empty resulting set with no explicit 'students' intent must not leave a
   // stuck `individualTargeting: true` that hides the assignment from everyone.
@@ -1090,7 +1121,7 @@ export async function handleSetAssignmentTargets(
   // Every override this call sets or clears, keyed by pseudonym uid — the one
   // source for both the teacher-side mirror and the session-bound recompute.
   const overrideChangesByUid = new Map<string, StudentOverride | null>();
-  for (const target of [...admitted, ...refreshTargets]) {
+  for (const target of [...admitted, ...refreshTargets, ...clearOnly]) {
     if (target.key in input.overridesBySourcedId) {
       overrideChangesByUid.set(
         target.uid,
@@ -1515,6 +1546,7 @@ export async function handleSetAssignmentTargets(
       ...excludedResult.skipped,
       ...conflictSkips,
       ...overLimit,
+      ...unbackedSkips,
     ],
     ...(excludedResult.skipped.length > 0
       ? { skippedExclusions: excludedResult.skipped }

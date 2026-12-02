@@ -19,6 +19,8 @@ import {
   gradeResponseForPublish,
   publishScoreFields,
   refreshedKeyFields,
+  rescoreReveals,
+  hasVerdicts,
 } from '@/hooks/useQuizAssignments';
 import {
   QUIZ_SESSIONS_COLLECTION,
@@ -78,17 +80,23 @@ export async function saveCountedChoices(opts: {
     // A score the student or gradebook already has must follow the new pick.
     if (typeof data.score === 'number') {
       const graded = gradeResponseForPublish(next, ctx, opts.responseKey);
-      const hadVerdicts = (data.answers ?? []).some(
-        (a) => typeof a.isCorrect === 'boolean'
-      );
+      const shown = rescoreReveals(data, session, Date.now());
       Object.assign(
         update,
         publishScoreFields(graded),
-        refreshedKeyFields(next, graded, opts.quiz, opts.responseKey, ctx)
+        refreshedKeyFields(
+          next,
+          graded,
+          opts.quiz,
+          opts.responseKey,
+          ctx,
+          shown.classKey
+        )
       );
-      update.answers = hadVerdicts
-        ? graded.answers
-        : answersWithoutVerdicts(graded.answers);
+      update.answers =
+        shown.verdicts && hasVerdicts(data)
+          ? graded.answers
+          : answersWithoutVerdicts(graded.answers);
     }
     tx.update(responseRef, update);
   });
@@ -145,7 +153,14 @@ export async function applySectionCounts(opts: {
           const graded = gradeResponseForPublish(data, ctx, d.id);
           tx.update(d.ref, {
             ...publishScoreFields(graded),
-            ...refreshedKeyFields(data, graded, opts.quiz, d.id, ctx),
+            ...refreshedKeyFields(
+              data,
+              graded,
+              opts.quiz,
+              d.id,
+              ctx,
+              rescoreReveals(data, session, Date.now()).classKey
+            ),
           });
         })
       )

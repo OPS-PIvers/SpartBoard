@@ -1,0 +1,1 @@
+claude/backlog-ab-418-20261201 (AB-418, AB-419, AB-420: Help Center move cleanup, live tab-warnings sync test, callable shim fixes)

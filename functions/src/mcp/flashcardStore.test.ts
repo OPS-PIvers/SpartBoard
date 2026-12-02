@@ -413,6 +413,65 @@ describe('rewriteOpenCheckSessions', () => {
     ]);
   });
 
+  it('marks graded Checks for rescore and retries a pending one', async () => {
+    const updates: Array<[string, Record<string, unknown>]> = [];
+    const sessions: Array<Record<string, unknown>> = [
+      {
+        id: 'fix',
+        title: 'T',
+        checkMode: 'write',
+        cards: [card('a', 'gato', 'dog')],
+      },
+      {
+        id: 'pending',
+        title: 'T',
+        checkMode: 'test',
+        rescorePending: 'x',
+        cards: [card('a', 'gato', 'cat')],
+      },
+      {
+        id: 'flip',
+        title: 'T',
+        checkMode: 'flip',
+        cards: [card('a', 'gato', 'dog')],
+      },
+    ];
+    const query = {
+      where: () => query,
+      get: () =>
+        Promise.resolve({
+          empty: false,
+          size: sessions.length,
+          docs: sessions.map((data) => ({
+            id: data.id,
+            ref: data.id,
+            get: (key: string) => data[key],
+          })),
+        }),
+    };
+    const db = {
+      collection: () => query,
+      doc: () => ({}),
+      batch: () => ({
+        update: (ref: string, data: Record<string, unknown>) =>
+          updates.push([ref, data]),
+        set: () => undefined,
+        commit: () => Promise.resolve(),
+      }),
+    } as unknown as Parameters<typeof rewriteOpenCheckSessions>[0];
+    const { updated, cardsChanged } = await rewriteOpenCheckSessions(
+      db,
+      'uid',
+      { ...base, title: 'T', cards: [card('a', 'gato', 'cat')] }
+    );
+    expect(updated).toBe(2);
+    expect(cardsChanged).toEqual(['fix', 'pending', 'flip']);
+    const byId = Object.fromEntries(updates);
+    expect(byId.fix.rescorePending).toEqual(expect.any(String));
+    expect(byId).not.toHaveProperty('pending');
+    expect(byId.flip).not.toHaveProperty('rescorePending');
+  });
+
   it('never changes which cards a Speak check can speak', () => {
     const ready = { term: 'gato', refs: [{ dialect: 'es-ES', tokens: ['g'] }] };
     const none = { term: 'gato', refs: [] };

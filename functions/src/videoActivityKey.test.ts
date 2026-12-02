@@ -25,7 +25,10 @@ vi.mock('firebase-functions/v2/firestore', () => ({
 }));
 vi.mock('firebase-functions/logger', () => ({ info: vi.fn(), error: vi.fn() }));
 vi.mock('./functionsInit', () => ({}));
-vi.mock('./classlinkShared', () => ({ ALLOWED_ORIGINS: [] }));
+vi.mock('./classlinkShared', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./classlinkShared')>()),
+  ALLOWED_ORIGINS: [],
+}));
 
 import {
   handleCheckVideoActivityAnswer,
@@ -43,6 +46,7 @@ function makeDb(docs: Record<string, Doc>) {
       Promise.resolve({
         exists: docs[path] !== undefined,
         data: () => docs[path],
+        get: (field: string) => docs[path]?.[field],
       }),
     delete: () => {
       delete docs[path];
@@ -66,6 +70,7 @@ function makeDb(docs: Record<string, Doc>) {
   const collectionRef = (path: string) => ({
     doc: (id: string) => docRef(`${path}/${id}`),
     get: () => Promise.resolve(querySnap(childDocs(path))),
+    limit: () => ({ get: () => Promise.resolve(querySnap(childDocs(path))) }),
     where: (field: string, _op: string, value: unknown) => ({
       limit: () => ({
         get: () =>
@@ -334,6 +339,81 @@ describe('handleCheckVideoActivityAnswer when wrong answers are kept', () => {
     expect(docs[pin].answers).toEqual([
       { questionId: 'q1', answer: 'Rome', answeredAt: 1000, isCorrect: false },
     ]);
+  });
+
+  describe('on a ClassLink-rostered session', () => {
+    const ROSTERS = 'users/t1/rosters';
+    const rostered = { rosterIds: ['ro1'], classIds: ['c1'] };
+    const seatDocs = (key: string, classPeriod: string) => {
+      const { docs } = setup({}, rostered);
+      docs[`${ROSTERS}/ro1`] = { classlinkClassId: 'c1' };
+      docs[`${ROSTERS}/ro1/pin_index/period_1__0123`] = { pseudonym: 'x' };
+      docs[`${SESSION}/responses/${key}`] = {
+        studentUid: 'anon',
+        answers: [],
+        completedAt: null,
+        pin: '0123',
+        classPeriod,
+      };
+      return docs;
+    };
+
+    it('records a PIN seat no roster holds but gives it no verdict or key', async () => {
+      const docs = seatDocs('pin-period_2-0123', 'Period 2');
+      await expect(
+        handleCheckVideoActivityAnswer(makeDb(docs), 'anon', input('Rome'), 1)
+      ).resolves.toEqual({ isCorrect: null, correctAnswer: '' });
+      expect(docs[`${SESSION}/responses/pin-period_2-0123`].answers).toEqual([
+        { questionId: 'q1', answer: 'Rome', answeredAt: 1 },
+      ]);
+    });
+
+    it('reads the period from the seat key, not the editable classPeriod', async () => {
+      const docs = seatDocs('pin-made_up-0123', 'Period 1');
+      await expect(
+        handleCheckVideoActivityAnswer(makeDb(docs), 'anon', input('Rome'), 1)
+      ).resolves.toEqual({ isCorrect: null, correctAnswer: '' });
+    });
+
+    it('gives a rostered PIN seat its verdict and key, whatever label its period shows', async () => {
+      const docs = seatDocs('pin-period_1-0123', 'Period 1 (Room 12)');
+      await expect(
+        handleCheckVideoActivityAnswer(makeDb(docs), 'anon', input('Rome'), 1)
+      ).resolves.toEqual({ isCorrect: false, correctAnswer: 'Paris' });
+    });
+
+    it('keeps the verdict for a local-roster seat on a mixed assignment', async () => {
+      const docs = seatDocs('pin-period_2-0123', 'Period 2');
+      docs[SESSION] = { ...docs[SESSION], rosterIds: ['ro1', 'ro2'] };
+      docs[`${ROSTERS}/ro2`] = { name: 'Local' };
+      await expect(
+        handleCheckVideoActivityAnswer(makeDb(docs), 'anon', input('Rome'), 1)
+      ).resolves.toEqual({ isCorrect: false, correctAnswer: 'Paris' });
+    });
+
+    it('keeps the verdict for a signed-in student', async () => {
+      const { db } = setup({}, rostered);
+      await expect(
+        handleCheckVideoActivityAnswer(db, 'stu', input('Paris'), 1000)
+      ).resolves.toEqual({ isCorrect: true, correctAnswer: 'Paris' });
+    });
+  });
+
+  it('gives no verdict or key to one sign-in holding several PIN seats', async () => {
+    const { docs } = setup();
+    docs[`${SESSION}/responses/pin-p1-02`] = {
+      studentUid: 'anon',
+      answers: [],
+      completedAt: null,
+    };
+    docs[`${SESSION}/responses/pin-p1-03`] = {
+      studentUid: 'anon',
+      answers: [],
+      completedAt: null,
+    };
+    await expect(
+      handleCheckVideoActivityAnswer(makeDb(docs), 'anon', input('Rome'), 1)
+    ).resolves.toEqual({ isCorrect: null, correctAnswer: '' });
   });
 
   it('leaves require-correct sessions to the client, which retries until right', async () => {

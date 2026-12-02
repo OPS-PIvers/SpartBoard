@@ -43,21 +43,24 @@ vi.mock('@/context/useAuth', () => ({
     updateAccountPreferences: vi.fn(),
   }),
 }));
+const loadQuizDataMock = vi.hoisted(() => vi.fn());
+const quizList = vi.hoisted(() => [
+  { id: 'quiz-1', title: 'My Quiz', driveFileId: 'drive-1' },
+]);
 vi.mock('@/hooks/useQuiz', () => ({
   useQuiz: () => ({
-    quizzes: [{ id: 'quiz-1', title: 'My Quiz', driveFileId: 'drive-1' }],
-    loadQuizData: vi.fn(() =>
-      Promise.resolve({
-        id: 'quiz-1',
-        title: 'My Quiz',
-        questions: [
-          { id: 'q1', type: 'free-response', points: 4, correctAnswer: '' },
-        ],
-      })
-    ),
+    quizzes: quizList,
+    loadQuizData: loadQuizDataMock,
     loading: false,
   }),
 }));
+const quizFile = (title: string) => ({
+  id: 'quiz-1',
+  title,
+  questions: [
+    { id: 'q1', type: 'free-response', points: 4, correctAnswer: '' },
+  ],
+});
 
 const publishAssignmentScores = vi.fn((..._args: unknown[]) =>
   Promise.resolve({ responsesUpdated: 1, paperResponses: 1 })
@@ -163,6 +166,9 @@ describe('ClassroomAddonTeacherReview with paper written answers', () => {
     vi.clearAllMocks();
     sessionOverrides = {};
     assignments = [];
+    loadQuizDataMock.mockImplementation(() =>
+      Promise.resolve(quizFile('My Quiz'))
+    );
     window.history.replaceState({}, '', '/classroom-addon/teacher');
   });
 
@@ -260,5 +266,32 @@ describe('ClassroomAddonTeacherReview with paper written answers', () => {
       expect(publishAssignmentScores).toHaveBeenCalledTimes(1)
     );
     expect(publishAssignmentScores.mock.calls[0][4]).toBeUndefined();
+  });
+
+  it('hides the library draft once the frozen copy id arrives', async () => {
+    responses = [paperResponse];
+    let resolveFrozen: (q: unknown) => void = () => undefined;
+    loadQuizDataMock.mockImplementation((id: string) =>
+      id === 'frozen-1'
+        ? new Promise((r) => {
+            resolveFrozen = r;
+          })
+        : Promise.resolve(quizFile('Draft'))
+    );
+    const { ClassroomAddonTeacherReview } =
+      await import('@/components/classroomAddon/TeacherReviewRoute');
+    const view = render(
+      <ClassroomAddonTeacherReview kind="quiz" code="ABC123" />
+    );
+    await screen.findByText('Sam Lee');
+    const gradeButton = () => screen.queryByText('Grade Free Response');
+    await waitFor(() => expect(gradeButton()).not.toBeNull());
+
+    assignments = [{ id: 'sess-1', frozenDriveFileId: 'frozen-1' }];
+    view.rerender(<ClassroomAddonTeacherReview kind="quiz" code="ABC123" />);
+    await waitFor(() => expect(gradeButton()).toBeNull());
+
+    resolveFrozen(quizFile('Frozen'));
+    await waitFor(() => expect(gradeButton()).not.toBeNull());
   });
 });

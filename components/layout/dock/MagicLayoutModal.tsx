@@ -38,12 +38,11 @@ export const MagicLayoutModal: React.FC<MagicLayoutModalProps> = ({
   const handleGenerate = async () => {
     if (!description.trim() || outward.locked || inFlight.current) return;
     inFlight.current = true;
+    setIsGenerating(true);
     try {
       if (outward.active && !(await outward.confirm('Generate with AI'))) {
-        inFlight.current = false;
         return;
       }
-      setIsGenerating(true);
       const fullDescription = buildPromptWithFileContext(
         description,
         fileContext,

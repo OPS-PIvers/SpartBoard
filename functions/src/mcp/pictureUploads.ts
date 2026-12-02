@@ -15,8 +15,10 @@ import {
   driveTokenFor,
   readDriveBytes,
   trashDriveFile,
+  tryTrashDriveFile,
   uploadPrivateImage,
 } from './drive';
+import { mapWithConcurrency } from '../utils/mapWithConcurrency';
 import { READ_ONLY, CREATES, run } from './toolKit';
 import { sniffImageType } from '../fetchImportImage';
 
@@ -30,6 +32,14 @@ export const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
 /** Uploads one ticket allows, so a leaked ticket can't fill a Drive. */
 export const MAX_UPLOADS_PER_TICKET = 30;
 const LIST_WINDOW_MS = 24 * 60 * 60 * 1000;
+/** Pictures older than this are trashed from Drive when the teacher next starts an upload. */
+export const PICTURE_KEEP_MS = 7 * 24 * 60 * 60 * 1000;
+/** TTL backstop for picture docs of teachers who never upload again. */
+export const PICTURE_DOC_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+const PRUNE_LIMIT = 20;
+const PRUNE_CONCURRENCY = 4;
+/** Longest a new ticket waits on the prune; the rest is picked up next time. */
+export const PRUNE_WAIT_MS = 5000;
 const LIST_LIMIT = 20;
 const SHOW_LIMIT = 6;
 const SHOW_MAX_BYTES = 1_500_000;
@@ -68,7 +78,11 @@ export const hostingUploadUrl = (): string =>
 /** A ticket, good for 30 minutes, for posting pictures into this teacher's Drive. */
 export async function issueUploadTicket(ctx: ToolContext, now = Date.now()) {
   // Fails early with the reconnect message when SpartBoard can't reach their Drive.
-  await driveTokenFor(ctx.uid);
+  const token = await driveTokenFor(ctx.uid);
+  await Promise.race([
+    pruneOldPictures(ctx, token, now),
+    new Promise<void>((resolve) => setTimeout(resolve, PRUNE_WAIT_MS).unref()),
+  ]);
   const ticket = randomBytes(32).toString('base64url');
   const expiresAt = now + UPLOAD_TICKET_MS;
   await ctx.db
@@ -96,6 +110,38 @@ export async function issueUploadTicket(ctx: ToolContext, now = Date.now()) {
   };
 }
 
+interface TicketDoc {
+  uid: string;
+  email: string;
+  grantId: string;
+  expiresAt: number;
+  uses?: number;
+}
+
+/** Trashes the teacher's week-old uploaded pictures and their docs; never fails the caller. */
+export async function pruneOldPictures(
+  ctx: ToolContext,
+  token: string,
+  now = Date.now()
+): Promise<void> {
+  try {
+    const snap = await picturesOf(ctx.db, ctx.uid)
+      .where('createdAt', '<', now - PICTURE_KEEP_MS)
+      .limit(PRUNE_LIMIT)
+      .get();
+    await mapWithConcurrency(snap.docs, PRUNE_CONCURRENCY, async (d) => {
+      const { driveId } = d.data() as Partial<PictureDoc>;
+      // The doc is the only pointer to the file, so it stays until the trash succeeds.
+      if (driveId && !(await tryTrashDriveFile(token, driveId))) return;
+      await d.ref.delete();
+    });
+  } catch (err) {
+    console.warn(
+      `[pictureUploads] prune failed for ${ctx.uid}: ${String(err)}`
+    );
+  }
+}
+
 export type UploadOutcome =
   | { status: 200; body: { ref: string; name: string; type: string } }
   | { status: 400 | 401 | 403 | 413 | 415; body: { error: string } };
@@ -107,35 +153,19 @@ export async function savePictureUpload(
   now = Date.now()
 ): Promise<UploadOutcome> {
   const ref = db.collection(PICTURE_UPLOAD_TICKETS).doc(hashOf(input.ticket));
-  // Counted in a transaction, so parallel posts can't go past the cap.
-  const owner = await db.runTransaction(async (tx) => {
-    const snap = await tx.get(ref);
-    const data = snap.data() as
-      | {
-          uid: string;
-          email: string;
-          grantId: string;
-          expiresAt: number;
-          uses?: number;
-        }
-      | undefined;
-    if (
-      !data ||
-      data.expiresAt < now ||
-      (data.uses ?? 0) >= MAX_UPLOADS_PER_TICKET
-    )
-      return null;
-    tx.update(ref, { uses: (data.uses ?? 0) + 1 });
-    return data;
-  });
-  if (!owner)
-    return {
-      status: 401,
-      body: {
-        error:
-          'This upload link expired or was used up. Ask Claude for a new one.',
-      },
-    };
+  const usable = (data: TicketDoc | undefined): data is TicketDoc =>
+    !!data &&
+    data.expiresAt >= now &&
+    (data.uses ?? 0) < MAX_UPLOADS_PER_TICKET;
+  const spent: UploadOutcome = {
+    status: 401,
+    body: {
+      error:
+        'This upload link expired or was used up. Ask Claude for a new one.',
+    },
+  };
+  const owner = (await ref.get()).data() as TicketDoc | undefined;
+  if (!usable(owner)) return spent;
   const ctx: ToolContext = {
     db,
     uid: owner.uid,
@@ -163,6 +193,14 @@ export async function savePictureUpload(
       status: 415,
       body: { error: 'Use a PNG, JPEG, GIF or WebP picture.' },
     };
+  // Counted only once the picture is valid, in a transaction so parallel posts can't pass the cap.
+  const counted = await db.runTransaction(async (tx) => {
+    const data = (await tx.get(ref)).data() as TicketDoc | undefined;
+    if (!usable(data)) return false;
+    tx.update(ref, { uses: (data.uses ?? 0) + 1 });
+    return true;
+  });
+  if (!counted) return spent;
   const id = randomBytes(12).toString('base64url');
   const name = cleanName(input.fileName, `picture-${id.slice(0, 6)}`, type);
   const token = await driveTokenFor(ctx.uid);
@@ -181,7 +219,9 @@ export async function savePictureUpload(
     bytes: bytes.length,
     createdAt: now,
   };
-  await picturesOf(db, ctx.uid).doc(id).set(doc);
+  await picturesOf(db, ctx.uid)
+    .doc(id)
+    .set({ ...doc, expireAt: Timestamp.fromMillis(now + PICTURE_DOC_TTL_MS) });
   return { status: 200, body: { ref: `picture:${id}`, name, type } };
 }
 

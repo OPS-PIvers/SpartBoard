@@ -69,6 +69,8 @@ function makeStubDb(seed: {
 }) {
   // Sub-docs the sweep is expected to reap, keyed `${parentId}/${name}/${id}`.
   const failPrecondition = new Set<string>();
+  const failReap = new Set<string>();
+  const reads = { count: 0 };
   const subDocs = new Set<string>();
   for (const [parentId, byName] of Object.entries(seed.subcollections ?? {})) {
     for (const [name, ids] of Object.entries(byName)) {
@@ -90,12 +92,26 @@ function makeStubDb(seed: {
       throw new Error(`Unexpected subcollection in stub: ${subName}`);
     }
     const prefix = `${id}/${subName}/`;
-    const docs = [...subDocs]
-      .filter((k) => k.startsWith(prefix))
-      .map((k) => ({ id: k, ref: { id: k } }));
-    return {
-      get: () => Promise.resolve({ empty: docs.length === 0, docs }),
-    };
+    const query = (lim?: number, selected = false) => ({
+      select: () => query(lim, true),
+      limit: (n: number) => query(n, selected),
+      get: () => {
+        if (failReap.has(id)) return Promise.reject(new Error('OOM'));
+        if (!selected) throw new Error('reap must read ids only (select())');
+        const all = [...subDocs].filter((k) => k.startsWith(prefix)).sort();
+        reads.count += 1;
+        const docs = (lim === undefined ? all : all.slice(0, lim)).map((k) => ({
+          id: k,
+          ref: { id: k },
+        }));
+        return Promise.resolve({
+          empty: docs.length === 0,
+          size: docs.length,
+          docs,
+        });
+      },
+    });
+    return query();
   };
 
   type Filter = [string, string, unknown];
@@ -298,6 +314,8 @@ function makeStubDb(seed: {
     subDocs,
     pending,
     failPrecondition,
+    failReap,
+    reads,
   };
 }
 
@@ -990,6 +1008,51 @@ describe('runExpireSubShares — server-side Drive revoke', () => {
 
       expect([...subDocs]).toEqual(['live-1/boards/b1']);
       expect(pending.size).toBe(0);
+    });
+
+    it('reaps a large subcollection in pages and finishes on a later run', async () => {
+      const ids = Array.from({ length: 6000 }, (_, i) => `d${i}`);
+      const { db, subDocs, pending } = makeStubDb({
+        subcollections: { 'big-1': { content: ids } },
+      });
+      pending.set('big-1', { markedAt: NOW - DAY });
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+      await runExpireSubShares(db, NOW);
+      expect(subDocs.size).toBeGreaterThan(0);
+      expect(pending.has('big-1')).toBe(true);
+
+      await runExpireSubShares(db, NOW);
+      warn.mockRestore();
+      expect(subDocs.size).toBe(0);
+      expect(pending.size).toBe(0);
+    });
+
+    it('a failing pending reap does not stop other reaps or the expiry sweep', async () => {
+      const { db, stores, subDocs, pending, failReap } = makeStubDb({
+        shared_collections: [
+          {
+            id: 'c1',
+            data: { intendedMode: 'substitute', expiresAt: NOW - DAY },
+          },
+        ],
+        subcollections: {
+          'stuck-1': { boards: ['b1'] },
+          'gone-2': { keys: ['k1'] },
+          c1: { boards: ['b1'] },
+        },
+      });
+      pending.set('stuck-1', { markedAt: NOW - DAY });
+      pending.set('gone-2', { markedAt: NOW - DAY });
+      failReap.add('stuck-1');
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+      await runExpireSubShares(db, NOW);
+      warn.mockRestore();
+
+      expect(stores.shared_collections.has('c1')).toBe(false);
+      expect([...subDocs]).toEqual(['stuck-1/boards/b1']);
+      expect([...pending.keys()]).toEqual(['stuck-1']);
     });
 
     it('leaves no marker behind after a normal delete', async () => {

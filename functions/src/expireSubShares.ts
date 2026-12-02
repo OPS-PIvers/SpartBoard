@@ -282,22 +282,55 @@ async function fetchExpiredDocsPaginated(
   return results;
 }
 
-/** Deletes a Collection share's boards, content and keys docs. */
+/** Id-only page size and page cap for one share's subcollection reap per run. */
+const REAP_PAGE_SIZE = 200;
+const MAX_REAP_PAGES_PER_SHARE = 25;
+/** Time the leftover-reap replay may take before the expiry sweep runs. */
+const PENDING_REAP_BUDGET_MS = 120_000;
+
+/** Deletes a Collection share's boards, content and keys docs in id-only pages; false when the page cap left some for the next run. */
 async function reapSubcollections(
   db: FirebaseFirestore.Firestore,
   parent: FirebaseFirestore.DocumentReference
-): Promise<void> {
-  const boardBatchSize = 250;
+): Promise<boolean> {
+  let pagesLeft = MAX_REAP_PAGES_PER_SHARE;
   for (const name of SHARE_SUBCOLLECTIONS) {
-    const subSnap = await parent.collection(name).get();
-    if (subSnap.empty) continue;
-    for (let j = 0; j < subSnap.docs.length; j += boardBatchSize) {
+    for (;;) {
+      if (pagesLeft <= 0) return false;
+      pagesLeft -= 1;
+      const page = await parent
+        .collection(name)
+        .select()
+        .limit(REAP_PAGE_SIZE)
+        .get();
+      if (page.empty) break;
       const batch = db.batch();
-      for (const b of subSnap.docs.slice(j, j + boardBatchSize)) {
-        batch.delete(b.ref);
-      }
+      for (const b of page.docs) batch.delete(b.ref);
       await batch.commit();
+      if (page.size < REAP_PAGE_SIZE) break;
     }
+  }
+  return true;
+}
+
+/** Reaps one share and clears its marker once done; a failure is logged and leaves the marker for the next run. */
+async function reapAndClearMarker(
+  db: FirebaseFirestore.Firestore,
+  parent: FirebaseFirestore.DocumentReference
+): Promise<void> {
+  try {
+    if (await reapSubcollections(db, parent)) {
+      await db.collection(PENDING_REAPS).doc(parent.id).delete();
+    } else {
+      console.warn(
+        `[expireSubShares] share ${parent.id} has more subcollection docs than one run reaps; continuing next run`
+      );
+    }
+  } catch (err) {
+    console.warn(
+      `[expireSubShares] reap of share ${parent.id} failed; retrying next run:`,
+      safeErr(err)
+    );
   }
 }
 
@@ -305,14 +338,28 @@ async function reapSubcollections(
 async function reapPendingCollections(
   db: FirebaseFirestore.Firestore
 ): Promise<void> {
+  const stopAt = Date.now() + PENDING_REAP_BUDGET_MS;
   const pending = await db
     .collection(PENDING_REAPS)
     .limit(SWEEP_PAGE_SIZE)
     .get();
   for (const marker of pending.docs) {
-    const parent = db.collection('shared_collections').doc(marker.id);
-    if (!(await parent.get()).exists) await reapSubcollections(db, parent);
-    await marker.ref.delete();
+    if (Date.now() > stopAt) {
+      console.warn(
+        '[expireSubShares] pending reaps over budget; the rest wait for the next run'
+      );
+      break;
+    }
+    try {
+      const parent = db.collection('shared_collections').doc(marker.id);
+      if ((await parent.get()).exists) await marker.ref.delete();
+      else await reapAndClearMarker(db, parent);
+    } catch (err) {
+      console.warn(
+        `[expireSubShares] pending reap ${marker.id} failed; retrying next run:`,
+        safeErr(err)
+      );
+    }
   }
 }
 
@@ -468,12 +515,7 @@ async function sweepCollection(
     const BOARD_CLEANUP_CONCURRENCY = 10;
     for (let i = 0; i < deletedDocs.length; i += BOARD_CLEANUP_CONCURRENCY) {
       const group = deletedDocs.slice(i, i + BOARD_CLEANUP_CONCURRENCY);
-      await Promise.all(
-        group.map(async (doc) => {
-          await reapSubcollections(db, doc.ref);
-          await db.collection(PENDING_REAPS).doc(doc.id).delete();
-        })
-      );
+      await Promise.all(group.map((doc) => reapAndClearMarker(db, doc.ref)));
     }
   }
 

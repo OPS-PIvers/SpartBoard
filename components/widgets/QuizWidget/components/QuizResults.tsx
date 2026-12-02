@@ -375,9 +375,8 @@ interface QuizResultsProps {
    * from `assignment.plc.sheetUrl`. With per-assignment PLC sheets we can
    * no longer rely on `config.plcSheetUrl` (which used to mirror the
    * cached PLC-doc URL); each assignment has its own sheet and the
-   * authoritative copy lives on the assignment doc. Falls back to
-   * `config.plcSheetUrl` for legacy assignments saved before per-assignment
-   * sheets shipped.
+   * authoritative copy lives on the assignment doc. `config.plcSheetUrl`
+   * is a fallback only when it matches one of the teacher's own PLC sheets.
    */
   plcSheetUrl?: string | null;
   /**
@@ -1747,8 +1746,13 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
     return { url, canonical };
   };
 
-  // PLC assignments made since pooled results (D2) carry no sheet, so they export to the teacher's own sheet.
-  const plcSheetCandidate = assignmentPlcSheetUrl ?? config.plcSheetUrl;
+  // Widget config can come from another teacher's board, so it counts only when it is one of this teacher's PLC sheets.
+  const configPlcSheetUrl =
+    config.plcSheetUrl &&
+    plcs.some((p) => p.sharedSheetUrl === config.plcSheetUrl)
+      ? config.plcSheetUrl
+      : null;
+  const plcSheetCandidate = assignmentPlcSheetUrl ?? configPlcSheetUrl;
   const sharedSheetUrl =
     config.plcMode && plcSheetCandidate ? plcSheetCandidate : null;
   const exportsToSharedSheet = !!sharedSheetUrl;
@@ -4485,7 +4489,10 @@ const StudentDrilldownPanel: React.FC<{
       setAccepting(line.questionId);
       try {
         await onAcceptFibAnswer(line.questionId, raw);
-        addToast('Answer accepted for every student.', 'success');
+        addToast(
+          'Answer accepted. Earlier attempts keep their scores.',
+          'success'
+        );
       } catch (err) {
         addToast(
           err instanceof Error ? err.message : 'Could not accept.',
