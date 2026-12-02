@@ -21,6 +21,11 @@ import { multiAnswerKey, type ReaderOptions } from './types';
 import type { QuizQuestionType } from '@/types';
 import { DocumentTooLargeError, MAX_CARTRIDGE_UNZIPPED_BYTES } from './limits';
 import { readableText } from './cartridgeHtml';
+import {
+  unzipCapped as unzipCappedWith,
+  unzipText as unzipTextWith,
+  type UnzipBudget,
+} from './zipBudget';
 
 const MANIFEST = 'imsmanifest.xml';
 const FILE_BASE = /\$IMS-?CC-?FILEBASE\$\/?/gi;
@@ -393,63 +398,13 @@ function toQuestion(
   };
 }
 
-/** Unpacked bytes still allowed for this import, shared across every entry. */
-interface UnzipBudget {
-  remaining: number;
-}
+const CARTRIDGE_TOO_LARGE = `This export unpacks to more than ${Math.round(MAX_CARTRIDGE_UNZIPPED_BYTES / 1024 / 1024)} MB. Export the test on its own from your LMS and try again.`;
 
-/** JSZip's `internalStream`, which its type definitions leave out. */
-interface ZipStream {
-  on(event: 'data', cb: (chunk: Uint8Array<ArrayBuffer>) => void): ZipStream;
-  on(event: 'error', cb: (err: Error) => void): ZipStream;
-  on(event: 'end', cb: () => void): ZipStream;
-  pause(): ZipStream;
-  resume(): ZipStream;
-}
+const unzipCapped = (entry: JSZip.JSZipObject, budget: UnzipBudget) =>
+  unzipCappedWith(entry, budget, CARTRIDGE_TOO_LARGE);
 
-/** Streams an entry out of the zip and stops once the budget runs out. */
-function unzipCapped(
-  entry: JSZip.JSZipObject,
-  budget: UnzipBudget
-): Promise<Uint8Array<ArrayBuffer>[]> {
-  return new Promise((resolve, reject) => {
-    const chunks: Uint8Array<ArrayBuffer>[] = [];
-    const stream = (
-      entry as unknown as {
-        internalStream: (type: 'uint8array') => ZipStream;
-      }
-    ).internalStream('uint8array');
-    stream
-      .on('data', (chunk: Uint8Array<ArrayBuffer>) => {
-        budget.remaining -= chunk.length;
-        if (budget.remaining < 0) {
-          stream.pause();
-          reject(
-            new DocumentTooLargeError(
-              `This export unpacks to more than ${Math.round(MAX_CARTRIDGE_UNZIPPED_BYTES / 1024 / 1024)} MB. Export the test on its own from your LMS and try again.`
-            )
-          );
-          return;
-        }
-        chunks.push(chunk);
-      })
-      .on('error', reject)
-      .on('end', () => resolve(chunks))
-      .resume();
-  });
-}
-
-async function unzipText(
-  entry: JSZip.JSZipObject,
-  budget: UnzipBudget
-): Promise<string> {
-  const decoder = new TextDecoder();
-  const chunks = await unzipCapped(entry, budget);
-  return (
-    chunks.map((c) => decoder.decode(c, { stream: true })).join('') +
-    decoder.decode()
-  );
-}
+const unzipText = (entry: JSZip.JSZipObject, budget: UnzipBudget) =>
+  unzipTextWith(entry, budget, CARTRIDGE_TOO_LARGE);
 
 /** Turns HTML-only named entities (`&iacute;`) into numeric ones, which XML accepts. */
 function defineHtmlEntities(xml: string): string {

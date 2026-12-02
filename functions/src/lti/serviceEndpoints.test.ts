@@ -263,7 +263,38 @@ describe('ltiResolveNamesForAssignmentV1 — security gate', () => {
   });
 });
 
+const TEACHER_NRPS = {
+  user_id: 'sub-T',
+  email: 't@orono.k12.mn.us',
+  roles: ['http://purl.imsglobal.org/vocab/lis/v2/membership#Instructor'],
+  status: 'Active',
+};
+
 describe('ltiResolveNamesForAssignmentV1 — resolution', () => {
+  it('returns no names for a section Schoology does not list the caller as teaching', async () => {
+    contextDocs = [
+      {
+        id: 'ctx-1',
+        data: () => ({
+          contextMembershipsUrl: 'https://lms/m1',
+          teacherUid: 'teacher-1',
+        }),
+      },
+    ];
+    vi.spyOn(nrpsNet, 'fetchMembershipPage').mockResolvedValue({
+      ok: true,
+      status: 200,
+      members: [
+        { ...TEACHER_NRPS, email: 'real.teacher@orono.k12.mn.us' },
+        { user_id: 'sub-A', given_name: 'Ada', family_name: 'L' },
+      ],
+      nextUrl: null,
+      isRedirect: false,
+    });
+    const res = await callResolve({ auth: TEACHER, data: { sessionId: 's1' } });
+    expect(res.names).toEqual({});
+  });
+
   it('returns an empty map for a session with no persisted contexts', async () => {
     contextDocs = [];
     const res = await callResolve({ auth: TEACHER, data: { sessionId: 's1' } });
@@ -280,7 +311,10 @@ describe('ltiResolveNamesForAssignmentV1 — resolution', () => {
     vi.spyOn(nrpsNet, 'fetchMembershipPage').mockResolvedValue({
       ok: true,
       status: 200,
-      members: [{ user_id: 'sub-A', given_name: 'Ada', family_name: 'L' }],
+      members: [
+        TEACHER_NRPS,
+        { user_id: 'sub-A', given_name: 'Ada', family_name: 'L' },
+      ],
       nextUrl: null,
       isRedirect: false,
     });
@@ -318,6 +352,7 @@ describe('ltiResolveNamesForAssignmentV1 — resolution', () => {
       ok: true,
       status: 200,
       members: [
+        TEACHER_NRPS,
         { user_id: 'sub-A', given_name: 'Ada', family_name: 'L' },
         { user_id: 'sub-B', given_name: 'Bob', family_name: 'H' },
       ],
@@ -349,7 +384,10 @@ describe('ltiResolveNamesForAssignmentV1 — resolution', () => {
     vi.spyOn(nrpsNet, 'fetchMembershipPage').mockResolvedValue({
       ok: true,
       status: 200,
-      members: [{ user_id: 'sub-A', given_name: 'Ada', family_name: 'L' }],
+      members: [
+        TEACHER_NRPS,
+        { user_id: 'sub-A', given_name: 'Ada', family_name: 'L' },
+      ],
       nextUrl: null,
       isRedirect: false,
     });

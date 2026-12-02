@@ -8,13 +8,16 @@ import { isValidDraw, resolveQuizAssignment } from '@/utils/questionBanks';
 const drive = {
   uploadFile: vi.fn<
     (file: File, name: string, folder: string) => Promise<{ id: string }>
-  >(() => Promise.resolve({ id: 'uploaded-1' })),
+  >(() => Promise.resolve({ id: 'uploaded-file-1' })),
   makePublic: vi.fn<(fileId: string, domain?: string) => Promise<void>>(() =>
     Promise.resolve()
   ),
   listFilePermissions: vi.fn<
     (fileId: string) => Promise<Array<{ id: string; type?: string }>>
   >(() => Promise.resolve([])),
+  isInAppFolder: vi.fn<(fileId: string, folders: string[]) => Promise<boolean>>(
+    () => Promise.resolve(true)
+  ),
 };
 const openPicker = vi.fn(() =>
   Promise.resolve({
@@ -185,6 +188,7 @@ describe('PaperPrintModal', () => {
     drive.listFilePermissions.mockReset();
     drive.listFilePermissions.mockResolvedValue([]);
     drive.makePublic.mockResolvedValue(undefined);
+    drive.isInAppFolder.mockResolvedValue(true);
   });
 
   describe('live preview', () => {
@@ -553,7 +557,7 @@ describe('PaperPrintModal', () => {
       id: 'stim-1',
       label: 'Unit 3 graph',
       source: 'image',
-      driveFileId: 'drive-1',
+      driveFileId: 'drive-file-1',
       widthPx: 800,
       heightPx: 600,
     };
@@ -711,7 +715,7 @@ describe('PaperPrintModal', () => {
       await waitFor(() => expect(print).toHaveBeenCalled());
       expect(print.mock.calls[0][0].sheetStimuli?.[1]).toMatchObject({
         label: 'photo.png',
-        driveFileId: 'uploaded-1',
+        driveFileId: 'uploaded-file-1',
         widthPx: 640,
         heightPx: 480,
       });
@@ -723,7 +727,7 @@ describe('PaperPrintModal', () => {
       id: 'stim-1',
       label: 'Unit 3 graph',
       source: 'image',
-      driveFileId: 'drive-1',
+      driveFileId: 'drive-file-1',
     };
     const withGraph = () => quiz({ paperSheetStimuli: [graph] });
 
@@ -760,7 +764,7 @@ describe('PaperPrintModal', () => {
         id: 'stim-2',
         label: 'Region map',
         source: 'image',
-        driveFileId: 'drive-2',
+        driveFileId: 'drive-file-2',
       };
       setup({
         quiz: quiz({ paperSheetStimuli: [graph, map] }),
@@ -783,7 +787,7 @@ describe('PaperPrintModal', () => {
     it('asks before printing a PLC quiz whose image only the owner can open', async () => {
       const { print } = setup({ quiz: withGraph(), inPlcGroup: true });
       await waitFor(() =>
-        expect(drive.listFilePermissions).toHaveBeenCalledWith('drive-1')
+        expect(drive.listFilePermissions).toHaveBeenCalledWith('drive-file-1')
       );
       clickPrint();
 
@@ -794,7 +798,7 @@ describe('PaperPrintModal', () => {
 
       fireEvent.click(screen.getByRole('button', { name: /Share and print/ }));
       await waitFor(() => expect(print).toHaveBeenCalled());
-      expect(drive.makePublic).toHaveBeenCalledWith('drive-1', undefined);
+      expect(drive.makePublic).toHaveBeenCalledWith('drive-file-1', undefined);
     });
 
     it('prints anyway when the teacher would rather not share', async () => {
@@ -902,7 +906,7 @@ describe('PaperPrintModal', () => {
       expect(print.mock.calls[0][0].sheetStimuli?.[0]).toMatchObject({
         widthPx: 1700,
         heightPx: 2200,
-        driveFileId: 'uploaded-1',
+        driveFileId: 'uploaded-file-1',
       });
     });
 
