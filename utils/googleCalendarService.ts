@@ -195,9 +195,12 @@ export class GoogleCalendarService {
   }
 }
 
-/** True for a shared Google calendar id (group, public or room calendars); a person's own calendar or `primary` is not one. */
-export function isSharedGoogleCalendarId(id: string): boolean {
-  return /^[^\s@/]+@(group|group\.v|resource)\.calendar\.google\.com$/i.test(
-    id.trim()
-  );
+/** True for a calendar id the sync may read with an admin's token: never `primary` or the admin's own calendar. */
+export function isSyncableCalendarId(
+  id: string,
+  adminEmail: string | null | undefined
+): boolean {
+  const value = id.trim().toLowerCase();
+  if (!/^[^\s@/]+@[^\s@/]+\.[^\s@/]+$/.test(value)) return false;
+  return !adminEmail || value !== adminEmail.trim().toLowerCase();
 }

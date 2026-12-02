@@ -5,7 +5,7 @@ import { useAuth } from '@/context/useAuth';
 import { CalendarEvent, CalendarGlobalConfig } from '@/types';
 import {
   GoogleCalendarService,
-  isSharedGoogleCalendarId,
+  isSyncableCalendarId,
 } from '@/utils/googleCalendarService';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import {
@@ -14,7 +14,7 @@ import {
 } from '@/config/buildings';
 
 export const AdminCalendarFetcher: React.FC = () => {
-  const { isAdmin, featurePermissions, ensureGoogleScope } = useAuth();
+  const { user, isAdmin, featurePermissions, ensureGoogleScope } = useAuth();
   const BUILDINGS = useAdminBuildings();
   // Path B: the central background sync needs the `calendar.readonly` scope,
   // which is NOT requested at login. We acquire it SILENTLY here (this is a
@@ -103,9 +103,9 @@ export const AdminCalendarFetcher: React.FC = () => {
           const bConfig =
             config.buildingDefaults?.[canonicalId] ??
             buildingDefaults[canonicalId];
-          // Only shared calendars: a person's own calendar id would be read with this admin's token.
-          const ids = (bConfig?.googleCalendarIds ?? []).filter(
-            isSharedGoogleCalendarId
+          // Never this admin's own calendar: it would be read with their token.
+          const ids = (bConfig?.googleCalendarIds ?? []).filter((id) =>
+            isSyncableCalendarId(id, user?.email)
           );
 
           if (ids.length === 0) {
@@ -205,7 +205,7 @@ export const AdminCalendarFetcher: React.FC = () => {
     // `ensureGoogleScopeRef` inside `fetchAll`, so the interval is created once
     // and survives token refreshes (listing it here would reset the 1-hour
     // timer on every refresh and the sync would never fire).
-  }, [isAdmin, calendarToken, config, BUILDINGS]);
+  }, [isAdmin, calendarToken, config, BUILDINGS, user?.email]);
 
   return null; // Headless
 };
