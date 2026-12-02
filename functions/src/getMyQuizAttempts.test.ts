@@ -340,13 +340,7 @@ describe('Final score in getMyQuizAttemptsV1', () => {
       { 'gradebook_columns/qs1': undefined },
       { 'gradebook_columns/qs1': column('highest', 'someone-else') },
     ]) {
-      const res = await call(
-        seed({
-          [ROW]: row(),
-          'gradebook_columns/qs1': column('highest'),
-          ...over,
-        })
-      );
+      const res = await call(seed({ [ROW]: row(), ...over }));
       expect(res.finalScore).toBeUndefined();
     }
   });
