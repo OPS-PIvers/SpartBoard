@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { FlaskConical } from 'lucide-react';
 import { SettingsSectionHeader } from '@/components/settingsModal/SettingsSectionHeader';
 import { PreviewOptInList } from '@/components/common/PreviewOptInList';
+import { tourAttr } from '@/config/tourAnchors';
 import { usePreviewOptIns } from '@/hooks/usePreviewOptIns';
 
 export const PreviewsSection: React.FC = () => {
@@ -21,11 +22,13 @@ export const PreviewsSection: React.FC = () => {
             'Try new features before everyone else. Turn a preview off at any time.',
         })}
       </p>
-      <PreviewOptInList
-        items={items}
-        onChange={(id, on, listed) => void setOptIn(id, on, listed)}
-        anchorScope="profile"
-      />
+      <div {...tourAttr('profile.previews-list')}>
+        <PreviewOptInList
+          items={items}
+          onChange={(id, on, listed) => void setOptIn(id, on, listed)}
+          anchorScope="profile"
+        />
+      </div>
     </div>
   );
 };
