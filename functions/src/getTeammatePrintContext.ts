@@ -35,6 +35,7 @@ import {
   GOOGLE_OAUTH_REFRESH_TOKEN_KEY,
 } from './secrets';
 import { assertViewAsAllowed } from './viewAsGuard';
+import { isLiveCaller } from './authz';
 import { isGroupLinkedToPlc, type LinkSnap } from './plcSyncJoinGuards';
 
 /** Server-only creator records (written by mirrorPlcIndex) and the backfill's done marker. */
@@ -70,6 +71,8 @@ export interface DelegatedPrintCaller {
   anonymous: boolean;
   /** For `global_permissions` gates; absent where no gate is checked. */
   email?: string | null;
+  /** ID-token claims, so a deactivated account is refused even on a claim-free token. */
+  claims?: unknown;
 }
 
 export interface GetTeammatePrintContextInput {
@@ -370,6 +373,11 @@ export async function authorizeDelegatedPrint(
   if (!caller) throw new HttpsError('unauthenticated', 'Sign in required.');
   if (caller.studentRole || caller.anonymous)
     throw new HttpsError('permission-denied', 'Teacher account required.');
+  if (!(await isLiveCaller(db, caller.claims ?? { email: caller.email })))
+    throw new HttpsError(
+      'permission-denied',
+      'This account has been deactivated.'
+    );
   if (caller.uid === input.targetUid)
     throw new HttpsError(
       'invalid-argument',
@@ -688,6 +696,7 @@ export const getTeammatePrintContextV1 = onCall(
           studentRole: request.auth.token.studentRole === true,
           anonymous:
             request.auth.token.firebase?.sign_in_provider === 'anonymous',
+          claims: request.auth.token,
         }
       : null;
     return handleGetTeammatePrintContext(
