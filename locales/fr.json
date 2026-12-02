@@ -2904,6 +2904,7 @@
       "resetToAuto": "Reset to auto",
       "fullCredit": "Full credit",
       "noCredit": "No credit",
+      "attachRubric": "Joindre une grille d'évaluation",
       "emptyQuestions": {
         "title": "Ce quiz ne contient aucune question à réponse libre",
         "body": "La notation manuelle n'est disponible que pour les questions à réponse libre."

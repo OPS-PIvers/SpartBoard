@@ -4222,6 +4222,7 @@
       "resetToAuto": "Reset to auto",
       "fullCredit": "Full credit",
       "noCredit": "No credit",
+      "attachRubric": "Attach rubric",
       "emptyQuestions": {
         "title": "No Free Response questions in this quiz",
         "body": "Manual grading is only available for Free Response questions."

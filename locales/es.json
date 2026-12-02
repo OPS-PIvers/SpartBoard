@@ -2904,6 +2904,7 @@
       "resetToAuto": "Reset to auto",
       "fullCredit": "Full credit",
       "noCredit": "No credit",
+      "attachRubric": "Adjuntar rúbrica",
       "emptyQuestions": {
         "title": "Este cuestionario no tiene preguntas de respuesta libre",
         "body": "La calificación manual solo está disponible para preguntas de respuesta libre."

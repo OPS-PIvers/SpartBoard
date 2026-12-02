@@ -26,6 +26,7 @@ export const MEDIA_GRADING_STATES = [
   'queue',
   'typed',
   'typed-guide',
+  'typed-no-rubric',
   'playing',
   'provisional',
   'capture-unavailable',

@@ -12263,6 +12263,8 @@ export type GlobalFeature =
   | 'paper-rubric-pages'
   /** Print button on the full rubric table. */
   | 'rubric-print'
+  /** Attach rubric in the grader for a written question that was assigned without one. */
+  | 'rubric-attach-after-assign'
   /** Total points on a rubric and a Scale on a scoring guide (docs/plans/shipped/QUIZ_RUBRIC_SCORE_SCALING.md). */
   | 'rubric-score-scaling'
   /** Claude connector: teachers connect Claude to their library (docs/plans/shipped/CLAUDE_CONNECTOR.md). */

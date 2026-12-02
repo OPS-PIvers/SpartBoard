@@ -7,13 +7,14 @@ import {
   runTransaction,
 } from 'firebase/firestore';
 import { db } from '@/config/firebase';
-import type {
-  QuizAssignment,
-  QuizData,
-  QuizPublicQuestion,
-  QuizResponse,
-  QuizSession,
-  Rubric,
+import {
+  isFreeResponseType,
+  type QuizAssignment,
+  type QuizData,
+  type QuizPublicQuestion,
+  type QuizResponse,
+  type QuizSession,
+  type Rubric,
 } from '@/types';
 import { projectRubricForStudents } from '@/hooks/useQuizSession';
 import {
@@ -41,6 +42,7 @@ import {
   rubricTotalPoints,
   rubricPointsChanged,
   sameRubric,
+  sameRubricContent,
 } from '@/utils/rubricPoints';
 
 /** A translated rubric keeps its wording; each level takes the edited rubric's points. */
@@ -188,6 +190,82 @@ export async function refreshAssignmentRubric(opts: {
       rubricTotalPoints(opts.rubric)
     );
     if (key.changed) tx.update(keyRef, { questions: key.questions });
+  });
+}
+
+/**
+ * Serves a rubric attached after assigning on one written question, hidden until results show it; points stay.
+ * A rubric already served there is replaced: the grader only offers Attach while its own copy has none.
+ */
+export function attachRubricToPublicQuestions(
+  questions: QuizPublicQuestion[],
+  questionId: string,
+  rubric: Rubric
+): { questions: QuizPublicQuestion[]; changed: boolean; served: boolean } {
+  const projected = projectRubricForStudents(rubric, true);
+  let changed = false;
+  let served = false;
+  const next = questions.map((q) => {
+    if (q.id !== questionId || !isFreeResponseType(q.type)) return q;
+    served = true;
+    if (
+      q.rubricSnapshot?.id === projected.id &&
+      sameRubricContent(q.rubricSnapshot, projected)
+    )
+      return q;
+    changed = true;
+    // Translated students keep their language: a hidden rubric shows no wording while answering.
+    const localized = q.localized
+      ? Object.fromEntries(
+          Object.entries(q.localized).map(([loc, strings]) => [
+            loc,
+            { ...strings, rubricSnapshot: projected },
+          ])
+        )
+      : undefined;
+    const { modifiedRubricSnapshot: _modified, ...rest } = q;
+    return {
+      ...rest,
+      rubricSnapshot: projected,
+      rubricHidden: true,
+      ...(localized ? { localized } : {}),
+    };
+  });
+  return { questions: next, changed, served };
+}
+
+/** Carries a rubric attached after assigning into the assignment's served questions; throws when the question isn't served. */
+export async function attachRubricToSession(opts: {
+  sessionId: string;
+  questionId: string;
+  rubric: Rubric;
+}): Promise<void> {
+  const sessionRef = doc(db, QUIZ_SESSIONS_COLLECTION, opts.sessionId);
+  const contentRef = doc(sessionRef, QUIZ_CONTENT_COLLECTION, QUIZ_CONTENT_DOC);
+  await runTransaction(db, async (tx) => {
+    const session = (await tx.get(sessionRef)).data() as
+      QuizSession | undefined;
+    const inContent = session?.questionsInContent === true;
+    const servedQuestions = inContent
+      ? ((await tx.get(contentRef)).data()?.publicQuestions as
+          QuizPublicQuestion[] | undefined)
+      : session?.publicQuestions;
+    const { questions, changed, served } = attachRubricToPublicQuestions(
+      servedQuestions ?? [],
+      opts.questionId,
+      opts.rubric
+    );
+    if (!session || !served)
+      throw new Error("Couldn't attach this rubric. Try again.");
+    if (!changed) return;
+    // The session write wakes the gradebook and PLC triggers, which never watch the content doc.
+    const touched = { rubricRefreshedAt: Date.now() };
+    if (inContent) {
+      tx.update(contentRef, { publicQuestions: questions });
+      tx.update(sessionRef, touched);
+    } else {
+      tx.update(sessionRef, { publicQuestions: questions, ...touched });
+    }
   });
 }
 

@@ -28,6 +28,7 @@ import type {
   QuizQuestion,
   QuizResponse,
   ResponseArtifact,
+  Rubric,
 } from '@/types';
 import { type MediaGradingStateKey } from './devViewStates';
 import { WritingLogWriter } from '@/utils/writingLog';
@@ -279,6 +280,10 @@ function makeQuestions(state: MediaGradingStateKey): QuizQuestion[] {
       TYPED_QUESTION,
     ] as unknown as QuizQuestion[];
   }
+  if (state === 'typed-no-rubric') {
+    const { rubricSnapshot: _rubric, ...bare } = TYPED_QUESTION;
+    return [{ ...bare, points: 4 }, ...spoken] as unknown as QuizQuestion[];
+  }
   if (state === 'typed-guide') {
     return [
       { ...TYPED_QUESTION, points: 3, rubricSnapshot: GUIDE_RUBRIC },
@@ -399,7 +404,11 @@ function makeResponses(state: MediaGradingStateKey): QuizResponse[] {
       mcAnswer('r-kath', 'Nitrogen', false),
     ];
   }
-  if (state === 'typed' || state === 'typed-guide') {
+  if (
+    state === 'typed' ||
+    state === 'typed-guide' ||
+    state === 'typed-no-rubric'
+  ) {
     const typed = (key: string, text: string, graded: boolean) =>
       ({
         _responseKey: key,
@@ -525,16 +534,29 @@ function makeResponses(state: MediaGradingStateKey): QuizResponse[] {
 export const MediaGradingDevView: React.FC<{ state: MediaGradingStateKey }> = ({
   state,
 }) => {
+  // Attach rubric swaps the rubric into this fixture's quiz, as the widget does after saving.
+  const [attached, setAttached] = useState<{
+    questionId: string;
+    rubric: Rubric;
+  } | null>(null);
   const quiz = useMemo(
     () => ({
       id: 'quiz-dev',
       title: 'Spoken checks',
-      questions: makeQuestions(state),
+      questions: makeQuestions(state).map((q) =>
+        attached?.questionId === q.id
+          ? {
+              ...q,
+              rubricId: attached.rubric.id,
+              rubricSnapshot: attached.rubric,
+            }
+          : q
+      ),
       stimuli: [DEV_STIMULUS],
       createdAt: 0,
       updatedAt: 0,
     }),
-    [state]
+    [state, attached]
   );
   const responses = useMemo(() => makeResponses(state), [state]);
   const [classFilter, setClassFilter] = useState('all');
@@ -596,6 +618,14 @@ export const MediaGradingDevView: React.FC<{ state: MediaGradingStateKey }> = ({
         classOptions={classOptions}
         onClassFilterChange={setClassFilter}
         onClearGrade={() => Promise.resolve()}
+        {...(state === 'typed-no-rubric'
+          ? {
+              onAttachRubric: (questionId: string, rubric: Rubric) => {
+                setAttached({ questionId, rubric });
+                return Promise.resolve();
+              },
+            }
+          : {})}
         {...(state === 'override'
           ? {
               overrideAutoScores: true,
