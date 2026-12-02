@@ -143,6 +143,7 @@ import {
 } from '@/hooks/useTourSandboxed';
 import { isSandboxId, isTourSandboxActive } from '@/utils/tourSandbox';
 import { useTourMaterialEditor } from '@/components/tours/tourMaterials';
+import { markPreviewUsed } from '@/utils/previewUsage';
 
 // --- M17 B3: setAssignmentTargetsV1 client caller ---
 // Mirrors `functions/src/studentAssignmentTargets.ts` — kept local (not the
@@ -2058,7 +2059,14 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
                 if (user) void appDuplicate.duplicate(app);
               }}
               isDuplicating={appDuplicate.isDuplicating}
-              onShare={shareOn ? (app) => void handleShare(app) : undefined}
+              onShare={
+                shareOn
+                  ? (app) => {
+                      markPreviewUsed('mini-app-share-link');
+                      void handleShare(app);
+                    }
+                  : undefined
+              }
               onRun={handleRun}
               onAssign={handleOpenAssign}
               badgesFor={(app) => {

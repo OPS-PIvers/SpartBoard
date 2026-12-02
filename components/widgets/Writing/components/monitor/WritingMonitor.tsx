@@ -64,6 +64,7 @@ import { functions } from '@/config/firebase';
 import { logError } from '@/utils/logError';
 import { peerStudentList, type PeerGroup } from '@/utils/writingPeerReview';
 import { PeerPairingModal } from '../peerReview/PeerPairingModal';
+import { markPreviewUsed } from '@/utils/previewUsage';
 
 // Lazy, as in the Quiz monitor: Live view's module carries the Quiz player.
 const WatchPanel = lazy(() =>
@@ -475,7 +476,14 @@ export const WritingMonitorView: React.FC<{
               showWordCounts={showWordCounts}
               rows={rows.filter((r) => r.bucket === openBucket)}
               watchable={watchable}
-              onLiveView={canLiveView ? setWatching : undefined}
+              onLiveView={
+                canLiveView
+                  ? (uid) => {
+                      markPreviewUsed('quiz-live-view');
+                      setWatching(uid);
+                    }
+                  : undefined
+              }
             />
           )}
         </div>
