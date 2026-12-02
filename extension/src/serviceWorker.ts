@@ -400,6 +400,7 @@ const schoology = createSchoologyWorker({
   openTab: async (url) => {
     await chrome.tabs.create({ url });
   },
+  fetchPicture: (url, init) => fetch(url, init),
   now: () => Date.now(),
 });
 

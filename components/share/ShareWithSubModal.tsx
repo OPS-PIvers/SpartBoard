@@ -25,6 +25,7 @@ import { BUILDINGS, canonicalBuildingId } from '@/config/buildings';
 import { logError } from '@/utils/logError';
 import {
   collectShareRosterIds,
+  shareClassCandidates,
   shareRosterEntries,
   flattenSharedCollection,
   singleBoardTree,
@@ -150,13 +151,29 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
     );
   }, [target, collectionsApi.collections, dashboards]);
 
-  // S11: every class the shared boards use, each on by default.
+  // S11: every class the share can carry, each on by default, so nothing goes to the sub unseen.
+  const withReminders =
+    canAccessFeature('group-reminders') && canAccessFeature('group-schedules');
   const boardClasses = useMemo(() => {
     if (!tree) return [];
-    const ids = collectShareRosterIds(tree.orderedBoards, rosters);
-    return rosters.filter((r) => ids.includes(r.id) && !!r.driveFileId);
-  }, [tree, rosters]);
-  const [untickedClasses, setUntickedClasses] = useState<string[]>([]);
+    return shareClassCandidates(
+      rosters,
+      collectShareRosterIds(tree.orderedBoards, rosters),
+      withReminders
+    );
+  }, [tree, rosters, withReminders]);
+  // Only the teacher's own clicks are state; the starting ticks follow the rosters as they load.
+  const [classChoices, setClassChoices] = useState<Record<string, boolean>>({});
+  const untickedClasses = useMemo(() => {
+    // A share with no named sub carried no classes, so naming one starts with every class ticked.
+    const sharedBefore =
+      existing?.sharedRosters && (existing.subEmails?.length ?? 0) > 0
+        ? new Set(existing.sharedRosters.map((r) => r.id))
+        : null;
+    return boardClasses
+      .map((r) => r.id)
+      .filter((id) => !(classChoices[id] ?? sharedBefore?.has(id) ?? true));
+  }, [boardClasses, classChoices, existing]);
 
   // A co-teacher may have written these ids, so only ticked ones are read (share-content-safeguards).
   const calendarSafeguards = canAccessFeature('share-content-safeguards');
@@ -250,6 +267,7 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
     setMissed([]);
     setDriveWarnings([]);
     setCalendarTicked(existing?.calendarIds ?? []);
+    setClassChoices({});
   }
   const selectedEmails = useMemo(() => emails ?? [], [emails]);
 
@@ -382,11 +400,7 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
     const rosterIds = boardClasses
       .map((r) => r.id)
       .filter((id) => !untickedClasses.includes(id));
-    const sharedRosters = shareRosterEntries(
-      rosters,
-      rosterIds,
-      canAccessFeature('group-reminders') && canAccessFeature('group-schedules')
-    );
+    const sharedRosters = shareRosterEntries(rosters, rosterIds);
 
     const collection: Collection =
       target.kind === 'collection'
@@ -437,7 +451,8 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
           // Always stated on an update, so taking every sub off the share
           // reaches Firestore instead of reading as "unchanged".
           subEmails: selectedEmails,
-          sharedRosters,
+          // No class offered yet leaves the list unset, so a class added to a board later still reaches the sub.
+          ...(boardClasses.length > 0 ? { sharedRosters } : {}),
           ...(approvedCalendarIds ? { calendarIds: approvedCalendarIds } : {}),
         });
       } else {
@@ -456,7 +471,8 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
           ...dates,
           buildingId,
           ...(selectedEmails.length > 0 ? { subEmails: selectedEmails } : {}),
-          ...(sharedRosters.length > 0 ? { sharedRosters } : {}),
+          // Stated whenever a class was offered, so unticking every class reads as none.
+          ...(boardClasses.length > 0 ? { sharedRosters } : {}),
           ...(approvedCalendarIds ? { calendarIds: approvedCalendarIds } : {}),
         });
       }
@@ -508,7 +524,6 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
     rosters,
     boardClasses,
     untickedClasses,
-    canAccessFeature,
     offlineGrantMissing,
     captureOfflineGrant,
     existing,
@@ -714,11 +729,10 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
                     {...tourAttr('sub-share.class')}
                     checked={!untickedClasses.includes(roster.id)}
                     onChange={(e) =>
-                      setUntickedClasses((prev) =>
-                        e.target.checked
-                          ? prev.filter((x) => x !== roster.id)
-                          : [...prev, roster.id]
-                      )
+                      setClassChoices((prev) => ({
+                        ...prev,
+                        [roster.id]: e.target.checked,
+                      }))
                     }
                   />
                   {roster.name}

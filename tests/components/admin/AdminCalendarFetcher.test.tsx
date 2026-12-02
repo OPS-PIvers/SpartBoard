@@ -14,10 +14,12 @@ const ensureGoogleScopeMock = vi.fn(() => Promise.resolve('tok-initial'));
 // A mutable auth value so we can change `ensureGoogleScope`'s identity between
 // renders (simulating a token refresh) and assert the interval is stable.
 const authValue: {
+  user: { email: string };
   isAdmin: boolean;
   featurePermissions: FeaturePermission[];
   ensureGoogleScope: (scope: string) => Promise<string | null>;
 } = {
+  user: { email: 'admin@orono.k12.mn.us' },
   isAdmin: true,
   featurePermissions: [],
   ensureGoogleScope: ensureGoogleScopeMock,
@@ -59,7 +61,12 @@ vi.mock('firebase/firestore', () => ({
 const getEventsMock = vi.fn<(...args: unknown[]) => Promise<unknown[]>>(() =>
   Promise.resolve([])
 );
-vi.mock('@/utils/googleCalendarService', () => ({
+vi.mock('@/utils/googleCalendarService', async () => ({
+  isSyncableCalendarId: (
+    await vi.importActual<typeof import('@/utils/googleCalendarService')>(
+      '@/utils/googleCalendarService'
+    )
+  ).isSyncableCalendarId,
   GoogleCalendarService: class {
     getEvents = (...args: unknown[]) => getEventsMock(...args);
   },
@@ -192,7 +199,7 @@ describe('AdminCalendarFetcher — legacy building id canonicalization', () => {
         schumann: {
           buildingId: 'schumann',
           events: [],
-          googleCalendarIds: ['cal-1'],
+          googleCalendarIds: ['cal-1@group.calendar.google.com'],
         },
       },
     };
@@ -218,7 +225,7 @@ describe('AdminCalendarFetcher — legacy building id canonicalization', () => {
     // empty under the raw 'schumann-elementary' key and getEvents/setDoc
     // would never fire.
     expect(getEventsMock).toHaveBeenCalledWith(
-      'cal-1',
+      'cal-1@group.calendar.google.com',
       expect.any(String),
       expect.any(String)
     );
@@ -243,7 +250,7 @@ describe('AdminCalendarFetcher — transactional write', () => {
   const entry = (extra: Record<string, unknown> = {}) => ({
     buildingId: 'b1',
     events: [],
-    googleCalendarIds: ['cal-1'],
+    googleCalendarIds: ['cal-1@group.calendar.google.com'],
     ...extra,
   });
   const stale = {
@@ -272,7 +279,7 @@ describe('AdminCalendarFetcher — transactional write', () => {
     expect(payload.config.buildingDefaults.b1).toMatchObject({
       buildingId: 'b1',
       events: [],
-      googleCalendarIds: ['cal-1'],
+      googleCalendarIds: ['cal-1@group.calendar.google.com'],
       cachedEvents: [],
     });
   });
@@ -288,7 +295,12 @@ describe('AdminCalendarFetcher — transactional write', () => {
       config: {
         ...stale,
         buildingDefaults: {
-          b1: entry({ googleCalendarIds: ['cal-1', 'cal-2'] }),
+          b1: entry({
+            googleCalendarIds: [
+              'cal-1@group.calendar.google.com',
+              'cal-2@group.calendar.google.com',
+            ],
+          }),
         },
       },
     }));
@@ -299,8 +311,8 @@ describe('AdminCalendarFetcher — transactional write', () => {
       { config: { buildingDefaults: Record<string, Record<string, unknown>> } },
     ];
     expect(payload.config.buildingDefaults.b1.googleCalendarIds).toEqual([
-      'cal-1',
-      'cal-2',
+      'cal-1@group.calendar.google.com',
+      'cal-2@group.calendar.google.com',
     ]);
   });
 
@@ -334,7 +346,7 @@ describe('AdminCalendarFetcher — transactional write', () => {
             'schumann-elementary': {
               buildingId: 'schumann',
               events: [],
-              googleCalendarIds: ['cal-1'],
+              googleCalendarIds: ['cal-1@group.calendar.google.com'],
             },
           },
         },
@@ -354,7 +366,7 @@ describe('AdminCalendarFetcher — transactional write', () => {
       DELETE_SENTINEL
     );
     expect(payload.config.buildingDefaults.schumann.googleCalendarIds).toEqual([
-      'cal-1',
+      'cal-1@group.calendar.google.com',
     ]);
   });
 
@@ -370,7 +382,7 @@ describe('AdminCalendarFetcher — transactional write', () => {
             schumann: {
               buildingId: 'schumann',
               events: [],
-              googleCalendarIds: ['cal-new'],
+              googleCalendarIds: ['cal-new@group.calendar.google.com'],
             },
             'schumann-elementary': {
               buildingId: 'schumann',
@@ -388,10 +400,10 @@ describe('AdminCalendarFetcher — transactional write', () => {
       { config: { buildingDefaults: Record<string, Record<string, unknown>> } },
     ];
     expect(payload.config.buildingDefaults.schumann.googleCalendarIds).toEqual([
-      'cal-new',
+      'cal-new@group.calendar.google.com',
     ]);
     expect(getEventsMock).toHaveBeenCalledWith(
-      'cal-new',
+      'cal-new@group.calendar.google.com',
       expect.any(String),
       expect.any(String)
     );
@@ -403,5 +415,56 @@ describe('AdminCalendarFetcher — transactional write', () => {
     expect(payload.config.buildingDefaults['schumann-elementary']).toBe(
       DELETE_SENTINEL
     );
+  });
+});
+
+describe('AdminCalendarFetcher personal calendars', () => {
+  it('never fetches primary or the syncing admin’s own calendar', async () => {
+    const { isSyncableCalendarId } = await vi.importActual<
+      typeof import('@/utils/googleCalendarService')
+    >('@/utils/googleCalendarService');
+    const admin = 'Admin@orono.k12.mn.us';
+    expect(isSyncableCalendarId('primary', admin)).toBe(false);
+    expect(isSyncableCalendarId('admin@orono.k12.mn.us ', admin)).toBe(false);
+    expect(isSyncableCalendarId('omssocial@orono.k12.mn.us', admin)).toBe(true);
+    expect(
+      isSyncableCalendarId('c_abc123@group.calendar.google.com', admin)
+    ).toBe(true);
+    expect(
+      isSyncableCalendarId('en.usa#holiday@group.v.calendar.google.com', admin)
+    ).toBe(true);
+    expect(
+      isSyncableCalendarId('room1@resource.calendar.google.com', admin)
+    ).toBe(true);
+  });
+
+  it('clears events an earlier sync read from the admin’s own calendar', async () => {
+    const personal = {
+      blockedDates: [],
+      updateFrequencyHours: 4,
+      buildingDefaults: {
+        b1: {
+          buildingId: 'b1',
+          events: [],
+          googleCalendarIds: ['admin@orono.k12.mn.us'],
+          cachedEvents: [{ title: 'Doctor', date: '2026-12-03' }],
+          lastProxySync: Date.now(),
+        },
+      },
+    };
+    authValue.featurePermissions = [
+      {
+        ...calendarPermission,
+        config: personal,
+      },
+    ];
+    render(<AdminCalendarFetcher />);
+    await settle();
+    expect(getEventsMock).not.toHaveBeenCalled();
+    const [, payload] = setDocMock.mock.calls[0] as [
+      unknown,
+      { config: { buildingDefaults: Record<string, Record<string, unknown>> } },
+    ];
+    expect(payload.config.buildingDefaults.b1.cachedEvents).toEqual([]);
   });
 });

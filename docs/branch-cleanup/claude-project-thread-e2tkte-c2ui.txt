@@ -1,0 +1,1 @@
+claude/project-thread-e2tkte-c2ui (client security fixes C2, UI items)

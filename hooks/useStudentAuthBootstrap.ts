@@ -3,6 +3,7 @@ import { signInAnonymously } from 'firebase/auth';
 import { auth } from '@/config/firebase';
 import { dropPinLogin, pinLoginProvenInThisTab } from '@/utils/pinLoginScope';
 import { logError } from '@/utils/logError';
+import { signOutStaleStudentSession } from '@/hooks/useStudentIdleTimeout';
 
 export interface StudentAuthBootstrapOptions {
   /** False skips sign-in entirely (teacher preview links). */
@@ -49,6 +50,10 @@ export async function bootstrapStudentAuth(
     } catch (err) {
       if (!options.continueOnHydrationError) throw err;
       console.warn(`[${options.label}] authStateReady failed:`, err);
+    }
+    // A student who walked away from a closed tab is not resumed by the next person at the browser.
+    if (await signOutStaleStudentSession()) {
+      return INITIAL;
     }
     // Auth is shared by every tab, so quiz and video never sign out here; the join step drops an unproven PIN token.
     if (!options.keepPinLogin) await dropPinLogin(auth);

@@ -19,6 +19,8 @@ import { isCourseLinkPath } from '@/utils/myAssignmentsPath';
 import { StudentIdleWarning } from '@/components/student/StudentIdleWarning';
 import { auth, isAuthBypass } from '@/config/firebase';
 import {
+  idleLoginWithNext,
+  isStudentSessionStale,
   useStudentIdleTimeout,
   STUDENT_LOGIN_PATH,
   STUDENT_SIGNED_OUT_LOGIN_PATH,
@@ -267,7 +269,7 @@ export const StudentAuthProvider: React.FC<{ children: React.ReactNode }> = ({
       // Resolve claims asynchronously; guard against races by capturing the
       // user reference we started with.
       void extractStudentClaims(user).then(
-        (outcome) => {
+        async (outcome) => {
           if (!mountedRef.current) return;
           // If the user changed between resolution starting and finishing,
           // a newer callback will reset state — bail to avoid clobbering.
@@ -287,6 +289,19 @@ export const StudentAuthProvider: React.FC<{ children: React.ReactNode }> = ({
             });
             setState(UNAUTH_STATE);
             redirectToLoginIfProtected(outcome.reason);
+            return;
+          }
+
+          // A session left unused in a closed tab is signed out before any student content loads.
+          const stale =
+            !studentPreviewBlocksWrite() && (await isStudentSessionStale(user));
+          if (!mountedRef.current || auth.currentUser?.uid !== user.uid) return;
+          if (stale) {
+            clearStudentFirstName();
+            setState(UNAUTH_STATE);
+            void firebaseSignOut(auth)
+              .catch(() => undefined)
+              .finally(() => window.location.assign(idleLoginWithNext()));
             return;
           }
 
@@ -317,7 +332,9 @@ export const StudentAuthProvider: React.FC<{ children: React.ReactNode }> = ({
   // throttle, timer, and sign-out+redirect. Armed only for authenticated
   // student sessions; bypass mode and teacher previews never arm it.
   const { warning: idleWarning } = useStudentIdleTimeout(
-    !isAuthBypass && state.status === 'authenticated'
+    !isAuthBypass &&
+      state.status === 'authenticated' &&
+      !studentPreviewBlocksWrite()
   );
 
   // --- Imperative sign-out (exposed on context) -----------------------------

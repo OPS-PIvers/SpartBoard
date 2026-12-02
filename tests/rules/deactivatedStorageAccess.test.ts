@@ -16,6 +16,7 @@ import {
 } from '@firebase/rules-unit-testing';
 import { doc, setDoc } from 'firebase/firestore';
 import { deleteObject, getBytes, ref, uploadBytes } from 'firebase/storage';
+import { storageRulesWithTestStaff } from './storageStaffGate';
 
 const PROJECT_ID = 'spartboard-deactivated-storage-rules-test';
 const UID = 'teacher-uid';
@@ -84,7 +85,7 @@ beforeAll(async () => {
       ...hostPort(process.env.FIRESTORE_EMULATOR_HOST, 8080),
     },
     storage: {
-      rules: readFileSync(STORAGE_RULES, 'utf8'),
+      rules: storageRulesWithTestStaff(readFileSync(STORAGE_RULES, 'utf8')),
       ...hostPort(process.env.FIREBASE_STORAGE_EMULATOR_HOST, 9199),
     },
   });
@@ -128,7 +129,11 @@ describe('a deactivated uid loses its own teacher files', () => {
     const st = testEnv
       .authenticatedContext(
         UID,
-        google({ email: 'renamed@personal.example', email_verified: true })
+        google({
+          email: 'renamed@personal.example',
+          email_verified: true,
+          testStaff: true,
+        })
       )
       .storage();
     await assertSucceeds(getBytes(ref(st, path)));

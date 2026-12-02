@@ -33,7 +33,10 @@ import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
 import { Modal } from '@/components/common/Modal';
 import { useAuth } from '@/context/useAuth';
-import { GoogleCalendarService } from '@/utils/googleCalendarService';
+import {
+  GoogleCalendarService,
+  isSyncableCalendarId,
+} from '@/utils/googleCalendarService';
 import { getLocalIsoDate } from '@/utils/localDate';
 import { DockDefaultsPanel } from './DockDefaultsPanel';
 import { SettingsLabel } from '@/components/common/SettingsLabel';
@@ -64,7 +67,7 @@ export const CalendarConfigurationModal: React.FC<
   // admins as connected; "Sync All Now" / "Reconnect" request consent
   // interactively (a user gesture) and seed the token for the background
   // AdminCalendarFetcher.
-  const { ensureGoogleScope } = useAuth();
+  const { user, ensureGoogleScope } = useAuth();
   // null = probe not yet resolved (hide the reconnect CTA to avoid a one-frame
   // flash on open for already-connected admins); true/false once it resolves.
   const [isCalendarConnected, setIsCalendarConnected] = useState<
@@ -196,9 +199,20 @@ export const CalendarConfigurationModal: React.FC<
       for (const building of BUILDINGS) {
         const canonicalId = canonicalBuildingId(building.id);
         const bConfig = nextBuildingDefaults[canonicalId];
-        const ids = bConfig?.googleCalendarIds ?? [];
+        // Never this admin's own calendar: it would be read with their account.
+        const ids = (bConfig?.googleCalendarIds ?? []).filter((id) =>
+          isSyncableCalendarId(id, user?.email)
+        );
 
-        if (ids.length === 0) continue;
+        if (ids.length === 0) {
+          if (bConfig?.cachedEvents?.length) {
+            nextBuildingDefaults[canonicalId] = {
+              ...bConfig,
+              cachedEvents: [],
+            };
+          }
+          continue;
+        }
 
         try {
           const allPromises = ids.map((id) =>
@@ -751,54 +765,65 @@ export const CalendarConfigurationModal: React.FC<
                   <div className="space-y-3">
                     {(currentBuildingConfig.googleCalendarIds ?? []).map(
                       (id, idx) => (
-                        <div
-                          key={idx}
-                          className="bg-white border border-slate-200 rounded-xl p-2 flex items-center gap-2 group animate-in zoom-in-95"
-                        >
-                          <input
-                            type="text"
-                            {...tourFieldAttr(
-                              'admin.widget-config.field',
-                              'calendar',
-                              `calendarId-${idx}`
+                        <div key={idx} className="space-y-1">
+                          <div className="bg-white border border-slate-200 rounded-xl p-2 flex items-center gap-2 group animate-in zoom-in-95">
+                            <input
+                              type="text"
+                              {...tourFieldAttr(
+                                'admin.widget-config.field',
+                                'calendar',
+                                `calendarId-${idx}`
+                              )}
+                              value={id}
+                              onChange={(e) => {
+                                const next = [
+                                  ...(currentBuildingConfig.googleCalendarIds ??
+                                    []),
+                                ];
+                                next[idx] = e.target.value;
+                                updateBuilding({ googleCalendarIds: next });
+                              }}
+                              placeholder="email@group.calendar.google.com"
+                              aria-invalid={
+                                id.trim() !== '' &&
+                                !isSyncableCalendarId(id, user?.email)
+                              }
+                              className="flex-1 px-3 py-2 text-xs font-mono border border-slate-100 rounded-lg focus:border-blue-400 outline-hidden bg-slate-50/50 aria-invalid:border-red-300"
+                            />
+                            <a
+                              href={`https://calendar.google.com/calendar/u/0/embed?src=${id}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="p-2 text-slate-400 hover:text-blue-500 transition-colors"
+                              title="Verify Calendar ID"
+                            >
+                              <ExternalLink className="w-4 h-4" />
+                            </a>
+                            <button
+                              {...tourFieldAttr(
+                                'admin.widget-config.field',
+                                'calendar',
+                                `removeCalendarId-${idx}`
+                              )}
+                              onClick={() => {
+                                const next = (
+                                  currentBuildingConfig.googleCalendarIds ?? []
+                                ).filter((_, i) => i !== idx);
+                                updateBuilding({ googleCalendarIds: next });
+                              }}
+                              className="p-2 text-slate-300 hover:text-red-500 transition-colors opacity-0 group-hover:opacity-100"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                          {id.trim() !== '' &&
+                            !isSyncableCalendarId(id, user?.email) && (
+                              <p className="px-2 text-xs text-red-600">
+                                Personal calendars don&apos;t sync. Use a shared
+                                calendar ID ending in
+                                @group.calendar.google.com.
+                              </p>
                             )}
-                            value={id}
-                            onChange={(e) => {
-                              const next = [
-                                ...(currentBuildingConfig.googleCalendarIds ??
-                                  []),
-                              ];
-                              next[idx] = e.target.value;
-                              updateBuilding({ googleCalendarIds: next });
-                            }}
-                            placeholder="email@group.calendar.google.com"
-                            className="flex-1 px-3 py-2 text-xs font-mono border border-slate-100 rounded-lg focus:border-blue-400 outline-hidden bg-slate-50/50"
-                          />
-                          <a
-                            href={`https://calendar.google.com/calendar/u/0/embed?src=${id}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="p-2 text-slate-400 hover:text-blue-500 transition-colors"
-                            title="Verify Calendar ID"
-                          >
-                            <ExternalLink className="w-4 h-4" />
-                          </a>
-                          <button
-                            {...tourFieldAttr(
-                              'admin.widget-config.field',
-                              'calendar',
-                              `removeCalendarId-${idx}`
-                            )}
-                            onClick={() => {
-                              const next = (
-                                currentBuildingConfig.googleCalendarIds ?? []
-                              ).filter((_, i) => i !== idx);
-                              updateBuilding({ googleCalendarIds: next });
-                            }}
-                            className="p-2 text-slate-300 hover:text-red-500 transition-colors opacity-0 group-hover:opacity-100"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
                         </div>
                       )
                     )}

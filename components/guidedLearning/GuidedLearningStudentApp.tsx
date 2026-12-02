@@ -42,6 +42,7 @@ import { isStaffAudience, staffResponseFields } from '@/utils/staffAudience';
 import { GuidedLearningResponse, GuidedLearningSession } from '@/types';
 import { GuidedLearningPlayer } from '@/components/widgets/GuidedLearning/components/GuidedLearningPlayer';
 import { useServerNow } from '@/hooks/useServerNow';
+import { getServerNow, syncServerTime } from '@/utils/serverTime';
 import { useStudentWindow } from '@/hooks/useStudentWindow';
 import { resolveResultsVisibility } from '@/utils/quizResultsVisibility';
 import { ResultsProtectionGate } from '@/components/student/ResultsProtectionGate';
@@ -138,6 +139,10 @@ const StudentExperience: React.FC<{
   // fire-and-forget. `wroteViewRef` dedupes within a single mount —
   // refresh-inflation across mounts is accepted per the "URL opens" framing.
   const wroteViewRef = React.useRef<string | null>(null);
+  // Clock-skew guard: the turn-in time is stamped in server-offset time.
+  useEffect(() => {
+    syncServerTime(anonymousUid);
+  }, [anonymousUid]);
   useEffect(() => {
     if (!isViewOnly || !sessionId || !anonymousUid) return;
     if (studentPreviewBlocksWrite()) return;
@@ -287,7 +292,8 @@ const StudentExperience: React.FC<{
 
   // Writes run one at a time, each carrying the latest answers.
   const saveResponse = (completedAt: number | null): Promise<void> => {
-    const trimmedPin = pin.trim() || undefined;
+    // A signed-in student is graded under their own account, never a PIN.
+    const trimmedPin = isStudentRole ? undefined : pin.trim() || undefined;
     const run = async () => {
       const response: GuidedLearningResponse = {
         sessionId,
@@ -347,7 +353,8 @@ const StudentExperience: React.FC<{
     if (perPeriod && periodPaused) return;
     dispatchFlow({ type: 'submitStarted' });
     try {
-      await saveResponse(Date.now());
+      // The rules want a server-near turn-in time.
+      await saveResponse(getServerNow());
       dispatchFlow({ type: 'submitSucceeded' });
     } catch (err) {
       if (perPeriod && isPermissionDenied(err)) {

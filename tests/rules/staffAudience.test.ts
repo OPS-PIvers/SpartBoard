@@ -344,6 +344,7 @@ describe('flashcards: student joins and locked audience', () => {
       });
       await setDoc(doc(db, `student_assignments/${STAFF_UID}/items/s3`), {
         sessionId: 's3',
+        teacherUid: TEACHER_UID,
       });
     });
   });

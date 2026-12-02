@@ -3,7 +3,10 @@ import { deleteField, doc, runTransaction } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
 import { CalendarEvent, CalendarGlobalConfig } from '@/types';
-import { GoogleCalendarService } from '@/utils/googleCalendarService';
+import {
+  GoogleCalendarService,
+  isSyncableCalendarId,
+} from '@/utils/googleCalendarService';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import {
   canonicalBuildingId,
@@ -11,7 +14,7 @@ import {
 } from '@/config/buildings';
 
 export const AdminCalendarFetcher: React.FC = () => {
-  const { isAdmin, featurePermissions, ensureGoogleScope } = useAuth();
+  const { user, isAdmin, featurePermissions, ensureGoogleScope } = useAuth();
   const BUILDINGS = useAdminBuildings();
   // Path B: the central background sync needs the `calendar.readonly` scope,
   // which is NOT requested at login. We acquire it SILENTLY here (this is a
@@ -100,9 +103,21 @@ export const AdminCalendarFetcher: React.FC = () => {
           const bConfig =
             config.buildingDefaults?.[canonicalId] ??
             buildingDefaults[canonicalId];
-          const ids = bConfig?.googleCalendarIds ?? [];
+          // Never this admin's own calendar: it would be read with their token.
+          const ids = (bConfig?.googleCalendarIds ?? []).filter((id) =>
+            isSyncableCalendarId(id, user?.email)
+          );
 
-          if (ids.length === 0) continue;
+          if (ids.length === 0) {
+            // Clears events an earlier sync read from a calendar that no longer qualifies.
+            if (bConfig?.cachedEvents?.length) {
+              synced[canonicalId] = {
+                cachedEvents: [],
+                lastProxySync: Date.now(),
+              };
+            }
+            continue;
+          }
 
           // Check if it's time to update (based on updateFrequencyHours)
           const lastSync = bConfig?.lastProxySync ?? 0;
@@ -190,7 +205,7 @@ export const AdminCalendarFetcher: React.FC = () => {
     // `ensureGoogleScopeRef` inside `fetchAll`, so the interval is created once
     // and survives token refreshes (listing it here would reset the 1-hour
     // timer on every refresh and the sync would never fire).
-  }, [isAdmin, calendarToken, config, BUILDINGS]);
+  }, [isAdmin, calendarToken, config, BUILDINGS, user?.email]);
 
   return null; // Headless
 };

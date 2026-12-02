@@ -12,6 +12,7 @@ import { useAuth } from '@/context/useAuth';
 import { logError } from '@/utils/logError';
 import {
   collectShareRosterIds,
+  shareClassCandidates,
   shareRosterEntries,
   flattenSharedCollection,
   singleBoardTree,
@@ -162,7 +163,12 @@ export function useSubShares(enabled: boolean): SubSharesApi {
 
         // Re-resolve rosters from the current boards so a class list the
         // teacher added since the last push reaches the same subs.
-        const collected = collectShareRosterIds(tree.orderedBoards, rosters);
+        const collected = shareClassCandidates(
+          rosters,
+          collectShareRosterIds(tree.orderedBoards, rosters),
+          canAccessFeature('group-reminders') &&
+            canAccessFeature('group-schedules')
+        ).map((r) => r.id);
         // A class left out at share time stays out; an older share with no list keeps them all.
         const sharedBefore = share.sharedRosters
           ? new Set(share.sharedRosters.map((r) => r.id))
@@ -170,12 +176,7 @@ export function useSubShares(enabled: boolean): SubSharesApi {
         const rosterIds = sharedBefore
           ? collected.filter((id) => sharedBefore.has(id))
           : collected;
-        const sharedRosters = shareRosterEntries(
-          rosters,
-          rosterIds,
-          canAccessFeature('group-reminders') &&
-            canAccessFeature('group-schedules')
-        );
+        const sharedRosters = shareRosterEntries(rosters, rosterIds);
         const shareCollection: Collection = collection ?? {
           id: (board as { id: string }).id,
           name: (board as { name: string }).name,
@@ -204,9 +205,10 @@ export function useSubShares(enabled: boolean): SubSharesApi {
               : canAccessFeature('share-content-safeguards')
                 ? { calendarIds: [] }
                 : {}),
-            // Always stated, so a roster no board references any more is
-            // dropped from the share instead of reading as "unchanged".
-            sharedRosters,
+            // Stated unless nothing was ever offered, so a roster no board references any more is dropped.
+            ...(collected.length > 0 || share.sharedRosters?.length
+              ? { sharedRosters }
+              : {}),
           });
           addToast(
             t('subShare.panel.updated', {

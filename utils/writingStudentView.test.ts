@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   deriveWritingView,
+  writingClosed,
   type WritingResponseFacts,
   type WritingSessionFacts,
   type WritingTabFacts,
@@ -212,5 +213,48 @@ describe('deriveWritingView', () => {
     expect(derive({ response: null, session: { status: 'ended' } }).mode).toBe(
       'closed'
     );
+  });
+});
+
+describe('writingClosed with a time for each class', () => {
+  const row = (closeAt: number) => ({
+    state: 'open' as const,
+    openAt: NOW - 120_000,
+    closeAt,
+    bellPeriodId: null,
+    verified: true,
+    label: 'Period 1',
+    rosterId: 'r1',
+  });
+  const classTimes: WritingSessionFacts = {
+    ...session,
+    closeAt: NOW + 3_600_000,
+    accessMode: 'assignment',
+    periodAccess: { c1: row(NOW - 600_000), c2: row(NOW + 3_600_000) },
+  };
+
+  it("closes at the student's own class close, not the latest class", () => {
+    expect(writingClosed(classTimes, { classId: 'c1' }, NOW)).toBe(true);
+    expect(writingClosed(classTimes, { classId: 'c2' }, NOW)).toBe(false);
+  });
+
+  it('stays open while a Let in now pass lasts', () => {
+    expect(
+      writingClosed(
+        classTimes,
+        { classId: 'c1', letInUntil: NOW + 60_000 },
+        NOW
+      )
+    ).toBe(false);
+  });
+
+  it('ignores class rows on a Manual session', () => {
+    expect(
+      writingClosed(
+        { ...classTimes, accessMode: 'assessment' },
+        { classId: 'c1' },
+        NOW
+      )
+    ).toBe(false);
   });
 });

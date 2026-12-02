@@ -785,6 +785,17 @@ describe('flashcard_sessions progress', () => {
     // No pointer subset: a subset can't be invented, but clearing is fine.
     await assertFails(setDoc(ref, progress({ cardSubset: ['card-1'] })));
     await assertSucceeds(setDoc(ref, progress({ cardSubset: null })));
+    // Another teacher's pointer can't supply the subset.
+    await seed(`student_assignments/${STUDENT_UID}/items/session-1`, {
+      kind: 'quiz',
+      sessionId: 'session-1',
+      teacherUid: 'someone-else',
+      classId: CLASS_A,
+      override: { questionIds: ['card-1'] },
+      createdAt: 1,
+      updatedAt: 1,
+    });
+    await assertFails(setDoc(ref, { cardSubset: ['card-1'] }, { merge: true }));
     await seed(`student_assignments/${STUDENT_UID}/items/session-1`, {
       kind: 'flashcards',
       sessionId: 'session-1',

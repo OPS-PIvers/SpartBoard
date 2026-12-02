@@ -4,6 +4,7 @@ import {
   collectShareRosterIds,
   flattenSharedCollection,
   landingBoardId,
+  shareClassCandidates,
   shareRosterEntries,
   singleBoardTree,
 } from '@/utils/subShareSnapshot';
@@ -289,15 +290,22 @@ describe('shareRosterEntries', () => {
     roster('nofile', [pullOut(true, [1])], ''),
   ];
 
-  it('shares only the rosters the boards read without the flag', () => {
-    expect(shareRosterEntries(rosters, ['read'], false)).toEqual([
-      { id: 'read', name: 'Class read', driveFileId: 'file-read' },
-    ]);
+  it('offers only the rosters the boards read without the flag', () => {
+    expect(
+      shareClassCandidates(rosters, ['read'], false).map((r) => r.id)
+    ).toEqual(['read']);
   });
 
-  it('adds classes with a scheduled reminder that have a Drive file', () => {
+  it('offers classes with a scheduled reminder that have a Drive file', () => {
     expect(
-      shareRosterEntries(rosters, ['read'], true).map((r) => r.id)
+      shareClassCandidates(rosters, ['read'], true).map((r) => r.id)
     ).toEqual(['read', 'reminders']);
+  });
+
+  it('shares exactly the selected classes, never an unticked reminder class', () => {
+    expect(shareRosterEntries(rosters, ['read'])).toEqual([
+      { id: 'read', name: 'Class read', driveFileId: 'file-read' },
+    ]);
+    expect(shareRosterEntries(rosters, [])).toEqual([]);
   });
 });

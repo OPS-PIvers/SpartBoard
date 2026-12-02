@@ -124,7 +124,9 @@ service cloud.firestore {
     function isDistrictStaff() {
       return request.auth.token.get('email_verified', false) == true &&
              request.auth.token.get('email', '').lower().matches('^[^@]+@orono[.]k12[.]mn[.]us$') &&
-             !isStudentRoleUser() && staffMemberOk(operatorMember());
+             !isStudentRoleUser() && staffMemberOk(operatorMember()) &&
+             // A View as token stops passing staff checks at its exp (U9mm).
+             request.auth.token.get('viewAs', {}).get('exp', 99999999999999) > request.time.toMillis();
     }
     function staffMemberOk(m) {
       return m != null && liveStatus(m.data) && m.data.get('roleId', '') != 'student';
@@ -380,6 +382,11 @@ service cloud.firestore {
     }
     // A studentRole response names no class or one from its own claim (older clients omit it on multi-class sessions).
     // One Firestore document id: no slash, not . or .., not __reserved__, at most 256 characters.
+    // A student's pointer counts for a session only when that session's teacher stamped it.
+    function ptrOk(u, sid, t) {
+      return dbExists4('student_assignments', u, 'items', sid) &&
+        dbGet4('student_assignments', u, 'items', sid).data.get('teacherUid', '') == t;
+    }
     function docIdOk(id) {
       return id.size() > 0 && id.size() <= 256 && !id.matches('.*/.*|[.]{1,2}|__.*__');
     }
@@ -585,6 +592,7 @@ service cloud.firestore {
     function isOrgMember(orgId) {
       return signedIn() && request.auth.token.email != null &&
              request.auth.token.get('email_verified', false) == true &&
+             request.auth.token.get('viewAs', {}).get('exp', 99999999999999) > request.time.toMillis() &&
              staffMemberOk(dbGet4('organizations', orgId, 'members', myEmail()));
     }
 
@@ -3206,6 +3214,8 @@ service cloud.firestore {
         myNewTeacherPin() &&
         sessionCodeOk() &&
         !('ltiAttachment' in incoming()) &&
+        // A PIN token names only the session id, so a quiz never shares an id with a Video Activity (4m1d).
+        !dbExists('video_activity_sessions', sessionId) &&
         subMonitorStampAbsent() &&
         classTargetsWriteOkPin() &&
         (!('plcId' in incoming()) || plcLinkOk(incoming()));
@@ -4214,7 +4224,8 @@ service cloud.firestore {
         subMonitorStampAbsent() &&
         myNewTeacherPin() &&
         classTargetsWriteOkPin() &&
-        !('ltiAttachment' in incoming());
+        !('ltiAttachment' in incoming()) &&
+        !dbExists('quiz_sessions', sessionId);
       // Teacher owners update their own session (renames, status, sync-pull, PLC
       // attach, score-publish, sharing fields); identity immutable. Looser
       // allowlist like Quiz sessions (ownership + immutable identity, no per-field
@@ -4663,6 +4674,9 @@ service cloud.firestore {
       function glSessionMode() {
         return glSession().get('assignmentMode', 'submissions');
       }
+      function glNear(t) {
+        return t is number && t > request.time.toMillis() - 120000 && t < request.time.toMillis() + 120000;
+      }
       function glOpen(u) {
         return seatOpen('guided_learning_sessions', sessionId, glSession(), u);
       }
@@ -4684,6 +4698,9 @@ service cloud.firestore {
           newKeys().hasOnly(['sessionId', 'studentAnonymousId', 'pin', 'answers', 'startedAt', 'completedAt', 'score', 'classPeriod', 'classId', 'staffEmail', 'staffName']) &&
           incoming().score == null &&
           staffJoinOk(glSession(), incoming()) &&
+          // A signed-in student is graded under their own uid, so carries no PIN (XWLC); turn-in time is server-near (YPom).
+          (!isStudentRoleUser() || !('pin' in incoming())) &&
+          (incoming().get('completedAt', null) == null || glNear(incoming().completedAt)) &&
           // Per-student publication is teacher-written only.
           incoming().get('resultsOverride', null) == null &&
           glClassGate() && claimClassOk(incoming()) &&
@@ -4716,11 +4733,11 @@ service cloud.firestore {
             unchanged('sessionId') &&
             unchanged('startedAt') &&
             unchanged('score') &&
-            changedOnly(['answers', 'completedAt', 'pin']) &&
+            changedOnly(['answers', 'completedAt']) &&
             incoming().answers.size() >= existing().answers.size() &&
             // Turning in sets completedAt once; a turned-in response keeps its answers.
             (existing().get('completedAt', null) == null
-              ? (!changed(['completedAt']) || isNumber('completedAt'))
+              ? (!changed(['completedAt']) || glNear(incoming().completedAt))
               : !changed(['answers', 'completedAt']))
           );
         }
@@ -5480,9 +5497,6 @@ service cloud.firestore {
     // they hold a pointer for) and write only their own progress; score fields
     // are written by submitFlashcardCheckV1.
     match /flashcard_sessions/{sessionId} {
-      function fcHasPointer() {
-        return dbExists4('student_assignments', authUid(), 'items', sessionId);
-      }
       // Positive class match. Deliberately NOT passesStudentClassGateList(),
       // which passes on an empty/absent classIds - a roster- or group-targeted
       // session carries no classIds and reaches its students through the
@@ -5507,7 +5521,7 @@ service cloud.firestore {
       allow get: if signedIn() && (
         fcSessReadOk(authUid()) ||
         fcInSessionClass(existing().get('classIds', [])) ||
-        (isStudentRoleUser() && fcHasPointer()) ||
+        (isStudentRoleUser() && ptrOk(authUid(), sessionId, existing().teacherUid)) ||
         (existing().get('audience', '') == 'staff' && isDistrictStaff())
       );
       // No pointer branch here: exists() per returned doc would blow the
@@ -5590,7 +5604,8 @@ service cloud.firestore {
                  ])
                  // The card subset is a copy of the student's own pointer, or cleared.
                  && (fcKept(data, 'cardSubset') || data.get('cardSubset', null) == null ||
-                     data.cardSubset == dbGet4('student_assignments', studentUid, 'items', sessionId).data.override.questionIds)
+                     (ptrOk(studentUid, sessionId, fcSession().teacherUid) &&
+                      data.cardSubset == dbGet4('student_assignments', studentUid, 'items', sessionId).data.override.questionIds))
                  // The teacher's results setting and the results tab-away guard ride through unchanged.
                  && fcKept(data, 'resultsOverride') && fcKept(data, 'resultsTabWarnings')
                  && fcKept(data, 'resultsLockedOut') && fcKept(data, 'resultsLockedOutAt')
@@ -5634,7 +5649,7 @@ service cloud.firestore {
                  && (fcSession().get('audience', '') == 'staff' ||
                      (isStudentRoleUser() &&
                       (fcInSessionClass(fcSession().get('classIds', [])) ||
-                       dbExists4('student_assignments', u, 'items', sessionId))))
+                       ptrOk(u, sessionId, fcSession().teacherUid))))
                  && fcWithinWindow() && fcOpen(u)
                  && (noDoc() || !('submittedAt' in existing()))
                  && fcValidProgress();
@@ -5688,14 +5703,14 @@ service cloud.firestore {
       function wrGetOk(u) {
         return liveU(existing().teacherUid, u) ||
         existing().get('classIds', []).hasAny(tok().get('classIds', [])) ||
-        dbExists4('student_assignments', u, 'items', sid);
+        ptrOk(u, sid, existing().teacherUid);
       }
       allow list: if sessionListScoped();
       function wrS() { return dbGet('writing_assignment_sessions', sid).data; }
       function wrTeacher(u) { return liveU(wrS().teacherUid, u); }
       // Open, or still open for this student through their pointer's later closeAt (read only past the session close).
       function wrOpen(s, u) {
-        return runOpen(s) || (s.get('status', '') != 'ended' &&
+        return runOpen(s) || (s.get('status', '') != 'ended' && ptrOk(u, sid, s.get('teacherUid', '')) &&
           nowMs() < dbGet4('student_assignments', u, 'items', sid).data.get('closeAt', 0) + 120000);
       }
       match /responses/{uid} {

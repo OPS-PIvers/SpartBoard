@@ -1,6 +1,44 @@
 {
   "entries": [
     {
+      "version": "2026.12.02.1",
+      "date": "2026-12-02",
+      "title": "Rubric scores in quiz results and timed questions",
+      "overview": [
+        {
+          "type": "feature",
+          "subtitle": "Quiz",
+          "items": [
+            {
+              "text": "When you release results that show responses, students can open the full rubric for each written question. The levels you picked are highlighted."
+            },
+            {
+              "text": "When a question's timer runs out, the answer is saved and the student moves to the next question. Going back shows that answer, but it can't be changed."
+            }
+          ]
+        },
+        {
+          "type": "improvement",
+          "subtitle": "Writing",
+          "items": [
+            {
+              "text": "Students can open the full rubric from the feedback you return. The levels you picked are highlighted."
+            }
+          ]
+        },
+        {
+          "type": "improvement",
+          "subtitle": "Flashcards",
+          "items": [
+            {
+              "text": "In the Flashcards widget, the card fills the widget and the words grow to fit. Use Smaller text and Larger text to adjust the size."
+            }
+          ]
+        }
+      ],
+      "details": []
+    },
+    {
       "version": "2026.12.01.2",
       "date": "2026-12-01",
       "title": "One image picker and sub shares for later days",
@@ -3184,6 +3222,42 @@
     }
   ],
   "widgetNotes": [
+    {
+      "id": "quiz-released-rubric-2026-12-02",
+      "widget": "quiz",
+      "date": "2026-12-02",
+      "text": "When you release results that show responses, students can open the full rubric for each written question. The levels you picked are highlighted."
+    },
+    {
+      "id": "quiz-question-timer-2026-12-02",
+      "widget": "quiz",
+      "date": "2026-12-02",
+      "text": "When a question's timer runs out, the answer is saved and the student moves to the next question. Going back shows that answer, but it can't be changed."
+    },
+    {
+      "id": "writing-released-rubric-2026-12-02",
+      "widget": "writing",
+      "date": "2026-12-02",
+      "text": "Students can open the full rubric from the feedback you return. The levels you picked are highlighted."
+    },
+    {
+      "id": "flashcards-present-text-2026-12-02",
+      "widget": "flashcards",
+      "date": "2026-12-02",
+      "text": "The card fills the widget and the words grow to fit. Use Smaller text and Larger text to adjust the size."
+    },
+    {
+      "id": "random-shuffle-names-fit-2026-12-02",
+      "widget": "random",
+      "date": "2026-12-02",
+      "text": "Shuffled names fit the widget at every size."
+    },
+    {
+      "id": "calendar-all-day-events-2026-12-02",
+      "widget": "calendar",
+      "date": "2026-12-02",
+      "text": "All-day events no longer show on the day after they end."
+    },
     {
       "id": "clock-analog-face-2026-12-01",
       "widget": "clock",

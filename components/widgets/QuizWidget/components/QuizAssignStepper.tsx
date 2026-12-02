@@ -365,9 +365,8 @@ export const QuizAssignStepper: React.FC<QuizAssignStepperProps> = ({
           periodAccess={periodAccess}
           manualAvailable
           staff={staff}
-          // Per-class due dates save without bells; only a period gate saves per-class opens.
+          // Every quiz saves class rows, so each class keeps its own Opens and Closes.
           perClass
-          sharedOpens={!periodAccess}
           students={timedStudents}
         />
       ),

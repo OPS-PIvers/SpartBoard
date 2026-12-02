@@ -2335,6 +2335,7 @@ const App: React.FC = () => {
   if (isStudentRoute) {
     return (
       <DialogProvider>
+        <StudentIdleTimeoutGuard stampOnly />
         <StudentProvider>
           <Suspense fallback={<FullPageLoader />}>
             <StudentApp />
@@ -2369,6 +2370,7 @@ const App: React.FC = () => {
   if (isQuizRoute) {
     return (
       <DialogProvider>
+        <StudentIdleTimeoutGuard />
         <Suspense fallback={<FullPageLoader />}>
           <QuizStudentApp />
         </Suspense>
@@ -2382,6 +2384,7 @@ const App: React.FC = () => {
   if (isNextUpRoute) {
     return (
       <DialogProvider>
+        <StudentIdleTimeoutGuard stampOnly />
         <Suspense fallback={<FullPageLoader />}>
           <NextUpStudentApp />
         </Suspense>

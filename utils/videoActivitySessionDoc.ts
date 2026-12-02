@@ -35,6 +35,8 @@ export interface VideoActivitySessionWindow {
   openAt?: number | null;
   closeAt?: number | null;
   dueAt?: number | null;
+  /** Each class's own due date by class id. */
+  dueAtByClassId?: Record<string, number>;
   workKind?: WorkKind;
 }
 
@@ -164,6 +166,9 @@ export function buildVideoActivitySessionDoc(
     ...(openAt != null ? { openAt } : {}),
     ...(closeAt != null ? { closeAt } : {}),
     ...(dueAt != null ? { dueAt } : {}),
+    ...(window.dueAtByClassId && Object.keys(window.dueAtByClassId).length > 0
+      ? { dueAtByClassId: window.dueAtByClassId }
+      : {}),
     ...(window.workKind ? { workKind: window.workKind } : {}),
     mode: input.mode ?? 'submissions',
     ...audienceSessionFields(input.audience),

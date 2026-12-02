@@ -184,7 +184,6 @@ export const WritingAssignStepper: React.FC<WritingAssignStepperProps> = ({
           rosters={picked}
           manualAvailable
           perClass
-          sharedOpens
           students={timedStudents}
         />
       ),

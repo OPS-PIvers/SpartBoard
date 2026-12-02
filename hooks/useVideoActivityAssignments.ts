@@ -139,6 +139,10 @@ export type VideoAssignmentSettingsPatch =
     openAt?: number | null;
     closeAt?: number | null;
     dueAt?: number | null;
+    /** Per-class due dates by roster id; undefined clears them. */
+    dueAtByRosterId?: Record<string, number>;
+    /** The same dates by class id for the session; undefined clears them. */
+    dueAtByClassId?: Record<string, number>;
     /** Window changes per `periodAccess` row key, written to both docs. */
     periodAccessEdits?: PeriodAccessWindowEdits;
   };
@@ -699,7 +703,12 @@ export const useVideoActivityAssignments = (
     async (assignmentId, patch) => {
       if (!userId) throw new Error('Not authenticated');
       const now = Date.now();
-      const { sessionOptionEdits, periodAccessEdits, ...settings } = patch;
+      const {
+        sessionOptionEdits,
+        periodAccessEdits,
+        dueAtByClassId: _byClass,
+        ...settings
+      } = patch;
       const rowWrites = periodAccessWrites(undefined, periodAccessEdits);
       const optionPaths = Object.fromEntries(
         Object.entries(sessionOptionEdits ?? {}).map(([key, value]) => [
@@ -720,6 +729,9 @@ export const useVideoActivityAssignments = (
         ...optionPaths,
         updatedAt: now,
       } as Record<string, unknown>;
+      if ('dueAtByRosterId' in patch)
+        assignmentPatch.dueAtByRosterId =
+          patch.dueAtByRosterId ?? deleteField();
       batchUpdateWithPaths(batch, assignmentRef, assignmentPatch, rowWrites);
       // Mirror student-visible changes to the session doc so an in-flight
       // join picks them up on next visit. We propagate:
@@ -739,6 +751,8 @@ export const useVideoActivityAssignments = (
       if ('openAt' in patch) sessionPatch.openAt = patch.openAt ?? null;
       if ('closeAt' in patch) sessionPatch.closeAt = patch.closeAt ?? null;
       if ('dueAt' in patch) sessionPatch.dueAt = patch.dueAt ?? null;
+      if ('dueAtByClassId' in patch)
+        sessionPatch.dueAtByClassId = patch.dueAtByClassId ?? deleteField();
       if (Object.keys(sessionPatch).length > 0 || rowWrites.length > 0) {
         // Tag the write with the originating user so a future bidirectional
         // edit flow (e.g. PLC sync) can suppress echoes back to the writer.

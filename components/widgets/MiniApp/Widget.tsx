@@ -752,6 +752,9 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
           openAt: periodGate ? null : (targetingForSave.openAt ?? null),
           closeAt: periodGate ? null : (targetingForSave.closeAt ?? null),
           dueAt: targetingForSave.dueAt ?? null,
+          ...(stepperPlan?.dueAtByClassId
+            ? { dueAtByClassId: stepperPlan.dueAtByClassId }
+            : {}),
           ...(targetingForSave.workKind
             ? { workKind: targetingForSave.workKind }
             : results && resultsWork

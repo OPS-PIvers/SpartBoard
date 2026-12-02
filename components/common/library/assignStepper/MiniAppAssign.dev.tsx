@@ -5,6 +5,9 @@ import { MiniAppAssignStepper } from '@/components/widgets/MiniApp/components/Mi
 import type { AssignPeriodAccessContext } from '../AssignPeriodAccessSection';
 import { SAMPLE_ROSTERS } from './assignStepperTestRosters';
 
+// ?bells=0 drops the bell schedule, for a time for each class without bells.
+const NO_BELLS =
+  new URLSearchParams(window.location.search).get('bells') === '0';
 const ROSTERS = SAMPLE_ROSTERS.map((r, i) => ({
   ...r,
   bellPeriod: { buildingId: 'b', periodId: String(i + 1) },
@@ -33,7 +36,7 @@ const Preview: React.FC = () => {
       resultsDefault={
         results ? { attemptLimit: 1, showCorrectAnswers: true } : undefined
       }
-      periodAccess={CTX}
+      periodAccess={NO_BELLS ? undefined : CTX}
       submitting={false}
       onSubmit={() => Promise.resolve()}
       onClose={() => setOpen(false)}

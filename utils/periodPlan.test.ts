@@ -164,6 +164,44 @@ describe('buildPeriodGate', () => {
     ).toBeUndefined();
   });
 
+  it('gates each class on its own time without bell periods', () => {
+    const gate = buildPeriodGate({
+      plan: {
+        mode: 'assignment',
+        eachClass: true,
+        rows: {
+          r1: { source: 'custom', openAt: 10, closeAt: 20 },
+          r3: { source: 'custom', openAt: 30, closeAt: 40 },
+        },
+      },
+      rosters: [sso, local],
+      sharedWindow: { openAt: 10, closeAt: 40 },
+      bellWindow: undefined,
+    });
+    expect(gate?.accessMode).toBe('assignment');
+    expect(gate?.periodAccess['cl-1']).toMatchObject({
+      state: 'open',
+      openAt: 10,
+      closeAt: 20,
+    });
+    expect(gate?.periodAccess['roster:r3']).toMatchObject({
+      state: 'open',
+      openAt: 30,
+      closeAt: 40,
+    });
+  });
+
+  it('keeps a Manual start closed even with a time for each class', () => {
+    const gate = buildPeriodGate({
+      plan: { mode: 'assignment', eachClass: true },
+      rosters: [sso, local],
+      sharedWindow: {},
+      bellWindow: undefined,
+      manualStart: true,
+    });
+    expect(gate?.accessMode).toBe('assessment');
+  });
+
   it('gates one class or no bell schedule on every class, open on the shared window', () => {
     const one = buildPeriodGate({
       plan: undefined,

@@ -608,9 +608,7 @@ export const useSharedCollection = () => {
         // Present even when empty, so the rules hold this share's calendar content to its named subs.
         ...(input.calendarIds ? { calendarIds: input.calendarIds } : {}),
         ...(allGrants.length > 0 ? { driveGrants: allGrants } : {}),
-        ...(input.sharedRosters && input.sharedRosters.length > 0
-          ? { sharedRosters: input.sharedRosters }
-          : {}),
+        ...(input.sharedRosters ? { sharedRosters: input.sharedRosters } : {}),
         ...(namesWrite ? { namesFileId: namesWrite.driveFileId } : {}),
         kind: input.kind,
         sourceId: input.sourceId,
