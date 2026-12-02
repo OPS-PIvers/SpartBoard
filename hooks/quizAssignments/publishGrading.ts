@@ -35,6 +35,7 @@ import {
   answersWithoutVerdicts,
   visibilityShowsResponses,
 } from '@/utils/quizResultsVisibility';
+import { wellFormedAnswers } from '@/utils/quizResponseShape';
 import { gradeAnswer, isPaperWrittenSlotAwaiting } from '../useQuizSession';
 /** Per-quiz sidecars at publish, keyed by BCP-47 code. */
 export type QuizTranslationsByLocale = Record<string, QuizTranslation>;
@@ -271,7 +272,7 @@ export function gradeResponseForPublish(
     servedLanguageByStudentUid,
     localizedFibAnswers,
   } = ctx;
-  const answers = Array.isArray(data.answers) ? data.answers : [];
+  const answers = wellFormedAnswers(data.answers);
   const baseServed = baseServedQuestionIds(data, ctx);
   const servedIds = servedQuestionIdSet(data, ctx);
   // The key covers every served question, unchosen choose-N ones included; a bank draw with no snapshot gets none.
@@ -413,7 +414,12 @@ export function refreshedKeyFields(
   graded: PublishGrade,
   quiz: QuizData,
   responseKey: string,
-  ctx: Pick<ResponseGradingContext, 'overridesByStudentUid' | 'modifiedWording'>
+  ctx: Pick<
+    ResponseGradingContext,
+    'overridesByStudentUid' | 'modifiedWording'
+  >,
+  /** The class publish shows the key (rescoreReveals); a top-level key field alone proves nothing. */
+  classKey: boolean
 ): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   const override =
@@ -431,7 +437,7 @@ export function refreshedKeyFields(
   };
   refresh(
     'revealedAnswers',
-    data.revealedAnswers != null,
+    classKey && data.revealedAnswers != null,
     override?.revealedAnswers != null,
     () =>
       withCalcRevealed(
@@ -444,13 +450,13 @@ export function refreshedKeyFields(
   );
   refresh(
     'revealedRubricExamples',
-    data.revealedRubricExamples != null,
+    classKey && data.revealedRubricExamples != null,
     override?.revealedRubricExamples != null,
     () => buildRevealedRubricExamples(quiz)
   );
   refresh(
     'revealedExplanations',
-    data.revealedExplanations != null,
+    classKey && data.revealedExplanations != null,
     override?.revealedExplanations != null,
     () => buildRevealedExplanations(quiz)
   );
@@ -477,6 +483,41 @@ export function withholdsPublishedResults(
     data.status !== 'completed' ||
     activeResultsOverride(data.resultsOverride, now)?.mode === 'hidden'
   );
+}
+
+/** What a rescore may leave on a response, from the teacher's publication alone: never from verdicts or key fields a student wrote. */
+export function rescoreReveals(
+  data: QuizResponse,
+  classVisibility: QuizScoreVisibility | null | undefined,
+  now: number
+): { verdicts: boolean; classKey: boolean } {
+  if (withholdsPublishedResults(data, now))
+    return { verdicts: false, classKey: false };
+  const override = activeResultsOverride(data.resultsOverride, now);
+  return {
+    verdicts:
+      visibilityShowsResponses(classVisibility) ||
+      (override?.mode === 'shown' &&
+        visibilityShowsResponses(override.visibility)),
+    classKey: classVisibility === 'score-responses-and-answers',
+  };
+}
+
+/** True when any answer carries a right/wrong verdict. */
+export function hasVerdicts(data: QuizResponse): boolean {
+  return wellFormedAnswers(data.answers).some(
+    (a) => typeof a.isCorrect === 'boolean'
+  );
+}
+
+/** The answers a rescore writes: new verdicts where shown, verdicts stripped where a student planted them, else nothing. */
+export function verdictsPatch(
+  data: QuizResponse,
+  graded: PublishGrade,
+  shown: boolean
+): QuizResponseAnswer[] | null {
+  if (!hasVerdicts(data)) return null;
+  return shown ? graded.answers : answersWithoutVerdicts(graded.answers);
 }
 
 /** One response's class-publish patch; the key lives on each response, never the session (D4). */

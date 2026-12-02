@@ -3262,7 +3262,7 @@ service cloud.firestore {
         // one more attempt, a retake (completed -> joined, answers cleared) under the
         // cap, or resuming a teacher unlock. Never completed -> completed.
         // Only the turn-in moves the attempt count.
-        function statusMoveOk(e, d, limit) {
+        function statusMoveOk(e, d, limit, s) {
           let from = e.get('status', '');
           let to = d.get('status', '');
           let done = e.get('completedAttempts', 0);
@@ -3270,6 +3270,8 @@ service cloud.firestore {
                  (to == 'completed' && from != 'completed' && d.get('completedAttempts', 0) == done + 1 &&
                   nearServerNow(d.get('submittedAt', null)) && d.get('unlocked', false) == false) ||
                  (to == 'joined' && from == 'completed' && d.get('answers', []).size() == 0 &&
+                  d.get('score', null) == null &&
+                  (d.get('attemptStartedAt', null) == request.time || !timedRun(s)) &&
                   (limit == null || (done < limit && limit > 1)));
         }
         // The published answer key fields, on the response and its per-student override.
@@ -3285,6 +3287,10 @@ service cloud.firestore {
         function clockOk(s) {
           return s.get('timeLimitMinutes', null) == null || s.get('sessionMode', '') != 'student' ||
                  incoming().get('attemptStartedAt', null) != null;
+        }
+        // A self-paced session with a time limit: the only kind whose seats carry a clock.
+        function timedRun(s) {
+          return s.get('timeLimitMinutes', null) != null && s.get('sessionMode', '') == 'student';
         }
         // Input signals: only where the session records them, and only the open attempt's entry (earlier ones are kept).
         function signalsOk(s) {
@@ -3365,11 +3371,11 @@ service cloud.firestore {
           // auto-submit sweep, not data loss.
           (incoming().get('lastWriteAt', null) == null ||
            incoming().lastWriteAt == request.time) &&
-          // The time-limit clock starts server-side; time-up is set only on submit.
+          // The time-limit clock starts server-side, and only on a timed self-paced session (the expiry sweep reads every clocked seat).
           (incoming().get('attemptStartedAt', null) == null ||
-           incoming().attemptStartedAt == request.time) &&
-          // A join starts a fresh attempt: nothing turned in, no submit time.
-          incoming().get('status', '') != 'completed' &&
+           (incoming().attemptStartedAt == request.time && timedRun(sessionData()))) &&
+          // A join starts a fresh attempt in the join state the sweeps look for, with a list of answers.
+          incoming().get('status', '') == 'joined' && incoming().answers is list &&
           incoming().get('submittedAt', null) == null &&
           // Students cannot forge a score on creation
           incoming().score == null &&
@@ -3389,7 +3395,8 @@ service cloud.firestore {
              'servedQuestionIds', 'tabExits', 'partHeld', 'liveView', 'partsDone',
              'dealtQuestionIds', 'resultsOverride', 'revealedAnswers', 'countedChoices',
              'artifactArchive', 'hasStuckArchive', 'backTranslations', 'paperSeat',
-             'paperBatchId', 'paperWrittenBatchId', 'paperWrittenSeat', 'game', 'allowAnyBrowser'
+             'paperBatchId', 'paperWrittenBatchId', 'paperWrittenSeat', 'game', 'allowAnyBrowser',
+             'revealedRubricExamples', 'revealedExplanations', 'paperPages'
            ]) ||
           (incoming().get('timeUp', null) == null &&
           incoming().get('allowAnyBrowser', null) == null &&
@@ -3409,6 +3416,8 @@ service cloud.firestore {
           // Per-student publication and the answer key are teacher-written only.
           incoming().get('resultsOverride', null) == null &&
           incoming().get('revealedAnswers', null) == null &&
+          incoming().get('revealedRubricExamples', null) == null &&
+          incoming().get('revealedExplanations', null) == null &&
           incoming().get('countedChoices', null) == null &&
           // Archive state, back-translations and the paper seat are server-written; the archive pipeline and hourly sweep trust them.
           incoming().get('artifactArchive', null) == null &&
@@ -3418,6 +3427,8 @@ service cloud.firestore {
           incoming().get('paperBatchId', null) == null &&
           incoming().get('paperWrittenBatchId', null) == null &&
           incoming().get('paperWrittenSeat', null) == null &&
+          // Scanned pages are server-written; the org media list reads every listed scan.
+          incoming().get('paperPages', null) == null &&
           // Review games: checkQuizGameAnswerV1 alone writes points, verdicts and answers.
           incoming().get('game', null) == null)) &&
           // A timed attempt's clock starts at the join; answers wait for it.
@@ -3437,7 +3448,10 @@ service cloud.firestore {
           joinKeyOk(sessionData(), responseKey) &&
           // The PIN is short text the hourly archive email quotes.
           incoming().get('pin', '') is string && incoming().get('pin', '').size() <= 10 &&
-          (responseKey == pinUid() || pinKeyOk(sessionData(), incoming()));
+          // A uid-keyed seat carries a PIN only when pinLoginV1 proved one (teacher views name a seat by its PIN).
+          // (pinKeyOk holds only at a `pin-` key, never a uid.)
+          ((responseKey == pinUid() && (incoming().get('pin', '') == '' || isPinLoginToken())) ||
+           pinKeyOk(sessionData(), incoming()));
         // The student's own update; s is the session, k the keys the write affects (computed once: this runs near the 1,000-expression limit).
         function studentUpdateOk(s, k) {
           return pinUid() == existing().studentUid &&
@@ -3488,7 +3502,7 @@ service cloud.firestore {
            // Turned-in answers are final unless the teacher unlocks the attempt or a retake clears them.
            // One k.hasAny() check for all three: this function sits near the 1,000-expression limit.
            (!k.hasAny(['answers']) ||
-            (s.get('sessionMode', '') != 'game' && clockOk(s) &&
+            (s.get('sessionMode', '') != 'game' && clockOk(s) && incoming().answers is list &&
              (existing().get('status', '') != 'completed' ||
               existing().get('unlocked', false) == true || incoming().get('status', '') == 'joined') &&
              paperKept(existing(), incoming()))) &&
@@ -3519,7 +3533,7 @@ service cloud.firestore {
            // (completed -> joined) or stamped where none exists yet.
            (!k.hasAny(['attemptStartedAt']) ||
             (incoming().attemptStartedAt == request.time &&
-             (existing().get('attemptStartedAt', null) == null ||
+             ((existing().get('attemptStartedAt', null) == null && timedRun(s)) ||
               (existing().get('status', '') == 'completed' &&
                incoming().get('status', '') == 'joined')))) &&
            // `timeUp` is set only on the submit itself, and cleared by a new attempt.
@@ -3599,7 +3613,7 @@ service cloud.firestore {
            // else a hostile client could increment past the cap.
            (s.get('attemptLimit', null) == null ||
             incoming().get('completedAttempts', 0) <= s.get('attemptLimit', null)) &&
-           (!k.hasAny(['status']) || statusMoveOk(existing(), incoming(), s.get('attemptLimit', null))) &&
+           (!k.hasAny(['status']) || statusMoveOk(existing(), incoming(), s.get('attemptLimit', null), s)) &&
            // Only the turn-in (statusMoveOk: by one) moves the attempt count.
            (!k.hasAny(['completedAttempts']) || (k.hasAny(['status']) && incoming().status == 'completed'));
         }
@@ -4305,15 +4319,16 @@ service cloud.firestore {
           periodJoinOk(vaS(), incoming()) && claimClassOk(incoming()) &&
           staffJoinOk(vaS(), incoming()) &&
           joinKeyOk(vaS(), responseDocId) &&
-          (responseDocId == pinUid() || vaPinOk(vaS(), incoming()));
+          ((responseDocId == pinUid() && (incoming().get('pin', '') == '' || isPinLoginToken())) ||
+           (responseDocId != pinUid() && vaPinOk(vaS(), incoming())));
         // Update split: TEACHER branch (PR3 publish-scores: score/isCorrect/
         // scoreVisibility; gated by parent teacherUid, admins also pass) and
         // STUDENT branch (answer-submit, append-only invariants). Mutually
         // exclusive by intent — the teacher branch checks only
         // session owner, so a student falls through to the student branch.
         allow update: if signedIn() && (
-          // Teacher branch; the student identity the gradebook keys on stays as the student wrote it.
-          (vaOwner(vaS()) && !changed(['studentUid', 'classId'])) ||
+          // Teacher branch; the student identity the gradebook keys on stays as the student wrote it, and the archive fields are server-written.
+          (vaOwner(vaS()) && !changed(['studentUid', 'classId', 'hasStuckArchive', 'artifactArchive'])) ||
           // Student results-view counters; allowed after close like quiz's.
           (existing().studentUid == pinUid() && vaGate() && resultsGuardWrite()) ||
           // Student branch — same invariants as before PR3.
@@ -4665,8 +4680,8 @@ service cloud.firestore {
         allow update: if signedIn() && glRespUpdateOk(authUid());
         function glRespUpdateOk(u) {
           return
-          // Teacher branch.
-          glIsTeacher(u) ||
+          // Teacher branch; the archive fields are server-written (the stuck-archive sweep reads every responses doc).
+          (glIsTeacher(u) && !changed(['hasStuckArchive', 'artifactArchive'])) ||
           // Student results-view counters; allowed after close like quiz's.
           (studentUid == u && glClassGate() && resultsGuardWrite()) ||
           // Student branch — unchanged.

@@ -101,14 +101,20 @@ describe.each(callers)(
   (_label, ctxFor, uid, key) => {
     const path = `${SESSION_PATH}/responses/${key}`;
 
+    // An SSO seat carries no PIN (only pinLoginV1 proves one).
+    const join = () => ({
+      ...baseResponse(uid),
+      ...(key === uid ? { pin: '' } : {}),
+    });
+
     it('accepts a plain join', async () => {
-      await assertSucceeds(setDoc(doc(ctxFor(uid), path), baseResponse(uid)));
+      await assertSucceeds(setDoc(doc(ctxFor(uid), path), join()));
     });
 
     it('refuses a forged artifactArchive', async () => {
       await assertFails(
         setDoc(doc(ctxFor(uid), path), {
-          ...baseResponse(uid),
+          ...join(),
           artifactArchive: forgedArchive,
         })
       );
@@ -117,7 +123,7 @@ describe.each(callers)(
     it('refuses a forged hasStuckArchive flag', async () => {
       await assertFails(
         setDoc(doc(ctxFor(uid), path), {
-          ...baseResponse(uid),
+          ...join(),
           hasStuckArchive: true,
         })
       );
@@ -126,7 +132,7 @@ describe.each(callers)(
     it('refuses forged backTranslations', async () => {
       await assertFails(
         setDoc(doc(ctxFor(uid), path), {
-          ...baseResponse(uid),
+          ...join(),
           backTranslations: { q1: 'forged' },
         })
       );

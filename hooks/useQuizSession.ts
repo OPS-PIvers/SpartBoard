@@ -987,6 +987,7 @@ import {
   seatRef,
   sharesClass,
 } from '@/hooks/quizSession/joinHelpers';
+import { wellFormedAnswers } from '@/utils/quizResponseShape';
 
 // ─── Teacher hook ─────────────────────────────────────────────────────────────
 
@@ -1182,10 +1183,15 @@ export const useQuizSessionTeacher = (
         // Carry the doc id through as `_responseKey` so the live monitor
         // can remove/delete by the actual Firestore key rather than the
         // `studentUid` field, which may differ for PIN-authed joiners.
-        const list = snap.docs.map((d) => ({
-          ...(d.data() as QuizResponse),
-          _responseKey: d.id,
-        }));
+        const list = snap.docs.map((d) => {
+          const data = d.data() as QuizResponse;
+          // One student's malformed answers must not break the monitor for the class.
+          return {
+            ...data,
+            answers: wellFormedAnswers(data.answers),
+            _responseKey: d.id,
+          };
+        });
         throttle.push(list);
       },
       (err) => {

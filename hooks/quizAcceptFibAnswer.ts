@@ -14,6 +14,8 @@ import {
   buildResponseGradingContext,
   gradeResponseForPublish,
   publishScoreFields,
+  rescoreReveals,
+  verdictsPatch,
 } from '@/hooks/useQuizAssignments';
 import {
   QUIZ_SESSIONS_COLLECTION,
@@ -66,13 +68,15 @@ export async function acceptFibAnswer(opts: {
           const graded = gradeResponseForPublish(data, ctx, d.id);
           // A slot still owed a grade keeps the saved score until the teacher grades it.
           if (graded.score === null) return;
-          // Verdicts a student can already see follow the new key; hidden ones stay hidden.
-          const hadVerdicts = (data.answers ?? []).some(
-            (a) => typeof a.isCorrect === 'boolean'
+          // Verdicts follow the new key only where the teacher's publish shows them.
+          const answers = verdictsPatch(
+            data,
+            graded,
+            rescoreReveals(data, session.scoreVisibility, Date.now()).verdicts
           );
           tx.update(d.ref, {
             ...publishScoreFields(graded),
-            ...(hadVerdicts ? { answers: graded.answers } : {}),
+            ...(answers ? { answers } : {}),
           });
         })
       )

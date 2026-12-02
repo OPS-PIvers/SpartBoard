@@ -26,6 +26,8 @@ import {
   gradeResponseForPublish,
   publishScoreFields,
   refreshedKeyFields,
+  rescoreReveals,
+  verdictsPatch,
 } from '@/hooks/quizAssignments/publishGrading';
 import {
   QUIZ_CONTENT_COLLECTION,
@@ -265,19 +267,27 @@ async function rescoreSessionResponses(opts: {
             const graded = gradeResponseForPublish(next, ctx, d.id);
             // A slot still owed a grade keeps the saved score until the teacher grades it.
             if (graded.score !== null) {
+              const shown = rescoreReveals(
+                data,
+                session.scoreVisibility,
+                Date.now()
+              );
               fields.push(
                 ...Object.entries({
                   ...publishScoreFields(graded),
-                  ...refreshedKeyFields(next, graded, opts.quiz, d.id, ctx),
+                  ...refreshedKeyFields(
+                    next,
+                    graded,
+                    opts.quiz,
+                    d.id,
+                    ctx,
+                    shown.classKey
+                  ),
                 })
               );
-              // Verdicts a student can already see follow the new total; hidden ones stay hidden.
-              if (
-                (data.answers ?? []).some(
-                  (a) => typeof a.isCorrect === 'boolean'
-                )
-              )
-                fields.push(['answers', graded.answers]);
+              // Verdicts follow the new total only where the teacher's publish shows them.
+              const answers = verdictsPatch(data, graded, shown.verdicts);
+              if (answers) fields.push(['answers', answers]);
             }
           }
           if (fields.length === 0) return;
