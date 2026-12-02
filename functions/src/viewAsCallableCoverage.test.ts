@@ -300,6 +300,21 @@ describe('View as callable guard coverage', () => {
     expect(wrong).toEqual([]);
   });
 
+  it('guards every HTTP handler that accepts a Firebase ID token', () => {
+    const unguarded = sourceFiles(SRC)
+      .map((path) => [
+        relative(SRC, path),
+        stripComments(readFileSync(path, 'utf8')),
+      ])
+      .filter(
+        ([, source]) =>
+          /\.auth\(\)\s*\.verifyIdToken\(/.test(source) &&
+          !/assertViewAsAllowed\(/.test(source)
+      )
+      .map(([file]) => file);
+    expect(unguarded).toEqual([]);
+  });
+
   it('has no rows for callables that no longer exist', () => {
     expect(
       Object.keys(CALLABLE_MODES).filter((n) => !callables.has(n))

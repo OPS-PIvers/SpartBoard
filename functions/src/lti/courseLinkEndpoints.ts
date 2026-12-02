@@ -408,20 +408,31 @@ export const linkLtiCourseV1 = onCall(
       );
     }
 
-    // A section another teacher linked gets the caller's own link only when Schoology lists them as its teacher.
+    // A launch-filed context only shows a link named the caller; Schoology must list them as its teacher now.
+    const teaches = await callerTeachesSection(
+      db,
+      request.auth?.token.email,
+      membershipUrl,
+      contextId
+    );
     const owner = (
       await db.collection(LTI_COURSE_LINKS_COLLECTION).doc(contextId).get()
     ).data()?.teacherUid as unknown;
-    const coTeacher =
-      typeof owner === 'string' &&
-      !!owner &&
-      owner !== callerUid &&
-      (await callerTeachesSection(
-        db,
-        request.auth?.token.email,
-        membershipUrl,
-        contextId
-      ));
+    const takenByOther =
+      typeof owner === 'string' && !!owner && owner !== callerUid;
+    if (!teaches) {
+      throw takenByOther
+        ? new HttpsError(
+            'already-exists',
+            'This Schoology section is already linked by another teacher.'
+          )
+        : new HttpsError(
+            'permission-denied',
+            'Your Schoology account is not listed as a teacher of this section.'
+          );
+    }
+    // A section another teacher linked gets the caller's own link only when Schoology lists them as its teacher.
+    const coTeacher = takenByOther && teaches;
     const linkedTitle = await writeTeacherLink(
       db,
       callerUid,
@@ -594,6 +605,9 @@ export const ltiSuggestClassLinkMatchV1 = onCall(
     let sectionEmails: Set<string>;
     try {
       const members = await fetchNrpsMembers(membershipUrl, nrpsToken);
+      if (!isActiveInstructor(members, request.auth?.token.email ?? '')) {
+        return { suggestion: null, reason: 'not-instructor' as const };
+      }
       sectionEmails = new Set(members.map((m) => m.email).filter((e) => !!e));
     } catch (err) {
       console.warn(

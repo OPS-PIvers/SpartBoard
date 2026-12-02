@@ -106,6 +106,11 @@ export async function resolveStudentByEmail(
     .limit(STUDENT_LOGIN_CLASS_IDS_MAX)
     .get();
   if (!testClassSnap.empty) {
+    // A mock-class entry never makes a staff account a student (CHROME_EXTENSION.md F3).
+    if (await hasStaffEvidence(db, emailLower, secrets, logTag)) {
+      console.warn(`[${logTag}] test_bypass_staff_refused`, { orgId });
+      throw new StudentLookupError('not-in-roster');
+    }
     // Monitoring counter — surface any prod use of the bypass.
     console.warn(`[${logTag}] test_bypass_used`, { orgId });
     return {
@@ -146,6 +151,33 @@ export async function resolveStudentByEmail(
     uid: computeStudentUid(studentUser.sourcedId, secrets.hmacSecret),
     sourcedId: studentUser.sourcedId,
   };
+}
+
+/** Staff evidence a domain admin can't write (/admins doc or ClassLink staff role); a ClassLink failure reads as none. */
+export async function hasStaffEvidence(
+  db: admin.firestore.Firestore,
+  emailLower: string,
+  secrets: Pick<
+    StudentLookupSecrets,
+    'classlinkClientId' | 'classlinkClientSecret' | 'tenantUrl'
+  >,
+  logTag: string
+): Promise<boolean> {
+  if ((await db.doc(`admins/${emailLower}`).get()).exists) return true;
+  if (
+    !isSafeEmailForOneRosterFilter(emailLower) ||
+    !secrets.classlinkClientId ||
+    !secrets.classlinkClientSecret ||
+    !secrets.tenantUrl
+  )
+    return false;
+  try {
+    const users = await fetchOneRosterUsersByEmail(emailLower, secrets, 8000);
+    return users.some(isOneRosterStaff);
+  } catch {
+    console.warn(`[${logTag}] staff check unavailable for a mock-class member`);
+    return false;
+  }
 }
 
 /** The OneRoster user records for one address; the caller checks isSafeEmailForOneRosterFilter first. */

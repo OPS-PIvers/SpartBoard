@@ -10,6 +10,11 @@ export const MAX_DOCUMENT_PAGES = 20;
 export const MAX_VERSIONED_DOCUMENT_PAGES = 40;
 /** An LMS export is a zip, so its unpacked size needs its own ceiling. */
 export const MAX_CARTRIDGE_UNZIPPED_BYTES = 100 * 1024 * 1024;
+/** Word and OpenDocument files are zips too, so their unpacked parts share one ceiling. */
+export const MAX_DOCUMENT_UNZIPPED_BYTES = 100 * 1024 * 1024;
+/** The message when a Word or OpenDocument file unpacks past its ceiling. */
+export const DOCUMENT_UNZIP_TOO_LARGE =
+  'This file is too large to import. Split it into smaller files and import them one at a time.';
 
 /** Thrown before the document is read, so an oversized file costs nothing. */
 export class DocumentTooLargeError extends Error {}

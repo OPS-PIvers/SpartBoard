@@ -4,6 +4,7 @@ import { db } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
 import { useStorage } from '@/hooks/useStorage';
 import { NotebookItem, SharedNotebook } from '@/types';
+import { storageObjectPath } from '@/utils/storageObjectPath';
 
 /** File extension for a fetched blob, derived from its MIME type. */
 const extForBlob = (blob: Blob, fallback: string): string => {
@@ -11,6 +12,26 @@ const extForBlob = (blob: Blob, fallback: string): string => {
   if (!subtype) return fallback;
   // image/svg+xml -> svg; image/jpeg -> jpeg, etc.
   return subtype.replace('+xml', '').split(';')[0] || fallback;
+};
+
+/** Shared pages and assets must be the app's own uploads under a user folder. */
+const isAppStorageUrl = (url: string): boolean => {
+  if (!/^https:/i.test(url)) return false;
+  const path = storageObjectPath(
+    url,
+    (import.meta.env.VITE_FIREBASE_STORAGE_BUCKET as string | undefined) ?? ''
+  );
+  return !!path && path.startsWith('users/');
+};
+
+/** Notebook files are pictures; older uploads carry no type at all. */
+const isNotebookFileType = (type: string): boolean => {
+  const mime = type.split(';')[0].trim().toLowerCase();
+  return (
+    mime === '' ||
+    mime === 'application/octet-stream' ||
+    mime.startsWith('image/')
+  );
 };
 
 /**
@@ -79,9 +100,15 @@ export const useNotebookSharing = () => {
         ) =>
           Promise.all(
             urls.map(async (url, i) => {
+              if (!isAppStorageUrl(url)) {
+                throw new Error('This shared notebook could not be imported.');
+              }
               const res = await fetch(url);
               if (!res.ok) throw new Error(`Failed to fetch ${prefix}${i}`);
               const blob = await res.blob();
+              if (!isNotebookFileType(blob.type)) {
+                throw new Error('This shared notebook could not be imported.');
+              }
               const ext = extForBlob(blob, fallbackExt);
               const fileName = `${prefix}${i}.${ext}`;
               const path = `${basePath}${sub}/${fileName}`;

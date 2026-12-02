@@ -197,6 +197,7 @@ function makeDeps(
       Promise.resolve({ size: 2048, contentType: 'application/pdf' })
     ),
     downloadObject: vi.fn(() => Promise.resolve(Buffer.from('bytes'))),
+    readObjectHead: vi.fn(() => Promise.resolve(Buffer.from('%PDF-1.7'))),
     downloadObjectToTempFile: vi.fn(() => Promise.resolve('/tmp/media.bin')),
     deleteObject: vi.fn(() => Promise.resolve()),
     getAccessToken: vi.fn(() => Promise.resolve('token')),
@@ -206,6 +207,8 @@ function makeDeps(
     discardTempFile: vi.fn(() => Promise.resolve()),
     setDrivePermission: vi.fn(() => Promise.resolve()),
     deleteDriveFile: vi.fn(() => Promise.resolve()),
+    recordDriveUpload: vi.fn(() => Promise.resolve()),
+    isRecordedDriveUpload: vi.fn(() => Promise.resolve(true)),
     now: () => NOW,
     ...overrides,
   };
@@ -635,6 +638,37 @@ describe('archiveProjectUploadCore', () => {
     expect(deps.uploadToDrive).not.toHaveBeenCalled();
     // The permission is re-applied: the prior attempt may have failed there.
     expect(deps.setDrivePermission).toHaveBeenCalled();
+  });
+
+  it('uploads fresh instead of sharing a driveFileId the server never recorded', async () => {
+    const { db } = makeStubDb({
+      upload: firebaseUpload({
+        archiveStatus: 'failed',
+        driveFileId: 'someone-elses-file',
+        attemptCount: 1,
+      }),
+    });
+    const deps = makeDeps(db, {
+      isRecordedDriveUpload: vi.fn(() => Promise.resolve(false)),
+    });
+
+    const result = await archiveProjectUploadCore(deps, {
+      runId: RUN_ID,
+      groupId: GROUP_ID,
+      uploadId: UPLOAD_ID,
+    });
+
+    expect(result.driveFileId).toBe('drive-1');
+    expect(deps.uploadToDrive).toHaveBeenCalled();
+    expect(deps.recordDriveUpload).toHaveBeenCalledWith(
+      expect.stringContaining(UPLOAD_ID),
+      'drive-1'
+    );
+    expect(deps.setDrivePermission).not.toHaveBeenCalledWith(
+      'token',
+      'someone-elses-file',
+      expect.anything()
+    );
   });
 
   it('rejects a run or group that is gone', async () => {

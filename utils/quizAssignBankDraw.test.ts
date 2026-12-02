@@ -411,7 +411,7 @@ describe('loadPaperQuizWithFallback', () => {
     const live = vi.fn(() => Promise.resolve(q));
     expect(
       await loadPaperQuizWithFallback('x', () => Promise.resolve(f), live)
-    ).toBe(f);
+    ).toEqual({ quiz: f, usedLibrary: false });
     expect(live).not.toHaveBeenCalled();
   });
 
@@ -422,7 +422,7 @@ describe('loadPaperQuizWithFallback', () => {
         () => Promise.resolve(null),
         () => Promise.resolve(q)
       )
-    ).toBe(q);
+    ).toEqual({ quiz: q, usedLibrary: true });
   });
 
   it('falls back to the library quiz when the frozen read throws', async () => {
@@ -433,7 +433,7 @@ describe('loadPaperQuizWithFallback', () => {
         () => Promise.reject(new Error('frozen gone')),
         live
       )
-    ).toBe(q);
+    ).toEqual({ quiz: q, usedLibrary: true });
     expect(live).toHaveBeenCalledTimes(1);
     expect(logError).toHaveBeenCalledWith(
       'quizAssignBankDraw.loadPaperQuizWithFallback',
@@ -458,7 +458,7 @@ describe('loadPaperQuizWithFallback', () => {
       await loadPaperQuizWithFallback(undefined, frozen, () =>
         Promise.resolve(q)
       )
-    ).toBe(q);
+    ).toEqual({ quiz: q, usedLibrary: false });
     expect(frozen).not.toHaveBeenCalled();
   });
 });

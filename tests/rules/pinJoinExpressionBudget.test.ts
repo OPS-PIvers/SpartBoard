@@ -64,6 +64,9 @@ const bigSession = (code: string) => ({
     ids('class').map((c, i) => [c, periodNames[i]])
   ),
   allowAnonymousJoin: true,
+  // Timed and self-paced, so the join's clock check runs too.
+  sessionMode: 'student',
+  timeLimitMinutes: 30,
 });
 
 const pinFor = (i: number) => String(i + 2).padStart(2, '0');

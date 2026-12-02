@@ -73,3 +73,23 @@ describe('prepareLaunchConfig', () => {
     expect(prepareLaunchConfig('time-tool', stopped)).toBe(stopped);
   });
 });
+
+describe('prepareLaunchConfig for library widgets', () => {
+  it('launches a library widget with no item from the stored step', () => {
+    expect(
+      prepareLaunchConfig('quiz', {
+        selectedQuizId: 'someone-elses-quiz',
+        selectedQuizOwnerUid: 'other-teacher',
+      })
+    ).toBeUndefined();
+    expect(
+      prepareLaunchConfig('flashcards', { presentSetId: 'set-1' })
+    ).toBeUndefined();
+  });
+
+  it('keeps quick-tool settings', () => {
+    expect(prepareLaunchConfig('traffic', { active: 'red' })).toEqual({
+      active: 'red',
+    });
+  });
+});

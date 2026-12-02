@@ -32,7 +32,7 @@ export const StickerLibraryModal: React.FC<StickerLibraryModalProps> = ({
   hasUnsavedChanges,
 }) => {
   const { t } = useTranslation();
-  const { uploadAdminSticker, deleteFile } = useStorage();
+  const { uploadAdminSticker, deleteAdminAsset } = useStorage();
   const { processAndUploadImage } = useImageUpload({
     uploadFn: uploadAdminSticker,
   });
@@ -92,7 +92,7 @@ export const StickerLibraryModal: React.FC<StickerLibraryModalProps> = ({
     // yet, so it's safe to delete the Storage object immediately.
     if (uploadedThisSessionRef.current.has(url)) {
       uploadedThisSessionRef.current.delete(url);
-      deleteFile(url).catch((err: unknown) =>
+      deleteAdminAsset(url).catch((err: unknown) =>
         console.warn('[StickerLibrary] Failed to delete image', err)
       );
     }
@@ -134,7 +134,7 @@ export const StickerLibraryModal: React.FC<StickerLibraryModalProps> = ({
       // never saved to Firestore (i.e. still in the current list but not in
       // the original baseline).
       for (const url of uploadedThisSessionRef.current) {
-        deleteFile(url).catch((err: unknown) =>
+        deleteAdminAsset(url).catch((err: unknown) =>
           console.warn('[StickerLibrary] Failed to delete image', err)
         );
       }

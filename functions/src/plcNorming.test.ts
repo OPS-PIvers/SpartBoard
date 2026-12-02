@@ -32,6 +32,11 @@ vi.mock('./googleOAuth', () => ({ refreshGoogleAccessTokenForUid: vi.fn() }));
 vi.mock('./quizMediaArchive', () => ({
   QUIZ_MEDIA_GOOGLE_SECRETS: [],
   QUIZ_MEDIA_STORAGE_ROOT: 'quiz_response_media',
+  MAX_TRANSCODE_AUDIO_SECONDS: 600,
+  lastTranscodedSeconds: (stderr: string) => {
+    const m = /time=(\d+):(\d{2}):(\d{2})/.exec(stderr);
+    return m ? +m[1] * 3600 + +m[2] * 60 + +m[3] : 0;
+  },
 }));
 vi.mock('./getQuizArtifactPlaybackUrl', () => ({
   downloadDriveFileById: vi.fn(),
@@ -49,8 +54,10 @@ import {
   parseNormingRequest,
   setPlcNormingFlag,
   type NormingDeps,
+  stripAudioMetadata,
 } from './plcNorming';
 import { makeStubFirestore, type StubData } from './testing/stubFirestore';
+import ffmpeg from 'fluent-ffmpeg';
 
 const T = 'teacher-1';
 const SESSION = 'sess-1';
@@ -598,5 +605,48 @@ describe('cleanup', () => {
     expect(stub.has('plc_norming_sources/sa')).toBe(false);
     expect(stub.has('plc_norming_sources/st')).toBe(false);
     expect(deleted).toEqual(['plc_norming_media/plc-1/audio.m4a']);
+  });
+});
+
+describe('stripAudioMetadata limits', () => {
+  type Handlers = Record<string, (...args: unknown[]) => void>;
+  function fakeCommand(onSave: (h: Handlers) => void) {
+    const handlers: Handlers = {};
+    const options: unknown[] = [];
+    const kill = vi.fn();
+    const cmd = {
+      noVideo: () => cmd,
+      audioCodec: () => cmd,
+      audioBitrate: () => cmd,
+      format: () => cmd,
+      outputOptions: (...o: unknown[]) => {
+        options.push(...o);
+        return cmd;
+      },
+      on: (event: string, fn: (...args: unknown[]) => void) => {
+        handlers[event] = fn;
+        return cmd;
+      },
+      kill,
+      save: () => onSave(handlers),
+    };
+    vi.mocked(ffmpeg).mockImplementation((() => cmd) as never);
+    return { kill, options };
+  }
+
+  it('caps duration and size, and kills a run past the wall clock', async () => {
+    const { kill, options } = fakeCommand(() => undefined);
+    await expect(
+      stripAudioMetadata(Buffer.from('x'), 20)
+    ).rejects.toMatchObject({ code: 'unavailable' });
+    expect(kill).toHaveBeenCalledWith('SIGKILL');
+    expect(options).toEqual(expect.arrayContaining(['-t', '601', '-fs']));
+  });
+
+  it('refuses audio that decodes past the take limit', async () => {
+    fakeCommand((h) => h.end(null, 'time=00:10:05.00'));
+    await expect(stripAudioMetadata(Buffer.from('x'))).rejects.toMatchObject({
+      code: 'failed-precondition',
+    });
   });
 });

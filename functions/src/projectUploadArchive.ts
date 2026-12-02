@@ -10,6 +10,7 @@ import {
   STREAM_DOWNLOAD_THRESHOLD_BYTES,
   buildArchiveFileName,
   buildDefaultWallArchiveDeps,
+  trustedResumeFileId,
   buildDriveUrl,
   claimSubmissionForArchive,
   effectiveArchiveStatus,
@@ -163,8 +164,8 @@ export async function archiveProjectUploadCore(
     };
   }
 
-  let driveFileId: string | null =
-    claim.kind === 'resume' ? claim.driveFileId : null;
+  const uploadKey = `${RUNS_COLLECTION}/${runId}/${GROUPS_COLLECTION}/${groupId}/${UPLOADS_COLLECTION}/${uploadId}`;
+  let driveFileId = await trustedResumeFileId(deps, uploadKey, claim);
   let drivePermissionValue: DrivePermissionValue = 'domain';
   let accessToken = '';
 
@@ -267,6 +268,13 @@ export async function archiveProjectUploadCore(
           folderPath
         );
       }
+      // An unrecorded copy could never be resumed, so remove it rather than orphan it.
+      await deps.recordDriveUpload(uploadKey, driveFile.id).catch(async (e) => {
+        await deps
+          .deleteDriveFile(accessToken, driveFile.id)
+          .catch(() => undefined);
+        throw e;
+      });
       driveFileId = driveFile.id;
     }
 
