@@ -238,10 +238,25 @@ describe('sessionOptionsToSessionPatch — gated keys removed on edit', () => {
     }
   );
 
-  it('leaves gated keys alone when their gates are off', () => {
+  it('clears the feature-gated options even when their gates are off, and leaves print protection alone', () => {
     const patch = sessionOptionsToSessionPatch(removed, gates(false), true);
     expect(patch).not.toHaveProperty('blockPrint');
-    expect(patch).not.toHaveProperty('allowStimulusQuotes');
-    expect(patch).not.toHaveProperty('showScoreOnSubmit');
+    expect(patch.allowStimulusQuotes).toEqual(cleared);
+    expect(patch.showScoreOnSubmit).toEqual(cleared);
+  });
+
+  it('writes a gated option only while its gate is on', () => {
+    const set = { allowStimulusQuotes: true, showRightWrongOnSubmit: true };
+    expect(sessionOptionsToSessionPatch(set, gates(false))).toEqual({});
+    expect(sessionOptionsToSessionPatch(set, gates(true))).toEqual(set);
+  });
+
+  it('writes game extras off for a quiz assessment', () => {
+    expect(
+      sessionOptionsToSessionPatch(
+        { speedBonusEnabled: true, soundEffectsEnabled: true },
+        { ...gates(true), reviewGame: false }
+      )
+    ).toEqual({ speedBonusEnabled: false, soundEffectsEnabled: false });
   });
 });
