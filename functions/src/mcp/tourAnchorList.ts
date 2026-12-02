@@ -26577,7 +26577,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "roster-editor.save",
-    "label": "Save button in the roster editor",
+    "label": "Save button in the roster editor (an existing class shows its Saved status here instead)",
     "scope": "board",
     "panel": true,
     "persists": true,

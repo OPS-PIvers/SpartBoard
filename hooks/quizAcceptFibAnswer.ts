@@ -21,7 +21,7 @@ import {
 } from '@/hooks/useQuizSession';
 import { ANY_LOCALE } from '@/utils/quizFibAnswers';
 
-/** Adds a typed answer to this assignment's key for every student, then re-scores each scored response. */
+/** Adds a typed answer to this assignment's key and re-scores each current response; earlier attempts keep their scores. */
 export async function acceptFibAnswer(opts: {
   sessionId: string;
   questionId: string;
