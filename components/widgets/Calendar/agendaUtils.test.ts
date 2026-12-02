@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CalendarEvent } from '@/types';
 import {
+  dedupeEvents,
   formatDayHeader,
   formatTime,
   groupAgendaDays,
@@ -116,5 +117,23 @@ describe('toSeconds', () => {
     expect(toSeconds('8 camp')).toBe(-1);
     expect(toSeconds('5 games')).toBe(-1);
     expect(toSeconds('9:15 am assembly')).toBe(at(9, 15));
+  });
+});
+
+describe('dedupeEvents', () => {
+  const ev = (time: string | undefined): CalendarEvent => ({
+    date: today,
+    title: 'Practice',
+    time,
+  });
+
+  it('keeps same-title events whose times are unparseable but different', () => {
+    expect(dedupeEvents([ev('9-10am'), ev('1-2pm')])).toHaveLength(2);
+  });
+
+  it('still drops true duplicates', () => {
+    expect(
+      dedupeEvents([ev('9:00'), ev('9:00 AM'), ev('9-10am'), ev('9-10am')])
+    ).toHaveLength(2);
   });
 });
