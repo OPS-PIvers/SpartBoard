@@ -3,7 +3,8 @@
 // `readAnalyticsSnapshot`, which we stub out entirely here.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-vi.mock('firebase-functions/v2/https', () => ({
+vi.mock('firebase-functions/v2/https', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('firebase-functions/v2/https')>()),
   onRequest: (_opts: unknown, handler: unknown) => handler,
 }));
 
