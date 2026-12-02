@@ -10,6 +10,7 @@ import {
   needsAttemptClock,
   questionStepReducer,
   questionTimedOut,
+  questionTimeLocked,
   quizJoinFlowReducer,
   type QuestionStepEvent,
   type QuestionStepState,
@@ -638,5 +639,17 @@ describe('questionStepReducer', () => {
     const sent = run(timed, { type: 'submit' });
     expect(questionStepReducer(sent, { type: 'submit' })).toBe(sent);
     expect(questionStepReducer(timed, { type: 'submitFailed' })).toBe(timed);
+  });
+});
+
+describe('questionTimeLocked', () => {
+  it('locks a timed self-paced question once its answer is sent', () => {
+    expect(questionTimeLocked(true, 30, true)).toBe(true);
+  });
+
+  it('leaves an untimed, unsent or teacher-paced question alone', () => {
+    expect(questionTimeLocked(true, 0, true)).toBe(false);
+    expect(questionTimeLocked(true, 30, false)).toBe(false);
+    expect(questionTimeLocked(false, 30, true)).toBe(false);
   });
 });
