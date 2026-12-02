@@ -3214,6 +3214,8 @@ service cloud.firestore {
         myNewTeacherPin() &&
         sessionCodeOk() &&
         !('ltiAttachment' in incoming()) &&
+        // A PIN token names only the session id, so a quiz never shares an id with a Video Activity (4m1d).
+        !dbExists('video_activity_sessions', sessionId) &&
         subMonitorStampAbsent() &&
         classTargetsWriteOkPin() &&
         (!('plcId' in incoming()) || plcLinkOk(incoming()));
@@ -4222,7 +4224,8 @@ service cloud.firestore {
         subMonitorStampAbsent() &&
         myNewTeacherPin() &&
         classTargetsWriteOkPin() &&
-        !('ltiAttachment' in incoming());
+        !('ltiAttachment' in incoming()) &&
+        !dbExists('quiz_sessions', sessionId);
       // Teacher owners update their own session (renames, status, sync-pull, PLC
       // attach, score-publish, sharing fields); identity immutable. Looser
       // allowlist like Quiz sessions (ownership + immutable identity, no per-field
