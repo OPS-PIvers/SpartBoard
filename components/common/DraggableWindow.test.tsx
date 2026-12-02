@@ -21,6 +21,7 @@ import {
   type MockInstance,
 } from 'vitest';
 import { DraggableWindow } from './DraggableWindow';
+import { useWidgetPageAnnotation } from './widgetPageAnnotation';
 import { setTourRunning } from '@/components/tours/tourState';
 import { WidgetData, GlobalStyle } from '@/types';
 import {
@@ -854,6 +855,33 @@ describe('DraggableWindow', () => {
       canvasWidth: 280,
       canvasHeight: 300,
     });
+  });
+
+  it('lets a widget that pins strokes to its pages take over Annotate', () => {
+    const host = { undo: vi.fn(), clearAll: vi.fn() };
+    const seen: Array<{ isAnnotating: boolean; color: string }> = [];
+    const PageHost = () => {
+      const ctx = useWidgetPageAnnotation();
+      const setHost = ctx?.setHost;
+      React.useLayoutEffect(() => {
+        setHost?.(host);
+        return () => setHost?.(null);
+      }, [setHost]);
+      if (ctx) seen.push({ isAnnotating: ctx.isAnnotating, color: ctx.color });
+      return <div>Pages</div>;
+    };
+    renderComponent({ w: 600, h: 500 }, <PageHost />, 'test-widget');
+
+    fireEvent.click(screen.getByTitle('Annotate (Alt+D)'));
+
+    expect(screen.queryByTestId('annotation-canvas')).not.toBeInTheDocument();
+    expect(seen.at(-1)?.isAnnotating).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(host.undo).toHaveBeenCalledTimes(1);
+    expect(mockUpdateWidget).not.toHaveBeenCalledWith(
+      'test-widget',
+      expect.objectContaining({ annotation: expect.anything() as unknown })
+    );
   });
 
   it('minimizes on Escape key press', () => {

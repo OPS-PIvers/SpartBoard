@@ -78,6 +78,10 @@ import { GlassCard } from './GlassCard';
 import { WINDOW_RADIUS_PX } from '@/utils/windowRadius';
 import { WidgetHostContext } from './WidgetHostContext';
 import {
+  WidgetPageAnnotationContext,
+  type PageAnnotationHost,
+} from './widgetPageAnnotation';
+import {
   markSettingsClosedByGesture,
   consumeSettingsJustClosed,
 } from '@/components/settings/settingsCloseSignal';
@@ -508,6 +512,18 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
   );
   const [annotationWidth, _setAnnotationWidth] = useState(
     widget.annotation?.width ?? 4
+  );
+  // A widget that pins strokes to its own content takes over the Annotate tool.
+  const [pageAnnotationHost, setPageAnnotationHost] =
+    useState<PageAnnotationHost | null>(null);
+  const pageAnnotationValue = useMemo(
+    () => ({
+      isAnnotating,
+      color: annotationColor,
+      width: annotationWidth,
+      setHost: setPageAnnotationHost,
+    }),
+    [isAnnotating, annotationColor, annotationWidth]
   );
 
   const windowRef = useRef<HTMLDivElement>(null);
@@ -2657,7 +2673,9 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
             />
           )}
           <WidgetHostContext.Provider value={windowRef}>
-            {children}
+            <WidgetPageAnnotationContext.Provider value={pageAnnotationValue}>
+              {children}
+            </WidgetPageAnnotationContext.Provider>
           </WidgetHostContext.Provider>
 
           {/* Inner edge drag zones — invisible grab strips along the inside perimeter
@@ -2740,29 +2758,31 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
 
           {isAnnotating && (
             <>
-              <AnnotationCanvas
-                className="absolute inset-0 z-40 pointer-events-auto"
-                paths={widget.annotation?.paths ?? []}
-                color={annotationColor}
-                width={annotationWidth}
-                /* eslint-disable react-hooks/refs -- resolvedW/resolvedH are
+              {!pageAnnotationHost && (
+                <AnnotationCanvas
+                  className="absolute inset-0 z-40 pointer-events-auto"
+                  paths={widget.annotation?.paths ?? []}
+                  color={annotationColor}
+                  width={annotationWidth}
+                  /* eslint-disable react-hooks/refs -- resolvedW/resolvedH are
                    derived from dragState.current (see the disable block
                    above); this second, distant usage falls outside that
                    directive's line range. */
-                canvasWidth={isMaximized ? window.innerWidth : resolvedW}
-                canvasHeight={isMaximized ? window.innerHeight : resolvedH}
-                /* eslint-enable react-hooks/refs */
-                onPathsChange={(newPaths: Path[]) => {
-                  updateWidget(widget.id, {
-                    annotation: {
-                      mode: 'window',
-                      paths: newPaths,
-                      color: annotationColor,
-                      width: annotationWidth,
-                    },
-                  });
-                }}
-              />
+                  canvasWidth={isMaximized ? window.innerWidth : resolvedW}
+                  canvasHeight={isMaximized ? window.innerHeight : resolvedH}
+                  /* eslint-enable react-hooks/refs */
+                  onPathsChange={(newPaths: Path[]) => {
+                    updateWidget(widget.id, {
+                      annotation: {
+                        mode: 'window',
+                        paths: newPaths,
+                        color: annotationColor,
+                        width: annotationWidth,
+                      },
+                    });
+                  }}
+                />
+              )}
               <WidgetAnnotateToolbar
                 widgetId={widget.id}
                 widgetType={widget.type}
@@ -2772,6 +2792,10 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
                 color={annotationColor}
                 onColorChange={setAnnotationColor}
                 onUndo={() => {
+                  if (pageAnnotationHost) {
+                    pageAnnotationHost.undo();
+                    return;
+                  }
                   const paths = widget.annotation?.paths ?? [];
                   if (paths.length > 0) {
                     updateWidget(widget.id, {
@@ -2784,6 +2808,16 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
                   }
                 }}
                 onClearAll={() => {
+                  if (pageAnnotationHost) {
+                    pageAnnotationHost.clearAll();
+                    // Window strokes drawn before the page host took over aren't shown, so clear them too.
+                    if (widget.annotation?.paths?.length) {
+                      updateWidget(widget.id, {
+                        annotation: { ...widget.annotation, paths: [] },
+                      });
+                    }
+                    return;
+                  }
                   updateWidget(widget.id, {
                     annotation: {
                       mode: 'window',

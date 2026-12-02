@@ -113,6 +113,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'paper-rubric-pages',
   'paper-score-bubbles',
   'paper-written-hybrid',
+  'pdf-page-drawing',
   'personal-spotify',
   'plc-docs-toolbar',
   'plc-goal-coach',

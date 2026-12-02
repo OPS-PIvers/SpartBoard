@@ -2070,6 +2070,86 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "pdf.page-prev",
+    "label": "Previous page button in PDF",
+    "scope": "widget",
+    "requires": "widget-restored",
+    "routes": [
+      {
+        "surface": "widgets.pdf.face",
+        "kind": "widget",
+        "widget_type": "pdf",
+        "path": [
+          "pdf.open:pdf#row-1"
+        ],
+        "reveal": "pdf.open:pdf#row-1",
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pdf.page-next",
+    "label": "Next page button in PDF",
+    "scope": "widget",
+    "requires": "widget-restored",
+    "routes": [
+      {
+        "surface": "widgets.pdf.face",
+        "kind": "widget",
+        "widget_type": "pdf",
+        "path": [
+          "pdf.open:pdf#row-1"
+        ],
+        "reveal": "pdf.open:pdf#row-1",
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pdf.zoom-out",
+    "label": "Zoom out button in PDF",
+    "scope": "widget",
+    "requires": "widget-restored",
+    "routes": [
+      {
+        "surface": "widgets.pdf.face",
+        "kind": "widget",
+        "widget_type": "pdf",
+        "path": [
+          "pdf.open:pdf#row-1"
+        ],
+        "reveal": "pdf.open:pdf#row-1",
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pdf.zoom-in",
+    "label": "Zoom in button in PDF",
+    "scope": "widget",
+    "requires": "widget-restored",
+    "routes": [
+      {
+        "surface": "widgets.pdf.face",
+        "kind": "widget",
+        "widget_type": "pdf",
+        "path": [
+          "pdf.open:pdf#row-1"
+        ],
+        "reveal": "pdf.open:pdf#row-1",
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "pdf.upload",
     "label": "Upload button in PDF",
     "scope": "widget",

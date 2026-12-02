@@ -1,5 +1,11 @@
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  act,
+} from '@testing-library/react';
 import { describe, it, vi, expect, beforeEach, Mock } from 'vitest';
 import { PdfWidget } from './PdfWidget';
 import { useAuth } from '@/context/useAuth';
@@ -18,6 +24,17 @@ vi.mock('@/context/useDashboard');
 vi.mock('@/hooks/useStorage');
 vi.mock('firebase/firestore');
 vi.mock('@/config/firebase', () => ({ db: {} }));
+vi.mock('@/utils/previewUsage', () => ({ markPreviewUsed: vi.fn() }));
+
+const viewerProps = vi.hoisted(() => ({
+  current: null as null | Record<string, (...args: never[]) => unknown>,
+}));
+vi.mock('./PdfPageViewer', () => ({
+  PdfPageViewer: (props: Record<string, (...args: never[]) => unknown>) => {
+    viewerProps.current = props;
+    return <div data-testid="page-viewer" />;
+  },
+}));
 
 const mockShowConfirm = vi.hoisted(() => vi.fn().mockResolvedValue(true));
 vi.mock('@/context/useDialog', () => ({
@@ -99,8 +116,12 @@ const mockDeleteFile = vi.fn();
 function setupMocks({
   pdfDocs = [] as ReturnType<typeof makePdf>[],
   uploading = false,
+  pageDrawing = false,
 } = {}) {
-  (useAuth as unknown as Mock).mockReturnValue({ user: mockUser });
+  (useAuth as unknown as Mock).mockReturnValue({
+    user: mockUser,
+    canAccessFeature: (id: string) => pageDrawing && id === 'pdf-page-drawing',
+  });
   (useDashboard as unknown as Mock).mockReturnValue({
     updateWidget: mockUpdateWidget,
     addToast: mockAddToast,
@@ -353,6 +374,155 @@ describe('PdfWidget', () => {
       expect(firestore.deleteDoc).not.toHaveBeenCalled();
     });
     expect(mockDeleteFile).not.toHaveBeenCalled();
+  });
+
+  describe('page drawing', () => {
+    const stroke = (page: number) => ({
+      page,
+      color: '#000',
+      width: 0.01,
+      points: [{ x: 0.1, y: 0.2 }],
+    });
+    const openWidget = (
+      pageStrokes?: Record<string, ReturnType<typeof stroke>[]>
+    ): WidgetData => ({
+      ...baseWidget,
+      config: {
+        activePdfId: 'pdf-1',
+        activePdfUrl: 'https://drive.google.com/file/d/abc123/preview',
+        activePdfName: 'Lesson Plan.pdf',
+        ...(pageStrokes ? { pageStrokes } : {}),
+      },
+    });
+    const call = (name: string, ...args: unknown[]) =>
+      act(() => {
+        void (viewerProps.current?.[name] as (...a: unknown[]) => unknown)(
+          ...args
+        );
+      });
+
+    beforeEach(() => {
+      viewerProps.current = null;
+    });
+
+    it('keeps the browser viewer while the preview is off', () => {
+      setupMocks();
+      const { container } = render(<PdfWidget widget={openWidget()} />);
+      expect(container.querySelector('iframe')).toBeInTheDocument();
+      expect(screen.queryByTestId('page-viewer')).not.toBeInTheDocument();
+    });
+
+    it('shows the page viewer with this PDF’s drawing when the preview is on', () => {
+      setupMocks({ pageDrawing: true });
+      const { container } = render(
+        <PdfWidget
+          widget={openWidget({ 'pdf-1': [stroke(2)], other: [stroke(1)] })}
+        />
+      );
+      expect(screen.getByTestId('page-viewer')).toBeInTheDocument();
+      expect(container.querySelector('iframe')).not.toBeInTheDocument();
+      expect(viewerProps.current?.strokes).toEqual([stroke(2)]);
+    });
+
+    it('falls back to the browser viewer when the file can’t be read', () => {
+      setupMocks({ pageDrawing: true });
+      const { container } = render(<PdfWidget widget={openWidget()} />);
+      call('onLoadFailed');
+      expect(container.querySelector('iframe')).toBeInTheDocument();
+    });
+
+    it('saves a new stroke under the open PDF and keeps other PDFs’ drawing', () => {
+      setupMocks({ pageDrawing: true });
+      render(
+        <PdfWidget
+          widget={openWidget({ 'pdf-1': [stroke(1)], other: [stroke(3)] })}
+        />
+      );
+      call('onAddStroke', stroke(4));
+      expect(mockUpdateWidget).toHaveBeenCalledWith('widget-1', {
+        config: expect.objectContaining({
+          pageStrokes: { 'pdf-1': [stroke(1), stroke(4)], other: [stroke(3)] },
+        }) as unknown,
+      });
+    });
+
+    it('refuses a stroke past the size limit', () => {
+      setupMocks({ pageDrawing: true });
+      const big = {
+        ...stroke(1),
+        points: Array.from({ length: 13000 }, (_, i) => ({ x: i, y: i })),
+      };
+      render(<PdfWidget widget={openWidget({ 'pdf-1': [big] })} />);
+      call('onAddStroke', stroke(2));
+      expect(mockUpdateWidget).not.toHaveBeenCalled();
+      expect(mockAddToast).toHaveBeenCalledWith(
+        'Drawing limit reached. Undo or clear some drawing to keep going.',
+        'error'
+      );
+    });
+
+    it('undo removes the newest stroke on any page', () => {
+      setupMocks({ pageDrawing: true });
+      render(
+        <PdfWidget widget={openWidget({ 'pdf-1': [stroke(1), stroke(5)] })} />
+      );
+      call('onUndo');
+      expect(mockUpdateWidget).toHaveBeenCalledWith('widget-1', {
+        config: expect.objectContaining({
+          pageStrokes: { 'pdf-1': [stroke(1)] },
+        }) as unknown,
+      });
+    });
+
+    it('clear asks first, then removes every page of the open PDF', async () => {
+      setupMocks({ pageDrawing: true });
+      render(
+        <PdfWidget
+          widget={openWidget({ 'pdf-1': [stroke(1)], other: [stroke(2)] })}
+        />
+      );
+      call('onClearAll');
+      await waitFor(() =>
+        expect(mockUpdateWidget).toHaveBeenCalledWith('widget-1', {
+          config: expect.objectContaining({
+            pageStrokes: { other: [stroke(2)] },
+          }) as unknown,
+        })
+      );
+      expect(mockShowConfirm).toHaveBeenCalled();
+    });
+
+    it('clear does nothing when the answer is no', async () => {
+      setupMocks({ pageDrawing: true });
+      mockShowConfirm.mockResolvedValueOnce(false);
+      render(<PdfWidget widget={openWidget({ 'pdf-1': [stroke(1)] })} />);
+      call('onClearAll');
+      await waitFor(() => expect(mockShowConfirm).toHaveBeenCalled());
+      expect(mockUpdateWidget).not.toHaveBeenCalled();
+    });
+
+    it('removing a PDF from the library drops its drawing', async () => {
+      setupMocks({ pdfDocs: [makePdf({ id: 'gone' })] });
+      render(
+        <PdfWidget
+          widget={{
+            ...baseWidget,
+            config: {
+              ...baseWidget.config,
+              pageStrokes: { gone: [stroke(1)], kept: [stroke(2)] },
+            },
+          }}
+        />
+      );
+      fireEvent.click(screen.getByTitle('Delete PDF'));
+      await waitFor(() =>
+        expect(mockUpdateWidget).toHaveBeenCalledWith('widget-1', {
+          config: expect.objectContaining({
+            pageStrokes: { kept: [stroke(2)] },
+          }) as unknown,
+        })
+      );
+    });
   });
 
   describe('inside a sub share', () => {
