@@ -10406,6 +10406,11 @@ export const TOUR_ANCHORS = {
     perField: true,
     panel: true,
   },
+  'admin.access.rollout': {
+    label: 'Rollout percent picker on a public preview row',
+    perField: true,
+    panel: true,
+  },
   'admin.access.level': {
     label: 'Who can use it picker on an access row',
     perField: true,

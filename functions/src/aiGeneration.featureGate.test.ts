@@ -97,6 +97,35 @@ describe('enforceAiFeatureAccess matches the client gate', () => {
     ).rejects.toThrow('beta feature');
   });
 
+  it('applies a Public rollout percent with the doc id, keeping Beta Users in', async () => {
+    // Buckets for video-activity-ai: t6@x.org is 0, t0@x.org is 72.
+    const docs: Record<string, Doc> = {
+      'global_permissions/video-activity-ai': {
+        enabled: true,
+        accessLevel: 'public',
+        rolloutPercent: 25,
+        betaUsers: [],
+      },
+    };
+    const call = (email: string, verified = true) =>
+      enforceAiFeatureAccess(
+        fakeDb(docs),
+        { email, email_verified: verified },
+        'u1',
+        'video-activity-ai',
+        true
+      );
+    await expect(call('t6@x.org')).resolves.toBeDefined();
+    await expect(call('t0@x.org')).rejects.toThrow(
+      'You do not have access to video-activity-ai.'
+    );
+    await expect(call('t6@x.org', false)).rejects.toThrow(
+      'You do not have access to video-activity-ai.'
+    );
+    docs['global_permissions/video-activity-ai'].betaUsers = ['t0@x.org'];
+    await expect(call('t0@x.org')).resolves.toBeDefined();
+  });
+
   it('denies an access level the client does not know', async () => {
     const db = fakeDb({
       'global_permissions/gemini-functions': {
