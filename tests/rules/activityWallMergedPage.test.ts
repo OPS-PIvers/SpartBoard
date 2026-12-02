@@ -637,11 +637,32 @@ describe('merged student page — self-edit and moderation', () => {
     );
   });
 
-  it('moderated non-content edit leaves status untouched', async () => {
+  // A title or label is shown on the approved card, so it goes back to review too (UiNs).
+  it('moderated title or label edit must return to review', async () => {
+    await seedOwnApprovedPost({ moderationEnabled: true });
+    for (const field of ['title', 'label']) {
+      await assertFails(
+        updateDoc(doc(asStudent(), submissionPath('mine')), {
+          [field]: 'New text',
+          editedAt: 1_800_000,
+        })
+      );
+      await assertSucceeds(
+        updateDoc(doc(asStudent(), submissionPath('mine')), {
+          [field]: 'New text',
+          status: 'pending',
+          editedAt: 1_800_000,
+        })
+      );
+      await seedOwnApprovedPost({ moderationEnabled: true });
+    }
+  });
+
+  it('moderated placement-only edit leaves status untouched', async () => {
     await seedOwnApprovedPost({ moderationEnabled: true });
     await assertSucceeds(
       updateDoc(doc(asStudent(), submissionPath('mine')), {
-        title: 'New title',
+        sectionId: 'col-2',
         editedAt: 1_800_000,
       })
     );

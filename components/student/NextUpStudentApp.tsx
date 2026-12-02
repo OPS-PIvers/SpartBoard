@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { doc, onSnapshot, collection, addDoc } from 'firebase/firestore';
+import { doc, onSnapshot, collection, setDoc } from 'firebase/firestore';
 import { db, auth } from '@/config/firebase';
 import { useStudentAuthBootstrap } from '@/hooks/useStudentAuthBootstrap';
 import { NextUpSession } from '@/types';
@@ -82,7 +82,8 @@ export const NextUpStudentApp: React.FC = () => {
         widgetId,
         ENTRIES_SUBCOLLECTION
       );
-      await addDoc(entriesRef, {
+      // One entry per device sign-in; the rules key it by uid.
+      await setDoc(doc(entriesRef, auth.currentUser.uid), {
         name: name.trim(),
         joinedAt: Date.now(),
       });

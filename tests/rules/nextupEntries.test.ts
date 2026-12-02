@@ -22,9 +22,10 @@ import {
   setDoc,
   doc,
   collection,
-  addDoc,
   getDoc,
   getDocs,
+  query,
+  where,
   updateDoc,
   deleteDoc,
 } from 'firebase/firestore';
@@ -104,21 +105,32 @@ const entriesRef = (
   db: ReturnType<typeof asAnonStudent>,
   sessionId = ACTIVE_SESSION_ID
 ) => collection(db, `nextup_sessions/${sessionId}/entries`);
+// One entry per caller, keyed by uid (9A9X).
+const myEntry = (
+  db: ReturnType<typeof asAnonStudent>,
+  uid: string,
+  sessionId = ACTIVE_SESSION_ID
+) => doc(db, `nextup_sessions/${sessionId}/entries/${uid}`);
 
 describe('nextup entries — create', () => {
   it('control: an anon student joins the queue with a valid payload', async () => {
     await assertSucceeds(
-      addDoc(entriesRef(asAnonStudent()), { name: 'Alex', joinedAt: 2000 })
+      setDoc(myEntry(asAnonStudent(), STUDENT_UID), {
+        name: 'Alex',
+        joinedAt: 2000,
+      })
     );
   });
 
   it('rejects a missing joinedAt (would be invisible to the teacher listener query)', async () => {
-    await assertFails(addDoc(entriesRef(asAnonStudent()), { name: 'Alex' }));
+    await assertFails(
+      setDoc(myEntry(asAnonStudent(), STUDENT_UID), { name: 'Alex' })
+    );
   });
 
   it('rejects a non-int joinedAt', async () => {
     await assertFails(
-      addDoc(entriesRef(asAnonStudent()), {
+      setDoc(myEntry(asAnonStudent(), STUDENT_UID), {
         name: 'Alex',
         joinedAt: 'not-a-number',
       })
@@ -127,19 +139,25 @@ describe('nextup entries — create', () => {
 
   it('rejects a non-string name', async () => {
     await assertFails(
-      addDoc(entriesRef(asAnonStudent()), { name: 123, joinedAt: 2000 })
+      setDoc(myEntry(asAnonStudent(), STUDENT_UID), {
+        name: 123,
+        joinedAt: 2000,
+      })
     );
   });
 
   it('rejects an empty name', async () => {
     await assertFails(
-      addDoc(entriesRef(asAnonStudent()), { name: '', joinedAt: 2000 })
+      setDoc(myEntry(asAnonStudent(), STUDENT_UID), {
+        name: '',
+        joinedAt: 2000,
+      })
     );
   });
 
   it('rejects a name over 100 characters (Drive-export size cap)', async () => {
     await assertFails(
-      addDoc(entriesRef(asAnonStudent()), {
+      setDoc(myEntry(asAnonStudent(), STUDENT_UID), {
         name: 'x'.repeat(101),
         joinedAt: 2000,
       })
@@ -148,7 +166,7 @@ describe('nextup entries — create', () => {
 
   it('allows a name at exactly the 100-character cap', async () => {
     await assertSucceeds(
-      addDoc(entriesRef(asAnonStudent()), {
+      setDoc(myEntry(asAnonStudent(), STUDENT_UID), {
         name: 'x'.repeat(100),
         joinedAt: 2000,
       })
@@ -157,7 +175,7 @@ describe('nextup entries — create', () => {
 
   it('rejects extra fields beyond name/joinedAt', async () => {
     await assertFails(
-      addDoc(entriesRef(asAnonStudent()), {
+      setDoc(myEntry(asAnonStudent(), STUDENT_UID), {
         name: 'Alex',
         joinedAt: 2000,
         teacherUid: TEACHER_UID,
@@ -167,7 +185,7 @@ describe('nextup entries — create', () => {
 
   it('rejects a join against an inactive session', async () => {
     await assertFails(
-      addDoc(entriesRef(asAnonStudent(), INACTIVE_SESSION_ID), {
+      setDoc(myEntry(asAnonStudent(), STUDENT_UID, INACTIVE_SESSION_ID), {
         name: 'Alex',
         joinedAt: 2000,
       })
@@ -176,22 +194,28 @@ describe('nextup entries — create', () => {
 
   it('rejects a join against a non-existent session', async () => {
     await assertFails(
-      addDoc(entriesRef(asAnonStudent(), `${TEACHER_UID}_does-not-exist`), {
+      setDoc(
+        myEntry(asAnonStudent(), STUDENT_UID, `${TEACHER_UID}_does-not-exist`),
+        {
+          name: 'Alex',
+          joinedAt: 2000,
+        }
+      )
+    );
+  });
+
+  it('an unauthenticated caller cannot join the queue', async () => {
+    await assertFails(
+      setDoc(myEntry(asUnauthed(), STUDENT_UID), {
         name: 'Alex',
         joinedAt: 2000,
       })
     );
   });
 
-  it('an unauthenticated caller cannot join the queue', async () => {
-    await assertFails(
-      addDoc(entriesRef(asUnauthed()), { name: 'Alex', joinedAt: 2000 })
-    );
-  });
-
   it('a non-anonymous teacher can still submit a valid entry (create has no role gate)', async () => {
     await assertSucceeds(
-      addDoc(entriesRef(asTeacher()), { name: 'Sam', joinedAt: 2000 })
+      setDoc(myEntry(asTeacher(), TEACHER_UID), { name: 'Sam', joinedAt: 2000 })
     );
   });
 });
@@ -267,7 +291,10 @@ describe('nextup session doc — reads and teacher-only transitions', () => {
       updateDoc(sessionDoc(asTeacher()), { isActive: false })
     );
     await assertFails(
-      addDoc(entriesRef(asAnonStudent()), { name: 'Alex', joinedAt: 3000 })
+      setDoc(myEntry(asAnonStudent(), STUDENT_UID), {
+        name: 'Alex',
+        joinedAt: 3000,
+      })
     );
   });
 });
@@ -302,5 +329,85 @@ describe('nextup entries — reads and deletes', () => {
   it('another teacher cannot read or delete the joins', async () => {
     await assertFails(getDocs(entriesRef(asOtherTeacher())));
     await assertFails(deleteDoc(entryDoc(asOtherTeacher())));
+  });
+});
+
+// The session id is the join link's secret (9A9X).
+describe('nextup sessions — listing, writers and one entry per caller', () => {
+  const asStudentRole = () =>
+    testEnv
+      .authenticatedContext('sso-kid', {
+        studentRole: true,
+        classIds: ['class-1'],
+        firebase: { sign_in_provider: 'custom' },
+      })
+      .firestore();
+
+  it('refuses a collection query to anonymous and student callers, with or without filters', async () => {
+    for (const db of [asAnonStudent(), asStudentRole(), asOtherTeacher()]) {
+      await assertFails(getDocs(collection(db, 'nextup_sessions')));
+      await assertFails(
+        getDocs(
+          query(
+            collection(db, 'nextup_sessions'),
+            where('isActive', '==', true)
+          )
+        )
+      );
+    }
+    await assertSucceeds(
+      getDoc(doc(asAnonStudent(), `nextup_sessions/${ACTIVE_SESSION_ID}`))
+    );
+  });
+
+  it('lets only the teacher write the session, with the expected fields', async () => {
+    const mine = (db: ReturnType<typeof asTeacher>, uid: string) =>
+      doc(db, `nextup_sessions/${uid}_widget-2`);
+    const session = {
+      teacherUid: TEACHER_UID,
+      sessionName: 'Period 1',
+      activeDriveFileId: 'f1',
+      isActive: true,
+      createdAt: 1,
+      lastUpdated: 1,
+    };
+    await assertSucceeds(setDoc(mine(asTeacher(), TEACHER_UID), session));
+    await assertSucceeds(getDoc(mine(asTeacher(), TEACHER_UID)));
+    await assertFails(
+      setDoc(mine(asTeacher(), TEACHER_UID), { ...session, extra: 'x' })
+    );
+    await assertFails(
+      setDoc(mine(asAnonStudent(), STUDENT_UID), {
+        ...session,
+        teacherUid: STUDENT_UID,
+      })
+    );
+    await assertFails(
+      setDoc(mine(asStudentRole(), 'sso-kid'), {
+        ...session,
+        teacherUid: 'sso-kid',
+      })
+    );
+  });
+
+  it('keeps one entry per caller at their own uid', async () => {
+    await assertFails(
+      setDoc(doc(entriesRef(asAnonStudent()), 'random-id'), {
+        name: 'Alex',
+        joinedAt: 2000,
+      })
+    );
+    await assertSucceeds(
+      setDoc(myEntry(asAnonStudent(), STUDENT_UID), {
+        name: 'Alex',
+        joinedAt: 2000,
+      })
+    );
+    await assertFails(
+      setDoc(myEntry(asAnonStudent(), STUDENT_UID), {
+        name: 'Alex again',
+        joinedAt: 2001,
+      })
+    );
   });
 });

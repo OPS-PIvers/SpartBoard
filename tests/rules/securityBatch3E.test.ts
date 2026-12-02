@@ -223,11 +223,18 @@ describe('activity wall — student name on comments', () => {
     );
   });
 
-  it('does not constrain a guest comment label', async () => {
+  // A guest takes a placeholder name, never one that passes for a student or the teacher (CApvd).
+  it('lets a guest comment only under a placeholder label', async () => {
     await assertSucceeds(
       setDoc(
         doc(asGuest(), commentPath('c-1')),
         comment('guest-uid', { participantLabel: 'Visitor' })
+      )
+    );
+    await assertFails(
+      setDoc(
+        doc(asGuest(), commentPath('c-2')),
+        comment('guest-uid', { id: 'c-2', participantLabel: 'Ms. Smith' })
       )
     );
   });

@@ -434,13 +434,43 @@ describe('submitPost helpers', () => {
     expect(mockUpdateDoc.mock.calls[0][1]).not.toHaveProperty('status');
   });
 
-  it('updatePost leaves status alone when only the title changes on a moderated wall', async () => {
+  it('updatePost requeues a title-only or label-only edit on a moderated wall', async () => {
     await updatePost(
       session({ moderationEnabled: true }),
       'u__0',
       { ...EMPTY_DRAFT, body: 'same', title: 'New title' },
       {},
-      { requeueForModeration: true, currentContent: 'same' }
+      {
+        requeueForModeration: true,
+        currentContent: 'same',
+        currentTitle: 'Old',
+      }
+    );
+    expect(mockUpdateDoc.mock.calls[0][1]).toHaveProperty('status', 'pending');
+
+    mockUpdateDoc.mockClear();
+    await updatePost(
+      session({ moderationEnabled: true, layout: 'timeline' }),
+      'u__0',
+      { ...EMPTY_DRAFT, body: 'same', title: 'T', label: 'New' },
+      {},
+      {
+        requeueForModeration: true,
+        currentContent: 'same',
+        currentTitle: 'T',
+        currentLabel: 'Old',
+      }
+    );
+    expect(mockUpdateDoc.mock.calls[0][1]).toHaveProperty('status', 'pending');
+  });
+
+  it('updatePost leaves status alone when nothing moderated changes', async () => {
+    await updatePost(
+      session({ moderationEnabled: true }),
+      'u__0',
+      { ...EMPTY_DRAFT, body: 'same', title: 'T' },
+      {},
+      { requeueForModeration: true, currentContent: 'same', currentTitle: 'T' }
     );
     expect(mockUpdateDoc.mock.calls[0][1]).not.toHaveProperty('status');
   });

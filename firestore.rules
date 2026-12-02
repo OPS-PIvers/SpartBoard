@@ -379,6 +379,10 @@ service cloud.firestore {
                 : s.get('accessMode', '') != 'assessment'));
     }
     // A studentRole response names no class or one from its own claim (older clients omit it on multi-class sessions).
+    // One Firestore document id: no slash, not . or .., not __reserved__, at most 256 characters.
+    function docIdOk(id) {
+      return id.size() > 0 && id.size() <= 256 && !id.matches('.*/.*|[.]{1,2}|__.*__');
+    }
     function claimClassOk(d) {
       return !isStudentRoleUser() || d.get('classId', '') in [null, ''] ||
              d.classId in tok().get('classIds', []);
@@ -3177,7 +3181,7 @@ service cloud.firestore {
       // everywhere so a missing field denies instead of throwing.
       function plcLinkOk(d) {
         return d.get('plcId', '') is string && d.get('plcId', '').size() > 0
-          && d.get('syncGroupId', '') is string && d.get('syncGroupId', '').size() > 0
+          && d.get('syncGroupId', '') is string && docIdOk(d.get('syncGroupId', ''))
           && plcMemberPin(d.plcId);
       }
       function sessionData() {
@@ -4155,12 +4159,17 @@ service cloud.firestore {
 
     // Next Up Sessions — Teacher owns it, students submit entries to buffer
     match /nextup_sessions/{sessionId} {
-      // Students read session to check if active
-      allow read: if signedIn();
-      // Only teacher (session owner) can create/update the session metadata
+      // Students get a session by its id to check if active; the id is the link's secret, so only a site admin lists.
+      allow get: if signedIn();
+      allow list: if isSiteAdmin();
+      // Only the teacher (session owner, never an anonymous or student account) writes the session.
       // sessionId is formatted as [teacherUid]_[widgetId]
-      allow write: if signedIn() &&
-                   (isSiteAdmin() || mySid(sessionId));
+      function nuKeys() {
+        return ['teacherUid', 'sessionName', 'activeDriveFileId', 'isActive', 'createdAt', 'lastUpdated', 'boardId', 'drainLease'];
+      }
+      allow create, update: if (isSiteAdmin() || (staffSignedIn() && mySid(sessionId))) &&
+                   (noDoc() ? newKeys().hasOnly(nuKeys()) : changedOnly(nuKeys()));
+      allow delete: if signedIn() && (isSiteAdmin() || mySid(sessionId));
 
       match /entries/{entryId} {
         // Students can submit entries (create). Parent session must exist and
@@ -4169,7 +4178,8 @@ service cloud.firestore {
         // orderBy('joinedAt'), so a doc missing that field is invisible to it
         // and would accumulate forever; an unbounded name string would bloat
         // the teacher's Drive queue export.
-        allow create: if signedIn() &&
+        // One entry per caller, keyed by their uid.
+        allow create: if signedIn() && entryId == authUid() &&
           dbExists('nextup_sessions', sessionId) &&
           dbGet('nextup_sessions', sessionId).data.get('isActive', false) == true &&
           newKeys().hasOnly(['name', 'joinedAt']) &&
@@ -4514,6 +4524,8 @@ service cloud.firestore {
           passesStudentClassGateList(maSessionClassIds()) &&
           (isStudentRoleUser() || submissionId == u) &&
           incoming().studentUid == u &&
+          // An update keeps the submission its writer's own.
+          (noDoc() || existing().studentUid == u) &&
           newKeys().hasOnly(['submittedAt', 'studentUid', 'payload', 'staffEmail', 'staffName']) &&
           staffJoinOk(maSessionData(), incoming()) &&
           isInt('submittedAt') &&
@@ -4784,8 +4796,9 @@ service cloud.firestore {
       allow create, update: if liveStaffSignedIn() &&
                             sessionStaff() &&
                             awSessionWriteOk(authUid());
+      // An owner adds only class ids on their verified list, as on the other class-targeted sessions.
       function awSessionWriteOk(u) {
-        return (mySidU(sessionId, u) && incoming().get('teacherUid', u) == u) || isSiteAdmin();
+        return (mySidU(sessionId, u) && incoming().get('teacherUid', u) == u && classTargetsWriteOk(u)) || isSiteAdmin();
       }
 
       // Merged student page helpers (shared by submissions, likes, comments).
@@ -5134,12 +5147,14 @@ service cloud.firestore {
                             optInt(incoming(), 'lastAttemptAt') &&
                             optBool(incoming(), 'storageCleanupPending') &&
                             optString(incoming(), 'drivePermission') &&
+                            // The archive bookkeeping is the server's to write.
+                            !changed(['driveFileId', 'driveUrl', 'archiveStatus', 'attemptCount', 'archiveStartedAt', 'drivePermission']) &&
                             (!changed(['storagePath']) || awStoragePathOk());
         // Student self-edit: only the author, only while the wall is open and the teacher
         // enabled editing, only text and placement fields (media and link previews stay as
         // reviewed). `status` is writable in exactly one direction: when moderation is on
-        // and the edit touches `content`, the post returns to 'pending'. With moderation
-        // off, status must stay untouched.
+        // and the edit touches `content`, `title` or `label`, the post returns to 'pending'.
+        // With moderation off, status must stay untouched.
         allow update: if signedIn() &&
                             awIsPadletSession() &&
                             existing().get('authorUid', '') == authUid() &&
@@ -5152,7 +5167,7 @@ service cloud.firestore {
                             (!changed(['content']) ||
                              awContentEditable(['text', 'word', 'link'])) &&
                             (awSessionModerationEnabled() &&
-                             changed(['content'])
+                             changed(['content', 'title', 'label'])
                               ? incoming().status == 'pending'
                               : incoming().status == existing().status) &&
                             isStr('content') &&
@@ -5202,8 +5217,13 @@ service cloud.firestore {
       // Comments — replies need allowCommentResponses; commenter or owner deletes.
       match /comments/{commentId} {
         allow create: if signedIn() && awCommentOk(authUid());
+        // The public gallery is read-only: commenters are the owner or the student-page audience (students, or guests the wall allows).
+        // A guest's name is a placeholder or their own account's first name, never a chosen one.
         function awCommentOk(u) {
-          return awViewerOk(u) &&
+          return (awIsOwner(u) ||
+                  (awStudentAudienceOk() && awParentSession().get('studentsCanSeePosts', true) != false &&
+                   (isStudentRoleUser() || incoming().get('participantLabel', '') in ['Guest', 'Anonymous', 'Student', 'Visitor'] ||
+                    (notAnon() && incoming().get('participantLabel', '') == tok().get('name', '').split(' ')[0])))) &&
           (awIsOwner(u) || awSessionAcceptingResponses()) &&
           awParentSession().get('allowComments', false) == true &&
           awEngagementSubmissionOk(incoming().get('submissionId', '')) &&
@@ -5487,7 +5507,7 @@ service cloud.firestore {
       // Same gate as quiz_sessions: only a member may point a check at a PLC's results.
       function fcPlcLinkOk() {
         return isStr('plcId') && incoming().plcId.size() > 0
-          && isStr('syncGroupId') && incoming().syncGroupId.size() > 0
+          && isStr('syncGroupId') && docIdOk(incoming().syncGroupId)
           && plcMember(incoming().plcId);
       }
 
@@ -5589,7 +5609,7 @@ service cloud.firestore {
                       && data.attemptStartedAt <= nowMs() + 60000))
                  && (data.get('handRaisedAt', null) == null || data.handRaisedAt is int)
                  && data.get('tabSwitchWarnings', 0) >= (noDoc() ? 0 : existing().get('tabSwitchWarnings', 0))
-                 && data.classId is string
+                 && data.classId is string && claimClassOk(data)
                  && fcCardsOk()
                  && data.starred is list
                  && data.round is int
