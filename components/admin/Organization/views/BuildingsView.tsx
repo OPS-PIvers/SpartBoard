@@ -251,6 +251,7 @@ export const BuildingsView: React.FC<Props> = ({
         isOpen={!!editingId}
         onClose={() => setEditingId(null)}
         existing={buildings.find((b) => b.id === editingId) ?? null}
+        gradesLocked={isScoped}
         onSave={(b) => {
           if (editingId) onUpdate(editingId, b);
           setEditingId(null);
@@ -264,6 +265,8 @@ interface BuildingModalProps {
   isOpen: boolean;
   onClose: () => void;
   existing?: BuildingRecord | null;
+  /** Building admins can't change grades served: they set the admin's own student scope. */
+  gradesLocked?: boolean;
   onSave: (b: Partial<BuildingRecord>) => void;
 }
 
@@ -276,6 +279,7 @@ const BuildingModalInner: React.FC<BuildingModalProps> = ({
   isOpen,
   onClose,
   existing,
+  gradesLocked = false,
   onSave,
 }) => {
   const [name, setName] = useState(existing?.name ?? '');
@@ -311,7 +315,11 @@ const BuildingModalInner: React.FC<BuildingModalProps> = ({
                 name,
                 type,
                 address,
-                grades: grades.trim() || gradeLabelFromType(type),
+                ...(gradesLocked
+                  ? existing?.grades !== undefined
+                    ? { grades: existing.grades }
+                    : {}
+                  : { grades: grades.trim() || gradeLabelFromType(type) }),
               })
             }
           >
@@ -345,10 +353,15 @@ const BuildingModalInner: React.FC<BuildingModalProps> = ({
           </Field>
           <Field
             label="Grades served"
-            hint="Drives grade-level widget filtering"
+            hint={
+              gradesLocked
+                ? 'Only a super admin or domain admin can change grades served.'
+                : 'Drives grade-level widget filtering'
+            }
           >
             <Input
               {...tourAttr('admin.org.building-grades')}
+              disabled={gradesLocked}
               value={grades}
               onChange={(e) => setGrades(e.target.value)}
               placeholder={gradeLabelFromType(type)}
