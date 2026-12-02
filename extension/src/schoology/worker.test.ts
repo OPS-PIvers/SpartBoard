@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createSchoologyWorker, type SchoologyWorkerDeps } from './worker';
+import { MAX_FETCH_BYTES, toBase64 } from './payload';
 import { sendOutcome } from './sendOutcome';
 import { SchoologyReadError } from './readResult';
 
@@ -214,5 +215,72 @@ describe('sendOutcome', () => {
     expect(
       sendOutcome(new SchoologyReadError('no questions were found.')).text
     ).toBe("Couldn't read this quiz: no questions were found.");
+  });
+});
+
+describe('Schoology worker pictures', () => {
+  const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2]);
+  const LEARNOSITY =
+    'https://assets.learnosity.com/organisations/1/media/a.png';
+
+  it("downloads another site's picture without the teacher's cookies", async () => {
+    const fetchPicture = vi.fn(() => Promise.resolve(new Response(PNG)));
+    const { worker } = setup({ fetchPicture });
+    await expect(
+      worker.message({ type: 'schoology/picture', url: LEARNOSITY }, QUIZ_URL)
+    ).resolves.toEqual({ ok: true, data: toBase64(PNG) });
+    expect(fetchPicture).toHaveBeenCalledWith(LEARNOSITY, {
+      credentials: 'omit',
+      redirect: 'follow',
+    });
+  });
+
+  it("sends the sign-in only to Schoology's own file host", async () => {
+    const fetchPicture = vi.fn(() => Promise.resolve(new Response(PNG)));
+    const { worker } = setup({ fetchPicture });
+    const url = 'https://files-cdn.schoology.com/abc';
+    await worker.message({ type: 'schoology/picture', url }, QUIZ_URL);
+    expect(fetchPicture).toHaveBeenCalledWith(url, {
+      credentials: 'include',
+      redirect: 'follow',
+    });
+  });
+
+  it('refuses local and intranet addresses, and other pages asking', async () => {
+    const fetchPicture = vi.fn(() => Promise.resolve(new Response(PNG)));
+    const { worker } = setup({ fetchPicture });
+    for (const url of [
+      'http://192.168.1.10/a.png',
+      'http://localhost/a.png',
+      'http://printer/a.png',
+      'https://router.lan/a.png',
+      'https://[::1]/a.png',
+      'https://example.com:8443/a.png',
+      'file:///C:/a.png',
+    ])
+      await expect(
+        worker.message({ type: 'schoology/picture', url }, QUIZ_URL)
+      ).resolves.toEqual({ ok: false });
+    await expect(
+      worker.message(
+        { type: 'schoology/picture', url: LEARNOSITY },
+        'https://evil.test/x'
+      )
+    ).resolves.toEqual({ ok: false, why: 'no-access' });
+    expect(fetchPicture).not.toHaveBeenCalled();
+  });
+
+  it('refuses a redirect into the local network, a failure and an oversized file', async () => {
+    const intranet = new Response(PNG);
+    Object.defineProperty(intranet, 'url', { value: 'http://10.0.0.5/a.png' });
+    const huge = new Response(PNG, {
+      headers: { 'Content-Length': String(MAX_FETCH_BYTES + 1) },
+    });
+    for (const res of [intranet, new Response('', { status: 403 }), huge]) {
+      const { worker } = setup({ fetchPicture: () => Promise.resolve(res) });
+      await expect(
+        worker.message({ type: 'schoology/picture', url: LEARNOSITY }, QUIZ_URL)
+      ).resolves.toEqual({ ok: false });
+    }
   });
 });

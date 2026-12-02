@@ -7,6 +7,8 @@ import type { SchoologyRead } from './readResult';
 export const MAX_PICTURES = 200;
 export const MAX_PICTURE_BYTES = 5 * 1024 * 1024;
 export const MAX_PICTURE_CHARS = 24 * 1024 * 1024;
+// A bigger download is refused before it is redrawn smaller.
+export const MAX_FETCH_BYTES = 25 * 1024 * 1024;
 
 const startsWith = (b: Uint8Array, bytes: number[], at = 0) =>
   bytes.every((x, i) => b[at + i] === x);
@@ -84,18 +86,28 @@ function fromBase64(data: string): Uint8Array {
   return Uint8Array.from(binary, (c) => c.charCodeAt(0));
 }
 
-/** The picture's bytes: decoded from a pasted picture, or downloaded in the teacher's session from Schoology's own site. */
+/** Ways to get a picture the page itself can't: another site's file, or a redirect the page's CORS blocks. */
+export interface PictureSources {
+  /** Pasted pictures by their short id. */
+  inline?: ReadonlyMap<string, string>;
+  /** Downloads through the service worker, which may fetch any site (Assessment pictures live on Learnosity's CDN). */
+  elsewhere?: (url: string) => Promise<Uint8Array | null>;
+  /** Redraws an SVG, BMP or oversized picture as a PNG or JPEG the server takes; null when it can't. */
+  convert?: (bytes: Uint8Array) => Promise<Uint8Array | null>;
+}
+
+/** The picture's bytes: decoded from a pasted picture, or downloaded from Schoology or the site it lives on. */
 async function pictureBytes(
   url: string,
   get: (url: string) => Promise<Response>,
   origin: string,
-  inline: ReadonlyMap<string, string>
+  sources: PictureSources
 ): Promise<Uint8Array | null> {
-  const pasted = inline.get(url);
+  const pasted = sources.inline?.get(url);
   if (pasted !== undefined) {
     const data = INLINE.exec(pasted)?.[1];
-    // Base64 is 4/3 the size, so this bounds a 5 MB picture before decoding.
-    if (!data || data.length > (MAX_PICTURE_BYTES / 3) * 4 + 4096) return null;
+    // Base64 is 4/3 the size, so this bounds a picture before decoding.
+    if (!data || data.length > (MAX_FETCH_BYTES / 3) * 4 + 4096) return null;
     return fromBase64(data);
   }
   let parsed: URL;
@@ -104,11 +116,30 @@ async function pictureBytes(
   } catch {
     return null;
   }
-  // Only Schoology's own files; another site's picture would need its own sign-in.
-  if (parsed.origin !== origin || url.length > 2048) return null;
-  const res = await get(url);
-  if (!res.ok) return null;
-  return new Uint8Array(await res.arrayBuffer());
+  if (!/^https?:$/.test(parsed.protocol) || url.length > 2048) return null;
+  if (parsed.origin === origin) {
+    try {
+      const res = await get(url);
+      if (res.ok) return new Uint8Array(await res.arrayBuffer());
+    } catch {
+      // A redirect to Schoology's file host can fail the page's CORS; the worker tries it.
+    }
+  }
+  return sources.elsewhere ? sources.elsewhere(url) : null;
+}
+
+/** A picture the server takes as it is, or redrawn into one; null when neither works. */
+async function usablePicture(
+  bytes: Uint8Array,
+  sources: PictureSources,
+  tooBig: (bytes: Uint8Array) => boolean
+): Promise<{ bytes: Uint8Array; mime: string } | null> {
+  const mime = sniffPicture(bytes);
+  if (mime && !tooBig(bytes)) return { bytes, mime };
+  const redrawn = await sources.convert?.(bytes).catch(() => null);
+  const redrawnMime = redrawn ? sniffPicture(redrawn) : null;
+  if (!redrawn || !redrawnMime || tooBig(redrawn)) return null;
+  return { bytes: redrawn, mime: redrawnMime };
 }
 
 /** Gets each picture; one that fails or is too big is left for the server to flag. */
@@ -116,21 +147,31 @@ export async function collectPictures(
   urls: readonly string[],
   get: (url: string) => Promise<Response>,
   origin: string,
-  inline: ReadonlyMap<string, string> = new Map()
+  sources: PictureSources = {}
 ): Promise<InboxPicture[]> {
   const pictures: InboxPicture[] = [];
   let total = 0;
   for (const [i, url] of urls.entries()) {
     if (pictures.length >= MAX_PICTURES) break;
     try {
-      const bytes = await pictureBytes(url, get, origin, inline);
+      const bytes = await pictureBytes(url, get, origin, sources);
       if (!bytes) continue;
-      const mime = sniffPicture(bytes);
-      if (!mime || bytes.length > MAX_PICTURE_BYTES) continue;
-      const data = toBase64(bytes);
-      if (total + data.length > MAX_PICTURE_CHARS) continue;
+      const room = MAX_PICTURE_CHARS - total;
+      const picture = await usablePicture(
+        bytes,
+        sources,
+        (b) =>
+          b.length > MAX_PICTURE_BYTES || Math.ceil(b.length / 3) * 4 > room
+      );
+      if (!picture) continue;
+      const data = toBase64(picture.bytes);
       total += data.length;
-      pictures.push({ id: url, mime, name: `Image ${i + 1}`, data });
+      pictures.push({
+        id: url,
+        mime: picture.mime,
+        name: `Image ${i + 1}`,
+        data,
+      });
     } catch {
       // Skipped; the question gets the missing-image note.
     }

@@ -1,7 +1,7 @@
 // Reads one Schoology quiz or bank in the teacher's session and posts it to the Schoology inbox; used by both Send buttons.
 
 import { readFromSchoology, type ReadDeps } from './fetchRead';
-import type { SchoologyMessage, SendReply } from './messages';
+import type { PictureReply, SchoologyMessage, SendReply } from './messages';
 import type { SchoologyItem } from './page';
 import {
   collectPictures,
@@ -9,6 +9,7 @@ import {
   shortenInlinePictures,
 } from './payload';
 import { SchoologyReadError } from './readResult';
+import { redrawPicture } from './redraw';
 import { sendOutcome, type SendOutcome } from './sendOutcome';
 
 const PAUSE_MS = 250;
@@ -25,6 +26,13 @@ const readDeps = (onProgress?: ReadDeps['onProgress']): ReadDeps => ({
 
 const ask = <T>(message: SchoologyMessage) =>
   chrome.runtime.sendMessage<SchoologyMessage, T>(message);
+
+/** Another site's picture, through the worker; Assessment pictures live on Learnosity's CDN. */
+async function fromElsewhere(url: string): Promise<Uint8Array | null> {
+  const reply = await ask<PictureReply>({ type: 'schoology/picture', url });
+  if (!reply?.ok) return null;
+  return Uint8Array.from(atob(reply.data), (c) => c.charCodeAt(0));
+}
 
 function itemUrl(item: SchoologyItem): string {
   if (item.kind === 'testQuiz')
@@ -50,7 +58,7 @@ export async function sendItem(
       read.imageUrls,
       get,
       location.origin,
-      inline
+      { inline, elsewhere: fromElsewhere, convert: redrawPicture }
     );
     const reply = await ask<SendReply>({
       type: 'schoology/send',

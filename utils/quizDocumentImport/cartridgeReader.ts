@@ -67,6 +67,11 @@ function materialText(
   if (!root) return { text: '', imageSrcs: [] };
   const parts: string[] = [];
   const imageSrcs: string[] = [];
+  // QTI's own picture element, which some exports use instead of an <img> in the HTML.
+  for (const matimage of descendants(root, 'matimage')) {
+    const uri = matimage.getAttribute('uri')?.trim();
+    if (uri) imageSrcs.push(uri);
+  }
   for (const mattext of descendants(root, 'mattext')) {
     const raw = mattext.textContent ?? '';
     if (!raw.trim()) continue;
@@ -144,24 +149,40 @@ function underNot(el: Element, stop: Element): boolean {
   return false;
 }
 
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
 interface Choice {
   ident: string;
   text: string;
+  imageSrcs: string[];
 }
 
 /** One `<response_lid>`: the prompt it belongs to and the choices under it. */
 function choicesOf(responseLid: Element): Choice[] {
-  return descendants(responseLid, 'response_label').map((label) => ({
-    ident: label.getAttribute('ident') ?? '',
-    text: materialText(label).text,
-  }));
+  return descendants(responseLid, 'response_label').map((label) => {
+    const { text, imageSrcs } = materialText(label);
+    return { ident: label.getAttribute('ident') ?? '', text, imageSrcs };
+  });
+}
+
+/** Quiz choices are words, so a choice's picture moves to the question and a picture-only choice gets a label. */
+function moveChoiceImages(
+  choices: Choice[],
+  imageSrcs: string[],
+  warnings: string[]
+): Choice[] {
+  return choices.map((choice, index) => {
+    if (choice.imageSrcs.length === 0) return choice;
+    const letter = LETTERS[index] ?? String(index + 1);
+    imageSrcs.push(...choice.imageSrcs);
+    warnings.push(`The image in choice ${letter} was added to the question.`);
+    return { ...choice, text: choice.text || `Image ${letter}` };
+  });
 }
 
 /** Drops an empty key ident unless a choice really carries the ident "". */
 const offered = (idents: readonly string[], choices: Choice[]): string[] =>
   idents.filter((id) => id !== '' || choices.some((c) => c.ident === ''));
-
-const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
 const asOptions = (choices: Choice[]): ExtractedOption[] =>
   choices.map((choice, index) => ({
@@ -223,19 +244,32 @@ function matchingPairs(
   item: Element,
   responseLids: Element[],
   correct: Map<string, string[]>
-): { answer: string; warnings: string[] } {
+): { answer: string; warnings: string[]; imageSrcs: string[] } {
   const pairs: string[] = [];
   const warnings: string[] = [];
-  for (const lid of responseLids) {
+  const imageSrcs: string[] = [];
+  for (const [index, lid] of responseLids.entries()) {
     const ident = lid.getAttribute('ident') ?? '';
-    // The term sits in the material beside its own choice list.
     // The term is the material directly under the prompt; `descendants` would
     // swallow the choice list with it.
-    const term = childrenNamed(lid, 'material')
-      .map((m) => materialText(m).text)
-      .join(' ')
-      .trim();
-    const choices = choicesOf(lid);
+    const termParts = childrenNamed(lid, 'material').map((m) =>
+      materialText(m)
+    );
+    const termImages = termParts.flatMap((part) => part.imageSrcs);
+    imageSrcs.push(...termImages);
+    const term =
+      termParts
+        .map((part) => part.text)
+        .join(' ')
+        .trim() || (termImages.length > 0 ? `Image ${index + 1}` : '');
+    const choices = choicesOf(lid).map((c, i) =>
+      c.imageSrcs.length > 0 && !c.text
+        ? { ...c, text: `Image ${LETTERS[i] ?? i + 1}` }
+        : c
+    );
+    for (const c of choices)
+      for (const src of c.imageSrcs)
+        if (!imageSrcs.includes(src)) imageSrcs.push(src);
     const wanted = offered(correct.get(ident) ?? [], choices)[0];
     const choice = choices.find((c) => c.ident === wanted);
     if (!term || !choice) continue;
@@ -252,7 +286,9 @@ function matchingPairs(
       'This came in as a matching question, but its pairs could not be read — rebuild it in the editor.'
     );
   }
-  return { answer: pairs.join('|'), warnings };
+  if (imageSrcs.length > 0)
+    warnings.push('Images in the matching pairs were added to the question.');
+  return { answer: pairs.join('|'), warnings, imageSrcs };
 }
 
 /** Canvas "fill in multiple blanks": one response per `[name]` in the stem, which becomes `___`. */
@@ -324,8 +360,13 @@ function toQuestion(
     const matched = matchingPairs(item, responseLids, correct);
     correctAnswer = matched.answer;
     warnings.push(...matched.warnings);
+    stem.imageSrcs.push(...matched.imageSrcs);
   } else if (type === 'MC' && responseLids.length === 1) {
-    const choices = choicesOf(responseLids[0]);
+    const choices = moveChoiceImages(
+      choicesOf(responseLids[0]),
+      stem.imageSrcs,
+      warnings
+    );
     // A choice with no words can't be offered to students.
     options = asOptions(choices.filter((c) => c.text));
     const ident = responseLids[0].getAttribute('ident') ?? '';
@@ -352,7 +393,11 @@ function toQuestion(
         );
     }
   } else if (type === 'MA' && responseLids.length === 1) {
-    const choices = choicesOf(responseLids[0]);
+    const choices = moveChoiceImages(
+      choicesOf(responseLids[0]),
+      stem.imageSrcs,
+      warnings
+    );
     options = asOptions(choices);
     const ident = responseLids[0].getAttribute('ident') ?? '';
     const wanted = new Set(
@@ -393,7 +438,7 @@ function toQuestion(
     type,
     options,
     correctAnswer,
-    imageIds: stem.imageSrcs,
+    imageIds: [...new Set(stem.imageSrcs)],
     warnings,
   };
 }
