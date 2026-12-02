@@ -743,7 +743,10 @@ describe('archiveActivityWallMediaCore', () => {
     });
     const result = await call(deps);
 
-    expect(result).toEqual({ archiveStatus: 'archived', driveFileId: 'drive-1' });
+    expect(result).toEqual({
+      archiveStatus: 'archived',
+      driveFileId: 'drive-1',
+    });
     expect(deps.uploadToDrive).toHaveBeenCalled();
     expect(deps.recordDriveUpload).toHaveBeenCalledWith(
       `activity_wall_sessions/${SESSION_ID}/submissions/${SUBMISSION_ID}`,
