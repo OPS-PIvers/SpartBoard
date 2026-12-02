@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
+  MAX_PICTURE_BYTES,
+  MAX_PICTURE_CHARS,
   MAX_PICTURES,
   collectPictures,
   inboxRequest,
@@ -11,6 +13,7 @@ import type { SchoologyRead } from './readResult';
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]);
 const origin = 'https://orono.schoology.com';
+const JPEG_SMALL = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1]);
 
 describe('collectPictures', () => {
   it("copies Schoology's own pictures and skips the rest", async () => {
@@ -51,6 +54,78 @@ describe('collectPictures', () => {
   });
 });
 
+describe('pictures from elsewhere', () => {
+  const LEARNOSITY = 'https://assets.learnosity.com/organisations/1/a.png';
+
+  it("gets an Assessment's Learnosity picture through the worker", async () => {
+    const asked: string[] = [];
+    const pictures = await collectPictures(
+      [LEARNOSITY],
+      () => Promise.reject(new Error('page fetch')),
+      origin,
+      {
+        elsewhere: (url) => {
+          asked.push(url);
+          return Promise.resolve(PNG);
+        },
+      }
+    );
+    expect(asked).toEqual([LEARNOSITY]);
+    expect(pictures.map((p) => p.id)).toEqual([LEARNOSITY]);
+  });
+
+  it("asks the worker when Schoology's own file fails in the page", async () => {
+    const url = `${origin}/file_download/a`;
+    const pictures = await collectPictures(
+      [url],
+      () => Promise.reject(new TypeError('CORS')),
+      origin,
+      { elsewhere: () => Promise.resolve(PNG) }
+    );
+    expect(pictures).toHaveLength(1);
+  });
+
+  it('redraws an SVG and an oversized picture, and skips one it cannot redraw', async () => {
+    const SVG = new TextEncoder().encode('<svg xmlns="x"/>');
+    const big = new Uint8Array(MAX_PICTURE_BYTES + 10);
+    big.set(PNG);
+    const files: Record<string, Uint8Array<ArrayBuffer>> = {
+      [`${origin}/svg`]: SVG,
+      [`${origin}/big`]: big,
+      [`${origin}/bad`]: new Uint8Array([1, 2, 3]),
+    };
+    const convert = vi.fn((bytes: Uint8Array) =>
+      Promise.resolve(bytes[0] === 1 ? null : JPEG_SMALL)
+    );
+    const pictures = await collectPictures(
+      Object.keys(files),
+      (url) => Promise.resolve(new Response(new Uint8Array(files[url]))),
+      origin,
+      { convert }
+    );
+    expect(pictures.map((p) => [p.id, p.mime])).toEqual([
+      [`${origin}/svg`, 'image/jpeg'],
+      [`${origin}/big`, 'image/jpeg'],
+    ]);
+    expect(convert).toHaveBeenCalledTimes(3);
+  });
+
+  it('redraws a picture that would overflow the request instead of dropping it', async () => {
+    const big = new Uint8Array(MAX_PICTURE_BYTES - 10);
+    big.set(PNG);
+    const count = Math.ceil(MAX_PICTURE_CHARS / ((big.length / 3) * 4)) + 1;
+    const urls = Array.from({ length: count }, (_, i) => `${origin}/p${i}`);
+    const pictures = await collectPictures(
+      urls,
+      () => Promise.resolve(new Response(big)),
+      origin,
+      { convert: () => Promise.resolve(JPEG_SMALL) }
+    );
+    expect(pictures).toHaveLength(count);
+    expect(pictures.at(-1)?.mime).toBe('image/jpeg');
+  });
+});
+
 describe('pasted pictures', () => {
   it('gives each a short id and decodes it without a download', async () => {
     const pasted = `data:image/png;base64,${toBase64(PNG)}`;
@@ -86,7 +161,7 @@ describe('pasted pictures', () => {
         return Promise.reject(new Error('no download'));
       },
       origin,
-      inline
+      { inline }
     );
     expect(asked).toEqual([]);
     expect(pictures).toEqual([
