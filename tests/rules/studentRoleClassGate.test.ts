@@ -1317,6 +1317,11 @@ describe('activity_wall_sessions/submissions — field-injection whitelist', () 
     await assertSucceeds(
       updateDoc(doc(asTeacher(), `${col}/${OPEN_SESSION}/submissions/sub-1`), {
         status: 'approved',
+      })
+    );
+    // The archive status is server-written (DQKHu).
+    await assertFails(
+      updateDoc(doc(asTeacher(), `${col}/${OPEN_SESSION}/submissions/sub-1`), {
         archiveStatus: 'failed',
       })
     );

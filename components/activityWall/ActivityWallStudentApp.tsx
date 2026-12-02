@@ -343,6 +343,8 @@ export const ActivityWallStudentApp: React.FC = () => {
           requeueForModeration:
             wall.moderationEnabled === true && sheet.post.status === 'approved',
           currentContent: sheet.post.content,
+          currentTitle: sheet.post.title,
+          currentLabel: sheet.post.label,
         });
         closeSheet();
         setNotice('Changes saved.');

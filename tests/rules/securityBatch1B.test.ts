@@ -447,7 +447,16 @@ describe('student self-edits leave media and previews as reviewed', () => {
     await seed(subPath(id), photoPost(id, { status: 'approved' }));
     const db = asStudent().firestore();
     await assertSucceeds(
-      updateDoc(doc(db, subPath(id)), { title: 'New title', editedAt: 2 })
+      updateDoc(doc(db, subPath(id)), {
+        title: 'New title',
+        status: 'pending',
+        editedAt: 2,
+      })
+    );
+    // On a moderated wall a retitled post goes back for review.
+    await seed(subPath(id), photoPost(id, { status: 'approved' }));
+    await assertFails(
+      updateDoc(doc(db, subPath(id)), { title: 'Again', editedAt: 3 })
     );
     const tid = `${STUDENT_UID}__text1234`;
     await seed(subPath(tid), post(tid, { status: 'approved' }));
