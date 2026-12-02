@@ -2427,7 +2427,8 @@
       "points_other": "{{count}} pts",
       "label": "Grille",
       "stale": "Noté avec une version précédente de cette grille.",
-      "notScored": "pas encore noté"
+      "notScored": "pas encore noté",
+      "view": "Voir la grille"
     },
     "written": {
       "teacherComment": "Commentaire de l'enseignant",

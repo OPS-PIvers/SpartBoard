@@ -19,9 +19,14 @@ import type {
   QuizTranslation,
   RevealedExplanations,
   RevealedRubricExamples,
+  RevealedRubrics,
+  Rubric,
   StudentOverride,
 } from '@/types';
-import { rubricExamplesByCriterion } from '@/utils/rubricGuide';
+import {
+  rubricExamplesByCriterion,
+  stripRubricExamples,
+} from '@/utils/rubricGuide';
 import { notChosenQuestionIds } from '@/utils/quizSections';
 import { dedupeQuestionsById } from '@/utils/quizMaxPoints';
 import { buildRevealedExplanations } from '@/utils/quizExplanations';
@@ -193,6 +198,39 @@ export function buildRevealedRubricExamples(
     if (Object.keys(examples).length > 0) out[q.id] = examples;
   }
   return Object.keys(out).length > 0 ? out : null;
+}
+
+/** Both versions of each hidden rubric; `revealedRubricsFor` picks the one a student gets. */
+export type HiddenRubrics = Record<
+  string,
+  { rubric: Rubric; modified?: Rubric }
+>;
+
+/** Full rubrics the teacher hid while answering, without examples; null when every rubric was shown. */
+export function buildRevealedRubrics(quizData: QuizData): HiddenRubrics | null {
+  const out: HiddenRubrics = {};
+  for (const q of dedupeQuestionsById(quizData.questions)) {
+    if (!q.rubricSnapshot || q.rubricVisibleToStudents === true) continue;
+    out[q.id] = {
+      rubric: stripRubricExamples(q.rubricSnapshot),
+      ...(q.modifiedRubricSnapshot && {
+        modified: stripRubricExamples(q.modifiedRubricSnapshot),
+      }),
+    };
+  }
+  return Object.keys(out).length > 0 ? out : null;
+}
+
+/** One student's copy: the modified rubric for a modified-group student, else the original. */
+export function revealedRubricsFor(
+  rubrics: HiddenRubrics | null,
+  modified: boolean
+): RevealedRubrics | null {
+  if (!rubrics) return null;
+  const out: RevealedRubrics = {};
+  for (const [id, r] of Object.entries(rubrics))
+    out[id] = { rubric: modified && r.modified ? r.modified : r.rubric };
+  return out;
 }
 
 /** Question ids this student was served: their snapshot or override subset, else null (the full quiz). */
@@ -455,6 +493,17 @@ export function refreshedKeyFields(
     override?.revealedRubricExamples != null,
     () => buildRevealedRubricExamples(quiz)
   );
+  // Rubrics ride every level that shows responses, so a held copy is refreshed wherever it is.
+  refresh(
+    'revealedRubrics',
+    data.revealedRubrics != null,
+    override?.revealedRubrics != null,
+    () =>
+      revealedRubricsFor(
+        buildRevealedRubrics(quiz),
+        servedModified(ctx, data.studentUid)
+      )
+  );
   refresh(
     'revealedExplanations',
     classKey && data.revealedExplanations != null,
@@ -542,6 +591,8 @@ export function classPublishPatch(
     answerKey: Record<string, string> | null;
     rubricExamples: RevealedRubricExamples | null;
     explanations: RevealedExplanations | null;
+    /** Hidden rubrics; kept only where this publish shows responses. */
+    rubrics: RevealedRubrics | null;
   }
 ): Record<string, unknown> {
   const withhold = withholdsPublishedResults(data, opts.now);
@@ -571,6 +622,10 @@ export function classPublishPatch(
         ? null
         : limitKeyToServed(opts.explanations, graded.servedIds)) ??
       deleteField(),
+    revealedRubrics:
+      (withhold || !visibilityShowsResponses(opts.visibility)
+        ? null
+        : limitKeyToServed(opts.rubrics, graded.servedIds)) ?? deleteField(),
   };
 }
 
@@ -584,6 +639,7 @@ export function hiddenResultsPatch(
     revealedAnswers: deleteField(),
     revealedRubricExamples: deleteField(),
     revealedExplanations: deleteField(),
+    revealedRubrics: deleteField(),
     ...(Array.isArray(data.answers)
       ? { answers: answersWithoutVerdicts(data.answers) }
       : {}),

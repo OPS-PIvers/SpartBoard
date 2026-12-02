@@ -4,14 +4,20 @@
 
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
-import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   initializeTestEnvironment,
   assertSucceeds,
   assertFails,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { setDoc, updateDoc, doc, deleteField } from 'firebase/firestore';
+import {
+  setDoc,
+  updateDoc,
+  doc,
+  deleteField,
+  getDoc,
+} from 'firebase/firestore';
 
 const PROJECT_ID = 'spartboard-quiz-results-override-test';
 const SESSION_ID = 'session-override';
@@ -168,6 +174,85 @@ describe('quiz response UPDATE — results publication fields', () => {
       updateDoc(doc(asTeacher(), RESPONSE_PATH), {
         resultsOverride: shownOverride,
         revealedAnswers: { q1: 'A' },
+      })
+    );
+  });
+});
+
+describe('quiz response — published rubrics are teacher written and student readable', () => {
+  const rubrics = { q1: { rubric: { id: 'r1', title: 'Essay' } } };
+
+  it('CREATE with revealedRubrics is REJECTED', async () => {
+    await assertFails(
+      setDoc(doc(asAnonStudent(), RESPONSE_PATH), {
+        ...baseResponse(),
+        revealedRubrics: rubrics,
+      })
+    );
+  });
+
+  it('student cannot write revealedRubrics', async () => {
+    await seedResponse();
+    await assertFails(
+      updateDoc(doc(asAnonStudent(), RESPONSE_PATH), {
+        revealedRubrics: rubrics,
+      })
+    );
+    await assertFails(
+      updateDoc(doc(asAnonStudent(), RESPONSE_PATH), {
+        'resultsOverride.revealedRubrics': rubrics,
+      })
+    );
+  });
+
+  it('teacher can publish revealedRubrics on the response and its override', async () => {
+    await seedResponse();
+    await assertSucceeds(
+      updateDoc(doc(asTeacher(), RESPONSE_PATH), {
+        revealedRubrics: rubrics,
+        resultsOverride: { ...shownOverride, revealedRubrics: rubrics },
+      })
+    );
+  });
+
+  it('the student reads their own published rubrics', async () => {
+    await seedResponse({ revealedRubrics: rubrics });
+    const snap = await assertSucceeds(
+      getDoc(doc(asAnonStudent(), RESPONSE_PATH))
+    );
+    expect(snap.data()?.revealedRubrics).toEqual(rubrics);
+  });
+
+  it('a retake strips the published rubrics, and keeping them is REJECTED', async () => {
+    const retake = {
+      status: 'joined',
+      answers: [],
+      score: null,
+      submittedAt: null,
+      preSyncVersion: 0,
+    };
+    await seedResponse({
+      completedAttempts: 1,
+      revealedRubrics: rubrics,
+      resultsOverride: {
+        mode: 'shown',
+        visibility: 'score-and-responses',
+        publishedAt: 1000,
+        expiresAt: null,
+        revealedRubrics: rubrics,
+      },
+    });
+    await assertFails(
+      updateDoc(doc(asAnonStudent(), RESPONSE_PATH), {
+        ...retake,
+        revealedRubrics: deleteField(),
+      })
+    );
+    await assertSucceeds(
+      updateDoc(doc(asAnonStudent(), RESPONSE_PATH), {
+        ...retake,
+        revealedRubrics: deleteField(),
+        'resultsOverride.revealedRubrics': deleteField(),
       })
     );
   });

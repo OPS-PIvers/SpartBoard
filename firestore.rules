@@ -3290,7 +3290,7 @@ service cloud.firestore {
         }
         // The published answer key fields, on the response and its per-student override.
         function keyFields() {
-          return ['revealedAnswers', 'revealedRubricExamples', 'revealedExplanations'];
+          return ['revealedAnswers', 'revealedRubricExamples', 'revealedExplanations', 'revealedRubrics'];
         }
         // A write that touches the key leaves none of it behind (#5811).
         function keyGone(d) {
@@ -3410,7 +3410,7 @@ service cloud.firestore {
              'dealtQuestionIds', 'resultsOverride', 'revealedAnswers', 'countedChoices',
              'artifactArchive', 'hasStuckArchive', 'backTranslations', 'paperSeat',
              'paperBatchId', 'paperWrittenBatchId', 'paperWrittenSeat', 'game', 'allowAnyBrowser',
-             'revealedRubricExamples', 'revealedExplanations', 'paperPages'
+             'revealedRubricExamples', 'revealedExplanations', 'paperPages', 'revealedRubrics'
            ]) ||
           (incoming().get('timeUp', null) == null &&
           incoming().get('allowAnyBrowser', null) == null &&
@@ -3432,6 +3432,7 @@ service cloud.firestore {
           incoming().get('revealedAnswers', null) == null &&
           incoming().get('revealedRubricExamples', null) == null &&
           incoming().get('revealedExplanations', null) == null &&
+          incoming().get('revealedRubrics', null) == null &&
           incoming().get('countedChoices', null) == null &&
           // Archive state, back-translations and the paper seat are server-written; the archive pipeline and hourly sweep trust them.
           incoming().get('artifactArchive', null) == null &&
@@ -3530,11 +3531,11 @@ service cloud.firestore {
            (responseKey == request.auth.uid || !k.hasAny(['classPeriod']) ||
             responseKey.matches('pin-' + keySeg(incoming().get('classPeriod', '')) + '-.*')) &&
            // shorthands: on
-           k.hasOnly(['answers', 'status', 'submittedAt', 'tabSwitchWarnings', 'completedAttempts', 'classPeriod', 'score', 'preSyncVersion', 'unlocked', 'resultsTabWarnings', 'resultsLockedOut', 'resultsLockedOutAt', 'lastWriteAt', 'handRaisedAt', 'stimulusPlays', 'stimulusErrors', 'servedQuestionIds', 'recordingNoticeAckedAt', 'tabExits', 'attemptStartedAt', 'timeUp', 'partsDone', 'partHeld', 'revealedAnswers', 'revealedRubricExamples', 'revealedExplanations', 'resultsOverride', 'profileBlocked']) &&
+           k.hasOnly(['answers', 'status', 'submittedAt', 'tabSwitchWarnings', 'completedAttempts', 'classPeriod', 'score', 'preSyncVersion', 'unlocked', 'resultsTabWarnings', 'resultsLockedOut', 'resultsLockedOutAt', 'lastWriteAt', 'handRaisedAt', 'stimulusPlays', 'stimulusErrors', 'servedQuestionIds', 'recordingNoticeAckedAt', 'tabExits', 'attemptStartedAt', 'timeUp', 'partsDone', 'partHeld', 'revealedAnswers', 'revealedRubricExamples', 'revealedExplanations', 'revealedRubrics', 'resultsOverride', 'profileBlocked']) &&
            // The school Chrome profile cover's flag is true or cleared; the teacher's allowAnyBrowser stays off this list.
            (!k.hasAny(['profileBlocked']) || incoming().get('profileBlocked', null) in [true, null]) &&
            // Only a retake (completed -> joined) strips the key, re-adds none, and the override keeps everything else.
-           (!k.hasAny(['revealedAnswers', 'revealedRubricExamples', 'revealedExplanations', 'resultsOverride']) ||
+           (!k.hasAny(['revealedAnswers', 'revealedRubricExamples', 'revealedExplanations', 'revealedRubrics', 'resultsOverride']) ||
             (existing().get('status', '') == 'completed' && incoming().get('status', '') == 'joined' && keyGone(incoming()) &&
              (!k.hasAny(['resultsOverride']) ||
               (existing().get('resultsOverride', null) is map && incoming().get('resultsOverride', null) is map &&

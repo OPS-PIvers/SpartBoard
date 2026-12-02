@@ -6811,6 +6811,8 @@ export interface QuizResponse extends StaffResponseFields {
   revealedAnswers?: Record<string, string>;
   /** Scoring-guide example responses by question then criterion, published with the answer key. */
   revealedRubricExamples?: RevealedRubricExamples;
+  /** Rubrics hidden while answering, published in full with the student's responses. */
+  revealedRubrics?: RevealedRubrics;
   /** Explanations by question, published with the answer key when Show explanations is on. */
   revealedExplanations?: RevealedExplanations;
   /**
@@ -6832,6 +6834,8 @@ export type QuizResultsOverride =
       revealedAnswers?: Record<string, string>;
       /** Scoring-guide example responses, at the same level as `revealedAnswers`. */
       revealedRubricExamples?: RevealedRubricExamples;
+      /** Rubrics hidden while answering, at the levels that show responses. */
+      revealedRubrics?: RevealedRubrics;
       /** Explanations by question, at the same level as `revealedAnswers`. */
       revealedExplanations?: RevealedExplanations;
       /** Protection for this student; absent on older overrides, which use the class one. */
@@ -7369,6 +7373,9 @@ export interface RubricCriterion {
 
 /** `{ questionId: { criterionId: examples } }` published to a student with the answer key. */
 export type RevealedRubricExamples = Record<string, Record<string, string[]>>;
+
+/** `{ questionId: rubric }` for rubrics hidden while answering: the version this student was graded on, without examples. */
+export type RevealedRubrics = Record<string, { rubric: Rubric }>;
 
 /** Explanations by question id: the question's own and one per answer option, keyed by option text. */
 export type RevealedExplanations = Record<

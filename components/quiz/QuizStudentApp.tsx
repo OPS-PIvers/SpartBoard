@@ -204,6 +204,7 @@ import {
   type ResultsProtection,
   type RevealedExplanations,
   type RevealedRubricExamples,
+  type RevealedRubrics,
 } from '@/types';
 import {
   countCommittedTakes,
@@ -250,6 +251,7 @@ import {
 } from '@/utils/quizMediaUpload';
 import { sanitizeQuizResponse } from '@/utils/security';
 import { RubricGuideExamples } from './RubricGuideExamples';
+import { StudentRubricButton } from './StudentRubricButton';
 import { RubricScaleTable } from './RubricScaleTable';
 import {
   rubricConverts,
@@ -323,6 +325,7 @@ import {
   serveQuestionSubset,
   applyHiddenOptions,
   applyModifiedRubric,
+  applyRevealedRubric,
   applyModifiedWording,
   applyStudentVersion,
   withStudentVersionStimuli,
@@ -1632,6 +1635,7 @@ const QuizJoinFlow: React.FC<{
                 visibility={published.visibility}
                 revealedAnswers={published.revealedAnswers}
                 revealedRubricExamples={published.revealedRubricExamples}
+                revealedRubrics={published.revealedRubrics}
                 revealedExplanations={published.revealedExplanations}
                 publishedAt={published.publishedAt}
                 protection={published.protection}
@@ -6293,6 +6297,7 @@ export const ResultsScreen: React.FC<{
         visibility={published.visibility}
         revealedAnswers={published.revealedAnswers}
         revealedRubricExamples={published.revealedRubricExamples}
+        revealedRubrics={published.revealedRubrics}
         revealedExplanations={published.revealedExplanations}
         publishedAt={published.publishedAt}
         protection={published.protection}
@@ -6404,6 +6409,8 @@ export const PublishedScoreReview: React.FC<{
   revealedAnswers?: Record<string, string>;
   /** Scoring-guide example responses, published with the answer key. */
   revealedRubricExamples?: RevealedRubricExamples;
+  /** Full rubrics the teacher hid while answering, published with responses. */
+  revealedRubrics?: RevealedRubrics;
   /** Explanations published with the answer key when Show explanations is on. */
   revealedExplanations?: RevealedExplanations;
   /** Publish time for the watermark; falls back to the session's. */
@@ -6436,6 +6443,7 @@ export const PublishedScoreReview: React.FC<{
   visibility,
   revealedAnswers: liveRevealedAnswers,
   revealedRubricExamples,
+  revealedRubrics,
   revealedExplanations,
   publishedAt: publishedAtProp,
   protection: protectionProp,
@@ -6578,19 +6586,23 @@ export const PublishedScoreReview: React.FC<{
           override?.questionIds
         )
   ).map((q) =>
-    applyModifiedRubric(
-      applyStudentVersion(
-        applyModifiedWording(
-          pickedCalcKey && q.calcUnfilled
-            ? fillCalcPublicQuestion(q.calcUnfilled, pickedCalcKey)
-            : q,
-          modifiedOn
+    // The published rubric is already this student's version, so it goes on last.
+    applyRevealedRubric(
+      applyModifiedRubric(
+        applyStudentVersion(
+          applyModifiedWording(
+            pickedCalcKey && q.calcUnfilled
+              ? fillCalcPublicQuestion(q.calcUnfilled, pickedCalcKey)
+              : q,
+            modifiedOn
+          ),
+          session.sessionMode === 'student'
+            ? override?.studentVersions
+            : undefined
         ),
-        session.sessionMode === 'student'
-          ? override?.studentVersions
-          : undefined
+        override?.modifiedQuestions
       ),
-      override?.modifiedQuestions
+      revealedRubrics?.[q.id]
     )
   );
   const publicQuestionIndex = new Map(
@@ -7368,27 +7380,36 @@ const ScoredRubricDisplay: React.FC<{
   const criterionIds = new Set(rubric.criteria.map((c) => c.id));
   const staleSnapshot =
     scores.length > 0 && !scores.some((s) => criterionIds.has(s.criterionId));
+  const heading = (
+    <div className="flex items-center justify-between gap-2">
+      <p
+        className={`text-[10px] font-bold uppercase tracking-wider ${labelCls}`}
+      >
+        {t('quizStudent.rubric.label')}
+      </p>
+      <StudentRubricButton
+        rubric={rubric}
+        scores={staleSnapshot ? [] : scores}
+        examples={examples}
+        light={light}
+      />
+    </div>
+  );
   if (staleSnapshot) {
     return (
       <div className="space-y-1.5">
-        <p
-          className={`text-[10px] font-bold uppercase tracking-wider ${labelCls}`}
-        >
-          {t('quizStudent.rubric.label')}
-        </p>
+        {heading}
         <p className={`text-xs italic ${bodyCls}`}>
           {t('quizStudent.rubric.stale')}
         </p>
       </div>
     );
   }
+  // Scored with points alone: the rubric is still there to read.
+  if (scores.length === 0) return heading;
   return (
     <div className="space-y-1.5">
-      <p
-        className={`text-[10px] font-bold uppercase tracking-wider ${labelCls}`}
-      >
-        {t('quizStudent.rubric.label')}
-      </p>
+      {heading}
       {rubric.criteria.map((criterion) => {
         const score = scoresByCriterion.get(criterion.id);
         const level = score
@@ -7627,16 +7648,14 @@ export const WrittenAnswerReview: React.FC<{
               </p>
             </div>
           )}
-          {rubricSnapshot &&
-            grade.rubricScores &&
-            grade.rubricScores.length > 0 && (
-              <ScoredRubricDisplay
-                rubric={rubricSnapshot}
-                scores={grade.rubricScores}
-                examples={rubricExamples}
-                light={light}
-              />
-            )}
+          {rubricSnapshot && (
+            <ScoredRubricDisplay
+              rubric={rubricSnapshot}
+              scores={grade.rubricScores ?? []}
+              examples={rubricExamples}
+              light={light}
+            />
+          )}
           {rubricSnapshot &&
             grade.rubricScores &&
             grade.rubricScores.length > 0 &&

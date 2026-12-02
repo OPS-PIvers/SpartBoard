@@ -66,6 +66,8 @@ interface RubricTableModalProps {
   /** Lets editing add and remove levels only, keeping the criteria fixed. */
   editLevels?: boolean;
   saveLabel?: string;
+  /** A student reading their own scored rubric: their score is labeled for them and printing is off. */
+  forStudent?: boolean;
   /** The host owns the draft: the table always edits it and the host supplies the toolbar and footer. */
   controlled?: {
     draft: Rubric;
@@ -208,6 +210,7 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
   editStructure = false,
   editLevels = false,
   saveLabel = 'Save',
+  forStudent = false,
   controlled,
 }) => {
   const [ownDraft, setOwnDraft] = useState<Rubric | null>(() =>
@@ -234,7 +237,7 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
   const [fullscreen, setFullscreen] = useState(false);
   const [printError, setPrintError] = useState<string | null>(null);
   const auth = useContext(AuthContext);
-  const canPrint = !!auth?.canAccessFeature('rubric-print');
+  const canPrint = !forStudent && !!auth?.canAccessFeature('rubric-print');
   const canSetTotal = !!auth?.canAccessFeature('rubric-score-scaling');
   const editing = draft !== null;
   const shown = draft ?? rubric;
@@ -504,7 +507,8 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
           {scored.length > 0 && !editing && (
             <span className="font-semibold text-white">
               {' '}
-              · This student {earned} / {rubricMaxPoints(rubric)}
+              · {forStudent ? 'Rubric score' : 'This student'} {earned} /{' '}
+              {rubricMaxPoints(rubric)}
               {rubricConverts(rubric) &&
                 ` · Score ${formatScore(rubricScoreToScore(rubric, earned))} / ${rubricTotalPoints(rubric)}`}
             </span>

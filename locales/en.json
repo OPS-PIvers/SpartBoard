@@ -3694,7 +3694,8 @@
       "points_other": "{{count}} pts",
       "label": "Rubric",
       "stale": "Scored with an earlier version of this rubric.",
-      "notScored": "not yet scored"
+      "notScored": "not yet scored",
+      "view": "View rubric"
     },
     "written": {
       "teacherComment": "Teacher Comment",

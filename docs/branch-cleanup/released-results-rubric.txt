@@ -1,0 +1,1 @@
+claude/project-thread-ssvhai (Show scored rubric in released results)

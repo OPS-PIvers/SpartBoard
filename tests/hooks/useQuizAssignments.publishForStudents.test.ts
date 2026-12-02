@@ -320,6 +320,7 @@ describe('useQuizAssignments — per-student results publishing', () => {
       revealedAnswers: DELETE_FIELD_SENTINEL,
       revealedRubricExamples: DELETE_FIELD_SENTINEL,
       revealedExplanations: DELETE_FIELD_SENTINEL,
+      revealedRubrics: DELETE_FIELD_SENTINEL,
       answers: [{ questionId: 'q0', answer: 'a' }],
     });
     // Each row is re-read in its own transaction so a student's new answer isn't overwritten.
@@ -382,6 +383,7 @@ describe('classPublishPatch', () => {
     answerKey: { q0: 'a' },
     rubricExamples: null,
     explanations: null,
+    rubrics: null,
   };
   const graded = {
     score: 100,

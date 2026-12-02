@@ -254,6 +254,7 @@ describe('published key fields and scanned pages are server or teacher written (
   for (const field of [
     'revealedRubricExamples',
     'revealedExplanations',
+    'revealedRubrics',
     'paperPages',
   ]) {
     it(`refuses a join carrying ${field}`, async () => {

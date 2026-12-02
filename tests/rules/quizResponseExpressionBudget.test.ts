@@ -191,7 +191,9 @@ const writes: Record<
         publishedAt: 1000,
         revealedAnswers: { q1: 'A' },
         revealedExplanations: { q1: 'Because' },
+        revealedRubrics: { q1: { rubric: { id: 'r1' } } },
       },
+      revealedRubrics: { q1: { rubric: { id: 'r1' } } },
       ...(c.timed ? { timeUp: true } : {}),
     },
     {
@@ -205,6 +207,8 @@ const writes: Record<
       revealedAnswers: deleteField(),
       'resultsOverride.revealedAnswers': deleteField(),
       'resultsOverride.revealedExplanations': deleteField(),
+      revealedRubrics: deleteField(),
+      'resultsOverride.revealedRubrics': deleteField(),
       ...(c.timed
         ? { attemptStartedAt: serverTimestamp(), timeUp: deleteField() }
         : {}),
