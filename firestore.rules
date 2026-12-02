@@ -5600,7 +5600,8 @@ service cloud.firestore {
                  ])
                  // The card subset is a copy of the student's own pointer, or cleared.
                  && (fcKept(data, 'cardSubset') || data.get('cardSubset', null) == null ||
-                     data.cardSubset == dbGet4('student_assignments', studentUid, 'items', sessionId).data.override.questionIds)
+                     (ptrOk(studentUid, sessionId, fcSession().teacherUid) &&
+                      data.cardSubset == dbGet4('student_assignments', studentUid, 'items', sessionId).data.override.questionIds))
                  // The teacher's results setting and the results tab-away guard ride through unchanged.
                  && fcKept(data, 'resultsOverride') && fcKept(data, 'resultsTabWarnings')
                  && fcKept(data, 'resultsLockedOut') && fcKept(data, 'resultsLockedOutAt')
@@ -5705,7 +5706,7 @@ service cloud.firestore {
       function wrTeacher(u) { return liveU(wrS().teacherUid, u); }
       // Open, or still open for this student through their pointer's later closeAt (read only past the session close).
       function wrOpen(s, u) {
-        return runOpen(s) || (s.get('status', '') != 'ended' &&
+        return runOpen(s) || (s.get('status', '') != 'ended' && ptrOk(u, sid, s.get('teacherUid', '')) &&
           nowMs() < dbGet4('student_assignments', u, 'items', sid).data.get('closeAt', 0) + 120000);
       }
       match /responses/{uid} {

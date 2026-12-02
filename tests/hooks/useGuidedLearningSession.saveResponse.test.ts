@@ -67,14 +67,14 @@ describe('useGuidedLearningSessionStudent.submitResponse', () => {
     expect(calls[1][2]).toEqual({ merge: true });
   });
 
-  it('merges only answers and pin while the student is still working', async () => {
+  it('merges only answers while the student is still working, never the PIN fixed at join', async () => {
     const { result } = renderHook(() =>
       useGuidedLearningSessionStudent('sess-1', 'stu-1')
     );
     await result.current.submitResponse(response(), { exists: true });
     expect(setDoc).toHaveBeenCalledWith(
       { path: 'guided_learning_sessions/sess-1/responses/stu-1' },
-      { answers: response().answers, pin: '42' },
+      { answers: response().answers },
       { merge: true }
     );
   });

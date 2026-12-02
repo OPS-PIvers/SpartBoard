@@ -611,7 +611,6 @@ export const useGuidedLearningSessionStudent = (
         ref,
         {
           answers: response.answers,
-          ...(response.pin ? { pin: response.pin } : {}),
           ...(response.completedAt !== null
             ? { completedAt: response.completedAt }
             : {}),
