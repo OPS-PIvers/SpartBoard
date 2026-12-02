@@ -15,8 +15,10 @@ import {
   driveTokenFor,
   readDriveBytes,
   trashDriveFile,
+  tryTrashDriveFile,
   uploadPrivateImage,
 } from './drive';
+import { mapWithConcurrency } from '../utils/mapWithConcurrency';
 import { READ_ONLY, CREATES, run } from './toolKit';
 import { sniffImageType } from '../fetchImportImage';
 
@@ -34,7 +36,10 @@ const LIST_WINDOW_MS = 24 * 60 * 60 * 1000;
 export const PICTURE_KEEP_MS = 7 * 24 * 60 * 60 * 1000;
 /** TTL backstop for picture docs of teachers who never upload again. */
 export const PICTURE_DOC_TTL_MS = 30 * 24 * 60 * 60 * 1000;
-const PRUNE_LIMIT = 50;
+const PRUNE_LIMIT = 20;
+const PRUNE_CONCURRENCY = 4;
+/** Longest a new ticket waits on the prune; the rest is picked up next time. */
+export const PRUNE_WAIT_MS = 5000;
 const LIST_LIMIT = 20;
 const SHOW_LIMIT = 6;
 const SHOW_MAX_BYTES = 1_500_000;
@@ -74,7 +79,10 @@ export const hostingUploadUrl = (): string =>
 export async function issueUploadTicket(ctx: ToolContext, now = Date.now()) {
   // Fails early with the reconnect message when SpartBoard can't reach their Drive.
   const token = await driveTokenFor(ctx.uid);
-  await pruneOldPictures(ctx, token, now);
+  await Promise.race([
+    pruneOldPictures(ctx, token, now),
+    new Promise<void>((resolve) => setTimeout(resolve, PRUNE_WAIT_MS).unref()),
+  ]);
   const ticket = randomBytes(32).toString('base64url');
   const expiresAt = now + UPLOAD_TICKET_MS;
   await ctx.db
@@ -121,13 +129,12 @@ export async function pruneOldPictures(
       .where('createdAt', '<', now - PICTURE_KEEP_MS)
       .limit(PRUNE_LIMIT)
       .get();
-    await Promise.all(
-      snap.docs.map(async (d) => {
-        const { driveId } = d.data() as Partial<PictureDoc>;
-        if (driveId) await trashDriveFile(token, driveId);
-        await d.ref.delete();
-      })
-    );
+    await mapWithConcurrency(snap.docs, PRUNE_CONCURRENCY, async (d) => {
+      const { driveId } = d.data() as Partial<PictureDoc>;
+      // The doc is the only pointer to the file, so it stays until the trash succeeds.
+      if (driveId && !(await tryTrashDriveFile(token, driveId))) return;
+      await d.ref.delete();
+    });
   } catch (err) {
     console.warn(
       `[pictureUploads] prune failed for ${ctx.uid}: ${String(err)}`

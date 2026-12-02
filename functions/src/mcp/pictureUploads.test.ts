@@ -9,6 +9,7 @@ const h = vi.hoisted(() => ({
   copies: [] as { folder: string; source: string }[],
   trashed: [] as string[],
   failCopy: '',
+  failTrash: '',
 }));
 
 vi.mock('./eligibility', () => ({
@@ -24,6 +25,11 @@ vi.mock('./drive', () => ({
   trashDriveFile: (_t: string, id: string) => {
     h.trashed.push(id);
     return Promise.resolve();
+  },
+  tryTrashDriveFile: (_t: string, id: string) => {
+    if (id === h.failTrash) return Promise.resolve(false);
+    h.trashed.push(id);
+    return Promise.resolve(true);
   },
   driveTokenFor: () => Promise.resolve('token'),
   claudePictureFolder: () => Promise.resolve('folder'),
@@ -128,6 +134,7 @@ beforeEach(() => {
   h.copies = [];
   h.trashed = [];
   h.failCopy = '';
+  h.failTrash = '';
   h.deactivated = false;
   h.docs.set('users/u1/mcp_grants/g1', {});
 });
@@ -174,6 +181,26 @@ describe('old picture cleanup', () => {
     expect(h.docs.has('users/u1/claude_pictures/old')).toBe(false);
     expect(h.docs.has('users/u1/claude_pictures/new')).toBe(true);
     expect(h.docs.has('users/u2/claude_pictures/other')).toBe(true);
+  });
+
+  it('keeps the doc when Drive would not trash the file, so a later ticket retries', async () => {
+    const now = PICTURE_KEEP_MS + 1000;
+    h.docs.set('users/u1/claude_pictures/stuck', {
+      uid: 'u1',
+      driveId: 'd-stuck',
+      createdAt: 10,
+    });
+    h.docs.set('users/u1/claude_pictures/old', {
+      uid: 'u1',
+      driveId: 'd-old',
+      createdAt: 10,
+    });
+    h.failTrash = 'd-stuck';
+
+    await issueUploadTicket(ctx, now);
+
+    expect(h.docs.has('users/u1/claude_pictures/stuck')).toBe(true);
+    expect(h.docs.has('users/u1/claude_pictures/old')).toBe(false);
   });
 });
 
