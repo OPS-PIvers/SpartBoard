@@ -108,6 +108,22 @@ describe('AssignmentDetailPane PLC state across row switches', () => {
     expect(screen.queryByTestId('share-modal')).not.toBeInTheDocument();
   });
 
+  it('keeps the modal closed when the teacher returns to the first assignment', () => {
+    const actions = { share: vi.fn(), stopSharing: vi.fn() };
+    const { rerender } = render(
+      <AssignmentDetailPane row={makeRow()} quizPlcActions={actions} />
+    );
+    fireEvent.click(screen.getByText(/Share results with PLC/));
+    rerender(
+      <AssignmentDetailPane
+        row={makeRow({ id: 'a2', sessionId: 'a2' })}
+        quizPlcActions={actions}
+      />
+    );
+    rerender(<AssignmentDetailPane row={makeRow()} quizPlcActions={actions} />);
+    expect(screen.queryByTestId('share-modal')).not.toBeInTheDocument();
+  });
+
   it('does not disable Stop sharing on another assignment while one is in flight', () => {
     let release: (() => void) | undefined;
     const actions = {

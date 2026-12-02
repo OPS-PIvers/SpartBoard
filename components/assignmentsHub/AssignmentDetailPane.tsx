@@ -222,6 +222,7 @@ export const AssignmentDetailPane: React.FC<{
     setEditing(false);
     setDraft(toDraft(row));
     setSaveError(null);
+    setSharePlcRowId(null);
   }
 
   const handleSave = async () => {
