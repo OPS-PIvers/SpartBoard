@@ -144,8 +144,8 @@ export async function handleClaimPaperResponse(
     return { claimed: false, reason: 'period' };
   }
   const rosterIds = strList(s.rosterIds);
-  const pinOpen = rosterIds.length === 0 || strList(s.classIds).length === 0;
-  // A sign-in-length PIN on a ClassLink-rostered session goes through pinLoginV1.
+  // Matches the rules' pinOpen: only a session with no ClassLink class takes any PIN length.
+  const pinOpen = strList(s.classIds).length === 0;
   if (!pinOpen && encodeResponseKeySegment(pin).replace(/_/g, '').length >= 6) {
     return { claimed: false, reason: 'pin-login-required' };
   }

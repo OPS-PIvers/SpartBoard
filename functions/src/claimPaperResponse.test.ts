@@ -356,6 +356,14 @@ describe('handleClaimPaperResponse', () => {
     });
   });
 
+  it('sends a sign-in-length PIN to pinLoginV1 on a class-linked session with no roster ids', async () => {
+    session({ classIds: ['c1'] });
+    await expect(claim(ANON, '123456')).resolves.toEqual({
+      claimed: false,
+      reason: 'pin-login-required',
+    });
+  });
+
   it('stops a caller who has used up its miss budget, even on a real row', async () => {
     store.set(`pin_login_attempts/${SESSION}__anon-1`, {
       windowStart: NOW,
