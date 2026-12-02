@@ -15,7 +15,7 @@ describe('live Tab warnings sync', () => {
       id: 'a1',
       tabWarningsEnabled: false,
     }).sessionOptions?.tabWarningsEnabled;
-    const patch = { sessionOptionEdits: { showResultToStudents: true } };
+    const patch = { sessionOptionEdits: { showScoreOnSubmit: true } };
     expect(
       syncTabWarningsEdit(
         patch,
@@ -24,7 +24,7 @@ describe('live Tab warnings sync', () => {
       )
     ).toEqual({
       sessionOptionEdits: {
-        showResultToStudents: true,
+        showScoreOnSubmit: true,
         tabWarningsEnabled: false,
       },
     });
@@ -34,7 +34,7 @@ describe('live Tab warnings sync', () => {
     const stored = assignment(true);
     const shown = withLiveTabWarnings(stored, null).sessionOptions
       ?.tabWarningsEnabled;
-    const patch = { sessionOptionEdits: { showResultToStudents: true } };
+    const patch = { sessionOptionEdits: { showScoreOnSubmit: true } };
     expect(syncTabWarningsEdit(patch, shown, true)).toBe(patch);
   });
 
