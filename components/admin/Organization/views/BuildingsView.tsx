@@ -316,9 +316,7 @@ const BuildingModalInner: React.FC<BuildingModalProps> = ({
                 type,
                 address,
                 ...(gradesLocked
-                  ? existing?.grades !== undefined
-                    ? { grades: existing.grades }
-                    : {}
+                  ? {}
                   : { grades: grades.trim() || gradeLabelFromType(type) }),
               })
             }
