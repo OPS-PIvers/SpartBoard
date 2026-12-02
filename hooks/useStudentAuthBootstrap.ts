@@ -3,6 +3,7 @@ import { signInAnonymously } from 'firebase/auth';
 import { auth } from '@/config/firebase';
 import { dropPinLogin } from '@/utils/pinLoginScope';
 import { logError } from '@/utils/logError';
+import { signOutStaleStudentSession } from '@/hooks/useStudentIdleTimeout';
 
 export interface StudentAuthBootstrapOptions {
   /** False skips sign-in entirely (teacher preview links). */
@@ -50,6 +51,8 @@ export async function bootstrapStudentAuth(
       if (!options.continueOnHydrationError) throw err;
       console.warn(`[${options.label}] authStateReady failed:`, err);
     }
+    // A student who walked away from a closed tab is not resumed by the next person at the browser.
+    if (options.readClaims) await signOutStaleStudentSession();
     if (!options.keepPinLogin) await dropPinLogin(auth);
     const existing = auth.currentUser;
     const user = existing ?? (await signInAnonymously(auth)).user;

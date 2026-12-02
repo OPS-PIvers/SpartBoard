@@ -204,6 +204,12 @@ describe('useSubShares', () => {
       expect(pushedIds()).toEqual(['r1']);
     });
 
+    it('adds no class to a share made with every class left out', async () => {
+      shares = [share({ sharedRosters: [] })];
+      await push();
+      expect(pushedIds()).toEqual([]);
+    });
+
     it('keeps every class on an older share with no class list', async () => {
       shares = [share()];
       await push();

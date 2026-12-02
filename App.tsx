@@ -2369,6 +2369,7 @@ const App: React.FC = () => {
   if (isQuizRoute) {
     return (
       <DialogProvider>
+        <StudentIdleTimeoutGuard />
         <Suspense fallback={<FullPageLoader />}>
           <QuizStudentApp />
         </Suspense>

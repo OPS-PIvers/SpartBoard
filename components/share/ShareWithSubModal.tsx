@@ -25,6 +25,7 @@ import { BUILDINGS, canonicalBuildingId } from '@/config/buildings';
 import { logError } from '@/utils/logError';
 import {
   collectShareRosterIds,
+  shareClassCandidates,
   shareRosterEntries,
   flattenSharedCollection,
   singleBoardTree,
@@ -150,12 +151,17 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
     );
   }, [target, collectionsApi.collections, dashboards]);
 
-  // S11: every class the shared boards use, each on by default.
+  // S11: every class the share can carry, each on by default, so nothing goes to the sub unseen.
+  const withReminders =
+    canAccessFeature('group-reminders') && canAccessFeature('group-schedules');
   const boardClasses = useMemo(() => {
     if (!tree) return [];
-    const ids = collectShareRosterIds(tree.orderedBoards, rosters);
-    return rosters.filter((r) => ids.includes(r.id) && !!r.driveFileId);
-  }, [tree, rosters]);
+    return shareClassCandidates(
+      rosters,
+      collectShareRosterIds(tree.orderedBoards, rosters),
+      withReminders
+    );
+  }, [tree, rosters, withReminders]);
   const [untickedClasses, setUntickedClasses] = useState<string[]>([]);
 
   // A co-teacher may have written these ids, so only ticked ones are read (share-content-safeguards).
@@ -250,6 +256,15 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
     setMissed([]);
     setDriveWarnings([]);
     setCalendarTicked(existing?.calendarIds ?? []);
+    // An existing share keeps the classes it left out; a new one starts with every class.
+    const sharedBefore = existing?.sharedRosters
+      ? new Set(existing.sharedRosters.map((r) => r.id))
+      : null;
+    setUntickedClasses(
+      sharedBefore
+        ? boardClasses.map((r) => r.id).filter((id) => !sharedBefore.has(id))
+        : []
+    );
   }
   const selectedEmails = useMemo(() => emails ?? [], [emails]);
 
@@ -382,11 +397,7 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
     const rosterIds = boardClasses
       .map((r) => r.id)
       .filter((id) => !untickedClasses.includes(id));
-    const sharedRosters = shareRosterEntries(
-      rosters,
-      rosterIds,
-      canAccessFeature('group-reminders') && canAccessFeature('group-schedules')
-    );
+    const sharedRosters = shareRosterEntries(rosters, rosterIds);
 
     const collection: Collection =
       target.kind === 'collection'
@@ -456,7 +467,8 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
           ...dates,
           buildingId,
           ...(selectedEmails.length > 0 ? { subEmails: selectedEmails } : {}),
-          ...(sharedRosters.length > 0 ? { sharedRosters } : {}),
+          // Always stated, so a share with no class reads as none and a later push adds none.
+          sharedRosters,
           ...(approvedCalendarIds ? { calendarIds: approvedCalendarIds } : {}),
         });
       }
@@ -508,7 +520,6 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
     rosters,
     boardClasses,
     untickedClasses,
-    canAccessFeature,
     offlineGrantMissing,
     captureOfflineGrant,
     existing,

@@ -19,7 +19,9 @@ import { isCourseLinkPath } from '@/utils/myAssignmentsPath';
 import { StudentIdleWarning } from '@/components/student/StudentIdleWarning';
 import { auth, isAuthBypass } from '@/config/firebase';
 import {
+  isStudentSessionStale,
   useStudentIdleTimeout,
+  STUDENT_IDLE_LOGIN_PATH,
   STUDENT_LOGIN_PATH,
   STUDENT_SIGNED_OUT_LOGIN_PATH,
 } from '@/hooks/useStudentIdleTimeout';
@@ -287,6 +289,16 @@ export const StudentAuthProvider: React.FC<{ children: React.ReactNode }> = ({
             });
             setState(UNAUTH_STATE);
             redirectToLoginIfProtected(outcome.reason);
+            return;
+          }
+
+          // A session left unused in a closed tab is signed out before any student content loads.
+          if (!studentPreviewBlocksWrite() && isStudentSessionStale(user)) {
+            clearStudentFirstName();
+            setState(UNAUTH_STATE);
+            void firebaseSignOut(auth)
+              .catch(() => undefined)
+              .finally(() => window.location.assign(STUDENT_IDLE_LOGIN_PATH));
             return;
           }
 

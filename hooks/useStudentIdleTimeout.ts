@@ -12,9 +12,10 @@
  */
 
 import { useEffect, useState } from 'react';
-import { signOut as firebaseSignOut } from 'firebase/auth';
+import { signOut as firebaseSignOut, type User } from 'firebase/auth';
 import { auth } from '@/config/firebase';
 import { clearStudentFirstName } from '@/context/StudentAuthContextValue';
+import { resolveNextTarget } from '@/utils/studentJoinRouting';
 
 export const STUDENT_IDLE_TIMEOUT_MS = 15 * 60 * 1000;
 export const STUDENT_IDLE_WARNING_MS = 60 * 1000;
@@ -41,6 +42,44 @@ const writeSharedActivity = (at: number): void => {
   }
 };
 
+/** True when a persisted student session went unused past the idle limit, counting from its last activity or sign-in. */
+export function isStudentSessionStale(
+  user: Pick<User, 'metadata'> | null | undefined,
+  now: number = Date.now()
+): boolean {
+  if (!user) return false;
+  const signedInAt = Date.parse(user.metadata?.lastSignInTime ?? '');
+  const lastActive = Math.max(
+    readSharedActivity(),
+    Number.isFinite(signedInAt) ? signedInAt : 0
+  );
+  return lastActive > 0 && now - lastActive >= STUDENT_IDLE_TIMEOUT_MS;
+}
+
+/** Signs out a stale `studentRole` session before a student app joins anything with it; teachers are never touched. */
+export async function signOutStaleStudentSession(): Promise<boolean> {
+  const user = auth.currentUser;
+  if (!user || user.isAnonymous || !isStudentSessionStale(user)) return false;
+  try {
+    const { claims } = await user.getIdTokenResult();
+    if (claims?.studentRole !== true) return false;
+  } catch {
+    return false;
+  }
+  clearStudentFirstName();
+  await firebaseSignOut(auth);
+  return true;
+}
+
+/** The idle login path, returning to this assignment link after sign-in when it is one. */
+function idleLoginWithNext(redirectPath: string): string {
+  const next = resolveNextTarget(
+    `${window.location.pathname}${window.location.search ?? ''}`
+  );
+  if (!next || !redirectPath.includes('?')) return redirectPath;
+  return `${redirectPath}&next=${encodeURIComponent(next)}`;
+}
+
 const isFocusInsideFrame = (): boolean =>
   document.hasFocus() && document.activeElement instanceof HTMLIFrameElement;
 
@@ -54,10 +93,12 @@ export function useStudentIdleTimeout(
     if (typeof window === 'undefined') return;
 
     let timeoutId: number | undefined;
+    // A session left unused in a closed tab is stale on load; its last activity must not be overwritten first.
+    const staleOnLoad = isStudentSessionStale(auth.currentUser);
     let lastInteractionAt = Date.now();
-    writeSharedActivity(lastInteractionAt);
+    if (!staleOnLoad) writeSharedActivity(lastInteractionAt);
 
-    const triggerIdleSignOut = () => {
+    const triggerIdleSignOut = (target: string = redirectPath) => {
       // Always clear the cached first name before tearing down the
       // session — same hygiene as the explicit `signOut()` and the
       // claim-rejection path. Without this, a tab that idles out on a
@@ -69,7 +110,7 @@ export function useStudentIdleTimeout(
       const redirect = () => {
         if (redirected) return;
         redirected = true;
-        window.location.assign(redirectPath);
+        window.location.assign(target);
       };
       // A hung sign-out still redirects.
       window.setTimeout(redirect, 3000);
@@ -113,6 +154,11 @@ export function useStudentIdleTimeout(
       setWarning(false);
       scheduleTimeout();
     };
+
+    if (staleOnLoad) {
+      triggerIdleSignOut(idleLoginWithNext(redirectPath));
+      return undefined;
+    }
 
     scheduleTimeout();
 

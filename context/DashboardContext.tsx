@@ -5885,7 +5885,12 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         hostUid: user.uid,
         hostDisplayName: user.displayName,
         driveGrants: driveGrants.length > 0 ? driveGrants : undefined,
-        sharedRosters: grantedRosters(input.sharedRosters, driveGrants),
+        // The teacher's selection is kept even when empty, so a later push never adds what they left out.
+        sharedRosters:
+          subEmails.length === 0
+            ? input.sharedRosters
+            : (grantedRosters(input.sharedRosters, driveGrants) ??
+              (input.sharedRosters ? [] : undefined)),
         names: {
           write: async (id, names) => {
             namesOutcome.attempted = true;

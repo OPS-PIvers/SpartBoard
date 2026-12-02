@@ -12,9 +12,16 @@ vi.mock('firebase/auth', () => ({
   signOut: (...args: unknown[]): Promise<void> =>
     signOutMock(...args) as Promise<void>,
 }));
-vi.mock('@/config/firebase', () => ({
-  auth: { __mockAuth: true },
-}));
+interface MockUser {
+  isAnonymous: boolean;
+  metadata: { lastSignInTime?: string };
+  getIdTokenResult: () => Promise<{ claims: Record<string, unknown> }>;
+}
+const mockAuth = vi.hoisted(() => {
+  const value: { currentUser: MockUser | null } = { currentUser: null };
+  return value;
+});
+vi.mock('@/config/firebase', () => ({ auth: mockAuth }));
 vi.mock('@/context/StudentAuthContextValue', () => ({
   clearStudentFirstName: (): void => {
     clearStudentFirstNameMock();
@@ -22,6 +29,8 @@ vi.mock('@/context/StudentAuthContextValue', () => ({
 }));
 
 import {
+  isStudentSessionStale,
+  signOutStaleStudentSession,
   useStudentIdleTimeout,
   STUDENT_IDLE_TIMEOUT_MS,
   STUDENT_IDLE_LOGIN_PATH,
@@ -54,6 +63,7 @@ describe('useStudentIdleTimeout', () => {
     clearStudentFirstNameMock.mockClear();
     localStorage.clear();
     installLocation();
+    mockAuth.currentUser = null;
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -292,5 +302,71 @@ describe('useStudentIdleTimeout', () => {
       vi.advanceTimersByTime(STUDENT_IDLE_TIMEOUT_MS);
     });
     expect(result.current.warning).toBe(false);
+  });
+
+  it('signs a session left unused in a closed tab out on load, back to the assignment link', async () => {
+    const now = Date.now();
+    localStorage.setItem(
+      'sb_student_last_activity',
+      String(now - STUDENT_IDLE_TIMEOUT_MS - 1)
+    );
+    mockAuth.currentUser = {
+      isAnonymous: false,
+      metadata: {
+        lastSignInTime: new Date(
+          now - 2 * STUDENT_IDLE_TIMEOUT_MS
+        ).toUTCString(),
+      },
+      getIdTokenResult: () =>
+        Promise.resolve({ claims: { studentRole: true } }),
+    };
+    window.location.search = '?code=ABC';
+    renderHook(() => useStudentIdleTimeout(true));
+    expect(signOutMock).toHaveBeenCalledTimes(1);
+    // The stale activity time is kept, not refreshed by the page load.
+    expect(Number(localStorage.getItem('sb_student_last_activity'))).toBe(
+      now - STUDENT_IDLE_TIMEOUT_MS - 1
+    );
+    await flushSignOut();
+    expect(assignMock).toHaveBeenCalledWith(
+      `${STUDENT_IDLE_LOGIN_PATH}&next=${encodeURIComponent('/quiz?code=ABC')}`
+    );
+  });
+
+  it('keeps a session signed in or used within the idle window', () => {
+    const now = Date.now();
+    const user = (signedInAgo: number) => ({
+      metadata: { lastSignInTime: new Date(now - signedInAgo).toUTCString() },
+    });
+    expect(isStudentSessionStale(user(60_000), now)).toBe(false);
+    expect(
+      isStudentSessionStale(user(STUDENT_IDLE_TIMEOUT_MS + 5000), now)
+    ).toBe(true);
+    localStorage.setItem('sb_student_last_activity', String(now - 60_000));
+    expect(isStudentSessionStale(user(STUDENT_IDLE_TIMEOUT_MS * 4), now)).toBe(
+      false
+    );
+    expect(isStudentSessionStale(null, now)).toBe(false);
+  });
+
+  it('signs out a stale student before a student app joins, and never a teacher', async () => {
+    const stale = new Date(
+      Date.now() - 2 * STUDENT_IDLE_TIMEOUT_MS
+    ).toUTCString();
+    mockAuth.currentUser = {
+      isAnonymous: false,
+      metadata: { lastSignInTime: stale },
+      getIdTokenResult: () => Promise.resolve({ claims: {} }),
+    };
+    expect(await signOutStaleStudentSession()).toBe(false);
+    expect(signOutMock).not.toHaveBeenCalled();
+    mockAuth.currentUser = {
+      isAnonymous: false,
+      metadata: { lastSignInTime: stale },
+      getIdTokenResult: () =>
+        Promise.resolve({ claims: { studentRole: true } }),
+    };
+    expect(await signOutStaleStudentSession()).toBe(true);
+    expect(signOutMock).toHaveBeenCalledTimes(1);
   });
 });
