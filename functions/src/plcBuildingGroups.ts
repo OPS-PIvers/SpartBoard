@@ -237,24 +237,7 @@ export function parseCreateBuildingGroupPayload(
 
 // ── Firestore helpers ────────────────────────────────────────────────────
 
-/** True when the email's domain is a verified domain of `orgId`. */
-async function isOrgVerifiedDomain(
-  db: Firestore,
-  orgId: string,
-  emailLower: string
-): Promise<boolean> {
-  const domain = normalizeEmailDomain(emailLower);
-  if (!domain) return false;
-  const snap = await db
-    .collection(`organizations/${orgId}/domains`)
-    .where('domain', '==', domain)
-    .where('status', '==', 'verified')
-    .limit(1)
-    .get();
-  return !snap.empty;
-}
-
-/** Verified `emailLower` is a claimed staff org member (active, or an invite on a verified org domain) not linked to another uid. */
+/** Verified `emailLower` is a staff org member linked to this uid, or an active/invited doc on a domain only this org owns. */
 export async function isActiveOrgMember(
   db: Firestore,
   orgId: string,
@@ -269,9 +252,10 @@ export async function isActiveOrgMember(
   const memberUid: unknown = snap.get('uid');
   if (memberUid !== undefined && memberUid !== uid) return false;
   const status: unknown = snap.get('status');
-  if (status === 'active') return true;
-  if (status !== 'invited') return false;
-  return isOrgVerifiedDomain(db, orgId, emailLower);
+  if (status === 'active' && memberUid === uid) return true;
+  if (status !== 'active' && status !== 'invited') return false;
+  // An org admin can make a uid-less doc for any email, so it counts only on the org's own domain.
+  return isDomainVerifiedOnlyFor(db, orgId, emailLower);
 }
 
 /** The account's lowercased email, or '' unless Auth has verified it. */

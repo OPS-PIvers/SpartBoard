@@ -1,5 +1,5 @@
 // Print response sheets again: the same seats from a saved stack, so a lost sheet imports as its student.
-import type { ClassRoster, PaperBatch, Student } from '@/types';
+import type { ClassRoster, PaperBatch, QuizData, Student } from '@/types';
 import type { PaperQuizAnalysis, PaperSheetPlan } from './paperSheetPlan';
 import { lastFirstOrUnnamed } from '@/utils/studentName';
 
@@ -63,25 +63,51 @@ const isStudentSubsetCopy = (batch: PaperBatch): boolean =>
   batch.versions?.length === 1 &&
   Object.keys(batch.versions[0].swaps).length === 0;
 
+/** Whether the stack printed matching, ordering or choose all rows, so its reprint check must plan them too. */
+export const batchPrintedGroups = (batch: PaperBatch): boolean =>
+  (batch.pageMaps ?? []).some((m) =>
+    m.items.some((i) => i.kind === 'mc' && !!i.group)
+  );
+
 /** A stack prints again only from the quiz it printed from: same rows, same lettered choices. */
 export function reprintBlocker(
   batch: PaperBatch,
-  analysis: Pick<PaperQuizAnalysis, 'rows'>
+  analysis: Pick<PaperQuizAnalysis, 'rows'> &
+    Partial<Pick<PaperQuizAnalysis, 'groups'>>
 ): ReprintBlocker {
   if (batch.versions?.length && !isStudentSubsetCopy(batch)) return 'versions';
-  if (analysis.rows.length !== batch.questionCount) return 'changed';
+  const groups = analysis.groups ?? [];
+  if (analysis.rows.length + groups.length !== batch.questionCount)
+    return 'changed';
   const order = batch.choiceOrder;
   if (order && analysis.rows.some((r) => !order[r.questionId]))
     return 'changed';
   // The page maps record each bubble row's question, so a reorder shows there.
-  const printedRows = (batch.pageMaps ?? [])
+  const printed = (batch.pageMaps ?? [])
     .flatMap((m) => m.items)
-    .flatMap((i) => (i.kind === 'mc' ? [i] : []));
-  if (
-    printedRows.some(
-      (i) => analysis.rows[i.sheetRow]?.questionId !== i.questionId
-    )
-  )
+    .flatMap((i) => (i.kind === 'mc' ? [i] : []))
+    .sort((a, b) => a.sheetRow - b.sheetRow);
+  const groupIds = new Set(groups.map((g) => g.questionId));
+  const plain = printed.filter((i) => !i.group);
+  if (printed.some((i) => !!i.group && !groupIds.has(i.questionId)))
+    return 'changed';
+  if (plain.some((i, k) => analysis.rows[k]?.questionId !== i.questionId))
     return 'changed';
   return null;
+}
+
+/** Whether any saved stack printed a question the quiz no longer has, so a library fallback would grade or print other questions. */
+export function quizMissingPrintedQuestions(
+  quiz: Pick<QuizData, 'questions'>,
+  batches: readonly PaperBatch[]
+): boolean {
+  const have = new Set((quiz.questions ?? []).map((q) => q.id));
+  return batches.some((b) => {
+    const printed = new Set<string>([
+      ...Object.keys(b.choiceOrder ?? {}),
+      ...(b.pageMaps ?? []).flatMap((m) => m.items.map((i) => i.questionId)),
+      ...(b.versions ?? []).flatMap((v) => v.servedQuestionIds),
+    ]);
+    return [...printed].some((id) => !have.has(id));
+  });
 }

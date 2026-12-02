@@ -9091,6 +9091,8 @@ export interface NextUpSession {
   buildingId?: string; // For default settings
   /** The teacher tab that moves joins into the queue. */
   drainLease?: NextUpDrainLease;
+  /** The owner's board the widget sits on; a copy of the widget on another board is not bound. */
+  boardId?: string;
 }
 
 export interface NextUpDrainLease {

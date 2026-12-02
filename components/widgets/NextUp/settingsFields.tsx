@@ -19,6 +19,7 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { getNextUpQueueStore } from './nextUpQueueStore';
 import {
   assertNextUpQueueFile,
+  type NextUpBoardRef,
   NEXTUP_FOLDER_NAME,
   nextUpSessionId,
 } from './nextUpDriveFile';
@@ -41,7 +42,8 @@ export const NextUpSessionField: React.FC<{ ctx: CustomRenderCtx }> = ({
   const config = ctx.config as unknown as NextUpConfig;
   const { user } = useAuth();
   const { driveService } = useGoogleDrive();
-  const { rosters, addToast } = useDashboard();
+  const { rosters, addToast, activeDashboard } = useDashboard();
+  const boardRef: NextUpBoardRef = activeDashboard ?? { id: '' };
   const { showAlert, showConfirm, showPrompt } = useDialog();
   const rosterGroupsEnabled = useRosterGroupsGate();
   const [importGroupId, setImportGroupId] = useState<string | null>(null);
@@ -126,6 +128,7 @@ export const NextUpSessionField: React.FC<{ ctx: CustomRenderCtx }> = ({
         isActive: true,
         createdAt: Date.now(),
         lastUpdated: Date.now(),
+        ...(activeDashboard ? { boardId: activeDashboard.id } : {}),
       };
       await setDoc(
         doc(db, SESSIONS_COLLECTION, `${user.uid}_${safeWidgetId}`),
@@ -174,7 +177,8 @@ export const NextUpSessionField: React.FC<{ ctx: CustomRenderCtx }> = ({
       void assertNextUpQueueFile(
         driveService,
         fileId,
-        nextUpSessionId(user.uid, ctx.widget.id)
+        nextUpSessionId(user.uid, ctx.widget.id),
+        boardRef
       )
         .then(() => driveService.deleteFile(fileId))
         .catch(console.error);
@@ -265,7 +269,8 @@ export const NextUpSessionField: React.FC<{ ctx: CustomRenderCtx }> = ({
           await assertNextUpQueueFile(
             driveService,
             fileId,
-            nextUpSessionId(user.uid, ctx.widget.id)
+            nextUpSessionId(user.uid, ctx.widget.id),
+            boardRef
           );
           await driveService.updateFileContent(
             fileId,

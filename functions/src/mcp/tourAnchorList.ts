@@ -2314,6 +2314,42 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "profile.previews-list",
+    "label": "List of preview switches in Profile & Settings",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.profile-previews",
+        "kind": "panel",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.profile-settings",
+          "profile.tab-previews"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "settings.previews",
+    "label": "Previews section at the foot of a widget Settings tab",
+    "scope": "field",
+    "panel": true,
+    "requires": "settings-open",
+    "routes": [
+      {
+        "surface": "board.settings-drawer",
+        "kind": "settings-drawer",
+        "path": [
+          "widget.settings-opener"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "previews.opt-in",
     "label": "Switch to join a preview",
     "scope": "field",

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { ClassRoster, PaperBatch } from '@/types';
 import {
+  batchPrintedGroups,
   reprintBlocker,
+  quizMissingPrintedQuestions,
   reprintClasses,
   reprintSheets,
 } from '@/utils/paperReprint';
@@ -115,5 +117,78 @@ describe('paperReprint', () => {
     expect(reprintBlocker(batch, { rows: [...rows].reverse() } as never)).toBe(
       'changed'
     );
+  });
+
+  it('reprints a stack that printed grouped rows, and blocks one whose groups changed', () => {
+    const item = (
+      questionId: string,
+      sheetRow: number,
+      extra: { group?: 'match'; part?: number } = {}
+    ) => ({
+      kind: 'mc' as const,
+      questionId,
+      sheetRow,
+      label: String(sheetRow + 1),
+      originMm: { x: 0, y: 0 },
+      ...extra,
+    });
+    const batch: PaperBatch = {
+      ...BATCH,
+      questionCount: 3,
+      choiceOrder: { q1: ['x'], q2: ['y'], q3: ['z'] },
+      layoutVersion: 2,
+      pageMaps: [
+        {
+          page: 1,
+          grid: 2,
+          items: [
+            item('q1', 0),
+            item('q2', 1, { group: 'match', part: 0 }),
+            item('q2', 2, { group: 'match', part: 1 }),
+            item('q3', 3),
+          ],
+        },
+      ],
+    };
+    expect(batchPrintedGroups(batch)).toBe(true);
+    expect(batchPrintedGroups(BATCH)).toBe(false);
+    const analysis = {
+      rows: [{ questionId: 'q1' }, { questionId: 'q3' }],
+      groups: [{ questionId: 'q2' }],
+    };
+    expect(reprintBlocker(batch, analysis as never)).toBeNull();
+    expect(reprintBlocker(batch, { ...analysis, groups: [] } as never)).toBe(
+      'changed'
+    );
+    expect(
+      reprintBlocker(batch, {
+        ...analysis,
+        groups: [{ questionId: 'q9' }],
+      } as never)
+    ).toBe('changed');
+    expect(
+      reprintBlocker(batch, {
+        ...analysis,
+        rows: [...analysis.rows].reverse(),
+      } as never)
+    ).toBe('changed');
+  });
+
+  it('spots a library quiz that lacks a printed question', () => {
+    const quiz = { questions: [{ id: 'q1' }, { id: 'q2' }] } as never;
+    expect(quizMissingPrintedQuestions(quiz, [BATCH])).toBe(false);
+    expect(
+      quizMissingPrintedQuestions(quiz, [
+        { ...BATCH, choiceOrder: { q1: ['x'], q9: ['y'] } },
+      ])
+    ).toBe(true);
+    expect(
+      quizMissingPrintedQuestions(quiz, [
+        {
+          ...BATCH,
+          versions: [{ label: 'B', servedQuestionIds: ['q7'], swaps: {} }],
+        },
+      ])
+    ).toBe(true);
   });
 });

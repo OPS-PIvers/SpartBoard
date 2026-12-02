@@ -168,8 +168,9 @@ export async function runConversion(
         };
     }
   } catch (error) {
-    // A reply that fails to parse stays charged; a failure before or in the call refunds.
-    if (!modelReplied && charge.docIds.length > 0) {
+    // A billed reply stays charged even when unusable; a failure before or in the call refunds.
+    const billed = modelReplied || error instanceof BilledReplyError;
+    if (!billed && charge.docIds.length > 0) {
       await deps.refund(charge).catch(() => undefined);
     }
     if (error instanceof HttpsError) throw error;
@@ -218,6 +219,9 @@ export async function layoutFlagAllows(
     uid
   );
 }
+
+/** The model replied and was billed, but the reply can't be used. */
+export class BilledReplyError extends Error {}
 
 function defaultDeps(): ConversionDeps {
   const db = admin.firestore();
@@ -303,11 +307,12 @@ function defaultDeps(): ConversionDeps {
         claudeTimeoutMs: 180_000,
       });
       if (result.stopped !== 'complete') {
-        throw new Error(
+        throw new BilledReplyError(
           `${result.model} stopped early: ${result.finishReason}`
         );
       }
-      if (!result.text) throw new Error('Empty response from the AI model.');
+      if (!result.text)
+        throw new BilledReplyError('Empty response from the AI model.');
       return result.text;
     },
   };

@@ -32,11 +32,13 @@ const mockUpdateWidget = vi.fn();
 const mockUpdateDoc = vi.fn((..._args: unknown[]) => Promise.resolve());
 // The file the owner's session record binds to every widget here; 'queue-file' unless a test says otherwise.
 let sessionFile = 'queue-file';
+// The board the owner's session record binds the widget to.
+let sessionBoard = 'board-1';
 
 vi.mock('@/context/useDashboard', () => ({
   useDashboard: () => ({
     updateWidget: mockUpdateWidget,
-    activeDashboard: { widgets: [] },
+    activeDashboard: { id: 'board-1', widgets: [] },
   }),
 }));
 
@@ -70,7 +72,7 @@ vi.mock('firebase/firestore', () => ({
   getDoc: () =>
     Promise.resolve({
       exists: () => true,
-      data: () => ({ activeDriveFileId: sessionFile }),
+      data: () => ({ activeDriveFileId: sessionFile, boardId: sessionBoard }),
     }),
   updateDoc: (...args: unknown[]) => mockUpdateDoc(...args),
   deleteField: () => 'deleteField',
@@ -139,7 +141,7 @@ describe('NextUpWidget auto-expiry', () => {
     expect(mockUpdateDoc).not.toHaveBeenCalled();
   });
 
-  it('auto-expires an idle overnight session once the clock ticks past midnight', () => {
+  it('auto-expires an idle overnight session once the clock ticks past midnight', async () => {
     render(
       <NextUpWidget
         widget={buildWidget({
@@ -164,7 +166,11 @@ describe('NextUpWidget auto-expiry', () => {
     expect(mockUpdateWidget).toHaveBeenCalledWith('nextup-widget', {
       config: { isActive: false },
     });
-    // The student join link closes with it.
+    // The student join link closes with it, once the record shows the session is this board's.
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
     expect(mockUpdateDoc).toHaveBeenCalledWith(
       { path: 'nextup_sessions/teacher-1_nextup-widget' },
       { isActive: false }
@@ -374,5 +380,35 @@ describe('NextUpWidget taking in student joins', () => {
 
     expect(downloadFile).not.toHaveBeenCalled();
     expect(updateFileContent).not.toHaveBeenCalled();
+  });
+  it('leaves the owner’s queue and join link alone when the widget ids were copied onto another board', async () => {
+    downloadFile.mockClear();
+    updateFileContent.mockClear();
+    mockUpdateDoc.mockClear();
+    entriesListener = null;
+    sessionFile = 'queue-file';
+    sessionBoard = 'owners-own-board';
+    render(
+      <NextUpWidget
+        widget={{
+          ...buildWidget({
+            isActive: true,
+            activeDriveFileId: 'queue-file',
+            createdAt: new Date('2020-01-01').getTime(),
+          }),
+          id: 'nextup-copied',
+        }}
+      />
+    );
+    await act(async () => {
+      entriesListener?.(entrySnap('a'));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    sessionBoard = 'board-1';
+
+    expect(entriesListener).toBeNull();
+    expect(downloadFile).not.toHaveBeenCalled();
+    expect(updateFileContent).not.toHaveBeenCalled();
+    expect(mockUpdateDoc).not.toHaveBeenCalled();
   });
 });

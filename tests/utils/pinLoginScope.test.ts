@@ -9,11 +9,14 @@ vi.mock('firebase/auth', () => ({
 import {
   dropPinLogin,
   dropPinLoginFromOtherSession,
+  pinLoginProvenInThisTab,
+  markPinLoginInThisTab,
 } from '@/utils/pinLoginScope';
 
 const anon = { isAnonymous: true } as User;
-const custom = (claims: Record<string, unknown>) =>
+const custom = (claims: Record<string, unknown>, uid = 'pseudo-1') =>
   ({
+    uid,
     isAnonymous: false,
     getIdTokenResult: () => Promise.resolve({ claims }),
   }) as unknown as User;
@@ -28,7 +31,11 @@ function authWith(user: User | null) {
 }
 
 describe('dropPinLoginFromOtherSession', () => {
-  beforeEach(() => signInAnonymously.mockReset());
+  beforeEach(() => {
+    signInAnonymously.mockReset();
+    sessionStorage.clear();
+    markPinLoginInThisTab('pseudo-1');
+  });
 
   it('swaps a PIN token proven for another session back to anonymous', async () => {
     const auth = authWith(custom({ pinLogin: true, pinSessionId: 's-a' }));
@@ -68,5 +75,25 @@ describe('dropPinLogin', () => {
     expect(await dropPinLogin(authWith(sso))).toBe(sso);
     expect(await dropPinLogin(authWith(anon))).toBe(anon);
     expect(signInAnonymously).not.toHaveBeenCalled();
+  });
+});
+
+describe('PIN token proven in another tab', () => {
+  beforeEach(() => {
+    signInAnonymously.mockReset();
+    sessionStorage.clear();
+  });
+
+  it('drops a same-session PIN token this tab never proved', async () => {
+    const auth = authWith(custom({ pinLogin: true, pinSessionId: 's-a' }));
+    expect(await dropPinLoginFromOtherSession(auth, 's-a')).toBe(anon);
+    expect(signInAnonymously).toHaveBeenCalledOnce();
+  });
+
+  it('proves a PIN only in the tab that typed it', () => {
+    expect(pinLoginProvenInThisTab('pseudo-1')).toBe(false);
+    markPinLoginInThisTab('pseudo-1');
+    expect(pinLoginProvenInThisTab('pseudo-1')).toBe(true);
+    expect(pinLoginProvenInThisTab('pseudo-2')).toBe(false);
   });
 });

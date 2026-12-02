@@ -239,6 +239,14 @@ const TEACHER = {
   uid: 'teacher-1',
   token: { email: 't@orono.k12.mn.us', email_verified: true },
 };
+const TEACHER_MEMBER = {
+  userId: 't1',
+  givenName: '',
+  familyName: '',
+  email: 't@orono.k12.mn.us',
+  roles: [INSTRUCTOR],
+  status: 'Active',
+};
 const seenSession = () => {
   sessionDoc = { exists: true, data: () => ({ teacherUid: 'teacher-1' }) };
   contextDoc = {
@@ -273,6 +281,8 @@ beforeEach(() => {
   seenSections.clear();
   courseLinks.clear();
   fetchNrpsMembersMock.mockReset();
+  // Schoology lists the caller as the section's teacher unless a test says otherwise.
+  fetchNrpsMembersMock.mockResolvedValue([TEACHER_MEMBER]);
   fetchClassStudentsMock.mockReset();
   dropLinkedSectionPeriodMock.mockReset();
   dropLinkedSectionPeriodMock.mockResolvedValue(true);
@@ -531,11 +541,39 @@ describe('linkLtiCourseV1', () => {
     expect(courseLinks.has('ctx-1~teacher-1')).toBe(false);
   });
 
-  it('skips the NRPS check when the section is free or already the caller’s', async () => {
+  it('refuses a free section when Schoology does not list the caller as its teacher', async () => {
     seenSession();
-    await callLink({ auth: TEACHER, data: base });
-    expect(courseLinks.get('ctx-1')).toMatchObject({ teacherUid: 'teacher-1' });
-    expect(fetchNrpsMembersMock).not.toHaveBeenCalled();
+    fetchNrpsMembersMock.mockResolvedValue([
+      { ...TEACHER_MEMBER, roles: [LEARNER] },
+    ]);
+    await expect(callLink({ auth: TEACHER, data: base })).rejects.toMatchObject(
+      { code: 'permission-denied' }
+    );
+    expect(courseLinks.has('ctx-1')).toBe(false);
+    fetchNrpsMembersMock.mockRejectedValue(new Error('nrps down'));
+    await expect(callLink({ auth: TEACHER, data: base })).rejects.toMatchObject(
+      { code: 'permission-denied' }
+    );
+    expect(courseLinks.has('ctx-1')).toBe(false);
+  });
+
+  it('suggests nothing when Schoology does not list the caller as its teacher', async () => {
+    seenSession();
+    fetchNrpsMembersMock.mockResolvedValue([
+      { ...TEACHER_MEMBER, email: 'someone@orono.k12.mn.us' },
+      { ...TEACHER_MEMBER, email: 'a@s.edu', roles: [LEARNER] },
+    ]);
+    const res = await callSuggest({
+      auth: TEACHER,
+      data: {
+        contextId: 'ctx-1',
+        sessionId: 'S1',
+        kind: 'quiz',
+        candidates: [{ classlinkClassId: 'cl-A' }],
+      },
+    });
+    expect(res).toMatchObject({ suggestion: null, reason: 'not-instructor' });
+    expect(fetchClassStudentsMock).not.toHaveBeenCalled();
   });
 
   it('lets the SAME teacher re-point their own link', async () => {
@@ -705,6 +743,7 @@ describe('ltiSuggestClassLinkMatchV1', () => {
   it('suggests the class with the highest roster-email overlap', async () => {
     seenSession();
     fetchNrpsMembersMock.mockResolvedValue([
+      TEACHER_MEMBER,
       {
         userId: 's1',
         givenName: '',
@@ -745,6 +784,7 @@ describe('ltiSuggestClassLinkMatchV1', () => {
   it('does not let duplicate roster entries for the same student inflate overlap past a genuinely-better match', async () => {
     seenSession();
     fetchNrpsMembersMock.mockResolvedValue([
+      TEACHER_MEMBER,
       {
         userId: 's1',
         givenName: '',
@@ -778,7 +818,7 @@ describe('ltiSuggestClassLinkMatchV1', () => {
     expect(res.suggestion?.overlap).toBe(2);
   });
 
-  it('returns null (no-emails-released) when the platform withholds NRPS email', async () => {
+  it('returns null when the platform withholds NRPS email', async () => {
     seenSession();
     fetchNrpsMembersMock.mockResolvedValue([
       {
@@ -792,7 +832,8 @@ describe('ltiSuggestClassLinkMatchV1', () => {
     ]);
     const res = await callSuggest({ auth: TEACHER, data: base });
     expect(res.suggestion).toBeNull();
-    expect(res.reason).toBe('no-emails-released');
+    // Without emails Schoology can't show the caller teaches the section.
+    expect(res.reason).toBe('not-instructor');
     // Never even reaches OneRoster when there's nothing to match on.
     expect(fetchClassStudentsMock).not.toHaveBeenCalled();
   });
@@ -800,6 +841,7 @@ describe('ltiSuggestClassLinkMatchV1', () => {
   it('returns null (no-overlap) when no candidate shares an email', async () => {
     seenSession();
     fetchNrpsMembersMock.mockResolvedValue([
+      TEACHER_MEMBER,
       {
         userId: 's1',
         givenName: '',
@@ -818,6 +860,7 @@ describe('ltiSuggestClassLinkMatchV1', () => {
   it('flags an ambiguous match when a runner-up is within one student', async () => {
     seenSession();
     fetchNrpsMembersMock.mockResolvedValue([
+      TEACHER_MEMBER,
       {
         userId: 's1',
         givenName: '',

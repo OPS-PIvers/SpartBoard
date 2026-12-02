@@ -596,6 +596,27 @@ describe('scoreGuidedLearningResponse', () => {
     expect(r).toMatchObject({ state: 'scored', rawPct: 50, points: 1, max: 2 });
   });
 
+  it("uses the server's turn-in stamp, not a backdated completedAt", () => {
+    const session = { publicSteps: [{ id: 'a', question: {} }] };
+    const backdated = scoreGuidedLearningResponse(session, {
+      completedAt: 1_000,
+      score: 100,
+      turnIn: { at: 9_000_000, claimed: 1_000 },
+    });
+    expect(backdated.submittedAt).toBe(9_000_000);
+    const honest = scoreGuidedLearningResponse(session, {
+      completedAt: 9_000_000,
+      score: 100,
+      turnIn: { at: 9_002_000, claimed: 9_000_000 },
+    });
+    expect(honest.submittedAt).toBe(9_000_000);
+    const legacy = scoreGuidedLearningResponse(session, {
+      completedAt: 5,
+      score: 100,
+    });
+    expect(legacy.submittedAt).toBe(5);
+  });
+
   it('holds a turned-in response with no stored score, whatever isCorrect says', () => {
     const session = {
       publicSteps: [
