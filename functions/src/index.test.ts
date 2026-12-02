@@ -3913,6 +3913,7 @@ describe('index barrel — deployed export set', () => {
     'getPseudonymsForAssignmentV1',
     'getGradebookRosterV1',
     'getCaseloadV1',
+    'getCaseloadStudentV1',
     'getCaseloadWorkV1',
     'commitRosterPinIndexV1',
     'controlSubAssignmentV1',

@@ -15187,6 +15187,10 @@ export const TOUR_ANCHORS = {
   'sidebar.back': { label: 'Back button in the menu', panel: true },
   'sidebar.gradebook': { label: 'Gradebook item in the menu', panel: true },
   'sidebar.caseload': { label: 'Caseload item in the menu', panel: true },
+  'sidebar.student-supports': {
+    label: 'Student supports item in the menu',
+    panel: true,
+  },
   'sidebar.google-drive': {
     label: 'Google Drive item in the menu',
     panel: true,
@@ -18148,18 +18152,59 @@ export const TOUR_ANCHORS = {
     label: 'Grades and Data analysis tabs in the gradebook header',
   },
   'gradebook.close': { label: 'Close button in the gradebook header' },
-  'caseload.close': { label: 'Back to board button in the Caseload header' },
+  'caseload.close': { label: 'Back button in the Caseload header' },
   'caseload.back': {
-    label: 'Back to Caseload button in the Caseload header',
+    label: 'Back to assignments button on a piece of Caseload work',
   },
   'caseload.retry': { label: 'Try again button on the Caseload page' },
+  'caseload.search': { label: 'Search students field on the Caseload page' },
   'caseload.student-row': {
-    label: 'Student row on the Caseload page',
+    label: 'Student row in the Caseload student list',
+    perField: true,
+  },
+  'caseload.tab': {
+    label:
+      'Assignments, Accommodations or Activity log tab for a Caseload student',
+    perField: true,
+  },
+  'caseload.class-filter': {
+    label: "Class picker above a Caseload student's assignments",
+  },
+  'caseload.agenda-toggle': {
+    label: "Show agenda button on a class in a Caseload student's assignments",
     perField: true,
   },
   'caseload.work-row': {
-    label: 'Assigned work row on the Caseload page',
+    label: "Assigned work row in a Caseload student's assignments",
     perField: true,
+  },
+  'student-supports.close': {
+    label: 'Back button in the Student supports header',
+  },
+  'student-supports.retry': {
+    label: 'Try again button on the Student supports page',
+  },
+  'student-supports.search': {
+    label: 'Search students field on the Student supports page',
+  },
+  'student-supports.student-row': {
+    label: 'Student row in the Student supports student list',
+    perField: true,
+  },
+  'student-supports.tab': {
+    label:
+      'Support staff, Accommodations or Activity log tab for a student on Student supports',
+    perField: true,
+  },
+  'student-supports.edit-staff': {
+    label: 'Add or edit support staff button on a class in Student supports',
+    perField: true,
+  },
+  'student-supports.remove-staff': {
+    label: 'Remove button on a support staff member in Student supports',
+    perField: true,
+    destructive: true,
+    persists: true,
   },
   'caseload.status-bucket': {
     label: 'Not started, In progress or Submitted count on Caseload work',

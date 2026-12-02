@@ -31,6 +31,8 @@ export interface SharedAccommodationsEditorProps {
   classNames: Record<string, string>;
   readAloudAvailable: boolean;
   speechToTextAvailable: boolean;
+  /** A teacher sets each Class's adjustments, never the student-wide set. */
+  classOnly?: boolean;
   /** Swappable for the dev harness. */
   load?: (studentSourcedId: string) => Promise<StaffSharedSets>;
   save?: (input: SaveSharedInput) => Promise<void>;
@@ -45,13 +47,14 @@ export const SharedAccommodationsEditor: React.FC<
   classNames,
   readAloudAvailable,
   speechToTextAvailable,
+  classOnly = false,
   load = fetchStaffSharedSets,
   save = saveSharedAccommodations,
 }) => {
   const { t } = useTranslation();
   const [sets, setSets] = useState<StaffSharedSets | null>(null);
   const [loadError, setLoadError] = useState(false);
-  const [scope, setScope] = useState(ALL);
+  const [picked, setScope] = useState(ALL);
   const [draft, setDraft] = useState<StudentOverride | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(false);
@@ -73,6 +76,10 @@ export const SharedAccommodationsEditor: React.FC<
     };
   }, [load, studentSourcedId, reloadKey]);
 
+  const scope =
+    classOnly && picked === ALL
+      ? (sets?.classes[0]?.classlinkClassId ?? ALL)
+      : picked;
   const scopeClass = sets?.classes.find((c) => c.classlinkClassId === scope);
   const saved = useMemo<StudentOverride>(() => {
     if (!sets) return {};
@@ -163,11 +170,13 @@ export const SharedAccommodationsEditor: React.FC<
             onChange={(e) => selectScope(e.target.value)}
             className="min-h-9 min-w-0 max-w-[16rem] rounded-lg border border-slate-300 bg-white px-2 text-sm font-semibold text-slate-800"
           >
-            <option value={ALL}>
-              {t('supportStaff.accommodations.allClasses', {
-                defaultValue: 'All classes',
-              })}
-            </option>
+            {!classOnly && (
+              <option value={ALL}>
+                {t('supportStaff.accommodations.allClasses', {
+                  defaultValue: 'All classes',
+                })}
+              </option>
+            )}
             {sets.classes.map((c) => (
               <option key={c.classlinkClassId} value={c.classlinkClassId}>
                 {classNames[c.classlinkClassId] ?? c.classlinkClassId}

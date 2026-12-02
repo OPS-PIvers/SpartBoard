@@ -200,6 +200,7 @@ export {
 } from './supportStaff/studentVersions';
 export {
   getCaseloadV1,
+  getCaseloadStudentV1,
   getCaseloadWorkV1,
 } from './supportStaff/caseloadCallables';
 export {

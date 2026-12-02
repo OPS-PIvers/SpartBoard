@@ -7,7 +7,11 @@ import {
   resolveOrgIdForDomain,
 } from '../classlinkShared';
 import { isDistrictStaffEmail } from '../districtStaff';
-import { addLogEntry, assertSupportStaffFeature } from './grants';
+import {
+  addLogEntry,
+  assertSupportStaffFeature,
+  loadStaffGrants,
+} from './grants';
 import {
   SUPPORT_STAFF_GRANTS_COLLECTION,
   SUPPORT_STAFF_LOG_COLLECTION,
@@ -411,6 +415,7 @@ export async function handleListSupportStaffLog(
   const c = caller as SupportStaffCaller;
   const data = (input ?? {}) as Record<string, unknown>;
   let query: Query = db.collection(SUPPORT_STAFF_LOG_COLLECTION);
+  let keep: (e: SupportStaffLogEntry) => boolean = () => true;
   if (data.rosterId !== undefined) {
     const rosterId = readId(data.rosterId, 'class');
     const cls = await loadOwnedClass(db, c, email, rosterId, deps);
@@ -422,6 +427,18 @@ export async function handleListSupportStaffLog(
     if (staffEmail !== email && !(await isLiveAdmin(db, email, c.claims)))
       denied('You can read only your own record.');
     query = query.where('staffEmail', '==', staffEmail);
+  } else if (data.studentSourcedId !== undefined) {
+    // C21: one student's record, cut to the caller's own Classes and the Classes their grants cover.
+    const sid = readId(data.studentSourcedId, 'student');
+    const granted = new Set(
+      (await loadStaffGrants(db, email, deps.now()))
+        .filter((g) => g.studentSourcedId === sid)
+        .map((g) => `${g.teacherUid}/${g.classlinkClassId}`)
+    );
+    query = query.where('studentSourcedId', '==', sid);
+    keep = (e) =>
+      e.teacherUid === c.uid ||
+      granted.has(`${e.teacherUid}/${e.classlinkClassId}`);
   } else {
     bad('Missing class or staff member.');
   }
@@ -429,7 +446,7 @@ export async function handleListSupportStaffLog(
   const snap = await query.get();
   const entries = snap.docs
     .map((d) => ({ id: d.id, ...(d.data() as SupportStaffLogEntry) }))
-    .filter((e) => e.schoolYear === year)
+    .filter((e) => e.schoolYear === year && keep(e))
     .sort((a, b) => b.at - a.at)
     .slice(0, LOG_LIMIT);
   return { entries };

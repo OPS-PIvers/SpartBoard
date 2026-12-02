@@ -28,6 +28,7 @@ const CALLABLE_MODES: Record<string, Mode> = {
   getMyQuizAttemptsV1: 'read',
   getGradebookRosterV1: 'read',
   getCaseloadV1: 'read',
+  getCaseloadStudentV1: 'read',
   getCaseloadWorkV1: 'read',
   getOrgUserActivity: 'read',
   getPaperWrittenCropV1: 'read',

@@ -1,0 +1,60 @@
+// One line of the support staff record (S22, C21), worded the same in the Support staff dialog and on both pages.
+import type { TFunction } from 'i18next';
+import type { SupportStaffLogRow } from './contract';
+
+export interface SupportStaffLogNames {
+  actor: string;
+  staff: string;
+  student: string;
+}
+
+export function supportStaffLogLine(
+  t: TFunction,
+  row: Pick<SupportStaffLogRow, 'action' | 'actorEmail' | 'staffEmail'>,
+  vars: SupportStaffLogNames
+): string {
+  switch (row.action) {
+    case 'grant-added':
+      return t('supportStaff.log.added', {
+        defaultValue: '{{actor}} added {{staff}} for {{student}}.',
+        ...vars,
+      });
+    case 'grant-removed':
+      return t('supportStaff.log.removed', {
+        defaultValue: '{{actor}} removed {{staff}} from {{student}}.',
+        ...vars,
+      });
+    case 'grant-approved':
+      return t('supportStaff.log.approved', {
+        defaultValue: '{{actor}} approved {{staff}} for {{student}}.',
+        ...vars,
+      });
+    case 'grant-declined':
+      if (row.actorEmail === row.staffEmail)
+        return t('supportStaff.log.left', {
+          defaultValue: '{{staff}} removed themselves from {{student}}.',
+          ...vars,
+        });
+      return t('supportStaff.log.declined', {
+        defaultValue: '{{actor}} declined {{staff}} for {{student}}.',
+        ...vars,
+      });
+    case 'accommodations-changed':
+      return t('supportStaff.log.accommodations', {
+        defaultValue: '{{actor}} changed accommodations for {{student}}.',
+        ...vars,
+      });
+    case 'student-version-saved':
+      return t('supportStaff.log.versionSaved', {
+        defaultValue: '{{actor}} saved a Student version for {{student}}.',
+        ...vars,
+      });
+    case 'student-version-removed':
+      return t('supportStaff.log.versionRemoved', {
+        defaultValue: '{{actor}} removed a Student version for {{student}}.',
+        ...vars,
+      });
+    default:
+      return vars.actor;
+  }
+}

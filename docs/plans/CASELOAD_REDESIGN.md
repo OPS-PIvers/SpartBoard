@@ -56,11 +56,11 @@ It is also view-only. When a student takes a test in the Support staff member's 
 
 ### Page shell
 
-`CaseloadPage.tsx` becomes a two-pane page: the rail on the left, tabs on the right. `getCaseloadV1` already returns students and their Classes; the client folds rows by `studentSourcedId` so a student appears once. Student supports is a second route host over the same rail and tab components, fed by the teacher-route callables (`listSupportStaffV1`, `listSupportStaffLogV1`, `getSupportAccommodationsV1`). The Accommodations tab is the existing `SharedAccommodationsEditor`, with the student-wide set first and each Class's adjustments under it.
+`CaseloadPage.tsx` becomes a two-pane page: the rail on the left, tabs on the right. `getCaseloadV1` already returns students and their Classes; the client folds rows by `studentSourcedId` so a student appears once. Both pages sit on `SupportPageShell.tsx` (rail, search, tabs); PR 3 adds the Notes tab to each page's `TABS`. Student supports (`components/supportStaff/studentSupports/`, `/student-supports`) is fed by the teacher-route callables (`listSupportStaffV1`, `getSupportAccommodationsV1`). The Activity log on both pages is `listSupportStaffLogV1` called with `studentSourcedId`, which returns that student's record for the caller's own Classes and the Classes their grants cover. The Accommodations tab is the existing `SharedAccommodationsEditor`, with the student-wide set first and each Class's adjustments under it.
 
 ### The Assignments tab
 
-The student page reads the student's own `student_assignments/{uid}/items` pointers and session docs through rules, as the student. Support staff can't, and must not (S3 and "Reads go through the server"). So a new callable returns the student's assignment list for the granted Classes in the shape `LandingClassView` renders, plus each Class's agenda from `class_pages/{classId}/teachers/{teacherUid}`. The tab renders the landing components read-only; a row opens the staff view of that assignment instead of the student's player.
+The student page reads the student's own `student_assignments/{uid}/items` pointers and session docs through rules, as the student. Support staff can't, and must not (S3 and "Reads go through the server"). So `getCaseloadStudentV1` returns the student's work in each granted Class with their own status and score, plus that teacher's Class page copy from `class_pages/{classId}/teachers/{teacherUid}`. `AssignmentsTab.tsx` lists it as Open, Expired and Completed and shows the Agenda with the student page's `ClassPageAgenda`. The rows are the tab's own, because the student page's rows link to the student player. A row opens the staff view of that assignment (`CaseloadWorkView` cut to the one student).
 
 ### Run actions
 
@@ -98,7 +98,7 @@ On dev, note files fall under the dev Drive write guard: they are created by tha
 
 Three PRs, one per flag.
 
-1. **The pages.** Behind `support-staff`. The two-pane Caseload page with the student rail folded by student and the four tabs (C2 to C4); the Assignments tab with its student-assignments callable, the open, expired and completed sections and the Class agenda (C5); and the teacher's Student supports sidebar entry and page (C18 to C21). Accommodations and Activity log use today's callables. The Notes tab stays hidden until PR 3. Update `/caseload-dev`.
+1. **The pages (built).** Behind `support-staff`. The two-pane Caseload page with the student rail folded by student and the four tabs (C2 to C4); the Assignments tab with its student-assignments callable, the open, expired and completed sections and the Class agenda (C5); and the teacher's Student supports sidebar entry and page (C18 to C21). Accommodations and Activity log use today's callables. The Notes tab stays hidden until PR 3. Update `/caseload-dev`.
 2. **Run controls for Quiz and Writing.** The `support-staff-run` flag, the action callables for both kinds, the log entries, the teacher-side marker in the shared shells, the paper copy, and the live view (C7 to C11).
 3. **Support notes.** The `support-notes` flag, the Drive folder and connect prompt, the pointer collection, the read callable, reader choice, replies and markers (C13 to C17), shown on both Caseload and Student supports.
 

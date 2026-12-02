@@ -26,6 +26,7 @@ import {
   listSupportStaffRequests,
   respondSupportStaffRequests,
 } from '@/utils/supportStaff/adminApi';
+import { supportStaffLogLine } from '@/utils/supportStaff/logLine';
 import type {
   SupportStaffListEntry,
   SupportStaffLogRow,
@@ -421,50 +422,7 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
       staff: row.staffEmail ? staffName(row.staffEmail) : '',
       student: nameOf(row.studentSourcedId),
     };
-    switch (row.action) {
-      case 'grant-added':
-        return t('supportStaff.log.added', {
-          defaultValue: '{{actor}} added {{staff}} for {{student}}.',
-          ...vars,
-        });
-      case 'grant-removed':
-        return t('supportStaff.log.removed', {
-          defaultValue: '{{actor}} removed {{staff}} from {{student}}.',
-          ...vars,
-        });
-      case 'grant-approved':
-        return t('supportStaff.log.approved', {
-          defaultValue: '{{actor}} approved {{staff}} for {{student}}.',
-          ...vars,
-        });
-      case 'grant-declined':
-        if (row.actorEmail === row.staffEmail)
-          return t('supportStaff.log.left', {
-            defaultValue: '{{staff}} removed themselves from {{student}}.',
-            ...vars,
-          });
-        return t('supportStaff.log.declined', {
-          defaultValue: '{{actor}} declined {{staff}} for {{student}}.',
-          ...vars,
-        });
-      case 'accommodations-changed':
-        return t('supportStaff.log.accommodations', {
-          defaultValue: '{{actor}} changed accommodations for {{student}}.',
-          ...vars,
-        });
-      case 'student-version-saved':
-        return t('supportStaff.log.versionSaved', {
-          defaultValue: '{{actor}} saved a Student version for {{student}}.',
-          ...vars,
-        });
-      case 'student-version-removed':
-        return t('supportStaff.log.versionRemoved', {
-          defaultValue: '{{actor}} removed a Student version for {{student}}.',
-          ...vars,
-        });
-      default:
-        return vars.actor;
-    }
+    return supportStaffLogLine(t, row, vars);
   };
 
   // --- Shared pieces -------------------------------------------------------

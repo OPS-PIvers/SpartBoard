@@ -74,6 +74,7 @@ export const SURFACES: TourSurfaceMap = {
       'sidebar.backgrounds': MENU,
       'sidebar.gradebook': MENU,
       'sidebar.caseload': MENU,
+      'sidebar.student-supports': MENU,
       'sidebar.assignments': MENU,
       'sidebar.classes': MENU,
       'sidebar.profile-settings': MENU,
@@ -224,10 +225,18 @@ export const SURFACES: TourSurfaceMap = {
       'caseload.result-row': 'caseload.work-row:caseload#row-0',
       'caseload.answers-toggle': 'caseload.work-row:caseload#row-0',
       'caseload.student-version': 'caseload.work-row:caseload#row-0',
-      'caseload.accommodations-scope': 'caseload.student-row:caseload#row-0',
-      'caseload.accommodations-save': 'caseload.student-row:caseload#row-0',
-      'caseload.accommodations-retry': 'caseload.student-row:caseload#row-0',
+      'caseload.accommodations-scope': 'caseload.tab:caseload#accommodations',
+      'caseload.accommodations-save': 'caseload.tab:caseload#accommodations',
+      'caseload.accommodations-retry': 'caseload.tab:caseload#accommodations',
     },
+  },
+  'board.student-supports': {
+    label:
+      'Student supports page for classroom teachers (sidebar Student supports; URL /student-supports)',
+    kind: 'page',
+    opensWith: 'sidebar.student-supports',
+    needs: ['student-data'],
+    files: ['components/supportStaff/studentSupports/'],
   },
   // The substitute portal; subs see its tours from Help, admins record them there.
   'board.subs-portal': {

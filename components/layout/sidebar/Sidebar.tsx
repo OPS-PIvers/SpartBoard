@@ -23,6 +23,7 @@ import {
   SlidersHorizontal,
   Users,
   UsersRound,
+  HeartHandshake,
   Users2,
   Link2,
   Sparkles,
@@ -676,6 +677,26 @@ export const Sidebar: React.FC = () => {
                       <span className="grow text-[13px]">
                         {t('sidebar.nav.caseload', {
                           defaultValue: 'Caseload',
+                        })}
+                      </span>
+                      <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-brand-blue-primary transition-colors" />
+                    </button>
+                  )}
+                  {canAccessFeature('support-staff') && rosters.length > 0 && (
+                    <button
+                      {...tourAttr('sidebar.student-supports')}
+                      onClick={() => {
+                        spaNavigate('/student-supports');
+                        setIsOpen(false);
+                      }}
+                      className="group flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-brand-blue-lighter/40 transition-colors text-left"
+                    >
+                      <div className="w-8 h-8 rounded-lg bg-brand-blue-lighter group-hover:bg-brand-blue-lighter flex items-center justify-center transition-colors shrink-0">
+                        <HeartHandshake className="w-4 h-4 text-brand-blue-light group-hover:text-brand-blue-primary transition-colors" />
+                      </div>
+                      <span className="grow text-[13px]">
+                        {t('sidebar.nav.studentSupports', {
+                          defaultValue: 'Student supports',
                         })}
                       </span>
                       <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-brand-blue-primary transition-colors" />
