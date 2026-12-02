@@ -67,6 +67,8 @@ export interface CreateMiniAppSessionOptions {
    *  students see it on /my-assignments, which reads the session, not the
    *  archive. */
   dueAt?: number | null;
+  /** Each class's own due date by class id. */
+  dueAtByClassId?: Record<string, number>;
   /** Submissions Enabled or Study Resource; absent keeps the kind default. */
   workKind?: WorkKind;
   /** The teacher archive's assignment id, also used as the session id. */
@@ -160,6 +162,9 @@ export const useMiniAppSessionTeacher = (): UseMiniAppSessionTeacherResult => {
         ...(options?.openAt != null ? { openAt: options.openAt } : {}),
         ...(options?.closeAt != null ? { closeAt: options.closeAt } : {}),
         ...(options?.dueAt != null ? { dueAt: options.dueAt } : {}),
+        ...(options?.dueAtByClassId
+          ? { dueAtByClassId: options.dueAtByClassId }
+          : {}),
         ...(options?.workKind ? { workKind: options.workKind } : {}),
         ...(options?.assignmentId
           ? { assignmentId: options.assignmentId }

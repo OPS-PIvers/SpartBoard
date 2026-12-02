@@ -288,6 +288,27 @@ describe('FlashcardAssignStepper', () => {
     expect(input.closeAt).toBeNull();
   });
 
+  it('saves each class its own due date', async () => {
+    const { onAssign } = renderStepper({ rosterIds: ['r1', 'r2'] });
+    fireEvent.click(screen.getAllByText('When')[0]);
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: 'Different time for each class',
+      })
+    );
+    assign();
+    await waitFor(() => expect(onAssign).toHaveBeenCalled());
+    const { input } = lastSubmission(onAssign);
+    expect(Object.keys(input.dueAtByRosterId ?? {}).sort()).toEqual([
+      'r1',
+      'r2',
+    ]);
+    expect(Object.keys(input.dueAtByClassId ?? {}).sort()).toEqual([
+      'CL-1',
+      'CL-2',
+    ]);
+  });
+
   it('narrows a class to its picked students', async () => {
     const { onAssign } = renderStepper({ rosterIds: ['r1', 'r2'] });
     fireEvent.click(screen.getAllByRole('button', { name: /All students/ })[0]);

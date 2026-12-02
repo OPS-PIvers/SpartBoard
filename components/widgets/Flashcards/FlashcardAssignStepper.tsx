@@ -94,6 +94,7 @@ import { readFlashcardsSpeakAdminConfig } from '@/hooks/useFlashcardSets';
 import { initialAssignSpeakSettings } from './speak/speakEditorState';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { applyWhen } from '@/utils/assignAvailability';
+import { dueAtByClassIdFromRosters } from '@/utils/perClassDueDates';
 import {
   EMPTY_ASSIGN_TARGETING_VALUE,
   type AssignTargetingValue,
@@ -579,6 +580,13 @@ export const FlashcardAssignStepper: React.FC<FlashcardAssignStepperProps> = ({
       manualStart,
     });
     if (staff) submission.input.audience = 'staff';
+    if (!staff && resolved.dueAtByRosterId) {
+      submission.input.dueAtByRosterId = resolved.dueAtByRosterId;
+      submission.input.dueAtByClassId = dueAtByClassIdFromRosters(
+        resolved.dueAtByRosterId,
+        pickedRosters
+      );
+    }
     if (useCardChoice && cards.mode !== 'all') {
       submission.input.cardSelection = cards;
     }

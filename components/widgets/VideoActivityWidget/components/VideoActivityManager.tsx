@@ -123,6 +123,8 @@ export interface VideoActivityAssignExtras {
   classes: AssignClassesValue;
   /** Manual: every class starts closed until the teacher starts it. */
   manualStart: boolean;
+  /** Each picked class's own due date by roster id. */
+  dueAtByRosterId?: Record<string, number>;
   /** Share results with this PLC (D10). */
   plc: Plc | null;
   /** The assignment's own rules; null keeps the activity's and the board's. */
@@ -874,6 +876,9 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
         {
           classes: result.classes,
           manualStart: result.manualStart,
+          ...(result.dueAtByRosterId
+            ? { dueAtByRosterId: result.dueAtByRosterId }
+            : {}),
           plc: result.plc,
           rules: result.rules,
           audience: result.audience,

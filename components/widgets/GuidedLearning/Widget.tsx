@@ -29,6 +29,7 @@ import { copyText } from '@/utils/copyText';
 import { audienceSessionFields } from '@/utils/staffAudience';
 import { useDashboard } from '@/context/useDashboard';
 import { useAssignPeriodAccess } from '@/hooks/useTeacherBellPeriods';
+import { dueAtByClassIdFromRosters } from '@/utils/perClassDueDates';
 import { buildPeriodGate, DEFAULT_PERIOD_PLAN } from '@/utils/periodPlan';
 import {
   buildMixedTargetsPayload,
@@ -922,6 +923,8 @@ const TeacherGuidedLearningWidget: React.FC<{
         /** The stepper's Manual: one class also gets a closed gate. */
         manualStart?: boolean;
         audience?: AssignmentAudience;
+        /** Each class's own due date by roster id. */
+        dueAtByRosterId?: Record<string, number>;
       }
     ): Promise<string | null> => {
       const silent = options?.silent === true;
@@ -956,6 +959,14 @@ const TeacherGuidedLearningWidget: React.FC<{
             openAt: periodGate ? undefined : targeting.openAt,
             closeAt: periodGate ? undefined : targeting.closeAt,
             dueAt: targeting.dueAt,
+            ...(options?.dueAtByRosterId
+              ? {
+                  dueAtByClassId: dueAtByClassIdFromRosters(
+                    options.dueAtByRosterId,
+                    selectedRosters
+                  ),
+                }
+              : {}),
           },
           { workKind: targeting.workKind, audience: options?.audience },
           periodGate
@@ -1199,6 +1210,7 @@ const TeacherGuidedLearningWidget: React.FC<{
     targeting,
     manualStart,
     audience,
+    dueAtByRosterId,
   }: GuidedLearningStepperAssign): Promise<void> => {
     if (!assignTarget) return;
     const { set, source, originSetId } = assignTarget;
@@ -1207,6 +1219,7 @@ const TeacherGuidedLearningWidget: React.FC<{
       classes,
       manualStart,
       audience,
+      dueAtByRosterId,
     });
   };
 

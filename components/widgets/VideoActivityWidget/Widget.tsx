@@ -69,6 +69,7 @@ import { useDialog } from '@/context/useDialog';
 import { useDashboard } from '@/context/useDashboard';
 import { useAssignPeriodAccess } from '@/hooks/useTeacherBellPeriods';
 import { buildPeriodGate } from '@/utils/periodPlan';
+import { dueAtByClassIdFromRosters } from '@/utils/perClassDueDates';
 import {
   buildMixedTargetsPayload,
   expandMixedTargeting,
@@ -1026,6 +1027,14 @@ const TeacherVideoActivityWidget: React.FC<{
               openAt: targeting.openAt,
               closeAt: targeting.closeAt,
               dueAt: sessionDueAt,
+              ...(extras?.dueAtByRosterId
+                ? {
+                    dueAtByClassId: dueAtByClassIdFromRosters(
+                      extras.dueAtByRosterId,
+                      selectedRosters
+                    ),
+                  }
+                : {}),
               workKind: targeting.workKind,
             }
           );
@@ -1065,6 +1074,9 @@ const TeacherVideoActivityWidget: React.FC<{
               : {}),
             ...(expandedTargeting.dueAt != null
               ? { dueAt: expandedTargeting.dueAt }
+              : {}),
+            ...(extras?.dueAtByRosterId
+              ? { dueAtByRosterId: extras.dueAtByRosterId }
               : {}),
             ...(expandedTargeting.openAt != null && !periodGate
               ? { openAt: expandedTargeting.openAt }
