@@ -464,6 +464,7 @@ export const SURFACES: TourSurfaceMap = {
     files: [
       `${C}results/StudentAnswerLine.tsx`,
       `${C}results/CountedChoicesPicker.tsx`,
+      `${C}results/UploadStudentAudioButton.tsx`,
     ],
   },
   'quiz.monitor': {

@@ -23,6 +23,7 @@ import {
   Globe,
   GraduationCap,
   HandHeart,
+  NotebookPen,
   Footprints,
   Languages,
   Layers,
@@ -1952,6 +1953,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'support-notes': {
+    label: 'Support notes',
+    icon: NotebookPen,
+    description:
+      'Support staff and teachers write notes about a student. Notes are saved in the writer’s Google Drive. Also needs Support staff.',
+    stage: 'preview',
+    afterLaunch: 'keep',
+    category: 'students',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'support-staff-run': {
     label: 'Support staff run controls',
     icon: HandHeart,
@@ -1993,6 +2006,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: MousePointerClick,
     description:
       'While annotating, the Select tool lets you use the widgets under your ink.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'quiz-teacher-audio-upload': {
+    label: 'Quiz: upload audio for a student',
+    icon: FileUp,
+    description:
+      "An Upload audio button on recording questions in quiz results. The file becomes the student's answer.",
+    previewWidgets: ['quiz'],
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',

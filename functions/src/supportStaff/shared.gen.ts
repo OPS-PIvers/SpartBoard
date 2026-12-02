@@ -46,6 +46,10 @@ export const STUDENT_VERSIONS_COLLECTION = 'student_versions';
 export const SUPPORT_STAFF_LOG_COLLECTION = 'support_staff_log';
 /** S23: one doc per staff member with the assignment ids they have opened. */
 export const SUPPORT_STAFF_SEEN_COLLECTION = 'support_staff_seen';
+/** C15: one pointer per Support note or reply. The text is a file in the writer's Drive, never here. */
+export const SUPPORT_NOTES_COLLECTION = 'support_notes';
+/** C17: one doc per reader with the time they last opened each student's notes. */
+export const SUPPORT_NOTES_SEEN_COLLECTION = 'support_notes_seen';
 
 /** Every support staff collection; each doc carries `schoolYear` and is purged at the rollover (S12). */
 export const SUPPORT_STAFF_COLLECTIONS = [
@@ -55,6 +59,8 @@ export const SUPPORT_STAFF_COLLECTIONS = [
   STUDENT_VERSIONS_COLLECTION,
   SUPPORT_STAFF_LOG_COLLECTION,
   SUPPORT_STAFF_SEEN_COLLECTION,
+  SUPPORT_NOTES_COLLECTION,
+  SUPPORT_NOTES_SEEN_COLLECTION,
 ] as const;
 
 export type SupportStaffRoute = 'teacher' | 'admin';
@@ -150,6 +156,7 @@ export type SupportStaffLogAction =
   | 'student-version-saved'
   | 'student-version-chosen'
   | 'student-version-removed'
+  | 'note-written'
   | 'run-reopen'
   | 'run-unlock'
   | 'run-pause'
@@ -409,4 +416,81 @@ export interface StudentVersionRow extends StudentVersionContent {
   updatedAt: number;
   /** The one the student gets (latest wins). */
   inUse: boolean;
+}
+
+/** C24: Support notes ride their own preview flag, ANDed with `support-staff`. */
+export const SUPPORT_NOTES_FEATURE_ID = 'support-notes';
+
+/** The writer's Drive folder for note files, under the app folder. */
+export const SUPPORT_NOTES_DRIVE_FOLDER = 'Caseload';
+export const SUPPORT_NOTE_MAX_TEXT = 4000;
+
+/** `support_notes/{autoId}`: functions write it and clients never read it. No note text, title or name (C15). */
+export interface SupportNotePointer {
+  driveFileId: string;
+  writerUid: string;
+  writerEmail: string;
+  /** ClassLink student `sourcedId`. */
+  studentSourcedId: string;
+  /** `supportNoteClassKey` of each Class the note was written through. */
+  classKeys: string[];
+  /** Uids of the teachers the writer chose (C14). */
+  readerUids: string[];
+  /** The note this one replies to; null for a note. */
+  replyTo: string | null;
+  at: number;
+  schoolYear: string;
+}
+
+/** Every field a pointer may hold; a test fails if a write adds another. */
+export const SUPPORT_NOTE_POINTER_FIELDS = [
+  'driveFileId',
+  'writerUid',
+  'writerEmail',
+  'studentSourcedId',
+  'classKeys',
+  'readerUids',
+  'replyTo',
+  'at',
+  'schoolYear',
+] as const satisfies readonly (keyof SupportNotePointer)[];
+
+export const supportNoteClassKey = (
+  teacherUid: string,
+  classlinkClassId: string
+) => `${teacherUid}/${classlinkClassId}`;
+
+/** listSupportNotesV1 row. `text` null means the file is gone or the writer's Drive can't be read. */
+export interface SupportNoteRow {
+  id: string;
+  replyTo: string | null;
+  writerEmail: string;
+  mine: boolean;
+  at: number;
+  readerUids: string[];
+  text: string | null;
+}
+
+export interface SupportNotesResult {
+  notes: SupportNoteRow[];
+  /** Teachers the caller can choose as readers of a new note. */
+  teacherUids: string[];
+  /** Display names for every teacher uid above and on a row, read at call time. */
+  teacherNames: Record<string, string>;
+  /** The caller has the stored Drive access a note needs. */
+  driveConnected: boolean;
+}
+
+export interface SaveSupportNoteInput {
+  studentSourcedId: string;
+  driveFileId: string;
+  /** Chosen teachers; absent means all of them. Ignored on a reply. */
+  teacherUids?: string[];
+  replyTo?: string;
+}
+
+/** getSupportNotesUnreadV1: unread notes per student, for the Caseload and Student supports rails. */
+export interface SupportNotesUnread {
+  caseload: Record<string, number>;
+  supports: Record<string, number>;
 }

@@ -167,6 +167,7 @@ import {
   hasEarlierAttempts,
   loadEveryAttempt,
   QuizAttemptSourceContext,
+  useEveryQuizAttempt,
   useQuizResponseAttempts,
 } from '@/hooks/useQuizResponseAttempts';
 import { FinalScoreNote } from '@/components/gradebook/FinalScoreNote';
@@ -181,6 +182,15 @@ import {
   type SaveCountedChoices,
 } from '@/utils/quizCountedChoices';
 import { StudentAnswerLine } from './results/StudentAnswerLine';
+import {
+  UploadStudentAudioButton,
+  type RenderUploadAudio,
+} from './results/UploadStudentAudioButton';
+import {
+  questionTakesTeacherAudio,
+  responseTakesTeacherAudio,
+  TEACHER_AUDIO_UPLOAD_FEATURE,
+} from '@/utils/teacherAudioUpload';
 import {
   computeQuestionStats,
   makeQuestionGradeFn,
@@ -496,6 +506,8 @@ const writeStudentView = (
     // Storage blocked: the choice still holds for this visit.
   }
 };
+
+const responseDocKeyString = (r: QuizResponse): string => getResponseDocKey(r);
 
 type GraderTarget = {
   questionId: string;
@@ -916,6 +928,61 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
     return m;
   }, [responses, resolveTargetExportName]);
 
+  // Only the assigning teacher's Drive holds student audio, so only they upload for a student.
+  const canUploadStudentAudio =
+    canAccessFeature(TEACHER_AUDIO_UPLOAD_FEATURE) &&
+    showMediaGrading &&
+    !plcView &&
+    !isReview &&
+    !!session &&
+    !!user?.uid &&
+    user.uid === session.teacherUid;
+  const renderUploadAudio = useMemo<RenderUploadAudio | undefined>(() => {
+    if (!canUploadStudentAudio || !session) return undefined;
+    const byKey = new Map(
+      responses.map((r) => [getResponseDocKey(r) as string, r])
+    );
+    const questionById = new Map(quiz.questions.map((q) => [q.id, q]));
+    const RenderUpload: RenderUploadAudio = (args) => {
+      const response = byKey.get(args.responseKey);
+      const question = questionById.get(args.questionId);
+      if (
+        !response ||
+        !questionTakesTeacherAudio(question) ||
+        !responseTakesTeacherAudio(response, session.status)
+      )
+        return null;
+      return (
+        <UploadStudentAudioButton
+          key={`${args.responseKey}::${args.questionId}`}
+          sessionId={session.id}
+          quizTitle={quiz.title}
+          responseKey={args.responseKey}
+          questionId={args.questionId}
+          questionNumber={args.questionNumber}
+          studentName={graderNameByResponseKey.get(args.responseKey) ?? ''}
+          addToast={addToast}
+          expect={{
+            completedAttempts: response.completedAttempts ?? 0,
+            sessionEnded: session.status === 'ended',
+          }}
+          variant={args.variant}
+          style={args.style}
+          iconStyle={args.iconStyle}
+        />
+      );
+    };
+    return RenderUpload;
+  }, [
+    canUploadStudentAudio,
+    session,
+    responses,
+    quiz.questions,
+    quiz.title,
+    graderNameByResponseKey,
+    addToast,
+  ]);
+
   // Save a manual grade for a single response/question pair. Uses
   // Firestore's dotted-field-path syntax so concurrent grades on
   // different questions of the same response don't clobber each other
@@ -1083,38 +1150,16 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
     [session?.id]
   );
 
-  // Grading an earlier attempt reads and writes its saved copy instead of the live response.
-  const graderAttempt = graderTarget?.attempt ?? null;
-  const graderCopies = useQuizResponseAttempts(
+  // The grader lists every attempt; a grade on an earlier one goes to its saved copy.
+  const graderAttempts = useEveryQuizAttempt(
     session?.id,
-    graderAttempt !== null ? graderTarget?.responseKey : null,
-    graderAttempt !== null
+    responses,
+    responseDocKeyString,
+    showGrader,
+    session?.sections
   );
-  const graderCopy = graderCopies?.find((c) => c.n === graderAttempt) ?? null;
-  const graderLive =
-    graderAttempt !== null
-      ? (responses.find(
-          (r) => getResponseDocKey(r) === graderTarget?.responseKey
-        ) ?? null)
-      : null;
-  const graderResponses =
-    graderAttempt === null
-      ? responses
-      : graderLive && graderCopy
-        ? [attemptAsResponse(graderLive, graderCopy, session?.sections)]
-        : null;
-  // The attempt's copy is gone (student removed), so the grader has nothing to show.
-  if (
-    showGrader &&
-    graderAttempt !== null &&
-    graderCopies !== null &&
-    !graderCopy
-  ) {
-    setShowGrader(false);
-    setGraderTarget(undefined);
-  }
-  const attemptGradeRef = (responseKey: string) => {
-    if (!session?.id || graderAttempt === null) {
+  const attemptGradeRef = (responseKey: string, attempt: number) => {
+    if (!session?.id) {
       throw new Error('Cannot save grade: no attempt in scope.');
     }
     return doc(
@@ -1124,32 +1169,34 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
       RESPONSES_COLLECTION,
       responseKey,
       'attempts',
-      String(graderAttempt)
+      String(attempt)
     );
   };
   const saveGraderGrade = async (
     responseKey: string,
     gradingKeyStr: string,
-    grade: import('@/types').WrittenAnswerGrade
+    grade: import('@/types').WrittenAnswerGrade,
+    attempt?: number
   ) => {
-    if (graderAttempt === null) {
+    if (attempt === undefined) {
       return saveWrittenGrade(responseKey, gradingKeyStr, grade);
     }
     await updateDoc(
-      attemptGradeRef(responseKey),
+      attemptGradeRef(responseKey, attempt),
       new FieldPath('grading', gradingKeyStr),
       grade
     );
   };
   const clearGraderGrade = async (
     responseKey: string,
-    gradingKeyStr: string
+    gradingKeyStr: string,
+    attempt?: number
   ) => {
-    if (graderAttempt === null) {
+    if (attempt === undefined) {
       return clearWrittenGrade(responseKey, gradingKeyStr);
     }
     await updateDoc(
-      attemptGradeRef(responseKey),
+      attemptGradeRef(responseKey, attempt),
       new FieldPath('grading', gradingKeyStr),
       deleteField()
     );
@@ -2858,6 +2905,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
               expandedKey={expandedStudentKey}
               onExpandedKeyChange={setExpandedStudentKey}
               onSaveCountedChoices={saveCountedChoicesFor}
+              renderUploadAudio={renderUploadAudio}
               onAcceptFibAnswer={acceptFibAnswerFor}
               focusKey={focusStudentKey}
               onFocused={() => setFocusStudentKey(null)}
@@ -3174,13 +3222,13 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
         />
       )}
 
-      {showGrader && session?.id && user?.uid && graderResponses && (
+      {showGrader && session?.id && user?.uid && (
         <FreeResponseGrader
           quiz={quiz}
-          responses={graderResponses}
-          attemptNumber={graderAttempt ?? undefined}
+          responses={responses}
+          attemptsByResponseKey={graderAttempts}
           countedChoices={
-            saveCountedChoicesFor && graderAttempt === null && session?.sections
+            saveCountedChoicesFor && session?.sections
               ? { sections: session.sections, onSave: saveCountedChoicesFor }
               : undefined
           }
@@ -3216,12 +3264,23 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
           }
           teacherUid={user.uid}
           resolveTakeUrl={showMediaGrading ? resolveTakeUrl : undefined}
-          sessionId={session.id}
-          paperPrivate={graderAttempt === null ? paperPrivate : undefined}
-          resolvePaperCrop={
-            graderAttempt === null ? resolvePaperCrop : undefined
+          renderUploadAudio={
+            renderUploadAudio
+              ? (args) =>
+                  renderUploadAudio({
+                    ...args,
+                    questionNumber:
+                      quiz.questions.findIndex(
+                        (q) => q.id === args.questionId
+                      ) + 1,
+                    variant: 'button',
+                  })
+              : undefined
           }
-          paperActions={graderAttempt === null ? paperActions : undefined}
+          sessionId={session.id}
+          paperPrivate={paperPrivate}
+          resolvePaperCrop={resolvePaperCrop}
+          paperActions={paperActions}
           onConnectDrive={() => void connectDrive()}
           onSaveGrade={saveGraderGrade}
           onSaveBackTranslation={saveBackTranslation}
@@ -3243,13 +3302,9 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
             }).catch(() => undefined)
           }
           onSaveRubric={saveRubricAndRescore}
-          {...(graderAttempt === null
-            ? {
-                classFilter: periodFilter,
-                classOptions: availablePeriods,
-                onClassFilterChange: setPeriodFilter,
-              }
-            : {})}
+          classFilter={periodFilter}
+          classOptions={availablePeriods}
+          onClassFilterChange={setPeriodFilter}
           onClose={() => {
             setShowGrader(false);
             setGraderTarget(undefined);
@@ -4350,6 +4405,7 @@ const StudentDrilldownPanel: React.FC<{
   onSaveCountedChoices?: SaveCountedChoices;
   /** Accepts a typed fill-in-the-blank answer for this assignment; absent hides Accept. */
   onAcceptFibAnswer?: AcceptFibAnswer;
+  renderUploadAudio?: RenderUploadAudio;
 }> = ({
   rubricFor,
   drawOrder,
@@ -4370,6 +4426,7 @@ const StudentDrilldownPanel: React.FC<{
   paperWrittenQuestionIds,
   onSaveCountedChoices,
   onAcceptFibAnswer,
+  renderUploadAudio,
 }) => {
   const [includeAnswers, setIncludeAnswers] = useState(true);
   const liveKey = getResponseDocKey(liveResponse) as string;
@@ -4609,6 +4666,18 @@ const StudentDrilldownPanel: React.FC<{
                     !picked &&
                     (liveResponse.dictated ?? []).includes(line.questionId)
                   }
+                  uploadAction={
+                    !picked && line.mark !== 'notChosen' && renderUploadAudio
+                      ? renderUploadAudio({
+                          responseKey,
+                          questionId: line.questionId,
+                          questionNumber: line.number,
+                          variant: 'link',
+                          style: SMALL_TEXT,
+                          iconStyle: SMALL_ICON,
+                        })
+                      : undefined
+                  }
                   onCountInstead={
                     line.mark === 'notChosen' && line.answerText
                       ? countInsteadFor(line.questionId)
@@ -4718,6 +4787,8 @@ const StudentsScreen: React.FC<{
   paperCopyBatchIds?: readonly string[];
   onSaveCountedChoices?: SaveCountedChoices;
   onAcceptFibAnswer?: AcceptFibAnswer;
+  /** Upload audio for a recording question; absent hides it. */
+  renderUploadAudio?: RenderUploadAudio;
 }> = ({
   rubricFor,
   liveLogByKey,
@@ -4753,6 +4824,7 @@ const StudentsScreen: React.FC<{
   onViewChange,
   onSaveCountedChoices,
   onAcceptFibAnswer,
+  renderUploadAudio,
 }) => {
   const questionOrder = useMemo(() => questions.map((q) => q.id), [questions]);
   const questionWords = useMemo(
@@ -5574,6 +5646,7 @@ const StudentsScreen: React.FC<{
                   paperWrittenQuestionIds={session?.paperWrittenQuestionIds}
                   onSaveCountedChoices={onSaveCountedChoices}
                   onAcceptFibAnswer={onAcceptFibAnswer}
+                  renderUploadAudio={renderUploadAudio}
                   resultsControl={
                     resultsActions ? (
                       <StudentResultsControl

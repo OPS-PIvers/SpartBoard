@@ -102,6 +102,8 @@ export function writingGraderResponses(
         pin: '',
         joinedAt: 0,
         status: 'completed' as const,
+        // Only the student's own copies are owed a grade, never another student's deeper steps.
+        servedQuestionIds: ordered.map((_, back) => draftQuestionId(back)),
         answers: ordered.map((d, back) => ({
           questionId: draftQuestionId(back),
           answer: d.html,

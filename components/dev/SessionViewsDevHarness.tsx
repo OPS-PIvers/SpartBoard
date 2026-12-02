@@ -18,7 +18,9 @@
  * LibraryDevHarness) — excluded from production bundles.
  */
 
-import React, { useState } from 'react';
+import React, { useContext, useMemo, useState } from 'react';
+import { AuthContext } from '@/context/AuthContextValue';
+import { TEACHER_AUDIO_UPLOAD_FEATURE } from '@/utils/teacherAudioUpload';
 import { DialogProvider } from '@/context/DialogContext';
 import { AuthProvider } from '@/context/AuthContext';
 import { DialogContainer } from '@/components/common/DialogContainer';
@@ -40,6 +42,7 @@ import { SAMPLE_ROSTERS } from '@/components/common/library/assignStepper/assign
 import { Results as VideoActivityResults } from '@/components/widgets/VideoActivityWidget/components/Results';
 import { toVideoActivityPublicQuestion } from '@/utils/videoActivityPublicQuestions';
 import type {
+  GlobalFeature,
   PeriodAccess,
   QuizResponse,
   VideoActivityPublicQuestion,
@@ -77,9 +80,14 @@ import {
   makeChooseNSession,
   makeQuizFrqData,
   makeQuizFrqClassResponses,
+  makeFrqAttemptsResponses,
+  makeFrqAttemptCopies,
   makeOrderingQuizData,
   makePictureOnlyQuizData,
   makePictureOnlyResponses,
+  makeRecordingUploadQuizData,
+  makeRecordingUploadResponses,
+  makeRecordingUploadSession,
   makeOrderingResponses,
   makeBankDrawQuizData,
   makeBankDrawResponses,
@@ -144,6 +152,38 @@ const HARNESS_RESULTS_ACTIONS = {
   publish: () => Promise.resolve({ responsesUpdated: 0, skipped: 0 }),
   hide: noop,
   clear: noop,
+};
+
+/** Quiz Results with a spoken question; the bypass admin lacks the fail-closed media gate. */
+const RecordingUploadResultsDev: React.FC<{ uploaded: boolean }> = ({
+  uploaded,
+}) => {
+  const auth = useContext(AuthContext);
+  const devAuth = useMemo(
+    () =>
+      auth
+        ? {
+            ...auth,
+            canAccessQuizMediaResponse: () => true,
+            canAccessFeature: (id: GlobalFeature) =>
+              id === TEACHER_AUDIO_UPLOAD_FEATURE || auth.canAccessFeature(id),
+          }
+        : auth,
+    [auth]
+  );
+  return (
+    <AuthContext.Provider value={devAuth}>
+      <QuizResults
+        quiz={makeRecordingUploadQuizData()}
+        responses={makeRecordingUploadResponses(uploaded)}
+        config={makeQuizConfig()}
+        session={makeRecordingUploadSession()}
+        onBack={() => undefined}
+        onSubmitStudent={noop}
+        studentResultsActions={HARNESS_RESULTS_ACTIONS}
+      />
+    </AuthContext.Provider>
+  );
 };
 
 /** Quiz Results for Spanish-served students; Accept saves in memory. */
@@ -515,6 +555,25 @@ const SessionView: React.FC<{
     );
   }
 
+  if (view === 'quiz-results' && state === 'frq-attempts') {
+    return (
+      <QuizAttemptSourceContext.Provider
+        value={(_sessionId, key) => makeFrqAttemptCopies(key)}
+      >
+        <QuizResults
+          quiz={makeQuizFrqData()}
+          responses={makeFrqAttemptsResponses()}
+          config={makeQuizConfig()}
+          session={makeQuizSession('ended')}
+          onBack={() => undefined}
+          onSubmitStudent={noop}
+          studentResultsActions={HARNESS_RESULTS_ACTIONS}
+          onPublishScores={() => undefined}
+        />
+      </QuizAttemptSourceContext.Provider>
+    );
+  }
+
   if (view === 'quiz-results' && state === 'multi-class') {
     return (
       <QuizResults
@@ -549,6 +608,15 @@ const SessionView: React.FC<{
 
   if (view === 'quiz-results' && state === 'choose-n') {
     return <ChooseNResultsDev />;
+  }
+
+  if (
+    view === 'quiz-results' &&
+    (state === 'recording-upload' || state === 'recording-uploaded')
+  ) {
+    return (
+      <RecordingUploadResultsDev uploaded={state === 'recording-uploaded'} />
+    );
   }
 
   if (view === 'quiz-results' && state === 'picture-only') {

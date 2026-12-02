@@ -64,6 +64,36 @@ const PART_MIME_TYPE: Record<PlaybackPart, string> = {
   log: 'application/json',
 };
 
+/** Types a teacher-uploaded file may carry; mirrors `TEACHER_AUDIO_TYPES` in `utils/teacherAudioUpload.ts`. */
+const TEACHER_UPLOAD_AUDIO_TYPES = new Set([
+  'audio/mpeg',
+  'audio/mp3',
+  'audio/mp4',
+  'audio/x-m4a',
+  'audio/m4a',
+  'audio/aac',
+  'audio/wav',
+  'audio/x-wav',
+  'audio/wave',
+  'audio/webm',
+  'audio/ogg',
+]);
+
+/** A teacher-uploaded file was never transcoded, so it plays as its own type. */
+export function playbackMimeType(
+  part: PlaybackPart,
+  artifact: { teacherUpload?: unknown; mimeType?: unknown } | null
+): string {
+  if (
+    part === 'audio' &&
+    artifact?.teacherUpload === true &&
+    typeof artifact.mimeType === 'string' &&
+    TEACHER_UPLOAD_AUDIO_TYPES.has(artifact.mimeType)
+  )
+    return artifact.mimeType;
+  return PART_MIME_TYPE[part];
+}
+
 export interface PlaybackRequest {
   sessionId: string;
   responseKey: string;
@@ -106,6 +136,7 @@ interface StoredArtifact {
   part?: unknown;
   mimeType?: unknown;
   durationMs?: unknown;
+  teacherUpload?: unknown;
 }
 
 interface StoredAnswer {
@@ -444,7 +475,7 @@ export async function resolveArtifactPlayback(
     status: 'ready',
     artifactId,
     takeIndex: take.takeIndex,
-    mimeType: PART_MIME_TYPE[part],
+    mimeType: playbackMimeType(part, take.artifact),
     data: bytes.toString('base64'),
     ...(part === 'audio' && typeof take.artifact.durationMs === 'number'
       ? { durationMs: take.artifact.durationMs }
