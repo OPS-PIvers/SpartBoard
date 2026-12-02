@@ -22,6 +22,10 @@ const isDocId = (id: string): boolean =>
   id !== '..' &&
   !/^__.*__$/.test(id);
 
+// An unshared (tombstoned) header no longer grants a seat.
+const isLive = (doc: { data: () => Record<string, unknown> | undefined }) =>
+  !doc.data()?.deletedAt;
+
 const strUids = (v: unknown): string[] =>
   Array.isArray(v) ? v.filter((u): u is string => typeof u === 'string') : [];
 
@@ -56,27 +60,34 @@ async function plcGroups(
   return groups;
 }
 
-/** True when `uid` still holds the group through another PLC: their own header there, or current membership of a PLC that has a header for it. */
+/** True when `uid` still holds the group: their own header anywhere, or a header for it in another PLC they still belong to. */
 async function keepsSeatElsewhere(
   db: admin.firestore.Firestore,
   kind: PlcHeaderGroupKind,
   groupId: string,
   uid: string,
-  plcId: string
+  plcId: string,
+  memberOf: () => Promise<string[]>
 ): Promise<boolean> {
   for (const coll of PLC_HEADER_COLLECTIONS[kind]) {
-    const snap = await db
+    // Served by the existing sharedBy + syncGroupId collection-group index.
+    const own = await db
       .collectionGroup(coll)
+      .where('sharedBy', '==', uid)
       .where('syncGroupId', '==', groupId)
       .get();
-    for (const doc of snap.docs) {
-      const plcRef = doc.ref.parent.parent;
-      if (!plcRef || plcRef.parent.id !== 'plcs' || plcRef.id === plcId) {
-        continue;
-      }
-      if (doc.data()?.sharedBy === uid) return true;
-      const plc = await plcRef.get();
-      if (strUids(plc.data()?.memberUids).includes(uid)) return true;
+    if (own.docs.some(isLive)) return true;
+  }
+  for (const otherId of await memberOf()) {
+    if (otherId === plcId) continue;
+    for (const coll of PLC_HEADER_COLLECTIONS[kind]) {
+      const hit = await db
+        .collection('plcs')
+        .doc(otherId)
+        .collection(coll)
+        .where('syncGroupId', '==', groupId)
+        .get();
+      if (hit.docs.some(isLive)) return true;
     }
   }
   return false;
@@ -90,6 +101,19 @@ export async function revokeDepartedSyncSeats(
   now: number = Date.now()
 ): Promise<number> {
   if (departedUids.length === 0) return 0;
+  const plcsOf = new Map<string, Promise<string[]>>();
+  const memberOf = (uid: string) => () => {
+    let ids = plcsOf.get(uid);
+    if (!ids) {
+      ids = db
+        .collection('plcs')
+        .where('memberUids', 'array-contains', uid)
+        .get()
+        .then((snap) => snap.docs.map((d) => d.id));
+      plcsOf.set(uid, ids);
+    }
+    return ids;
+  };
   let removed = 0;
   for (const kind of KINDS) {
     const groups = await plcGroups(db, plcId, kind);
@@ -98,7 +122,14 @@ export async function revokeDepartedSyncSeats(
         if (sharers.has(uid)) continue;
         let keep: boolean;
         try {
-          keep = await keepsSeatElsewhere(db, kind, groupId, uid, plcId);
+          keep = await keepsSeatElsewhere(
+            db,
+            kind,
+            groupId,
+            uid,
+            plcId,
+            memberOf(uid)
+          );
         } catch (err) {
           // A failed lookup must not strip a seat the teacher may still hold.
           logger.warn('Departed sync seat check failed; seat kept', {

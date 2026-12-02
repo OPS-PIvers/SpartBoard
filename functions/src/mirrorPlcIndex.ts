@@ -106,6 +106,8 @@ export const mirrorPlcIndex = onDocumentWritten(
     // so a migration burst can't fan the function out unboundedly.
     memory: '256MiB',
     maxInstances: 5,
+    // Room for the departed-member seat cleanup on a large PLC.
+    timeoutSeconds: 300,
   },
   async (event) => {
     const { plcId } = event.params;

@@ -86,6 +86,18 @@ describe('revokeDepartedSyncSeats', () => {
     expect(participantsOf(s, 'synced_quizzes/g1')).toEqual(['lead', 'leaver']);
   });
 
+  it('ignores an unshared header in another PLC', async () => {
+    const s = seed();
+    s.store.set('plcs/p2', { memberUids: ['leaver'] });
+    s.store.set('plcs/p2/quizzes/x', {
+      syncGroupId: 'g1',
+      sharedBy: 'leaver',
+      deletedAt: 9,
+    });
+    await revokeDepartedSyncSeats(s.db as unknown as Db, 'p1', ['leaver']);
+    expect(participantsOf(s, 'synced_quizzes/g1')).toEqual(['lead']);
+  });
+
   it('removes the seat when the other PLC no longer has the leaver', async () => {
     const s = seed();
     s.store.set('plcs/p2', { memberUids: ['someone'] });
