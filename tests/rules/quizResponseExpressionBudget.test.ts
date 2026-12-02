@@ -114,6 +114,7 @@ const session = (c: Case) => ({
   classId: CLASS,
   classIds: [CLASS],
   assignmentId: 'asg-budget',
+  paperWrittenQuestionIds: ['q501'],
   ...(c.period ? { periodAccess: { [CLASS]: { state: 'open' } } } : {}),
   ...(c.timed ? { timeLimitMinutes: 30 } : {}),
   ...(c.limit ? { attemptLimit: 3 } : {}),
@@ -204,6 +205,39 @@ const writes: Record<
       revealedAnswers: deleteField(),
       'resultsOverride.revealedAnswers': deleteField(),
       'resultsOverride.revealedExplanations': deleteField(),
+      ...(c.timed
+        ? { attemptStartedAt: serverTimestamp(), timeUp: deleteField() }
+        : {}),
+    },
+  ],
+  'a later answer on a hybrid paper row': () => [
+    {
+      paperWrittenBatchId: 'batch-1',
+      answers: [...many(10), { ...ans(500), paperScanId: 'scan-1' }],
+    },
+    {
+      answers: [...many(10), { ...ans(500), paperScanId: 'scan-1' }, ans(900)],
+      status: 'in-progress',
+      lastWriteAt: serverTimestamp(),
+      servedQuestionIds: served,
+    },
+  ],
+  'a retake of a hybrid paper row': (c) => [
+    {
+      status: 'completed',
+      submittedAt: now - 5000,
+      paperWrittenBatchId: 'batch-1',
+      answers: [{ ...ans(500), paperScanId: 'scan-1' }],
+      ...(c.timed ? { timeUp: true } : {}),
+    },
+    {
+      status: 'joined',
+      answers: [],
+      score: null,
+      submittedAt: null,
+      preSyncVersion: 0,
+      partsDone: deleteField(),
+      lastWriteAt: serverTimestamp(),
       ...(c.timed
         ? { attemptStartedAt: serverTimestamp(), timeUp: deleteField() }
         : {}),
