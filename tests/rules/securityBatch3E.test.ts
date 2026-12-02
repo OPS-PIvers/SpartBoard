@@ -13,7 +13,7 @@ import {
   assertFails,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { setDoc, doc } from 'firebase/firestore';
+import { setDoc, doc, getDoc } from 'firebase/firestore';
 
 const PROJECT_ID = 'spartboard-security-batch-3e';
 const TEACHER_UID = 'teacher-uid';
@@ -223,13 +223,21 @@ describe('activity wall — student name on comments', () => {
     );
   });
 
-  it('does not constrain a guest comment label', async () => {
+  // A guest on the student page comments under the name they post with, as the wall shows names.
+  it('lets a guest comment under the label their posts carry', async () => {
     await assertSucceeds(
       setDoc(
         doc(asGuest(), commentPath('c-1')),
         comment('guest-uid', { participantLabel: 'Visitor' })
       )
     );
+    await assertSucceeds(
+      setDoc(
+        doc(asGuest(), commentPath('c-2')),
+        comment('guest-uid', { id: 'c-2', participantLabel: 'Jo (1234)' })
+      )
+    );
+    await assertSucceeds(getDoc(doc(asGuest(), commentPath('c-2'))));
   });
 });
 

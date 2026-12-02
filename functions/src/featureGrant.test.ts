@@ -97,3 +97,38 @@ describe('isGlobalFeatureGranted for an admin', () => {
     await expect(grantedFeature()).resolves.toBe(false);
   });
 });
+
+describe('isGlobalFeatureGranted with a rollout percent', () => {
+  // Buckets for personal-spotify: teacher1 is 10, teacher0 is 44.
+  const grantedTo = (email: string) =>
+    isGlobalFeatureGranted(db, 'personal-spotify', email, 't1');
+
+  it('matches the client bucket and keeps Beta Users in', async () => {
+    store.set('global_permissions/personal-spotify', {
+      featureId: 'personal-spotify',
+      enabled: true,
+      accessLevel: 'public',
+      rolloutPercent: 25,
+      betaUsers: [],
+    });
+    await expect(grantedTo('teacher1@example.com')).resolves.toBe(true);
+    await expect(grantedTo('teacher0@example.com')).resolves.toBe(false);
+    store.set('global_permissions/personal-spotify', {
+      featureId: 'personal-spotify',
+      enabled: true,
+      accessLevel: 'public',
+      rolloutPercent: 25,
+      betaUsers: ['teacher0@example.com'],
+    });
+    await expect(grantedTo('teacher0@example.com')).resolves.toBe(true);
+  });
+
+  it('opens to everyone at 100', async () => {
+    store.set('global_permissions/personal-spotify', {
+      enabled: true,
+      accessLevel: 'public',
+      rolloutPercent: 100,
+    });
+    await expect(grantedTo('teacher0@example.com')).resolves.toBe(true);
+  });
+});

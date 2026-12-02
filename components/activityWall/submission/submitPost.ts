@@ -344,7 +344,12 @@ export const updatePost = async (
   postId: string,
   draft: PostDraft,
   placement: WallPlacement,
-  options: { requeueForModeration?: boolean; currentContent?: string } = {}
+  options: {
+    requeueForModeration?: boolean;
+    currentContent?: string;
+    currentTitle?: string;
+    currentLabel?: string;
+  } = {}
 ): Promise<void> => {
   assertCanPost();
   const type = effectiveType(session, draft.type);
@@ -352,13 +357,15 @@ export const updatePost = async (
   if (type === 'word') patch.content = draft.word.trim();
   else if (type === 'link') patch.content = draft.url.trim();
   else if (!isUploadType(type)) patch.content = draft.body.trim();
-  // Rules send a moderated post back to review only when its content actually changes.
-  const contentChanged =
-    'content' in patch && patch.content !== options.currentContent;
-  if (options.requeueForModeration && contentChanged) patch.status = 'pending';
   if (type !== 'word') patch.title = draft.title.trim();
   // Rules keep `order` off the student edit allowlist, so timeline edits only touch the label.
   if (session.layout === 'timeline') patch.label = draft.label.trim();
+  // Rules send a moderated post back to review whenever its content, title or label changes.
+  const textChanged =
+    ('content' in patch && patch.content !== options.currentContent) ||
+    ('title' in patch && patch.title !== options.currentTitle) ||
+    ('label' in patch && patch.label !== options.currentLabel);
+  if (options.requeueForModeration && textChanged) patch.status = 'pending';
   if (
     (session.layout === 'columns' || session.layout === 'timeline') &&
     placement.sectionId

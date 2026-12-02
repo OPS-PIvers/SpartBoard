@@ -842,6 +842,15 @@ export const FlashcardsWidget: React.FC<{ widget: WidgetData }> = ({
                 },
               })
       }
+      textZoom={config.presentTextZoom}
+      onTextZoomChange={
+        readOnly
+          ? undefined
+          : (zoom) =>
+              updateWidget(widget.id, {
+                config: { ...config, presentTextZoom: zoom },
+              })
+      }
       onBack={readOnly ? undefined : showLibrary}
     />
   ) : null;

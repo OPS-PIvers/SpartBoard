@@ -256,6 +256,59 @@ describe('stampTurnIn', () => {
     });
   });
 
+  it("stamps a retake turn-in that reuses the first attempt's submittedAt", async () => {
+    const stale = { at: T + 5 * MIN, claimed: T + 5 * MIN };
+    const after = turnedIn({ submittedAt: T + 5 * MIN, turnIn: stale });
+    const stub = makeStubFirestore({ [SESSION]: timed, [RESPONSE]: after });
+    const out = await stampTurnIn(
+      stub.db as unknown as Db,
+      'quiz',
+      'qs1',
+      'u1',
+      inProgress({ status: 'joined', turnIn: stale }),
+      after,
+      T + 30 * MIN
+    );
+    expect(stub.get(RESPONSE)).toMatchObject({
+      turnIn: { at: T + 30 * MIN, claimed: null },
+      timeUp: true,
+    });
+    expect(trustedTurnInMs(out ?? {}, 'submittedAt')).toBe(T + 30 * MIN);
+  });
+
+  it('gives a fast retake that reuses submittedAt its own server time', async () => {
+    const stale = { at: T + 5 * MIN, claimed: T + 5 * MIN };
+    const after = turnedIn({ submittedAt: T + 5 * MIN, turnIn: stale });
+    const stub = makeStubFirestore({ [SESSION]: timed, [RESPONSE]: after });
+    const out = await stampTurnIn(
+      stub.db as unknown as Db,
+      'quiz',
+      'qs1',
+      'u1',
+      inProgress({ status: 'joined', turnIn: stale }),
+      after,
+      T + 5 * MIN + 8000
+    );
+    expect(trustedTurnInMs(out ?? {}, 'submittedAt')).toBe(T + 5 * MIN + 8000);
+  });
+
+  it('stamps a Guided Learning turn-in with the server time', async () => {
+    const ref = 'guided_learning_sessions/gl1/responses/u1';
+    const after = { completedAt: T - 60 * MIN };
+    const stub = makeStubFirestore({ [ref]: after });
+    const out = await stampTurnIn(
+      stub.db as unknown as Db,
+      'guided-learning',
+      'gl1',
+      'u1',
+      { completedAt: null },
+      after,
+      T
+    );
+    expect(stub.get(ref)?.turnIn).toEqual({ at: T, claimed: T - 60 * MIN });
+    expect(trustedTurnInMs(out ?? {}, 'completedAt')).toBe(T);
+  });
+
   it('does not stamp a later attempt on a retried event', async () => {
     const after = turnedIn();
     const stub = makeStubFirestore({

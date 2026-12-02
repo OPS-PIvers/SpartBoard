@@ -43,6 +43,8 @@ const CALLABLE_MODES: Record<string, Mode> = {
   listSupportStaffLogV1: 'read',
   reportStudentLoadIssueV1: 'read',
   reportTransactionFailureV1: 'read',
+  recordPreviewUseV1: 'read',
+  getPreviewUsageV1: 'read',
   getTeammatePrintContextV1: 'read',
   getViewAsDriveTokenV1: 'read',
   listQuizMediaForOrgAdmin: 'read',
@@ -296,6 +298,21 @@ describe('View as callable guard coverage', () => {
           `${found.file} ${name}: source ${found.mode}, expected ${CALLABLE_MODES[name] ?? 'no row'}`
       );
     expect(wrong).toEqual([]);
+  });
+
+  it('guards every HTTP handler that accepts a Firebase ID token', () => {
+    const unguarded = sourceFiles(SRC)
+      .map((path) => [
+        relative(SRC, path),
+        stripComments(readFileSync(path, 'utf8')),
+      ])
+      .filter(
+        ([, source]) =>
+          /\.auth\(\)\s*\.verifyIdToken\(/.test(source) &&
+          !/assertViewAsAllowed\(/.test(source)
+      )
+      .map(([file]) => file);
+    expect(unguarded).toEqual([]);
   });
 
   it('has no rows for callables that no longer exist', () => {

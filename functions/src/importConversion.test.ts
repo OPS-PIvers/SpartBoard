@@ -31,6 +31,7 @@ vi.mock('./featureGrant', () => ({ isGlobalFeatureGranted: vi.fn() }));
 
 import type * as admin from './firebaseAdmin';
 import {
+  BilledReplyError,
   importFlagsOn,
   layoutFlagAllows,
   runConversion,
@@ -435,6 +436,18 @@ describe('runConversion', () => {
       runConversion(req('flashcards'), 'u', TOKEN, e)
     ).rejects.toMatchObject({ code: 'failed-precondition' });
     expect(e.refund).not.toHaveBeenCalled();
+  });
+
+  it('keeps the charge when the model stopped early or replied empty', async () => {
+    const d = deps({
+      generate: vi.fn(() =>
+        Promise.reject(new BilledReplyError('stopped early: MAX_TOKENS'))
+      ),
+    });
+    await expect(
+      runConversion(req('flashcards'), 'u', TOKEN, d)
+    ).rejects.toMatchObject({ code: 'internal' });
+    expect(d.refund).not.toHaveBeenCalled();
   });
 
   it('refunds the charge when it fails before the model is called', async () => {

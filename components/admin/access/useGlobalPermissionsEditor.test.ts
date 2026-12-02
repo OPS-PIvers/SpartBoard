@@ -182,6 +182,40 @@ describe('useGlobalPermissionsEditor opt-in', () => {
     });
     expect(setDocMock.mock.calls[0][1]).toMatchObject({ userOptIn: false });
   });
+
+  it('clears the rollout percent when the row leaves Public', async () => {
+    setDocMock.mockReset();
+    setDocMock.mockResolvedValue(undefined);
+    const { result } = renderHook(() => useGlobalPermissionsEditor());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    act(() => {
+      result.current.updatePermission('smart-poll', {
+        accessLevel: 'beta',
+        rolloutPercent: 10,
+      });
+    });
+    await act(async () => {
+      await result.current.savePermission('smart-poll', undefined, '');
+    });
+    expect(setDocMock.mock.calls[0][1]).not.toHaveProperty('rolloutPercent');
+  });
+
+  it('keeps the rollout percent at Public', async () => {
+    setDocMock.mockReset();
+    setDocMock.mockResolvedValue(undefined);
+    const { result } = renderHook(() => useGlobalPermissionsEditor());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    act(() => {
+      result.current.updatePermission('smart-poll', {
+        accessLevel: 'public',
+        rolloutPercent: 10,
+      });
+    });
+    await act(async () => {
+      await result.current.savePermission('smart-poll', undefined, '');
+    });
+    expect(setDocMock.mock.calls[0][1]).toMatchObject({ rolloutPercent: 10 });
+  });
 });
 
 describe('useGlobalPermissionsEditor read source', () => {

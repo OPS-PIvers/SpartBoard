@@ -10,6 +10,7 @@ import { FEATURE_DEFAULTS } from '@/config/featureDefaults';
 import { Toggle } from '@/components/common/Toggle';
 import { handleRadioGroupKeyDown } from '@/components/common/radioGroupKeyNav';
 import { BetaUsersPanel } from '@/components/admin/BetaUsersPanel';
+import { ROLLOUT_STEPS, rolloutLimit } from '@/utils/rolloutBucket';
 import { MinTierSelect } from '@/components/admin/MinTierSelect';
 import { PermissionBuildingMultiSelect } from '@/components/admin/PermissionBuildingMultiSelect';
 import {
@@ -107,6 +108,9 @@ const permissionChips = (
         {permission.betaUsers.length === 1 ? '' : 's'}
       </Chip>
     );
+  const rollout = rolloutLimit(permission.rolloutPercent);
+  if (permission.accessLevel === 'public' && rollout !== null)
+    chips.push(<Chip key="rollout">{rollout}% of teachers</Chip>);
   if (permission.accessLevel === 'beta' && permission.userOptIn)
     chips.push(<Chip key="opt-in">Opt-in</Chip>);
   const excluded = permission.excludedUsers?.length ?? 0;
@@ -166,6 +170,58 @@ export const AccessLevelPicker: React.FC<{
     ))}
   </div>
 );
+
+/** Public previews: the share of teachers who get it, fixed per teacher as it rises. */
+export const RolloutPicker: React.FC<{
+  featureId: GlobalFeature;
+  value: number | undefined;
+  onChange: (percent: number) => void;
+  label: string;
+}> = ({ featureId, value, onChange, label }) => {
+  const current = rolloutLimit(value) ?? 100;
+  const steps = ROLLOUT_STEPS.map((step) => ({ step }));
+  return (
+    <div className="space-y-1.5">
+      <div className="flex items-center gap-3 flex-wrap">
+        <span className="text-xs font-bold text-slate-500 uppercase tracking-widest">
+          Rollout
+        </span>
+        <div
+          {...tourFieldAttr('admin.access.rollout', 'admin', featureId)}
+          role="radiogroup"
+          aria-label={`${label} rollout`}
+          className="flex gap-1"
+          onKeyDown={(e) =>
+            handleRadioGroupKeyDown(e, steps, (opt) => onChange(opt.step))
+          }
+        >
+          {steps.map(({ step }) => (
+            <button
+              // no-tour-anchor: option buttons of the radiogroup that carries the rollout anchor
+              key={step}
+              type="button"
+              role="radio"
+              aria-checked={current === step}
+              tabIndex={current === step ? 0 : -1}
+              onClick={() => onChange(step)}
+              className={`min-w-12 px-2.5 py-1.5 rounded-md border text-xs font-medium transition-colors ${
+                current === step
+                  ? 'bg-green-100 text-green-700 border-green-300'
+                  : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
+              }`}
+            >
+              {step === 100 ? 'All' : `${step}%`}
+            </button>
+          ))}
+        </div>
+      </div>
+      <p className="text-xs text-slate-500">
+        Teachers who have it keep it when you raise the rollout. Beta Users
+        always have it.
+      </p>
+    </div>
+  );
+};
 
 const DAILY_LIMIT_MIN = 1;
 const DAILY_LIMIT_MAX = 1000;
@@ -577,7 +633,7 @@ interface AccessFeatureRowProps {
   displayLabel?: string;
   /** Start expanded, e.g. when a search matched a nested row. */
   defaultExpanded?: boolean;
-  /** Previews only: the Beta level can let teachers add themselves. */
+  /** Previews only: the Beta level can let teachers add themselves, and Public can roll out by percent. */
   allowOptIn?: boolean;
 }
 
@@ -698,7 +754,19 @@ export const AccessFeatureRow: React.FC<AccessFeatureRowProps> = ({
               />
             </div>
           )}
-          {permission.accessLevel === 'beta' && (
+          {permission.accessLevel === 'public' &&
+            (allowOptIn ||
+              rolloutLimit(permission.rolloutPercent) !== null) && (
+              <RolloutPicker
+                featureId={featureId}
+                value={permission.rolloutPercent}
+                onChange={(rolloutPercent) => onUpdate({ rolloutPercent })}
+                label={def.label}
+              />
+            )}
+          {(permission.accessLevel === 'beta' ||
+            (permission.accessLevel === 'public' &&
+              rolloutLimit(permission.rolloutPercent) !== null)) && (
             <BetaUsersPanel
               betaUsers={permission.betaUsers}
               onChange={(betaUsers) => onUpdate({ betaUsers })}

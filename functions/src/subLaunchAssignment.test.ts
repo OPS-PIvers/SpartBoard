@@ -438,6 +438,8 @@ describe('handleLaunchSubAssignment', () => {
     });
     expect(written[1].data.targetMode).toBe('class');
     expect(written[1].data.rosterIds).toEqual([ROSTER]);
+    // The session carries rosterIds too, so sign-in-length PINs go through pinLoginV1.
+    expect(written[0].data.rosterIds).toEqual([ROSTER]);
   });
 
   // A session reaches students by class id alone, so the caller names rosters
@@ -791,6 +793,7 @@ describe('launching a video activity', () => {
     for (const w of written.slice(0, 1).concat(written.slice(2))) {
       expect(w.data.teacherUid).toBe(HOST);
     }
+    expect(written[0].data.rosterIds).toEqual([ROSTER]);
   });
 
   // A video activity is reached by class, so there is no code to mint and

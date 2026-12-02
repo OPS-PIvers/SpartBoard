@@ -6276,6 +6276,8 @@ export interface QuizResponseAnswer {
   noticeAckedAt?: number;
   /** A question timeout auto-submitted this answer below the enforced `minWords`. */
   timedOutUnderMinimum?: true;
+  /** The question's countdown ran out; the student can no longer change this answer. */
+  timedOut?: true;
   /**
    * BCP-47 code the student was READING when they answered (D18). Per-call,
    * client-asserted, display hint only — never an input to grading, scoring or
@@ -6811,6 +6813,8 @@ export interface QuizResponse extends StaffResponseFields {
   revealedAnswers?: Record<string, string>;
   /** Scoring-guide example responses by question then criterion, published with the answer key. */
   revealedRubricExamples?: RevealedRubricExamples;
+  /** Rubrics hidden while answering, published in full with the student's responses. */
+  revealedRubrics?: RevealedRubrics;
   /** Explanations by question, published with the answer key when Show explanations is on. */
   revealedExplanations?: RevealedExplanations;
   /**
@@ -6832,6 +6836,8 @@ export type QuizResultsOverride =
       revealedAnswers?: Record<string, string>;
       /** Scoring-guide example responses, at the same level as `revealedAnswers`. */
       revealedRubricExamples?: RevealedRubricExamples;
+      /** Rubrics hidden while answering, at the levels that show responses. */
+      revealedRubrics?: RevealedRubrics;
       /** Explanations by question, at the same level as `revealedAnswers`. */
       revealedExplanations?: RevealedExplanations;
       /** Protection for this student; absent on older overrides, which use the class one. */
@@ -7369,6 +7375,9 @@ export interface RubricCriterion {
 
 /** `{ questionId: { criterionId: examples } }` published to a student with the answer key. */
 export type RevealedRubricExamples = Record<string, Record<string, string[]>>;
+
+/** `{ questionId: rubric }` for rubrics hidden while answering: the version this student was graded on, without examples. */
+export type RevealedRubrics = Record<string, { rubric: Rubric }>;
 
 /** Explanations by question id: the question's own and one per answer option, keyed by option text. */
 export type RevealedExplanations = Record<
@@ -9091,6 +9100,8 @@ export interface NextUpSession {
   buildingId?: string; // For default settings
   /** The teacher tab that moves joins into the queue. */
   drainLease?: NextUpDrainLease;
+  /** The owner's board the widget sits on; a copy of the widget on another board is not bound. */
+  boardId?: string;
 }
 
 export interface NextUpDrainLease {
@@ -10830,6 +10841,8 @@ export interface FlashcardsConfig {
   presentSetOwnerUid?: string | null;
   presentShowFirst: FlashcardSide;
   presentShuffle: boolean;
+  /** Teacher's text size step for present mode cards; 1 is the fitted size. */
+  presentTextZoom?: number;
   lastRosterIdsBySetId?: Record<string, string[]>;
   /** In-memory pasted cards (Flashcards/utils/pastedDrafts.ts) the editor opens with. */
   pasteDraftId?: string;
@@ -12465,6 +12478,8 @@ export interface GlobalFeaturePermission {
   graduated?: boolean;
   /** Teachers may add or remove themselves on the Beta list (setPreviewOptInV1). */
   userOptIn?: boolean;
+  /** Public only: the percent of teachers who get it; unset or 100 means everyone. Beta Users stay in. */
+  rolloutPercent?: number;
 }
 
 /**

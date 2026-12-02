@@ -14,11 +14,8 @@ import {
   ONEROSTER_BASE,
   getOAuthHeaders,
 } from '../classlinkShared';
-import {
-  fetchOneRosterPages,
-  loadTeacherClassIds,
-  loadTeacherClasses,
-} from '../studentIdentity';
+import { fetchOneRosterPages } from '../oneRosterPages';
+import { loadTeacherClassIds, loadTeacherClasses } from '../studentIdentity';
 import { addLogEntry } from './grants';
 import {
   SUPPORT_STAFF_CASELOAD_COLLECTION,

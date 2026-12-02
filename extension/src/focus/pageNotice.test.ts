@@ -121,7 +121,17 @@ describe('coverCopyFor', () => {
     expect(coverCopyFor('es-419').title).toBe('Volver a pantalla completa');
     expect(coverCopyFor('FR').title).toBe('Revenir en plein écran');
     expect(coverCopyFor('de-AT').title).toBe('Zurück zum Vollbild');
+    expect(coverCopyFor('es-419').notice).toBe(
+      'Ese sitio no forma parte del tiempo de enfoque.'
+    );
+    expect(coverCopyFor('FR').notice).toBe(
+      'Ce site ne fait pas partie du temps de concentration.'
+    );
+    expect(coverCopyFor('de-AT').notice).toBe(
+      'Diese Website gehört nicht zur Fokuszeit.'
+    );
     expect(coverCopyFor('ja')).toEqual({
+      notice: NOTICE_TEXT,
       title: COVER_TITLE,
       text: COVER_TEXT,
     });

@@ -25,9 +25,14 @@ export async function handleSubmitProjectGroup(
   db: Firestore,
   uid: string | null,
   data: unknown,
-  now: number
+  now: number,
+  pinLogin = false
 ): Promise<SubmitProjectGroupResult> {
   if (!uid) throw new HttpsError('unauthenticated', 'Sign in required.');
+  // A pinLoginV1 token is proven for one quiz or video session, never a project.
+  if (pinLogin) {
+    throw new HttpsError('permission-denied', 'Not a member of this group.');
+  }
   const raw = (data ?? {}) as { runId?: unknown; groupId?: unknown };
   if (!isDocumentId(raw.runId) || !isDocumentId(raw.groupId)) {
     throw new HttpsError('invalid-argument', 'runId and groupId are required.');
@@ -94,7 +99,8 @@ export const submitProjectGroupV1 = onCall(
       admin.firestore(),
       request.auth?.uid ?? null,
       request.data,
-      Date.now()
+      Date.now(),
+      request.auth?.token.pinLogin === true
     );
   }
 );

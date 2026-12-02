@@ -43,6 +43,7 @@ const opts = {
   answerKey: { q0: 'a', q1: 'b', q2: 'c' },
   rubricExamples: null,
   explanations: null,
+  rubrics: null,
 };
 
 describe('answer key limited to served questions', () => {
@@ -158,7 +159,8 @@ describe('answer key limited to served questions', () => {
       gradeResponseForPublish(data, ctx, 'k'),
       quiz,
       'k',
-      ctx
+      ctx,
+      true
     );
     expect(fields).toEqual({
       revealedAnswers: { q0: 'a', q1: 'b' },
@@ -175,7 +177,8 @@ describe('answer key limited to served questions', () => {
         gradeResponseForPublish(data, ctx, 'k'),
         quiz,
         'k',
-        ctx
+        ctx,
+        true
       )
     ).toEqual({});
   });

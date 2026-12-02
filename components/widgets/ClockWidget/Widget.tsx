@@ -14,6 +14,7 @@ import { resolveBaseTextScale } from '@/config/widgetAppearance';
 
 import { WidgetLayout } from '../WidgetLayout';
 import { AnalogDial, getDialAngles } from './AnalogDial';
+import { markPreviewUsed } from '@/utils/previewUsage';
 
 const WIDE_RATIO = 1.4;
 
@@ -128,6 +129,9 @@ export const ClockWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       ? clockFace
       : 'digital';
   const showDial = face !== 'digital';
+  useEffect(() => {
+    if (showDial) markPreviewUsed('clock-analog-face');
+  }, [showDial]);
   const showDigital = face !== 'analog';
   // Beside a dial the digital part is never blank; digital alone keeps its old date-only fallback.
   const showTime = showTimeConfig || (showDial && !showDate);

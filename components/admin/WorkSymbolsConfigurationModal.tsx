@@ -50,7 +50,7 @@ export const WorkSymbolsConfigurationModal: React.FC<
 
   const uploadedThisSessionRef = useRef<Set<string>>(new Set());
 
-  const { uploadAdminWorkSymbol, deleteFile } = useStorage();
+  const { uploadAdminWorkSymbol, deleteAdminAsset } = useStorage();
   // File names of picked uploads, so each new symbol starts with its name as the title.
   const pickedNamesRef = useRef<Map<string, string>>(new Map());
 
@@ -101,7 +101,7 @@ export const WorkSymbolsConfigurationModal: React.FC<
   const removeSymbol = (symbol: WorkSymbol) => {
     if (uploadedThisSessionRef.current.has(symbol.imageUrl)) {
       uploadedThisSessionRef.current.delete(symbol.imageUrl);
-      deleteFile(symbol.imageUrl).catch((err: unknown) =>
+      deleteAdminAsset(symbol.imageUrl).catch((err: unknown) =>
         console.warn('[WorkSymbols] Failed to delete removed image', err)
       );
     }
@@ -152,7 +152,7 @@ export const WorkSymbolsConfigurationModal: React.FC<
 
   const handleClose = () => {
     for (const url of uploadedThisSessionRef.current) {
-      deleteFile(url).catch((err: unknown) =>
+      deleteAdminAsset(url).catch((err: unknown) =>
         console.warn('[WorkSymbols] Failed to delete unsaved image', err)
       );
     }

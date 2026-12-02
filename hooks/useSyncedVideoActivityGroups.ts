@@ -30,7 +30,10 @@ import {
 import { httpsCallable } from 'firebase/functions';
 import { db, functions } from '@/config/firebase';
 import { logError } from '@/utils/logError';
-import { VERSION_HISTORY_LIMIT } from '@/hooks/useSyncedQuizGroups';
+import {
+  SyncedGroupNotParticipantError,
+  VERSION_HISTORY_LIMIT,
+} from '@/hooks/useSyncedQuizGroups';
 import type {
   PlcVideoActivityVersionContent,
   SyncedVideoActivityGroup,
@@ -275,18 +278,17 @@ export async function publishSyncedVideoActivity(
       throw new Error('Synced video activity group not found.');
     }
     const current = snap.data() as SyncedVideoActivityGroup;
-    if (current.version !== input.expectedVersion) {
-      throw new SyncedVideoActivityVersionConflictError(
-        input.expectedVersion,
-        current.version
-      );
-    }
+    // Checked before the version: a teacher removed from the group (e.g. after leaving the PLC) saves standalone.
     if (
       !current.participants ||
       !Object.prototype.hasOwnProperty.call(current.participants, input.uid)
     ) {
-      throw new Error(
-        'You are not a participant of this synced video activity group.'
+      throw new SyncedGroupNotParticipantError();
+    }
+    if (current.version !== input.expectedVersion) {
+      throw new SyncedVideoActivityVersionConflictError(
+        input.expectedVersion,
+        current.version
       );
     }
     const nextVersion = current.version + 1;

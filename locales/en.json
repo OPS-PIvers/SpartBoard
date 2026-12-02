@@ -150,6 +150,7 @@
       "classLinkMerge": "Merge",
       "duplicatePins": "Duplicate PINs: {{pins}}",
       "saveFailed": "Could not save this class. Your changes are still here — check your Google Drive connection and try again.",
+      "changedElsewhere": "This class changed while it was open. Close and reopen it to keep editing.",
       "saveViewOnly": "Read-only in View as, so this class was not saved.",
       "namesOnePerLine": "Names (One per line)",
       "firstNames": "First Names",
@@ -2619,7 +2620,8 @@
       "assignMoreOutsideGroup": "Assign {{count}} more, {{hidden}} outside this group",
       "dailyLunchCount": "Daily Lunch Count",
       "submitReport": "Submit Report",
-      "assignMore": "Assign {{count}} More Students",
+      "assignMore_one": "Assign {{count}} More Student",
+      "assignMore_other": "Assign {{count}} More Students",
       "bentoBox": "Bento Box",
       "homeOther": "Home / Other",
       "fieldTripsAbsent": "Field Trips / Absent",
@@ -3692,7 +3694,8 @@
       "points_other": "{{count}} pts",
       "label": "Rubric",
       "stale": "Scored with an earlier version of this rubric.",
-      "notScored": "not yet scored"
+      "notScored": "not yet scored",
+      "view": "View rubric"
     },
     "written": {
       "teacherComment": "Teacher Comment",
@@ -5104,7 +5107,9 @@
       "settings": "Study settings",
       "emptyTitle": "No cards in this view",
       "emptyBody": "Try showing all cards, including mastered cards, in Settings.",
-      "openSettings": "Open settings"
+      "openSettings": "Open settings",
+      "textSmaller": "Smaller text",
+      "textLarger": "Larger text"
     },
     "settings": {
       "title": "Study settings",
@@ -5645,6 +5650,7 @@
     "reviewUpload": "Upload and open",
     "reviewDiscard": "Discard recording",
     "reviewDiscardConfirm": "Discard this recording? Its frames are deleted and can't be recovered.",
+    "reviewStudentNameCheck": "Student names can show in these frames. Check that every name is blurred before you save.",
     "untaggedTitle": "Not tagged in code yet",
     "untaggedBody": "Found by name. Tag this id in code so renames don't break it.",
     "untaggedNoId": "No suggested id",

@@ -135,6 +135,55 @@ describe('PaperReprintModal', () => {
     expect(texts[1]?.stimulus).toBeUndefined();
   });
 
+  it('keeps question text on its row after a grouped question', async () => {
+    const matching: QuizQuestion = {
+      id: 'qm',
+      timeLimit: 0,
+      text: 'Match these',
+      type: 'Matching',
+      correctAnswer: 'a:1|b:2',
+      incorrectAnswers: [],
+    };
+    const item = (questionId: string, sheetRow: number, group?: 'match') => ({
+      kind: 'mc' as const,
+      questionId,
+      sheetRow,
+      label: String(sheetRow + 1),
+      originMm: { x: 0, y: 0 },
+      ...(group ? { group, part: sheetRow - 1 } : {}),
+    });
+    const { print } = setup(
+      { ...QUIZ, questions: [mc('q1'), matching, mc('q2')] },
+      {
+        ...BATCH,
+        questionCount: 3,
+        sheetLayout: 'questions',
+        layoutVersion: 2,
+        choiceOrder: { q1: ['a', 'b'], qm: ['1', '2'], q2: ['c', 'd'] },
+        pageMaps: [
+          {
+            page: 1,
+            grid: 2,
+            items: [
+              item('q1', 0),
+              item('qm', 1, 'match'),
+              item('qm', 2, 'match'),
+              item('q2', 3),
+            ],
+          },
+        ],
+      }
+    );
+    fireEvent.click(screen.getByLabelText('Baker, Jo'));
+    const button = screen.getByRole('button', { name: /^Print$/ });
+    await waitFor(() => expect(button).toBeEnabled());
+    fireEvent.click(button);
+    const job = print.mock.calls[0][0];
+    expect(job.questionTexts?.[3]?.text).toContain('Question q2');
+    expect(job.questionTexts?.[1]?.text).toBe('');
+    expect(Object.keys(job.groupTexts ?? {})).toEqual(['qm']);
+  });
+
   it('refuses when the quiz changed since the sheets printed', () => {
     const { print } = setup({ ...QUIZ, questions: [mc('q1'), mc('q3')] });
     expect(

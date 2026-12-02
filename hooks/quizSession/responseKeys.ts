@@ -96,6 +96,7 @@ export function retakeKeyStrip(
     | 'revealedAnswers'
     | 'revealedRubricExamples'
     | 'revealedExplanations'
+    | 'revealedRubrics'
     | 'resultsOverride'
   >
 ): Record<string, ReturnType<typeof deleteField>> {
@@ -105,6 +106,7 @@ export function retakeKeyStrip(
     'revealedAnswers',
     'revealedRubricExamples',
     'revealedExplanations',
+    'revealedRubrics',
   ] as const) {
     if (f in r) patch[f] = deleteField();
     if (override && f in override)

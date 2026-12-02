@@ -30,6 +30,7 @@ import * as admin from './firebaseAdmin';
 
 import {
   claimPollCode,
+  claimPollCodeV1,
   isPollStaffCaller,
   mintPollCode,
   mintPollCodeV1,
@@ -46,6 +47,9 @@ import {
   POLL_CODE_SHARD_MAX_MISSES,
   POLL_CODE_SHARD_PROBES,
   POLL_CODE_MINT_MAX_PER_HOUR,
+  POLL_CODE_OVERFLOW_PER_IP,
+  POLL_CODE_OVERFLOW_GLOBAL_MAX,
+  addressKey,
   PARKED_CODE_TTL_MS,
   RESERVATION_TTL_MS,
 } from './pollCodeResolve';
@@ -248,6 +252,7 @@ describe('resolvePollCode', () => {
       [`poll_joins/${pollJoinId('t1_K3F9Q', 'member')}`]: {
         sessionId: 't1_K3F9Q',
         uid: 'member',
+        code: 'K3F9Q',
       },
     });
     expect(await resolve('member', 'K3F9Q')).toBe('t1_K3F9Q');
@@ -263,12 +268,78 @@ describe('resolvePollCode', () => {
     });
   });
 
+  it("at the global cap, gives a clean caller one lookup on its address's overflow budget", async () => {
+    const { stub } = setup({ ...live, ...fullShards() });
+    const db = stub.db as unknown as Db;
+    const at = (uid: string, code: string, ip = '10.0.0.1') =>
+      resolvePollCode(db, uid, code, NOW, () => 0, ip).then(
+        (j) => j?.sessionId ?? null
+      );
+    expect(await at('kid', 'K3F9Q')).toBe('t1_K3F9Q');
+    // A clean caller's miss spends its one overflow lookup.
+    expect(await at('guesser', 'YYYYY')).toBeNull();
+    await expect(at('guesser', 'K3F9Q')).rejects.toMatchObject({
+      code: 'resource-exhausted',
+    });
+    // Each address gets a bounded number of overflow misses, however many uids it uses.
+    for (let i = 0; i < POLL_CODE_OVERFLOW_PER_IP; i += 1) {
+      await at(`sweep${i}`, `MISS${i}`, '10.9.9.9');
+    }
+    await expect(at('sweep-next', 'K3F9Q', '10.9.9.9')).rejects.toMatchObject({
+      code: 'resource-exhausted',
+    });
+    // Another address is unaffected, and a hit gives its overflow slot back.
+    expect(await at('kid2', 'K3F9Q', '10.0.0.2')).toBe('t1_K3F9Q');
+  });
+
+  it('keys an IPv6 caller on its /64 and caps overflow district-wide', async () => {
+    expect(addressKey('2001:db8:1:2:aaaa::1')).toBe('2001:db8:1:2');
+    expect(addressKey('2001:db8:1:2:ffff:ffff:ffff:ffff')).toBe('2001:db8:1:2');
+    expect(addressKey('2001:db8::5')).toBe('2001:db8:0:0');
+    expect(addressKey('10.1.2.3')).toBe('10.1.2.3');
+    const { stub } = setup({
+      ...live,
+      ...fullShards(),
+      [`poll_code_limits/overflow__${Math.floor(NOW / GLOBAL_WINDOW_MS)}`]: {
+        misses: POLL_CODE_OVERFLOW_GLOBAL_MAX,
+      },
+    });
+    await expect(
+      resolvePollCode(
+        stub.db as unknown as Db,
+        'kid',
+        'K3F9Q',
+        NOW,
+        () => 0,
+        '10.0.0.1'
+      )
+    ).rejects.toMatchObject({ code: 'resource-exhausted' });
+  });
+
+  it("decides a capped rejoin from the caller's own joins, with the same reads for a live or missing code", async () => {
+    const { stub, resolve } = setup({ ...live, ...fullShards() });
+    const before = stub.reads.length;
+    await expect(resolve('outsider', 'K3F9Q')).rejects.toMatchObject({
+      code: 'resource-exhausted',
+    });
+    const liveReads = stub.reads.slice(before);
+    const mid = stub.reads.length;
+    await expect(resolve('outsider', 'YYYYY')).rejects.toMatchObject({
+      code: 'resource-exhausted',
+    });
+    const missReads = stub.reads.slice(mid);
+    expect(liveReads.some((r) => r.startsWith('poll_codes/'))).toBe(false);
+    expect(liveReads.some((r) => r.startsWith('poll_sessions/'))).toBe(false);
+    expect(liveReads.length).toBe(missReads.length);
+  });
+
   it('lets a capped caller who already joined rejoin', async () => {
     const { resolve } = setup({
       ...live,
       [`poll_joins/${pollJoinId('t1_K3F9Q', 'member')}`]: {
         sessionId: 't1_K3F9Q',
         uid: 'member',
+        code: 'K3F9Q',
       },
     });
     await fillCaller(resolve, 'member', POLL_CODE_CALLER_MAX_MISSES);
@@ -526,6 +597,7 @@ describe('mintPollCode', () => {
       teacherUid: 't1',
       updatedAt: NOW,
       reservedAt: NOW,
+      shareId: '',
     });
     expect(stub.get('poll_codes/AAAAA')).toEqual({ sessionId: 'x_AAAAA' });
   });
@@ -584,6 +656,14 @@ describe('mintPollCode', () => {
     const code = await mintPollCode(db, 't1', NOW, () => 2);
     stub.store.set(`poll_sessions/t1_${code}`, { teacherUid: 't1' });
     expect(await resolve('anon1', code)).toBe(`t1_${code}`);
+  });
+});
+
+describe('mintPollCode binding', () => {
+  it('binds the code to the shared board it was made on', async () => {
+    const { stub, db } = setup({});
+    const code = await mintPollCode(db, 't1', NOW, () => 0, 'sb1');
+    expect(stub.get(`poll_codes/${code}`)?.shareId).toBe('sb1');
   });
 });
 
@@ -679,10 +759,22 @@ describe('claimPollCode', () => {
     widgets: [pollWidget('K3F9Q')],
     ...over,
   });
+  // The holder's own board, linked to the share and showing the code.
+  const holderBoard = (over: StubData = {}): StubData => ({
+    linkedShareId: 'sb1',
+    linkedShareRole: 'owner',
+    widgets: [pollWidget('K3F9Q')],
+    ...over,
+  });
   const seed = (share: StubData, extra: Record<string, StubData> = {}) =>
     makeStubFirestore({
-      'poll_codes/K3F9Q': { sessionId: 'tA_K3F9Q', teacherUid: 'tA' },
+      'poll_codes/K3F9Q': {
+        sessionId: 'tA_K3F9Q',
+        teacherUid: 'tA',
+        shareId: 'sb1',
+      },
       'shared_boards/sb1': share,
+      'users/tA/dashboards/dA': holderBoard(),
       ...extra,
     });
   const claim = (
@@ -699,11 +791,14 @@ describe('claimPollCode', () => {
 
   it('adds the host when the code belongs to a collaborator whose own board links the share', async () => {
     const stub = seed(board(), {
-      'poll_codes/K3F9Q': { sessionId: 'tB_K3F9Q', teacherUid: 'tB' },
-      'users/tB/dashboards/d1': {
-        linkedShareId: 'sb1',
-        linkedShareRole: 'collaborator',
+      'poll_codes/K3F9Q': {
+        sessionId: 'tB_K3F9Q',
+        teacherUid: 'tB',
+        shareId: 'sb1',
       },
+      'users/tB/dashboards/d1': holderBoard({
+        linkedShareRole: 'collaborator',
+      }),
     });
     expect(await claim(stub, 'tA')).toBe(true);
     expect(stub.get('poll_codes/K3F9Q')?.memberUids).toEqual(['tB', 'tA']);
@@ -718,38 +813,31 @@ describe('claimPollCode', () => {
       code: 'permission-denied',
     });
     const asViewer = seed(forged, {
-      'users/tA/dashboards/d1': {
-        linkedShareId: 'sb1',
-        linkedShareRole: 'viewer',
-      },
+      'users/tA/dashboards/dA': holderBoard({ linkedShareRole: 'viewer' }),
     });
     await expect(claim(asViewer, 'tX')).rejects.toMatchObject({
       code: 'permission-denied',
     });
     const staleOwner = seed(forged, {
-      'users/tA/dashboards/d1': {
-        linkedShareId: 'sb1',
-        linkedShareRole: 'owner',
-      },
+      'users/tA/dashboards/dA': holderBoard(),
     });
     await expect(claim(staleOwner, 'tX')).rejects.toMatchObject({
       code: 'permission-denied',
     });
     const ended = seed(forged, {
-      'users/tA/dashboards/d1': {
-        linkedShareId: 'sb1',
+      'users/tA/dashboards/dA': holderBoard({
         linkedShareRole: 'collaborator',
         linkedShareEnded: true,
-      },
+      }),
     });
     await expect(claim(ended, 'tX')).rejects.toMatchObject({
       code: 'permission-denied',
     });
     const otherShare = seed(forged, {
-      'users/tA/dashboards/d1': {
+      'users/tA/dashboards/dA': holderBoard({
         linkedShareId: 'sb2',
         linkedShareRole: 'collaborator',
-      },
+      }),
     });
     await expect(claim(otherShare, 'tX')).rejects.toMatchObject({
       code: 'permission-denied',
@@ -784,6 +872,41 @@ describe('claimPollCode', () => {
   it("refuses a board of the caller's own that the holder never joined", async () => {
     const own = board({ originalAuthor: 'tX', participants: {} });
     await expect(claim(seed(own), 'tX')).rejects.toMatchObject({
+      code: 'permission-denied',
+    });
+  });
+
+  it("refuses a code the claimant planted on a share the holder's own board does not show", async () => {
+    const planted = seed(board(), {
+      'users/tA/dashboards/dA': holderBoard({
+        widgets: [pollWidget('ZZZZZ')],
+      }),
+    });
+    await expect(claim(planted, 'tB')).rejects.toMatchObject({
+      code: 'permission-denied',
+    });
+    expect(planted.get('poll_codes/K3F9Q')?.memberUids).toBeUndefined();
+    // The same holds through a Synced collection the claimant hosts.
+    const viaCollection = seed(
+      board({
+        originalAuthor: 'tB',
+        participants: {},
+        linkedCollectionId: 'lc1',
+      }),
+      {
+        'users/tA/dashboards/dA': holderBoard({
+          linkedShareRole: 'collaborator',
+          widgets: [],
+        }),
+        'linked_collections/lc1': {
+          hostUid: 'tB',
+          mode: 'synced',
+          participants: { tA: { role: 'collaborator', joinedAt: 1 } },
+          boards: [{ shareId: 'sb1', name: 'B', order: 0 }],
+        },
+      }
+    );
+    await expect(claim(viaCollection, 'tB')).rejects.toMatchObject({
       code: 'permission-denied',
     });
   });
@@ -882,10 +1005,66 @@ describe('claimPollCode', () => {
     ).rejects.toMatchObject({ code: 'resource-exhausted' });
   });
 
+  it('refuses a colleague when the code was made on another board or none', async () => {
+    for (const shareId of ['', 'sb2']) {
+      const other = seed(board(), {
+        'poll_codes/K3F9Q': {
+          sessionId: 'tA_K3F9Q',
+          teacherUid: 'tA',
+          shareId,
+        },
+      });
+      await expect(claim(other, 'tB')).rejects.toMatchObject({
+        code: 'permission-denied',
+      });
+      expect(other.get('poll_codes/K3F9Q')?.memberUids).toBeUndefined();
+    }
+  });
+
+  it('never binds an older unbound code, so colleagues stay refused', async () => {
+    const legacy = seed(board(), {
+      'poll_codes/K3F9Q': { sessionId: 'tA_K3F9Q', teacherUid: 'tA' },
+    });
+    expect(await claim(legacy, 'tA')).toBe(true);
+    expect(legacy.get('poll_codes/K3F9Q')?.shareId).toBeUndefined();
+    await expect(claim(legacy, 'tB')).rejects.toMatchObject({
+      code: 'permission-denied',
+    });
+  });
+
   it('rejects a malformed board id', async () => {
     await expect(claim(seed(board()), 'tB', 'a/b')).rejects.toMatchObject({
       code: 'invalid-argument',
     });
+  });
+});
+
+describe('claimPollCodeV1', () => {
+  it('answers false for a refused claim instead of throwing', async () => {
+    const { db } = setup({
+      'organizations/orono/members/t@orono.k12.mn.us': {
+        roleId: 'teacher',
+        status: 'active',
+      },
+      'poll_codes/K3F9Q': { sessionId: 'tA_K3F9Q', teacherUid: 'tA' },
+    });
+    vi.mocked(admin.firestore).mockReturnValue(db);
+    const call = claimPollCodeV1 as unknown as (
+      req: unknown
+    ) => Promise<{ claimed: boolean }>;
+    expect(
+      await call({
+        auth: {
+          uid: 'tB',
+          token: {
+            email: 't@orono.k12.mn.us',
+            email_verified: true,
+            firebase: { sign_in_provider: 'google.com' },
+          },
+        },
+        data: { code: 'K3F9Q', shareId: 'sb1' },
+      })
+    ).toEqual({ claimed: false });
   });
 });
 

@@ -150,6 +150,7 @@
       "classLinkMerge": "Fusionner",
       "duplicatePins": "PIN en double : {{pins}}",
       "saveFailed": "Impossible d'enregistrer cette classe. Vos modifications sont conservées — vérifiez votre connexion Google Drive et réessayez.",
+      "changedElsewhere": "Cette classe a changé pendant qu'elle était ouverte. Fermez-la et rouvrez-la pour continuer à modifier.",
       "saveViewOnly": "Lecture seule en mode Voir en tant que : cette classe n'a pas été enregistrée.",
       "namesOnePerLine": "Noms (un par ligne)",
       "firstNames": "Prénoms",
@@ -1424,7 +1425,8 @@
       "assignMoreOutsideGroup": "Encore {{count}} à placer, {{hidden}} hors de ce groupe",
       "dailyLunchCount": "Compte quotidien des repas",
       "submitReport": "Envoyer le rapport",
-      "assignMore": "Encore {{count}} élèves à placer",
+      "assignMore_one": "Encore {{count}} élève à placer",
+      "assignMore_other": "Encore {{count}} élèves à placer",
       "bentoBox": "Bento Box",
       "homeOther": "Maison / Autre",
       "fieldTripsAbsent": "Sorties / Absent",
@@ -2425,7 +2427,8 @@
       "points_other": "{{count}} pts",
       "label": "Grille",
       "stale": "Noté avec une version précédente de cette grille.",
-      "notScored": "pas encore noté"
+      "notScored": "pas encore noté",
+      "view": "Voir la grille"
     },
     "written": {
       "teacherComment": "Commentaire de l'enseignant",
@@ -3775,7 +3778,9 @@
       "settings": "Paramètres d'étude",
       "emptyTitle": "Aucune carte dans cette vue",
       "emptyBody": "Affiche toutes les cartes, y compris celles maîtrisées, dans les paramètres.",
-      "openSettings": "Ouvrir les paramètres"
+      "openSettings": "Ouvrir les paramètres",
+      "textSmaller": "Texte plus petit",
+      "textLarger": "Texte plus grand"
     },
     "settings": {
       "title": "Paramètres d'étude",
@@ -4395,6 +4400,7 @@
     "reviewUpload": "Envoyer et ouvrir",
     "reviewDiscard": "Abandonner l'enregistrement",
     "reviewDiscardConfirm": "Abandonner cet enregistrement ? Ses images sont supprimées et ne peuvent pas être récupérées.",
+    "reviewStudentNameCheck": "Des noms d'élèves peuvent apparaître dans ces images. Vérifiez que chaque nom est flouté avant d'enregistrer.",
     "untaggedTitle": "Pas encore balisé dans le code",
     "untaggedBody": "Trouvé par nom. Balisez cet id dans le code pour que les renommages ne le cassent pas.",
     "untaggedNoId": "Aucun identifiant suggéré",

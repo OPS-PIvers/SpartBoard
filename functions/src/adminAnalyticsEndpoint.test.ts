@@ -3,7 +3,8 @@
 // `readAnalyticsSnapshot`, which we stub out entirely here.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-vi.mock('firebase-functions/v2/https', () => ({
+vi.mock('firebase-functions/v2/https', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('firebase-functions/v2/https')>()),
   onRequest: (_opts: unknown, handler: unknown) => handler,
 }));
 
@@ -12,8 +13,10 @@ vi.mock('./functionsInit', () => ({}));
 vi.mock('./classlinkShared', () => ({ ALLOWED_ORIGINS: ['http://localhost'] }));
 
 interface DecodedToken {
+  uid?: string;
   email?: string;
   email_verified?: boolean;
+  viewAs?: Record<string, unknown>;
 }
 interface DocSnap {
   exists: boolean;
@@ -209,6 +212,42 @@ describe('adminAnalytics — caller identity verification', () => {
     );
 
     expect(state.statusCode).toBe(403);
+    expect(readAnalyticsSnapshotMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('adminAnalytics — View as tokens', () => {
+  const viewAsToken = (exp: number) => ({
+    uid: 'target-uid',
+    email: 'admin@school.org',
+    email_verified: true,
+    viewAs: { by: 'former@school.org', sid: 'sess-1', ro: true, exp },
+  });
+  const call = async () => {
+    const { res, out } = makeRes();
+    await handler(
+      {
+        headers: { authorization: 'Bearer faketoken' },
+        body: { orgId: 'org-1' },
+      },
+      res
+    );
+    return out;
+  };
+
+  it('refuses a View as token past its expiry', async () => {
+    verifyIdTokenMock.mockResolvedValue(viewAsToken(Date.now() - 1000));
+    adminDocGetMock.mockResolvedValue({ exists: true });
+    const out = await call();
+    expect(out.statusCode).toBe(403);
+    expect(readAnalyticsSnapshotMock).not.toHaveBeenCalled();
+  });
+
+  it('refuses an unexpired View as token whose session has ended', async () => {
+    verifyIdTokenMock.mockResolvedValue(viewAsToken(Date.now() + 60_000));
+    adminDocGetMock.mockResolvedValue({ exists: true });
+    const out = await call();
+    expect(out.statusCode).toBe(403);
     expect(readAnalyticsSnapshotMock).not.toHaveBeenCalled();
   });
 });

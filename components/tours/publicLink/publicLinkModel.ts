@@ -72,7 +72,9 @@ export function publicLinkStatus(
   origin: string
 ): PublicLinkStatus {
   if (!record || record.off?.reason === 'admin') return { kind: 'off' };
-  if (record.off) return { kind: 'paused', reason: record.off.reason };
+  // Any off value at all keeps the link off, even a malformed one.
+  if (record.off != null)
+    return { kind: 'paused', reason: record.off.reason ?? 'pictures' };
   if (!published) return { kind: 'paused', reason: 'unpublished' };
   if (
     tourKindOf(published) !== record.kind ||

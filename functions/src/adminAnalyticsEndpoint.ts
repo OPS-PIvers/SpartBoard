@@ -4,13 +4,15 @@
  * snapshot for an org; the heavy compute lives in `adminAnalyticsCompute.ts`
  * and runs nightly from the scheduled job in `adminAnalyticsSnapshot.ts`.
  */
-import { onRequest } from 'firebase-functions/v2/https';
+import { HttpsError, onRequest } from 'firebase-functions/v2/https';
+import type { DecodedIdToken } from 'firebase-admin/auth';
 import * as admin from './firebaseAdmin';
 import { randomUUID } from 'node:crypto';
 import { ALLOWED_ORIGINS } from './classlinkShared';
 import { readAnalyticsSnapshot } from './adminAnalyticsSnapshot';
 import { isRevokedMemberStatus, isSiteSuperAdmin } from './authz';
 import './functionsInit';
+import { assertViewAsAllowed } from './viewAsGuard';
 
 /**
  * Cloud Function to fetch administrative analytics.
@@ -55,9 +57,10 @@ export const adminAnalytics = onRequest(
     }
 
     let email: string;
+    let decodedToken: DecodedIdToken;
     try {
       const idToken = authHeader.split('Bearer ')[1];
-      const decodedToken = await admin.auth().verifyIdToken(idToken);
+      decodedToken = await admin.auth().verifyIdToken(idToken);
       // Unverified claims can't prove ownership of the caller's address (email/password sign-in allows a self-reported one) — same rail as organizationUserActivity.ts / isAdmin().
       if (!decodedToken.email || decodedToken.email_verified !== true) {
         res.status(401).json({ error: 'unauthenticated', requestId });
@@ -66,6 +69,22 @@ export const adminAnalytics = onRequest(
       email = decodedToken.email.toLowerCase();
     } catch {
       res.status(401).json({ error: 'unauthenticated', requestId });
+      return;
+    }
+
+    // A View as token gets the same expiry and liveness checks callables apply.
+    const viewAsRequest = {
+      auth: { uid: decodedToken.uid, token: decodedToken },
+    };
+    try {
+      await assertViewAsAllowed(viewAsRequest, { read: true });
+    } catch (err) {
+      // Only a refusal is a 403; a failed read is retryable.
+      if (err instanceof HttpsError) {
+        res.status(403).json({ error: 'permission-denied', requestId });
+      } else {
+        res.status(500).json({ error: 'internal', requestId });
+      }
       return;
     }
 

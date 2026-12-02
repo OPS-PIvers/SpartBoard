@@ -720,25 +720,29 @@ describe('activity wall submissions — owner update whitelist', () => {
     );
   });
 
-  it('teacher can write every archive-pipeline field', async () => {
-    await assertSucceeds(
-      updateDoc(doc(asTeacher(), submissionPath('sub-1')), {
-        archiveStatus: 'archived',
-        archiveStartedAt: 1_800_000,
-        archivedAt: 1_800_100,
-        attemptCount: 2,
-        lastAttemptAt: 1_800_050,
-        storageCleanupPending: true,
-        drivePermission: 'domain',
-        driveFileId: 'file-abc',
-        driveUrl: 'https://drive.google.com/file/d/file-abc/view',
-        archiveError: 'needs-consent',
-      })
-    );
+  // The archive bookkeeping is server-written (DQKHu): no client, owner or admin, sets it.
+  it('teacher never writes the archive bookkeeping', async () => {
+    for (const [field, value] of [
+      ['archivedAt', 1_800_100],
+      ['lastAttemptAt', 1_800_050],
+      ['storageCleanupPending', true],
+      ['archiveError', 'needs-consent'],
+      ['archiveStatus', 'archived'],
+      ['archiveStartedAt', 1_800_000],
+      ['attemptCount', 2],
+      ['drivePermission', 'domain'],
+      ['driveFileId', 'file-abc'],
+      ['driveUrl', 'https://drive.google.com/file/d/file-abc/view'],
+    ] as const) {
+      await assertFails(
+        updateDoc(doc(asTeacher(), submissionPath('sub-1')), { [field]: value })
+      );
+    }
+    await assertSucceeds(getDoc(doc(asTeacher(), submissionPath('sub-1'))));
   });
 
-  it('teacher can mark a submission lost', async () => {
-    await assertSucceeds(
+  it('teacher cannot mark a submission lost', async () => {
+    await assertFails(
       updateDoc(doc(asTeacher(), submissionPath('sub-1')), {
         archiveStatus: 'lost',
       })

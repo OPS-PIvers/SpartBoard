@@ -57,7 +57,10 @@ import {
   withLeaderboardNames,
   type LeaderboardNames,
 } from '@/utils/quizLeaderboardNames';
-import { dropPinLoginFromOtherSession } from '@/utils/pinLoginScope';
+import {
+  dropPinLoginFromOtherSession,
+  markPinLoginInThisTab,
+} from '@/utils/pinLoginScope';
 import { db, auth, functions } from '@/config/firebase';
 import { turnInResponses } from '@/utils/quizFinalizeOpenResponses';
 import { signInAnonymously, signInWithCustomToken } from 'firebase/auth';
@@ -987,6 +990,7 @@ import {
   seatRef,
   sharesClass,
 } from '@/hooks/quizSession/joinHelpers';
+import { wellFormedAnswers } from '@/utils/quizResponseShape';
 
 // ─── Teacher hook ─────────────────────────────────────────────────────────────
 
@@ -1182,10 +1186,15 @@ export const useQuizSessionTeacher = (
         // Carry the doc id through as `_responseKey` so the live monitor
         // can remove/delete by the actual Firestore key rather than the
         // `studentUid` field, which may differ for PIN-authed joiners.
-        const list = snap.docs.map((d) => ({
-          ...(d.data() as QuizResponse),
-          _responseKey: d.id,
-        }));
+        const list = snap.docs.map((d) => {
+          const data = d.data() as QuizResponse;
+          // One student's malformed answers must not break the monitor for the class.
+          return {
+            ...data,
+            answers: wellFormedAnswers(data.answers),
+            _responseKey: d.id,
+          };
+        });
         throttle.push(list);
       },
       (err) => {
@@ -1542,9 +1551,11 @@ export const useQuizSessionTeacher = (
         revealedAnswers: deleteField(),
         revealedRubricExamples: deleteField(),
         revealedExplanations: deleteField(),
+        revealedRubrics: deleteField(),
         'resultsOverride.revealedAnswers': deleteField(),
         'resultsOverride.revealedRubricExamples': deleteField(),
         'resultsOverride.revealedExplanations': deleteField(),
+        'resultsOverride.revealedRubrics': deleteField(),
         unlocked: true,
         unlockedAt: Date.now(),
         unlockKind: reopen ? 'reopen' : deleteField(),
@@ -1892,6 +1903,8 @@ export interface UseQuizSessionStudentResult {
     opts?: {
       isDraft?: boolean;
       timedOutUnderMinimum?: boolean;
+      /** The question's countdown ran out; later saves to it are dropped. */
+      timedOut?: boolean;
       locale?: string;
       /** A revisit draft while Live view watches: a changed one saves over the submitted answer. */
       liveRevisit?: boolean;
@@ -2549,6 +2562,8 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         const sessionHasRosters =
           Array.isArray(sessionData.rosterIds) &&
           sessionData.rosterIds.length > 0;
+        // A uid-keyed seat may carry the PIN only once pinLoginV1 proved it.
+        let pinProven = false;
         // The rejoin after a paper-row claim already ran the bridge once.
         if (
           isAnonymous &&
@@ -2607,6 +2622,8 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
             }
             if (res.data.matched && res.data.customToken) {
               await signInWithCustomToken(auth, res.data.customToken);
+              if (auth.currentUser) markPinLoginInThisTab(auth.currentUser.uid);
+              pinProven = true;
               const refreshed = auth.currentUser;
               if (refreshed) {
                 currentUser = refreshed;
@@ -3079,7 +3096,9 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
             // when the value is > 0.
             preSyncVersion: 0,
             ...(hasTimeLimit ? { attemptStartedAt: serverTimestamp() } : {}),
-            ...(sanitizedPin ? { pin: sanitizedPin } : {}),
+            ...(sanitizedPin && (isAnonymous || pinProven)
+              ? { pin: sanitizedPin }
+              : {}),
             ...(finalClassPeriod ? { classPeriod: finalClassPeriod } : {}),
             ...(resolvedClassId ? { classId: resolvedClassId } : {}),
             ...staffResponseFields(staffIdentity),
@@ -3272,6 +3291,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
       opts?: {
         isDraft?: boolean;
         timedOutUnderMinimum?: boolean;
+        timedOut?: boolean;
         locale?: string;
         liveRevisit?: boolean;
         dictated?: boolean;
@@ -3343,6 +3363,10 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         if (isPaperAnswered(existing, questionId)) {
           return { skip: true, snapshot: null };
         }
+        // A timed-out answer is final: no later draft or Next may change it.
+        if (priorEntry?.timedOut === true) {
+          return { skip: true, snapshot: null };
+        }
 
         // #1 guard — see `isUnsafeBlankDraft` doc. Refuses a draft autosave
         // that would silently clobber a non-empty saved answer with ''.
@@ -3400,6 +3424,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         // response field, and a re-submit must not carry the stale marker.
         delete newAnswer.timedOutUnderMinimum;
         if (opts?.timedOutUnderMinimum) newAnswer.timedOutUnderMinimum = true;
+        if (opts?.timedOut) newAnswer.timedOut = true;
         // Per-call display hint (D18): a student who drafts in Somali, toggles to
         // English and retypes must not resurrect `locale` from the spread.
         delete newAnswer.locale;

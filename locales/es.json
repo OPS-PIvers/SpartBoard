@@ -150,6 +150,7 @@
       "classLinkMerge": "Fusionar",
       "duplicatePins": "PIN duplicados: {{pins}}",
       "saveFailed": "No se pudo guardar esta clase. Tus cambios siguen aquí: comprueba tu conexión con Google Drive e inténtalo de nuevo.",
+      "changedElsewhere": "Esta clase cambió mientras estaba abierta. Ciérrala y ábrela de nuevo para seguir editando.",
       "saveViewOnly": "Solo lectura en Ver como, así que esta clase no se guardó.",
       "namesOnePerLine": "Nombres (uno por línea)",
       "firstNames": "Nombres",
@@ -1424,7 +1425,8 @@
       "assignMoreOutsideGroup": "Asigna {{count}} más, {{hidden}} fuera de este grupo",
       "dailyLunchCount": "Conteo diario de almuerzo",
       "submitReport": "Enviar informe",
-      "assignMore": "Asigna {{count}} estudiantes más",
+      "assignMore_one": "Asigna {{count}} estudiante más",
+      "assignMore_other": "Asigna {{count}} estudiantes más",
       "bentoBox": "Bento Box",
       "homeOther": "Casa / Otro",
       "fieldTripsAbsent": "Excursiones / Ausente",
@@ -2425,7 +2427,8 @@
       "points_other": "{{count}} pts",
       "label": "Rúbrica",
       "stale": "Calificado con una versión anterior de esta rúbrica.",
-      "notScored": "sin calificar aún"
+      "notScored": "sin calificar aún",
+      "view": "Ver rúbrica"
     },
     "written": {
       "teacherComment": "Comentario del maestro",
@@ -3775,7 +3778,9 @@
       "settings": "Configuración de estudio",
       "emptyTitle": "No hay tarjetas en esta vista",
       "emptyBody": "Prueba mostrar todas las tarjetas, incluidas las dominadas, en Configuración.",
-      "openSettings": "Abrir configuración"
+      "openSettings": "Abrir configuración",
+      "textSmaller": "Texto más pequeño",
+      "textLarger": "Texto más grande"
     },
     "settings": {
       "title": "Configuración de estudio",
@@ -4395,6 +4400,7 @@
     "reviewUpload": "Subir y abrir",
     "reviewDiscard": "Descartar grabación",
     "reviewDiscardConfirm": "¿Descartar esta grabación? Sus imágenes se eliminan y no se pueden recuperar.",
+    "reviewStudentNameCheck": "Los nombres de los estudiantes pueden aparecer en estas imágenes. Comprueba que cada nombre esté desenfocado antes de guardar.",
     "untaggedTitle": "Aún sin etiquetar en el código",
     "untaggedBody": "Encontrado por nombre. Etiqueta este id en el código para que los cambios de nombre no lo rompan.",
     "untaggedNoId": "Sin id sugerido",

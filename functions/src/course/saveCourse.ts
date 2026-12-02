@@ -55,6 +55,8 @@ export interface CourseDeps {
     email: string,
     uid: string
   ) => Promise<boolean>;
+  /** True for an active, non-student member doc in the address's org, or a live admin. */
+  isStaff: (db: Firestore, email: string) => Promise<boolean>;
 }
 
 /** 22 URL-safe characters, unguessable; used for Course, link and share ids. */
@@ -164,6 +166,9 @@ async function requireTeacher(
 ): Promise<{ uid: string; email: string; name: string }> {
   if (!caller) throw new HttpsError('unauthenticated', 'Sign in first.');
   if (!caller.email)
+    throw new HttpsError('permission-denied', 'Teacher account required.');
+  // Delete skips both checks, so a teacher can always take a Course down.
+  if (gated && !(await deps.isStaff(db, caller.email)))
     throw new HttpsError('permission-denied', 'Teacher account required.');
   if (gated && !(await deps.featureGranted(db, caller.email, caller.uid)))
     throw new HttpsError(

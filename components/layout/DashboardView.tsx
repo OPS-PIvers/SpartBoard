@@ -6,6 +6,7 @@ import { useGesture } from '@use-gesture/react';
 import { useTranslation } from 'react-i18next';
 import { useDashboard } from '@/context/useDashboard';
 import { useClaudeBoardActivity } from './useClaudeBoardActivity';
+import { usePreviewReach } from '@/hooks/usePreviewReach';
 import { useDialog } from '@/context/useDialog';
 import {
   isExternalBackground,
@@ -262,6 +263,7 @@ export const DashboardView: React.FC = () => {
     canRedoAnnotation,
   } = useDashboard();
   useClaudeBoardActivity();
+  usePreviewReach();
 
   // Surface fire-and-forget PLC sync failures as a toast. Helpers
   // (`writePlcAssignment*`, `mirrorPlcAssignmentStatus`) log+swallow so

@@ -433,7 +433,8 @@ export function parseLinkRecord(v: unknown): PublicLinkRecord | null {
     !str(r.confirmedBy)
   )
     return null;
-  const off = rec(r.off);
+  // Any off value at all keeps the link off, even a malformed one.
+  const off = r.off == null ? null : (rec(r.off) ?? {});
   const raw = Object.entries(rec(r.pictures) ?? {});
   if (raw.length > MAX_CONFIRMED_PICTURES) return null;
   const pictures: Record<string, string> = {};
