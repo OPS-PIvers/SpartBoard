@@ -247,6 +247,7 @@ export const VideoAssignStepper: React.FC<VideoAssignStepperProps> = ({
           rosters={pickedRosters}
           periodAccess={periodAccess}
           manualAvailable={!staff}
+          perClass
           students={timedStudents}
         />
       ),

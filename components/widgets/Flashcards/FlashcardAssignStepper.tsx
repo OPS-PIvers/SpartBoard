@@ -455,6 +455,7 @@ export const FlashcardAssignStepper: React.FC<FlashcardAssignStepperProps> = ({
           rosters={pickedRosters}
           periodAccess={periodAccess}
           manualAvailable={manualAvailable}
+          perClass
           students={timedStudents}
         />
       ),

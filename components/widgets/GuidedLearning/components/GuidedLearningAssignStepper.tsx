@@ -204,6 +204,7 @@ export const GuidedLearningAssignStepper: React.FC<{
           rosters={picked}
           periodAccess={periodAccess}
           manualAvailable={!staff}
+          perClass
           students={timedStudents}
         />
       ),

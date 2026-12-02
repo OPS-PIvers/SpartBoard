@@ -184,6 +184,7 @@ export const MiniAppAssignStepper: React.FC<MiniAppAssignStepperProps> = ({
         rosters={pickedRosters}
         periodAccess={periodAccess}
         manualAvailable={!staff}
+        perClass
         students={timedStudents}
       />
     ),
