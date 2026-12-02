@@ -17,11 +17,16 @@
 import React, { useEffect, useState } from 'react';
 import { onIdTokenChanged } from 'firebase/auth';
 import { auth, isAuthBypass } from '@/config/firebase';
-import { useStudentIdleTimeout } from '@/hooks/useStudentIdleTimeout';
+import {
+  STUDENT_IDLE_LOGIN_PATH,
+  useStudentIdleTimeout,
+} from '@/hooks/useStudentIdleTimeout';
+import { studentPreviewBlocksWrite } from '@/utils/viewAsTab';
 import { StudentIdleWarning } from './StudentIdleWarning';
 
 export const StudentIdleTimeoutGuard: React.FC = () => {
   const [isStudentRole, setIsStudentRole] = useState(false);
+  const [isPinLogin, setIsPinLogin] = useState(false);
 
   useEffect(() => {
     if (isAuthBypass) return;
@@ -40,6 +45,7 @@ export const StudentIdleTimeoutGuard: React.FC = () => {
           // the correct value.
           if (auth.currentUser?.uid !== user.uid) return;
           setIsStudentRole(result.claims.studentRole === true);
+          setIsPinLogin(result.claims.pinLogin === true);
         })
         .catch(() => {
           if (!cancelled) setIsStudentRole(false);
@@ -51,6 +57,13 @@ export const StudentIdleTimeoutGuard: React.FC = () => {
     };
   }, []);
 
-  const { warning } = useStudentIdleTimeout(isStudentRole);
+  // A PIN student can't use the ClassLink login, so they return to this page to enter the PIN again.
+  const redirectPath = isPinLogin
+    ? `${window.location.pathname}${window.location.search}`
+    : STUDENT_IDLE_LOGIN_PATH;
+  const { warning } = useStudentIdleTimeout(
+    isStudentRole && !studentPreviewBlocksWrite(),
+    redirectPath
+  );
   return <StudentIdleWarning visible={warning} />;
 };

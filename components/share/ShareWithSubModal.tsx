@@ -162,7 +162,18 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
       withReminders
     );
   }, [tree, rosters, withReminders]);
-  const [untickedClasses, setUntickedClasses] = useState<string[]>([]);
+  // Only the teacher's own clicks are state; the starting ticks follow the rosters as they load.
+  const [classChoices, setClassChoices] = useState<Record<string, boolean>>({});
+  const untickedClasses = useMemo(() => {
+    // A share with no named sub carried no classes, so naming one starts with every class ticked.
+    const sharedBefore =
+      existing?.sharedRosters && (existing.subEmails?.length ?? 0) > 0
+        ? new Set(existing.sharedRosters.map((r) => r.id))
+        : null;
+    return boardClasses
+      .map((r) => r.id)
+      .filter((id) => !(classChoices[id] ?? sharedBefore?.has(id) ?? true));
+  }, [boardClasses, classChoices, existing]);
 
   // A co-teacher may have written these ids, so only ticked ones are read (share-content-safeguards).
   const calendarSafeguards = canAccessFeature('share-content-safeguards');
@@ -256,15 +267,7 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
     setMissed([]);
     setDriveWarnings([]);
     setCalendarTicked(existing?.calendarIds ?? []);
-    // An existing share keeps the classes it left out; a new one starts with every class.
-    const sharedBefore = existing?.sharedRosters
-      ? new Set(existing.sharedRosters.map((r) => r.id))
-      : null;
-    setUntickedClasses(
-      sharedBefore
-        ? boardClasses.map((r) => r.id).filter((id) => !sharedBefore.has(id))
-        : []
-    );
+    setClassChoices({});
   }
   const selectedEmails = useMemo(() => emails ?? [], [emails]);
 
@@ -725,11 +728,10 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
                     {...tourAttr('sub-share.class')}
                     checked={!untickedClasses.includes(roster.id)}
                     onChange={(e) =>
-                      setUntickedClasses((prev) =>
-                        e.target.checked
-                          ? prev.filter((x) => x !== roster.id)
-                          : [...prev, roster.id]
-                      )
+                      setClassChoices((prev) => ({
+                        ...prev,
+                        [roster.id]: e.target.checked,
+                      }))
                     }
                   />
                   {roster.name}

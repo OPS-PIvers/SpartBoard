@@ -16,6 +16,7 @@ import { signOut as firebaseSignOut, type User } from 'firebase/auth';
 import { auth } from '@/config/firebase';
 import { clearStudentFirstName } from '@/context/StudentAuthContextValue';
 import { resolveNextTarget } from '@/utils/studentJoinRouting';
+import { studentPreviewBlocksWrite } from '@/utils/viewAsTab';
 
 export const STUDENT_IDLE_TIMEOUT_MS = 15 * 60 * 1000;
 export const STUDENT_IDLE_WARNING_MS = 60 * 1000;
@@ -25,59 +26,93 @@ export const STUDENT_IDLE_LOGIN_PATH = `${STUDENT_LOGIN_PATH}?reason=idle`;
 export const STUDENT_SIGNED_OUT_LOGIN_PATH = `${STUDENT_LOGIN_PATH}?reason=signed-out`;
 const SHARED_ACTIVITY_KEY = 'sb_student_last_activity';
 
-const readSharedActivity = (): number => {
+interface ActivityStamp {
+  uid: string;
+  signIn: string;
+  at: number;
+}
+
+const readStamp = (): ActivityStamp | null => {
   try {
-    const value = Number(window.localStorage.getItem(SHARED_ACTIVITY_KEY));
-    return Number.isFinite(value) ? value : 0;
+    const raw: unknown = JSON.parse(
+      window.localStorage.getItem(SHARED_ACTIVITY_KEY) ?? 'null'
+    );
+    if (!raw || typeof raw !== 'object') return null;
+    const { uid, signIn, at } = raw as Partial<ActivityStamp>;
+    if (typeof uid !== 'string' || typeof signIn !== 'string') return null;
+    if (typeof at !== 'number' || !Number.isFinite(at)) return null;
+    return { uid, signIn, at };
   } catch {
-    return 0;
+    return null;
   }
 };
 
+type StampUser = Pick<User, 'uid' | 'metadata'>;
+
+const signInOf = (user: StampUser): string =>
+  user.metadata?.lastSignInTime ?? '';
+
+/** This sign-in's last activity in any tab, on this device's clock; 0 when none is recorded. */
+const readSharedActivity = (user: StampUser | null): number => {
+  const stamp = readStamp();
+  if (!user || !stamp) return 0;
+  return stamp.uid === user.uid && stamp.signIn === signInOf(user)
+    ? stamp.at
+    : 0;
+};
+
 const writeSharedActivity = (at: number): void => {
+  const user = auth.currentUser;
+  if (!user) return;
   try {
-    window.localStorage.setItem(SHARED_ACTIVITY_KEY, String(at));
+    const stamp: ActivityStamp = { uid: user.uid, signIn: signInOf(user), at };
+    window.localStorage.setItem(SHARED_ACTIVITY_KEY, JSON.stringify(stamp));
   } catch {
     // Storage blocked: this tab's own activity still counts.
   }
 };
 
-/** True when a persisted student session went unused past the idle limit, counting from its last activity or sign-in. */
+/** True when this exact sign-in was last used on this device more than the idle limit ago. */
 export function isStudentSessionStale(
-  user: Pick<User, 'metadata'> | null | undefined,
+  user: StampUser | null | undefined,
   now: number = Date.now()
 ): boolean {
   if (!user) return false;
-  const signedInAt = Date.parse(user.metadata?.lastSignInTime ?? '');
-  const lastActive = Math.max(
-    readSharedActivity(),
-    Number.isFinite(signedInAt) ? signedInAt : 0
-  );
+  const lastActive = readSharedActivity(user);
   return lastActive > 0 && now - lastActive >= STUDENT_IDLE_TIMEOUT_MS;
 }
 
-/** Signs out a stale `studentRole` session before a student app joins anything with it; teachers are never touched. */
-export async function signOutStaleStudentSession(): Promise<boolean> {
-  const user = auth.currentUser;
-  if (!user || user.isAnonymous || !isStudentSessionStale(user)) return false;
-  try {
-    const { claims } = await user.getIdTokenResult();
-    if (claims?.studentRole !== true) return false;
-  } catch {
-    return false;
-  }
-  clearStudentFirstName();
-  await firebaseSignOut(auth);
-  return true;
-}
-
 /** The idle login path, returning to this assignment link after sign-in when it is one. */
-function idleLoginWithNext(redirectPath: string): string {
+export function idleLoginWithNext(
+  redirectPath: string = STUDENT_IDLE_LOGIN_PATH
+): string {
+  if (!redirectPath.startsWith(STUDENT_LOGIN_PATH)) return redirectPath;
   const next = resolveNextTarget(
     `${window.location.pathname}${window.location.search ?? ''}`
   );
   if (!next || !redirectPath.includes('?')) return redirectPath;
   return `${redirectPath}&next=${encodeURIComponent(next)}`;
+}
+
+/** Signs out a stale `studentRole` session; true when it is sending the student to sign in again. */
+export async function signOutStaleStudentSession(): Promise<boolean> {
+  const user = auth.currentUser;
+  if (!user || user.isAnonymous || studentPreviewBlocksWrite()) return false;
+  if (!isStudentSessionStale(user)) return false;
+  let pinLogin = false;
+  try {
+    const { claims } = await user.getIdTokenResult();
+    if (claims?.studentRole !== true) return false;
+    pinLogin = claims.pinLogin === true;
+  } catch {
+    return false;
+  }
+  clearStudentFirstName();
+  await firebaseSignOut(auth).catch(() => undefined);
+  // A PIN student enters the PIN again on this page; a ClassLink student signs in again.
+  if (pinLogin) return false;
+  window.location.assign(idleLoginWithNext());
+  return true;
 }
 
 const isFocusInsideFrame = (): boolean =>
@@ -98,7 +133,8 @@ export function useStudentIdleTimeout(
     let lastInteractionAt = Date.now();
     if (!staleOnLoad) writeSharedActivity(lastInteractionAt);
 
-    const triggerIdleSignOut = (target: string = redirectPath) => {
+    const triggerIdleSignOut = () => {
+      const target = idleLoginWithNext(redirectPath);
       // Always clear the cached first name before tearing down the
       // session — same hygiene as the explicit `signOut()` and the
       // claim-rejection path. Without this, a tab that idles out on a
@@ -133,7 +169,10 @@ export function useStudentIdleTimeout(
         lastInteractionAt = now;
         writeSharedActivity(now);
       }
-      const lastActive = Math.max(lastInteractionAt, readSharedActivity());
+      const lastActive = Math.max(
+        lastInteractionAt,
+        readSharedActivity(auth.currentUser)
+      );
       const remaining = lastActive + STUDENT_IDLE_TIMEOUT_MS - now;
       if (remaining > STUDENT_IDLE_WARNING_MS) {
         setWarning(false);
@@ -156,7 +195,7 @@ export function useStudentIdleTimeout(
     };
 
     if (staleOnLoad) {
-      triggerIdleSignOut(idleLoginWithNext(redirectPath));
+      triggerIdleSignOut();
       return undefined;
     }
 

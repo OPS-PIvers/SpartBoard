@@ -13,6 +13,7 @@ vi.mock('firebase/auth', () => ({
     signOutMock(...args) as Promise<void>,
 }));
 interface MockUser {
+  uid: string;
   isAnonymous: boolean;
   metadata: { lastSignInTime?: string };
   getIdTokenResult: () => Promise<{ claims: Record<string, unknown> }>;
@@ -22,6 +23,9 @@ const mockAuth = vi.hoisted(() => {
   return value;
 });
 vi.mock('@/config/firebase', () => ({ auth: mockAuth }));
+vi.mock('@/utils/viewAsTab', () => ({
+  studentPreviewBlocksWrite: () => false,
+}));
 vi.mock('@/context/StudentAuthContextValue', () => ({
   clearStudentFirstName: (): void => {
     clearStudentFirstNameMock();
@@ -36,6 +40,25 @@ import {
   STUDENT_IDLE_LOGIN_PATH,
   STUDENT_IDLE_WARNING_MS,
 } from '@/hooks/useStudentIdleTimeout';
+
+const SIGN_IN = 'Mon, 30 Nov 2026 15:00:00 GMT';
+const student = (claims: Record<string, unknown> = { studentRole: true }) => ({
+  uid: 'stu-1',
+  isAnonymous: false,
+  metadata: { lastSignInTime: SIGN_IN },
+  getIdTokenResult: () => Promise.resolve({ claims }),
+});
+const setStamp = (at: number, uid = 'stu-1', signIn = SIGN_IN) =>
+  localStorage.setItem(
+    'sb_student_last_activity',
+    JSON.stringify({ uid, signIn, at })
+  );
+const stampAt = (): number =>
+  (
+    JSON.parse(localStorage.getItem('sb_student_last_activity') ?? '{}') as {
+      at?: number;
+    }
+  ).at ?? 0;
 
 // Stub the read-only window.location so `.assign()` is observable and
 // jsdom's "navigation not implemented" is never hit.
@@ -63,7 +86,7 @@ describe('useStudentIdleTimeout', () => {
     clearStudentFirstNameMock.mockClear();
     localStorage.clear();
     installLocation();
-    mockAuth.currentUser = null;
+    mockAuth.currentUser = student();
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -86,7 +109,9 @@ describe('useStudentIdleTimeout', () => {
     expect(clearStudentFirstNameMock).toHaveBeenCalledTimes(1);
     expect(signOutMock).toHaveBeenCalledTimes(1);
     await flushSignOut();
-    expect(assignMock).toHaveBeenCalledWith(STUDENT_IDLE_LOGIN_PATH);
+    expect(assignMock).toHaveBeenCalledWith(
+      `${STUDENT_IDLE_LOGIN_PATH}&next=${encodeURIComponent('/quiz')}`
+    );
   });
 
   it('redirects only after sign-out settles, so ?reason=idle is the last navigation', async () => {
@@ -103,7 +128,9 @@ describe('useStudentIdleTimeout', () => {
     expect(assignMock).not.toHaveBeenCalled();
     resolveSignOut();
     await flushSignOut();
-    expect(assignMock).toHaveBeenCalledWith(STUDENT_IDLE_LOGIN_PATH);
+    expect(assignMock).toHaveBeenCalledWith(
+      `${STUDENT_IDLE_LOGIN_PATH}&next=${encodeURIComponent('/quiz')}`
+    );
   });
 
   it('still redirects when sign-out never settles', () => {
@@ -214,13 +241,15 @@ describe('useStudentIdleTimeout', () => {
     });
     await flushSignOut();
     // The redirect is the real remediation and must happen regardless.
-    expect(assignMock).toHaveBeenCalledWith(STUDENT_IDLE_LOGIN_PATH);
+    expect(assignMock).toHaveBeenCalledWith(
+      `${STUDENT_IDLE_LOGIN_PATH}&next=${encodeURIComponent('/quiz')}`
+    );
   });
   it('stays signed in while another tab is in use', () => {
     renderHook(() => useStudentIdleTimeout(true));
     act(() => {
       vi.advanceTimersByTime(STUDENT_IDLE_TIMEOUT_MS - 60_000);
-      localStorage.setItem('sb_student_last_activity', String(Date.now()));
+      setStamp(Date.now());
       vi.advanceTimersByTime(60_000);
     });
     expect(signOutMock).not.toHaveBeenCalled();
@@ -306,67 +335,69 @@ describe('useStudentIdleTimeout', () => {
 
   it('signs a session left unused in a closed tab out on load, back to the assignment link', async () => {
     const now = Date.now();
-    localStorage.setItem(
-      'sb_student_last_activity',
-      String(now - STUDENT_IDLE_TIMEOUT_MS - 1)
-    );
-    mockAuth.currentUser = {
-      isAnonymous: false,
-      metadata: {
-        lastSignInTime: new Date(
-          now - 2 * STUDENT_IDLE_TIMEOUT_MS
-        ).toUTCString(),
-      },
-      getIdTokenResult: () =>
-        Promise.resolve({ claims: { studentRole: true } }),
-    };
+    setStamp(now - STUDENT_IDLE_TIMEOUT_MS - 1);
     window.location.search = '?code=ABC';
     renderHook(() => useStudentIdleTimeout(true));
     expect(signOutMock).toHaveBeenCalledTimes(1);
     // The stale activity time is kept, not refreshed by the page load.
-    expect(Number(localStorage.getItem('sb_student_last_activity'))).toBe(
-      now - STUDENT_IDLE_TIMEOUT_MS - 1
-    );
+    expect(stampAt()).toBe(now - STUDENT_IDLE_TIMEOUT_MS - 1);
     await flushSignOut();
     expect(assignMock).toHaveBeenCalledWith(
       `${STUDENT_IDLE_LOGIN_PATH}&next=${encodeURIComponent('/quiz?code=ABC')}`
     );
   });
 
-  it('keeps a session signed in or used within the idle window', () => {
-    const now = Date.now();
-    const user = (signedInAgo: number) => ({
-      metadata: { lastSignInTime: new Date(now - signedInAgo).toUTCString() },
+  it('returns to the assignment link after an idle sign-out mid-session', async () => {
+    window.location.search = '?code=ABC';
+    renderHook(() => useStudentIdleTimeout(true));
+    act(() => {
+      vi.advanceTimersByTime(STUDENT_IDLE_TIMEOUT_MS);
     });
-    expect(isStudentSessionStale(user(60_000), now)).toBe(false);
-    expect(
-      isStudentSessionStale(user(STUDENT_IDLE_TIMEOUT_MS + 5000), now)
-    ).toBe(true);
-    localStorage.setItem('sb_student_last_activity', String(now - 60_000));
-    expect(isStudentSessionStale(user(STUDENT_IDLE_TIMEOUT_MS * 4), now)).toBe(
-      false
+    await flushSignOut();
+    expect(assignMock).toHaveBeenCalledWith(
+      `${STUDENT_IDLE_LOGIN_PATH}&next=${encodeURIComponent('/quiz?code=ABC')}`
     );
+  });
+
+  it('only counts activity from this same sign-in on this device', () => {
+    const now = Date.now();
+    const old = now - STUDENT_IDLE_TIMEOUT_MS - 1;
+    // No activity recorded yet, even long after sign-in: never stale.
+    expect(isStudentSessionStale(student(), now)).toBe(false);
+    setStamp(now - 60_000);
+    expect(isStudentSessionStale(student(), now)).toBe(false);
+    setStamp(old);
+    expect(isStudentSessionStale(student(), now)).toBe(true);
+    // Another student, or a fresh sign-in by the same student, starts clean.
+    setStamp(old, 'stu-2');
+    expect(isStudentSessionStale(student(), now)).toBe(false);
+    setStamp(old, 'stu-1', 'Sun, 29 Nov 2026 15:00:00 GMT');
+    expect(isStudentSessionStale(student(), now)).toBe(false);
+    // An old number-only stamp is ignored.
+    localStorage.setItem('sb_student_last_activity', String(old));
+    expect(isStudentSessionStale(student(), now)).toBe(false);
     expect(isStudentSessionStale(null, now)).toBe(false);
   });
 
   it('signs out a stale student before a student app joins, and never a teacher', async () => {
-    const stale = new Date(
-      Date.now() - 2 * STUDENT_IDLE_TIMEOUT_MS
-    ).toUTCString();
-    mockAuth.currentUser = {
-      isAnonymous: false,
-      metadata: { lastSignInTime: stale },
-      getIdTokenResult: () => Promise.resolve({ claims: {} }),
-    };
+    setStamp(Date.now() - 2 * STUDENT_IDLE_TIMEOUT_MS);
+    mockAuth.currentUser = student({});
     expect(await signOutStaleStudentSession()).toBe(false);
     expect(signOutMock).not.toHaveBeenCalled();
-    mockAuth.currentUser = {
-      isAnonymous: false,
-      metadata: { lastSignInTime: stale },
-      getIdTokenResult: () =>
-        Promise.resolve({ claims: { studentRole: true } }),
-    };
+    mockAuth.currentUser = student();
+    window.location.search = '?code=ABC';
     expect(await signOutStaleStudentSession()).toBe(true);
     expect(signOutMock).toHaveBeenCalledTimes(1);
+    expect(assignMock).toHaveBeenCalledWith(
+      `${STUDENT_IDLE_LOGIN_PATH}&next=${encodeURIComponent('/quiz?code=ABC')}`
+    );
+  });
+
+  it('signs a stale PIN student out in place so they enter the PIN again', async () => {
+    setStamp(Date.now() - 2 * STUDENT_IDLE_TIMEOUT_MS);
+    mockAuth.currentUser = student({ studentRole: true, pinLogin: true });
+    expect(await signOutStaleStudentSession()).toBe(false);
+    expect(signOutMock).toHaveBeenCalledTimes(1);
+    expect(assignMock).not.toHaveBeenCalled();
   });
 });

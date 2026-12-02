@@ -5885,12 +5885,8 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         hostUid: user.uid,
         hostDisplayName: user.displayName,
         driveGrants: driveGrants.length > 0 ? driveGrants : undefined,
-        // The teacher's selection is kept even when empty, so a later push never adds what they left out.
-        sharedRosters:
-          subEmails.length === 0
-            ? input.sharedRosters
-            : (grantedRosters(input.sharedRosters, driveGrants) ??
-              (input.sharedRosters ? [] : undefined)),
+        // Kept as chosen so a failed grant never drops a class; a share with no named sub carries none.
+        sharedRosters: subEmails.length > 0 ? input.sharedRosters : [],
         names: {
           write: async (id, names) => {
             namesOutcome.attempted = true;
@@ -5996,10 +5992,6 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       // grants those subs hold are revoked by the sweep, not dropped here.
       const clearedEverySub =
         input.subEmails !== undefined && subEmails.length === 0;
-      // Narrows the caller's list to the rosters a grant actually landed for.
-      // Undefined when none did, which leaves the caller's list to stand via
-      // the spread below — a Drive outage should not rewrite the share.
-      const rostersGranted = grantedRosters(input.sharedRosters, driveGrants);
 
       const namesOutcome = {
         attempted: false,
@@ -6012,8 +6004,8 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         ...(driveGrants.length > 0 ? { driveGrants } : {}),
         ...(clearedEverySub
           ? { sharedRosters: [] }
-          : rostersGranted
-            ? { sharedRosters: rostersGranted }
+          : input.sharedRosters
+            ? { sharedRosters: input.sharedRosters }
             : {}),
         names: {
           write: async (id, names, existingFileId) => {

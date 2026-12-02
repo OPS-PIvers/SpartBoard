@@ -108,7 +108,16 @@ export const AdminCalendarFetcher: React.FC = () => {
             isSharedGoogleCalendarId
           );
 
-          if (ids.length === 0) continue;
+          if (ids.length === 0) {
+            // Clears events an earlier sync read from a calendar that no longer qualifies.
+            if (bConfig?.cachedEvents?.length) {
+              synced[canonicalId] = {
+                cachedEvents: [],
+                lastProxySync: Date.now(),
+              };
+            }
+            continue;
+          }
 
           // Check if it's time to update (based on updateFrequencyHours)
           const lastSync = bConfig?.lastProxySync ?? 0;

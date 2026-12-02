@@ -433,4 +433,34 @@ describe('AdminCalendarFetcher personal calendars', () => {
       true
     );
   });
+
+  it('clears events an earlier sync read from a personal calendar', async () => {
+    const personal = {
+      blockedDates: [],
+      updateFrequencyHours: 4,
+      buildingDefaults: {
+        b1: {
+          buildingId: 'b1',
+          events: [],
+          googleCalendarIds: ['principal@orono.k12.mn.us'],
+          cachedEvents: [{ title: 'Doctor', date: '2026-12-03' }],
+          lastProxySync: Date.now(),
+        },
+      },
+    };
+    authValue.featurePermissions = [
+      {
+        ...calendarPermission,
+        config: personal,
+      },
+    ];
+    render(<AdminCalendarFetcher />);
+    await settle();
+    expect(getEventsMock).not.toHaveBeenCalled();
+    const [, payload] = setDocMock.mock.calls[0] as [
+      unknown,
+      { config: { buildingDefaults: Record<string, Record<string, unknown>> } },
+    ];
+    expect(payload.config.buildingDefaults.b1.cachedEvents).toEqual([]);
+  });
 });

@@ -19,9 +19,9 @@ import { isCourseLinkPath } from '@/utils/myAssignmentsPath';
 import { StudentIdleWarning } from '@/components/student/StudentIdleWarning';
 import { auth, isAuthBypass } from '@/config/firebase';
 import {
+  idleLoginWithNext,
   isStudentSessionStale,
   useStudentIdleTimeout,
-  STUDENT_IDLE_LOGIN_PATH,
   STUDENT_LOGIN_PATH,
   STUDENT_SIGNED_OUT_LOGIN_PATH,
 } from '@/hooks/useStudentIdleTimeout';
@@ -298,7 +298,7 @@ export const StudentAuthProvider: React.FC<{ children: React.ReactNode }> = ({
             setState(UNAUTH_STATE);
             void firebaseSignOut(auth)
               .catch(() => undefined)
-              .finally(() => window.location.assign(STUDENT_IDLE_LOGIN_PATH));
+              .finally(() => window.location.assign(idleLoginWithNext()));
             return;
           }
 
@@ -329,7 +329,9 @@ export const StudentAuthProvider: React.FC<{ children: React.ReactNode }> = ({
   // throttle, timer, and sign-out+redirect. Armed only for authenticated
   // student sessions; bypass mode and teacher previews never arm it.
   const { warning: idleWarning } = useStudentIdleTimeout(
-    !isAuthBypass && state.status === 'authenticated'
+    !isAuthBypass &&
+      state.status === 'authenticated' &&
+      !studentPreviewBlocksWrite()
   );
 
   // --- Imperative sign-out (exposed on context) -----------------------------
