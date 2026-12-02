@@ -1021,6 +1021,95 @@ describe('sweepActivityWallArchives', () => {
     expect(summary.cleanupCleared).toBe(1);
   });
 
+  it('retries a queued project upload cleanup under its own prefix', async () => {
+    const PROJECT_PATH = 'project_uploads/t_p/g1/u1/poster.pdf';
+    const empty = { empty: true, size: 0, docs: [] };
+    const queueEntry = {
+      kind: 'project',
+      runId: 't_p',
+      groupId: 'g1',
+      uploadId: 'u1',
+      attemptedAt: 0,
+    };
+    let queuedLeft = true;
+    const updatedPaths: string[] = [];
+    const docPath = (path: string): Record<string, unknown> => ({
+      get: () => Promise.resolve({ data: () => ({}) }),
+      set: () => Promise.resolve(),
+      update: () => {
+        updatedPaths.push(path);
+        return Promise.resolve();
+      },
+      collection: (c: string) => ({
+        doc: (id: string) => docPath(`${path}/${c}/${id}`),
+      }),
+    });
+    const db = {
+      collectionGroup: () => ({
+        where: () => ({
+          limit: () => ({ get: () => Promise.resolve(empty) }),
+          orderBy: () => ({
+            limit: () => ({ get: () => Promise.resolve(empty) }),
+          }),
+        }),
+      }),
+      collection: (name: string) => {
+        if (name !== CLEANUP_QUEUE_COLLECTION) {
+          return { doc: (id: string) => docPath(`${name}/${id}`) };
+        }
+        return {
+          doc: () => docPath(name),
+          orderBy: () => ({
+            endBefore: () => ({
+              limit: () => ({
+                get: () => {
+                  const docs = queuedLeft
+                    ? [
+                        {
+                          data: () => queueEntry,
+                          ref: {
+                            delete: () => {
+                              queuedLeft = false;
+                              return Promise.resolve();
+                            },
+                            set: () => Promise.resolve(),
+                          },
+                        },
+                      ]
+                    : [];
+                  return Promise.resolve({
+                    empty: !docs.length,
+                    size: docs.length,
+                    docs,
+                  });
+                },
+              }),
+            }),
+          }),
+        };
+      },
+    };
+    const d = {
+      archiveOne: vi.fn(() => Promise.resolve()),
+      listObjects: vi.fn((prefix: string) =>
+        Promise.resolve(
+          prefix === 'project_uploads/t_p/g1/u1/'
+            ? [{ name: PROJECT_PATH, createdAt: NOW }]
+            : []
+        )
+      ),
+      deleteObject: vi.fn(() => Promise.resolve()),
+      now: () => NOW,
+    };
+
+    const summary = await runSweepActivityWallArchives(db as never, d);
+
+    expect(d.deleteObject).toHaveBeenCalledWith(PROJECT_PATH);
+    expect(summary.cleanupCleared).toBe(1);
+    expect(queuedLeft).toBe(false);
+    expect(updatedPaths).toEqual(['project_runs/t_p/groups/g1/uploads/u1']);
+  });
+
   describe('storage cleanup retries', () => {
     it('retries a later doc within two runs despite more failing docs than the cap', async () => {
       const { state, db, deps } = makeCleanupDb(300);

@@ -64,6 +64,7 @@ import {
   GROUP_PAGE_SIZE,
   CATEGORY_PAGE_SIZE,
   MAX_VERSIONS_SCAN_PER_GROUP,
+  GROUP_SWEEP_CONCURRENCY,
 } from './gcPlcOrphans';
 
 // ===========================================================================
@@ -239,6 +240,8 @@ function makeStubDb(seed: {
   plcs?: StubDoc[];
   synced_quizzes?: StubDoc[];
   synced_video_activities?: StubDoc[];
+  /** Subcollection whose reads take a tick, to measure how many run at once. */
+  slowSub?: string;
 }) {
   const root: Record<string, StubDoc[]> = {
     plcs: seed.plcs ?? [],
@@ -274,6 +277,8 @@ function makeStubDb(seed: {
     updateTime: { toMillis: () => number };
   }
 
+  let inFlight = 0;
+  let peakInFlight = 0;
   const parentIds = new Map<StubDoc[], number>();
   const makeRef = (doc: StubDoc, parent: StubDoc[]): Ref => ({
     __doc: doc,
@@ -282,7 +287,7 @@ function makeStubDb(seed: {
     collection: (name: string) => {
       doc.sub = doc.sub ?? {};
       doc.sub[name] = doc.sub[name] ?? [];
-      return makeCollectionRef(doc.sub[name]);
+      return makeCollectionRef(doc.sub[name], { subName: name });
     },
   });
 
@@ -297,6 +302,7 @@ function makeStubDb(seed: {
       offsetN?: number;
       orderField?: unknown;
       orderDir?: 'asc' | 'desc';
+      subName?: string;
     } = {}
   ): CollectionRef => ({
     limit: (n: number) => makeCollectionRef(backing, { ...opts, lim: n }),
@@ -325,7 +331,13 @@ function makeStubDb(seed: {
           makeRef(found ?? { id, data: {} }, backing).collection(name),
       };
     },
-    get: () => {
+    get: async () => {
+      if (seed.slowSub !== undefined && opts.subName === seed.slowSub) {
+        inFlight += 1;
+        peakInFlight = Math.max(peakInFlight, inFlight);
+        await new Promise((r) => setTimeout(r, 1));
+        inFlight -= 1;
+      }
       // '__name__' (mocked FieldPath.documentId()) sorts by doc id, same as
       // production. A real field name orders numerically on that field and —
       // mirroring live Firestore — excludes docs where the field is absent.
@@ -364,7 +376,7 @@ function makeStubDb(seed: {
         0,
         opts.lim === undefined ? rows.length : opts.lim
       );
-      return Promise.resolve({
+      return {
         size: slice.length,
         docs: slice.map((d) => ({
           id: d.id,
@@ -372,7 +384,7 @@ function makeStubDb(seed: {
           data: () => d.data,
           updateTime: { toMillis: () => d.updateTime ?? 0 },
         })),
-      });
+      };
     },
   });
 
@@ -404,6 +416,7 @@ function makeStubDb(seed: {
     db: db as unknown as Parameters<typeof runGcPlcOrphans>[0],
     root,
     commitCount: () => commits,
+    peakInFlight: () => peakInFlight,
   };
 }
 
@@ -1177,6 +1190,24 @@ describe('runGcPlcOrphans — PLC header detach markers (AB-333)', () => {
     expect(counts.emptyGroups).toBe(1);
     expect(counts.staleHeaderMarkers).toBe(1);
     expect(root.synced_quizzes).toHaveLength(0);
+  });
+
+  it("reads live groups' markers a few at a time, not one by one (AB-359)", async () => {
+    const groups = Array.from({ length: 20 }, (_, i) => ({
+      id: `g${String(i).padStart(2, '0')}`,
+      data: { participants: { u2: { joinedAt: 1 } } },
+      sub: { plcDetached: [marker('plc-1', 'quizzes', 'gone')] },
+    }));
+    const { db, peakInFlight } = makeStubDb({
+      plcs: [plcWith('quizzes', [])],
+      synced_quizzes: groups,
+      slowSub: 'plcDetached',
+    });
+
+    const counts = await runGcPlcOrphans(db, NOW);
+
+    expect(counts.staleHeaderMarkers).toBe(20);
+    expect(peakInFlight()).toBe(GROUP_SWEEP_CONCURRENCY);
   });
 
   it('removes the marker of a deleted header from a group that still has participants', async () => {

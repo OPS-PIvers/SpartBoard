@@ -419,6 +419,7 @@ import {
   commitRosterPinIndexV1,
   pinLoginV1,
   loadTeacherClassIds,
+  loadConfirmableTeacherClassIds,
   loadClassStudentIds,
   PIN_LOGIN_MAX_CALLERS_PER_STUDENT,
   PIN_LOGIN_SESSION_MAX_FAILURES,
@@ -3327,6 +3328,21 @@ describe('loadTeacherClassIds paging', () => {
       code: 'unavailable',
       details: { reason: 'class-list-truncated' },
     });
+  });
+
+  it('reads a list too long to read as unconfirmed for callers that tell it from an outage (AB-365)', async () => {
+    h.axiosGet = async (url: string) => {
+      if (url.endsWith('/users'))
+        return { data: { users: [{ sourcedId: 'T1', role: 'teacher' }] } };
+      return { data: { classes: classes(200) } };
+    };
+    await expect(
+      loadConfirmableTeacherClassIds('teacher@school.org', creds)
+    ).resolves.toBeNull();
+    h.axiosGet = async () => ({ data: { status: 'maintenance' } });
+    await expect(
+      loadConfirmableTeacherClassIds('teacher@school.org', creds)
+    ).rejects.toMatchObject({ code: 'unavailable' });
   });
 
   it('fails as unavailable when the users lookup has no list', async () => {
