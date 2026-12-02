@@ -47,7 +47,10 @@ const readStamp = (): ActivityStamp | null => {
   }
 };
 
-type StampUser = Pick<User, 'uid' | 'getIdTokenResult'>;
+type StampUser = {
+  uid: string;
+  getIdTokenResult: () => Promise<{ claims: Record<string, unknown> }>;
+};
 
 // The sign-in this device holds, so a sign-in on another device never matches it.
 let knownSession: { uid: string; session: string } | null = null;
