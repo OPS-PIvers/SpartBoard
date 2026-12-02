@@ -135,6 +135,7 @@ import { isReviewGame } from '@/utils/quizWidgetKind';
 import { useViewAsOutward, VIEW_AS_WRITES } from '@/hooks/useViewAsOutward';
 import { convertQuizToPerClass } from '@/hooks/quizAssignments/perClassConversion';
 import { canConvertToPerClass } from '@/utils/perClassConversion';
+import { markPreviewUsed } from '@/utils/previewUsage';
 
 export interface QuizLiveMonitorProps {
   /** This widget instance's id, for live-tour anchor scoping. */
@@ -1597,7 +1598,14 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
                 overridesBySourcedId={overridesBySourcedId}
                 targetRefKeyByStudentUid={data.targetRefKeyByStudentUid}
                 boardViewChip={!!assignmentSettings}
-                onLiveView={canLiveView ? setLiveViewKey : undefined}
+                onLiveView={
+                  canLiveView
+                    ? (key) => {
+                        markPreviewUsed('quiz-live-view');
+                        setLiveViewKey(key);
+                      }
+                    : undefined
+                }
                 onPrintCopy={
                   onPrintPaperCopy && printSeats && !outward.locked
                     ? (key) => {

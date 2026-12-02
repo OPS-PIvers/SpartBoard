@@ -93,10 +93,10 @@ describe('usageSuffix', () => {
     expect(usageSuffix(undefined, true)).toBe('');
     expect(usageSuffix({ reach: 0, used: 0 }, true)).toBe('');
     expect(usageSuffix({ reach: 42, used: 17 }, false)).toBe(
-      ' · This week: 42 had it'
+      ' · 42 had it this week'
     );
     expect(usageSuffix({ reach: 42, used: 17 }, true)).toBe(
-      ' · This week: 42 had it · 17 used it'
+      ' · 17 of 42 used it this week'
     );
   });
 });

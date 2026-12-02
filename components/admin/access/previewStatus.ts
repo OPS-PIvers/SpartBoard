@@ -55,12 +55,13 @@ export const isReadyToGraduate = (
   (permission.buildings?.length ?? 0) === 0 &&
   (permission.excludedUsers?.length ?? 0) === 0;
 
-/** ` · This week: 42 had it · 17 used it`; empty until a teacher has had it. */
+/** ` · 17 of 42 used it this week`, or ` · 42 had it this week` when use isn't tracked. */
 export const usageSuffix = (
   counts: { reach: number; used: number } | undefined,
   tracksUse: boolean
 ): string => {
   if (!counts || counts.reach === 0) return '';
-  const used = tracksUse ? ` · ${counts.used} used it` : '';
-  return ` · This week: ${counts.reach} had it${used}`;
+  return tracksUse
+    ? ` · ${counts.used} of ${counts.reach} used it this week`
+    : ` · ${counts.reach} had it this week`;
 };
