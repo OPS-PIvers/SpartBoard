@@ -404,7 +404,7 @@ describe('LunchCountRedesign — class group pool', () => {
 
   it('keeps the plain label when nothing is hidden', () => {
     render(<LunchCountWidget widget={pooledWidget(null, { s1: 'hot' })} />);
-    expect(screen.getByText(/Assign 1 More Students/i)).toBeInTheDocument();
+    expect(screen.getByText(/Assign 1 More Student$/i)).toBeInTheDocument();
   });
 
   describe('submitting from a substitute share', () => {
@@ -1282,7 +1282,7 @@ describe('LunchCountRedesign — new face', () => {
         <LunchCountWidget widget={widgetWith({ assignments: { s1: 'hot' } })} />
       );
       expect(screen.getByText('Conteo diario de almuerzo')).toBeInTheDocument();
-      expect(screen.getByText('Asigna 1 estudiantes más')).toBeInTheDocument();
+      expect(screen.getByText('Asigna 1 estudiante más')).toBeInTheDocument();
       expect(screen.getByText(/Sin asignar \(1\)/)).toBeInTheDocument();
       expect(screen.getByTestId('home-zone')).toHaveTextContent('Casa / Otro');
       expect(screen.queryByText('Daily Lunch Count')).toBeNull();

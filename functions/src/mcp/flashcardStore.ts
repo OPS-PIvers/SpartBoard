@@ -430,14 +430,20 @@ export async function rewriteOpenCheckSessions(
       sessionDoc.get('speak') !== undefined
     );
     const retitled = sessionDoc.get('title') !== set.title;
-    if (!cards && !retitled) continue;
-    updated += 1;
-    if (cards) cardsChanged.push(sessionDoc.id);
-    batch.update(sessionDoc.ref, {
-      ...(retitled ? { title: set.title } : {}),
-      ...(cards && !inContent ? { cards } : {}),
-    });
-    if (cards && inContent) batch.set(contentRef, { cards }, { merge: true });
+    const mode: unknown = sessionDoc.get('checkMode');
+    const graded = mode === 'write' || mode === 'test';
+    const retry = graded && Boolean(sessionDoc.get('rescorePending'));
+    if (!cards && !retitled && !retry) continue;
+    if (cards || retitled) {
+      updated += 1;
+      batch.update(sessionDoc.ref, {
+        ...(retitled ? { title: set.title } : {}),
+        ...(cards && !inContent ? { cards } : {}),
+        ...(cards && graded ? { rescorePending: randomUUID() } : {}),
+      });
+      if (cards && inContent) batch.set(contentRef, { cards }, { merge: true });
+    }
+    if (cards || retry) cardsChanged.push(sessionDoc.id);
   }
   if (updated > 0) await batch.commit();
   return { updated, cardsChanged };

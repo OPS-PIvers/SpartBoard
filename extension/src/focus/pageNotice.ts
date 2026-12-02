@@ -12,28 +12,32 @@ export const COVER_TEXT =
 
 const COVER_COPY = {
   es: {
+    notice: 'Ese sitio no forma parte del tiempo de enfoque.',
     title: 'Volver a pantalla completa',
     text: 'El tiempo de enfoque necesita pantalla completa. El tiempo fuera de pantalla completa cuenta como ausente.',
   },
   fr: {
+    notice: 'Ce site ne fait pas partie du temps de concentration.',
     title: 'Revenir en plein écran',
     text: 'Le temps de concentration nécessite le plein écran. Le temps hors du plein écran compte comme une absence.',
   },
   de: {
+    notice: 'Diese Website gehört nicht zur Fokuszeit.',
     title: 'Zurück zum Vollbild',
     text: 'Die Fokuszeit braucht den Vollbildmodus. Zeit außerhalb des Vollbilds zählt als abwesend.',
   },
 } as const;
 
-/** The cover's title and text for a browser UI language such as "es-419"; English for anything else. */
+/** The notice and cover wording for a browser UI language such as "es-419"; English for anything else. */
 export function coverCopyFor(ui: string | undefined): {
+  notice: string;
   title: string;
   text: string;
 } {
   const base = (ui ?? '').toLowerCase().split('-')[0];
   return base === 'es' || base === 'fr' || base === 'de'
     ? COVER_COPY[base]
-    : { title: COVER_TITLE, text: COVER_TEXT };
+    : { notice: NOTICE_TEXT, title: COVER_TITLE, text: COVER_TEXT };
 }
 
 /**
