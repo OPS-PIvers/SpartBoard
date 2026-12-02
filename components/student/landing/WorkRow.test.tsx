@@ -165,6 +165,31 @@ describe('WorkRow', () => {
     expect(screen.queryByText(formatOpensLabel(early))).toBeNull();
   });
 
+  it("says Closed once the student's own class has closed", () => {
+    renderRow({
+      assignment: {
+        ...base,
+        periodGate: {
+          accessMode: 'assignment',
+          periodAccess: {
+            c1: {
+              state: 'open',
+              openAt: NOW - 7_200_000,
+              closeAt: NOW - 3_600_000,
+              bellPeriodId: null,
+              verified: true,
+              label: 'P1',
+            },
+          },
+          periodKeys: ['c1'],
+        },
+      },
+      state: 'open',
+    });
+    expect(screen.getByText('Closed')).toBeInTheDocument();
+    expect(screen.queryByText('Not open yet')).toBeNull();
+  });
+
   it('shows In progress and Open on a started attempt', () => {
     renderRow({ assignment: base, state: 'in-progress' });
     expect(screen.getByText('In progress')).toBeInTheDocument();

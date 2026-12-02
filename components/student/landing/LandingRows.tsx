@@ -171,7 +171,12 @@ const ClassMark: React.FC<{ cls: LandingClass }> = ({ cls }) => (
   </span>
 );
 
-function dueLine(row: LandingRow, nowMs: number): React.ReactNode {
+function dueLine(
+  row: LandingRow,
+  nowMs: number,
+  /** The lock line already names this student's class open. */
+  lockShowsOpen: boolean
+): React.ReactNode {
   const a = row.assignment;
   if (row.state === 'missing-open') {
     const was = a.dueAt !== undefined ? `was due ${fmtDay(a.dueAt)}` : '';
@@ -196,8 +201,7 @@ function dueLine(row: LandingRow, nowMs: number): React.ReactNode {
       </>
     );
   }
-  // A class row's lock line names that class's own open, so the earliest class's open stays off.
-  if (row.state === 'upcoming' && a.openAt !== undefined && !a.periodGate) {
+  if (row.state === 'upcoming' && a.openAt !== undefined && !lockShowsOpen) {
     return <span className="text-slate-500">{formatOpensLabel(a.openAt)}</span>;
   }
   if (a.dueAt === undefined) {
@@ -232,7 +236,14 @@ function periodLockLine(
   });
   if (paused) return 'Paused';
   const opensAt = nextScheduledOpen(gate, gate.periodKeys, nowMs);
-  return opensAt != null ? formatOpensLabel(opensAt) : 'Not open yet';
+  if (opensAt != null) return formatOpensLabel(opensAt);
+  const ended =
+    gate.periodKeys.length > 0 &&
+    gate.periodKeys.every((k) => {
+      const access = gate.periodAccess?.[k];
+      return !!access && effectivePeriodState(access, nowMs) === 'ended';
+    });
+  return ended ? 'Closed' : 'Not open yet';
 }
 
 interface WorkRowProps {
@@ -291,7 +302,7 @@ export const WorkRow: React.FC<WorkRowProps> = ({
           )}
           <span className="text-slate-500">{kindLabel(a)}</span>
           <RowDot />
-          {dueLine(row, nowMs)}
+          {dueLine(row, nowMs, periodLocked && !a.outsideClasses && !a.held)}
           {row.state === 'in-progress' && (
             <>
               <RowDot />
