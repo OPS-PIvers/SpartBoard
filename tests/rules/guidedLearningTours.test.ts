@@ -42,7 +42,7 @@ const asAdmin = () =>
 const asTeacher = () =>
   testEnv
     .authenticatedContext('teacher-uid', {
-      email: 'teacher@example.com',
+      email: 'teacher@orono.k12.mn.us',
       email_verified: true,
       firebase: { sign_in_provider: 'google.com' },
     })
@@ -93,6 +93,13 @@ beforeEach(async () => {
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
     await setDoc(doc(db, `admins/${ADMIN_EMAIL}`), { addedAt: 1 });
+    await setDoc(
+      doc(db, 'organizations/orono/members/teacher@orono.k12.mn.us'),
+      {
+        status: 'active',
+        roleId: 'teacher',
+      }
+    );
     await setDoc(doc(db, `${TOURS}/s1`), snapshot);
     await setDoc(doc(db, `${TOURS}/_meta`), { seededAt: 1 });
   });
@@ -102,9 +109,24 @@ describe('building_guided_learning_tours reads', () => {
   it('lets teachers and admins read a tour and the _meta marker', async () => {
     await assertSucceeds(getDoc(doc(asTeacher(), `${TOURS}/s1`)));
     await assertSucceeds(getDoc(doc(asTeacher(), `${TOURS}/_meta`)));
-    // A list can't rule out web snapshots, so only district staff list (CHROME_EXTENSION.md T6).
-    await assertFails(getDocs(collection(asTeacher(), TOURS)));
+    // Only district staff list (CHROME_EXTENSION.md T6).
+    await assertSucceeds(getDocs(collection(asTeacher(), TOURS)));
     await assertSucceeds(getDoc(doc(asAdmin(), `${TOURS}/s1`)));
+  });
+
+  // Students share the district domain; a published tour can carry sample answers.
+  it('denies a district Google account with no staff member doc, but not a missing tour', async () => {
+    const kid = testEnv
+      .authenticatedContext('domain-kid-uid', {
+        email: 'kid@orono.k12.mn.us',
+        email_verified: true,
+        firebase: { sign_in_provider: 'google.com' },
+      })
+      .firestore();
+    await assertFails(getDoc(doc(kid, `${TOURS}/s1`)));
+    await assertFails(getDoc(doc(kid, `${TOURS}/_meta`)));
+    await assertSucceeds(getDoc(doc(kid, `${TOURS}/unpublished`)));
+    await assertFails(getDocs(collection(kid, TOURS)));
   });
 
   it('denies anonymous and student-role students', async () => {

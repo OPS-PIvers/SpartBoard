@@ -1,6 +1,26 @@
 import { signInAnonymously, type Auth, type User } from 'firebase/auth';
 
-/** A pinLoginV1 token only works in its own session, so swap one proven elsewhere back to anonymous to re-run the PIN join. */
+const PIN_LOGIN_TAB_KEY = 'sb_pin_login_uid';
+
+/** Records that the student in this tab typed the PIN for `uid`; the record ends with the tab. */
+export function markPinLoginInThisTab(uid: string): void {
+  try {
+    window.sessionStorage.setItem(PIN_LOGIN_TAB_KEY, uid);
+  } catch {
+    // Storage blocked: the next page load asks for the PIN again.
+  }
+}
+
+/** Whether the student in this tab typed the PIN behind `uid`. */
+export function pinLoginProvenInThisTab(uid: string): boolean {
+  try {
+    return window.sessionStorage.getItem(PIN_LOGIN_TAB_KEY) === uid;
+  } catch {
+    return false;
+  }
+}
+
+/** A pinLoginV1 token only works in its own session and its own tab, so swap any other back to anonymous to re-run the PIN join. */
 export async function dropPinLoginFromOtherSession(
   auth: Auth,
   sessionId: string | null
@@ -14,7 +34,10 @@ export async function dropPinLoginFromOtherSession(
   } catch {
     return user;
   }
-  if (claims.pinLogin !== true || claims.pinSessionId === sessionId) {
+  if (
+    claims.pinLogin !== true ||
+    (claims.pinSessionId === sessionId && pinLoginProvenInThisTab(user.uid))
+  ) {
     return user;
   }
   await signInAnonymously(auth);

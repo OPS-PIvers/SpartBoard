@@ -217,7 +217,11 @@ import {
   fibGradingFromAssignment,
   type FibGradingContext,
 } from '@/utils/quizFibAnswers';
-import { autoRevealCount } from '@/utils/quizSessionPhase';
+import {
+  autoRevealCount,
+  sessionQuestionAt,
+  sessionQuestionCount,
+} from '@/utils/quizSessionPhase';
 import {
   applySectionCounts,
   chooseCountChanges,
@@ -2519,11 +2523,14 @@ const TeacherQuizWidget: React.FC<{
 
     const questions = liveQuizData.questions;
     // Reveal past questions + current question during review phase
-    const upTo = autoRevealCount(liveSession, questions.length);
+    const upTo = autoRevealCount(
+      liveSession,
+      sessionQuestionCount(liveSession, questions)
+    );
     for (let i = 0; i < upTo; i++) {
-      const q = questions[i];
+      const q = sessionQuestionAt(liveSession, questions, i);
       // A random-number answer differs per student, so the class reveal skips it.
-      if (!liveSession.revealedAnswers?.[q.id] && !q.calc) {
+      if (q && !liveSession.revealedAnswers?.[q.id] && !q.calc) {
         void revealAnswer(q.id, revealValueFor(q));
       }
     }

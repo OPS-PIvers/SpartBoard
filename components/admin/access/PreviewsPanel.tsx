@@ -3,6 +3,7 @@ import type { GlobalFeature, GlobalFeaturePermission } from '@/types';
 import { FEATURE_DEFAULTS } from '@/config/featureDefaults';
 import { rolloutSwitchKey } from '@/config/rolloutSwitches';
 import { TOOLS } from '@/config/tools';
+import { rolloutLimit } from '@/utils/rolloutBucket';
 import { AccessFeatureRow } from './AccessFeatureRow';
 import { FocusHoursRow } from './FocusHoursRow';
 import { ImportOffersSection } from './ImportOffersSection';
@@ -106,6 +107,7 @@ const needsFullRow = (p: GlobalFeaturePermission): boolean =>
   !p.enabled ||
   (p.buildings?.length ?? 0) > 0 ||
   (p.excludedUsers?.length ?? 0) > 0 ||
+  rolloutLimit(p.rolloutPercent) !== null ||
   !!p.minTier;
 
 /** Everything still being tested: access flags and district switches together (D1, D12). */

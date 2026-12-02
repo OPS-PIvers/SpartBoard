@@ -1,6 +1,7 @@
 import type { GlobalFeature, GlobalFeaturePermission } from '@/types';
 import { FEATURE_DEFAULTS } from '@/config/featureDefaults';
 import { BUILDINGS_BY_ID } from '@/config/buildings';
+import { rolloutLimit } from '@/utils/rolloutBucket';
 import {
   ROLLOUT_SWITCHES,
   rolloutSwitchKey,
@@ -30,6 +31,10 @@ export const retireIssueUrl = (
   const gate = `\`canAccessFeature('${featureId}')\``;
   const off = districtOn === false || !permission.enabled;
   const everyone = isReadyToGraduate(permission, true, districtOn);
+  const rollout =
+    permission.accessLevel === 'public'
+      ? rolloutLimit(permission.rolloutPercent)
+      : null;
   const reach = off
     ? [
         `The \`${featureId}\` preview (${label}) is off everywhere. Open one PR into \`dev-paul\` that retires it by removing the feature:`,
@@ -49,6 +54,11 @@ export const retireIssueUrl = (
           '',
           `- Replace every ${gate} check with a fixed check for the same people.`,
           `- Access level: \`${permission.accessLevel}\`.`,
+          ...(rollout !== null
+            ? [
+                `- Rollout: ${rollout}% of teachers. Ask Paul in the PR whether to open it to everyone first.`,
+              ]
+            : []),
           ...((permission.buildings?.length ?? 0) > 0
             ? [`- Buildings: ${buildingNames(permission.buildings ?? [])}.`]
             : []),
@@ -56,6 +66,7 @@ export const retireIssueUrl = (
             ? [`- Minimum tier: \`${permission.minTier}\`.`]
             : []),
           ...(permission.accessLevel === 'beta' ||
+          (rollout !== null && permission.betaUsers.length > 0) ||
           (permission.excludedUsers?.length ?? 0) > 0
             ? [
                 '- It names individual people. Keep their emails out of the code; ask Paul in the PR how to handle them.',

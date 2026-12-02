@@ -134,6 +134,7 @@ import {
 } from './tourPublicLink';
 import {
   livePicturePath,
+  parseLinkRecord,
   pictureFingerprint,
   type PublicLinkRecord,
 } from './tourPublicLinkModel';
@@ -1015,5 +1016,21 @@ describe('tourPublicLinkGuard', () => {
       params: { setId: '_meta' },
     });
     expect(fake.reads).toEqual([]);
+  });
+});
+
+describe('parseLinkRecord off values', () => {
+  const stored = {
+    token: TOKEN,
+    fingerprint: 'f',
+    kind: 'web',
+    confirmedBy: 'a@x.org',
+    confirmedAt: 1,
+  };
+  it('reads any non-null off as off, even a malformed one', () => {
+    for (const off of [true, 0, '', [], { reason: 'nope' }])
+      expect(parseLinkRecord({ ...stored, off })?.off).toBeDefined();
+    expect(parseLinkRecord({ ...stored, off: null })?.off).toBeUndefined();
+    expect(parseLinkRecord(stored)?.off).toBeUndefined();
   });
 });

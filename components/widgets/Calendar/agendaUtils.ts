@@ -32,6 +32,18 @@ export const toSeconds = (t: string | undefined): number => {
   return h * 3600 + m * 60;
 };
 
+/** Drops repeat events with the same date, title and start; unparseable times compare by their text. */
+export const dedupeEvents = (events: CalendarEvent[]): CalendarEvent[] => {
+  const seen = new Set<string>();
+  return events.filter((e) => {
+    const s = toSeconds(e.time);
+    const key = `${e.date}\u0000${e.title}\u0000${s >= 0 ? s : `raw:${(e.time ?? '').trim().toLowerCase()}`}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+};
+
 export const formatTime = (t: string | undefined) => {
   const s = toSeconds(t);
   if (s < 0) return t ?? '';

@@ -161,6 +161,26 @@ describe('buildings', () => {
     ).toThrow(expect.objectContaining(notAllowed));
   });
 
+  it('keeps a building admin from changing grades served', () => {
+    const existing = { ...rec, id: 'orono-high-school', grades: '9-12' };
+    expect(() =>
+      planBuildingUpdate(bldgT, 'orono-high-school', existing, {
+        grades: 'PK-12',
+      })
+    ).toThrow(expect.objectContaining(notAllowed));
+    expect(
+      planBuildingUpdate(bldgT, 'orono-high-school', existing, {
+        name: 'H',
+        grades: '9-12',
+      }).name
+    ).toBe('H');
+    expect(
+      planBuildingUpdate(domainT, 'orono-high-school', existing, {
+        grades: 'PK-12',
+      }).grades
+    ).toBe('PK-12');
+  });
+
   it('pins id, orgId and users below super admin', () => {
     expect(() => planBuildingUpdate(domainT, 'b', rec, { users: 9 })).toThrow(
       expect.objectContaining(notAllowed)

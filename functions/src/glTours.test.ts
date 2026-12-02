@@ -164,6 +164,25 @@ beforeEach(() => {
 });
 
 describe('buildGlTourContent', () => {
+  it("never publishes a question's answers", () => {
+    const steps = buildGlTourContent('s1', {
+      steps: [
+        {
+          id: 'q',
+          question: {
+            type: 'matching',
+            text: 'Match',
+            correctAnswer: 'A',
+            matchingPairs: [{ left: 'l', right: 'r' }],
+            sortingItems: ['x'],
+          },
+        },
+      ],
+    }).steps;
+    expect(steps).toEqual([
+      { id: 'q', question: { type: 'matching', text: 'Match' } },
+    ]);
+  });
   it('keeps the tour content and drops bookkeeping', () => {
     expect(buildGlTourContent('s1', tourSet())).toEqual({
       id: 's1',
