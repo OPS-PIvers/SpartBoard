@@ -452,6 +452,8 @@ export function attemptHasAnswers(d: Doc | undefined): boolean {
     if (!a || typeof a !== 'object') return false;
     const entry = a as Doc;
     if (entry.unresponded) return false;
+    // A paper box waiting on its scan is still an answer.
+    if (entry.paperTranscript !== undefined) return true;
     if (Array.isArray(entry.artifacts) && entry.artifacts.length > 0)
       return true;
     return typeof entry.answer === 'string' && entry.answer.trim() !== '';
@@ -492,6 +494,8 @@ export function restorePatch(copy: Doc, n: number): Doc {
     if (KEPT_ON_RESTORE.has(f)) continue;
     patch[f] = copy[f] !== undefined ? copy[f] : del;
   }
+  // The copy's score predates grades given on it since; scoring reads its grading instead.
+  patch.score = null;
   return patch;
 }
 

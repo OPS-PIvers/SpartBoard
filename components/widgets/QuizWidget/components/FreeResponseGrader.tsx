@@ -1088,8 +1088,48 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
     response: QuizResponse;
     responseKey: string | undefined;
   }[] = mode === 'question' ? queue : allStudents;
+  // Rows shift when earlier attempts load or a student retakes; stay on the same student.
+  const railKeys = students.map((s) => s.responseKey ?? '');
+  const railSig = railKeys.join('\n');
+  const [rail, setRail] = useState(() => ({
+    sig: railSig,
+    keys: railKeys,
+    questionIdx,
+    studentIdx,
+    mode,
+    pending:
+      initialTarget &&
+      railKeys[studentIdx] !== initialTarget.responseKey &&
+      questions[questionIdx]?.id === initialTarget.questionId
+        ? initialTarget.responseKey
+        : undefined,
+  }));
   // After an attempt switch, stay on that student; jump to a question their attempt answered if this one has none.
   const [followKey, setFollowKey] = useState<string | null>(null);
+  if (rail.sig !== railSig) {
+    // An attempt switch re-anchors itself below.
+    const sameView =
+      followKey === null &&
+      rail.questionIdx === questionIdx &&
+      rail.mode === mode;
+    const untouched = sameView && rail.studentIdx === studentIdx;
+    const want = untouched
+      ? (rail.pending ?? rail.keys[studentIdx])
+      : sameView
+        ? rail.keys[studentIdx]
+        : undefined;
+    const idx = want === undefined ? -1 : railKeys.indexOf(want);
+    const next = idx >= 0 ? idx : studentIdx;
+    setRail({
+      sig: railSig,
+      keys: railKeys,
+      questionIdx,
+      studentIdx: next,
+      mode,
+      pending: untouched && idx < 0 ? rail.pending : undefined,
+    });
+    if (next !== studentIdx) setStudentIdx(next);
+  }
   if (followKey !== null) {
     setFollowKey(null);
     const idx = students.findIndex((s) => s.responseKey === followKey);

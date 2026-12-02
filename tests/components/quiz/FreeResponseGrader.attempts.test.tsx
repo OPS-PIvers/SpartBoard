@@ -59,6 +59,8 @@ const attempt = (
 const names = new Map([
   ['a', 'Lovelace, Ada'],
   ['b', 'Hopper, Grace'],
+  ['c', 'Babbage, Charles'],
+  ['d', 'Young, Dora'],
 ]);
 
 type SaveFn = React.ComponentProps<typeof FreeResponseGrader>['onSaveGrade'];
@@ -135,6 +137,73 @@ describe('FreeResponseGrader — attempts', () => {
       { initialTarget: { questionId: 'q1', responseKey: 'a', attempt: 1 } }
     );
     expect(screen.getByText('first answer')).toBeTruthy();
+  });
+
+  it('stays on the selected student when earlier attempts load and add rows', () => {
+    const retaking: QuizResponse = {
+      ...attempt('c', 1, null),
+      answers: [],
+      status: 'in-progress',
+    };
+    const live = [
+      attempt('a', 1, '<p>ada answer</p>'),
+      attempt('b', 1, '<p>grace answer</p>'),
+      retaking,
+    ];
+    const props = {
+      quiz,
+      responses: live,
+      displayNameByResponseKey: names,
+      teacherUid: 'teacher-1',
+      onSaveGrade: vi.fn<SaveFn>().mockResolvedValue(undefined),
+      onClose: vi.fn(),
+      autoAdvance: false,
+    };
+    const { rerender } = render(
+      <FreeResponseGrader {...props} attemptsByResponseKey={new Map()} />
+    );
+    fireEvent.click(screen.getByText('Lovelace, Ada'));
+    expect(screen.getByText('ada answer')).toBeTruthy();
+    rerender(
+      <FreeResponseGrader
+        {...props}
+        attemptsByResponseKey={
+          new Map([['c', [attempt('c', 1, '<p>charles answer</p>'), retaking]]])
+        }
+      />
+    );
+    expect(screen.getByText('Babbage, Charles')).toBeTruthy();
+    expect(screen.getByText('ada answer')).toBeTruthy();
+  });
+
+  it('opens on the asked-for student once their earlier attempt loads', () => {
+    const retaking: QuizResponse = {
+      ...attempt('d', 1, null),
+      answers: [],
+      status: 'in-progress',
+    };
+    const props = {
+      quiz,
+      responses: [attempt('a', 1, '<p>ada answer</p>'), retaking],
+      displayNameByResponseKey: names,
+      teacherUid: 'teacher-1',
+      onSaveGrade: vi.fn<SaveFn>().mockResolvedValue(undefined),
+      onClose: vi.fn(),
+      autoAdvance: false,
+      initialTarget: { questionId: 'q1', responseKey: 'd', attempt: 1 },
+    };
+    const { rerender } = render(
+      <FreeResponseGrader {...props} attemptsByResponseKey={new Map()} />
+    );
+    rerender(
+      <FreeResponseGrader
+        {...props}
+        attemptsByResponseKey={
+          new Map([['d', [attempt('d', 1, '<p>dora answer</p>'), retaking]]])
+        }
+      />
+    );
+    expect(screen.getByText('dora answer')).toBeTruthy();
   });
 
   it('shows no attempt picker for a student with one attempt', () => {

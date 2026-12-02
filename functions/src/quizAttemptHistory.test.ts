@@ -518,6 +518,7 @@ describe('blank retakes', () => {
       submittedAt: T,
       answers: [{ questionId: 'q1', answer: 'A' }],
       grading: graded,
+      score: null,
       autoSubmitted: DELETE,
       unlocked: false,
     });
@@ -575,6 +576,24 @@ describe('blank retakes', () => {
     );
     expect(stub.get(`${RESPONSE}/attempts/1`)).toEqual(copy);
     expect(stub.has(`${RESPONSE}/attempts/2`)).toBe(false);
+  });
+
+  it('keeps a paper retake whose written boxes still wait on their scan', async () => {
+    const stub = await retaken();
+    const paper = done({
+      completedAttempts: 2,
+      submittedAt: T + 100,
+      answers: [
+        {
+          questionId: 'q1',
+          answer: '',
+          paperTranscript: { status: 'pending' },
+        },
+      ],
+    });
+    await apply(stub, write(reset(), paper, T + 100));
+    expect(stub.get(RESPONSE)?.submittedAt).toBe(T + 100);
+    expect(stub.has(`${RESPONSE}/attempts/2`)).toBe(true);
   });
 
   it('keeps a blank first attempt as attempt 1', async () => {
