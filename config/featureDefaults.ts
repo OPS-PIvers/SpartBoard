@@ -656,6 +656,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: Quote,
     description:
       'Students add selected passage or PDF text to a written answer as a quote.',
+    previewWidgets: ['quiz'],
     stage: 'preview',
     afterLaunch: 'keep',
     category: 'students',
@@ -992,6 +993,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: MonitorPlay,
     description:
       "Teachers watch one student's quiz in progress from Monitor, with Nudge and screenshots.",
+    previewWidgets: ['writing'],
     stage: 'preview',
     afterLaunch: 'keep',
     widget: 'quiz',
@@ -1005,6 +1007,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     label: 'Quiz Live view: Nudge',
     icon: BellRing,
     description: 'Teachers send a Nudge from Live view.',
+    previewWidgets: ['writing'],
     stage: 'preview',
     afterLaunch: 'keep',
     widget: 'quiz',
@@ -1019,6 +1022,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     label: 'Quiz Live view: Nudge note',
     icon: MessageSquare,
     description: 'Teachers add a short note to a Nudge.',
+    previewWidgets: ['writing'],
     stage: 'preview',
     afterLaunch: 'keep',
     widget: 'quiz',
@@ -1114,7 +1118,15 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: Presentation,
     description:
       'Link classes into a Course and show its daily Agenda to students.',
-    previewWidgets: ['quiz', 'agenda'],
+    previewWidgets: [
+      'quiz',
+      'agenda',
+      'video-activity',
+      'guided-learning',
+      'miniApp',
+      'flashcards',
+      'writing',
+    ],
     stage: 'preview',
     afterLaunch: 'keep',
     category: 'students',
@@ -1185,6 +1197,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     label: 'Quiz time limit',
     icon: Timer,
     description: 'Set an overall time limit on a quiz assignment.',
+    previewWidgets: ['writing', 'flashcards'],
     stage: 'preview',
     afterLaunch: 'keep',
     widget: 'quiz',
@@ -1199,7 +1212,14 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: CalendarClock,
     description:
       'Give each picked student their own Opens and Closes when you assign. A quiz lets each student in at their own time.',
-    previewWidgets: ['quiz'],
+    previewWidgets: [
+      'quiz',
+      'video-activity',
+      'guided-learning',
+      'miniApp',
+      'flashcards',
+      'writing',
+    ],
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',
@@ -1543,6 +1563,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: Target,
     description:
       'Block copy, paste and print, and require fullscreen, on quizzes and video activities.',
+    previewWidgets: ['quiz', 'video-activity', 'writing'],
     stage: 'preview',
     afterLaunch: 'keep',
     category: 'students',
@@ -1556,6 +1577,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: MousePointerClick,
     description:
       'Flags quiz answers that look entered by another app (clicks with no mouse movement, machine-like typing, pasted text) and replays how written answers were typed.',
+    previewWidgets: ['quiz', 'writing'],
     stage: 'preview',
     afterLaunch: 'keep',
     category: 'students',
@@ -1607,6 +1629,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: Download,
     description:
       'Bring a file, link, web page or pasted text into SpartBoard, and send pages with the Chrome extension.',
+    previewWidgets: ['guided-learning', 'smartNotebook'],
     stage: 'preview',
     afterLaunch: 'keep',
     category: 'integrations',
@@ -1886,6 +1909,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: Users,
     description:
       "Teachers pair students to read, comment on or suggest edits to each other's writing.",
+    previewWidgets: ['writing'],
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',
@@ -1908,6 +1932,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: HandHeart,
     description:
       'Teachers add support staff to chosen students in a class. Staff see that work on a Caseload page.',
+    previewWidgets: ['quiz'],
     stage: 'preview',
     afterLaunch: 'keep',
     category: 'students',

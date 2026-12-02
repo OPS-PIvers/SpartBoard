@@ -9,7 +9,7 @@ import {
 } from '@/config/featureDefaults';
 import type { GlobalFeature } from '@/types';
 
-// Fails when a preview gates code inside a widget folder but that widget's Settings tab can't offer its opt-in switch.
+// Fails when a preview gates code in a widget folder but that widget's Settings tab can't offer its opt-in switch; shared assign steppers and hooks are mapped by hand.
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 const FIX =
@@ -34,33 +34,49 @@ const folderTypes = (): Map<string, string[]> => {
   return map;
 };
 
-// Widget folders whose non-test code calls canAccessFeature('<id>').
-const gatedFolders = (id: string): string[] => {
-  let out = '';
+const gitGrep = (args: string[]): string => {
   try {
-    out = execFileSync(
-      'git',
-      [
-        'grep',
-        '-lE',
-        `canAccessFeature\\(\\s*'${id}'`,
-        '--',
-        'components/widgets',
-      ],
-      { cwd: repoRoot, encoding: 'utf8' }
-    );
-  } catch {
-    return [];
+    return execFileSync('git', ['grep', ...args], {
+      cwd: repoRoot,
+      encoding: 'utf8',
+    });
+  } catch (e) {
+    // Exit status 1 means no match; anything else is a broken scan.
+    if ((e as { status?: number }).status === 1) return '';
+    throw e;
   }
-  return [
-    ...new Set(
-      out
-        .split('\n')
-        .filter((p) => p && !/\.test\.tsx?$/.test(p))
-        .map((p) => p.split('/')[2])
-    ),
-  ];
 };
+
+// Constant name -> feature id, such as `const PEER_FEATURE = 'writing-peer-review'`.
+const constants = new Map<string, string>(
+  gitGrep([
+    '-hoE',
+    "const [A-Z][A-Z0-9_]*(: GlobalFeature)? = '[a-z0-9-]+'",
+    '--',
+    '*.ts',
+    '*.tsx',
+  ])
+    .split('\n')
+    .map((l) => /const ([A-Z][A-Z0-9_]*)[^=]*= '([a-z0-9-]+)'/.exec(l))
+    .filter((m): m is RegExpExecArray => !!m)
+    .map((m) => [m[1], m[2]])
+);
+
+// Feature id -> widget folders whose non-test code gates on it, by literal or constant, optional call included.
+const gates = new Map<string, Set<string>>();
+for (const line of gitGrep([
+  '-oE',
+  'canAccessFeature(\\?\\.)?\\(\\s*(\'[a-z0-9-]+\'|"[a-z0-9-]+"|[A-Z][A-Z0-9_]*)',
+  '--',
+  'components/widgets',
+]).split('\n')) {
+  const m = /^([^:]+):.*\(\s*['"]?([\w-]+)['"]?$/.exec(line);
+  if (!m || /\.test\.tsx?$/.test(m[1])) continue;
+  const id = constants.get(m[2]) ?? m[2];
+  const folder = m[1].split('/')[2];
+  gates.set(id, (gates.get(id) ?? new Set()).add(folder));
+}
+const gatedFolders = (id: string): string[] => [...(gates.get(id) ?? [])];
 
 const previews = (Object.keys(FEATURE_DEFAULTS) as GlobalFeature[]).filter(
   (id) => FEATURE_DEFAULTS[id].stage === 'preview'
@@ -71,6 +87,12 @@ describe('preview opt-in widgets', () => {
     const map = folderTypes();
     expect(map.get('QuizWidget')).toContain('quiz');
     expect(map.get('VideoActivityWidget')).toContain('video-activity');
+  });
+
+  it('finds known gates', () => {
+    expect(gatedFolders('assigned-tab')).toContain('QuizWidget');
+    expect(gatedFolders('writing-peer-review')).toContain('Writing');
+    expect(gatedFolders('quiz-live-view')).toContain('Writing');
   });
 
   it('offers every preview in each widget whose code it gates', () => {
