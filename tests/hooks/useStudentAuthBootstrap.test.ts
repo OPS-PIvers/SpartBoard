@@ -6,28 +6,33 @@ interface MockUser {
   getIdTokenResult: () => Promise<{ claims: Record<string, unknown> }>;
 }
 
-const { mockAuth, signInAnonymously, dropPinLogin } = vi.hoisted(() => {
-  const mockAuth = {
-    authStateReady: vi.fn<() => Promise<void>>(),
-    currentUser: null as MockUser | null,
-  };
-  return {
-    mockAuth,
-    signInAnonymously: vi.fn(() => {
-      mockAuth.currentUser = {
-        uid: 'anon-1',
-        isAnonymous: true,
-        getIdTokenResult: () => Promise.resolve({ claims: {} }),
-      };
-      return Promise.resolve({ user: mockAuth.currentUser });
-    }),
-    dropPinLogin: vi.fn(() => Promise.resolve(null)),
-  };
-});
+const { mockAuth, signInAnonymously, dropPinLogin, pinLoginProvenInThisTab } =
+  vi.hoisted(() => {
+    const mockAuth = {
+      authStateReady: vi.fn<() => Promise<void>>(),
+      currentUser: null as MockUser | null,
+    };
+    return {
+      mockAuth,
+      signInAnonymously: vi.fn(() => {
+        mockAuth.currentUser = {
+          uid: 'anon-1',
+          isAnonymous: true,
+          getIdTokenResult: () => Promise.resolve({ claims: {} }),
+        };
+        return Promise.resolve({ user: mockAuth.currentUser });
+      }),
+      dropPinLogin: vi.fn(() => Promise.resolve(null)),
+      pinLoginProvenInThisTab: vi.fn(() => true),
+    };
+  });
 
 vi.mock('@/config/firebase', () => ({ auth: mockAuth }));
 vi.mock('firebase/auth', () => ({ signInAnonymously }));
-vi.mock('@/utils/pinLoginScope', () => ({ dropPinLogin }));
+vi.mock('@/utils/pinLoginScope', () => ({
+  dropPinLogin,
+  pinLoginProvenInThisTab,
+}));
 vi.mock('@/utils/logError', () => ({ logError: vi.fn() }));
 
 import { bootstrapStudentAuth } from '@/hooks/useStudentAuthBootstrap';
@@ -89,7 +94,20 @@ describe('bootstrapStudentAuth', () => {
       readClaims: true,
     });
     expect(dropPinLogin).not.toHaveBeenCalled();
+    expect(signInAnonymously).not.toHaveBeenCalled();
     expect(kept.isPinLogin).toBe(true);
+  });
+
+  it('keeps a PIN token this tab never proved signed in, but never auto-joins with it', async () => {
+    pinLoginProvenInThisTab.mockReturnValueOnce(false);
+    mockAuth.currentUser = ssoUser({ pinLogin: true, studentRole: true });
+    const r = await bootstrapStudentAuth({
+      label: 't',
+      keepPinLogin: true,
+      readClaims: true,
+    });
+    expect(signInAnonymously).not.toHaveBeenCalled();
+    expect(r).toMatchObject({ isStudentRole: false, isPinLogin: false });
   });
 
   it('skips the claim read unless asked, so a token refresh failure cannot fail it', async () => {

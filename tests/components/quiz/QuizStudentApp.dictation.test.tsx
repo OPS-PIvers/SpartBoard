@@ -1,3 +1,4 @@
+import { markPinLoginInThisTab } from '@/utils/pinLoginScope';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
@@ -254,6 +255,7 @@ describe('QuizStudentApp: Speech to text', () => {
 
   it('keeps a PIN joiner on the free engine', async () => {
     mockAuth.currentUser = mintUser('sso-uid-1', { pinLogin: true });
+    markPinLoginInThisTab('sso-uid-1');
     withOverride({ speechToText: true });
     render(<QuizStudentApp />);
     await waitFor(() =>
