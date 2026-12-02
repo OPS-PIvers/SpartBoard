@@ -47,6 +47,40 @@ describe('resolveAttemptDeadline', () => {
   });
 });
 
+describe("Support staff's pause and added time", () => {
+  const start = 1_000_000;
+
+  it('adds time to the deadline', () => {
+    expect(
+      resolveAttemptDeadline(start, 30, undefined, undefined, {
+        extraMs: 10 * 60_000,
+      })
+    ).toBe(start + 40 * 60_000);
+  });
+
+  it('has no deadline while the attempt is paused', () => {
+    expect(
+      resolveAttemptDeadline(start, 30, undefined, undefined, {
+        pausedAt: start + 5,
+        extraMs: 60_000,
+      })
+    ).toBeNull();
+  });
+
+  it('ignores a cleared pause and leaves untimed work untimed', () => {
+    expect(
+      resolveAttemptDeadline(start, 30, undefined, undefined, {
+        pausedAt: null,
+      })
+    ).toBe(start + 30 * 60_000);
+    expect(
+      resolveAttemptDeadline(start, null, undefined, undefined, {
+        extraMs: 60_000,
+      })
+    ).toBeNull();
+  });
+});
+
 describe('pauses and the deadline', () => {
   const start = 1_000_000;
   const min = 60_000;

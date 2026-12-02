@@ -5170,5 +5170,16 @@
   },
   "studentOffline": {
     "banner": "No tienes conexión. Deja esta pestaña abierta hasta que vuelvas a conectarte."
+  },
+  "supportStaff": {
+    "log": {
+      "runReopen": "{{actor}} reabrió una tarea para {{student}}.",
+      "runUnlock": "{{actor}} desbloqueó un intento para {{student}}.",
+      "runPause": "{{actor}} pausó un intento para {{student}}.",
+      "runResume": "{{actor}} reanudó un intento para {{student}}.",
+      "runEnd": "{{actor}} entregó una tarea para {{student}}.",
+      "runAddTime": "{{actor}} añadió tiempo para {{student}}.",
+      "runPaperCopy": "{{actor}} imprimió una copia en papel para {{student}}."
+    }
   }
 }

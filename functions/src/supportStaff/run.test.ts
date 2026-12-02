@@ -1,0 +1,529 @@
+import { describe, it, expect, vi } from 'vitest';
+
+vi.mock('firebase-functions/v2/https', () => ({
+  HttpsError: class HttpsError extends Error {
+    code: string;
+    details: unknown;
+    constructor(code: string, message: string, details?: unknown) {
+      super(message);
+      this.code = code;
+      this.details = details;
+    }
+  },
+  onCall: (_o: unknown, h: unknown) => h,
+}));
+vi.mock('firebase-functions/v2/firestore', () => ({
+  onDocumentCreated: () => undefined,
+  onDocumentDeleted: () => undefined,
+}));
+vi.mock('../functionsInit', () => ({}));
+vi.mock('../firebaseAdmin', () => ({ firestore: () => ({}) }));
+
+import type { Firestore } from 'firebase-admin/firestore';
+import { makeStubFirestore, type StubData } from '../testing/stubFirestore';
+import {
+  handlePaperCopy,
+  handleRunAction,
+  handleRunLive,
+  type RunDeps,
+} from './run';
+import {
+  SUPPORT_STAFF_RUN_FEATURE_ID,
+  schoolYearOf,
+  supportStaffGrantId,
+} from './shared.gen';
+
+const NOW = Date.UTC(2026, 10, 30, 18);
+const YEAR = schoolYearOf(NOW);
+const STAFF = 'para@orono.k12.mn.us';
+const T = 'teacher-1';
+const R = 'roster-1';
+const C = 'class-1';
+const uid = (sid: string) => `uid-${sid}`;
+const caller = { uid: 'staff-uid', email: STAFF, name: 'Pat Para' };
+
+const grant = (sid: string, over: StubData = {}): [string, StubData] => [
+  `support_staff_grants/${supportStaffGrantId(typeof over.staffEmail === 'string' ? over.staffEmail : STAFF, T, R, sid)}`,
+  {
+    staffEmail: STAFF,
+    teacherUid: T,
+    rosterId: R,
+    classlinkClassId: C,
+    studentSourcedId: sid,
+    route: 'teacher',
+    approval: 'approved',
+    caseloadId: null,
+    addedByEmail: 'teacher@orono.k12.mn.us',
+    addedAt: NOW - 86_400_000,
+    schoolYear: YEAR,
+    ...over,
+  },
+];
+
+const response = (sid: string, over: StubData = {}): [string, StubData] => [
+  `quiz_sessions/q1/responses/${uid(sid)}`,
+  {
+    studentUid: uid(sid),
+    classId: C,
+    status: 'in-progress',
+    answers: [{ questionId: 'a', answer: '1', status: 'draft' }],
+    completedAttempts: 0,
+    ...over,
+  },
+];
+
+function seed(extra: [string, StubData][] = []): Record<string, StubData> {
+  return Object.fromEntries([
+    grant('s1'),
+    // Another staff member's student: no grant for the caller.
+    grant('s2', { staffEmail: 'other@orono.k12.mn.us' }),
+    [
+      'quiz_sessions/q1',
+      {
+        teacherUid: T,
+        quizTitle: 'Fractions check',
+        quizId: 'quiz-1',
+        classIds: [C],
+        rosterIds: [R],
+        createdAt: NOW - 3_600_000,
+        status: 'active',
+        sessionMode: 'student',
+        timeLimitMinutes: 30,
+        publicQuestions: [
+          { id: 'a', text: 'One?', choices: ['1', '2'] },
+          { id: 'b', text: 'Two?', choices: ['1', '2'] },
+        ],
+      },
+    ],
+    [
+      'writing_assignment_sessions/w1',
+      {
+        teacherUid: T,
+        title: 'Essay',
+        classIds: [C],
+        rosterIds: [R],
+        createdAt: NOW - 3_600_000,
+        status: 'active',
+      },
+    ],
+    response('s1'),
+    response('s2'),
+    ...extra,
+  ]);
+}
+
+const deps = (over: Partial<RunDeps> = {}): RunDeps => ({
+  now: NOW,
+  classLive: () => Promise.resolve(true),
+  studentUid: uid,
+  featureOn: () => Promise.resolve(true),
+  timeMultiplier: () => Promise.resolve(undefined),
+  ...over,
+});
+
+const quiz = (sid: string, extra: StubData = {}) => ({
+  teacherUid: T,
+  rosterId: R,
+  kind: 'quiz',
+  sessionId: 'q1',
+  studentSourcedId: sid,
+  ...extra,
+});
+
+const run = (
+  stub: ReturnType<typeof makeStubFirestore>,
+  action: Parameters<typeof handleRunAction>[3],
+  data: unknown,
+  d = deps()
+) => handleRunAction(stub.db as unknown as Firestore, caller, data, action, d);
+
+const logs = (stub: ReturnType<typeof makeStubFirestore>) =>
+  [...stub.store.entries()]
+    .filter(([p]) => p.startsWith('support_staff_log/'))
+    .map(([, d]) => d);
+
+describe('run action gates', () => {
+  const ACTIONS = [
+    'reopen',
+    'unlock',
+    'pause',
+    'resume',
+    'end',
+    'add-time',
+  ] as const;
+
+  it('refuses a caller with no grant, and writes nothing', async () => {
+    const stub = makeStubFirestore(seed());
+    for (const action of ACTIONS)
+      await expect(
+        handleRunAction(
+          stub.db as unknown as Firestore,
+          { ...caller, email: 'nobody@orono.k12.mn.us' },
+          quiz('s1', { minutes: 5 }),
+          action,
+          deps()
+        )
+      ).rejects.toMatchObject({ code: 'permission-denied' });
+    expect(stub.writes).toEqual([]);
+  });
+
+  it("refuses a student the caller's grant does not cover", async () => {
+    const stub = makeStubFirestore(seed());
+    for (const action of ACTIONS)
+      await expect(
+        run(stub, action, quiz('s2', { minutes: 5 }))
+      ).rejects.toMatchObject({ code: 'permission-denied' });
+    expect(stub.writes).toEqual([]);
+    expect(stub.get(`quiz_sessions/q1/responses/${uid('s2')}`)).toMatchObject({
+      status: 'in-progress',
+    });
+  });
+
+  it('refuses when either flag is off', async () => {
+    const stub = makeStubFirestore(seed());
+    for (const off of ['support-staff', SUPPORT_STAFF_RUN_FEATURE_ID])
+      for (const action of ACTIONS)
+        await expect(
+          run(
+            stub,
+            action,
+            quiz('s1', { minutes: 5 }),
+            deps({ featureOn: (id) => Promise.resolve(id !== off) })
+          )
+        ).rejects.toMatchObject({ code: 'permission-denied' });
+    expect(stub.writes).toEqual([]);
+  });
+
+  it('refuses when the live class check fails, a pending grant, and another teacher', async () => {
+    const stub = makeStubFirestore(seed());
+    await expect(
+      run(
+        stub,
+        'pause',
+        quiz('s1'),
+        deps({ classLive: () => Promise.resolve(false) })
+      )
+    ).rejects.toMatchObject({ code: 'permission-denied' });
+    await expect(
+      run(stub, 'pause', quiz('s1', { teacherUid: 'teacher-2' }))
+    ).rejects.toMatchObject({ code: 'permission-denied' });
+    const pending = makeStubFirestore({
+      ...seed(),
+      ...Object.fromEntries([grant('s1', { approval: 'pending' })]),
+    });
+    await expect(run(pending, 'pause', quiz('s1'))).rejects.toMatchObject({
+      code: 'permission-denied',
+    });
+    expect(stub.writes).toEqual([]);
+  });
+
+  it('refuses work the student was not given', async () => {
+    const stub = makeStubFirestore(
+      seed([
+        [
+          `student_assignments/${uid('s1')}/items/q1`,
+          { kind: 'quiz', sessionId: 'q1', teacherUid: T, excluded: true },
+        ],
+      ])
+    );
+    await expect(run(stub, 'pause', quiz('s1'))).rejects.toMatchObject({
+      code: 'permission-denied',
+    });
+  });
+
+  it('rejects other kinds and bad minutes', async () => {
+    const stub = makeStubFirestore(seed());
+    await expect(
+      run(stub, 'pause', quiz('s1', { kind: 'video-activity' }))
+    ).rejects.toMatchObject({ code: 'invalid-argument' });
+    for (const minutes of [0, 121, 2.5, '5'])
+      await expect(
+        run(stub, 'add-time', quiz('s1', { minutes }))
+      ).rejects.toMatchObject({ code: 'invalid-argument' });
+  });
+});
+
+describe('quiz run actions', () => {
+  const path = `quiz_sessions/q1/responses/${uid('s1')}`;
+
+  it('pauses, resumes with the held time added back, and logs both', async () => {
+    const stub = makeStubFirestore(seed());
+    await run(stub, 'pause', quiz('s1'));
+    expect(stub.get(path)).toMatchObject({
+      supportRun: { pausedAt: NOW, extraMs: 0 },
+      supportAction: { action: 'pause', at: NOW, byName: 'Pat Para' },
+    });
+    await run(stub, 'resume', quiz('s1'), deps({ now: NOW + 60_000 }));
+    expect(stub.get(path)?.supportRun).toEqual({ extraMs: 60_000 });
+    expect(logs(stub).map((l) => l.action)).toEqual([
+      'run-pause',
+      'run-resume',
+    ]);
+    expect(logs(stub)[0]).toMatchObject({
+      actorEmail: STAFF,
+      teacherUid: T,
+      classlinkClassId: C,
+      studentSourcedId: 's1',
+      detail: { kind: 'quiz', sessionId: 'q1' },
+      schoolYear: YEAR,
+    });
+    // Nothing touched the other student or the session.
+    expect(
+      stub.get(`quiz_sessions/q1/responses/${uid('s2')}`)
+    ).not.toHaveProperty('supportRun');
+    expect(stub.get('quiz_sessions/q1')).toMatchObject({ status: 'active' });
+  });
+
+  it('adds time on a timed quiz only', async () => {
+    const stub = makeStubFirestore(seed());
+    await run(stub, 'add-time', quiz('s1', { minutes: 10 }));
+    await run(stub, 'add-time', quiz('s1', { minutes: 5 }));
+    expect(stub.get(path)?.supportRun).toEqual({ extraMs: 15 * 60_000 });
+    expect(logs(stub)[0].detail).toMatchObject({ minutes: 10 });
+    const untimed = seed();
+    delete untimed['quiz_sessions/q1'].timeLimitMinutes;
+    await expect(
+      run(makeStubFirestore(untimed), 'add-time', quiz('s1', { minutes: 5 }))
+    ).rejects.toMatchObject({ details: { reason: 'not-timed' } });
+  });
+
+  it('ends the attempt the way Submit for student does', async () => {
+    const stub = makeStubFirestore(seed());
+    await run(stub, 'end', quiz('s1'));
+    expect(stub.get(path)).toMatchObject({
+      status: 'completed',
+      submittedAt: NOW,
+      completedAttempts: 1,
+      unlocked: false,
+      answers: [{ questionId: 'a', status: 'submitted' }],
+      supportAction: { action: 'end' },
+    });
+    await expect(run(stub, 'end', quiz('s1'))).rejects.toMatchObject({
+      details: { reason: 'submitted' },
+    });
+  });
+
+  it('reopens a submitted attempt and lets the student in when the Class is closed', async () => {
+    const s = seed([
+      response('s1', {
+        status: 'completed',
+        completedAttempts: 1,
+        score: 80,
+        submittedAt: NOW - 1000,
+        answers: [{ questionId: 'a', answer: '1', isCorrect: true }],
+      }),
+      [`quiz_attempt_ledger/q1__${uid('s1')}`, { completedAttempts: 1 }],
+    ]);
+    s['quiz_sessions/q1'].periodAccess = { [C]: { state: 'closed' } };
+    const stub = makeStubFirestore(s);
+    await run(stub, 'reopen', quiz('s1'));
+    expect(stub.get(path)).toMatchObject({
+      status: 'in-progress',
+      score: null,
+      completedAttempts: 0,
+      unlocked: true,
+      unlockKind: 'reopen',
+      answers: [{ questionId: 'a', answer: '1' }],
+      supportAction: { action: 'reopen', byName: 'Pat Para' },
+    });
+    expect((stub.get(path)?.answers as StubData[])[0]).not.toHaveProperty(
+      'isCorrect'
+    );
+    expect(stub.get(`quiz_attempt_ledger/q1__${uid('s1')}`)).toEqual({
+      completedAttempts: 0,
+    });
+    const session = stub.get('quiz_sessions/q1');
+    // A pass for this one student; the Class stays closed.
+    expect(session?.studentAccess).toEqual({ [uid('s1')]: NOW + 30 * 60_000 });
+    expect(session?.periodAccess).toEqual({ [C]: { state: 'closed' } });
+    expect(session?.status).toBe('active');
+  });
+
+  it('never reopens an ended quiz or an attempt still in progress', async () => {
+    const ended = seed([response('s1', { status: 'completed' })]);
+    ended['quiz_sessions/q1'].status = 'ended';
+    await expect(
+      run(makeStubFirestore(ended), 'reopen', quiz('s1'))
+    ).rejects.toMatchObject({ details: { reason: 'ended' } });
+    await expect(
+      run(makeStubFirestore(seed()), 'unlock', quiz('s1'))
+    ).rejects.toMatchObject({ details: { reason: 'not-submitted' } });
+  });
+});
+
+describe('live view and paper copy', () => {
+  const liveDeps = {
+    ...deps(),
+    quizQuestions: () => Promise.resolve([{ id: 'a', correctAnswer: '1' }]),
+    scorer: () => Promise.resolve(null),
+  };
+
+  it("returns only the one student's row, without device fields", async () => {
+    const stub = makeStubFirestore(
+      seed([
+        response('s1', {
+          pin: '1234',
+          handRaisedAt: NOW,
+          tabSwitchWarnings: 2,
+          tabExits: [{ at: 1 }],
+        }),
+      ])
+    );
+    const live = await handleRunLive(
+      stub.db as unknown as Firestore,
+      caller,
+      quiz('s1', { withQuestions: true }),
+      liveDeps
+    );
+    expect(live).toMatchObject({
+      kind: 'quiz',
+      row: { sourcedId: 's1', status: 'inProgress' },
+      handRaised: true,
+      tabWarnings: 2,
+      paused: false,
+      timed: true,
+      questions: [{ id: 'a', correctAnswer: '1' }],
+    });
+    expect(live.response).not.toHaveProperty('pin');
+    expect(live.response).not.toHaveProperty('tabExits');
+    await expect(
+      handleRunLive(
+        stub.db as unknown as Firestore,
+        caller,
+        quiz('s2'),
+        liveDeps
+      )
+    ).rejects.toMatchObject({ code: 'permission-denied' });
+    await expect(
+      handleRunLive(stub.db as unknown as Firestore, caller, quiz('s1'), {
+        ...liveDeps,
+        featureOn: (id) => Promise.resolve(id !== SUPPORT_STAFF_RUN_FEATURE_ID),
+      })
+    ).rejects.toMatchObject({ code: 'permission-denied' });
+    expect(stub.writes).toEqual([]);
+  });
+
+  it("builds the paper copy from the student-safe questions and the student's subset", async () => {
+    const stub = makeStubFirestore(
+      seed([
+        [
+          `student_assignments/${uid('s1')}/items/q1`,
+          {
+            kind: 'quiz',
+            sessionId: 'q1',
+            teacherUid: T,
+            classId: C,
+            override: { questionIds: ['b'], timeMultiplier: 2 },
+          },
+        ],
+      ])
+    );
+    const paperDeps = {
+      ...deps(),
+      sessionContent: (_r: unknown, session: StubData) =>
+        Promise.resolve(session),
+    };
+    const copy = await handlePaperCopy(
+      stub.db as unknown as Firestore,
+      caller,
+      quiz('s1'),
+      paperDeps
+    );
+    expect(copy.title).toBe('Fractions check');
+    expect(copy.questions).toEqual([
+      { id: 'b', text: 'Two?', choices: ['1', '2'] },
+    ]);
+    expect(copy.override).toEqual({});
+    expect(logs(stub).map((l) => l.action)).toEqual(['run-paper-copy']);
+    await expect(
+      handlePaperCopy(
+        stub.db as unknown as Firestore,
+        caller,
+        quiz('s2'),
+        paperDeps
+      )
+    ).rejects.toMatchObject({ code: 'permission-denied' });
+    await expect(
+      handlePaperCopy(stub.db as unknown as Firestore, caller, quiz('s1'), {
+        ...paperDeps,
+        featureOn: () => Promise.resolve(false),
+      })
+    ).rejects.toMatchObject({ code: 'permission-denied' });
+  });
+});
+
+describe('writing run actions', () => {
+  const writing = (sid: string, extra: StubData = {}) => ({
+    teacherUid: T,
+    rosterId: R,
+    kind: 'writing',
+    sessionId: 'w1',
+    studentSourcedId: sid,
+    ...extra,
+  });
+  const path = `writing_assignment_sessions/w1/responses/${uid('s1')}`;
+  const piece = (over: StubData = {}): [string, StubData] => [
+    path,
+    {
+      studentUid: uid('s1'),
+      classId: C,
+      html: '<p>Hello there</p>',
+      summary: {},
+      status: 'draft',
+      saveCount: 3,
+      logChunk: 0,
+      draftCount: 0,
+      draftSeq: 0,
+      ...over,
+    },
+  ];
+
+  it('ends a draft as a frozen copy and reopens it for revising', async () => {
+    const stub = makeStubFirestore(seed([piece()]));
+    await run(stub, 'end', writing('s1'));
+    expect(stub.get(path)).toMatchObject({
+      status: 'turned-in',
+      turnedInBy: 'teacher',
+      draftCount: 1,
+      supportAction: { action: 'end' },
+    });
+    expect(stub.get(`${path}/drafts/1`)).toMatchObject({
+      html: '<p>Hello there</p>',
+      turnedInBy: 'teacher',
+    });
+    await run(stub, 'reopen', writing('s1'));
+    expect(stub.get(path)).toMatchObject({
+      status: 'revising',
+      supportAction: { action: 'reopen' },
+    });
+    expect(logs(stub).map((l) => l.action)).toEqual(['run-end', 'run-reopen']);
+  });
+
+  it('adds time to a timed piece and needs it before reopening past the clock', async () => {
+    const stub = makeStubFirestore(
+      seed([piece({ status: 'turned-in', deadlineAt: NOW - 1000 })])
+    );
+    await expect(run(stub, 'reopen', writing('s1'))).rejects.toMatchObject({
+      details: { reason: 'time-up' },
+    });
+    await run(stub, 'add-time', writing('s1', { minutes: 10 }));
+    expect(stub.get(path)?.deadlineAt).toBe(NOW + 600_000);
+    await run(stub, 'reopen', writing('s1'));
+    expect(stub.get(path)?.status).toBe('revising');
+  });
+
+  it('refuses Writing actions without a grant, for an ended assignment, and the quiz-only ones', async () => {
+    const stub = makeStubFirestore(seed([piece({ status: 'turned-in' })]));
+    await expect(run(stub, 'end', writing('s2'))).rejects.toMatchObject({
+      code: 'permission-denied',
+    });
+    await expect(run(stub, 'pause', writing('s1'))).rejects.toMatchObject({
+      code: 'invalid-argument',
+    });
+    const ended = seed([piece({ status: 'turned-in' })]);
+    ended['writing_assignment_sessions/w1'].status = 'ended';
+    await expect(
+      run(makeStubFirestore(ended), 'reopen', writing('s1'))
+    ).rejects.toMatchObject({ details: { reason: 'ended' } });
+  });
+});

@@ -479,6 +479,29 @@ describe('quiz school profile flags', () => {
     );
   });
 
+  it("a student cannot write Support staff's pause, added time or marker", async () => {
+    const forged = {
+      supportRun: { extraMs: 3_600_000 },
+      supportAction: { action: 'add-time', at: 1, byName: 'x' },
+    };
+    for (const [key, value] of Object.entries(forged)) {
+      await assertFails(
+        updateDoc(doc(asStudent(), QUIZ_RESPONSE), { [key]: value })
+      );
+    }
+    await testEnv.clearFirestore();
+    await seed(QUIZ, quizSession());
+    for (const [key, value] of Object.entries(forged)) {
+      await assertFails(
+        setDoc(doc(asStudent(), QUIZ_RESPONSE), {
+          ...quizResponse({ status: 'joined' }),
+          lastWriteAt: serverTimestamp(),
+          [key]: value,
+        })
+      );
+    }
+  });
+
   it('the teacher allows any browser', async () => {
     await assertSucceeds(
       updateDoc(doc(asTeacher(), QUIZ_RESPONSE), {

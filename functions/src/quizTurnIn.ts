@@ -159,11 +159,19 @@ export function quizAttemptDeadline(
     return null;
   const scale = multiplier === 1.5 || multiplier === 2 ? multiplier : 1;
   const paused = withClassPauses(session, response.classId);
+  // Support staff's pause and added time for this one student (utils/quizTimeLimit.ts).
+  const run = (response.supportRun ?? {}) as Doc;
+  const heldAt = typeof run.pausedAt === 'number' ? run.pausedAt : null;
+  if (heldAt !== null && at === undefined) return null;
+  const extra =
+    typeof run.extraMs === 'number' && run.extraMs > 0 ? run.extraMs : 0;
   return (
     startedAt +
     minutes * 60_000 * scale +
     pausedMsSince(startedAt, paused.pauseSpans) +
-    (at === undefined ? 0 : openPauseMs(paused, startedAt, at))
+    (at === undefined ? 0 : openPauseMs(paused, startedAt, at)) +
+    extra +
+    (heldAt !== null && at !== undefined ? Math.max(0, at - heldAt) : 0)
   );
 }
 

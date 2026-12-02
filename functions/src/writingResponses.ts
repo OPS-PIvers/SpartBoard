@@ -667,6 +667,57 @@ export async function handleTimedTurnIn(
   });
 }
 
+// ── Support staff run actions (CASELOAD_REDESIGN.md C7) ─────────────────────
+
+/** The caller is supportStaff/run.ts, which has already checked the grant; `mark` is the C10 marker. */
+export async function staffRunWriting(
+  db: Firestore,
+  sid: string,
+  studentUid: string,
+  action:
+    { type: 'end' } | { type: 'reopen' } | { type: 'add-time'; ms: number },
+  mark: Data,
+  now: number
+): Promise<WritingStatusResult> {
+  const ref = responseRef(db, sid, studentUid);
+  const refuse = (reason: string) =>
+    new HttpsError('failed-precondition', 'Cannot do that now.', { reason });
+  return db.runTransaction(async (tx): Promise<WritingStatusResult> => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) throw refuse('not-started');
+    const r: Data = snap.data() ?? {};
+    const status = deriveWritingStatus(r);
+    const same = {
+      status,
+      draftCount: isNum(r.draftCount) ? r.draftCount : 0,
+      ...(typeof r.latestDraftId === 'string'
+        ? { latestDraftId: r.latestDraftId }
+        : {}),
+    };
+    if (action.type === 'end') {
+      if (status !== 'draft' && status !== 'revising') throw refuse('locked');
+      const result = await freezeWith(tx, ref, r, null, 'teacher', now);
+      tx.update(ref, { supportAction: mark });
+      return result;
+    }
+    if (action.type === 'add-time') {
+      if (!isNum(r.deadlineAt)) throw refuse('not-timed');
+      tx.update(ref, {
+        deadlineAt: Math.max(r.deadlineAt, now) + action.ms,
+        supportAction: mark,
+        updatedAt: now,
+      });
+      return same;
+    }
+    if (status !== 'turned-in' && status !== 'returned')
+      throw refuse('not-submitted');
+    // Saves stop at the clock, so a timed piece needs time added before it reopens.
+    if (isNum(r.deadlineAt) && r.deadlineAt <= now) throw refuse('time-up');
+    tx.update(ref, { status: 'revising', supportAction: mark, updatedAt: now });
+    return { ...same, status: 'revising' };
+  });
+}
+
 // ── returnWritingV1 / returnWritingForRevisionV1 ────────────────────────────
 
 /** Newest first, following each copy's link to the one before it. */

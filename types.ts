@@ -4,7 +4,11 @@ import type {
   WritingTurnedInBy,
 } from '@/utils/writingResponseState';
 import type { FocusSite } from '@/utils/focus/contract';
-import type { StudentVersionServed } from '@/utils/supportStaff/contract';
+import type {
+  StudentVersionServed,
+  SupportRunMark,
+  SupportRunState,
+} from '@/utils/supportStaff/contract';
 import type { ImportAttribution } from '@/utils/import/contract';
 import type { TourConditionRef, TourDoneFact } from '@/config/tourConditions';
 
@@ -6744,6 +6748,10 @@ export interface QuizResponse extends StaffResponseFields {
   unlockedAt?: number;
   /** 'reopen' when a teacher reopened a turned-in attempt; that unlock skips the one-exit submit. */
   unlockKind?: 'reopen';
+  /** Support staff's pause and added time for this student; only the run callables write it. */
+  supportRun?: SupportRunState;
+  /** The last Support staff run action, shown on the teacher's monitor row. */
+  supportAction?: SupportRunMark;
   /**
    * Set by `importPaperResponsesV1` on a response read from a scanned answer
    * sheet. Its presence is the paper-sourced flag: no speed or streak bonus,
@@ -11335,6 +11343,8 @@ export interface WritingResponse {
   logPurgedAt?: number;
   /** D15: Live view's watch and Nudge; only the session's teacher writes it. */
   liveView?: QuizLiveViewStamp | null;
+  /** The last Support staff run action, shown on the teacher's monitor row. */
+  supportAction?: SupportRunMark;
   updatedAt: number;
 }
 
@@ -12392,6 +12402,8 @@ export type GlobalFeature =
   | 'student-live-tours'
   /** Support staff attached to chosen students, and their Caseload page (docs/plans/SUPPORT_STAFF.md). */
   | 'support-staff'
+  /** Support staff run an assignment for one of their students (docs/plans/CASELOAD_REDESIGN.md C7). */
+  | 'support-staff-run'
   /** Quiz editor: a section can keep its questions in order when the assignment shuffles. */
   | 'quiz-section-order'
   /** Quiz Assign: a whole-class Read aloud switch; also needs `quiz-read-aloud`. */

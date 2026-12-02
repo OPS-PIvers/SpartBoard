@@ -1,4 +1,5 @@
 import type { PauseSpan, StudentOverride } from '@/types';
+import type { SupportRunState } from './supportStaff/contract';
 import { applyTimeMultiplier } from './applyTimeMultiplier';
 
 export const QUIZ_TIME_LIMIT_FEATURE = 'quiz-time-limit';
@@ -62,13 +63,21 @@ export function resolveAttemptDeadline(
   startedAtMs: number | null | undefined,
   limitMinutes: number | null | undefined,
   multiplier: StudentOverride['timeMultiplier'],
-  pauseSpans?: readonly PauseSpan[]
+  pauseSpans?: readonly PauseSpan[],
+  /** Support staff's pause and added time for this student. */
+  support?: SupportRunState | null
 ): number | null {
   const minutes = clampQuizTimeLimitMinutes(limitMinutes);
   if (minutes == null || typeof startedAtMs !== 'number') return null;
+  // A held attempt has no deadline until it resumes.
+  if (typeof support?.pausedAt === 'number') return null;
   const allowed = applyTimeMultiplier(minutes * 60_000, multiplier);
+  const extra =
+    typeof support?.extraMs === 'number' && support.extraMs > 0
+      ? support.extraMs
+      : 0;
   return Number.isFinite(allowed)
-    ? startedAtMs + allowed + pausedMsSince(startedAtMs, pauseSpans)
+    ? startedAtMs + allowed + pausedMsSince(startedAtMs, pauseSpans) + extra
     : null;
 }
 
