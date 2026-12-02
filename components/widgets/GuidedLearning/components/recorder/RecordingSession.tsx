@@ -90,6 +90,8 @@ export const RecordingSession: React.FC<RecordingSessionProps> = ({
     queue: UnmappedQueueEntry[];
   } | null>(null);
   const queued = useRef(false);
+  // A student recording has no roster to blur from, so the admin confirms the names are covered once.
+  const nameCheckDone = useRef(false);
   // The Help Center item is filed once; a Retry after a later failure reuses it.
   const filed = useRef<string | null>(null);
   const [setId] = useState(newId);
@@ -312,7 +314,19 @@ export const RecordingSession: React.FC<RecordingSessionProps> = ({
         recording={recording}
         busy={busy}
         error={error}
-        onUpload={(reviewed) => void upload(reviewed, boards, reviewed.frames)}
+        onUpload={(reviewed) => {
+          if (!handoff || nameCheckDone.current) {
+            void upload(reviewed, boards, reviewed.frames);
+            return;
+          }
+          void showConfirm(t('glRecorder.reviewStudentNameCheck'), {
+            title: t('glRecorder.reviewUpload'),
+          }).then((ok) => {
+            if (!ok) return;
+            nameCheckDone.current = true;
+            void upload(reviewed, boards, reviewed.frames);
+          });
+        }}
         onDiscard={() =>
           void showConfirm(t('glRecorder.reviewDiscardConfirm'), {
             title: t('glRecorder.reviewDiscard'),

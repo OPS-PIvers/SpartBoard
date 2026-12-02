@@ -20,6 +20,7 @@ import { HELP_CENTER_OPEN_EVENT } from '@/components/tours/tourState';
 import { takeFiledHelpItem } from '@/components/tours/helpCenterReturn';
 
 const h = vi.hoisted(() => ({
+  confirm: vi.fn(() => Promise.resolve(true)),
   upload: vi.fn(),
   save: vi.fn(),
   draft: vi.fn(),
@@ -43,7 +44,10 @@ vi.mock('@/context/useAuth', () => ({
   }),
 }));
 vi.mock('@/context/useDialog', () => ({
-  useDialog: () => ({ showConfirm: () => Promise.resolve(true) }),
+  useDialog: () => ({
+    showConfirm: (...a: unknown[]) =>
+      (h.confirm as (...x: unknown[]) => Promise<boolean>)(...a),
+  }),
 }));
 vi.mock('@/hooks/useStorage', () => ({
   useStorage: () => ({ uploadGuidedLearningImage: h.upload }),
@@ -516,6 +520,31 @@ describe('RecordingSession', () => {
         origin: 'students',
       });
       takeFiledHelpItem(saved.id);
+    });
+
+    it('asks an admin to confirm the names are blurred before saving a student recording', async () => {
+      h.confirm.mockClear();
+      h.confirm.mockResolvedValueOnce(false);
+      render(
+        <DashboardContext.Provider value={dashboard}>
+          <RecordingSession
+            onEnd={vi.fn()}
+            origin="students"
+            handoff={h.recording as TourRecording}
+          />
+        </DashboardContext.Provider>
+      );
+      await act(async () => {
+        fireEvent.click(
+          screen.getByRole('button', { name: 'Upload and open' })
+        );
+        await Promise.resolve();
+      });
+      expect(h.confirm).toHaveBeenCalledWith(
+        'Student names can show in these frames. Did you blur every name?',
+        expect.anything()
+      );
+      expect(h.save).not.toHaveBeenCalled();
     });
 
     it('carries a Help Center start to the editor so Done goes back there', async () => {

@@ -5901,9 +5901,19 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       {
         "surface": "board.target-picker",
         "kind": "shared",
-        "path": [],
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.plcs",
+          "plcs.open-plc:plcs",
+          "plc-dashboard.section-tab:plc#targets",
+          "plc-settings.target-picker-open"
+        ],
+        "opened_by": [
+          "targets.field"
+        ],
         "needs": [
-          "widget-on-stage"
+          "widget-on-stage",
+          "plc"
         ]
       },
       {
@@ -5923,14 +5933,30 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "scope": "board",
     "panel": true,
     "closes": "board.target-picker",
-    "closes_path": [],
+    "closes_path": [
+      "sidebar.open-menu",
+      "sidebar.plcs",
+      "plcs.open-plc:plcs",
+      "plc-dashboard.section-tab:plc#targets",
+      "plc-settings.target-picker-open"
+    ],
     "routes": [
       {
         "surface": "board.target-picker",
         "kind": "shared",
-        "path": [],
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.plcs",
+          "plcs.open-plc:plcs",
+          "plc-dashboard.section-tab:plc#targets",
+          "plc-settings.target-picker-open"
+        ],
+        "opened_by": [
+          "targets.field"
+        ],
         "needs": [
-          "widget-on-stage"
+          "widget-on-stage",
+          "plc"
         ]
       }
     ]
@@ -5944,9 +5970,19 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       {
         "surface": "board.target-picker",
         "kind": "shared",
-        "path": [],
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.plcs",
+          "plcs.open-plc:plcs",
+          "plc-dashboard.section-tab:plc#targets",
+          "plc-settings.target-picker-open"
+        ],
+        "opened_by": [
+          "targets.field"
+        ],
         "needs": [
-          "widget-on-stage"
+          "widget-on-stage",
+          "plc"
         ]
       }
     ]
@@ -5960,9 +5996,19 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       {
         "surface": "board.target-picker",
         "kind": "shared",
-        "path": [],
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.plcs",
+          "plcs.open-plc:plcs",
+          "plc-dashboard.section-tab:plc#targets",
+          "plc-settings.target-picker-open"
+        ],
+        "opened_by": [
+          "targets.field"
+        ],
         "needs": [
-          "widget-on-stage"
+          "widget-on-stage",
+          "plc"
         ]
       }
     ]
@@ -5976,9 +6022,19 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       {
         "surface": "board.target-picker",
         "kind": "shared",
-        "path": [],
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.plcs",
+          "plcs.open-plc:plcs",
+          "plc-dashboard.section-tab:plc#targets",
+          "plc-settings.target-picker-open"
+        ],
+        "opened_by": [
+          "targets.field"
+        ],
         "needs": [
-          "widget-on-stage"
+          "widget-on-stage",
+          "plc"
         ]
       }
     ]
@@ -5992,9 +6048,19 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       {
         "surface": "board.target-picker",
         "kind": "shared",
-        "path": [],
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.plcs",
+          "plcs.open-plc:plcs",
+          "plc-dashboard.section-tab:plc#targets",
+          "plc-settings.target-picker-open"
+        ],
+        "opened_by": [
+          "targets.field"
+        ],
         "needs": [
-          "widget-on-stage"
+          "widget-on-stage",
+          "plc"
         ]
       }
     ]
@@ -6005,14 +6071,30 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "scope": "board",
     "panel": true,
     "closes": "board.target-picker",
-    "closes_path": [],
+    "closes_path": [
+      "sidebar.open-menu",
+      "sidebar.plcs",
+      "plcs.open-plc:plcs",
+      "plc-dashboard.section-tab:plc#targets",
+      "plc-settings.target-picker-open"
+    ],
     "routes": [
       {
         "surface": "board.target-picker",
         "kind": "shared",
-        "path": [],
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.plcs",
+          "plcs.open-plc:plcs",
+          "plc-dashboard.section-tab:plc#targets",
+          "plc-settings.target-picker-open"
+        ],
+        "opened_by": [
+          "targets.field"
+        ],
         "needs": [
-          "widget-on-stage"
+          "widget-on-stage",
+          "plc"
         ]
       }
     ]
@@ -6023,14 +6105,30 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "scope": "board",
     "panel": true,
     "closes": "board.target-picker",
-    "closes_path": [],
+    "closes_path": [
+      "sidebar.open-menu",
+      "sidebar.plcs",
+      "plcs.open-plc:plcs",
+      "plc-dashboard.section-tab:plc#targets",
+      "plc-settings.target-picker-open"
+    ],
     "routes": [
       {
         "surface": "board.target-picker",
         "kind": "shared",
-        "path": [],
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.plcs",
+          "plcs.open-plc:plcs",
+          "plc-dashboard.section-tab:plc#targets",
+          "plc-settings.target-picker-open"
+        ],
+        "opened_by": [
+          "targets.field"
+        ],
         "needs": [
-          "widget-on-stage"
+          "widget-on-stage",
+          "plc"
         ]
       }
     ]
@@ -6041,14 +6139,30 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "scope": "board",
     "panel": true,
     "closes": "board.target-picker",
-    "closes_path": [],
+    "closes_path": [
+      "sidebar.open-menu",
+      "sidebar.plcs",
+      "plcs.open-plc:plcs",
+      "plc-dashboard.section-tab:plc#targets",
+      "plc-settings.target-picker-open"
+    ],
     "routes": [
       {
         "surface": "board.target-picker",
         "kind": "shared",
-        "path": [],
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.plcs",
+          "plcs.open-plc:plcs",
+          "plc-dashboard.section-tab:plc#targets",
+          "plc-settings.target-picker-open"
+        ],
+        "opened_by": [
+          "targets.field"
+        ],
         "needs": [
-          "widget-on-stage"
+          "widget-on-stage",
+          "plc"
         ]
       }
     ]
@@ -6086,7 +6200,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "scope": "field",
     "panel": true,
     "key_pattern": "schoology-push#row-[1-9]\\d*",
-    "key_hint": "schoology-push#row-1 for the first course listed",
+    "key_hint": "schoology-push#row-1 for the first course shown",
     "row_wildcard": true,
     "row_list": "schoology-push-courses",
     "routes": [
@@ -6103,7 +6217,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "panel": true,
     "persists": true,
     "key_pattern": "schoology-push#row-[1-9]\\d*",
-    "key_hint": "schoology-push#row-1 for the first course listed",
+    "key_hint": "schoology-push#row-1 for the first course shown",
     "row_wildcard": true,
     "row_list": "schoology-push-courses",
     "routes": [
@@ -6131,7 +6245,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "scope": "field",
     "panel": true,
     "key_pattern": "schoology-push#row-[1-9]\\d*",
-    "key_hint": "schoology-push#row-1 for the first course listed",
+    "key_hint": "schoology-push#row-1 for the first course shown",
     "row_wildcard": true,
     "row_list": "schoology-push-courses",
     "routes": [
@@ -89389,6 +89503,78 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "flashcards.present-speak-mic",
     "label": "Speak button in Flashcards Speak",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.flashcards-present",
+        "kind": "shared",
+        "widget_type": "flashcards"
+      }
+    ]
+  },
+  {
+    "id": "flashcards.present-speak-play-my-try",
+    "label": "Play your recording button in Flashcards Speak",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.flashcards-present",
+        "kind": "shared",
+        "widget_type": "flashcards"
+      }
+    ]
+  },
+  {
+    "id": "flashcards.present-speak-try-again",
+    "label": "Try again button in Flashcards Speak",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.flashcards-present",
+        "kind": "shared",
+        "widget_type": "flashcards"
+      }
+    ]
+  },
+  {
+    "id": "flashcards.present-speak-continue",
+    "label": "Continue button in Flashcards Speak",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.flashcards-present",
+        "kind": "shared",
+        "widget_type": "flashcards"
+      }
+    ]
+  },
+  {
+    "id": "flashcards.present-speak-skip",
+    "label": "Skip button in Flashcards Speak",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.flashcards-present",
+        "kind": "shared",
+        "widget_type": "flashcards"
+      }
+    ]
+  },
+  {
+    "id": "flashcards.present-speak-allow-mic",
+    "label": "Allow mic button in Flashcards Speak",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.flashcards-present",
+        "kind": "shared",
+        "widget_type": "flashcards"
+      }
+    ]
+  },
+  {
+    "id": "flashcards.present-speak-mic-check-done",
+    "label": "Done button in the Flashcards Speak mic check",
     "scope": "board",
     "routes": [
       {
