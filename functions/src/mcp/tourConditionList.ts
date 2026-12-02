@@ -167,6 +167,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'subs-live-tours',
   'substitute-sharing',
   'support-staff',
+  'support-staff-run',
   'tab-away-timer',
   'universal-import',
   'video-activity-ai',

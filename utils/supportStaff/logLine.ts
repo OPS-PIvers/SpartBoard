@@ -54,6 +54,41 @@ export function supportStaffLogLine(
         defaultValue: '{{actor}} removed a Student version for {{student}}.',
         ...vars,
       });
+    case 'run-reopen':
+      return t('supportStaff.log.runReopen', {
+        defaultValue: '{{actor}} reopened an assignment for {{student}}.',
+        ...vars,
+      });
+    case 'run-unlock':
+      return t('supportStaff.log.runUnlock', {
+        defaultValue: '{{actor}} unlocked an attempt for {{student}}.',
+        ...vars,
+      });
+    case 'run-pause':
+      return t('supportStaff.log.runPause', {
+        defaultValue: '{{actor}} paused an attempt for {{student}}.',
+        ...vars,
+      });
+    case 'run-resume':
+      return t('supportStaff.log.runResume', {
+        defaultValue: '{{actor}} resumed an attempt for {{student}}.',
+        ...vars,
+      });
+    case 'run-end':
+      return t('supportStaff.log.runEnd', {
+        defaultValue: '{{actor}} submitted an assignment for {{student}}.',
+        ...vars,
+      });
+    case 'run-add-time':
+      return t('supportStaff.log.runAddTime', {
+        defaultValue: '{{actor}} added time for {{student}}.',
+        ...vars,
+      });
+    case 'run-paper-copy':
+      return t('supportStaff.log.runPaperCopy', {
+        defaultValue: '{{actor}} printed a paper copy for {{student}}.',
+        ...vars,
+      });
     default:
       return vars.actor;
   }

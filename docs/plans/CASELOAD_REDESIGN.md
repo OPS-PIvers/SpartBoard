@@ -64,15 +64,24 @@ The student page reads the student's own `student_assignments/{uid}/items` point
 
 ### Run actions
 
-One callable per action, in `functions/src/supportStaff/`. Each checks the flag (C24), district staff, and a current grant for (caller, student, Class), then does with the Admin SDK what the owner's client does today, for that one student: the per-student paths behind `onReopenStudent`, the unlock-attempt flow, a per-student pause and end, and a time extension written as that student's override on the assignment. Each writes a `support_staff_log` entry and stamps the student's response or assignment row with who acted, which the monitor and results shells show as the C10 marker. That marker is added to the shared shells (`.claude/rules/assignment-shells.md`), not to a Caseload copy.
+One callable per action, in `functions/src/supportStaff/run.ts` and `runCallables.ts`: `caseloadReopenV1`, `caseloadUnlockAttemptV1`, `caseloadPauseAttemptV1` (also resumes), `caseloadEndAttemptV1` and `caseloadAddTimeV1`. Each checks both flags (C24), district staff, a current approved grant for (caller, student, Class), the live ClassLink check, and that the work is assigned to that student, then does with the Admin SDK what the owner's client does today, for that one student. Each writes a `support_staff_log` entry (`run-*`, ids and minutes only) and stamps the student's response with `supportAction` (action, time, staff display name), which `RosterSupportChip` in the shared monitor rows shows as the C10 marker for Quiz and Writing.
 
-Paper copies follow the PLC teammate print path (`getTeammatePrintContextV1`, `createTeammatePaperBatchV1`): a grant-checked callable builds the print context for the one student, with their accommodations and Student versions applied.
+As built:
+
+- **Quiz pause and added time** live on the student's response as the function-written `supportRun` (`pausedAt`, `extraMs`). The student page shows its paused screen while `pausedAt` is set, and both the page and the server deadline add `extraMs`. Add time takes 1 to 120 whole minutes and needs a timed assignment. Students can't write either field: the response create rule refuses them and the update rules are allowlists.
+- **Reopen never un-ends an assignment.** A teacher who ended the assignment is the only one who can open it again (C8), so Reopen is refused there. Where the student's Class is paused or closed, Reopen also gives that one student a 30-minute pass, as the teacher's "Let in now" does.
+- **Writing** gets Reopen, Submit for student and Add time. Unlock and Pause are Quiz controls.
+- **The marker** shows on monitor rows, which hold submitted students too. The results views don't repeat it.
+
+The paper copy (`getCaseloadPaperCopyV1`) returns the student-safe questions, cut to the student's question set, with their hidden choices, modified wording and Student versions; the page prints them with `printPaperTest`. It is a reading copy with no answer key and no scannable answer sheet, so it does not use the PLC paper batch path. Each print is logged.
 
 No rule changes open sessions to Support staff. `quiz_sessions` writes stay keyed to `teacherUid`.
 
 ### Live view
 
-The live row is served for one student only. Preferred design: the function mirrors that student's live state to a function-written doc keyed by (staff uid, session, student pseudonymous uid), which a small rule lets that staff member read, and stops mirroring when the grant ends or the attempt is submitted. If that mirror costs too much to keep current, fall back to a 3-second poll of the existing callable while the tab is open. Do not add a rule that lets Support staff read the Class's responses or `live` subcollection.
+Built as the fallback: `getCaseloadLiveV1` serves the one student's row, answers and state, and the page asks every 3 seconds while its tab is visible. No mirror doc is written, since keeping one current would take a trigger on every response write. With the run flag on, the student's answers and score show at any time (C7).
+
+The design considered first, kept for the record: the live row is served for one student only. Preferred design: the function mirrors that student's live state to a function-written doc keyed by (staff uid, session, student pseudonymous uid), which a small rule lets that staff member read, and stops mirroring when the grant ends or the attempt is submitted. If that mirror costs too much to keep current, fall back to a 3-second poll of the existing callable while the tab is open. Do not add a rule that lets Support staff read the Class's responses or `live` subcollection.
 
 ### Support notes
 
@@ -84,7 +93,7 @@ On dev, note files fall under the dev Drive write guard: they are created by tha
 
 ### Year rollover
 
-`purgeSupportStaffYear` also deletes note pointers, unread markers and live mirror docs. Note files stay in the writer's Drive; nothing in SpartBoard points to them after the purge.
+`purgeSupportStaffYear` also deletes note pointers and unread markers (no live mirror docs exist). Note files stay in the writer's Drive; nothing in SpartBoard points to them after the purge.
 
 ### Rules for the build
 
@@ -92,14 +101,14 @@ On dev, note files fall under the dev Drive write guard: they are created by tha
 - Every new control gets a tour anchor; the rail and each tab panel keep bottom padding (`components/CLAUDE.md`).
 - No new Storage paths and no writable `storage.rules` path.
 - A student never sees who reopened, unlocked or extended their work, as with accommodations.
-- `firestore.rules` changes follow `.claude/rules/firestore-rules.md`. Only the live mirror doc needs a new match.
+- `firestore.rules` changes follow `.claude/rules/firestore-rules.md`. PR 2 added no match; it added `supportRun` and `supportAction` to the fields a student can't set when creating a quiz response.
 
 ## PRs
 
 Three PRs, one per flag.
 
 1. **The pages (built).** Behind `support-staff`. The two-pane Caseload page with the student rail folded by student and the four tabs (C2 to C4); the Assignments tab with its student-assignments callable, the open, expired and completed sections and the Class agenda (C5); and the teacher's Student supports sidebar entry and page (C18 to C21). Accommodations and Activity log use today's callables. The Notes tab stays hidden until PR 3. Update `/caseload-dev`.
-2. **Run controls for Quiz and Writing.** The `support-staff-run` flag, the action callables for both kinds, the log entries, the teacher-side marker in the shared shells, the paper copy, and the live view (C7 to C11).
+2. **Run controls for Quiz and Writing (built).** The `support-staff-run` flag, the action callables for both kinds, the log entries, the teacher-side marker in the shared shells, the paper copy, and the live view (C7 to C11).
 3. **Support notes.** The `support-notes` flag, the Drive folder and connect prompt, the pointer collection, the read callable, reader choice, replies and markers (C13 to C17), shown on both Caseload and Student supports.
 
 PR 1 merges first, since 2 and 3 add to its tabs. PRs 2 and 3 touch different surfaces and can be built alongside each other. Paul OKs PR 1 on `spartboard-dev` before 2 and 3 merge.

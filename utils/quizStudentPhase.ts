@@ -229,6 +229,9 @@ export function deriveQuizStudentScreen(
   if (!response) {
     return { kind: input.hadResponse ? 'removed' : 'loadingResponse' };
   }
+  // Support staff are holding this one student's attempt.
+  if (typeof response.supportRun?.pausedAt === 'number')
+    return { kind: 'paused' };
 
   const partsDone = partsDoneOf(response);
   if (

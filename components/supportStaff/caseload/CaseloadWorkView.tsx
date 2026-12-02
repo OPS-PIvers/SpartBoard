@@ -24,6 +24,7 @@ import {
 } from '@/utils/supportStaff/caseload';
 import { ModifyQuestionsButton } from './ModifyQuestionsButton';
 import { CaseloadMessage } from './CaseloadMessage';
+import { StudentRunView } from './StudentRunView';
 
 const ALL_BUCKETS: BucketKey[] = ['notStarted', 'inProgress', 'done'];
 
@@ -117,7 +118,33 @@ export const CaseloadWorkView: React.FC<{
   classlinkClassId: string;
   /** Show this one student's row, without the status counts. */
   only?: string;
-}> = ({ source, input, students, classlinkClassId, only }) => {
+}> = (props) => {
+  const { source, input, students, only } = props;
+  const one = students.find((s) => s.sourcedId === only);
+  if (source.run && one && (input.kind === 'quiz' || input.kind === 'writing'))
+    return (
+      <StudentRunView
+        run={source.run}
+        input={{
+          teacherUid: input.teacherUid,
+          rosterId: input.rosterId,
+          kind: input.kind,
+          sessionId: input.sessionId,
+          studentSourcedId: one.sourcedId,
+        }}
+        student={one}
+      />
+    );
+  return <WorkList {...props} />;
+};
+
+const WorkList: React.FC<React.ComponentProps<typeof CaseloadWorkView>> = ({
+  source,
+  input,
+  students,
+  classlinkClassId,
+  only,
+}) => {
   const { state, reload } = useCaseloadWork(source, input);
   const [openBucket, setOpenBucket] = useState<BucketKey | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);

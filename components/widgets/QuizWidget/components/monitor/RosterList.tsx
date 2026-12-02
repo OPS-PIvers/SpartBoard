@@ -45,6 +45,8 @@ import {
 } from './rosterStyles';
 import {
   RosterIdleChip,
+  RosterSupportChip,
+  RosterTimeLeft,
   RosterOnQuestion,
   RosterRow,
   RosterRowMenu,
@@ -54,9 +56,7 @@ import {
   type RosterMenuItem,
 } from './RosterParts';
 import {
-  QUIZ_TIME_LIMIT_WARN_MS,
   classPauses,
-  formatTimeLeft,
   resolveAttemptDeadline,
   timestampMillis,
 } from '@/utils/quizTimeLimit';
@@ -113,31 +113,6 @@ interface RosterListProps {
   onPrintCopy?: (key: string) => void;
   printCopyKeys?: ReadonlySet<string>;
 }
-
-/** Time left on a student's overall quiz time limit; ticks on its own so the list doesn't. */
-const TimeLeft: React.FC<{ deadline: number }> = ({ deadline }) => {
-  const now = useServerNow(1000);
-  const left = Math.max(0, deadline - now);
-  const text = formatTimeLeft(left);
-  return (
-    <span
-      className={`inline-flex items-center font-sans tabular-nums ${
-        left <= QUIZ_TIME_LIMIT_WARN_MS
-          ? 'text-amber-700 font-semibold'
-          : 'text-brand-gray-primary'
-      }`}
-      title="Time left"
-      aria-label={`Time left ${text}`}
-      style={{
-        gap: 'min(2px, 0.5cqmin)',
-        fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
-      }}
-    >
-      <Timer aria-hidden style={iconSize} />
-      {text}
-    </span>
-  );
-};
 
 const PRINT_COPY_LABEL = 'Print paper copy';
 
@@ -524,7 +499,8 @@ export const RosterList: React.FC<RosterListProps> = ({
                 refKey
                   ? overridesBySourcedId?.[refKey]?.timeMultiplier
                   : undefined,
-                pauses.pauseSpans
+                pauses.pauseSpans,
+                r.supportRun
               )
             : null;
         const locked =
@@ -575,8 +551,9 @@ export const RosterList: React.FC<RosterListProps> = ({
               </span>
             )}
             {r.status !== 'completed' && deadline != null && (
-              <TimeLeft deadline={deadline} />
+              <RosterTimeLeft deadline={deadline} />
             )}
+            <RosterSupportChip mark={r.supportAction} />
             {r.paperBatchId && paperBatchIds?.has(r.paperBatchId) && (
               <span
                 className="inline-flex items-center text-brand-gray-primary font-sans"

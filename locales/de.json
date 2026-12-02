@@ -5170,5 +5170,16 @@
   },
   "studentOffline": {
     "banner": "Du bist offline. Lass diesen Tab offen, bis du wieder verbunden bist."
+  },
+  "supportStaff": {
+    "log": {
+      "runReopen": "{{actor}} hat eine Aufgabe für {{student}} wieder geöffnet.",
+      "runUnlock": "{{actor}} hat einen Versuch für {{student}} entsperrt.",
+      "runPause": "{{actor}} hat einen Versuch für {{student}} pausiert.",
+      "runResume": "{{actor}} hat einen Versuch für {{student}} fortgesetzt.",
+      "runEnd": "{{actor}} hat eine Aufgabe für {{student}} abgegeben.",
+      "runAddTime": "{{actor}} hat Zeit für {{student}} hinzugefügt.",
+      "runPaperCopy": "{{actor}} hat eine Papierkopie für {{student}} gedruckt."
+    }
   }
 }
