@@ -11,6 +11,14 @@ import {
   foldCaseloadStudents,
   type CaseloadSource,
 } from '@/utils/supportStaff/caseload';
+import {
+  useSupportNotesEnabled,
+  useSupportNotesUnread,
+} from '@/hooks/supportStaff/useSupportNotes';
+import {
+  NotesTab,
+  type NotesAnchors,
+} from '@/components/supportStaff/notes/NotesTab';
 import { ActivityLog } from './ActivityLog';
 import { AssignmentsTab } from './AssignmentsTab';
 import {
@@ -19,14 +27,27 @@ import {
   type SupportTab,
 } from './SupportPageShell';
 
-type Tab = 'assignments' | 'accommodations' | 'log';
+type Tab = 'assignments' | 'accommodations' | 'notes' | 'log';
 
-// The Notes tab joins these with Support notes (CASELOAD_REDESIGN.md C4, PR 3).
 const TABS: SupportTab<Tab>[] = [
   { id: 'assignments', label: 'Assignments' },
   { id: 'accommodations', label: 'Accommodations' },
+  { id: 'notes', label: 'Notes' },
   { id: 'log', label: 'Activity log' },
 ];
+
+const NOTE_ANCHORS: NotesAnchors = {
+  retry: tourAttr('caseload.retry'),
+  connect: tourAttr('caseload.note-connect'),
+  text: tourAttr('caseload.note-text'),
+  readers: tourAttr('caseload.note-readers'),
+  reader: (i) => tourFieldAttr('caseload.note-reader', 'caseload', `row-${i}`),
+  save: tourAttr('caseload.note-save'),
+  reply: (i) => tourFieldAttr('caseload.note-reply', 'caseload', `row-${i}`),
+  replyText: tourAttr('caseload.note-reply-text'),
+  replySave: tourAttr('caseload.note-reply-save'),
+  replyCancel: tourAttr('caseload.note-reply-cancel'),
+};
 
 const ANCHORS: SupportPageAnchors = {
   close: tourAttr('caseload.close'),
@@ -51,7 +72,15 @@ export const CaseloadPage: React.FC<{
   const [openedAt] = useState(() => Date.now());
   const now = fixedNow ?? openedAt;
   const [picked, setPicked] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>('assignments');
+  const [pickedTab, setTab] = useState<Tab>('assignments');
+  // Support notes ride their own flag (C24); without it the tab is not offered.
+  const notesOn = useSupportNotesEnabled() && enabled;
+  const tabs = useMemo(
+    () => (notesOn ? TABS : TABS.filter((t) => t.id !== 'notes')),
+    [notesOn]
+  );
+  const tab = pickedTab === 'notes' && !notesOn ? 'assignments' : pickedTab;
+  const unread = useSupportNotesUnread(notesOn, source.notesUnread).caseload;
   const [filter, setFilter] = useState<{ student: string; classKey: string }>({
     student: '',
     classKey: ALL,
@@ -98,6 +127,15 @@ export const CaseloadPage: React.FC<{
           save={source.accommodations?.save}
         />
       </div>
+    );
+  } else if (student && tab === 'notes') {
+    panel = (
+      <NotesTab
+        key={student.sourcedId}
+        studentSourcedId={student.sourcedId}
+        anchors={NOTE_ANCHORS}
+        source={source.notes}
+      />
     );
   } else if (student) {
     panel = (
@@ -157,11 +195,11 @@ export const CaseloadPage: React.FC<{
       students={students.map((s) => ({
         id: s.sourcedId,
         name: caseloadStudentName(s),
-        hasNew: s.hasNew,
+        hasNew: s.hasNew || (unread[s.sourcedId] ?? 0) > 0,
       }))}
       selectedId={student?.sourcedId ?? null}
       onSelect={setPicked}
-      tabs={TABS}
+      tabs={tabs}
       tab={tab}
       onTab={setTab}
       subhead={subhead}

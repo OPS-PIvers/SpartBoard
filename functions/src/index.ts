@@ -204,6 +204,11 @@ export {
   getCaseloadWorkV1,
 } from './supportStaff/caseloadCallables';
 export {
+  listSupportNotesV1,
+  saveSupportNoteV1,
+  getSupportNotesUnreadV1,
+} from './supportStaff/notesCallables';
+export {
   caseloadReopenV1,
   caseloadUnlockAttemptV1,
   caseloadPauseAttemptV1,

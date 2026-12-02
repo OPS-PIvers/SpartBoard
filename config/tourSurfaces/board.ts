@@ -220,6 +220,15 @@ export const SURFACES: TourSurfaceMap = {
       'components/supportStaff/SharedAccommodationsEditor.tsx',
     ],
     inner: {
+      'caseload.note-connect': 'caseload.tab:caseload#notes',
+      'caseload.note-text': 'caseload.tab:caseload#notes',
+      'caseload.note-readers': 'caseload.tab:caseload#notes',
+      'caseload.note-reader': 'caseload.tab:caseload#notes',
+      'caseload.note-save': 'caseload.tab:caseload#notes',
+      'caseload.note-reply': 'caseload.tab:caseload#notes',
+      'caseload.note-reply-text': 'caseload.tab:caseload#notes',
+      'caseload.note-reply-save': 'caseload.tab:caseload#notes',
+      'caseload.note-reply-cancel': 'caseload.tab:caseload#notes',
       'caseload.back': 'caseload.work-row:caseload#row-0',
       'caseload.status-bucket': 'caseload.work-row:caseload#row-0',
       'caseload.result-row': 'caseload.work-row:caseload#row-0',
@@ -242,6 +251,26 @@ export const SURFACES: TourSurfaceMap = {
     opensWith: 'sidebar.student-supports',
     needs: ['student-data'],
     files: ['components/supportStaff/studentSupports/'],
+    inner: {
+      'student-supports.note-connect':
+        'student-supports.tab:student-supports#notes',
+      'student-supports.note-text':
+        'student-supports.tab:student-supports#notes',
+      'student-supports.note-readers':
+        'student-supports.tab:student-supports#notes',
+      'student-supports.note-reader':
+        'student-supports.tab:student-supports#notes',
+      'student-supports.note-save':
+        'student-supports.tab:student-supports#notes',
+      'student-supports.note-reply':
+        'student-supports.tab:student-supports#notes',
+      'student-supports.note-reply-text':
+        'student-supports.tab:student-supports#notes',
+      'student-supports.note-reply-save':
+        'student-supports.tab:student-supports#notes',
+      'student-supports.note-reply-cancel':
+        'student-supports.tab:student-supports#notes',
+    },
   },
   // The substitute portal; subs see its tours from Help, admins record them there.
   'board.subs-portal': {

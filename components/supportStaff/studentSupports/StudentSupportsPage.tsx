@@ -7,6 +7,14 @@ import { useStaffDirectory } from '@/hooks/useStaffDirectory';
 import { SupportStaffModal } from '@/components/classes/SupportStaffModal';
 import { SharedAccommodationsEditor } from '@/components/supportStaff/SharedAccommodationsEditor';
 import { ActivityLog } from '@/components/supportStaff/caseload/ActivityLog';
+import {
+  NotesTab,
+  type NotesAnchors,
+} from '@/components/supportStaff/notes/NotesTab';
+import {
+  useSupportNotesEnabled,
+  useSupportNotesUnread,
+} from '@/hooks/supportStaff/useSupportNotes';
 import { CaseloadMessage } from '@/components/supportStaff/caseload/CaseloadMessage';
 import {
   SupportPageShell,
@@ -25,14 +33,37 @@ import {
   type SupportedStudent,
 } from '@/utils/supportStaff/studentSupports';
 
-type Tab = 'staff' | 'accommodations' | 'log';
+type Tab = 'staff' | 'accommodations' | 'notes' | 'log';
 
-// The Notes tab joins these with Support notes (CASELOAD_REDESIGN.md C19, PR 3).
 const TABS: SupportTab<Tab>[] = [
   { id: 'staff', label: 'Support staff' },
   { id: 'accommodations', label: 'Accommodations' },
+  { id: 'notes', label: 'Notes' },
   { id: 'log', label: 'Activity log' },
 ];
+
+const NOTE_ANCHORS: NotesAnchors = {
+  retry: tourAttr('student-supports.retry'),
+  connect: tourAttr('student-supports.note-connect'),
+  text: tourAttr('student-supports.note-text'),
+  readers: tourAttr('student-supports.note-readers'),
+  reader: (i) =>
+    tourFieldAttr(
+      'student-supports.note-reader',
+      'student-supports',
+      `row-${i}`
+    ),
+  save: tourAttr('student-supports.note-save'),
+  reply: (i) =>
+    tourFieldAttr(
+      'student-supports.note-reply',
+      'student-supports',
+      `row-${i}`
+    ),
+  replyText: tourAttr('student-supports.note-reply-text'),
+  replySave: tourAttr('student-supports.note-reply-save'),
+  replyCancel: tourAttr('student-supports.note-reply-cancel'),
+};
 
 const ANCHORS: SupportPageAnchors = {
   close: tourAttr('student-supports.close'),
@@ -150,7 +181,15 @@ export const StudentSupportsPage: React.FC<{
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<StaffState>({ status: 'loading' });
   const [picked, setPicked] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>('staff');
+  const [pickedTab, setTab] = useState<Tab>('staff');
+  // Support notes ride their own flag (C24); without it the tab is not offered.
+  const notesOn = useSupportNotesEnabled() && enabled;
+  const tabs = useMemo(
+    () => (notesOn ? TABS : TABS.filter((t) => t.id !== 'notes')),
+    [notesOn]
+  );
+  const tab = pickedTab === 'notes' && !notesOn ? 'staff' : pickedTab;
+  const unread = useSupportNotesUnread(notesOn, source.notesUnread).supports;
   const [editing, setEditing] = useState<ClassRoster | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -265,6 +304,23 @@ export const StudentSupportsPage: React.FC<{
         body="Approve the support staff to share accommodations."
       />
     );
+  } else if (student && tab === 'notes') {
+    // A note needs an approved Support staff member to read it.
+    panel = student.classes.some((c) =>
+      c.staff.some((x) => x.approval === 'approved')
+    ) ? (
+      <NotesTab
+        key={student.key}
+        studentSourcedId={student.key}
+        anchors={NOTE_ANCHORS}
+        source={source.notes}
+      />
+    ) : (
+      <CaseloadMessage
+        title="No approved support staff yet"
+        body="Approve the support staff to write notes."
+      />
+    );
   } else if (student) {
     panel = (
       <div className="max-w-3xl">
@@ -299,13 +355,15 @@ export const StudentSupportsPage: React.FC<{
         students={students.map((s) => ({
           id: s.key,
           name: s.name,
-          hasNew: s.classes.some((c) =>
-            c.staff.some((x) => x.approval === 'pending')
-          ),
+          hasNew:
+            (unread[s.key] ?? 0) > 0 ||
+            s.classes.some((c) =>
+              c.staff.some((x) => x.approval === 'pending')
+            ),
         }))}
         selectedId={student?.key ?? null}
         onSelect={setPicked}
-        tabs={TABS}
+        tabs={tabs}
         tab={tab}
         onTab={setTab}
         subhead={

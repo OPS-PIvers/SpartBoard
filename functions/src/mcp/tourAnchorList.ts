@@ -77775,7 +77775,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "caseload.tab",
-    "label": "Assignments, Accommodations or Activity log tab for a Caseload student",
+    "label": "Assignments, Accommodations, Notes or Activity log tab for a Caseload student",
     "scope": "field",
     "routes": [
       {
@@ -77919,7 +77919,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "student-supports.tab",
-    "label": "Support staff, Accommodations or Activity log tab for a student on Student supports",
+    "label": "Support staff, Accommodations, Notes or Activity log tab for a student on Student supports",
     "scope": "field",
     "routes": [
       {
@@ -77967,6 +77967,370 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "sidebar.open-menu",
           "sidebar.student-supports"
         ],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.note-connect",
+    "label": "Connect Google Drive button on the Notes tab on Caseload",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.tab:caseload#notes"
+        ],
+        "reveal": "caseload.tab:caseload#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.note-text",
+    "label": "New note field on the Notes tab on Caseload",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.tab:caseload#notes"
+        ],
+        "reveal": "caseload.tab:caseload#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.note-readers",
+    "label": "All teachers or Select teachers picker for a new note on Caseload",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.tab:caseload#notes"
+        ],
+        "reveal": "caseload.tab:caseload#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.note-reader",
+    "label": "Teacher checkbox for a new note on Caseload",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.tab:caseload#notes"
+        ],
+        "reveal": "caseload.tab:caseload#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.note-save",
+    "label": "Save note button on the Notes tab on Caseload",
+    "scope": "board",
+    "persists": true,
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.tab:caseload#notes"
+        ],
+        "reveal": "caseload.tab:caseload#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.note-reply",
+    "label": "Reply button on a note on Caseload",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.tab:caseload#notes"
+        ],
+        "reveal": "caseload.tab:caseload#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.note-reply-text",
+    "label": "Reply field on a note on Caseload",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.tab:caseload#notes"
+        ],
+        "reveal": "caseload.tab:caseload#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.note-reply-save",
+    "label": "Save reply button on a note on Caseload",
+    "scope": "board",
+    "persists": true,
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.tab:caseload#notes"
+        ],
+        "reveal": "caseload.tab:caseload#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.note-reply-cancel",
+    "label": "Cancel button on a note reply on Caseload",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.tab:caseload#notes"
+        ],
+        "reveal": "caseload.tab:caseload#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.note-connect",
+    "label": "Connect Google Drive button on the Notes tab on Student supports",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports",
+          "student-supports.tab:student-supports#notes"
+        ],
+        "reveal": "student-supports.tab:student-supports#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.note-text",
+    "label": "New note field on the Notes tab on Student supports",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports",
+          "student-supports.tab:student-supports#notes"
+        ],
+        "reveal": "student-supports.tab:student-supports#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.note-readers",
+    "label": "All teachers or Select teachers picker for a new note on Student supports",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports",
+          "student-supports.tab:student-supports#notes"
+        ],
+        "reveal": "student-supports.tab:student-supports#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.note-reader",
+    "label": "Teacher checkbox for a new note on Student supports",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports",
+          "student-supports.tab:student-supports#notes"
+        ],
+        "reveal": "student-supports.tab:student-supports#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.note-save",
+    "label": "Save note button on the Notes tab on Student supports",
+    "scope": "board",
+    "persists": true,
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports",
+          "student-supports.tab:student-supports#notes"
+        ],
+        "reveal": "student-supports.tab:student-supports#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.note-reply",
+    "label": "Reply button on a note on Student supports",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports",
+          "student-supports.tab:student-supports#notes"
+        ],
+        "reveal": "student-supports.tab:student-supports#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.note-reply-text",
+    "label": "Reply field on a note on Student supports",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports",
+          "student-supports.tab:student-supports#notes"
+        ],
+        "reveal": "student-supports.tab:student-supports#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.note-reply-save",
+    "label": "Save reply button on a note on Student supports",
+    "scope": "board",
+    "persists": true,
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports",
+          "student-supports.tab:student-supports#notes"
+        ],
+        "reveal": "student-supports.tab:student-supports#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.note-reply-cancel",
+    "label": "Cancel button on a note reply on Student supports",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports",
+          "student-supports.tab:student-supports#notes"
+        ],
+        "reveal": "student-supports.tab:student-supports#notes",
         "needs": [
           "student-data"
         ]
