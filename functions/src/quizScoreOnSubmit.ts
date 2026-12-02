@@ -3,6 +3,7 @@ import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import './functionsInit';
 import { ALLOWED_ORIGINS } from './classlinkShared';
+import { isUnrosteredPinSeat } from './pinSeatRoster';
 import {
   fibExtrasFor,
   parseSyncedQuestion,
@@ -223,7 +224,7 @@ export async function handleScoreQuizOnSubmit(
     sessionRef
       .collection('responses')
       .where('studentUid', '==', callerUid)
-      .limit(1)
+      .limit(2)
       .get(),
   ]);
   if (!sessionSnap.exists) throw new HttpsError('not-found', 'Quiz not found.');
@@ -233,7 +234,19 @@ export async function handleScoreQuizOnSubmit(
   const responseRef = responseSnap.docs[0].ref;
   const first = responseSnap.docs[0].data();
   if (typeof first.score === 'number') return { score: first.score };
+  // One sign-in holding several seats can't say which one it means, so none is graded.
+  if (responseSnap.docs.length > 1) return { score: null };
   if (session.showScoreOnSubmit !== true || first.status !== 'completed')
+    return { score: null };
+  if (
+    await isUnrosteredPinSeat(
+      db,
+      session,
+      responseSnap.docs[0].id,
+      callerUid,
+      first
+    )
+  )
     return { score: null };
   const teacherUid: unknown = session.teacherUid;
   const assignmentId = isId(session.assignmentId)
