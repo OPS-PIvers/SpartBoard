@@ -97,26 +97,70 @@ export const groupChipFit = ({
   const areaH = cardH - headerH - 2 * pad - 2;
   const rowH = (areaH - gap * (rows - 1)) / rows - BORDER_PX;
 
+  return fitNames({
+    usableW: areaW - BORDER_PX,
+    rowH,
+    names,
+    measure,
+    chromeEm: CHIP_CHROME_EM,
+    spacerEm: SPACER_EM,
+    cap: 36 * textScale,
+  });
+};
+
+interface FitNamesInput {
+  /** Chip width in px, borders already taken off. */
+  usableW: number;
+  /** Chip height in px, borders already taken off. */
+  rowH: number;
+  names: readonly string[];
+  measure: MeasureText;
+  /** Everything beside the name on one row, in em. */
+  chromeEm: number;
+  /** Extra em a centering spacer needs; 0 when there is none. */
+  spacerEm: number;
+  cap: number;
+}
+
+/** Widest single-line and two-line width across `names`, at a 1px font. */
+const widestNames = (names: readonly string[], measure: MeasureText) => {
   let one = 0;
   let two = 0;
   for (const name of names) {
     one = Math.max(one, measure(name));
     two = Math.max(two, twoLineWidth(name, measure));
   }
-  const usableW = areaW - BORDER_PX;
-  const fitFor = (chrome: number) =>
-    Math.max(
-      Math.min(rowH / (LINE_HEIGHT + CHIP_PAD_Y_EM), usableW / (one + chrome)),
-      Math.min(
-        rowH / (2 * LINE_HEIGHT + CHIP_PAD_Y_EM),
-        usableW / (two + chrome)
-      )
-    ) * SAFETY;
-  const cap = 36 * textScale;
-  const centered = Math.min(cap, fitFor(CHIP_CHROME_EM + SPACER_EM));
+  return { one, two };
+};
+
+/** Largest font that fits names of these widths on one or two lines, before any cap or floor. */
+const namesFitPx = (
+  usableW: number,
+  rowH: number,
+  { one, two }: { one: number; two: number },
+  chrome: number
+) =>
+  Math.max(
+    Math.min(rowH / (LINE_HEIGHT + CHIP_PAD_Y_EM), usableW / (one + chrome)),
+    Math.min(rowH / (2 * LINE_HEIGHT + CHIP_PAD_Y_EM), usableW / (two + chrome))
+  ) * SAFETY;
+
+/** The shared name fit: the largest size that shows every name on one or two lines. */
+const fitNames = ({
+  usableW,
+  rowH,
+  names,
+  measure,
+  chromeEm,
+  spacerEm,
+  cap,
+}: FitNamesInput): GroupChipFit => {
+  const widths = widestNames(names, measure);
+  const fitFor = (chrome: number) => namesFitPx(usableW, rowH, widths, chrome);
+  const centered = Math.min(cap, fitFor(chromeEm + spacerEm));
   if (centered >= SPACER_MIN_PX) return { fontPx: centered, spacer: true };
   // Capped at the switch size, so dropping the spacer never makes names jump bigger.
-  const tight = Math.min(cap, SPACER_MIN_PX, fitFor(CHIP_CHROME_EM));
+  const tight = Math.min(cap, SPACER_MIN_PX, fitFor(chromeEm));
   return { fontPx: Math.max(10, tight), spacer: false };
 };
 
@@ -181,4 +225,138 @@ export const pickGroupLayout = ({
     if (chip.fontPx > best.fontPx + 1e-6 || (tie && squarer)) best = layout;
   }
   return best as GroupLayout;
+};
+
+// Shuffle chip chrome in em: 0.4em side padding twice, lock and check 1.2em each, two 0.3em gaps.
+const SHUFFLE_CHIP_CHROME_EM = 0.8 + 1.2 + 1.2 + 0.6;
+/** Position number size, relative to the name. */
+export const SHUFFLE_INDEX_EM = 0.7;
+// Monospace digits are 0.6em wide; a little extra keeps two digits off the edge.
+const DIGIT_EM = 0.62;
+/** Gap between the position number and the chip, in em of the name. */
+export const SHUFFLE_INDEX_GAP_EM = 0.3;
+
+export interface ShuffleLayoutInput {
+  count: number;
+  /** Grid content box in px. */
+  width: number;
+  height: number;
+  names: readonly string[];
+  measure: MeasureText;
+  /** Lines style has no gap between rows. */
+  lines?: boolean;
+  textScale?: number;
+}
+
+export interface ShuffleLayout {
+  fontPx: number;
+  cols: number;
+  rows: number;
+  columnGap: number;
+  rowGap: number;
+  /** Width of the position number column, in em of the number itself. */
+  indexEm: number;
+  /** Tallest a row may grow, so capped names don't sit in big empty cards. */
+  maxRowPx: number;
+}
+
+// How much taller than its name a capped row may grow.
+const ROW_SLACK = 1.5;
+
+/** Shuffle grid gaps in px. */
+export const shuffleGaps = (width: number, height: number, lines: boolean) => {
+  const min = Math.min(width, height);
+  return {
+    columnGap: groupGridGap(width, height),
+    rowGap: lines ? 0 : Math.max(4, Math.min(12, min * 0.015)),
+  };
+};
+
+/** Column count whose rows give Shuffle names the largest size, sized by the same fit as Groups. */
+export const pickShuffleLayout = ({
+  count,
+  width,
+  height,
+  names,
+  measure,
+  lines = false,
+  textScale = 1,
+}: ShuffleLayoutInput): ShuffleLayout => {
+  const n = Math.max(1, count);
+  const digits = String(n).length;
+  const indexEm = digits * DIGIT_EM;
+  const chromeEm =
+    SHUFFLE_CHIP_CHROME_EM + SHUFFLE_INDEX_EM * indexEm + SHUFFLE_INDEX_GAP_EM;
+  const { columnGap, rowGap } = shuffleGaps(width, height, lines);
+  if (width <= 0 || height <= 0) {
+    return {
+      fontPx: 14,
+      cols: 1,
+      rows: n,
+      columnGap,
+      rowGap,
+      indexEm,
+      maxRowPx: Infinity,
+    };
+  }
+  const widths = widestNames(names, measure);
+  const cap = 36 * textScale;
+  type Candidate = ShuffleLayout & {
+    raw: number;
+    oneLine: boolean;
+    fit: number;
+  };
+  let best: Candidate | null = null;
+  for (let cols = 1; cols <= n; cols++) {
+    const rows = Math.ceil(n / cols);
+    // Skip grids that leave more than a fifth of their cells empty.
+    if (n > 1 && (cols * rows - n) / (cols * rows) > 0.2) continue;
+    const cellW = (width - columnGap * (cols - 1)) / cols;
+    const cellH = (height - rowGap * (rows - 1)) / rows;
+    // Compared before the 10px floor, so a crowded widget still picks the roomiest grid.
+    const raw = Math.min(
+      cap,
+      namesFitPx(cellW - BORDER_PX, cellH - BORDER_PX, widths, chromeEm)
+    );
+    const fontPx = Math.max(10, raw);
+    const oneLine = (widths.one + chromeEm) * fontPx <= cellW - BORDER_PX;
+    const lineCount = oneLine ? 1 : 2;
+    const chipAspect =
+      ((oneLine ? widths.one : widths.two) + chromeEm) /
+      (lineCount * LINE_HEIGHT + CHIP_PAD_Y_EM);
+    // How far the cell is from a snug fit.
+    const fit = Math.abs(Math.log(cellW / cellH) - Math.log(chipAspect));
+    const maxRowPx =
+      fontPx * (lineCount * LINE_HEIGHT + CHIP_PAD_Y_EM) * ROW_SLACK +
+      BORDER_PX;
+    const layout: Candidate = {
+      fontPx,
+      cols,
+      rows,
+      columnGap,
+      rowGap,
+      indexEm,
+      maxRowPx,
+      raw,
+      oneLine,
+      fit,
+    };
+    // Ties at the cap go to names on one line, then to the snuggest cell.
+    const tie = best !== null && Math.abs(raw - best.raw) < 1e-6;
+    if (
+      !best ||
+      raw > best.raw + 1e-6 ||
+      (tie && oneLine && !best.oneLine) ||
+      (tie && oneLine === best.oneLine && fit < best.fit)
+    ) {
+      best = layout;
+    }
+  }
+  const {
+    raw: _raw,
+    oneLine: _oneLine,
+    fit: _fit,
+    ...layout
+  } = best as Candidate;
+  return layout;
 };

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { groupChipFit, pickGroupLayout, twoLineWidth } from './groupChipFit';
+import {
+  groupChipFit,
+  pickGroupLayout,
+  pickShuffleLayout,
+  twoLineWidth,
+} from './groupChipFit';
 
 const groupChipFontPx = (input: Parameters<typeof groupChipFit>[0]) =>
   groupChipFit(input).fontPx;
@@ -109,5 +114,84 @@ describe('pickGroupLayout', () => {
       const b = fontAt(w + 1, 420);
       expect(Math.abs(b - a)).toBeLessThan(1);
     }
+  });
+});
+
+describe('pickShuffleLayout', () => {
+  const roster = [
+    'Spongebob Squarepants',
+    'Scooby Doo',
+    'Theo Roosevelt',
+    'Peter Pan',
+    'Jimeny Cricket',
+    'Connor McDavid',
+    'Jesper Wallstedt',
+    'Filip Gustafsson',
+    'Manny Thedog',
+    'Zachariah Zenyth',
+    'Justin Jefferson',
+    'Peter Parker',
+    'Joel Eriksson-Ek',
+    'Patrick Star',
+    'Danila Yurov',
+    'Clark Kent',
+    'Jakov Trenin',
+    'George Washington',
+    'Sample Student',
+    'Abe Lincoln',
+    'Samual Johnson',
+    'Kirk Cousins',
+    'Johnny Bravo',
+    'Matthew Boldy',
+  ];
+  const at = (width: number, height: number, names = roster, textScale = 1) =>
+    pickShuffleLayout({
+      count: names.length,
+      width,
+      height,
+      names,
+      measure,
+      textScale,
+    });
+
+  it('gives a wide widget of 24 names much bigger text than before', () => {
+    // The old fit gave these names about 10px at this size.
+    expect(at(1690, 360).fontPx).toBeGreaterThan(18);
+  });
+
+  it('fits every name inside its cell', () => {
+    const layout = at(1690, 360);
+    const cellW =
+      (1690 - layout.columnGap * (layout.cols - 1)) / layout.cols - 2;
+    const longest = Math.max(...roster.map((n) => twoLineWidth(n, measure)));
+    expect(layout.fontPx * (longest + 3.8)).toBeLessThanOrEqual(cellW);
+    expect(layout.cols * layout.rows).toBeGreaterThanOrEqual(roster.length);
+  });
+
+  it('never shrinks names as the widget grows', () => {
+    let last = 0;
+    for (let w = 200; w <= 2000; w += 40) {
+      const font = at(w, w * 0.4).fontPx;
+      expect(font).toBeGreaterThanOrEqual(last - 1e-6);
+      last = font;
+    }
+  });
+
+  it('stops growing at the cap, which the window text size raises', () => {
+    const few = ['Al', 'Bo', 'Cy'];
+    expect(at(1600, 1000, few).fontPx).toBe(36);
+    expect(at(1600, 1000, few, 1.5).fontPx).toBe(54);
+  });
+
+  it('keeps gaps out of the row gap in lines style', () => {
+    const layout = pickShuffleLayout({
+      count: 3,
+      width: 400,
+      height: 300,
+      names: ['Al', 'Bo', 'Cy'],
+      measure,
+      lines: true,
+    });
+    expect(layout.rowGap).toBe(0);
   });
 });
