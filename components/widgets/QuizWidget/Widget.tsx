@@ -1663,7 +1663,7 @@ const TeacherQuizWidget: React.FC<{
       quizMissingPrintedQuestions(loaded.quiz, batches)
     )
       addToast(
-        'The assigned copy of this quiz did not open. Some sheet questions are not in the library quiz.',
+        'Some questions on these sheets are no longer in this quiz.',
         'info'
       );
   };
