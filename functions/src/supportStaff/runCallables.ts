@@ -23,7 +23,7 @@ import {
   type RunCaller,
   type RunDeps,
 } from './run';
-import type { SupportRunAction } from './shared.gen';
+import { SUPPORT_STAFF_FEATURE_ID, type SupportRunAction } from './shared.gen';
 
 const SECRETS = [
   CLASSLINK_CLIENT_ID,
@@ -181,11 +181,28 @@ export const checkStartHoldV1 = onCall(
     if (!request.auth)
       throw new HttpsError('unauthenticated', 'Sign in required.');
     const { handleCheckStartHold } = await import('./startHold');
+    const db = admin.firestore();
+    const { isGlobalFeatureGranted } = await import('../featureGrant');
     return handleCheckStartHold(
-      admin.firestore(),
+      db,
       request.auth.uid,
       request.data,
-      Date.now()
+      Date.now(),
+      async (teacherUid) => {
+        const email =
+          (
+            await admin
+              .auth()
+              .getUser(teacherUid)
+              .catch(() => null)
+          )?.email ?? null;
+        return isGlobalFeatureGranted(
+          db,
+          SUPPORT_STAFF_FEATURE_ID,
+          email,
+          teacherUid
+        );
+      }
     );
   }
 );

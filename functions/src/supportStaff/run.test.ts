@@ -366,7 +366,12 @@ describe('quiz run actions', () => {
 describe('live view and paper copy', () => {
   const liveDeps = {
     ...deps(),
-    quizQuestions: () => Promise.resolve([{ id: 'a', correctAnswer: '1' }]),
+    // 'b' is unanswered, so its key stays out until the student submits.
+    quizQuestions: () =>
+      Promise.resolve([
+        { id: 'a', correctAnswer: '1' },
+        { id: 'b', correctAnswer: '2' },
+      ]),
     scorer: () => Promise.resolve(null),
   };
 

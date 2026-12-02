@@ -634,9 +634,24 @@ export async function handleRunLive(
       typeof r.tabSwitchWarnings === 'number' ? r.tabSwitchWarnings : 0,
     response: found ? (plain(pick(r, LIVE_FIELDS)) as Doc) : null,
     questions: wantsQuestions
-      ? await deps.quizQuestions(input.teacherUid, input.sessionId, session)
+      ? keyFor(
+          await deps.quizQuestions(input.teacherUid, input.sessionId, session),
+          row.status === 'done',
+          r
+        )
       : null,
   };
+}
+
+/** Before Submit, the key covers only the questions this student has answered. */
+function keyFor(questions: unknown, done: boolean, r: Doc): unknown {
+  if (done || !Array.isArray(questions)) return questions;
+  const answered = new Set(
+    (Array.isArray(r.answers) ? (r.answers as Doc[]) : []).map(
+      (a) => a?.questionId
+    )
+  );
+  return questions.filter((q) => answered.has((q as Doc | null)?.id));
 }
 
 export interface PaperCopyResult {

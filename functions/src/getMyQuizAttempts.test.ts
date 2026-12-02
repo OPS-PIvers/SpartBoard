@@ -294,7 +294,7 @@ describe('handleGetMyQuizAttempts', () => {
 });
 
 describe('Final score in getMyQuizAttemptsV1', () => {
-  const ROW = 'grade_index/qs1__u1';
+  const ROW = 'grade_index/quiz__qs1__u1';
   const THREE = [
     { n: 1, points: 1, max: 2, state: 'scored' },
     { n: 2, points: 2, max: 2, state: 'scored' },
@@ -326,6 +326,16 @@ describe('Final score in getMyQuizAttemptsV1', () => {
 
   it('returns the highest attempt when the teacher picked Highest', async () => {
     const res = await call(withPolicy('highest'));
+    expect(res.finalScore).toEqual({ policy: 'highest', score: 100 });
+  });
+
+  it('reads a row still at its pre-kind id', async () => {
+    const res = await call(
+      seed({
+        'grade_index/qs1__u1': row(),
+        'gradebook_columns/qs1': column('highest'),
+      })
+    );
     expect(res.finalScore).toEqual({ policy: 'highest', score: 100 });
   });
 

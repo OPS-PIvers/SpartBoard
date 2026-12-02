@@ -351,7 +351,7 @@ describe("the student's own check", () => {
 
   it('a marked, supported student waits', async () => {
     const stub = makeStubFirestore(seed([held(), marked]));
-    expect(await check(stub)).toEqual({ waiting: true });
+    expect(await check(stub)).toEqual({ waiting: true, released: false });
     expect(stub.writes).toEqual([]);
   });
 
@@ -360,21 +360,49 @@ describe("the student's own check", () => {
       await check(
         makeStubFirestore(seed([held({ started: { q1: 1 } }), marked]))
       )
-    ).toEqual({ waiting: false });
-    expect(await check(makeStubFirestore(seed()))).toEqual({ waiting: false });
+    ).toEqual({ waiting: false, released: false });
+    expect(await check(makeStubFirestore(seed()))).toEqual({
+      waiting: false,
+      released: false,
+    });
   });
 
   it('drops a hold once no Support staff is attached in that Class', async () => {
     const data = seed([held(), marked]);
     delete data[grant('s1')[0]];
     const stub = makeStubFirestore(data);
-    expect(await check(stub)).toEqual({ waiting: false });
+    expect(await check(stub)).toEqual({ waiting: false, released: true });
     expect(stub.store.get(HOLD)).toMatchObject({ classes: {} });
   });
 
   it('drops a hold whose mark is gone', async () => {
     const stub = makeStubFirestore(seed([held()]));
-    expect(await check(stub)).toEqual({ waiting: false });
+    expect(await check(stub)).toEqual({ waiting: false, released: true });
     expect(stub.store.get(HOLD)).toMatchObject({ classes: {} });
+  });
+
+  it('deletes a hold from an earlier school year', async () => {
+    const stub = makeStubFirestore(
+      seed([held({ schoolYear: 'old-year' }), marked])
+    );
+    expect(await check(stub)).toEqual({ waiting: false, released: true });
+    expect(stub.store.has(HOLD)).toBe(false);
+  });
+
+  it("starts this quiz when its teacher can't see Start", async () => {
+    const stub = makeStubFirestore(seed([held(), marked]));
+    expect(
+      await handleCheckStartHold(
+        fdb(stub),
+        uid('s1'),
+        { sessionId: 'q1' },
+        NOW,
+        async () => false
+      )
+    ).toEqual({ waiting: false, released: true });
+    expect(stub.store.get(HOLD)).toMatchObject({
+      classes: { [C]: true },
+      started: { q1: NOW },
+    });
   });
 });

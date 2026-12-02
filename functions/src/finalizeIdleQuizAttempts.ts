@@ -574,6 +574,9 @@ export async function runFinalizeIdleQuizAttempts(
     // A scheduled student is not idle while their window runs, or the idle threshold after it starts.
     const heldOrFrozen =
       waitsForStudent(snapData) ||
+      // Support staff paused this one student; Resume refreshes lastWriteAt.
+      typeof (snapData.supportRun as { pausedAt?: unknown } | undefined)
+        ?.pausedAt === 'number' ||
       isPeriodFrozen(meta.periodGate, snapData, finalizedAt) ||
       setTimeStart(
         meta.periodGate,

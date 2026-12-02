@@ -317,6 +317,29 @@ describe('runFinalizeIdleQuizAttempts', () => {
     expect(responses[0].data.status).toBe('joined');
   });
 
+  it('skips a response Support staff paused', async () => {
+    const { db, responses } = makeStubDb({
+      responses: [
+        {
+          id: 'r1',
+          sid: 'sess1',
+          data: {
+            status: 'in-progress',
+            lastWriteAt: tsVal(NOW - IDLE_MS - MIN),
+            supportRun: { extraMs: 0, pausedAt: NOW - IDLE_MS - MIN },
+          },
+        },
+      ],
+      sessions: { sess1: { status: 'active', createdAt: NOW - 2 * IDLE_MS } },
+    });
+
+    const result = await runFinalizeIdleQuizAttempts(db, NOW);
+
+    expect(result.finalized).toBe(0);
+    expect(result.skippedPaused).toBe(1);
+    expect(responses[0].data.status).toBe('in-progress');
+  });
+
   it('skips a response held at a Stop, and finalizes one that was released', async () => {
     const { db, responses } = makeStubDb({
       responses: [
