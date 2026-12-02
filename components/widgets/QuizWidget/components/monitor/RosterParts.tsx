@@ -283,7 +283,7 @@ export const RosterScorePill: React.FC<{
       }`}
       title={
         awaitingGrade
-          ? 'Provisional — a written response is still ungraded, so this total will change.'
+          ? 'Ungraded written answers are left out of this score.'
           : undefined
       }
       style={{

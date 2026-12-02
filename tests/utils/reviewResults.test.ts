@@ -85,7 +85,7 @@ describe('reviewResults', () => {
   });
 });
 
-describe('classAverage (AB-389)', () => {
+describe('classAverage', () => {
   const qs = [
     questions[0],
     {
@@ -117,24 +117,24 @@ describe('classAverage (AB-389)', () => {
     { questionId: 'q2', answer: 'Because' },
   ] as QuizResponse['answers']);
 
-  it('counts an ungraded answer as 0 and marks the average provisional', () => {
-    expect(classAverage([graded, ungraded], qs, paced, null, false)).toEqual({
-      average: 75,
+  const nothingGraded = {
+    ...done([
+      { questionId: 'q2', answer: 'Because' },
+    ] as QuizResponse['answers']),
+    studentUid: 'v',
+  };
+  const onlyWritten = [qs[1]];
+
+  it('leaves an ungraded answer out of the score instead of counting it as 0', () => {
+    expect(classAverage([graded, ungraded], qs, paced, null)).toEqual({
+      average: 100,
       provisional: true,
       skipped: 0,
     });
   });
 
-  it('skips students awaiting a grade when asked', () => {
-    expect(classAverage([graded, ungraded], qs, paced, null, true)).toEqual({
-      average: 100,
-      provisional: false,
-      skipped: 1,
-    });
-  });
-
-  it('has no average when every student is awaiting a grade', () => {
-    expect(classAverage([ungraded], qs, paced, null, true)).toEqual({
+  it('has no average when nothing is graded yet', () => {
+    expect(classAverage([nothingGraded], onlyWritten, paced, null)).toEqual({
       average: null,
       provisional: false,
       skipped: 1,
@@ -142,10 +142,10 @@ describe('classAverage (AB-389)', () => {
   });
 
   it('leaves the same students out of the score distribution', () => {
-    expect(classStatResponses([graded, ungraded], qs, paced, true)).toEqual([
-      graded,
-    ]);
-    expect(classStatResponses([graded, ungraded], qs, paced, false)).toEqual([
+    expect(
+      classStatResponses([graded, ungraded, nothingGraded], onlyWritten, paced)
+    ).toEqual([graded]);
+    expect(classStatResponses([graded, ungraded], qs, paced)).toEqual([
       graded,
       ungraded,
     ]);

@@ -91,6 +91,8 @@ import {
   makeOrderingResponses,
   makeBankDrawQuizData,
   makeBankDrawResponses,
+  makeWrittenQuizData,
+  makeWrittenQuizResponses,
   makeQuizConfig,
   makeVaSession,
   makeVaResponses,
@@ -409,6 +411,7 @@ const SessionView: React.FC<{
       state === 'paused' ? 'paused' : state === 'ended' ? 'ended' : 'active';
     const timed = state === 'timed';
     const paperCopies = state === 'paper-copies';
+    const written = state === 'ungraded-written';
     const responses =
       state === 'waiting'
         ? []
@@ -418,7 +421,9 @@ const SessionView: React.FC<{
             ? makeStopQuizResponses()
             : paperCopies
               ? withPaperScan(makeQuizResponses())
-              : makeQuizResponses();
+              : written
+                ? makeWrittenQuizResponses()
+                : makeQuizResponses();
     const pastDue = state === 'past-due';
     const perPeriod = state === 'per-period' || pastDue;
     const assignedTab = state === 'assigned-tab';
@@ -472,14 +477,16 @@ const SessionView: React.FC<{
             }
           : state === 'stop'
             ? makeStopQuizSession(status)
-            : state === 'multi-class'
-              ? {
-                  ...makeQuizSession(status),
-                  periodNames: ['Period 1', 'Period 3'],
-                }
-              : state === 'review'
-                ? makeReviewSession(status)
-                : makeQuizSession(status);
+            : written
+              ? makeQuizSession('ended')
+              : state === 'multi-class'
+                ? {
+                    ...makeQuizSession(status),
+                    periodNames: ['Period 1', 'Period 3'],
+                  }
+                : state === 'review'
+                  ? makeReviewSession(status)
+                  : makeQuizSession(status);
     // Same kind rule as QuizWidget, so a Quiz fixture never shows the Review monitor.
     const quizKind = getAssignmentWidgetKind(session) === 'quiz';
     return (
@@ -489,7 +496,7 @@ const SessionView: React.FC<{
         hideLiveScoreboard={quizKind}
         responsesLoaded
         responses={responses}
-        quizData={makeQuizData()}
+        quizData={written ? makeWrittenQuizData() : makeQuizData()}
         rosters={[makeQuizMonitorRoster()]}
         rosterTargets={
           paperCopies ? { paperCopyBatchIds: [PAPER_BATCH_ID] } : {}
@@ -663,6 +670,20 @@ const SessionView: React.FC<{
       <QuizResults
         quiz={makeOrderingQuizData()}
         responses={makeOrderingResponses()}
+        config={makeQuizConfig()}
+        session={makeQuizSession('ended')}
+        onBack={() => undefined}
+        onSubmitStudent={noop}
+        studentResultsActions={HARNESS_RESULTS_ACTIONS}
+      />
+    );
+  }
+
+  if (view === 'quiz-results' && state === 'ungraded-written') {
+    return (
+      <QuizResults
+        quiz={makeWrittenQuizData()}
+        responses={makeWrittenQuizResponses()}
         config={makeQuizConfig()}
         session={makeQuizSession('ended')}
         onBack={() => undefined}

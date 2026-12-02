@@ -384,9 +384,9 @@ describe('buildResultsSheetData', () => {
       expect(dataRows[0][11]).toBe('Ungraded');
     });
 
-    it('marks the row score provisional when any slot is awaiting a grade', () => {
+    it('shows Ungraded when nothing on the row is graded yet', () => {
       const { dataRows } = buildResultsSheetData([r()], [q()], AWAITING);
-      expect(dataRows[0][6]).toBe('0% (provisional)');
+      expect(dataRows[0][6]).toBe('Ungraded');
     });
 
     it('leaves a fully scored row unmarked', () => {
@@ -417,9 +417,22 @@ describe('buildResultsSheetData', () => {
         questions,
         gradeFn
       );
-      expect(dataRows[0][6]).toBe('50% (provisional)');
+      expect(dataRows[0][6]).toBe('100% (provisional)');
       expect(dataRows[0][11]).toBe('1');
       expect(dataRows[0][12]).toBe('Ungraded');
+    });
+
+    it('leaves an unscanned paper written answer out of the row totals', () => {
+      const questions = [q({ id: 'q1' }), q({ id: 'q2' })];
+      const response = r({ answers: [{ questionId: 'q1', answer: 'a' }] });
+      const { dataRows } = buildResultsSheetData(
+        [response],
+        questions,
+        ALWAYS_FULL,
+        { paperWrittenQuestionIds: ['q2'] }
+      );
+      expect(dataRows[0][6]).toBe('100% (provisional)');
+      expect(dataRows[0][8]).toBe('1');
     });
   });
 

@@ -201,10 +201,39 @@ export function liveScoredResponse<
   };
 }
 
+/** Earned and possible points; an unmarked short answer leaves both until it is marked. */
+export function computeVideoActivityScoreParts(
+  questions: VideoActivityQuestion[],
+  answers: { questionId: string; answer: string }[],
+  grading?: Record<string, WrittenAnswerGrade>
+): { earned: number; max: number; awaitingMax: number } {
+  const seen = new Set<string>();
+  let earned = 0;
+  let max = 0;
+  let awaitingMax = 0;
+  for (const q of questions) {
+    if (seen.has(q.id)) continue;
+    seen.add(q.id);
+    const a = answers.find((x) => x.questionId === q.id);
+    if (!a) {
+      max += q.points ?? 1;
+      continue;
+    }
+    const grade = gradeVideoActivityAnswer(q, a.answer, grading?.[q.id]);
+    if (grade.state === 'awaiting-grade') {
+      awaitingMax += q.points ?? 1;
+      continue;
+    }
+    max += q.points ?? 1;
+    earned += grade.pointsEarned;
+  }
+  return { earned, max, awaitingMax };
+}
+
 /**
  * Convenience: compute a student's percentage score across all questions.
  * Uses points-aware totals so a 5-point MA question counts more than a
- * 1-point MC. Returns 0 when there are no questions.
+ * 1-point MC. Returns 0 when there are no questions. Unmarked short answers are left out.
  *
  * `answers` may contain duplicates per question (e.g. arrayUnion races);
  * we credit only the first answer per question id to avoid inflation.
@@ -215,23 +244,27 @@ export function computeVideoActivityScorePct(
   grading?: Record<string, WrittenAnswerGrade>
 ): number {
   if (questions.length === 0) return 0;
-  const seen = new Set<string>();
-  let earned = 0;
-  let max = 0;
-  for (const q of questions) {
-    if (seen.has(q.id)) continue;
-    seen.add(q.id);
-    max += q.points ?? 1;
-    const a = answers.find((x) => x.questionId === q.id);
-    if (!a) continue;
-    earned += gradeVideoActivityAnswer(
-      q,
-      a.answer,
-      grading?.[q.id]
-    ).pointsEarned;
-  }
+  const { earned, max } = computeVideoActivityScoreParts(
+    questions,
+    answers,
+    grading
+  );
   if (max === 0) return 0;
   return Math.round((earned / max) * 100);
+}
+
+/** True when every scoreable point is an unmarked short answer, so there is no score yet. */
+export function hasNoMarkedVideoActivityScore(
+  questions: VideoActivityQuestion[],
+  answers: { questionId: string; answer: string }[],
+  grading?: Record<string, WrittenAnswerGrade>
+): boolean {
+  const { max, awaitingMax } = computeVideoActivityScoreParts(
+    questions,
+    answers,
+    grading
+  );
+  return max === 0 && awaitingMax > 0;
 }
 
 /** True when any answered short-answer question still owes the teacher a mark. */
