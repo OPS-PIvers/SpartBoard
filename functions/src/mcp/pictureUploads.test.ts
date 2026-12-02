@@ -43,6 +43,8 @@ vi.mock('./drive', () => ({
 import {
   MAX_CARD_PICTURE_BYTES,
   MAX_UPLOADS_PER_TICKET,
+  PICTURE_DOC_TTL_MS,
+  PICTURE_KEEP_MS,
   applyCardPictures,
   copyPicturesTo,
   UPLOAD_TICKET_MS,
@@ -71,12 +73,33 @@ const docAt = (path: string) => ({
     h.docs.set(path, { ...h.docs.get(path), ...data });
     return Promise.resolve();
   },
+  delete: () => {
+    h.docs.delete(path);
+    return Promise.resolve();
+  },
 });
 type Ref = ReturnType<typeof docAt>;
 const collection = (c: string) => ({
   doc: (id: string) => ({
     ...docAt(`${c}/${id}`),
     collection: (sub: string) => collection(`${c}/${id}/${sub}`),
+  }),
+  where: (field: string, op: '<', value: number) => ({
+    limit: (n: number) => ({
+      get: () => {
+        const docs = [...h.docs.entries()]
+          .filter(
+            ([k, d]) =>
+              k.startsWith(`${c}/`) &&
+              !k.slice(c.length + 1).includes('/') &&
+              op === '<' &&
+              (d[field] as number) < value
+          )
+          .slice(0, n)
+          .map(([k, d]) => ({ data: () => d, ref: docAt(k) }));
+        return Promise.resolve({ docs });
+      },
+    }),
   }),
 });
 const db = {
@@ -123,6 +146,34 @@ describe('picture upload tickets', () => {
         h.docs.get(ticketPath(out.ticket))?.expireAt as { toMillis(): number }
       ).toMillis()
     ).toBe(1000 + UPLOAD_TICKET_MS);
+  });
+});
+
+describe('old picture cleanup', () => {
+  it('trashes week-old pictures when a new upload starts and keeps recent ones', async () => {
+    const now = PICTURE_KEEP_MS + 1000;
+    h.docs.set('users/u1/claude_pictures/old', {
+      uid: 'u1',
+      driveId: 'd-old',
+      createdAt: 10,
+    });
+    h.docs.set('users/u1/claude_pictures/new', {
+      uid: 'u1',
+      driveId: 'd-new',
+      createdAt: now - 5,
+    });
+    h.docs.set('users/u2/claude_pictures/other', {
+      uid: 'u2',
+      driveId: 'd-other',
+      createdAt: 10,
+    });
+
+    await issueUploadTicket(ctx, now);
+
+    expect(h.trashed).toEqual(['d-old']);
+    expect(h.docs.has('users/u1/claude_pictures/old')).toBe(false);
+    expect(h.docs.has('users/u1/claude_pictures/new')).toBe(true);
+    expect(h.docs.has('users/u2/claude_pictures/other')).toBe(true);
   });
 });
 
@@ -176,6 +227,25 @@ describe('savePictureUpload', () => {
       403
     );
     expect(h.uploads).toHaveLength(0);
+  });
+
+  it('does not count a rejected post against the ticket', async () => {
+    const ticket = await start();
+    await savePictureUpload(db, { ticket, body: Buffer.from('%PDF-1.4') }, 1);
+    await savePictureUpload(db, { ticket, body: undefined }, 1);
+    expect(h.docs.get(ticketPath(ticket))?.uses).toBe(0);
+    await savePictureUpload(db, { ticket, body: PNG }, 1);
+    expect(h.docs.get(ticketPath(ticket))?.uses).toBe(1);
+  });
+
+  it('gives a saved picture a TTL', async () => {
+    const ticket = await start();
+    const out = await savePictureUpload(db, { ticket, body: PNG }, 10);
+    const id = (out.body as { ref: string }).ref.slice('picture:'.length);
+    const doc = h.docs.get(`users/u1/claude_pictures/${id}`);
+    expect((doc?.expireAt as { toMillis(): number }).toMillis()).toBe(
+      10 + PICTURE_DOC_TTL_MS
+    );
   });
 
   it('refuses files that are not pictures or are too big', async () => {
