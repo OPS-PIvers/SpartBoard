@@ -418,6 +418,17 @@ describe('useStudentIdleTimeout', () => {
     expect(signOutMock).not.toHaveBeenCalled();
   });
 
+  it('leaves a stale stamp for the page bootstrap on live-session pages', async () => {
+    const old = Date.now() - STUDENT_IDLE_TIMEOUT_MS - 1;
+    setStamp(old);
+    await mount(() =>
+      useStudentIdleTimeout(true, STUDENT_IDLE_LOGIN_PATH, true)
+    );
+    expect(stampAt()).toBe(old);
+    expect(signOutMock).not.toHaveBeenCalled();
+    expect(await signOutStaleStudentSession()).toBe(true);
+  });
+
   it('signs out a stale student before a student app joins, and never a teacher', async () => {
     setStamp(Date.now() - 2 * STUDENT_IDLE_TIMEOUT_MS);
     mockAuth.currentUser = student({});

@@ -240,10 +240,11 @@ export function useStudentIdleTimeout(
     const start = async () => {
       const user = auth.currentUser;
       // A session left unused in a closed tab is stale on load; its last activity must not be overwritten first.
-      const stale = !stampOnly && (await isStudentSessionStale(user));
+      const stale = await isStudentSessionStale(user);
       if (cancelled) return;
       if (stale) {
-        triggerIdleSignOut();
+        // Stamp-only pages leave the sign-out to the page's own bootstrap, which must still see the stale stamp.
+        if (!stampOnly) triggerIdleSignOut();
         return;
       }
       if (user) await studentSession(user);
