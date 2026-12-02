@@ -633,7 +633,7 @@ interface AccessFeatureRowProps {
   displayLabel?: string;
   /** Start expanded, e.g. when a search matched a nested row. */
   defaultExpanded?: boolean;
-  /** Previews only: the Beta level can let teachers add themselves. */
+  /** Previews only: the Beta level can let teachers add themselves, and Public can roll out by percent. */
   allowOptIn?: boolean;
 }
 
@@ -754,14 +754,16 @@ export const AccessFeatureRow: React.FC<AccessFeatureRowProps> = ({
               />
             </div>
           )}
-          {permission.accessLevel === 'public' && (
-            <RolloutPicker
-              featureId={featureId}
-              value={permission.rolloutPercent}
-              onChange={(rolloutPercent) => onUpdate({ rolloutPercent })}
-              label={def.label}
-            />
-          )}
+          {permission.accessLevel === 'public' &&
+            (allowOptIn ||
+              rolloutLimit(permission.rolloutPercent) !== null) && (
+              <RolloutPicker
+                featureId={featureId}
+                value={permission.rolloutPercent}
+                onChange={(rolloutPercent) => onUpdate({ rolloutPercent })}
+                label={def.label}
+              />
+            )}
           {(permission.accessLevel === 'beta' ||
             (permission.accessLevel === 'public' &&
               rolloutLimit(permission.rolloutPercent) !== null)) && (

@@ -16,7 +16,10 @@ const base: GlobalFeaturePermission = {
   enabled: true,
 };
 
-const renderRow = (over: Partial<GlobalFeaturePermission>) => {
+const renderRow = (
+  over: Partial<GlobalFeaturePermission>,
+  allowOptIn = true
+) => {
   const onUpdate = vi.fn();
   render(
     <AccessFeatureRow
@@ -28,6 +31,7 @@ const renderRow = (over: Partial<GlobalFeaturePermission>) => {
       onUpdate={onUpdate}
       onSave={vi.fn()}
       showMessage={vi.fn()}
+      allowOptIn={allowOptIn}
     />
   );
   fireEvent.click(
@@ -52,6 +56,16 @@ describe('AccessFeatureRow rollout', () => {
     renderRow({ rolloutPercent: 10 });
     expect(screen.getByText('10% of teachers')).toBeInTheDocument();
     expect(screen.getByText('Beta Users')).toBeInTheDocument();
+  });
+
+  it('shows the picker on Features rows only when a percent is saved', () => {
+    renderRow({}, false);
+    expect(screen.queryByRole('radio', { name: '25%' })).toBeNull();
+  });
+
+  it('keeps a saved percent visible on Features rows so it can be cleared', () => {
+    renderRow({ rolloutPercent: 25 }, false);
+    expect(screen.getByRole('radio', { name: 'All' })).toBeInTheDocument();
   });
 
   it('hides the picker below Public', () => {

@@ -54,7 +54,10 @@ function getCtx(): AuthContextType {
   return ctxHolder.current;
 }
 
-function buildFakeUser(email: string): User {
+function buildFakeUser(
+  email: string,
+  claims: Record<string, unknown> = {}
+): User {
   return {
     uid: 'test-uid',
     email,
@@ -70,7 +73,7 @@ function buildFakeUser(email: string): User {
     delete: vi.fn(),
     getIdToken: vi.fn().mockResolvedValue('mock-id-token'),
     getIdTokenResult: vi.fn().mockResolvedValue({
-      claims: {},
+      claims,
       authTime: '',
       issuedAtTime: '',
       expirationTime: '',
@@ -149,6 +152,7 @@ async function mountAs(opts: {
   isAdmin: boolean;
   perms: GlobalFeaturePermission[];
   grants?: Record<string, unknown>;
+  claims?: Record<string, unknown>;
 }): Promise<void> {
   ctxHolder.current = null;
   setupGetDoc({
@@ -169,7 +173,7 @@ async function mountAs(opts: {
   const lastCall = onAuthMock.mock.calls[onAuthMock.mock.calls.length - 1];
   if (!lastCall) throw new Error('onAuthStateChanged was never called');
   const listener = lastCall[1] as (u: User | null) => void;
-  const user = buildFakeUser(opts.email);
+  const user = buildFakeUser(opts.email, opts.claims);
   Object.defineProperty(auth, 'currentUser', {
     configurable: true,
     writable: true,
@@ -253,6 +257,19 @@ describe('AuthContext — Public rollout percent', () => {
       isAdmin: true,
       perms: [feature({ accessLevel: 'public', rolloutPercent: 5 })],
     });
+    await waitFor(() =>
+      expect(getCtx().canAccessFeature('personal-spotify')).toBe(true)
+    );
+  });
+
+  it('lets a student through so a class never splits', async () => {
+    await mountAs({
+      email: 'teacher0@example.com',
+      isAdmin: false,
+      perms: [feature({ accessLevel: 'public', rolloutPercent: 25 })],
+      claims: { studentRole: true },
+    });
+    await waitFor(() => expect(getCtx().isStudentRole).toBe(true));
     await waitFor(() =>
       expect(getCtx().canAccessFeature('personal-spotify')).toBe(true)
     );
