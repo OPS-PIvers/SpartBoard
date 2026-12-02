@@ -79,7 +79,8 @@ describe('MagicLayoutModal Enter', () => {
   it('locks Cancel and Escape while the View As confirm is pending', async () => {
     generate.mockReset();
     generate.mockReturnValue(new Promise(() => undefined));
-    const confirm = vi.fn(() => new Promise<boolean>(() => undefined));
+    let decide: (v: boolean) => void = () => undefined;
+    const confirm = vi.fn(() => new Promise<boolean>((r) => (decide = r)));
     outwardMock.value = { locked: false, active: true, confirm };
     const onClose = vi.fn();
     render(<MagicLayoutModal onClose={onClose} />);
@@ -90,5 +91,11 @@ describe('MagicLayoutModal Enter', () => {
     expect(screen.getByText('Cancel').closest('button')).toBeDisabled();
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(onClose).not.toHaveBeenCalled();
+    decide(false);
+    await waitFor(() =>
+      expect(screen.getByText('Cancel').closest('button')).toBeEnabled()
+    );
+    fireEvent.click(screen.getByText('Cancel'));
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

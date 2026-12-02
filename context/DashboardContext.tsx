@@ -1254,6 +1254,8 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
   const migrationStartedForUidRef = useRef<string | null>(null);
   // Per-uid guard so repeated empty snapshots or effect re-runs create only one default board.
   const defaultBoardStartedForUidRef = useRef<string | null>(null);
+  const firstBoardOnlineRetryRef = useRef<(() => void) | null>(null);
+  const userUidRef = useRef<string | undefined>(undefined);
 
   // Cross-device dock sync. `dockItems`, `libraryOrder`, and `isDockInitialized`
   // are mirrored to `/users/{uid}/userProfile/profile`. Hydration tracks two
@@ -2674,8 +2676,10 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
 
   // Load dashboards on mount and subscribe to changes
   useEffect(() => {
+    userUidRef.current = user?.uid;
     if (!user) {
       defaultBoardStartedForUidRef.current = null;
+      firstBoardOnlineRetryRef.current?.();
       // eslint-disable-next-line react-hooks/set-state-in-effect -- state synced from an external system or reset on open
       setLoading(false);
       return;
@@ -3298,14 +3302,20 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
                 console.error(err);
                 // An offline first sign-in retries once the connection is back.
                 if (!navigator.onLine) {
-                  window.addEventListener(
-                    'online',
-                    () => {
-                      if (defaultBoardStartedForUidRef.current === null)
-                        createFirstBoard();
-                    },
-                    { once: true }
-                  );
+                  firstBoardOnlineRetryRef.current?.();
+                  const retry = () => {
+                    firstBoardOnlineRetryRef.current = null;
+                    if (
+                      defaultBoardStartedForUidRef.current === null &&
+                      userUidRef.current === user.uid
+                    )
+                      createFirstBoard();
+                  };
+                  window.addEventListener('online', retry, { once: true });
+                  firstBoardOnlineRetryRef.current = () => {
+                    window.removeEventListener('online', retry);
+                    firstBoardOnlineRetryRef.current = null;
+                  };
                 }
               });
           };
@@ -3362,6 +3372,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
 
     return () => {
       unsubscribe();
+      firstBoardOnlineRetryRef.current?.();
     };
   }, [
     user,

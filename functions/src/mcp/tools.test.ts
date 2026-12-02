@@ -1066,7 +1066,7 @@ describe('update_flashcard_set', () => {
     });
   });
 
-  it('marks an open Check for rescore and does not wait for it', async () => {
+  it('marks an open Check for rescore and still succeeds when the rescore fails', async () => {
     const { call, id, docs } = await created();
     const [first] = (docs.get(setPath(id)) as { cards: Data[] }).cards;
     docs.set('flashcard_sessions/chk1', {
@@ -1078,7 +1078,10 @@ describe('update_flashcard_set', () => {
       title: 'Cells',
       cards: [{ ...first, definition: 'stale' }],
     });
-    mocks.rescore.mockReturnValue(new Promise(() => undefined));
+    mocks.rescore.mockRejectedValue(new Error('rescore failed'));
+    const errSpy = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
     const res = await call('update_flashcard_set', {
       set_id: id,
       cards: [{ ...first, term: 'T' }, card(2)],
@@ -1088,6 +1091,7 @@ describe('update_flashcard_set', () => {
     expect(docs.get('flashcard_sessions/chk1')).toMatchObject({
       rescorePending: expect.any(String) as unknown,
     });
+    errSpy.mockRestore();
   });
 
   it('keeps ids of cards sent back and replaces the rest', async () => {
