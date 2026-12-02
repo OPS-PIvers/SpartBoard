@@ -11,6 +11,11 @@
  */
 
 import JSZip from 'jszip';
+import {
+  DOCUMENT_UNZIP_TOO_LARGE,
+  MAX_DOCUMENT_UNZIPPED_BYTES,
+} from './limits';
+import { unzipCapped, unzipText, type UnzipBudget } from './zipBudget';
 import { DocxNumbering } from './docxNumbering';
 import { isScriptRun, ommlText, toScript } from './mathText';
 import type { DocLine, DocSegment, ExtractedImage } from './types';
@@ -191,6 +196,13 @@ const extensionOf = (path: string): string =>
  */
 export async function readDocx(file: Blob): Promise<DocxContent> {
   const zip = await new JSZip().loadAsync(file);
+  const budget: UnzipBudget = { remaining: MAX_DOCUMENT_UNZIPPED_BYTES };
+  const text = (entry: JSZip.JSZipObject) =>
+    unzipText(entry, budget, DOCUMENT_UNZIP_TOO_LARGE);
+  const optionalText = async (path: string) => {
+    const entry = zip.file(path);
+    return entry ? text(entry) : undefined;
+  };
 
   const documentFile = zip.file(DOCUMENT_PATH);
   if (!documentFile) {
@@ -201,15 +213,15 @@ export async function readDocx(file: Blob): Promise<DocxContent> {
 
   const relsFile = zip.file(RELS_PATH);
   const rels: Map<string, string> = relsFile
-    ? parseRels(await relsFile.async('string'))
+    ? parseRels(await text(relsFile))
     : new Map<string, string>();
 
   const numbering = new DocxNumbering({
-    numberingXml: await zip.file(NUMBERING_PATH)?.async('string'),
-    stylesXml: await zip.file(STYLES_PATH)?.async('string'),
+    numberingXml: await optionalText(NUMBERING_PATH),
+    stylesXml: await optionalText(STYLES_PATH),
   });
 
-  const xml = await documentFile.async('string');
+  const xml = await text(documentFile);
   const doc = new DOMParser().parseFromString(xml, 'application/xml');
   const body =
     Array.from(doc.getElementsByTagName('*')).find(
@@ -237,7 +249,9 @@ export async function readDocx(file: Blob): Promise<DocxContent> {
         imageIdByTarget.set(path, id);
         images.push({
           id,
-          blob: await entry.async('blob'),
+          blob: new Blob(
+            await unzipCapped(entry, budget, DOCUMENT_UNZIP_TOO_LARGE)
+          ),
           contentType,
           name: path.split('/').pop() ?? path,
         });

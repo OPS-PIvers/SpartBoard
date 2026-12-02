@@ -577,6 +577,22 @@ describe('runRecomputePlcAssessments', () => {
     ]);
   });
 
+  it('skips and unmarks a stray assessments doc outside plcs/{id}/assessments', async () => {
+    const stub = seedPipeline({
+      'plcs/plc-1/assessments/x/assessments/stray': {
+        id: 'stray',
+        syncGroupId: 'x/assessments/stray',
+        dirtyAt: 1,
+      },
+    });
+    await runRecomputePlcAssessments(stub.db as unknown as Db);
+    expect(
+      stub.get('plcs/plc-1/assessments/x/assessments/stray')?.dirtyAt
+    ).toBe(null);
+    expect(stub.has('plcs/plc-1/aggregates/stray')).toBe(false);
+    expect(stub.has('plcs/x/aggregates/stray')).toBe(false);
+  });
+
   it('refreshes stale-schema aggregates with spare budget', async () => {
     const stub = seedPipeline({
       'plcs/plc-1/assessments/grp-1': {

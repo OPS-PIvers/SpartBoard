@@ -34,7 +34,7 @@ const h = vi.hoisted(() => ({
   recursiveDeletes: [] as string[],
   // classId -> sourcedIds ClassLink enrolls; absent = the caller does not teach it.
   enrollment: new Map<string, Set<string>>(),
-  enrollmentLookups: [] as Array<{ classId: string }>,
+  enrollmentLookups: [] as Array<{ classId: string; started?: number }>,
   teacherLookups: [] as string[],
   taught: null as Set<string> | null,
   enrollmentDown: false,
@@ -56,8 +56,12 @@ vi.mock('./studentIdentity', () => ({
     if (h.enrollmentDown) throw new Error('classlink down');
     return h.taught;
   },
-  loadClassStudentIds: async (classId: string) => {
-    h.enrollmentLookups.push({ classId });
+  loadClassStudentIds: async (
+    classId: string,
+    _creds: unknown,
+    started?: number
+  ) => {
+    h.enrollmentLookups.push({ classId, started });
     h.onEnrollmentLookup?.();
     return h.enrollment.get(classId) ?? new Set<string>();
   },
@@ -627,6 +631,13 @@ describe('commitProjectGroupsV1 ClassLink check', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('hands every roster read the commit start so paging stays inside the budget', async () => {
+    await call({ runId: RUN_ID, groups: [groupEntry()] });
+    expect(h.enrollmentLookups.length).toBeGreaterThan(0);
+    for (const l of h.enrollmentLookups)
+      expect(typeof l.started).toBe('number');
   });
 
   it('asks ClassLink once per commit with the caller email, then once per taught class', async () => {

@@ -10,6 +10,11 @@
  */
 
 import JSZip from 'jszip';
+import {
+  DOCUMENT_UNZIP_TOO_LARGE,
+  MAX_DOCUMENT_UNZIPPED_BYTES,
+} from './limits';
+import { unzipCapped, unzipText, type UnzipBudget } from './zipBudget';
 import { formatNumber } from './docxNumbering';
 import type { DocLine, DocSegment, ExtractedImage } from './types';
 
@@ -197,6 +202,7 @@ const SKIPPED = new Set([
  */
 export async function readOdt(file: Blob): Promise<OdtContent> {
   const zip = await new JSZip().loadAsync(file);
+  const budget: UnzipBudget = { remaining: MAX_DOCUMENT_UNZIPPED_BYTES };
   const contentFile = zip.file(CONTENT_PATH);
   if (!contentFile) {
     throw new Error(
@@ -205,8 +211,13 @@ export async function readOdt(file: Blob): Promise<OdtContent> {
   }
   const parse = (xml: string): Document =>
     new DOMParser().parseFromString(xml, 'application/xml');
-  const content = parse(await contentFile.async('string'));
-  const stylesXml = await zip.file(STYLES_PATH)?.async('string');
+  const content = parse(
+    await unzipText(contentFile, budget, DOCUMENT_UNZIP_TOO_LARGE)
+  );
+  const stylesEntry = zip.file(STYLES_PATH);
+  const stylesXml = stylesEntry
+    ? await unzipText(stylesEntry, budget, DOCUMENT_UNZIP_TOO_LARGE)
+    : undefined;
   const styles = new OdtStyles(
     stylesXml ? [parse(stylesXml), content] : [content]
   );
@@ -237,9 +248,12 @@ export async function readOdt(file: Blob): Promise<OdtContent> {
       imageIdByPath.set(href, id);
       images.push({
         id,
-        blob: new Blob([(await entry.async('uint8array')) as BlobPart], {
-          type: contentType,
-        }),
+        blob: new Blob(
+          await unzipCapped(entry, budget, DOCUMENT_UNZIP_TOO_LARGE),
+          {
+            type: contentType,
+          }
+        ),
         contentType,
         name: href.split('/').pop() ?? href,
       });

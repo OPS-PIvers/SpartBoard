@@ -28,6 +28,10 @@ import {
   previousRosterIdsFor,
   uncheckedRosterClassIds,
 } from '@/utils/assignmentClassEdit';
+import {
+  syncTabWarningsEdit,
+  withLiveTabWarnings,
+} from './utils/liveTabWarnings';
 import { dueLockAt } from '@/utils/periodAccess';
 import { addToOpenAssignment } from '@/utils/openAssignmentClasses';
 import { getAssignmentWidgetKind } from '@/utils/quizWidgetKind';
@@ -86,6 +90,7 @@ import {
   withCurrentAnswerKeys,
   keyFixOptionsFor,
 } from '@/utils/quizAssignBankDraw';
+import { quizMissingPrintedQuestions } from '@/utils/paperReprint';
 import { BankEditorModal } from './components/BankEditorModal';
 import type { QuestionBankData, QuestionBankMetadata } from '@/types';
 import { logError } from '@/utils/logError';
@@ -1644,15 +1649,32 @@ const TeacherQuizWidget: React.FC<{
   );
 
   // A frozen paper assignment scans and reprints against its copy; bank-draw hybrids and unfrozen ones use the library quiz.
-  const loadPaperQuiz = (
-    assignment: QuizAssignment,
-    meta: QuizMetadata
-  ): Promise<QuizData | null> =>
+  const loadPaperQuizUsed = (assignment: QuizAssignment, meta: QuizMetadata) =>
     loadPaperQuizWithFallback(
       paperFrozenFileId(assignment),
       () => loadAnswerKeyQuiz(meta, assignment, true),
       () => loadQuiz(meta)
     );
+  const loadPaperQuiz = async (
+    assignment: QuizAssignment,
+    meta: QuizMetadata
+  ): Promise<QuizData | null> =>
+    (await loadPaperQuizUsed(assignment, meta)).quiz;
+  // The library quiz stands in for a frozen copy that won't open; say so when it lacks a printed question.
+  const warnLibraryFallback = (
+    loaded: { quiz: QuizData | null; usedLibrary: boolean },
+    batches: readonly PaperBatch[]
+  ) => {
+    if (
+      loaded.quiz &&
+      loaded.usedLibrary &&
+      quizMissingPrintedQuestions(loaded.quiz, batches)
+    )
+      addToast(
+        'Some questions on these sheets are no longer in this quiz.',
+        'info'
+      );
+  };
 
   // Publish reads the key without the loading pane, which would unmount the open Publish dialog.
   const loadAnswerKeyQuizQuietly = useCallback(
@@ -3255,23 +3277,14 @@ const TeacherQuizWidget: React.FC<{
     });
   };
 
-  // The live session's Tab warnings value wins, since the old monitor switch wrote only the session.
-  const withLiveTabWarnings = (a: QuizAssignment): QuizAssignment =>
-    liveSession?.id === a.id && liveSession.tabWarningsEnabled !== undefined
-      ? {
-          ...a,
-          sessionOptions: {
-            ...a.sessionOptions,
-            tabWarningsEnabled: liveSession.tabWarningsEnabled,
-          },
-        }
-      : a;
+  const liveTabWarnings = (a: QuizAssignment): QuizAssignment =>
+    withLiveTabWarnings(a, liveSession);
   const renderAssignmentSettings = (
     target: QuizAssignment,
     inline: boolean
   ) => (
     <QuizAssignmentSettingsModal
-      assignment={withLiveTabWarnings(
+      assignment={liveTabWarnings(
         assignments.find((a) => a.id === target.id) ?? target
       )}
       rosters={rosters}
@@ -3325,25 +3338,17 @@ const TeacherQuizWidget: React.FC<{
           // targeting field added to the patch can't silently leak into
           // `updateAssignmentSettings`.
           // Sync both docs to the Tab warnings value the modal showed (the live session's).
-          const shownTab =
-            withLiveTabWarnings(target).sessionOptions?.tabWarningsEnabled;
           const {
             rosterIds,
             periodName: _periodName,
             periodNames: _periodNames,
             periodAccessRows,
             ...settingsPatch
-          } = shownTab !== undefined &&
-          shownTab !== target.sessionOptions?.tabWarningsEnabled &&
-          !('tabWarningsEnabled' in (patch.sessionOptionEdits ?? {}))
-            ? {
-                ...patch,
-                sessionOptionEdits: {
-                  ...patch.sessionOptionEdits,
-                  tabWarningsEnabled: shownTab,
-                },
-              }
-            : patch;
+          } = syncTabWarningsEdit(
+            patch,
+            liveTabWarnings(target).sessionOptions?.tabWarningsEnabled,
+            target.sessionOptions?.tabWarningsEnabled
+          );
           // These are two separate writeBatch.commit()s, not one
           // transaction. To keep the non-atomic window benign, apply the
           // secondary settings FIRST and the class targeting LAST. Targeting
@@ -3858,7 +3863,8 @@ const TeacherQuizWidget: React.FC<{
           paperSheets.enabled && !isReview && user?.uid
             ? async (assignment, opts) => {
                 const meta = paperAssignmentMeta(assignment);
-                const data = await loadPaperQuiz(assignment, meta);
+                const loaded = await loadPaperQuizUsed(assignment, meta);
+                const data = loaded.quiz;
                 if (!data) return;
                 const copyIds = assignment.paperCopyBatchIds ?? [];
                 const batches = (
@@ -3879,6 +3885,7 @@ const TeacherQuizWidget: React.FC<{
                       (a.printedGroup?.number ?? 0) -
                       (b.printedGroup?.number ?? 0)
                   );
+                warnLibraryFallback(loaded, batches);
                 setPaperImport({ quiz: data, meta, batches, assignment });
               }
             : undefined
@@ -3886,14 +3893,23 @@ const TeacherQuizWidget: React.FC<{
         onReprintPaperSheets={
           paperUid
             ? async (assignment, opts) => {
-                const data = await loadPaperQuiz(
+                const loaded = await loadPaperQuizUsed(
                   assignment,
                   paperAssignmentMeta(assignment)
                 );
+                const data = loaded.quiz;
                 if (!data) return;
                 const stacks = await listPaperBatchesForQuiz(
                   paperUid,
                   assignment.quizId
+                );
+                warnLibraryFallback(
+                  loaded,
+                  stacks.filter(
+                    (b) =>
+                      b.id === assignment.paperBatchId ||
+                      (assignment.paperCopyBatchIds ?? []).includes(b.id)
+                  )
                 );
                 const copyIds = assignment.paperCopyBatchIds ?? [];
                 const copies = stacks.filter((b) => copyIds.includes(b.id));

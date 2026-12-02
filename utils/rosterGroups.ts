@@ -41,3 +41,28 @@ export function rosterGroupMemberIds(
 export function anyRosterHasGroups(rosters: ClassRoster[]): boolean {
   return rosters.some((r) => groupMakerGroups(r).length > 0);
 }
+
+const sameGroup = (a: RosterGroup | undefined, b: RosterGroup | undefined) =>
+  JSON.stringify(a) === JSON.stringify(b);
+
+/** Applies only the groups that differ between `base` and `edited` onto `latest`, so edits made elsewhere meanwhile survive. */
+export function mergeGroupEdits(
+  latest: RosterGroup[],
+  base: RosterGroup[],
+  edited: RosterGroup[]
+): RosterGroup[] {
+  const baseById = new Map(base.map((g) => [g.id, g]));
+  const editedById = new Map(edited.map((g) => [g.id, g]));
+  const ids = new Set([...baseById.keys(), ...editedById.keys()]);
+  const changed = new Set(
+    [...ids].filter((id) => !sameGroup(baseById.get(id), editedById.get(id)))
+  );
+  const kept = latest.flatMap((g) => {
+    if (!changed.has(g.id)) return [g];
+    const next = editedById.get(g.id);
+    return next ? [next] : [];
+  });
+  const have = new Set(latest.map((g) => g.id));
+  const added = edited.filter((g) => changed.has(g.id) && !have.has(g.id));
+  return [...kept, ...added];
+}

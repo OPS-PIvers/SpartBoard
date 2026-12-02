@@ -254,7 +254,7 @@ async function loadTaughtRoster(
     }
     const batch = classIds.slice(i, i + 10);
     const lists = await Promise.all(
-      batch.map((classId) => loadClassStudentIds(classId, creds))
+      batch.map((classId) => loadClassStudentIds(classId, creds, started))
     );
     lists.forEach((list, j) => enrolled.set(batch[j], new Set(list)));
   }

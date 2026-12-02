@@ -1,0 +1,1 @@
+claude/backlog-ab-429-20261201 (AB-429, AB-450, AB-451, AB-452, AB-453: Layout Generator confirm lock, MCP flashcard rescore marker, offline first board retry, Focus notice translations, Lunch Count plurals)

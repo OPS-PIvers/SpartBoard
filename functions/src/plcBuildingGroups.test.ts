@@ -530,6 +530,57 @@ describe('auto-roster identity checks', () => {
     expect(stub.get('plcs/g1')!.memberUids).toContain('inv');
   });
 
+  it('counts a uid-less active doc only on a domain this org alone owns', async () => {
+    const seed = forgedSeed();
+    seed['plcs/g1'] = group({ lead: member('lead', 'lead') });
+    seed['organizations/orono/members/ext@acme.org'] = {
+      roleId: 'teacher',
+      status: 'active',
+    };
+    seed['users/ext/userProfile/profile'] = { selectedBuildings: ['middle'] };
+    seed['organizations/orono/domains/d1'] = {
+      domain: '@orono.k12.mn.us',
+      status: 'verified',
+    };
+    const { stub, deps } = forgedDeps(seed);
+    deps.getUser = (uid) =>
+      Promise.resolve(
+        uid === 'ext'
+          ? { email: 'ext@acme.org', emailVerified: true }
+          : { email: `${uid}@orono.k12.mn.us`, emailVerified: uid !== 'unv' }
+      );
+    expect(
+      await applyProfileBuildingsChange(deps, 'ext', [], ['middle'])
+    ).toEqual({ added: [], removed: [] });
+    await rosterBuildingGroup(deps, 'g1');
+    expect(stub.get('plcs/g1')!.memberUids).not.toContain('ext');
+  });
+
+  it('ignores a uid-less active doc when another org also claims the domain', async () => {
+    const seed = forgedSeed();
+    seed['plcs/g1'] = group({ lead: member('lead', 'lead') });
+    seed['organizations/orono/members/loose@orono.k12.mn.us'] = {
+      roleId: 'teacher',
+      status: 'active',
+    };
+    seed['users/loose/userProfile/profile'] = { selectedBuildings: ['middle'] };
+    seed['organizations/orono/domains/d1'] = {
+      domain: '@orono.k12.mn.us',
+      status: 'verified',
+    };
+    seed['organizations/acme/domains/d2'] = {
+      domain: '@orono.k12.mn.us',
+      status: 'verified',
+    };
+    const { stub, deps } = forgedDeps(seed);
+    await rosterBuildingGroup(deps, 'g1');
+    expect(stub.get('plcs/g1')!.memberUids).not.toContain('loose');
+    delete seed['organizations/acme/domains/d2'];
+    const again = forgedDeps(seed);
+    await rosterBuildingGroup(again.deps, 'g1');
+    expect(again.stub.get('plcs/g1')!.memberUids).toContain('loose');
+  });
+
   it('ignores an unverified org domain for an unclaimed invite', async () => {
     const seed = forgedSeed();
     seed['plcs/g1'] = group({ lead: member('lead', 'lead') });

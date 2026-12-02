@@ -1623,6 +1623,107 @@ describe('handleSetAssignmentTargets — already-targeted refresh', () => {
       },
     });
   });
+
+  it('never mirrors a uid for a forged stored ref the caller does not teach', async () => {
+    const foreignKey = `classlink:${SOURCED_FOREIGN}`;
+    const foreignUid = computeStudentUid(SOURCED_FOREIGN, HMAC);
+    state.docs.set(assignmentPath(), {
+      id: ASSIGNMENT_ID,
+      targetStudents: [{ kind: 'classlink', sourcedId: SOURCED_FOREIGN }],
+    });
+    await run(
+      baseInput({
+        add: [],
+        window: {},
+        overridesBySourcedId: {
+          [foreignKey]: { closeAt: 9_999, language: 'es', readAloud: true },
+        },
+      })
+    );
+    const doc = state.docs.get(assignmentPath()) ?? {};
+    const keysOf = (v: unknown) =>
+      typeof v === 'object' && v !== null ? Object.keys(v) : [];
+    expect(keysOf(doc.overridesByStudentUid)).not.toContain(foreignUid);
+    expect(keysOf(doc.servedLanguageByStudentUid)).not.toContain(foreignUid);
+    expect(
+      state.docs.get(`quiz_sessions/${ASSIGNMENT_ID}`)?.closeAt
+    ).toBeUndefined();
+  });
+
+  it('lets an unbacked stored ref clear a mirror entry it already has', async () => {
+    const key = `classlink:${SOURCED_B}`;
+    const uidB = computeStudentUid(SOURCED_B, HMAC);
+    state.docs.set(assignmentPath(), {
+      id: ASSIGNMENT_ID,
+      targetStudents: [{ kind: 'classlink', sourcedId: SOURCED_B }],
+      overridesByStudentUid: { [uidB]: { closeAt: 9_999 } },
+    });
+    state.docs.set(`quiz_sessions/${ASSIGNMENT_ID}`, {
+      teacherUid: TEACHER_UID,
+      status: 'active',
+      closeAt: 9_999,
+    });
+    const result = await run(
+      baseInput({ add: [], window: {}, overridesBySourcedId: { [key]: null } })
+    );
+    const mirror = state.docs.get(assignmentPath())?.overridesByStudentUid;
+    expect(
+      typeof mirror === 'object' && mirror !== null ? Object.keys(mirror) : []
+    ).not.toContain(uidB);
+    expect(
+      state.docs.get(`quiz_sessions/${ASSIGNMENT_ID}`)?.closeAt
+    ).toBeUndefined();
+    expect(result.skipped).toEqual([]);
+  });
+
+  it('reports an unbacked stored ref override as skipped', async () => {
+    const key = `classlink:${SOURCED_FOREIGN}`;
+    state.docs.set(assignmentPath(), {
+      id: ASSIGNMENT_ID,
+      targetStudents: [{ kind: 'classlink', sourcedId: SOURCED_FOREIGN }],
+    });
+    for (const override of [{ timeMultiplier: 2 as const }, null]) {
+      const result = await run(
+        baseInput({
+          add: [],
+          window: {},
+          overridesBySourcedId: { [key]: override },
+        })
+      );
+      expect(result.skipped).toEqual([
+        {
+          ref: { kind: 'classlink', sourcedId: SOURCED_FOREIGN },
+          reason: 'not-in-teacher-classes',
+        },
+      ]);
+    }
+  });
+
+  it('never mirrors a uid for a stored ref backed by another teacher pointer', async () => {
+    const foreignKey = `classlink:${SOURCED_FOREIGN}`;
+    const foreignUid = computeStudentUid(SOURCED_FOREIGN, HMAC);
+    state.docs.set(assignmentPath(), {
+      id: ASSIGNMENT_ID,
+      targetStudents: [{ kind: 'classlink', sourcedId: SOURCED_FOREIGN }],
+    });
+    state.docs.set(pointerPath(foreignUid), {
+      kind: 'quiz',
+      sessionId: ASSIGNMENT_ID,
+      teacherUid: OTHER_TEACHER_UID,
+    });
+    await run(
+      baseInput({
+        add: [],
+        window: {},
+        overridesBySourcedId: { [foreignKey]: { language: 'es' } },
+      })
+    );
+    const doc = state.docs.get(assignmentPath()) ?? {};
+    const keysOf = (v: unknown) =>
+      typeof v === 'object' && v !== null ? Object.keys(v) : [];
+    expect(keysOf(doc.overridesByStudentUid)).not.toContain(foreignUid);
+    expect(keysOf(doc.servedLanguageByStudentUid)).not.toContain(foreignUid);
+  });
 });
 
 // ---------------------------------------------------------------------------

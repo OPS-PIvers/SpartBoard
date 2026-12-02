@@ -44,6 +44,8 @@ export interface AssignedListItem {
   viewOnly?: boolean;
   /** Scores already published; bulk publish leaves the row out. */
   published?: boolean;
+  /** The assignment is still active or paused, even if every class closed by time; bulk publish skips it. */
+  inProgress?: boolean;
 }
 
 interface AssignedListProps<T extends AssignedListItem> {
@@ -215,10 +217,17 @@ export function AssignedList<T extends AssignedListItem>({
       ? item.status.classes.filter((c) => c.label === focusClass)
       : item.status.classes;
     if (focusClass && pool.length === 0) return false;
+    // Grading and publishing are per assignment, so a picked class must also hold the work.
     if (statusFilter === 'grade')
-      return item.status.grading === 'needs-grading';
+      return (
+        item.status.grading === 'needs-grading' &&
+        (!focusClass || pool.some((c) => c.submitted > 0))
+      );
     if (statusFilter === 'publish')
-      return item.status.grading === 'scores-unpublished';
+      return (
+        item.status.grading === 'scores-unpublished' &&
+        (!focusClass || pool.some((c) => c.status === 'closed'))
+      );
     if (statusFilter === 'ready')
       return pool.some((c) => c.status === 'ready' || c.status === 'scheduled');
     return !statusFilter || pool.some((c) => c.status === statusFilter);
@@ -333,7 +342,7 @@ export function AssignedList<T extends AssignedListItem>({
     (i) => i.status.bucket === 'active' && !i.viewOnly
   );
   const isClosed = (i: T) =>
-    i.status.classes.every((c) => c.status === 'closed');
+    !i.inProgress && i.status.classes.every((c) => c.status === 'closed');
   // Already-published rows are left out so a bulk run never re-pushes LMS grades.
   const scored = selected.filter(
     (i) => !i.viewOnly && !i.published && (bulk?.canPublish?.(i) ?? true)

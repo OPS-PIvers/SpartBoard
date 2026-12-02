@@ -19,7 +19,7 @@ import { assertViewAsAllowed } from '../viewAsGuard';
 import { IS_DEV_PROJECT } from '../devDriveWriteGuard';
 import { isDistrictStaffEmail } from '../districtStaff';
 import { readSyncSettings } from '../classlinkRosterSync';
-import { mapWithConcurrency } from '../adminActiveStudents';
+import { mapWithConcurrency } from '../utils/mapWithConcurrency';
 import { addLogEntry, assertSupportStaffFeature } from './grants';
 import { compareLastFirst, lastFirst } from '../studentName.gen';
 import {

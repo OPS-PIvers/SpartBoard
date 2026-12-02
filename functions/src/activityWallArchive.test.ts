@@ -58,6 +58,7 @@ import * as admin from './firebaseAdmin';
 import {
   archiveActivityWallMediaCore,
   buildArchiveFileName,
+  headMatchesMime,
   buildDefaultWallArchiveDeps,
   buildDriveUrl,
   resolveDrivePermission,
@@ -198,11 +199,19 @@ function makeStubDb(seed: SeedOptions) {
   };
 }
 
+// A real-looking file head for the declared type, so the content check passes.
+function headFor(mimeType: string): Buffer {
+  if (mimeType.startsWith('video/')) return Buffer.from('\0\0\0\x18ftypmp42');
+  if (mimeType === 'application/pdf') return Buffer.from('%PDF-1.7');
+  if (mimeType.startsWith('application/')) return Buffer.from('PK\x03\x04');
+  return Buffer.from([0xff, 0xd8, 0xff, 0xe0]);
+}
+
 function makeDeps(
   db: unknown,
   overrides: Partial<WallArchiveDeps> = {}
 ): WallArchiveDeps {
-  return {
+  const deps: WallArchiveDeps = {
     db: db as WallArchiveDeps['db'],
     statObject: vi.fn(() =>
       Promise.resolve({ size: 2048, contentType: 'image/jpeg' })
@@ -218,8 +227,12 @@ function makeDeps(
     setDrivePermission: vi.fn(() => Promise.resolve()),
     deleteDriveFile: vi.fn(() => Promise.resolve()),
     now: () => NOW,
+    readObjectHead: vi.fn(async (storagePath: string) =>
+      headFor((await deps.statObject(storagePath))?.contentType ?? '')
+    ),
     ...overrides,
   };
+  return deps;
 }
 
 function baseSeed(overrides: SeedOptions = {}): SeedOptions {
@@ -352,6 +365,53 @@ describe('pure helpers', () => {
     expect(name).not.toMatch(
       /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/
     );
+  });
+
+  it('gives an archived file the extension of its validated type', () => {
+    const pdf = 'application/pdf';
+    expect(buildArchiveFileName(SUBMISSION_ID, 'slip.pdf.exe', pdf)).toBe(
+      'slip.pdf'
+    );
+    expect(buildArchiveFileName(SUBMISSION_ID, 'slip.exe', pdf)).toBe(
+      'slip.pdf'
+    );
+    expect(buildArchiveFileName(SUBMISSION_ID, 'notes', pdf)).toBe('notes.pdf');
+    expect(
+      buildArchiveFileName(SUBMISSION_ID, 'Photo.JPEG', 'image/jpeg')
+    ).toBe('Photo.JPEG');
+    expect(buildArchiveFileName(SUBMISSION_ID, 'old.exe', '')).toBe('old.jpg');
+    expect(buildArchiveFileName(SUBMISSION_ID, 'a\u202Efdp.exe', pdf)).toBe(
+      'afdp.pdf'
+    );
+    expect(
+      buildArchiveFileName(SUBMISSION_ID, 'deck.key', 'application/x-other')
+    ).toBe('deck.key');
+  });
+
+  it('matches file heads by family', () => {
+    const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0]);
+    const exe = Buffer.from('MZ\x90\0');
+    expect(headMatchesMime(jpeg, 'image/png')).toBe(true);
+    expect(headMatchesMime(jpeg, '')).toBe(true);
+    expect(headMatchesMime(exe, '')).toBe(false);
+    expect(headMatchesMime(exe, 'image/jpeg')).toBe(false);
+    expect(
+      headMatchesMime(Buffer.from('junk\n%PDF-1.4'), 'application/pdf')
+    ).toBe(true);
+    expect(headMatchesMime(exe, 'application/pdf')).toBe(false);
+    expect(
+      headMatchesMime(
+        Buffer.from('PK\x03\x04'),
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+      )
+    ).toBe(true);
+    expect(
+      headMatchesMime(Buffer.from('\0\0\0\x18ftypisom'), 'video/mp4')
+    ).toBe(true);
+    expect(
+      headMatchesMime(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), 'video/webm')
+    ).toBe(true);
+    expect(headMatchesMime(exe, 'video/mp4')).toBe(false);
   });
 
   it('keeps the folder-name cap in UTF-16 units so existing Drive folders still match', () => {
@@ -582,6 +642,26 @@ describe('archiveActivityWallMediaCore', () => {
     await expect(call(deps)).rejects.toThrow();
     expect(state?.archiveStatus).toBe('lost');
     expect(state?.attemptCount).toBe(1);
+  });
+
+  it('refuses an object whose bytes do not match its declared type', async () => {
+    const { db, state } = makeStubDb(
+      baseSeed({
+        submission: { type: 'file', fileName: 'slip.pdf.exe' },
+      })
+    );
+    const deps = makeDeps(db, {
+      statObject: vi.fn(() =>
+        Promise.resolve({ size: 2048, contentType: 'application/pdf' })
+      ),
+      readObjectHead: vi.fn(() => Promise.resolve(Buffer.from('MZ\x90\0'))),
+    });
+    await expect(call(deps)).rejects.toThrow(
+      'File content does not match its type.'
+    );
+    expect(state?.archiveStatus).toBe('lost');
+    expect(deps.uploadToDrive).not.toHaveBeenCalled();
+    expect(deps.getAccessToken).not.toHaveBeenCalled();
   });
 
   it('gives up immediately when the transit object is gone', async () => {
@@ -1019,6 +1099,95 @@ describe('sweepActivityWallArchives', () => {
     const summary = await runSweepActivityWallArchives(db as never, d);
     expect(d.deleteObject).toHaveBeenCalledWith(legacyPath);
     expect(summary.cleanupCleared).toBe(1);
+  });
+
+  it('retries a queued project upload cleanup under its own prefix', async () => {
+    const PROJECT_PATH = 'project_uploads/t_p/g1/u1/poster.pdf';
+    const empty = { empty: true, size: 0, docs: [] };
+    const queueEntry = {
+      kind: 'project',
+      runId: 't_p',
+      groupId: 'g1',
+      uploadId: 'u1',
+      attemptedAt: 0,
+    };
+    let queuedLeft = true;
+    const updatedPaths: string[] = [];
+    const docPath = (path: string): Record<string, unknown> => ({
+      get: () => Promise.resolve({ data: () => ({}) }),
+      set: () => Promise.resolve(),
+      update: () => {
+        updatedPaths.push(path);
+        return Promise.resolve();
+      },
+      collection: (c: string) => ({
+        doc: (id: string) => docPath(`${path}/${c}/${id}`),
+      }),
+    });
+    const db = {
+      collectionGroup: () => ({
+        where: () => ({
+          limit: () => ({ get: () => Promise.resolve(empty) }),
+          orderBy: () => ({
+            limit: () => ({ get: () => Promise.resolve(empty) }),
+          }),
+        }),
+      }),
+      collection: (name: string) => {
+        if (name !== CLEANUP_QUEUE_COLLECTION) {
+          return { doc: (id: string) => docPath(`${name}/${id}`) };
+        }
+        return {
+          doc: () => docPath(name),
+          orderBy: () => ({
+            endBefore: () => ({
+              limit: () => ({
+                get: () => {
+                  const docs = queuedLeft
+                    ? [
+                        {
+                          data: () => queueEntry,
+                          ref: {
+                            delete: () => {
+                              queuedLeft = false;
+                              return Promise.resolve();
+                            },
+                            set: () => Promise.resolve(),
+                          },
+                        },
+                      ]
+                    : [];
+                  return Promise.resolve({
+                    empty: !docs.length,
+                    size: docs.length,
+                    docs,
+                  });
+                },
+              }),
+            }),
+          }),
+        };
+      },
+    };
+    const d = {
+      archiveOne: vi.fn(() => Promise.resolve()),
+      listObjects: vi.fn((prefix: string) =>
+        Promise.resolve(
+          prefix === 'project_uploads/t_p/g1/u1/'
+            ? [{ name: PROJECT_PATH, createdAt: NOW }]
+            : []
+        )
+      ),
+      deleteObject: vi.fn(() => Promise.resolve()),
+      now: () => NOW,
+    };
+
+    const summary = await runSweepActivityWallArchives(db as never, d);
+
+    expect(d.deleteObject).toHaveBeenCalledWith(PROJECT_PATH);
+    expect(summary.cleanupCleared).toBe(1);
+    expect(queuedLeft).toBe(false);
+    expect(updatedPaths).toEqual(['project_runs/t_p/groups/g1/uploads/u1']);
   });
 
   describe('storage cleanup retries', () => {
