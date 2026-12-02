@@ -12,6 +12,7 @@ import {
   gradeResponseForPublish,
   hiddenResultsPatch,
   refreshedKeyFields,
+  revealedRubricsFor,
 } from '@/hooks/quizAssignments/publishGrading';
 import { resolveResultsVisibility } from '@/utils/quizResultsVisibility';
 import { applyRevealedRubric } from '@/utils/quizOverrideServing';
@@ -97,6 +98,16 @@ describe('buildRevealedRubrics', () => {
     expect(out.hidden.modified).toBeUndefined();
     expect(out.modified.modified?.id).toBe('modified-alt');
     expect(out.modified.modified?.criteria[0].guide).toEqual({});
+  });
+
+  it('gives each student only the version they were graded on', () => {
+    const all = buildRevealedRubrics(quiz);
+    const base = revealedRubricsFor(all, false);
+    const mod = revealedRubricsFor(all, true);
+    expect(base?.modified.rubric.id).toBe('modified');
+    expect(mod?.modified.rubric.id).toBe('modified-alt');
+    expect(mod?.hidden.rubric.id).toBe('hidden');
+    expect(Object.keys(mod?.modified ?? {})).toEqual(['rubric']);
   });
 
   it('is null when every rubric was shown while answering', () => {

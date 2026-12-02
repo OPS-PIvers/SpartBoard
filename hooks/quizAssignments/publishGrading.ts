@@ -20,6 +20,7 @@ import type {
   RevealedExplanations,
   RevealedRubricExamples,
   RevealedRubrics,
+  Rubric,
   StudentOverride,
 } from '@/types';
 import {
@@ -199,11 +200,15 @@ export function buildRevealedRubricExamples(
   return Object.keys(out).length > 0 ? out : null;
 }
 
+/** Both versions of each hidden rubric; `revealedRubricsFor` picks the one a student gets. */
+export type HiddenRubrics = Record<
+  string,
+  { rubric: Rubric; modified?: Rubric }
+>;
+
 /** Full rubrics the teacher hid while answering, without examples; null when every rubric was shown. */
-export function buildRevealedRubrics(
-  quizData: QuizData
-): RevealedRubrics | null {
-  const out: RevealedRubrics = {};
+export function buildRevealedRubrics(quizData: QuizData): HiddenRubrics | null {
+  const out: HiddenRubrics = {};
   for (const q of dedupeQuestionsById(quizData.questions)) {
     if (!q.rubricSnapshot || q.rubricVisibleToStudents === true) continue;
     out[q.id] = {
@@ -214,6 +219,18 @@ export function buildRevealedRubrics(
     };
   }
   return Object.keys(out).length > 0 ? out : null;
+}
+
+/** One student's copy: the modified rubric for a modified-group student, else the original. */
+export function revealedRubricsFor(
+  rubrics: HiddenRubrics | null,
+  modified: boolean
+): RevealedRubrics | null {
+  if (!rubrics) return null;
+  const out: RevealedRubrics = {};
+  for (const [id, r] of Object.entries(rubrics))
+    out[id] = { rubric: modified && r.modified ? r.modified : r.rubric };
+  return out;
 }
 
 /** Question ids this student was served: their snapshot or override subset, else null (the full quiz). */
@@ -481,7 +498,11 @@ export function refreshedKeyFields(
     'revealedRubrics',
     data.revealedRubrics != null,
     override?.revealedRubrics != null,
-    () => buildRevealedRubrics(quiz)
+    () =>
+      revealedRubricsFor(
+        buildRevealedRubrics(quiz),
+        servedModified(ctx, data.studentUid)
+      )
   );
   refresh(
     'revealedExplanations',

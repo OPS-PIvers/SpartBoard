@@ -96,22 +96,16 @@ export function applyModifiedWording(
   return out;
 }
 
-/** The modified rubric in place of the original, in every language until it has its own translation. */
 /** Swaps in the full rubric published with results for one the teacher hid while answering. */
 export function applyRevealedRubric(
   question: QuizPublicQuestion,
   revealed: RevealedRubrics[string] | undefined
 ): QuizPublicQuestion {
   if (!revealed || !question.rubricSnapshot) return question;
-  return {
-    ...question,
-    rubricSnapshot: revealed.rubric,
-    ...(question.modifiedRubricSnapshot && revealed.modified
-      ? { modifiedRubricSnapshot: revealed.modified }
-      : {}),
-  };
+  return { ...question, rubricSnapshot: revealed.rubric };
 }
 
+/** The modified rubric in place of the original, in every language until it has its own translation. */
 export function applyModifiedRubric(
   question: QuizPublicQuestion,
   on: boolean | undefined

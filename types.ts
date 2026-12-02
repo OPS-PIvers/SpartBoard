@@ -7374,11 +7374,8 @@ export interface RubricCriterion {
 /** `{ questionId: { criterionId: examples } }` published to a student with the answer key. */
 export type RevealedRubricExamples = Record<string, Record<string, string[]>>;
 
-/** `{ questionId: rubric }` for rubrics hidden while answering, published without examples once responses show. */
-export type RevealedRubrics = Record<
-  string,
-  { rubric: Rubric; modified?: Rubric }
->;
+/** `{ questionId: rubric }` for rubrics hidden while answering: the version this student was graded on, without examples. */
+export type RevealedRubrics = Record<string, { rubric: Rubric }>;
 
 /** Explanations by question id: the question's own and one per answer option, keyed by option text. */
 export type RevealedExplanations = Record<

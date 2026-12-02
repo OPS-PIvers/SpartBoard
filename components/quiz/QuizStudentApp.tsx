@@ -6572,8 +6572,9 @@ export const PublishedScoreReview: React.FC<{
           override?.questionIds
         )
   ).map((q) =>
-    applyModifiedRubric(
-      applyRevealedRubric(
+    // The published rubric is already this student's version, so it goes on last.
+    applyRevealedRubric(
+      applyModifiedRubric(
         applyStudentVersion(
           applyModifiedWording(
             pickedCalcKey && q.calcUnfilled
@@ -6585,9 +6586,9 @@ export const PublishedScoreReview: React.FC<{
             ? override?.studentVersions
             : undefined
         ),
-        revealedRubrics?.[q.id]
+        override?.modifiedQuestions
       ),
-      override?.modifiedQuestions
+      revealedRubrics?.[q.id]
     )
   );
   const publicQuestionIndex = new Map(

@@ -200,6 +200,7 @@ import {
   gradeResponseForPublish,
   hiddenResultsPatch,
   limitKeyToServed,
+  revealedRubricsFor,
   publishScoreFields,
   selectQuestionTranslations,
   servedModified,
@@ -2881,7 +2882,10 @@ export const useQuizAssignments = (
             ),
             rubricExamples,
             explanations,
-            rubrics,
+            rubrics: revealedRubricsFor(
+              rubrics,
+              servedModified(ctx, data.studentUid)
+            ),
           }
         );
       const updates: ResponsePatch[] = [];
@@ -3113,7 +3117,10 @@ export const useQuizAssignments = (
           graded.servedIds
         );
         const rubricsForStudent = limitKeyToServed(
-          revealedRubrics,
+          revealedRubricsFor(
+            revealedRubrics,
+            servedModified(ctx, data.studentUid)
+          ),
           graded.servedIds
         );
         return {
@@ -3332,6 +3339,10 @@ export const useQuizAssignments = (
                   ctx.questionsById.values(),
                   responseKey,
                   cleared,
+                  servedModified(ctx, cleared.studentUid)
+                ),
+                rubrics: revealedRubricsFor(
+                  opts.rubrics,
                   servedModified(ctx, cleared.studentUid)
                 ),
               }
