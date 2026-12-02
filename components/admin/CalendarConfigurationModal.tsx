@@ -35,7 +35,7 @@ import { Modal } from '@/components/common/Modal';
 import { useAuth } from '@/context/useAuth';
 import {
   GoogleCalendarService,
-  isSharedGoogleCalendarId,
+  isSyncableCalendarId,
 } from '@/utils/googleCalendarService';
 import { getLocalIsoDate } from '@/utils/localDate';
 import { DockDefaultsPanel } from './DockDefaultsPanel';
@@ -67,7 +67,7 @@ export const CalendarConfigurationModal: React.FC<
   // admins as connected; "Sync All Now" / "Reconnect" request consent
   // interactively (a user gesture) and seed the token for the background
   // AdminCalendarFetcher.
-  const { ensureGoogleScope } = useAuth();
+  const { user, ensureGoogleScope } = useAuth();
   // null = probe not yet resolved (hide the reconnect CTA to avoid a one-frame
   // flash on open for already-connected admins); true/false once it resolves.
   const [isCalendarConnected, setIsCalendarConnected] = useState<
@@ -199,9 +199,9 @@ export const CalendarConfigurationModal: React.FC<
       for (const building of BUILDINGS) {
         const canonicalId = canonicalBuildingId(building.id);
         const bConfig = nextBuildingDefaults[canonicalId];
-        // Only shared calendars: a person's own calendar would be read with this admin's account.
-        const ids = (bConfig?.googleCalendarIds ?? []).filter(
-          isSharedGoogleCalendarId
+        // Never this admin's own calendar: it would be read with their account.
+        const ids = (bConfig?.googleCalendarIds ?? []).filter((id) =>
+          isSyncableCalendarId(id, user?.email)
         );
 
         if (ids.length === 0) {
@@ -786,7 +786,7 @@ export const CalendarConfigurationModal: React.FC<
                               placeholder="email@group.calendar.google.com"
                               aria-invalid={
                                 id.trim() !== '' &&
-                                !isSharedGoogleCalendarId(id)
+                                !isSyncableCalendarId(id, user?.email)
                               }
                               className="flex-1 px-3 py-2 text-xs font-mono border border-slate-100 rounded-lg focus:border-blue-400 outline-hidden bg-slate-50/50 aria-invalid:border-red-300"
                             />
@@ -817,7 +817,7 @@ export const CalendarConfigurationModal: React.FC<
                             </button>
                           </div>
                           {id.trim() !== '' &&
-                            !isSharedGoogleCalendarId(id) && (
+                            !isSyncableCalendarId(id, user?.email) && (
                               <p className="px-2 text-xs text-red-600">
                                 Personal calendars don&apos;t sync. Use a shared
                                 calendar ID ending in

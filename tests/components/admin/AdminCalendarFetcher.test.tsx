@@ -14,10 +14,12 @@ const ensureGoogleScopeMock = vi.fn(() => Promise.resolve('tok-initial'));
 // A mutable auth value so we can change `ensureGoogleScope`'s identity between
 // renders (simulating a token refresh) and assert the interval is stable.
 const authValue: {
+  user: { email: string };
   isAdmin: boolean;
   featurePermissions: FeaturePermission[];
   ensureGoogleScope: (scope: string) => Promise<string | null>;
 } = {
+  user: { email: 'admin@orono.k12.mn.us' },
   isAdmin: true,
   featurePermissions: [],
   ensureGoogleScope: ensureGoogleScopeMock,
@@ -60,11 +62,11 @@ const getEventsMock = vi.fn<(...args: unknown[]) => Promise<unknown[]>>(() =>
   Promise.resolve([])
 );
 vi.mock('@/utils/googleCalendarService', async () => ({
-  isSharedGoogleCalendarId: (
+  isSyncableCalendarId: (
     await vi.importActual<typeof import('@/utils/googleCalendarService')>(
       '@/utils/googleCalendarService'
     )
-  ).isSharedGoogleCalendarId,
+  ).isSyncableCalendarId,
   GoogleCalendarService: class {
     getEvents = (...args: unknown[]) => getEventsMock(...args);
   },
@@ -417,24 +419,26 @@ describe('AdminCalendarFetcher — transactional write', () => {
 });
 
 describe('AdminCalendarFetcher personal calendars', () => {
-  it('never fetches a person’s own calendar id with this admin’s token', async () => {
-    const { isSharedGoogleCalendarId } = await vi.importActual<
+  it('never fetches primary or the syncing admin’s own calendar', async () => {
+    const { isSyncableCalendarId } = await vi.importActual<
       typeof import('@/utils/googleCalendarService')
     >('@/utils/googleCalendarService');
-    expect(isSharedGoogleCalendarId('primary')).toBe(false);
-    expect(isSharedGoogleCalendarId('principal@orono.k12.mn.us')).toBe(false);
-    expect(isSharedGoogleCalendarId('c_abc123@group.calendar.google.com')).toBe(
-      true
-    );
+    const admin = 'Admin@orono.k12.mn.us';
+    expect(isSyncableCalendarId('primary', admin)).toBe(false);
+    expect(isSyncableCalendarId('admin@orono.k12.mn.us ', admin)).toBe(false);
+    expect(isSyncableCalendarId('omssocial@orono.k12.mn.us', admin)).toBe(true);
     expect(
-      isSharedGoogleCalendarId('en.usa#holiday@group.v.calendar.google.com')
+      isSyncableCalendarId('c_abc123@group.calendar.google.com', admin)
     ).toBe(true);
-    expect(isSharedGoogleCalendarId('room1@resource.calendar.google.com')).toBe(
-      true
-    );
+    expect(
+      isSyncableCalendarId('en.usa#holiday@group.v.calendar.google.com', admin)
+    ).toBe(true);
+    expect(
+      isSyncableCalendarId('room1@resource.calendar.google.com', admin)
+    ).toBe(true);
   });
 
-  it('clears events an earlier sync read from a personal calendar', async () => {
+  it('clears events an earlier sync read from the admin’s own calendar', async () => {
     const personal = {
       blockedDates: [],
       updateFrequencyHours: 4,
@@ -442,7 +446,7 @@ describe('AdminCalendarFetcher personal calendars', () => {
         b1: {
           buildingId: 'b1',
           events: [],
-          googleCalendarIds: ['principal@orono.k12.mn.us'],
+          googleCalendarIds: ['admin@orono.k12.mn.us'],
           cachedEvents: [{ title: 'Doctor', date: '2026-12-03' }],
           lastProxySync: Date.now(),
         },
