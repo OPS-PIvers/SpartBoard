@@ -27,6 +27,8 @@ _Nothing currently in progress._
 
 ## Open
 
+_2026-12-02 action: Wednesday run. Nothing In Progress in any journal. Dailies (widget-registry, css-scaling, typescript-eslint) hold only two LOW portaled-popover design calls. Weeklies (this journal, ui-unification): top Open item is the HIGH `DashboardContext.tsx` extraction, standing BLOCKED (needs a supervised, runtime-verified session); the MEDIUMs are design calls (Toast unification, coordinated with `docs/routines/unifier.md`) or large Firestore-sync-heavy extractions. No safe unattended item; no source changes. Rebase onto `dev-paul` conflicts (unrelated histories, aborted)._
+
 _2026-11-07 action: Saturday run. Nothing In Progress. Open HIGH (DashboardContext growth) is a multi-slice refactor and MEDIUMs are design calls or large extractions; picked the smallest safe item, the dead `geminiModelDeprecation` util (recency check clean). Deleted with its tests; moved to Completed._
 
 _2026-10-30: Friday weekly audit (C1), light pass. Non-test files >500 lines: 297. Largest: `context/DashboardContext.tsx` 8527 lines (was 7770 on 10-16; existing HIGH item), `QuizStudentApp.tsx` 6675, `QuizResults.tsx` 4827, `QuizWidget/Widget.tsx` 4527, `useQuizSession.ts` 4210, `useQuizAssignments.ts` 3869, `DraggableWindow.tsx` 3724, `AuthContext.tsx` 3538. No imports with 3+ levels of `../`. No `functionsV1` in `functions/src/index.ts`. Single-consumer utils: list unchanged apart from the new item below. 1 new issue._
