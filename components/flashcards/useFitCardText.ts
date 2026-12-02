@@ -8,12 +8,13 @@ const fits = (face: HTMLElement, text: HTMLElement): boolean =>
   face.scrollHeight <= face.clientHeight + 1 &&
   text.scrollWidth <= text.clientWidth + 1;
 
+const textScale = (face: HTMLElement): number =>
+  parseFloat(getComputedStyle(face).getPropertyValue('--widget-text-scale')) ||
+  1;
+
 /** Sizes a card face's text to the largest font that fits the face without scrolling. */
 export const fitCardText = (face: HTMLElement, text: HTMLElement): void => {
-  const scale =
-    parseFloat(
-      getComputedStyle(face).getPropertyValue('--widget-text-scale')
-    ) || 1;
+  const scale = textScale(face);
   const max = Math.max(MIN_PX, face.clientHeight * MAX_HEIGHT_SHARE * scale);
   text.style.overflowWrap = 'normal';
   let lo = MIN_PX;
@@ -26,7 +27,8 @@ export const fitCardText = (face: HTMLElement, text: HTMLElement): void => {
       if (fits(face, text)) lo = mid;
       else hi = mid;
     }
-    text.style.fontSize = `${lo}px`;
+    // A smaller text size setting still shrinks text that the card already limits.
+    text.style.fontSize = `${Math.max(MIN_PX, lo * Math.min(scale, 1))}px`;
   }
   // A word too long for the card even at the smallest size wraps mid-word instead of clipping.
   if (!fits(face, text)) text.style.overflowWrap = 'anywhere';
@@ -41,17 +43,40 @@ export const useFitCardText = (enabled: boolean, contentKey: string) => {
     const text = textRef.current;
     if (!enabled || !face || !text) return;
     let frame = 0;
-    const run = (): void => fitCardText(face, text);
-    run();
-    if (typeof ResizeObserver === 'undefined') return;
+    let cancelled = false;
+    let lastFit = '';
+    // Skips the extra notification its own resize of the text column causes.
+    const fitKey = (): string =>
+      [
+        face.clientWidth,
+        face.clientHeight,
+        textScale(face),
+        ...Array.from(face.querySelectorAll('img'), (img) => img.offsetHeight),
+      ].join(':');
+    const run = (force = false): void => {
+      const key = fitKey();
+      if (!force && key === lastFit) return;
+      lastFit = key;
+      fitCardText(face, text);
+    };
+    run(true);
+    void document.fonts?.ready.then(() => {
+      if (!cancelled) run(true);
+    });
+    if (typeof ResizeObserver === 'undefined') {
+      return () => {
+        cancelled = true;
+      };
+    }
     const observer = new ResizeObserver(() => {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(run);
+      frame = requestAnimationFrame(() => run());
     });
     observer.observe(face);
     // The text's column also grows when a card picture finishes loading.
     if (text.parentElement) observer.observe(text.parentElement);
     return () => {
+      cancelled = true;
       cancelAnimationFrame(frame);
       observer.disconnect();
     };

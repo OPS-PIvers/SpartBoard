@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { fitCardText } from './useFitCardText';
 
 // Fakes layout: the text needs `chars * 0.6em` of width and wraps to more lines when it runs out.
@@ -54,5 +54,17 @@ describe('fitCardText', () => {
     const { face, text } = makeCard(100, 200, 45);
     fitCardText(face, text);
     expect(text.style.overflowWrap).toBe('anywhere');
+  });
+
+  it('shrinks card-limited text when the text size setting is smaller', () => {
+    const normal = makeCard(600, 300, 60);
+    fitCardText(normal.face, normal.text);
+    const small = makeCard(600, 300, 60);
+    const spy = vi.spyOn(window, 'getComputedStyle').mockReturnValue({
+      getPropertyValue: () => '0.75',
+    } as unknown as CSSStyleDeclaration);
+    fitCardText(small.face, small.text);
+    spy.mockRestore();
+    expect(small.size()).toBeLessThan(normal.size());
   });
 });
