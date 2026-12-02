@@ -684,6 +684,54 @@ describe('QuizStudentApp — choose-N section with an extra written answer', () 
   });
 });
 
+describe('QuizStudentApp — published Final score', () => {
+  const withRetake =
+    (finalScore?: {
+      policy: 'highest' | 'average';
+      score: number;
+    }): MyQuizAttemptsLoader =>
+    () =>
+      Promise.resolve({
+        attempts: [{ n: 1, submittedAt: 1, score: 100 }],
+        ...(finalScore ? { finalScore } : {}),
+      });
+  const setUp = () => {
+    hookState.session = buildSession({ scoreVisibility: 'score-only' });
+    hookState.myResponse = {
+      ...buildResponse({ score: 50, completedAttempts: 2 }),
+      _responseKey: 'sso-uid-1',
+    };
+  };
+
+  it('shows the Final score and which attempt counts', async () => {
+    setUp();
+    render(
+      <MyQuizAttemptsLoaderContext.Provider
+        value={withRetake({ policy: 'highest', score: 100 })}
+      >
+        <QuizStudentApp />
+      </MyQuizAttemptsLoaderContext.Provider>
+    );
+    expect(await screen.findByText('Final score: 100%')).toBeInTheDocument();
+    expect(
+      screen.getByText('Your highest attempt counts.')
+    ).toBeInTheDocument();
+  });
+
+  it('shows nothing extra when the latest attempt counts', async () => {
+    setUp();
+    render(
+      <MyQuizAttemptsLoaderContext.Provider value={withRetake()}>
+        <QuizStudentApp />
+      </MyQuizAttemptsLoaderContext.Provider>
+    );
+    expect(
+      await screen.findByRole('button', { name: '1 · 100%' })
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Final score/)).toBeNull();
+  });
+});
+
 describe('QuizStudentApp — published points', () => {
   it('leads with points earned of points possible, percent underneath', async () => {
     hookState.session = buildSession({ scoreVisibility: 'score-only' });

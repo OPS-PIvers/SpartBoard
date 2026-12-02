@@ -272,14 +272,25 @@ export interface MyQuizAttempt {
   calcAnswers?: Record<string, string>;
 }
 
+/** The score that counts when the teacher picked Highest or Average; absent for Latest. */
+export interface MyQuizFinalScore {
+  policy: 'highest' | 'average';
+  score: number;
+}
+
+export interface MyQuizAttemptsResult {
+  attempts: MyQuizAttempt[];
+  finalScore?: MyQuizFinalScore;
+}
+
 export type MyQuizAttemptsLoader = (req: {
   sessionId: string;
   responseKey: string;
-}) => Promise<{ attempts: MyQuizAttempt[] }>;
+}) => Promise<MyQuizAttemptsResult>;
 
 const callMyQuizAttempts: MyQuizAttemptsLoader = async (req) =>
   (
-    await httpsCallable<typeof req, { attempts: MyQuizAttempt[] }>(
+    await httpsCallable<typeof req, MyQuizAttemptsResult>(
       functions,
       'getMyQuizAttemptsV1'
     )(req)
@@ -289,13 +300,13 @@ const callMyQuizAttempts: MyQuizAttemptsLoader = async (req) =>
 export const MyQuizAttemptsLoaderContext =
   createContext<MyQuizAttemptsLoader>(callMyQuizAttempts);
 
-/** A student's own earlier attempts as their results settings allow; [] when none or off. */
+/** A student's own earlier attempts and Final score as their results settings allow; none when off. */
 export function useMyQuizAttempts(
   sessionId: string,
   responseKey: string | undefined,
   /** Changes whenever the server's answer could (new attempt, results setting). */
   refreshKey: string | null
-): MyQuizAttempt[] {
+): MyQuizAttemptsResult {
   const load = useContext(MyQuizAttemptsLoaderContext);
   const key =
     responseKey && refreshKey
@@ -303,7 +314,7 @@ export function useMyQuizAttempts(
       : null;
   const [state, setState] = useState<{
     key: string;
-    attempts: MyQuizAttempt[];
+    result: MyQuizAttemptsResult;
   } | null>(null);
 
   useEffect(() => {
@@ -314,7 +325,10 @@ export function useMyQuizAttempts(
         if (live)
           setState({
             key,
-            attempts: Array.isArray(res?.attempts) ? res.attempts : [],
+            result: {
+              attempts: Array.isArray(res?.attempts) ? res.attempts : [],
+              ...(res?.finalScore ? { finalScore: res.finalScore } : {}),
+            },
           });
       })
       .catch((err: unknown) => {
@@ -325,8 +339,10 @@ export function useMyQuizAttempts(
     };
   }, [key, load, sessionId, responseKey]);
 
-  return state && state.key === key ? state.attempts : [];
+  return state && state.key === key ? state.result : NO_ATTEMPTS;
 }
+
+const NO_ATTEMPTS: MyQuizAttemptsResult = { attempts: [] };
 
 /** The student's live response with an earlier attempt's answers and grades in place. */
 export function myAttemptAsResponse<R extends QuizResponse>(

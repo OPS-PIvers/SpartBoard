@@ -6538,10 +6538,13 @@ export const PublishedScoreReview: React.FC<{
   const protection = protectionProp ?? session.protection;
   const { t } = useTranslation();
   const liveAttemptN = liveResponse.completedAttempts ?? 0;
-  const myAttempts = useMyQuizAttempts(
+  const { attempts: myAttempts, finalScore } = useMyQuizAttempts(
     session.id,
     liveResponse._responseKey,
-    liveAttemptN >= 2 ? `${liveAttemptN}:${visibility}` : null
+    // A grade saved on the latest attempt changes its score and can change the Final score.
+    liveAttemptN >= 2
+      ? `${liveAttemptN}:${visibility}:${liveResponse.score ?? ''}:${Object.keys(liveResponse.grading ?? {}).length}`
+      : null
   );
   const [pickedAttempt, setPickedAttempt] = useState<number | null>(null);
   const picked = myAttempts.find((a) => a.n === pickedAttempt) ?? null;
@@ -6931,6 +6934,21 @@ export const PublishedScoreReview: React.FC<{
             </p>
           )}
         </header>
+
+        {finalScore && (
+          <div className="mb-3 text-center">
+            <p className={`text-lg font-bold tabular-nums ${headingText}`}>
+              {t('quizStudent.results.finalScore', {
+                score: finalScore.score,
+              })}
+            </p>
+            <p className={`text-sm ${subtleText}`}>
+              {finalScore.policy === 'highest'
+                ? t('quizStudent.results.finalHighest')
+                : t('quizStudent.results.finalAverage')}
+            </p>
+          </div>
+        )}
 
         {attemptOptions.length > 0 && (
           <div className="mb-3 flex flex-wrap items-center justify-center gap-2">

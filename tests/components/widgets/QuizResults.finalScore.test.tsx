@@ -1,11 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import {
-  render,
-  screen,
-  fireEvent,
-  waitFor,
-  within,
-} from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import type { QuizConfig, QuizData, QuizResponse, QuizSession } from '@/types';
 import type { FinalScoreOverlay } from '@/utils/gradebook/finalScoreOverlay';
 import type { AttemptPolicy } from '@/utils/gradebook/gradebookCore';
@@ -169,6 +163,8 @@ const renderResults = (attemptLimit: number | null) =>
 const classAverage = () =>
   screen.getByText(/class average/i).parentElement?.textContent ?? '';
 
+const finalSelect = () => screen.getByRole('combobox', { name: 'Final score' });
+
 describe('QuizResults Final score on a closed quiz', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -178,10 +174,7 @@ describe('QuizResults Final score on a closed quiz', () => {
   it('shows the saved choice and averages the latest attempt', () => {
     overlay.current = makeOverlay('latest');
     renderResults(3);
-    const group = screen.getByRole('group', { name: 'Final score' });
-    expect(
-      within(group).getByRole('button', { name: 'Latest' })
-    ).toHaveAttribute('aria-pressed', 'true');
+    expect(finalSelect()).toHaveValue('latest');
     expect(classAverage()).toContain('0%');
   });
 
@@ -202,7 +195,7 @@ describe('QuizResults Final score on a closed quiz', () => {
   it('saves a new choice to the gradebook column', async () => {
     overlay.current = makeOverlay('latest');
     renderResults(null);
-    fireEvent.click(screen.getByRole('button', { name: 'Average' }));
+    fireEvent.change(finalSelect(), { target: { value: 'average' } });
     await waitFor(() =>
       expect(saveAttemptPolicy).toHaveBeenCalledWith(
         'teacher-1',
@@ -211,38 +204,32 @@ describe('QuizResults Final score on a closed quiz', () => {
         'average'
       )
     );
-    expect(screen.getByRole('button', { name: 'Average' })).toHaveAttribute(
-      'aria-pressed',
-      'true'
-    );
+    expect(finalSelect()).toHaveValue('average');
   });
 
   it('puts the saved choice back when the save fails', async () => {
     overlay.current = makeOverlay('latest');
     saveAttemptPolicy.mockRejectedValue(new Error('denied'));
     renderResults(3);
-    fireEvent.click(screen.getByRole('button', { name: 'Highest' }));
+    fireEvent.change(finalSelect(), { target: { value: 'highest' } });
     await waitFor(() =>
       expect(addToast).toHaveBeenCalledWith(
         "Couldn't save the final score. Try again.",
         'error'
       )
     );
-    expect(screen.getByRole('button', { name: 'Latest' })).toHaveAttribute(
-      'aria-pressed',
-      'true'
-    );
+    expect(finalSelect()).toHaveValue('latest');
   });
 
   it('hides the row for a one-attempt quiz with no retakes', () => {
     overlay.current = { ...makeOverlay('latest'), attempts: new Map() };
     renderResults(1);
-    expect(screen.queryByRole('group', { name: 'Final score' })).toBeNull();
+    expect(screen.queryByRole('combobox', { name: 'Final score' })).toBeNull();
   });
 
   it('hides the row when the viewer is not the owner', () => {
     overlay.current = null;
     renderResults(3);
-    expect(screen.queryByRole('group', { name: 'Final score' })).toBeNull();
+    expect(screen.queryByRole('combobox', { name: 'Final score' })).toBeNull();
   });
 });

@@ -100,6 +100,7 @@ const answersFrom = (picks: Record<string, string>) =>
     isCorrect: RIGHT[questionId] === answer,
   }));
 
+const FINAL_PARAM = new URLSearchParams(window.location.search).get('final');
 const attemptsLoader: MyQuizAttemptsLoader = () =>
   Promise.resolve({
     attempts: [
@@ -130,6 +131,15 @@ const attemptsLoader: MyQuizAttemptsLoader = () =>
         }),
       },
     ],
+    // ?final=highest or ?final=average shows the Final score line.
+    ...(['highest', 'average'].includes(FINAL_PARAM ?? '')
+      ? {
+          finalScore: {
+            policy: FINAL_PARAM as 'highest' | 'average',
+            score: FINAL_PARAM === 'highest' ? 80 : 60,
+          },
+        }
+      : {}),
   });
 
 function attemptsFixture(live: boolean) {
