@@ -16,6 +16,7 @@ vi.mock('firebase-admin/firestore', async () => {
 import { fakeFirestore } from './writingTestFakes';
 import type { WritingCaller } from './writingResponses';
 import {
+  cachedPeerGrant,
   displayName,
   handlePeerReview,
   handleSetPeerReview,
@@ -312,5 +313,32 @@ describe('writingPeerReviewV1', () => {
         granted
       )
     ).rejects.toThrow(/Student/);
+  });
+});
+
+describe('cachedPeerGrant', () => {
+  it('reuses one grant check per teacher until the cache expires', async () => {
+    let clock = 0;
+    const check = vi.fn<(uid: string) => Promise<boolean>>(() =>
+      Promise.resolve(true)
+    );
+    const cached = cachedPeerGrant(check, 1000, () => clock);
+    await cached('t1');
+    await cached('t1');
+    await cached('t2');
+    expect(check).toHaveBeenCalledTimes(2);
+    clock = 1000;
+    await cached('t1');
+    expect(check).toHaveBeenCalledTimes(3);
+  });
+
+  it('does not keep a failed check', async () => {
+    const check = vi
+      .fn<(uid: string) => Promise<boolean>>()
+      .mockRejectedValueOnce(new Error('down'))
+      .mockResolvedValue(true);
+    const cached = cachedPeerGrant(check);
+    await expect(cached('t1')).rejects.toThrow('down');
+    await expect(cached('t1')).resolves.toBe(true);
   });
 });

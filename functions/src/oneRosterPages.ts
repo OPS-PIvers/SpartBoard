@@ -1,6 +1,10 @@
 // Paged OneRoster list reads, shared by every ClassLink caller.
 import axios from 'axios';
-import { CLASSLINK_TIMEOUT_MS, getOAuthHeaders } from './classlinkShared';
+import {
+  CLASSLINK_TIMEOUT_MS,
+  CLASSLINK_TOTAL_BUDGET_MS,
+  getOAuthHeaders,
+} from './classlinkShared';
 
 const ONEROSTER_PAGE_LIMIT = 200;
 const ONEROSTER_MAX_PAGES = 10;
@@ -11,10 +15,17 @@ export async function fetchOneRosterPages<T>(
   key: string,
   creds: { classlinkClientId: string; classlinkClientSecret: string },
   // True where an empty first page means "none" (a class with no students), not an outage.
-  firstPageMayOmitKey = false
+  firstPageMayOmitKey = false,
+  // When set, no page is requested once the total ClassLink budget since this time has passed.
+  started?: number
 ): Promise<T[] | null> {
   const out: T[] = [];
   for (let page = 0; page < ONEROSTER_MAX_PAGES; page += 1) {
+    if (
+      started !== undefined &&
+      Date.now() - started > CLASSLINK_TOTAL_BUDGET_MS
+    )
+      throw new Error('ClassLink read exceeded its time budget');
     // OneRoster signs the query string, so the same params go to both.
     const params = {
       limit: String(ONEROSTER_PAGE_LIMIT),

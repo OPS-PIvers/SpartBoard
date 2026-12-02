@@ -497,8 +497,26 @@ export const resolveTeacherStudents: PeerNameResolver = (teacherUid) => {
   return names;
 };
 
-/** The teacher's `writing-peer-review` access, judged by their account email. */
-export const teacherPeerGrant: PeerGrant = async (teacherUid) => {
+const GRANT_TTL_MS = 2 * 60_000;
+
+/** Reuses each teacher's answer for a couple of minutes, so a student's 20s poll doesn't re-check the flag every time. */
+export const cachedPeerGrant = (
+  check: PeerGrant,
+  ttlMs: number = GRANT_TTL_MS,
+  now: () => number = Date.now
+): PeerGrant => {
+  const cache = new Map<string, { at: number; grant: Promise<boolean> }>();
+  return (teacherUid) => {
+    const hit = cache.get(teacherUid);
+    if (hit && now() - hit.at < ttlMs) return hit.grant;
+    const grant = check(teacherUid);
+    cache.set(teacherUid, { at: now(), grant });
+    grant.catch(() => cache.delete(teacherUid));
+    return grant;
+  };
+};
+
+const checkPeerGrant: PeerGrant = async (teacherUid) => {
   const user = await admin.auth().getUser(teacherUid);
   return isGlobalFeatureGranted(
     admin.firestore(),
@@ -507,6 +525,12 @@ export const teacherPeerGrant: PeerGrant = async (teacherUid) => {
     teacherUid
   );
 };
+
+/** The teacher's `writing-peer-review` access, judged by their account email; read fresh. */
+export const teacherPeerGrant: PeerGrant = checkPeerGrant;
+
+/** The same check, reused for a couple of minutes for the students' polling. */
+export const studentPollPeerGrant: PeerGrant = cachedPeerGrant(checkPeerGrant);
 
 // ── callables ────────────────────────────────────────────────────────────────
 
@@ -543,6 +567,6 @@ export const writingPeerReviewV1 = onCall(OPTIONS, async (request) => {
     request.data,
     Date.now(),
     resolveTeacherStudents,
-    teacherPeerGrant
+    studentPollPeerGrant
   );
 });

@@ -1495,7 +1495,8 @@ export async function loadConfirmableTeacherClassIds(
 /** Sourced ids of the students ClassLink enrolls in `classId`. Throws `unavailable` when ClassLink can't answer or the list is truncated. */
 export async function loadClassStudentIds(
   classId: string,
-  creds: ClassLinkCreds
+  creds: ClassLinkCreds,
+  started?: number
 ): Promise<Set<string>> {
   assertClassLinkCreds(creds);
   try {
@@ -1504,7 +1505,8 @@ export async function loadClassStudentIds(
       `${base}/classes/${encodeURIComponent(classId)}/students`,
       'users',
       creds,
-      true
+      true,
+      started
     );
     if (!students) throw new Error('student list truncated');
     return new Set(

@@ -76,8 +76,10 @@ export async function deletePointersForAssignment(
   return removed;
 }
 
-/** Deletes a Mini App session's student receipts, only when the session belongs to the deleted assignment's owner. */
-export async function deleteMiniAppReceipts(
+const MINI_APP_STUDENT_DATA = ['receipts', 'submissions', 'published'] as const;
+
+/** Deletes a Mini App session's receipts, submissions (with their attempts) and published results, only when the session belongs to the deleted assignment's owner. */
+export async function deleteMiniAppStudentData(
   db: admin.firestore.Firestore,
   sessionId: unknown,
   ownerUid: string
@@ -87,7 +89,11 @@ export async function deleteMiniAppReceipts(
   const sessionRef = db.collection('mini_app_sessions').doc(sessionId);
   const session = await sessionRef.get();
   if (!session.exists || session.get('teacherUid') !== ownerUid) return false;
-  await db.recursiveDelete(sessionRef.collection('receipts'));
+  await Promise.all(
+    MINI_APP_STUDENT_DATA.map((name) =>
+      db.recursiveDelete(sessionRef.collection(name))
+    )
+  );
   return true;
 }
 
@@ -99,7 +105,7 @@ async function handleAssignmentDeleted(
 ): Promise<void> {
   if (kind === 'mini-app' && ownerUid) {
     // A failed receipt sweep must not strand the pointers below.
-    await deleteMiniAppReceipts(
+    await deleteMiniAppStudentData(
       admin.firestore(),
       data?.sessionId,
       ownerUid
