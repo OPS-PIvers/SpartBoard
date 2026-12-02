@@ -1,5 +1,5 @@
 // Print response sheets again: the same seats from a saved stack, so a lost sheet imports as its student.
-import type { ClassRoster, PaperBatch, Student } from '@/types';
+import type { ClassRoster, PaperBatch, QuizData, Student } from '@/types';
 import type { PaperQuizAnalysis, PaperSheetPlan } from './paperSheetPlan';
 import { lastFirstOrUnnamed } from '@/utils/studentName';
 
@@ -94,4 +94,20 @@ export function reprintBlocker(
   if (plain.some((i, k) => analysis.rows[k]?.questionId !== i.questionId))
     return 'changed';
   return null;
+}
+
+/** Whether any saved stack printed a question the quiz no longer has, so a library fallback would grade or print other questions. */
+export function quizMissingPrintedQuestions(
+  quiz: Pick<QuizData, 'questions'>,
+  batches: readonly PaperBatch[]
+): boolean {
+  const have = new Set((quiz.questions ?? []).map((q) => q.id));
+  return batches.some((b) => {
+    const printed = new Set<string>([
+      ...Object.keys(b.choiceOrder ?? {}),
+      ...(b.pageMaps ?? []).flatMap((m) => m.items.map((i) => i.questionId)),
+      ...(b.versions ?? []).flatMap((v) => v.servedQuestionIds),
+    ]);
+    return [...printed].some((id) => !have.has(id));
+  });
 }

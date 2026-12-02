@@ -3,6 +3,7 @@ import type { ClassRoster, PaperBatch } from '@/types';
 import {
   batchPrintedGroups,
   reprintBlocker,
+  quizMissingPrintedQuestions,
   reprintClasses,
   reprintSheets,
 } from '@/utils/paperReprint';
@@ -171,5 +172,23 @@ describe('paperReprint', () => {
         rows: [...analysis.rows].reverse(),
       } as never)
     ).toBe('changed');
+  });
+
+  it('spots a library quiz that lacks a printed question', () => {
+    const quiz = { questions: [{ id: 'q1' }, { id: 'q2' }] } as never;
+    expect(quizMissingPrintedQuestions(quiz, [BATCH])).toBe(false);
+    expect(
+      quizMissingPrintedQuestions(quiz, [
+        { ...BATCH, choiceOrder: { q1: ['x'], q9: ['y'] } },
+      ])
+    ).toBe(true);
+    expect(
+      quizMissingPrintedQuestions(quiz, [
+        {
+          ...BATCH,
+          versions: [{ label: 'B', servedQuestionIds: ['q7'], swaps: {} }],
+        },
+      ])
+    ).toBe(true);
   });
 });
