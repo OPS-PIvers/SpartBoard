@@ -3063,16 +3063,15 @@ export const ActiveQuiz: React.FC<{
   // Keep this tab's countdown so a revisit or a reload resumes it.
   const timedQuestionId = step.questionId;
   const sessionIdForTimer = session.id;
-  const timerExpired = step.expired;
   useEffect(() => {
     if (!isStudentPaced || watching || !timedQuestionId || timeLeft === null)
       return;
-    // A failed timed-out save keeps one second, so a reload retries it instead of locking.
+    // Never 0 here: only a saved timeout marks the countdown spent, so an unsaved one retries.
     writeQuestionTimer(
       sessionIdForTimer,
       attemptIndex,
       timedQuestionId,
-      timerExpired ? 0 : Math.max(1, timeLeft)
+      Math.max(1, timeLeft)
     );
   }, [
     isStudentPaced,
@@ -3081,8 +3080,15 @@ export const ActiveQuiz: React.FC<{
     attemptIndex,
     timedQuestionId,
     timeLeft,
-    timerExpired,
   ]);
+  const markTimerSpentRef = useRef<(qid: string) => void>(() => undefined);
+  useLayoutEffect(() => {
+    markTimerSpentRef.current = (qid) => {
+      if (isStudentPaced && !watching) {
+        writeQuestionTimer(sessionIdForTimer, attemptIndex, qid, 0);
+      }
+    };
+  }, [isStudentPaced, watching, sessionIdForTimer, attemptIndex]);
 
   // Play tick sound for last 5 seconds (separate from state updater)
   useEffect(() => {
@@ -3173,6 +3179,7 @@ export const ActiveQuiz: React.FC<{
       )
       .then(
         async () => {
+          markTimerSpentRef.current(autoSubmitTriggeredFor);
           if (opensReview) {
             setReturnToReview(false);
             setReviewOpen(true);

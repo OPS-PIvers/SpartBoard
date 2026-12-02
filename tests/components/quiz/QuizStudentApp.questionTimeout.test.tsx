@@ -376,6 +376,10 @@ describe('QuizStudentApp — question timer locks the answer', () => {
     expect(mockSubmitAnswer).toHaveBeenCalledWith('q1', 'Beta', 0, {
       timedOut: true,
     });
+    // Spent only once the timed-out answer is saved.
+    expect(
+      window.sessionStorage.getItem('sb_quiz_question_timer:session-1:0:q1')
+    ).toBe('0');
   }, 10000);
 
   it('shows a timed-out question read-only with the pick on a revisit', async () => {
