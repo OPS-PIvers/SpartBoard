@@ -363,15 +363,26 @@ describe('nextup sessions — listing, writers and one entry per caller', () => 
   it('lets only the teacher write the session, with the expected fields', async () => {
     const mine = (db: ReturnType<typeof asTeacher>, uid: string) =>
       doc(db, `nextup_sessions/${uid}_widget-2`);
+    // The shape settingsFields.tsx writes when a teacher starts a queue.
     const session = {
+      id: 'widget-2',
       teacherUid: TEACHER_UID,
       sessionName: 'Period 1',
       activeDriveFileId: 'f1',
       isActive: true,
       createdAt: 1,
       lastUpdated: 1,
+      boardId: 'board-1',
     };
     await assertSucceeds(setDoc(mine(asTeacher(), TEACHER_UID), session));
+    await assertSucceeds(
+      updateDoc(mine(asTeacher(), TEACHER_UID), {
+        drainLease: { clientId: 't1', seq: 1 },
+      })
+    );
+    await assertSucceeds(
+      updateDoc(mine(asTeacher(), TEACHER_UID), { isActive: false })
+    );
     await assertSucceeds(getDoc(mine(asTeacher(), TEACHER_UID)));
     await assertFails(
       setDoc(mine(asTeacher(), TEACHER_UID), { ...session, extra: 'x' })

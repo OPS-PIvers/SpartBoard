@@ -4165,7 +4165,7 @@ service cloud.firestore {
       // Only the teacher (session owner, never an anonymous or student account) writes the session.
       // sessionId is formatted as [teacherUid]_[widgetId]
       function nuKeys() {
-        return ['teacherUid', 'sessionName', 'activeDriveFileId', 'isActive', 'createdAt', 'lastUpdated', 'boardId', 'drainLease'];
+        return ['id', 'teacherUid', 'sessionName', 'activeDriveFileId', 'isActive', 'createdAt', 'lastUpdated', 'boardId', 'buildingId', 'drainLease'];
       }
       allow create, update: if (isSiteAdmin() || (staffSignedIn() && mySid(sessionId))) &&
                    (noDoc() ? newKeys().hasOnly(nuKeys()) : changedOnly(nuKeys()));
