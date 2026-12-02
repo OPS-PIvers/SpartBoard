@@ -4593,6 +4593,12 @@ export const TOUR_ANCHORS = {
     label: 'Period filter chip in Quiz results, by period',
     perField: true,
   },
+  'quiz-results.final-score': {
+    label:
+      'Final score dropdown (latest, highest or average attempt) in Quiz results',
+    perWidgetType: true,
+    persists: true,
+  },
   'quiz-results.drill-questions': {
     label: 'Questions drill row in Quiz results',
     perWidgetType: true,

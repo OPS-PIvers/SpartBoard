@@ -55,6 +55,8 @@ import { QuizEditorDevView } from './QuizEditorDevView';
 import { MediaGradingDevView } from './MediaGradingDevView';
 import { ResultsPlaybackDevView } from './ResultsPlaybackDevView';
 import { StudentQuizDevView } from './StudentQuizDevView';
+import { FinalScoreOverlaySourceContext } from '@/hooks/gradebook/useFinalScoreOverlay';
+import { makeRetakeOverlay } from './finalScoreMocks';
 import {
   VIEWS,
   STATES,
@@ -676,6 +678,23 @@ const SessionView: React.FC<{
         onSubmitStudent={noop}
         studentResultsActions={HARNESS_RESULTS_ACTIONS}
       />
+    );
+  }
+
+  if (view === 'quiz-results' && state === 'retakes') {
+    return (
+      <FinalScoreOverlaySourceContext.Provider value={makeRetakeOverlay()}>
+        <QuizResults
+          quiz={makeQuizData()}
+          responses={makeQuizResponses()}
+          config={makeQuizConfig()}
+          session={{ ...makeQuizSession('ended'), attemptLimit: 3 }}
+          onBack={() => undefined}
+          onSubmitStudent={noop}
+          studentResultsActions={HARNESS_RESULTS_ACTIONS}
+          onPublishScores={() => undefined}
+        />
+      </FinalScoreOverlaySourceContext.Provider>
     );
   }
 

@@ -12413,7 +12413,9 @@ export type GlobalFeature =
   /** Quiz Assign: a whole-class Read aloud switch; also needs `quiz-read-aloud`. */
   | 'class-read-aloud'
   /** Quiz results and grader: the teacher uploads an audio file as a student's recording answer. */
-  | 'quiz-teacher-audio-upload';
+  | 'quiz-teacher-audio-upload'
+  /** Quiz results: a Final score row (latest, highest or average) that works after the quiz ends. */
+  | 'results-final-score';
 
 /** Which paid dictation extras a student's page may use, from `getSpeechToTextAccessV1`. */
 export interface SpeechToTextSettings {

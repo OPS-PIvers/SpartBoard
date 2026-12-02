@@ -96,13 +96,21 @@ function seed(over: Record<string, StubData | undefined> = {}) {
   return makeStubFirestore(docs);
 }
 
-const deps = (stub: ReturnType<typeof seed>): MyAttemptsDeps => ({
+const deps = (
+  stub: ReturnType<typeof seed>,
+  finalScoreOn = true
+): MyAttemptsDeps => ({
   db: stub.db as unknown as MyAttemptsDeps['db'],
   now: () => T + 1000,
+  finalScoreOn: () => Promise.resolve(finalScoreOn),
 });
 
-const call = (stub: ReturnType<typeof seed>, uid: string | null = 'u1') =>
-  handleGetMyQuizAttempts(deps(stub), uid, {
+const call = (
+  stub: ReturnType<typeof seed>,
+  uid: string | null = 'u1',
+  finalScoreOn = true
+) =>
+  handleGetMyQuizAttempts(deps(stub, finalScoreOn), uid, {
     sessionId: 'qs1',
     responseKey: 'u1',
   });
@@ -282,5 +290,117 @@ describe('handleGetMyQuizAttempts', () => {
     await expect(asToken(pinA, { classIds: [] })).rejects.toMatchObject({
       code: 'permission-denied',
     });
+  });
+});
+
+describe('Final score in getMyQuizAttemptsV1', () => {
+  const ROW = 'grade_index/qs1__u1';
+  const THREE = [
+    { n: 1, points: 1, max: 2, state: 'scored' },
+    { n: 2, points: 2, max: 2, state: 'scored' },
+    { n: 3, points: 0, max: 2, state: 'scored' },
+  ];
+  const row = (over: StubData = {}): StubData => ({
+    kind: 'quiz',
+    sessionId: 'qs1',
+    studentUid: 'u1',
+    ownerUid: 't1',
+    rosterId: null,
+    assigned: true,
+    state: 'scored',
+    points: 0,
+    max: 2,
+    submittedAt: T,
+    dueAt: null,
+    attempts: THREE,
+    ...over,
+  });
+  const column = (attemptPolicy: string, ownerUid = 't1'): StubData => ({
+    kind: 'quiz',
+    sessionId: 'qs1',
+    ownerUid,
+    attemptPolicy,
+  });
+  const withPolicy = (policy: string, over: Record<string, StubData> = {}) =>
+    seed({ [ROW]: row(), 'gradebook_columns/qs1': column(policy), ...over });
+
+  it('returns the highest attempt when the teacher picked Highest', async () => {
+    const res = await call(withPolicy('highest'));
+    expect(res.finalScore).toEqual({ policy: 'highest', score: 100 });
+  });
+
+  it('returns the average when the teacher picked Average', async () => {
+    const res = await call(withPolicy('average'));
+    expect(res.finalScore).toEqual({ policy: 'average', score: 50 });
+  });
+
+  it('leaves it out for Latest, a missing column or another owner', async () => {
+    for (const over of [
+      { 'gradebook_columns/qs1': column('latest') },
+      { 'gradebook_columns/qs1': undefined },
+      { 'gradebook_columns/qs1': column('highest', 'someone-else') },
+    ]) {
+      const res = await call(seed({ [ROW]: row(), ...over }));
+      expect(res.finalScore).toBeUndefined();
+    }
+  });
+
+  it("leaves it out when the teacher doesn't have the preview", async () => {
+    const res = await call(withPolicy('highest'), 'u1', false);
+    expect(res.finalScore).toBeUndefined();
+  });
+
+  it('leaves it out when results are hidden', async () => {
+    const res = await call(
+      withPolicy('highest', {
+        'quiz_sessions/qs1': session({ scoreVisibility: 'none' }),
+      })
+    );
+    expect(res.finalScore).toBeUndefined();
+  });
+
+  it('leaves it out when the teacher typed their own score', async () => {
+    const res = await call(
+      withPolicy('highest', {
+        'gradebook_marks/qs1__u1': {
+          kind: 'quiz',
+          sessionId: 'qs1',
+          studentUid: 'u1',
+          ownerUid: 't1',
+          override: { points: 1, at: T },
+        },
+      })
+    );
+    expect(res.finalScore).toBeUndefined();
+  });
+
+  it('waits until the gradebook holds the attempt just submitted', async () => {
+    const res = await call(
+      withPolicy('highest', {
+        [ROW]: row({ attempts: THREE.slice(0, 2) }),
+      })
+    );
+    expect(res.finalScore).toBeUndefined();
+  });
+
+  it('waits while the latest attempt still needs a grade', async () => {
+    const attempts = [
+      { n: 1, points: 2, max: 2, state: 'scored' },
+      { n: 2, points: 2, max: 2, state: 'scored' },
+      { n: 3, points: null, max: 2, state: 'awaiting-grade' },
+    ];
+    const res = await call(
+      withPolicy('highest', {
+        [ROW]: row({ state: 'awaiting-grade', points: null, attempts }),
+      })
+    );
+    expect(res.finalScore).toBeUndefined();
+  });
+
+  it("ignores another student's row", async () => {
+    const res = await call(
+      withPolicy('highest', { [ROW]: row({ studentUid: 'u2' }) })
+    );
+    expect(res.finalScore).toBeUndefined();
   });
 });

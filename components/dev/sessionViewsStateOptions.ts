@@ -62,6 +62,7 @@ export type StateKey =
   | 'choose-n'
   | 'paper-copies'
   | 'bank-draw'
+  | 'retakes'
   | 'translated-fib'
   | 'ungraded-written'
   | 'frq-attempts'
@@ -133,6 +134,7 @@ const SESSION_STATE_LABELS: Record<string, string> = {
   'choose-n': 'Answer any 2 of 3, answered extra (results)',
   'paper-copies': 'Printed group copies (monitor, results)',
   'bank-draw': 'Bank draw, 3 of 5 questions (results)',
+  retakes: 'Retakes with a Final score (results, ?policy=)',
   'translated-fib': 'Spanish fill-in-the-blank answers (results)',
   'ungraded-written': 'Written answers half graded (monitor, results)',
   'frq-attempts': 'Written answers over two attempts (results)',

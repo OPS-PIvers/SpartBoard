@@ -154,6 +154,12 @@ import {
   ScoreDistributionBars,
 } from './results/ResultsHome';
 import { SegmentedToggle } from './results/SegmentedToggle';
+import { FinalScoreRow } from './results/FinalScoreRow';
+import { saveAttemptPolicy } from '@/hooks/gradebook/useGradebookColumnWrites';
+import {
+  DEFAULT_ATTEMPT_POLICY,
+  type AttemptPolicy,
+} from '@/utils/gradebook/gradebookCore';
 import { useFinalScoreOverlay } from '@/hooks/gradebook/useFinalScoreOverlay';
 import {
   applyFinalScoresToEntries,
@@ -625,6 +631,83 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
     closeAt: session?.closeAt,
   });
   const [overlayNow] = useState(() => Date.now());
+  // The picked Final score shows at once; the column listener then confirms it.
+  const [pickedPolicy, setPickedPolicy] = useState<{
+    sessionId: string;
+    policy: AttemptPolicy;
+  } | null>(null);
+  const savedPolicy =
+    finalOverlay?.column?.attemptPolicy ?? DEFAULT_ATTEMPT_POLICY;
+  // Once the listener shows the pick, the saved value leads again (a Gradebook edit included).
+  if (
+    pickedPolicy &&
+    finalOverlay?.column?.attemptPolicy === pickedPolicy.policy
+  )
+    setPickedPolicy(null);
+  const shownPolicy =
+    pickedPolicy && pickedPolicy.sessionId === session?.id
+      ? pickedPolicy.policy
+      : savedPolicy;
+  const hasRetakes = useMemo(
+    () =>
+      [...(finalOverlay?.attempts?.values() ?? [])].some((a) => a.length > 1),
+    [finalOverlay]
+  );
+  const finalScoreOn = canAccessFeature('results-final-score');
+  const showFinalScoreRow =
+    finalScoreOn &&
+    !!finalOverlay &&
+    !!session &&
+    !isReview &&
+    !isGame &&
+    !plcView &&
+    ((session.attemptLimit ?? null) !== 1 || hasRetakes);
+  const changeFinalScore = async (policy: AttemptPolicy) => {
+    if (!user?.uid || !session?.id || policy === shownPolicy || outward.locked)
+      return;
+    const sessionId = session.id;
+    setPickedPolicy({ sessionId, policy });
+    try {
+      await saveAttemptPolicy(user.uid, sessionId, 'quiz', policy);
+    } catch (err) {
+      logError('QuizResults.finalScore', err, { sessionId });
+      setPickedPolicy((cur) => (cur?.policy === policy ? null : cur));
+      addToast("Couldn't save the final score. Try again.", 'error');
+    }
+  };
+  // The Final score percent for a student whose latest attempt doesn't count alone.
+  const finalPctFor = useCallback(
+    (r: QuizResponse): number | null => {
+      if (!finalScoreOn || !finalOverlay || !r.studentUid || isGame)
+        return null;
+      if (!attemptPolicyApplies(finalOverlay, r.studentUid)) return null;
+      const final = finalScoreFor(
+        finalOverlay,
+        r.studentUid,
+        quizLiveRaw(
+          r,
+          quiz.questions,
+          fibGrading,
+          session?.paperWrittenQuestionIds
+        ),
+        overlayNow
+      );
+      return final.status === 'scored' &&
+        final.source === 'raw' &&
+        final.pct !== null
+        ? Math.round(final.pct)
+        : null;
+    },
+    [
+      finalScoreOn,
+      finalOverlay,
+      isGame,
+      quiz.questions,
+      fibGrading,
+      session,
+      overlayNow,
+    ]
+  );
   const withFinalScores = (
     entries: ClassroomGradeEntry[],
     maxPoints: number
@@ -1241,8 +1324,15 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
     provisional: avgIsProvisional,
     skipped: avgSkippedAwaiting,
   } = useMemo(
-    () => classAverage(filteredScoreable, quiz.questions, session, fibGrading),
-    [filteredScoreable, quiz.questions, session, fibGrading]
+    () =>
+      classAverage(
+        filteredScoreable,
+        quiz.questions,
+        session,
+        fibGrading,
+        finalPctFor
+      ),
+    [filteredScoreable, quiz.questions, session, fibGrading, finalPctFor]
   );
   const firstTryAccuracy = useMemo(
     () => (isGame ? classFirstTryAccuracy(filteredCompleted) : null),
@@ -2787,12 +2877,20 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
                 }
               />
 
+              {showFinalScoreRow && (
+                <FinalScoreRow
+                  value={shownPolicy}
+                  onChange={(p) => void changeFinalScore(p)}
+                />
+              )}
+
               {!isReview && (
                 <ScoreDistribution
                   completed={filteredCompleted}
                   questions={quiz.questions}
                   session={session}
                   fibGrading={fibGrading}
+                  finalPctFor={finalPctFor}
                 />
               )}
 
@@ -2905,6 +3003,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
               onFocused={() => setFocusStudentKey(null)}
               finalOverlay={finalOverlay}
               overlayNow={overlayNow}
+              finalPctFor={finalPctFor}
               // Hidden names sort by the masked label so the order can't hint at real last names.
               sortNameFor={hideNames ? resolveShownName : printSortName}
               view={studentView}
@@ -3358,7 +3457,9 @@ const ScoreDistribution: React.FC<{
   questions: QuizQuestion[];
   session?: import('@/types').QuizSession | null;
   fibGrading?: FibGradingContext | null;
-}> = ({ completed, questions, session, fibGrading }) => {
+  /** The Final score percent where it differs from the latest attempt. */
+  finalPctFor?: (r: QuizResponse) => number | null;
+}> = ({ completed, questions, session, fibGrading, finalPctFor }) => {
   // ⚡ Bolt: Pre-calculate scores for all completed responses once
   // This avoids calculating `getResponseScore` inside the `buckets.map` filter
   // which was O(B*R*Q), changing it to O(R*Q + B*R).
@@ -3369,8 +3470,11 @@ const ScoreDistribution: React.FC<{
       completed.filter((r) => canScoreResponse(r, questions)),
       questions,
       session
-    ).map((r) => getResponseScore(r, questions, session, fibGrading));
-  }, [completed, questions, session, fibGrading]);
+    ).map(
+      (r) =>
+        finalPctFor?.(r) ?? getResponseScore(r, questions, session, fibGrading)
+    );
+  }, [completed, questions, session, fibGrading, finalPctFor]);
 
   // Denominator is the scoreable population, so unscoreable responses can't make the buckets under-sum.
   return <ScoreDistributionBars scores={completedScores} />;
@@ -4769,6 +4873,8 @@ const StudentsScreen: React.FC<{
   onFocused: () => void;
   finalOverlay?: FinalScoreOverlay | null;
   overlayNow?: number;
+  /** The Final score percent where it differs from the latest attempt; the score sort uses it. */
+  finalPctFor?: (r: QuizResponse) => number | null;
   /** Last-name-first key for the name sort. */
   sortNameFor: (response: QuizResponse) => string;
   view: { sort: StudentSort; display: ScoreDisplay };
@@ -4810,6 +4916,7 @@ const StudentsScreen: React.FC<{
   onFocused,
   finalOverlay = null,
   overlayNow = 0,
+  finalPctFor,
   sortNameFor,
   view,
   onViewChange,
@@ -4981,12 +5088,14 @@ const StudentsScreen: React.FC<{
           const scoreA =
             (a.status === 'completed' || a.status === 'in-progress') &&
             canShowResultsScore(a, questions, session)
-              ? resultsDisplayScore(a, questions, session, fibGrading)
+              ? ((gamified ? null : finalPctFor?.(a)) ??
+                resultsDisplayScore(a, questions, session, fibGrading))
               : -1;
           const scoreB =
             (b.status === 'completed' || b.status === 'in-progress') &&
             canShowResultsScore(b, questions, session)
-              ? resultsDisplayScore(b, questions, session, fibGrading)
+              ? ((gamified ? null : finalPctFor?.(b)) ??
+                resultsDisplayScore(b, questions, session, fibGrading))
               : -1;
           const byName = collator.compare(sortNameFor(a), sortNameFor(b));
           if (view.sort === 'lastName') return byName || scoreB - scoreA;
@@ -5056,7 +5165,13 @@ const StudentsScreen: React.FC<{
             final.points !== null &&
             final.max !== null
               ? { points: roundScore(final.points), max: final.max }
-              : null;
+              : finalPct !== null &&
+                  !gamified &&
+                  final?.source === 'raw' &&
+                  final.points !== null &&
+                  final.max !== null
+                ? { points: roundScore(final.points), max: final.max }
+                : null;
           const warnings = r.tabSwitchWarnings ?? 0;
           const resultsLockedOut = r.resultsLockedOut === true;
           const resultsTabWarnings = r.resultsTabWarnings ?? 0;

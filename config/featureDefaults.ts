@@ -2036,6 +2036,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'results-final-score': {
+    label: 'Quiz: Final score in results',
+    icon: ListChecks,
+    description:
+      'A Final score row in Quiz results. Teachers can change it after the quiz ends.',
+    previewWidgets: ['quiz'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'group-maker-looks': {
     label: 'Group Maker: group colors and names',
     icon: Users,
