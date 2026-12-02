@@ -370,6 +370,7 @@ const SUPPORT_ACTION_WORDS: Record<SupportRunMark['action'], string> = {
   resume: 'Resumed',
   end: 'Submitted',
   'add-time': 'Time added',
+  start: 'Started',
 };
 
 const SUPPORT_MARK_WHEN = new Intl.DateTimeFormat(undefined, {

@@ -100,6 +100,23 @@ export function supportStaffLogLine(
         defaultValue: '{{actor}} printed a paper copy for {{student}}.',
         ...vars,
       });
+    case 'run-start':
+      return t('supportStaff.log.runStart', {
+        defaultValue: '{{actor}} started a quiz for {{student}}.',
+        ...vars,
+      });
+    case 'start-hold-changed':
+      if (row.detail?.on === false)
+        return t('supportStaff.log.startHoldOff', {
+          defaultValue:
+            '{{actor}} turned off tests with Support staff for {{student}}.',
+          ...vars,
+        });
+      return t('supportStaff.log.startHoldOn', {
+        defaultValue:
+          '{{actor}} set {{student}} to take tests with Support staff.',
+        ...vars,
+      });
     default:
       return vars.actor;
   }

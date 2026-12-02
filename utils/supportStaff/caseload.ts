@@ -11,6 +11,7 @@ import type {
 } from '@/types';
 import type {
   SaveSharedInput,
+  SetStartHoldInput,
   StaffSharedSets,
 } from '@/utils/supportStaff/sharedAccommodations';
 import type { StudentVersionCalls } from '@/hooks/useStudentVersions';
@@ -175,6 +176,8 @@ export interface CaseloadRunLive {
   ended: boolean;
   locked: boolean;
   paused: boolean;
+  /** C25: the student can't begin until an adult presses Start. */
+  waitingForStart?: boolean;
   timed: boolean;
   /** Epoch ms the clock runs out; null with no limit or while paused. */
   deadline: number | null;
@@ -216,6 +219,7 @@ const RUN_CALLABLE: Record<SupportRunAction, string> = {
   resume: 'caseloadPauseAttemptV1',
   end: 'caseloadEndAttemptV1',
   'add-time': 'caseloadAddTimeV1',
+  start: 'caseloadStartAttemptV1',
 };
 
 export const callableCaseloadRun: CaseloadRunSource = {
@@ -270,6 +274,8 @@ export interface CaseloadSource {
   accommodations?: {
     load: (studentSourcedId: string) => Promise<StaffSharedSets>;
     save: (input: SaveSharedInput) => Promise<void>;
+    /** C25; absent hides the switch (the run preview is off). */
+    setStartHold?: (input: SetStartHoldInput) => Promise<void>;
   };
   /** Student versions editor data; absent means the live callables. */
   studentVersions?: {

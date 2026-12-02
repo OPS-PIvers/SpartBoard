@@ -99,6 +99,7 @@ import {
   ListChecks,
   FileScan,
   Clock,
+  Hourglass,
 } from 'lucide-react';
 import { onAuthStateChanged } from 'firebase/auth';
 import {
@@ -136,6 +137,7 @@ import {
   STUDENT_PRIMARY_BUTTON,
   STUDENT_TEXT_BUTTON,
   StudentScreenLogo,
+  StudentScreenMark,
   StudentScreenShell,
   StudentScreenTitle,
 } from '@/components/student/StudentScreenShell';
@@ -623,6 +625,7 @@ const QuizJoinFlow: React.FC<{
     warningCount,
     periodKeys,
     contentPending,
+    waitingForStart,
   } = useQuizSessionStudent();
   useQuizScoreOnSubmit(session, myResponse);
   // A response seen once and then gone means the teacher removed this student.
@@ -1389,6 +1392,22 @@ const QuizJoinFlow: React.FC<{
     // captures lookupSession failures the hook never sees).
     if (previewSessionId)
       return <FullPageLoader message={t('quizStudent.common.loading')} />;
+    if (waitingForStart)
+      return (
+        <StudentScreenShell>
+          <StudentScreenMark icon={Hourglass} />
+          <StudentScreenTitle>
+            {t('quizStudent.startHold.title', {
+              defaultValue: 'Waiting for your teacher to start your quiz.',
+            })}
+          </StudentScreenTitle>
+          <p className="mt-3 text-sm text-slate-600">
+            {t('quizStudent.startHold.body', {
+              defaultValue: 'Keep this tab open.',
+            })}
+          </p>
+        </StudentScreenShell>
+      );
     if (staffGate.screen) return staffGate.screen;
     if (autoJoin) {
       const ssoError = flow.terminalError ?? error ?? flow.autoJoinError;

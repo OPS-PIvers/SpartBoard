@@ -31,3 +31,26 @@ describe('supportStaffLogLine run actions', () => {
     );
   });
 });
+
+describe('supportStaffLogLine hold until started (C25)', () => {
+  it('words the Start and the mark going on and off', () => {
+    expect(line('run-start')).toBe('You started a quiz for Rivera, Ana.');
+    const hold = (on: boolean) =>
+      supportStaffLogLine(
+        t,
+        {
+          action: 'start-hold-changed',
+          actorEmail: 'a@x',
+          staffEmail: 'a@x',
+          detail: { on },
+        },
+        names
+      );
+    expect(hold(true)).toBe(
+      'You set Rivera, Ana to take tests with Support staff.'
+    );
+    expect(hold(false)).toBe(
+      'You turned off tests with Support staff for Rivera, Ana.'
+    );
+  });
+});

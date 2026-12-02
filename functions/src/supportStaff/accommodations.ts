@@ -103,6 +103,17 @@ export function readAccommodationsDoc(
     cleared: Array.isArray(d.cleared) ? d.cleared.filter(isKey) : [],
     changes,
     carriedIn: d.carriedIn === true,
+    ...(d.startHold === true ? { startHold: true } : {}),
+    ...(d.startHoldChange &&
+    typeof d.startHoldChange.byEmail === 'string' &&
+    typeof d.startHoldChange.at === 'number'
+      ? {
+          startHoldChange: {
+            byEmail: d.startHoldChange.byEmail,
+            at: d.startHoldChange.at,
+          },
+        }
+      : {}),
     updatedAt: typeof d.updatedAt === 'number' ? d.updatedAt : 0,
     schoolYear: typeof d.schoolYear === 'string' ? d.schoolYear : '',
   };
@@ -177,6 +188,11 @@ export function applyPatch(
       cleared: isClass ? [...cleared] : [],
       changes,
       carriedIn: isClass && (carryIn || prev?.carriedIn === true),
+      // C25: the mark has its own callable; a settings save keeps it.
+      ...(prev?.startHold ? { startHold: true } : {}),
+      ...(prev?.startHoldChange
+        ? { startHoldChange: prev.startHoldChange }
+        : {}),
       updatedAt: now,
       schoolYear: schoolYearOf(now),
     },
@@ -218,7 +234,7 @@ async function withRosters(
 }
 
 /** Live grants naming this student, across every staff member and teacher. */
-async function liveGrantsForStudent(
+export async function liveGrantsForStudent(
   db: Firestore,
   studentSourcedId: string,
   now: number
@@ -425,7 +441,7 @@ export interface SupportCaller {
 /** One stored set as a client sees it. */
 export type ClientSet = Pick<
   SupportAccommodationsDoc,
-  'override' | 'cleared' | 'changes' | 'carriedIn'
+  'override' | 'cleared' | 'changes' | 'carriedIn' | 'startHold'
 >;
 
 const toClient = (doc: SupportAccommodationsDoc | null): ClientSet | null =>
@@ -435,6 +451,7 @@ const toClient = (doc: SupportAccommodationsDoc | null): ClientSet | null =>
         cleared: doc.cleared,
         changes: doc.changes,
         carriedIn: doc.carriedIn,
+        ...(doc.startHold ? { startHold: true } : {}),
       }
     : null;
 
@@ -625,7 +642,7 @@ export function parseSaveInput(raw: unknown): SaveAccommodationsInput {
 }
 
 /** Who may change this set: the Class's teacher (a live grant in their Class names the student) or attached staff. */
-async function authorizeSave(
+export async function authorizeSave(
   db: Firestore,
   caller: SupportCaller,
   input: SaveAccommodationsInput,

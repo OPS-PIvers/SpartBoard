@@ -13,6 +13,7 @@ export const SUPPORT_RUN_ACTIONS = [
   'resume',
   'end',
   'add-time',
+  'start',
 ] as const;
 export type SupportRunAction = (typeof SUPPORT_RUN_ACTIONS)[number];
 export type SupportRunKind = 'quiz' | 'writing';
@@ -51,6 +52,20 @@ export const SUPPORT_NOTES_COLLECTION = 'support_notes';
 /** C17: one doc per reader with the time they last opened each student's notes. */
 export const SUPPORT_NOTES_SEEN_COLLECTION = 'support_notes_seen';
 
+/** C25: one doc per held student, keyed by their pseudonymous uid. Functions write it; the quiz join rule reads it. */
+export const SUPPORT_START_HOLDS_COLLECTION = 'support_start_holds';
+
+/** C25: the Classes where an adult starts this student's quizzes, and the quizzes already started. No names. */
+export interface SupportStartHoldDoc {
+  studentSourcedId: string;
+  /** ClassLink class id to true. */
+  classes: Record<string, true>;
+  /** Quiz session id to the time an adult pressed Start. */
+  started: Record<string, number>;
+  updatedAt: number;
+  schoolYear: string;
+}
+
 /** Every support staff collection; each doc carries `schoolYear` and is purged at the rollover (S12). */
 export const SUPPORT_STAFF_COLLECTIONS = [
   SUPPORT_STAFF_GRANTS_COLLECTION,
@@ -61,6 +76,7 @@ export const SUPPORT_STAFF_COLLECTIONS = [
   SUPPORT_STAFF_SEEN_COLLECTION,
   SUPPORT_NOTES_COLLECTION,
   SUPPORT_NOTES_SEEN_COLLECTION,
+  SUPPORT_START_HOLDS_COLLECTION,
 ] as const;
 
 export type SupportStaffRoute = 'teacher' | 'admin';
@@ -163,7 +179,9 @@ export type SupportStaffLogAction =
   | 'run-resume'
   | 'run-end'
   | 'run-add-time'
-  | 'run-paper-copy';
+  | 'run-paper-copy'
+  | 'run-start'
+  | 'start-hold-changed';
 
 export interface SupportStaffLogEntry {
   action: SupportStaffLogAction;
@@ -282,6 +300,10 @@ export interface SupportAccommodationsDoc {
   changes: Partial<Record<SupportAccommodationKey, SupportAccommodationChange>>;
   /** Class adjustments only: the teacher's roster defaults were carried in once (S15). */
   carriedIn: boolean;
+  /** C25, Class adjustments only: an adult starts this student's quizzes in this Class. */
+  startHold?: boolean;
+  /** Who last switched `startHold`. */
+  startHoldChange?: SupportAccommodationChange;
   updatedAt: number;
   schoolYear: string;
 }

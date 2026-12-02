@@ -97,6 +97,10 @@ interface RosterListProps {
   onLetIn?: (studentUid: string) => void;
   /** Per-period sessions: opens the dialog that sets one student's own time. */
   onSetTime?: (studentUid: string, name: string) => void;
+  /** C25: keys of not-joined students who wait for an adult's Start. */
+  heldForStart?: ReadonlySet<string>;
+  /** C25: lets one held student begin. */
+  onStartHeld?: (studentUid: string) => void;
   /** Quizzes with a Stop: open the next part for one waiting student. */
   onOpenPart?: (response: QuizResponse, part: number) => void;
   /** M17 E2 F2: the active assignment's per-student overrides, keyed by
@@ -326,6 +330,8 @@ export const RosterList: React.FC<RosterListProps> = ({
   onAllowAnyBrowser,
   onLetIn,
   onSetTime,
+  heldForStart,
+  onStartHeld,
   onOpenPart,
   overridesBySourcedId = null,
   targetRefKeyByStudentUid = null,
@@ -778,6 +784,16 @@ export const RosterList: React.FC<RosterListProps> = ({
             onClick: () => onLetIn(uid),
           });
         }
+        const held = !!onStartHeld && !!heldForStart?.has(s.key);
+        if (held && onStartHeld && s.studentUid) {
+          const uid = s.studentUid;
+          items.unshift({
+            label: 'Start',
+            closes: true,
+            tour: tourTypeAttr('quiz-monitor.student-start', 'quiz'),
+            onClick: () => onStartHeld(uid),
+          });
+        }
         const setTime = studentSetTime(session, s.studentUid);
         if (onSetTime && s.studentUid) {
           const uid = s.studentUid;
@@ -830,7 +846,11 @@ export const RosterList: React.FC<RosterListProps> = ({
                       'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
                   }}
                 >
-                  {s.onPaper ? 'On paper' : 'Not joined'}
+                  {s.onPaper
+                    ? 'On paper'
+                    : held
+                      ? 'Waiting for Start'
+                      : 'Not joined'}
                 </span>
               )
             )}

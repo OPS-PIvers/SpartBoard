@@ -2288,6 +2288,10 @@
     "submitted": "Die Zeit ist um. Deine Antworten wurden abgegeben."
   },
   "quizStudent": {
+    "startHold": {
+      "title": "Warte, bis deine Lehrkraft dein Quiz startet.",
+      "body": "Lass diesen Tab geöffnet."
+    },
     "common": {
       "loading": "Wird geladen…",
       "loadingQuestions": "Fragen werden geladen",
@@ -5183,7 +5187,15 @@
       "runResume": "{{actor}} hat einen Versuch für {{student}} fortgesetzt.",
       "runEnd": "{{actor}} hat eine Aufgabe für {{student}} abgegeben.",
       "runAddTime": "{{actor}} hat Zeit für {{student}} hinzugefügt.",
-      "runPaperCopy": "{{actor}} hat eine Papierkopie für {{student}} gedruckt."
+      "runPaperCopy": "{{actor}} hat eine Papierkopie für {{student}} gedruckt.",
+      "runStart": "{{actor}} hat ein Quiz für {{student}} gestartet.",
+      "startHoldOn": "{{actor}} hat festgelegt, dass {{student}} Tests mit dem Förderpersonal schreibt.",
+      "startHoldOff": "{{actor}} hat Tests mit dem Förderpersonal für {{student}} ausgeschaltet."
+    },
+    "startHold": {
+      "label": "Schreibt Tests mit dem Förderpersonal",
+      "hint": "Die Quizze dieser Person in dieser Klasse warten, bis ein Erwachsener sie startet.",
+      "title": "Der Start zeigt, dass ein Erwachsener beim Beginn des Quiz dabei war. Er zeigt nicht, dass der Erwachsene geblieben ist."
     }
   }
 }

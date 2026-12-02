@@ -5,6 +5,7 @@ import { useAuth } from '@/context/useAuth';
 import { useCaseload } from '@/hooks/supportStaff/useCaseload';
 import { SharedAccommodationsEditor } from '@/components/supportStaff/SharedAccommodationsEditor';
 import { SPEECH_TO_TEXT_FEATURE } from '@/utils/speechToText/types';
+import { setStartHold } from '@/utils/supportStaff/sharedAccommodations';
 import {
   caseloadClassKey,
   caseloadStudentName,
@@ -125,6 +126,11 @@ export const CaseloadPage: React.FC<{
           speechToTextAvailable={canAccessFeature(SPEECH_TO_TEXT_FEATURE)}
           load={source.accommodations?.load}
           save={source.accommodations?.save}
+          setStartHold={
+            source.run
+              ? (source.accommodations?.setStartHold ?? setStartHold)
+              : undefined
+          }
         />
       </div>
     );
