@@ -145,7 +145,13 @@ describe('useSubShares', () => {
 
   // A roster no board references any more has to reach Firestore as a clear,
   // or the sub keeps seeing a class list the teacher took off the boards.
-  it('states the roster list on a re-push even when it is empty', async () => {
+  it('drops a class no board references any more on a re-push', async () => {
+    shares = [
+      {
+        ...shares[0],
+        sharedRosters: [{ id: 'r9', name: 'r9', driveFileId: 'f9' }],
+      },
+    ];
     const { result } = await load();
 
     await act(async () => {
@@ -160,6 +166,23 @@ describe('useSubShares', () => {
       sharedRosters?: unknown;
     };
     expect(input.sharedRosters).toEqual([]);
+  });
+
+  it('leaves the class list unset when no class was ever offered', async () => {
+    const { result } = await load();
+
+    await act(async () => {
+      result.current.updateNow(shares[0]);
+      await Promise.resolve();
+    });
+
+    await waitFor(() =>
+      expect(updateSubstituteCollectionShare).toHaveBeenCalled()
+    );
+    const input = updateSubstituteCollectionShare.mock.calls[0]?.[0] as {
+      sharedRosters?: unknown;
+    };
+    expect(input.sharedRosters).toBeUndefined();
   });
 
   describe('with each widget keeping its own class', () => {

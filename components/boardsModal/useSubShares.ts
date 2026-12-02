@@ -205,9 +205,10 @@ export function useSubShares(enabled: boolean): SubSharesApi {
               : canAccessFeature('share-content-safeguards')
                 ? { calendarIds: [] }
                 : {}),
-            // Always stated, so a roster no board references any more is
-            // dropped from the share instead of reading as "unchanged".
-            sharedRosters,
+            // Stated unless nothing was ever offered, so a roster no board references any more is dropped.
+            ...(collected.length > 0 || share.sharedRosters?.length
+              ? { sharedRosters }
+              : {}),
           });
           addToast(
             t('subShare.panel.updated', {

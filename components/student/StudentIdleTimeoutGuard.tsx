@@ -24,7 +24,10 @@ import {
 import { studentPreviewBlocksWrite } from '@/utils/viewAsTab';
 import { StudentIdleWarning } from './StudentIdleWarning';
 
-export const StudentIdleTimeoutGuard: React.FC = () => {
+export const StudentIdleTimeoutGuard: React.FC<{
+  /** Live-session pages: record activity for the next page without ever signing out here. */
+  stampOnly?: boolean;
+}> = ({ stampOnly = false }) => {
   const [isStudentRole, setIsStudentRole] = useState(false);
   const [isPinLogin, setIsPinLogin] = useState(false);
 
@@ -63,7 +66,8 @@ export const StudentIdleTimeoutGuard: React.FC = () => {
     : STUDENT_IDLE_LOGIN_PATH;
   const { warning } = useStudentIdleTimeout(
     isStudentRole && !studentPreviewBlocksWrite(),
-    redirectPath
+    redirectPath,
+    stampOnly
   );
   return <StudentIdleWarning visible={warning} />;
 };

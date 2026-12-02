@@ -269,7 +269,7 @@ export const StudentAuthProvider: React.FC<{ children: React.ReactNode }> = ({
       // Resolve claims asynchronously; guard against races by capturing the
       // user reference we started with.
       void extractStudentClaims(user).then(
-        (outcome) => {
+        async (outcome) => {
           if (!mountedRef.current) return;
           // If the user changed between resolution starting and finishing,
           // a newer callback will reset state — bail to avoid clobbering.
@@ -293,7 +293,10 @@ export const StudentAuthProvider: React.FC<{ children: React.ReactNode }> = ({
           }
 
           // A session left unused in a closed tab is signed out before any student content loads.
-          if (!studentPreviewBlocksWrite() && isStudentSessionStale(user)) {
+          const stale =
+            !studentPreviewBlocksWrite() && (await isStudentSessionStale(user));
+          if (!mountedRef.current || auth.currentUser?.uid !== user.uid) return;
+          if (stale) {
             clearStudentFirstName();
             setState(UNAUTH_STATE);
             void firebaseSignOut(auth)

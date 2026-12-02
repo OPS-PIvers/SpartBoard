@@ -451,7 +451,8 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
           // Always stated on an update, so taking every sub off the share
           // reaches Firestore instead of reading as "unchanged".
           subEmails: selectedEmails,
-          sharedRosters,
+          // No class offered yet leaves the list unset, so a class added to a board later still reaches the sub.
+          ...(boardClasses.length > 0 ? { sharedRosters } : {}),
           ...(approvedCalendarIds ? { calendarIds: approvedCalendarIds } : {}),
         });
       } else {
@@ -470,8 +471,8 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
           ...dates,
           buildingId,
           ...(selectedEmails.length > 0 ? { subEmails: selectedEmails } : {}),
-          // Always stated, so a share with no class reads as none and a later push adds none.
-          sharedRosters,
+          // Stated whenever a class was offered, so unticking every class reads as none.
+          ...(boardClasses.length > 0 ? { sharedRosters } : {}),
           ...(approvedCalendarIds ? { calendarIds: approvedCalendarIds } : {}),
         });
       }

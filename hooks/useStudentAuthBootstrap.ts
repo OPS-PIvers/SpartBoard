@@ -52,7 +52,7 @@ export async function bootstrapStudentAuth(
       console.warn(`[${options.label}] authStateReady failed:`, err);
     }
     // A student who walked away from a closed tab is not resumed by the next person at the browser.
-    if (options.readClaims && (await signOutStaleStudentSession())) {
+    if (await signOutStaleStudentSession()) {
       return INITIAL;
     }
     if (!options.keepPinLogin) await dropPinLogin(auth);

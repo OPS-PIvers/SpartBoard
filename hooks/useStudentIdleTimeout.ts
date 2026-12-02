@@ -28,7 +28,7 @@ const SHARED_ACTIVITY_KEY = 'sb_student_last_activity';
 
 interface ActivityStamp {
   uid: string;
-  signIn: string;
+  session: string;
   at: number;
 }
 
@@ -38,48 +38,74 @@ const readStamp = (): ActivityStamp | null => {
       window.localStorage.getItem(SHARED_ACTIVITY_KEY) ?? 'null'
     );
     if (!raw || typeof raw !== 'object') return null;
-    const { uid, signIn, at } = raw as Partial<ActivityStamp>;
-    if (typeof uid !== 'string' || typeof signIn !== 'string') return null;
+    const { uid, session, at } = raw as Partial<ActivityStamp>;
+    if (typeof uid !== 'string' || typeof session !== 'string') return null;
     if (typeof at !== 'number' || !Number.isFinite(at)) return null;
-    return { uid, signIn, at };
+    return { uid, session, at };
   } catch {
     return null;
   }
 };
 
-type StampUser = Pick<User, 'uid' | 'metadata'>;
+type StampUser = Pick<User, 'uid' | 'getIdTokenResult'>;
 
-const signInOf = (user: StampUser): string =>
-  user.metadata?.lastSignInTime ?? '';
+// The sign-in this device holds, so a sign-in on another device never matches it.
+let knownSession: { uid: string; session: string } | null = null;
+
+/** This device's sign-in, from the token's `auth_time`; empty when it can't be read. */
+async function studentSession(user: StampUser): Promise<string> {
+  if (knownSession?.uid === user.uid) return knownSession.session;
+  try {
+    const { claims } = await user.getIdTokenResult();
+    const authTime: unknown = claims?.auth_time;
+    const session =
+      typeof authTime === 'string' || typeof authTime === 'number'
+        ? String(authTime)
+        : '';
+    if (session) knownSession = { uid: user.uid, session };
+    return session;
+  } catch {
+    return '';
+  }
+}
 
 /** This sign-in's last activity in any tab, on this device's clock; 0 when none is recorded. */
-const readSharedActivity = (user: StampUser | null): number => {
+const readSharedActivity = (user: Pick<User, 'uid'> | null): number => {
   const stamp = readStamp();
-  if (!user || !stamp) return 0;
-  return stamp.uid === user.uid && stamp.signIn === signInOf(user)
+  if (!user || !stamp || knownSession?.uid !== user.uid) return 0;
+  return stamp.uid === user.uid && stamp.session === knownSession.session
     ? stamp.at
     : 0;
 };
 
 const writeSharedActivity = (at: number): void => {
   const user = auth.currentUser;
-  if (!user) return;
+  if (!user || knownSession?.uid !== user.uid) return;
   try {
-    const stamp: ActivityStamp = { uid: user.uid, signIn: signInOf(user), at };
+    const stamp: ActivityStamp = {
+      uid: user.uid,
+      session: knownSession.session,
+      at,
+    };
     window.localStorage.setItem(SHARED_ACTIVITY_KEY, JSON.stringify(stamp));
   } catch {
     // Storage blocked: this tab's own activity still counts.
   }
 };
 
-/** True when this exact sign-in was last used on this device more than the idle limit ago. */
-export function isStudentSessionStale(
+/** True when this device's sign-in was last used more than the idle limit ago. */
+export async function isStudentSessionStale(
   user: StampUser | null | undefined,
   now: number = Date.now()
-): boolean {
-  if (!user) return false;
+): Promise<boolean> {
+  if (!user || !(await studentSession(user))) return false;
   const lastActive = readSharedActivity(user);
   return lastActive > 0 && now - lastActive >= STUDENT_IDLE_TIMEOUT_MS;
+}
+
+/** For tests: forget the cached sign-in. */
+export function resetStudentSessionForTest(): void {
+  knownSession = null;
 }
 
 /** The idle login path, returning to this assignment link after sign-in when it is one. */
@@ -98,7 +124,7 @@ export function idleLoginWithNext(
 export async function signOutStaleStudentSession(): Promise<boolean> {
   const user = auth.currentUser;
   if (!user || user.isAnonymous || studentPreviewBlocksWrite()) return false;
-  if (!isStudentSessionStale(user)) return false;
+  if (!(await isStudentSessionStale(user))) return false;
   let pinLogin = false;
   try {
     const { claims } = await user.getIdTokenResult();
@@ -108,6 +134,7 @@ export async function signOutStaleStudentSession(): Promise<boolean> {
     return false;
   }
   clearStudentFirstName();
+  knownSession = null;
   await firebaseSignOut(auth).catch(() => undefined);
   // A PIN student enters the PIN again on this page; a ClassLink student signs in again.
   if (pinLogin) return false;
@@ -120,7 +147,9 @@ const isFocusInsideFrame = (): boolean =>
 
 export function useStudentIdleTimeout(
   enabled: boolean,
-  redirectPath: string = STUDENT_IDLE_LOGIN_PATH
+  redirectPath: string = STUDENT_IDLE_LOGIN_PATH,
+  /** Only record activity: for student pages where a long quiet stretch is normal. */
+  stampOnly = false
 ): { warning: boolean } {
   const [warning, setWarning] = useState(false);
   useEffect(() => {
@@ -128,10 +157,8 @@ export function useStudentIdleTimeout(
     if (typeof window === 'undefined') return;
 
     let timeoutId: number | undefined;
-    // A session left unused in a closed tab is stale on load; its last activity must not be overwritten first.
-    const staleOnLoad = isStudentSessionStale(auth.currentUser);
+    let cancelled = false;
     let lastInteractionAt = Date.now();
-    if (!staleOnLoad) writeSharedActivity(lastInteractionAt);
 
     const triggerIdleSignOut = () => {
       const target = idleLoginWithNext(redirectPath);
@@ -141,6 +168,7 @@ export function useStudentIdleTimeout(
       // shared cart leaves the previous student's greeting in
       // sessionStorage until the next successful login overwrites it.
       clearStudentFirstName();
+      knownSession = null;
       // Redirect after sign-out settles so the provider's bare login redirect can't replace ?reason=idle.
       let redirected = false;
       const redirect = () => {
@@ -190,16 +218,10 @@ export function useStudentIdleTimeout(
       if (now - lastInteractionAt < INTERACTION_THROTTLE_MS) return;
       lastInteractionAt = now;
       writeSharedActivity(now);
+      if (stampOnly) return;
       setWarning(false);
       scheduleTimeout();
     };
-
-    if (staleOnLoad) {
-      triggerIdleSignOut();
-      return undefined;
-    }
-
-    scheduleTimeout();
 
     const events = [
       'mousemove',
@@ -211,17 +233,35 @@ export function useStudentIdleTimeout(
       'scroll',
     ] as const;
     const options: AddEventListenerOptions = { passive: true, capture: true };
-    events.forEach((event) => {
-      window.addEventListener(event, handleInteraction, options);
-    });
+
+    const start = async () => {
+      const user = auth.currentUser;
+      // A session left unused in a closed tab is stale on load; its last activity must not be overwritten first.
+      const stale = !stampOnly && (await isStudentSessionStale(user));
+      if (cancelled) return;
+      if (stale) {
+        triggerIdleSignOut();
+        return;
+      }
+      if (user) await studentSession(user);
+      if (cancelled) return;
+      lastInteractionAt = Date.now();
+      writeSharedActivity(lastInteractionAt);
+      if (!stampOnly) scheduleTimeout();
+      events.forEach((event) => {
+        window.addEventListener(event, handleInteraction, options);
+      });
+    };
+    void start();
 
     return () => {
+      cancelled = true;
       if (timeoutId !== undefined) window.clearTimeout(timeoutId);
       events.forEach((event) => {
         window.removeEventListener(event, handleInteraction, options);
       });
     };
-  }, [enabled, redirectPath]);
+  }, [enabled, redirectPath, stampOnly]);
 
   return { warning: enabled && warning };
 }
