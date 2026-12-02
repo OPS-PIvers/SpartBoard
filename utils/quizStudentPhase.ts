@@ -334,6 +334,15 @@ export function questionTimedOut(
   );
 }
 
+/** A self-paced question with a time limit can't be changed once its answer is sent. */
+export function questionTimeLocked(
+  studentPaced: boolean,
+  timeLimit: number,
+  submitted: boolean
+): boolean {
+  return studentPaced && timeLimit > 0 && submitted;
+}
+
 export function questionStepReducer(
   state: QuestionStepState,
   event: QuestionStepEvent

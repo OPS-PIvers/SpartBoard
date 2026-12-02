@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { QuizData } from '@/types';
 import {
+  coerceGeneratedQuestion,
   createQuizImportAdapter,
   type QuizImportAdapterDeps,
 } from './quizImportAdapter';
@@ -421,5 +422,17 @@ describe('createQuizImportAdapter — test document source', () => {
     expect(adapter.suggestTitle?.(data)).toBe('Unit 3 Test');
     // A sheet or CSV import carries the placeholder, which must never show.
     expect(adapter.suggestTitle?.(SAMPLE_QUIZ)).toBeUndefined();
+  });
+});
+
+describe('coerceGeneratedQuestion', () => {
+  const drafted = { text: 'Q', type: 'MC', correctAnswer: 'A', timeLimit: 40 };
+
+  it('gives a Quiz draft no time limit', () => {
+    expect(coerceGeneratedQuestion(drafted).timeLimit).toBe(0);
+  });
+
+  it("keeps the AI's time limit for a Review game", () => {
+    expect(coerceGeneratedQuestion(drafted, true).timeLimit).toBe(40);
   });
 });
