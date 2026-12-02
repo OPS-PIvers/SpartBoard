@@ -644,7 +644,11 @@ export async function handleRunLive(
 }
 
 /** Before Submit, the key covers only the questions this student has answered. */
-function keyFor(questions: unknown, done: boolean, r: Doc): unknown {
+function keyFor(
+  questions: unknown[] | null,
+  done: boolean,
+  r: Doc
+): unknown[] | null {
   if (done || !Array.isArray(questions)) return questions;
   const answered = new Set(
     (Array.isArray(r.answers) ? (r.answers as Doc[]) : []).map(

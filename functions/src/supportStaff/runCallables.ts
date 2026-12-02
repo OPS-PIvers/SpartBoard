@@ -189,13 +189,18 @@ export const checkStartHoldV1 = onCall(
       request.data,
       Date.now(),
       async (teacherUid) => {
-        const email =
-          (
-            await admin
-              .auth()
-              .getUser(teacherUid)
-              .catch(() => null)
-          )?.email ?? null;
+        // A lookup error throws so the student retries; only a missing account counts as "can't start".
+        const user = await admin
+          .auth()
+          .getUser(teacherUid)
+          .catch((err: unknown) => {
+            if (
+              (err as { code?: string } | null)?.code === 'auth/user-not-found'
+            )
+              return null;
+            throw err;
+          });
+        const email = user?.email ?? null;
         return isGlobalFeatureGranted(
           db,
           SUPPORT_STAFF_FEATURE_ID,

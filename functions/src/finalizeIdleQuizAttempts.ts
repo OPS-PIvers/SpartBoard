@@ -114,6 +114,7 @@ export const ENDED_SWEEP_SINCE_MS = Date.UTC(2026, 10, 7);
 export const CLOSE_SWEEP_SINCE_MS = Date.UTC(2026, 10, 15);
 
 interface QuizResponseDoc {
+  supportRun?: unknown;
   status?: string;
   lastWriteAt?: admin.firestore.Timestamp;
   completedAttempts?: number;
@@ -618,7 +619,13 @@ export async function runFinalizeIdleQuizAttempts(
         if (fresh.status !== 'joined' && fresh.status !== 'in-progress') {
           return 'raced-status' as const;
         }
-        if (waitsForStudent(fresh) && !attemptOver(meta, fresh, finalizedAt))
+        const staffPaused =
+          typeof (fresh.supportRun as { pausedAt?: unknown } | undefined)
+            ?.pausedAt === 'number';
+        if (
+          (waitsForStudent(fresh) || staffPaused) &&
+          !attemptOver(meta, fresh, finalizedAt)
+        )
           return 'raced-status' as const;
         // A Reopen or a later close since the batch read makes these rows resumable again.
         let pastDue = meta.pastClose;
