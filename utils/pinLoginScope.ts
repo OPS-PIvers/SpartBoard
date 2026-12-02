@@ -11,7 +11,8 @@ export function markPinLoginInThisTab(uid: string): void {
   }
 }
 
-function pinLoginProvenInThisTab(uid: string): boolean {
+/** Whether the student in this tab typed the PIN behind `uid`. */
+export function pinLoginProvenInThisTab(uid: string): boolean {
   try {
     return window.sessionStorage.getItem(PIN_LOGIN_TAB_KEY) === uid;
   } catch {
@@ -46,22 +47,4 @@ export async function dropPinLoginFromOtherSession(
 /** Apps other than quiz and video never PIN-bridge, so a leftover pinLoginV1 token there goes back to anonymous. */
 export function dropPinLogin(auth: Auth): Promise<User | null> {
   return dropPinLoginFromOtherSession(auth, null);
-}
-
-/** Quiz and video keep a PIN token only when this tab typed its PIN, so the next student on the browser gets the PIN form. */
-export async function dropPinLoginFromOtherTab(
-  auth: Auth
-): Promise<User | null> {
-  const user = auth.currentUser;
-  if (!user || user.isAnonymous || pinLoginProvenInThisTab(user.uid))
-    return user;
-  let claims: Record<string, unknown>;
-  try {
-    claims = (await user.getIdTokenResult()).claims;
-  } catch {
-    return user;
-  }
-  if (claims.pinLogin !== true) return user;
-  await signInAnonymously(auth);
-  return auth.currentUser;
 }

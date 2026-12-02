@@ -9,7 +9,7 @@ vi.mock('firebase/auth', () => ({
 import {
   dropPinLogin,
   dropPinLoginFromOtherSession,
-  dropPinLoginFromOtherTab,
+  pinLoginProvenInThisTab,
   markPinLoginInThisTab,
 } from '@/utils/pinLoginScope';
 
@@ -90,22 +90,10 @@ describe('PIN token proven in another tab', () => {
     expect(signInAnonymously).toHaveBeenCalledOnce();
   });
 
-  it('drops a leftover PIN token on page load unless this tab typed its PIN', async () => {
-    const leftover = authWith(custom({ pinLogin: true, pinSessionId: 's-a' }));
-    expect(await dropPinLoginFromOtherTab(leftover)).toBe(anon);
-
+  it('proves a PIN only in the tab that typed it', () => {
+    expect(pinLoginProvenInThisTab('pseudo-1')).toBe(false);
     markPinLoginInThisTab('pseudo-1');
-    const reload = custom({ pinLogin: true, pinSessionId: 's-a' });
-    expect(await dropPinLoginFromOtherTab(authWith(reload))).toBe(reload);
-    const otherStudent = custom({ pinLogin: true }, 'pseudo-2');
-    expect(await dropPinLoginFromOtherTab(authWith(otherStudent))).toBe(anon);
-    expect(signInAnonymously).toHaveBeenCalledTimes(2);
-  });
-
-  it('keeps SSO tokens and anonymous users on page load', async () => {
-    const sso = custom({ studentRole: true, sso: true });
-    expect(await dropPinLoginFromOtherTab(authWith(sso))).toBe(sso);
-    expect(await dropPinLoginFromOtherTab(authWith(anon))).toBe(anon);
-    expect(signInAnonymously).not.toHaveBeenCalled();
+    expect(pinLoginProvenInThisTab('pseudo-1')).toBe(true);
+    expect(pinLoginProvenInThisTab('pseudo-2')).toBe(false);
   });
 });

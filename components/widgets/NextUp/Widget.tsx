@@ -124,15 +124,27 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
   useEffect(() => {
     if (!bindingKey || !sessionId || !board || inShare) return;
     let cancelled = false;
-    void isNextUpSessionOnBoard(sessionId, board)
-      .then((ok) => {
-        if (!cancelled) setBoundKey(ok ? bindingKey : null);
-      })
-      .catch(() => {
-        if (!cancelled) setBoundKey(null);
-      });
+    let attempt = 0;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    // A failed check stays closed but is retried, so a network blip doesn't stop joins for the day.
+    const check = () => {
+      clearTimeout(retry);
+      void isNextUpSessionOnBoard(sessionId, board)
+        .then((ok) => {
+          if (!cancelled) setBoundKey(ok ? bindingKey : null);
+        })
+        .catch(() => {
+          if (cancelled) return;
+          setBoundKey(null);
+          retry = setTimeout(check, Math.min(60_000, 2000 * 2 ** attempt++));
+        });
+    };
+    check();
+    window.addEventListener('online', check);
     return () => {
       cancelled = true;
+      clearTimeout(retry);
+      window.removeEventListener('online', check);
     };
   }, [bindingKey, sessionId, board, inShare]);
   const sessionBound = !!bindingKey && boundKey === bindingKey;

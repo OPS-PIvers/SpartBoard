@@ -6,7 +6,7 @@ interface MockUser {
   getIdTokenResult: () => Promise<{ claims: Record<string, unknown> }>;
 }
 
-const { mockAuth, signInAnonymously, dropPinLogin, dropPinLoginFromOtherTab } =
+const { mockAuth, signInAnonymously, dropPinLogin, pinLoginProvenInThisTab } =
   vi.hoisted(() => {
     const mockAuth = {
       authStateReady: vi.fn<() => Promise<void>>(),
@@ -23,7 +23,7 @@ const { mockAuth, signInAnonymously, dropPinLogin, dropPinLoginFromOtherTab } =
         return Promise.resolve({ user: mockAuth.currentUser });
       }),
       dropPinLogin: vi.fn(() => Promise.resolve(null)),
-      dropPinLoginFromOtherTab: vi.fn(() => Promise.resolve(null)),
+      pinLoginProvenInThisTab: vi.fn(() => true),
     };
   });
 
@@ -31,7 +31,7 @@ vi.mock('@/config/firebase', () => ({ auth: mockAuth }));
 vi.mock('firebase/auth', () => ({ signInAnonymously }));
 vi.mock('@/utils/pinLoginScope', () => ({
   dropPinLogin,
-  dropPinLoginFromOtherTab,
+  pinLoginProvenInThisTab,
 }));
 vi.mock('@/utils/logError', () => ({ logError: vi.fn() }));
 
@@ -94,8 +94,20 @@ describe('bootstrapStudentAuth', () => {
       readClaims: true,
     });
     expect(dropPinLogin).not.toHaveBeenCalled();
-    expect(dropPinLoginFromOtherTab).toHaveBeenCalledTimes(1);
+    expect(signInAnonymously).not.toHaveBeenCalled();
     expect(kept.isPinLogin).toBe(true);
+  });
+
+  it('keeps a PIN token this tab never proved signed in, but never auto-joins with it', async () => {
+    pinLoginProvenInThisTab.mockReturnValueOnce(false);
+    mockAuth.currentUser = ssoUser({ pinLogin: true, studentRole: true });
+    const r = await bootstrapStudentAuth({
+      label: 't',
+      keepPinLogin: true,
+      readClaims: true,
+    });
+    expect(signInAnonymously).not.toHaveBeenCalled();
+    expect(r).toMatchObject({ isStudentRole: false, isPinLogin: false });
   });
 
   it('skips the claim read unless asked, so a token refresh failure cannot fail it', async () => {
