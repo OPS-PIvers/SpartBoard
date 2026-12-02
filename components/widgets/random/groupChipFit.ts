@@ -303,6 +303,7 @@ export const pickShuffleLayout = ({
   const cap = 36 * textScale;
   type Candidate = ShuffleLayout & {
     raw: number;
+    tier: number;
     oneLine: boolean;
     fit: number;
   };
@@ -320,6 +321,12 @@ export const pickShuffleLayout = ({
     );
     const fontPx = Math.max(10, raw);
     const oneLine = (widths.one + chromeEm) * fontPx <= cellW - BORDER_PX;
+    const twoLinesFit =
+      (widths.two + chromeEm) * fontPx <= cellW - BORDER_PX &&
+      fontPx * (2 * LINE_HEIGHT) <= cellH - BORDER_PX;
+    // At the 10px floor, a grid where every name still shows beats one that cuts names off.
+    const oneLineShows = oneLine && fontPx * LINE_HEIGHT <= cellH - BORDER_PX;
+    const tier = raw >= 10 ? 2 : oneLineShows || twoLinesFit ? 1 : 0;
     const lineCount = oneLine ? 1 : 2;
     const chipAspect =
       ((oneLine ? widths.one : widths.two) + chromeEm) /
@@ -338,14 +345,17 @@ export const pickShuffleLayout = ({
       indexEm,
       maxRowPx,
       raw,
+      tier,
       oneLine,
       fit,
     };
     // Ties at the cap go to names on one line, then to the snuggest cell.
-    const tie = best !== null && Math.abs(raw - best.raw) < 1e-6;
+    const tie =
+      best !== null && tier === best.tier && Math.abs(raw - best.raw) < 1e-6;
     if (
       !best ||
-      raw > best.raw + 1e-6 ||
+      tier > best.tier ||
+      (tier === best.tier && raw > best.raw + 1e-6) ||
       (tie && oneLine && !best.oneLine) ||
       (tie && oneLine === best.oneLine && fit < best.fit)
     ) {

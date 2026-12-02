@@ -195,3 +195,32 @@ describe('pickShuffleLayout', () => {
     expect(layout.rowGap).toBe(0);
   });
 });
+
+describe('pickShuffleLayout at the smallest size', () => {
+  it('keeps every name whole in a small widget, even at the floor', () => {
+    const names = [
+      'Spongebob Squarepants',
+      'George Washington',
+      'Joel Eriksson-Ek',
+      ...Array.from({ length: 21 }, (_, i) => `Student ${i + 1}`),
+    ];
+    const layout = pickShuffleLayout({
+      count: names.length,
+      width: 440,
+      height: 245,
+      names,
+      measure,
+    });
+    const cellW =
+      (440 - layout.columnGap * (layout.cols - 1)) / layout.cols - 2;
+    const cellH = (245 - layout.rowGap * (layout.rows - 1)) / layout.rows - 2;
+    const one = Math.max(...names.map(measure));
+    const two = Math.max(...names.map((n) => twoLineWidth(n, measure)));
+    const chrome = 3.8 + 0.7 * 2 * 0.62 + 0.3;
+    const oneLine =
+      layout.fontPx * (one + chrome) <= cellW && layout.fontPx * 1.15 <= cellH;
+    const twoLines =
+      layout.fontPx * (two + chrome) <= cellW && layout.fontPx * 2.3 <= cellH;
+    expect(oneLine || twoLines).toBe(true);
+  });
+});

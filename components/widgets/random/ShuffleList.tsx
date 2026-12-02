@@ -74,7 +74,7 @@ const ShuffleRow: React.FC<ShuffleRowProps> = ({
       <span
         className={`font-mono font-black shrink-0 tabular-nums flex items-center justify-end ${lines && textColor ? '' : 'text-slate-400'}`}
         style={{
-          fontSize: `${SHUFFLE_INDEX_EM}em`,
+          fontSize: `max(${SHUFFLE_INDEX_EM}em, 10px)`,
           minWidth: `${indexEm}em`,
           // In Cards the number sits on the window, not the card, so it keeps slate.
           ...(lines && textColor
