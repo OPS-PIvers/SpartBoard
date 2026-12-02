@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { collection, getDocs, onSnapshot } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { db, functions } from '@/config/firebase';
@@ -53,6 +53,11 @@ export function attemptAsResponse(
     autoSubmitted: copy.autoSubmitted,
     timeUp: copy.timeUp,
     attemptStartedAt: copy.attemptStartedAt,
+    // Recordings archived after the copy was saved land on the live doc only.
+    artifactArchive:
+      copy.artifactArchive || live.artifactArchive
+        ? { ...copy.artifactArchive, ...live.artifactArchive }
+        : undefined,
   };
 }
 
@@ -111,6 +116,89 @@ export async function loadEveryAttempt(
     })
   );
   return out;
+}
+
+/** A finished attempt that answered nothing; an empty retake can leave its count unchanged, so its copies are checked too. */
+function finishedBlank(r: QuizResponse): boolean {
+  return (
+    r.status === 'completed' &&
+    !(r.answers ?? []).some(
+      (a) =>
+        !a.unresponded &&
+        ((a.artifacts?.length ?? 0) > 0 || (a.answer ?? '').trim() !== '')
+    )
+  );
+}
+
+const mayHaveEarlier = (r: QuizResponse) =>
+  hasEarlierAttempts(r) || finishedBlank(r);
+
+/** Every attempt of each student who has an earlier one, oldest first, the last being the live response; follows grade writes. */
+export function useEveryQuizAttempt(
+  sessionId: string | null | undefined,
+  responses: readonly QuizResponse[],
+  keyOf: (response: QuizResponse) => string,
+  enabled: boolean,
+  sections?: readonly QuizSessionSection[]
+): ReadonlyMap<string, QuizResponse[]> {
+  const override = useContext(QuizAttemptSourceContext);
+  const keys =
+    enabled && sessionId
+      ? responses.filter(mayHaveEarlier).map(keyOf).sort().join('|')
+      : '';
+  const [copies, setCopies] = useState<{
+    scope: string;
+    byKey: ReadonlyMap<string, QuizAttemptCopy[]>;
+  } | null>(null);
+  const scope = `${sessionId ?? ''}::${keys}`;
+
+  useEffect(() => {
+    if (override || !sessionId || !keys) return;
+    const byKey = new Map<string, QuizAttemptCopy[]>();
+    const unsubs = keys.split('|').map((key) =>
+      onSnapshot(
+        collection(
+          db,
+          'quiz_sessions',
+          sessionId,
+          'responses',
+          key,
+          'attempts'
+        ),
+        (snap) => {
+          byKey.set(
+            key,
+            snap.docs
+              .map((d) => d.data() as QuizAttemptCopy)
+              .filter((c) => typeof c.n === 'number')
+          );
+          setCopies({ scope: `${sessionId}::${keys}`, byKey: new Map(byKey) });
+        },
+        (err) =>
+          logError('useEveryQuizAttempt', err, { sessionId, responseKey: key })
+      )
+    );
+    return () => unsubs.forEach((u) => u());
+  }, [override, sessionId, keys]);
+
+  return useMemo(() => {
+    const out = new Map<string, QuizResponse[]>();
+    if (!enabled || !sessionId) return out;
+    for (const live of responses.filter(mayHaveEarlier)) {
+      const key = keyOf(live);
+      const saved = override
+        ? (override(sessionId, key) ?? [])
+        : copies?.scope === scope
+          ? (copies.byKey.get(key) ?? [])
+          : [];
+      const earlier = saved
+        .filter((c) => c.closed === true)
+        .sort((a, b) => a.n - b.n)
+        .map((c) => attemptAsResponse(live, c, sections));
+      if (earlier.length > 0) out.set(key, [...earlier, live]);
+    }
+    return out;
+  }, [responses, enabled, sessionId, override, copies, scope, keyOf, sections]);
 }
 
 export type QuizAttemptSource = (

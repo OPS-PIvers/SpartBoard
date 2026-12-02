@@ -1057,6 +1057,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'quiz-grading.empty-close': ['quiz.grader'],
     'quiz-grading.retry-save': ['quiz.grader'],
     'quiz-grading.mode-toggle': ['quiz.grader'],
+    'quiz-grading.attempt': ['quiz.grader'],
     'quiz-grading.auto-advance': ['quiz.grader'],
     'quiz-grading.advance-prev': ['quiz.grader'],
     'quiz-grading.advance-next': ['quiz.grader'],
