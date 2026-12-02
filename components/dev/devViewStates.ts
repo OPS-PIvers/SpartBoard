@@ -92,6 +92,8 @@ export const STUDENT_QUIZ_STATES = [
   'sq-picture',
   'sq-pictures',
   'sq-whiteboard',
+  'sq-recording-saving',
+  'sq-recording-failed',
   'sq-stop-part',
   'sq-stop-wait',
   'sq-stop-open',

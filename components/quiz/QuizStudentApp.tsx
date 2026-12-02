@@ -203,6 +203,7 @@ import {
   QuizStimulus,
   isFreeResponseType,
   isAnswerSubmitted,
+  type ArtifactUploadState,
   type ResponseArtifact,
   type UnrespondedReason,
   type ResultsProtection,
@@ -425,6 +426,15 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 
 // How long a turn-in waits for recordings still uploading before it goes ahead.
 const TURN_IN_UPLOAD_WAIT_MS = 8000;
+// How long Submit waits on a slow recording before it offers Submit anyway.
+const SAVING_BLOCK_MS = 30_000;
+
+/** Starts the saving clock on its first call; true once it has run past SAVING_BLOCK_MS. */
+function savingWaitOver(since: { current: number | null }): boolean {
+  const now = Date.now();
+  since.current ??= now;
+  return now - since.current >= SAVING_BLOCK_MS;
+}
 
 // Lazy-load the rich-text editor so the bundle for legacy quiz types isn't
 // pulled into the initial student-app payload. Loaded on first render of a
@@ -1242,6 +1252,11 @@ const QuizJoinFlow: React.FC<{
     [isViewOnly, runRecordingUpload, setArtifactUploadState]
   );
 
+  const recordingUploadState = useCallback(
+    (artifactId: string) => uploadGate.stateOf(artifactId),
+    [uploadGate]
+  );
+
   const canRetryRecordingUpload = useCallback(
     (artifactId: string) => retryableTakesRef.current.has(artifactId),
     []
@@ -1799,6 +1814,7 @@ const QuizJoinFlow: React.FC<{
               onCommitWhiteboard={handleCommitWhiteboard}
               onRetryRecordingUpload={handleRetryRecordingUpload}
               canRetryRecordingUpload={canRetryRecordingUpload}
+              recordingUploadState={recordingUploadState}
               onMarkUnresponded={handleMarkUnresponded}
               noticeAckedAt={noticeAckedAt}
               onAcknowledgeNotice={handleAcknowledgeNotice}
@@ -1971,6 +1987,10 @@ export const ActiveQuiz: React.FC<{
   ) => Promise<void>;
   /** Whether this device still holds the bytes for a failed take. */
   canRetryRecordingUpload: (artifactId: string) => boolean;
+  /** This page's view of a take's upload; a pending take this page never sent can't finish. */
+  recordingUploadState?: (
+    artifactId: string
+  ) => 'uploading' | ArtifactUploadState | undefined;
   onMarkUnresponded: (
     questionId: string,
     reason: UnrespondedReason
@@ -2027,6 +2047,7 @@ export const ActiveQuiz: React.FC<{
   onCommitWhiteboard,
   onRetryRecordingUpload,
   canRetryRecordingUpload,
+  recordingUploadState,
   onMarkUnresponded,
   noticeAckedAt,
   onAcknowledgeNotice,
@@ -2055,7 +2076,9 @@ export const ActiveQuiz: React.FC<{
   onReportLivePosition,
 }) => {
   const watching = watchQuestionId !== undefined;
-  const { showConfirm } = useDialog();
+  const { showAlert, showConfirm } = useDialog();
+  // When Submit first found a recording still saving; it offers Submit anyway after a while.
+  const savingSinceRef = useRef<number | null>(null);
   const { t } = useTranslation();
   const tRef = useRef(t);
   useLayoutEffect(() => {
@@ -3766,6 +3789,58 @@ export const ActiveQuiz: React.FC<{
     return typed + recording;
   };
 
+  // A recording still uploading blocks a submit for a while; one that failed asks first. Null means blocked, else how many failed recordings the student accepted.
+  const checkRecordingsBeforeSubmit = async (
+    part?: number
+  ): Promise<number | null> => {
+    const answers = myResponse?.answers ?? [];
+    const saving: number[] = [];
+    const failed: number[] = [];
+    for (const { q, index } of recordingQuestionEntries) {
+      if (part != null && partOf(orderedPublicQuestions[index]) > part)
+        continue;
+      const states = answers
+        .filter((a) => a.questionId === q.id && !a.unresponded)
+        .flatMap((a) => a.artifacts ?? [])
+        .map((art) => {
+          if (art.uploadState !== 'pending') return art.uploadState;
+          // This page knows before the snapshot does; a pending take it never sent can't finish.
+          const here = recordingUploadState?.(art.id);
+          return here === 'uploading' ? 'pending' : (here ?? 'failed');
+        });
+      if (states.includes('pending')) saving.push(index + 1);
+      else if (states.length > 0 && states.every((st) => st === 'failed'))
+        failed.push(index + 1);
+    }
+    if (saving.length > 0) {
+      if (!savingWaitOver(savingSinceRef)) {
+        await showAlert(t('quizSubmit.recordingSavingBody'), {
+          title: t('quizSubmit.recordingSavingTitle'),
+        });
+        return null;
+      }
+      const ok = await showConfirm(t('quizSubmit.recordingSlowBody'), {
+        title: t('quizSubmit.recordingSavingTitle'),
+        confirmLabel: t('quizSubmit.submitAnyway'),
+      });
+      if (!ok) return null;
+    } else {
+      savingSinceRef.current = null;
+    }
+    if (failed.length === 0) return 0;
+    const ok = await showConfirm(
+      t('quizSubmit.recordingFailedBody', {
+        count: failed.length,
+        numbers: failed.join(', '),
+      }),
+      {
+        title: t('quizSubmit.recordingFailedTitle'),
+        confirmLabel: t('quizSubmit.submitAnyway'),
+      }
+    );
+    return ok ? failed.length : null;
+  };
+
   // Blanks never block a submit; the student confirms and may go back instead.
   const confirmSubmitWithBlanks = (blank: number) =>
     showConfirm(
@@ -3847,12 +3922,17 @@ export const ActiveQuiz: React.FC<{
         setReturnToReview(false);
         setReviewOpen(true);
       } else if (isLast) {
-        if (
-          (isStudentPaced || openRecordingQuestions.length > 0) &&
-          !isAttemptSubmitted(myResponse)
-        ) {
-          const ok = await confirmSubmitWithBlanks(blankCount());
-          if (!ok) return;
+        if (!isAttemptSubmitted(myResponse)) {
+          const accepted = await checkRecordingsBeforeSubmit();
+          if (accepted === null) return;
+          const blank = blankCount();
+          if (
+            (accepted === 0
+              ? isStudentPaced || openRecordingQuestions.length > 0
+              : blank > accepted) &&
+            !(await confirmSubmitWithBlanks(blank))
+          )
+            return;
         }
         setSelectedAnswer(answer);
         dispatchStep({ type: 'submit' });
@@ -3882,6 +3962,7 @@ export const ActiveQuiz: React.FC<{
   // The last question of a part: confirm, then lock it and stop unless the next part is open.
   const finishPart = async (part: number) => {
     if (!onSubmitPart || !myResponse) return;
+    if ((await checkRecordingsBeforeSubmit(part)) === null) return;
     const blank = blankCount(part);
     const ok = await showConfirm(
       blank > 0
@@ -3968,8 +4049,10 @@ export const ActiveQuiz: React.FC<{
       setReviewOpen(true);
       return;
     }
+    const accepted = await checkRecordingsBeforeSubmit();
+    if (accepted === null) return;
     const blank = blankCount();
-    if (blank > 0 && !(await confirmSubmitWithBlanks(blank))) return;
+    if (blank > accepted && !(await confirmSubmitWithBlanks(blank))) return;
     setSaveError(null);
     try {
       await onComplete();
@@ -3997,9 +4080,13 @@ export const ActiveQuiz: React.FC<{
       return;
     }
     const blank = blankCount();
-    if (blank > 0 && !isAttemptSubmitted(myResponse)) {
+    if (!isAttemptSubmitted(myResponse)) {
       advancingRef.current = true;
-      const ok = await confirmSubmitWithBlanks(blank).finally(() => {
+      const ok = await (async () => {
+        const accepted = await checkRecordingsBeforeSubmit();
+        if (accepted === null) return false;
+        return blank <= accepted || confirmSubmitWithBlanks(blank);
+      })().finally(() => {
         advancingRef.current = false;
       });
       if (!ok) return;

@@ -239,9 +239,16 @@ export interface UploadSettleActions {
 /** Tracks uploads around a turn-in so no failure lands as a hidden 'failed' write on a locked attempt. */
 export function createTurnInUploadGate() {
   const inFlight = new Set<Promise<unknown>>();
+  const uploading = new Map<string, number>();
+  const settled = new Map<string, ArtifactUploadState>();
   const deferred = new Map<string, QuizMediaUploadJob>();
   let turningIn = false;
   return {
+    /** This page's view of a take: still sending, or how its last send ended; undefined if never sent here. */
+    stateOf(artifactId: string): 'uploading' | ArtifactUploadState | undefined {
+      if ((uploading.get(artifactId) ?? 0) > 0) return 'uploading';
+      return settled.get(artifactId);
+    },
     async run<T extends QuizMediaUploadResult>(
       job: QuizMediaUploadJob,
       upload: () => Promise<T>,
@@ -249,6 +256,7 @@ export function createTurnInUploadGate() {
     ): Promise<T> {
       const run = (async () => {
         const result = await upload();
+        settled.set(job.artifactId, result.uploadState);
         if (result.uploadState === 'failed' && turningIn) {
           deferred.set(job.artifactId, job);
           return result;
@@ -259,10 +267,14 @@ export function createTurnInUploadGate() {
         return result;
       })();
       inFlight.add(run);
+      uploading.set(job.artifactId, (uploading.get(job.artifactId) ?? 0) + 1);
       try {
         return await run;
       } finally {
         inFlight.delete(run);
+        const left = (uploading.get(job.artifactId) ?? 1) - 1;
+        if (left > 0) uploading.set(job.artifactId, left);
+        else uploading.delete(job.artifactId);
       }
     },
     async turnIn(
