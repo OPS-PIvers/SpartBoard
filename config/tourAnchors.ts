@@ -4595,8 +4595,8 @@ export const TOUR_ANCHORS = {
   },
   'quiz-results.final-score': {
     label:
-      'Final score option (latest, highest or average attempt) in Quiz results',
-    perField: true,
+      'Final score dropdown (latest, highest or average attempt) in Quiz results',
+    perWidgetType: true,
     persists: true,
   },
   'quiz-results.drill-questions': {

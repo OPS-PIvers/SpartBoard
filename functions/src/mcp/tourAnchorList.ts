@@ -18348,9 +18348,12 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "quiz-results.final-score",
-    "label": "Final score option (latest, highest or average attempt) in Quiz results",
-    "scope": "field",
+    "label": "Final score dropdown (latest, highest or average attempt) in Quiz results",
+    "scope": "widget type",
     "persists": true,
+    "keys": [
+      "quiz"
+    ],
     "routes": [
       {
         "surface": "quiz.results",
