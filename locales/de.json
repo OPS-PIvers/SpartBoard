@@ -4396,6 +4396,7 @@
     "reviewUpload": "Hochladen und öffnen",
     "reviewDiscard": "Aufnahme verwerfen",
     "reviewDiscardConfirm": "Diese Aufnahme verwerfen? Ihre Bilder werden gelöscht und können nicht wiederhergestellt werden.",
+    "reviewStudentNameCheck": "In diesen Bildern können Schülernamen sichtbar sein. Prüfe vor dem Speichern, dass jeder Name unkenntlich ist.",
     "untaggedTitle": "Noch nicht im Code markiert",
     "untaggedBody": "Nach Namen gefunden. Markiere diese ID im Code, damit Umbenennungen sie nicht brechen.",
     "untaggedNoId": "Keine vorgeschlagene ID",
