@@ -16,6 +16,10 @@
  * never forge a discovery entry; the rules pin `/plcIndex` to read-only.
  */
 import { onDocumentWritten } from 'firebase-functions/v2/firestore';
+import {
+  departedMemberUids,
+  revokeDepartedSyncSeats,
+} from './plcDepartedSyncSeats';
 import * as logger from 'firebase-functions/logger';
 import * as admin from './firebaseAdmin';
 import './functionsInit';
@@ -113,6 +117,20 @@ export const mirrorPlcIndex = onDocumentWritten(
 
     const db = admin.firestore();
     const indexRef = db.collection('plcIndex').doc(plcId);
+
+    const departed = departedMemberUids(
+      change.before.data(),
+      change.after.data()
+    );
+    if (departed.length > 0) {
+      // A failure here must not skip the mirror write below.
+      await revokeDepartedSyncSeats(db, plcId, departed).catch((err) =>
+        logger.error('mirrorPlcIndex: departed sync seat cleanup failed', {
+          plcId,
+          err: err instanceof Error ? err.message : String(err),
+        })
+      );
+    }
 
     // The create write's leadUid is rules-pinned to its author; recorded first in server-only plcCreators, bound to this root.
     if (!change.before.exists && change.after.exists) {

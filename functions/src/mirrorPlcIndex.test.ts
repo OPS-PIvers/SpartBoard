@@ -46,7 +46,13 @@ vi.mock('firebase-functions/logger', () => ({
   debug: vi.fn(),
 }));
 
+vi.mock('./plcDepartedSyncSeats', async (orig) => ({
+  ...(await orig<typeof import('./plcDepartedSyncSeats')>()),
+  revokeDepartedSyncSeats: vi.fn(() => Promise.resolve(0)),
+}));
+
 import * as admin from './firebaseAdmin';
+import { revokeDepartedSyncSeats } from './plcDepartedSyncSeats';
 import {
   buildPlcIndexMirror,
   discoveryOrgId,
@@ -303,5 +309,51 @@ describe('mirrorPlcIndex handler — org guard', () => {
   it('records the creator even for a root with no name', async () => {
     await mirrorPlcIndex(makeEvent('plc-1', { leadUid: 'u1' }));
     expect(opts.captured.map((c) => c.path)).toEqual(['plcCreators/plc-1']);
+  });
+});
+
+describe('mirrorPlcIndex handler — departed members', () => {
+  const event = (before: string[], after: string[]) =>
+    ({
+      params: { plcId: 'plc-1' },
+      data: {
+        before: {
+          exists: true,
+          data: () => ({ ...forgedRoot, memberUids: before }),
+        },
+        after: {
+          exists: true,
+          data: () => ({ ...forgedRoot, memberUids: after }),
+          createTime: { toMillis: () => 77 },
+        },
+      },
+    }) as unknown as Parameters<typeof mirrorPlcIndex>[0];
+  let opts: HandlerOpts;
+
+  beforeEach(() => {
+    opts = { memberDocs: {}, captured: [], queriedPaths: [] };
+    vi.mocked(admin.firestore).mockReturnValue(makeHandlerDb(opts));
+    mockAuthUser({ email: LEAD_EMAIL, emailVerified: true });
+    vi.mocked(revokeDepartedSyncSeats).mockClear();
+  });
+
+  it('ends synced-group seats for members who left', async () => {
+    await mirrorPlcIndex(event(['u1', 'u2'], ['u1']));
+    expect(revokeDepartedSyncSeats).toHaveBeenCalledWith(
+      expect.anything(),
+      'plc-1',
+      ['u2']
+    );
+  });
+
+  it('does not run when nobody left', async () => {
+    await mirrorPlcIndex(event(['u1'], ['u1', 'u3']));
+    expect(revokeDepartedSyncSeats).not.toHaveBeenCalled();
+  });
+
+  it('still writes the mirror when the seat cleanup fails', async () => {
+    vi.mocked(revokeDepartedSyncSeats).mockRejectedValueOnce(new Error('x'));
+    await mirrorPlcIndex(event(['u1', 'u2'], ['u1']));
+    expect(opts.captured).toHaveLength(1);
   });
 });
