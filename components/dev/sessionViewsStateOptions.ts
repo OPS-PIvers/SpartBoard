@@ -63,6 +63,7 @@ export type StateKey =
   | 'paper-copies'
   | 'bank-draw'
   | 'translated-fib'
+  | 'ungraded-written'
   | AudioCaptureStateKey
   | RecordingControlStateKey
   | QuizEditorStateKey
@@ -130,6 +131,7 @@ const SESSION_STATE_LABELS: Record<string, string> = {
   'paper-copies': 'Printed group copies (monitor, results)',
   'bank-draw': 'Bank draw, 3 of 5 questions (results)',
   'translated-fib': 'Spanish fill-in-the-blank answers (results)',
+  'ungraded-written': 'Written answers half graded (monitor, results)',
 };
 
 export const STATES: StateOption[] = [

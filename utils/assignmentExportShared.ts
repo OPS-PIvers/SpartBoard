@@ -355,8 +355,7 @@ export function buildResultsSheetData<
     }
     // An `awaiting-grade` slot's 0 is a placeholder, not a score. Render the
     // cell as "Ungraded" (distinct from an unanswered question's blank) and
-    // flag the row total as provisional so nobody reads the deflated
-    // percentage as the student's final grade.
+    // flag the row total as provisional: it leaves the ungraded slot out.
     const answerCols = questions.flatMap((q) => {
       const grade = grades.get(q.id);
       const baseCell = r._notChosen?.includes(q.id)
@@ -404,15 +403,30 @@ export function buildResultsSheetData<
     const awaitingGrade = questions.some(
       (q) => grades.get(q.id)?.state === 'awaiting-grade'
     );
+    // Ungraded answers leave both totals until graded, like every results chart.
+    const isAwaiting = (q: (typeof questions)[number]) =>
+      grades.get(q.id)?.state === 'awaiting-grade';
     const earnedPoints = questions.reduce((sum, q) => {
       const grade = grades.get(q.id);
-      return grade ? sum + grade.pointsEarned : sum;
+      return grade && !isAwaiting(q) ? sum + grade.pointsEarned : sum;
     }, 0);
-    const rowMax = rowMaxPoints(r);
+    const rowMax =
+      rowMaxPoints(r) -
+      questions.reduce(
+        (sum, q) =>
+          isAwaiting(q) && !r.grading?.[q.id]?.excused
+            ? sum + (q.points ?? 1)
+            : sum,
+        0
+      );
     const scoreDisplay =
-      r.status === 'completed' && rowMax > 0
-        ? `${Math.round((earnedPoints / rowMax) * 100)}%${awaitingGrade ? ' (provisional)' : ''}`
-        : '';
+      r.status !== 'completed'
+        ? ''
+        : rowMax > 0
+          ? `${Math.round((earnedPoints / rowMax) * 100)}%${awaitingGrade ? ' (provisional)' : ''}`
+          : awaitingGrade
+            ? 'Ungraded'
+            : '';
     return [
       timestamp,
       teacherName,

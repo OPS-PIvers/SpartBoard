@@ -39,6 +39,7 @@ import { QuizDriveService } from '@/utils/quizDriveService';
 import {
   gradeVideoActivityAnswer,
   computeVideoActivityScorePct,
+  computeVideoActivityScoreParts,
   canScoreVideoActivityResponse,
   videoActivityMaxPoints,
   buildVideoActivityGradeEntries,
@@ -368,16 +369,18 @@ export const Results: React.FC<ResultsProps> = ({
     for (const r of responses) {
       if (isVaResponseCompleted(r)) {
         completedCount++;
-        // An unmarked short answer keeps the response out of the average, as in pushes.
+        // An unmarked short answer leaves the score; nothing marked yet sits out.
+        const parts = computeVideoActivityScoreParts(
+          scoredQuestions,
+          (isLive ? liveScoredResponse(r) : r).answers,
+          r.grading
+        );
         if (
           canScoreVideoActivityResponse(scoredQuestions, r.answers) &&
-          !isVideoActivityResponseAwaitingGrade(scoredQuestions, r)
+          !(parts.max === 0 && parts.awaitingMax > 0)
         ) {
-          const pct = computeVideoActivityScorePct(
-            scoredQuestions,
-            (isLive ? liveScoredResponse(r) : r).answers,
-            r.grading
-          );
+          const pct =
+            parts.max > 0 ? Math.round((parts.earned / parts.max) * 100) : 0;
           scoreSum += pct;
           scorePcts.push(pct);
           scoredCount++;

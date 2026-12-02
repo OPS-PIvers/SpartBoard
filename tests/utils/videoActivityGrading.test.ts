@@ -606,7 +606,8 @@ describe('short answer (SA)', () => {
 
   it('scores marked points into the percentage', () => {
     expect(computeVideoActivityScorePct(qs, resp().answers, mark(1))).toBe(50);
-    expect(computeVideoActivityScorePct(qs, resp().answers)).toBe(25);
+    // An unmarked short answer leaves both earned and possible.
+    expect(computeVideoActivityScorePct(qs, resp().answers)).toBe(100);
   });
 
   it('does not change activities without short answers', () => {
