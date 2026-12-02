@@ -1075,6 +1075,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'quiz-grading.comment': ['quiz.grader'],
     'quiz-grading.excuse': ['quiz.grader'],
     'quiz-grading.undo-excuse': ['quiz.grader'],
+    'quiz-grading.attach-rubric': ['quiz.grader'],
     'quiz-grading.full-credit': ['quiz.grader'],
     'quiz-grading.clear-paper-override': ['quiz.grader'],
     'quiz-grading.no-credit': ['quiz.grader'],

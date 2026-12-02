@@ -149,6 +149,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'require-school-profile',
   'roster-groups',
   'routine-guide',
+  'rubric-attach-after-assign',
   'rubric-print',
   'rubric-score-scaling',
   'schoology-quiz-import',

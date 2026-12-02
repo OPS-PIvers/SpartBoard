@@ -5263,6 +5263,11 @@ export const TOUR_ANCHORS = {
     destructive: true,
     panel: true,
   },
+  'quiz-grading.attach-rubric': {
+    label: 'Attach rubric in the Quiz grader',
+    perWidgetType: true,
+    panel: true,
+  },
   'quiz-grading.full-credit': {
     label: 'Full credit in the Quiz grader',
     perWidgetType: true,

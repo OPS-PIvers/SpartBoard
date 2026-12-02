@@ -375,6 +375,11 @@ interface QuizResultsProps {
   onPlcSheetUrlReplaced?: (newUrl: string) => Promise<void> | void;
   /** Saves a rubric edited from the grader's full rubric table. */
   onSaveRubric?: (rubric: import('@/types').Rubric) => Promise<void>;
+  /** Attaches a rubric to a written question that has none, after assigning. */
+  onAttachRubric?: (
+    questionId: string,
+    rubric: import('@/types').Rubric
+  ) => Promise<void>;
   /**
    * Previously saved export URL for this assignment, read from the
    * `quiz_assignments` doc. When present, the Export button is replaced by
@@ -543,6 +548,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
   onSubmitStudent,
   onPlcSheetUrlReplaced,
   onSaveRubric,
+  onAttachRubric,
   initialExportUrl,
   plcSheetUrl: assignmentPlcSheetUrl,
   onExportUrlSaved,
@@ -3296,6 +3302,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
             }).catch(() => undefined)
           }
           onSaveRubric={saveRubricAndRescore}
+          onAttachRubric={plcView || isReview ? undefined : onAttachRubric}
           classFilter={periodFilter}
           classOptions={availablePeriods}
           onClassFilterChange={setPeriodFilter}

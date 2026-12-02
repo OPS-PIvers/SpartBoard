@@ -909,6 +909,19 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  // Attach rubric in the grader for a written question assigned without one.
+  'rubric-attach-after-assign': {
+    label: 'Attach a rubric after assigning',
+    icon: ClipboardCheck,
+    description:
+      'Teachers attach a rubric in the grader to a written question that was assigned without one.',
+    previewWidgets: ['quiz'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   // Total points and Scale controls in the rubric editor, and the connector's fields for them.
   'rubric-score-scaling': {
     label: 'Rubric total points and scale',

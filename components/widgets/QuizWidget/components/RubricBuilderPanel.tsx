@@ -37,13 +37,16 @@ import { librarySharePath, parseLibraryShareLink } from '@/utils/shareRoutes';
 export interface RubricBuilderPanelProps {
   questionId: string;
   existingSnapshot?: Rubric;
-  onAttach: (rubric: Rubric, rubricId?: string) => void;
+  /** A promise keeps Attach busy until it settles; a rejection shows its message. */
+  onAttach: (rubric: Rubric, rubricId?: string) => void | Promise<void>;
   onDetach: () => void;
   onClose: () => void;
   teacherUid: string;
   attachLabel?: string;
   /** Attaching needs this total, so a modified rubric scores out of the same points. */
   requiredTotal?: number;
+  /** Attaching scores the rubric out of these points, the question's worth on an assigned quiz. */
+  fitTotal?: number;
 }
 
 const labelClass =
@@ -111,6 +114,7 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
   teacherUid,
   attachLabel = 'Attach to question',
   requiredTotal,
+  fitTotal,
 }) => {
   const { rubrics, saveRubric, shareRubric, importSharedRubric } =
     useRubrics(teacherUid);
@@ -185,6 +189,9 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
 
   const maxSum = rubricTotalPoints(draft);
   const totalMismatch = requiredTotal !== undefined && maxSum !== requiredTotal;
+  const refits = fitTotal !== undefined && maxSum !== fitTotal;
+  const [attaching, setAttaching] = useState(false);
+  const [attachError, setAttachError] = useState<string | null>(null);
 
   // Risk 2: attached snapshot older than the library copy it came from.
   const libraryCopy = rubrics.find((r) => r.id === existingSnapshot?.id);
@@ -239,8 +246,8 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
 
   const savedInLibrary = rubrics.find((r) => r.id === draft.id);
 
-  const handleAttach = () => {
-    if (errors.length > 0 || totalMismatch) return;
+  const handleAttach = async () => {
+    if (errors.length > 0 || totalMismatch || attaching) return;
     // A new rubric joins the library so other widgets can reuse it; saving first keeps the snapshot from reading as stale.
     if (!savedInLibrary) {
       saveRubric({ ...withFittedScale(draft), updatedAt: Date.now() }).catch(
@@ -250,9 +257,22 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
     }
     const attached: Rubric = {
       ...withFittedScale(draft),
+      ...(refits ? { totalPoints: fitTotal } : {}),
       updatedAt: Date.now(),
     };
-    onAttach(attached, attached.id);
+    setAttachError(null);
+    setAttaching(true);
+    try {
+      await onAttach(attached, attached.id);
+    } catch (err) {
+      setAttachError(
+        err instanceof Error
+          ? err.message
+          : "Couldn't attach this rubric. Try again."
+      );
+    } finally {
+      setAttaching(false);
+    }
   };
   // Sharing copies the saved library doc, so a draft that has diverged from it
   // would silently share the stale version.
@@ -681,6 +701,16 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
                   {`Total must be ${requiredTotal} points to match the main rubric.`}
                 </p>
               )}
+              {refits && (
+                <p className="text-sm font-semibold text-slate-700">
+                  {`This question is worth ${fitTotal} ${fitTotal === 1 ? 'point' : 'points'}. The rubric will be scored out of ${fitTotal}.`}
+                </p>
+              )}
+              {attachError && (
+                <p className="text-sm font-bold text-rose-700" role="alert">
+                  {attachError}
+                </p>
+              )}
               <div className="flex flex-wrap justify-center gap-3">
                 {existingSnapshot && (
                   <button
@@ -703,8 +733,8 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={handleAttach}
-                  disabled={errors.length > 0 || totalMismatch}
+                  onClick={() => void handleAttach()}
+                  disabled={errors.length > 0 || totalMismatch || attaching}
                   {...tourTypeAttr('quiz-rubric.attach', 'quiz')}
                   className="rounded-lg bg-brand-blue-primary px-8 py-2.5 text-sm font-bold text-white transition-colors hover:bg-brand-blue-dark disabled:opacity-50"
                 >

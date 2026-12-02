@@ -47,6 +47,7 @@ import {
   PanelLeftOpen,
   Pencil,
   PenTool,
+  Plus,
   ShieldAlert,
   Undo2,
 } from 'lucide-react';
@@ -132,6 +133,7 @@ import { BackTranslationPanel } from './BackTranslationPanel';
 import { AudioAnnotatedResponseView } from './AudioAnnotatedResponseView';
 import { WhiteboardAnnotatedResponseView } from './WhiteboardAnnotatedResponseView';
 import { RubricScoringPanel } from './RubricScoringPanel';
+import { RubricBuilderPanel } from './RubricBuilderPanel';
 import { useForgetOpenCriteriaOnUnmount } from '@/hooks/useRubricOpenCriteriaMemory';
 import { RubricStrandPills } from './RubricStrandChips';
 import { PaperCropPanel } from '@/components/quiz/paper/PaperCropPanel';
@@ -254,6 +256,8 @@ export interface FreeResponseGraderProps {
   onAutoAdvanceChange?: (enabled: boolean) => void;
   /** Saves a rubric edited from the full rubric table; omitted keeps the table read-only. */
   onSaveRubric?: (rubric: Rubric) => Promise<void>;
+  /** Attaches a rubric to a written question that has none; omitted hides Attach rubric. */
+  onAttachRubric?: (questionId: string, rubric: Rubric) => Promise<void>;
   /** Open on this student's answer to this question instead of the first in the queue. */
   initialTarget?: { questionId: string; responseKey: string; attempt?: number };
   /** Every attempt of each student who has more than one, oldest first, the last being the live response. */
@@ -758,6 +762,7 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
   autoAdvance = true,
   onAutoAdvanceChange,
   onSaveRubric,
+  onAttachRubric,
   initialTarget,
   renderNormingFlag,
   renderAnswerNotes,
@@ -1256,6 +1261,15 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
     ]
   );
   const effectiveRubric = resolvedRubric.rubric;
+  const [attachingRubric, setAttachingRubric] = useState(false);
+  const canAttachRubric =
+    !!onAttachRubric &&
+    !!question &&
+    isFreeResponseType(question.type) &&
+    !question.rubricSnapshot &&
+    resolvedRubric.overrideMode === null &&
+    Number.isInteger(maxPoints) &&
+    maxPoints >= 1;
   const rubricCriteriaCount = effectiveRubric?.criteria.length ?? 0;
 
   const [pointsInput, setPointsInput] = useState('');
@@ -3354,6 +3368,20 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
                 )}
               {target &&
                 showPoints &&
+                canAttachRubric &&
+                slot?.slot !== 'addendum' && (
+                  <button
+                    type="button"
+                    onClick={() => setAttachingRubric(true)}
+                    {...tourTypeAttr('quiz-grading.attach-rubric', 'quiz')}
+                    className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2"
+                  >
+                    <Plus aria-hidden className="h-4 w-4" />
+                    {tg('attachRubric')}
+                  </button>
+                )}
+              {target &&
+                showPoints &&
                 resolvedRubric.overrideMode === 'points' && (
                   <p className="-mb-2 text-xs italic text-slate-500">
                     {tg('pointsOverrideNote')}
@@ -3449,6 +3477,19 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
           )}
         </aside>
       </div>
+      {attachingRubric && onAttachRubric && question && (
+        <RubricBuilderPanel
+          questionId={question.id}
+          teacherUid={teacherUid}
+          fitTotal={maxPoints}
+          onAttach={async (rubric) => {
+            await onAttachRubric(question.id, rubric);
+            setAttachingRubric(false);
+          }}
+          onDetach={() => setAttachingRubric(false)}
+          onClose={() => setAttachingRubric(false)}
+        />
+      )}
     </EditorModalShell>
   );
 };

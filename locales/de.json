@@ -2897,6 +2897,7 @@
       "resetToAuto": "Reset to auto",
       "fullCredit": "Full credit",
       "noCredit": "No credit",
+      "attachRubric": "Bewertungsraster anhängen",
       "emptyQuestions": {
         "title": "Dieses Quiz enthält keine Fragen mit freier Antwort",
         "body": "Manuelle Bewertung ist nur für Fragen mit freier Antwort verfügbar."
