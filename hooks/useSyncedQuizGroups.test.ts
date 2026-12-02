@@ -17,6 +17,7 @@ import * as firestore from 'firebase/firestore';
 import {
   isSyncedQuizGroupParticipant,
   publishSyncedQuiz,
+  SyncedGroupNotParticipantError,
   listSyncedVersions,
   restoreSyncedVersion,
   VERSION_HISTORY_LIMIT,
@@ -217,6 +218,19 @@ describe('publishSyncedQuiz — version snapshots', () => {
     expect(snapshots[0].snap.content.title).toBe('Original Title');
     expect(snapshots[0].snap.savedBy).toBe(UID);
     expect(typeof snapshots[0].snap.savedAt).toBe('number');
+  });
+
+  it('refuses a removed teacher before the version check, so their save goes standalone', async () => {
+    seedGroup({ version: 5, participants: { other: { joinedAt: 1 } } });
+    await expect(
+      publishSyncedQuiz(GROUP_ID, {
+        title: 'Edited',
+        questions: [],
+        expectedVersion: 1,
+        uid: UID,
+      })
+    ).rejects.toBeInstanceOf(SyncedGroupNotParticipantError);
+    expect(canonicalGroup().version).toBe(5);
   });
 
   it('prunes the versions subcollection to the newest VERSION_HISTORY_LIMIT', async () => {

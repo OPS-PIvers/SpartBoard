@@ -34,6 +34,7 @@ import {
   publishSyncedVideoActivity,
   pullSyncedVideoActivityContent,
 } from '@/hooks/useSyncedVideoActivityGroups';
+import { SyncedGroupNotParticipantError } from '@/hooks/useSyncedQuizGroups';
 
 const UID = 'teacher-uid';
 const QUESTIONS = [{ id: 'q1', timestamp: 30 } as never];
@@ -147,5 +148,31 @@ describe('saveActivity — publishes clip and notes', () => {
       'grp',
       expect.objectContaining({ clip: LOCAL_CLIP, notes: LOCAL_NOTES })
     );
+  });
+});
+
+describe('saveActivity — removed from the synced group', () => {
+  it('saves the edit as a standalone copy', async () => {
+    (firestore.getDoc as unknown as Mock).mockResolvedValue({
+      exists: () => true,
+      data: () => META,
+    });
+    (publishSyncedVideoActivity as unknown as Mock).mockRejectedValue(
+      new SyncedGroupNotParticipantError()
+    );
+    const payloads: Record<string, unknown>[] = [];
+    (firestore.setDoc as unknown as Mock).mockImplementation(
+      (_ref: unknown, payload: Record<string, unknown>) => {
+        payloads.push(payload);
+        return Promise.resolve();
+      }
+    );
+    const { result } = renderHook(() => useVideoActivity(UID));
+    await act(async () => {
+      await result.current.saveActivity(LOCAL, META.driveFileId);
+    });
+    expect(saved).toHaveLength(1);
+    expect(payloads).toHaveLength(1);
+    expect(payloads[0]).not.toHaveProperty('sync');
   });
 });
