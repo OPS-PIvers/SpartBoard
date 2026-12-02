@@ -1479,6 +1479,19 @@ export async function loadTeacherClassIds(
   return classes ? new Set(classes.map((c) => c.sourcedId)) : null;
 }
 
+/** Like `loadTeacherClassIds`, but a list too long to read is null (unconfirmed) and only an outage throws. */
+export async function loadConfirmableTeacherClassIds(
+  teacherEmail: string,
+  creds: ClassLinkCreds
+): Promise<Set<string> | null> {
+  try {
+    return await loadTeacherClassIds(teacherEmail, creds);
+  } catch (err) {
+    if (isClassListTruncated(err)) return null;
+    throw err;
+  }
+}
+
 /** Sourced ids of the students ClassLink enrolls in `classId`. Throws `unavailable` when ClassLink can't answer or the list is truncated. */
 export async function loadClassStudentIds(
   classId: string,

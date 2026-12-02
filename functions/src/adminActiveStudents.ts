@@ -18,7 +18,7 @@ import {
   type ClassLinkStudent,
 } from './classlinkShared';
 import { isRevokedMemberStatus, isSiteSuperAdmin } from './authz';
-import { loadTeacherClassIds } from './studentIdentity';
+import { loadConfirmableTeacherClassIds } from './studentIdentity';
 import { assertViewAsAllowed } from './viewAsGuard';
 
 // Admin-only drill-down behind the Active Students KPIs: teachers come from assignments opened and imported rosters; names come live from ClassLink.
@@ -681,10 +681,10 @@ async function loadNames(
 }
 
 /** Keeps only (class, teacher) pairs ClassLink confirms; an owner it can't check is dropped. */
-async function verifyRosterOwners(
+export async function verifyRosterOwners(
   rosterOwners: ReadonlyMap<string, ReadonlySet<string>>,
   deadline: number,
-  creds: Parameters<typeof loadTeacherClassIds>[1]
+  creds: Parameters<typeof loadConfirmableTeacherClassIds>[1]
 ): Promise<{ partial: boolean; owners: Map<string, Set<string>> }> {
   let partial = false;
   const uids = [
@@ -706,8 +706,12 @@ async function verifyRosterOwners(
         partial = true;
         return;
       }
-      const taught = await loadTeacherClassIds(u.email, creds).catch(
-        () => null
+      // An outage leaves names out, so the list says it is partial; a too-long list just stays unconfirmed.
+      const taught = await loadConfirmableTeacherClassIds(u.email, creds).catch(
+        () => {
+          partial = true;
+          return null;
+        }
       );
       if (taught) taughtBy.set(u.uid, taught);
     });
