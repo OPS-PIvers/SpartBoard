@@ -22487,6 +22487,16 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "quiz-monitor.student-start",
+    "label": "Start item in the Quiz monitor student menu, for a student who waits for an adult",
+    "scope": "widget type",
+    "panel": true,
+    "persists": true,
+    "keys": [
+      "quiz"
+    ]
+  },
+  {
     "id": "quiz-monitor.student-let-in",
     "label": "Let in now item in the Quiz monitor student menu",
     "scope": "widget type",
@@ -78523,6 +78533,16 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         ]
       }
     ]
+  },
+  {
+    "id": "caseload.run-start",
+    "label": "Start button for a Caseload student who waits for an adult",
+    "scope": "board"
+  },
+  {
+    "id": "caseload.accommodations-start-hold",
+    "label": "Takes tests with Support staff switch in a student's accommodations on Caseload",
+    "scope": "board"
   },
   {
     "id": "caseload.accommodations-scope",

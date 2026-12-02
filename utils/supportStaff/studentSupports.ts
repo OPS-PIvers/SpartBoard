@@ -13,6 +13,7 @@ import type {
 import {
   rosterSupportClassId,
   type SaveSharedInput,
+  type SetStartHoldInput,
   type StaffSharedSets,
   type TeacherSharedSets,
 } from './sharedAccommodations';
@@ -54,6 +55,8 @@ export interface StudentSupportsSource {
   accommodations: {
     load: (studentKey: string) => Promise<StaffSharedSets>;
     save: (input: SaveSharedInput) => Promise<void>;
+    /** C25; absent hides the switch (the run preview is off). */
+    setStartHold?: (input: SetStartHoldInput) => Promise<void>;
   };
 }
 

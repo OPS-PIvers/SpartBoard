@@ -2288,6 +2288,10 @@
     "submitted": "Le temps est écoulé. Tes réponses ont été envoyées."
   },
   "quizStudent": {
+    "startHold": {
+      "title": "Attends que ton enseignant démarre ton quiz.",
+      "body": "Garde cet onglet ouvert."
+    },
     "common": {
       "loading": "Chargement…",
       "loadingQuestions": "Chargement des questions",
@@ -5183,7 +5187,15 @@
       "runResume": "{{actor}} a repris une tentative pour {{student}}.",
       "runEnd": "{{actor}} a remis un devoir pour {{student}}.",
       "runAddTime": "{{actor}} a ajouté du temps pour {{student}}.",
-      "runPaperCopy": "{{actor}} a imprimé une copie papier pour {{student}}."
+      "runPaperCopy": "{{actor}} a imprimé une copie papier pour {{student}}.",
+      "runStart": "{{actor}} a démarré un quiz pour {{student}}.",
+      "startHoldOn": "{{actor}} a indiqué que {{student}} passe les tests avec le personnel de soutien.",
+      "startHoldOff": "{{actor}} a désactivé les tests avec le personnel de soutien pour {{student}}."
+    },
+    "startHold": {
+      "label": "Passe les tests avec le personnel de soutien",
+      "hint": "Les quiz de cet élève dans cette classe attendent qu’un adulte les démarre.",
+      "title": "Le démarrage montre qu’un adulte était présent au début du quiz. Il ne montre pas que l’adulte est resté."
     }
   }
 }

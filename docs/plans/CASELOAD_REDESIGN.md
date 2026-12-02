@@ -84,16 +84,26 @@ Built as the fallback: `getCaseloadLiveV1` serves the one student's row, answers
 
 The design considered first, kept for the record: the live row is served for one student only. Preferred design: the function mirrors that student's live state to a function-written doc keyed by (staff uid, session, student pseudonymous uid), which a small rule lets that staff member read, and stops mirroring when the grant ends or the attempt is submitted. If that mirror costs too much to keep current, fall back to a 3-second poll of the existing callable while the tab is open. Do not add a rule that lets Support staff read the Class's responses or `live` subcollection.
 
-### Hold until started (C25, not built)
+### Hold until started (C25, built in PR 4)
 
-- **The mark** is kept with the student's Class adjustments in the shared accommodations: function-written, keyed by ClassLink IDs, no name. The Accommodations tab on both pages shows it as a switch, and a change is logged like any accommodation change.
-- **The hold is enforced on the server**, where the attempt begins. A waiting screen alone is not enough: a held student's response can't be created, and questions are not served, until a Start is recorded for that student on that assignment.
-- **Start** is one more run callable (`caseloadStartAttemptV1`) with the same checks as the others. It works only while the teacher's assignment is open to that student (C8). The teacher gets the same Start on the student's monitor row, so an absent Support staff member never blocks the student.
-- **Time** for a timed quiz counts from the Start, not from when the Class opened.
-- **The student sees** "Waiting for your teacher to start your quiz." No name, as with the other run actions.
-- **The record**: the Start is logged, and the monitor row shows "Started by" with the name through the existing C10 marker.
-- **Quiz first.** Writing and the other kinds follow C12.
-- **What it does not show**: that an adult stayed for the whole attempt. The live view (C11), Pause and End cover the rest. Say so in the help text for the switch.
+`functions/src/supportStaff/startHold.ts`; callables in `runCallables.ts`.
+
+- **The mark** is `startHold` on the student's Class adjustments doc in `support_accommodations`, switched by `setCaseloadStartHoldV1` (the Class's teacher or Support staff attached there). The Accommodations tab on both pages shows it as a switch once a Class is picked. Each change is logged as `start-hold-changed`.
+- **The hold doc.** The same call mirrors the mark to `support_start_holds/{student's pseudonymous uid}`: the student's ClassLink id, the held Class ids and the quizzes already started. No names. Functions write it; the student can read only their own.
+- **The hold is enforced by the join rule.** `startOk` in `firestore.rules` refuses a quiz response create while the student's hold doc names one of the session's `classIds` and has no Start for that session. A held student therefore has no response, and can save no answer, before Start. It costs one extra document read per quiz join.
+- **Start** for Support staff is `caseloadStartAttemptV1`, a run action with the same checks as the others. The teacher's is `startHeldStudentV1` from the student's row menu in the monitor's Not started list; it needs no grant, only that the quiz is theirs. Both refuse an ended quiz and both are logged as `run-start`.
+- **Time** counts from the join that follows Start, because the response and its clock do not exist before it.
+- **The student sees** "Waiting for your teacher to start your quiz." The page checks `checkStartHoldV1` after a refused join and then listens to its own hold doc, so the quiz opens by itself after Start.
+- **A hold nobody can release drops itself.** `checkStartHoldV1` removes a held Class when the mark is gone or no Support staff is attached there any more.
+- **Switching the mark off needs only `support-staff`**, so nobody stays held if `support-staff-run` is switched off.
+
+Differences from the decision as first written:
+
+- **No "Started by" chip on the monitor row.** The student has no response when Start is pressed, so there is no row to stamp. The Start shows in the activity log with who pressed it.
+- **The teacher's per-quiz off switch is Start itself.** The teacher can press Start for a held student at any time, before the student arrives too.
+- **Questions are hidden by the page, not by a rule.** The session's questions stay readable to the Class as before; the rule blocks joining and answering.
+- **The hold applies to signed-in students.** A quiz that lets students join with a code and PIN and no sign-in can't hold anyone, as with every other accommodation.
+- **An older open student tab** gets a refused join and its usual error; reloading shows the waiting screen.
 
 ### Support notes
 
@@ -132,7 +142,7 @@ Three PRs, one per flag, then a fourth for C25.
 1. **The pages (built).** Behind `support-staff`. The two-pane Caseload page with the student rail folded by student and the four tabs (C2 to C4); the Assignments tab with its student-assignments callable, the open, expired and completed sections and the Class agenda (C5); and the teacher's Student supports sidebar entry and page (C18 to C21). Accommodations and Activity log use today's callables. The Notes tab stays hidden until PR 3. Update `/caseload-dev`.
 2. **Run controls for Quiz and Writing (built).** The `support-staff-run` flag, the action callables for both kinds, the log entries, the teacher-side marker in the shared shells, the paper copy, and the live view (C7 to C11).
 3. **Support notes (built).** The `support-notes` flag, the Drive folder and connect prompt, the pointer collection, the read callable, reader choice, replies and markers (C13 to C17), shown on both Caseload and Student supports.
-4. **Hold until started.** Behind `support-staff-run`. The mark in the shared accommodations, the server hold on a marked student's Quiz attempt, Start for Support staff and for the teacher, the log entry and the "Started by" marker (C25). Builds on PR 2.
+4. **Hold until started (built).** Behind `support-staff-run`. The mark in the shared accommodations, the server hold on a marked student's Quiz attempt, Start for Support staff and for the teacher, and the log entries (C25). Builds on PR 2.
 
 PR 1 merges first, since 2 and 3 add to its tabs. PRs 2 and 3 touch different surfaces and can be built alongside each other. Paul OKs PR 1 on `spartboard-dev` before 2 and 3 merge.
 

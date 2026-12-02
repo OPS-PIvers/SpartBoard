@@ -49,6 +49,12 @@ import {
   resolveWritingCloseAt,
 } from '../writingResponseState';
 import { staffRunWriting } from '../writingResponses';
+import {
+  isWaitingForStart,
+  readStartHold,
+  recordStart,
+  startHoldRef,
+} from './startHold';
 
 type Doc = Record<string, unknown>;
 
@@ -366,6 +372,18 @@ async function runQuiz(
   const now = deps.now;
   if (action === 'reopen' || action === 'unlock')
     return reopenQuiz(db, target, mark, deps, action === 'reopen');
+  if (action === 'start') {
+    // C25: the student has no response yet, so there is no row to stamp.
+    await recordStart(
+      db,
+      target.uid,
+      target.input.sessionId,
+      target.session,
+      target.classlinkClassId,
+      now
+    );
+    return;
+  }
   const { ref } = await openQuizResponse(db, target);
   await db.runTransaction(async (tx) => {
     const r = (await tx.get(ref)).data();
@@ -436,7 +454,12 @@ async function runWriting(
   deps: RunDeps
 ): Promise<void> {
   const now = deps.now;
-  if (action === 'unlock' || action === 'pause' || action === 'resume')
+  if (
+    action === 'unlock' ||
+    action === 'pause' ||
+    action === 'resume' ||
+    action === 'start'
+  )
     throw new HttpsError('invalid-argument', 'Not offered for Writing.');
   if (action === 'reopen') {
     if (target.session.status === 'ended') throw refuse('ended');
@@ -527,6 +550,8 @@ export interface RunLiveResult {
   locked: boolean;
   /** Quiz: Support staff are holding this attempt. */
   paused: boolean;
+  /** Quiz (C25): the student can't begin until an adult presses Start. */
+  waitingForStart: boolean;
   /** The work has a time limit, so Add time applies. */
   timed: boolean;
   /** Epoch ms the clock runs out; null with no limit or while held. */
@@ -570,6 +595,7 @@ export async function handleRunLive(
       ...base,
       locked: false,
       paused: false,
+      waitingForStart: false,
       timed: typeof r.deadlineAt === 'number',
       deadline: typeof r.deadlineAt === 'number' ? r.deadlineAt : null,
       handRaised: false,
@@ -587,6 +613,13 @@ export async function handleRunLive(
     ...base,
     locked: isLocked(session, r),
     paused,
+    waitingForStart:
+      !found &&
+      isWaitingForStart(
+        readStartHold((await startHoldRef(db, uid).get()).data(), deps.now),
+        session,
+        input.sessionId
+      ),
     timed,
     deadline:
       found && timed && r.status !== 'completed'

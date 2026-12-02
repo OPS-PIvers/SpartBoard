@@ -119,6 +119,77 @@ export const caseloadAddTimeV1 = onCall(OPTIONS, async (request) => {
   return act(request, 'add-time');
 });
 
+/** C25: lets a held student begin this quiz. */
+export const caseloadStartAttemptV1 = onCall(OPTIONS, async (request) => {
+  await assertViewAsAllowed(request);
+  return act(request, 'start');
+});
+
+const HOLD_OPTIONS = {
+  memory: '256MiB' as const,
+  timeoutSeconds: 60,
+  cors: ALLOWED_ORIGINS,
+  invoker: 'public' as const,
+};
+
+/** Verified staff for the two callables a classroom teacher also uses. */
+function staffCaller(request: CallableRequest): { uid: string; email: string } {
+  const token = request.auth?.token;
+  if (!request.auth || !token?.email)
+    throw new HttpsError('unauthenticated', 'Sign in required.');
+  if (token.studentRole === true || token.email_verified !== true)
+    throw new HttpsError('permission-denied', 'Staff account required.');
+  return { uid: request.auth.uid, email: token.email.trim().toLowerCase() };
+}
+
+/** C25: switches "Takes tests with Support staff" for one student in one Class. */
+export const setCaseloadStartHoldV1 = onCall(
+  { ...HOLD_OPTIONS, secrets: SECRETS },
+  async (request) => {
+    await assertViewAsAllowed(request);
+    const db = admin.firestore();
+    const caller = staffCaller(request);
+    const { handleSetStartHold } = await import('./startHold');
+    const deps = depsFor(db, { ...caller, name: '' }, true);
+    return handleSetStartHold(db, caller, request.data, {
+      now: deps.now,
+      isLive: deps.classLive,
+      studentUid: deps.studentUid,
+      featureOn: deps.featureOn,
+    });
+  }
+);
+
+/** C25: the teacher's own Start for one student on their own quiz. */
+export const startHeldStudentV1 = onCall(HOLD_OPTIONS, async (request) => {
+  await assertViewAsAllowed(request);
+  const db = admin.firestore();
+  const caller = staffCaller(request);
+  const { handleTeacherStart } = await import('./startHold');
+  const { isGlobalFeatureGranted } = await import('../featureGrant');
+  return handleTeacherStart(db, caller, request.data, {
+    now: Date.now(),
+    featureOn: (id) => isGlobalFeatureGranted(db, id, caller.email, caller.uid),
+  });
+});
+
+/** C25: a held student asks whether they still wait; the caller is the student. */
+export const checkStartHoldV1 = onCall(
+  { ...HOLD_OPTIONS, maxInstances: 20 },
+  async (request) => {
+    await assertViewAsAllowed(request);
+    if (!request.auth)
+      throw new HttpsError('unauthenticated', 'Sign in required.');
+    const { handleCheckStartHold } = await import('./startHold');
+    return handleCheckStartHold(
+      admin.firestore(),
+      request.auth.uid,
+      request.data,
+      Date.now()
+    );
+  }
+);
+
 /** Pause holds the one student's attempt; `paused: false` resumes it. */
 export const caseloadPauseAttemptV1 = onCall(OPTIONS, async (request) => {
   await assertViewAsAllowed(request);

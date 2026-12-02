@@ -5605,6 +5605,13 @@ export const TOUR_ANCHORS = {
     rows: true,
     rowList: 'quiz-monitor-open-part-period',
   },
+  'quiz-monitor.student-start': {
+    label:
+      'Start item in the Quiz monitor student menu, for a student who waits for an adult',
+    perWidgetType: true,
+    persists: true,
+    panel: true,
+  },
   'quiz-monitor.student-let-in': {
     label: 'Let in now item in the Quiz monitor student menu',
     perWidgetType: true,
@@ -18312,6 +18319,13 @@ export const TOUR_ANCHORS = {
   },
   'caseload.run-cancel': {
     label: 'Cancel button when adding time for a Caseload student',
+  },
+  'caseload.run-start': {
+    label: 'Start button for a Caseload student who waits for an adult',
+  },
+  'caseload.accommodations-start-hold': {
+    label:
+      "Takes tests with Support staff switch in a student's accommodations on Caseload",
   },
   'caseload.accommodations-scope': {
     label: "Applies to class picker for a student's accommodations on Caseload",

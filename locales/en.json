@@ -3555,6 +3555,10 @@
     "submitted": "Time's up. Your answers were submitted."
   },
   "quizStudent": {
+    "startHold": {
+      "title": "Waiting for your teacher to start your quiz.",
+      "body": "Keep this tab open."
+    },
     "common": {
       "loading": "Loading…",
       "loadingQuestions": "Loading questions",
@@ -6658,7 +6662,15 @@
       "runResume": "{{actor}} resumed an attempt for {{student}}.",
       "runEnd": "{{actor}} submitted an assignment for {{student}}.",
       "runAddTime": "{{actor}} added time for {{student}}.",
-      "runPaperCopy": "{{actor}} printed a paper copy for {{student}}."
+      "runPaperCopy": "{{actor}} printed a paper copy for {{student}}.",
+      "runStart": "{{actor}} started a quiz for {{student}}.",
+      "startHoldOn": "{{actor}} set {{student}} to take tests with Support staff.",
+      "startHoldOff": "{{actor}} turned off tests with Support staff for {{student}}."
+    },
+    "startHold": {
+      "label": "Takes tests with Support staff",
+      "hint": "This student's quizzes in this class wait until an adult starts them.",
+      "title": "Start shows an adult was there when the quiz began. It does not show the adult stayed."
     }
   }
 }

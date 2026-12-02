@@ -43,6 +43,7 @@ const REFUSED: Record<string, string> = {
   closed: 'This assignment is closed.',
   'time-up': 'The time limit has passed.',
   'not-started': 'This student has not started.',
+  'not-held': 'This student is not waiting for Start.',
 };
 
 const refusal = (err: unknown): string => {
@@ -314,10 +315,30 @@ export const StudentRunView: React.FC<{
             {live.row.answered} answered
           </span>
         )}
-        {status === 'notStarted' && (
+        {status === 'notStarted' && !live.waitingForStart && (
           <span className="text-brand-gray-primary" style={small}>
             Not started
           </span>
+        )}
+        {live.waitingForStart && (
+          <>
+            <span
+              className="font-sans font-semibold text-amber-700"
+              style={small}
+            >
+              Waiting for Start
+            </span>
+            <button
+              type="button"
+              disabled={busy || live.ended}
+              onClick={() => act('start')}
+              {...tourAttr('caseload.run-start')}
+              className="min-h-[32px] rounded-md bg-brand-blue-primary px-3 font-sans font-semibold text-white disabled:opacity-50"
+              style={body}
+            >
+              Start
+            </button>
+          </>
         )}
         <RosterSupportChip mark={live.response?.supportAction} />
         {status === 'done' && (

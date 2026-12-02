@@ -296,6 +296,7 @@ export const StudentSupportsPage: React.FC<{
           speechToTextAvailable={canAccessFeature(SPEECH_TO_TEXT_FEATURE)}
           load={source.accommodations.load}
           save={source.accommodations.save}
+          setStartHold={source.accommodations.setStartHold}
         />
       </div>
     ) : (

@@ -65,6 +65,7 @@ import { db, auth, functions } from '@/config/firebase';
 import { turnInResponses } from '@/utils/quizFinalizeOpenResponses';
 import { signInAnonymously, signInWithCustomToken } from 'firebase/auth';
 import { httpsCallable } from 'firebase/functions';
+import { isWaitingForStart, untilStarted } from '@/utils/quizStartHold';
 import {
   QuizSession,
   QuizReadAloudManifest,
@@ -1833,6 +1834,8 @@ export interface UseQuizSessionStudentResult {
   myResponse: QuizResponse | null;
   loading: boolean;
   error: string | null;
+  /** C25: the join is waiting for an adult to press Start. */
+  waitingForStart: boolean;
   /**
    * Ref holding the active session id (the Firestore doc ID under
    * `/quiz_sessions/{sessionId}`). Historically named `teacherUidRef` back
@@ -1989,6 +1992,10 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
   const [myResponse, setMyResponse] = useState<QuizResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // C25: true while this student's join waits for an adult's Start.
+  const [waitingForStart, setWaitingForStart] = useState(false);
+  const stopStartWaitRef = useRef<(() => void) | null>(null);
+  useEffect(() => () => stopStartWaitRef.current?.(), []);
   const sessionIdRef = useRef<string | null>(null);
   // The Firestore doc key under /responses. For studentRole auth this equals
   // the auth uid; for PIN/anonymous auth it is derived from pin+classPeriod
@@ -3120,8 +3127,17 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
             responseKey.startsWith('pin-') &&
             (sessionData.paperWrittenQuestionIds?.length ?? 0) > 0;
           let claimed = false;
+          let held = false;
           await retryWithFreshClock(studentUid, create).catch(
             async (err: unknown) => {
+              if (
+                !isAnonymous &&
+                getErrorCode(err) === 'permission-denied' &&
+                (await isWaitingForStart(sessionDoc.id))
+              ) {
+                held = true;
+                return;
+              }
               if (
                 canClaim &&
                 getErrorCode(err) === 'permission-denied' &&
@@ -3152,6 +3168,22 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
               });
             }
           );
+          if (held) {
+            const wait = untilStarted(
+              studentUid,
+              sessionDoc.id,
+              Array.isArray(sessionData.classIds) ? sessionData.classIds : []
+            );
+            stopStartWaitRef.current = wait.stop;
+            setWaitingForStart(true);
+            try {
+              await wait.done;
+              await retryWithFreshClock(studentUid, create);
+            } finally {
+              stopStartWaitRef.current = null;
+              setWaitingForStart(false);
+            }
+          }
           // The row is ours now: join again so the existing-row path picks it up.
           if (claimed && joinAgainRef.current) {
             claimRejoinRef.current = true;
@@ -4369,6 +4401,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
     myResponse,
     loading,
     error,
+    waitingForStart,
     sessionIdRef,
     lookupSession,
     joinQuizSession,

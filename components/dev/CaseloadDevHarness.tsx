@@ -320,6 +320,7 @@ const ACCOMMODATIONS: StaffSharedSets = {
           },
         },
         carriedIn: false,
+        startHold: true,
       },
     },
   ],
@@ -466,6 +467,8 @@ function fixtureRun(): CaseloadRunSource {
       ended: false,
       locked: false,
       paused: false,
+      // C25: fixture students who have not started wait for Start.
+      waitingForStart: input.kind === 'quiz' && row.status === 'notStarted',
       timed: true,
       deadline: Date.now() + 12 * 60_000,
       handRaised: input.kind === 'quiz' && row.status === 'inProgress',
@@ -488,6 +491,7 @@ function fixtureRun(): CaseloadRunSource {
       if (action === 'pause') next.paused = true;
       if (action === 'resume') next.paused = false;
       if (action === 'unlock') next.locked = false;
+      if (action === 'start') next.waitingForStart = false;
       if (action === 'add-time' && next.deadline !== null)
         next.deadline += (minutes ?? 0) * 60_000;
       if (action === 'end') {
@@ -602,6 +606,7 @@ const SUPPORTS: StudentSupportsSource = {
         ],
       }),
     save: () => Promise.resolve(),
+    setStartHold: () => Promise.resolve(),
   },
 };
 
@@ -711,6 +716,7 @@ const Harness: React.FC = () => {
       accommodations: {
         load: () => Promise.resolve(ACCOMMODATIONS),
         save: () => Promise.resolve(),
+        setStartHold: () => Promise.resolve(),
       },
       studentVersions: {
         questions: () =>

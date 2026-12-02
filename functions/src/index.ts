@@ -216,6 +216,10 @@ export {
   caseloadAddTimeV1,
   getCaseloadLiveV1,
   getCaseloadPaperCopyV1,
+  caseloadStartAttemptV1,
+  setCaseloadStartHoldV1,
+  startHeldStudentV1,
+  checkStartHoldV1,
 } from './supportStaff/runCallables';
 export {
   addSupportStaffV1,

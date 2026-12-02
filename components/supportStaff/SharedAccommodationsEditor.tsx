@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Loader2 } from 'lucide-react';
 import { tourAttr } from '@/config/tourAnchors';
+import { Toggle } from '@/components/common/Toggle';
 import type { StudentOverride } from '@/types';
 import { StandingAccommodationRules } from '@/components/classes/StandingAccommodationRules';
 import { AccommodationChanges } from '@/components/classes/AccommodationChanges';
@@ -16,6 +17,7 @@ import {
   isEmptyPatch,
   saveSharedAccommodations,
   type SaveSharedInput,
+  type SetStartHoldInput,
   type StaffSharedSets,
 } from '@/utils/supportStaff/sharedAccommodations';
 
@@ -36,6 +38,8 @@ export interface SharedAccommodationsEditorProps {
   /** Swappable for the dev harness. */
   load?: (studentSourcedId: string) => Promise<StaffSharedSets>;
   save?: (input: SaveSharedInput) => Promise<void>;
+  /** C25: saves "Takes tests with Support staff" for a Class; absent hides the switch. */
+  setStartHold?: (input: SetStartHoldInput) => Promise<void>;
 }
 
 export const SharedAccommodationsEditor: React.FC<
@@ -50,12 +54,14 @@ export const SharedAccommodationsEditor: React.FC<
   classOnly = false,
   load = fetchStaffSharedSets,
   save = saveSharedAccommodations,
+  setStartHold,
 }) => {
   const { t } = useTranslation();
   const [sets, setSets] = useState<StaffSharedSets | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [picked, setScope] = useState(ALL);
   const [draft, setDraft] = useState<StudentOverride | null>(null);
+  const [holdDraft, setHoldDraft] = useState<boolean | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
@@ -98,11 +104,15 @@ export const SharedAccommodationsEditor: React.FC<
   );
   const value = draft ?? saved;
   const patch = diffStanding(saved, value);
-  const dirty = !isEmptyPatch(patch);
+  const savedHold = scopeClass?.cls?.startHold === true;
+  const hold = holdDraft ?? savedHold;
+  const holdDirty = scopeClass !== undefined && hold !== savedHold;
+  const dirty = !isEmptyPatch(patch) || holdDirty;
 
   const selectScope = (next: string) => {
     setScope(next);
     setDraft(null);
+    setHoldDraft(null);
     setSaveError(false);
   };
 
@@ -111,13 +121,23 @@ export const SharedAccommodationsEditor: React.FC<
     setSaving(true);
     setSaveError(false);
     try {
-      await save({
-        studentSourcedId,
-        classlinkClassId: scope === ALL ? null : scope,
-        teacherUid: scope === ALL ? null : (scopeClass?.teacherUid ?? null),
-        ...patch,
-      });
+      if (!isEmptyPatch(patch))
+        await save({
+          studentSourcedId,
+          classlinkClassId: scope === ALL ? null : scope,
+          teacherUid: scope === ALL ? null : (scopeClass?.teacherUid ?? null),
+          ...patch,
+        });
+      if (holdDirty && scopeClass && setStartHold)
+        await setStartHold({
+          studentSourcedId,
+          classlinkClassId: scopeClass.classlinkClassId,
+          // A teacher's own Class needs no teacher id.
+          teacherUid: classOnly ? null : scopeClass.teacherUid,
+          on: hold,
+        });
       setDraft(null);
+      setHoldDraft(null);
       setReloadKey((k) => k + 1);
     } catch {
       setSaveError(true);
@@ -192,6 +212,42 @@ export const SharedAccommodationsEditor: React.FC<
           readAloudAvailable={readAloudAvailable}
           speechToTextAvailable={speechToTextAvailable}
         />
+        {setStartHold && scopeClass && (
+          <div
+            className="mt-4 flex items-center justify-between gap-4 border-t border-slate-200 pt-4"
+            title={t('supportStaff.startHold.title', {
+              defaultValue:
+                'Start shows an adult was there when the quiz began. It does not show the adult stayed.',
+            })}
+          >
+            <div className="min-w-0">
+              <p
+                id="start-hold-label"
+                className="text-sm font-semibold text-slate-800"
+              >
+                {t('supportStaff.startHold.label', {
+                  defaultValue: 'Takes tests with Support staff',
+                })}
+              </p>
+              <p id="start-hold-hint" className="text-sm text-slate-600">
+                {t('supportStaff.startHold.hint', {
+                  defaultValue:
+                    "This student's quizzes in this class wait until an adult starts them.",
+                })}
+              </p>
+            </div>
+            <Toggle
+              checked={hold}
+              onChange={setHoldDraft}
+              size="sm"
+              label={t('supportStaff.startHold.label', {
+                defaultValue: 'Takes tests with Support staff',
+              })}
+              describedBy="start-hold-hint"
+              anchor={tourAttr('caseload.accommodations-start-hold')}
+            />
+          </div>
+        )}
         <AccommodationChanges changes={changes} />
       </div>
       <div className="flex flex-col items-center gap-2 border-t border-slate-200 px-3 py-3">
