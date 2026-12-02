@@ -179,3 +179,29 @@ describe('exportEditedSvg', () => {
     expect(out).toContain('translate(15,25) translate(10,20)');
   });
 });
+
+describe('sanitizePageSvg styling and remote resources', () => {
+  const HOSTILE = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" style="position:fixed;inset:0">
+    <style>body { display: none }</style>
+    <rect width="10" height="10" style="position:fixed;top:0;fill:#f00;stroke:url(https://evil.test/a.svg#p)"/>
+    <rect width="10" height="10" fill="url(https://evil.test/p.svg#g)" filter="url(#ok)"/>
+    <image href="https://evil.test/track.png" width="5" height="5"/>
+    <image xlink:href="//evil.test/track.png" width="5" height="5"/>
+    <use href="https://evil.test/sprite.svg#x"/>
+  </svg>`;
+
+  it('drops style elements, unsafe style properties and remote references', () => {
+    const clean = sanitizePageSvg(HOSTILE);
+    expect(clean).not.toContain('<style');
+    expect(clean).not.toContain('display: none');
+    expect(clean).not.toContain('position');
+    expect(clean).not.toContain('evil.test');
+    expect(clean).toContain('fill:#f00');
+    expect(clean).toContain('filter="url(#ok)"');
+  });
+
+  it('keeps the presentation styles a SMART page uses', () => {
+    const clean = sanitizePageSvg(PAGE);
+    expect(clean).toContain('style="fill:#fff"');
+  });
+});

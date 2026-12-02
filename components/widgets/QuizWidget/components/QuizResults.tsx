@@ -375,9 +375,8 @@ interface QuizResultsProps {
    * from `assignment.plc.sheetUrl`. With per-assignment PLC sheets we can
    * no longer rely on `config.plcSheetUrl` (which used to mirror the
    * cached PLC-doc URL); each assignment has its own sheet and the
-   * authoritative copy lives on the assignment doc. Falls back to
-   * `config.plcSheetUrl` for legacy assignments saved before per-assignment
-   * sheets shipped.
+   * authoritative copy lives on the assignment doc. Legacy flat fields are
+   * read into it by `legacyShape`, so config is never a fallback.
    */
   plcSheetUrl?: string | null;
   /**
@@ -1747,8 +1746,8 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
     return { url, canonical };
   };
 
-  // PLC assignments made since pooled results (D2) carry no sheet, so they export to the teacher's own sheet.
-  const plcSheetCandidate = assignmentPlcSheetUrl ?? config.plcSheetUrl;
+  // Only the assignment's own record picks a shared sheet; widget config can come from another teacher's board.
+  const plcSheetCandidate = assignmentPlcSheetUrl;
   const sharedSheetUrl =
     config.plcMode && plcSheetCandidate ? plcSheetCandidate : null;
   const exportsToSharedSheet = !!sharedSheetUrl;

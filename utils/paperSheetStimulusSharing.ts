@@ -10,6 +10,10 @@
  */
 
 import type { PaperSheetStimulus } from '@/types';
+import { isDriveFileId } from './driveAppFolder';
+
+/** The Drive folder the print dialog uploads sheet images to. */
+export const SHEET_IMAGE_FOLDER = 'Assets/PaperSheetStimuli';
 
 /** Drive files behind a quiz's sheet images, each one once. */
 export function sheetImageFileIds(
@@ -17,7 +21,8 @@ export function sheetImageFileIds(
 ): string[] {
   const ids = stimuli
     .filter((s) => s.source === 'image' && s.driveFileId)
-    .map((s) => s.driveFileId as string);
+    .map((s) => s.driveFileId as string)
+    .filter(isDriveFileId);
   return [...new Set(ids)];
 }
 
@@ -28,11 +33,14 @@ export function sheetImageFileIds(
  */
 export async function findUnsharedSheetImages(
   stimuli: readonly PaperSheetStimulus[],
-  isLinkShared: (fileId: string) => Promise<boolean>
+  isLinkShared: (fileId: string) => Promise<boolean>,
+  isOwnSheetImage: (fileId: string) => Promise<boolean>
 ): Promise<PaperSheetStimulus[]> {
   const shared = new Map<string, boolean>();
   await Promise.all(
     sheetImageFileIds(stimuli).map(async (fileId) => {
+      // A synced quiz can name any file, so only the teacher's own sheet-image uploads are offered.
+      if (!(await isOwnSheetImage(fileId).catch(() => false))) return;
       shared.set(fileId, await isLinkShared(fileId).catch(() => true));
     })
   );

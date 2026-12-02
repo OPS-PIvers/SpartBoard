@@ -22,24 +22,136 @@ const EDIT_ID_ATTR = 'data-edit-id';
 const stripXmlProlog = (svg: string): string =>
   svg.replace(/^\s*<\?xml[^>]*\?>\s*/i, '');
 
+/** Presentation properties a page's inline `style` may keep; anything else could reach outside the page. */
+const SAFE_STYLE_PROPS = new Set([
+  'fill',
+  'fill-opacity',
+  'fill-rule',
+  'stroke',
+  'stroke-width',
+  'stroke-opacity',
+  'stroke-linecap',
+  'stroke-linejoin',
+  'stroke-miterlimit',
+  'stroke-dasharray',
+  'stroke-dashoffset',
+  'opacity',
+  'color',
+  'stop-color',
+  'stop-opacity',
+  'font',
+  'font-family',
+  'font-size',
+  'font-weight',
+  'font-style',
+  'font-variant',
+  'font-stretch',
+  'text-anchor',
+  'text-decoration',
+  'dominant-baseline',
+  'alignment-baseline',
+  'baseline-shift',
+  'letter-spacing',
+  'word-spacing',
+  'line-height',
+  'white-space',
+  'writing-mode',
+  'direction',
+  'display',
+  'visibility',
+  'overflow',
+  'clip-rule',
+  'clip-path',
+  'mask',
+  'filter',
+  'marker',
+  'marker-start',
+  'marker-mid',
+  'marker-end',
+  'paint-order',
+  'vector-effect',
+  'shape-rendering',
+  'text-rendering',
+  'image-rendering',
+  'color-interpolation',
+  'color-interpolation-filters',
+  'flood-color',
+  'flood-opacity',
+  'lighting-color',
+  'mix-blend-mode',
+  'isolation',
+  'transform',
+  'transform-origin',
+  'transform-box',
+]);
+
+/** A value may only point at something inside the page itself. */
+const hasOutsideUrl = (value: string): boolean =>
+  /url\(\s*(?!['"]?#)/i.test(value) ||
+  /@import|expression\s*\(|javascript:/i.test(value);
+
+const cleanStyle = (style: string): string =>
+  style
+    .split(';')
+    .map((decl) => decl.trim())
+    .filter((decl) => {
+      const colon = decl.indexOf(':');
+      if (colon <= 0) return false;
+      const prop = decl.slice(0, colon).trim().toLowerCase();
+      return (
+        SAFE_STYLE_PROPS.has(prop) && !hasOutsideUrl(decl.slice(colon + 1))
+      );
+    })
+    .join(';');
+
+/** Image and reference links stay on data: pictures or ids inside the page. */
+const isInPageHref = (value: string): boolean => {
+  const v = value.trim();
+  return v.startsWith('#') || /^data:image\//i.test(v);
+};
+
+let purifier: ReturnType<typeof DOMPurify> | null = null;
+
+const pagePurifier = (): ReturnType<typeof DOMPurify> => {
+  if (purifier) return purifier;
+  const instance = DOMPurify(window);
+  instance.addHook('uponSanitizeAttribute', (node, data) => {
+    const name = data.attrName.toLowerCase();
+    if (name === 'style') {
+      if (node.nodeName.toLowerCase() === 'svg') {
+        data.keepAttr = false;
+        return;
+      }
+      const cleaned = cleanStyle(data.attrValue);
+      if (cleaned) data.attrValue = cleaned;
+      else data.keepAttr = false;
+      return;
+    }
+    if (name === 'href' || name === 'xlink:href') {
+      if (!isInPageHref(data.attrValue)) data.keepAttr = false;
+      return;
+    }
+    if (hasOutsideUrl(data.attrValue)) data.keepAttr = false;
+  });
+  purifier = instance;
+  return instance;
+};
+
 /**
  * Sanitize an untrusted page SVG before inlining it into the DOM. SMART files
  * are user-uploaded, so a malicious one could embed <script>, event handlers,
- * or <foreignObject>. DOMPurify's SVG profile strips those while preserving
- * geometry, text, and inlined `data:` image URIs.
+ * <foreignObject>, page-wide <style> rules or remote resources. Geometry,
+ * text, presentation styles and inlined `data:` images survive.
  */
 export const sanitizePageSvg = (svgText: string): string =>
-  DOMPurify.sanitize(stripXmlProlog(svgText), {
+  pagePurifier().sanitize(stripXmlProlog(svgText), {
     USE_PROFILES: { svg: true, svgFilters: true },
     ADD_ATTR: ['xml:id'],
-    // Defense-in-depth for shared, user-authored .notebook files: drop the SVG
-    // elements that carry script/navigation/HTML vectors. SMART lesson pages
-    // are static (text/ink/images), so forbidding these is lossless in
-    // practice. DOMPurify already blocks javascript: URIs on the remaining
-    // href-bearing tags (image/use).
+    // SMART lesson pages are static (text/ink/images), so forbidding these is lossless in practice.
     FORBID_TAGS: [
       'a',
       'script',
+      'style',
       'foreignObject',
       'animate',
       'animateTransform',

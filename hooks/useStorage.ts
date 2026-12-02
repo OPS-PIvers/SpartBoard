@@ -9,6 +9,11 @@ import {
 import { doc, setDoc } from 'firebase/firestore';
 import { storage, db, auth } from '@/config/firebase';
 import { useGoogleDrive } from './useGoogleDrive';
+import {
+  isAdminAssetPath,
+  isOwnUploadPath,
+  storageObjectPath,
+} from '@/utils/storageObjectPath';
 import type { GuidedLearningSet, PdfItem } from '@/types';
 import { makeSlideThumbnail } from '@/utils/guidedLearningMedia';
 import {
@@ -355,7 +360,10 @@ export const useStorage = () => {
     throw driveRequired();
   };
 
-  const deleteFile = async (filePath: string): Promise<void> => {
+  const deleteWithin = async (
+    filePath: string,
+    allowed: (path: string) => boolean
+  ): Promise<void> => {
     // Blob URLs are session-only — revoke and return
     if (filePath.startsWith('blob:')) {
       URL.revokeObjectURL(filePath);
@@ -399,9 +407,27 @@ export const useStorage = () => {
       return;
     }
 
-    const fileRef = ref(storage, filePath);
-    await deleteObject(fileRef);
+    const path = storageObjectPath(
+      filePath,
+      (import.meta.env.VITE_FIREBASE_STORAGE_BUCKET as string | undefined) ?? ''
+    );
+    if (!path || !allowed(path)) {
+      console.warn(
+        'Skipped deleting a file outside the allowed upload folders'
+      );
+      return;
+    }
+    await deleteObject(ref(storage, path));
   };
+
+  // Board and widget config can name any file, so only the user's own uploads are deleted.
+  const deleteFile = (filePath: string): Promise<void> =>
+    deleteWithin(filePath, (path) =>
+      isOwnUploadPath(path, auth.currentUser?.uid)
+    );
+
+  const deleteAdminAsset = (filePath: string): Promise<void> =>
+    deleteWithin(filePath, isAdminAssetPath);
 
   // Admin-menu uploads: always write to Firebase Storage so global assets
   // (backgrounds, weather images, stickers set by admins) are universally accessible.
@@ -558,6 +584,7 @@ export const useStorage = () => {
     uploadHotspotImage,
     uploadScreenshot,
     deleteFile,
+    deleteAdminAsset,
     uploadAdminBackground,
     uploadWeatherImage,
     uploadAdminSticker,
