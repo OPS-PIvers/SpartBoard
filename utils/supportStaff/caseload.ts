@@ -7,7 +7,11 @@ import type {
   StaffSharedSets,
 } from '@/utils/supportStaff/sharedAccommodations';
 import type { StudentVersionCalls } from '@/hooks/useStudentVersions';
-import type { SupportStaffLogRow } from '@/utils/supportStaff/contract';
+import type {
+  SupportNotesUnread,
+  SupportStaffLogRow,
+} from '@/utils/supportStaff/contract';
+import type { SupportNotesSource } from '@/utils/supportStaff/notes';
 
 export type CaseloadKind =
   | 'quiz'
@@ -148,6 +152,9 @@ export interface CaseloadSource {
   loadStudent: (studentSourcedId: string) => Promise<CaseloadStudentClass[]>;
   /** One student's activity log; absent means the live callable. */
   loadLog?: (studentSourcedId: string) => Promise<SupportStaffLogRow[]>;
+  /** Support notes data; absent means the live callables and the writer's own Drive. */
+  notes?: SupportNotesSource;
+  notesUnread?: () => Promise<SupportNotesUnread>;
   /** Fixture decks on the dev harness, which can't reach Google. */
   agendaEmbedUrl?: (fileId: string) => string;
   /** Accommodations editor data; absent means the live callables. */

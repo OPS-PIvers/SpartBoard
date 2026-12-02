@@ -12392,6 +12392,8 @@ export type GlobalFeature =
   | 'student-live-tours'
   /** Support staff attached to chosen students, and their Caseload page (docs/plans/SUPPORT_STAFF.md). */
   | 'support-staff'
+  /** Support notes between Support staff and a student's teachers; also needs `support-staff` (docs/plans/CASELOAD_REDESIGN.md C24). */
+  | 'support-notes'
   /** Quiz editor: a section can keep its questions in order when the assignment shuffles. */
   | 'quiz-section-order'
   /** Quiz Assign: a whole-class Read aloud switch; also needs `quiz-read-aloud`. */

@@ -10,7 +10,8 @@ export interface SupportStaffLogNames {
 
 export function supportStaffLogLine(
   t: TFunction,
-  row: Pick<SupportStaffLogRow, 'action' | 'actorEmail' | 'staffEmail'>,
+  row: Pick<SupportStaffLogRow, 'action' | 'actorEmail' | 'staffEmail'> &
+    Partial<Pick<SupportStaffLogRow, 'detail'>>,
   vars: SupportStaffLogNames
 ): string {
   switch (row.action) {
@@ -52,6 +53,16 @@ export function supportStaffLogLine(
     case 'student-version-removed':
       return t('supportStaff.log.versionRemoved', {
         defaultValue: '{{actor}} removed a Student version for {{student}}.',
+        ...vars,
+      });
+    case 'note-written':
+      if (row.detail?.reply === true)
+        return t('supportStaff.log.noteReply', {
+          defaultValue: '{{actor}} replied to a note about {{student}}.',
+          ...vars,
+        });
+      return t('supportStaff.log.note', {
+        defaultValue: '{{actor}} wrote a note about {{student}}.',
         ...vars,
       });
     default:

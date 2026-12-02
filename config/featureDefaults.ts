@@ -23,6 +23,7 @@ import {
   Globe,
   GraduationCap,
   HandHeart,
+  NotebookPen,
   Footprints,
   Languages,
   Layers,
@@ -1945,6 +1946,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     description:
       'Teachers add support staff to chosen students in a class. Staff see that work on a Caseload page.',
     previewWidgets: ['quiz'],
+    stage: 'preview',
+    afterLaunch: 'keep',
+    category: 'students',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'support-notes': {
+    label: 'Support notes',
+    icon: NotebookPen,
+    description:
+      'Support staff and teachers write notes about a student. Notes are saved in the writer’s Google Drive. Also needs Support staff.',
     stage: 'preview',
     afterLaunch: 'keep',
     category: 'students',

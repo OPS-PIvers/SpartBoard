@@ -444,9 +444,17 @@ export async function handleListSupportStaffLog(
   }
   const year = schoolYearOf(deps.now());
   const snap = await query.get();
+  // A note is logged once per Class it reaches; the reader sees one line.
+  const notes = new Set<unknown>();
   const entries = snap.docs
     .map((d) => ({ id: d.id, ...(d.data() as SupportStaffLogEntry) }))
     .filter((e) => e.schoolYear === year && keep(e))
+    .filter((e) => {
+      if (e.action !== 'note-written') return true;
+      if (notes.has(e.detail.noteId)) return false;
+      notes.add(e.detail.noteId);
+      return true;
+    })
     .sort((a, b) => b.at - a.at)
     .slice(0, LOG_LIMIT);
   return { entries };
