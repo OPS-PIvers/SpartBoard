@@ -169,6 +169,7 @@ describe('handleDrawQuizBankQuestions', () => {
 
   it('keys a PIN response on the period baked into its doc id', async () => {
     const docs = seed({}, { ...SLOT, dealing: 'balanced' });
+    docs[SESSION].periodNames = ['Period 1', 'Period 2'];
     const pinKey = 'pin-period_1-1234';
     docs[`${SESSION}/responses/${pinKey}`] = {
       studentUid: 'stu1',
@@ -183,6 +184,79 @@ describe('handleDrawQuizBankQuestions', () => {
     expect(docs[`${SESSION}/bank_deals/slot1__period_1`]).toMatchObject({
       dealt: 2,
     });
+  });
+
+  it('SECURITY: a PIN period the session does not offer gets no counter of its own', async () => {
+    const docs = seed({}, { ...SLOT, dealing: 'balanced' });
+    docs[SESSION].periodNames = ['Period 1'];
+    const pinKey = 'pin-made_up-1234';
+    docs[`${SESSION}/responses/${pinKey}`] = {
+      studentUid: 'stu1',
+      status: 'joined',
+    };
+    await handleDrawQuizBankQuestions(
+      makeDb(docs),
+      'stu1',
+      { sessionId: 's1', responseKey: pinKey },
+      {},
+      () => 1
+    );
+    const served = docs[`${SESSION}/responses/${pinKey}`]
+      .servedQuestionIds as string[];
+    expect(
+      isValidDraw(
+        PUBLIC.map((q) => q.id),
+        [SLOT],
+        served
+      )
+    ).toBe(true);
+    expect(served).toContain('p3');
+    expect(Object.keys(docs).filter((p) => p.includes('/bank_deals/'))).toEqual(
+      []
+    );
+  });
+
+  it('SECURITY: every PIN on a session without periods shares the default rotation', async () => {
+    const docs = seed({}, { ...SLOT, dealing: 'balanced' });
+    const pinKey = 'pin-made_up-1234';
+    docs[`${SESSION}/responses/${pinKey}`] = {
+      studentUid: 'stu1',
+      status: 'joined',
+    };
+    docs[`${SESSION}/bank_deals/slot1__default`] = { dealt: 1 };
+    await handleDrawQuizBankQuestions(makeDb(docs), 'stu1', {
+      sessionId: 's1',
+      responseKey: pinKey,
+    });
+    expect(docs[`${SESSION}/bank_deals/slot1__default`]).toMatchObject({
+      dealt: 2,
+    });
+    expect(docs[`${SESSION}/bank_deals/slot1__made_up`]).toBeUndefined();
+  });
+
+  it("advances a targeted class's counter for a ClassLink student", async () => {
+    const docs = seed({ classId: 'c1' }, { ...SLOT, dealing: 'balanced' });
+    docs[SESSION].classIds = ['c1', 'c2'];
+    docs[`${SESSION}/bank_deals/slot1__c1`] = { dealt: 1 };
+    const sso = { studentRole: true, classIds: ['c1'] };
+    await handleDrawQuizBankQuestions(makeDb(docs), 'stu1', input, sso);
+    expect(ids(docs)).toEqual(['f1', 'p3', 'p1', 'f2']);
+    expect(docs[`${SESSION}/bank_deals/slot1__c1`]).toEqual({
+      dealt: 2,
+      by: 'stu1',
+    });
+  });
+
+  it('SECURITY: a class the session does not target, or none, gets no counter', async () => {
+    for (const response of [{ classId: 'other' }, {}]) {
+      const docs = seed(response, { ...SLOT, dealing: 'balanced' });
+      docs[SESSION].classIds = ['c1'];
+      await handleDrawQuizBankQuestions(makeDb(docs), 'stu1', input);
+      expect(ids(docs)).toHaveLength(4);
+      expect(
+        Object.keys(docs).filter((p) => p.includes('/bank_deals/'))
+      ).toEqual([]);
+    }
   });
 
   it('SECURITY: refuses a student token whose classes the session does not target', async () => {

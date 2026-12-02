@@ -1,4 +1,10 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, {
+  useState,
+  useEffect,
+  useRef,
+  useCallback,
+  useMemo,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { WidgetData, EmbedConfig, MiniAppConfig } from '@/types';
 import {
@@ -362,7 +368,10 @@ export const EmbedWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
 
   const hideUrlField = globalConfig?.hideUrlField ?? false;
   const displayMode = hideUrlField ? 'code' : mode;
-  const isVideo = isVideoEmbed(displayMode, embedUrl, html);
+  const isVideo = useMemo(
+    () => isVideoEmbed(displayMode, embedUrl, html),
+    [displayMode, embedUrl, html]
+  );
   // Maximized and spotlighted widgets are portaled out of the zoomed board.
   const boardScale =
     widget.maximized || isSpotlighted ? 1 : Math.max(1, boardZoom);

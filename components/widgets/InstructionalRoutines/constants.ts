@@ -14,6 +14,7 @@ import {
   timeToolClockPatch,
   type TimeToolClockFields,
 } from '@/utils/timeToolClock';
+import { showsLibraryItem } from '@/utils/boardItemPicks';
 
 // Sorts by canonical grade-band order, not string order (digits sort before 'K').
 export function formatGradeLevelsLabel(gradeLevels: GradeLevel[]): string {
@@ -31,6 +32,8 @@ export function prepareLaunchConfig<T extends object>(
   config: T | undefined,
   now: number = Date.now()
 ): T | undefined {
+  // Routine steps are board content, so a launched library widget starts empty.
+  if (showsLibraryItem(type)) return undefined;
   if (type !== 'time-tool' || !config) return config;
   const timer: Partial<TimeToolConfig> = config;
   if (timer.isRunning !== true) return config;

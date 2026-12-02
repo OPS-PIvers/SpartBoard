@@ -217,6 +217,22 @@ interface ClassGroup {
   addedAt: number;
 }
 
+/** Each group cut to the students the live check still passes; groups left empty are dropped. */
+async function liveGroups(
+  groups: ClassGroup[],
+  classLive: ClassLive
+): Promise<ClassGroup[]> {
+  const checked = await Promise.all(
+    groups.map(async (g) => {
+      const keep = await Promise.all(
+        g.studentIds.map((sid) => classLive({ ...g, studentSourcedId: sid }))
+      );
+      return { ...g, studentIds: g.studentIds.filter((_, i) => keep[i]) };
+    })
+  );
+  return checked.filter((g) => g.studentIds.length > 0);
+}
+
 export function groupGrants(grants: SupportStaffGrant[]): ClassGroup[] {
   const groups = new Map<string, ClassGroup>();
   for (const g of grants) {
@@ -329,10 +345,7 @@ export async function buildCaseload(
 ): Promise<{ classes: CaseloadClass[] }> {
   const grants = await loadStaffGrants(db, staffEmail, deps.now);
   if (grants.length === 0) return { classes: [] };
-  const live = await Promise.all(
-    groupGrants(grants).map(async (g) => ((await deps.classLive(g)) ? g : null))
-  );
-  const groups = live.filter((g): g is ClassGroup => g !== null);
+  const groups = await liveGroups(groupGrants(grants), deps.classLive);
   if (groups.length === 0) return { classes: [] };
   const since = schoolYearStart(deps.now);
   const allStudentIds = [...new Set(groups.flatMap((g) => g.studentIds))];
@@ -486,9 +499,12 @@ export interface CaseloadWorkResult {
   questions: unknown[] | null;
 }
 
-/** The grant's Class is still the teacher's (see classStillTaught). */
+/** The grant's Class is still the teacher's and still enrolls its student (see classStillTaught). */
 export type ClassLive = (
-  group: Pick<SupportStaffGrant, 'teacherUid' | 'rosterId' | 'classlinkClassId'>
+  grant: Pick<
+    SupportStaffGrant,
+    'teacherUid' | 'rosterId' | 'classlinkClassId' | 'studentSourcedId'
+  >
 ) => Promise<boolean>;
 
 export interface WorkDeps {
@@ -596,11 +612,9 @@ export async function buildCaseloadWork(
   if (createdAt !== null && createdAt < schoolYearStart(deps.now))
     throw denied();
   const key = pointerKey(input.kind, input.sessionId, session);
-  const live = await Promise.all(
-    groups.map(async (g) => ((await deps.classLive(g)) ? g : null))
-  );
+  const live = await liveGroups(groups, deps.classLive);
   const pairs = live.flatMap((g) =>
-    g ? g.studentIds.map((sid) => ({ sid, group: g })) : []
+    g.studentIds.map((sid) => ({ sid, group: g }))
   );
   const attached = await Promise.all(
     pairs.map(async ({ sid, group }) => {

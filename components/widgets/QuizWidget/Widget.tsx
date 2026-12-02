@@ -90,6 +90,7 @@ import {
   withCurrentAnswerKeys,
   keyFixOptionsFor,
 } from '@/utils/quizAssignBankDraw';
+import { quizMissingPrintedQuestions } from '@/utils/paperReprint';
 import { BankEditorModal } from './components/BankEditorModal';
 import type { QuestionBankData, QuestionBankMetadata } from '@/types';
 import { logError } from '@/utils/logError';
@@ -1644,15 +1645,32 @@ const TeacherQuizWidget: React.FC<{
   );
 
   // A frozen paper assignment scans and reprints against its copy; bank-draw hybrids and unfrozen ones use the library quiz.
-  const loadPaperQuiz = (
-    assignment: QuizAssignment,
-    meta: QuizMetadata
-  ): Promise<QuizData | null> =>
+  const loadPaperQuizUsed = (assignment: QuizAssignment, meta: QuizMetadata) =>
     loadPaperQuizWithFallback(
       paperFrozenFileId(assignment),
       () => loadAnswerKeyQuiz(meta, assignment, true),
       () => loadQuiz(meta)
     );
+  const loadPaperQuiz = async (
+    assignment: QuizAssignment,
+    meta: QuizMetadata
+  ): Promise<QuizData | null> =>
+    (await loadPaperQuizUsed(assignment, meta)).quiz;
+  // The library quiz stands in for a frozen copy that won't open; say so when it lacks a printed question.
+  const warnLibraryFallback = (
+    loaded: { quiz: QuizData | null; usedLibrary: boolean },
+    batches: readonly PaperBatch[]
+  ) => {
+    if (
+      loaded.quiz &&
+      loaded.usedLibrary &&
+      quizMissingPrintedQuestions(loaded.quiz, batches)
+    )
+      addToast(
+        'Some questions on these sheets are no longer in this quiz.',
+        'info'
+      );
+  };
 
   // Publish reads the key without the loading pane, which would unmount the open Publish dialog.
   const loadAnswerKeyQuizQuietly = useCallback(
@@ -3838,7 +3856,8 @@ const TeacherQuizWidget: React.FC<{
           paperSheets.enabled && !isReview && user?.uid
             ? async (assignment, opts) => {
                 const meta = paperAssignmentMeta(assignment);
-                const data = await loadPaperQuiz(assignment, meta);
+                const loaded = await loadPaperQuizUsed(assignment, meta);
+                const data = loaded.quiz;
                 if (!data) return;
                 const copyIds = assignment.paperCopyBatchIds ?? [];
                 const batches = (
@@ -3859,6 +3878,7 @@ const TeacherQuizWidget: React.FC<{
                       (a.printedGroup?.number ?? 0) -
                       (b.printedGroup?.number ?? 0)
                   );
+                warnLibraryFallback(loaded, batches);
                 setPaperImport({ quiz: data, meta, batches, assignment });
               }
             : undefined
@@ -3866,14 +3886,23 @@ const TeacherQuizWidget: React.FC<{
         onReprintPaperSheets={
           paperUid
             ? async (assignment, opts) => {
-                const data = await loadPaperQuiz(
+                const loaded = await loadPaperQuizUsed(
                   assignment,
                   paperAssignmentMeta(assignment)
                 );
+                const data = loaded.quiz;
                 if (!data) return;
                 const stacks = await listPaperBatchesForQuiz(
                   paperUid,
                   assignment.quizId
+                );
+                warnLibraryFallback(
+                  loaded,
+                  stacks.filter(
+                    (b) =>
+                      b.id === assignment.paperBatchId ||
+                      (assignment.paperCopyBatchIds ?? []).includes(b.id)
+                  )
                 );
                 const copyIds = assignment.paperCopyBatchIds ?? [];
                 const copies = stacks.filter((b) => copyIds.includes(b.id));

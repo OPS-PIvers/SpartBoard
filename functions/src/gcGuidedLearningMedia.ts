@@ -13,6 +13,7 @@ import * as logger from 'firebase-functions/logger';
 import * as admin from './firebaseAdmin';
 import { ALLOWED_ORIGINS } from './classlinkShared';
 import { isRulesAdmin } from './glBuildingIndex';
+import { isDistrictStaffToken } from './districtStaff';
 import {
   GL_MEDIA_MARKER,
   glMediaOwner,
@@ -56,14 +57,44 @@ function revisionOwners(paths: string[], editorUid?: string): string[] {
   return [...new Set(owners)];
 }
 
+async function deletableCandidates(
+  db: admin.firestore.Firestore,
+  bucket: ReturnType<ReturnType<typeof admin.storage>['bucket']>,
+  paths: string[],
+  opts: GcOptions
+): Promise<string[]> {
+  const out: string[] = [];
+  const unrecorded = new Map<string, Promise<boolean>>();
+  for (const path of paths) {
+    try {
+      if (await personalSetListsPath(db, path, opts.ignorePersonal)) continue;
+      const owner = glMediaOwner(path);
+      if (owner) {
+        if (!unrecorded.has(owner))
+          unrecorded.set(owner, ownerHasUnrecordedSet(db, owner));
+        if (await unrecorded.get(owner)) continue;
+      }
+      const [meta] = await bucket.file(path).getMetadata();
+      if (meta.metadata?.[GL_MEDIA_MARKER] !== '1') continue;
+      out.push(path);
+    } catch {
+      // A missing or unreadable file has nothing to release.
+    }
+  }
+  return out;
+}
+
 // Returns the paths that were deleted.
 export async function gcOrphanedSlidePaths(
-  paths: string[],
+  requested: string[],
   opts: GcOptions = {}
 ): Promise<string[]> {
-  if (paths.length === 0) return [];
+  if (requested.length === 0) return [];
   const db = admin.firestore();
   const bucket = admin.storage().bucket();
+  // Cheap per-path checks first, so only a deletable file pays for the project-wide scan.
+  const paths = await deletableCandidates(db, bucket, requested, opts);
+  if (paths.length === 0) return [];
   let shared: Set<string>;
   try {
     shared = await loadSharedReferences(db, {
@@ -179,11 +210,20 @@ export const releaseGuidedLearningMediaV1 = onCall(
     const uid = request.auth.uid;
     const db = admin.firestore();
     const building = data.building === true;
-    const isAdmin =
+    const needsAdmin =
       building ||
-      rawPaths.some((p) => typeof p === 'string' && !isGlMediaPath(p, uid))
-        ? await isRulesAdmin(db, request.auth.token)
-        : false;
+      rawPaths.some((p) => typeof p === 'string' && !isGlMediaPath(p, uid));
+    const isAdmin = needsAdmin
+      ? await isRulesAdmin(db, request.auth.token)
+      : false;
+    // Only staff own Guided Learning media; students and anonymous sessions never start a scan.
+    const allowed =
+      isAdmin ||
+      (await isDistrictStaffToken(db, request.auth.token)) ||
+      (!needsAdmin && (await isRulesAdmin(db, request.auth.token)));
+    if (!allowed) {
+      throw new HttpsError('permission-denied', 'Staff access required.');
+    }
     if (building && !isAdmin) {
       throw new HttpsError('permission-denied', 'Admin access required.');
     }

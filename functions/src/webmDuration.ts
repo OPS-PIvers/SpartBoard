@@ -122,12 +122,21 @@ function timecodeScale(b: Buffer, seg: Header): number {
   return 1e6;
 }
 
+const MAX_CLUSTER_TRIES = 64;
+const MAX_SCAN_STEPS = 2_000_000;
+class ScanBudgetError extends Error {}
+
 /** End time of the last block, from the last parseable Cluster scanning backwards so a corrupt splice can't cut it short. */
 export function computeDurationMs(b: Buffer): number {
   const { seg } = segmentStart(b);
   const scale = timecodeScale(b, seg);
   const tag = Buffer.from([0x1f, 0x43, 0xb6, 0x75]);
+  // Bounded work: a crafted buffer of late-failing Cluster ids would otherwise rescan quadratically.
+  let tries = 0;
+  let steps = 0;
   for (let at = b.lastIndexOf(tag); at > 0; at = b.lastIndexOf(tag, at - 1)) {
+    if (++tries > MAX_CLUSTER_TRIES)
+      throw new ScanBudgetError('too many false Clusters');
     try {
       const h = header(b, at);
       const tcEl = header(b, h.data);
@@ -137,6 +146,8 @@ export function computeDurationMs(b: Buffer): number {
       const end =
         h.size === null ? b.length : Math.min(b.length, h.data + h.size);
       for (let p = tcEl.data + tcEl.size; p < end;) {
+        if (++steps > MAX_SCAN_STEPS)
+          throw new ScanBudgetError('duration scan budget');
         const c = tryHeader(b, p);
         if (!c || c.size === null || c.data + c.size > b.length) break;
         if (c.id === ID.SimpleBlock) {
@@ -148,7 +159,8 @@ export function computeDurationMs(b: Buffer): number {
         p = c.data + c.size;
       }
       return last;
-    } catch {
+    } catch (err) {
+      if (err instanceof ScanBudgetError) throw err;
       // A false match inside a payload; keep scanning backwards.
     }
   }

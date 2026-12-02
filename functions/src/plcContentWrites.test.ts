@@ -390,6 +390,47 @@ describe('runPlcContentWrites', () => {
   });
 });
 
+describe('header detach markers', () => {
+  const MARKER = 'synced_quizzes/g1/plcDetached/hdr:p:quizzes:q1';
+  const run = (db: admin.firestore.Firestore, data: StubData) =>
+    runPlcContentWrites(
+      db,
+      { uid: 'mem' },
+      {
+        plcId: 'p',
+        writes: [{ op: 'update', coll: 'quizzes', id: 'q1', data }],
+      },
+      deps
+    );
+
+  it('drops the marker when a header is unshared', async () => {
+    const { stub, db } = setup({
+      'plcs/p/quizzes/q1': quiz('q1', 'lead'),
+      [MARKER]: { plcId: 'p', plcContentId: 'q1', sharedBy: 'lead' },
+    });
+    await run(db, { deletedAt: 7 });
+    expect(stub.get(MARKER)).toBeUndefined();
+  });
+
+  it('drops the marker when a tombstone is cleared', async () => {
+    const { stub, db } = setup({
+      'plcs/p/quizzes/q1': { ...quiz('q1', 'lead'), deletedAt: 5 },
+      [MARKER]: { plcId: 'p', plcContentId: 'q1', sharedBy: 'lead' },
+    });
+    await run(db, { deletedAt: null });
+    expect(stub.get(MARKER)).toBeUndefined();
+  });
+
+  it('keeps the marker for an edit that leaves the tombstone alone', async () => {
+    const { stub, db } = setup({
+      'plcs/p/quizzes/q1': quiz('q1', 'lead'),
+      [MARKER]: { plcId: 'p', plcContentId: 'q1', sharedBy: 'lead' },
+    });
+    await run(db, { title: 'Renamed' });
+    expect(stub.get(MARKER)).toBeDefined();
+  });
+});
+
 describe('review fixes', () => {
   it('refuses -0 and unsafe integers where the rules want an int', async () => {
     const { db } = setup();

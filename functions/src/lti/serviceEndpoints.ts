@@ -46,6 +46,7 @@ import {
 } from './nrpsStore';
 import { assertViewAsAllowed } from '../viewAsGuard';
 import { isDistrictTeacher } from './teacherAuth';
+import { isActiveInstructor } from './courseLinkStore';
 import { safeErr } from '../safeLog';
 import {
   finalScorePushPlan,
@@ -527,6 +528,11 @@ export const ltiResolveNamesForAssignmentV1 = onCall(
     let withName = 0;
     let contextsFetched = 0;
     let contextsFailed = 0;
+    let notInstructor = 0;
+    const callerEmail =
+      typeof request.auth.token.email === 'string'
+        ? request.auth.token.email
+        : '';
     for (const doc of ctxSnap.docs) {
       // Contexts filed for a previous owner of a recycled session id are not ours.
       if (
@@ -548,6 +554,11 @@ export const ltiResolveNamesForAssignmentV1 = onCall(
       try {
         const members = await fetchNrpsMembers(url, accessToken);
         contextsFetched += 1;
+        // A launch-filed context only shows a link named the caller; Schoology must list them as its teacher now.
+        if (!isActiveInstructor(members, callerEmail)) {
+          notInstructor += 1;
+          continue;
+        }
         for (const m of members) {
           const uid = ltiStudentUid(m.userId, hmacSecret);
           names[uid] = {
@@ -605,7 +616,7 @@ export const ltiResolveNamesForAssignmentV1 = onCall(
     // PII-free diagnostics: counts only, never names.
     console.log(
       `[ltiResolveNames] session=${sessionId} contexts=${ctxSnap.size} ` +
-        `fetched=${contextsFetched} failed=${contextsFailed} ` +
+        `fetched=${contextsFetched} failed=${contextsFailed} notInstructor=${notInstructor} ` +
         `members=${total} withName=${withName}`
     );
     return { names };

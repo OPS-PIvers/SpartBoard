@@ -1,7 +1,11 @@
 // Org admin writes (organization, buildings, domains, roles, members) run here so firestore.rules no longer validates them.
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
-import { OPERATOR_ORG_ID, isStrictSuperAdminData } from './authz';
+import {
+  OPERATOR_ORG_ID,
+  isRevokedMemberStatus,
+  isStrictSuperAdminData,
+} from './authz';
 import { assertViewAsAllowed, readViewAsClaim } from './viewAsGuard';
 
 if (!admin.apps.length) {
@@ -747,15 +751,35 @@ export async function runOrgAdminAction(
           const read = txReader(db, tx);
           const t = await resolveTier(read, caller, action.orgId);
           await planMembers(read, t, action, part);
-          for (const id of part) {
+          // The tombstone keeps the account's uid so a later address change can't lift its lockout.
+          const uids =
+            action.action === 'removeMembers'
+              ? await Promise.all(
+                  part.map(async (id) => {
+                    const snap = await tx.get(db.doc(`${base}/members/${id}`));
+                    const uid: unknown = snap.get('uid');
+                    // Only a deactivated member's removal keeps the uid lockout.
+                    return isRevokedMemberStatus(snap.get('status')) &&
+                      typeof uid === 'string' &&
+                      uid
+                      ? uid
+                      : null;
+                  })
+                )
+              : [];
+          part.forEach((id, k) => {
             const ref = db.doc(`${base}/members/${id}`);
             if (action.action === 'updateMembers') {
               tx.update(ref, action.patch);
             } else {
+              const uid = uids[k];
               tx.delete(ref);
-              tx.set(db.doc(`${base}/removedMembers/${id}`), { removedAt });
+              tx.set(db.doc(`${base}/removedMembers/${id}`), {
+                removedAt,
+                ...(uid ? { uid } : {}),
+              });
             }
-          }
+          });
         });
       }
       return { changed: ids.length };
