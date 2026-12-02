@@ -2489,6 +2489,44 @@ describe('useQuizSessionStudent — submitAnswer field ownership (RR-08 sd-9)', 
     expect(payload.answers[0]).not.toHaveProperty('timedOutUnderMinimum');
   });
 
+  it('marks a timed-out answer and drops every later save to it', async () => {
+    const result = await joinAndSeedPrior({
+      questionId: 'q1',
+      answer: 'B',
+      answeredAt: 100,
+      status: 'draft',
+    });
+    const updateMock = firestore.updateDoc as unknown as ReturnType<
+      typeof vi.fn
+    >;
+
+    updateMock.mockClear();
+    await act(async () => {
+      await result.current.submitAnswer('q1', 'B', 0, { timedOut: true });
+    });
+    const payload = updateMock.mock.calls[0][1] as {
+      answers: Record<string, unknown>[];
+    };
+    expect(payload.answers[0].timedOut).toBe(true);
+
+    latestResponseData = { ...latestResponseData, answers: payload.answers };
+    act(() => {
+      responseCallback?.({
+        exists: () => true,
+        id: 'student-uid-1',
+        data: () => latestResponseData,
+      });
+    });
+    updateMock.mockClear();
+    await act(async () => {
+      await result.current.submitAnswer('q1', 'C');
+      await result.current.submitAnswer('q1', 'C', undefined, {
+        isDraft: true,
+      });
+    });
+    expect(updateMock).not.toHaveBeenCalled();
+  });
+
   it('clears a stale timedOutUnderMinimum on a later re-submit', async () => {
     const result = await joinAndSeedPrior({
       questionId: 'q1',
