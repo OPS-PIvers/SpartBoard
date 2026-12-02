@@ -257,9 +257,15 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
 
   // Load the full quiz (answers + points) for the grader + score math. The
   // session carries quizId; match it to the teacher's library for the Drive id.
-  const [quizData, setQuizData] = useState<QuizData | null>(null);
+  const [loadedQuiz, setLoadedQuiz] = useState<{
+    key: string;
+    data: QuizData;
+  } | null>(null);
   const resolvedDriveFileId = assignment?.resolvedDriveFileId;
   const frozenDriveFileId = assignmentFrozenFileId(assignment);
+  // A draft loaded before the frozen copy arrived must not show as the quiz.
+  const quizLoadKey = `${session?.quizId ?? ''}|${frozenDriveFileId ?? ''}`;
+  const quizData = loadedQuiz?.key === quizLoadKey ? loadedQuiz.data : null;
   const keyFixSameText = !!keyFixOptionsFor(assignment).sameTextOnly;
   const { plcs, loading: plcsLoading } = usePlcs({ enabled: !!user?.uid });
   const waitForBanks =
@@ -274,7 +280,7 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
       // No session/quiz resolved (yet, or it changed) — drop any stale quiz so
       // the grader can't show a previous quiz's questions/answers/scores.
       // eslint-disable-next-line react-hooks/set-state-in-effect -- drops a stale quiz before loading from Drive
-      setQuizData(null);
+      setLoadedQuiz(null);
       return;
     }
     // Wait for the library to finish loading (quizzesLoading) rather than for a
@@ -316,7 +322,7 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
                 { sameTextOnly: keyFixSameText }
               )
             : await loadQuizData(meta.driveFileId);
-        if (active) setQuizData(data);
+        if (active) setLoadedQuiz({ key: quizLoadKey, data });
       } catch (err) {
         if (!active) return;
         logError('ClassroomAddonTeacherReview.loadQuiz', err, { quizId });
@@ -333,6 +339,7 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
     assignmentsLoading,
     waitForBanks,
     frozenDriveFileId,
+    quizLoadKey,
     keyFixSameText,
     googleAccessToken,
     loadQuizData,

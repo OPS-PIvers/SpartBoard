@@ -961,9 +961,9 @@ const SpeakPractice: React.FC<SpeakModeProps> = ({
     </button>
   );
   const playButton = takeUrl && (
-    // no-tour-anchor: student player
     <button
       type="button"
+      {...tourAttr('flashcards.present-speak-play-my-try')}
       onClick={playTake}
       aria-keyshortcuts="R"
       className={secondaryButton(dark)}
@@ -1004,10 +1004,10 @@ const SpeakPractice: React.FC<SpeakModeProps> = ({
     );
   };
   const tryAgainButton = (
-    // no-tour-anchor: student player
     <button
       ref={actionRef}
       type="button"
+      {...tourAttr('flashcards.present-speak-try-again')}
       onClick={startTake}
       className={primaryButton}
       style={buttonStyle}
@@ -1017,10 +1017,10 @@ const SpeakPractice: React.FC<SpeakModeProps> = ({
     </button>
   );
   const continueButton = (
-    // no-tour-anchor: student player
     <button
       ref={actionRef}
       type="button"
+      {...tourAttr('flashcards.present-speak-continue')}
       onClick={next}
       aria-keyshortcuts="Enter"
       data-speak-continue=""
@@ -1286,9 +1286,9 @@ const SpeakPractice: React.FC<SpeakModeProps> = ({
               {t('flashcards.speak.permission.body')}
             </PanelBody>
             <ButtonRow>
-              {/* no-tour-anchor: student player */}
               <button
                 type="button"
+                {...tourAttr('flashcards.present-speak-allow-mic')}
                 onClick={allowMic}
                 className={primaryButton}
                 style={buttonStyle}
@@ -1337,9 +1337,9 @@ const SpeakPractice: React.FC<SpeakModeProps> = ({
             <ButtonRow>
               {tryAgainButton}
               {playButton}
-              {/* no-tour-anchor: student player */}
               <button
                 type="button"
+                {...tourAttr('flashcards.present-speak-skip')}
                 onClick={next}
                 className={secondaryButton(dark)}
                 style={buttonStyle}
@@ -1526,10 +1526,10 @@ const MicCheck: React.FC<{
         )}
       </p>
       <ButtonRow>
-        {/* no-tour-anchor: student player */}
         <button
           ref={actionRef}
           type="button"
+          {...tourAttr('flashcards.present-speak-mic-check-done')}
           onClick={onDone}
           className={primaryButton}
           style={buttonStyle}

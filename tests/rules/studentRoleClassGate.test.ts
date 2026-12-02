@@ -330,7 +330,7 @@ describe('quiz_sessions/responses — student-role gate', () => {
     joinedAt: 1000,
     score,
     answers: [],
-    status: 'active',
+    status: 'joined',
     tabSwitchWarnings: 0,
   });
 
@@ -349,6 +349,7 @@ describe('quiz_sessions/responses — student-role gate', () => {
       setDoc(doc(asStudentA(), respPath(SESSION_A)), {
         ...baseResp(),
         joinedAt: 2000,
+        pin: '',
       })
     );
   });
@@ -424,7 +425,7 @@ describe('quiz_sessions/responses — student-role gate', () => {
           asStudentA(),
           `quiz_sessions/${UNTARGETED}/responses/${STUDENT_A_UID}`
         ),
-        { ...baseResp(), joinedAt: 2000 }
+        { ...baseResp(), joinedAt: 2000, pin: '' }
       )
     );
   });
@@ -441,7 +442,11 @@ describe('quiz_sessions/responses — student-role gate', () => {
     });
     const legacyResp = `quiz_sessions/${LEGACY}/responses/${STUDENT_A_UID}`;
     await assertSucceeds(
-      setDoc(doc(asStudentA(), legacyResp), { ...baseResp(), joinedAt: 2000 })
+      setDoc(doc(asStudentA(), legacyResp), {
+        ...baseResp(),
+        joinedAt: 2000,
+        pin: '',
+      })
     );
     await assertSucceeds(getDoc(doc(asStudentA(), legacyResp)));
   });
@@ -597,7 +602,7 @@ describe('quiz_sessions/responses — student-role gate', () => {
           joinedAt: 2000,
           score: null,
           answers: [],
-          status: 'active',
+          status: 'joined',
           tabSwitchWarnings: 0,
         }
       )
@@ -680,7 +685,7 @@ describe('quiz_sessions/responses — student-role gate', () => {
         joinedAt: 2000,
         score: null,
         answers: [],
-        status: 'active',
+        status: 'joined',
         tabSwitchWarnings: 0,
         completedAttempts: 0,
       })
@@ -741,6 +746,7 @@ describe('video_activity_sessions/responses — student-role gate', () => {
       setDoc(doc(asStudentA(), respPath(SESSION_A)), {
         ...baseResp(),
         joinedAt: 2000,
+        pin: '',
       })
     );
   });
@@ -1551,7 +1557,7 @@ describe('quiz_sessions — end-to-end lifecycle', () => {
     joinedAt: 1000,
     score: null,
     answers: [] as unknown[],
-    status: 'active',
+    status: 'joined',
     tabSwitchWarnings: 0,
   });
 
@@ -1632,16 +1638,13 @@ describe('quiz_sessions — end-to-end lifecycle', () => {
     // 8. Student joins: creates response doc.
     const respPath = `quiz_sessions/${SESSION_ID}/responses/${STUDENT_A_UID}`;
     await assertSucceeds(
-      setDoc(
-        doc(asStudentA(), respPath),
-        baseStudentResp(STUDENT_A_UID, '1234')
-      )
+      setDoc(doc(asStudentA(), respPath), baseStudentResp(STUDENT_A_UID, ''))
     );
 
     // 9. Student submits answers: update with only allowed field changes.
     await assertSucceeds(
       setDoc(doc(asStudentA(), respPath), {
-        ...baseStudentResp(STUDENT_A_UID, '1234'),
+        ...baseStudentResp(STUDENT_A_UID, ''),
         answers: [{ questionId: 'q1', answer: 'A' }],
         status: 'in-progress',
         submittedAt: Date.now(),

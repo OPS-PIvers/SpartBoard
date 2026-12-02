@@ -34,4 +34,36 @@ describe('assignedMenu', () => {
     }).map((m) => m.id);
     expect(ids).toEqual(['delete']);
   });
+
+  it('keeps the publish controls on a published row while one class is reopened', () => {
+    const reopened = {
+      bucket: 'active',
+      singleLine: false,
+      classes: [{ status: 'closed' }, { status: 'open' }],
+    } as unknown as AssignedStatus;
+    const items = [
+      {
+        id: 'publish-scores',
+        label: 'Publish scores',
+        icon: Users2,
+        onClick: () => undefined,
+      },
+      {
+        id: 'unpublish-scores',
+        label: 'Unpublish scores',
+        icon: Users2,
+        onClick: () => undefined,
+      },
+    ];
+    const ids = (published: boolean) =>
+      assignedMenu({
+        status: reopened,
+        viewOnly: false,
+        published,
+        tourWidgetType: 'quiz',
+        items,
+      }).map((m) => m.id);
+    expect(ids(true)).toEqual(['publish-scores', 'unpublish-scores']);
+    expect(ids(false)).toEqual([]);
+  });
 });

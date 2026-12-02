@@ -16,14 +16,16 @@ const CORS = {
   'access-control-allow-headers': '*',
 };
 
-// Auth emulator ID tokens are unsigned JWTs, so the claims are read straight from the payload.
-const claimsOf = (header: string | undefined): Record<string, unknown> => {
-  const jwt = header?.replace(/^Bearer /, '') ?? '';
-  const payload = jwt.split('.')[1] ?? '';
-  return JSON.parse(Buffer.from(payload, 'base64url').toString()) as Record<
-    string,
-    unknown
-  >;
+// Auth emulator ID tokens are unsigned JWTs, so the claims are read straight from the payload; null when absent or without a uid.
+const claimsOf = (
+  header: string | undefined
+): Record<string, unknown> | null => {
+  const payload = header?.replace(/^Bearer /, '').split('.')[1];
+  if (!payload) return null;
+  const claims = JSON.parse(
+    Buffer.from(payload, 'base64url').toString()
+  ) as Record<string, unknown>;
+  return typeof claims.sub === 'string' && claims.sub ? claims : null;
 };
 
 export const serveCallables = async (page: Page): Promise<void> => {
@@ -34,16 +36,14 @@ export const serveCallables = async (page: Page): Promise<void> => {
         await route.fulfill({ status: 204, headers: CORS });
         return;
       }
-      const token = claimsOf(req.headers()['authorization']);
-      const body = req.postDataJSON() as { data: unknown };
       try {
+        const token = claimsOf(req.headers()['authorization']);
+        const body = req.postDataJSON() as { data: unknown };
         const result = await fn.run({
           data: body.data as Parameters<typeof fn.run>[0]['data'],
-          auth: {
-            uid: String(token.sub),
-            token: token as never,
-            rawToken: '',
-          },
+          auth: token
+            ? { uid: String(token.sub), token: token as never, rawToken: '' }
+            : undefined,
           rawRequest: {} as never,
           acceptsStreaming: false,
         });

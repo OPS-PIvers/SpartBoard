@@ -101,6 +101,18 @@ describe('parseLinkedSession', () => {
     expect(parseLinkedSession({ plcId: 'p' })).toBeNull();
     expect(parseLinkedSession({ syncGroupId: 'g' })).toBeNull();
     expect(parseLinkedSession(undefined)).toBeNull();
+    for (const syncGroupId of [
+      'a/assessments/b',
+      '..',
+      '.',
+      '__x__',
+      'g'.repeat(300),
+    ]) {
+      expect(parseLinkedSession({ ...linkedSession, syncGroupId })).toBeNull();
+    }
+    expect(
+      parseLinkedSession({ ...linkedSession, plcId: 'p/assessments/q' })
+    ).toBeNull();
     expect(parseLinkedSession(linkedSession)).toMatchObject({
       plcId: 'plc-1',
       syncGroupId: 'grp-1',

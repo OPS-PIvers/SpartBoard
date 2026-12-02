@@ -55,6 +55,7 @@ vi.mock('./secrets', () => ({
 }));
 
 import {
+  CLEANUP_QUEUE_COLLECTION,
   MAX_ARCHIVE_ATTEMPTS,
   type WallArchiveDeps,
 } from './activityWallArchive';
@@ -143,8 +144,20 @@ function makeStubDb(seed: SeedOptions) {
   };
 
   let chain: Promise<unknown> = Promise.resolve();
+  const queued = new Map<string, Bag>();
   const db = {
     collection: (name: string) => {
+      if (name === CLEANUP_QUEUE_COLLECTION) {
+        return {
+          doc: (id: string) => ({
+            create: (data: Bag) => {
+              if (queued.has(id)) return Promise.reject(new Error('exists'));
+              queued.set(id, data);
+              return Promise.resolve();
+            },
+          }),
+        };
+      }
       if (name !== 'project_runs') {
         throw new Error(`Unexpected collection ${name}`);
       }
@@ -171,7 +184,7 @@ function makeStubDb(seed: SeedOptions) {
   const deleteUpload = () => {
     state = null;
   };
-  return { db, writes, state: () => state, deleteUpload };
+  return { db, writes, state: () => state, deleteUpload, queued };
 }
 
 function makeDeps(
@@ -184,6 +197,7 @@ function makeDeps(
       Promise.resolve({ size: 2048, contentType: 'application/pdf' })
     ),
     downloadObject: vi.fn(() => Promise.resolve(Buffer.from('bytes'))),
+    readObjectHead: vi.fn(() => Promise.resolve(Buffer.from('%PDF-1.7'))),
     downloadObjectToTempFile: vi.fn(() => Promise.resolve('/tmp/media.bin')),
     deleteObject: vi.fn(() => Promise.resolve()),
     getAccessToken: vi.fn(() => Promise.resolve('token')),
@@ -193,6 +207,8 @@ function makeDeps(
     discardTempFile: vi.fn(() => Promise.resolve()),
     setDrivePermission: vi.fn(() => Promise.resolve()),
     deleteDriveFile: vi.fn(() => Promise.resolve()),
+    recordDriveUpload: vi.fn(() => Promise.resolve()),
+    isRecordedDriveUpload: vi.fn(() => Promise.resolve(true)),
     now: () => NOW,
     ...overrides,
   };
@@ -488,8 +504,31 @@ describe('archiveProjectUploadCore', () => {
     expect(state()?.archiveStatus).toBe('lost');
   });
 
-  it('keeps the Drive copy and flags cleanup when the transit delete fails', async () => {
+  it('keeps the Drive id when sharing fails, so the retry does not upload twice', async () => {
     const { db, state } = makeStubDb({ upload: firebaseUpload() });
+    const failing = makeDeps(db, {
+      setDrivePermission: vi.fn(() =>
+        Promise.reject(new Error('share failed'))
+      ),
+    });
+    const input = { runId: RUN_ID, groupId: GROUP_ID, uploadId: UPLOAD_ID };
+    await expect(archiveProjectUploadCore(failing, input)).rejects.toThrow(
+      'share failed'
+    );
+    expect(state()?.archiveStatus).toBe('failed');
+    expect(state()?.driveFileId).toBe('drive-1');
+
+    const retry = makeDeps(db);
+    const result = await archiveProjectUploadCore(retry, input);
+    expect(result).toEqual({
+      archiveStatus: 'archived',
+      driveFileId: 'drive-1',
+    });
+    expect(retry.uploadToDrive).not.toHaveBeenCalled();
+  });
+
+  it('keeps the Drive copy and flags cleanup when the transit delete fails', async () => {
+    const { db, state, queued } = makeStubDb({ upload: firebaseUpload() });
     const deps = makeDeps(db, {
       deleteObject: vi.fn(() => Promise.reject(new Error('bucket busy'))),
     });
@@ -502,6 +541,18 @@ describe('archiveProjectUploadCore', () => {
 
     expect(result.archiveStatus).toBe('archived');
     expect(state()?.storageCleanupPending).toBe(true);
+    expect([...queued.entries()]).toEqual([
+      [
+        `project__${RUN_ID}__${GROUP_ID}__${UPLOAD_ID}`,
+        {
+          kind: 'project',
+          runId: RUN_ID,
+          groupId: GROUP_ID,
+          uploadId: UPLOAD_ID,
+          attemptedAt: 0,
+        },
+      ],
+    ]);
   });
 
   it('does not recreate an upload deleted mid-archive and removes its Drive file', async () => {
@@ -587,6 +638,37 @@ describe('archiveProjectUploadCore', () => {
     expect(deps.uploadToDrive).not.toHaveBeenCalled();
     // The permission is re-applied: the prior attempt may have failed there.
     expect(deps.setDrivePermission).toHaveBeenCalled();
+  });
+
+  it('uploads fresh instead of sharing a driveFileId the server never recorded', async () => {
+    const { db } = makeStubDb({
+      upload: firebaseUpload({
+        archiveStatus: 'failed',
+        driveFileId: 'someone-elses-file',
+        attemptCount: 1,
+      }),
+    });
+    const deps = makeDeps(db, {
+      isRecordedDriveUpload: vi.fn(() => Promise.resolve(false)),
+    });
+
+    const result = await archiveProjectUploadCore(deps, {
+      runId: RUN_ID,
+      groupId: GROUP_ID,
+      uploadId: UPLOAD_ID,
+    });
+
+    expect(result.driveFileId).toBe('drive-1');
+    expect(deps.uploadToDrive).toHaveBeenCalled();
+    expect(deps.recordDriveUpload).toHaveBeenCalledWith(
+      expect.stringContaining(UPLOAD_ID),
+      'drive-1'
+    );
+    expect(deps.setDrivePermission).not.toHaveBeenCalledWith(
+      'token',
+      'someone-elses-file',
+      expect.anything()
+    );
   });
 
   it('rejects a run or group that is gone', async () => {

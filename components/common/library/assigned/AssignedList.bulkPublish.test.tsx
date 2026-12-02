@@ -1,0 +1,132 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AssignedStatus } from '@/utils/assignedStatus';
+import { AssignedList, type AssignedListItem } from './AssignedList';
+
+const addToast = vi.fn();
+vi.mock('@/context/useDashboard', () => ({
+  useDashboard: () => ({ addToast }),
+}));
+vi.mock('@/context/useDialog', () => ({
+  useDialog: () => ({ showConfirm: vi.fn(() => Promise.resolve(true)) }),
+}));
+
+const closedStatus = {
+  bucket: 'active',
+  singleLine: true,
+  classes: [{ key: 'c1', label: 'P1', status: 'closed' }],
+  grading: 'scores-unpublished',
+  sortKey: { group: 0, at: 0 },
+} as unknown as AssignedStatus;
+
+const item = (id: string, over: Partial<AssignedListItem> = {}) => ({
+  id,
+  status: closedStatus,
+  ...over,
+});
+
+describe('AssignedList bulk Publish scores', () => {
+  beforeEach(() => addToast.mockClear());
+
+  it('skips a row whose classes are closed but whose assignment is still in progress', async () => {
+    const publish = vi.fn();
+    render(
+      <AssignedList
+        items={[item('done'), item('live', { inProgress: true })]}
+        loading={false}
+        titleOf={(i) => i.id}
+        renderRow={(i) => <div>{i.id}</div>}
+        emptyTitle="None"
+        emptySub="None"
+        tourWidgetType="quiz"
+        bulk={{ remove: () => Promise.resolve(0), publish }}
+      />
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Select' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select all' }));
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Publish scores' })
+    );
+    expect(publish).toHaveBeenCalledWith([
+      expect.objectContaining({ id: 'done' }),
+    ]);
+    expect(addToast).toHaveBeenCalledWith(
+      '1 assignment was skipped. It is not closed yet.',
+      'info'
+    );
+  });
+});
+
+describe('AssignedList status filter with a class picked', () => {
+  const two = (grading: string, a: object, b: object) =>
+    ({
+      id: 'r',
+      status: {
+        bucket: 'active',
+        singleLine: false,
+        classes: [
+          { key: 'c1', label: 'P1', ...a },
+          { key: 'c2', label: 'P2', ...b },
+        ],
+        grading,
+        sortKey: { group: 0, at: 0 },
+      },
+    }) as unknown as AssignedListItem;
+  const renderList = (items: AssignedListItem[]) =>
+    render(
+      <AssignedList
+        items={items}
+        loading={false}
+        titleOf={(i) => i.id}
+        renderRow={(i) => <div>row {i.id}</div>}
+        emptyTitle="None"
+        emptySub="None"
+        tourWidgetType="quiz"
+      />
+    );
+  const pick = async (cls: string, status: string) => {
+    await userEvent.selectOptions(screen.getByLabelText('Class'), cls);
+    await userEvent.selectOptions(screen.getByLabelText('Status'), status);
+  };
+
+  it('To grade needs submitted work in the picked class', async () => {
+    renderList([
+      two(
+        'needs-grading',
+        { status: 'closed', submitted: 4 },
+        { status: 'closed', submitted: 0 }
+      ),
+    ]);
+    await pick('P2', 'grade');
+    expect(screen.queryByText('row r')).toBeNull();
+    await pick('P1', 'grade');
+    expect(screen.getByText('row r')).toBeTruthy();
+  });
+
+  it('To publish needs the picked class to be closed', async () => {
+    renderList([
+      two(
+        'scores-unpublished',
+        { status: 'closed', submitted: 4 },
+        { status: 'open', submitted: 1 }
+      ),
+    ]);
+    await pick('P2', 'publish');
+    expect(screen.queryByText('row r')).toBeNull();
+    await pick('P1', 'publish');
+    expect(screen.getByText('row r')).toBeTruthy();
+  });
+
+  it('without a class picked, the filters follow the assignment alone', async () => {
+    renderList([
+      two(
+        'scores-unpublished',
+        { status: 'open', submitted: 0 },
+        { status: 'open', submitted: 0 }
+      ),
+    ]);
+    await userEvent.selectOptions(screen.getByLabelText('Status'), 'publish');
+    expect(screen.getByText('row r')).toBeTruthy();
+  });
+});

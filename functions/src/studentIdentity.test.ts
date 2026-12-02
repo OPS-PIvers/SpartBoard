@@ -419,10 +419,12 @@ import {
   commitRosterPinIndexV1,
   pinLoginV1,
   loadTeacherClassIds,
+  loadConfirmableTeacherClassIds,
   loadClassStudentIds,
   PIN_LOGIN_MAX_CALLERS_PER_STUDENT,
   PIN_LOGIN_SESSION_MAX_FAILURES,
   PIN_LOGIN_SESSION_MAX_DAILY_FAILURES,
+  PIN_LOGIN_SESSION_HARD_DAILY_FAILURES,
   __resetRosterOwnerCache,
 } from './studentIdentity';
 import { studentFirstName } from './studentFirstName';
@@ -2348,7 +2350,7 @@ describe('pinLoginV1', () => {
       }
     });
 
-    it('caps misses across every caller of one session', async () => {
+    it('gives each caller one try once misses from every caller spend the session budget', async () => {
       seedSession();
       for (let i = 0; i < PIN_LOGIN_SESSION_MAX_FAILURES; i++) {
         expect(
@@ -2357,7 +2359,43 @@ describe('pinLoginV1', () => {
           reason: 'no-index-entry',
         });
       }
-      expect(await login('100001', 'fresh-next')).toEqual({
+      // A caller that already missed is stopped, even with a correct PIN.
+      expect(await login('100001', 'fresh-0')).toEqual({
+        matched: false,
+        reason: 'rate-limited',
+      });
+      // A student on a fresh device still joins with a correct PIN.
+      expect(await login('100001', 'fresh-next')).toMatchObject({
+        matched: true,
+      });
+      // A fresh caller's wrong guess spends its one try.
+      expect(await login('900099', 'guesser')).toEqual({
+        matched: false,
+        reason: 'no-index-entry',
+      });
+      expect(await login('100002', 'guesser')).toEqual({
+        matched: false,
+        reason: 'rate-limited',
+      });
+    });
+
+    it("never lets other callers' wrong guesses lock out a correct PIN", async () => {
+      seedSession();
+      for (let i = 0; i < 60; i++) {
+        await login('9000' + String(i).padStart(2, '0'), `attacker-${i % 6}`);
+      }
+      expect(await login('100003', 'kid')).toMatchObject({ matched: true });
+    });
+
+    it('stops every new caller at the hard daily cap', async () => {
+      seedSession();
+      h.docStore.set('pin_login_attempts/roster__teacher1__r1', {
+        windowStart: Date.now(),
+        failures: PIN_LOGIN_SESSION_MAX_FAILURES,
+        dayStart: Date.now(),
+        dayFailures: PIN_LOGIN_SESSION_HARD_DAILY_FAILURES,
+      });
+      expect(await login('100001', 'fresh-hard')).toEqual({
         matched: false,
         reason: 'rate-limited',
       });
@@ -2427,6 +2465,11 @@ describe('pinLoginV1', () => {
 
     it('refuses a hit inside the transaction once the session budget is spent', async () => {
       seedSession();
+      h.docStore.set('pin_login_attempts/vs1__fresh-hit', {
+        windowStart: Date.now(),
+        failures: 1,
+        indexKeys: [],
+      });
       const key = 'pin_login_attempts/session__vs1';
       h.docStore.set(key, {
         windowStart: Date.now(),
@@ -2462,20 +2505,26 @@ describe('pinLoginV1', () => {
         dayStart: Date.now() - 60 * 60 * 1000,
         dayFailures: PIN_LOGIN_SESSION_MAX_DAILY_FAILURES,
       });
+      expect(await login('900001', 'fresh-day')).toEqual({
+        matched: false,
+        reason: 'no-index-entry',
+      });
       expect(await login('100001', 'fresh-day')).toEqual({
         matched: false,
         reason: 'rate-limited',
       });
     });
 
-    it('stops counting once the session budget is spent', async () => {
+    it('counts every probe that reaches the index, and none a caller is refused before', async () => {
       seedSession();
       for (let i = 0; i < PIN_LOGIN_SESSION_MAX_FAILURES + 5; i++) {
         await login('9000' + String(i).padStart(2, '0'), `fresh-${i}`);
       }
+      // A refused retry is not a probe.
+      await login('900098', 'fresh-0');
       expect(h.docStore.get('pin_login_attempts/session__vs1')).toMatchObject({
-        failures: PIN_LOGIN_SESSION_MAX_FAILURES,
-        dayFailures: PIN_LOGIN_SESSION_MAX_FAILURES,
+        failures: PIN_LOGIN_SESSION_MAX_FAILURES + 5,
+        dayFailures: PIN_LOGIN_SESSION_MAX_FAILURES + 5,
       });
     });
 
@@ -2489,7 +2538,7 @@ describe('pinLoginV1', () => {
         windowStart: Date.now() - 16 * 60 * 1000,
         failures: 0,
         dayStart: Date.now(),
-        dayFailures: PIN_LOGIN_SESSION_MAX_DAILY_FAILURES,
+        dayFailures: PIN_LOGIN_SESSION_HARD_DAILY_FAILURES,
       });
       expect(
         await callPinLogin({
@@ -2514,6 +2563,12 @@ describe('pinLoginV1', () => {
       expect(await login('100002', 'kid')).toEqual({
         matched: false,
         reason: 'rate-limited',
+      });
+      // A different caller that already missed is still stopped.
+      h.docStore.set('pin_login_attempts/vs1__someone-else', {
+        windowStart: Date.now(),
+        failures: 1,
+        indexKeys: [],
       });
       expect(await login('100001', 'someone-else')).toEqual({
         matched: false,
@@ -3329,6 +3384,21 @@ describe('loadTeacherClassIds paging', () => {
     });
   });
 
+  it('reads a list too long to read as unconfirmed for callers that tell it from an outage (AB-365)', async () => {
+    h.axiosGet = async (url: string) => {
+      if (url.endsWith('/users'))
+        return { data: { users: [{ sourcedId: 'T1', role: 'teacher' }] } };
+      return { data: { classes: classes(200) } };
+    };
+    await expect(
+      loadConfirmableTeacherClassIds('teacher@school.org', creds)
+    ).resolves.toBeNull();
+    h.axiosGet = async () => ({ data: { status: 'maintenance' } });
+    await expect(
+      loadConfirmableTeacherClassIds('teacher@school.org', creds)
+    ).rejects.toMatchObject({ code: 'unavailable' });
+  });
+
   it('fails as unavailable when the users lookup has no list', async () => {
     h.axiosGet = async () => ({ data: { status: 'maintenance' } });
     await expect(
@@ -3358,6 +3428,38 @@ describe('loadTeacherClassIds paging', () => {
     };
     const ids = await loadTeacherClassIds('teacher@school.org', creds);
     expect(ids?.size).toBe(200);
+  });
+
+  it('stops paging a class roster once the ClassLink budget has passed', async () => {
+    let requests = 0;
+    h.axiosGet = async () => {
+      requests += 1;
+      return { data: { users: Array.from({ length: 200 }, () => ({})) } };
+    };
+    await expect(
+      loadClassStudentIds('class-1', creds, Date.now() - 100_000)
+    ).rejects.toMatchObject({ code: 'unavailable' });
+    expect(requests).toBe(0);
+  });
+
+  it('requests no second page once the budget passes after the first', async () => {
+    let requests = 0;
+    const start = Date.now();
+    const spy = vi.spyOn(Date, 'now');
+    h.axiosGet = async () => {
+      requests += 1;
+      spy.mockReturnValue(start + 100_000);
+      return { data: { users: Array.from({ length: 200 }, () => ({})) } };
+    };
+    try {
+      spy.mockReturnValue(start);
+      await expect(
+        loadClassStudentIds('class-1', creds, start)
+      ).rejects.toMatchObject({ code: 'unavailable' });
+      expect(requests).toBe(1);
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it('reads a class with no students when the key is left out', async () => {

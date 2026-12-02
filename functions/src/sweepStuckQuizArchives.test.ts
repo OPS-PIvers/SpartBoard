@@ -65,6 +65,7 @@ interface SeedResponse {
   sessionId: string;
   id: string;
   data: Record<string, unknown>;
+  collection?: string;
 }
 
 function makeStubDb(
@@ -75,7 +76,11 @@ function makeStubDb(
   const docs = responses.map((r) => ({
     id: r.id,
     data: () => r.data,
-    ref: { id: r.id, parent: { parent: { id: r.sessionId } } },
+    ref: {
+      id: r.id,
+      path: `${r.collection ?? 'quiz_sessions'}/${r.sessionId}/responses/${r.id}`,
+      parent: { parent: { id: r.sessionId } },
+    },
   }));
   const settled: { id: string; data: Record<string, unknown> }[] = [];
 
@@ -316,7 +321,12 @@ describe('runSweepStuckQuizArchives', () => {
           ],
           artifactArchive,
         }),
-        ref: { id, path: `x/${id}`, parent: { parent: { id: 's1' } }, update },
+        ref: {
+          id,
+          path: `quiz_sessions/s1/responses/${id}`,
+          parent: { parent: { id: 's1' } },
+          update,
+        },
         update,
       };
     };
@@ -534,6 +544,42 @@ describe('runSweepStuckQuizArchives', () => {
     });
     expect(summary).toMatchObject({ retried: 1, recovered: 1, stillStuck: 0 });
   });
+
+  it.each(['guided_learning_sessions', 'video_activity_sessions'])(
+    'ignores a flagged response under %s that reuses a quiz session id',
+    async (collection) => {
+      const { db, mailWrites, settled } = makeStubDb(
+        [
+          {
+            collection,
+            sessionId: 's1',
+            id: 'r1',
+            data: {
+              hasStuckArchive: true,
+              studentUid: 'victim',
+              answers: answersWith('q1', 'a1'),
+              artifactArchive: {
+                a1: { archiveStatus: 'failed', lastAttemptAt: OLD },
+                a2: { archiveStatus: 'archived', storageCleanupPending: true },
+              },
+            },
+          },
+        ],
+        { s1: { teacherUid: 't1', quizTitle: 'Unit 3' } }
+      );
+      const deps = makeDeps();
+      const summary = await runSweepStuckQuizArchives(
+        db as unknown as Parameters<typeof runSweepStuckQuizArchives>[0],
+        deps
+      );
+      expect(deps.archiveOne).not.toHaveBeenCalled();
+      expect(deps.cleanUpStorage).not.toHaveBeenCalled();
+      expect(deps.finishDelete).not.toHaveBeenCalled();
+      expect(mailWrites).toEqual([]);
+      expect(settled).toEqual([]);
+      expect(summary.scanned).toBe(0);
+    }
+  );
 
   it('leaves a fresh syncing artifact alone', async () => {
     const { db } = makeStubDb(

@@ -64,6 +64,7 @@ const setDoc = (
 });
 
 const asDb = (db: unknown) => db as Firestore;
+const LIVE = () => Promise.resolve(true);
 const patchInput = (o: Record<string, unknown>) =>
   parseSaveInput({ studentSourcedId: 's1', classlinkClassId: 'c1', ...o });
 
@@ -160,8 +161,13 @@ describe('who can save', () => {
     caller: { uid: string; email: string },
     o: Record<string, unknown>
   ) =>
-    handleSaveAccommodations(asDb(stub.db), caller, patchInput(o), NOW, () =>
-      Promise.resolve()
+    handleSaveAccommodations(
+      asDb(stub.db),
+      caller,
+      patchInput(o),
+      NOW,
+      () => Promise.resolve(),
+      LIVE
     );
 
   it('lets the teacher change their Class and records it', async () => {
@@ -172,7 +178,8 @@ describe('who can save', () => {
       TEACHER,
       patchInput({ set: { readAloud: true } }),
       NOW,
-      refan
+      refan,
+      LIVE
     );
     expect(
       stub.get(`support_accommodations/${supportAccommodationsId('s1', 'c1')}`)
@@ -278,6 +285,25 @@ describe('who can save', () => {
     expect(log.sort()).toEqual(['c1', 'c2']);
   });
 
+  it('logs a student-wide change only in Classes a live grant reaches', async () => {
+    const stub = makeStubFirestore({
+      ...grant(),
+      ...grant({ teacherUid: 't2', rosterId: 'r2', classlinkClassId: 'c2' }),
+    });
+    await handleSaveAccommodations(
+      asDb(stub.db),
+      STAFF,
+      patchInput({ classlinkClassId: null, set: { timeMultiplier: 2 } }),
+      NOW,
+      () => Promise.resolve(),
+      (g) => Promise.resolve(g.teacherUid !== 't2')
+    );
+    const log = [...stub.store.entries()]
+      .filter(([p]) => p.startsWith('support_staff_log/'))
+      .map(([, d]) => d.classlinkClassId);
+    expect(log).toEqual(['c1']);
+  });
+
   it('never carries in over a student-wide setting', async () => {
     const stub = makeStubFirestore({
       ...grant(),
@@ -291,7 +317,8 @@ describe('who can save', () => {
       TEACHER,
       patchInput({ carryIn: true, set: { readAloud: true, language: 'es' } }),
       NOW,
-      () => Promise.resolve()
+      () => Promise.resolve(),
+      LIVE
     );
     expect(res.changed).toEqual(['language']);
   });
@@ -303,7 +330,8 @@ describe('who can save', () => {
       TEACHER,
       patchInput({ carryIn: true, set: {} }),
       NOW,
-      () => Promise.resolve()
+      () => Promise.resolve(),
+      LIVE
     );
     expect(
       stub.get(`support_accommodations/${supportAccommodationsId('s1', 'c1')}`)
@@ -319,7 +347,8 @@ describe('who can save', () => {
         TEACHER,
         patchInput({ carryIn: true, set: { readAloud: true } }),
         NOW,
-        refan
+        refan,
+        LIVE
       );
     expect((await carry()).changed).toEqual(['readAloud']);
     expect((await carry()).changed).toEqual([]);
@@ -348,7 +377,8 @@ describe('who can read', () => {
     const res = await handleGetTeacherAccommodations(
       asDb(stub.db),
       TEACHER,
-      NOW
+      NOW,
+      LIVE
     );
     expect(Object.keys(res.classes)).toEqual(['c1']);
     expect(Object.keys(res.classes.c1)).toEqual(['s1']);
@@ -371,7 +401,8 @@ describe('who can read', () => {
       asDb(stub.db),
       STAFF,
       's1',
-      NOW
+      NOW,
+      LIVE
     );
     expect(
       res.classes.map((c) => [
@@ -381,7 +412,7 @@ describe('who can read', () => {
       ])
     ).toEqual([['t1', 'c1', { readAloud: true }]]);
     await expect(
-      handleGetStaffAccommodations(asDb(stub.db), STAFF, 's2', NOW)
+      handleGetStaffAccommodations(asDb(stub.db), STAFF, 's2', NOW, LIVE)
     ).rejects.toThrow(/Not attached/);
   });
 });
@@ -410,9 +441,63 @@ describe('a Class the teacher no longer teaches', () => {
       ).rejects.toThrow(/Not attached/);
     }
   });
+
+  it('hides it from the teacher view and refuses teacher saves', async () => {
+    const stub = makeStubFirestore({
+      ...grant(),
+      ...grant({ rosterId: 'r2', classlinkClassId: 'c2' }),
+    });
+    const onlyC2 = (g: { classlinkClassId: string }) =>
+      Promise.resolve(g.classlinkClassId === 'c2');
+    const res = await handleGetTeacherAccommodations(
+      asDb(stub.db),
+      TEACHER,
+      NOW,
+      onlyC2
+    );
+    expect(Object.keys(res.classes)).toEqual(['c2']);
+    await expect(
+      handleSaveAccommodations(
+        asDb(stub.db),
+        TEACHER,
+        patchInput({ set: { readAloud: true } }),
+        NOW,
+        () => Promise.resolve(),
+        onlyC2
+      )
+    ).rejects.toThrow(/No support staff/);
+    await handleSaveAccommodations(
+      asDb(stub.db),
+      TEACHER,
+      patchInput({ classlinkClassId: 'c2', set: { readAloud: true } }),
+      NOW,
+      () => Promise.resolve(),
+      onlyC2
+    );
+  });
+
+  it('refuses a student-wide staff save once the student left the Class', async () => {
+    const stub = makeStubFirestore({ ...grant() });
+    const left = (g: { studentSourcedId: string }) =>
+      Promise.resolve(g.studentSourcedId !== 's1');
+    await expect(
+      handleGetStaffAccommodations(asDb(stub.db), STAFF, 's1', NOW, left)
+    ).rejects.toThrow(/Not attached/);
+    await expect(
+      handleSaveAccommodations(
+        asDb(stub.db),
+        STAFF,
+        patchInput({ classlinkClassId: null, set: { readAloud: true } }),
+        NOW,
+        () => Promise.resolve(),
+        left
+      )
+    ).rejects.toThrow(/Not attached/);
+  });
 });
 
 describe('re-fan to unstarted work', () => {
+  const live = () => Promise.resolve(true);
   const uid = uidForRef({ kind: 'classlink', sourcedId: 's1' }, SECRET);
   const pointer = (id: string, o: Record<string, unknown>) => ({
     [`users/${(o.teacherUid as string) ?? 't1'}/${o.kind === 'writing' ? 'writing_assignment_records' : o.kind === 'flashcards' ? 'flashcard_assignments' : 'quiz_assignments'}/${id}`]:
@@ -448,7 +533,7 @@ describe('re-fan to unstarted work', () => {
     const setTargets = vi.fn(() => Promise.resolve({}));
     const res = await refanSupportAccommodations(
       asDb(stub.db),
-      { hmacSecret: SECRET, setTargets: setTargets as never },
+      { hmacSecret: SECRET, setTargets: setTargets as never, isLive: live },
       's1',
       ['timeMultiplier'],
       NOW,
@@ -485,7 +570,7 @@ describe('re-fan to unstarted work', () => {
     const setTargets = vi.fn(() => Promise.resolve({}));
     await refanSupportAccommodations(
       asDb(stub.db),
-      { hmacSecret: SECRET, setTargets: setTargets as never },
+      { hmacSecret: SECRET, setTargets: setTargets as never, isLive: live },
       's1',
       ['timeMultiplier'],
       NOW,
@@ -498,7 +583,7 @@ describe('re-fan to unstarted work', () => {
     const stub = makeStubFirestore({ ...grant() });
     stub.store.delete('users/t1/rosters/r1');
     await expect(
-      handleGetStaffAccommodations(asDb(stub.db), STAFF, 's1', NOW)
+      handleGetStaffAccommodations(asDb(stub.db), STAFF, 's1', NOW, LIVE)
     ).rejects.toThrow(/Not attached/);
   });
 
@@ -516,11 +601,41 @@ describe('re-fan to unstarted work', () => {
     const setTargets = vi.fn(() => Promise.resolve({}));
     await refanSupportAccommodations(
       asDb(stub.db),
-      { hmacSecret: SECRET, setTargets: setTargets as never },
+      { hmacSecret: SECRET, setTargets: setTargets as never, isLive: live },
       's1',
       ['readAloud'],
       NOW,
       'c1'
+    );
+    const calls = setTargets.mock.calls as unknown as Array<
+      [unknown, string, string, Record<string, unknown>]
+    >;
+    expect(calls.map((c) => c[3].assignmentId)).toEqual(['a1']);
+  });
+
+  it('skips Classes whose grant fails the live check', async () => {
+    const stub = makeStubFirestore({
+      ...grant(),
+      ...grant({ teacherUid: 't2', rosterId: 'r2', classlinkClassId: 'c2' }),
+      ...setDoc('s1', null, {
+        override: { readAloud: true },
+        changes: { readAloud: { byEmail: 'pat@x.org', at: NOW } },
+      }),
+      ...pointer('a1', {}),
+      ...pointer('a3', { teacherUid: 't2', classId: 'c2' }),
+    });
+    const setTargets = vi.fn(() => Promise.resolve({}));
+    await refanSupportAccommodations(
+      asDb(stub.db),
+      {
+        hmacSecret: SECRET,
+        setTargets: setTargets as never,
+        isLive: (g) => Promise.resolve(g.teacherUid !== 't2'),
+      },
+      's1',
+      ['readAloud'],
+      NOW,
+      null
     );
     const calls = setTargets.mock.calls as unknown as Array<
       [unknown, string, string, Record<string, unknown>]

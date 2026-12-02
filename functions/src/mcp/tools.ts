@@ -203,6 +203,8 @@ const languageInput = z
 const SET_CONFLICT =
   'This set changed in SpartBoard while Claude was saving. Fetch it again and redo the change.';
 
+const RESCORE_WAIT_MS = 20_000;
+
 async function saveFlashcardEdit(
   ctx: ToolContext,
   loaded: LoadedSet,
@@ -274,8 +276,9 @@ async function saveFlashcardEdit(
   try {
     const synced = await rewriteOpenCheckSessions(ctx.db, ctx.uid, normalized);
     checksUpdated = synced.updated;
-    for (const assignmentId of synced.cardsChanged) {
-      await handleRescoreFlashcardCheck(
+    // Capped wait: the marker stays set for anything unfinished, so the next save retries it.
+    const rescores = synced.cardsChanged.map((assignmentId) =>
+      handleRescoreFlashcardCheck(
         ctx.db,
         { uid: ctx.uid, email: ctx.email, studentRole: false },
         { assignmentId }
@@ -284,8 +287,16 @@ async function saveFlashcardEdit(
           assignmentId,
           err: safeErr(err),
         })
-      );
-    }
+      )
+    );
+    let timer: NodeJS.Timeout | undefined;
+    await Promise.race([
+      Promise.allSettled(rescores),
+      new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, RESCORE_WAIT_MS);
+      }),
+    ]);
+    clearTimeout(timer);
   } catch (err) {
     console.error('[mcpServer] check session rewrite failed', {
       uid: ctx.uid,

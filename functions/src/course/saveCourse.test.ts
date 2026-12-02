@@ -51,6 +51,7 @@ beforeEach(async () => {
     isTestClassAuthority: vi.fn(() => Promise.resolve(false)),
     resolveOrgId: () => Promise.resolve('orono'),
     featureGranted: () => Promise.resolve(true),
+    isStaff: () => Promise.resolve(true),
   };
   await roster('p2', { classlinkClassId: 'cl-p2' });
   await roster('p5', { classlinkClassId: 'cl-p5' });
@@ -209,6 +210,15 @@ describe('saveCourseV1 save', () => {
     await expect(save({ ...base, rosterIds: ['p2'] })).rejects.toThrow(
       /not turned on/
     );
+  });
+
+  it('refuses a district-domain account with no staff record even when the flag is open', async () => {
+    deps.isStaff = () => Promise.resolve(false);
+    await expect(
+      save({ ...base, rosterIds: ['p2'], familyLinkOn: true })
+    ).rejects.toThrow(/Teacher/);
+    expect((await db.collection('family_pages').get()).empty).toBe(true);
+    expect((await db.collection('course_page_links').get()).empty).toBe(true);
   });
 
   it('refuses one class in two Courses', async () => {

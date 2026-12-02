@@ -25,30 +25,56 @@ export function isHandRaiseGatePending(
   );
 }
 
+type SessionGates = {
+  timeLimitOn: boolean;
+  scoreOnSubmitOn: boolean;
+  stimulusQuotesOn: boolean;
+  pageProtectionsOn: boolean;
+  /** False for a Quiz assessment: game extras are written off. */
+  reviewGame: boolean;
+};
+
+/** Options mirrored onto the session doc; a `gate` limits writing only, since a clear always moves toward off. */
+const MIRRORED_OPTIONS: ReadonlyArray<{
+  key: keyof QuizSessionOptions;
+  gate?: 'stimulusQuotesOn' | 'scoreOnSubmitOn' | 'reviewGame';
+}> = [
+  { key: 'tabWarningsEnabled' },
+  { key: 'tabWarningThreshold' },
+  { key: 'tabAwayLimitSeconds' },
+  { key: 'tabAwayAutoSubmit' },
+  { key: 'blockCopyPaste' },
+  { key: 'allowStimulusQuotes', gate: 'stimulusQuotesOn' },
+  { key: 'showResultToStudent' },
+  { key: 'showCorrectAnswerToStudent' },
+  { key: 'showCorrectOnBoard' },
+  { key: 'showLearningTargets' },
+  { key: 'showExplanations' },
+  { key: 'speedBonusEnabled', gate: 'reviewGame' },
+  { key: 'streakBonusEnabled', gate: 'reviewGame' },
+  { key: 'showPodiumBetweenQuestions', gate: 'reviewGame' },
+  { key: 'soundEffectsEnabled', gate: 'reviewGame' },
+  { key: 'shuffleQuestions' },
+  { key: 'shuffleAnswerOptions' },
+  { key: 'readAloudAll' },
+  { key: 'showScoreOnSubmit', gate: 'scoreOnSubmitOn' },
+  { key: 'showRightWrongOnSubmit', gate: 'scoreOnSubmitOn' },
+];
+
 /** Flatten session-option toggles onto the session doc's mirror fields. */
 export function sessionOptionsToSessionPatch(
   o: QuizSessionOptions,
-  gates: {
-    timeLimitOn: boolean;
-    scoreOnSubmitOn: boolean;
-    stimulusQuotesOn: boolean;
-    pageProtectionsOn: boolean;
-    /** False for a Quiz assessment: game extras are written off. */
-    reviewGame: boolean;
-  },
+  gates: SessionGates,
   /** Edit path: a key present with no value clears the session field. */
   clearRemoved = false
 ): Record<string, unknown> {
   const patch: Record<string, unknown> = {};
-  if (o.tabWarningsEnabled !== undefined)
-    patch.tabWarningsEnabled = o.tabWarningsEnabled;
-  if (o.tabWarningThreshold !== undefined)
-    patch.tabWarningThreshold = o.tabWarningThreshold;
-  if (o.tabAwayLimitSeconds !== undefined)
-    patch.tabAwayLimitSeconds = o.tabAwayLimitSeconds;
-  if (o.tabAwayAutoSubmit !== undefined)
-    patch.tabAwayAutoSubmit = o.tabAwayAutoSubmit;
-  if (o.blockCopyPaste !== undefined) patch.blockCopyPaste = o.blockCopyPaste;
+  for (const { key, gate } of MIRRORED_OPTIONS) {
+    const value = o[key];
+    if (value === undefined) continue;
+    if (gate === 'reviewGame') patch[key] = gates.reviewGame && !!value;
+    else if (!gate || gates[gate]) patch[key] = value;
+  }
   if (gates.pageProtectionsOn) {
     if (o.blockCopyPaste !== undefined) patch.blockPrint = o.blockCopyPaste;
     // Turning "Require fullscreen" off sends the key as undefined.
@@ -57,36 +83,6 @@ export function sessionOptionsToSessionPatch(
         ? o.focusLevel
         : deleteField();
   }
-  if (o.allowStimulusQuotes !== undefined && gates.stimulusQuotesOn)
-    patch.allowStimulusQuotes = o.allowStimulusQuotes;
-  if (o.showResultToStudent !== undefined)
-    patch.showResultToStudent = o.showResultToStudent;
-  if (o.showCorrectAnswerToStudent !== undefined)
-    patch.showCorrectAnswerToStudent = o.showCorrectAnswerToStudent;
-  if (o.showCorrectOnBoard !== undefined)
-    patch.showCorrectOnBoard = o.showCorrectOnBoard;
-  if (o.showLearningTargets !== undefined)
-    patch.showLearningTargets = o.showLearningTargets;
-  if (o.showExplanations !== undefined)
-    patch.showExplanations = o.showExplanations;
-  if (o.speedBonusEnabled !== undefined)
-    patch.speedBonusEnabled = gates.reviewGame && o.speedBonusEnabled;
-  if (o.streakBonusEnabled !== undefined)
-    patch.streakBonusEnabled = gates.reviewGame && o.streakBonusEnabled;
-  if (o.showPodiumBetweenQuestions !== undefined)
-    patch.showPodiumBetweenQuestions =
-      gates.reviewGame && o.showPodiumBetweenQuestions;
-  if (o.soundEffectsEnabled !== undefined)
-    patch.soundEffectsEnabled = gates.reviewGame && o.soundEffectsEnabled;
-  if (o.shuffleQuestions !== undefined)
-    patch.shuffleQuestions = o.shuffleQuestions;
-  if (o.shuffleAnswerOptions !== undefined)
-    patch.shuffleAnswerOptions = o.shuffleAnswerOptions;
-  if (o.readAloudAll !== undefined) patch.readAloudAll = o.readAloudAll;
-  if (o.showScoreOnSubmit !== undefined && gates.scoreOnSubmitOn)
-    patch.showScoreOnSubmit = o.showScoreOnSubmit;
-  if (o.showRightWrongOnSubmit !== undefined && gates.scoreOnSubmitOn)
-    patch.showRightWrongOnSubmit = o.showRightWrongOnSubmit;
   if (o.timeLimitMinutes != null && gates.timeLimitOn)
     patch.timeLimitMinutes = clampQuizTimeLimitMinutes(o.timeLimitMinutes);
   else if (
@@ -97,30 +93,8 @@ export function sessionOptionsToSessionPatch(
   )
     patch.timeLimitMinutes = deleteField();
   if (clearRemoved) {
-    const mirrored: Array<[keyof QuizSessionOptions, boolean]> = [
-      ['tabWarningsEnabled', true],
-      ['tabWarningThreshold', true],
-      ['tabAwayLimitSeconds', true],
-      ['tabAwayAutoSubmit', true],
-      ['blockCopyPaste', true],
-      ['allowStimulusQuotes', gates.stimulusQuotesOn],
-      ['showResultToStudent', true],
-      ['showCorrectAnswerToStudent', true],
-      ['showCorrectOnBoard', true],
-      ['showLearningTargets', true],
-      ['showExplanations', true],
-      ['speedBonusEnabled', true],
-      ['streakBonusEnabled', true],
-      ['showPodiumBetweenQuestions', true],
-      ['soundEffectsEnabled', true],
-      ['shuffleQuestions', true],
-      ['shuffleAnswerOptions', true],
-      ['readAloudAll', true],
-      ['showScoreOnSubmit', gates.scoreOnSubmitOn],
-      ['showRightWrongOnSubmit', gates.scoreOnSubmitOn],
-    ];
-    for (const [key, gateOn] of mirrored)
-      if (gateOn && key in o && o[key] == null) patch[key] = deleteField();
+    for (const { key } of MIRRORED_OPTIONS)
+      if (key in o && o[key] == null) patch[key] = deleteField();
     if (
       gates.pageProtectionsOn &&
       'blockCopyPaste' in o &&

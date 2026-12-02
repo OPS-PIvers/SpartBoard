@@ -1494,7 +1494,7 @@ export const TOUR_ANCHORS = {
     panel: true,
     perField: true,
     keyPattern: 'schoology-push#row-[1-9]\\d*',
-    keyHint: 'schoology-push#row-1 for the first course listed',
+    keyHint: 'schoology-push#row-1 for the first course shown',
     rows: true,
     rowList: 'schoology-push-courses',
   },
@@ -1503,7 +1503,7 @@ export const TOUR_ANCHORS = {
     panel: true,
     perField: true,
     keyPattern: 'schoology-push#row-[1-9]\\d*',
-    keyHint: 'schoology-push#row-1 for the first course listed',
+    keyHint: 'schoology-push#row-1 for the first course shown',
     rows: true,
     rowList: 'schoology-push-courses',
     persists: true,
@@ -1517,7 +1517,7 @@ export const TOUR_ANCHORS = {
     panel: true,
     perField: true,
     keyPattern: 'schoology-push#row-[1-9]\\d*',
-    keyHint: 'schoology-push#row-1 for the first course listed',
+    keyHint: 'schoology-push#row-1 for the first course shown',
     rows: true,
     rowList: 'schoology-push-courses',
   },
@@ -6610,7 +6610,8 @@ export const TOUR_ANCHORS = {
     panel: true,
   },
   'roster-editor.save': {
-    label: 'Save button in the roster editor',
+    label:
+      'Save button in the roster editor (an existing class shows its Saved status here instead)',
     persists: true,
     panel: true,
   },
@@ -20990,6 +20991,24 @@ export const TOUR_ANCHORS = {
   },
   'flashcards.present-speak-mic': {
     label: 'Speak button in Flashcards Speak',
+  },
+  'flashcards.present-speak-play-my-try': {
+    label: 'Play your recording button in Flashcards Speak',
+  },
+  'flashcards.present-speak-try-again': {
+    label: 'Try again button in Flashcards Speak',
+  },
+  'flashcards.present-speak-continue': {
+    label: 'Continue button in Flashcards Speak',
+  },
+  'flashcards.present-speak-skip': {
+    label: 'Skip button in Flashcards Speak',
+  },
+  'flashcards.present-speak-allow-mic': {
+    label: 'Allow mic button in Flashcards Speak',
+  },
+  'flashcards.present-speak-mic-check-done': {
+    label: 'Done button in the Flashcards Speak mic check',
   },
   'flashcards.public-link': {
     label: 'Share link box in the flashcard Share dialog',

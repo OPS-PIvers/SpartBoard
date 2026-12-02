@@ -1254,6 +1254,8 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
   const migrationStartedForUidRef = useRef<string | null>(null);
   // Per-uid guard so repeated empty snapshots or effect re-runs create only one default board.
   const defaultBoardStartedForUidRef = useRef<string | null>(null);
+  const firstBoardOnlineRetryRef = useRef<(() => void) | null>(null);
+  const userUidRef = useRef<string | undefined>(undefined);
 
   // Cross-device dock sync. `dockItems`, `libraryOrder`, and `isDockInitialized`
   // are mirrored to `/users/{uid}/userProfile/profile`. Hydration tracks two
@@ -2674,8 +2676,10 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
 
   // Load dashboards on mount and subscribe to changes
   useEffect(() => {
+    userUidRef.current = user?.uid;
     if (!user) {
       defaultBoardStartedForUidRef.current = null;
+      firstBoardOnlineRetryRef.current?.();
       // eslint-disable-next-line react-hooks/set-state-in-effect -- state synced from an external system or reset on open
       setLoading(false);
       return;
@@ -3272,27 +3276,50 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
             setLoading(false);
             return;
           }
-          defaultBoardStartedForUidRef.current = user.uid;
           // A fixed id plus create-only makes a second tab or device's first board a no-op.
-          void saveDashboardRef
-            .current(defaultDb, undefined, { createOnly: true })
-            .then((savedAt) => {
-              if (savedAt === 0) return;
-              const created = user.metadata.creationTime;
-              void markFirstRun(user.uid, created ? Date.parse(created) : null);
-              setToasts((prev) => [
-                ...prev,
-                {
-                  id: crypto.randomUUID(),
-                  message: 'Welcome! Board created',
-                  type: 'info' as const,
-                },
-              ]);
-            })
-            .catch((err) => {
-              defaultBoardStartedForUidRef.current = null;
-              console.error(err);
-            });
+          const createFirstBoard = () => {
+            defaultBoardStartedForUidRef.current = user.uid;
+            void saveDashboardRef
+              .current(defaultDb, undefined, { createOnly: true })
+              .then((savedAt) => {
+                if (savedAt === 0) return;
+                const created = user.metadata.creationTime;
+                void markFirstRun(
+                  user.uid,
+                  created ? Date.parse(created) : null
+                );
+                setToasts((prev) => [
+                  ...prev,
+                  {
+                    id: crypto.randomUUID(),
+                    message: 'Welcome! Board created',
+                    type: 'info' as const,
+                  },
+                ]);
+              })
+              .catch((err) => {
+                defaultBoardStartedForUidRef.current = null;
+                console.error(err);
+                // An offline first sign-in retries once the connection is back.
+                if (!navigator.onLine) {
+                  firstBoardOnlineRetryRef.current?.();
+                  const retry = () => {
+                    firstBoardOnlineRetryRef.current = null;
+                    if (
+                      defaultBoardStartedForUidRef.current === null &&
+                      userUidRef.current === user.uid
+                    )
+                      createFirstBoard();
+                  };
+                  window.addEventListener('online', retry, { once: true });
+                  firstBoardOnlineRetryRef.current = () => {
+                    window.removeEventListener('online', retry);
+                    firstBoardOnlineRetryRef.current = null;
+                  };
+                }
+              });
+          };
+          createFirstBoard();
         }
 
         setLoading(false);
@@ -3345,6 +3372,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
 
     return () => {
       unsubscribe();
+      firstBoardOnlineRetryRef.current?.();
     };
   }, [
     user,

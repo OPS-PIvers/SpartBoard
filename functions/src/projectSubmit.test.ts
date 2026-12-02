@@ -16,6 +16,7 @@ const RUN = 'project_runs/t_p1';
 const GROUP = `${RUN}/groups/g1`;
 const store = new Map<string, any>();
 const writes: Array<{ kind: string; path: string; data: any }> = [];
+let transactions = 0;
 
 const ref = (path: string): any => ({
   path,
@@ -29,14 +30,16 @@ const ref = (path: string): any => ({
 
 const fakeDb = {
   collection: (name: string) => ({ doc: (id: string) => ref(`${name}/${id}`) }),
-  runTransaction: async (fn: (tx: any) => Promise<unknown>) =>
-    fn({
+  runTransaction: async (fn: (tx: any) => Promise<unknown>) => {
+    transactions += 1;
+    return fn({
       get: async (r: any) => ({ data: () => store.get(r.path) }),
       update: (r: any, data: any) =>
         writes.push({ kind: 'update', path: r.path, data }),
       set: (r: any, data: any) =>
         writes.push({ kind: 'set', path: r.path, data }),
-    }),
+    });
+  },
 } as unknown as Firestore;
 
 const submit = (uid: string | null, data: unknown = {}, now = 1000) =>
@@ -50,6 +53,7 @@ const submit = (uid: string | null, data: unknown = {}, now = 1000) =>
 beforeEach(() => {
   store.clear();
   writes.length = 0;
+  transactions = 0;
   store.set(RUN, { studentSubmit: true, acceptingUpdates: true, dueAt: 2000 });
   store.set(GROUP, { memberUids: ['m1', 'm2'] });
 });
@@ -125,6 +129,20 @@ describe('handleSubmitProjectGroup', () => {
       submittedAt: 500,
       late: false,
     });
+    expect(writes).toHaveLength(0);
+  });
+
+  it('refuses a PIN-login token for a member uid before any read', async () => {
+    await expect(
+      handleSubmitProjectGroup(
+        fakeDb,
+        'm1',
+        { runId: 't_p1', groupId: 'g1' },
+        1000,
+        true
+      )
+    ).rejects.toMatchObject({ code: 'permission-denied' });
+    expect(transactions).toBe(0);
     expect(writes).toHaveLength(0);
   });
 

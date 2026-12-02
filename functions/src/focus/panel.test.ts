@@ -174,19 +174,32 @@ describe('focusPanelV1', () => {
     ).toEqual([{ classId: CLASS, name: 'Period 3 Math' }]);
   });
 
-  it('SECURITY: lists no mock classes for a deactivated admin outside dev', async () => {
-    mockOpen = false;
+  it('SECURITY: refuses list, start and extend to a deactivated account, keeping Release and End', async () => {
     await db
       .doc('feature_permissions/focus')
       .set({ enabled: true, accessLevel: 'public' });
-    expect(
-      (
-        (await call(
-          { action: 'list' },
-          teacher({ claims: { deactivated: true } })
-        )) as FocusPanelListReply
-      ).classes
-    ).toEqual([{ classId: CLASS, name: 'Period 3 Math' }]);
+    const { sessionId } = (await call(startBody())) as FocusStartReply;
+    await db
+      .doc('organizations/orono/members/other@orono.k12.mn.us')
+      .set({ status: 'inactive' });
+    const gone = [
+      teacher({ claims: { deactivated: true } }),
+      teacher({ uid: 'teacher-3', email: 'other@orono.k12.mn.us' }),
+    ];
+    for (const caller of gone) {
+      for (const body of [
+        { action: 'list' },
+        startBody(),
+        { action: 'extend', sessionId },
+      ]) {
+        await expect(call(body, caller)).rejects.toThrow(
+          'This account has been deactivated.'
+        );
+      }
+    }
+    expect(await call({ action: 'end', sessionId }, gone[0])).toEqual({
+      endedAt: NOW,
+    });
   });
 
   it('refuses student and anonymous callers before any action', async () => {
