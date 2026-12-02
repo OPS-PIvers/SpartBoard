@@ -533,7 +533,9 @@ export const StudentQuizDevView: React.FC<{ state: StudentQuizStateKey }> = ({
           onCommitRecording={noop}
           onRetryRecordingUpload={noop}
           canRetryRecordingUpload={() => false}
-          isRecordingUploading={() => state === 'sq-recording-saving'}
+          recordingUploadState={() =>
+            state === 'sq-recording-saving' ? 'uploading' : 'failed'
+          }
           onMarkUnresponded={noop}
           noticeAckedAt={1_700_000_000_000}
           onAcknowledgeNotice={() => undefined}

@@ -286,11 +286,11 @@ describe('createTurnInUploadGate', () => {
         }),
       actions(false)
     );
-    expect(gate.isUploading(job().artifactId)).toBe(true);
-    expect(gate.isUploading('other')).toBe(false);
+    expect(gate.stateOf(job().artifactId)).toBe('uploading');
+    expect(gate.stateOf('other')).toBeUndefined();
     finish();
     await run;
-    expect(gate.isUploading(job().artifactId)).toBe(false);
+    expect(gate.stateOf(job().artifactId)).toBe('uploaded');
   });
 
   it('writes the state on an open attempt and never hands off', async () => {

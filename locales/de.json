@@ -2473,6 +2473,7 @@
     "tryAgain": "Erneut versuchen",
     "recordingSavingTitle": "Deine Aufnahme wird noch gespeichert",
     "recordingSavingBody": "Warte ein paar Sekunden. Wähle dann erneut Abgeben.",
+    "recordingSlowBody": "Wenn du jetzt abgibst, bekommt deine Lehrkraft deine Aufnahme vielleicht nicht.",
     "recordingFailedTitle": "Eine Aufnahme wurde nicht gespeichert",
     "recordingFailedBody_one": "Frage {{numbers}} hat keine gespeicherte Aufnahme. Geh zurück und nimm sie erneut auf.",
     "recordingFailedBody_other": "Die Fragen {{numbers}} haben keine gespeicherten Aufnahmen. Geh zurück und nimm sie erneut auf.",

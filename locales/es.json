@@ -2473,6 +2473,7 @@
     "tryAgain": "Intentar de nuevo",
     "recordingSavingTitle": "Tu grabación todavía se está guardando",
     "recordingSavingBody": "Espera unos segundos. Luego selecciona Entregar otra vez.",
+    "recordingSlowBody": "Si entregas ahora, es posible que tu maestro no reciba tu grabación.",
     "recordingFailedTitle": "No se guardó una grabación",
     "recordingFailedBody_one": "La pregunta {{numbers}} no tiene una grabación guardada. Vuelve y grábala otra vez.",
     "recordingFailedBody_other": "Las preguntas {{numbers}} no tienen grabaciones guardadas. Vuelve y grábalas otra vez.",
