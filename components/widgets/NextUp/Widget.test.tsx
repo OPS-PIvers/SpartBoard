@@ -283,12 +283,13 @@ describe('NextUpWidget taking in student joins', () => {
     downloadFile.mockResolvedValue({ text: () => Promise.resolve('[]') });
   });
 
-  const entrySnap = (...ids: string[]) => ({
+  const entrySnap = (...ids: string[]) => joinSnap(1, ...ids);
+  const joinSnap = (joinedAt: number, ...ids: string[]) => ({
     empty: ids.length === 0,
     docs: ids.map((id) => ({
       id,
       ref: { id },
-      data: () => ({ name: `Student ${id}`, joinedAt: 1 }),
+      data: () => ({ name: `Student ${id}`, joinedAt }),
     })),
   });
 
@@ -324,12 +325,49 @@ describe('NextUpWidget taking in student joins', () => {
     const lastSaved = JSON.parse(
       await (updateFileContent.mock.calls.at(-1)?.[1] as Blob).text()
     ) as { id: string }[];
-    expect(lastSaved.map((item) => item.id)).toEqual(['a', 'b']);
+    expect(lastSaved.map((item) => item.id)).toEqual(['a_1', 'b_1']);
     expect(mockDeleteDoc).toHaveBeenCalled();
     for (const [, update] of mockUpdateWidget.mock.calls) {
       expect(update).toEqual({ config: { lastUpdated: expect.any(Number) } });
     }
     expect(mockUpdateWidget).toHaveBeenCalled();
+  });
+
+  it('takes in a student who joins again after the first join was drained', async () => {
+    render(
+      <NextUpWidget
+        widget={{
+          ...buildWidget({
+            isActive: true,
+            activeDriveFileId: 'queue-file',
+            createdAt: Date.now(),
+          }),
+          id: 'nextup-rejoin',
+        }}
+      />
+    );
+    await act(async () => {
+      await Promise.resolve();
+    });
+    await act(async () => {
+      entriesListener?.(joinSnap(1, 'uid-a'));
+      await Promise.resolve();
+    });
+    await act(async () => {
+      entriesListener?.(joinSnap(1, 'uid-a'));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    await waitFor(() => expect(mockDeleteDoc).toHaveBeenCalled());
+    // The entry doc is keyed by the student, so the second join reuses its id.
+    await act(async () => {
+      entriesListener?.(joinSnap(2, 'uid-a'));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    const lastSaved = JSON.parse(
+      await (updateFileContent.mock.calls.at(-1)?.[1] as Blob).text()
+    ) as { id: string }[];
+    expect(lastSaved.map((item) => item.id)).toEqual(['uid-a_1', 'uid-a_2']);
   });
 
   it('never reads or writes a queue file outside the NextUp folder', async () => {

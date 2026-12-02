@@ -403,7 +403,16 @@ const GalleryReady: React.FC<GalleryReadyProps> = ({
   // Counts are visible to everyone; only signed-in viewers can post.
   const canWrite = !viewer.isAnonymous;
   // A signed-in student comments under the name on their token, so the name/PIN boxes are skipped.
-  const tokenFirstName = useStudentTokenFirstName(viewer);
+  const studentFirstName = useStudentTokenFirstName(viewer);
+  // Anyone else comments under their account's first name, the only name the rules accept here.
+  const accountFirstName = viewer.displayName?.trim().split(' ')[0];
+  const tokenFirstName =
+    studentFirstName ??
+    (viewer.isAnonymous
+      ? undefined
+      : accountFirstName
+        ? accountFirstName
+        : 'Guest');
   const renderFooter = useMemo(
     () =>
       makeEngagementFooter({
