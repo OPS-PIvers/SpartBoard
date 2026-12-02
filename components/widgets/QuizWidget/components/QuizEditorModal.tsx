@@ -111,6 +111,8 @@ interface QuizEditorModalProps {
    * authoring hands the saved quiz to the assignment config modal.
    */
   autosave?: boolean;
+  /** Review games keep the AI's per-question time limits; a Quiz draft gets none. */
+  aiTimeLimits?: boolean;
   /** Offers "Add answer key" beside the needs-answer count; absent when document import is off. */
   answerKeyFill?: {
     onPickFromDrive?: () => Promise<File | null>;
@@ -302,6 +304,7 @@ export const QuizEditorModal: React.FC<QuizEditorModalProps> = ({
   metadata,
   autosave = true,
   answerKeyFill,
+  aiTimeLimits,
 }) => {
   const { t } = useTranslation();
   const { canAccessFeature } = useAuth();
@@ -317,6 +320,7 @@ export const QuizEditorModal: React.FC<QuizEditorModalProps> = ({
   const editorState = useQuizEditorState({
     quiz,
     inheritedTargets: isBank ? bankTargets : undefined,
+    aiTimeLimits,
   });
 
   const {

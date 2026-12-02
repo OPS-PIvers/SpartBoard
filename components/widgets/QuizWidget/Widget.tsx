@@ -2704,6 +2704,7 @@ const TeacherQuizWidget: React.FC<{
       ensureGoogleScope('drive.file', { interactive: true }),
     pickSheet,
     canUseAi: canUseQuizAi,
+    aiTimeLimits: isReview,
   };
 
   if (schoologyReviewOpen && canImportFromSchoology) {
@@ -4500,6 +4501,7 @@ const TeacherQuizWidget: React.FC<{
       <QuizEditorModal
         isOpen={!!editingQuiz}
         quiz={editingQuiz}
+        aiTimeLimits={isReview}
         metadata={
           editingMeta
             ? (quizzes.find((q) => q.id === editingMeta.id) ?? null)
