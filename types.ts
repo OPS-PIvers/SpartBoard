@@ -4268,10 +4268,20 @@ export interface MathToolConfig {
   placeValueColumns?: string[];
 }
 
+/** A pen stroke pinned to one PDF page; x, y and width are fractions of the page width. */
+export interface PdfPageStroke {
+  page: number;
+  color: string;
+  width: number;
+  points: Point[];
+}
+
 export interface PdfConfig {
   activePdfId: string | null;
   activePdfUrl: string | null;
   activePdfName: string | null;
+  /** Page-pinned drawing per PDF id, oldest stroke first. */
+  pageStrokes?: Record<string, PdfPageStroke[]>;
 }
 
 export interface MaterialsConfig {
@@ -12213,6 +12223,8 @@ export type GlobalFeature =
   | 'tab-away-timer'
   /** Clock widget analog and combined faces. */
   | 'clock-analog-face'
+  /** PDF Viewer drawing that stays on its page as the teacher scrolls, zooms or resizes. */
+  | 'pdf-page-drawing'
   /** Students add selected passage or PDF text to a written answer as a tracked quote. */
   | 'quiz-stimulus-quotes'
   /** Students cross out multiple-choice options while they work; display only, never graded. */

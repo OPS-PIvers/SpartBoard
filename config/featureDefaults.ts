@@ -650,6 +650,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  // PDF Viewer drawing pinned to the page. Admin-only until Paul has tested it in prod.
+  'pdf-page-drawing': {
+    label: 'Draw on PDF pages',
+    icon: FileText,
+    description: 'Drawing on a PDF stays on its page as you scroll.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    widget: 'pdf',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   // Quote from passages in written answers. Admin-only until Paul has tested it in prod.
   'quiz-stimulus-quotes': {
     label: 'Quote from passages',

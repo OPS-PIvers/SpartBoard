@@ -456,6 +456,26 @@ export const TOUR_ANCHORS = {
     perWidget: true,
     requires: 'widget-restored',
   },
+  'pdf.page-prev': {
+    label: 'Previous page button in PDF',
+    perWidget: true,
+    requires: 'widget-restored',
+  },
+  'pdf.page-next': {
+    label: 'Next page button in PDF',
+    perWidget: true,
+    requires: 'widget-restored',
+  },
+  'pdf.zoom-out': {
+    label: 'Zoom out button in PDF',
+    perWidget: true,
+    requires: 'widget-restored',
+  },
+  'pdf.zoom-in': {
+    label: 'Zoom in button in PDF',
+    perWidget: true,
+    requires: 'widget-restored',
+  },
   'pdf.upload': {
     label: 'Upload button in PDF',
     perWidget: true,
