@@ -1528,6 +1528,16 @@ describe('QuizDriveService.parseCSVQuestions', () => {
   });
 });
 
+describe('QuizDriveService.getQuizTemplateTSV', () => {
+  it('gives no example question a time limit', () => {
+    const qs = QuizDriveService.parseCSVQuestions(
+      QuizDriveService.getQuizTemplateTSV().split('	').join(',')
+    );
+    expect(qs.length).toBeGreaterThan(0);
+    expect(qs.every((q) => q.timeLimit === 0)).toBe(true);
+  });
+});
+
 describe('QuizDriveService.patchQuiz', () => {
   afterEach(() => {
     vi.restoreAllMocks();
