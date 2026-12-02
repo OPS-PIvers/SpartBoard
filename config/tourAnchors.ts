@@ -20963,6 +20963,12 @@ export const TOUR_ANCHORS = {
   'flashcards.present-settings': {
     label: 'Settings button in the Flashcards widget on the board',
   },
+  'flashcards.present-text-smaller': {
+    label: 'Smaller text button in the Flashcards widget on the board',
+  },
+  'flashcards.present-text-larger': {
+    label: 'Larger text button in the Flashcards widget on the board',
+  },
   'flashcards.present-settings-close': {
     label: 'Close button of the Flashcards settings panel on the board',
     panel: true,

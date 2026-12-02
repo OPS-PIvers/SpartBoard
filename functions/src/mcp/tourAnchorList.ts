@@ -89343,6 +89343,30 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "flashcards.present-text-smaller",
+    "label": "Smaller text button in the Flashcards widget on the board",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.flashcards-present",
+        "kind": "shared",
+        "widget_type": "flashcards"
+      }
+    ]
+  },
+  {
+    "id": "flashcards.present-text-larger",
+    "label": "Larger text button in the Flashcards widget on the board",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.flashcards-present",
+        "kind": "shared",
+        "widget_type": "flashcards"
+      }
+    ]
+  },
+  {
     "id": "flashcards.present-settings-close",
     "label": "Close button of the Flashcards settings panel on the board",
     "scope": "board",

@@ -4876,6 +4876,8 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'flashcards.present-back': ['board.flashcards-present'],
     'flashcards.present-mode': ['board.flashcards-present'],
     'flashcards.present-settings': ['board.flashcards-present'],
+    'flashcards.present-text-smaller': ['board.flashcards-present'],
+    'flashcards.present-text-larger': ['board.flashcards-present'],
     'flashcards.present-settings-close': ['board.flashcards-present'],
     'flashcards.present-show-first': ['board.flashcards-present'],
     'flashcards.present-shuffle': ['board.flashcards-present'],

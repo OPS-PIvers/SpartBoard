@@ -3777,7 +3777,9 @@
       "settings": "Lerneinstellungen",
       "emptyTitle": "Keine Karten in dieser Ansicht",
       "emptyBody": "Zeige in den Einstellungen alle Karten einschließlich der gemeisterten an.",
-      "openSettings": "Einstellungen öffnen"
+      "openSettings": "Einstellungen öffnen",
+      "textSmaller": "Kleinerer Text",
+      "textLarger": "Größerer Text"
     },
     "settings": {
       "title": "Lerneinstellungen",

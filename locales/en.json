@@ -5106,7 +5106,9 @@
       "settings": "Study settings",
       "emptyTitle": "No cards in this view",
       "emptyBody": "Try showing all cards, including mastered cards, in Settings.",
-      "openSettings": "Open settings"
+      "openSettings": "Open settings",
+      "textSmaller": "Smaller text",
+      "textLarger": "Larger text"
     },
     "settings": {
       "title": "Study settings",

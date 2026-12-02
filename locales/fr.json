@@ -3777,7 +3777,9 @@
       "settings": "Paramètres d'étude",
       "emptyTitle": "Aucune carte dans cette vue",
       "emptyBody": "Affiche toutes les cartes, y compris celles maîtrisées, dans les paramètres.",
-      "openSettings": "Ouvrir les paramètres"
+      "openSettings": "Ouvrir les paramètres",
+      "textSmaller": "Texte plus petit",
+      "textLarger": "Texte plus grand"
     },
     "settings": {
       "title": "Paramètres d'étude",
