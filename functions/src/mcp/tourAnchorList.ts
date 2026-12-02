@@ -22494,6 +22494,23 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "persists": true,
     "keys": [
       "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.monitor",
+        "kind": "panel",
+        "path": [
+          "library-shell.tab:quiz#active",
+          "library-shell.archive-primary-action:quiz#row-1",
+          "quiz-monitor.roster-row-actions:quiz"
+        ],
+        "reveal": "quiz-monitor.roster-row-actions:quiz",
+        "needs": [
+          "widget-on-stage",
+          "library-item",
+          "live-session"
+        ]
+      }
     ]
   },
   {
@@ -78537,12 +78554,42 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "caseload.run-start",
     "label": "Start button for a Caseload student who waits for an adult",
-    "scope": "board"
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.work-row:caseload#row-0"
+        ],
+        "reveal": "caseload.work-row:caseload#row-0",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
   },
   {
     "id": "caseload.accommodations-start-hold",
     "label": "Takes tests with Support staff switch in a student's accommodations on Caseload",
-    "scope": "board"
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.tab:caseload#accommodations"
+        ],
+        "reveal": "caseload.tab:caseload#accommodations",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
   },
   {
     "id": "caseload.accommodations-scope",
