@@ -266,7 +266,14 @@ export async function stampTurnIn(
   if (!after || !isTurnInWrite(kind, before, after)) return after;
   if (kind === 'quiz') await flagPendingTakes(db, sessionId, docId, after);
   if (alreadyStamped(kind, before, after)) return after;
-  const stamped = withTurnInStamp(kind, after, eventAt);
+  const fresh = withTurnInStamp(kind, after, eventAt);
+  // A claim an earlier attempt already used never vouches, so this attempt keeps the server's own time.
+  const prior = before?.turnIn as Doc | undefined;
+  const reused =
+    !!prior && toMillis(prior.claimed) === toMillis(after[CLAIMED[kind]]);
+  const stamped = reused
+    ? { ...fresh, turnIn: { at: eventAt, claimed: null } }
+    : fresh;
   try {
     const sessionRef = db.collection(COLLECTION[kind]).doc(sessionId);
     const ref = sessionRef.collection('responses').doc(docId);

@@ -270,10 +270,26 @@ describe('stampTurnIn', () => {
       T + 30 * MIN
     );
     expect(stub.get(RESPONSE)).toMatchObject({
-      turnIn: { at: T + 30 * MIN, claimed: T + 5 * MIN },
+      turnIn: { at: T + 30 * MIN, claimed: null },
       timeUp: true,
     });
     expect(trustedTurnInMs(out ?? {}, 'submittedAt')).toBe(T + 30 * MIN);
+  });
+
+  it('gives a fast retake that reuses submittedAt its own server time', async () => {
+    const stale = { at: T + 5 * MIN, claimed: T + 5 * MIN };
+    const after = turnedIn({ submittedAt: T + 5 * MIN, turnIn: stale });
+    const stub = makeStubFirestore({ [SESSION]: timed, [RESPONSE]: after });
+    const out = await stampTurnIn(
+      stub.db as unknown as Db,
+      'quiz',
+      'qs1',
+      'u1',
+      inProgress({ status: 'joined', turnIn: stale }),
+      after,
+      T + 5 * MIN + 8000
+    );
+    expect(trustedTurnInMs(out ?? {}, 'submittedAt')).toBe(T + 5 * MIN + 8000);
   });
 
   it('stamps a Guided Learning turn-in with the server time', async () => {
