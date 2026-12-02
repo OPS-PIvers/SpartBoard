@@ -244,16 +244,17 @@ describe('web tour snapshots', () => {
     }
   });
 
-  it('keeps a missing doc and _meta readable for staff', async () => {
-    for (const ctx of [asStaff(), asOutsideTeacher()]) {
-      const db = ctx.firestore();
-      await assertSucceeds(getDoc(doc(db, `${TOURS}/never-published`)));
-      await assertSucceeds(getDoc(doc(db, `${TOURS}/_meta`)));
-    }
+  it('keeps a missing doc readable for any teacher and _meta for district staff', async () => {
+    const staff = asStaff().firestore();
+    await assertSucceeds(getDoc(doc(staff, `${TOURS}/never-published`)));
+    await assertSucceeds(getDoc(doc(staff, `${TOURS}/_meta`)));
+    const outside = asOutsideTeacher().firestore();
+    await assertSucceeds(getDoc(doc(outside, `${TOURS}/never-published`)));
+    await assertFails(getDoc(doc(outside, `${TOURS}/_meta`)));
   });
 
-  it('keeps a SpartBoard snapshot readable for a non-district staff account', async () => {
-    await assertSucceeds(
+  it('denies a SpartBoard snapshot to a non-district staff account', async () => {
+    await assertFails(
       getDoc(doc(asOutsideTeacher().firestore(), `${TOURS}/s1`))
     );
   });
@@ -284,17 +285,17 @@ describe('web tour snapshots', () => {
     await assertSucceeds(deleteDoc(doc(asAdmin().firestore(), `${TOURS}/w1`)));
   });
 
-  it('never lets a republish change surface', async () => {
+  it('lets an admin republish any snapshot, surface included', async () => {
     const db = asAdmin().firestore();
     await assertSucceeds(
       setDoc(doc(db, `${TOURS}/w1`), { ...webSnapshot, publishedAt: 2 })
     );
-    await assertFails(setDoc(doc(db, `${TOURS}/w1`), boardSnapshot));
-    await assertFails(
-      setDoc(doc(db, `${TOURS}/s1`), { ...boardSnapshot, surface: 'web' })
-    );
     await assertSucceeds(
       setDoc(doc(db, `${TOURS}/s1`), { ...boardSnapshot, publishedAt: 2 })
+    );
+    await assertSucceeds(setDoc(doc(db, `${TOURS}/w1`), boardSnapshot));
+    await assertSucceeds(
+      setDoc(doc(db, `${TOURS}/s1`), { ...boardSnapshot, surface: 'web' })
     );
   });
 
@@ -391,12 +392,20 @@ describe('tour authors', () => {
     await assertFails(setDoc(doc(viewing.firestore(), `${DRAFTS}/a4`), mine));
   });
 
-  it('lets an author publish and republish web tours only', async () => {
+  it('lets an author publish and republish web tours only, at a draft id', async () => {
     const db = asAuthor().firestore();
+    await assertFails(setDoc(doc(db, `${TOURS}/w3`), webSnapshot));
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), `${DRAFTS}/w3`), {
+        ...draft,
+        id: 'w3',
+      });
+    });
     await assertSucceeds(setDoc(doc(db, `${TOURS}/w3`), webSnapshot));
     await assertSucceeds(
       setDoc(doc(db, `${TOURS}/w1`), { ...webSnapshot, publishedAt: 2 })
     );
+    await assertFails(setDoc(doc(db, `${TOURS}/w1`), boardSnapshot));
     await assertFails(setDoc(doc(db, `${TOURS}/s2`), boardSnapshot));
     await assertFails(
       setDoc(doc(db, `${TOURS}/s1`), { ...boardSnapshot, publishedAt: 2 })
