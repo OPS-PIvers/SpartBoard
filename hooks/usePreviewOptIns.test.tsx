@@ -91,6 +91,14 @@ describe('usePreviewOptIns', () => {
     expect(ids([perm(), weather], 'clock')).toEqual([]);
   });
 
+  it('shows a preview in every widget it affects', () => {
+    const assigned = perm({ featureId: 'assigned-tab' });
+    for (const w of ['quiz', 'video-activity', 'writing', 'flashcards']) {
+      expect(ids([assigned], w)).toEqual(['assigned-tab']);
+    }
+    expect(ids([assigned], 'clock')).toEqual([]);
+  });
+
   it('is empty outside AuthProvider', () => {
     expect(renderHook(() => usePreviewOptIns()).result.current.items).toEqual(
       []
