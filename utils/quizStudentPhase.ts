@@ -282,6 +282,8 @@ export interface QuestionStepState {
   timeLeft: number | null;
   /** The question whose timeout already sent its answer. */
   timedOutFor: string | null;
+  /** This question's countdown has run out, now or on an earlier visit. */
+  expired: boolean;
 }
 
 export type QuestionStepEvent =
@@ -291,6 +293,7 @@ export type QuestionStepEvent =
       questionId: string | undefined;
       alreadyAnswered: boolean;
       timeLimit: number;
+      carry?: QuestionTimerCarry;
     }
   /** The listener changed whether this question counts as answered; ignored mid-submit. */
   | { type: 'answeredChanged'; alreadyAnswered: boolean; inFlight: boolean }
@@ -300,17 +303,34 @@ export type QuestionStepEvent =
   | { type: 'submit' }
   | { type: 'submitFailed' };
 
+/** How a self-paced question's countdown carries over from an earlier visit. */
+export interface QuestionTimerCarry {
+  /** Seconds left from the earlier visit; null starts the full limit. */
+  secondsLeft: number | null;
+  /** The countdown already ran out. */
+  expired: boolean;
+}
+
 export function initialQuestionStep(
   questionId: string | undefined,
   alreadyAnswered: boolean,
-  timeLimit: number
+  timeLimit: number,
+  carry?: QuestionTimerCarry
 ): QuestionStepState {
+  const expired = timeLimit > 0 && carry?.expired === true;
+  const start =
+    carry?.secondsLeft != null
+      ? Math.min(timeLimit, Math.max(1, carry.secondsLeft))
+      : timeLimit;
+  // A carried countdown keeps running on a revisit; without one an answered question has no timer.
+  const runs = timeLimit > 0 && !expired && (carry ? true : !alreadyAnswered);
   return {
     questionId,
     alreadyAnswered,
     submitted: alreadyAnswered,
-    timeLeft: timeLimit > 0 && !alreadyAnswered ? timeLimit : null,
+    timeLeft: runs ? start : null,
     timedOutFor: null,
+    expired,
   };
 }
 
@@ -321,30 +341,67 @@ export function initialQuestionStep(
 export function questionTimedOut(
   state: QuestionStepState,
   questionId: string | undefined,
-  submitting: boolean
+  submitting: boolean,
+  timerLive: boolean = !state.submitted
 ): questionId is string {
   return (
     state.timeLeft !== null &&
     state.timeLeft <= 0 &&
-    !state.submitted &&
+    timerLive &&
+    !state.expired &&
     !submitting &&
     questionId !== undefined &&
     state.timedOutFor !== questionId
   );
 }
 
-/** A self-paced question locks while its countdown has just run out; a revisit can edit it again. */
+/** A self-paced question is read-only once its countdown has run out, on a revisit too. */
 export function questionTimeLocked(
   studentPaced: boolean,
   state: QuestionStepState,
-  questionId: string | undefined
+  savedTimedOut: boolean
 ): boolean {
-  return (
-    studentPaced &&
-    state.submitted &&
-    questionId !== undefined &&
-    state.timedOutFor === questionId
-  );
+  return studentPaced && (state.expired || savedTimedOut);
+}
+
+const TIMER_KEY = 'sb_quiz_question_timer';
+
+function timerKey(sessionId: string, attempt: number, questionId: string) {
+  return `${TIMER_KEY}:${sessionId}:${attempt}:${questionId}`;
+}
+
+/** This tab's countdown for one question, so a revisit or reload resumes it. */
+export function readQuestionTimer(
+  sessionId: string,
+  attempt: number,
+  questionId: string
+): QuestionTimerCarry {
+  try {
+    const raw = window.sessionStorage.getItem(
+      timerKey(sessionId, attempt, questionId)
+    );
+    const left = raw === null ? NaN : Number(raw);
+    if (!Number.isFinite(left)) return { secondsLeft: null, expired: false };
+    return { secondsLeft: left, expired: left <= 0 };
+  } catch {
+    return { secondsLeft: null, expired: false };
+  }
+}
+
+export function writeQuestionTimer(
+  sessionId: string,
+  attempt: number,
+  questionId: string,
+  secondsLeft: number
+): void {
+  try {
+    window.sessionStorage.setItem(
+      timerKey(sessionId, attempt, questionId),
+      String(Math.max(0, secondsLeft))
+    );
+  } catch {
+    // Storage can be off in private mode; the countdown then restarts on a reload.
+  }
 }
 
 export function questionStepReducer(
@@ -358,7 +415,8 @@ export function questionStepReducer(
         : initialQuestionStep(
             event.questionId,
             event.alreadyAnswered,
-            event.timeLimit
+            event.timeLimit,
+            event.carry
           );
     case 'answeredChanged':
       if (event.alreadyAnswered === state.alreadyAnswered || event.inFlight) {
@@ -376,10 +434,17 @@ export function questionStepReducer(
     case 'timeout':
       return state.timedOutFor === event.questionId
         ? state
-        : { ...state, timedOutFor: event.questionId, submitted: true };
+        : {
+            ...state,
+            timedOutFor: event.questionId,
+            submitted: true,
+            expired: true,
+          };
     case 'submit':
       return state.submitted ? state : { ...state, submitted: true };
     case 'submitFailed':
-      return state.submitted ? { ...state, submitted: false } : state;
+      return state.submitted
+        ? { ...state, submitted: false, expired: false }
+        : state;
   }
 }

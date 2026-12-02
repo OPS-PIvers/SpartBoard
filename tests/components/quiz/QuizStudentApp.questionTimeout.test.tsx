@@ -185,6 +185,7 @@ function buildResponse(answer: string): QuizResponse {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  window.sessionStorage.clear();
   hookState.raceMode = false;
   mockAuth.currentUser = mintUser({
     uid: 'sso-uid-1',
@@ -224,7 +225,9 @@ describe('QuizStudentApp — question timer runs out', () => {
     await waitFor(() => expect(mockCompleteQuiz).toHaveBeenCalledTimes(1), {
       timeout: 4000,
     });
-    expect(mockSubmitAnswer).toHaveBeenCalledWith('q1', 'Beta', 0, undefined);
+    expect(mockSubmitAnswer).toHaveBeenCalledWith('q1', 'Beta', 0, {
+      timedOut: true,
+    });
   }, 10000);
 
   it('does not turn the quiz in when time runs out before the last question', async () => {
@@ -235,12 +238,9 @@ describe('QuizStudentApp — question timer runs out', () => {
 
     await waitFor(
       () =>
-        expect(mockSubmitAnswer).toHaveBeenCalledWith(
-          'q1',
-          'Beta',
-          0,
-          undefined
-        ),
+        expect(mockSubmitAnswer).toHaveBeenCalledWith('q1', 'Beta', 0, {
+          timedOut: true,
+        }),
       { timeout: 4000 }
     );
     expect(mockCompleteQuiz).not.toHaveBeenCalled();
@@ -292,7 +292,9 @@ describe('QuizStudentApp — question timer runs out', () => {
     });
     unregister();
     expect(order).toEqual(['commit', 'complete']);
-    expect(mockSubmitAnswer).toHaveBeenCalledWith('q1', 'Beta', 0, undefined);
+    expect(mockSubmitAnswer).toHaveBeenCalledWith('q1', 'Beta', 0, {
+      timedOut: true,
+    });
   }, 10000);
 
   it('shows a retry banner instead of failing silently when the timed-out save rejects', async () => {
@@ -355,26 +357,49 @@ describe('QuizStudentApp — question timer runs out', () => {
 });
 
 describe('QuizStudentApp — question timer locks the answer', () => {
-  it('disables the choices once time runs out', async () => {
-    startQuiz([mcQuestion('q1', 'Pick one'), mcQuestion('q2', 'Pick two')]);
+  const untimed = (id: string, text: string): QuizPublicQuestion => ({
+    ...mcQuestion(id, text),
+    timeLimit: 0,
+  });
+
+  it('moves to the next question once time runs out', async () => {
+    startQuiz([mcQuestion('q1', 'Pick one'), untimed('q2', 'Pick two')]);
     render(<QuizStudentApp />);
     await screen.findByText(/Pick one/i);
     fireEvent.click(screen.getByRole('button', { name: /Beta/ }));
 
-    await screen.findByRole(
-      'button',
-      { name: /NEXT QUESTION/ },
-      { timeout: 4000 }
-    );
-    expect(screen.getByRole('button', { name: /Alpha/ })).toBeDisabled();
-    expect(screen.getByRole('button', { name: /Beta/ })).toBeDisabled();
+    await screen.findByText(/Pick two/i, {}, { timeout: 4000 });
+    expect(mockSubmitAnswer).toHaveBeenCalledWith('q1', 'Beta', 0, {
+      timedOut: true,
+    });
   }, 10000);
 
-  it('lets a student answer a timed question that an earlier timeout left blank', async () => {
-    startQuiz([
-      mcQuestion('q1', 'Pick one'),
-      { ...mcQuestion('q2', 'Pick two'), timeLimit: 0 },
-    ]);
+  it('shows a timed-out question read-only with the pick on a revisit', async () => {
+    startQuiz([mcQuestion('q1', 'Pick one'), untimed('q2', 'Pick two')]);
+    hookState.myResponse = {
+      ...buildResponse(''),
+      answers: [
+        {
+          questionId: 'q1',
+          answer: 'Beta',
+          answeredAt: Date.now(),
+          timedOut: true,
+        },
+      ],
+    };
+    render(<QuizStudentApp />);
+    await screen.findByText(/Pick one/i);
+
+    expect(screen.getByRole('button', { name: /Alpha/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Beta/ })).toBeDisabled();
+    expect(screen.getByText('Time is up')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /NEXT QUESTION/ }));
+    await screen.findByText(/Pick two/i);
+    expect(mockSubmitAnswer).not.toHaveBeenCalled();
+  }, 10000);
+
+  it('lets a student answer a timed question an older timeout left blank', async () => {
+    startQuiz([mcQuestion('q1', 'Pick one'), untimed('q2', 'Pick two')]);
     hookState.myResponse = {
       ...buildResponse(''),
       answers: [{ questionId: 'q1', answer: '', answeredAt: Date.now() }],
@@ -395,26 +420,16 @@ describe('QuizStudentApp — question timer locks the answer', () => {
     );
   }, 10000);
 
-  it('moves on from a timed-out written answer without saving it again', async () => {
-    const essay: QuizPublicQuestion = {
-      id: 'q1',
-      type: 'free-response',
-      text: 'Explain it',
-      timeLimit: 1,
-    };
-    startQuiz([essay, { ...mcQuestion('q2', 'Pick two'), timeLimit: 0 }]);
+  it('resumes the countdown where this tab left it', async () => {
+    window.sessionStorage.setItem('sb_quiz_question_timer:session-1:0:q1', '7');
+    startQuiz([
+      { ...mcQuestion('q1', 'Pick one'), timeLimit: 60 },
+      untimed('q2', 'Pick two'),
+    ]);
     render(<QuizStudentApp />);
-    await screen.findByText(/Explain it/i);
+    await screen.findByText(/Pick one/i);
 
-    await waitFor(
-      () =>
-        expect(mockSubmitAnswer).toHaveBeenCalledWith('q1', '', 0, undefined),
-      { timeout: 4000 }
-    );
-    mockSubmitAnswer.mockClear();
-    fireEvent.click(screen.getByRole('button', { name: /^Next/i }));
-    await screen.findByText(/Pick two/i);
-    expect(mockSubmitAnswer).not.toHaveBeenCalled();
+    expect(screen.getByRole('timer')).toHaveTextContent('7s');
   }, 10000);
 });
 
@@ -454,7 +469,9 @@ describe('QuizStudentApp — question timer with the review step', () => {
         { timeout: 4000 }
       )
     ).toBeInTheDocument();
-    expect(mockSubmitAnswer).toHaveBeenCalledWith('q1', 'Beta', 0, undefined);
+    expect(mockSubmitAnswer).toHaveBeenCalledWith('q1', 'Beta', 0, {
+      timedOut: true,
+    });
     expect(mockCompleteQuiz).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole('button', { name: /SUBMIT QUIZ/i }));

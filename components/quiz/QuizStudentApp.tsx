@@ -41,6 +41,8 @@ import {
   questionStepReducer,
   questionTimedOut,
   questionTimeLocked,
+  readQuestionTimer,
+  writeQuestionTimer,
   quizJoinFlowReducer,
   type QuestionStepState,
 } from '@/utils/quizStudentPhase';
@@ -1068,6 +1070,7 @@ const QuizJoinFlow: React.FC<{
       opts?: {
         isDraft?: boolean;
         timedOutUnderMinimum?: boolean;
+        timedOut?: boolean;
         liveRevisit?: boolean;
       }
     ) => {
@@ -1920,6 +1923,7 @@ export const ActiveQuiz: React.FC<{
     opts?: {
       isDraft?: boolean;
       timedOutUnderMinimum?: boolean;
+      timedOut?: boolean;
       locale?: string;
       liveRevisit?: boolean;
     }
@@ -2703,6 +2707,11 @@ export const ActiveQuiz: React.FC<{
       )
     : (currentQuestion?.timeLimit ?? 0);
   const initialTimeLimit = effectiveTimeLimit;
+  // A self-paced countdown resumes where this tab left it.
+  const timerCarryFor = (qid: string | undefined) =>
+    isStudentPaced && !watching && qid && effectiveTimeLimit > 0
+      ? readQuestionTimer(session.id, attemptIndex, qid)
+      : undefined;
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -2774,17 +2783,27 @@ export const ActiveQuiz: React.FC<{
       initialQuestionStep(
         currentQuestion?.id,
         alreadyAnswered,
-        initialTimeLimit
+        initialTimeLimit,
+        timerCarryFor(currentQuestion?.id)
       )
   );
   const { submitted, timeLeft } = step;
   const autoSubmitTriggeredFor = step.timedOutFor;
-  // Locked only while its countdown has just run out; a revisit can edit it again.
-  const timeLocked = questionTimeLocked(
-    isStudentPaced,
-    step,
-    currentQuestion?.id
-  );
+  const savedTimedOut =
+    !!currentQuestion &&
+    (myResponse?.answers ?? []).some(
+      (a) => a.questionId === currentQuestion.id && a.timedOut === true
+    );
+  // Read-only once its countdown has run out, on a revisit too.
+  const timeLocked = questionTimeLocked(isStudentPaced, step, savedTimedOut);
+  // A self-paced countdown keeps running on a revisit until it runs out or the quiz is submitted.
+  const timerLive = isStudentPaced
+    ? !timeLocked &&
+      !watching &&
+      !reviewOpen &&
+      !isAttemptSubmitted(myResponse) &&
+      !(submitted && !step.alreadyAnswered)
+    : !submitted;
   const answerLocked = (submitted && !isStudentPaced) || timeLocked;
   const [stimulusDrawerOpen, setStimulusDrawerOpen] = useState(false);
   const [panelPct, setPanelPct] = useStimulusPanelWidth();
@@ -2899,6 +2918,7 @@ export const ActiveQuiz: React.FC<{
       questionId: currentQuestion?.id,
       alreadyAnswered,
       timeLimit: effectiveTimeLimit,
+      carry: timerCarryFor(currentQuestion?.id),
     });
     setStimulusDrawerOpen(false);
     setAnswerFeedback(null);
@@ -2928,7 +2948,7 @@ export const ActiveQuiz: React.FC<{
 
   // Auto-submit detection: when the timer hits zero, mark as submitted during render.
   const steppedQuestionId = currentQuestion?.id;
-  if (questionTimedOut(step, steppedQuestionId, submitting)) {
+  if (questionTimedOut(step, steppedQuestionId, submitting, timerLive)) {
     dispatchStep({ type: 'timeout', questionId: steppedQuestionId });
   }
 
@@ -3033,12 +3053,33 @@ export const ActiveQuiz: React.FC<{
 
   // Countdown — only runs the interval; auto-submit is handled above.
   useEffect(() => {
-    if (timeLeft === null || timeLeft <= 0 || submitted || submitting) return;
+    if (timeLeft === null || timeLeft <= 0 || !timerLive || submitting) return;
     const id = setInterval(() => {
       dispatchStep({ type: 'tick' });
     }, 1000);
     return () => clearInterval(id);
-  }, [timeLeft, submitted, submitting]);
+  }, [timeLeft, timerLive, submitting]);
+
+  // Keep this tab's countdown so a revisit or a reload resumes it.
+  const timedQuestionId = step.questionId;
+  const sessionIdForTimer = session.id;
+  useEffect(() => {
+    if (!isStudentPaced || watching || !timedQuestionId || timeLeft === null)
+      return;
+    writeQuestionTimer(
+      sessionIdForTimer,
+      attemptIndex,
+      timedQuestionId,
+      timeLeft
+    );
+  }, [
+    isStudentPaced,
+    watching,
+    sessionIdForTimer,
+    attemptIndex,
+    timedQuestionId,
+    timeLeft,
+  ]);
 
   // Play tick sound for last 5 seconds (separate from state updater)
   useEffect(() => {
@@ -3065,8 +3106,18 @@ export const ActiveQuiz: React.FC<{
     currentIndex >= effectiveTotalQuestions - 1 &&
     !isAttemptSubmitted(myResponse);
   useLayoutEffect(() => {
-    timeoutOpensReviewRef.current = reviewOn && lastQuestionOpen;
-  }, [reviewOn, lastQuestionOpen]);
+    timeoutOpensReviewRef.current =
+      reviewOn && (lastQuestionOpen || returnToReview);
+  }, [reviewOn, lastQuestionOpen, returnToReview]);
+  // Moves a self-paced student on once the timed-out answer is saved.
+  const timeoutAdvanceRef = useRef<() => void>(() => undefined);
+  useLayoutEffect(() => {
+    timeoutAdvanceRef.current = () => {
+      if (isStudentPaced && localIndex < effectiveTotalQuestions - 1) {
+        setLocalIndex(localIndex + 1);
+      }
+    };
+  }, [isStudentPaced, localIndex, effectiveTotalQuestions]);
   const onCompleteRef = useRef(onComplete);
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
   onCompleteRef.current = onComplete;
@@ -3113,7 +3164,9 @@ export const ActiveQuiz: React.FC<{
         autoSubmitTriggeredFor,
         answer,
         0, // Speed bonus is 0 when timer expires
-        timedOutUnderMinimum ? { timedOutUnderMinimum: true } : undefined
+        timedOutUnderMinimum
+          ? { timedOut: true, timedOutUnderMinimum: true }
+          : { timedOut: true }
       )
       .then(
         async () => {
@@ -3122,7 +3175,13 @@ export const ActiveQuiz: React.FC<{
             setReviewOpen(true);
             return;
           }
-          if (!finishesQuiz) return;
+          if (!finishesQuiz) {
+            // Only if the student is still on the question that timed out.
+            if (currentQuestionRef.current?.id === autoSubmitTriggeredFor) {
+              timeoutAdvanceRef.current();
+            }
+            return;
+          }
           try {
             document.dispatchEvent(
               new CustomEvent('spartboard:quiz:flush-written')
@@ -4571,7 +4630,17 @@ export const ActiveQuiz: React.FC<{
                   />
                 )}
               </div>
-              {timeLeft !== null && !submitted && (
+              {timeLocked && (
+                <div
+                  className={`flex items-center gap-1.5 text-sm font-bold ${
+                    light ? 'text-red-500' : 'text-red-400'
+                  }`}
+                >
+                  <Timer className="w-4 h-4" aria-hidden="true" />
+                  {t('quizStudent.timer.timeUp')}
+                </div>
+              )}
+              {timeLeft !== null && timerLive && (
                 <div
                   role="timer"
                   aria-label={t('quizStudent.timer.secondsLeft', {

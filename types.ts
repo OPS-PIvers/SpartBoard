@@ -6276,6 +6276,8 @@ export interface QuizResponseAnswer {
   noticeAckedAt?: number;
   /** A question timeout auto-submitted this answer below the enforced `minWords`. */
   timedOutUnderMinimum?: true;
+  /** The question's countdown ran out; the student can no longer change this answer. */
+  timedOut?: true;
   /**
    * BCP-47 code the student was READING when they answered (D18). Per-call,
    * client-asserted, display hint only — never an input to grading, scoring or

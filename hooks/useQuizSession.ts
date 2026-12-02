@@ -1892,6 +1892,8 @@ export interface UseQuizSessionStudentResult {
     opts?: {
       isDraft?: boolean;
       timedOutUnderMinimum?: boolean;
+      /** The question's countdown ran out; later saves to it are dropped. */
+      timedOut?: boolean;
       locale?: string;
       /** A revisit draft while Live view watches: a changed one saves over the submitted answer. */
       liveRevisit?: boolean;
@@ -3272,6 +3274,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
       opts?: {
         isDraft?: boolean;
         timedOutUnderMinimum?: boolean;
+        timedOut?: boolean;
         locale?: string;
         liveRevisit?: boolean;
         dictated?: boolean;
@@ -3343,6 +3346,10 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         if (isPaperAnswered(existing, questionId)) {
           return { skip: true, snapshot: null };
         }
+        // A timed-out answer is final: no later draft or Next may change it.
+        if (priorEntry?.timedOut === true) {
+          return { skip: true, snapshot: null };
+        }
 
         // #1 guard — see `isUnsafeBlankDraft` doc. Refuses a draft autosave
         // that would silently clobber a non-empty saved answer with ''.
@@ -3400,6 +3407,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         // response field, and a re-submit must not carry the stale marker.
         delete newAnswer.timedOutUnderMinimum;
         if (opts?.timedOutUnderMinimum) newAnswer.timedOutUnderMinimum = true;
+        if (opts?.timedOut) newAnswer.timedOut = true;
         // Per-call display hint (D18): a student who drafts in Somali, toggles to
         // English and retypes must not resurrect `locale` from the spread.
         delete newAnswer.locale;

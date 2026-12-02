@@ -230,6 +230,7 @@ function appendAnswer(questionId: string, answer: string): void {
 beforeEach(() => {
   vi.clearAllMocks();
   window.sessionStorage.clear();
+  window.sessionStorage.clear();
   mockShowConfirm.mockResolvedValue(true);
   hookState.session = buildSession();
   hookState.myResponse = buildResponse();
@@ -415,7 +416,7 @@ describe('QuizStudentApp — self-paced flow', () => {
     expect(nextBtn).not.toBeDisabled();
   });
 
-  it('shows the timeout fallback "NEXT QUESTION" button when the timer expires without an answer', async () => {
+  it('moves to the next question when the timer expires without an answer', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       hookState.session = buildSession({
@@ -435,10 +436,10 @@ describe('QuizStudentApp — self-paced flow', () => {
         await vi.advanceTimersByTimeAsync(6000);
       });
 
-      // The auto-submit fallback is now the visible action button.
-      expect(
-        screen.getByRole('button', { name: /NEXT QUESTION/i })
-      ).toBeInTheDocument();
+      expect(mockSubmitAnswer).toHaveBeenCalledWith('q1', '', 0, {
+        timedOut: true,
+      });
+      expect(screen.getByText(/Capital of France/i)).toBeInTheDocument();
     } finally {
       vi.useRealTimers();
     }
@@ -494,7 +495,7 @@ describe('QuizStudentApp — self-paced flow', () => {
         'qm-timer',
         'France:Paris|Germany:',
         0,
-        undefined
+        { timedOut: true }
       );
     } finally {
       vi.useRealTimers();
@@ -546,7 +547,7 @@ describe('QuizStudentApp — self-paced flow', () => {
         'qo-timer',
         'First|Second|',
         0,
-        undefined
+        { timedOut: true }
       );
     } finally {
       vi.useRealTimers();
@@ -1108,7 +1109,9 @@ describe('QuizStudentApp — current-answer ref + submit gating', () => {
         await vi.advanceTimersByTimeAsync(6000);
       });
 
-      expect(mockSubmitAnswer).toHaveBeenCalledWith('q1', '4', 0, undefined);
+      expect(mockSubmitAnswer).toHaveBeenCalledWith('q1', '4', 0, {
+        timedOut: true,
+      });
     } finally {
       vi.useRealTimers();
     }
