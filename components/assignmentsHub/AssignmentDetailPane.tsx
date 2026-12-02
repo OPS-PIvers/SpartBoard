@@ -149,16 +149,22 @@ export const AssignmentDetailPane: React.FC<{
   const { rosters, addToast } = useDashboard();
   const { saveEdit, closeNow } = useAssignmentDetailActions();
   const { plcs } = usePlcs();
-  const [sharePlcOpen, setSharePlcOpen] = useState(false);
-  const [plcBusy, setPlcBusy] = useState(false);
+  // Keyed by row id so a row switch can't carry the modal or busy state over.
+  const [sharePlcRowId, setSharePlcRowId] = useState<string | null>(null);
+  const [plcBusyRowId, setPlcBusyRowId] = useState<string | null>(null);
+  const sharePlcOpen = sharePlcRowId === row.id;
+  const plcBusy = plcBusyRowId === row.id;
+  const setSharePlcOpen = (open: boolean) =>
+    setSharePlcRowId(open ? row.id : null);
   const canSharePlc =
     row.kind === 'quiz' && !!quizPlcActions && plcs.length > 0;
 
   const handleStopSharingPlc = async () => {
     if (!quizPlcActions || !row.plc) return;
-    setPlcBusy(true);
+    const rowId = row.id;
+    setPlcBusyRowId(rowId);
     try {
-      await quizPlcActions.stopSharing(row.id);
+      await quizPlcActions.stopSharing(rowId);
       addToast(
         t('assignmentsHub.detail.stopSharingPlcDone', {
           defaultValue: 'No longer sharing results with {{plc}}.',
@@ -174,7 +180,7 @@ export const AssignmentDetailPane: React.FC<{
         'error'
       );
     } finally {
-      setPlcBusy(false);
+      setPlcBusyRowId((cur) => (cur === rowId ? null : cur));
     }
   };
 
