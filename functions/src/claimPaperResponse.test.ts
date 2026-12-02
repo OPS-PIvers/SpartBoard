@@ -190,13 +190,37 @@ describe('handleClaimPaperResponse', () => {
     expect(store.has(`pin_login_attempts/session__${SESSION}`)).toBe(false);
   });
 
-  it('counts a miss when no row exists at the key', async () => {
+  it('counts a miss when no row exists at the key but another scanned row is waiting', async () => {
     store.delete(ROW_PATH);
+    const other = `quiz_sessions/${SESSION}/responses/pin-period_1-5678`;
+    store.set(other, {
+      studentUid: 'pin-period_1-5678',
+      status: 'joined',
+      paperWrittenBatchId: 'batch-1',
+    });
     await expect(claim()).resolves.toEqual({
       claimed: false,
       reason: 'not-found',
     });
     expect(store.get(`pin_login_attempts/session__${SESSION}`)?.failures).toBe(
+      1
+    );
+  });
+
+  it('charges only the caller when no scanned row is waiting, so unrelated denials keep the shared budget', async () => {
+    store.delete(ROW_PATH);
+    store.set(`quiz_sessions/${SESSION}/responses/pin-period_1-5678`, {
+      studentUid: 'anon-other',
+      status: 'in-progress',
+    });
+    for (const uid of ['anon-1', 'anon-2', 'anon-3']) {
+      await expect(claim({ uid, anonymous: true })).resolves.toEqual({
+        claimed: false,
+        reason: 'not-found',
+      });
+    }
+    expect(store.has(`pin_login_attempts/session__${SESSION}`)).toBe(false);
+    expect(store.get(`pin_login_attempts/${SESSION}__anon-1`)?.failures).toBe(
       1
     );
   });

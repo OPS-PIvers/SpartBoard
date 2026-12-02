@@ -64,6 +64,22 @@ function resolvePeriodClassId(
   return matching.length === 1 ? matching[0] : null;
 }
 
+/** True when a scan-first row is still waiting at its PIN key for a device to claim it. */
+async function scannedRowWaiting(
+  tx: admin.firestore.Transaction,
+  sessionRef: admin.firestore.DocumentReference
+): Promise<boolean> {
+  const joined = await tx.get(
+    sessionRef.collection('responses').where('status', '==', 'joined')
+  );
+  return joined.docs.some((d) => {
+    const r = d.data();
+    return (
+      typeof r.paperWrittenBatchId === 'string' && r.studentUid === d.ref.id
+    );
+  });
+}
+
 /** A PIN device takes over a scan-first hybrid row the paper import left at its PIN key (studentUid still the key). */
 export async function handleClaimPaperResponse(
   db: admin.firestore.Firestore,
@@ -179,7 +195,17 @@ export async function handleClaimPaperResponse(
         periodNames.includes(String(row.classPeriod)));
     if (!claimable) {
       // Only a guess that finds nothing (or a retired PIN) is a miss; an owned row is an ordinary rejoin on another device.
-      if (row === null || isRetired) recordPinLoginMiss(tx, refs, a, shared);
+      if (isRetired) recordPinLoginMiss(tx, refs, a, shared);
+      else if (row === null) {
+        // With no scanned row waiting, a denial is not a guess at one, so it spends only the caller's own budget.
+        const waiting = await scannedRowWaiting(tx, sessionSnap.ref);
+        recordPinLoginMiss(
+          tx,
+          waiting ? refs : { caller: refs.caller, shared: [] },
+          a,
+          waiting ? shared : []
+        );
+      }
       return {
         claimed: false,
         reason: limited ? 'rate-limited' : 'not-found',
