@@ -516,18 +516,21 @@ export const cachedPeerGrant = (
   };
 };
 
-/** The teacher's `writing-peer-review` access, judged by their account email. */
-export const teacherPeerGrant: PeerGrant = cachedPeerGrant(
-  async (teacherUid) => {
-    const user = await admin.auth().getUser(teacherUid);
-    return isGlobalFeatureGranted(
-      admin.firestore(),
-      PEER_FEATURE,
-      user.email ?? null,
-      teacherUid
-    );
-  }
-);
+const checkPeerGrant: PeerGrant = async (teacherUid) => {
+  const user = await admin.auth().getUser(teacherUid);
+  return isGlobalFeatureGranted(
+    admin.firestore(),
+    PEER_FEATURE,
+    user.email ?? null,
+    teacherUid
+  );
+};
+
+/** The teacher's `writing-peer-review` access, judged by their account email; read fresh. */
+export const teacherPeerGrant: PeerGrant = checkPeerGrant;
+
+/** The same check, reused for a couple of minutes for the students' polling. */
+export const studentPollPeerGrant: PeerGrant = cachedPeerGrant(checkPeerGrant);
 
 // ── callables ────────────────────────────────────────────────────────────────
 
@@ -564,6 +567,6 @@ export const writingPeerReviewV1 = onCall(OPTIONS, async (request) => {
     request.data,
     Date.now(),
     resolveTeacherStudents,
-    teacherPeerGrant
+    studentPollPeerGrant
   );
 });

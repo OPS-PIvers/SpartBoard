@@ -3372,6 +3372,26 @@ describe('loadTeacherClassIds paging', () => {
     expect(requests).toBe(0);
   });
 
+  it('requests no second page once the budget passes after the first', async () => {
+    let requests = 0;
+    const start = Date.now();
+    const spy = vi.spyOn(Date, 'now');
+    h.axiosGet = async () => {
+      requests += 1;
+      spy.mockReturnValue(start + 100_000);
+      return { data: { users: Array.from({ length: 200 }, () => ({})) } };
+    };
+    try {
+      spy.mockReturnValue(start);
+      await expect(
+        loadClassStudentIds('class-1', creds, start)
+      ).rejects.toMatchObject({ code: 'unavailable' });
+      expect(requests).toBe(1);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it('reads a class with no students when the key is left out', async () => {
     h.axiosGet = async () => ({ data: {} });
     const ids = await loadClassStudentIds('class-1', creds);
