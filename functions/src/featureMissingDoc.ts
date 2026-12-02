@@ -107,6 +107,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'quiz-section-order',
   'class-read-aloud',
   'quiz-teacher-audio-upload',
+  'results-final-score',
   'help-center-ai',
   'share-link-tracking',
   'video-activity-share-sync',

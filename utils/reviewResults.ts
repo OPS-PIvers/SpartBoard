@@ -89,7 +89,9 @@ export function classAverage(
     | null
     | undefined,
   fibGrading: FibGradingContext | null | undefined,
-  skipAwaiting: boolean
+  skipAwaiting: boolean,
+  /** A student's Final score percent when it differs from the latest attempt. */
+  finalPctFor?: (r: QuizResponse) => number | null
 ): ClassAverage {
   const awaiting = (r: QuizResponse) =>
     isResponseAwaitingGrade(r, questions, session?.paperWrittenQuestionIds);
@@ -104,7 +106,9 @@ export function classAverage(
     return { average: null, provisional: false, skipped };
   const sum = counted.reduce(
     (total, r) =>
-      total + resultsDisplayScore(r, questions, session, fibGrading),
+      total +
+      ((!isGamificationActive(session) ? finalPctFor?.(r) : null) ??
+        resultsDisplayScore(r, questions, session, fibGrading)),
     0
   );
   return {

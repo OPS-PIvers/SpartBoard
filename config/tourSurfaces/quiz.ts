@@ -344,6 +344,7 @@ export const SURFACES: TourSurfaceMap = {
       `${C}QuizTargetResults.tsx`,
       `${C}results/DrilldownNameList.tsx`,
       `${C}results/StudentResultsBulkBar.tsx`,
+      `${C}results/FinalScoreRow.tsx`,
     ],
     inner: {
       'quiz-results.scoreboard-names': 'quiz-results.scoreboard:quiz',

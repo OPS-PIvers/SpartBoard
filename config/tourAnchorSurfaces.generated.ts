@@ -948,6 +948,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'quiz-results.hide-names': ['quiz.results'],
     'quiz-results.sheet-recovery': ['quiz.results'],
     'quiz-results.period-filter': ['quiz.results'],
+    'quiz-results.final-score': ['quiz.results'],
     'quiz-results.drill-questions': ['quiz.results'],
     'quiz-results.drill-targets': ['quiz.results'],
     'quiz-results.drill-students': ['quiz.results'],

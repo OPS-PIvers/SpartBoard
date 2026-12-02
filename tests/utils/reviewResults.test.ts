@@ -125,6 +125,30 @@ describe('classAverage (AB-389)', () => {
     });
   });
 
+  it('uses a Final score percent in place of the latest attempt', () => {
+    const half = done(
+      [
+        { questionId: 'q1', answer: 'b' },
+        { questionId: 'q2', answer: 'x' },
+      ] as QuizResponse['answers'],
+      { q2: { pointsAwarded: 1, gradedBy: 't', gradedAt: 1 } }
+    );
+    const finalPct = (r: QuizResponse) => (r === half ? 90 : null);
+    expect(
+      classAverage([graded, half], qs, paced, null, true, finalPct)
+    ).toEqual({ average: 95, provisional: false, skipped: 0 });
+  });
+
+  it('keeps game points when a Final score percent exists', () => {
+    const gamified = {
+      sessionMode: 'teacher',
+      speedBonusEnabled: true,
+    } as QuizSession;
+    const withPct = classAverage([graded], qs, gamified, null, true, () => 5);
+    const without = classAverage([graded], qs, gamified, null, true);
+    expect(withPct).toEqual(without);
+  });
+
   it('skips students awaiting a grade when asked', () => {
     expect(classAverage([graded, ungraded], qs, paced, null, true)).toEqual({
       average: 100,
