@@ -459,6 +459,13 @@ describe('RecordingSession', () => {
       return h.save.mock.calls[0][0] as GuidedLearningSet;
     };
 
+    it('never asks for the name check on a widget recording', async () => {
+      h.confirm.mockClear();
+      renderSession();
+      await finishAndUpload();
+      expect(h.confirm).not.toHaveBeenCalled();
+    });
+
     it('files a widget recording as a hidden item for the author and carries the origin to the editor', async () => {
       renderSession();
       const saved = await finishAndUpload();
@@ -522,9 +529,7 @@ describe('RecordingSession', () => {
       takeFiledHelpItem(saved.id);
     });
 
-    it('asks an admin to confirm the names are blurred before saving a student recording', async () => {
-      h.confirm.mockClear();
-      h.confirm.mockResolvedValueOnce(false);
+    const renderStudent = () =>
       render(
         <DashboardContext.Provider value={dashboard}>
           <RecordingSession
@@ -534,17 +539,39 @@ describe('RecordingSession', () => {
           />
         </DashboardContext.Provider>
       );
-      await act(async () => {
+    const clickUpload = () =>
+      act(async () => {
         fireEvent.click(
           screen.getByRole('button', { name: 'Upload and open' })
         );
         await Promise.resolve();
       });
+    const NAME_CHECK =
+      'Student names can show in these frames. Check that every name is blurred before you save.';
+
+    it('saves a student recording once the admin confirms the names are blurred', async () => {
+      h.confirm.mockClear();
+      renderStudent();
+      await clickUpload();
       expect(h.confirm).toHaveBeenCalledWith(
-        'Student names can show in these frames. Did you blur every name?',
-        expect.anything()
+        NAME_CHECK,
+        expect.objectContaining({ confirmLabel: 'Save', cancelLabel: 'Cancel' })
       );
+      await waitFor(() => expect(h.save).toHaveBeenCalled());
+    });
+
+    it('does not save a student recording when the admin cancels the name check', async () => {
+      h.confirm.mockClear();
+      h.save.mockClear();
+      h.confirm.mockResolvedValueOnce(false);
+      renderStudent();
+      await clickUpload();
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 20));
+      });
+      expect(h.confirm).toHaveBeenCalledTimes(1);
       expect(h.save).not.toHaveBeenCalled();
+      expect(h.upload).not.toHaveBeenCalled();
     });
 
     it('carries a Help Center start to the editor so Done goes back there', async () => {

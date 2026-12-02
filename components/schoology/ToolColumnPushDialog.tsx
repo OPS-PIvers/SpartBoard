@@ -5,12 +5,12 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { functions } from '@/config/firebase';
 import {
   createToolColumnCategories,
-  shownCourseRows,
   type RecommendedCategory,
   type ToolColumnCategoriesData,
   type ToolColumnKind,
   type ToolColumnSectionInfo,
 } from '@/utils/schoologyToolColumns';
+import { shownCourseRows } from '@/utils/schoologyShownCourseRows';
 
 interface ToolColumnPushDialogProps {
   data: ToolColumnCategoriesData;

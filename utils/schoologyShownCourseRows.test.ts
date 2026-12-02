@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  shownCourseRows,
-  type ToolColumnSectionInfo,
-} from '@/utils/schoologyToolColumns';
+import { shownCourseRows } from './schoologyShownCourseRows';
+import type { ToolColumnSectionInfo } from '@/utils/schoologyToolColumns';
 
 const sec = (id: string, needsCategory: boolean): ToolColumnSectionInfo => ({
   contextId: id,
