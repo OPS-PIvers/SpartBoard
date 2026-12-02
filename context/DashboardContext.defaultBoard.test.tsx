@@ -229,7 +229,9 @@ describe('DashboardProvider default board creation', () => {
 
   it('retries the first board once the connection is back after an offline failure', async () => {
     saveDashboardMock.mockRejectedValueOnce(new Error('offline'));
-    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const errSpy = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
     const onLine = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
     render(
       <DashboardProvider>
