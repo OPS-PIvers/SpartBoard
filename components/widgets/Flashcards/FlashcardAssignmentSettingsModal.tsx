@@ -36,6 +36,7 @@ import {
   type AssignAvailability,
 } from '@/utils/assignAvailability';
 import { periodAccessClassEdits } from '@/utils/periodPlan';
+import { dueAtByClassIdFromRosters } from '@/utils/perClassDueDates';
 import {
   assignmentWindowEdit,
   windowBaselineFor,
@@ -162,6 +163,14 @@ export const FlashcardAssignmentSettingsModal: React.FC<
         ? { periodAccessEdits: w.periodAccessEdits }
         : {}),
       ...(w.due ? { dueAt: w.due.dueAt } : {}),
+      ...(w.due && (w.due.perClass || assignment.dueAtByRosterId)
+        ? {
+            dueAtByRosterId: w.due.perClass,
+            dueAtByClassId: w.due.perClass
+              ? dueAtByClassIdFromRosters(w.due.perClass, selectedRosters)
+              : undefined,
+          }
+        : {}),
       ...(isCheck && rulesChanged ? { rules } : {}),
       // What students see sets the class results level, unless Publish or Unpublish changed it since.
       ...(isCheck &&

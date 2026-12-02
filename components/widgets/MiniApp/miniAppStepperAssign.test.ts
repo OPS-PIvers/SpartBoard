@@ -59,6 +59,34 @@ describe('planMiniAppStepperAssign (D20)', () => {
     expect(plan.payload.studentTargetClassIds).toBeUndefined();
   });
 
+  it('saves each class its own due date by class id', () => {
+    const plan = planMiniAppStepperAssign(
+      {
+        kind: 'work',
+        classes: { classIds: ['r1', 'r2'], studentsByClass: {} },
+        when: {
+          mode: 'scheduled',
+          availability: {
+            ...AVAILABILITY,
+            byRoster: {
+              r1: AVAILABILITY.all,
+              r2: {
+                opens: { day: '2026-10-08', time: '10:00' },
+                closes: { day: '2026-10-10', time: '15:00' },
+              },
+            },
+          },
+        },
+        targeting: EMPTY_ASSIGN_TARGETING_VALUE,
+      },
+      { rosters: ROSTERS, bellWindow: undefined, now: NOW }
+    );
+    expect(plan.dueAtByClassId).toEqual({
+      'cl-1': new Date(2026, 9, 9, 15, 0).getTime(),
+      'cl-2': new Date(2026, 9, 10, 15, 0).getTime(),
+    });
+  });
+
   it('starts one class paused for Manual, with no shared window or due date', () => {
     const plan = planMiniAppStepperAssign(
       {

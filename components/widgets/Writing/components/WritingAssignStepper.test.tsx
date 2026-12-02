@@ -100,4 +100,31 @@ describe('WritingAssignStepper', () => {
     });
     expect(input.periodAccess?.['CL-r1']).toMatchObject({ state: 'closed' });
   });
+
+  it('gives each class its own Opens and Closes, saved on its class row', async () => {
+    const { onAssign } = renderStepper();
+    fireEvent.click(screen.getByRole('checkbox', { name: /Period 1/ }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /Period 2/ }));
+    fireEvent.click(screen.getAllByText('When')[0]);
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: 'Different time for each class',
+      })
+    );
+    expect(screen.getAllByText('Opens')).toHaveLength(2);
+    expect(screen.getAllByText('Closes')).toHaveLength(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Assign' }));
+    await waitFor(() => expect(onAssign).toHaveBeenCalledOnce());
+    const { input } = onAssign.mock.calls[0][0];
+    expect(input.accessMode).toBe('assignment');
+    expect(input).not.toHaveProperty('dueLocks');
+    expect(typeof input.openAt).toBe('number');
+    expect(typeof input.closeAt).toBe('number');
+    for (const key of ['CL-r1', 'CL-r2']) {
+      const row = input.periodAccess?.[key];
+      expect(row?.state).toBe('open');
+      expect(typeof row?.openAt).toBe('number');
+      expect(typeof row?.closeAt).toBe('number');
+    }
+  });
 });

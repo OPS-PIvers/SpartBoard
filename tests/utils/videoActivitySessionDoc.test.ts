@@ -95,6 +95,15 @@ describe('buildVideoActivitySessionDoc', () => {
     });
   });
 
+  it('writes each class its own due date', () => {
+    const { session } = buildVideoActivitySessionDoc(
+      base({
+        window: { dueAt: 30, dueAtByClassId: { 'cl-1': 25, 'cl-2': 30 } },
+      })
+    );
+    expect(session.dueAtByClassId).toEqual({ 'cl-1': 25, 'cl-2': 30 });
+  });
+
   it('keeps only the due date on a per-period session', () => {
     const docs = buildVideoActivitySessionDoc(
       base({

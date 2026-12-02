@@ -69,6 +69,8 @@ export interface VideoAssignStepperResult {
   targeting: AssignTargetingValue;
   /** Manual: every class starts closed until the teacher starts it. */
   manualStart: boolean;
+  /** Each picked class's own due date by roster id, when the classes differ. */
+  dueAtByRosterId?: Record<string, number>;
   /** The PLC to share results with, or null. */
   plc: Plc | null;
   /** The assignment's rules; null for a live run. */
@@ -247,6 +249,7 @@ export const VideoAssignStepper: React.FC<VideoAssignStepperProps> = ({
           rosters={pickedRosters}
           periodAccess={periodAccess}
           manualAvailable={!staff}
+          perClass
           students={timedStudents}
         />
       ),
@@ -288,8 +291,8 @@ export const VideoAssignStepper: React.FC<VideoAssignStepperProps> = ({
     );
   const submit = async () => {
     const manualStart = !live && !staff && when.mode === 'manual';
-    const resolved = live
-      ? EMPTY_ASSIGN_TARGETING_VALUE
+    const applied = live
+      ? { targeting: EMPTY_ASSIGN_TARGETING_VALUE }
       : staff
         ? applyWhen(
             {
@@ -302,7 +305,7 @@ export const VideoAssignStepper: React.FC<VideoAssignStepperProps> = ({
               rosters: [],
               bellWindow: undefined,
             }
-          ).targeting
+          )
         : applyWhen(
             { ...targeting, availability: when.availability },
             {
@@ -312,13 +315,16 @@ export const VideoAssignStepper: React.FC<VideoAssignStepperProps> = ({
               bellWindow: periodAccess?.bellWindow,
               students: timedStudents,
             }
-          ).targeting;
+          );
     if (!live && !staff) rememberWhen(when);
     await onSubmit({
       pacing,
       classes,
-      targeting: resolved,
+      targeting: applied.targeting,
       manualStart,
+      ...('dueAtByRosterId' in applied && applied.dueAtByRosterId
+        ? { dueAtByRosterId: applied.dueAtByRosterId }
+        : {}),
       plc: sharedPlc,
       rules,
       audience: staff ? 'staff' : 'students',

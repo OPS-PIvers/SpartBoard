@@ -328,7 +328,11 @@ export function resolveAvailability(
       };
       if (!resource && w.dueAt != null) dueAtByRosterId[w.roster.id] = w.dueAt;
     }
-    out.periodPlan = { mode: 'assignment', rows };
+    out.periodPlan = {
+      mode: 'assignment',
+      rows,
+      ...(availability.byRoster ? { eachClass: true } : {}),
+    };
     if (!resource) out.dueAtByRosterId = dueAtByRosterId;
   }
   return out;

@@ -230,7 +230,12 @@ export interface UseGuidedLearningSessionTeacherResult {
     assignmentMode?: AssignmentMode,
     /** Open/close/due window (epoch ms), spec §5 B3. Applies regardless of
      *  targeting mode — every field is optional and independently mirrored. */
-    assignmentWindow?: { openAt?: number; closeAt?: number; dueAt?: number },
+    assignmentWindow?: {
+      openAt?: number;
+      closeAt?: number;
+      dueAt?: number;
+      dueAtByClassId?: Record<string, number>;
+    },
     options?: { workKind?: WorkKind; audience?: AssignmentAudience },
     /** Per-period gate; the steps and slides then move to `content/steps`. */
     periodGate?: Pick<GuidedLearningSession, 'accessMode' | 'periodAccess'>
@@ -252,7 +257,12 @@ export const useGuidedLearningSessionTeacher = (
       periodNames: string[] = [],
       rosterIds: string[] = [],
       assignmentMode: AssignmentMode = 'submissions',
-      assignmentWindow?: { openAt?: number; closeAt?: number; dueAt?: number },
+      assignmentWindow?: {
+        openAt?: number;
+        closeAt?: number;
+        dueAt?: number;
+        dueAtByClassId?: Record<string, number>;
+      },
       options?: { workKind?: WorkKind; audience?: AssignmentAudience },
       periodGate?: Pick<GuidedLearningSession, 'accessMode' | 'periodAccess'>
     ): Promise<string> => {
@@ -308,6 +318,10 @@ export const useGuidedLearningSessionTeacher = (
           : {}),
         ...(assignmentWindow?.closeAt !== undefined
           ? { closeAt: assignmentWindow.closeAt }
+          : {}),
+        ...(assignmentWindow?.dueAtByClassId &&
+        Object.keys(assignmentWindow.dueAtByClassId).length > 0
+          ? { dueAtByClassId: assignmentWindow.dueAtByClassId }
           : {}),
         ...(assignmentWindow?.dueAt !== undefined
           ? { dueAt: assignmentWindow.dueAt }

@@ -39,6 +39,19 @@ const StateLine: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   </p>
 );
 
+/** One class's or one student's own Opens and Closes, under their name. */
+const TimesFor: React.FC<{ name: string; children: React.ReactNode }> = ({
+  name,
+  children,
+}) => (
+  <div className="space-y-2">
+    <p className="break-words text-sm font-bold text-brand-blue-primary">
+      {name}
+    </p>
+    {children}
+  </div>
+);
+
 /** Manual's due date: when the teacher ends it, or a set date and time that closes it. */
 const DueRow: React.FC<{
   due: ManualDue;
@@ -314,10 +327,7 @@ export const AssignWhenStep: React.FC<{
               const spec = specForStudent(availability, student.key);
               const inClass = roster ? [roster] : [];
               return (
-                <div key={student.key} className="space-y-2">
-                  <p className="truncate text-sm font-bold text-brand-blue-primary">
-                    {student.name}
-                  </p>
+                <TimesFor key={student.key} name={student.name}>
                   <SpecRows
                     spec={spec}
                     bellAvailable={bellAvailable}
@@ -333,15 +343,12 @@ export const AssignWhenStep: React.FC<{
                       })
                     }
                   />
-                </div>
+                </TimesFor>
               );
             })
           ) : eachClass ? (
             rosters.map((roster) => (
-              <div key={roster.id} className="space-y-2">
-                <p className="truncate text-xs font-bold text-slate-500">
-                  {roster.name}
-                </p>
+              <TimesFor key={roster.id} name={roster.name}>
                 <SpecRows
                   spec={specForRoster(availability, roster.id)}
                   bellAvailable={bellAvailable}
@@ -366,7 +373,7 @@ export const AssignWhenStep: React.FC<{
                   hideOpens={sharedOpens}
                   noEnd={noEnd}
                 />
-              </div>
+              </TimesFor>
             ))
           ) : (
             <SpecRows

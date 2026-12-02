@@ -71,13 +71,13 @@ describe('QuizAssignStepper Assign on paper', () => {
 });
 
 describe('QuizAssignStepper When step without bell periods', () => {
-  it('offers a due date per class with one shared Opens', () => {
+  it('gives each class its own Opens and Closes', () => {
     render(<Harness />);
     fireEvent.click(screen.getByRole('button', { name: /^\dWhen/ }));
     fireEvent.click(
       screen.getByRole('button', { name: 'Different time for each class' })
     );
-    expect(screen.getAllByText('Opens')).toHaveLength(1);
+    expect(screen.getAllByText('Opens')).toHaveLength(2);
     expect(screen.getAllByText('Closes')).toHaveLength(2);
   });
 });

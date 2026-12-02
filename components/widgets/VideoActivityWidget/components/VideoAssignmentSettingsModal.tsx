@@ -14,7 +14,10 @@ import {
   type AssignAvailability,
   type PeriodAccessWindowEdits,
 } from '@/utils/assignAvailability';
-import { earliestDueAt } from '@/utils/perClassDueDates';
+import {
+  dueAtByClassIdFromRosters,
+  earliestDueAt,
+} from '@/utils/perClassDueDates';
 import { AssignStepper } from '@/components/common/library/assignStepper/AssignStepper';
 import {
   getAssignStepTitle,
@@ -107,14 +110,21 @@ export const VideoAssignmentSettingsModal: React.FC<
       };
     }
     if (!('dueAt' in changed) && !('dueAtByRosterId' in changed)) return edit;
-    // A Video Activity keeps one due date; per-class ones save the earliest, as Assign does.
-    const dueAt = resolved.dueAtByRosterId
-      ? earliestDueAt(resolved.dueAtByRosterId)
-      : (resolved.dueAt ?? null);
+    // Each class keeps its own due date; the shared one is the earliest, as Quiz does.
+    const perClass = resolved.dueAtByRosterId;
+    const dueAt = perClass ? earliestDueAt(perClass) : (resolved.dueAt ?? null);
     return {
       ...edit,
       dueAt,
       sessionOptionEdits: { dueAt, dueAtHasTime: dueAt != null },
+      ...(perClass || assignment.dueAtByRosterId
+        ? {
+            dueAtByRosterId: perClass,
+            dueAtByClassId: perClass
+              ? dueAtByClassIdFromRosters(perClass, classes)
+              : undefined,
+          }
+        : {}),
     };
   };
 

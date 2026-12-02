@@ -9,6 +9,7 @@ import {
   type BellWindowFn,
 } from '@/utils/assignAvailability';
 import { buildPeriodGate } from '@/utils/periodPlan';
+import { dueAtByClassIdFromRosters } from '@/utils/perClassDueDates';
 import {
   buildMixedTargetsPayload,
   expandMixedTargeting,
@@ -37,6 +38,8 @@ export interface MiniAppStepperAssignPlan {
   targeting: AssignTargetingValue;
   periodGate: ReturnType<typeof buildPeriodGate>;
   payload: SetAssignmentTargetsPayload;
+  /** Each class's own due date by class id, when the classes differ. */
+  dueAtByClassId?: Record<string, number>;
 }
 
 export function planMiniAppStepperAssign(
@@ -56,7 +59,7 @@ export function planMiniAppStepperAssign(
   const selectedRosters = rosters.filter(
     (r) => picked.has(r.id) && !r.loadError
   );
-  const { targeting: saved } = applyWhen(
+  const { targeting: saved, dueAtByRosterId } = applyWhen(
     { ...targeting, availability: when.availability, workKind: kind },
     {
       mode: when.mode,
@@ -97,10 +100,14 @@ export function planMiniAppStepperAssign(
         }
       : mixed
   );
+  const dueAtByClassId = dueAtByRosterId
+    ? dueAtByClassIdFromRosters(dueAtByRosterId, selectedRosters)
+    : {};
   return {
     selectedRosters,
     targeting: mixed.targeting,
     periodGate,
     payload,
+    ...(Object.keys(dueAtByClassId).length > 0 ? { dueAtByClassId } : {}),
   };
 }

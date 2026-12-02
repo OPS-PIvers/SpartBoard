@@ -8740,6 +8740,8 @@ export interface VideoActivitySession
    *  open/close window; read by class-wide students on /my-assignments,
    *  which sources due dates from this session doc, not the archive row. */
   dueAt?: number | null;
+  /** Each class's own due date by class id, when the classes differ. */
+  dueAtByClassId?: Record<string, number>;
   /** True when this assignment used per-student targeting (spec §2a). Class
    *  channel drops these client-side; not a security boundary. */
   individualTargeting?: boolean;
@@ -10188,6 +10190,8 @@ export interface GuidedLearningSession
   closeAt?: number | null;
   /** Mirrors `GuidedLearningAssignment.dueAt` — display metadata only. */
   dueAt?: number | null;
+  /** Each class's own due date by class id, when the classes differ. */
+  dueAtByClassId?: Record<string, number>;
   /** True when this assignment used per-student targeting (spec §2a). Class
    *  channel drops these client-side; not a security boundary. */
   individualTargeting?: boolean;
@@ -10693,6 +10697,8 @@ export interface FlashcardSession
   status: 'active' | 'ended';
   openAt?: number | null;
   dueAt?: number | null;
+  /** Each class's own due date by class id, when the classes differ. */
+  dueAtByClassId?: Record<string, number>;
   closeAt?: number | null;
   scoreVisibility?: FlashcardPublishedVisibility;
   scorePublishedAt?: number;
@@ -10741,6 +10747,8 @@ export interface FlashcardAssignment
   openAt?: number | null;
   closeAt?: number | null;
   dueAt?: number | null;
+  /** Per-class due dates by roster id. Absent = one shared date. */
+  dueAtByRosterId?: Record<string, number>;
   /** PLC this assignment's class-level results are shared with. */
   plcShare?: { plcId: string; sharedAt: number } | null;
   /** Assigned tab: single-line Close mark (D24) and Move to Finished mark (D5). */
@@ -13408,6 +13416,8 @@ export interface VideoActivityAssignment
   targetSkippedCount?: number;
   /** Optional due date (ms epoch), display metadata within the open/close window. */
   dueAt?: number | null;
+  /** Per-class due dates by roster id. Absent = one shared date. */
+  dueAtByRosterId?: Record<string, number>;
   /** Open/close window (epoch ms). Absent = always open (legacy behavior). */
   openAt?: number | null;
   closeAt?: number | null;

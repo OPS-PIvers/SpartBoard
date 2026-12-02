@@ -5,6 +5,9 @@ import { GuidedLearningAssignStepper } from '@/components/widgets/GuidedLearning
 import type { AssignPeriodAccessContext } from '../AssignPeriodAccessSection';
 import { SAMPLE_ROSTERS } from './assignStepperTestRosters';
 
+// ?bells=0 drops the bell schedule, for a time for each class without bells.
+const NO_BELLS =
+  new URLSearchParams(window.location.search).get('bells') === '0';
 const ROSTERS = SAMPLE_ROSTERS.map((r, i) => ({
   ...r,
   bellPeriod: { buildingId: 'b', periodId: String(i + 1) },
@@ -26,7 +29,7 @@ const Preview: React.FC = () => {
       initialRosterIds={ROSTERS.map((r) => r.id)}
       canCollectWork={params.get('locked') !== '1'}
       defaultKind="resource"
-      periodAccess={CTX}
+      periodAccess={NO_BELLS ? undefined : CTX}
       onClose={() => setOpen(false)}
       onAssign={() => setOpen(false)}
     />

@@ -52,6 +52,8 @@ export interface GuidedLearningStepperAssign {
   /** Manual: every picked class gets a closed gate the teacher starts. */
   manualStart: boolean;
   audience: AssignmentAudience;
+  /** Each picked class's own due date by roster id, when the classes differ. */
+  dueAtByRosterId?: Record<string, number>;
 }
 
 export const GuidedLearningAssignStepper: React.FC<{
@@ -131,7 +133,7 @@ export const GuidedLearningAssignStepper: React.FC<{
     timedStudents
   );
   const handleAssign = async () => {
-    const { targeting: resolved } = applyWhen(
+    const { targeting: resolved, dueAtByRosterId } = applyWhen(
       { ...targeting, availability: when.availability },
       {
         mode: when.mode,
@@ -148,6 +150,7 @@ export const GuidedLearningAssignStepper: React.FC<{
       targeting: staff ? { ...resolved, periodPlan: undefined } : resolved,
       manualStart: !staff && kind === 'work' && when.mode === 'manual',
       audience: audienceState.audience,
+      ...(!staff && dueAtByRosterId ? { dueAtByRosterId } : {}),
     });
   };
 
@@ -204,6 +207,7 @@ export const GuidedLearningAssignStepper: React.FC<{
           rosters={picked}
           periodAccess={periodAccess}
           manualAvailable={!staff}
+          perClass
           students={timedStudents}
         />
       ),

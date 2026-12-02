@@ -48,11 +48,17 @@ export interface WritingTabFacts {
 export interface WritingPointerFacts {
   closeAt?: number | null;
   dueAt?: number | null;
+  /** The class row key the student works under. */
+  classId?: string | null;
+  /** A Let in now pass's end, which keeps the student in past their class's close. */
+  letInUntil?: number | null;
 }
 
 export type WritingSessionFacts = Pick<
   WritingAssignmentSession,
   | 'status'
+  | 'accessMode'
+  | 'periodAccess'
   | 'closeAt'
   | 'dueAt'
   | 'dueAtByClassId'
@@ -93,11 +99,20 @@ export function writingClosed(
   now: number
 ): boolean {
   if (session.status === 'ended') return true;
-  const closeAt = isNum(pointer?.closeAt)
+  const own = isNum(pointer?.closeAt)
     ? pointer.closeAt
     : isNum(session.closeAt)
       ? session.closeAt
       : null;
+  // Each class's own time: the student's class row closes first.
+  const row =
+    session.accessMode === 'assignment' && pointer?.classId
+      ? session.periodAccess?.[pointer.classId]
+      : undefined;
+  const letIn = isNum(pointer?.letInUntil) && pointer.letInUntil > now;
+  const rowClose = !letIn && isNum(row?.closeAt) ? row.closeAt : null;
+  const closeAt =
+    own === null ? rowClose : rowClose === null ? own : Math.min(own, rowClose);
   return closeAt !== null && now > closeAt + WRITING_CLOSE_GRACE_MS;
 }
 
