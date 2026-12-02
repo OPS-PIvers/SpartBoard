@@ -321,6 +321,8 @@ export const RecordingSession: React.FC<RecordingSessionProps> = ({
           }
           void showConfirm(t('glRecorder.reviewStudentNameCheck'), {
             title: t('glRecorder.reviewUpload'),
+            confirmLabel: t('common.save'),
+            cancelLabel: t('common.cancel'),
           }).then((ok) => {
             if (!ok) return;
             nameCheckDone.current = true;

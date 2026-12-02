@@ -5645,7 +5645,7 @@
     "reviewUpload": "Upload and open",
     "reviewDiscard": "Discard recording",
     "reviewDiscardConfirm": "Discard this recording? Its frames are deleted and can't be recovered.",
-    "reviewStudentNameCheck": "Student names can show in these frames. Did you blur every name?",
+    "reviewStudentNameCheck": "Student names can show in these frames. Check that every name is blurred before you save.",
     "untaggedTitle": "Not tagged in code yet",
     "untaggedBody": "Found by name. Tag this id in code so renames don't break it.",
     "untaggedNoId": "No suggested id",

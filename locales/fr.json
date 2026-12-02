@@ -4395,7 +4395,7 @@
     "reviewUpload": "Envoyer et ouvrir",
     "reviewDiscard": "Abandonner l'enregistrement",
     "reviewDiscardConfirm": "Abandonner cet enregistrement ? Ses images sont supprimées et ne peuvent pas être récupérées.",
-    "reviewStudentNameCheck": "Des noms d'élèves peuvent apparaître dans ces images. Avez-vous flouté chaque nom ?",
+    "reviewStudentNameCheck": "Des noms d'élèves peuvent apparaître dans ces images. Vérifiez que chaque nom est flouté avant d'enregistrer.",
     "untaggedTitle": "Pas encore balisé dans le code",
     "untaggedBody": "Trouvé par nom. Balisez cet id dans le code pour que les renommages ne le cassent pas.",
     "untaggedNoId": "Aucun identifiant suggéré",

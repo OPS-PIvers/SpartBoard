@@ -5901,19 +5901,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       {
         "surface": "board.target-picker",
         "kind": "shared",
-        "path": [
-          "sidebar.open-menu",
-          "sidebar.plcs",
-          "plcs.open-plc:plcs",
-          "plc-dashboard.section-tab:plc#targets",
-          "plc-settings.target-picker-open"
-        ],
-        "opened_by": [
-          "targets.field"
-        ],
+        "path": [],
         "needs": [
-          "widget-on-stage",
-          "plc"
+          "widget-on-stage"
         ]
       },
       {
@@ -5933,30 +5923,14 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "scope": "board",
     "panel": true,
     "closes": "board.target-picker",
-    "closes_path": [
-      "sidebar.open-menu",
-      "sidebar.plcs",
-      "plcs.open-plc:plcs",
-      "plc-dashboard.section-tab:plc#targets",
-      "plc-settings.target-picker-open"
-    ],
+    "closes_path": [],
     "routes": [
       {
         "surface": "board.target-picker",
         "kind": "shared",
-        "path": [
-          "sidebar.open-menu",
-          "sidebar.plcs",
-          "plcs.open-plc:plcs",
-          "plc-dashboard.section-tab:plc#targets",
-          "plc-settings.target-picker-open"
-        ],
-        "opened_by": [
-          "targets.field"
-        ],
+        "path": [],
         "needs": [
-          "widget-on-stage",
-          "plc"
+          "widget-on-stage"
         ]
       }
     ]
@@ -5970,19 +5944,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       {
         "surface": "board.target-picker",
         "kind": "shared",
-        "path": [
-          "sidebar.open-menu",
-          "sidebar.plcs",
-          "plcs.open-plc:plcs",
-          "plc-dashboard.section-tab:plc#targets",
-          "plc-settings.target-picker-open"
-        ],
-        "opened_by": [
-          "targets.field"
-        ],
+        "path": [],
         "needs": [
-          "widget-on-stage",
-          "plc"
+          "widget-on-stage"
         ]
       }
     ]
@@ -5996,19 +5960,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       {
         "surface": "board.target-picker",
         "kind": "shared",
-        "path": [
-          "sidebar.open-menu",
-          "sidebar.plcs",
-          "plcs.open-plc:plcs",
-          "plc-dashboard.section-tab:plc#targets",
-          "plc-settings.target-picker-open"
-        ],
-        "opened_by": [
-          "targets.field"
-        ],
+        "path": [],
         "needs": [
-          "widget-on-stage",
-          "plc"
+          "widget-on-stage"
         ]
       }
     ]
@@ -6022,19 +5976,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       {
         "surface": "board.target-picker",
         "kind": "shared",
-        "path": [
-          "sidebar.open-menu",
-          "sidebar.plcs",
-          "plcs.open-plc:plcs",
-          "plc-dashboard.section-tab:plc#targets",
-          "plc-settings.target-picker-open"
-        ],
-        "opened_by": [
-          "targets.field"
-        ],
+        "path": [],
         "needs": [
-          "widget-on-stage",
-          "plc"
+          "widget-on-stage"
         ]
       }
     ]
@@ -6048,19 +5992,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       {
         "surface": "board.target-picker",
         "kind": "shared",
-        "path": [
-          "sidebar.open-menu",
-          "sidebar.plcs",
-          "plcs.open-plc:plcs",
-          "plc-dashboard.section-tab:plc#targets",
-          "plc-settings.target-picker-open"
-        ],
-        "opened_by": [
-          "targets.field"
-        ],
+        "path": [],
         "needs": [
-          "widget-on-stage",
-          "plc"
+          "widget-on-stage"
         ]
       }
     ]
@@ -6071,30 +6005,14 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "scope": "board",
     "panel": true,
     "closes": "board.target-picker",
-    "closes_path": [
-      "sidebar.open-menu",
-      "sidebar.plcs",
-      "plcs.open-plc:plcs",
-      "plc-dashboard.section-tab:plc#targets",
-      "plc-settings.target-picker-open"
-    ],
+    "closes_path": [],
     "routes": [
       {
         "surface": "board.target-picker",
         "kind": "shared",
-        "path": [
-          "sidebar.open-menu",
-          "sidebar.plcs",
-          "plcs.open-plc:plcs",
-          "plc-dashboard.section-tab:plc#targets",
-          "plc-settings.target-picker-open"
-        ],
-        "opened_by": [
-          "targets.field"
-        ],
+        "path": [],
         "needs": [
-          "widget-on-stage",
-          "plc"
+          "widget-on-stage"
         ]
       }
     ]
@@ -6105,30 +6023,14 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "scope": "board",
     "panel": true,
     "closes": "board.target-picker",
-    "closes_path": [
-      "sidebar.open-menu",
-      "sidebar.plcs",
-      "plcs.open-plc:plcs",
-      "plc-dashboard.section-tab:plc#targets",
-      "plc-settings.target-picker-open"
-    ],
+    "closes_path": [],
     "routes": [
       {
         "surface": "board.target-picker",
         "kind": "shared",
-        "path": [
-          "sidebar.open-menu",
-          "sidebar.plcs",
-          "plcs.open-plc:plcs",
-          "plc-dashboard.section-tab:plc#targets",
-          "plc-settings.target-picker-open"
-        ],
-        "opened_by": [
-          "targets.field"
-        ],
+        "path": [],
         "needs": [
-          "widget-on-stage",
-          "plc"
+          "widget-on-stage"
         ]
       }
     ]
@@ -6139,30 +6041,14 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "scope": "board",
     "panel": true,
     "closes": "board.target-picker",
-    "closes_path": [
-      "sidebar.open-menu",
-      "sidebar.plcs",
-      "plcs.open-plc:plcs",
-      "plc-dashboard.section-tab:plc#targets",
-      "plc-settings.target-picker-open"
-    ],
+    "closes_path": [],
     "routes": [
       {
         "surface": "board.target-picker",
         "kind": "shared",
-        "path": [
-          "sidebar.open-menu",
-          "sidebar.plcs",
-          "plcs.open-plc:plcs",
-          "plc-dashboard.section-tab:plc#targets",
-          "plc-settings.target-picker-open"
-        ],
-        "opened_by": [
-          "targets.field"
-        ],
+        "path": [],
         "needs": [
-          "widget-on-stage",
-          "plc"
+          "widget-on-stage"
         ]
       }
     ]

@@ -4395,7 +4395,7 @@
     "reviewUpload": "Subir y abrir",
     "reviewDiscard": "Descartar grabación",
     "reviewDiscardConfirm": "¿Descartar esta grabación? Sus imágenes se eliminan y no se pueden recuperar.",
-    "reviewStudentNameCheck": "Los nombres de los estudiantes pueden aparecer en estas imágenes. ¿Desenfocaste cada nombre?",
+    "reviewStudentNameCheck": "Los nombres de los estudiantes pueden aparecer en estas imágenes. Comprueba que cada nombre esté desenfocado antes de guardar.",
     "untaggedTitle": "Aún sin etiquetar en el código",
     "untaggedBody": "Encontrado por nombre. Etiqueta este id en el código para que los cambios de nombre no lo rompan.",
     "untaggedNoId": "Sin id sugerido",
