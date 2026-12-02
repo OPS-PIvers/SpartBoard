@@ -87,6 +87,36 @@ describe('pollCodePointer', () => {
     });
   });
 
+  it('keeps the board a code is bound to as it moves and parks', async () => {
+    const moved = await run(
+      {
+        'poll_codes/ABCDE': {
+          sessionId: 'tA_ABCDE',
+          teacherUid: 'tA',
+          memberUids: ['tA', 'tB'],
+          shareId: 'sb1',
+        },
+        'poll_sessions/tA_ABCDE': live('tA', { active: false }),
+      },
+      'tB_ABCDE',
+      live('tB')
+    );
+    expect(moved?.shareId).toBe('sb1');
+    const parked = await run(
+      {
+        'poll_codes/ABCDE': {
+          sessionId: 't1_ABCDE',
+          teacherUid: 't1',
+          shareId: '',
+        },
+      },
+      't1_ABCDE',
+      live('t1', { active: false, questions: [] })
+    );
+    expect(parked?.sessionId).toBeUndefined();
+    expect(parked?.shareId).toBe('');
+  });
+
   it('moves the code back to its first holder after a colleague ran it', async () => {
     const ptr = await run(
       {

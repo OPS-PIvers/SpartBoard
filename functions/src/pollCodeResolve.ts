@@ -371,12 +371,19 @@ export const POLL_CODE_MINT_MAX_PER_HOUR = 30;
 export const RESERVATION_TTL_MS = 15 * MINUTE_MS;
 export const PARKED_CODE_TTL_MS = 90 * 24 * 60 * MINUTE_MS;
 
-/** Reserve a random free code for `teacherUid`, pointing it at their session id as pollCodePointer would. */
+/** A board id a code can be bound to, or '' for a board that is not shared. */
+export const boardShareIdOf = (raw: unknown): string =>
+  typeof raw === 'string' && raw && !raw.includes('/') && raw.length <= 128
+    ? raw
+    : '';
+
+/** Reserve a random free code for `teacherUid`, bound to the shared board it was made on ('' for none). */
 export async function mintPollCode(
   db: Firestore,
   teacherUid: string,
   now: number = Date.now(),
-  pick: () => number = () => randomInt(ALPHABET.length)
+  pick: () => number = () => randomInt(ALPHABET.length),
+  shareId = ''
 ): Promise<string> {
   const capRef = db
     .collection(LIMITS)
@@ -422,6 +429,7 @@ export async function mintPollCode(
         teacherUid,
         updatedAt: now,
         reservedAt: now,
+        shareId,
       });
       return true;
     });
@@ -495,7 +503,16 @@ export const mintPollCodeV1 = onCall(
     ) {
       throw new HttpsError('permission-denied', 'Teacher sign-in required.');
     }
-    return { code: await mintPollCode(admin.firestore(), request.auth.uid) };
+    const data = (request.data ?? {}) as { shareId?: unknown };
+    return {
+      code: await mintPollCode(
+        admin.firestore(),
+        request.auth.uid,
+        Date.now(),
+        undefined,
+        boardShareIdOf(data.shareId)
+      ),
+    };
   }
 );
 
@@ -575,6 +592,8 @@ async function claimPollCodeTx(
     if (!pointer.exists) return false;
     const members = pointerMembers(pointer.data());
     if (members.includes(uid)) return true;
+    // Only the shared board a code was made on lets colleagues take it over; older codes have none.
+    if (pointer.data()?.shareId !== shareId) throw notOnBoard();
     const share: Record<string, unknown> = shareSnap.data() ?? {};
     const mode = share.intendedMode;
     if (!shareSnap.exists || mode === 'substitute' || mode === 'copy') {
@@ -653,6 +672,7 @@ export const claimPollCodeV1 = onCall(
       throw new HttpsError('permission-denied', 'Teacher sign-in required.');
     }
     const data = (request.data ?? {}) as { code?: unknown; shareId?: unknown };
+    // A refusal answers false, so the client can tell it from a failed call and mint its own code.
     const claimed = await claimPollCode(
       admin.firestore(),
       request.auth.uid,
@@ -664,7 +684,12 @@ export const claimPollCodeV1 = onCall(
         request.rawRequest?.get?.('x-forwarded-for'),
         request.rawRequest?.ip
       )
-    );
+    ).catch((err: unknown) => {
+      if (err instanceof HttpsError && err.code === 'permission-denied') {
+        return false;
+      }
+      throw err;
+    });
     return { claimed };
   }
 );
