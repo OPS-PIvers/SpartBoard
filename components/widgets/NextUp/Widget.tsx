@@ -309,8 +309,9 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
         await store.dispatch(
           {
             type: 'joined',
+            // Entries are keyed by student, so each join gets its own queue id.
             entries: entries.map(({ id, name, joinedAt }) => ({
-              id,
+              id: `${id}_${joinedAt}`,
               name,
               joinedAt,
             })),

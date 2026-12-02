@@ -526,6 +526,16 @@ describe('questionStepReducer', () => {
     expect(initialQuestionStep('q1', false, 0).timeLeft).toBeNull();
   });
 
+  it('gives an answered question no fresh countdown when this tab kept none', () => {
+    const empty = { secondsLeft: null, expired: false };
+    expect(initialQuestionStep('q1', true, 3, empty).timeLeft).toBeNull();
+    expect(initialQuestionStep('q1', false, 3, empty).timeLeft).toBe(3);
+    expect(
+      initialQuestionStep('q1', true, 3, { secondsLeft: 2, expired: false })
+        .timeLeft
+    ).toBe(2);
+  });
+
   it('counts down and times out once', () => {
     const zero = run(
       timed,
