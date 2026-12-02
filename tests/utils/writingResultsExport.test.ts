@@ -80,7 +80,7 @@ describe('Writing results on the shared sheet builder', () => {
   it('marks turned-in work with no score as Ungraded', () => {
     const out = sheet([response({ status: 'turned-in', turnedInAt: 5 })]);
     expect(cell(out, 'Q1 (20pt): Essay')).toBe('Ungraded');
-    expect(cell(out, 'Score (%)')).toBe('0% (provisional)');
+    expect(cell(out, 'Score (%)')).toBe('Ungraded');
   });
 
   it('leaves an excused piece out of the total', () => {

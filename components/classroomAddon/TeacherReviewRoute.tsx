@@ -72,6 +72,7 @@ import { resolveResponseDisplayName } from '@/components/widgets/QuizWidget/util
 import {
   canScoreResponse,
   getDisplayScore,
+  hasNoGradedScore,
   isResponseAwaitingGrade,
   getScoreSuffix,
 } from '@/components/widgets/QuizWidget/utils/quizScoreboard';
@@ -795,9 +796,7 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
                   const key = getResponseDocKey(r);
                   const name = displayNameByResponseKey.get(key) ?? 'Student';
                   const done = r.status === 'completed';
-                  // Mirrors buildQuizClassroomGradeEntries, which omits these
-                  // from the push — the shown total counts an ungraded written
-                  // answer as 0, so label it rather than let it read as final.
+                  // Mirrors buildQuizClassroomGradeEntries, which omits these from the push; the shown total leaves ungraded answers out.
                   const awaitingGrade =
                     !!quizData &&
                     isResponseAwaitingGrade(
@@ -824,7 +823,8 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
                           </span>
                         )}
                         <span className="font-semibold text-slate-900">
-                          {quizData
+                          {quizData &&
+                          !hasNoGradedScore(r, questions, session ?? undefined)
                             ? `${Math.round(
                                 getDisplayScore(
                                   r,

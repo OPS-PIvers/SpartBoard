@@ -39,6 +39,8 @@ import { QuizDriveService } from '@/utils/quizDriveService';
 import {
   gradeVideoActivityAnswer,
   computeVideoActivityScorePct,
+  computeVideoActivityScoreParts,
+  hasNoMarkedVideoActivityScore,
   canScoreVideoActivityResponse,
   videoActivityMaxPoints,
   buildVideoActivityGradeEntries,
@@ -368,16 +370,18 @@ export const Results: React.FC<ResultsProps> = ({
     for (const r of responses) {
       if (isVaResponseCompleted(r)) {
         completedCount++;
-        // An unmarked short answer keeps the response out of the average, as in pushes.
+        // An unmarked short answer leaves the score; nothing marked yet sits out.
+        const parts = computeVideoActivityScoreParts(
+          scoredQuestions,
+          (isLive ? liveScoredResponse(r) : r).answers,
+          r.grading
+        );
         if (
           canScoreVideoActivityResponse(scoredQuestions, r.answers) &&
-          !isVideoActivityResponseAwaitingGrade(scoredQuestions, r)
+          !(parts.max === 0 && parts.awaitingMax > 0)
         ) {
-          const pct = computeVideoActivityScorePct(
-            scoredQuestions,
-            (isLive ? liveScoredResponse(r) : r).answers,
-            r.grading
-          );
+          const pct =
+            parts.max > 0 ? Math.round((parts.earned / parts.max) * 100) : 0;
           scoreSum += pct;
           scorePcts.push(pct);
           scoredCount++;
@@ -1012,10 +1016,13 @@ export const Results: React.FC<ResultsProps> = ({
                   // answers map to no loaded question), the score is a phantom
                   // 0 rather than a real result — show a neutral "—" instead of
                   // "0%". See `canScoreVideoActivityResponse`.
-                  const scoreable = canScoreVideoActivityResponse(
-                    scoredQuestions,
-                    r.answers
-                  );
+                  const scoreable =
+                    canScoreVideoActivityResponse(scoredQuestions, r.answers) &&
+                    !hasNoMarkedVideoActivityScore(
+                      scoredQuestions,
+                      (isLive ? liveScoredResponse(r) : r).answers,
+                      r.grading
+                    );
                   const correct = countCorrectAnswers(
                     isLive ? liveScoredResponse(r) : r,
                     scoredQuestions

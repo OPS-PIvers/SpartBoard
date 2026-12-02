@@ -284,6 +284,71 @@ export function makeQuizResponses(): QuizResponse[] {
   ];
 }
 
+const QUIZ_ESSAY_ID = 'q3';
+
+/** Fractions Review plus a 4-point written answer the teacher grades. */
+export function makeWrittenQuizData(): QuizData {
+  const base = makeQuizData();
+  return {
+    ...base,
+    questions: [
+      ...base.questions,
+      {
+        id: QUIZ_ESSAY_ID,
+        type: 'free-response',
+        text: 'Explain how you know 2/4 and 1/2 are equal.',
+        timeLimit: 0,
+        correctAnswer: '',
+        incorrectAnswers: [],
+        points: 4,
+      },
+    ],
+  };
+}
+
+function writtenCompleted(
+  pin: string,
+  q1Answer: string,
+  q2Answer: string,
+  essayPoints: number | null
+): QuizResponse {
+  const r = quizCompleted(`pin-Period 3-${pin}`, pin, q1Answer, q2Answer);
+  return {
+    ...r,
+    answers: [
+      ...r.answers,
+      {
+        questionId: QUIZ_ESSAY_ID,
+        answer: 'Both are half of the whole when you shade them.',
+        answeredAt: NOW - 410_000,
+      },
+    ],
+    ...(essayPoints !== null
+      ? {
+          grading: {
+            [QUIZ_ESSAY_ID]: {
+              pointsAwarded: essayPoints,
+              gradedBy: 'teacher',
+              gradedAt: NOW - 60_000,
+            },
+          },
+        }
+      : {}),
+  };
+}
+
+/** Half the class still has the written answer ungraded. */
+export function makeWrittenQuizResponses(): QuizResponse[] {
+  return [
+    writtenCompleted('1001', '3/4', '1/2', 4),
+    writtenCompleted('1002', '3/4', '1/2', null),
+    writtenCompleted('1003', '3/4', '2/4', null),
+    writtenCompleted('1004', '3/4', '2/4', 2),
+    writtenCompleted('1005', '1/4', '4/8', null),
+    writtenCompleted('1006', '3/4', '1/2', 3),
+  ];
+}
+
 /* ─── Video Activity data ────────────────────────────────────────────────── */
 
 const VA_Q1_ID = 'vq1';

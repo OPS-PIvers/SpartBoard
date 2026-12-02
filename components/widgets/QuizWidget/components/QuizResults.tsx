@@ -113,6 +113,7 @@ import {
   buildScoreboardTeams,
   canScoreResponse,
   getResponseScore,
+  getResponseScoreBreakdown,
   getScoreSuffix,
   getEarnedPoints,
   isResponseAwaitingGrade,
@@ -1317,7 +1318,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
       ),
     [filteredCompleted, quiz.questions, session]
   );
-  // Students awaiting a grade sit out, like the gradebook and PLC (AB-389).
+  // Ungraded answers leave each score; a student with nothing graded yet sits out.
   const {
     average: filteredAvgScore,
     provisional: avgIsProvisional,
@@ -1329,7 +1330,6 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
         quiz.questions,
         session,
         fibGrading,
-        true,
         finalPctFor
       ),
     [filteredScoreable, quiz.questions, session, fibGrading, finalPctFor]
@@ -1960,6 +1960,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
         plcMode: exportsToSharedSheet,
         plcSheetUrl: sharedSheetUrl ?? undefined,
         fibGrading,
+        paperWrittenQuestionIds: session?.paperWrittenQuestionIds,
         timeAway: canAccessFeature('tab-away-timer'),
         attempts: await exportAttempts(),
       };
@@ -2102,6 +2103,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
           plcMode: false,
           plcSheetUrl: undefined,
           fibGrading,
+          paperWrittenQuestionIds: session?.paperWrittenQuestionIds,
           timeAway: canAccessFeature('tab-away-timer'),
         }
       );
@@ -2205,6 +2207,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
         plcMode: true,
         plcSheetUrl: exportUrl,
         fibGrading,
+        paperWrittenQuestionIds: session?.paperWrittenQuestionIds,
       };
       let regeneratedSheet = false;
       try {
@@ -2868,9 +2871,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
                           'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
                       }}
                     >
-                      {avgIsProvisional
-                        ? 'Provisional. Written answers need grading.'
-                        : 'Written answers need grading.'}
+                      Written answers need grading.
                     </p>
                   ) : undefined
                 }
@@ -2889,7 +2890,6 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
                   questions={quiz.questions}
                   session={session}
                   fibGrading={fibGrading}
-                  skipAwaiting
                   finalPctFor={finalPctFor}
                 />
               )}
@@ -3457,18 +3457,9 @@ const ScoreDistribution: React.FC<{
   questions: QuizQuestion[];
   session?: import('@/types').QuizSession | null;
   fibGrading?: FibGradingContext | null;
-  /** Leave out students awaiting a grade, like the class average. */
-  skipAwaiting: boolean;
   /** The Final score percent where it differs from the latest attempt. */
   finalPctFor?: (r: QuizResponse) => number | null;
-}> = ({
-  completed,
-  questions,
-  session,
-  fibGrading,
-  skipAwaiting,
-  finalPctFor,
-}) => {
+}> = ({ completed, questions, session, fibGrading, finalPctFor }) => {
   // ⚡ Bolt: Pre-calculate scores for all completed responses once
   // This avoids calculating `getResponseScore` inside the `buckets.map` filter
   // which was O(B*R*Q), changing it to O(R*Q + B*R).
@@ -3478,13 +3469,12 @@ const ScoreDistribution: React.FC<{
     return classStatResponses(
       completed.filter((r) => canScoreResponse(r, questions)),
       questions,
-      session,
-      skipAwaiting
+      session
     ).map(
       (r) =>
         finalPctFor?.(r) ?? getResponseScore(r, questions, session, fibGrading)
     );
-  }, [completed, questions, session, fibGrading, skipAwaiting, finalPctFor]);
+  }, [completed, questions, session, fibGrading, finalPctFor]);
 
   // Denominator is the scoreable population, so unscoreable responses can't make the buckets under-sum.
   return <ScoreDistributionBars scores={completedScores} />;
@@ -5142,6 +5132,16 @@ const StudentsScreen: React.FC<{
               questions,
               session?.paperWrittenQuestionIds
             );
+          // Ungraded answers leave the score, so they leave the points shown too.
+          const breakdown =
+            scoreable && !isGame
+              ? getResponseScoreBreakdown(r, questions, session, fibGrading)
+              : null;
+          const rowMaxPoints =
+            breakdown && breakdown.awaitingPossible > 0
+              ? breakdown.possible
+              : maxPoints;
+          const nothingGraded = breakdown?.percent === null;
           const final =
             finalOverlay && r.studentUid && !isGame
               ? finalScoreFor(
@@ -5529,13 +5529,23 @@ const StudentsScreen: React.FC<{
                           ) : (
                             <ScorePill score={finalPct} display="percent" />
                           )
+                        ) : nothingGraded ? (
+                          <p
+                            className="font-black text-brand-gray-primary"
+                            style={{
+                              fontSize:
+                                'calc(min(14px, 4.5cqmin) * var(--widget-text-scale, 1))',
+                            }}
+                          >
+                            &mdash;
+                          </p>
                         ) : (
                           <ScorePill
                             score={gamified ? 0 : score}
                             display={showPoints ? 'points' : 'percent'}
                             gamified={gamified}
                             points={earned}
-                            total={maxPoints}
+                            total={rowMaxPoints}
                           />
                         )}
                         <p
@@ -5547,18 +5557,20 @@ const StudentsScreen: React.FC<{
                         >
                           {firstTry
                             ? `${firstTry.correct}/${firstTry.tried} first attempt`
-                            : showPoints && (finalPct === null || finalPoints)
-                              ? `${Math.round(finalPct ?? score)}%`
-                              : finalPoints
-                                ? `${finalPoints.points}/${finalPoints.max} pts`
-                                : `${earned}/${maxPoints} pts`}
+                            : nothingGraded && finalPct === null
+                              ? ''
+                              : showPoints && (finalPct === null || finalPoints)
+                                ? `${Math.round(finalPct ?? score)}%`
+                                : finalPoints
+                                  ? `${finalPoints.points}/${finalPoints.max} pts`
+                                  : `${earned}/${rowMaxPoints} pts`}
                           {r.status === 'in-progress' && ' (In Progress)'}
                         </p>
                         {awaitingGrade && (
                           <span
                             className="inline-flex"
                             style={{ marginTop: 'min(2px, 0.5cqmin)' }}
-                            title="Provisional. This total changes once you grade the written response."
+                            title="Ungraded written answers are left out of this score."
                           >
                             <SessionBadge tone="warn" label="Provisional" />
                           </span>
