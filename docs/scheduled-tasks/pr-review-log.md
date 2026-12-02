@@ -5270,3 +5270,27 @@ rather than "no data") is also still open.
   - Ready: #7028, #7033, #7034, #7035, #7036, #7037.
   - Ready with minor notes: #7024 (the rescore race still needs a nonce-guarded clear), #7026 (AB-187 route-through-group not confirmed; draft wording needs Paul's OK), #7030 (Flashcards "Words to check" dropped the definition; toast wording needs Paul's OK), #7032 (no test for the redesign hook).
 - Notes: I verified with scoped checks per CLAUDE.md: `vitest related`/`run` on the touched suites, lint through the pre-commit hook, and `tsc` for the extension package. I didn't run a full type-check or lint. Three subagents reviewed the large PRs in parallel, and I checked every finding against the branch code before posting.
+
+## 2026-12-02
+
+- PRs reviewed: #7117 (Client security hardening (C1)), #7116 (fix(functions): harden student identity checks (security batch B)), #7115 (Security R1: harden quiz response rules and rescoring), #7114 (Security: poll code lockout, rejoin timing and claim proof), #7113 (Security: server turn-in time for quiz retakes and Guided Learning grades), #7111 (Security: PLC functions batch), #7109 (Debugger log 2026-12-02), #7108 (Calendar service: all-day events stop before the exclusive timeMax day), #7107 (Assignments Hub: reset PLC share state when another assignment is selected), #7106 (Calendar: keep same-title events whose times are unparseable), #7105 (Previews: phased rollout by percent of teachers), #7104 (Branch cleanup entry for #7095), #7099 (docs: unifier run 164 log), #7087 (Tour anchors: tag 2 recorded elements).
+- Comments processed: 10, 0 fixed and 10 explained. None of the 14 PRs had an unresolved inline review thread.
+  - Nine were `claude[bot]` "no blocking issues" summaries.
+  - #7105's two notes: the `types.ts` "5-50" comment was already fixed on the branch. The `perm.featureId` hashing in `assertPermissionAllows` fails closed (it can only deny wrongly), so I repeated it as a recommendation in the review instead of pushing a fix.
+  - #7117's `_storedId` lint question: CI is green.
+- Fixes pushed: 1, triggered by a failing CI run, not a reviewer comment.
+  - #7115 (`claude/project-thread-3e80ws`, a74008c5f): ran the rules shorthand pass, which folded two `incoming().answers is list` checks to `isList('answers')` and fixed the `applyShorthands` idempotency test. Updated the `studentRoleClassGate` rules fixtures to the tightened join shape (`status: 'joined'`, `pin: ''` on uid-keyed seats). That suite and `quizResponseSecurityR1` pass in the emulator (139/139). The re-run's Unit shard 3 and Rules shards 3 and 4 are green; Rules shards 1 and 2 were still running when I posted this log.
+- Reviews posted: 14
+  - Ready: #7109, #7108, #7107, #7106, #7104, #7099, #7087.
+  - Ready with minor notes:
+    - #7117: bucket-mismatch on legacy Storage URLs; Drive folder check by name only.
+    - #7116: PIN-seat edge cases (hand-added, renamed roster, typo second seat).
+    - #7115: SSO-with-PIN edge case.
+    - #7114: IPv6 /64 budget, Synced mirroring can still plant a widget, comment about "most recent" joins is wrong.
+    - #7113: Guided Learning trigger and `turnInQueue` tests missing.
+    - #7111: auto-roster behaviour change should be in the description; delete-op test missing.
+    - #7105: the picker shows on every Public row, not just Previews; pass the doc id to `assertPermissionAllows`.
+- Notes:
+  - Scoped verification per CLAUDE.md: the emulator rules suites and one unit test file, with lint through the pre-commit hook. I didn't run a full type-check or lint.
+  - `gh pr` is unavailable (GraphQL), so I posted all reviews through the REST reviews endpoint.
+  - Five subagents reviewed the large PRs in parallel.
