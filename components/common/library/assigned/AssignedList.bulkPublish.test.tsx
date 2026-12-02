@@ -57,3 +57,64 @@ describe('AssignedList bulk Publish scores', () => {
     );
   });
 });
+
+describe('AssignedList status filter with a class picked', () => {
+  const two = (grading: string, a: object, b: object) =>
+    ({
+      id: 'r',
+      status: {
+        bucket: 'active',
+        singleLine: false,
+        classes: [
+          { key: 'c1', label: 'P1', ...a },
+          { key: 'c2', label: 'P2', ...b },
+        ],
+        grading,
+        sortKey: { group: 0, at: 0 },
+      },
+    }) as unknown as AssignedListItem;
+  const renderList = (items: AssignedListItem[]) =>
+    render(
+      <AssignedList
+        items={items}
+        loading={false}
+        titleOf={(i) => i.id}
+        renderRow={(i) => <div>row {i.id}</div>}
+        emptyTitle="None"
+        emptySub="None"
+        tourWidgetType="quiz"
+      />
+    );
+  const pick = async (cls: string, status: string) => {
+    await userEvent.selectOptions(screen.getByLabelText('Class'), cls);
+    await userEvent.selectOptions(screen.getByLabelText('Status'), status);
+  };
+
+  it('To grade needs submitted work in the picked class', async () => {
+    renderList([
+      two(
+        'needs-grading',
+        { status: 'closed', submitted: 4 },
+        { status: 'closed', submitted: 0 }
+      ),
+    ]);
+    await pick('P2', 'grade');
+    expect(screen.queryByText('row r')).toBeNull();
+    await pick('P1', 'grade');
+    expect(screen.getByText('row r')).toBeTruthy();
+  });
+
+  it('To publish needs the picked class to be closed', async () => {
+    renderList([
+      two(
+        'scores-unpublished',
+        { status: 'closed', submitted: 4 },
+        { status: 'open', submitted: 1 }
+      ),
+    ]);
+    await pick('P2', 'publish');
+    expect(screen.queryByText('row r')).toBeNull();
+    await pick('P1', 'publish');
+    expect(screen.getByText('row r')).toBeTruthy();
+  });
+});

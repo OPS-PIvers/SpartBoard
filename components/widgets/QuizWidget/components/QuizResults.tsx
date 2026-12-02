@@ -4485,7 +4485,10 @@ const StudentDrilldownPanel: React.FC<{
       setAccepting(line.questionId);
       try {
         await onAcceptFibAnswer(line.questionId, raw);
-        addToast('Answer accepted for every student.', 'success');
+        addToast(
+          'Answer accepted. Earlier attempts keep their scores.',
+          'success'
+        );
       } catch (err) {
         addToast(
           err instanceof Error ? err.message : 'Could not accept.',

@@ -217,10 +217,17 @@ export function AssignedList<T extends AssignedListItem>({
       ? item.status.classes.filter((c) => c.label === focusClass)
       : item.status.classes;
     if (focusClass && pool.length === 0) return false;
+    // Grading and publishing are per assignment, so a picked class must also hold the work.
     if (statusFilter === 'grade')
-      return item.status.grading === 'needs-grading';
+      return (
+        item.status.grading === 'needs-grading' &&
+        pool.some((c) => c.submitted > 0)
+      );
     if (statusFilter === 'publish')
-      return item.status.grading === 'scores-unpublished';
+      return (
+        item.status.grading === 'scores-unpublished' &&
+        pool.some((c) => c.status === 'closed')
+      );
     if (statusFilter === 'ready')
       return pool.some((c) => c.status === 'ready' || c.status === 'scheduled');
     return !statusFilter || pool.some((c) => c.status === statusFilter);
