@@ -226,6 +226,8 @@ function makeDeps(
     discardTempFile: vi.fn(() => Promise.resolve()),
     setDrivePermission: vi.fn(() => Promise.resolve()),
     deleteDriveFile: vi.fn(() => Promise.resolve()),
+    recordDriveUpload: vi.fn(() => Promise.resolve()),
+    isRecordedDriveUpload: vi.fn(() => Promise.resolve(true)),
     now: () => NOW,
     readObjectHead: vi.fn(async (storagePath: string) =>
       headFor((await deps.statObject(storagePath))?.contentType ?? '')
@@ -725,6 +727,77 @@ describe('archiveActivityWallMediaCore', () => {
     );
     expect(state?.storagePath).toBeUndefined();
     expect(deps.deleteDriveFile).not.toHaveBeenCalled();
+  });
+
+  it('uploads fresh instead of sharing a client-written driveFileId', async () => {
+    const { db, state } = makeStubDb(
+      baseSeed({
+        submission: {
+          archiveStatus: 'firebase',
+          driveFileId: 'someone-elses-file',
+        },
+      })
+    );
+    const deps = makeDeps(db, {
+      isRecordedDriveUpload: vi.fn(() => Promise.resolve(false)),
+    });
+    const result = await call(deps);
+
+    expect(result).toEqual({ archiveStatus: 'archived', driveFileId: 'drive-1' });
+    expect(deps.uploadToDrive).toHaveBeenCalled();
+    expect(deps.recordDriveUpload).toHaveBeenCalledWith(
+      `activity_wall_sessions/${SESSION_ID}/submissions/${SUBMISSION_ID}`,
+      'drive-1'
+    );
+    const touched = [
+      ...vi.mocked(deps.setDrivePermission).mock.calls.map((c) => c[1]),
+      ...vi.mocked(deps.deleteDriveFile).mock.calls.map((c) => c[1]),
+    ];
+    expect(touched).not.toContain('someone-elses-file');
+    expect(state?.driveFileId).toBe('drive-1');
+  });
+
+  it('never deletes a client-written driveFileId when the submission is deleted mid-archive', async () => {
+    const { db, deleteSubmission } = makeStubDb(
+      baseSeed({
+        submission: {
+          archiveStatus: 'syncing',
+          archiveStartedAt: 0,
+          driveFileId: 'someone-elses-file',
+        },
+      })
+    );
+    const deps = makeDeps(db, {
+      isRecordedDriveUpload: vi.fn(() => Promise.resolve(false)),
+      uploadToDrive: vi.fn(() => {
+        deleteSubmission();
+        return Promise.resolve({ id: 'drive-1' });
+      }),
+    });
+    expect(await call(deps)).toEqual({ archiveStatus: 'skipped' });
+    expect(deps.deleteDriveFile).toHaveBeenCalledWith('token', 'drive-1');
+    expect(deps.deleteDriveFile).not.toHaveBeenCalledWith(
+      'token',
+      'someone-elses-file'
+    );
+  });
+
+  it('treats a failed record lookup as untrusted', async () => {
+    const { db } = makeStubDb(
+      baseSeed({
+        submission: { archiveStatus: 'failed', driveFileId: 'drive-old' },
+      })
+    );
+    const deps = makeDeps(db, {
+      isRecordedDriveUpload: vi.fn(() => Promise.reject(new Error('down'))),
+    });
+    await call(deps);
+    expect(deps.uploadToDrive).toHaveBeenCalled();
+    expect(deps.setDrivePermission).not.toHaveBeenCalledWith(
+      'token',
+      'drive-old',
+      expect.anything()
+    );
   });
 
   it('does not recreate a submission deleted while the upload ran', async () => {

@@ -10,6 +10,7 @@ import {
   STREAM_DOWNLOAD_THRESHOLD_BYTES,
   buildArchiveFileName,
   buildDefaultWallArchiveDeps,
+  trustedResumeFileId,
   buildDriveUrl,
   claimSubmissionForArchive,
   effectiveArchiveStatus,
@@ -163,8 +164,8 @@ export async function archiveProjectUploadCore(
     };
   }
 
-  let driveFileId: string | null =
-    claim.kind === 'resume' ? claim.driveFileId : null;
+  const uploadKey = `${RUNS_COLLECTION}/${runId}/${GROUPS_COLLECTION}/${groupId}/${UPLOADS_COLLECTION}/${uploadId}`;
+  let driveFileId = await trustedResumeFileId(deps, uploadKey, claim);
   let drivePermissionValue: DrivePermissionValue = 'domain';
   let accessToken = '';
 
@@ -268,6 +269,7 @@ export async function archiveProjectUploadCore(
         );
       }
       driveFileId = driveFile.id;
+      await deps.recordDriveUpload(uploadKey, driveFileId);
     }
 
     // Re-applied even when resuming: a prior attempt may have uploaded the
