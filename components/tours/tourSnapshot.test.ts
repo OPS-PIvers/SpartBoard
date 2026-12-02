@@ -101,6 +101,32 @@ describe('parsePublishedTour', () => {
 });
 
 describe('buildTourContent', () => {
+  it("never publishes a question's answers", () => {
+    const lesson = set({
+      steps: [
+        {
+          id: 'q1',
+          xPct: 50,
+          yPct: 50,
+          imageIndex: 0,
+          interactionType: 'question',
+          question: {
+            type: 'multiple-choice',
+            text: 'Pick one',
+            choices: ['A', 'B'],
+            correctAnswer: 'A',
+            matchingPairs: [{ left: 'l', right: 'r' }],
+            sortingItems: ['x', 'y'],
+          },
+        },
+      ],
+    });
+    expect(buildTourContent(lesson).steps[0].question).toEqual({
+      type: 'multiple-choice',
+      text: 'Pick one',
+      choices: ['A', 'B'],
+    });
+  });
   it("never publishes a web step's check settings", () => {
     const web = set({
       surface: 'web',

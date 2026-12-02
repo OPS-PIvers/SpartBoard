@@ -996,8 +996,9 @@ describe('shared_collections — update, copy share', () => {
     );
   });
 
-  it('admin can update a copy share', async () => {
-    await assertSucceeds(
+  // Another host's share is open to an admin only to end it.
+  it('admin cannot rename another host\u2019s copy share', async () => {
+    await assertFails(
       updateDoc(doc(asAdmin(), sharePath), {
         'collection.name': 'Admin Renamed',
       })
@@ -1122,8 +1123,22 @@ describe('shared_collections/boards — read', () => {
 describe('shared_collections/boards — write authorization', () => {
   beforeEach(async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
-      await setDoc(doc(ctx.firestore(), sharePath), copyShareDoc());
+      await setDoc(
+        doc(ctx.firestore(), sharePath),
+        copyShareDoc({ boardIds: ['board-1', BOARD_ID] })
+      );
     });
+  });
+
+  it('host cannot write a snapshot for a board the share does not list, but can delete one', async () => {
+    const unlisted = `shared_collections/${SHARE_ID}/boards/board-9`;
+    await assertFails(
+      setDoc(doc(asHost(), unlisted), boardSnapshotDoc('board-9'))
+    );
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), unlisted), boardSnapshotDoc('board-9'));
+    });
+    await assertSucceeds(deleteDoc(doc(asHost(), unlisted)));
   });
 
   it('host can create a board snapshot', async () => {
