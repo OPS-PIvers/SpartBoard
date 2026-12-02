@@ -5170,5 +5170,16 @@
   },
   "studentOffline": {
     "banner": "Tu es hors ligne. Garde cet onglet ouvert jusqu'à la reconnexion."
+  },
+  "supportStaff": {
+    "log": {
+      "runReopen": "{{actor}} a rouvert un devoir pour {{student}}.",
+      "runUnlock": "{{actor}} a déverrouillé une tentative pour {{student}}.",
+      "runPause": "{{actor}} a mis en pause une tentative pour {{student}}.",
+      "runResume": "{{actor}} a repris une tentative pour {{student}}.",
+      "runEnd": "{{actor}} a remis un devoir pour {{student}}.",
+      "runAddTime": "{{actor}} a ajouté du temps pour {{student}}.",
+      "runPaperCopy": "{{actor}} a imprimé une copie papier pour {{student}}."
+    }
   }
 }

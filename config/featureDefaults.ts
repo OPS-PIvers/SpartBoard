@@ -1952,6 +1952,19 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'support-staff-run': {
+    label: 'Support staff run controls',
+    icon: HandHeart,
+    description:
+      'Support staff reopen, unlock, pause, end or add time on a quiz or writing assignment for one of their students.',
+    previewWidgets: ['quiz'],
+    stage: 'preview',
+    afterLaunch: 'keep',
+    category: 'students',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'student-live-tours': {
     label: 'Live tours for students',
     icon: GraduationCap,
@@ -1980,6 +1993,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: MousePointerClick,
     description:
       'While annotating, the Select tool lets you use the widgets under your ink.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'quiz-teacher-audio-upload': {
+    label: 'Quiz: upload audio for a student',
+    icon: FileUp,
+    description:
+      "An Upload audio button on recording questions in quiz results. The file becomes the student's answer.",
+    previewWidgets: ['quiz'],
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',

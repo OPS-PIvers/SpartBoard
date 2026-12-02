@@ -2,6 +2,37 @@
 // Support staff shared contract (docs/plans/SUPPORT_STAFF.md); copied into functions/src/supportStaff/shared.gen.ts.
 
 export const SUPPORT_STAFF_FEATURE_ID = 'support-staff';
+/** C24: gates the run controls; ANDed with `support-staff`. */
+export const SUPPORT_STAFF_RUN_FEATURE_ID = 'support-staff-run';
+
+/** C7: what Support staff can do to one student's Quiz or Writing work. */
+export const SUPPORT_RUN_ACTIONS = [
+  'reopen',
+  'unlock',
+  'pause',
+  'resume',
+  'end',
+  'add-time',
+] as const;
+export type SupportRunAction = (typeof SUPPORT_RUN_ACTIONS)[number];
+export type SupportRunKind = 'quiz' | 'writing';
+export const SUPPORT_RUN_MAX_MINUTES = 120;
+
+/** C10: the last run action on a student's response, written only by the run callables. */
+export interface SupportRunMark {
+  action: SupportRunAction;
+  at: number;
+  /** The Support staff member's display name, for the teacher's monitor. */
+  byName: string;
+}
+
+/** Quiz: one student's pause and added time, written only by the run callables. */
+export interface SupportRunState {
+  /** Set while Support staff hold this student's attempt. */
+  pausedAt?: number | null;
+  /** Time added to this attempt's limit, pauses included. */
+  extraMs?: number;
+}
 
 /** One doc per (staff member, teacher's Class, student). Functions write it; clients never read it. */
 export const SUPPORT_STAFF_GRANTS_COLLECTION = 'support_staff_grants';
@@ -118,7 +149,14 @@ export type SupportStaffLogAction =
   | 'accommodations-changed'
   | 'student-version-saved'
   | 'student-version-chosen'
-  | 'student-version-removed';
+  | 'student-version-removed'
+  | 'run-reopen'
+  | 'run-unlock'
+  | 'run-pause'
+  | 'run-resume'
+  | 'run-end'
+  | 'run-add-time'
+  | 'run-paper-copy';
 
 export interface SupportStaffLogEntry {
   action: SupportStaffLogAction;

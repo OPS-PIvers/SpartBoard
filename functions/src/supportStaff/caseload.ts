@@ -23,7 +23,7 @@ export const CASELOAD_KINDS = [
 ] as const;
 export type CaseloadKind = (typeof CASELOAD_KINDS)[number];
 
-const SESSION_COLLECTION: Record<CaseloadKind, string> = {
+export const SESSION_COLLECTION: Record<CaseloadKind, string> = {
   quiz: 'quiz_sessions',
   'video-activity': 'video_activity_sessions',
   'guided-learning': 'guided_learning_sessions',
@@ -224,7 +224,7 @@ interface ClassGroup {
 }
 
 /** Each group cut to the students the live check still passes; groups left empty are dropped. */
-async function liveGroups(
+export async function liveGroups(
   groups: ClassGroup[],
   classLive: ClassLive
 ): Promise<ClassGroup[]> {
@@ -340,7 +340,7 @@ async function loadTeacherSessions(
   return out;
 }
 
-const titleOf = (kind: CaseloadKind, s: Doc) =>
+export const titleOf = (kind: CaseloadKind, s: Doc) =>
   TITLE_FIELDS[kind].map((f) => asString(s[f])).find((t) => t) ?? '';
 
 type KindSession = { kind: CaseloadKind; id: string; data: Doc };
@@ -463,7 +463,7 @@ export interface CaseloadWorkInput {
 }
 
 const MAX_ID = 200;
-const cleanId = (v: unknown): string => {
+export const cleanId = (v: unknown): string => {
   const s = typeof v === 'string' ? v.trim() : '';
   return s && s.length <= MAX_ID && !s.includes('/') ? s : '';
 };
@@ -550,7 +550,7 @@ export interface WorkDeps {
   >;
 }
 
-async function studentDoc(
+export async function studentDoc(
   db: Firestore,
   kind: CaseloadKind,
   sessionId: string,
@@ -581,7 +581,7 @@ async function studentDoc(
 }
 
 /** What the shared answer view reads; a join PIN, device signals and recordings never leave the server. */
-const RESPONSE_FIELDS = [
+export const RESPONSE_FIELDS = [
   'studentUid',
   'status',
   'answers',
@@ -594,7 +594,7 @@ const RESPONSE_FIELDS = [
   'countedChoices',
 ] as const;
 
-const pick = (d: Doc, fields: readonly string[]): Doc =>
+export const pick = (d: Doc, fields: readonly string[]): Doc =>
   Object.fromEntries(fields.filter((f) => f in d).map((f) => [f, d[f]]));
 
 const answeredCount = (d: Doc): number | null =>
@@ -603,7 +603,7 @@ const answeredCount = (d: Doc): number | null =>
 type Scorer = Awaited<ReturnType<WorkDeps['scorer']>>;
 
 /** One student's status and score on one piece of work, from their own doc. */
-function workRow(
+export function workRow(
   sid: string,
   uid: string,
   found: { id: string; data: Doc } | null,

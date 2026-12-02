@@ -3420,7 +3420,8 @@ service cloud.firestore {
              'dealtQuestionIds', 'resultsOverride', 'revealedAnswers', 'countedChoices',
              'artifactArchive', 'hasStuckArchive', 'backTranslations', 'paperSeat',
              'paperBatchId', 'paperWrittenBatchId', 'paperWrittenSeat', 'game', 'allowAnyBrowser',
-             'revealedRubricExamples', 'revealedExplanations', 'paperPages', 'revealedRubrics'
+             'revealedRubricExamples', 'revealedExplanations', 'paperPages', 'revealedRubrics',
+             'supportRun', 'supportAction'
            ]) ||
           (incoming().get('timeUp', null) == null &&
           incoming().get('allowAnyBrowser', null) == null &&
@@ -3454,6 +3455,9 @@ service cloud.firestore {
           incoming().get('paperWrittenSeat', null) == null &&
           // Scanned pages are server-written; the org media list reads every listed scan.
           incoming().get('paperPages', null) == null &&
+          // Support staff's pause, added time and marker are written by the run callables only.
+          incoming().get('supportRun', null) == null &&
+          incoming().get('supportAction', null) == null &&
           // Review games: checkQuizGameAnswerV1 alone writes points, verdicts and answers.
           incoming().get('game', null) == null)) &&
           // A timed attempt's clock starts at the join; answers wait for it.

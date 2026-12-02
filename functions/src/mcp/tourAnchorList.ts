@@ -19489,6 +19489,19 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "quiz-results.upload-audio",
+    "label": "Upload audio button beside a recording question in a student report in Quiz results or in the grader, by question",
+    "scope": "field",
+    "persists": true,
+    "routes": [
+      {
+        "surface": "quiz.student-answer-line",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
     "id": "quiz-results.count-instead",
     "label": "Count this instead button beside a question in a student report in Quiz results, by question",
     "scope": "field",
@@ -78009,6 +78022,113 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "caseload.work-row:caseload#row-0"
         ],
         "reveal": "caseload.work-row:caseload#row-0",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.run-menu",
+    "label": "Actions menu on a student's Quiz or Writing work on Caseload",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.work-row:caseload#row-0"
+        ],
+        "reveal": "caseload.work-row:caseload#row-0",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.run-action",
+    "label": "Reopen, Unlock attempt, Pause, Resume, Add time, Submit for student or Print paper copy in a Caseload student's actions menu",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.work-row:caseload#row-0",
+          "caseload.run-menu"
+        ],
+        "reveal": "caseload.run-menu",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.run-minutes",
+    "label": "Minutes field when adding time for a Caseload student",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.work-row:caseload#row-0",
+          "caseload.run-menu",
+          "caseload.run-action:caseload#add-time"
+        ],
+        "reveal": "caseload.run-action:caseload#add-time",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.run-add-time",
+    "label": "Add time button for a Caseload student",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.work-row:caseload#row-0",
+          "caseload.run-menu",
+          "caseload.run-action:caseload#add-time"
+        ],
+        "reveal": "caseload.run-action:caseload#add-time",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.run-cancel",
+    "label": "Cancel button when adding time for a Caseload student",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.work-row:caseload#row-0",
+          "caseload.run-menu",
+          "caseload.run-action:caseload#add-time"
+        ],
+        "reveal": "caseload.run-action:caseload#add-time",
         "needs": [
           "student-data"
         ]

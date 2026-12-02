@@ -4857,6 +4857,12 @@ export const TOUR_ANCHORS = {
     perField: true,
     persists: true,
   },
+  'quiz-results.upload-audio': {
+    label:
+      'Upload audio button beside a recording question in a student report in Quiz results or in the grader, by question',
+    perField: true,
+    persists: true,
+  },
   'quiz-results.count-instead': {
     label:
       'Count this instead button beside a question in a student report in Quiz results, by question',
@@ -18221,6 +18227,23 @@ export const TOUR_ANCHORS = {
   'caseload.student-version': {
     label: 'Modify questions button on a student row in a Caseload quiz',
     perField: true,
+  },
+  'caseload.run-menu': {
+    label: "Actions menu on a student's Quiz or Writing work on Caseload",
+  },
+  'caseload.run-action': {
+    label:
+      "Reopen, Unlock attempt, Pause, Resume, Add time, Submit for student or Print paper copy in a Caseload student's actions menu",
+    perField: true,
+  },
+  'caseload.run-minutes': {
+    label: 'Minutes field when adding time for a Caseload student',
+  },
+  'caseload.run-add-time': {
+    label: 'Add time button for a Caseload student',
+  },
+  'caseload.run-cancel': {
+    label: 'Cancel button when adding time for a Caseload student',
   },
   'caseload.accommodations-scope': {
     label: "Applies to class picker for a student's accommodations on Caseload",

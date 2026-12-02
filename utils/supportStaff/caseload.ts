@@ -1,13 +1,25 @@
 // Client shapes and loaders for the Caseload page (SUPPORT_STAFF.md slice 2); mirrors functions/src/supportStaff/caseload.ts.
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '@/config/firebase';
-import type { QuizQuestion, QuizResponse } from '@/types';
+import type {
+  QuizPublicQuestion,
+  QuizQuestion,
+  QuizResponse,
+  QuizStimulus,
+  StudentOverride,
+  WritingResponse,
+} from '@/types';
 import type {
   SaveSharedInput,
   StaffSharedSets,
 } from '@/utils/supportStaff/sharedAccommodations';
 import type { StudentVersionCalls } from '@/hooks/useStudentVersions';
-import type { SupportStaffLogRow } from '@/utils/supportStaff/contract';
+import type {
+  StudentVersionServed,
+  SupportRunAction,
+  SupportRunKind,
+  SupportStaffLogRow,
+} from '@/utils/supportStaff/contract';
 
 export type CaseloadKind =
   | 'quiz'
@@ -137,6 +149,103 @@ export interface CaseloadWorkResult {
   questions: QuizQuestion[] | null;
 }
 
+/** One student on one Quiz or Writing assignment (C7 to C11). */
+export interface CaseloadRunInput {
+  teacherUid: string;
+  rosterId: string;
+  kind: SupportRunKind;
+  sessionId: string;
+  studentSourcedId: string;
+}
+
+/** The piece as the live view shows it. */
+export type CaseloadRunWriting = Pick<
+  WritingResponse,
+  'status' | 'html' | 'summary' | 'supportAction'
+>;
+
+/** getCaseloadLiveV1: one student's work as it stands now. */
+export interface CaseloadRunLive {
+  kind: SupportRunKind;
+  title: string;
+  row: CaseloadWorkRow;
+  /** The teacher ended the assignment. */
+  ended: boolean;
+  locked: boolean;
+  paused: boolean;
+  timed: boolean;
+  /** Epoch ms the clock runs out; null with no limit or while paused. */
+  deadline: number | null;
+  handRaised: boolean;
+  tabWarnings: number;
+  response: QuizResponse | CaseloadRunWriting | null;
+  questions: QuizQuestion[] | null;
+}
+
+/** getCaseloadPaperCopyV1: the questions as this student is served them, without the key. */
+export interface CaseloadPaperCopy {
+  title: string;
+  questions: QuizPublicQuestion[];
+  stimuli: QuizStimulus[];
+  override: Pick<
+    StudentOverride,
+    'hiddenOptionIdsByQuestion' | 'modifiedQuestions'
+  >;
+  studentVersions: StudentVersionServed;
+}
+
+export interface CaseloadRunSource {
+  live: (
+    input: CaseloadRunInput,
+    withQuestions: boolean
+  ) => Promise<CaseloadRunLive>;
+  act: (
+    input: CaseloadRunInput,
+    action: SupportRunAction,
+    minutes?: number
+  ) => Promise<void>;
+  paperCopy: (input: CaseloadRunInput) => Promise<CaseloadPaperCopy>;
+}
+
+const RUN_CALLABLE: Record<SupportRunAction, string> = {
+  reopen: 'caseloadReopenV1',
+  unlock: 'caseloadUnlockAttemptV1',
+  pause: 'caseloadPauseAttemptV1',
+  resume: 'caseloadPauseAttemptV1',
+  end: 'caseloadEndAttemptV1',
+  'add-time': 'caseloadAddTimeV1',
+};
+
+export const callableCaseloadRun: CaseloadRunSource = {
+  live: async (input, withQuestions) => {
+    const call = httpsCallable<
+      CaseloadRunInput & { withQuestions: boolean },
+      CaseloadRunLive
+    >(functions, 'getCaseloadLiveV1');
+    return (await call({ ...input, withQuestions })).data;
+  },
+  act: async (input, action, minutes) => {
+    const call = httpsCallable<
+      CaseloadRunInput & { paused?: boolean; minutes?: number },
+      { ok: true }
+    >(functions, RUN_CALLABLE[action]);
+    await call({
+      ...input,
+      ...(action === 'pause' || action === 'resume'
+        ? { paused: action === 'pause' }
+        : {}),
+      ...(action === 'add-time' ? { minutes } : {}),
+    });
+  },
+  paperCopy: async (input) => {
+    const call = httpsCallable<CaseloadRunInput, CaseloadPaperCopy>(
+      functions,
+      'getCaseloadPaperCopyV1'
+    );
+    return (await call(input)).data;
+  },
+};
+
 /** Where the page gets its data; the dev harness swaps in fixtures. */
 export interface CaseloadSource {
   loadCaseload: () => Promise<CaseloadClass[]>;
@@ -150,6 +259,8 @@ export interface CaseloadSource {
   loadLog?: (studentSourcedId: string) => Promise<SupportStaffLogRow[]>;
   /** Fixture decks on the dev harness, which can't reach Google. */
   agendaEmbedUrl?: (fileId: string) => string;
+  /** Run controls and the live view; absent hides them (the run preview is off). */
+  run?: CaseloadRunSource;
   /** Accommodations editor data; absent means the live callables. */
   accommodations?: {
     load: (studentSourcedId: string) => Promise<StaffSharedSets>;

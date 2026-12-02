@@ -57,6 +57,16 @@ const turnedIn = (over: StubData = {}): StubData =>
   });
 
 describe('quizAttemptDeadline', () => {
+  it("adds Support staff's added time and holds the clock while they pause", () => {
+    const added = { attemptStartedAt: T, supportRun: { extraMs: 5 * MIN } };
+    expect(quizAttemptDeadline(timed, added, undefined)).toBe(T + 15 * MIN);
+    const held = { attemptStartedAt: T, supportRun: { pausedAt: T + 2 * MIN } };
+    expect(quizAttemptDeadline(timed, held, undefined)).toBeNull();
+    expect(quizAttemptDeadline(timed, held, undefined, T + 6 * MIN)).toBe(
+      T + 14 * MIN
+    );
+  });
+
   it('scales by extended time and skips pauses', () => {
     const r = { attemptStartedAt: T };
     expect(quizAttemptDeadline(timed, r, undefined)).toBe(T + 10 * MIN);

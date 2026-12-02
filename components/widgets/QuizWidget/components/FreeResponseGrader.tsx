@@ -248,6 +248,11 @@ export interface FreeResponseGraderProps {
     slot: ArtifactSlot;
     isAudio: boolean;
   }) => React.ReactNode;
+  /** An Upload audio button for a recording answer; omit to hide it. */
+  renderUploadAudio?: (answer: {
+    responseKey: string;
+    questionId: string;
+  }) => React.ReactNode;
   /** Extra notes under the answer, such as Writing's partner comments. */
   renderAnswerNotes?: (answer: {
     responseKey: string;
@@ -680,6 +685,7 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
   initialTarget,
   renderNormingFlag,
   renderAnswerNotes,
+  renderUploadAudio,
   paperPrivate,
   resolvePaperCrop,
   paperActions,
@@ -2758,6 +2764,20 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = ({
                 )}
               </>
             )}
+
+            {isMedia &&
+              target &&
+              targetSlot(target) === 'primary' &&
+              response &&
+              question &&
+              renderUploadAudio && (
+                <div className="flex justify-end empty:hidden">
+                  {renderUploadAudio({
+                    responseKey: responseKeyOf(response),
+                    questionId: question.id,
+                  })}
+                </div>
+              )}
 
             {isMedia && isUnavailable && (
               <div className="rounded-2xl border border-slate-200 bg-white p-5">
