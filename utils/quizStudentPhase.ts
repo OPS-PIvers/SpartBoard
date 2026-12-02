@@ -333,13 +333,18 @@ export function questionTimedOut(
   );
 }
 
-/** A self-paced question with a time limit can't be changed once its answer is sent. */
+/** A self-paced question locks while its countdown has just run out; a revisit can edit it again. */
 export function questionTimeLocked(
   studentPaced: boolean,
-  timeLimit: number,
-  submitted: boolean
+  state: QuestionStepState,
+  questionId: string | undefined
 ): boolean {
-  return studentPaced && timeLimit > 0 && submitted;
+  return (
+    studentPaced &&
+    state.submitted &&
+    questionId !== undefined &&
+    state.timedOutFor === questionId
+  );
 }
 
 export function questionStepReducer(

@@ -370,6 +370,31 @@ describe('QuizStudentApp — question timer locks the answer', () => {
     expect(screen.getByRole('button', { name: /Beta/ })).toBeDisabled();
   }, 10000);
 
+  it('lets a student answer a timed question that an earlier timeout left blank', async () => {
+    startQuiz([
+      mcQuestion('q1', 'Pick one'),
+      { ...mcQuestion('q2', 'Pick two'), timeLimit: 0 },
+    ]);
+    hookState.myResponse = {
+      ...buildResponse(''),
+      answers: [{ questionId: 'q1', answer: '', answeredAt: Date.now() }],
+    };
+    render(<QuizStudentApp />);
+    await screen.findByText(/Pick one/i);
+
+    expect(screen.getByRole('button', { name: /Alpha/ })).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: /Beta/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Next/i }));
+    await waitFor(() =>
+      expect(mockSubmitAnswer).toHaveBeenCalledWith(
+        'q1',
+        'Beta',
+        undefined,
+        undefined
+      )
+    );
+  }, 10000);
+
   it('moves on from a timed-out written answer without saving it again', async () => {
     const essay: QuizPublicQuestion = {
       id: 'q1',

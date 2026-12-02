@@ -643,13 +643,29 @@ describe('questionStepReducer', () => {
 });
 
 describe('questionTimeLocked', () => {
-  it('locks a timed self-paced question once its answer is sent', () => {
-    expect(questionTimeLocked(true, 30, true)).toBe(true);
+  const timedOut = questionStepReducer(initialQuestionStep('q1', false, 3), {
+    type: 'timeout',
+    questionId: 'q1',
   });
 
-  it('leaves an untimed, unsent or teacher-paced question alone', () => {
-    expect(questionTimeLocked(true, 0, true)).toBe(false);
-    expect(questionTimeLocked(true, 30, false)).toBe(false);
-    expect(questionTimeLocked(false, 30, true)).toBe(false);
+  it('locks a self-paced question whose countdown just ran out', () => {
+    expect(questionTimeLocked(true, timedOut, 'q1')).toBe(true);
+  });
+
+  it('leaves a revisit of an answered timed question editable', () => {
+    expect(
+      questionTimeLocked(true, initialQuestionStep('q1', true, 3), 'q1')
+    ).toBe(false);
+  });
+
+  it('leaves a teacher-paced or failed timeout alone', () => {
+    expect(questionTimeLocked(false, timedOut, 'q1')).toBe(false);
+    expect(
+      questionTimeLocked(
+        true,
+        questionStepReducer(timedOut, { type: 'submitFailed' }),
+        'q1'
+      )
+    ).toBe(false);
   });
 });

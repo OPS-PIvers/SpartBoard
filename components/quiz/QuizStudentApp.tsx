@@ -2779,11 +2779,11 @@ export const ActiveQuiz: React.FC<{
   );
   const { submitted, timeLeft } = step;
   const autoSubmitTriggeredFor = step.timedOutFor;
-  // A timed self-paced question can't be changed once its answer is sent, on a revisit too.
+  // Locked only while its countdown has just run out; a revisit can edit it again.
   const timeLocked = questionTimeLocked(
     isStudentPaced,
-    effectiveTimeLimit,
-    submitted
+    step,
+    currentQuestion?.id
   );
   const answerLocked = (submitted && !isStudentPaced) || timeLocked;
   const [stimulusDrawerOpen, setStimulusDrawerOpen] = useState(false);
