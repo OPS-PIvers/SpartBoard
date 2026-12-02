@@ -206,25 +206,46 @@ export const refsFitDialects = (
         (speak.reasons ?? []).some((r) => NO_REF_REASONS.includes(r))));
 
 const SERVED_G2P_KEY = 'speakServedG2pVersion';
+const SERVED_G2P_TTL_MS = 60 * 60 * 1000;
 let servedG2pVersion: string | null = null;
 
+// A stored version counts only for the client build and hour it was seen in, so an upgrade re-looks-up.
 const servedVersion = (): string => {
   if (servedG2pVersion === null) {
+    servedG2pVersion = '';
     try {
-      servedG2pVersion = localStorage.getItem(SERVED_G2P_KEY) ?? '';
+      const raw = localStorage.getItem(SERVED_G2P_KEY);
+      const saved = raw ? (JSON.parse(raw) as Record<string, unknown>) : null;
+      if (
+        saved &&
+        typeof saved.version === 'string' &&
+        saved.client === SPEAK_G2P_VERSION &&
+        typeof saved.at === 'number' &&
+        Date.now() - saved.at < SERVED_G2P_TTL_MS
+      )
+        servedG2pVersion = saved.version;
     } catch {
-      servedG2pVersion = '';
+      // Unreadable storage counts as nothing stored.
     }
   }
   return servedG2pVersion;
 };
 
-/** Remembers the engine version the lookup function reports, across page loads, since it can trail this client's after a deploy. */
+/** Remembers the engine version the lookup function reports, since it can trail this client's after a deploy. */
 export const noteServedG2pVersion = (version: string) => {
   if (!version) return;
   servedG2pVersion = version;
   try {
-    localStorage.setItem(SERVED_G2P_KEY, version);
+    if (version === SPEAK_G2P_VERSION) localStorage.removeItem(SERVED_G2P_KEY);
+    else
+      localStorage.setItem(
+        SERVED_G2P_KEY,
+        JSON.stringify({
+          version,
+          client: SPEAK_G2P_VERSION,
+          at: Date.now(),
+        })
+      );
   } catch {
     // Storage can be blocked; the version still holds for this page.
   }

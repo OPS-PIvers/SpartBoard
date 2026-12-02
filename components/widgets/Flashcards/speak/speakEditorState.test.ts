@@ -252,4 +252,32 @@ describe('served engine version across page loads', () => {
     fresh.resetServedG2pVersion();
     expect(fresh.speakVersionMatches('v-old/pending', true)).toBe(false);
   });
+
+  it('ignores a stored version from another client build or an hour ago', async () => {
+    const key = 'speakServedG2pVersion';
+    const store = (client: string, at: number) =>
+      localStorage.setItem(
+        key,
+        JSON.stringify({ version: 'v-old', client, at })
+      );
+    const load = async () => {
+      vi.resetModules();
+      return import('./speakEditorState');
+    };
+    const { SPEAK_G2P_VERSION } =
+      await import('@/utils/pronunciation/g2pVersion');
+    store('older-client', Date.now());
+    expect((await load()).speakVersionMatches('v-old', false)).toBe(false);
+    store(SPEAK_G2P_VERSION, Date.now() - 2 * 60 * 60 * 1000);
+    expect((await load()).speakVersionMatches('v-old', false)).toBe(false);
+    store(SPEAK_G2P_VERSION, Date.now());
+    expect((await load()).speakVersionMatches('v-old', false)).toBe(true);
+  });
+
+  it('does not store a version equal to the client engine', async () => {
+    const { SPEAK_G2P_VERSION } =
+      await import('@/utils/pronunciation/g2pVersion');
+    noteServedG2pVersion(SPEAK_G2P_VERSION);
+    expect(localStorage.getItem('speakServedG2pVersion')).toBeNull();
+  });
 });
