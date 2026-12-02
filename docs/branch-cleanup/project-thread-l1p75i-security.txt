@@ -1,0 +1,1 @@
+claude/project-thread-l1p75i (security fixes for content and PLC functions)
