@@ -246,6 +246,18 @@ describe('run action gates', () => {
 describe('quiz run actions', () => {
   const path = `quiz_sessions/q1/responses/${uid('s1')}`;
 
+  it('refuses a pause or resume that changes nothing, without a log entry', async () => {
+    const stub = makeStubFirestore(seed());
+    await expect(run(stub, 'resume', quiz('s1'))).rejects.toMatchObject({
+      details: { reason: 'no-change' },
+    });
+    await run(stub, 'pause', quiz('s1'));
+    await expect(run(stub, 'pause', quiz('s1'))).rejects.toMatchObject({
+      details: { reason: 'no-change' },
+    });
+    expect(logs(stub).map((l) => l.action)).toEqual(['run-pause']);
+  });
+
   it('pauses, resumes with the held time added back, and logs both', async () => {
     const stub = makeStubFirestore(seed());
     await run(stub, 'pause', quiz('s1'));

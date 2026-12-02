@@ -374,7 +374,7 @@ async function runQuiz(
     const heldAt = typeof run.pausedAt === 'number' ? run.pausedAt : null;
     const extraMs = typeof run.extraMs === 'number' ? run.extraMs : 0;
     if (action === 'pause') {
-      if (heldAt !== null) return;
+      if (heldAt !== null) throw refuse('no-change');
       tx.update(ref, {
         supportRun: { extraMs, pausedAt: now },
         supportAction: mark,
@@ -382,7 +382,7 @@ async function runQuiz(
       return;
     }
     if (action === 'resume') {
-      if (heldAt === null) return;
+      if (heldAt === null) throw refuse('no-change');
       tx.update(ref, {
         // The held time goes back on the clock.
         supportRun: { extraMs: extraMs + Math.max(0, now - heldAt) },
