@@ -2712,10 +2712,11 @@ export const ActiveQuiz: React.FC<{
       )
     : (currentQuestion?.timeLimit ?? 0);
   const initialTimeLimit = effectiveTimeLimit;
-  // A self-paced countdown resumes where this tab left it.
+  // A self-paced countdown resumes where this tab left it, for this student only.
+  const sessionIdForTimer = `${session.id}:${myResponse?._responseKey ?? ''}`;
   const timerCarryFor = (qid: string | undefined) =>
     isStudentPaced && !watching && qid && effectiveTimeLimit > 0
-      ? readQuestionTimer(session.id, attemptIndex, qid)
+      ? readQuestionTimer(sessionIdForTimer, attemptIndex, qid)
       : undefined;
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -3067,7 +3068,6 @@ export const ActiveQuiz: React.FC<{
 
   // Keep this tab's countdown so a revisit or a reload resumes it.
   const timedQuestionId = step.questionId;
-  const sessionIdForTimer = session.id;
   useEffect(() => {
     if (!isStudentPaced || watching || !timedQuestionId || timeLeft === null)
       return;

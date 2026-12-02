@@ -320,7 +320,7 @@ describe('QuizStudentApp — question timer runs out', () => {
     expect(screen.getByRole('button', { name: /Retry Submit/i })).toBeEnabled();
     // A reload must retry the save, not come up locked with nothing saved.
     expect(
-      window.sessionStorage.getItem('sb_quiz_question_timer:session-1:0:q1')
+      window.sessionStorage.getItem('sb_quiz_question_timer:session-1::0:q1')
     ).toBe('1');
     expect(screen.queryByText('Quiz complete!')).not.toBeInTheDocument();
     expect(mockCompleteQuiz).not.toHaveBeenCalled();
@@ -378,7 +378,7 @@ describe('QuizStudentApp — question timer locks the answer', () => {
     });
     // Spent only once the timed-out answer is saved.
     expect(
-      window.sessionStorage.getItem('sb_quiz_question_timer:session-1:0:q1')
+      window.sessionStorage.getItem('sb_quiz_question_timer:session-1::0:q1')
     ).toBe('0');
   }, 10000);
 
@@ -428,8 +428,27 @@ describe('QuizStudentApp — question timer locks the answer', () => {
     );
   }, 10000);
 
+  it("ignores another student's spent countdown in the same tab", async () => {
+    window.sessionStorage.setItem(
+      'sb_quiz_question_timer:session-1:other-student:0:q1',
+      '0'
+    );
+    startQuiz([
+      { ...mcQuestion('q1', 'Pick one'), timeLimit: 60 },
+      untimed('q2', 'Pick two'),
+    ]);
+    render(<QuizStudentApp />);
+    await screen.findByText(/Pick one/i);
+
+    expect(screen.getByRole('timer')).toHaveTextContent('60s');
+    expect(screen.getByRole('button', { name: /Alpha/ })).toBeEnabled();
+  }, 10000);
+
   it('resumes the countdown where this tab left it', async () => {
-    window.sessionStorage.setItem('sb_quiz_question_timer:session-1:0:q1', '7');
+    window.sessionStorage.setItem(
+      'sb_quiz_question_timer:session-1::0:q1',
+      '7'
+    );
     startQuiz([
       { ...mcQuestion('q1', 'Pick one'), timeLimit: 60 },
       untimed('q2', 'Pick two'),

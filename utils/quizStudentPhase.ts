@@ -324,7 +324,10 @@ export function initialQuestionStep(
       ? Math.min(timeLimit, Math.max(1, carry.secondsLeft))
       : timeLimit;
   // A carried countdown keeps running on a revisit; without one an answered question has no timer.
-  const runs = timeLimit > 0 && !expired && (carry ? true : !alreadyAnswered);
+  const runs =
+    timeLimit > 0 &&
+    !expired &&
+    (carry?.secondsLeft != null ? true : !alreadyAnswered);
   return {
     questionId,
     alreadyAnswered,
