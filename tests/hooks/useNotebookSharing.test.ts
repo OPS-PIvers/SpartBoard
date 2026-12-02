@@ -133,13 +133,16 @@ const OBJECT_LINKS: NotebookObjectLink[] = [
   },
 ];
 
+vi.stubEnv('VITE_FIREBASE_STORAGE_BUCKET', 'bucket.test');
+const STORAGE = 'https://firebasestorage.googleapis.com/v0/b/bucket.test/o/';
+
 const NOTEBOOK_WITH_LINKS: NotebookItem = {
   id: 'src-notebook',
   title: 'Lesson with hotspots',
   pageUrls: [
-    'https://storage.test/users/author/notebooks/src/page0.svg?token=a',
-    'https://storage.test/users/author/notebooks/src/page1.svg?token=a',
-    'https://storage.test/users/author/notebooks/src/page2.svg?token=a',
+    `${STORAGE}users%2Fauthor%2Fnotebooks%2Fsrc%2Fpage0.svg?alt=media&token=a`,
+    `${STORAGE}users%2Fauthor%2Fnotebooks%2Fsrc%2Fpage1.svg?alt=media&token=a`,
+    `${STORAGE}users%2Fauthor%2Fnotebooks%2Fsrc%2Fpage2.svg?alt=media&token=a`,
   ],
   pagePaths: [
     'users/author/notebooks/src/page0.svg',
@@ -214,5 +217,40 @@ describe('useNotebookSharing — objectLinks roundtrip', () => {
       Record<string, unknown> | undefined;
     expect(sharedDoc).toBeDefined();
     expect('objectLinks' in (sharedDoc as Record<string, unknown>)).toBe(false);
+  });
+});
+
+describe('useNotebookSharing — import sources', () => {
+  it('refuses a share whose pages live outside the app storage', async () => {
+    const { result } = renderHook(() => useNotebookSharing());
+    await act(async () => {
+      await result.current.shareNotebook({
+        ...NOTEBOOK_WITH_LINKS,
+        pageUrls: ['https://evil.test/page0.svg'],
+      });
+    });
+
+    await expect(
+      result.current.importSharedNotebookCopy('share-1')
+    ).rejects.toThrow('This shared notebook could not be imported.');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('refuses a page that comes back as a web page', async () => {
+    fetchMock.mockImplementationOnce(() =>
+      Promise.resolve({
+        ok: true,
+        blob: () =>
+          Promise.resolve(new Blob(['<html>'], { type: 'text/html' })),
+      } as unknown as Response)
+    );
+    const { result } = renderHook(() => useNotebookSharing());
+    await act(async () => {
+      await result.current.shareNotebook(NOTEBOOK_WITH_LINKS);
+    });
+
+    await expect(
+      result.current.importSharedNotebookCopy('share-1')
+    ).rejects.toThrow('This shared notebook could not be imported.');
   });
 });

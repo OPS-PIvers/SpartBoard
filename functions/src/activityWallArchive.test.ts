@@ -58,6 +58,7 @@ import * as admin from './firebaseAdmin';
 import {
   archiveActivityWallMediaCore,
   buildArchiveFileName,
+  headMatchesMime,
   buildDefaultWallArchiveDeps,
   buildDriveUrl,
   resolveDrivePermission,
@@ -198,11 +199,19 @@ function makeStubDb(seed: SeedOptions) {
   };
 }
 
+// A real-looking file head for the declared type, so the content check passes.
+function headFor(mimeType: string): Buffer {
+  if (mimeType.startsWith('video/')) return Buffer.from('\0\0\0\x18ftypmp42');
+  if (mimeType === 'application/pdf') return Buffer.from('%PDF-1.7');
+  if (mimeType.startsWith('application/')) return Buffer.from('PK\x03\x04');
+  return Buffer.from([0xff, 0xd8, 0xff, 0xe0]);
+}
+
 function makeDeps(
   db: unknown,
   overrides: Partial<WallArchiveDeps> = {}
 ): WallArchiveDeps {
-  return {
+  const deps: WallArchiveDeps = {
     db: db as WallArchiveDeps['db'],
     statObject: vi.fn(() =>
       Promise.resolve({ size: 2048, contentType: 'image/jpeg' })
@@ -217,9 +226,15 @@ function makeDeps(
     discardTempFile: vi.fn(() => Promise.resolve()),
     setDrivePermission: vi.fn(() => Promise.resolve()),
     deleteDriveFile: vi.fn(() => Promise.resolve()),
+    recordDriveUpload: vi.fn(() => Promise.resolve()),
+    isRecordedDriveUpload: vi.fn(() => Promise.resolve(true)),
     now: () => NOW,
+    readObjectHead: vi.fn(async (storagePath: string) =>
+      headFor((await deps.statObject(storagePath))?.contentType ?? '')
+    ),
     ...overrides,
   };
+  return deps;
 }
 
 function baseSeed(overrides: SeedOptions = {}): SeedOptions {
@@ -352,6 +367,53 @@ describe('pure helpers', () => {
     expect(name).not.toMatch(
       /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/
     );
+  });
+
+  it('gives an archived file the extension of its validated type', () => {
+    const pdf = 'application/pdf';
+    expect(buildArchiveFileName(SUBMISSION_ID, 'slip.pdf.exe', pdf)).toBe(
+      'slip.pdf'
+    );
+    expect(buildArchiveFileName(SUBMISSION_ID, 'slip.exe', pdf)).toBe(
+      'slip.pdf'
+    );
+    expect(buildArchiveFileName(SUBMISSION_ID, 'notes', pdf)).toBe('notes.pdf');
+    expect(
+      buildArchiveFileName(SUBMISSION_ID, 'Photo.JPEG', 'image/jpeg')
+    ).toBe('Photo.JPEG');
+    expect(buildArchiveFileName(SUBMISSION_ID, 'old.exe', '')).toBe('old.jpg');
+    expect(buildArchiveFileName(SUBMISSION_ID, 'a\u202Efdp.exe', pdf)).toBe(
+      'afdp.pdf'
+    );
+    expect(
+      buildArchiveFileName(SUBMISSION_ID, 'deck.key', 'application/x-other')
+    ).toBe('deck.key');
+  });
+
+  it('matches file heads by family', () => {
+    const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0]);
+    const exe = Buffer.from('MZ\x90\0');
+    expect(headMatchesMime(jpeg, 'image/png')).toBe(true);
+    expect(headMatchesMime(jpeg, '')).toBe(true);
+    expect(headMatchesMime(exe, '')).toBe(false);
+    expect(headMatchesMime(exe, 'image/jpeg')).toBe(false);
+    expect(
+      headMatchesMime(Buffer.from('junk\n%PDF-1.4'), 'application/pdf')
+    ).toBe(true);
+    expect(headMatchesMime(exe, 'application/pdf')).toBe(false);
+    expect(
+      headMatchesMime(
+        Buffer.from('PK\x03\x04'),
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+      )
+    ).toBe(true);
+    expect(
+      headMatchesMime(Buffer.from('\0\0\0\x18ftypisom'), 'video/mp4')
+    ).toBe(true);
+    expect(
+      headMatchesMime(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), 'video/webm')
+    ).toBe(true);
+    expect(headMatchesMime(exe, 'video/mp4')).toBe(false);
   });
 
   it('keeps the folder-name cap in UTF-16 units so existing Drive folders still match', () => {
@@ -584,6 +646,26 @@ describe('archiveActivityWallMediaCore', () => {
     expect(state?.attemptCount).toBe(1);
   });
 
+  it('refuses an object whose bytes do not match its declared type', async () => {
+    const { db, state } = makeStubDb(
+      baseSeed({
+        submission: { type: 'file', fileName: 'slip.pdf.exe' },
+      })
+    );
+    const deps = makeDeps(db, {
+      statObject: vi.fn(() =>
+        Promise.resolve({ size: 2048, contentType: 'application/pdf' })
+      ),
+      readObjectHead: vi.fn(() => Promise.resolve(Buffer.from('MZ\x90\0'))),
+    });
+    await expect(call(deps)).rejects.toThrow(
+      'File content does not match its type.'
+    );
+    expect(state?.archiveStatus).toBe('lost');
+    expect(deps.uploadToDrive).not.toHaveBeenCalled();
+    expect(deps.getAccessToken).not.toHaveBeenCalled();
+  });
+
   it('gives up immediately when the transit object is gone', async () => {
     const { db, state } = makeStubDb(baseSeed());
     const deps = makeDeps(db, {
@@ -645,6 +727,91 @@ describe('archiveActivityWallMediaCore', () => {
     );
     expect(state?.storagePath).toBeUndefined();
     expect(deps.deleteDriveFile).not.toHaveBeenCalled();
+  });
+
+  it('uploads fresh instead of sharing a client-written driveFileId', async () => {
+    const { db, state } = makeStubDb(
+      baseSeed({
+        submission: {
+          archiveStatus: 'firebase',
+          driveFileId: 'someone-elses-file',
+        },
+      })
+    );
+    const deps = makeDeps(db, {
+      isRecordedDriveUpload: vi.fn(() => Promise.resolve(false)),
+    });
+    const result = await call(deps);
+
+    expect(result).toEqual({
+      archiveStatus: 'archived',
+      driveFileId: 'drive-1',
+    });
+    expect(deps.uploadToDrive).toHaveBeenCalled();
+    expect(deps.recordDriveUpload).toHaveBeenCalledWith(
+      `activity_wall_sessions/${SESSION_ID}/submissions/${SUBMISSION_ID}`,
+      'drive-1'
+    );
+    const touched = [
+      ...vi.mocked(deps.setDrivePermission).mock.calls.map((c) => c[1]),
+      ...vi.mocked(deps.deleteDriveFile).mock.calls.map((c) => c[1]),
+    ];
+    expect(touched).not.toContain('someone-elses-file');
+    expect(state?.driveFileId).toBe('drive-1');
+  });
+
+  it('never deletes a client-written driveFileId when the submission is deleted mid-archive', async () => {
+    const { db, deleteSubmission } = makeStubDb(
+      baseSeed({
+        submission: {
+          archiveStatus: 'syncing',
+          archiveStartedAt: 0,
+          driveFileId: 'someone-elses-file',
+        },
+      })
+    );
+    const deps = makeDeps(db, {
+      isRecordedDriveUpload: vi.fn(() => Promise.resolve(false)),
+      uploadToDrive: vi.fn(() => {
+        deleteSubmission();
+        return Promise.resolve({ id: 'drive-1' });
+      }),
+    });
+    expect(await call(deps)).toEqual({ archiveStatus: 'skipped' });
+    expect(deps.deleteDriveFile).toHaveBeenCalledWith('token', 'drive-1');
+    expect(deps.deleteDriveFile).not.toHaveBeenCalledWith(
+      'token',
+      'someone-elses-file'
+    );
+  });
+
+  it('removes a fresh upload it could not record', async () => {
+    const { db, state } = makeStubDb(baseSeed());
+    const deps = makeDeps(db, {
+      recordDriveUpload: vi.fn(() => Promise.reject(new Error('db down'))),
+    });
+    await expect(call(deps)).rejects.toThrow('db down');
+    expect(deps.deleteDriveFile).toHaveBeenCalledWith('token', 'drive-1');
+    expect(deps.setDrivePermission).not.toHaveBeenCalled();
+    expect(state?.driveFileId).toBeUndefined();
+  });
+
+  it('treats a failed record lookup as untrusted', async () => {
+    const { db } = makeStubDb(
+      baseSeed({
+        submission: { archiveStatus: 'failed', driveFileId: 'drive-old' },
+      })
+    );
+    const deps = makeDeps(db, {
+      isRecordedDriveUpload: vi.fn(() => Promise.reject(new Error('down'))),
+    });
+    await call(deps);
+    expect(deps.uploadToDrive).toHaveBeenCalled();
+    expect(deps.setDrivePermission).not.toHaveBeenCalledWith(
+      'token',
+      'drive-old',
+      expect.anything()
+    );
   });
 
   it('does not recreate a submission deleted while the upload ran', async () => {

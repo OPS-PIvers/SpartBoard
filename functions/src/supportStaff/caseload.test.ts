@@ -351,6 +351,26 @@ describe('buildCaseloadWork', () => {
     expect(classes).toEqual([]);
   });
 
+  it('drops a student ClassLink no longer enrolls in the Class', async () => {
+    const { db } = makeStubFirestore(withAssignments(seed()));
+    const stillIn = (g: { studentSourcedId: string }) =>
+      Promise.resolve(g.studentSourcedId !== 's1');
+    const { classes } = await buildCaseload(db as unknown as Firestore, STAFF, {
+      ...deps,
+      classLive: stillIn,
+    });
+    const ids = classes.flatMap((c) => c.students.map((s) => s.sourcedId));
+    expect(ids).not.toContain('s1');
+    expect(ids.length).toBeGreaterThan(0);
+    const work = await buildCaseloadWork(
+      db as unknown as Firestore,
+      STAFF,
+      input,
+      { ...workDeps, classLive: stillIn }
+    );
+    expect(work.rows.map((r) => r.sourcedId)).toEqual(['s2']);
+  });
+
   it('shows only the students a piece of work was given to', async () => {
     const { db } = makeStubFirestore(withAssignments(seed()));
     const res = await buildCaseloadWork(

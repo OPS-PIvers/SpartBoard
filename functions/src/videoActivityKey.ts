@@ -16,6 +16,7 @@ import {
   type VaKeyQuestion,
 } from './videoActivityGrade';
 import { assertViewAsAllowed } from './viewAsGuard';
+import { isUnrosteredPinSeat } from './pinSeatRoster';
 
 const SESSIONS = 'video_activity_sessions';
 const MAX_ID_LENGTH = 128;
@@ -174,7 +175,7 @@ export async function handleCheckVideoActivityAnswer(
     sessionRef
       .collection('responses')
       .where('studentUid', '==', callerUid)
-      .limit(1)
+      .limit(2)
       .get(),
   ]);
   if (!sessionSnap.exists)
@@ -200,13 +201,30 @@ export async function handleCheckVideoActivityAnswer(
   const isStudent = !isTeacher && !isViewOnly && !!responseDoc;
   // PIN joins and share views cost nothing to repeat; a uid-keyed response belongs to a signed-in student.
   const freeIdentity = !isTeacher && responseDoc?.id !== callerUid;
+  // A graded self-paced answer gets no verdict on a PIN seat no roster holds, or when one sign-in holds several seats.
+  const untiedSeat =
+    isStudent &&
+    freeIdentity &&
+    !isLive &&
+    !rules.requireCorrectAnswer &&
+    (responseSnap.docs.length > 1 ||
+      (await isUnrosteredPinSeat(
+        db,
+        session,
+        responseDoc.id,
+        callerUid,
+        responseDoc.data()
+      )));
   // A live student waits for the board's reveal, and a hidden answer never leaves the server.
   const withholdKey =
-    (isLive && isStudent) || (!isTeacher && !rules.revealAnswer);
+    (isLive && isStudent) || (!isTeacher && !rules.revealAnswer) || untiedSeat;
   // Right and wrong waits for the reveal too, and a hidden key's verdicts never go to a free identity.
   const withholdResult =
     !isTeacher &&
-    (isLive || !rules.showResult || (!rules.revealAnswer && freeIdentity));
+    (isLive ||
+      !rules.showResult ||
+      (!rules.revealAnswer && freeIdentity) ||
+      untiedSeat);
   const shortAnswer = isVaShortAnswer(question);
   if (shortAnswer && input.answer.trim().length === 0)
     throw new HttpsError('invalid-argument', 'Type an answer first.');

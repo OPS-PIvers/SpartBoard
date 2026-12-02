@@ -2,12 +2,17 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createFakeBucket, createFakeDb } from './glMediaTestFakes';
 
 const state = vi.hoisted(
-  (): { db: unknown; bucket: unknown; admin: boolean } => ({
+  (): { db: unknown; bucket: unknown; admin: boolean; staff: boolean } => ({
     db: null,
     bucket: null,
     admin: false,
+    staff: true,
   })
 );
+
+vi.mock('./districtStaff', () => ({
+  isDistrictStaffToken: vi.fn(() => Promise.resolve(state.staff)),
+}));
 
 vi.mock('./glBuildingIndex', () => ({
   isRulesAdmin: vi.fn(() => Promise.resolve(state.admin)),
@@ -59,6 +64,7 @@ let bucket: ReturnType<typeof createFakeBucket>;
 function setup(docs: Record<string, Record<string, unknown>>) {
   state.db = createFakeDb(docs);
   state.admin = false;
+  state.staff = true;
   bucket = createFakeBucket([]);
   state.bucket = bucket;
 }
@@ -97,6 +103,18 @@ describe('gcOrphanedSlidePaths', () => {
     ]);
     expect(await gcOrphanedSlidePaths([P1, P2])).toEqual([P2]);
     expect(bucket.deleted).toEqual([P2]);
+  });
+
+  it('skips the project-wide scan when no path is a deletable file', async () => {
+    state.bucket = bucket = createFakeBucket([
+      { name: P1, timeCreated: '', marked: false },
+    ]);
+    const db = state.db as { collection: (n: string) => unknown };
+    const spy = vi.spyOn(db, 'collection');
+    expect(await gcOrphanedSlidePaths([P1])).toEqual([]);
+    expect(spy.mock.calls.map((c) => c[0])).not.toContain(
+      'building_guided_learning'
+    );
   });
 
   it('keeps every file of an owner with a set an older client saved', async () => {
@@ -336,6 +354,20 @@ describe('releaseGuidedLearningMediaV1', () => {
       data: { setId: 's1', paths: [P1] },
     });
     expect(res).toEqual({ deleted: 0 });
+  });
+
+  it('refuses a non-staff caller before any scan', async () => {
+    setup({
+      'users/s1/guided_learning/own': { imagePaths: [], driveFileIds: [] },
+    });
+    state.staff = false;
+    await expect(
+      run(releaseGuidedLearningMediaV1, {
+        auth: { uid: 's1', token: {} },
+        data: { setId: 'own', paths: ['users/s1/hotspot_images/x.png'] },
+      })
+    ).rejects.toThrow('Staff access required.');
+    expect(bucket.deleted).toEqual([]);
   });
 
   it('requires sign-in', async () => {

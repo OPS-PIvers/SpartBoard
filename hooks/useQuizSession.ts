@@ -987,6 +987,7 @@ import {
   seatRef,
   sharesClass,
 } from '@/hooks/quizSession/joinHelpers';
+import { wellFormedAnswers } from '@/utils/quizResponseShape';
 
 // ─── Teacher hook ─────────────────────────────────────────────────────────────
 
@@ -1182,10 +1183,15 @@ export const useQuizSessionTeacher = (
         // Carry the doc id through as `_responseKey` so the live monitor
         // can remove/delete by the actual Firestore key rather than the
         // `studentUid` field, which may differ for PIN-authed joiners.
-        const list = snap.docs.map((d) => ({
-          ...(d.data() as QuizResponse),
-          _responseKey: d.id,
-        }));
+        const list = snap.docs.map((d) => {
+          const data = d.data() as QuizResponse;
+          // One student's malformed answers must not break the monitor for the class.
+          return {
+            ...data,
+            answers: wellFormedAnswers(data.answers),
+            _responseKey: d.id,
+          };
+        });
         throttle.push(list);
       },
       (err) => {
@@ -2549,6 +2555,8 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         const sessionHasRosters =
           Array.isArray(sessionData.rosterIds) &&
           sessionData.rosterIds.length > 0;
+        // A uid-keyed seat may carry the PIN only once pinLoginV1 proved it.
+        let pinProven = false;
         // The rejoin after a paper-row claim already ran the bridge once.
         if (
           isAnonymous &&
@@ -2607,6 +2615,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
             }
             if (res.data.matched && res.data.customToken) {
               await signInWithCustomToken(auth, res.data.customToken);
+              pinProven = true;
               const refreshed = auth.currentUser;
               if (refreshed) {
                 currentUser = refreshed;
@@ -3079,7 +3088,9 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
             // when the value is > 0.
             preSyncVersion: 0,
             ...(hasTimeLimit ? { attemptStartedAt: serverTimestamp() } : {}),
-            ...(sanitizedPin ? { pin: sanitizedPin } : {}),
+            ...(sanitizedPin && (isAnonymous || pinProven)
+              ? { pin: sanitizedPin }
+              : {}),
             ...(finalClassPeriod ? { classPeriod: finalClassPeriod } : {}),
             ...(resolvedClassId ? { classId: resolvedClassId } : {}),
             ...staffResponseFields(staffIdentity),

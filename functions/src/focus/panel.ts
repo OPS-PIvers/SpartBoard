@@ -1,5 +1,5 @@
 // The extension side panel's Focus tab (CHROME_EXTENSION.md F12): one endpoint over the teacher session actions.
-import { isLiveAdmin } from '../authz';
+import { isLiveAdmin, isLiveCaller } from '../authz';
 import { HttpsError } from 'firebase-functions/v2/https';
 import type * as admin from '../firebaseAdmin';
 import {
@@ -123,6 +123,23 @@ async function joinCoTaughtSessions(
   return ids.filter(Boolean).length;
 }
 
+/** As assertViewAsAllowed for the callables: a deactivation claim or a revoked member doc refuses the call. */
+async function assertLiveCaller(
+  db: Firestore,
+  caller: FocusCaller,
+  email: string
+): Promise<void> {
+  const claims =
+    typeof caller.claims === 'object' && caller.claims !== null
+      ? caller.claims
+      : {};
+  if (!(await isLiveCaller(db, { ...claims, email })))
+    throw new HttpsError(
+      'permission-denied',
+      'This account has been deactivated.'
+    );
+}
+
 /** Routes one panel call; the session handlers do every class, window and permission check. */
 export async function handleFocusPanel(
   db: Firestore,
@@ -132,6 +149,13 @@ export async function handleFocusPanel(
 ): Promise<unknown> {
   const { email } = verifyTeacher(caller);
   const input = (body ?? {}) as Record<string, unknown>;
+  // Release and End stay open so a running session can always be stopped.
+  if (
+    input.action === 'list' ||
+    input.action === 'start' ||
+    input.action === 'extend'
+  )
+    await assertLiveCaller(db, caller, email);
   switch (input.action) {
     case 'list': {
       const canStart = await canUseFocusWidget(db, email, caller.claims);

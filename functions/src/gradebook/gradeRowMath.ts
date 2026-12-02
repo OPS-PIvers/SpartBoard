@@ -704,7 +704,8 @@ export function scoreGuidedLearningResponse(
       rawPct !== null && max !== null ? round2((rawPct / 100) * max) : null,
     max,
     state: rawPct === null ? 'awaiting-grade' : 'scored',
-    submittedAt: completedAt,
+    // The server's stamp, never the student's own earlier completedAt.
+    submittedAt: trustedTurnInMs(response, 'completedAt') ?? completedAt,
     attemptNumber: null,
   };
 }
