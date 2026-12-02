@@ -58,7 +58,7 @@ export interface SchoologyWorkerDeps {
 }
 
 /** A public web address: no IP literal, local name or intranet host, so a quiz can't reach into the teacher's network. */
-export function publicPictureUrl(raw: string): URL | null {
+export function publicPictureUrl(raw: string, maxLength = 2048): URL | null {
   let url: URL;
   try {
     url = new URL(raw);
@@ -66,7 +66,7 @@ export function publicPictureUrl(raw: string): URL | null {
     return null;
   }
   if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
-  if (url.username || url.password || url.port || raw.length > 2048)
+  if (url.username || url.password || url.port || raw.length > maxLength)
     return null;
   const host = url.hostname.toLowerCase();
   if (!host.includes('.') || host.startsWith('[')) return null;
@@ -181,8 +181,8 @@ export function createSchoologyWorker(deps: SchoologyWorkerDeps) {
         credentials: isSchoologyHost(url.hostname) ? 'include' : 'omit',
         redirect: 'follow',
       });
-      // A redirect must land on a public address too.
-      if (!res.ok || (res.url && !publicPictureUrl(res.url)))
+      // A redirect must land on a public address too; signed file links can be long.
+      if (!res.ok || (res.url && !publicPictureUrl(res.url, 16_384)))
         return { ok: false };
       const bytes = await readCapped(res, MAX_FETCH_BYTES);
       return bytes && bytes.length > 0

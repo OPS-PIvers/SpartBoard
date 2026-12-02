@@ -171,7 +171,11 @@ function moveChoiceImages(
   imageSrcs: string[],
   warnings: string[]
 ): Choice[] {
-  return choices.map((choice, index) => {
+  // Letters count only the choices that will be offered, as blank ones are dropped.
+  let shown = 0;
+  return choices.map((choice) => {
+    if (!choice.text && choice.imageSrcs.length === 0) return choice;
+    const index = shown++;
     if (choice.imageSrcs.length === 0) return choice;
     const letter = LETTERS[index] ?? String(index + 1);
     imageSrcs.push(...choice.imageSrcs);
