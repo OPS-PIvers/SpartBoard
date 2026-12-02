@@ -596,6 +596,7 @@ describe('mintPollCode', () => {
       teacherUid: 't1',
       updatedAt: NOW,
       reservedAt: NOW,
+      shareId: '',
     });
     expect(stub.get('poll_codes/AAAAA')).toEqual({ sessionId: 'x_AAAAA' });
   });
@@ -654,6 +655,14 @@ describe('mintPollCode', () => {
     const code = await mintPollCode(db, 't1', NOW, () => 2);
     stub.store.set(`poll_sessions/t1_${code}`, { teacherUid: 't1' });
     expect(await resolve('anon1', code)).toBe(`t1_${code}`);
+  });
+});
+
+describe('mintPollCode binding', () => {
+  it('binds the code to the shared board it was made on', async () => {
+    const { stub, db } = setup({});
+    const code = await mintPollCode(db, 't1', NOW, () => 0, 'sb1');
+    expect(stub.get(`poll_codes/${code}`)?.shareId).toBe('sb1');
   });
 });
 
@@ -758,7 +767,11 @@ describe('claimPollCode', () => {
   });
   const seed = (share: StubData, extra: Record<string, StubData> = {}) =>
     makeStubFirestore({
-      'poll_codes/K3F9Q': { sessionId: 'tA_K3F9Q', teacherUid: 'tA' },
+      'poll_codes/K3F9Q': {
+        sessionId: 'tA_K3F9Q',
+        teacherUid: 'tA',
+        shareId: 'sb1',
+      },
       'shared_boards/sb1': share,
       'users/tA/dashboards/dA': holderBoard(),
       ...extra,
@@ -777,7 +790,11 @@ describe('claimPollCode', () => {
 
   it('adds the host when the code belongs to a collaborator whose own board links the share', async () => {
     const stub = seed(board(), {
-      'poll_codes/K3F9Q': { sessionId: 'tB_K3F9Q', teacherUid: 'tB' },
+      'poll_codes/K3F9Q': {
+        sessionId: 'tB_K3F9Q',
+        teacherUid: 'tB',
+        shareId: 'sb1',
+      },
       'users/tB/dashboards/d1': holderBoard({
         linkedShareRole: 'collaborator',
       }),
@@ -985,6 +1002,36 @@ describe('claimPollCode', () => {
     await expect(
       claimPollCode(full.db as unknown as Db, 'tB', 'K3F9Q', 'sb1', NOW)
     ).rejects.toMatchObject({ code: 'resource-exhausted' });
+  });
+
+  it('refuses a colleague when the code was made on another board or none', async () => {
+    for (const shareId of ['', 'sb2']) {
+      const other = seed(board(), {
+        'poll_codes/K3F9Q': {
+          sessionId: 'tA_K3F9Q',
+          teacherUid: 'tA',
+          shareId,
+        },
+      });
+      await expect(claim(other, 'tB')).rejects.toMatchObject({
+        code: 'permission-denied',
+      });
+      expect(other.get('poll_codes/K3F9Q')?.memberUids).toBeUndefined();
+    }
+  });
+
+  it('lets the holder bind an older unbound code once, and never rebind it', async () => {
+    const legacy = seed(board(), {
+      'poll_codes/K3F9Q': { sessionId: 'tA_K3F9Q', teacherUid: 'tA' },
+    });
+    await expect(claim(legacy, 'tB')).rejects.toMatchObject({
+      code: 'permission-denied',
+    });
+    expect(await claim(legacy, 'tA')).toBe(true);
+    expect(legacy.get('poll_codes/K3F9Q')?.shareId).toBe('sb1');
+    expect(await claim(legacy, 'tB')).toBe(true);
+    expect(await claim(legacy, 'tA', 'sb2')).toBe(true);
+    expect(legacy.get('poll_codes/K3F9Q')?.shareId).toBe('sb1');
   });
 
   it('rejects a malformed board id', async () => {

@@ -70,11 +70,14 @@ function pointerFor(sessionId: string, code: string, previous?: Doc) {
   const members = previous ? pointerMembers(previous) : [];
   const memberUids =
     members.includes(teacherUid) && members.length > 1 ? members : null;
+  // Keep the shared board the code is bound to (mintPollCode).
+  const shareId: unknown = previous?.shareId;
   return {
     sessionId,
     teacherUid,
     updatedAt: Date.now(),
     ...(memberUids ? { memberUids } : {}),
+    ...(typeof shareId === 'string' ? { shareId } : {}),
   };
 }
 

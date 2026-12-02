@@ -264,13 +264,15 @@ export const PollSettings: React.FC<{
       mintAppliedRef.current = false;
     }
     if (mintPromiseRef.current) return;
-    const pending = ensurePollJoinCode(config, user.uid).catch((err) => {
-      logError('PollSettings.ensureJoinCode', err);
-      // Clear so a later render can retry, and resolve rather than reject so
-      // an awaiting beginSession isn't taken down with it.
-      mintPromiseRef.current = null;
-      return null;
-    });
+    const pending = ensurePollJoinCode(config, user.uid, boardShareId).catch(
+      (err) => {
+        logError('PollSettings.ensureJoinCode', err);
+        // Clear so a later render can retry, and resolve rather than reject so
+        // an awaiting beginSession isn't taken down with it.
+        mintPromiseRef.current = null;
+        return null;
+      }
+    );
     mintPromiseRef.current = pending;
     void pending.then((code) => {
       // Patch ONLY the minted keys. `updateWidget` merges config shallowly, so
@@ -280,7 +282,14 @@ export const PollSettings: React.FC<{
       mintAppliedRef.current = true;
       applyConfig({ joinCode: code, joinCodeOwnerUid: user.uid });
     });
-  }, [showBehavior, canOfferAnonymousJoin, user, config, applyConfig]);
+  }, [
+    showBehavior,
+    canOfferAnonymousJoin,
+    user,
+    config,
+    applyConfig,
+    boardShareId,
+  ]);
 
   // A copied board's link is another teacher's until Start mints this teacher's own.
   const shownJoinCode = isForeignPollCode(config, user?.uid, boardShareId)

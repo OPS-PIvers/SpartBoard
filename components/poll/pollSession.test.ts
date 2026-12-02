@@ -278,9 +278,25 @@ describe('startPollSession', () => {
     );
   });
 
-  it('still starts when the claim is refused', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  it('gets its own code, bound to the board, when the claim is refused', async () => {
     mockClaim.mockRejectedValueOnce({ code: 'functions/permission-denied' });
+    mockMint.mockResolvedValueOnce({ data: { code: 'MINE1' } });
+    const next = await startPollSession(
+      { ...baseConfig, joinCode: 'K3F9Q', joinCodeOwnerUid: 'teacher-1' },
+      'teacher-2',
+      'resume',
+      'share-1'
+    );
+    expect(mockMint).toHaveBeenCalledWith({ shareId: 'share-1' });
+    expect(next.joinCode).toBe('MINE1');
+    expect(next.joinCodeOwnerUid).toBe('teacher-2');
+    expect(next.activePollSessionId).toBe('MINE1');
+    expect(next.lastPollSessionId).toBeNull();
+  });
+
+  it('still starts on the same code when the claim call fails', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    mockClaim.mockRejectedValueOnce({ code: 'functions/unavailable' });
     const next = await startPollSession(
       { ...baseConfig, joinCode: 'K3F9Q' },
       'teacher-2',
@@ -288,11 +304,12 @@ describe('startPollSession', () => {
       'share-1'
     );
     expect(next.activePollSessionId).toBe('K3F9Q');
+    expect(mockMint).not.toHaveBeenCalled();
     warn.mockRestore();
   });
 
-  it('skips the claim when this teacher ran the last session', async () => {
-    await startPollSession(
+  it('asks the server to bind the code when this teacher ran the last session', async () => {
+    const next = await startPollSession(
       {
         ...baseConfig,
         joinCode: 'K3F9Q',
@@ -303,7 +320,11 @@ describe('startPollSession', () => {
       'resume',
       'share-1'
     );
-    expect(mockClaim).not.toHaveBeenCalled();
+    expect(mockClaim).toHaveBeenCalledWith({
+      code: 'K3F9Q',
+      shareId: 'share-1',
+    });
+    expect(next.joinCode).toBe('K3F9Q');
   });
 
   it('claims nothing for a new code or off a shared board', async () => {
