@@ -3777,7 +3777,9 @@
       "settings": "Configuración de estudio",
       "emptyTitle": "No hay tarjetas en esta vista",
       "emptyBody": "Prueba mostrar todas las tarjetas, incluidas las dominadas, en Configuración.",
-      "openSettings": "Abrir configuración"
+      "openSettings": "Abrir configuración",
+      "textSmaller": "Texto más pequeño",
+      "textLarger": "Texto más grande"
     },
     "settings": {
       "title": "Configuración de estudio",

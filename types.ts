@@ -10832,6 +10832,8 @@ export interface FlashcardsConfig {
   presentSetOwnerUid?: string | null;
   presentShowFirst: FlashcardSide;
   presentShuffle: boolean;
+  /** Teacher's text size step for present mode cards; 1 is the fitted size. */
+  presentTextZoom?: number;
   lastRosterIdsBySetId?: Record<string, string[]>;
   /** In-memory pasted cards (Flashcards/utils/pastedDrafts.ts) the editor opens with. */
   pasteDraftId?: string;

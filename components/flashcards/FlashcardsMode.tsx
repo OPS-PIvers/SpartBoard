@@ -26,6 +26,8 @@ interface FlashcardsModeProps {
   starred: string[];
   showMarks: boolean;
   dark: boolean;
+  /** Present mode text size step; 1 is the fitted size. */
+  textZoom?: number;
   onRecord: (cardId: string, correct: boolean) => void;
   onStar: (cardId: string) => void;
   onNextRound: () => void;
@@ -60,6 +62,7 @@ export const FlashcardsMode: React.FC<FlashcardsModeProps> = ({
   starred,
   showMarks,
   dark,
+  textZoom = 1,
   onRecord,
   onStar,
   onNextRound,
@@ -79,11 +82,13 @@ export const FlashcardsMode: React.FC<FlashcardsModeProps> = ({
   const cardSides = card ? getFlashcardSides(card, showFirst) : null;
   const { faceRef: promptFaceRef, textRef: promptTextRef } = useFitCardText(
     dark && !summary,
-    `${card?.id}:${index}:${cardSides?.prompt}:${cardSides?.promptImage}`
+    `${card?.id}:${index}:${cardSides?.prompt}:${cardSides?.promptImage}`,
+    textZoom
   );
   const { faceRef: answerFaceRef, textRef: answerTextRef } = useFitCardText(
     dark && !summary,
-    `${card?.id}:${index}:${cardSides?.answer}:${cardSides?.answerImage}`
+    `${card?.id}:${index}:${cardSides?.answer}:${cardSides?.answerImage}`,
+    textZoom
   );
 
   const move = useCallback(

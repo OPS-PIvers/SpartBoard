@@ -67,4 +67,23 @@ describe('fitCardText', () => {
     spy.mockRestore();
     expect(small.size()).toBeLessThan(normal.size());
   });
+
+  it('scales the fitted size by the teacher text size step', () => {
+    const fitted = makeCard(1200, 600, 20);
+    fitCardText(fitted.face, fitted.text);
+    const smaller = makeCard(1200, 600, 20);
+    fitCardText(smaller.face, smaller.text, 0.5);
+    expect(smaller.size()).toBeCloseTo(fitted.size() / 2, 1);
+  });
+
+  it('lets a larger step grow short text but never past the card', () => {
+    const fitted = makeCard(1800, 900, 4);
+    fitCardText(fitted.face, fitted.text);
+    const larger = makeCard(1800, 900, 4);
+    fitCardText(larger.face, larger.text, 1.5);
+    expect(larger.size()).toBeGreaterThan(fitted.size());
+    const long = makeCard(400, 200, 300);
+    fitCardText(long.face, long.text, 2);
+    expect(long.face.scrollHeight).toBeLessThanOrEqual(201);
+  });
 });
