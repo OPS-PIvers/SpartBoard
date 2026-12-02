@@ -123,6 +123,7 @@ import {
   isExcludedUser,
   withOwnGrants,
 } from '@/utils/betaAccess';
+import { inRollout } from '@/utils/rolloutBucket';
 import { OPERATOR_ORG_ID } from '@/config/organization';
 import { normalizePenColors } from '@/utils/penColors';
 import { AppPickersSwitch } from '@/components/common/AppPickersSwitch';
@@ -3443,6 +3444,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
           if (!isBetaUser(permission.betaUsers, userEmail)) return false;
           break;
         case 'public':
+          // Students follow their teacher's version; the Beta list stays in during a rollout.
+          if (
+            !isStudentRole &&
+            !inRollout(
+              permission.featureId,
+              userEmail,
+              permission.rolloutPercent
+            ) &&
+            !isBetaUser(permission.betaUsers, userEmail)
+          )
+            return false;
           break;
         default:
           return false;
@@ -3463,7 +3475,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       }
       return true;
     },
-    [isAdmin, isBetaUser, selectedBuildings, userTier]
+    [isAdmin, isBetaUser, isStudentRole, selectedBuildings, userTier]
   );
 
   const canAccessFeature = useCallback(

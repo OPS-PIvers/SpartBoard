@@ -46,6 +46,7 @@ import {
   templateLayoutSystemPrompt,
 } from './boardTemplateLayout';
 import { safeErr } from './safeLog';
+import { rolloutLimit } from './rolloutBucket';
 
 interface AIData {
   type:
@@ -407,7 +408,12 @@ async function assertPermissionAllows(
   perm: Pick<
     GlobalPermission,
     'enabled' | 'accessLevel' | 'betaUsers' | 'excludedUsers'
-  > & { minTier?: unknown; buildings?: unknown },
+  > & {
+    minTier?: unknown;
+    buildings?: unknown;
+    featureId?: unknown;
+    rolloutPercent?: unknown;
+  },
   token: { email?: string; email_verified?: boolean },
   uid: string,
   messages: {
@@ -426,6 +432,12 @@ async function assertPermissionAllows(
       throw new HttpsError('permission-denied', messages.notBeta);
   } else if (perm.accessLevel !== 'public') {
     throw new HttpsError('permission-denied', messages.adminOnly);
+  } else if (rolloutLimit(perm.rolloutPercent) !== null) {
+    const { rolloutAllows } = await import('./featureGrant');
+    const email = token.email_verified === true ? (token.email ?? '') : '';
+    const featureId = typeof perm.featureId === 'string' ? perm.featureId : '';
+    if (!(await rolloutAllows(db, featureId, perm, email)))
+      throw new HttpsError('permission-denied', messages.noAccess);
   }
   await assertAudienceAllows(db, perm, token, uid, messages.noAccess);
 }

@@ -12465,6 +12465,8 @@ export interface GlobalFeaturePermission {
   graduated?: boolean;
   /** Teachers may add or remove themselves on the Beta list (setPreviewOptInV1). */
   userOptIn?: boolean;
+  /** Public only: the share of teachers who get it (5-50); unset or 100 means everyone. Beta list stays in. */
+  rolloutPercent?: number;
 }
 
 /**

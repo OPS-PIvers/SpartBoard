@@ -2262,6 +2262,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'admin.access.expand': ['admin.shared.access-controls', 'admin.widgets'],
     'admin.access.enabled': ['admin.shared.access-controls', 'admin.widgets'],
     'admin.access.opt-in': ['admin.shared.access-controls'],
+    'admin.access.rollout': ['admin.shared.access-controls'],
     'admin.access.level': ['admin.shared.access-controls'],
     'admin.access.save': ['admin.shared.access-controls', 'admin.widgets'],
     'admin.access.min-tier': ['admin.shared.access-controls'],
