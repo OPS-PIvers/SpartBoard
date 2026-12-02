@@ -17,7 +17,7 @@ Two shapes were on the table: add the person to the Class with the teacher's ful
 - **S3. Access is to students, not to the Class.** Support staff see results, responses, live progress and accommodations only for the students they are attached to in that Class. Other students in the Class are never shown, by name or by number.
 - **S4. They open only work assigned or scheduled for one of their students**, served by a function from the copy frozen at assign time (`frozenDriveFileId`). They get no Drive permission on the teacher's files and never see the unassigned library.
 - **S5. No board access.** A teacher who wants to show a board uses the view-only board share.
-- **S6. View only on student work.** Grading, publishing scores, Reopen and the gradebook stay with the teacher.
+- **S6. View only on student work.** Grading, publishing scores, Reopen and the gradebook stay with the teacher. Amended 2026-12-02 by [CASELOAD_REDESIGN.md](CASELOAD_REDESIGN.md) C7 and ADR 0017: Support staff can run an assignment for one student; grading stays with the teacher.
 
 ### How they get attached
 
