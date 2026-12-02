@@ -40,6 +40,8 @@ interface StudentChipProps {
   centered?: boolean;
   /** With `centered`: balance the lock with an empty space so the name sits in the middle. */
   spacer?: boolean;
+  /** With `centered`: keep the name at the start of the row, as in a numbered list. */
+  alignStart?: boolean;
 }
 
 export const StudentChip: React.FC<StudentChipProps> = ({
@@ -59,6 +61,7 @@ export const StudentChip: React.FC<StudentChipProps> = ({
   label,
   centered = false,
   spacer = true,
+  alignStart = false,
 }) => {
   const shown = label ?? name;
   const { attributes, listeners, setNodeRef, transform, isDragging } =
@@ -138,7 +141,7 @@ export const StudentChip: React.FC<StudentChipProps> = ({
       <span
         className={`${
           isRow && centered
-            ? 'min-w-0 flex-1 text-center line-clamp-2 [overflow-wrap:anywhere]'
+            ? `min-w-0 flex-1 ${alignStart ? 'text-left' : 'text-center'} line-clamp-2 [overflow-wrap:anywhere]`
             : isRow
               ? 'truncate min-w-0 flex-1'
               : 'truncate min-w-0'
@@ -202,7 +205,7 @@ export const StudentChip: React.FC<StudentChipProps> = ({
               : `${textColor ? '' : 'text-slate-400'} opacity-60 hover:opacity-100`
           }`}
           style={{
-            padding: '0.15em',
+            padding: centered ? '0.1em' : '0.15em',
           }}
           {...tourTypeAttr('random.chip-done', 'random')}
           aria-label={
