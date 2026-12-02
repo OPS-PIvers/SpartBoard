@@ -387,9 +387,17 @@ export async function runSweepStuckQuizArchives(
 
     for (const docSnap of page.docs) {
       if (outOfTime()) break;
+      // The index spans every `responses` subcollection; only quiz responses are ours.
+      const segments = docSnap.ref.path.split('/');
+      if (
+        segments.length !== 4 ||
+        segments[0] !== 'quiz_sessions' ||
+        segments[2] !== 'responses'
+      ) {
+        continue;
+      }
       summary.scanned++;
-      const sessionId = docSnap.ref.parent.parent?.id;
-      if (!sessionId) continue;
+      const sessionId = segments[1];
       const data = docSnap.data() ?? {};
       const archive = (data.artifactArchive ?? {}) as Record<
         string,
@@ -505,7 +513,10 @@ export async function runSweepStuckQuizArchives(
           continue;
         }
         // Second pass: archived to Drive, only the transit object is owed.
-        if (entry?.storageCleanupPending === true) {
+        if (
+          entry?.storageCleanupPending === true &&
+          entry.archiveStatus === 'archived'
+        ) {
           const questionId = targetQuestionIdFor(data.answers, artifactId);
           if (!questionId) continue;
           try {

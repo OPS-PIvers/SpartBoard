@@ -35,17 +35,19 @@ const collectionMock = vi.fn((path: string) => {
                 get: (f: string) => t[f],
               })),
             }
-          : path.endsWith('/testClasses')
-            ? { empty: !mockClassHit.value }
-            : {
-                empty: false,
-                docs: [
-                  {
-                    get: (f: string) =>
-                      f === 'role' ? domainRole.value : undefined,
-                  },
-                ],
-              }
+          : path.endsWith('/removedMembers')
+            ? { empty: true, docs: [] }
+            : path.endsWith('/testClasses')
+              ? { empty: !mockClassHit.value }
+              : {
+                  empty: false,
+                  docs: [
+                    {
+                      get: (f: string) =>
+                        f === 'role' ? domainRole.value : undefined,
+                    },
+                  ],
+                }
       ),
   };
   return query;

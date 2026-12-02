@@ -31,6 +31,8 @@ export async function findLeaverPlcHeaders(
         .where('syncGroupId', '==', groupId)
         .get();
       for (const doc of snap.docs) {
+        // An unshared header must not become joinable again by someone clearing its tombstone.
+        if (doc.data()?.deletedAt) continue;
         const plcRef = doc.ref.parent.parent;
         if (
           !plcRef ||

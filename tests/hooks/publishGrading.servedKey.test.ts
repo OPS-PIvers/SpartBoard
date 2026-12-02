@@ -158,7 +158,8 @@ describe('answer key limited to served questions', () => {
       gradeResponseForPublish(data, ctx, 'k'),
       quiz,
       'k',
-      ctx
+      ctx,
+      true
     );
     expect(fields).toEqual({
       revealedAnswers: { q0: 'a', q1: 'b' },
@@ -175,7 +176,8 @@ describe('answer key limited to served questions', () => {
         gradeResponseForPublish(data, ctx, 'k'),
         quiz,
         'k',
-        ctx
+        ctx,
+        true
       )
     ).toEqual({});
   });

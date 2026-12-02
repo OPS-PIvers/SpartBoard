@@ -265,13 +265,27 @@ function passageOf(
   };
 }
 
+const LABEL_CHARS = /^[\p{L}’' ]{1,20}$/u;
+
+/** Linear-time check for directions that are only labels like "Terms: Definitions:". */
+export function onlyLabels(text: string): boolean {
+  if (text.length > 500) return false;
+  const parts = text.split(':');
+  if (parts.length < 2 || !/^\s*$/.test(parts[parts.length - 1])) return false;
+  return parts.slice(0, -1).every((part, i) => {
+    const core = i === 0 ? part : part.replace(/^\s+/, '');
+    if (core) return LABEL_CHARS.test(core);
+    return part.endsWith(' ');
+  });
+}
+
 /** A matching set's directions: the section's own, unless they are only labels like "Terms:", else the heading's parenthetical. */
 function setDirections(section: {
   name?: string;
   directions?: string;
 }): string | undefined {
   const own = section.directions;
-  if (own && !/^(?:[\p{L}’' ]{1,20}:\s*)+$/u.test(own)) return own;
+  if (own && !onlyLabels(own)) return own;
   return /\(([^()]+)\)\s*$/.exec(section.name ?? '')?.[1]?.trim();
 }
 

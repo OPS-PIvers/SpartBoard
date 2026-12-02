@@ -7,11 +7,13 @@ import {
   sheetImageFileIds,
 } from './paperSheetStimulusSharing';
 
+const own = () => Promise.resolve(true);
+
 const stim = (over: Partial<PaperSheetStimulus> = {}): PaperSheetStimulus => ({
   id: 'a',
   label: 'Unit 3 graph',
   source: 'image',
-  driveFileId: 'drive-a',
+  driveFileId: 'drive-a-file-1',
   ...over,
 });
 
@@ -19,9 +21,9 @@ describe('sheetImageFileIds', () => {
   it('names each Drive file once, and skips what is not one', () => {
     expect(
       sheetImageFileIds([
-        stim({ id: 'a', driveFileId: 'f1' }),
-        stim({ id: 'b', driveFileId: 'f1' }),
-        stim({ id: 'c', driveFileId: 'f2' }),
+        stim({ id: 'a', driveFileId: 'file1-aaaaaaa' }),
+        stim({ id: 'b', driveFileId: 'file1-aaaaaaa' }),
+        stim({ id: 'c', driveFileId: 'file2-bbbbbbb' }),
         stim({ id: 'd', driveFileId: undefined, url: 'https://x.test/a.png' }),
         stim({
           id: 'e',
@@ -30,19 +32,20 @@ describe('sheetImageFileIds', () => {
           template: { kind: 'lined', heightMm: 40 },
         }),
       ])
-    ).toEqual(['f1', 'f2']);
+    ).toEqual(['file1-aaaaaaa', 'file2-bbbbbbb']);
   });
 });
 
 describe('findUnsharedSheetImages', () => {
   it('names only the ones a teammate could not open', async () => {
-    const shared = new Set(['f1']);
+    const shared = new Set(['file1-aaaaaaa']);
     const found = await findUnsharedSheetImages(
       [
-        stim({ id: 'a', label: 'Shared', driveFileId: 'f1' }),
-        stim({ id: 'b', label: 'Private', driveFileId: 'f2' }),
+        stim({ id: 'a', label: 'Shared', driveFileId: 'file1-aaaaaaa' }),
+        stim({ id: 'b', label: 'Private', driveFileId: 'file2-bbbbbbb' }),
       ],
-      (fileId) => Promise.resolve(shared.has(fileId))
+      (fileId) => Promise.resolve(shared.has(fileId)),
+      own
     );
     expect(found.map((s) => s.label)).toEqual(['Private']);
   });
@@ -51,10 +54,11 @@ describe('findUnsharedSheetImages', () => {
     const isLinkShared = vi.fn(() => Promise.resolve(false));
     const found = await findUnsharedSheetImages(
       [
-        stim({ id: 'a', driveFileId: 'f1' }),
-        stim({ id: 'b', driveFileId: 'f1' }),
+        stim({ id: 'a', driveFileId: 'file1-aaaaaaa' }),
+        stim({ id: 'b', driveFileId: 'file1-aaaaaaa' }),
       ],
-      isLinkShared
+      isLinkShared,
+      own
     );
     expect(isLinkShared).toHaveBeenCalledTimes(1);
     expect(found.map((s) => s.id)).toEqual(['a', 'b']);
@@ -63,8 +67,10 @@ describe('findUnsharedSheetImages', () => {
   it('says nothing about a file whose permissions it could not read', async () => {
     // Guessing "unshared" here would nag the teacher into re-sharing a file
     // that is already fine, every single print.
-    const found = await findUnsharedSheetImages([stim()], () =>
-      Promise.reject(new Error('403'))
+    const found = await findUnsharedSheetImages(
+      [stim()],
+      () => Promise.reject(new Error('403')),
+      own
     );
     expect(found).toEqual([]);
   });
@@ -80,7 +86,31 @@ describe('findUnsharedSheetImages', () => {
           template: { kind: 'blank-box', heightMm: 40 },
         }),
       ],
-      () => Promise.resolve(false)
+      () => Promise.resolve(false),
+      own
+    );
+    expect(found).toEqual([]);
+  });
+
+  it("never offers a file that is not one of the teacher's own sheet images", async () => {
+    const isLinkShared = vi.fn(() => Promise.resolve(false));
+    const found = await findUnsharedSheetImages(
+      [
+        stim({ id: 'roster', driveFileId: 'roster-file-123' }),
+        stim({ id: 'bad', driveFileId: '../files/x?fields=*' }),
+      ],
+      isLinkShared,
+      (fileId) => Promise.resolve(fileId !== 'roster-file-123')
+    );
+    expect(found).toEqual([]);
+    expect(isLinkShared).not.toHaveBeenCalled();
+  });
+
+  it('skips a file when the folder check fails', async () => {
+    const found = await findUnsharedSheetImages(
+      [stim()],
+      () => Promise.resolve(false),
+      () => Promise.reject(new Error('404'))
     );
     expect(found).toEqual([]);
   });
@@ -104,8 +134,8 @@ describe('shareSheetImages', () => {
     const share = vi.fn(() => Promise.resolve());
     const failed = await shareSheetImages(
       [
-        stim({ id: 'a', driveFileId: 'f1' }),
-        stim({ id: 'b', driveFileId: 'f1' }),
+        stim({ id: 'a', driveFileId: 'file1-aaaaaaa' }),
+        stim({ id: 'b', driveFileId: 'file1-aaaaaaa' }),
       ],
       share
     );
@@ -115,12 +145,14 @@ describe('shareSheetImages', () => {
 
   it('keeps going past a refusal and names what is still private', async () => {
     const share = vi.fn((fileId: string) =>
-      fileId === 'f1' ? Promise.reject(new Error('403')) : Promise.resolve()
+      fileId === 'file1-aaaaaaa'
+        ? Promise.reject(new Error('403'))
+        : Promise.resolve()
     );
     const failed = await shareSheetImages(
       [
-        stim({ id: 'a', label: 'Refused', driveFileId: 'f1' }),
-        stim({ id: 'b', label: 'Fine', driveFileId: 'f2' }),
+        stim({ id: 'a', label: 'Refused', driveFileId: 'file1-aaaaaaa' }),
+        stim({ id: 'b', label: 'Fine', driveFileId: 'file2-bbbbbbb' }),
       ],
       share
     );

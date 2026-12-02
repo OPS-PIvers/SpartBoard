@@ -11,6 +11,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { PaperSheetStimulus } from '@/types';
 import { useGoogleDrive } from './useGoogleDrive';
 import {
+  SHEET_IMAGE_FOLDERS,
   findUnsharedSheetImages,
   sheetImageFileIds,
   shareSheetImages,
@@ -44,10 +45,14 @@ export function usePaperSheetImageSharing(
   useEffect(() => {
     if (!wanted || !driveService) return;
     let live = true;
-    void findUnsharedSheetImages(stimuli, async (fileId) => {
-      const permissions = await driveService.listFilePermissions(fileId);
-      return permissions.some((p) => p.type === 'anyone');
-    }).then((unshared) => {
+    void findUnsharedSheetImages(
+      stimuli,
+      async (fileId) => {
+        const permissions = await driveService.listFilePermissions(fileId);
+        return permissions.some((p) => p.type === 'anyone');
+      },
+      (fileId) => driveService.isInAppFolder(fileId, SHEET_IMAGE_FOLDERS)
+    ).then((unshared) => {
       if (live) setChecked({ fileIds, unshared });
     });
     return () => {

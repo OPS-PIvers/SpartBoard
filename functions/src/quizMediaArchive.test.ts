@@ -1097,12 +1097,38 @@ describe('retryStorageCleanup', () => {
     expect(response?.hasStuckArchive).toBe(false);
   });
 
+  it.each(['syncing', 'failed', 'awaiting-drive', 'lost'])(
+    'deletes nothing for a %s entry',
+    async (archiveStatus) => {
+      const seed = seedPending(GOOD_PATH);
+      (seed.response as Bag).artifactArchive = {
+        [ARTIFACT_ID]: { archiveStatus, storageCleanupPending: true },
+      };
+      const { db, response } = makeStubDb(seed);
+      const deps = makeDeps(db);
+      await retryStorageCleanup(input, deps);
+      expect(deps.deleteObject).not.toHaveBeenCalled();
+      expect(
+        (response?.artifactArchive as Record<string, Bag>)[ARTIFACT_ID]
+      ).toEqual({ archiveStatus, storageCleanupPending: true });
+    }
+  );
+
+  it('deletes nothing for an archived entry with no Drive copy', async () => {
+    const seed = seedPending(GOOD_PATH);
+    (seed.response as Bag).artifactArchive = {
+      [ARTIFACT_ID]: { archiveStatus: 'archived', storageCleanupPending: true },
+    };
+    const { db } = makeStubDb(seed);
+    const deps = makeDeps(db);
+    await retryStorageCleanup(input, deps);
+    expect(deps.deleteObject).not.toHaveBeenCalled();
+  });
+
   it('leaves the flag set when the artifact is missing from the response', async () => {
     const { db, response } = makeStubDb(seedPending(GOOD_PATH));
     const deps = makeDeps(db);
-    await expect(
-      retryStorageCleanup({ ...input, artifactId: 'gone' }, deps)
-    ).rejects.toMatchObject({ code: 'failed-precondition' });
+    await retryStorageCleanup({ ...input, artifactId: 'gone' }, deps);
     expect(deps.deleteObject).not.toHaveBeenCalled();
     expect(
       (response?.artifactArchive as Record<string, Bag>)[ARTIFACT_ID]
@@ -2064,7 +2090,11 @@ describe('handwriting crops', () => {
   it('refuses to clean up another seat crop', async () => {
     const seed = cropSeed({ storagePath: VICTIM_PATH });
     seed.response!.artifactArchive = {
-      [ARTIFACT_ID]: { storageCleanupPending: true },
+      [ARTIFACT_ID]: {
+        archiveStatus: 'archived',
+        driveFileId: 'drive-1',
+        storageCleanupPending: true,
+      },
     };
     const { db } = makeStubDb(seed);
     const deps = cropDeps(db);

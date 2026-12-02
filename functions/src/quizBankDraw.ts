@@ -149,6 +149,33 @@ export function balancedPeriodKey(
   );
 }
 
+/** The rotation a response may join: a period or class the session targets, else null for an unpersisted random turn. */
+export function trustedPeriodKey(
+  session: Record<string, unknown>,
+  response: Record<string, unknown>,
+  responseKey: string
+): string | null {
+  const fallback = encodeResponseKeySegment(undefined);
+  const pin = /^pin-([a-z0-9_]+)-[a-z0-9_]+$/.exec(responseKey);
+  if (pin) {
+    const periods = asStringList(session.periodNames).map((p) =>
+      encodeResponseKeySegment(p)
+    );
+    // Without periods the student app joins with none, so every PIN shares one rotation.
+    if (periods.length === 0) return fallback;
+    return periods.includes(pin[1]) ? pin[1] : null;
+  }
+  const byClass = asRecord(session.classPeriodByClassId);
+  const targeted = new Set([
+    ...asStringList(session.classIds),
+    ...Object.keys(byClass),
+  ]);
+  if (typeof response.classId !== 'string' || response.classId === '')
+    return targeted.size === 0 ? fallback : null;
+  if (targeted.size > 0 && !targeted.has(response.classId)) return null;
+  return balancedPeriodKey(response, responseKey, byClass);
+}
+
 export function bankDealDocId(slotId: string, periodKey: string): string {
   return `${slotId}__${periodKey}`;
 }
@@ -291,21 +318,25 @@ export async function handleDrawQuizBankQuestions(
       return { servedQuestionIds: existing };
 
     const balanced = slots.filter(isBalancedSlot);
-    const period = balancedPeriodKey(
-      response,
-      input.responseKey,
-      session.classPeriodByClassId
-    );
-    const counterRefs = balanced.map((slot) =>
-      sessionRef
-        .collection(BANK_DEALS_COLLECTION)
-        .doc(bankDealDocId(slot.id, period))
-    );
+    const period = trustedPeriodKey(session, response, input.responseKey);
+    // A period the session doesn't target gets a random turn, so no student picks their version.
+    const counterRefs =
+      period === null
+        ? []
+        : balanced.map((slot) =>
+            sessionRef
+              .collection(BANK_DEALS_COLLECTION)
+              .doc(bankDealDocId(slot.id, period))
+          );
     const counterSnaps = await Promise.all(
       counterRefs.map((ref) => tx.get(ref))
     );
     const counts = new Map<string, number>();
     balanced.forEach((slot, i) => {
+      if (period === null) {
+        counts.set(slot.id, randomIndex(slot.poolQuestionIds.length));
+        return;
+      }
       const raw: unknown = counterSnaps[i].data()?.dealt;
       counts.set(slot.id, typeof raw === 'number' ? raw : 0);
     });
@@ -328,7 +359,8 @@ export async function handleDrawQuizBankQuestions(
     if (plan) {
       plan.counters.forEach(({ slotId, dealt }) => {
         const i = balanced.findIndex((s) => s.id === slotId);
-        if (i >= 0) tx.set(counterRefs[i], { dealt, by: callerUid });
+        if (i >= 0 && period !== null)
+          tx.set(counterRefs[i], { dealt, by: callerUid });
       });
     }
     tx.update(responseRef, {

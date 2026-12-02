@@ -21,7 +21,10 @@ vi.mock('firebase-functions/v2/https', () => {
   };
 });
 vi.mock('./functionsInit', () => ({}));
-vi.mock('./classlinkShared', () => ({ ALLOWED_ORIGINS: [] }));
+vi.mock('./classlinkShared', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./classlinkShared')>()),
+  ALLOWED_ORIGINS: [],
+}));
 
 import { handleScoreQuizOnSubmit, scoreAttempt } from './quizScoreOnSubmit';
 
@@ -35,6 +38,7 @@ function makeDb(docs: Record<string, Doc>) {
       Promise.resolve({
         exists: docs[path] !== undefined,
         data: () => docs[path],
+        get: (field: string) => docs[path]?.[field],
       }),
     delete: () => {
       delete docs[path];
@@ -44,6 +48,16 @@ function makeDb(docs: Record<string, Doc>) {
   });
   const collectionRef = (path: string) => ({
     doc: (id: string) => docRef(`${path}/${id}`),
+    limit: () => ({
+      get: () =>
+        Promise.resolve({
+          empty: !Object.keys(docs).some(
+            (p) =>
+              p.startsWith(`${path}/`) &&
+              !p.slice(path.length + 1).includes('/')
+          ),
+        }),
+    }),
     where: (field: string, _op: string, value: unknown) => ({
       limit: () => ({
         get: () => {
@@ -55,7 +69,11 @@ function makeDb(docs: Record<string, Doc>) {
           );
           return Promise.resolve({
             empty: matches.length === 0,
-            docs: matches.map(([p, d]) => ({ data: () => d, ref: docRef(p) })),
+            docs: matches.map(([p, d]) => ({
+              id: p.split('/').pop(),
+              data: () => d,
+              ref: docRef(p),
+            })),
           });
         },
       }),
@@ -299,6 +317,90 @@ describe('handleScoreQuizOnSubmit', () => {
     await expect(
       handleScoreQuizOnSubmit(db, 'stu', { sessionId: 's1' })
     ).resolves.toEqual({ score: 0 });
+  });
+
+  it('gives no score to one sign-in holding several seats', async () => {
+    const docs = world();
+    docs[`${SESSION}/responses/r2`] = { ...docs[RESPONSE] };
+    await expect(
+      handleScoreQuizOnSubmit(makeDb(docs), 'stu', { sessionId: 's1' })
+    ).resolves.toEqual({ score: null });
+    expect(docs[RESPONSE].score).toBeNull();
+  });
+
+  describe('on a ClassLink-rostered session', () => {
+    const ROSTERS = 'users/t1/rosters';
+    const SEAT = `${SESSION}/responses/pin-period_1-123`;
+    const rostered = { rosterIds: ['ro1'], classIds: ['c1'] };
+    // A real seat: key from the picker period, PIN with a leading zero the key strips.
+    const seatWorld = (session: Doc = rostered) => {
+      const docs = world({
+        session,
+        response: { pin: '0123', classPeriod: 'Period 1' },
+      });
+      docs[SEAT] = docs[RESPONSE];
+      delete docs[RESPONSE];
+      docs[`${ROSTERS}/ro1`] = { classlinkClassId: 'c1' };
+      docs[`${ROSTERS}/ro1/pin_index/period_1__999999`] = { pseudonym: 'y' };
+      return docs;
+    };
+    const score = (docs: Record<string, Doc>) =>
+      handleScoreQuizOnSubmit(makeDb(docs), 'stu', { sessionId: 's1' });
+
+    it('gives no score to a PIN seat no roster holds', async () => {
+      const docs = seatWorld();
+      await expect(score(docs)).resolves.toEqual({ score: null });
+      expect(docs[SEAT].score).toBeNull();
+    });
+
+    it('scores a PIN seat a roster holds, leading zero and all', async () => {
+      const docs = seatWorld();
+      docs[`${ROSTERS}/ro1/pin_index/period_1__0123`] = { pseudonym: 'x' };
+      await expect(score(docs)).resolves.toEqual({ score: 100 });
+    });
+
+    it('scores a seat whose ClassLink roster never committed an index', async () => {
+      const docs = seatWorld();
+      delete docs[`${ROSTERS}/ro1/pin_index/period_1__999999`];
+      await expect(score(docs)).resolves.toEqual({ score: 100 });
+    });
+
+    it('scores a local-roster PIN seat on a mixed assignment', async () => {
+      const docs = seatWorld({ rosterIds: ['ro1', 'ro2'], classIds: ['c1'] });
+      docs[`${ROSTERS}/ro2`] = { name: 'Local' };
+      await expect(score(docs)).resolves.toEqual({ score: 100 });
+    });
+
+    it("checks the seat's own ClassLink roster on a mixed assignment", async () => {
+      const docs = seatWorld({
+        rosterIds: ['ro1', 'ro2'],
+        classIds: ['c1'],
+        classPeriodByClassId: { c1: 'Period 1' },
+      });
+      docs[`${ROSTERS}/ro2`] = { name: 'Local' };
+      await expect(score(docs)).resolves.toEqual({ score: null });
+    });
+
+    it('scores a uid-keyed seat without a roster lookup', async () => {
+      const docs = world({ session: rostered });
+      docs[`${SESSION}/responses/stu`] = docs[RESPONSE];
+      delete docs[RESPONSE];
+      await expect(score(docs)).resolves.toEqual({ score: 100 });
+    });
+
+    it('still scores any PIN seat when the session has no ClassLink class', async () => {
+      await expect(score(seatWorld({ rosterIds: ['ro1'] }))).resolves.toEqual({
+        score: 100,
+      });
+    });
+  });
+
+  it('still returns a stored score to a sign-in holding several seats', async () => {
+    const docs = world({ response: { score: 70 } });
+    docs[`${SESSION}/responses/r2`] = { ...docs[RESPONSE], score: null };
+    await expect(
+      handleScoreQuizOnSubmit(makeDb(docs), 'stu', { sessionId: 's1' })
+    ).resolves.toEqual({ score: 70 });
   });
 
   it('rejects a caller with no response', async () => {
