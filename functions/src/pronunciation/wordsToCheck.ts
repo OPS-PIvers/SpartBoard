@@ -5,7 +5,7 @@ import * as admin from '../firebaseAdmin';
 import '../functionsInit';
 import { ALLOWED_ORIGINS } from '../classlinkShared';
 import { assertViewAsAllowed } from '../viewAsGuard';
-import { mapWithConcurrency } from '../adminActiveStudents';
+import { mapWithConcurrency } from '../utils/mapWithConcurrency';
 import { FLASHCARDS_SPEAK_FEATURE_ID } from './lookup';
 import {
   MAX_SPEAK_SESSIONS,
