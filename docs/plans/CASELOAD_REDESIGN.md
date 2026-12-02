@@ -1,0 +1,122 @@
+# Caseload redesign: a student rail, run controls, Support notes and Student supports
+
+Approved by Paul 2026-12-02 (grilling session). Decision record: `docs/adr/0017-support-staff-can-run-an-assignment-for-one-student.md`, which amends ADR 0015. Glossary: Support staff, Caseload, Student supports, Support note. Builds on [SUPPORT_STAFF.md](SUPPORT_STAFF.md); its decisions (S1 to S24) stand except S6, amended by C7 below.
+
+## Problem
+
+The Caseload page is a narrow column in the middle of a wide screen. It groups students under each Class, so a student in three Classes appears three times, and it puts every Class's assignments in one long list beside them. Nothing is organised around the student.
+
+It is also view-only. When a student takes a test in the Support staff member's room and the Class is Closed, the attempt is locked or the time has run out, the Support staff member has to find the classroom teacher. And the two adults have no place in SpartBoard to tell each other anything about the student, and the classroom teacher has no one place to see who supports which student and what has been set for them.
+
+## Decisions
+
+### Who and layout
+
+- **C1. Anyone with a caseload gets the whole page.** No second, view-only tier. This is S2 unchanged: there is no job-title list.
+- **C2. The page uses the full width**, with a left rail of students and the selected student in the main area.
+- **C3. The rail lists each student once, A to Z**, as plain rows with hairline dividers (no cards), a search box, and a dot on a student with something new (C17).
+- **C4. The main area has four tabs: Assignments (default), Accommodations, Notes, Activity log.** A student's Classes are a filter inside the main area, not a level of the rail.
+- **C5. The Assignments tab is the student's own `/my-assignments` view**: open, expired and completed work for each Class, and that Class's agenda where the teacher has one on the class page.
+- **C6. Reach is unchanged (S3, S4).** A Support staff member sees a student's work only in the Classes where they hold a grant. A student attached by a teacher in one Class shows that Class only.
+
+### Running an assignment for one student
+
+- **C7. Support staff can run an assignment for one of their students** (amends S6): Reopen it for that student, unlock an attempt, pause or end the student's attempt, add time, print the student's paper copy, and see the student's answers and score at any time, whether the assignment is active, expired or completed.
+- **C8. Every control acts on that student alone.** Nothing a Support staff member does changes a Class's state (Open, Paused, Closed) or another student's attempt.
+- **C9. No grading.** Grading free responses, changing a score, publishing and the gradebook stay with the teacher. Support staff can't assign work the teacher has not assigned.
+- **C10. No approval step.** A change takes effect at once. The teacher sees it in the student's activity log and as a marker on that student's row in the monitor and results (for example "Reopened by" with the name). No notification beyond C17.
+- **C11. A live view of the one student.** Opening work the student is doing shows that student's monitor row live: progress, raised hand, tab-switch warnings and locks, with the controls beside it. It replaces the 15-second refresh.
+- **C12. Quiz and Writing get the controls first.** Video Activity, Guided Learning, Flashcards and Mini Apps are listed and viewable from the start and get controls in a later slice.
+
+### Support notes
+
+- **C13. A Support note is about one student.** Support staff and the student's teachers can both write and reply.
+- **C14. The writer picks the readers**: all of the student's teachers (the default) or chosen ones. Other Support staff attached to the student see it too. A reply goes to the same readers.
+- **C15. Note text lives in the writer's own Google Drive**, in a "SpartBoard Caseload" folder. Firestore holds only the Drive file ID, the ClassLink IDs, the chosen readers and an unread marker. A reply is saved in the replier's Drive.
+- **C16. Readers get no Drive share.** A function reads the file with the writer's stored token after checking that the reader holds a current grant for the student or teaches a Class the student is in. Access ends when the grant or the Class does.
+- **C17. In-app markers only** (S23 unchanged): a count on the sidebar entry and a dot on the student's row, cleared when opened. No email, so nothing about a student goes out by mail.
+
+### The teacher's page
+
+- **C18. Classroom teachers get a "Student supports" sidebar entry**; Support staff keep "Caseload". Someone who is both sees both.
+- **C19. Student supports has the same rail**, listing the students in the teacher's Classes who have Support staff. Selecting one shows their Support staff by name, the shared accommodations, Support notes and the activity log.
+- **C20. A teacher can read and edit the shared accommodations there** (they already can, S15), read and write notes, read the log, and add or remove Support staff for their own Class. Removing someone an admin attached stays with the admin (S13).
+- **C21. One activity log per student, seen by both sides**: accommodation and Student version changes (S22), every run action (C7), who was added or removed, and that a note was written, never its text.
+
+### Documents
+
+- **C22. Not in the first build.** A later phase lets Support staff attach a link to a file already in their own Drive (an IEP or 504 plan). SpartBoard stores only the Drive file ID, shares the file view-only with download off to that student's current teachers, and removes the share when the student leaves the Class or the caseload. SpartBoard never uploads or copies the file.
+
+### Rollout
+
+- **C23. The layout and Student supports ride the existing `support-staff` flag.**
+- **C24. Run controls and Support notes each get their own preview flag**: `support-staff-run` and `support-notes` (`GlobalFeature`, `defaultAccessLevel: 'admin'`, `stage: 'preview'`, `afterLaunch: 'keep'`, also listed in `functions/src/featureMissingDoc.ts`). Each is ANDed with `support-staff` on the client and checked again in its callables. `support-staff` can then open to teachers before these two are proven in prod. All admins pass these gates, not only Paul.
+
+## How it works
+
+### Page shell
+
+`CaseloadPage.tsx` becomes a two-pane page: the rail on the left, tabs on the right. `getCaseloadV1` already returns students and their Classes; the client folds rows by `studentSourcedId` so a student appears once. Student supports is a second route host over the same rail and tab components, fed by the teacher-route callables (`listSupportStaffV1`, `listSupportStaffLogV1`, `getSupportAccommodationsV1`). The Accommodations tab is the existing `SharedAccommodationsEditor`, with the student-wide set first and each Class's adjustments under it.
+
+### The Assignments tab
+
+The student page reads the student's own `student_assignments/{uid}/items` pointers and session docs through rules, as the student. Support staff can't, and must not (S3 and "Reads go through the server"). So a new callable returns the student's assignment list for the granted Classes in the shape `LandingClassView` renders, plus each Class's agenda from `class_pages/{classId}/teachers/{teacherUid}`. The tab renders the landing components read-only; a row opens the staff view of that assignment instead of the student's player.
+
+### Run actions
+
+One callable per action, in `functions/src/supportStaff/`. Each checks the flag (C24), district staff, and a current grant for (caller, student, Class), then does with the Admin SDK what the owner's client does today, for that one student: the per-student paths behind `onReopenStudent`, the unlock-attempt flow, a per-student pause and end, and a time extension written as that student's override on the assignment. Each writes a `support_staff_log` entry and stamps the student's response or assignment row with who acted, which the monitor and results shells show as the C10 marker. That marker is added to the shared shells (`.claude/rules/assignment-shells.md`), not to a Caseload copy.
+
+Paper copies follow the PLC teammate print path (`getTeammatePrintContextV1`, `createTeammatePaperBatchV1`): a grant-checked callable builds the print context for the one student, with their accommodations and Student versions applied.
+
+No rule changes open sessions to Support staff. `quiz_sessions` writes stay keyed to `teacherUid`.
+
+### Live view
+
+The live row is served for one student only. Preferred design: the function mirrors that student's live state to a function-written doc keyed by (staff uid, session, student pseudonymous uid), which a small rule lets that staff member read, and stops mirroring when the grant ends or the attempt is submitted. If that mirror costs too much to keep current, fall back to a 3-second poll of the existing callable while the tab is open. Do not add a rule that lets Support staff read the Class's responses or `live` subcollection.
+
+### Support notes
+
+Writing a note: the client saves the text as a file in the writer's Drive folder (`GoogleDriveService.uploadFile`, not made public), then calls a function that records the pointer in a function-written `support_notes` collection: file ID, writer, student ClassLink ID, Class IDs, reader list, time, school year. Reading: a callable checks the reader against the pointer and the current grants and Classes, reads each file with its writer's stored Drive token, and returns the text. Text is never cached in Firestore or logged.
+
+A writer without the offline Drive grant is asked to connect Drive before their first note. Coverage of that grant was low when last measured, so slice 5 starts by checking today's number and the connect prompt is part of that slice, not a follow-up. If a writer later revokes Drive access or deletes the file, readers see "This note is no longer available", and the pointer stays in the log.
+
+On dev, note files fall under the dev Drive write guard: they are created by that tab, so writes pass.
+
+### Year rollover
+
+`purgeSupportStaffYear` also deletes note pointers, unread markers and live mirror docs. Note files stay in the writer's Drive; nothing in SpartBoard points to them after the purge.
+
+### Rules for the build
+
+- On-screen words go through the `ui-copy` skill. "Support staff", never "case manager".
+- Every new control gets a tour anchor; the rail and each tab panel keep bottom padding (`components/CLAUDE.md`).
+- No new Storage paths and no writable `storage.rules` path.
+- A student never sees who reopened, unlocked or extended their work, as with accommodations.
+- `firestore.rules` changes follow `.claude/rules/firestore-rules.md`. Only the live mirror doc needs a new match.
+
+## Slices
+
+1. **Layout.** Two-pane Caseload page, student rail folded by student, the four tabs with Accommodations and Activity log wired to today's callables, Assignments showing today's work list per Class, Notes hidden. Update `/caseload-dev`. Behind `support-staff`.
+2. **Assignments tab.** The student-assignments callable, open, expired and completed sections, and the Class agenda (C5).
+3. **Run controls on Quiz.** The `support-staff-run` flag, the action callables, the log entries, the teacher-side marker in the shared shells, the paper copy, and the live view (C7 to C11).
+4. **Run controls on Writing.** The same actions through the Writing paths.
+5. **Support notes.** The `support-notes` flag, the Drive folder and connect prompt, the pointer collection, the read callable, reader choice, replies and markers (C13 to C17).
+6. **Student supports.** The teacher's sidebar entry and page (C18 to C21), with Notes shown once slice 5 is in.
+7. **Run controls for the other kinds** (C12).
+8. **Document links** (C22). Needs its own short grill on the Drive share and unshare steps before it starts.
+
+Slices 1, 2 and 6 touch different surfaces from 3 to 5 and can run alongside them. Paul OKs slice 1 on `spartboard-dev` before the others merge.
+
+## Before prod is switched on
+
+- **Privacy policy wording.** SUPPORT_STAFF.md already lists this. It now also has to say that Support staff can change a student's access to an assignment, and that notes about a student are kept in the writer's Google Drive. Paul's.
+- **District privacy review of notes.** The review should see C15 and C16 before `support-notes` opens to teachers.
+- **Release-time compatibility.** The marker on the teacher's monitor row (C10) is a new field on rows an older open tab also reads; it must be optional.
+
+## Not in scope
+
+- Grading by Support staff, and assigning work the teacher has not assigned (C9).
+- Starting, pausing or ending a Class (C8).
+- Emails or push notifications (C17).
+- Uploading documents through SpartBoard (C22).
+- Hand-made rosters (S11) and a whole-Class co-teacher.
