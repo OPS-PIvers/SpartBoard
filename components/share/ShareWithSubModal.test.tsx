@@ -747,3 +747,75 @@ describe('ShareWithSubModal — the days it opens', () => {
     expect(shareSubstituteCollection).not.toHaveBeenCalled();
   });
 });
+
+describe('ShareWithSubModal — classes', () => {
+  const classBoard: Dashboard = { ...board, defaultRosterId: 'r1' };
+  const share: SharedCollection = {
+    shareId: 'share-classes',
+    hostUid: 'host-1',
+    hostDisplayName: 'Teacher',
+    intendedMode: 'substitute',
+    collection: { name: 'Period 3' },
+    boardIds: [board.id],
+    createdAt: 1_700_000_000_000,
+    expiresAt: Date.now() + 24 * 60 * 60 * 1000,
+    buildingId: 'high',
+    subEmails: ['named@orono.k12.mn.us'],
+    kind: 'board',
+    sourceId: board.id,
+    sharedRosters: [],
+  };
+  const view = (existingShares: SharedCollection[]) => (
+    <ShareWithSubModal
+      isOpen
+      target={{ kind: 'board', dashboard: classBoard }}
+      existingShares={existingShares}
+      onClose={vi.fn()}
+    />
+  );
+  const sentRosterIds = (mock: { mock: { calls: unknown[][] } }) =>
+    (
+      mock.mock.calls[0]?.[0] as { sharedRosters?: { id: string }[] }
+    ).sharedRosters?.map((r) => r.id);
+
+  beforeEach(() => {
+    usePresetSubEmailsMock.mockReturnValue({
+      emails: ['sub@orono.k12.mn.us'],
+      loading: false,
+    });
+  });
+  afterEach(() => {
+    dashboardRosters.length = 0;
+    shareSubstituteCollection.mockClear();
+    updateSubstituteCollectionShare.mockClear();
+    cleanup();
+  });
+
+  it('ticks a class whose roster loads after the dialog opens', async () => {
+    const { rerender } = render(view([]));
+    dashboardRosters.push({ id: 'r1', name: 'Period 3', driveFileId: 'f1' });
+    rerender(view([]));
+    expect(
+      screen.getByRole<HTMLInputElement>('checkbox', { name: 'Period 3' })
+        .checked
+    ).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+    await waitFor(() => expect(shareSubstituteCollection).toHaveBeenCalled());
+    expect(sentRosterIds(shareSubstituteCollection)).toEqual(['r1']);
+  });
+
+  it('keeps a class the share left out unticked when its roster loads late', async () => {
+    const { rerender } = render(view([share]));
+    dashboardRosters.push({ id: 'r1', name: 'Period 3', driveFileId: 'f1' });
+    rerender(view([share]));
+    expect(
+      screen.getByRole<HTMLInputElement>('checkbox', { name: 'Period 3' })
+        .checked
+    ).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Update the share' }));
+    await waitFor(() =>
+      expect(updateSubstituteCollectionShare).toHaveBeenCalled()
+    );
+    expect(sentRosterIds(updateSubstituteCollectionShare)).toEqual([]);
+  });
+});

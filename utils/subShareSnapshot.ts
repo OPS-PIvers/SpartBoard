@@ -130,21 +130,30 @@ export function collectShareRosterIds(
 }
 
 /**
- * The share's roster entries: the ids the boards read, plus every class with a
- * pull-out reminder when `withReminders`, so the sub's board still fires them.
+ * The classes a sub share offers the teacher: the ones the boards read, plus
+ * every class with a pull-out reminder when `withReminders`, so the sub's board
+ * still fires them. Only classes with a Drive file can be shared.
  */
+export function shareClassCandidates(
+  rosters: ClassRoster[],
+  boardRosterIds: string[],
+  withReminders: boolean
+): ClassRoster[] {
+  return rosters.filter(
+    (r) =>
+      !!r.driveFileId &&
+      (boardRosterIds.includes(r.id) ||
+        (withReminders && hasScheduledReminders(r)))
+  );
+}
+
+/** The share's roster entries: exactly the classes the teacher left selected. */
 export function shareRosterEntries(
   rosters: ClassRoster[],
-  rosterIds: string[],
-  withReminders: boolean
+  rosterIds: string[]
 ): SubstituteShareRoster[] {
   return rosters
-    .filter(
-      (r) =>
-        r.driveFileId &&
-        (rosterIds.includes(r.id) ||
-          (withReminders && hasScheduledReminders(r)))
-    )
+    .filter((r) => r.driveFileId && rosterIds.includes(r.id))
     .map((r) => ({
       id: r.id,
       name: r.name,
