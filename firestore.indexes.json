@@ -1317,6 +1317,12 @@
       "indexes": []
     },
     {
+      "collectionGroup": "claude_pictures",
+      "fieldPath": "expireAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
       "collectionGroup": "mcp_oauth_jti",
       "fieldPath": "expireAt",
       "ttl": true,

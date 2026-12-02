@@ -32,7 +32,7 @@ vi.mock('./classlinkShared', () => ({
   resolveOrgIdForDomain: async () => 'orono',
 }));
 vi.mock('./studentIdentity', () => ({
-  loadTeacherClassIds: async () => {
+  loadConfirmableTeacherClassIds: async () => {
     if (h.taught instanceof Error) throw h.taught;
     return h.taught;
   },
@@ -152,6 +152,24 @@ describe('refreshVerifiedClasses', () => {
     );
     expect(out.ids).toEqual(['cl-1', 'schoology:9']);
     expect(out.classlinkAt).toBe(1);
+  });
+
+  it('drops the stored ClassLink classes when the class list is too long to confirm', async () => {
+    docs['verified_classes/u'] = {
+      classlink: ['cl-1'],
+      classlinkAt: 1,
+      lms: ['schoology:9'],
+    };
+    // loadConfirmableTeacherClassIds reads a truncated list as null.
+    h.taught = null;
+    const out = await refreshVerifiedClasses(
+      db as never,
+      'u',
+      't@orono.k12.mn.us',
+      undefined,
+      5
+    );
+    expect(out.ids).toEqual(['schoology:9']);
   });
 });
 

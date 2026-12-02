@@ -371,13 +371,30 @@ export const copyPictureToSlide = (
     GL_SLIDE_APP_PROPERTIES
   );
 
+/** Moves a file to the teacher's Drive trash; true when it is trashed or already gone. */
+export async function tryTrashDriveFile(
+  token: string,
+  id: string
+): Promise<boolean> {
+  try {
+    const res = await driveFetch(
+      token,
+      `${DRIVE_API}/files/${encodeURIComponent(id)}`,
+      {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ trashed: true }),
+      }
+    );
+    return res.ok || res.status === 404;
+  } catch {
+    return false;
+  }
+}
+
 /** Best-effort move to the teacher's Drive trash, for an upload whose save failed. */
 export async function trashDriveFile(token: string, id: string): Promise<void> {
-  await driveFetch(token, `${DRIVE_API}/files/${encodeURIComponent(id)}`, {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ trashed: true }),
-  }).catch(() => undefined);
+  await tryTrashDriveFile(token, id);
 }
 
 /** Raw bytes and type of a Drive file, for slide images. */
