@@ -105,7 +105,6 @@ export interface UseActivityWallSessionResult {
     submissionId: string,
     changes: { content?: string; title?: string }
   ) => Promise<void>;
-  clearPosts: (targetSessionId?: string) => Promise<void>;
   setAcceptingResponses: (accepting: boolean) => Promise<void>;
   setStudentsCanSeePosts: (visible: boolean) => Promise<void>;
   setTimelineDatesHidden: (hidden: boolean) => Promise<void>;
@@ -415,15 +414,6 @@ export const useActivityWallSession = (
   const { approve, reject, deletePost, movePost, pinPost, editPost } =
     useWallPostActions(sessionId);
 
-  const clearPosts = useCallback(
-    async (targetSessionId?: string) => {
-      const target = targetSessionId ?? sessionId;
-      if (!target) return;
-      await clearWallSubmissions(target);
-    },
-    [sessionId]
-  );
-
   const setAcceptingResponses = useCallback(
     async (accepting: boolean) => {
       if (!entry || !uid) return;
@@ -480,7 +470,6 @@ export const useActivityWallSession = (
     movePost,
     pinPost,
     editPost,
-    clearPosts,
     setAcceptingResponses,
     setStudentsCanSeePosts,
     setTimelineDatesHidden,

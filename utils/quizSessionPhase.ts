@@ -216,6 +216,32 @@ export function reopenSessionPatch(
   return { ...reopenIndexPatch(session), revealedAnswers: deleteField() };
 }
 
+/** The question the class sees at `index`: matched by the session's frozen id, so a reordered library quiz never reveals another question's key. */
+export function sessionQuestionAt<Q extends { id: string }>(
+  session: Pick<QuizSession, 'publicQuestions' | 'bankSlots'>,
+  questions: readonly Q[],
+  index: number
+): Q | undefined {
+  if (index < 0) return undefined;
+  const frozen = session.publicQuestions;
+  // Bank sessions and per-period sessions (questions kept in content) have no frozen order here.
+  if (!frozen || frozen.length === 0 || (session.bankSlots?.length ?? 0) > 0)
+    return questions[index];
+  const id = frozen[index]?.id;
+  return id ? questions.find((q) => q.id === id) : undefined;
+}
+
+/** The session's question count for reveal: its frozen order when it has one. */
+export function sessionQuestionCount(
+  session: Pick<QuizSession, 'publicQuestions' | 'bankSlots'>,
+  questions: readonly unknown[]
+): number {
+  const frozen = session.publicQuestions;
+  return frozen && frozen.length > 0 && !(session.bankSlots?.length ?? 0)
+    ? frozen.length
+    : questions.length;
+}
+
 /** How many leading questions the live auto-reveal may show; an ended run stops at the last question the class reached. */
 export function autoRevealCount(
   session: Pick<

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { signInAnonymously } from 'firebase/auth';
 import { auth } from '@/config/firebase';
-import { dropPinLogin } from '@/utils/pinLoginScope';
+import { dropPinLogin, pinLoginProvenInThisTab } from '@/utils/pinLoginScope';
 import { logError } from '@/utils/logError';
 import { signOutStaleStudentSession } from '@/hooks/useStudentIdleTimeout';
 
@@ -55,6 +55,7 @@ export async function bootstrapStudentAuth(
     if (await signOutStaleStudentSession()) {
       return INITIAL;
     }
+    // Auth is shared by every tab, so quiz and video never sign out here; the join step drops an unproven PIN token.
     if (!options.keepPinLogin) await dropPinLogin(auth);
     const existing = auth.currentUser;
     const user = existing ?? (await signInAnonymously(auth)).user;
@@ -65,6 +66,9 @@ export async function bootstrapStudentAuth(
     };
     if (options.readClaims && existing && !existing.isAnonymous) {
       const { claims } = await existing.getIdTokenResult();
+      // A PIN token this tab never proved is someone else's, so it must not auto-join.
+      if (claims?.pinLogin === true && !pinLoginProvenInThisTab(existing.uid))
+        return result;
       result.isStudentRole = claims?.studentRole === true;
       result.isPinLogin = claims?.pinLogin === true;
       const raw: unknown = claims?.classIds;

@@ -38,7 +38,17 @@ export const StudentHelpButton: React.FC<{
     };
   }, [open]);
 
-  if (tours.length === 0 && !onRecord) return null;
+  const shown = tours.length > 0 || !!onRecord;
+
+  useEffect(() => {
+    if (!shown) return;
+    document.documentElement.dataset.studentHelp = '';
+    return () => {
+      delete document.documentElement.dataset.studentHelp;
+    };
+  }, [shown]);
+
+  if (!shown) return null;
 
   const play = (item: HelpResourceItem) => {
     setOpen(false);

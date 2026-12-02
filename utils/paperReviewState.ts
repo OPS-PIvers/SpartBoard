@@ -17,6 +17,7 @@ import type {
   SheetAnswer,
 } from './paperImportAssemble';
 import { isPaperKeySeat } from './paperSheetPlan';
+import { mcItemsOf } from './paperPageMap';
 
 export interface ReviewState {
   assembled: AssembleResult;
@@ -137,6 +138,13 @@ export function applyTargetsToQuiz(
   return changed ? { ...quiz, questions, updatedAt: now } : quiz;
 }
 
+/** Bubble rows the sheet printed: grouped questions print several, so `questionCount` can be lower. */
+function printedRowCount(batch: PaperBatch): number {
+  if (!batch.pageMaps?.length) return batch.questionCount;
+  const rows = batch.pageMaps.flatMap(mcItemsOf).map((i) => i.sheetRow + 1);
+  return Math.max(batch.questionCount, ...rows);
+}
+
 /** A shape check so a stale review never meets a reprinted batch. */
 export function pendingReviewMatches(
   batch: PaperBatch,
@@ -146,9 +154,10 @@ export function pendingReviewMatches(
     ...review.sheets,
     ...(review.keySheet ? [review.keySheet] : []),
   ];
+  const rowCount = printedRowCount(batch);
   return sheets.every(
     (s) =>
-      s.answers.every((a) => a.question < batch.questionCount) &&
+      s.answers.every((a) => a.question < rowCount) &&
       (batch.seats[s.seat] !== undefined ||
         batch.spareSeats.includes(s.seat) ||
         isPaperKeySeat(batch, s.seat))

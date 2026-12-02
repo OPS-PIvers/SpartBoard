@@ -81,8 +81,9 @@ export function assignedMenu(o: AssignedMenuOptions): LibraryMenuAction[] {
     if (viewOnly) return !!m.destructive;
     if (WHILE_LIVE.has(m.id)) return !allClosed;
     if (PAPER.has(m.id)) return !finished;
-    if (m.id === 'publish-scores') return allClosed;
-    if (m.id === 'unpublish-scores') return allClosed && o.published;
+    // A published row keeps its publish controls while one class is reopened.
+    if (m.id === 'publish-scores') return allClosed || o.published;
+    if (m.id === 'unpublish-scores') return o.published;
     if (m.id === 'share-plc-results') return o.hasResponses !== false;
     return true;
   };

@@ -69,6 +69,8 @@ function makeDb(docs: Record<string, Doc>) {
         exists: docs[path] !== undefined,
         data: () => docs[path],
         get: (field: string) => docs[path]?.[field],
+        // Key order stands in for Firestore's create time.
+        createTime: { toMillis: () => Object.keys(docs).indexOf(path) },
       }),
     set: (data: Doc, opts?: { merge?: boolean }) => {
       apply([{ path, data, merge: opts?.merge === true }]);
@@ -103,12 +105,18 @@ function makeDb(docs: Record<string, Doc>) {
                 ? (value as unknown[]).includes(d[field])
                 : typeof d[field] === 'string' && d[field] > '')
         );
-      return {
+      const query = {
+        select: () => query,
+        limit: () => query,
+        startAfter: () => query,
         get: () =>
           Promise.resolve({
             docs: matches().map(([p, d]) => ({
               id: p.slice(path.length + 1),
               data: () => d,
+              exists: true,
+              get: (f: string) => d[f],
+              createTime: { toMillis: () => Object.keys(docs).indexOf(p) },
             })),
           }),
         count: () => ({
@@ -116,6 +124,7 @@ function makeDb(docs: Record<string, Doc>) {
             Promise.resolve({ data: () => ({ count: matches().length }) }),
         }),
       };
+      return query;
     },
   });
   const docRef = (
@@ -129,6 +138,8 @@ function makeDb(docs: Record<string, Doc>) {
   const db = {
     doc: (path: string) => refFor(path),
     collection: (c: string) => collectionRef(c),
+    getAll: (...refs: Array<{ get: () => Promise<unknown> }>) =>
+      Promise.all(refs.map((r) => r.get())),
     batch: () => {
       const staged: Array<{ path: string; data: Doc; merge: boolean }> = [];
       return {
@@ -731,6 +742,85 @@ describe('handlePublishPaperResults', () => {
       });
       expect(docs[path]).toEqual({ ...prior, createdAt: 7, updatedAt: 7 });
     }
+  });
+
+  it("refuses an id a colleague's earlier session of another kind already holds", async () => {
+    for (const collection of [
+      'flashcard_sessions',
+      'writing_assignment_sessions',
+      'video_activity_sessions',
+      'guided_learning_sessions',
+      'mini_app_sessions',
+    ]) {
+      const docs: Record<string, Doc> = {
+        [`${collection}/${ASSIGNMENT}`]: { teacherUid: 'victim' },
+        ...withResponses(),
+      };
+      await expect(publish(docs)).rejects.toMatchObject({
+        code: 'permission-denied',
+      });
+      expect(
+        docs[`student_assignments/pseudo-s2/items/${ASSIGNMENT}`]
+      ).toBeUndefined();
+    }
+  });
+
+  it("refuses an id a colleague's earlier mini-app session carries as its key", async () => {
+    const docs: Record<string, Doc> = {
+      'mini_app_sessions/other-session': {
+        teacherUid: 'victim',
+        assignmentId: ASSIGNMENT,
+      },
+      ...withResponses(),
+    };
+    await expect(publish(docs)).rejects.toMatchObject({
+      code: 'permission-denied',
+    });
+    expect(
+      docs[`student_assignments/pseudo-s2/items/${ASSIGNMENT}`]
+    ).toBeUndefined();
+  });
+
+  it('refuses when another teacher already holds the key claim', async () => {
+    const docs = withResponses();
+    docs[`assignment_key_claims/${ASSIGNMENT}`] = { teacherUid: 'victim' };
+    await expect(publish(docs)).rejects.toMatchObject({
+      code: 'permission-denied',
+    });
+    expect(
+      docs[`student_assignments/pseudo-s2/items/${ASSIGNMENT}`]
+    ).toBeUndefined();
+  });
+
+  it("publishes when the caller's own claim is already recorded", async () => {
+    const docs = withResponses();
+    docs[`assignment_key_claims/${ASSIGNMENT}`] = {
+      teacherUid: UID,
+      claimedAt: 1,
+    };
+    const { result } = await publish(docs);
+    expect(result.pointersWritten).toBe(1);
+    expect(docs[`assignment_key_claims/${ASSIGNMENT}`]).toEqual({
+      teacherUid: UID,
+      claimedAt: 1,
+    });
+  });
+
+  it("is not blocked by a colleague's later session with the same id", async () => {
+    const docs: Record<string, Doc> = {
+      ...withResponses(),
+      [`flashcard_sessions/${ASSIGNMENT}`]: { teacherUid: 'victim' },
+    };
+    const { result } = await publish(docs);
+    expect(result.pointersWritten).toBe(1);
+  });
+
+  it('records the key claim for the caller on an ordinary publish', async () => {
+    const { result, docs } = await publish(withResponses());
+    expect(result.pointersWritten).toBe(1);
+    expect(docs[`assignment_key_claims/${ASSIGNMENT}`]).toMatchObject({
+      teacherUid: UID,
+    });
   });
 
   it('is a no-op for an administration with no paper responses', async () => {

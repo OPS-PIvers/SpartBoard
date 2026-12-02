@@ -98,7 +98,7 @@ interface RosterListProps {
   /** Per-period sessions: opens the dialog that sets one student's own time. */
   onSetTime?: (studentUid: string, name: string) => void;
   /** Quizzes with a Stop: open the next part for one waiting student. */
-  onOpenPart?: (key: string, part: number) => void;
+  onOpenPart?: (response: QuizResponse, part: number) => void;
   /** M17 E2 F2: the active assignment's per-student overrides, keyed by
    *  `StudentTargetRef` key. */
   overridesBySourcedId?: Record<string, StudentOverride> | null;
@@ -183,7 +183,7 @@ const RowMenu: React.FC<{
   onAllowAnyBrowser?: (key: string) => void;
   onLetIn?: (studentUid: string) => void;
   onSetTime?: (studentUid: string, name: string) => void;
-  onOpenPart?: (key: string, part: number) => void;
+  onOpenPart?: (response: QuizResponse, part: number) => void;
   onPrintCopy?: (key: string) => void;
   overridesBySourcedId?: Record<string, StudentOverride> | null;
   targetRefKeyByStudentUid?: Map<string, string> | null;
@@ -266,7 +266,7 @@ const RowMenu: React.FC<{
       label: `Open Part ${part}`,
       closes: true,
       tour: tourTypeAttr('quiz-monitor.student-open-part', 'quiz'),
-      onClick: () => onOpenPart(student.key, part),
+      onClick: () => onOpenPart(r, part),
     });
   }
   if (canReopen)

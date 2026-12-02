@@ -58,6 +58,10 @@ export function boardItemPickKey(
   return `${kind}_${itemId}`;
 }
 
+/** Whether a widget type shows a library item, so stored config could name someone's item. */
+export const showsLibraryItem = (type: string): boolean =>
+  Object.prototype.hasOwnProperty.call(ITEM_KEYS, type);
+
 /** The item a widget config names, as a pick key; null for widgets that show no library item. */
 export function boardItemPickOf(
   type: WidgetType,

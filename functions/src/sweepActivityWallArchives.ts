@@ -22,6 +22,12 @@ import {
   archiveActivityWallMediaCore,
   buildDefaultWallArchiveDeps,
 } from './activityWallArchive';
+import {
+  GROUPS_COLLECTION,
+  PROJECT_UPLOADS_ROOT,
+  RUNS_COLLECTION,
+  UPLOADS_COLLECTION,
+} from './projectUploadArchive';
 import './functionsInit';
 
 type Firestore = admin.firestore.Firestore;
@@ -250,6 +256,10 @@ async function retryStorageCleanup(
       if (summary.cleanupRetried >= MAX_CLEANUP_RETRIES_PER_RUN) return;
       if (deps.now() - runStart >= CLEANUP_BUDGET_MS) return;
       const entry = (queued.data() ?? {}) as Record<string, unknown>;
+      if (entry.kind === 'project') {
+        await retryProjectCleanup(db, deps, summary, queued.ref, entry);
+        continue;
+      }
       const sessionId =
         typeof entry.sessionId === 'string' ? entry.sessionId : '';
       const submissionId =
@@ -294,6 +304,47 @@ async function retryStorageCleanup(
     }
 
     if (page.size < SUBMISSION_PAGE_SIZE) break;
+  }
+}
+
+const isIdSegment = (v: unknown): v is string =>
+  typeof v === 'string' && v.length > 0 && !v.includes('/');
+
+/** One queued project upload transit delete; same retry bookkeeping as a wall entry. */
+async function retryProjectCleanup(
+  db: Firestore,
+  deps: WallSweepDeps,
+  summary: WallSweepSummary,
+  queuedRef: admin.firestore.DocumentReference,
+  entry: Record<string, unknown>
+): Promise<void> {
+  const { runId, groupId, uploadId } = entry;
+  if (!isIdSegment(runId) || !isIdSegment(groupId) || !isIdSegment(uploadId)) {
+    await queuedRef.delete().catch(() => undefined);
+    return;
+  }
+  summary.cleanupRetried++;
+  try {
+    const objects = await deps.listObjects(
+      `${PROJECT_UPLOADS_ROOT}/${runId}/${groupId}/${uploadId}/`
+    );
+    for (const object of objects) await deps.deleteObject(object.name);
+    // update() so a deleted upload is not recreated as a stub.
+    await db
+      .collection(RUNS_COLLECTION)
+      .doc(runId)
+      .collection(GROUPS_COLLECTION)
+      .doc(groupId)
+      .collection(UPLOADS_COLLECTION)
+      .doc(uploadId)
+      .update({ storageCleanupPending: admin.firestore.FieldValue.delete() })
+      .catch(() => undefined);
+    await queuedRef.delete();
+    summary.cleanupCleared++;
+  } catch {
+    await queuedRef
+      .set({ attemptedAt: deps.now() }, { merge: true })
+      .catch(() => undefined);
   }
 }
 

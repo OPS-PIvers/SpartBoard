@@ -164,9 +164,9 @@ service cloud.firestore {
     function joinedAtOk(t) {
       return t is number && t > request.time.toMillis() - 300000 && t < request.time.toMillis() + 300000;
     }
-    // Sessions not ClassLink-rostered take any PIN length, and check retirement only for an off-clock join.
+    // Sessions with no ClassLink class take any PIN length, and check retirement only for an off-clock join.
     function pinOpen(s) {
-      return s.get('rosterIds', []).size() == 0 || s.get('classIds', []).size() == 0;
+      return s.get('classIds', []).size() == 0;
     }
     // A linked student's retired PIN (users/{teacher}/retired_pins, server-written) seats no one on that roster's sessions.
     function pinRetired(s, per, c) {
@@ -420,14 +420,14 @@ service cloud.firestore {
       return signedIn() &&
              u in s.get('subMonitorUids', []) &&
              request.time.toMillis() < s.get('subMonitorUntil', 0) &&
-             (s.get('launchedBy', null) == null || subShareLive(s.launchedBy.shareId)) &&
+             (s.get('launchedBy', null) == null || subShareLive(s.launchedBy.shareId, s.teacherUid)) &&
              notDeactivated();
     }
     function isSubMonitorPin(s) {
       return signedIn() &&
              pinUid() in s.get('subMonitorUids', []) &&
              request.time.toMillis() < s.get('subMonitorUntil', 0) &&
-             (s.get('launchedBy', null) == null || subShareLive(s.launchedBy.shareId)) &&
+             (s.get('launchedBy', null) == null || subShareLive(s.launchedBy.shareId, s.teacherUid)) &&
              notDeactivated();
     }
     // The teacher name a substitute share shows in /subs: absent, null or a short string.
@@ -435,10 +435,10 @@ service cloud.firestore {
       let v = incoming().get(k, '');
       return v == null || (v is string && v.size() <= 100);
     }
-    // A launched run stays readable only while its share is live, still names the sub, and the switch is on.
-    function subShareLive(id) {
+    // A launched run stays readable only while its share is live, is the run teacher's own, still names the sub, and the switch is on.
+    function subShareLive(id, t) {
       let sh = get(/databases/$(database)/documents/shared_collections/$(id)).data;
-      return sh.get('expiresAt', 0) > request.time.toMillis() &&
+      return sh.get('expiresAt', 0) > request.time.toMillis() && sh.hostUid == t &&
              request.auth.token.get('email', '').lower() in sh.get('subEmails', []) &&
              get(/databases/$(database)/documents/admin_settings/sub_launch_as_teacher).data.get('enabled', false) == true;
     }
@@ -981,10 +981,9 @@ service cloud.firestore {
     }
 
     // Docs every signed-in user reads (district settings and rollout switches); tests/rulesDeadPaths.test.ts fails on a retired name.
-    // projects_widget stays one release so tabs on the previous client keep Projects (AB: drop it next release).
     // plc_note_collab, plc_delegated_printing and student_context_menu stay one release for previous-client tabs (AB-457).
     match /admin_settings/{docId} {
-      allow read: if (signedIn() && docId.matches('subjects|flashcardsSpeak|flashcardsSpeakWordFixes|import_conversion|quiz_translation|plc_note_collab|paper_answer_sheets|sub_launch_as_teacher|plc_delegated_printing|roster_groups_integration|projects_widget|quiz_document_import|group_reminder_emails|claude_review_reminders|quiz_recording_notice|getting_started|board_backgrounds|student_context_menu|student_grammarly')) ||
+      allow read: if (signedIn() && docId.matches('subjects|flashcardsSpeak|flashcardsSpeakWordFixes|import_conversion|quiz_translation|plc_note_collab|paper_answer_sheets|sub_launch_as_teacher|plc_delegated_printing|roster_groups_integration|quiz_document_import|group_reminder_emails|claude_review_reminders|quiz_recording_notice|getting_started|board_backgrounds|student_context_menu|student_grammarly')) ||
                      (staffSignedIn() && docId.matches('gradebook|focus_sessions')) ||
                      (signedIn() && notAnon() && docId == 'team_type_defaults');
     }
@@ -1219,23 +1218,25 @@ service cloud.firestore {
       allow create, update: if isTourAuthor() &&
         ((incoming().get('confirmedBy', '') == tok().email.lower() && incoming().get('kind', '') == 'web' &&
           (noDoc() || existing().get('kind', '') == 'web')) ||
-         (changedOnly(['off']) && incoming().get('off', null) != null));
+         (changedOnly(['off']) && linkOffOk(incoming().off)));
+      // An off marker the server reads as off: an allowed reason and a numeric time.
+      function linkOffOk(o) {
+        return o is map && o.keys().hasOnly(['reason', 'at']) && o.reason in ['pictures', 'unpublished', 'confirmer', 'admin'] && o.at is number;
+      }
     }
 
     // Published live tours (P7-3): staff read, admins publish; students never run tours.
-    // A web tour (surface 'web') is district staff only; a missing doc stays readable (_meta, unpublished ids).
-    // A list can't rule out web snapshots, so only district staff list.
+    // A published tour is district staff only (it can carry sample answers); a missing doc stays readable (_meta, unpublished ids).
     match /building_guided_learning_tours/{setId} {
       // A student reads only a snapshot published from a students Help item.
-      allow get: if (staffSignedIn() && (noDoc() || existing().get('surface', 'spartboard') == 'spartboard' || isDistrictStaff() || isAdmin()))
+      allow get: if (staffSignedIn() && (noDoc() || isDistrictStaff() || isAdmin()))
         || (isStudentRoleUser() && existing().get('audience', '') == 'students' && existing().get('surface', 'spartboard') == 'spartboard');
       allow list: if staffSignedIn() && (isDistrictStaff() || isAdmin());
-      // A tour author publishes web tours only (WEB_TOUR_AUTHORS.md B3); removing a snapshot stays with admins and the server.
-      allow create: if isAdmin() || (isTourAuthor() && incoming().surface == 'web');
+      // A tour author publishes web tours only, at a web tour draft's id (WEB_TOUR_AUTHORS.md B3); removing a snapshot stays with admins and the server.
+      allow create: if isAdmin() || (isTourAuthor() && incoming().surface == 'web' && exists(/databases/$(database)/documents/building_web_tours/$(setId)));
       allow delete: if isAdmin();
-      // The read gate rests on surface, so a republish never changes it.
-      allow update: if (isAdmin() || (isTourAuthor() && existing().surface == 'web')) &&
-        incoming().get('surface', 'spartboard') == existing().get('surface', 'spartboard');
+      // An author's republish keeps a web tour web; an admin may replace any snapshot.
+      allow update: if isAdmin() || (isTourAuthor() && existing().surface == 'web' && incoming().get('surface', '') == 'web');
       // An author reads the runs and counts of web tours only.
       function authorOfWebTour() {
         return isTourAuthor() &&
@@ -1583,7 +1584,7 @@ service cloud.firestore {
       // shares stay listable (never `get`-able) until the sweep. email_verified is
       // REQUIRED on the @orono branch, same reason as the GET rule above.
       allow list: if signedIn() && (
-        isAdmin()
+        isSiteAdmin()
         || existing().get('hostUid', null) == authUid()
         || (
           existing().get('intendedMode', null) == 'substitute'
@@ -1596,8 +1597,11 @@ service cloud.firestore {
       // a 14-day TTL cap (1209600000ms) + non-empty buildingId (mirrors
       // /shared_boards). Optional subEmails/driveGrants are allowed at create and
       // constrained again by the update rule below.
+      // Hosts are district staff or admins. An id the expiry sweep is still reaping can't be re-created over its leftovers.
       allow create: if signedIn()
         && incoming().hostUid == authUid()
+        && (isDistrictStaff() || isAdmin())
+        && !exists(/databases/$(database)/documents/sub_share_pending_reaps/$(shareId))
         && validCollectionShareShape()
         && incoming().intendedMode in ['copy', 'substitute']
         && (
@@ -1633,8 +1637,10 @@ service cloud.firestore {
       // from the allowlist. expiresAt is capped at 14 days out, the same cap as
       // create; it may be set into the past, which is how "End now" cuts the
       // sub off.
+      // Another host's share is open only to a site admin, and only to end it.
       allow update: if signedIn()
-        && (existing().get('hostUid', null) == authUid() || isAdmin())
+        && (existing().get('hostUid', null) == authUid()
+            || (isSiteAdmin() && changedOnly(['expiresAt', 'updatedAt']) && incoming().expiresAt <= nowMs()))
         && validCollectionShareShape()
         && incoming().get('intendedMode', null)
            == existing().get('intendedMode', null)
@@ -1659,7 +1665,7 @@ service cloud.firestore {
         );
 
       allow delete: if signedIn()
-        && (existing().get('hostUid', null) == authUid() || isAdmin());
+        && (existing().get('hostUid', null) == authUid() || isSiteAdmin());
 
       // The parent's gates, written once for every sub-collection below. Reads
       // mirror parent semantics (incl. the substitute expiresAt cutoff); writes
@@ -1717,8 +1723,10 @@ service cloud.firestore {
         allow read: if canReadKeys();
       }
       // One rule for the subcollections listed: Google's compiler expands every copy of a rule separately.
+      // A board snapshot is written only for a board the share lists.
       match /{coll}/{collDocId} {
-        allow create, update, delete: if coll in ['boards', 'content', 'keys'] && (isShareHost());
+        allow create, update, delete: if coll in ['boards', 'content', 'keys'] && isShareHost() &&
+          (coll != 'boards' || request.method == 'delete' || collDocId in shareData().boardIds);
       }
     }
 
@@ -1850,8 +1858,10 @@ service cloud.firestore {
     // Same owner-write / authed-read pattern as shared_quizzes.
     match /shared_notebooks/{shareId} {
       allow get: if signedIn();
+      // District staff or admins share, with only the fields a share carries.
       allow create: if signedIn() &&
-        myOrigAuthor();
+        myOrigAuthor() && (isDistrictStaff() || isAdmin()) &&
+        newKeys().hasOnly(['title', 'pageUrls', 'assetUrls', 'sections', 'objectLinks', 'hiddenPages', 'originalAuthor', 'sharedAt']);
       allow update, delete: if signedIn() &&
         authorOrAdmin();
     }
@@ -3262,7 +3272,7 @@ service cloud.firestore {
         // one more attempt, a retake (completed -> joined, answers cleared) under the
         // cap, or resuming a teacher unlock. Never completed -> completed.
         // Only the turn-in moves the attempt count.
-        function statusMoveOk(e, d, limit) {
+        function statusMoveOk(e, d, limit, s) {
           let from = e.get('status', '');
           let to = d.get('status', '');
           let done = e.get('completedAttempts', 0);
@@ -3270,6 +3280,8 @@ service cloud.firestore {
                  (to == 'completed' && from != 'completed' && d.get('completedAttempts', 0) == done + 1 &&
                   nearServerNow(d.get('submittedAt', null)) && d.get('unlocked', false) == false) ||
                  (to == 'joined' && from == 'completed' && d.get('answers', []).size() == 0 &&
+                  d.get('score', null) == null &&
+                  (d.get('attemptStartedAt', null) == request.time || !timedRun(s)) &&
                   (limit == null || (done < limit && limit > 1)));
         }
         // The published answer key fields, on the response and its per-student override.
@@ -3285,6 +3297,10 @@ service cloud.firestore {
         function clockOk(s) {
           return s.get('timeLimitMinutes', null) == null || s.get('sessionMode', '') != 'student' ||
                  incoming().get('attemptStartedAt', null) != null;
+        }
+        // A self-paced session with a time limit: the only kind whose seats carry a clock.
+        function timedRun(s) {
+          return s.get('timeLimitMinutes', null) != null && s.get('sessionMode', '') == 'student';
         }
         // Input signals: only where the session records them, and only the open attempt's entry (earlier ones are kept).
         function signalsOk(s) {
@@ -3365,11 +3381,11 @@ service cloud.firestore {
           // auto-submit sweep, not data loss.
           (incoming().get('lastWriteAt', null) == null ||
            incoming().lastWriteAt == request.time) &&
-          // The time-limit clock starts server-side; time-up is set only on submit.
+          // The time-limit clock starts server-side, and only on a timed self-paced session (the expiry sweep reads every clocked seat).
           (incoming().get('attemptStartedAt', null) == null ||
-           incoming().attemptStartedAt == request.time) &&
-          // A join starts a fresh attempt: nothing turned in, no submit time.
-          incoming().get('status', '') != 'completed' &&
+           (incoming().attemptStartedAt == request.time && timedRun(sessionData()))) &&
+          // A join starts a fresh attempt in the join state the sweeps look for, with a list of answers.
+          incoming().get('status', '') == 'joined' && isList('answers') &&
           incoming().get('submittedAt', null) == null &&
           // Students cannot forge a score on creation
           incoming().score == null &&
@@ -3389,7 +3405,8 @@ service cloud.firestore {
              'servedQuestionIds', 'tabExits', 'partHeld', 'liveView', 'partsDone',
              'dealtQuestionIds', 'resultsOverride', 'revealedAnswers', 'countedChoices',
              'artifactArchive', 'hasStuckArchive', 'backTranslations', 'paperSeat',
-             'paperBatchId', 'paperWrittenBatchId', 'paperWrittenSeat', 'game', 'allowAnyBrowser'
+             'paperBatchId', 'paperWrittenBatchId', 'paperWrittenSeat', 'game', 'allowAnyBrowser',
+             'revealedRubricExamples', 'revealedExplanations', 'paperPages'
            ]) ||
           (incoming().get('timeUp', null) == null &&
           incoming().get('allowAnyBrowser', null) == null &&
@@ -3409,6 +3426,8 @@ service cloud.firestore {
           // Per-student publication and the answer key are teacher-written only.
           incoming().get('resultsOverride', null) == null &&
           incoming().get('revealedAnswers', null) == null &&
+          incoming().get('revealedRubricExamples', null) == null &&
+          incoming().get('revealedExplanations', null) == null &&
           incoming().get('countedChoices', null) == null &&
           // Archive state, back-translations and the paper seat are server-written; the archive pipeline and hourly sweep trust them.
           incoming().get('artifactArchive', null) == null &&
@@ -3418,6 +3437,8 @@ service cloud.firestore {
           incoming().get('paperBatchId', null) == null &&
           incoming().get('paperWrittenBatchId', null) == null &&
           incoming().get('paperWrittenSeat', null) == null &&
+          // Scanned pages are server-written; the org media list reads every listed scan.
+          incoming().get('paperPages', null) == null &&
           // Review games: checkQuizGameAnswerV1 alone writes points, verdicts and answers.
           incoming().get('game', null) == null)) &&
           // A timed attempt's clock starts at the join; answers wait for it.
@@ -3437,7 +3458,10 @@ service cloud.firestore {
           joinKeyOk(sessionData(), responseKey) &&
           // The PIN is short text the hourly archive email quotes.
           incoming().get('pin', '') is string && incoming().get('pin', '').size() <= 10 &&
-          (responseKey == pinUid() || pinKeyOk(sessionData(), incoming()));
+          // A uid-keyed seat carries a PIN only when pinLoginV1 proved one (teacher views name a seat by its PIN).
+          // (pinKeyOk holds only at a `pin-` key, never a uid.)
+          ((responseKey == pinUid() && (incoming().get('pin', '') == '' || isPinLoginToken())) ||
+           pinKeyOk(sessionData(), incoming()));
         // The student's own update; s is the session, k the keys the write affects (computed once: this runs near the 1,000-expression limit).
         function studentUpdateOk(s, k) {
           return pinUid() == existing().studentUid &&
@@ -3488,7 +3512,7 @@ service cloud.firestore {
            // Turned-in answers are final unless the teacher unlocks the attempt or a retake clears them.
            // One k.hasAny() check for all three: this function sits near the 1,000-expression limit.
            (!k.hasAny(['answers']) ||
-            (s.get('sessionMode', '') != 'game' && clockOk(s) &&
+            (s.get('sessionMode', '') != 'game' && clockOk(s) && isList('answers') &&
              (existing().get('status', '') != 'completed' ||
               existing().get('unlocked', false) == true || incoming().get('status', '') == 'joined') &&
              paperKept(existing(), incoming()))) &&
@@ -3519,7 +3543,7 @@ service cloud.firestore {
            // (completed -> joined) or stamped where none exists yet.
            (!k.hasAny(['attemptStartedAt']) ||
             (incoming().attemptStartedAt == request.time &&
-             (existing().get('attemptStartedAt', null) == null ||
+             ((existing().get('attemptStartedAt', null) == null && timedRun(s)) ||
               (existing().get('status', '') == 'completed' &&
                incoming().get('status', '') == 'joined')))) &&
            // `timeUp` is set only on the submit itself, and cleared by a new attempt.
@@ -3599,7 +3623,7 @@ service cloud.firestore {
            // else a hostile client could increment past the cap.
            (s.get('attemptLimit', null) == null ||
             incoming().get('completedAttempts', 0) <= s.get('attemptLimit', null)) &&
-           (!k.hasAny(['status']) || statusMoveOk(existing(), incoming(), s.get('attemptLimit', null))) &&
+           (!k.hasAny(['status']) || statusMoveOk(existing(), incoming(), s.get('attemptLimit', null), s)) &&
            // Only the turn-in (statusMoveOk: by one) moves the attempt count.
            (!k.hasAny(['completedAttempts']) || (k.hasAny(['status']) && incoming().status == 'completed'));
         }
@@ -4065,8 +4089,7 @@ service cloud.firestore {
                 : (d.setId is string && d.url == null && d.embedType == null))
           && d.createdByEmail is string && d.createdAt is int && d.updatedAt is int;
       }
-      // Teacher-only: anon PIN and studentRole tokens carry no email claim, so
-      // the same idiom isAdmin() uses keeps student sessions out of the library.
+      // Teacher-only: a global item needs a district staff member doc (students share the domain).
       // isSuperAdmin(), not isAdmin(): a bare /admins/{email} doc also mirrors
       // org-scoped roles like building_admin (see functions/src/authz.ts), so
       // isAdmin() here let a building_admin of one org read another org's
@@ -4074,8 +4097,7 @@ service cloud.firestore {
       // client's useHelpResources({allOrgs: isSuperAdmin}) assumption.
       function helpReaderOk() {
         return signedIn()
-          && tok().get('email', '') != ''
-          && (existing().orgId == null || isOrgMember(existing().orgId) || isSuperAdmin());
+          && ((existing().orgId == null && (isDistrictStaff() || isAdmin())) || (existing().orgId != null && isOrgMember(existing().orgId)) || isSuperAdmin());
       }
       // A student reads only Published students items in their own org.
       function helpStudentReaderOk() {
@@ -4305,15 +4327,16 @@ service cloud.firestore {
           periodJoinOk(vaS(), incoming()) && claimClassOk(incoming()) &&
           staffJoinOk(vaS(), incoming()) &&
           joinKeyOk(vaS(), responseDocId) &&
-          (responseDocId == pinUid() || vaPinOk(vaS(), incoming()));
+          ((responseDocId == pinUid() && (incoming().get('pin', '') == '' || isPinLoginToken())) ||
+           (responseDocId != pinUid() && vaPinOk(vaS(), incoming())));
         // Update split: TEACHER branch (PR3 publish-scores: score/isCorrect/
         // scoreVisibility; gated by parent teacherUid, admins also pass) and
         // STUDENT branch (answer-submit, append-only invariants). Mutually
         // exclusive by intent — the teacher branch checks only
         // session owner, so a student falls through to the student branch.
         allow update: if signedIn() && (
-          // Teacher branch; the student identity the gradebook keys on stays as the student wrote it.
-          (vaOwner(vaS()) && !changed(['studentUid', 'classId'])) ||
+          // Teacher branch; the student identity the gradebook keys on stays as the student wrote it, and the archive fields are server-written.
+          (vaOwner(vaS()) && !changed(['studentUid', 'classId', 'hasStuckArchive', 'artifactArchive'])) ||
           // Student results-view counters; allowed after close like quiz's.
           (existing().studentUid == pinUid() && vaGate() && resultsGuardWrite()) ||
           // Student branch — same invariants as before PR3.
@@ -4665,8 +4688,8 @@ service cloud.firestore {
         allow update: if signedIn() && glRespUpdateOk(authUid());
         function glRespUpdateOk(u) {
           return
-          // Teacher branch.
-          glIsTeacher(u) ||
+          // Teacher branch; the archive fields are server-written (the stuck-archive sweep reads every responses doc).
+          (glIsTeacher(u) && !changed(['hasStuckArchive', 'artifactArchive'])) ||
           // Student results-view counters; allowed after close like quiz's.
           (studentUid == u && glClassGate() && resultsGuardWrite()) ||
           // Student branch — unchanged.
@@ -6006,7 +6029,7 @@ service cloud.firestore {
         let m = s.get('subMonitorShares', {});
         let sh = !(u in m) ? null : dbGet('shared_collections', m[u]).data;
         return sh == null ||
-               (sh.get('expiresAt', 0) > request.time.toMillis() &&
+               (sh.get('expiresAt', 0) > request.time.toMillis() && sh.hostUid in s.teacherUids &&
                 request.auth.token.get('email', '').lower() in sh.get('subEmails', []));
       }
       allow get: if focusReader(existing());

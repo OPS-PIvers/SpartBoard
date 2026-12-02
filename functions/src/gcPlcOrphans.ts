@@ -58,6 +58,7 @@ import { onSchedule } from 'firebase-functions/v2/scheduler';
 import * as admin from './firebaseAdmin';
 import './functionsInit';
 import { adminAudioBucket, purgeRecording } from './plcRecordingCore';
+import { mapWithConcurrency } from './utils/mapWithConcurrency';
 import {
   PLC_DETACHED_SUBCOLLECTION,
   PLC_HEADER_COLLECTIONS,
@@ -99,6 +100,8 @@ export const PLC_PAGE_SIZE = 200;
  * unreachable.
  */
 export const MAX_GROUPS_PER_RUN = 5000;
+/** Groups swept at once in the per-group pass, so 5,000 marker reads fit the timeout. */
+export const GROUP_SWEEP_CONCURRENCY = 8;
 
 /** Page size for the paginated synced-group sweeps (startAfter cursor on document id). */
 export const GROUP_PAGE_SIZE = 500;
@@ -665,15 +668,19 @@ export async function runGcPlcOrphans(
       const page = await pageQuery.get();
       if (page.size === 0) break;
 
-      for (const doc of page.docs) {
-        groupsVisited += 1;
-        counts.versionOverflow += await sweepVersionOverflow(db, doc.ref);
-        if (!prunedGroups.has(doc.ref.path)) {
-          counts.staleHeaderMarkers += (
-            await pruneHeaderMarkers(db, doc.ref)
-          ).removed;
+      groupsVisited += page.size;
+      await mapWithConcurrency(
+        page.docs,
+        GROUP_SWEEP_CONCURRENCY,
+        async (doc) => {
+          const trimmed = await sweepVersionOverflow(db, doc.ref);
+          counts.versionOverflow += trimmed;
+          if (!prunedGroups.has(doc.ref.path)) {
+            const { removed } = await pruneHeaderMarkers(db, doc.ref);
+            counts.staleHeaderMarkers += removed;
+          }
         }
-      }
+      );
 
       lastGroupDoc = page.docs[page.docs.length - 1];
       if (page.size < GROUP_PAGE_SIZE) break;

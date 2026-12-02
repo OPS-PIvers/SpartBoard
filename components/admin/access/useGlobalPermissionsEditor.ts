@@ -356,10 +356,16 @@ export const useGlobalPermissionsEditor = () => {
         ...extra,
       };
       // Opt-in only works at the Beta level; leaving Beta closes it.
-      const edited =
+      const optInFixed =
         draft.userOptIn && draft.accessLevel !== 'beta'
           ? { ...draft, userOptIn: false }
           : draft;
+      // A rollout only applies at Public; leaving Public clears it so a later Public means everyone.
+      const edited =
+        optInFixed.accessLevel !== 'public' &&
+        optInFixed.rolloutPercent !== undefined
+          ? (({ rolloutPercent: _r, ...rest }) => rest)(optInFixed)
+          : optInFixed;
       const ref = doc(db, 'global_permissions', featureId);
       const storedPerm = storedRef.current.get(featureId);
       const baseline = storedPerm?.betaUsers ?? [];

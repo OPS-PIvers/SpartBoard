@@ -31,7 +31,7 @@ describe.skipIf(!RUN)('pinLoginV1 session budget against the emulator', () => {
       admin.initializeApp({ projectId: 'demo-spartboard' });
   });
 
-  it('decides a concurrent burst against the counter it records in', async () => {
+  it('counts a concurrent burst and still admits a correct PIN', async () => {
     const db = admin.firestore();
     const sessionId = `s_${Math.random().toString(36).slice(2, 8)}`;
     const roster = db.doc(`users/t1/rosters/r1_${sessionId}`);
@@ -55,16 +55,15 @@ describe.skipIf(!RUN)('pinLoginV1 session budget against the emulator', () => {
     const results = await Promise.all(wrong);
     const right = await attempt('482100', 'anon-right');
 
-    const misses = results.filter((r) => r.outcome === 'miss').length;
+    const committed = results.filter((r) => r.outcome !== 'rate-limited');
     const stored = (
       await db.doc(`pin_login_attempts/session__${sessionId}`).get()
     ).data();
-    // Only one miss fits the remaining budget; every probe that committed is counted.
-    expect(misses).toBeLessThanOrEqual(1);
-    expect(stored?.failures).toBeGreaterThanOrEqual(
-      PIN_LOGIN_SESSION_MAX_FAILURES
+    // Every probe that committed is counted, and the burst can't lock out a correct PIN.
+    expect(stored?.failures).toBe(
+      PIN_LOGIN_SESSION_MAX_FAILURES - 1 + committed.length
     );
-    expect(right.outcome).toBe('rate-limited');
+    expect(right.outcome).toBe('minted');
   }, 120_000);
 
   it('lets a whole class join at once, with a few typos', async () => {

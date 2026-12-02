@@ -170,7 +170,11 @@ export function useWidgetRoster(
     stampId !== null && !has(rosters, defaultRosterId) ? stampId : null;
   useEffect(() => {
     if (!stampId) return;
-    updateWidget(widget.id, { config: { rosterId: stampId } });
+    updateWidget(
+      widget.id,
+      { config: { rosterId: stampId } },
+      { skipHistory: true }
+    );
     if (seedDefault) updateDashboard({ defaultRosterId: seedDefault });
   }, [stampId, seedDefault, widget.id, updateWidget, updateDashboard]);
 

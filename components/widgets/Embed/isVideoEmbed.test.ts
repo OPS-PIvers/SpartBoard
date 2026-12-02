@@ -36,3 +36,32 @@ describe('isVideoEmbed', () => {
     ).toBe(false);
   });
 });
+
+describe('isVideoEmbed on hostile code', () => {
+  it('stays fast on many unterminated iframe openers', () => {
+    const html = '<iframe '.repeat(200_000);
+    const start = performance.now();
+    expect(isVideoEmbed('code', '', html)).toBe(false);
+    expect(performance.now() - start).toBeLessThan(200);
+  });
+
+  it('matches the old pattern on real embed snippets', () => {
+    expect(
+      isVideoEmbed(
+        'code',
+        '',
+        '<p>x</p><IFRAME width="560" SRC=\'//www.youtube-nocookie.com/embed/abc\'></IFRAME>'
+      )
+    ).toBe(true);
+    expect(
+      isVideoEmbed(
+        'code',
+        '',
+        '<iframe src="https://example.com"></iframe><iframe title="v" src="https://www.youtube.com/embed/abc"></iframe>'
+      )
+    ).toBe(true);
+    expect(
+      isVideoEmbed('code', '', '<iframesrc="https://www.youtube.com/embed/a">')
+    ).toBe(false);
+  });
+});

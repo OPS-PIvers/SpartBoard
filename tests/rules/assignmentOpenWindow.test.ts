@@ -89,7 +89,7 @@ describe('quiz_sessions/responses — session openAt gate', () => {
     joinedAt: 1000,
     score: null,
     answers: [] as unknown[],
-    status: 'active',
+    status: 'joined',
     tabSwitchWarnings: 0,
     completedAttempts: 0,
   });

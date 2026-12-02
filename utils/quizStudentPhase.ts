@@ -9,6 +9,7 @@ import {
 import { deriveQuizSessionPhase } from '@/utils/quizSessionPhase';
 import {
   openedPartFor,
+  partGrantKeys,
   partsDoneOf,
   periodOfResponse,
   sessionHasStops,
@@ -239,7 +240,7 @@ export function deriveQuizStudentScreen(
     const opened = openedPartFor(
       session.partsOpen,
       periodOfResponse(session, response),
-      response._responseKey
+      partGrantKeys(response)
     );
     return {
       kind: 'heldAtStop',

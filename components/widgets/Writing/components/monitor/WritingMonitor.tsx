@@ -64,6 +64,7 @@ import { functions } from '@/config/firebase';
 import { logError } from '@/utils/logError';
 import { peerStudentList, type PeerGroup } from '@/utils/writingPeerReview';
 import { PeerPairingModal } from '../peerReview/PeerPairingModal';
+import { markPreviewUsed } from '@/utils/previewUsage';
 
 // Lazy, as in the Quiz monitor: Live view's module carries the Quiz player.
 const WatchPanel = lazy(() =>
@@ -214,13 +215,14 @@ export const WritingMonitor: React.FC<{
       : null;
   // Peer review: the assigning teacher pairs students while the assignment runs.
   const auth = useContext(AuthContext);
-  const canPeer =
-    auth?.canAccessFeature?.(PEER_FEATURE) === true &&
-    session?.status === 'active' &&
-    auth.user?.uid === session.teacherUid;
-  const [peerOpen, setPeerOpen] = useState(false);
   const peerRunning =
     !!session?.peerReview && session.peerReview.endedAt == null;
+  // A running review keeps its control without the flag, so the teacher can still end it.
+  const canPeer =
+    (auth?.canAccessFeature?.(PEER_FEATURE) === true || peerRunning) &&
+    session?.status === 'active' &&
+    auth?.user?.uid === session.teacherUid;
+  const [peerOpen, setPeerOpen] = useState(false);
   const peerStudents = useMemo(
     () => peerStudentList(rosterUids, all.byStudentUid),
     [rosterUids, all.byStudentUid]
@@ -474,7 +476,14 @@ export const WritingMonitorView: React.FC<{
               showWordCounts={showWordCounts}
               rows={rows.filter((r) => r.bucket === openBucket)}
               watchable={watchable}
-              onLiveView={canLiveView ? setWatching : undefined}
+              onLiveView={
+                canLiveView
+                  ? (uid) => {
+                      markPreviewUsed('quiz-live-view');
+                      setWatching(uid);
+                    }
+                  : undefined
+              }
             />
           )}
         </div>

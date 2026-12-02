@@ -62,6 +62,7 @@ import {
   splitPagesByQuota,
 } from './paperHandwritingQuota';
 import { assertViewAsAllowed } from './viewAsGuard';
+import { assertPointerKeyUnclaimed } from './studentAssignmentTargets';
 
 export { PAPER_SETTINGS_PATH };
 
@@ -1801,6 +1802,13 @@ export async function handlePublishPaperResults(
   const session = sessionSnap.data() ?? {};
   if (session.teacherUid !== caller.uid)
     throw new HttpsError('permission-denied', 'Not the owner of this session.');
+  // Same key-ownership decision as setAssignmentTargetsV1, so a colleague's earlier id is never taken.
+  const recordKeyClaim = await assertPointerKeyUnclaimed(
+    db,
+    caller.uid,
+    assignmentId,
+    sessionSnap
+  );
 
   const responses = await db
     .collection('quiz_sessions')
@@ -1901,6 +1909,7 @@ export async function handlePublishPaperResults(
     }
   }
   if (pending > 0) await writes.commit();
+  if (recordKeyClaim) await recordKeyClaim();
 
   return {
     pointersWritten,

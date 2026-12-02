@@ -5,6 +5,7 @@ import type { HelpResourceItem } from '@/types/helpCenter';
 const fs = vi.hoisted(() => ({
   setDoc: vi.fn(),
   updateDoc: vi.fn(),
+  deleteDoc: vi.fn(() => Promise.resolve()),
   nextId: 'item-new',
   found: [] as unknown[],
   queries: [] as unknown[][],
@@ -29,6 +30,7 @@ vi.mock('firebase/firestore', () => ({
   }),
   setDoc: fs.setDoc,
   updateDoc: fs.updateDoc,
+  deleteDoc: fs.deleteDoc,
   where: (...args: unknown[]) => args,
   query: (...args: unknown[]) => {
     fs.queries.push(args);
@@ -111,6 +113,7 @@ beforeEach(() => {
   fs.found = [];
   fs.queries = [];
   gl.loadBuildingSet.mockResolvedValue(null);
+  gl.setHelpCenterFlag.mockResolvedValue(undefined);
 });
 
 describe('helpScopeFor', () => {
@@ -182,6 +185,32 @@ describe('moveSetToHelpCenter', () => {
     expect(gl.setHelpCenterFlag).toHaveBeenCalledWith('b1', true);
     expect(result).toMatchObject({ setId: 'b1', original: 'flagged' });
     expect(result.item).toMatchObject({ setId: 'b1', visible: false });
+  });
+
+  it('deletes the item it just filed when the flag fails', async () => {
+    gl.setHelpCenterFlag.mockRejectedValueOnce(new Error('no'));
+    await expect(
+      moveSetToHelpCenter(
+        { kind: 'building', set: { id: 'b1', title: 'Seating' } },
+        superAdmin,
+        deps()
+      )
+    ).rejects.toThrow('no');
+    expect(fs.deleteDoc).toHaveBeenCalledWith(
+      expect.objectContaining({ path: 'help_resources/item-new' })
+    );
+  });
+
+  it('keeps an earlier item when the flag fails', async () => {
+    gl.setHelpCenterFlag.mockRejectedValueOnce(new Error('no'));
+    await expect(
+      moveSetToHelpCenter(
+        { kind: 'building', set: { id: 'b1', title: 'Seating' } },
+        superAdmin,
+        { ...deps(), existingItems: [item({ id: 'old', setId: 'b1' })] }
+      )
+    ).rejects.toThrow('no');
+    expect(fs.deleteDoc).not.toHaveBeenCalled();
   });
 
   it('finds an earlier item in the author scope when none are passed', async () => {

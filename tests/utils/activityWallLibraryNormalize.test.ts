@@ -291,6 +291,16 @@ describe('normalizeActivityWallLibraryEntry — legacy identificationMode → al
 });
 
 describe('normalizeActivityWallSubmission', () => {
+  it('uses the document id even when the stored id names another post', () => {
+    const result = normalizeActivityWallSubmission('real-doc', {
+      id: 'classmate-post',
+      content: 'Hi',
+      submittedAt: 1,
+      status: 'approved',
+    });
+    expect(result.id).toBe('real-doc');
+  });
+
   it('normalizes a legacy submission with no type as "text" on a non-photo wall', () => {
     const result = normalizeActivityWallSubmission(
       'sub-1',

@@ -64,6 +64,28 @@ function resolvePeriodClassId(
   return matching.length === 1 ? matching[0] : null;
 }
 
+/** A scan-first row the paper import left at its PIN key, no device owning it yet. */
+const isUnownedScannedRow = (
+  row: admin.firestore.DocumentData,
+  key: string
+): boolean =>
+  row.status === 'joined' &&
+  row.studentUid === key &&
+  typeof row.paperWrittenBatchId === 'string';
+
+/** True when a scan-first row is still waiting at its PIN key for a device to claim it. */
+async function scannedRowWaiting(
+  tx: admin.firestore.Transaction,
+  sessionRef: admin.firestore.DocumentReference
+): Promise<boolean> {
+  const joined = await tx.get(
+    sessionRef.collection('responses').where('status', '==', 'joined')
+  );
+  return joined.docs.some((d) => {
+    return isUnownedScannedRow(d.data(), d.ref.id);
+  });
+}
+
 /** A PIN device takes over a scan-first hybrid row the paper import left at its PIN key (studentUid still the key). */
 export async function handleClaimPaperResponse(
   db: admin.firestore.Firestore,
@@ -122,8 +144,8 @@ export async function handleClaimPaperResponse(
     return { claimed: false, reason: 'period' };
   }
   const rosterIds = strList(s.rosterIds);
-  const pinOpen = rosterIds.length === 0 || strList(s.classIds).length === 0;
-  // A sign-in-length PIN on a ClassLink-rostered session goes through pinLoginV1.
+  // Matches the rules' pinOpen: only a session with no ClassLink class takes any PIN length.
+  const pinOpen = strList(s.classIds).length === 0;
   if (!pinOpen && encodeResponseKeySegment(pin).replace(/_/g, '').length >= 6) {
     return { claimed: false, reason: 'pin-login-required' };
   }
@@ -169,17 +191,29 @@ export async function handleClaimPaperResponse(
     const shared = rest
       .slice(0, -1)
       .map((snap) => readPinLoginSession(snap.data(), now));
-    const limited = pinLoginLimited(a, shared, [], caller.uid, indexKey);
+    // Paper claims keep the strict lockout until the paper-claim design is settled.
+    const limited = pinLoginLimited(a, shared, [], caller.uid, indexKey, {
+      cleanTry: false,
+    });
     const claimable =
       !isRetired &&
       row !== null &&
-      row.studentUid === responseKey &&
-      typeof row.paperWrittenBatchId === 'string' &&
+      isUnownedScannedRow(row, responseKey) &&
       (periodNames.length === 0 ||
         periodNames.includes(String(row.classPeriod)));
     if (!claimable) {
       // Only a guess that finds nothing (or a retired PIN) is a miss; an owned row is an ordinary rejoin on another device.
-      if (row === null || isRetired) recordPinLoginMiss(tx, refs, a, shared);
+      if (isRetired) recordPinLoginMiss(tx, refs, a, shared);
+      else if (row === null && !limited) {
+        // With no scanned row waiting, a denial is not a guess at one, so it spends only the caller's own budget.
+        const waiting = await scannedRowWaiting(tx, sessionSnap.ref);
+        recordPinLoginMiss(
+          tx,
+          waiting ? refs : { caller: refs.caller, shared: [] },
+          a,
+          waiting ? shared : []
+        );
+      }
       return {
         claimed: false,
         reason: limited ? 'rate-limited' : 'not-found',

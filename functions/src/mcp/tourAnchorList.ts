@@ -2314,6 +2314,42 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "profile.previews-list",
+    "label": "List of preview switches in Profile & Settings",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.profile-previews",
+        "kind": "panel",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.profile-settings",
+          "profile.tab-previews"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "settings.previews",
+    "label": "Previews section at the foot of a widget Settings tab",
+    "scope": "field",
+    "panel": true,
+    "requires": "settings-open",
+    "routes": [
+      {
+        "surface": "board.settings-drawer",
+        "kind": "settings-drawer",
+        "path": [
+          "widget.settings-opener"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "previews.opt-in",
     "label": "Switch to join a preview",
     "scope": "field",
@@ -6086,7 +6122,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "scope": "field",
     "panel": true,
     "key_pattern": "schoology-push#row-[1-9]\\d*",
-    "key_hint": "schoology-push#row-1 for the first course listed",
+    "key_hint": "schoology-push#row-1 for the first course shown",
     "row_wildcard": true,
     "row_list": "schoology-push-courses",
     "routes": [
@@ -6103,7 +6139,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "panel": true,
     "persists": true,
     "key_pattern": "schoology-push#row-[1-9]\\d*",
-    "key_hint": "schoology-push#row-1 for the first course listed",
+    "key_hint": "schoology-push#row-1 for the first course shown",
     "row_wildcard": true,
     "row_list": "schoology-push-courses",
     "routes": [
@@ -6131,7 +6167,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "scope": "field",
     "panel": true,
     "key_pattern": "schoology-push#row-[1-9]\\d*",
-    "key_hint": "schoology-push#row-1 for the first course listed",
+    "key_hint": "schoology-push#row-1 for the first course shown",
     "row_wildcard": true,
     "row_list": "schoology-push-courses",
     "routes": [
@@ -26577,7 +26613,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "roster-editor.save",
-    "label": "Save button in the roster editor",
+    "label": "Save button in the roster editor (an existing class shows its Saved status here instead)",
     "scope": "board",
     "panel": true,
     "persists": true,
@@ -42725,6 +42761,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "admin.access.opt-in",
     "label": "Let teachers opt in switch on a preview row",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "admin.shared.access-controls",
+        "kind": "shared",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "admin.access.rollout",
+    "label": "Rollout percent picker on a public preview row",
     "scope": "field",
     "panel": true,
     "routes": [
@@ -89389,6 +89441,78 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "flashcards.present-speak-mic",
     "label": "Speak button in Flashcards Speak",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.flashcards-present",
+        "kind": "shared",
+        "widget_type": "flashcards"
+      }
+    ]
+  },
+  {
+    "id": "flashcards.present-speak-play-my-try",
+    "label": "Play your recording button in Flashcards Speak",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.flashcards-present",
+        "kind": "shared",
+        "widget_type": "flashcards"
+      }
+    ]
+  },
+  {
+    "id": "flashcards.present-speak-try-again",
+    "label": "Try again button in Flashcards Speak",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.flashcards-present",
+        "kind": "shared",
+        "widget_type": "flashcards"
+      }
+    ]
+  },
+  {
+    "id": "flashcards.present-speak-continue",
+    "label": "Continue button in Flashcards Speak",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.flashcards-present",
+        "kind": "shared",
+        "widget_type": "flashcards"
+      }
+    ]
+  },
+  {
+    "id": "flashcards.present-speak-skip",
+    "label": "Skip button in Flashcards Speak",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.flashcards-present",
+        "kind": "shared",
+        "widget_type": "flashcards"
+      }
+    ]
+  },
+  {
+    "id": "flashcards.present-speak-allow-mic",
+    "label": "Allow mic button in Flashcards Speak",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.flashcards-present",
+        "kind": "shared",
+        "widget_type": "flashcards"
+      }
+    ]
+  },
+  {
+    "id": "flashcards.present-speak-mic-check-done",
+    "label": "Done button in the Flashcards Speak mic check",
     "scope": "board",
     "routes": [
       {

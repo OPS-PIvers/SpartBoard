@@ -219,6 +219,8 @@ export interface QuizAssignedRowModel {
   bells: Record<string, EpochWindow | null>;
   viewOnly: boolean;
   published: boolean;
+  /** The session is still active or paused. */
+  inProgress: boolean;
   /** Responses so far; null where the row has no listener. */
   responseCount: number | null;
   picked: PickedStudents | null;
@@ -307,6 +309,7 @@ export function useQuizAssignedRows(
           bells,
           viewOnly: a.mode === 'view-only',
           published: scoresShown(a.scoreVisibility),
+          inProgress: a.status !== 'inactive',
           responseCount: wantsLiveData(a) ? (responses?.length ?? null) : null,
           picked,
         };

@@ -115,6 +115,7 @@ import { SelectClassButton } from '@/components/common/SelectClassButton';
 import { useWidgetRoster } from '@/components/common/useWidgetRoster';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { clearConnectionTab } from '@/components/connections/connectionTabInset';
+import { markPreviewUsed } from '@/utils/previewUsage';
 
 interface ModeCycleEntry {
   id: string;
@@ -177,6 +178,10 @@ export const RandomWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   const { canAccessFeature } = useAuth();
   const groupLooksOn = canAccessFeature('group-maker-looks');
   const config = widget.config as RandomConfig;
+  const looksShown = groupLooksOn && config.mode === 'groups';
+  useEffect(() => {
+    if (looksShown) markPreviewUsed('group-maker-looks');
+  }, [looksShown]);
   const {
     firstNames = '',
     lastNames = '',

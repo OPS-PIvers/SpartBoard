@@ -436,7 +436,7 @@ export const ActivityWallStudentApp: React.FC = () => {
             type="button"
             onClick={() => openCreate()}
             {...tourAttr('student.activity-wall.add-post')}
-            className="absolute bottom-5 right-5 inline-flex items-center gap-2 rounded-full bg-emerald-600 px-5 py-3 text-base font-bold text-white shadow-lg transition hover:bg-emerald-700 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80"
+            className="absolute bottom-5 right-5 [html[data-student-help]_&]:bottom-20 inline-flex items-center gap-2 rounded-full bg-emerald-600 px-5 py-3 text-base font-bold text-white shadow-lg transition hover:bg-emerald-700 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80"
           >
             <Plus className="h-5 w-5" aria-hidden="true" />
             {isWordCloud ? 'Add word' : 'Add post'}

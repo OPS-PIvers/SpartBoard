@@ -1045,6 +1045,8 @@ async function launchVideoActivity(
     ...stamp,
     ...targeting,
     classId: targeting.classIds[0],
+    // The PIN rules and pinLoginV1 treat a session without rosterIds as not ClassLink-rostered.
+    rosterIds: args.pickedRosters,
     id: sessionId,
     activityId: itemId,
     activityTitle,
@@ -1530,6 +1532,7 @@ export async function handleLaunchSubAssignment(
     ...stamp,
     ...targeting,
     classId: targeting.classIds[0],
+    rosterIds: pickedRosters,
     id: sessionId,
     assignmentId: sessionId,
   });

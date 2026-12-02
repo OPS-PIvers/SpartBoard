@@ -130,4 +130,35 @@ describe('paperReviewState', () => {
       pendingReviewMatches({ ...batch, seats: {}, spareSeats: [] }, pending)
     ).toBe(false);
   });
+
+  it('resumes a parked review whose grouped rows outnumber the questions', () => {
+    const pending = toPendingReview(state, 1);
+    const grouped = {
+      ...pending,
+      sheets: pending.sheets.map((s) => ({
+        ...s,
+        answers: [...s.answers, { question: 3, choice: 1 }],
+      })),
+    };
+    const item = (sheetRow: number) => ({
+      kind: 'mc' as const,
+      questionId: `q${sheetRow}`,
+      sheetRow,
+      label: String(sheetRow + 1),
+      originMm: { x: 0, y: 0 },
+    });
+    expect(pendingReviewMatches(batch, grouped)).toBe(false);
+    expect(
+      pendingReviewMatches(
+        {
+          ...batch,
+          layoutVersion: 2,
+          pageMaps: [
+            { page: 1, grid: 2, items: [0, 1, 2, 3].map((n) => item(n)) },
+          ],
+        },
+        grouped
+      )
+    ).toBe(true);
+  });
 });

@@ -29,7 +29,14 @@ vi.mock('@/hooks/useImportConversionSettings', async () => {
     useImportConversionSettings: () => normalizeImportConversionSettings({}),
   };
 });
-vi.mock('@/config/firebase', () => ({ db: {}, isAuthBypass: false }));
+vi.mock('@/config/firebase', () => ({
+  db: {},
+  functions: {},
+  isAuthBypass: false,
+}));
+vi.mock('firebase/functions', () => ({
+  httpsCallable: () => () => Promise.resolve({ data: { counts: {} } }),
+}));
 vi.mock('firebase/firestore', () => ({
   doc: (_db: unknown, collection: string, id: string) => ({
     path: `${collection}/${id}`,

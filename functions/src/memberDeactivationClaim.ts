@@ -106,7 +106,7 @@ export async function applyDeactivationClaim(
   return changed;
 }
 
-/** True when the account's current address is revoked or removed, or any member doc linked to its uid is revoked. */
+/** True when the account's current address is revoked or removed, or its uid has a removal tombstone or a revoked member doc. */
 export async function holdsRevokedMember(
   db: Firestore,
   orgId: string,
@@ -121,9 +121,16 @@ export async function holdsRevokedMember(
     if (removed.exists) return true;
     if (snap.exists && isRevokedMemberStatus(snap.get('status'))) return true;
   }
-  const linked = await db
-    .collection(`organizations/${orgId}/members`)
-    .where('uid', '==', user.uid)
-    .get();
+  const [linked, removedUid] = await Promise.all([
+    db
+      .collection(`organizations/${orgId}/members`)
+      .where('uid', '==', user.uid)
+      .get(),
+    db
+      .collection(`organizations/${orgId}/removedMembers`)
+      .where('uid', '==', user.uid)
+      .get(),
+  ]);
+  if (!removedUid.empty) return true;
   return linked.docs.some((d) => isRevokedMemberStatus(d.get('status')));
 }

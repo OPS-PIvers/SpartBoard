@@ -204,6 +204,37 @@ describe('authorization flow', () => {
     ).rejects.toThrow();
   });
 
+  it('refuses to approve from a View as session', async () => {
+    const db = seed();
+    const clientId = await register(db);
+    const caller = {
+      uid: 't1',
+      token: {
+        email: TEACHER,
+        email_verified: true,
+        viewAs: {
+          by: 'admin-1',
+          sid: 'v1',
+          ro: false,
+          adminTarget: false,
+          exp: Date.now() + 60_000,
+        },
+      },
+    };
+    const base = {
+      clientId,
+      redirectUri: REDIRECT,
+      codeChallenge: pkcePair().challenge,
+      codeChallengeMethod: 'S256',
+    };
+    await expect(
+      authorize(db, caller, { ...base, decision: 'preview' })
+    ).resolves.toMatchObject({ decision: 'preview' });
+    await expect(
+      authorize(db, caller, { ...base, decision: 'approve' })
+    ).rejects.toMatchObject({ code: 'permission-denied' });
+  });
+
   it('never redirects to an unregistered URI', async () => {
     const db = seed();
     const clientId = await register(db);

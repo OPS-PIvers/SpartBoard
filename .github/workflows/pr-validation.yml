@@ -91,11 +91,11 @@ jobs:
           [[ "$rules" == false ]] || rules=true
           echo "Rules tests needed: $rules"
           echo "rules=$rules" >> "$GITHUB_OUTPUT"
-      # The emulator-backed Quiz flow runs when the Quiz widget, its hooks, the shared library and assign pieces or the test setup changed.
+      # The emulator-backed Quiz flow (with its PLC callable shim) runs when the Quiz widget, its hooks, the shared library and assign pieces, the shim's functions code or the test setup changed.
       - id: quiz_e2e
         run: |
           quiz=false
-          grep -qE '^(components/widgets/QuizWidget/|components/common/library/|components/quiz/|hooks/use(Quiz|PeriodAccess|Rosters|Firestore|Plc)|utils/(quiz|mockQuizDriveService|periodPlan|plc)|functions/src/plc|config/(firebase|featureDefaults)\.ts$|context/AuthContext\.tsx$|tests/e2e-emulator/|playwright\.emulator\.config\.ts$|package\.json$|pnpm-lock\.yaml$|\.github/workflows/pr-validation\.yml$)' changed-files.txt && quiz=true
+          grep -qE '^(components/widgets/QuizWidget/|components/common/library/|components/quiz/|hooks/use(Quiz|PeriodAccess|Rosters|Firestore|Plc)|utils/(quiz|mockQuizDriveService|periodPlan|plc)|functions/src/(plc|authz\.ts|viewAsGuard\.ts|firebaseAdmin\.ts)|functions/(package\.json|pnpm-lock\.yaml)|config/(firebase|featureDefaults)\.ts$|context/AuthContext\.tsx$|tests/e2e-emulator/|playwright\.emulator\.config\.ts$|package\.json$|pnpm-lock\.yaml$|\.github/workflows/pr-validation\.yml$)' changed-files.txt && quiz=true
           [[ "${{ steps.classify.outputs.complete }}" == true ]] || quiz=true
           echo "Quiz flow test needed: $quiz"
           echo "quiz_e2e=$quiz" >> "$GITHUB_OUTPUT"
@@ -339,7 +339,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     container:
-      image: mcr.microsoft.com/playwright:v1.65.1-jammy
+      image: mcr.microsoft.com/playwright:v1.65.2-jammy
       options: --shm-size=1g
     name: E2E Tests
     steps:
@@ -461,7 +461,7 @@ jobs:
     if: needs.grader-scope.outputs.shard_count > 0
     runs-on: ubuntu-24.04
     container:
-      image: mcr.microsoft.com/playwright:v1.65.1-jammy
+      image: mcr.microsoft.com/playwright:v1.65.2-jammy
       options: --shm-size=1g
     name: Widget Grader Gates (${{ matrix.shard }}/${{ needs.grader-scope.outputs.shard_count }})
     timeout-minutes: 150

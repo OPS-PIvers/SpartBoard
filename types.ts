@@ -9091,6 +9091,8 @@ export interface NextUpSession {
   buildingId?: string; // For default settings
   /** The teacher tab that moves joins into the queue. */
   drainLease?: NextUpDrainLease;
+  /** The owner's board the widget sits on; a copy of the widget on another board is not bound. */
+  boardId?: string;
 }
 
 export interface NextUpDrainLease {
@@ -12465,6 +12467,8 @@ export interface GlobalFeaturePermission {
   graduated?: boolean;
   /** Teachers may add or remove themselves on the Beta list (setPreviewOptInV1). */
   userOptIn?: boolean;
+  /** Public only: the percent of teachers who get it; unset or 100 means everyone. Beta Users stay in. */
+  rolloutPercent?: number;
 }
 
 /**

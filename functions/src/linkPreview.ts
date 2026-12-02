@@ -98,33 +98,89 @@ function youtubeVideoId(parsedUrl: URL): string | null {
   return null;
 }
 
-function extractMetaContent(html: string, propOrName: string): string | null {
-  const want = propOrName.toLowerCase();
-  // Quote-aware tag and attribute scan, so `'` in a "..." value (and `>` in either) survives.
-  const tagRe = /<meta\b((?:"[^"]*"|'[^']*'|[^>"'])*)>/gi;
-  const attrRe = /([^\s"'<>/=]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/g;
-  for (const tag of html.matchAll(tagRe)) {
-    let key: string | null = null;
+// Linear scans only: the page is attacker-controlled HTML of up to 1 MiB.
+const ATTR_RE =
+  /([^\s"'<>/=]+)\s*(?:=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g;
+
+interface LinkPreviewMeta {
+  meta: Map<string, string>;
+  title: string | null;
+}
+
+// ASCII-only lower-casing keeps indices aligned with `html`.
+function asciiLower(html: string): string {
+  return html.replace(/[A-Z]+/g, (c) => c.toLowerCase());
+}
+
+function scanMetaTags(html: string, lower: string): Map<string, string> {
+  const meta = new Map<string, string>();
+  const len = html.length;
+  let pos = 0;
+  while (pos < len) {
+    const start = lower.indexOf('<meta', pos);
+    if (start < 0) break;
+    const after = html[start + 5];
+    if (after !== undefined && /\w/.test(after)) {
+      pos = start + 5;
+      continue;
+    }
+    let j = start + 5;
+    let quote: string | null = null;
+    for (; j < len; j += 1) {
+      const c = html[j];
+      if (quote) {
+        if (c === quote) quote = null;
+      } else if (c === '>') {
+        break;
+      } else if (c === '"' || c === "'") {
+        quote = c;
+      }
+    }
+    if (j >= len) break;
+    const keys: string[] = [];
     let content: string | null = null;
-    for (const m of tag[1].matchAll(attrRe)) {
+    for (const m of html.slice(start + 5, j).matchAll(ATTR_RE)) {
+      if (m[2] === undefined && m[3] === undefined && m[4] === undefined) {
+        continue;
+      }
       const name = m[1].toLowerCase();
       const value = m[2] ?? m[3] ?? m[4] ?? '';
       if (name === 'property' || name === 'name') {
-        if (key === null && value.toLowerCase() === want) key = value;
+        keys.push(value.toLowerCase());
       } else if (name === 'content' && content === null) {
         content = value;
       }
     }
-    if (key !== null && content !== null) {
-      return decodeHtmlEntities(content).trim();
+    if (content !== null) {
+      for (const key of keys) {
+        if (!meta.has(key)) meta.set(key, decodeHtmlEntities(content).trim());
+      }
     }
+    pos = j + 1;
+  }
+  return meta;
+}
+
+function scanTitleTag(html: string, lower: string): string | null {
+  let pos = 0;
+  while (pos < html.length) {
+    const start = lower.indexOf('<title', pos);
+    if (start < 0) return null;
+    const gt = html.indexOf('>', start + 6);
+    if (gt < 0) return null;
+    const lt = html.indexOf('<', gt + 1);
+    if (lt >= 0 && lower.startsWith('</title>', lt)) {
+      return decodeHtmlEntities(html.slice(gt + 1, lt)).trim();
+    }
+    // Every `<title` before `gt` shares this `>`, so none of them can match.
+    pos = gt + 1;
   }
   return null;
 }
 
-function extractTitleTag(html: string): string | null {
-  const match = /<title[^>]*>([^<]*)<\/title>/i.exec(html);
-  return match ? decodeHtmlEntities(match[1]).trim() : null;
+export function parseLinkPreviewHtml(html: string): LinkPreviewMeta {
+  const lower = asciiLower(html);
+  return { meta: scanMetaTags(html, lower), title: scanTitleTag(html, lower) };
 }
 
 export const fetchLinkPreview = onCall(
@@ -239,10 +295,10 @@ export const fetchLinkPreview = onCall(
       break;
     }
 
-    const title =
-      extractMetaContent(html, 'og:title') ?? extractTitleTag(html) ?? '';
-    const description = extractMetaContent(html, 'og:description') ?? '';
-    const rawImage = extractMetaContent(html, 'og:image');
+    const parsed = parseLinkPreviewHtml(html);
+    const title = parsed.meta.get('og:title') ?? parsed.title ?? '';
+    const description = parsed.meta.get('og:description') ?? '';
+    const rawImage = parsed.meta.get('og:image');
     let image: string | undefined;
     if (rawImage) {
       try {
