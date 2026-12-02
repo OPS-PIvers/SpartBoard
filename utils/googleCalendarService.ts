@@ -54,11 +54,19 @@ const allDayDates = (
   const first = Date.parse(`${start}T00:00:00Z`);
   const last = end ? Date.parse(`${end}T00:00:00Z`) : NaN;
   if (isNaN(first) || isNaN(last) || last - first <= DAY_MS) return [start];
-  const lo = Date.parse(`${timeMin.slice(0, 10)}T00:00:00Z`);
-  const hi = Date.parse(`${timeMax.slice(0, 10)}T00:00:00Z`);
+  const lo = Date.parse(`${localDateKey(timeMin)}T00:00:00Z`);
+  const hi = Date.parse(`${localDateKey(timeMax)}T00:00:00Z`);
+  // timeMax is exclusive, so a bound at local midnight excludes its own day.
+  const maxD = new Date(timeMax);
+  const hiExclusive =
+    !isNaN(maxD.getTime()) &&
+    maxD.getHours() === 0 &&
+    maxD.getMinutes() === 0 &&
+    maxD.getSeconds() === 0 &&
+    maxD.getMilliseconds() === 0;
   const dates: string[] = [];
   for (let t = Math.max(first, isNaN(lo) ? first : lo); t < last; t += DAY_MS) {
-    if (!isNaN(hi) && t > hi) break;
+    if (!isNaN(hi) && (hiExclusive ? t >= hi : t > hi)) break;
     dates.push(new Date(t).toISOString().slice(0, 10));
   }
   return dates.length ? dates : [start];

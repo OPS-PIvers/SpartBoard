@@ -51,7 +51,7 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
   const { showConfirm } = useDialog();
   const { addToast } = useDashboard();
   const pdfNameId = useId();
-  const { uploadAdminPdf, deleteFile } = useStorage();
+  const { uploadAdminPdf, deleteAdminAsset } = useStorage();
   const BUILDINGS = useAdminBuildings();
   const BUILDINGS_BY_ID = React.useMemo(
     () => new Map(BUILDINGS.map((b) => [b.id, b])),
@@ -222,7 +222,7 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
         // Best effort to delete old file if replacing
         if (editExistingPath && editExistingPath !== storagePath) {
           try {
-            await deleteFile(editExistingPath);
+            await deleteAdminAsset(editExistingPath);
           } catch {
             // non-fatal
           }
@@ -302,7 +302,7 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
     try {
       await deleteDoc(doc(db, COLLECTION, pdf.id));
       try {
-        await deleteFile(pdf.storagePath);
+        await deleteAdminAsset(pdf.storagePath);
       } catch {
         // non-fatal
       }

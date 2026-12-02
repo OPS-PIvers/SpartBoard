@@ -10,6 +10,7 @@ import { createReadStream } from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { Readable } from 'stream';
+import { createHash } from 'node:crypto';
 import {
   onDocumentCreated,
   onDocumentUpdated,
@@ -134,7 +135,31 @@ export interface WallArchiveDeps {
     permission: DrivePermission
   ) => Promise<void>;
   deleteDriveFile: (accessToken: string, fileId: string) => Promise<void>;
+  /** Records server-side that this pipeline uploaded `fileId` for the doc at `docKey`. */
+  recordDriveUpload: (docKey: string, fileId: string) => Promise<void>;
+  /** True only when `recordDriveUpload` stored this exact file id for `docKey`. */
+  isRecordedDriveUpload: (docKey: string, fileId: string) => Promise<boolean>;
   now: () => number;
+}
+
+/** Server-only (no rules match): proof of which Drive file each archive run uploaded. */
+export const DRIVE_UPLOAD_RECORDS_COLLECTION = 'archive_drive_uploads';
+
+export function driveUploadRecordId(docKey: string): string {
+  return createHash('sha256').update(docKey).digest('hex');
+}
+
+/** The resume id only if the server recorded uploading it; a client-written id gets a fresh upload instead. */
+export async function trustedResumeFileId(
+  deps: Pick<WallArchiveDeps, 'isRecordedDriveUpload'>,
+  docKey: string,
+  claim: ArchiveClaim
+): Promise<string | null> {
+  if (claim.kind !== 'resume') return null;
+  const recorded = await deps
+    .isRecordedDriveUpload(docKey, claim.driveFileId)
+    .catch(() => false);
+  return recorded ? claim.driveFileId : null;
 }
 
 export interface WallArchiveResult {
@@ -825,6 +850,22 @@ export function buildDefaultWallArchiveDeps(): WallArchiveDeps {
     },
     setDrivePermission: setDriveFilePermission,
     deleteDriveFile,
+    recordDriveUpload: async (docKey, fileId) => {
+      await admin
+        .firestore()
+        .collection(DRIVE_UPLOAD_RECORDS_COLLECTION)
+        .doc(driveUploadRecordId(docKey))
+        .set({ docKey, driveFileId: fileId, uploadedAt: Date.now() });
+    },
+    isRecordedDriveUpload: async (docKey, fileId) => {
+      const snap = await admin
+        .firestore()
+        .collection(DRIVE_UPLOAD_RECORDS_COLLECTION)
+        .doc(driveUploadRecordId(docKey))
+        .get();
+      const data = snap.data();
+      return data?.docKey === docKey && data?.driveFileId === fileId;
+    },
     now: () => Date.now(),
   };
 }
@@ -889,8 +930,8 @@ export async function archiveActivityWallMediaCore(
     };
   }
 
-  let driveFileId: string | null =
-    claim.kind === 'resume' ? claim.driveFileId : null;
+  const uploadKey = `${SESSIONS_COLLECTION}/${sessionId}/${SUBMISSIONS_COLLECTION}/${submissionId}`;
+  let driveFileId = await trustedResumeFileId(deps, uploadKey, claim);
   let unrecoverable = false;
   let drivePermissionValue: DrivePermissionValue = 'domain';
 
@@ -1025,6 +1066,13 @@ export async function archiveActivityWallMediaCore(
           folderPath
         );
       }
+      // An unrecorded copy could never be resumed, so remove it rather than orphan it.
+      await deps.recordDriveUpload(uploadKey, driveFile.id).catch(async (e) => {
+        await deps
+          .deleteDriveFile(accessToken, driveFile.id)
+          .catch(() => undefined);
+        throw e;
+      });
       driveFileId = driveFile.id;
     }
     // Re-applied even when resuming: a prior attempt may have uploaded the
