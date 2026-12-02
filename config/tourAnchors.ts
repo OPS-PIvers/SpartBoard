@@ -18227,6 +18227,23 @@ export const TOUR_ANCHORS = {
     label: 'Modify questions button on a student row in a Caseload quiz',
     perField: true,
   },
+  'caseload.run-menu': {
+    label: "Actions menu on a student's Quiz or Writing work on Caseload",
+  },
+  'caseload.run-action': {
+    label:
+      "Reopen, Unlock attempt, Pause, Resume, Add time, Submit for student or Print paper copy in a Caseload student's actions menu",
+    perField: true,
+  },
+  'caseload.run-minutes': {
+    label: 'Minutes field when adding time for a Caseload student',
+  },
+  'caseload.run-add-time': {
+    label: 'Add time button for a Caseload student',
+  },
+  'caseload.run-cancel': {
+    label: 'Cancel button when adding time for a Caseload student',
+  },
   'caseload.accommodations-scope': {
     label: "Applies to class picker for a student's accommodations on Caseload",
   },
