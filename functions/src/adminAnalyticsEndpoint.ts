@@ -4,7 +4,7 @@
  * snapshot for an org; the heavy compute lives in `adminAnalyticsCompute.ts`
  * and runs nightly from the scheduled job in `adminAnalyticsSnapshot.ts`.
  */
-import { onRequest } from 'firebase-functions/v2/https';
+import { HttpsError, onRequest } from 'firebase-functions/v2/https';
 import type { DecodedIdToken } from 'firebase-admin/auth';
 import * as admin from './firebaseAdmin';
 import { randomUUID } from 'node:crypto';
@@ -78,8 +78,13 @@ export const adminAnalytics = onRequest(
     };
     try {
       await assertViewAsAllowed(viewAsRequest, { read: true });
-    } catch {
-      res.status(403).json({ error: 'permission-denied', requestId });
+    } catch (err) {
+      // Only a refusal is a 403; a failed read is retryable.
+      if (err instanceof HttpsError) {
+        res.status(403).json({ error: 'permission-denied', requestId });
+      } else {
+        res.status(500).json({ error: 'internal', requestId });
+      }
       return;
     }
 
