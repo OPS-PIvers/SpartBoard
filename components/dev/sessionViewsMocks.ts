@@ -762,6 +762,61 @@ export function makeWhiteboardQuizSession(): QuizSession {
   };
 }
 
+/** One spoken question with a take that is still saving or that failed to save. */
+export function makeSpokenQuizFixture(state: 'pending' | 'failed'): {
+  session: QuizSession;
+  response: QuizResponse;
+} {
+  const base = makeTimedQuizSession('active');
+  const [first] = base.publicQuestions;
+  const session: QuizSession = {
+    ...base,
+    mediaResponseEnabled: true,
+    totalQuestions: 1,
+    publicQuestions: [
+      {
+        ...first,
+        type: 'free-response',
+        timeLimit: 0,
+        text: 'Describe your weekend plans in Spanish.',
+        choices: undefined,
+        recording: {
+          mode: 'audio',
+          prepSeconds: 0,
+          limitSeconds: 90,
+          prepExpiry: 'armed',
+          takeLimit: null,
+        },
+      },
+    ],
+  };
+  const response: QuizResponse = {
+    ...makeTimedStudentResponse(12 * 60_000),
+    recordingNoticeAckedAt: NOW - 20 * 60_000,
+    answers: [
+      {
+        questionId: first.id,
+        answer: '',
+        answeredAt: NOW - 60_000,
+        status: 'submitted',
+        takeIndex: 1,
+        artifacts: [
+          {
+            id: 'dev-take-1',
+            slot: 'primary',
+            kind: 'audio',
+            storagePath: 'dev/take.webm',
+            uploadState: state,
+            durationMs: 42_000,
+            mimeType: 'audio/webm',
+          },
+        ],
+      },
+    ],
+  };
+  return { session, response };
+}
+
 /** Self-paced math question with a Desmos graphing calculator beside it. */
 export function makeCalculatorQuizSession(): QuizSession {
   const base = makeTimedQuizSession('active');

@@ -29,6 +29,7 @@ import {
   makeTimedStudentResponse,
   makeVocabQuizSession,
   makeWhiteboardQuizSession,
+  makeSpokenQuizFixture,
 } from './sessionViewsMocks';
 import { type StudentQuizStateKey } from './devViewStates';
 
@@ -514,6 +515,37 @@ export const StudentQuizDevView: React.FC<{ state: StudentQuizStateKey }> = ({
         onStart={noop}
         pin="1004"
       />
+    );
+  }
+  if (state === 'sq-recording-saving' || state === 'sq-recording-failed') {
+    const spoken = makeSpokenQuizFixture(
+      state === 'sq-recording-saving' ? 'pending' : 'failed'
+    );
+    return (
+      <div className="h-full overflow-y-auto">
+        <ActiveQuiz
+          key={state}
+          session={spoken.session}
+          currentQuestion={spoken.session.publicQuestions[0]}
+          alreadyAnswered={false}
+          myResponse={spoken.response}
+          onAnswer={noop}
+          onCommitRecording={noop}
+          onRetryRecordingUpload={noop}
+          canRetryRecordingUpload={() => false}
+          isRecordingUploading={() => state === 'sq-recording-saving'}
+          onMarkUnresponded={noop}
+          noticeAckedAt={1_700_000_000_000}
+          onAcknowledgeNotice={() => undefined}
+          onComplete={noop}
+          reportTabSwitch={countDevStrike}
+          onSetHandRaised={noop}
+          handRaised={false}
+          warningCount={0}
+          onRecordStimulusPlay={noop}
+          onReportStimulusError={noop}
+        />
+      </div>
     );
   }
   const timedResponse = makeTimedStudentResponse(

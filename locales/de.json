@@ -2470,7 +2470,13 @@
     "confirmBlank_one": "{{count}} Frage hat keine Antwort. Danach kannst du deine Antworten nicht mehr ändern.",
     "confirmBlank_other": "{{count}} Fragen haben keine Antwort. Danach kannst du deine Antworten nicht mehr ändern.",
     "confirmSubmit": "Abgeben",
-    "tryAgain": "Erneut versuchen"
+    "tryAgain": "Erneut versuchen",
+    "recordingSavingTitle": "Deine Aufnahme wird noch gespeichert",
+    "recordingSavingBody": "Warte ein paar Sekunden. Wähle dann erneut Abgeben.",
+    "recordingFailedTitle": "Eine Aufnahme wurde nicht gespeichert",
+    "recordingFailedBody_one": "Frage {{numbers}} hat keine gespeicherte Aufnahme. Geh zurück und nimm sie erneut auf.",
+    "recordingFailedBody_other": "Die Fragen {{numbers}} haben keine gespeicherten Aufnahmen. Geh zurück und nimm sie erneut auf.",
+    "submitAnyway": "Trotzdem abgeben"
   },
   "quizParts": {
     "confirmTitle": "Teil {{part}} abgeben?",

@@ -2470,7 +2470,13 @@
     "confirmBlank_one": "{{count}} question n'a pas de réponse. Tu ne pourras plus modifier tes réponses après cela.",
     "confirmBlank_other": "{{count}} questions n'ont pas de réponse. Tu ne pourras plus modifier tes réponses après cela.",
     "confirmSubmit": "Remettre",
-    "tryAgain": "Réessayer"
+    "tryAgain": "Réessayer",
+    "recordingSavingTitle": "Ton enregistrement est encore en cours de sauvegarde",
+    "recordingSavingBody": "Attends quelques secondes. Puis sélectionne Remettre à nouveau.",
+    "recordingFailedTitle": "Un enregistrement n'a pas été sauvegardé",
+    "recordingFailedBody_one": "La question {{numbers}} n'a pas d'enregistrement sauvegardé. Reviens et enregistre-la à nouveau.",
+    "recordingFailedBody_other": "Les questions {{numbers}} n'ont pas d'enregistrements sauvegardés. Reviens et enregistre-les à nouveau.",
+    "submitAnyway": "Remettre quand même"
   },
   "quizParts": {
     "confirmTitle": "Rendre la partie {{part}} ?",

@@ -2470,7 +2470,13 @@
     "confirmBlank_one": "{{count}} pregunta no tiene respuesta. Después de esto no podrás cambiar tus respuestas.",
     "confirmBlank_other": "{{count}} preguntas no tienen respuesta. Después de esto no podrás cambiar tus respuestas.",
     "confirmSubmit": "Entregar",
-    "tryAgain": "Intentar de nuevo"
+    "tryAgain": "Intentar de nuevo",
+    "recordingSavingTitle": "Tu grabación todavía se está guardando",
+    "recordingSavingBody": "Espera unos segundos. Luego selecciona Entregar otra vez.",
+    "recordingFailedTitle": "No se guardó una grabación",
+    "recordingFailedBody_one": "La pregunta {{numbers}} no tiene una grabación guardada. Vuelve y grábala otra vez.",
+    "recordingFailedBody_other": "Las preguntas {{numbers}} no tienen grabaciones guardadas. Vuelve y grábalas otra vez.",
+    "submitAnyway": "Entregar de todos modos"
   },
   "quizParts": {
     "confirmTitle": "¿Entregar la Parte {{part}}?",

@@ -3737,7 +3737,13 @@
     "confirmBlank_one": "{{count}} question has no answer. You can't change your answers after this.",
     "confirmBlank_other": "{{count}} questions have no answer. You can't change your answers after this.",
     "confirmSubmit": "Submit",
-    "tryAgain": "Try again"
+    "tryAgain": "Try again",
+    "recordingSavingTitle": "Your recording is still saving",
+    "recordingSavingBody": "Wait a few seconds. Then select Submit again.",
+    "recordingFailedTitle": "A recording wasn't saved",
+    "recordingFailedBody_one": "Question {{numbers}} has no saved recording. Go back and record it again.",
+    "recordingFailedBody_other": "Questions {{numbers}} have no saved recordings. Go back and record them again.",
+    "submitAnyway": "Submit anyway"
   },
   "quizParts": {
     "confirmTitle": "Submit Part {{part}}?",

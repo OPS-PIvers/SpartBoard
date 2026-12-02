@@ -275,6 +275,24 @@ describe('createTurnInUploadGate', () => {
   }
   const flush = () => new Promise((r) => setTimeout(r, 0));
 
+  it('reports a take as uploading only while its bytes are being sent', async () => {
+    const gate = createTurnInUploadGate();
+    let finish: () => void = () => undefined;
+    const run = gate.run(
+      job(),
+      () =>
+        new Promise<QuizMediaUploadResult>((resolve) => {
+          finish = () => resolve({ storagePath: 'p', uploadState: 'uploaded' });
+        }),
+      actions(false)
+    );
+    expect(gate.isUploading(job().artifactId)).toBe(true);
+    expect(gate.isUploading('other')).toBe(false);
+    finish();
+    await run;
+    expect(gate.isUploading(job().artifactId)).toBe(false);
+  });
+
   it('writes the state on an open attempt and never hands off', async () => {
     const gate = createTurnInUploadGate();
     const a = actions(false);
