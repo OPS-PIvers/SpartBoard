@@ -41,6 +41,9 @@ const MAX_BACKOFF_MS = 6 * 60 * 60 * 1000;
 
 export const MAX_MARKERS_PER_RUN = 100;
 
+/** A requeued marker is looked at again at least this often, so a far-off pass end can't park it. */
+export const MAX_DUE_AHEAD_MS = 7 * 24 * 60 * 60 * 1000;
+
 interface Row {
   state?: unknown;
   closedAt?: unknown;
@@ -62,18 +65,62 @@ function rowsOf(session: Doc | undefined): Record<string, Row> {
   return rows && typeof rows === 'object' ? (rows as Record<string, Row>) : {};
 }
 
-/** A Video Activity class marker keeps its first id so markers queued before kinds existed still match. */
+const hashId = (key: string): string =>
+  createHash('sha256').update(key).digest('hex').slice(0, 40);
+
+/** One id per (kind, scope, session, class); the JSON array keeps owner-chosen strings from colliding. */
 export function markerId(
   sessionId: string,
   classKey: string,
   kind: TurnInKind = 'videoActivity',
   scope: TurnInScope = 'class'
 ): string {
-  const key =
-    kind === 'videoActivity' && scope === 'class'
-      ? `${sessionId}\n${classKey}`
-      : `${kind}\n${scope}\n${sessionId}\n${classKey}`;
-  return createHash('sha256').update(key).digest('hex').slice(0, 40);
+  return hashId(JSON.stringify([kind, scope, sessionId, classKey]));
+}
+
+/** The id Video Activity class markers had before ids were collision-free; still read so queued ones carry over. */
+export function legacyMarkerId(sessionId: string, classKey: string): string {
+  return hashId(`${sessionId}\n${classKey}`);
+}
+
+function sameMarker(prev: Doc | undefined, m: MarkerRef): boolean {
+  const p = prev ? readMarker(prev) : null;
+  return (
+    !!p &&
+    p.kind === m.kind &&
+    p.scope === m.scope &&
+    p.sessionId === m.sessionId &&
+    p.classKey === m.classKey
+  );
+}
+
+interface MarkerSlot {
+  ref: DocRef;
+  /** The stored marker for this same (kind, scope, session, class), if any. */
+  prev: Doc | undefined;
+  /** A legacy-id marker to delete once the new id is written. */
+  legacy: DocRef | null;
+}
+
+/** Reads this marker's slot; a doc there for any other marker is ignored. */
+async function readSlot(
+  db: Firestore,
+  tx: admin.firestore.Transaction,
+  m: MarkerRef
+): Promise<MarkerSlot> {
+  const ref = db
+    .collection(TURN_INS)
+    .doc(markerId(m.sessionId, m.classKey, m.kind, m.scope));
+  const data = (await tx.get(ref)).data();
+  if (sameMarker(data, m)) return { ref, prev: data, legacy: null };
+  if (m.kind === 'videoActivity' && m.scope === 'class') {
+    const legacy = db
+      .collection(TURN_INS)
+      .doc(legacyMarkerId(m.sessionId, m.classKey));
+    const old = (await tx.get(legacy)).data();
+    if (sameMarker(old, m)) return { ref, prev: old, legacy };
+  }
+  return { ref, prev: undefined, legacy: null };
 }
 
 /** Classes this write closed, keyed to their new closedAt; only the Assigned tab's Close stamps closedAt. */
@@ -137,17 +184,15 @@ function writeMarker(
   serverNow: number,
   extra: Doc = {}
 ): Promise<void> {
-  const ref = db
-    .collection(TURN_INS)
-    .doc(markerId(m.sessionId, m.classKey, m.kind, m.scope));
   // A retried or late event for an older Close must not replace a newer one.
   return db.runTransaction(async (tx) => {
-    const prev = (await tx.get(ref)).data();
+    const { ref, prev, legacy } = await readSlot(db, tx, m);
     if (
       typeof prev?.serverClosedAt === 'number' &&
       prev.serverClosedAt > serverNow
     )
       return;
+    if (legacy) tx.delete(legacy);
     tx.set(ref, {
       ...m,
       serverClosedAt: serverNow,
@@ -185,22 +230,23 @@ function requeueMarker(
   due: number,
   serverNow: number
 ): Promise<void> {
-  const ref = db
-    .collection(TURN_INS)
-    .doc(markerId(m.sessionId, m.classKey, m.kind, m.scope));
+  const dueAt = Math.min(due, serverNow + MAX_DUE_AHEAD_MS);
   return db.runTransaction(async (tx) => {
-    const prev = (await tx.get(ref)).data();
+    const { ref, prev, legacy } = await readSlot(db, tx, m);
     if (prev?.closedAt === m.closedAt && typeof prev.dueAt === 'number') {
-      if (prev.dueAt <= due) return;
-      tx.set(ref, { ...prev, dueAt: due });
+      if (prev.dueAt <= dueAt) return;
+      if (legacy) tx.delete(legacy);
+      tx.set(ref, { ...prev, dueAt });
       return;
     }
+    if (legacy) tx.delete(legacy);
     tx.set(ref, {
       ...m,
-      serverClosedAt: m.closedAt,
+      // closedAt is session-written, so it never counts as later than the server's clock.
+      serverClosedAt: Math.min(m.closedAt, serverNow),
       queuedAt: serverNow,
       attempts: 0,
-      dueAt: due,
+      dueAt,
     });
   });
 }
@@ -318,7 +364,8 @@ export async function queueVideoRunTurnIn(
   sessionId: string,
   before: Doc | undefined,
   after: Doc | undefined,
-  serverNow: number
+  serverNow: number,
+  ownerUid: string
 ): Promise<boolean> {
   const closedAt = after?.closedAt;
   if (typeof closedAt !== 'number' || closedAt === before?.closedAt)
@@ -328,6 +375,8 @@ export async function queueVideoRunTurnIn(
     await db.collection(SESSIONS.videoActivity).doc(sessionId).get()
   ).data();
   if (!session || session.sessionMode === 'teacher') return false;
+  // Only the session teacher's own assignment doc speaks for the run.
+  if (!ownerUid || session.teacherUid !== ownerUid) return false;
   if (Object.keys(rowsOf(session)).length > 0) return false;
   await writeMarker(
     db,
@@ -689,7 +738,11 @@ export async function runTurnIns(
         result.requeued++;
         await marker.ref
           .update(
-            { dueAt: r.recheckAt, attempts: 0, queuedAt: now },
+            {
+              dueAt: Math.min(r.recheckAt, now + MAX_DUE_AHEAD_MS),
+              attempts: 0,
+              queuedAt: now,
+            },
             { lastUpdateTime: marker.updateTime }
           )
           .catch((err) =>
@@ -766,7 +819,8 @@ export const queueVideoRunTurnIns = onDocumentUpdated(
       event.params.assignmentId,
       event.data?.before.data(),
       event.data?.after.data(),
-      Date.parse(event.time) || Date.now()
+      Date.parse(event.time) || Date.now(),
+      event.params.teacherUid
     );
   }
 );
