@@ -191,6 +191,8 @@ export const StudentAnswerLine: React.FC<{
   /** Accepts this typed answer for every student in the assignment. */
   onAccept?: () => void;
   accepting?: boolean;
+  /** An Upload audio button for a recording question. */
+  uploadAction?: React.ReactNode;
 }> = ({
   line,
   onOpenGrader,
@@ -199,6 +201,7 @@ export const StudentAnswerLine: React.FC<{
   translatedKey,
   onAccept,
   accepting = false,
+  uploadAction,
 }) => {
   const { icon: MarkIcon, className } = MARK_STYLE[line.mark];
   const answer = answerLabel(line);
@@ -271,6 +274,7 @@ export const StudentAnswerLine: React.FC<{
             Grade
           </button>
         )}
+        {uploadAction}
         <span
           className={`flex items-center font-sans font-semibold shrink-0 ${className}`}
           style={{ ...SMALL_TEXT, gap: 'min(4px, 1cqmin)' }}
