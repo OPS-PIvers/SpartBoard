@@ -46,6 +46,7 @@ import {
   type SheetStimuliSet,
 } from '@/utils/paperSheetStimuliLayout';
 import {
+  batchPrintedGroups,
   reprintBlocker,
   reprintClasses,
   reprintSheets,
@@ -162,12 +163,16 @@ export const PaperStacksReprintDialog: React.FC<ReprintDialogProps> = ({
   const writtenOn = canAccessFeature(PAPER_HANDWRITTEN_FEATURE);
   const analyses = useMemo(
     () =>
-      stacks.map(({ quiz }) =>
+      stacks.map(({ quiz, batch }) =>
         writtenOnly
           ? writtenOnlyAnalysis(quiz)
           : promptAnalysis(
               quiz,
-              analyzePaperQuiz(quiz, { written: writtenOn, fib: true })
+              analyzePaperQuiz(quiz, {
+                written: writtenOn,
+                fib: true,
+                groups: batchPrintedGroups(batch),
+              })
             )
       ),
     [stacks, writtenOn, writtenOnly]
