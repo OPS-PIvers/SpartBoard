@@ -274,22 +274,22 @@ export function paperFrozenFileId(
     : assignment?.frozenDriveFileId;
 }
 
-/** Loads the frozen copy for a paper import or reprint, falling back to the library quiz when it can't load. */
+/** Loads the frozen copy for a paper import or reprint, falling back to the library quiz when it can't load; `usedLibrary` says the frozen copy was expected but missed. */
 export async function loadPaperQuizWithFallback(
   frozenDriveFileId: string | undefined,
   loadFrozen: () => Promise<QuizData | null>,
   loadLive: () => Promise<QuizData | null>
-): Promise<QuizData | null> {
-  if (!frozenDriveFileId) return loadLive();
+): Promise<{ quiz: QuizData | null; usedLibrary: boolean }> {
+  if (!frozenDriveFileId) return { quiz: await loadLive(), usedLibrary: false };
   try {
     const frozen = await loadFrozen();
-    if (frozen) return frozen;
+    if (frozen) return { quiz: frozen, usedLibrary: false };
   } catch (err) {
     logError('quizAssignBankDraw.loadPaperQuizWithFallback', err, {
       frozenDriveFileId,
     });
   }
-  return loadLive();
+  return { quiz: await loadLive(), usedLibrary: true };
 }
 
 /** Assignments of this quiz that still grade against the live quiz, so an edit re-scores them. */

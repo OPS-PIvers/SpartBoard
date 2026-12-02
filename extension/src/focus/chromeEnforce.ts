@@ -16,7 +16,6 @@ import type { FocusLocalState } from './focusState';
 import {
   coverCopyFor,
   FOCUS_FULLSCREEN_MESSAGE,
-  NOTICE_TEXT,
   showPageNotice,
   type PageNoticeKind,
 } from './pageNotice';
@@ -202,7 +201,7 @@ async function inject(tabId: number, kind: PageNoticeKind) {
       func: showPageNotice,
       args: [
         kind,
-        NOTICE_TEXT,
+        cover.notice,
         cover.title,
         cover.text,
         FOCUS_FULLSCREEN_MESSAGE,

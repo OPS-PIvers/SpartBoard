@@ -35,6 +35,19 @@ describe('OrderingListInput', () => {
     expect(screen.queryByText('Word Bank')).not.toBeInTheDocument();
   });
 
+  it('wraps an unbreakable long word inside its row', () => {
+    const long = 'Supercalifragilisticexpialidocious'.repeat(3);
+    render(
+      <OrderingListInput
+        question={{ ...question, orderingItems: [long, 'B'] }}
+        initialOrder={[0, 1]}
+        onChange={vi.fn()}
+      />
+    );
+    const label = screen.getByText(long);
+    expect(label).toHaveClass('min-w-0', 'wrap-break-word');
+  });
+
   it('moves an item with the arrows and emits the full order', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();

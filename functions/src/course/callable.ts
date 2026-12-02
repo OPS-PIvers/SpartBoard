@@ -12,7 +12,7 @@ import {
   CLASSLINK_CLIENT_SECRET,
   CLASSLINK_TENANT_URL,
 } from '../secrets';
-import { loadTeacherClassIds } from '../studentIdentity';
+import { loadConfirmableTeacherClassIds } from '../studentIdentity';
 import { isTestClassAuthority } from '../studentTargetDirectory';
 import { staffEmailFromToken } from '../verifiedClassList';
 import { assertViewAsAllowed } from '../viewAsGuard';
@@ -26,8 +26,9 @@ import {
 const liveDeps: CourseDeps = {
   now: () => Date.now(),
   newId: newCourseId,
+  // A list too long to read confirms nothing, so it never keeps a class the way an outage does.
   taughtClassIds: (email) =>
-    loadTeacherClassIds(email, {
+    loadConfirmableTeacherClassIds(email, {
       classlinkClientId: CLASSLINK_CLIENT_ID.value(),
       classlinkClientSecret: CLASSLINK_CLIENT_SECRET.value(),
       tenantUrl: CLASSLINK_TENANT_URL.value(),
