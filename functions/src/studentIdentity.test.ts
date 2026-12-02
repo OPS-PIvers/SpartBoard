@@ -3360,6 +3360,18 @@ describe('loadTeacherClassIds paging', () => {
     expect(ids?.size).toBe(200);
   });
 
+  it('stops paging a class roster once the ClassLink budget has passed', async () => {
+    let requests = 0;
+    h.axiosGet = async () => {
+      requests += 1;
+      return { data: { users: Array.from({ length: 200 }, () => ({})) } };
+    };
+    await expect(
+      loadClassStudentIds('class-1', creds, Date.now() - 100_000)
+    ).rejects.toMatchObject({ code: 'unavailable' });
+    expect(requests).toBe(0);
+  });
+
   it('reads a class with no students when the key is left out', async () => {
     h.axiosGet = async () => ({ data: {} });
     const ids = await loadClassStudentIds('class-1', creds);

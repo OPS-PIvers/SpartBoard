@@ -15,6 +15,7 @@ import { computeAssignmentPseudonym } from './assignmentPseudonym';
 import {
   ALLOWED_ORIGINS,
   CLASSLINK_TIMEOUT_MS,
+  CLASSLINK_TOTAL_BUDGET_MS,
   ONEROSTER_BASE,
   computeStudentUid,
   getOAuthHeaders,
@@ -1389,10 +1390,17 @@ export async function fetchOneRosterPages<T>(
   key: string,
   creds: { classlinkClientId: string; classlinkClientSecret: string },
   // True where an empty first page means "none" (a class with no students), not an outage.
-  firstPageMayOmitKey = false
+  firstPageMayOmitKey = false,
+  // When set, no page is requested once the total ClassLink budget since this time has passed.
+  started?: number
 ): Promise<T[] | null> {
   const out: T[] = [];
   for (let page = 0; page < ONEROSTER_MAX_PAGES; page += 1) {
+    if (
+      started !== undefined &&
+      Date.now() - started > CLASSLINK_TOTAL_BUDGET_MS
+    )
+      throw new Error('ClassLink read exceeded its time budget');
     // OneRoster signs the query string, so the same params go to both.
     const params = {
       limit: String(ONEROSTER_PAGE_LIMIT),
@@ -1526,7 +1534,8 @@ export async function loadTeacherClassIds(
 /** Sourced ids of the students ClassLink enrolls in `classId`. Throws `unavailable` when ClassLink can't answer or the list is truncated. */
 export async function loadClassStudentIds(
   classId: string,
-  creds: ClassLinkCreds
+  creds: ClassLinkCreds,
+  started?: number
 ): Promise<Set<string>> {
   assertClassLinkCreds(creds);
   try {
@@ -1535,7 +1544,8 @@ export async function loadClassStudentIds(
       `${base}/classes/${encodeURIComponent(classId)}/students`,
       'users',
       creds,
-      true
+      true,
+      started
     );
     if (!students) throw new Error('student list truncated');
     return new Set(
