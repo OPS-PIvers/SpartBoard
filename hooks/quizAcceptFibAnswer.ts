@@ -72,7 +72,7 @@ export async function acceptFibAnswer(opts: {
           const answers = verdictsPatch(
             data,
             graded,
-            rescoreReveals(data, session.scoreVisibility, Date.now()).verdicts
+            rescoreReveals(data, session, Date.now()).verdicts
           );
           tx.update(d.ref, {
             ...publishScoreFields(graded),

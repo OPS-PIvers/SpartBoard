@@ -48,11 +48,15 @@ const planted = (extra: Partial<QuizResponse> = {}) =>
 
 describe('rescoreReveals', () => {
   it('shows nothing a hidden class publish never granted, whatever the response holds', () => {
-    expect(rescoreReveals(planted(), 'score-only', 1)).toEqual({
+    expect(
+      rescoreReveals(planted(), { scoreVisibility: 'score-only' }, 1)
+    ).toEqual({
       verdicts: false,
       classKey: false,
     });
-    expect(rescoreReveals(planted(), undefined, 1)).toEqual({
+    expect(
+      rescoreReveals(planted(), { scoreVisibility: undefined }, 1)
+    ).toEqual({
       verdicts: false,
       classKey: false,
     });
@@ -62,20 +66,26 @@ describe('rescoreReveals', () => {
     expect(
       rescoreReveals(
         planted({ status: 'joined' }),
-        'score-responses-and-answers',
+        { scoreVisibility: 'score-responses-and-answers' },
         1
       )
     ).toEqual({ verdicts: false, classKey: false });
   });
 
   it('follows the class publish and a shown per-student override', () => {
-    expect(rescoreReveals(planted(), 'score-and-responses', 1)).toEqual({
+    expect(
+      rescoreReveals(planted(), { scoreVisibility: 'score-and-responses' }, 1)
+    ).toEqual({
       verdicts: true,
       classKey: false,
     });
-    expect(rescoreReveals(planted(), 'score-responses-and-answers', 1)).toEqual(
-      { verdicts: true, classKey: true }
-    );
+    expect(
+      rescoreReveals(
+        planted(),
+        { scoreVisibility: 'score-responses-and-answers' },
+        1
+      )
+    ).toEqual({ verdicts: true, classKey: true });
     expect(
       rescoreReveals(
         planted({
@@ -85,10 +95,24 @@ describe('rescoreReveals', () => {
             publishedAt: 1,
           },
         } as never),
-        'none',
+        { scoreVisibility: 'none' },
         1
       ).verdicts
     ).toBe(true);
+  });
+
+  it('keeps right/wrong the server showed on submit before any publish', () => {
+    const onSubmit = { showScoreOnSubmit: true, showRightWrongOnSubmit: true };
+    expect(rescoreReveals(planted(), onSubmit, 1)).toEqual({
+      verdicts: true,
+      classKey: false,
+    });
+    expect(
+      rescoreReveals(planted(), { showScoreOnSubmit: true }, 1).verdicts
+    ).toBe(false);
+    expect(rescoreReveals(planted({ score: null }), onSubmit, 1).verdicts).toBe(
+      false
+    );
   });
 });
 
@@ -98,7 +122,7 @@ describe('rescore writes', () => {
   it('strips planted verdicts and leaves a planted key alone when nothing is published', () => {
     const data = planted();
     const graded = gradeResponseForPublish(data, ctx, 'k');
-    const shown = rescoreReveals(data, 'score-only', 1);
+    const shown = rescoreReveals(data, { scoreVisibility: 'score-only' }, 1);
     expect(verdictsPatch(data, graded, shown.verdicts)).toEqual([
       { questionId: 'q0', answer: 'x', answeredAt: 1 },
     ]);

@@ -80,7 +80,7 @@ export async function saveCountedChoices(opts: {
     // A score the student or gradebook already has must follow the new pick.
     if (typeof data.score === 'number') {
       const graded = gradeResponseForPublish(next, ctx, opts.responseKey);
-      const shown = rescoreReveals(data, session.scoreVisibility, Date.now());
+      const shown = rescoreReveals(data, session, Date.now());
       Object.assign(
         update,
         publishScoreFields(graded),
@@ -159,7 +159,7 @@ export async function applySectionCounts(opts: {
               opts.quiz,
               d.id,
               ctx,
-              rescoreReveals(data, session.scoreVisibility, Date.now()).classKey
+              rescoreReveals(data, session, Date.now()).classKey
             ),
           });
         })

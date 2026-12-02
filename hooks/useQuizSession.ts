@@ -2555,6 +2555,8 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         const sessionHasRosters =
           Array.isArray(sessionData.rosterIds) &&
           sessionData.rosterIds.length > 0;
+        // A uid-keyed seat may carry the PIN only once pinLoginV1 proved it.
+        let pinProven = false;
         // The rejoin after a paper-row claim already ran the bridge once.
         if (
           isAnonymous &&
@@ -2613,6 +2615,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
             }
             if (res.data.matched && res.data.customToken) {
               await signInWithCustomToken(auth, res.data.customToken);
+              pinProven = true;
               const refreshed = auth.currentUser;
               if (refreshed) {
                 currentUser = refreshed;
@@ -3085,7 +3088,9 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
             // when the value is > 0.
             preSyncVersion: 0,
             ...(hasTimeLimit ? { attemptStartedAt: serverTimestamp() } : {}),
-            ...(sanitizedPin ? { pin: sanitizedPin } : {}),
+            ...(sanitizedPin && (isAnonymous || pinProven)
+              ? { pin: sanitizedPin }
+              : {}),
             ...(finalClassPeriod ? { classPeriod: finalClassPeriod } : {}),
             ...(resolvedClassId ? { classId: resolvedClassId } : {}),
             ...staffResponseFields(staffIdentity),

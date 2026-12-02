@@ -267,11 +267,7 @@ async function rescoreSessionResponses(opts: {
             const graded = gradeResponseForPublish(next, ctx, d.id);
             // A slot still owed a grade keeps the saved score until the teacher grades it.
             if (graded.score !== null) {
-              const shown = rescoreReveals(
-                data,
-                session.scoreVisibility,
-                Date.now()
-              );
+              const shown = rescoreReveals(data, session, Date.now());
               fields.push(
                 ...Object.entries({
                   ...publishScoreFields(graded),

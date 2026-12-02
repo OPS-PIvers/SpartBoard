@@ -14,6 +14,7 @@ import type {
   QuizResponseAnswer,
   QuizScorePoints,
   QuizScoreVisibility,
+  QuizSession,
   QuizSessionSection,
   QuizTranslation,
   RevealedExplanations,
@@ -488,15 +489,26 @@ export function withholdsPublishedResults(
 /** What a rescore may leave on a response, from the teacher's publication alone: never from verdicts or key fields a student wrote. */
 export function rescoreReveals(
   data: QuizResponse,
-  classVisibility: QuizScoreVisibility | null | undefined,
+  session: Pick<
+    QuizSession,
+    'scoreVisibility' | 'showScoreOnSubmit' | 'showRightWrongOnSubmit'
+  >,
   now: number
 ): { verdicts: boolean; classKey: boolean } {
   if (withholdsPublishedResults(data, now))
     return { verdicts: false, classKey: false };
+  const classVisibility = session.scoreVisibility;
   const override = activeResultsOverride(data.resultsOverride, now);
+  // Right/wrong on submit: the server graded this attempt before any publish.
+  const onSubmit =
+    (classVisibility ?? 'none') === 'none' &&
+    session.showScoreOnSubmit === true &&
+    session.showRightWrongOnSubmit === true &&
+    typeof data.score === 'number';
   return {
     verdicts:
       visibilityShowsResponses(classVisibility) ||
+      onSubmit ||
       (override?.mode === 'shown' &&
         visibilityShowsResponses(override.visibility)),
     classKey: classVisibility === 'score-responses-and-answers',
