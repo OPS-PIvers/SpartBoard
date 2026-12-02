@@ -23,7 +23,9 @@ import {
 import { useAccessSearch } from './accessSearchContext';
 import { useGlobalPermissionsEditor } from './useGlobalPermissionsEditor';
 import { useRolloutSwitch } from './useRolloutSwitch';
-import { previewStatus } from './previewStatus';
+import { previewStatus, usageSuffix } from './previewStatus';
+import { usePreviewUsage, type PreviewUsageCounts } from './usePreviewUsage';
+import { PREVIEW_USE_TRACKED } from '@/utils/previewUsage';
 import { retireIssueUrl, retireSwitchIssueUrl } from './retireIssue';
 import { DistrictSwitch, WrapUpMenu, RolloutOnlyRow } from './DistrictSwitch';
 import { useGraduatedSwitches } from './useGraduatedSwitches';
@@ -33,8 +35,16 @@ export const PreviewRow: React.FC<{
   editor: ReturnType<typeof useGlobalPermissionsEditor>;
   displayLabel?: string;
   defaultExpanded?: boolean;
+  usage?: PreviewUsageCounts;
   children?: React.ReactNode;
-}> = ({ featureId, editor, displayLabel, defaultExpanded, children }) => {
+}> = ({
+  featureId,
+  editor,
+  displayLabel,
+  defaultExpanded,
+  usage,
+  children,
+}) => {
   const sw = switchForFeature(featureId);
   const district = useRolloutSwitch(sw);
   const districtOn = sw ? district.enabled : undefined;
@@ -93,6 +103,7 @@ export const PreviewRow: React.FC<{
       status={
         <>
           {previewStatus(permission, districtOn)}
+          {usageSuffix(usage, PREVIEW_USE_TRACKED.has(featureId))}
           {district.error ? ` · ${district.error}` : ''}
         </>
       }
@@ -114,6 +125,7 @@ const needsFullRow = (p: GlobalFeaturePermission): boolean =>
 export const PreviewsPanel: React.FC = () => {
   const editor = useGlobalPermissionsEditor();
   const switches = useGraduatedSwitches();
+  const usage = usePreviewUsage();
   const { query } = useAccessSearch();
 
   const { features, groups } = useMemo(() => {
@@ -178,7 +190,14 @@ export const PreviewsPanel: React.FC = () => {
               {features.map((id) => {
                 const group = groups.get(id);
                 if (!group)
-                  return <PreviewRow key={id} featureId={id} editor={editor} />;
+                  return (
+                    <PreviewRow
+                      key={id}
+                      featureId={id}
+                      editor={editor}
+                      usage={usage[id]}
+                    />
+                  );
                 // Import anything shows its own flags on its lists; Options keeps the rest.
                 const options =
                   id === 'universal-import'
@@ -193,6 +212,7 @@ export const PreviewsPanel: React.FC = () => {
                     key={id}
                     featureId={id}
                     editor={editor}
+                    usage={usage[id]}
                     defaultExpanded={group.openForSearch}
                   >
                     {id === 'universal-import' && (
@@ -212,6 +232,7 @@ export const PreviewsPanel: React.FC = () => {
                               key={child}
                               featureId={child}
                               editor={editor}
+                              usage={usage[child]}
                               displayLabel={groupChildLabel(child)}
                             />
                           ))}

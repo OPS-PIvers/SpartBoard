@@ -54,3 +54,13 @@ export const isReadyToGraduate = (
   !permission.minTier &&
   (permission.buildings?.length ?? 0) === 0 &&
   (permission.excludedUsers?.length ?? 0) === 0;
+
+/** ` · This week: 42 had it · 17 used it`; empty until a teacher has had it. */
+export const usageSuffix = (
+  counts: { reach: number; used: number } | undefined,
+  tracksUse: boolean
+): string => {
+  if (!counts || counts.reach === 0) return '';
+  const used = tracksUse ? ` · ${counts.used} used it` : '';
+  return ` · This week: ${counts.reach} had it${used}`;
+};
