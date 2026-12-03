@@ -173,7 +173,7 @@ export interface SessionInput {
     string,
     { language?: string; modifiedQuestions?: boolean }
   >;
-  /** Assignment-doc locale served to each student by class default. */
+  /** Assignment-doc record of each student's override language, kept after the override is cleared. */
   servedLanguageByStudentUid?: Record<string, string>;
   /** The session's sections; a choose-N section leaves unchosen questions out. */
   sections?: ChooseSection[];

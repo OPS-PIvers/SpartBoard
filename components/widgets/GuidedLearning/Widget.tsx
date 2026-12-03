@@ -692,6 +692,7 @@ const TeacherGuidedLearningWidget: React.FC<{
           ...config,
           view: 'player',
           playerSetId: setId,
+          playerSetOwnerUid: buildingEntry ? null : (user?.uid ?? null),
         },
       },
       { pickItem: true }
@@ -1870,6 +1871,7 @@ const TeacherGuidedLearningWidget: React.FC<{
                         ...config,
                         view: 'library',
                         playerSetId: null,
+                        playerSetOwnerUid: null,
                       },
                     })
                   }
