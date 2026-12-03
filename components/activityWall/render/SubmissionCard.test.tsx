@@ -334,6 +334,22 @@ describe('SubmissionCard', () => {
     );
   });
 
+  it('shows the real host of a link, not the stored preview domain', () => {
+    render(
+      <SubmissionCard
+        submission={makeSubmission({
+          type: 'link',
+          content: 'https://evil.example/login',
+          linkPreview: { title: 'Google Docs', domain: 'docs.google.com' },
+        })}
+        mode="gallery"
+        showNames={false}
+      />
+    );
+    expect(screen.getByText('evil.example')).toBeInTheDocument();
+    expect(screen.queryByText('docs.google.com')).not.toBeInTheDocument();
+  });
+
   it('renders a word submission as plain text', () => {
     render(
       <SubmissionCard

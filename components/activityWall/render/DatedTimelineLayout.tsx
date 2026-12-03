@@ -22,7 +22,7 @@ import { showsAddSpots } from './addSpots';
 import { SubmissionCard } from './SubmissionCard';
 import { useWallCardStyle } from './imageSize';
 import { visibleSubmissions } from './scale';
-import { isSafeHttpUrl, useMediaUrl } from './useMediaUrl';
+import { isSafeHttpUrl, linkHost, useMediaUrl } from './useMediaUrl';
 import {
   dateEndKey,
   dateSortKey,
@@ -149,16 +149,22 @@ const CardPreview: React.FC<{
       );
     }
     if (type === 'link' && isSafeHttpUrl(submission.content)) {
+      const host = linkHost(submission.content);
+      const title = submission.linkPreview?.title;
       return (
         <span
-          className="flex min-w-0 items-center gap-1 opacity-80"
+          className="flex min-w-0 flex-col opacity-80"
           style={{ fontSize: font.meta }}
         >
-          <LinkIcon aria-hidden="true" className="shrink-0" size={font.meta} />
-          <span className="truncate">
-            {submission.linkPreview?.title ??
-              new URL(submission.content).hostname}
+          <span className="flex min-w-0 items-center gap-1">
+            <LinkIcon
+              aria-hidden="true"
+              className="shrink-0"
+              size={font.meta}
+            />
+            <span className="truncate">{title ?? host}</span>
           </span>
+          {title && <span className="truncate">{host}</span>}
         </span>
       );
     }
