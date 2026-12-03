@@ -922,28 +922,53 @@ describe('runExpireSubShares — server-side Drive revoke', () => {
       driveGrants: [grant('f1', 'p1')],
     });
 
-    it('deletes an unrevokable share after the purge cutoff and logs its grants', async () => {
+    it('keeps an unrevokable share long past expiry and revokes it once the host reconnects Drive', async () => {
       const { db, stores } = makeStubDb({
-        shared_boards: [
-          { id: 'old', data: stuck(61) },
-          { id: 'recent', data: stuck(30) },
+        shared_boards: [{ id: 'old', data: stuck(400) }],
+        shared_collections: [
+          {
+            id: 'col-1',
+            data: {
+              intendedMode: 'substitute',
+              hostUid: 'host-1',
+              expiresAt: NOW - 400 * DAY,
+              driveGrants: [grant('f2', 'p2')],
+              namesFileId: 'names-1',
+            },
+          },
         ],
       });
-      const { revoker } = fakeRevoker({
+      const noGrant = fakeRevoker({
         getAccessToken: vi.fn(() => Promise.resolve(null)),
       });
       const warn = vi
         .spyOn(console, 'warn')
         .mockImplementation(() => undefined);
 
-      const result = await runExpireSubShares(db, NOW, revoker);
+      const first = await runExpireSubShares(db, NOW, noGrant.revoker);
       const logged = warn.mock.calls.map((c) => String(c[0])).join('\n');
+
+      expect(first.boards.deleted).toBe(0);
+      expect(first.collections.deleted).toBe(0);
+      expect(stores.shared_boards.has('old')).toBe(true);
+      expect(stores.shared_collections.has('col-1')).toBe(true);
+      expect(logged).toContain('sub@example.com@f1:p1');
+      expect(logged).not.toContain('DELETING');
+
+      const reconnected = fakeRevoker();
+      const second = await runExpireSubShares(
+        db,
+        NOW + 30 * DAY,
+        reconnected.revoker
+      );
       warn.mockRestore();
 
-      expect(result.boards.deleted).toBe(1);
+      expect(reconnected.deleted.sort()).toEqual(['f1:p1', 'f2:p2']);
+      expect(reconnected.trashed).toEqual(['names-1']);
+      expect(second.boards.deleted).toBe(1);
+      expect(second.collections.deleted).toBe(1);
       expect(stores.shared_boards.has('old')).toBe(false);
-      expect(stores.shared_boards.has('recent')).toBe(true);
-      expect(logged).toContain('sub@example.com@f1:p1');
+      expect(stores.shared_collections.has('col-1')).toBe(false);
     });
 
     it('keeps a share past the cutoff when the Drive revoke throws', async () => {
