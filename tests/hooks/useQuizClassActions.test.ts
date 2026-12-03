@@ -112,7 +112,13 @@ vi.mock('firebase/firestore', () => {
     writeBatch: () => {
       const ops: Array<[string, Record<string, unknown>]> = [];
       return {
-        update: (p: string, f: Record<string, unknown>) => ops.push([p, f]),
+        update: (p: string, ...args: unknown[]) =>
+          ops.push([
+            p,
+            args[0] instanceof FieldPath
+              ? flatten(args)
+              : (args[0] as Record<string, unknown>),
+          ]),
         commit: () => {
           for (const [p, f] of ops) apply(p, f);
           return Promise.resolve();
