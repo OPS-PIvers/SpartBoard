@@ -177,6 +177,17 @@ describe('createFocusClient check', () => {
     expect(t.state()?.session.sessionId).toBe('s1');
   });
 
+  it('clears a running session once Focus is off for student devices', async () => {
+    const t = setup({ studentDevice: () => Promise.reject(new Error('x')) });
+    await t.client.check(true);
+    expect(t.state()?.session.sessionId).toBe('s1');
+    expect(t.statusCalls[0]).toMatchObject({ studentDevice: true });
+    t.setStatus({ ok: false, why: 'no-access' });
+    await t.client.check();
+    expect(t.state()).toBeUndefined();
+    expect(t.deps.setBadge).toHaveBeenLastCalledWith('');
+  });
+
   it('leaves studentDevice out on a staff device', async () => {
     const t = setup({ studentDevice: () => Promise.resolve(false) });
     await t.client.check(true);
