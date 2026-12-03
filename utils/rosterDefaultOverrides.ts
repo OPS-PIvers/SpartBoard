@@ -160,3 +160,28 @@ export const mergeOverrideEdits = (
   }
   return result;
 };
+
+/** Per setting: applies what changed from `base` to `latest` onto `edited`, keeping any setting `edited` changed itself. */
+export const rebaseOverrides = (
+  latest: Record<string, StudentOverride>,
+  base: Record<string, StudentOverride>,
+  edited: Record<string, StudentOverride>
+): Record<string, StudentOverride> => {
+  let result = { ...edited };
+  const ids = new Set([...Object.keys(base), ...Object.keys(latest)]);
+  for (const id of ids) {
+    const from = (base[id] ?? {}) as Record<string, unknown>;
+    const to = (latest[id] ?? {}) as Record<string, unknown>;
+    const row = { ...((edited[id] ?? {}) as Record<string, unknown>) };
+    let touched = false;
+    for (const key of new Set([...Object.keys(from), ...Object.keys(to)])) {
+      if (sameValue(from[key], to[key])) continue;
+      if (!sameValue(row[key], from[key])) continue;
+      if (to[key] === undefined) delete row[key];
+      else row[key] = to[key];
+      touched = true;
+    }
+    if (touched) result = setRosterDefaultOverride(result, id, row);
+  }
+  return result;
+};

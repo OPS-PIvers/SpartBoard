@@ -960,7 +960,7 @@ describe('RosterEditorModal', () => {
             ...roster,
             defaultOverridesByStudentId: {
               s1: { timeMultiplier: 2 },
-              s2: { timeMultiplier: 3 },
+              s2: { timeMultiplier: 'unlimited' },
             },
           }}
           onClose={vi.fn()}
@@ -973,7 +973,53 @@ describe('RosterEditorModal', () => {
         string,
         unknown
       >;
-      expect(overrides).toEqual({ s2: { timeMultiplier: 3 } });
+      expect(overrides).toEqual({ s2: { timeMultiplier: 'unlimited' } });
+    });
+
+    it("takes an arriving setting while keeping the teacher's edit to another", async () => {
+      const user = userEvent.setup();
+      const onSave = vi.fn().mockResolvedValue(undefined);
+      const roster: ClassRoster = {
+        ...base,
+        defaultOverridesByStudentId: {
+          s1: { timeMultiplier: 2, language: 'es' },
+        },
+      };
+      const { rerender } = render(
+        <RosterEditorModal
+          isOpen
+          roster={roster}
+          onClose={vi.fn()}
+          onSave={onSave}
+        />
+      );
+      await user.click(screen.getByRole('tab', { name: /accommodations/i }));
+      await user.click(
+        screen.getByRole('button', {
+          name: 'Edit accommodations for Smith, Alice',
+        })
+      );
+      await user.click(
+        within(
+          screen.getByRole('radiogroup', { name: 'Time limit' })
+        ).getByRole('radio', { name: 'Same as class' })
+      );
+      rerender(
+        <RosterEditorModal
+          isOpen
+          roster={{
+            ...roster,
+            defaultOverridesByStudentId: {
+              s1: { timeMultiplier: 2, language: 'fr' },
+            },
+          }}
+          onClose={vi.fn()}
+          onSave={onSave}
+        />
+      );
+      await user.click(saveClassButton());
+      await waitFor(() => expect(onSave).toHaveBeenCalled());
+      expect(onSave.mock.calls.at(-1)?.[3]).toEqual({ s1: { language: 'fr' } });
     });
 
     it("does not save an arrival back as the teacher's own change", async () => {

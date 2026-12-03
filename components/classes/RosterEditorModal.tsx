@@ -39,7 +39,10 @@ import { AutosaveIndicator } from '@/components/common/EditorModalShell';
 import { useAutosave } from '@/hooks/useAutosave';
 import { DialogContext } from '@/context/DialogContextValue';
 import { assignPins } from '@/utils/rosterPins';
-import { mergeOverrideEdits } from '@/utils/rosterDefaultOverrides';
+import {
+  mergeOverrideEdits,
+  rebaseOverrides,
+} from '@/utils/rosterDefaultOverrides';
 import { mergeGroupEdits } from '@/utils/rosterGroups';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { ChecklistSelect } from '@/components/common/ChecklistSelect';
@@ -242,7 +245,7 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
   if (seenOverrides !== initialOverrides) {
     setSeenOverrides(initialOverrides);
     setDefaultOverrides((cur) =>
-      mergeOverrideEdits(initialOverrides, seenOverrides, cur)
+      rebaseOverrides(initialOverrides, seenOverrides, cur)
     );
   }
   // What the overrides tab last matched in the saved class; only edits since then are written.
@@ -252,7 +255,7 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
   useLayoutEffect(() => {
     latestOverridesRef.current = initialOverrides;
     // Arrivals count as saved, so they are never written back as this teacher's edits.
-    savedOverridesRef.current = mergeOverrideEdits(
+    savedOverridesRef.current = rebaseOverrides(
       initialOverrides,
       prevInitialOverridesRef.current,
       savedOverridesRef.current
@@ -318,6 +321,7 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
 
   // One write with only the tabs that differ from the saved class.
   const writeRoster = async (rosterName: string, students: Student[]) => {
+    const savedBefore = savedOverridesRef.current;
     // Drop deleted students first, as the saved copy does, so they don't read as a change.
     const ids = new Set(students.map((st) => st.id));
     const keptGroups = groups.map((g) =>
@@ -397,7 +401,12 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
       });
     }
     if (overridesChanged) {
-      savedOverridesRef.current = mergedOverrides;
+      // Keep any arrival that landed during the save; add only what this save wrote.
+      savedOverridesRef.current = rebaseOverrides(
+        mergedOverrides,
+        savedBefore,
+        savedOverridesRef.current
+      );
       setDefaultOverrides((cur) => {
         const next = mergeOverrideEdits(mergedOverrides, keptOverrides, cur);
         return JSON.stringify(next) === JSON.stringify(cur) ? cur : next;

@@ -105,6 +105,8 @@ export function useTeacherSharedAccommodations(
     if (!enabled || !uid) return;
     const onVisible = () => {
       if (document.visibilityState !== 'visible') return;
+      // One load for every screen using the hook, not one each.
+      if (loadedFor === uid && inFlight) return;
       if (loadedFor === uid && Date.now() - loadedAt < SHARED_SETS_STALE_MS)
         return;
       void refreshTeacherSharedSets(uid);
@@ -129,6 +131,7 @@ export function useCarryInRosterDefaults(
     const loaded = rosters.filter((r) => !r.loadError && r.students.length > 0);
     if (loaded.length === 0) return;
     carrying = carryInRosterDefaults(loaded, sets, carryFailed)
+      .then(() => undefined)
       .catch((err: unknown) => logError('teacherSharedSets.carryIn', err))
       .finally(() => {
         carrying = null;

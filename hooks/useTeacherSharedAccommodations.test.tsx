@@ -61,7 +61,7 @@ describe('useTeacherSharedAccommodations', () => {
     calls.get.mockReset();
     calls.save.mockReset().mockResolvedValue({ data: {} });
   });
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => vi.restoreAllMocks());
 
   it('reloads after a case manager saves from Caseload in the same app', async () => {
     calls.get.mockResolvedValueOnce(setsWith('es'));
@@ -146,6 +146,5 @@ describe('useTeacherSharedAccommodations', () => {
       document.dispatchEvent(new Event('visibilitychange'));
     });
     await waitFor(() => expect(language(result.current)).toBe('fr'));
-    vi.restoreAllMocks();
   });
 });
