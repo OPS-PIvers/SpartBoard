@@ -47,6 +47,7 @@ const PAPER = new Set([
   'reprint-paper',
   'reprint-written',
   'reprint-copies',
+  'print-copies',
 ]);
 
 export interface AssignedMenuOptions {
