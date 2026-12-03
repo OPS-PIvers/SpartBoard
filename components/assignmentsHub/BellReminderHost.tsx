@@ -43,6 +43,7 @@ import {
   useOtherRuns,
   useQuizLifecycle,
   type KindActions,
+  otherCanMakeUp,
   type OtherKind,
   type OtherRun,
 } from './assignedRuns';
@@ -92,9 +93,7 @@ export const BellReminderHost: React.FC = () => {
         id: run.id,
         title,
         status: deriveAssignedStatus(adapt(extras), now),
-        canMakeUp: !(
-          kind === 'video-activity' && run.sessionMode === 'teacher'
-        ),
+        canMakeUp: otherCanMakeUp(kind, run),
       })),
     ];
   }, [quizzes, others, rosters, featurePermissions, now]);
@@ -130,10 +129,14 @@ export const BellReminderHost: React.FC = () => {
   }, []);
 
   const step = job?.entries[job.index] ?? null;
-  const entries = job?.entries ?? [];
+  // Only entries that open the make-up dialog are counted.
+  const makeUpKeys = new Set(
+    bellSources.filter((s) => s.canMakeUp).map((s) => s.key)
+  );
+  const steps = job?.entries.filter((e) => makeUpKeys.has(e.sourceKey)) ?? [];
   const stepLabel =
-    step && entries.length > 1
-      ? `${entries.indexOf(step) + 1} of ${entries.length}`
+    step && steps.length > 1 && steps.includes(step)
+      ? `${steps.indexOf(step) + 1} of ${steps.length}`
       : undefined;
   const quiz =
     step?.kind === 'quiz' ? quizzes.find((a) => a.id === step.id) : undefined;
@@ -192,6 +195,7 @@ export const BellReminderHost: React.FC = () => {
           actions={otherActions}
           rosters={rosters}
           schedule={job.schedule}
+          makeUp={makeUpKeys.has(step.sourceKey)}
           step={stepLabel}
           onDone={(closed) => advance(job.index, step.dismissKey, closed)}
         />
@@ -204,6 +208,21 @@ export const BellReminderHost: React.FC = () => {
       )}
     </>
   );
+};
+
+/** Closes at once, for a run with no make-up step. */
+const CloseNow: React.FC<{
+  close: () => Promise<void>;
+  onDone: (closed: boolean) => void;
+}> = ({ close, onDone }) => {
+  const run = useEffectEvent(() =>
+    close().then(
+      () => onDone(true),
+      () => onDone(false)
+    )
+  );
+  useEffect(() => void run(), []);
+  return null;
 };
 
 /** A step whose assignment is gone moves the queue on. */
@@ -267,9 +286,21 @@ const OtherStep: React.FC<{
   actions: KindActions;
   rosters: ClassRoster[];
   schedule: boolean;
+  /** False closes straight away, with no make-up. */
+  makeUp: boolean;
   step?: string;
   onDone: (closed: boolean) => void;
-}> = ({ entry, kind, run, actions, rosters, schedule, step, onDone }) => {
+}> = ({
+  entry,
+  kind,
+  run,
+  actions,
+  rosters,
+  schedule,
+  makeUp,
+  step,
+  onDone,
+}) => {
   const { addToast } = useDashboard();
   const ca = useAssignmentClassActions(
     run,
@@ -293,6 +324,7 @@ const OtherStep: React.FC<{
     [actions.collections, run]
   );
   const key = classKey ?? Object.keys(run.periodAccess ?? {})[0] ?? '';
+  if (!makeUp) return <CloseNow close={close} onDone={onDone} />;
   return (
     <AssignmentMakeUp
       title={entry.title}
