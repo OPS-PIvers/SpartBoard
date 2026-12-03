@@ -23,7 +23,7 @@ interface Props {
 
 const canvasMeasure = (fontFamily: string): MeasureText | null => {
   if (typeof document === 'undefined') return null;
-  let ctx: CanvasRenderingContext2D | null = null;
+  let ctx: CanvasRenderingContext2D | null;
   try {
     ctx = document.createElement('canvas').getContext('2d');
   } catch {

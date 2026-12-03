@@ -798,7 +798,7 @@ export async function resolveStudentRealName(
 ): Promise<StudentNameParts | null> {
   const hmacSecret = STUDENT_PSEUDONYM_HMAC_SECRET.value();
   if (!hmacSecret) return null;
-  let teacherEmail = '';
+  let teacherEmail: string;
   try {
     teacherEmail = (await admin.auth().getUser(teacherUid)).email ?? '';
   } catch {
@@ -881,7 +881,7 @@ export function buildDefaultArchiveDeps(): ArchiveDeps {
     resolveStudentName: (teacherUid, studentUid) =>
       resolveStudentRealName(db, teacherUid, studentUid),
     isFeatureGranted: async (teacherUid) => {
-      let email: string | null = null;
+      let email: string | null;
       try {
         email = (await admin.auth().getUser(teacherUid)).email ?? null;
       } catch {
@@ -890,7 +890,7 @@ export function buildDefaultArchiveDeps(): ArchiveDeps {
       return isQuizMediaResponseGranted(db, email, teacherUid);
     },
     isWhiteboardGranted: async (teacherUid) => {
-      let email: string | null = null;
+      let email: string | null;
       try {
         email = (await admin.auth().getUser(teacherUid)).email ?? null;
       } catch {

@@ -240,7 +240,7 @@ export const listSupportStaffCaseloadV1 = onCall(
     await mapWithConcurrency(entries.docs, 8, async (doc) => {
       if (rows.length >= MAX_LISTED) return;
       const e = doc.data() as SupportStaffCaseloadEntry;
-      let student: CaseloadStudent | null = null;
+      let student: CaseloadStudent | null;
       try {
         student = await d.fetchStudent(e.studentSourcedId);
       } catch {

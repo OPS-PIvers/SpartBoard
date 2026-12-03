@@ -123,8 +123,7 @@ export const useBreathing = (patternId: BreathingPattern) => {
 
       if (elapsed >= phaseDuration) {
         // Switch to next phase
-        let nextPhase: BreathingPhase = 'ready';
-        let nextDuration = 0;
+        let nextPhase: BreathingPhase;
 
         switch (phase) {
           case 'inhale':
@@ -143,7 +142,7 @@ export const useBreathing = (patternId: BreathingPattern) => {
             nextPhase = 'ready';
         }
 
-        nextDuration = nextPhase !== 'ready' ? p[nextPhase] : 0;
+        const nextDuration = nextPhase !== 'ready' ? p[nextPhase] : 0;
 
         setPhase(nextPhase);
         setTimeLeft(nextDuration);

@@ -10,7 +10,7 @@ const measurers = new Map<string, MeasureText>();
 export const chipMeasurer = (fontFamily: string): MeasureText => {
   const cached = measurers.get(fontFamily);
   if (cached) return cached;
-  let ctx: CanvasRenderingContext2D | null = null;
+  let ctx: CanvasRenderingContext2D | null;
   try {
     ctx =
       typeof document === 'undefined'

@@ -154,7 +154,7 @@ export async function fetchKeptPages(
   const worker = async () => {
     for (let next = queue.shift(); next; next = queue.shift()) {
       if (opts.cancelled?.()) return;
-      let blob: Blob | null = null;
+      let blob: Blob | null;
       try {
         blob = await load(sessionId, next);
       } catch {

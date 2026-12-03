@@ -308,7 +308,7 @@ export function explore(input: ExploreInput): ExploreRow[] {
     students: AnalysisStudent[];
     target?: string;
   }
-  let groups: Group[] = [];
+  let groups: Group[];
   if (by === 'assignment') {
     groups = columns.map((c) => ({
       id: c.sessionId,

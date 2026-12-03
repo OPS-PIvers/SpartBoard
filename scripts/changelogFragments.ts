@@ -174,7 +174,8 @@ export function readFragments(root: string): Fragment[] {
         };
       } catch (err) {
         throw new Error(
-          `${FRAGMENT_DIR}/${name} is not valid JSON: ${(err as Error).message}`
+          `${FRAGMENT_DIR}/${name} is not valid JSON: ${(err as Error).message}`,
+          { cause: err }
         );
       }
     });

@@ -16,7 +16,7 @@ export function parseMyAssignmentsPath(pathname: string): {
     const linkId = rawTab && COURSE_LINK_ID.test(rawTab) ? rawTab : null;
     return { classId: null, tab: 'assignments', courseLinkId: linkId };
   }
-  let classId: string | null = null;
+  let classId: string | null;
   try {
     classId = decodeURIComponent(rawClass);
   } catch {

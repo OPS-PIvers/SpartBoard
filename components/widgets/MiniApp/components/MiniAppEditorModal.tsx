@@ -287,7 +287,7 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
 
     const textConfig = textWidgetsWithContent[0].config as TextConfig;
 
-    let plainText = '';
+    let plainText: string;
     if (typeof DOMParser === 'undefined') {
       const rawContent = textConfig.content ?? '';
       plainText = rawContent

@@ -64,11 +64,11 @@ export const ShareStatusBanner: React.FC = () => {
   const hostName = activeDashboard.linkedShareHostName;
 
   let Icon = Cloud;
-  let label = 'Shared';
-  let detail = '';
+  let label: string;
+  let detail: string;
   // The chip is a colored ring around a neutral background — keeps it tiny
   // and projector-readable without a heavy filled pill.
-  let ringClass = 'ring-brand-blue-primary text-brand-blue-primary';
+  let ringClass: string;
   let actionLabel = 'Stop sharing';
   let actionVariant: 'warning' | 'info' = 'info';
 

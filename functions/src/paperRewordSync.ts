@@ -277,7 +277,7 @@ export async function handlePaperRewordSync(
     for (const response of responses.docs) {
       const batchId = response.data().paperBatchId as string | undefined;
       if (!batchId || !plans.has(batchId)) continue;
-      let count = 0;
+      let count: number;
       try {
         count = await db.runTransaction(async (tx) => {
           const snap = await tx.get(response.ref);

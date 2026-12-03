@@ -93,7 +93,9 @@ export async function call(
       // status code. The bash wrapper retried these while the CLI owned this
       // call, and this step runs once, outside its retry loop.
       if (attempt >= maxAttempts) {
-        throw new Error(`${method} ${path} -> ${error.message}`);
+        throw new Error(`${method} ${path} -> ${error.message}`, {
+          cause: error,
+        });
       }
       await retry(error.message);
       continue;

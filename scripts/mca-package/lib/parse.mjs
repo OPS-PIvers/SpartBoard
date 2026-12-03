@@ -1,5 +1,5 @@
 // Reads one saved MDE item (details + scoring guide HTML) into neutral question specs.
-import { decode, imagesOf, oneLine, text } from './html.mjs';
+import { decode, imagesOf, oneLine, removeElements, text } from './html.mjs';
 
 const LETTERS = 'ABCDEFGH';
 const BLANK = '_____';
@@ -12,11 +12,12 @@ const fail = (reason) => {
 };
 
 const strip = (html) =>
-  html
-    .replace(/<div class="attribute athk">[\s\S]*?<\/div>/, '')
-    .replace(/<div class="quesId">[\s\S]*?<\/div>/, '')
-    .replace(/<iframe[\s\S]*?<\/iframe>/g, '')
-    .replace(/<iframe\b[^>]*>/gi, '');
+  removeElements(
+    html
+      .replace(/<div class="attribute athk">[\s\S]*?<\/div>/, '')
+      .replace(/<div class="quesId">[\s\S]*?<\/div>/, ''),
+    'iframe'
+  );
 
 /** The part of a scoring guide after its "Rubric:" label (all of it when there is no label). */
 const afterRubric = (guide0) => {
@@ -31,7 +32,11 @@ const paragraphs = (html) =>
   );
 
 const lowerFirst = (s) => s.charAt(0).toLowerCase() + s.slice(1);
-const norm = (s) => s.toLowerCase().replace(/[^a-z0-9%°]+/g, ' ').trim();
+const norm = (s) =>
+  s
+    .toLowerCase()
+    .replace(/[^a-z0-9%°]+/g, ' ')
+    .trim();
 
 /** Maps each answer onto the choice it names (exact, then a single near match), or null. */
 const answerToChoice = (answer, choices) => {
@@ -132,7 +137,9 @@ function parseMr(item, body) {
       .filter((l) => l !== undefined)
   );
   if (options.length < 3 || right.size < 2 || right.size >= options.length) {
-    fail(`MR key not readable (${options.length} options, ${right.size} right)`);
+    fail(
+      `MR key not readable (${options.length} options, ${right.size} right)`
+    );
   }
   const why = rationales(item.guide);
   const flags = options.map((_, i) => right.has(LETTERS[i]));
@@ -191,7 +198,9 @@ function parseInlineChoice(item, body) {
     decode(x[1]).trim()
   );
   if (!choices.length || keys.length !== choices.length) {
-    fail(`IC key does not line up (${choices.length} lists, ${keys.length} keys)`);
+    fail(
+      `IC key does not line up (${choices.length} lists, ${keys.length} keys)`
+    );
   }
   const answers = keys.map((k, i) => answerToChoice(k, choices[i]));
   if (answers.some((a) => a === null)) fail('IC key is not among its choices');
@@ -203,7 +212,9 @@ function parseInlineChoice(item, body) {
       text: `${lead}\n${sentence}`.trim(),
       answers,
       choices,
-      explanation: para ? fillBlanks(blankedSentence(para).sentence, answers) : '',
+      explanation: para
+        ? fillBlanks(blankedSentence(para).sentence, answers)
+        : '',
       images: imagesOf(body.slice(0, m.index)),
     },
   ];
@@ -221,10 +232,13 @@ function parseGapMatch(item, body) {
   }
   const { answers, sentence } = blankedSentence(para);
   if (!answers.length || bank.length < answers.length) {
-    fail(`GM words not readable (${bank.length} words, ${answers.length} blanks)`);
+    fail(
+      `GM words not readable (${bank.length} words, ${answers.length} blanks)`
+    );
   }
   const mapped = answers.map((a) => answerToChoice(a, bank));
-  if (mapped.some((a) => a === null)) fail('GM key is not among its word choices');
+  if (mapped.some((a) => a === null))
+    fail('GM key is not among its word choices');
   const review = [];
   const note = paras.map((p) => text(p)).find((p) => /^Note:/i.test(p));
   if (note) review.push(`MDE note: ${note}`);
@@ -234,7 +248,8 @@ function parseGapMatch(item, body) {
   );
   const words = bank.map((w) => (lowerAll ? lowerFirst(w) : w));
   mapped.forEach((a, i) => {
-    if (!lowerAll && norm(a) !== norm(answers[i])) words[bank.indexOf(a)] = answers[i];
+    if (!lowerAll && norm(a) !== norm(answers[i]))
+      words[bank.indexOf(a)] = answers[i];
   });
   const keyed = mapped.map((a) => words[bank.indexOf(a)]);
   return [
@@ -293,7 +308,9 @@ function parseDragMatch(item, body) {
 
 function parseConstructed(item, body) {
   const rows = [...item.guide.matchAll(/<tr>([\s\S]*?)<\/tr>/g)]
-    .map((m) => [...m[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((c) => c[1]))
+    .map((m) =>
+      [...m[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((c) => c[1])
+    )
     .filter((cells) => cells.length === 2 && /^\d+$/.test(text(cells[0])));
   if (!rows.length) fail('CR rubric table not found');
   const levels = rows

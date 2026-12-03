@@ -2148,7 +2148,8 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         if (onlyQuizTeams) return keepQuizTeamsLocal();
         // Rejecting stops callers' success toasts/ref updates/localStorage removal from firing.
         throw new Error(
-          '[PII] Aborted dashboard save because PII supplement could not be saved to Drive'
+          '[PII] Aborted dashboard save because PII supplement could not be saved to Drive',
+          { cause: e }
         );
       }
     },
@@ -2987,7 +2988,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
               // server config for widgets untouched locally so remote controls
               // (checklist toggles, remote timer start/stop, etc.) take effect
               // even while other widgets are actively updating.
-              let lastSavedWidgets: WidgetData[] = [];
+              let lastSavedWidgets: WidgetData[];
               try {
                 lastSavedWidgets = JSON.parse(
                   lastSavedFieldsRef.current.widgets || '[]'
@@ -9297,7 +9298,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       // Flag the upcoming addAnnotationObject so it doesn't also clear our
       // redo branch — without this, `redo` would always leave the stack at 0.
       isRedoingAnnotationRef.current = true;
-      let added = false;
+      let added: boolean;
       try {
         // Re-emit through the canonical add path so the live-share mirror,
         // author-uid stamping, and listener semantics all stay consistent.
