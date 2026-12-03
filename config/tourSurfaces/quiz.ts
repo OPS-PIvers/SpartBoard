@@ -51,6 +51,9 @@ export const SURFACES: TourSurfaceMap = {
         'quiz-library.archive-paper-menu:quiz',
       ],
       'quiz-library.import-questions': 'library-shell.card-menu:quiz#row-1',
+      'quiz-library.card-share': 'library-shell.card-menu:quiz#row-1',
+      'quiz-library.card-share-menu': 'library-shell.card-menu:quiz#row-1',
+      'quiz-library.card-share-plc': 'quiz-library.card-share-menu:quiz',
       'quiz-library.make-own-copy': 'library-shell.card-menu:quiz#row-1',
       'quiz-library.archive-monitor': 'library-shell.archive-menu:quiz#row-1',
       'quiz-library.archive-student-view':

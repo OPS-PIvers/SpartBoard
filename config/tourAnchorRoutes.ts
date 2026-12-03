@@ -5,7 +5,7 @@ import {
   type TourSurfaceNeed,
 } from './tourSurfaces';
 import { TOUR_ANCHOR_SURFACES } from './tourAnchorSurfaces.generated';
-import { parseTourAnchorRef } from './tourAnchors';
+import { isSideMenuAnchor, parseTourAnchorRef } from './tourAnchors';
 
 export interface TourAnchorRoute {
   surface: string;
@@ -127,5 +127,28 @@ export function tourAnchorRoutes(ref: string): TourAnchorRoute[] {
         needs: reach.needs,
       },
     ];
+  });
+}
+
+/** Routes the player can walk to reopen an anchor, plus one through each side-menu row that also opens it. */
+export function tourAnchorHealRoutes(ref: string): TourAnchorRoute[] {
+  const { id } = parseTourAnchorRef(ref);
+  return tourAnchorRoutes(ref).flatMap((route) => {
+    const def = TOUR_SURFACES[route.surface];
+    const reach = route.path.slice(
+      0,
+      route.path.length - revealChain(def, id).length
+    );
+    const sides = innerReveal(def, id)
+      .also.filter(isSideMenuAnchor)
+      .map((opener) => ({
+        ...route,
+        path: [
+          ...reach,
+          ...revealChain(def, parseTourAnchorRef(opener).id),
+          opener,
+        ],
+      }));
+    return [route, ...sides];
   });
 }
