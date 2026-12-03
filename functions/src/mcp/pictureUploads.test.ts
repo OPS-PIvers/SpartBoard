@@ -27,7 +27,8 @@ vi.mock('./drive', () => ({
     return Promise.resolve();
   },
   tryTrashDriveFile: (_t: string, id: string) => {
-    if (id === h.failTrash) return Promise.resolve(false);
+    if (h.failTrash && id.startsWith(h.failTrash))
+      return Promise.resolve(false);
     h.trashed.push(id);
     return Promise.resolve(true);
   },
@@ -52,6 +53,7 @@ import {
   PICTURE_DOC_TTL_MS,
   PICTURE_KEEP_MS,
   PRUNE_MAX_FAILURES,
+  SWEEP_MAX_DOCS,
   sweepOldPictures,
   applyCardPictures,
   copyPicturesTo,
@@ -92,26 +94,13 @@ const collection = (c: string) => ({
     ...docAt(`${c}/${id}`),
     collection: (sub: string) => collection(`${c}/${id}/${sub}`),
   }),
-  where: (field: string, op: '<', value: number) => ({
-    limit: (n: number) => ({
-      get: () => {
-        const docs = [...h.docs.entries()]
-          .filter(
-            ([k, d]) =>
-              k.startsWith(`${c}/`) &&
-              !k.slice(c.length + 1).includes('/') &&
-              op === '<' &&
-              (d[field] as number) < value
-          )
-          .slice(0, n)
-          .map(([k, d]) => ({ data: () => d, ref: docAt(k) }));
-        return Promise.resolve({ docs });
-      },
-    }),
-  }),
+  where: (_f: string, _op: '<', v: number) =>
+    makeQuery(
+      (k) => k.startsWith(`${c}/`) && !k.slice(c.length + 1).includes('/')
+    ).where(_f, _op, v),
 });
-// Collection-group query over users/*/<name>, ordered by createdAt.
-const collectionGroup = (name: string) => {
+// A createdAt-ordered query over the docs `match` picks.
+const makeQuery = (match: (path: string) => boolean) => {
   const query = (cutoff: number, n: number, after?: string) => ({
     where: (_f: string, _op: '<', v: number) => query(v, n, after),
     orderBy: () => query(cutoff, n, after),
@@ -119,12 +108,7 @@ const collectionGroup = (name: string) => {
     startAfter: (d: { ref: { path: string } }) => query(cutoff, n, d.ref.path),
     get: () => {
       const all = [...h.docs.entries()]
-        .filter(
-          ([k, d]) =>
-            k.split('/').length === 4 &&
-            k.split('/')[2] === name &&
-            (d.createdAt as number) < cutoff
-        )
+        .filter(([k, d]) => match(k) && (d.createdAt as number) < cutoff)
         .sort(
           ([ka, a], [kb, b]) =>
             (a.createdAt as number) - (b.createdAt as number) ||
@@ -140,6 +124,9 @@ const collectionGroup = (name: string) => {
   });
   return query(Infinity, Infinity);
 };
+// Collection-group query over users/*/<name>.
+const collectionGroup = (name: string) =>
+  makeQuery((k) => k.split('/').length === 4 && k.split('/')[2] === name);
 const db = {
   doc: docAt,
   collection,
@@ -266,18 +253,77 @@ describe('daily picture sweep (AB-460)', () => {
       driveId: 'd-stuck',
       createdAt: 10,
     });
-    h.docs.set('users/gone/claude_pictures/g', {
-      driveId: 'd-gone',
-      createdAt: 10,
-    });
     h.failTrash = 'd-stuck';
 
     await sweepOldPictures(db, now, token);
     await sweepOldPictures(db, now, token);
 
     expect(h.docs.get('users/u1/claude_pictures/s')?.pruneFailures).toBe(2);
-    expect(h.docs.get('users/gone/claude_pictures/g')?.pruneFailures).toBe(2);
     expect(h.trashed).toEqual([]);
+  });
+
+  it('never strikes a picture when only the Drive grant is missing', async () => {
+    h.docs.set('users/gone/claude_pictures/g', {
+      driveId: 'd-gone',
+      createdAt: 10,
+    });
+    for (let i = 0; i < PRUNE_MAX_FAILURES + 1; i += 1) {
+      expect(await sweepOldPictures(db, now, token)).toMatchObject({
+        skipped: 1,
+        failed: 0,
+      });
+    }
+    expect(
+      h.docs.get('users/gone/claude_pictures/g')?.pruneFailures
+    ).toBeUndefined();
+  });
+
+  it('lets the per-upload prune retry a given-up picture with its good token', async () => {
+    h.docs.set('users/u1/claude_pictures/s', {
+      driveId: 'd-was-stuck',
+      createdAt: 10,
+      pruneFailures: PRUNE_MAX_FAILURES,
+    });
+
+    await issueUploadTicket(ctx, now);
+
+    expect(h.trashed).toEqual(['d-was-stuck']);
+    expect(h.docs.has('users/u1/claude_pictures/s')).toBe(false);
+  });
+
+  it('reads past a full page of stuck pictures in the per-upload prune', async () => {
+    for (let i = 0; i < 25; i += 1)
+      h.docs.set(`users/u1/claude_pictures/s${i}`, {
+        driveId: `d-stuck-${i}`,
+        createdAt: 10 + i,
+      });
+    h.docs.set('users/u1/claude_pictures/ok', {
+      driveId: 'd-ok',
+      createdAt: 100,
+    });
+    h.failTrash = 'd-stuck';
+
+    await issueUploadTicket(ctx, now);
+
+    expect(h.trashed).toEqual(['d-ok']);
+  });
+
+  it('does not let given-up pictures fill the sweep cap', async () => {
+    for (let i = 0; i < SWEEP_MAX_DOCS + 5; i += 1)
+      h.docs.set(`users/u1/claude_pictures/s${String(i).padStart(5, '0')}`, {
+        driveId: `d-stuck-${i}`,
+        createdAt: 10,
+        pruneFailures: PRUNE_MAX_FAILURES,
+      });
+    h.docs.set('users/u2/claude_pictures/ok', {
+      driveId: 'd-ok',
+      createdAt: 50,
+    });
+
+    const result = await sweepOldPictures(db, now, token);
+
+    expect(h.trashed).toEqual(['d-ok']);
+    expect(result).toMatchObject({ trashed: 1, failed: 0 });
   });
 
   it('stops trying a picture after repeated failures', async () => {
