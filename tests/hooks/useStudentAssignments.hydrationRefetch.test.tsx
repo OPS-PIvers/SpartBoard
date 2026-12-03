@@ -63,12 +63,13 @@ describe('useStudentAssignments — pointer hydration refetch', () => {
       return () => {};
     }) as unknown as typeof firestore.onSnapshot);
 
-    let resolveGet: (v: unknown) => void = () => {};
+    type GetResult = Awaited<ReturnType<typeof firestore.getDoc>>;
+    let resolveGet: (v: GetResult) => void = () => {};
     vi.mocked(firestore.getDoc).mockImplementation(
       () =>
-        new Promise((res) => {
+        new Promise<GetResult>((res) => {
           resolveGet = res;
-        }) as ReturnType<typeof firestore.getDoc>
+        })
     );
 
     const { result } = renderHook(() =>
@@ -101,7 +102,7 @@ describe('useStudentAssignments — pointer hydration refetch', () => {
       resolveGet({
         exists: () => true,
         data: () => ({ title: 'Hidden GL', classIds: ['c1'] }),
-      });
+      } as unknown as GetResult);
     });
     await waitFor(() =>
       expect(
