@@ -372,6 +372,10 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
         return;
       }
       try {
+        // Advance from what Drive holds now, so another tab's queue isn't overwritten.
+        if (action.type === 'advance') {
+          await store.load(downloadQueue).catch(() => undefined);
+        }
         await store.dispatch(action, (updated) =>
           writeQueue(activeDriveFileId, updated)
         );
@@ -381,7 +385,14 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
         console.error('Failed to sync queue:', error);
       }
     },
-    [activeDriveFileId, driveService, store, writeQueue, announceQueueChange]
+    [
+      activeDriveFileId,
+      driveService,
+      store,
+      writeQueue,
+      announceQueueChange,
+      downloadQueue,
+    ]
   );
 
   const handleNextStudent = useCallback(async () => {

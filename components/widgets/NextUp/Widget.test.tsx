@@ -20,7 +20,7 @@
  */
 import '@testing-library/jest-dom';
 import React from 'react';
-import { act, render, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextUpWidget } from './Widget';
 import { SubShareContentContext } from '@/context/SubShareContentContextValue';
@@ -331,6 +331,57 @@ describe('NextUpWidget taking in student joins', () => {
       expect(update).toEqual({ config: { lastUpdated: expect.any(Number) } });
     }
     expect(mockUpdateWidget).toHaveBeenCalled();
+  });
+
+  it('advances from the queue Drive holds now, not this tab’s older copy', async () => {
+    const { findByText, getByText } = render(
+      <NextUpWidget
+        widget={{
+          ...buildWidget({
+            isActive: true,
+            activeDriveFileId: 'queue-file',
+            createdAt: Date.now(),
+          }),
+          id: 'nextup-advance',
+        }}
+      />
+    );
+    await act(async () => {
+      await Promise.resolve();
+    });
+    await act(async () => {
+      entriesListener?.(entrySnap('a'));
+      await Promise.resolve();
+    });
+    await act(async () => {
+      entriesListener?.(entrySnap('a'));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    await findByText('Student a');
+    // Another tab has since added b and c to the Drive file.
+    const driveQueue = [
+      { id: 'a_1', name: 'Student a', joinedAt: 1, status: 'active' },
+      { id: 'b_1', name: 'Student b', joinedAt: 1, status: 'waiting' },
+      { id: 'c_1', name: 'Student c', joinedAt: 1, status: 'waiting' },
+    ];
+    downloadFile.mockResolvedValue({
+      text: () => Promise.resolve(JSON.stringify(driveQueue)),
+    });
+    updateFileContent.mockClear();
+
+    await act(async () => {
+      fireEvent.click(getByText('NEXT'));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    const saved = JSON.parse(
+      await (updateFileContent.mock.calls.at(-1)?.[1] as Blob).text()
+    ) as { id: string; status: string }[];
+    expect(saved.map((q) => `${q.id}:${q.status}`)).toEqual([
+      'a_1:done',
+      'b_1:active',
+      'c_1:waiting',
+    ]);
   });
 
   it('takes in a student who joins again after the first join was drained', async () => {
