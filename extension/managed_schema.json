@@ -1,0 +1,11 @@
+{
+  "type": "object",
+  "properties": {
+    "audience": {
+      "title": "Who uses this browser",
+      "description": "Set to \"students\" for student accounts. The extension then only confirms the school Chrome profile and shows nothing else.",
+      "type": "string",
+      "enum": ["students"]
+    }
+  }
+}

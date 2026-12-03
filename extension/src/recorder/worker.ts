@@ -143,16 +143,19 @@ async function status(): Promise<RecorderStatus> {
 
 let intake: Intake | null = null;
 
+/** A district profile on a device not marked as a student's; the worker passes its own check (studentMode.ts). */
+let staffDevice = async () => (await getChromeProfile()) === 'staff';
+
 /** The intake tab's port; the caller already checked the sender and port name. */
 export function handleIntakePort(port: chrome.runtime.Port): void {
-  void getChromeProfile().then((profile) => {
-    if (profile !== 'staff' || !intake) port.disconnect();
+  void staffDevice().then((staff) => {
+    if (!staff || !intake) port.disconnect();
     else intake.handlePort(port);
   });
 }
 
 async function startRecording(tabId: number): Promise<boolean> {
-  if ((await getChromeProfile()) !== 'staff') return false;
+  if (!(await staffDevice())) return false;
   const tab = await chrome.tabs.get(tabId).catch(() => null);
   if (!tab?.url?.startsWith('https:') || !toUrlPattern(tab.url)) return false;
   if (!(await panelOpen())) return false;
@@ -405,7 +408,7 @@ export async function arrive(tabId: number, setId: string): Promise<void> {
   const waiting = await readWaiting();
   if (waiting?.setId !== setId) return;
   await session.remove(WAITING_KEY);
-  if ((await getChromeProfile()) !== 'staff' || !ports.has(setId)) return;
+  if (!(await staffDevice()) || !ports.has(setId)) return;
   const bar: BarFix = { ...waiting, tabId, armed: false, played: true };
   await session.set({ [BAR_KEY]: bar });
   await setSiteTab(setId, tabId);
@@ -420,7 +423,7 @@ export async function fixHere(
   stepId: string,
   n: number
 ): Promise<boolean> {
-  if ((await getChromeProfile()) !== 'staff' || !ports.has(setId)) return false;
+  if (!(await staffDevice()) || !ports.has(setId)) return false;
   const tab = await chrome.tabs.get(tabId).catch(() => null);
   if (!tab?.url?.startsWith('https:') || !toUrlPattern(tab.url)) return false;
   await endBar(null);
@@ -452,7 +455,7 @@ async function armBar(sender: chrome.runtime.MessageSender): Promise<void> {
   const bar = await readBar();
   const tabId = sender.tab?.id;
   if (!bar || bar.armed || tabId !== bar.tabId || sender.frameId !== 0) return;
-  if ((await getChromeProfile()) !== 'staff') return;
+  if (!(await staffDevice())) return;
   const url = sender.tab?.url;
   if (!url?.startsWith('https:') || !toUrlPattern(url)) return;
   const pick = await readPick();
@@ -887,7 +890,7 @@ export function handleRecorderPort(port: chrome.runtime.Port): void {
       return;
     }
     void (async () => {
-      if ((await getChromeProfile()) !== 'staff') {
+      if (!(await staffDevice())) {
         port.disconnect();
         return;
       }
@@ -977,12 +980,13 @@ export function handleRecorderPort(port: chrome.runtime.Port): void {
   });
 }
 
-/** Wires the recorder into the service worker: panel and content-script messages, re-injection, panel behaviour. */
-export function installRecorder(origins: readonly string[] = []): void {
+/** Wires the recorder into the service worker: panel and content-script messages and re-injection; the worker sets the panel behaviour (studentMode.ts). */
+export function installRecorder(
+  origins: readonly string[] = [],
+  staff?: () => Promise<boolean>
+): void {
+  if (staff) staffDevice = staff;
   intake = createIntake(origins, notifyPanel);
-  void chrome.sidePanel
-    .setPanelBehavior({ openPanelOnActionClick: true })
-    .catch(() => undefined);
 
   chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     if (sender.id !== chrome.runtime.id) return false;

@@ -129,6 +129,15 @@ async function buildListing(listing: ListingId, zip: boolean, bench = false) {
     path.join(extDir, 'src/focus/page/index.html'),
     path.join(outDir, 'focus/index.html')
   );
+  mkdirSync(path.join(outDir, 'student'), { recursive: true });
+  copyFileSync(
+    path.join(extDir, 'src/student/index.html'),
+    path.join(outDir, 'student/index.html')
+  );
+  copyFileSync(
+    path.join(extDir, 'managed_schema.json'),
+    path.join(outDir, 'managed_schema.json')
+  );
   copyFileSync(
     path.join(repoRoot, 'public/icon-128.png'),
     path.join(outDir, 'icon-128.png')

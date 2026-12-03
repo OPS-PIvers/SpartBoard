@@ -80,6 +80,7 @@ import {
 import { isBoardTabPath } from './appOrigin';
 import { IMPORT_INBOX_EVENT, SEND_CONTENT_FILE } from './send/messages';
 import { parseSendSettings, SEND_SETTINGS_KEY } from './send/settings';
+import { chromeStudentModeDeps, createStudentMode } from './studentMode';
 
 // The listing's exact origins, inlined at build time so a bundle carries only its own.
 declare const __SPART_ORIGINS__: readonly string[];
@@ -90,6 +91,13 @@ declare const __SPART_FUNCTIONS__: string;
 
 // This listing's focus-push public key; empty until FS5, so student devices poll only.
 declare const __SPART_VAPID_KEY__: string;
+
+// Student devices answer only the managed-profile ping; every staff feature and background call stays off.
+const studentMode = createStudentMode(chromeStudentModeDeps);
+const isStudentDevice = () => studentMode.get();
+/** A district profile on a device the admin hasn't marked as a student's. */
+const staffFeatures = async () =>
+  !(await isStudentDevice()) && (await getChromeProfile()) === 'staff';
 
 const api: ApiDeps = {
   base: __SPART_FUNCTIONS__,
@@ -170,13 +178,15 @@ const loadList = async () =>
 
 const tourList = createTourListWorker({
   // The protocol lets the server list cross-site tours only to an extension that plays them (X13).
-  list: (interactive) =>
-    callSpartBoard(
-      api,
-      'webToursListV1',
-      { protocol: EXTENSION_PROTOCOL_VERSION },
-      interactive
-    ),
+  list: async (interactive) =>
+    (await isStudentDevice())
+      ? { ok: false, why: 'no-access' }
+      : callSpartBoard(
+          api,
+          'webToursListV1',
+          { protocol: EXTENSION_PROTOCOL_VERSION },
+          interactive
+        ),
   load: loadList,
   save: (list) =>
     list
@@ -193,7 +203,7 @@ const tourList = createTourListWorker({
 const SEND_MENU_ID = 'spartboard-send';
 const send = createSendWorker({
   origins,
-  isStaff: async () => (await getChromeProfile()) === 'staff',
+  isStaff: staffFeatures,
   status: () => callSpartBoard(api, 'importStatusV1', {}),
   // A click sent it, so Chrome may ask to sign in once.
   send: (request) => callSpartBoard(api, 'importInboxV1', request, true),
@@ -222,7 +232,8 @@ const send = createSendWorker({
     (await chrome.tabs.get(tabId).catch(() => null))?.url,
   syncMenu: async (on) => {
     await chrome.contextMenus.removeAll();
-    if (on)
+    // A staff answer that lands after the policy changed must not bring the item back.
+    if (on && !(await isStudentDevice()))
       chrome.contextMenus.create({
         id: SEND_MENU_ID,
         title: 'Send to SpartBoard',
@@ -320,7 +331,7 @@ chrome.webNavigation.onHistoryStateUpdated.addListener(
 // Schoology quiz import (SCHOOLOGY_QUIZ_IMPORT Q4, Q8): staff with the flag get a Send button on quiz pages.
 const schoology = createSchoologyWorker({
   origins,
-  isStaff: async () => (await getChromeProfile()) === 'staff',
+  isStaff: staffFeatures,
   status: () => callSpartBoard(api, 'schoologyImportStatusV1', {}),
   // A click sent it, so Chrome may ask to sign in once.
   send: (request) =>
@@ -455,7 +466,8 @@ const focus = createFocusClient({
   origins,
   ownPages: chrome.runtime.getURL(''),
   protocol: FOCUS_ENFORCE_PROTOCOL,
-  email: getChromeEmail,
+  // No email means no session check, so a student device never polls or enforces.
+  email: async () => ((await isStudentDevice()) ? undefined : getChromeEmail()),
   status: (body) => callSpartBoard(focusApi, 'focusStatusV1', body),
   report: (body) => callSpartBoard(focusApi, 'focusReportV1', body),
   pushSubscription: () => chromePushSubscription(scope, __SPART_VAPID_KEY__),
@@ -470,6 +482,7 @@ const handle = createExternalHandler({
   version: chrome.runtime.getManifest().version,
   getProfile: getChromeProfile,
   getInstall,
+  isStudentDevice,
   // Starting ends any other tour first, so its exit reaches its run before a new run begins.
   startWebTour: async (message, fromTabId) => {
     const parsed = toPlayback(message);
@@ -535,9 +548,30 @@ chrome.runtime.onMessageExternal.addListener(
   }
 );
 
-installRecorder(origins);
+installRecorder(origins, staffFeatures);
+// A student device drops the cached tour list. A policy change redraws every tab's tour count.
+const studentModeReady = (changed = false) =>
+  isStudentDevice().then((on) =>
+    on || changed ? tourList.refresh() : undefined
+  );
+void studentMode.apply().then(() => studentModeReady());
+chrome.storage.onChanged.addListener((_changes, area) => {
+  if (area !== 'managed') return;
+  void studentMode
+    .changed()
+    .then(() => studentModeReady(true))
+    .then(() => focus.check(true));
+});
 
 chrome.runtime.onConnectExternal.addListener((port) => {
+  // Recording, fixes and tour progress are staff tools; a student device closes every port.
+  if (studentMode.now()) {
+    port.disconnect();
+    return;
+  }
+  void isStudentDevice().then((on) => {
+    if (on) port.disconnect();
+  });
   if (
     port.name === RECORDER_PORT &&
     isTrustedSender(port.sender ?? {}, origins)
@@ -560,7 +594,7 @@ chrome.runtime.onConnectExternal.addListener((port) => {
     return;
   }
   // Progress is staff-only like the tours themselves (D3).
-  const allowed = getChromeProfile().then((p) => p === 'staff');
+  const allowed = staffFeatures();
   port.onMessage.addListener((raw: unknown) => {
     void allowed.then((ok) => {
       const msg = ok ? parseWebTourPortMessage(raw) : null;
@@ -646,6 +680,7 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, reply) => {
   > => {
     // Any profile may update, so a wrong-profile panel isn't stuck on an old version.
     if (msg.type === 'tours/update') return { status: await checkForUpdate() };
+    if (await isStudentDevice()) return { ok: false, why: 'no-access' };
     const profile = await getChromeProfile();
     if (profile === 'other') return { ok: false, why: 'wrong-profile' };
     if (profile !== 'staff') return { ok: false, why: 'signed-out' };
@@ -693,7 +728,7 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, reply) => {
   // Opening the panel pulls this profile's own session at once, even for a profile refused earlier.
   if (msg.body.action === 'list') void focus.check(true);
   const answer = async (): Promise<FocusPanelReply> =>
-    (await getChromeProfile()) === 'staff'
+    (await staffFeatures())
       ? // Only a button press may show Chrome's sign-in prompt; opening the panel lists quietly.
         callSpartBoard(
           api,
