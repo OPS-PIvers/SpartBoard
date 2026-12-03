@@ -448,12 +448,7 @@ export function useAssignmentClassActions(
       if (writer && id) {
         // The server ends or holds the run in the same write when this was the last class.
         const now = Date.now();
-        const held = await writer.closeClass(
-          id,
-          key,
-          now,
-          !!keepLiveForPasses
-        );
+        const held = await writer.closeClass(id, key, now, !!keepLiveForPasses);
         return { last: false, closedAt: now, held };
       }
       return runTransaction(db, async (tx) => {

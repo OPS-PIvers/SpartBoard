@@ -20,7 +20,9 @@ const serverPatch = (
 ): PeriodAccessPatch => {
   const entries = Object.entries(times);
   return {
-    studentAccess: Object.fromEntries(entries.map(([u, t]) => [u, t ? t.until : null])),
+    studentAccess: Object.fromEntries(
+      entries.map(([u, t]) => [u, t ? t.until : null])
+    ),
     studentAccessFrom: Object.fromEntries(
       entries.flatMap(([u, t]) => (t ? [[u, t.from]] : []))
     ),
