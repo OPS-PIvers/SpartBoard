@@ -290,6 +290,7 @@ describe('AuthContext — offline grant probe', () => {
 
     expect(getCtx().googleAccessToken).toBeNull();
     expect(getCtx().offlineGrantMissing).toBe(false);
+    expect(getCtx().offlineGrantPresent).toBe(false);
   });
 
   it('probes again when an older tab left the bare flag', async () => {

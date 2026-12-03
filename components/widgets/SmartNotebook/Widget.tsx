@@ -140,8 +140,10 @@ export const SmartNotebookWidget: React.FC<{
   // the whole widget tree on each keystroke. Reset when the active notebook
   // changes (see the "adjusting state during rendering" block below).
   const editedSvgsRef = useRef<Map<number, string>>(new Map());
-  // Pages whose last upload failed, with their notebook, so the edit is kept and retried.
-  const failedPagesRef = useRef<Map<number, string>>(new Map());
+  // Edits whose upload failed, keyed by page path so page ops can't move them to another page.
+  const failedEditsRef = useRef<
+    Map<string, { svg: string; notebookId: string }>
+  >(new Map());
   // Pending autosave timer. Cleared (and flushed immediately) on page nav,
   // present-mode toggle, and close — so jumping pages never loses edits.
   const autosaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -279,12 +281,16 @@ export const SmartNotebookWidget: React.FC<{
       pendingPage !== null ? editedSvgsRef.current.get(pendingPage) : null;
     const unsaved: [number, string][] =
       pendingPage !== null && pendingSvg ? [[pendingPage, pendingSvg]] : [];
-    for (const [page, notebookId] of failedPagesRef.current) {
-      const svg = editedSvgsRef.current.get(page);
-      if (notebookId === prevNotebookId && svg && page !== pendingPage)
+    const previous = notebooks.find((n) => n.id === prevNotebookId) ?? null;
+    for (const [path, { svg, notebookId }] of failedEditsRef.current) {
+      const page = previous?.pagePaths?.indexOf(path) ?? -1;
+      if (
+        notebookId === prevNotebookId &&
+        page >= 0 &&
+        !unsaved.some(([p]) => p === page)
+      )
         unsaved.push([page, svg]);
     }
-    const previous = notebooks.find((n) => n.id === prevNotebookId) ?? null;
     if (unsaved.length > 0 && previous) {
       setSwitchFlush({ notebook: previous, edits: unsaved });
     }
@@ -292,7 +298,7 @@ export const SmartNotebookWidget: React.FC<{
     // eslint-disable-next-line react-hooks/refs -- drops edits while adjusting state on notebook switch
     editedSvgsRef.current = new Map();
     // eslint-disable-next-line react-hooks/refs -- drops edits while adjusting state on notebook switch
-    failedPagesRef.current = new Map();
+    failedEditsRef.current = new Map();
     // eslint-disable-next-line react-hooks/refs -- drops edits while adjusting state on notebook switch
     if (autosaveTimerRef.current) {
       // eslint-disable-next-line react-hooks/refs -- drops edits while adjusting state on notebook switch
@@ -598,6 +604,9 @@ export const SmartNotebookWidget: React.FC<{
     target: NotebookLike | null = activeNotebook
   ): Promise<void> => {
     if (!user || !target || !svgString) return;
+    const editPath =
+      target.pagePaths?.[page] ??
+      `users/${user.uid}/notebooks/${target.id}/page${page}.svg`;
     setSavingPages((prev) => {
       const next = new Set(prev);
       next.add(page);
@@ -606,10 +615,13 @@ export const SmartNotebookWidget: React.FC<{
     if (saveErrorPage === page) setSaveErrorPage(null);
     try {
       await persistPage(page, svgString, target);
-      failedPagesRef.current.delete(page);
+      failedEditsRef.current.delete(editPath);
     } catch (err) {
       console.error('Failed to save edited page', err);
-      failedPagesRef.current.set(page, target.id);
+      failedEditsRef.current.set(editPath, {
+        svg: svgString,
+        notebookId: target.id,
+      });
       setSaveErrorPage(page);
       addToast('Autosave failed — your edits are kept locally', 'error');
     } finally {
@@ -677,7 +689,7 @@ export const SmartNotebookWidget: React.FC<{
       autosaveTimerRef.current = null;
     }
     editedSvgsRef.current.delete(page);
-    failedPagesRef.current.delete(page);
+    failedEditsRef.current.delete(activeNotebook?.pagePaths?.[page] ?? '');
   };
 
   // Cancel a *pending* (debounced-but-not-yet-started) autosave for `page` and
@@ -696,8 +708,8 @@ export const SmartNotebookWidget: React.FC<{
     if (!svg) return false;
     await flushPage(page, svg);
     // Drop the cached edit so a later page op or navigation doesn't redisplay
-    // the stale SVG against a (possibly shifted) page at the same index; a failed upload keeps it.
-    if (!failedPagesRef.current.has(page)) editedSvgsRef.current.delete(page);
+    // the stale SVG against a (possibly shifted) page at the same index; a failed upload stays in failedEditsRef.
+    editedSvgsRef.current.delete(page);
     return true;
   };
 
@@ -1171,8 +1183,15 @@ export const SmartNotebookWidget: React.FC<{
         title={activeNotebook.title}
         activeNotebookId={activeNotebook.id}
         pageUrls={activeNotebook.pageUrls}
-        // eslint-disable-next-line react-hooks/refs -- existing render-time read of edited page SVGs
-        cachedSvg={editedSvgsRef.current.get(currentPage) ?? null}
+        /* eslint-disable react-hooks/refs -- existing render-time read of edited page SVGs */
+        cachedSvg={
+          editedSvgsRef.current.get(currentPage) ??
+          failedEditsRef.current.get(
+            activeNotebook.pagePaths?.[currentPage] ?? ''
+          )?.svg ??
+          null
+        }
+        /* eslint-enable react-hooks/refs */
         currentPage={currentPage}
         sections={activeNotebook.sections}
         objectLinks={activeNotebook.objectLinks}

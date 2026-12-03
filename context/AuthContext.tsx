@@ -257,12 +257,12 @@ const GOOGLE_TOKEN_EXPIRY_KEY = 'spart_google_token_expiry';
 const OFFLINE_GRANT_PROBED_KEY = 'spart_offline_grant_probed';
 type OfflineGrantProbe = 'unknown' | 'missing' | 'present';
 
-// Null means not probed for this user yet. An older tab's bare flag still stops a repeat probe.
+// Null means no answer for this user yet; an older tab's bare flag counts as none.
 const readOfflineGrantProbe = (uid: string): OfflineGrantProbe | null => {
   try {
     const stored = sessionStorage.getItem(OFFLINE_GRANT_PROBED_KEY);
     if (!stored) return null;
-    if (stored === '1') return 'unknown';
+    if (stored === '1') return null;
     const [owner, answer] = stored.split(':');
     if (owner !== uid) return null;
     return answer === 'missing' || answer === 'present' ? answer : 'unknown';
@@ -412,6 +412,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     setOfflineGrantMissing(false);
     setOfflineGrantPresent(false);
     setOfflineGrantAbsent(false);
+    setProbeRetry(0);
   }
   const recordOfflineGrant = useCallback((uid: string | undefined) => {
     if (!uid || auth.currentUser?.uid !== uid) return;
@@ -1083,16 +1084,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     return false;
   }, [user?.email, user?.uid, recordOfflineGrant]);
 
-  // Probe ONCE per browser session whether a server-side grant exists. The
+  const probeCanRun =
+    !isAuthBypass &&
+    !isViewAsTab &&
+    !!user &&
+    !!googleAccessToken &&
+    !!(import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined);
+  // Probe whether a server-side grant exists, until one answer sticks for the session. The
   // silent refresh chain can't answer this: it only reaches the backend when
   // GIS fails, so a user with a live Google session never exercises that leg.
   // Skipped while Drive is disconnected — DriveDisconnectBanner owns that case
   // and its reconnect already routes through the code flow.
   useEffect(() => {
-    if (isAuthBypass || isViewAsTab || !user || !googleAccessToken) return;
-    const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID as
-      string | undefined;
-    if (!clientId) return;
+    if (!probeCanRun || !user) return;
 
     // A reload keeps this tab's answer, so the card isn't lost for the session.
     const known = readOfflineGrantProbe(user.uid);
@@ -1106,36 +1110,32 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       setOfflineGrantPresent(true);
       return;
     }
-    // An unanswered probe (error or an older tab's bare flag) asks again.
-    if (probeInFlightUid.current === user.uid) return;
-    probeInFlightUid.current = user.uid;
+    // Gave up after errors this session, or a probe is already out; a token refresh must not start a second.
+    if (known === 'unknown' || probeInFlightUid.current === user.uid) return;
+    const uid = user.uid;
+    probeInFlightUid.current = uid;
 
-    let cancelled = false;
-    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    // The result applies even if this effect re-ran meanwhile; only a changed teacher drops it.
     void (async () => {
       const outcome = await refreshAccessTokenViaBackend();
-      if (cancelled) return;
-      probeInFlightUid.current = null;
+      if (probeInFlightUid.current === uid) probeInFlightUid.current = null;
+      if (auth.currentUser?.uid !== uid) return;
       // Only `needs-consent` proves absence. A transient `error` must NOT
       // surface the card — prompting for consent on a network blip would train
       // teachers to dismiss a prompt that matters.
       if (outcome.status === 'needs-consent') {
         setOfflineGrantMissing(true);
         setOfflineGrantAbsent(true);
-        writeOfflineGrantProbe(user.uid, 'missing');
+        writeOfflineGrantProbe(uid, 'missing');
       } else if (outcome.status === 'ok') {
-        recordOfflineGrant(user.uid);
+        recordOfflineGrant(uid);
       } else if (probeRetry < 2) {
-        retryTimer = setTimeout(() => setProbeRetry((n) => n + 1), 30_000);
+        setTimeout(() => setProbeRetry((n) => n + 1), 30_000);
+      } else {
+        writeOfflineGrantProbe(uid, 'unknown');
       }
     })();
-
-    return () => {
-      cancelled = true;
-      clearTimeout(retryTimer);
-      probeInFlightUid.current = null;
-    };
-  }, [user, googleAccessToken, recordOfflineGrant, probeRetry]);
+  }, [user, probeCanRun, recordOfflineGrant, probeRetry]);
 
   /**
    * Ensure the shared Google access token carries an on-demand sensitive scope
@@ -3666,7 +3666,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const offlineGrantFact = offlineGrantPresent
     ? true
-    : offlineGrantAbsent
+    : offlineGrantAbsent || !probeCanRun
       ? false
       : undefined;
   const value = useMemo<AuthContextType>(

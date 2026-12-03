@@ -5,7 +5,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import type { ToolContext } from './activity';
 import { registerBoardTools } from './boardTools';
-import { restoreBoard, revisionData } from './boardWrite';
+import { BOARD_BACKGROUNDS, restoreBoard, revisionData } from './boardWrite';
 import { DEFAULT_BOARD_BACKGROUND } from './boardBackgrounds.gen';
 import {
   BOARD_TEMPLATES,
@@ -543,6 +543,25 @@ describe('edit_board', () => {
     expect(rev).toMatchObject({ itemType: 'board', itemId: 'b1' });
     expect((rev.data as Data).name).toBe('Period 2');
     expect(ok.previous_version_revision_id).toBe(revPath.split('/').pop());
+  });
+
+  it('ends the app’s claim on the background when Claude sets one', async () => {
+    const s = seed();
+    s[BOARD] = { ...s[BOARD], settings: { backgroundFromApp: true } };
+    const { db, commits } = fakeDb(s);
+    const call = await connect(db);
+    const out = await call('edit_board', {
+      board_id: 'b1',
+      changes: [
+        {
+          op: 'set_background',
+          background: BOARD_BACKGROUNDS.find((b) => b.id !== 'bg-white')!.id,
+        },
+      ],
+    });
+    expect(out.error).toBeUndefined();
+    const written = commits.flat().find((op) => op.path === BOARD)!;
+    expect(Object.keys(written.data)).toContain('settings.backgroundFromApp');
   });
 
   it('refuses locked widgets, placeholders and class teams without changing anything', async () => {

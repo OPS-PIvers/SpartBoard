@@ -653,6 +653,60 @@ describe('SmartNotebookWidget', () => {
     );
   });
 
+  it('retries a failed edit on its own page after pages shifted', async () => {
+    const orig = 'users/test-uid/notebooks/nb-a/page0.svg';
+    const nbA = (paths: string[]) => ({
+      id: 'nb-a',
+      title: 'nb-a',
+      pageUrls: paths.map((x) => `http://example.com/${x}`),
+      pagePaths: paths,
+      createdAt: 1,
+    });
+    let emit: (paths: string[]) => void = () => undefined;
+    (firestore.onSnapshot as unknown as Mock).mockImplementation(
+      (_q: unknown, cb: (s: { docs: unknown[] }) => void) => {
+        emit = (paths) =>
+          cb({
+            docs: [
+              { data: () => nbA(paths), id: 'nb-a' },
+              {
+                data: () => ({ ...nbA(['b0']), id: 'nb-b', title: 'nb-b' }),
+                id: 'nb-b',
+              },
+            ],
+          });
+        emit([orig]);
+        return vi.fn();
+      }
+    );
+    mockUploadFile.mockRejectedValueOnce(new Error('offline'));
+    mockUploadFile.mockResolvedValue('http://example.com/new.svg');
+    (firestore.updateDoc as unknown as Mock).mockResolvedValue(undefined);
+
+    const widgetA = { ...mockWidget, config: { activeNotebookId: 'nb-a' } };
+    const { rerender } = render(<SmartNotebookWidget widget={widgetA} />);
+    fireEvent.click(screen.getByTestId('edit-nb-a'));
+    await waitFor(() => expect(mockUploadFile).toHaveBeenCalledTimes(1), {
+      timeout: 4000,
+    });
+    await waitFor(() => expect(mockAddToast).toHaveBeenCalled());
+
+    // A page was added before it: the edited page is now index 1.
+    await act(async () => {
+      emit(['users/test-uid/notebooks/nb-a/blank.svg', orig]);
+    });
+    const widgetB = { ...mockWidget, config: { activeNotebookId: 'nb-b' } };
+    rerender(<SmartNotebookWidget widget={widgetB} />);
+
+    await waitFor(() => expect(mockUploadFile).toHaveBeenCalledTimes(2));
+    expect(mockUploadFile.mock.calls[1][0]).toBe(orig);
+    const [, written] = (firestore.updateDoc as unknown as Mock).mock.calls[0];
+    expect((written as { pagePaths: string[] }).pagePaths).toEqual([
+      'users/test-uid/notebooks/nb-a/blank.svg',
+      orig,
+    ]);
+  });
+
   describe('inside a sub share', () => {
     const inShare = (load: () => Promise<unknown>) =>
       function InShare({ children }: { children: React.ReactNode }) {

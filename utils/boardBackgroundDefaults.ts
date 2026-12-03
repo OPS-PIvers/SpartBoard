@@ -76,16 +76,22 @@ export const forgetBoardBackgroundDefaults = (): void => {
 /** A board this new was just made by the app, so it can still take an admin default. */
 export const FRESH_BOARD_MS = 10 * 60 * 1000;
 
-/** The teacher's first board, if the app still owns its background; a background they chose is never replaced (D25). */
+/** The teacher's first board, if the app set its background and it still shows one the app could set (D25). */
 export const firstBoardOnDefault = <
   B extends {
     id: string;
+    background: string;
     createdAt: number;
     settings?: { backgroundFromApp?: boolean };
   },
 >(
-  boards: readonly B[]
+  boards: readonly B[],
+  appSet: readonly string[] = []
 ): B | null => {
   const first = [...boards].sort((a, b) => a.createdAt - b.createdAt)[0];
-  return first?.settings?.backgroundFromApp ? first : null;
+  return first?.settings?.backgroundFromApp &&
+    (first.background === DEFAULT_BOARD_BACKGROUND ||
+      appSet.includes(first.background))
+    ? first
+    : null;
 };

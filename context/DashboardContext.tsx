@@ -2339,7 +2339,10 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     restyledFirstBoard.current = true;
     const buildings = selectedBuildings;
     void loadBoardBackgroundDefaults().then((defaults) => {
-      const board = firstBoardOnDefault(dashboards);
+      // The district default may already be on it from when the app made it, before any building.
+      const appSet =
+        firstBuildingSaved && defaults.district ? [defaults.district] : [];
+      const board = firstBoardOnDefault(dashboards, appSet);
       if (!board) return;
       const background = defaultBackgroundFor(defaults, buildings);
       if (background === board.background) return;
