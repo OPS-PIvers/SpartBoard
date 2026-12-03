@@ -99,6 +99,26 @@ describe('writingGraderShape', () => {
     });
   });
 
+  it("gives the grader the record's example responses, which the session's rubric lacks", () => {
+    const rubric = {
+      id: 'r',
+      criteria: [{ id: 'a', levels: [{ points: 1 }], guide: {} }],
+    } as unknown as Rubric;
+    const quiz = writingGraderQuiz(
+      {
+        id: 's',
+        title: 'T',
+        prompt: 'P',
+        grading: { mode: 'rubric', rubricId: 'r', rubricSnapshot: rubric },
+      },
+      drafts,
+      { a: ['Model answer'] }
+    );
+    expect(quiz.questions[0].rubricSnapshot?.criteria[0].guide).toEqual({
+      examples: ['Model answer'],
+    });
+  });
+
   it('turns each copy into an answer and its feedback into the grade', () => {
     const responses = writingGraderResponses(rows, drafts);
     expect(responses.map((r) => r.studentUid)).toEqual(['u1', 'u2']);

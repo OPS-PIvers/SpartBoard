@@ -99,6 +99,47 @@ describe('assignWritingV1', () => {
     });
   });
 
+  it('keeps scoring-guide example responses off the student-readable session and on the teacher record', async () => {
+    const guide = {
+      id: 'r2',
+      title: 'Guide',
+      criteria: [
+        {
+          id: 'thesis',
+          name: 'Thesis',
+          description: 'Defensible claim',
+          levels: [{ id: 'l0', label: 'Not earned', points: 0 }],
+          guide: { examples: ['  SECRET model answer  ', ''] },
+        },
+        { id: 'plain', name: 'Plain', levels: [] },
+      ],
+    };
+    store.set(ITEM, {
+      ...store.get(ITEM),
+      grading: { mode: 'rubric', rubricId: 'r2', rubricSnapshot: guide },
+    });
+    await assign({ classIds: ['c1'] });
+    const session = store.get('writing_assignment_sessions/S1');
+    expect(JSON.stringify(session)).not.toContain('SECRET');
+    expect(session.grading.rubricSnapshot.criteria[0]).toEqual({
+      ...guide.criteria[0],
+      guide: {},
+    });
+    expect(session.grading.rubricSnapshot.criteria[1]).toEqual(
+      guide.criteria[1]
+    );
+    expect(
+      store.get('users/t1/writing_assignment_records/S1').rubricExamples
+    ).toEqual({ thesis: ['SECRET model answer'] });
+  });
+
+  it('writes no rubricExamples when the rubric has none', async () => {
+    await assign({});
+    expect(
+      store.get('users/t1/writing_assignment_records/S1')
+    ).not.toHaveProperty('rubricExamples');
+  });
+
   it('refuses a non-teacher and a missing item', async () => {
     await expect(assign({}, { uid: 's', staff: false })).rejects.toMatchObject({
       code: 'permission-denied',
@@ -194,6 +235,29 @@ describe('snapshotLibraryItem', () => {
     expect(
       snapshotLibraryItem({ grading: { mode: 'points' } }).grading
     ).toEqual({ mode: 'ungraded' });
+    expect(
+      snapshotLibraryItem({
+        grading: { mode: 'rubric', rubricId: 'r', rubricSnapshot: null },
+      }).grading
+    ).toEqual({ mode: 'ungraded' });
+  });
+
+  it('strips malformed example lists too', () => {
+    const snap = snapshotLibraryItem({
+      grading: {
+        mode: 'rubric',
+        rubricId: 'r',
+        rubricSnapshot: {
+          criteria: [{ id: 'a', guide: { examples: 'SECRET' } }, null],
+        },
+      },
+    });
+    expect(JSON.stringify(snap)).not.toContain('SECRET');
+    expect(snap.grading).toEqual({
+      mode: 'rubric',
+      rubricId: 'r',
+      rubricSnapshot: { criteria: [{ id: 'a', guide: {} }] },
+    });
   });
 });
 
