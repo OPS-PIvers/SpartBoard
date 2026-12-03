@@ -14,7 +14,6 @@ export {
   AssignedReopenDialog,
   type AssignedReopenDialogProps,
 } from './AssignedReopenDialog';
-export { AssignedPageRow, type AssignedPageRowProps } from './AssignedPageRow';
 export * from './assignedPageWording';
 export {
   AssignmentPageViews,

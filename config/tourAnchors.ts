@@ -7390,11 +7390,30 @@ export const TOUR_ANCHORS = {
     rows: true,
     rowList: 'assignment-rows',
   },
-  'library-shell.assigned-open-page': {
-    label: 'An assignment row on the Assigned list; opens its page',
+
+  'library-shell.assigned-view': {
+    label: 'Quiz or Class switch on the Assigned tab',
+    perField: true,
+    keyPattern: '[a-z-]+#(quiz|class)',
+    keyHint: 'quiz#class is Class on the Quiz widget Assigned tab',
+  },
+  'library-shell.assigned-rail-item': {
+    label: 'A quiz or class in the list on the left of the Assigned tab',
     perField: true,
     rows: true,
-    rowList: 'assignment-rows',
+  },
+  'library-shell.assigned-rail-select': {
+    label: 'Quiz or class picker on a narrow Assigned tab',
+  },
+  'library-shell.assigned-class-main': {
+    label:
+      'Main button on one class of an assignment: Monitor, Open, Resume, Results or Grade',
+    persists: true,
+    perField: true,
+    rows: true,
+  },
+  'library-shell.assigned-quiz-menu': {
+    label: 'More actions menu for the quiz picked on the Assigned tab',
   },
   'library-shell.assigned-held-toggle': {
     label: 'Students scheduled count on an Assigned row; shows their times',
@@ -7402,14 +7421,7 @@ export const TOUR_ANCHORS = {
     rows: true,
     rowList: 'assignment-rows',
   },
-  'library-shell.assigned-due-now': {
-    label:
-      'Open for or Close button on an Assigned row when a class needs it now',
-    persists: true,
-    perField: true,
-    rows: true,
-    rowList: 'assignment-rows',
-  },
+
   'library-shell.assigned-library-link': {
     label: 'Link on an assigned Library item that opens its assignment page',
     perField: true,
