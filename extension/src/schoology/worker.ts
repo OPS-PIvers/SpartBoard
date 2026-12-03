@@ -83,9 +83,13 @@ export function publicPictureUrl(raw: string, maxLength = 2048): URL | null {
 /** Redirects a picture download may take before it is refused. */
 const MAX_PICTURE_HOPS = 3;
 
-/** Picture hosts whose own redirects lead to their signed file storage. */
+/** Picture hosts whose own redirects lead to their signed file storage; Drive links redirect to its download host. */
 const trustedPictureHost = (host: string): boolean =>
-  isSchoologyHost(host) || /^[a-z0-9-]+\.learnosity\.com$/i.test(host);
+  isSchoologyHost(host) ||
+  /^[a-z0-9-]+\.learnosity\.com$/i.test(host) ||
+  /^(drive\.google\.com|drive\.usercontent\.google\.com|([a-z0-9-]+\.)+googleusercontent\.com)$/i.test(
+    host
+  );
 
 /** A stalled picture download gives up so Send never hangs. */
 const PICTURE_TIMEOUT_MS = 30_000;
@@ -210,7 +214,7 @@ export function createSchoologyWorker(deps: SchoologyWorkerDeps) {
           signal,
         });
         if (res.type === 'opaqueredirect') {
-          // Chrome hides where this goes, so only Schoology's or Learnosity's own redirect is followed, without cookies.
+          // Chrome hides where this goes, so only a trusted picture host's redirect is followed, without cookies.
           if (url.protocol !== 'https:' || !trustedPictureHost(url.hostname))
             return { ok: false };
           const followed = await fetchPicture(url.toString(), {

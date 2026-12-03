@@ -387,6 +387,41 @@ describe('Schoology worker pictures', () => {
     expect(other).toHaveBeenCalledTimes(1);
   });
 
+  it('follows a Google Drive link to its download host, without cookies', async () => {
+    const download = new Response(PNG);
+    Object.defineProperty(download, 'url', {
+      value: 'https://drive.usercontent.google.com/download?id=abc&export=view',
+    });
+    const fetchPicture = vi
+      .fn()
+      .mockResolvedValueOnce(opaque())
+      .mockResolvedValueOnce(download);
+    const { worker } = setup({ fetchPicture });
+    const url = 'https://drive.google.com/uc?id=abc&export=view';
+    await expect(
+      worker.message({ type: 'schoology/picture', url }, QUIZ_URL)
+    ).resolves.toEqual({ ok: true, data: toBase64(PNG) });
+    expect(
+      calls(fetchPicture).map(([u, i]) => [u, i.credentials, i.redirect])
+    ).toEqual([
+      [url, 'omit', 'manual'],
+      [url, 'omit', 'follow'],
+    ]);
+
+    const lookalike = vi.fn(() => Promise.resolve(opaque()));
+    const second = setup({ fetchPicture: lookalike });
+    await expect(
+      second.worker.message(
+        {
+          type: 'schoology/picture',
+          url: 'https://googleusercontent.com.evil.example/a',
+        },
+        QUIZ_URL
+      )
+    ).resolves.toEqual({ ok: false });
+    expect(lookalike).toHaveBeenCalledTimes(1);
+  });
+
   it('refuses a hidden redirect that landed in the local network', async () => {
     const intranet = new Response(PNG);
     Object.defineProperty(intranet, 'url', { value: 'http://10.0.0.5/a.png' });
