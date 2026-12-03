@@ -6,9 +6,9 @@ export interface LunchReportRequest {
   schoolSite: string;
   timestamp: string;
   label: string;
-  hotLunch: number;
-  bentoBox: number;
-  extraPizza: number;
+  hotLunch: number | null;
+  bentoBox: number | null;
+  extraPizza: number | null;
   notes: string;
   classKey: string;
 }
@@ -43,6 +43,10 @@ export function submitErrorMessage(err: unknown): string {
   return SUBMIT_FALLBACK_MESSAGE;
 }
 
+// The SDK can't send NaN; the old JSON body sent null for it.
+const finiteOrNull = (n: number | null): number | null =>
+  n !== null && Number.isFinite(n) ? n : null;
+
 export async function submitLunchReport(
   request: LunchReportRequest
 ): Promise<void> {
@@ -51,5 +55,10 @@ export async function submitLunchReport(
     functions,
     'submitLunchCountV1',
     { timeout: 125_000 }
-  )(request);
+  )({
+    ...request,
+    hotLunch: finiteOrNull(request.hotLunch),
+    bentoBox: finiteOrNull(request.bentoBox),
+    extraPizza: finiteOrNull(request.extraPizza),
+  });
 }

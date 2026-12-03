@@ -38,6 +38,22 @@ describe('submitLunchReport', () => {
     expect(h.call).toHaveBeenCalledWith(report);
   });
 
+  it('sends a pizza count the field could not read as null, as the old body did', async () => {
+    h.call.mockResolvedValue({ data: { result: 'Success' } });
+    h.httpsCallable.mockReturnValue(h.call);
+    await submitLunchReport({
+      ...report,
+      extraPizza: Number.parseInt('.5'),
+      hotLunch: Infinity,
+    });
+    expect(h.call).toHaveBeenCalledWith({
+      ...report,
+      extraPizza: null,
+      hotLunch: null,
+    });
+    expect(JSON.stringify({ n: NaN })).toBe('{"n":null}');
+  });
+
   it('passes a server refusal up to the widget', async () => {
     const err = Object.assign(new Error('Error: sheet locked'), {
       code: 'functions/aborted',
