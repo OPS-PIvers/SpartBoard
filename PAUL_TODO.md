@@ -108,6 +108,8 @@ Test on your real prod account, then set the row to Public (Previews, or Widgets
 
 ## 3. Prod steps that need your OK
 
+- [ ] **PT-384 You: Help Center articles that name the PLC "Quizzes" tab** (#7194). Once a prod release ships #7194, the PLC tab reads "Assessments". Then update any Help Center article that names the old tab, or ask an agent to find them on prod with the SpartBoard connector.
+
 - [ ] **PT-297 🤖 Add markers for PLC headers detached before #6408** (AB-333, #6520, dev then prod; the release that ships it, 2026.11.22 #6536, is out). Teammates can't join a header whose sharer stopped syncing before #6408, because it has no marker. In a cloud SpartBoard thread:
   > Run `scripts/cloud-run.sh scripts/backfill-plc-header-markers.mjs --project dev` as a dry run, then again with `--apply`. After the release that ships #6520 is live, run `CLOUD_RUN_PROJECT=prod scripts/cloud-run.sh scripts/backfill-plc-header-markers.mjs --project prod` as a dry run and show me the count, then re-run with `--apply --confirm-prod` after I say go.
 - [ ] **PT-277 🤖 Stamp older Gradebook entries before opening Gradebook, after the release that ships #6407 is live** (#6407, AB-334). Entries written between #6310 and #6407 aren't marked as roster-checked, so a substitute swap can drop them. Wait until AB-334's script has merged and the release that ships #6407 is live on prod, since older prod functions overwrite the stamp:
@@ -183,13 +185,12 @@ Test on your real prod account, then set the row to Public (Previews, or Widgets
 
 Each prompt starts a grilling; the agent writes your answers into the plan and moves approved work into AGENT_BACKLOG.md.
 
-- [ ] **PT-381 🤖 Can students see their short-answer marks early?** (AB-253). Teacher marks on short answers in Quiz and Video Activity are stored where the student can read them, before results are released. Hiding them means moving the marks to a teacher-only record (a medium change). Or accept it, since the app never shows them early. Recommended: move them.
+- [ ] **PT-381 🤖 Can students see their short-answer marks early?** (AB-253). Teacher marks on short answers in Quiz and Video Activity are stored where the student can read them, before results are released. Hiding them means moving the marks to a teacher-only record (a small-to-medium change). Or accept it, since the app never shows them early. Recommended: move them.
   > Ask me on a decision card. Write my answer into AB-253 and move it to Ready or Known limits.
 - [ ] **PT-382 🤖 Who acts on a timer end on a shared board?** (AB-138). On a synced shared board, the host's and a co-teacher's copies can both act on one timer end (pick, advance or rotate twice). Fix A claims it once on the shared board (a rules change). Fix B lets only the host's copy act, so nothing happens while the host is offline. Recommended: A.
   > Ask me on a decision card. Write my answer into AB-138 and move it to Ready.
 - [ ] **PT-383 🤖 Typing `*word*` in a question prompt** (AB-205). Today it shows as typed and turns italic only after reload. Turn it italic as you type, or keep the stars as plain text? Recommended: italic as you type.
   > Ask me on a decision card. Write my answer into AB-205 and move it to Ready.
-- [ ] **PT-384 You: Help Center articles still say "Quizzes" tab in PLCs** (#7194). The PLC tab is now named "Assessments". Update any Help Center article that names the old tab, or ask an agent to find them on prod with the SpartBoard connector.
 - [ ] **PT-360 🤖 Keep the Bloom's category settings?** (AB-454). The Bloom's AI helper is gone. Teachers can still pick which Bloom's levels show, and admins still set building defaults for them. Keep those settings, or remove them? Recommended: keep, since teachers still use them.
   > Ask me on a decision card. Write my answer into AB-454 and move it to Ready.
 - [ ] **PT-361 🤖 Rebind live tour steps after the assignment-row menus moved** (AB-455). After the release that ships #7026, some prod live tours open Share, PLC results or Publish through the old row menu. An agent can rebind them on prod with the SpartBoard connector.
