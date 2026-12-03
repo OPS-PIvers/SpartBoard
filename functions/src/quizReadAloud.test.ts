@@ -802,11 +802,11 @@ describe('synthesizeQuizAudio — Student view', () => {
     );
   });
 
-  it('asks for English when the question has no stored translation', async () => {
+  it('refuses a translation the question does not store, as the student path does', async () => {
     const { deps } = makeDeps({});
     await expect(
       synthesizeQuizAudio({ ...req, locale: 'es' }, teacher, deps)
-    ).rejects.toMatchObject({ code: 'failed-precondition' });
+    ).rejects.toMatchObject({ code: 'invalid-argument' });
   });
 
   it('parses and bounds the request', () => {
@@ -835,7 +835,7 @@ describe('synthesizeQuizAudio — Student view', () => {
         mode: 'studentView',
         question: { id: 'q1' },
         part: { kind: 'stimulus', stimulusId: 's' },
-        stimulusText: 'x'.repeat(100_001),
+        stimulusText: 'x'.repeat(30_001),
       })
     ).toThrow('That passage is too long.');
     expect(() =>

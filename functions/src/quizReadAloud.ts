@@ -169,8 +169,8 @@ export type SynthesizeQuizAudioRequest =
     };
 
 /** Student view request ceilings: one question's JSON, and one passage's text. */
-export const STUDENT_VIEW_MAX_QUESTION_BYTES = 64 * 1024;
-export const STUDENT_VIEW_MAX_STIMULUS_CHARS = 100_000;
+export const STUDENT_VIEW_MAX_QUESTION_CHARS = 64 * 1024;
+export const STUDENT_VIEW_MAX_STIMULUS_CHARS = 30_000;
 
 export interface SynthesizeQuizAudioResult {
   path: string;
@@ -735,7 +735,7 @@ export function parseSynthesizeRequest(
       typeof question !== 'object' ||
       question === null ||
       Array.isArray(question) ||
-      JSON.stringify(question).length > STUDENT_VIEW_MAX_QUESTION_BYTES
+      JSON.stringify(question).length > STUDENT_VIEW_MAX_QUESTION_CHARS
     )
       throw new HttpsError('invalid-argument', 'A question is required.');
     const part = parsePart(data.part);
@@ -1337,6 +1337,7 @@ async function synthesizeStimulusChunks(
   files: Record<string, string>;
   chars: number;
   cached: boolean;
+  hits: number;
 }> {
   const chunks = chunkText(normalizeReadAloudText(input.text));
   if (chunks.length === 0)
@@ -1365,8 +1366,7 @@ async function synthesizeStimulusChunks(
     if (result.cached) hits += 1;
     else cached = false;
   }
-  await recordCacheHits(deps.db, hits, deps.now());
-  return { paths, keys, files, chars, cached };
+  return { paths, keys, files, chars, cached, hits };
 }
 
 /** Student view: the student path's text rules on a question the teacher already holds, billed to the teacher. */
@@ -1379,10 +1379,9 @@ async function synthesizeForStudentView(
   const question = request.locale
     ? localizedSessionQuestion(canonical, request.locale)
     : canonical;
-  // failed-precondition, as on the student path: the client retries in English.
   if (!question)
     throw new HttpsError(
-      'failed-precondition',
+      'invalid-argument',
       'No translation stored for this question.'
     );
   const settings = await loadSettings(deps.db);
@@ -1412,6 +1411,7 @@ async function synthesizeForStudentView(
       teacherUid,
       settings,
     });
+    await recordCacheHits(deps.db, out.hits, deps.now());
     return {
       path: out.paths[0],
       mimeType: 'audio/mpeg',
@@ -1681,6 +1681,7 @@ export async function synthesizeQuizAudio(
       files: out.files,
       stimulusChunks: { [sid]: out.keys },
     });
+    await recordCacheHits(db, out.hits, nowMs);
     return {
       path: out.paths[0],
       mimeType: 'audio/mpeg',

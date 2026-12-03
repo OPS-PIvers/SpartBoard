@@ -70,10 +70,11 @@ export function readAloudPartKey(
 export async function synthesizeQuizAudio(
   input: SynthesizeQuizAudioRequest
 ): Promise<SynthesizeQuizAudioResult> {
+  // The function's own timeout: an unprepared passage is spoken chunk by chunk.
   const callable = httpsCallable<
     SynthesizeQuizAudioRequest,
     SynthesizeQuizAudioResult
-  >(functions, 'synthesizeQuizAudioV1');
+  >(functions, 'synthesizeQuizAudioV1', { timeout: 120_000 });
   return (await callable(input)).data;
 }
 
