@@ -80,6 +80,17 @@ export function publicPictureUrl(raw: string, maxLength = 2048): URL | null {
   return url;
 }
 
+/** Redirects a picture download may take before it is refused. */
+const MAX_PICTURE_HOPS = 3;
+
+/** Picture hosts whose own redirects lead to their signed file storage; Drive links redirect to its download host. */
+const trustedPictureHost = (host: string): boolean =>
+  isSchoologyHost(host) ||
+  /^[a-z0-9-]+\.learnosity\.com$/i.test(host) ||
+  /^(drive\.google\.com|drive\.usercontent\.google\.com|([a-z0-9-]+\.)+googleusercontent\.com)$/i.test(
+    host
+  );
+
 /** A stalled picture download gives up so Send never hangs. */
 const PICTURE_TIMEOUT_MS = 30_000;
 
@@ -180,24 +191,57 @@ export function createSchoologyWorker(deps: SchoologyWorkerDeps) {
   }
 
   async function picture(raw: string): Promise<PictureReply> {
-    const url = publicPictureUrl(raw);
-    if (!url || !deps.fetchPicture) return { ok: false };
-    const schoology = isSchoologyHost(url.hostname);
-    if (schoology && url.protocol !== 'https:') return { ok: false };
-    try {
-      // Only Schoology's own files need the teacher's sign-in; no other site gets their cookies.
-      const res = await deps.fetchPicture(url.toString(), {
-        credentials: schoology ? 'include' : 'omit',
-        redirect: 'follow',
-        signal: AbortSignal.timeout(PICTURE_TIMEOUT_MS),
-      });
-      // A redirect must land on a public address too; signed file links can be long.
-      if (!res.ok || (res.url && !publicPictureUrl(res.url, 16_384)))
-        return { ok: false };
+    const first = publicPictureUrl(raw);
+    const fetchPicture = deps.fetchPicture;
+    if (!first || !fetchPicture) return { ok: false };
+    let url: URL = first;
+    const signal = AbortSignal.timeout(PICTURE_TIMEOUT_MS);
+    const done = async (res: Response): Promise<PictureReply> => {
       const bytes = await readCapped(res, MAX_FETCH_BYTES);
       return bytes && bytes.length > 0
         ? { ok: true, data: toBase64(bytes) }
         : { ok: false };
+    };
+    try {
+      // Each redirect hop Chrome shows is checked before it is requested.
+      for (let hop = 0; hop <= MAX_PICTURE_HOPS; hop++) {
+        const schoology = isSchoologyHost(url.hostname);
+        if (schoology && url.protocol !== 'https:') return { ok: false };
+        // Only Schoology's own files need the teacher's sign-in; no other site gets their cookies.
+        const res = await fetchPicture(url.toString(), {
+          credentials: schoology ? 'include' : 'omit',
+          redirect: 'manual',
+          signal,
+        });
+        if (res.type === 'opaqueredirect') {
+          // Chrome hides where this goes, so only a trusted picture host's redirect is followed, without cookies.
+          if (url.protocol !== 'https:' || !trustedPictureHost(url.hostname))
+            return { ok: false };
+          const followed = await fetchPicture(url.toString(), {
+            credentials: 'omit',
+            redirect: 'follow',
+            signal,
+          });
+          // Signed file links can be long.
+          if (
+            !followed.ok ||
+            (followed.url && !publicPictureUrl(followed.url, 16_384))
+          )
+            return { ok: false };
+          return await done(followed);
+        }
+        if (res.status >= 300 && res.status < 400) {
+          const location = res.headers.get('Location');
+          const next: URL | null = location
+            ? publicPictureUrl(new URL(location, url).href, 16_384)
+            : null;
+          if (!next) return { ok: false };
+          url = next;
+          continue;
+        }
+        return res.ok ? await done(res) : { ok: false };
+      }
+      return { ok: false };
     } catch {
       return { ok: false };
     }
