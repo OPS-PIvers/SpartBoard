@@ -260,7 +260,6 @@ describe('ActivityWallStudentApp', () => {
 
     it.each([
       ['name', true, false],
-      ['pin', false, true],
       ['name-pin', true, true],
     ] as const)(
       'asks a guest for identification in %s mode',
@@ -278,6 +277,34 @@ describe('ActivityWallStudentApp', () => {
         expect(screen.queryByTestId('layout-stub')).not.toBeInTheDocument();
       }
     );
+
+    it('skips the identity screen on a legacy PIN wall with names hidden', async () => {
+      signIn({ uid: 'anon-1', isAnonymous: true });
+      wireSnapshots(
+        buildSession({ identificationMode: 'pin', allowGuests: true })
+      );
+
+      render(<ActivityWallStudentApp />);
+
+      expect(await screen.findByTestId('layout-stub')).toBeInTheDocument();
+      expect(screen.queryByText(/before you post/i)).not.toBeInTheDocument();
+    });
+
+    it('still asks a guest for a PIN on a PIN wall that shows names', async () => {
+      signIn({ uid: 'anon-1', isAnonymous: true });
+      wireSnapshots(
+        buildSession({
+          identificationMode: 'pin',
+          allowGuests: true,
+          showNames: true,
+        })
+      );
+
+      render(<ActivityWallStudentApp />);
+
+      expect(await screen.findByText(/before you post/i)).toBeInTheDocument();
+      expect(screen.getByLabelText(/your pin/i)).toBeInTheDocument();
+    });
 
     it('remembers the identity and stamps it on new posts', async () => {
       const user = userEvent.setup();
