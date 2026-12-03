@@ -321,6 +321,13 @@ const NotebookEditorDevHarness = import.meta.env.DEV
       }))
     )
   : null;
+const ClassEditorPageDevHarness = import.meta.env.DEV
+  ? lazy(() =>
+      import('./components/dev/ClassEditorPageDevHarness').then((module) => ({
+        default: module.ClassEditorPageDevHarness,
+      }))
+    )
+  : null;
 const SupportAccommodationsDevHarness = import.meta.env.DEV
   ? lazy(() =>
       import('./components/dev/SupportAccommodationsDevHarness').then(
@@ -1458,6 +1465,18 @@ const App: React.FC = () => {
   // DEV-ONLY: visual harness for the unified Library primitives (shell,
   // toolbar, cards, assignment rows) at multiple widget sizes. Same
   // import.meta.env.DEV gating as the notebook harness above.
+  if (
+    import.meta.env.DEV &&
+    ClassEditorPageDevHarness &&
+    pathname === '/class-editor-dev'
+  ) {
+    return (
+      <Suspense fallback={<FullPageLoader />}>
+        <ClassEditorPageDevHarness />
+      </Suspense>
+    );
+  }
+
   if (
     import.meta.env.DEV &&
     SupportAccommodationsDevHarness &&

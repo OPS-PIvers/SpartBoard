@@ -12437,7 +12437,9 @@ export type GlobalFeature =
   /** Quiz results and grader: the teacher uploads an audio file as a student's recording answer. */
   | 'quiz-teacher-audio-upload'
   /** Quiz results: a Final score row (latest, highest or average) that works after the quiz ends. */
-  | 'results-final-score';
+  | 'results-final-score'
+  /** My Classes: Edit Class opens as a full page with a class list to switch between classes. */
+  | 'class-editor-page';
 
 /** Which paid dictation extras a student's page may use, from `getSpeechToTextAccessV1`. */
 export interface SpeechToTextSettings {
