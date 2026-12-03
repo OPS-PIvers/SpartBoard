@@ -4,6 +4,7 @@ import * as admin from './firebaseAdmin';
 import { ALLOWED_ORIGINS } from './classlinkShared';
 import { isTeacherShapedToken } from './aiCallerGate';
 import { assertViewAsAllowed } from './viewAsGuard';
+import { hasDeactivatedClaim } from './authz';
 import './functionsInit';
 
 // Same messages the widget showed before submit moved to the server.
@@ -156,6 +157,7 @@ export const submitLunchCountV1 = onCall(
     // District Google accounts only: teachers and substitutes, never students or PIN sessions.
     const allowed =
       isTeacherShapedToken(token) &&
+      !hasDeactivatedClaim(token) &&
       DISTRICT_EMAIL.test((token.email ?? '').trim().toLowerCase());
     if (!allowed)
       throw new HttpsError(
