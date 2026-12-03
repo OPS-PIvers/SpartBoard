@@ -86,6 +86,7 @@ export const WritingResults: React.FC<{
           initialUid={opened}
           draftsByStudent={drafts.byStudent}
           teacherUid={user?.uid ?? ''}
+          rubricExamples={record?.rubricExamples}
           onSaveFeedback={saveWritingFeedback}
           onReturn={(studentUid, revise, studentCanViewRecord) =>
             returnWriting(

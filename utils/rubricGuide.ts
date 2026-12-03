@@ -1,5 +1,11 @@
 import type { Rubric, RubricCriterion, RubricLevel } from '@/types';
 
+export {
+  rubricExamplesByCriterion,
+  stripRubricExamples,
+  withRubricExamples,
+} from './rubricExamples';
+
 /** Point ceiling for one scoring-guide row; 0..max levels must stay within the 2-6 level limit. */
 export const GUIDE_MAX_POINTS = 5;
 
@@ -58,27 +64,4 @@ export function convertRubricTemplate(
       return rest;
     }),
   };
-}
-
-/** Copy with every example response removed; guide rows keep their marker so they still render as a guide. */
-export function stripRubricExamples(rubric: Rubric): Rubric {
-  if (!isScoringGuide(rubric)) return rubric;
-  return {
-    ...rubric,
-    criteria: rubric.criteria.map((c) => (c.guide ? { ...c, guide: {} } : c)),
-  };
-}
-
-/** `{ criterionId: examples }` for rows with at least one non-empty example. */
-export function rubricExamplesByCriterion(
-  rubric: Rubric
-): Record<string, string[]> {
-  const out: Record<string, string[]> = {};
-  for (const c of rubric.criteria) {
-    const examples = (c.guide?.examples ?? [])
-      .map((e) => e.trim())
-      .filter(Boolean);
-    if (examples.length > 0) out[c.id] = examples;
-  }
-  return out;
 }
