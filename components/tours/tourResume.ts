@@ -2,6 +2,8 @@
 export interface SavedTour {
   setId: string;
   index: number;
+  /** The step on screen, so a resume lands on it even when show conditions shift the list. */
+  stepId?: string;
   addedIds: string[];
   /** A Studio test run of the unpublished draft. */
   draft?: boolean;
@@ -18,6 +20,7 @@ const isSavedTour = (v: unknown): v is SavedTour => {
     typeof o.index === 'number' &&
     Number.isInteger(o.index) &&
     o.index >= 0 &&
+    (o.stepId === undefined || typeof o.stepId === 'string') &&
     Array.isArray(o.addedIds) &&
     o.addedIds.every((id) => typeof id === 'string') &&
     (o.draft === undefined || typeof o.draft === 'boolean')
@@ -50,4 +53,15 @@ export function clearSavedTour(): void {
   } catch {
     // Nothing to clear when storage is blocked.
   }
+}
+
+/** Where a resume starts in the steps that apply now: the saved step by id, else the saved index. */
+export function resumeIndex(
+  steps: readonly { id: string }[],
+  saved: { index: number; stepId?: string }
+): number {
+  const byId = saved.stepId
+    ? steps.findIndex((s) => s.id === saved.stepId)
+    : -1;
+  return byId >= 0 ? byId : saved.index;
 }

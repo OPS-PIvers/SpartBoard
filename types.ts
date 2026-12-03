@@ -11768,6 +11768,8 @@ export interface DashboardSettings {
   spotlightWidgetId?: string | null;
   /** Whether remote control is enabled for this dashboard. Default is usually true or false depending on the user. */
   remoteControlEnabled?: boolean;
+  /** The app set this board's background; cleared on any background change. */
+  backgroundFromApp?: boolean;
 }
 
 export interface UserRolesConfig {

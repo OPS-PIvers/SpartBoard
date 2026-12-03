@@ -1026,6 +1026,14 @@ async function commitBoardAttempts(
       {
         ...(name !== str(stored.name) ? { name } : {}),
         ...(background !== str(stored.background) ? { background } : {}),
+        // A chosen background ends the app's claim on it.
+        ...(background !== str(stored.background) &&
+        isObject(stored.settings) &&
+        stored.settings.backgroundFromApp
+          ? {
+              'settings.backgroundFromApp': admin.firestore.FieldValue.delete(),
+            }
+          : {}),
         // The share is stamped as this teacher's write, so their board must carry co-teachers' style and ink too.
         ...Object.fromEntries(
           SHARED_BOARD_FIELDS.filter(
