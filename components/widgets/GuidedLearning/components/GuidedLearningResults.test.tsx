@@ -192,6 +192,33 @@ describe('GuidedLearningResults — saved but not submitted', () => {
   });
 });
 
+describe('GuidedLearningResults — session switch', () => {
+  it('hides responses until the new session loads', async () => {
+    session({ classIds: [] });
+    mockResponses = [
+      {
+        sessionId: 's1',
+        answers: [],
+        startedAt: 1,
+        score: null,
+        studentAnonymousId: 'u1',
+        pin: '11',
+        completedAt: null,
+      },
+    ];
+    const { rerender } = render(
+      <GuidedLearningResults set={set} sessionId="s1" onClose={vi.fn()} />
+    );
+    await openBucket('In progress');
+    expect(screen.getByText('PIN: 11')).toBeInTheDocument();
+    getDocMock.mockReturnValue(new Promise(() => undefined));
+    rerender(
+      <GuidedLearningResults set={set} sessionId="s2" onClose={vi.fn()} />
+    );
+    expect(screen.queryByText('PIN: 11')).not.toBeInTheDocument();
+  });
+});
+
 describe('GuidedLearningResults — per-student results', () => {
   const base = { sessionId: 's1', answers: [], startedAt: 1, score: null };
 

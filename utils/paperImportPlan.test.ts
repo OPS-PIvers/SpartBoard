@@ -118,6 +118,11 @@ describe('isRewordOnly', () => {
     expect(isRewordOnly(['2', '4'], ['3', '5'])).toBe(true);
     expect(isRewordOnly(['12 cm', '15 cm'], ['13 cm', '16 cm'])).toBe(true);
   });
+  it('accepts every number changing when a choice is one character', () => {
+    expect(isRewordOnly(['2', '4', '8', '16'], ['3', '6', '12', '24'])).toBe(
+      true
+    );
+  });
   it('accepts any new wording over a letter stub in any order', () => {
     expect(isRewordOnly(['B', 'A', 'C'], ['one', 'two', 'three'])).toBe(true);
   });

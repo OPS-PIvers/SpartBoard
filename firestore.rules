@@ -3728,12 +3728,13 @@ service cloud.firestore {
           allow create, update: if signedIn() &&
             liveId == 'state' &&
             pinUid() == dbGet4('quiz_sessions', sessionId, 'responses', responseKey).data.studentUid &&
-            incoming().keys().hasOnly(['questionId', 'at', 'activeAt', 'warning']) &&
+            incoming().keys().hasOnly(['questionId', 'at', 'activeAt', 'warning', 'shuffle']) &&
             isStr('questionId') &&
             incoming().questionId.size() <= 200 &&
             isNumber('at') &&
             optNumber(incoming(), 'activeAt') &&
-            optBool(incoming(), 'warning');
+            optBool(incoming(), 'warning') &&
+            optBool(incoming(), 'shuffle');
         }
 
         // Handwritten paper answers: AI transcript internals. Session teacher reads; only the server writes.

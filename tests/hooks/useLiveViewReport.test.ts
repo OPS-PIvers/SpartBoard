@@ -74,6 +74,15 @@ describe('useLiveViewReport', () => {
     expect(report.mock.lastCall?.[0]).not.toHaveProperty('warning');
   });
 
+  it('carries the latched shuffle and leaves it out when unknown', () => {
+    const { report, args, rerender } = setup({ shuffle: true });
+    expect(report).toHaveBeenLastCalledWith(
+      expect.objectContaining({ shuffle: true })
+    );
+    rerender({ ...args, shuffle: undefined, warning: true });
+    expect(report.mock.lastCall?.[0]).not.toHaveProperty('shuffle');
+  });
+
   it('writes nothing while nobody watches, but remembers the last activity', () => {
     const { report, args, rerender } = setup({ until: 0 });
     fireEvent.pointerDown(document.body);

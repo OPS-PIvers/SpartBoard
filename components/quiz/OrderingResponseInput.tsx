@@ -30,6 +30,7 @@ import {
   AnswerImageZoomButton,
   AnswerLabel,
 } from './AnswerImage';
+import { seededShuffle } from '@/utils/quizShuffle';
 import { pictureOnlyName } from './pictureOnlyName';
 import { ReadAloudButton } from './readAloud/ReadAloudButton';
 import {
@@ -54,15 +55,6 @@ interface OrderingResponseInputProps {
 }
 
 const BANK_ID = '__bank__';
-
-function shuffle<T>(arr: T[]): T[] {
-  const out = [...arr];
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [out[i], out[j]] = [out[j], out[i]];
-  }
-  return out;
-}
 
 const DraggableChip: React.FC<{
   id: string;
@@ -329,8 +321,7 @@ export const OrderingResponseInput: React.FC<OrderingResponseInputProps> = ({
     pictureOnlyName(t, question, items[index], images?.[index], index + 1);
 
   // Slot state: each slot holds either an item index (into `items`) or null.
-  // Bank holds the rest, in shuffled order. Per-attempt re-shuffle on
-  // remount via `key={question.id}` in QuizStudentApp.
+  // Bank holds the rest, in shuffled order. Seeded by question id, so it stays put on remount.
   const [initialSlots, initialBank] = React.useMemo(() => {
     const slots: (number | null)[] = items.map(() => null);
     const used = new Set<number>();
@@ -346,14 +337,12 @@ export const OrderingResponseInput: React.FC<OrderingResponseInputProps> = ({
         }
       }
     }
-    const bank: number[] = [];
-    for (let i = 0; i < items.length; i++) {
-      if (!used.has(i)) bank.push(i);
-    }
-    return [slots, shuffle(bank)];
-    // question.id forces a fresh shuffle when navigating to a new question
-    // even if orderingItems is referentially identical.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // Shuffle the full list, then drop placed items, so the bank keeps its order.
+    const bank = seededShuffle(
+      items.map((_, i) => i),
+      `${question.id}:bank`
+    ).filter((i) => !used.has(i));
+    return [slots, bank];
   }, [question.id, items, savedAnswer]);
 
   const [slots, setSlots] = React.useState<(number | null)[]>(initialSlots);
@@ -449,7 +438,12 @@ export const OrderingResponseInput: React.FC<OrderingResponseInputProps> = ({
     if (slots.some((v) => v !== null)) setUndo({ slots, bank: bankItems });
     const blank = items.map(() => null);
     setSlots(blank);
-    setBankItems(shuffle(items.map((_, i) => i)));
+    setBankItems(
+      seededShuffle(
+        items.map((_, i) => i),
+        `${question.id}:bank`
+      )
+    );
     setSelectedSource(null);
     emit(blank);
   };

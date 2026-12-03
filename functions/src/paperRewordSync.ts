@@ -38,6 +38,8 @@ export interface PaperRewordResult {
   batchesUpdated: number;
   /** Responses left as they were because they could not be processed. */
   responsesSkipped?: number;
+  /** Questions whose new wording looked like a reorder, so their scanned answers were left alone. */
+  questionsSkipped?: string[];
 }
 
 interface Slots {
@@ -82,6 +84,10 @@ const isLetterStub = (order: readonly string[]) =>
 /** A changed choice moved when another changed slot's old text beats its own by this much, or when two changed choices each lean to the other's. */
 const MOVE_MARGIN = 0.25;
 
+/** One-character texts have too few character pairs to compare. */
+const tiny = (...texts: string[]) =>
+  texts.some((t) => Array.from(t).length < 2);
+
 // Mirrors isRewordOnly in utils/paperImportPlan.ts, plus blank and duplicate guards.
 /** True when every choice kept its letter: unchanged, or reworded without looking like another changed choice's old text (a letter stub has no wording to compare). */
 export function isRewordOnly(
@@ -107,6 +113,7 @@ export function isRewordOnly(
     changed.every(
       (j) =>
         j === i ||
+        tiny(now[i], was[i], now[j], was[j]) ||
         (pull(i, j) < MOVE_MARGIN && !(pull(i, j) > 0 && pull(j, i) > 0))
     )
   );
@@ -156,7 +163,8 @@ export function parsePaperRewordInput(raw: unknown): PaperRewordInput {
 /** The questions on this batch that kept every choice at its letter. */
 function slotsFor(
   choiceOrder: Record<string, string[]> | undefined,
-  questions: readonly PaperRewordQuestion[]
+  questions: readonly PaperRewordQuestion[],
+  skipped?: Set<string>
 ): Map<string, Slots> {
   const out = new Map<string, Slots>();
   for (const { questionId, choices } of questions) {
@@ -168,7 +176,10 @@ function slotsFor(
       stub && choices.length < recorded.length
         ? recorded.slice(0, choices.length)
         : recorded;
-    if (!isRewordOnly(from, choices, stub)) continue;
+    if (!isRewordOnly(from, choices, stub)) {
+      skipped?.add(questionId);
+      continue;
+    }
     out.set(questionId, {
       from,
       to: choices.map((c) => c.trim()),
@@ -253,10 +264,12 @@ export async function handlePaperRewordSync(
   ]);
 
   const plans = new Map<string, Map<string, Slots>>();
+  const skipped = new Set<string>();
   for (const batch of batchSnaps.docs) {
     const slots = slotsFor(
       batch.data().choiceOrder as Record<string, string[]> | undefined,
-      input.questions
+      input.questions,
+      skipped
     );
     if (slots.size > 0) plans.set(batch.id, slots);
   }
@@ -265,6 +278,7 @@ export async function handlePaperRewordSync(
     responsesUpdated: 0,
     batchesUpdated: 0,
   };
+  if (skipped.size > 0) result.questionsSkipped = [...skipped];
   if (plans.size === 0) return result;
   // A batch with a skipped response keeps its record so the next save retries it.
   const retryBatches = new Set<string>();

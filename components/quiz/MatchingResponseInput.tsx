@@ -33,6 +33,7 @@ import {
   AnswerLabel,
   ZoomableAnswerImage,
 } from './AnswerImage';
+import { seededShuffle } from '@/utils/quizShuffle';
 import { pictureOnlyName } from './pictureOnlyName';
 import { ReadAloudButton } from './readAloud/ReadAloudButton';
 import {
@@ -57,16 +58,6 @@ interface MatchingResponseInputProps {
 }
 
 const BANK_ID = '__bank__';
-
-/** Fisher-Yates shuffle (returns a new array). */
-function shuffle<T>(arr: T[]): T[] {
-  const out = [...arr];
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [out[i], out[j]] = [out[j], out[i]];
-  }
-  return out;
-}
 
 interface DraggableChipProps {
   id: string;
@@ -287,8 +278,7 @@ export const MatchingResponseInput: React.FC<MatchingResponseInputProps> = ({
   // ─── Initial state ────────────────────────────────────────────────────────
   // Map term -> placed option index (into allOptions). null = empty zone.
   // Each option index appears in at most one zone OR in the bank — never
-  // both at once. Bank order is shuffled per attempt (re-shuffles on
-  // remount via QuizStudentApp's `key={question.id}`).
+  // both at once. Bank order is seeded by question id, so it stays put on remount.
   const [placements, bankOrder] = React.useMemo(() => {
     const initialPlacements: Record<string, number | null> = {};
     terms.forEach((t) => {
@@ -321,14 +311,12 @@ export const MatchingResponseInput: React.FC<MatchingResponseInputProps> = ({
     const placedIndices = new Set(
       Object.values(initialPlacements).filter((v): v is number => v !== null)
     );
-    const remaining: number[] = [];
-    for (let i = 0; i < allOptions.length; i++) {
-      if (!placedIndices.has(i)) remaining.push(i);
-    }
-    return [initialPlacements, shuffle(remaining)];
-    // question.id forces a fresh shuffle when navigating to a new question
-    // even if matchingLeft/matchingRight are referentially identical.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // Shuffle the full list, then drop placed items, so the bank keeps its order.
+    const remaining = seededShuffle(
+      allOptions.map((_, i) => i),
+      `${question.id}:bank`
+    ).filter((i) => !placedIndices.has(i));
+    return [initialPlacements, remaining];
   }, [question.id, terms, allOptions, savedAnswer]);
 
   const [zonePlacements, setZonePlacements] = React.useState(placements);
@@ -431,7 +419,12 @@ export const MatchingResponseInput: React.FC<MatchingResponseInputProps> = ({
       blank[t] = null;
     });
     setZonePlacements(blank);
-    setBankItems(shuffle(allOptions.map((_, i) => i)));
+    setBankItems(
+      seededShuffle(
+        allOptions.map((_, i) => i),
+        `${question.id}:bank`
+      )
+    );
     setSelectedSource(null);
     emit(blank);
   };

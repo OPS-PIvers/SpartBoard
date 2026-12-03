@@ -243,3 +243,55 @@ describe('OrderingResponseInput undo reset', () => {
     ).not.toBeInTheDocument();
   });
 });
+
+describe('OrderingResponseInput bank order', () => {
+  const items = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+  const bankOrder = () =>
+    screen
+      .getAllByRole('button', { name: /in word bank/ })
+      .map((b) => b.getAttribute('aria-label'));
+
+  it('keeps the same bank order on remount', () => {
+    const view = render(
+      <OrderingResponseInput
+        question={makeQuestion(items)}
+        savedAnswer={null}
+        onChange={vi.fn()}
+      />
+    );
+    const first = bankOrder();
+    view.unmount();
+    for (let i = 0; i < 3; i++) {
+      const again = render(
+        <OrderingResponseInput
+          question={makeQuestion(items)}
+          savedAnswer={null}
+          onChange={vi.fn()}
+        />
+      );
+      expect(bankOrder()).toEqual(first);
+      again.unmount();
+    }
+  });
+
+  it('keeps the remaining bank order when saved items are placed', () => {
+    const view = render(
+      <OrderingResponseInput
+        question={makeQuestion(items)}
+        savedAnswer={null}
+        onChange={vi.fn()}
+      />
+    );
+    const full = bankOrder().map((l) => (l ?? '').split(',')[0]);
+    view.unmount();
+    render(
+      <OrderingResponseInput
+        question={makeQuestion(items)}
+        savedAnswer="A|B"
+        onChange={vi.fn()}
+      />
+    );
+    const rest = bankOrder().map((l) => (l ?? '').split(',')[0]);
+    expect(rest).toEqual(full.filter((x) => x !== 'A' && x !== 'B'));
+  });
+});

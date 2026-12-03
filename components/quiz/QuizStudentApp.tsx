@@ -2556,6 +2556,7 @@ export const ActiveQuiz: React.FC<{
     until: liveViewUntil,
     questionId: currentQuestion?.id,
     warning: tabPolicy.warningOpen,
+    shuffle: attemptShuffle.questions,
     report: onReportLivePosition,
   });
   // Unusual-input counters; stamped on the session only with the input-signals flag.

@@ -1050,7 +1050,7 @@ const TeacherQuizWidget: React.FC<{
     try {
       const res = await httpsCallable<
         unknown,
-        { responsesSkipped?: number } | null
+        { responsesSkipped?: number; questionsSkipped?: string[] } | null
       >(
         functions,
         'paperRewordSyncV1'
@@ -1058,6 +1058,12 @@ const TeacherQuizWidget: React.FC<{
       // Skipped responses are retried on the next save, so don't cache the payload.
       if ((res.data?.responsesSkipped ?? 0) > 0) throw new Error('skipped');
       lastRewordSync.current.set(quizId, payload);
+      if ((res.data?.questionsSkipped?.length ?? 0) > 0) {
+        addToast(
+          'Some scanned answers were left as they were. Their choices changed too much to match.',
+          'info'
+        );
+      }
     } catch {
       // A partial run may have moved some answers, so the next save always syncs.
       lastRewordSync.current.delete(quizId);

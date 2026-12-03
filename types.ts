@@ -6540,6 +6540,8 @@ export interface QuizLiveState {
   activeAt?: number;
   /** The red tab warning is on the student's screen. */
   warning?: boolean;
+  /** Whether this attempt's question order is shuffled on the student's device; absent from older clients. */
+  shuffle?: boolean;
 }
 
 /** `users/{uid}/quiz_assignments/{id}/live_log/{id}`: what a teacher did in Live view. Never on the response doc. */

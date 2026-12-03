@@ -1,7 +1,8 @@
 import React from 'react';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { QuizResponse, QuizSession } from '@/types';
+import type { QuizLiveState, QuizResponse, QuizSession } from '@/types';
+import { watchLiveState } from '@/utils/quizLiveViewStore';
 import { AuthContext } from '@/context/AuthContextValue';
 import { LiveViewPanel } from '@/components/widgets/QuizWidget/components/monitor/LiveViewPanel';
 import type { MonitorStudent } from '@/components/widgets/QuizWidget/components/monitor/useMonitorData';
@@ -29,7 +30,10 @@ vi.mock('@/utils/quizLiveViewStore', () => ({
   loadLiveLog: vi.fn(() => new Promise(() => undefined)),
   sendNudge: vi.fn(() => Promise.resolve()),
   stampLiveView: vi.fn(() => Promise.resolve()),
-  watchLiveState: vi.fn(() => () => undefined),
+  watchLiveState: vi.fn(
+    (_s: string, _k: string, _cb: (state: QuizLiveState) => void) => () =>
+      undefined
+  ),
 }));
 
 const session = {
@@ -155,6 +159,15 @@ describe('LiveViewPanel attempt', () => {
     const { rerender } = render(panel(orderedSession));
     expect(screen.getByText('Question 6')).toBeTruthy();
     rerender(panel({ ...orderedSession, shuffleQuestions: true }));
+    expect(screen.getByText('Question 6')).toBeTruthy();
+  });
+
+  it("follows the shuffle the student's device reported", () => {
+    vi.mocked(watchLiveState).mockImplementationOnce((_s, _k, cb) => {
+      cb({ questionId: 'q6', at: 1, shuffle: false });
+      return () => undefined;
+    });
+    render(panel({ ...orderedSession, shuffleQuestions: true }));
     expect(screen.getByText('Question 6')).toBeTruthy();
   });
 
