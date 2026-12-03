@@ -503,6 +503,112 @@ describe('Manual assign and updateWritingSessionV1', () => {
     });
   });
 
+  describe('make-up passes', () => {
+    const closed = { state: 'closed', closedAt: 5, pausedAt: 5 };
+    const passOf = (path: string) => ({
+      access: store.get(path).studentAccess,
+      from: store.get(path).studentAccessFrom,
+    });
+
+    it('schedules a student for later and a Let in clears that start', async () => {
+      await update({
+        studentAccess: { s1: 900, s2: 50 },
+        studentAccessFrom: { s1: 100, s2: 60, 'a.b': 1 },
+      });
+      expect(passOf(SESSION)).toEqual({
+        access: { s1: 900, s2: 50 },
+        from: { s1: 100 },
+      });
+      expect(store.get(RECORD).studentAccessFrom).toBeUndefined();
+      await update({ studentAccess: { s1: 800 } });
+      expect(passOf(SESSION)).toEqual({
+        access: { s1: 800, s2: 50 },
+        from: {},
+      });
+    });
+
+    it('removes a pass and its start', async () => {
+      await update({
+        studentAccess: { s1: 900 },
+        studentAccessFrom: { s1: 100 },
+      });
+      await update({ studentAccess: { s1: null } });
+      expect(passOf(SESSION)).toEqual({ access: {}, from: {} });
+    });
+
+    it('closing the last class with passes left holds the run instead of ending it', async () => {
+      await update({
+        studentAccess: { s1: 900, s2: 3 },
+        studentAccessFrom: { s1: 100 },
+      });
+      const res = await update({
+        periodAccess: { c1: closed },
+        endIfAllClosed: true,
+        holdForPasses: true,
+      });
+      const hold = { until: 900, students: { s1: { from: 100, until: 900 } } };
+      expect(res).toEqual({ updated: true, assignedTab: true, held: hold });
+      for (const path of [SESSION, RECORD]) {
+        expect(store.get(path).status).toBe('active');
+        expect(store.get(path).passHold).toEqual(hold);
+      }
+    });
+
+    it('ends as before without holdForPasses or with no pass left', async () => {
+      await update({ studentAccess: { s1: 3 } });
+      await update({
+        periodAccess: { c1: closed },
+        endIfAllClosed: true,
+        holdForPasses: true,
+      });
+      expect(store.get(SESSION).status).toBe('ended');
+      expect(store.get(SESSION).passHold).toBeUndefined();
+    });
+
+    it('a changed pass moves the hold, and removing the last one leaves it due now', async () => {
+      await update({ studentAccess: { s1: 900 } });
+      await update({
+        periodAccess: { c1: closed },
+        endIfAllClosed: true,
+        holdForPasses: true,
+      });
+      await update({
+        studentAccess: { s1: 1_200 },
+        studentAccessFrom: { s1: 300 },
+      });
+      expect(store.get(RECORD).passHold).toEqual({
+        until: 1_200,
+        students: { s1: { from: 300, until: 1_200 } },
+      });
+      await update({ studentAccess: { s1: null } });
+      for (const path of [SESSION, RECORD])
+        expect(store.get(path).passHold).toEqual({ until: 7, students: {} });
+    });
+
+    it('opening a class again or ending drops the hold', async () => {
+      await update({ studentAccess: { s1: 900 } });
+      await update({
+        periodAccess: { c1: closed },
+        endIfAllClosed: true,
+        holdForPasses: true,
+      });
+      await update({ periodAccess: { c1: { state: 'open', closedAt: null } } });
+      for (const path of [SESSION, RECORD])
+        expect(store.get(path).passHold).toBeUndefined();
+      await update({
+        periodAccess: { c1: closed },
+        endIfAllClosed: true,
+        holdForPasses: true,
+      });
+      expect(store.get(SESSION).passHold).toBeDefined();
+      await update({ end: true });
+      for (const path of [SESSION, RECORD]) {
+        expect(store.get(path).status).toBe('ended');
+        expect(store.get(path).passHold).toBeUndefined();
+      }
+    });
+  });
+
   it('refuses anyone but the session teacher', async () => {
     await expect(update({}, { uid: 't2', staff: true })).rejects.toMatchObject({
       code: 'permission-denied',

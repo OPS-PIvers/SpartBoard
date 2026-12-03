@@ -19,12 +19,13 @@ vi.mock('firebase-functions', () => ({
 }));
 
 import {
+  HELD_KINDS,
   MAX_PER_TEACHER,
   MAX_SWEEP_FAILURES,
   isDocId,
   heldRunStep,
-  runEndHeldQuizRuns,
-} from './endHeldQuizRuns';
+  runEndHeldRuns,
+} from './endHeldRuns';
 
 const NOW = 1_000_000;
 const closed = { state: 'closed', closedAt: 5 };
@@ -177,18 +178,28 @@ function fakeDb(docs: Map<string, Doc>) {
   const until = (p: string) =>
     ((docs.get(p)?.passHold as Doc | undefined)?.until as number | undefined) ??
     Infinity;
-  const query = (base: string, max: number, n = 1e9, after?: Snap) => ({
-    where: (_f: string, _op: string, v: number) => query(base, v, n, after),
-    orderBy: () => query(base, max, n, after),
-    limit: (k: number) => query(base, max, k, after),
-    startAfter: (s: Snap) => query(base, max, n, s),
+  type Eq = [string, unknown] | null;
+  const query = (
+    base: string,
+    max: number,
+    n = 1e9,
+    after?: Snap,
+    eq: Eq = null
+  ) => ({
+    where: (f: string, op: string, v: unknown) =>
+      op === '=='
+        ? query(base, max, n, after, [f, v])
+        : query(base, v as number, n, after, eq),
+    orderBy: () => query(base, max, n, after, eq),
+    limit: (k: number) => query(base, max, k, after, eq),
+    startAfter: (s: Snap) => query(base, max, n, s, eq),
     get: () => {
       const all = [...docs.keys()]
         .filter(
           (p) =>
             p.startsWith(`${base}/`) && !p.slice(base.length + 1).includes('/')
         )
-        .filter((p) => until(p) <= max)
+        .filter((p) => (eq ? docs.get(p)?.[eq[0]] === eq[1] : until(p) <= max))
         .sort((a, b) => until(a) - until(b) || a.localeCompare(b));
       const from = after ? all.findIndex((p) => p === after.ref.path) + 1 : 0;
       const page = all.slice(from, from + n).map(snap);
@@ -213,6 +224,8 @@ function fakeDb(docs: Map<string, Doc>) {
       const writes: Array<[string, unknown[]]> = [];
       const result = await fn({
         get: (r) => {
+          if ('get' in r && !('path' in r))
+            return (r as unknown as { get: () => Promise<Snap> }).get();
           if (r.path.includes('poison'))
             return Promise.reject(new Error('boom'));
           return Promise.resolve(snap(r.path));
@@ -238,7 +251,7 @@ const heldSession = (extra: Doc = {}): Doc => ({
   ...extra,
 });
 
-describe('runEndHeldQuizRuns', () => {
+describe('runEndHeldRuns: quiz', () => {
   const plcSetup = (ownerUid: string, memberUids: string[]) =>
     new Map<string, Doc>([
       ['quiz_sessions/s1', heldSession()],
@@ -246,8 +259,7 @@ describe('runEndHeldQuizRuns', () => {
       ['plcs/p1', { memberUids }],
       ['plcs/p1/assignment_index/a1', { ownerUid, status: 'active' }],
     ]);
-  const run = (docs: Map<string, Doc>) =>
-    runEndHeldQuizRuns(fakeDb(docs) as never);
+  const run = (docs: Map<string, Doc>) => runEndHeldRuns(fakeDb(docs) as never);
 
   it("ends the teacher's own run and moves their PLC row to Completed", async () => {
     const docs = plcSetup('t1', ['t1', 't2']);
@@ -349,7 +361,7 @@ describe('runEndHeldQuizRuns', () => {
   it('stops starting sessions once its time budget is spent', async () => {
     const docs = new Map<string, Doc>([['quiz_sessions/s1', heldSession()]]);
     expect(
-      await runEndHeldQuizRuns(fakeDb(docs) as never, Date.now(), -1)
+      await runEndHeldRuns(fakeDb(docs) as never, Date.now(), -1)
     ).toMatchObject({ ended: 0 });
     expect(docs.get('quiz_sessions/s1')?.status).toBe('active');
   });
@@ -377,5 +389,193 @@ describe('isDocId', () => {
   it('rejects multi-segment, empty and reserved ids', () => {
     for (const bad of ['', 'a/b', '.', '..', '__x__', 5, null])
       expect(isDocId(bad)).toBe(false);
+  });
+});
+
+describe('runEndHeldRuns: every other kind', () => {
+  const run = (docs: Map<string, Doc>) => runEndHeldRuns(fakeDb(docs) as never);
+  const held = (extra: Doc = {}): Doc => {
+    const s = heldSession();
+    delete s.assignmentId;
+    return { ...s, ...extra };
+  };
+
+  it('ends a held video run as its End does, with the PLC row', async () => {
+    const docs = new Map<string, Doc>([
+      ['video_activity_sessions/v1', held()],
+      [
+        'users/t1/video_activity_assignments/v1',
+        { status: 'active', plc: { id: 'p1' }, passHold: { until: PAST } },
+      ],
+      ['plcs/p1', { memberUids: ['t1'] }],
+      ['plcs/p1/assignment_index/v1', { ownerUid: 't1', status: 'active' }],
+    ]);
+    expect(await run(docs)).toMatchObject({ ended: 1, failed: 0 });
+    const s = docs.get('video_activity_sessions/v1');
+    expect(s).toMatchObject({ status: 'ended' });
+    expect(typeof s?.endedAt).toBe('number');
+    expect(s?.passHold).toBeUndefined();
+    const a = docs.get('users/t1/video_activity_assignments/v1');
+    expect(a).toMatchObject({ status: 'inactive' });
+    expect(a?.passHold).toBeUndefined();
+    expect(docs.get('plcs/p1/assignment_index/v1')?.status).toBe('inactive');
+  });
+
+  it('ends a Mini App run on the row the session names', async () => {
+    const docs = new Map<string, Doc>([
+      ['mini_app_sessions/m1', held({ assignmentId: 'row1' })],
+      ['users/t1/miniapp_assignments/row1', { status: 'active' }],
+    ]);
+    expect(await run(docs)).toMatchObject({ ended: 1 });
+    expect(docs.get('mini_app_sessions/m1')?.status).toBe('ended');
+    expect(docs.get('users/t1/miniapp_assignments/row1')?.status).toBe(
+      'inactive'
+    );
+  });
+
+  it('finds a Mini App row by its session id when the session names none', async () => {
+    const docs = new Map<string, Doc>([
+      ['mini_app_sessions/m1', held()],
+      [
+        'users/t1/miniapp_assignments/row1',
+        { status: 'active', sessionId: 'm1' },
+      ],
+      [
+        'users/t1/miniapp_assignments/row2',
+        { status: 'active', sessionId: 'other' },
+      ],
+    ]);
+    await run(docs);
+    expect(docs.get('users/t1/miniapp_assignments/row1')?.status).toBe(
+      'inactive'
+    );
+    expect(docs.get('users/t1/miniapp_assignments/row2')?.status).toBe(
+      'active'
+    );
+  });
+
+  it('archives a Guided Learning run and keeps a later close for Reopen', async () => {
+    const later = Date.now() + 3_600_000;
+    const docs = new Map<string, Doc>([
+      ['guided_learning_sessions/g1', held({ closeAt: later })],
+      ['users/t1/guided_learning_assignments/g1', { status: 'active' }],
+    ]);
+    expect(await run(docs)).toMatchObject({ ended: 1 });
+    const s = docs.get('guided_learning_sessions/g1');
+    expect(s?.closeAt).toBeLessThanOrEqual(Date.now());
+    expect(s?.status).toBe('active');
+    const a = docs.get('users/t1/guided_learning_assignments/g1');
+    expect(a).toMatchObject({ status: 'archived', closeAtBeforeEnd: later });
+    expect(a?.closedAt).toBe(s?.closeAt);
+    expect(a?.archivedAt).toBe(s?.closeAt);
+  });
+
+  it('keeps an earlier Guided Learning close mark', async () => {
+    const docs = new Map<string, Doc>([
+      ['guided_learning_sessions/g1', held()],
+      [
+        'users/t1/guided_learning_assignments/g1',
+        { status: 'active', closedAt: 42 },
+      ],
+    ]);
+    await run(docs);
+    const a = docs.get('users/t1/guided_learning_assignments/g1');
+    expect(a?.closedAt).toBe(42);
+    expect(a?.closeAtBeforeEnd).toBeUndefined();
+  });
+
+  it('forgets the hold on a Guided Learning run whose close already passed', async () => {
+    const docs = new Map<string, Doc>([
+      ['guided_learning_sessions/g1', held({ closeAt: 10 })],
+      ['users/t1/guided_learning_assignments/g1', { status: 'active' }],
+    ]);
+    expect(await run(docs)).toMatchObject({ cleared: 1, ended: 0 });
+    expect(docs.get('guided_learning_sessions/g1')?.closeAt).toBe(10);
+    expect(docs.get('users/t1/guided_learning_assignments/g1')?.status).toBe(
+      'active'
+    );
+  });
+
+  it('ends Flashcards and Writing runs on both docs', async () => {
+    const docs = new Map<string, Doc>([
+      ['flashcard_sessions/f1', held()],
+      ['users/t1/flashcard_assignments/f1', { status: 'active' }],
+      ['writing_assignment_sessions/w1', held()],
+      ['users/t1/writing_assignment_records/w1', { status: 'active' }],
+    ]);
+    expect(await run(docs)).toMatchObject({ ended: 2 });
+    for (const p of [
+      'flashcard_sessions/f1',
+      'users/t1/flashcard_assignments/f1',
+      'writing_assignment_sessions/w1',
+      'users/t1/writing_assignment_records/w1',
+    ]) {
+      expect(docs.get(p)).toMatchObject({ status: 'ended' });
+      expect(typeof docs.get(p)?.endedAt).toBe('number');
+      expect(docs.get(p)?.passHold).toBeUndefined();
+    }
+  });
+
+  it('keeps waiting on a scheduled student and moves the hold on both docs', async () => {
+    const until = Date.now() + 3_600_000;
+    const docs = new Map<string, Doc>([
+      [
+        'writing_assignment_sessions/w1',
+        held({ studentAccess: { s1: until } }),
+      ],
+      ['users/t1/writing_assignment_records/w1', { status: 'active' }],
+    ]);
+    expect(await run(docs)).toMatchObject({ waiting: 1, ended: 0 });
+    const hold = { until, students: { s1: { from: null, until } } };
+    expect(docs.get('writing_assignment_sessions/w1')?.passHold).toEqual(hold);
+    expect(
+      docs.get('users/t1/writing_assignment_records/w1')?.passHold
+    ).toEqual(hold);
+  });
+
+  it("counts one teacher's sessions across every kind", async () => {
+    const docs = new Map<string, Doc>();
+    for (let i = 0; i < MAX_PER_TEACHER; i++)
+      docs.set(
+        `quiz_sessions/q${String(i).padStart(3, '0')}`,
+        heldSession({ assignmentId: undefined })
+      );
+    docs.set('flashcard_sessions/f1', held());
+    expect(await run(docs)).toMatchObject({ ended: MAX_PER_TEACHER });
+    expect(docs.get('flashcard_sessions/f1')?.status).toBe('active');
+  });
+
+  it('only sweeps the kinds asked for', async () => {
+    const docs = new Map<string, Doc>([
+      ['flashcard_sessions/f1', held()],
+      ['quiz_sessions/s1', heldSession()],
+    ]);
+    await runEndHeldRuns(fakeDb(docs) as never, Date.now(), 120_000, ['quiz']);
+    expect(docs.get('quiz_sessions/s1')?.status).toBe('ended');
+    expect(docs.get('flashcard_sessions/f1')?.status).toBe('active');
+  });
+});
+
+describe('HELD_KINDS', () => {
+  it('names a distinct session collection per kind', () => {
+    const names = Object.values(HELD_KINDS).map((k) => k.sessions);
+    expect(new Set(names).size).toBe(names.length);
+  });
+
+  it('a Guided Learning run is over once its close passed', () => {
+    const over = HELD_KINDS.guidedLearning.over;
+    expect(over({ closeAt: 5 }, 10)).toBe(true);
+    expect(over({ closeAt: 50 }, 10)).toBe(false);
+    expect(over({ status: 'ended' }, 10)).toBe(false);
+  });
+
+  it('heldRunStep clears a Guided Learning hold once closed', () => {
+    expect(
+      heldRunStep(
+        { closeAt: 5, periodAccess: { c1: closed } },
+        10,
+        HELD_KINDS.guidedLearning.over
+      )
+    ).toEqual({ kind: 'clear' });
   });
 });
