@@ -51,6 +51,8 @@ import {
   MAX_UPLOADS_PER_TICKET,
   PICTURE_DOC_TTL_MS,
   PICTURE_KEEP_MS,
+  PRUNE_MAX_FAILURES,
+  sweepOldPictures,
   applyCardPictures,
   copyPicturesTo,
   UPLOAD_TICKET_MS,
@@ -108,9 +110,40 @@ const collection = (c: string) => ({
     }),
   }),
 });
+// Collection-group query over users/*/<name>, ordered by createdAt.
+const collectionGroup = (name: string) => {
+  const query = (cutoff: number, n: number, after?: string) => ({
+    where: (_f: string, _op: '<', v: number) => query(v, n, after),
+    orderBy: () => query(cutoff, n, after),
+    limit: (m: number) => query(cutoff, m, after),
+    startAfter: (d: { ref: { path: string } }) => query(cutoff, n, d.ref.path),
+    get: () => {
+      const all = [...h.docs.entries()]
+        .filter(
+          ([k, d]) =>
+            k.split('/').length === 4 &&
+            k.split('/')[2] === name &&
+            (d.createdAt as number) < cutoff
+        )
+        .sort(
+          ([ka, a], [kb, b]) =>
+            (a.createdAt as number) - (b.createdAt as number) ||
+            ka.localeCompare(kb)
+        );
+      const from = after ? all.findIndex(([k]) => k === after) + 1 : 0;
+      const docs = all.slice(from, from + n).map(([k, d]) => ({
+        data: () => d,
+        ref: { ...docAt(k), parent: { parent: { id: k.split('/')[1] } } },
+      }));
+      return Promise.resolve({ docs, size: docs.length, empty: !docs.length });
+    },
+  });
+  return query(Infinity, Infinity);
+};
 const db = {
   doc: docAt,
   collection,
+  collectionGroup,
   runTransaction: <T>(
     fn: (tx: {
       get: (r: Ref) => ReturnType<Ref['get']>;
@@ -201,6 +234,78 @@ describe('old picture cleanup', () => {
 
     expect(h.docs.has('users/u1/claude_pictures/stuck')).toBe(true);
     expect(h.docs.has('users/u1/claude_pictures/old')).toBe(false);
+  });
+});
+
+describe('daily picture sweep (AB-460)', () => {
+  const now = PICTURE_KEEP_MS + 1000;
+  const token = (uid: string) =>
+    uid === 'gone'
+      ? Promise.reject(new Error('needs consent'))
+      : Promise.resolve(`t-${uid}`);
+
+  it("trashes every teacher's week-old pictures and keeps recent ones", async () => {
+    h.docs.set('users/u1/claude_pictures/a', { driveId: 'd-a', createdAt: 10 });
+    h.docs.set('users/u2/claude_pictures/b', { driveId: 'd-b', createdAt: 20 });
+    h.docs.set('users/u2/claude_pictures/new', {
+      driveId: 'd-new',
+      createdAt: now - 5,
+    });
+
+    const result = await sweepOldPictures(db, now, token);
+
+    expect(h.trashed.sort()).toEqual(['d-a', 'd-b']);
+    expect(result).toMatchObject({ trashed: 2, failed: 0 });
+    expect(h.docs.has('users/u1/claude_pictures/a')).toBe(false);
+    expect(h.docs.has('users/u2/claude_pictures/b')).toBe(false);
+    expect(h.docs.has('users/u2/claude_pictures/new')).toBe(true);
+  });
+
+  it('keeps the doc and counts the failure when the trash fails', async () => {
+    h.docs.set('users/u1/claude_pictures/s', {
+      driveId: 'd-stuck',
+      createdAt: 10,
+    });
+    h.docs.set('users/gone/claude_pictures/g', {
+      driveId: 'd-gone',
+      createdAt: 10,
+    });
+    h.failTrash = 'd-stuck';
+
+    await sweepOldPictures(db, now, token);
+    await sweepOldPictures(db, now, token);
+
+    expect(h.docs.get('users/u1/claude_pictures/s')?.pruneFailures).toBe(2);
+    expect(h.docs.get('users/gone/claude_pictures/g')?.pruneFailures).toBe(2);
+    expect(h.trashed).toEqual([]);
+  });
+
+  it('stops trying a picture after repeated failures', async () => {
+    h.docs.set('users/u1/claude_pictures/s', {
+      driveId: 'd-stuck',
+      createdAt: 10,
+      pruneFailures: PRUNE_MAX_FAILURES,
+    });
+    h.failTrash = 'd-stuck';
+
+    const result = await sweepOldPictures(db, now, token);
+
+    expect(result).toMatchObject({ scanned: 1, trashed: 0, failed: 0 });
+    expect(h.docs.get('users/u1/claude_pictures/s')?.pruneFailures).toBe(
+      PRUNE_MAX_FAILURES
+    );
+  });
+
+  it('reads past the first page', async () => {
+    for (let i = 0; i < 205; i += 1)
+      h.docs.set(`users/u1/claude_pictures/p${i}`, {
+        driveId: `d${i}`,
+        createdAt: 10 + i,
+      });
+
+    const result = await sweepOldPictures(db, now, token);
+
+    expect(result).toMatchObject({ scanned: 205, trashed: 205 });
   });
 });
 
