@@ -347,7 +347,7 @@ describe('restoreRun', () => {
     const lifecycle = lifecycleOf({
       reopen: vi.fn(async () => {
         await Promise.resolve();
-        store.doc!.status = 'active';
+        if (store.doc) store.doc.status = 'active';
         seen.push('reopen');
       }),
       resume: vi.fn(() => {
