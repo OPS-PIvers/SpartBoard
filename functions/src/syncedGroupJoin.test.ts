@@ -105,6 +105,9 @@ describe.each(handlers)('%s share join', (_label, handler) => {
       alreadyJoined: false,
     });
     expect(state.updates).toHaveLength(1);
+    expect(state.updates[0].patch.participants).toMatchObject({
+      [JOINER]: { via: 'share' },
+    });
   });
 
   it('rejects a forged share whose author is not a participant', async () => {
