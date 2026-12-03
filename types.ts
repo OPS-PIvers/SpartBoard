@@ -11250,6 +11250,8 @@ export interface WritingAssignmentRecord {
   /** Manual assign: each class starts paused; mirrored from the session by `updateWritingSessionV1`. */
   accessMode?: AccessMode;
   periodAccess?: Record<string, PeriodAccess>;
+  /** Every class closed while students still had passes; the server ends the run when the last one runs out. */
+  passHold?: PassHold | null;
   dueLocks?: boolean;
   targetMode?: 'class' | 'students';
   targetStudents?: StudentTargetRef[];

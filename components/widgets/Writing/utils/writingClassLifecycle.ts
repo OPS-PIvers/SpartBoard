@@ -18,16 +18,27 @@ import {
 
 /** No client writes a Writing session or its record, so every class action goes through `updateWritingSessionV1`. */
 export const WRITING_CLASS_WRITER: AssignmentWriter = {
-  commit: (sessionId, patch) => updateWritingSession({ sessionId, ...patch }),
-  mark: (sessionId, marks) => updateWritingSession({ sessionId, marks }),
-  clearWindow: (sessionId, window) =>
-    updateWritingSession({ sessionId, window }),
-  closeClass: (sessionId, key, closedAt) =>
-    updateWritingSession({
-      sessionId,
-      periodAccess: { [key]: closedRow(closedAt) },
-      endIfAllClosed: true,
-    }),
+  commit: async (sessionId, patch) => {
+    await updateWritingSession({ sessionId, ...patch });
+  },
+  mark: async (sessionId, marks) => {
+    await updateWritingSession({ sessionId, marks });
+  },
+  clearWindow: async (sessionId, window) => {
+    await updateWritingSession({ sessionId, window });
+  },
+  closeClass: async (sessionId, key, closedAt, holdForPasses) =>
+    (
+      await updateWritingSession({
+        sessionId,
+        periodAccess: { [key]: closedRow(closedAt) },
+        endIfAllClosed: true,
+        ...(holdForPasses ? { holdForPasses } : {}),
+      })
+    ).held,
+  endOrHold: async (sessionId) =>
+    (await updateWritingSession({ sessionId, end: true, holdForPasses: true }))
+      .held,
   async restore(prev, wasEnded) {
     const rows: Record<string, Partial<PeriodAccess>> = {};
     for (const [k, row] of Object.entries(prev.periodAccess ?? {}))
@@ -60,9 +71,14 @@ export function writingLifecycle(
   actions: Pick<UseSetAssignmentTargetsResult, 'setAssignmentTargets'>
 ): AssignmentLifecycle {
   return {
-    end: (id) => updateWritingSession({ sessionId: id, end: true }),
+    end: async (id) => {
+      await updateWritingSession({ sessionId: id, end: true });
+    },
     // The server's reopen clears the record's closedAt and doneAt marks.
-    reopen: (id) => updateWritingSession({ sessionId: id, reopen: true }),
+    reopen: async (id) => {
+      await updateWritingSession({ sessionId: id, reopen: true });
+    },
+    keepLiveForPasses: 'assignment-page',
     reopenClearsMarks: true,
     isEnded: (a: Pick<AssignmentRun, 'status'>) => a.status === 'ended',
     onWindowCleared: (id, window) =>

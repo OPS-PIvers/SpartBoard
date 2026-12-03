@@ -64,12 +64,15 @@ export interface AssignmentWriter {
     assignmentId: string,
     patch: { openAt?: null; closeAt?: null }
   ) => Promise<void>;
-  /** Closes one class and, when it was the last one open, ends the run in the same write. */
+  /** Closes one class and, when it was the last one open, ends the run in the same write or holds it for passes. */
   closeClass: (
     assignmentId: string,
     key: string,
-    closedAt: number
-  ) => Promise<void>;
+    closedAt: number,
+    holdForPasses: boolean
+  ) => Promise<PassHold | null>;
+  /** Ends a run whose classes are all closed, or holds it while passes have time left. */
+  endOrHold: (assignmentId: string) => Promise<PassHold | null>;
   /** Puts back a run's classes, status and marks as they were before a Close or Move to Finished. */
   restore: (prev: AssignmentRun, wasEnded: boolean) => Promise<void>;
 }
@@ -106,7 +109,7 @@ export interface AssignmentLifecycle {
   /** Reads the stored doc as ended; defaults to `runStatus(status) === 'inactive'`. */
   isEnded?: (doc: AssignmentRun) => boolean;
   /** Closing every class leaves the run live while Let in or Schedule passes have time left; a server sweep ends it. */
-  keepLiveForPasses?: boolean;
+  keepLiveForPasses?: boolean | 'assignment-page';
   /** Told which passes kept the run live after a Close; the key is the class closed, null for every class. */
   onHeld?: (hold: PassHold, classKey: string | null) => void;
 }
@@ -132,7 +135,7 @@ export function useAssignmentClassActions(
   lifecycle: AssignmentLifecycle,
   rosters: readonly Pick<ClassRoster, 'id' | 'bellPeriod'>[] | undefined
 ): AssignmentClassActions {
-  const { user } = useAuth();
+  const { user, canAccessFeature } = useAuth();
   const uid = user?.uid ?? null;
   const pa = assignment?.periodAccess;
   const keys = useMemo(() => Object.keys(pa ?? {}), [pa]);
@@ -178,9 +181,14 @@ export function useAssignmentClassActions(
     onWindowCleared,
     onClassOpened,
     isEnded,
-    keepLiveForPasses,
+    keepLiveForPasses: keepLive,
     onHeld,
   } = lifecycle;
+  // A kind still in preview holds only for teachers who have its page.
+  const keepLiveForPasses =
+    keepLive === 'assignment-page'
+      ? canAccessFeature('assignment-page')
+      : !!keepLive;
   const ended = useCallback(
     (a: AssignmentRun) =>
       isEnded ? isEnded(a) : runStatus(a.status) === 'inactive',
@@ -326,6 +334,10 @@ export function useAssignmentClassActions(
 
   // Every class is closed: end the run, unless students still hold passes.
   const endOrHold = useCallback(async (): Promise<PassHold | null> => {
+    if (keepLiveForPasses && id && writer) {
+      const a = await fresh();
+      return a && !ended(a) ? writer.endOrHold(id) : null;
+    }
     if (keepLiveForPasses && id) {
       const a = await fresh();
       if (a && !ended(a)) {
@@ -339,7 +351,16 @@ export function useAssignmentClassActions(
     }
     await endIfLive();
     return null;
-  }, [keepLiveForPasses, id, fresh, ended, owned, writeHold, endIfLive]);
+  }, [
+    keepLiveForPasses,
+    id,
+    writer,
+    fresh,
+    ended,
+    owned,
+    writeHold,
+    endIfLive,
+  ]);
 
   // A single line's own clock must not hold students out once the teacher opens it; other open classes keep it.
   const clearSingleGate = useCallback(
@@ -430,10 +451,10 @@ export function useAssignmentClassActions(
     } | null> => {
       const { session, assignment: assignmentRef } = owned();
       if (writer && id) {
-        // The server ends the run in the same write when this was the last class.
+        // The server ends or holds the run in the same write when this was the last class.
         const now = Date.now();
-        await writer.closeClass(id, key, now);
-        return { last: false, closedAt: now, held: null };
+        const held = await writer.closeClass(id, key, now, keepLiveForPasses);
+        return { last: false, closedAt: now, held };
       }
       return runTransaction(db, async (tx) => {
         const a = (await tx.get(assignmentRef)).data() as

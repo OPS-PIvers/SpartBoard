@@ -18,6 +18,7 @@
  * Reference: components/widgets/QuizWidget/components/QuizManager.tsx.
  */
 
+import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import React, { useCallback, useMemo, useState, lazy, Suspense } from 'react';
 import {
   Plus,
@@ -1536,6 +1537,14 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
       split={
         pageOn
           ? { kindLabel: 'Set', searchPlaceholder: 'Search sets' }
+          : undefined
+      }
+      makeUp={
+        pageOn
+          ? {
+              kind: 'guided-learning',
+              accent: LIBRARY_HEADER_ACCENTS['guided-learning'],
+            }
           : undefined
       }
       assignments={assignments}

@@ -1,3 +1,4 @@
+import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import React from 'react';
 import type { DocumentData } from 'firebase/firestore';
 import type { ClassRoster, FlashcardAssignment } from '@/types';
@@ -62,6 +63,11 @@ export const FlashcardAssignedTab: React.FC<FlashcardAssignedTabProps> = ({
       split={
         canAccessFeature('assignment-page')
           ? { kindLabel: 'Set', searchPlaceholder: 'Search sets' }
+          : undefined
+      }
+      makeUp={
+        canAccessFeature('assignment-page')
+          ? { kind: 'flashcards', accent: LIBRARY_HEADER_ACCENTS.flashcards }
           : undefined
       }
       assignments={assignments}
