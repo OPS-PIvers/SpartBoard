@@ -79,7 +79,7 @@ const I18N_KEYS: Record<PlcLibraryActionKind, I18nKeySet> = {
   questionBank: {
     confirm: 'plcDashboard.bankLibrary.groupUnshareConfirm',
     confirmDefault:
-      'Stop sharing "{{title}}" with this group? Teammates’ quizzes that draw from it will stop resolving; copies in their libraries keep working.',
+      'Stop sharing "{{title}}" with this group? Teammates’ assessments that draw from it will stop resolving; copies in their libraries keep working.',
     title: 'plcDashboard.bankLibrary.unshareTitle',
     titleDefault: 'Stop sharing bank',
     action: 'plcDashboard.bankLibrary.unshareAction',

@@ -136,7 +136,7 @@ export const PlcQuizSessionContent: React.FC<PlcQuizSessionContentProps> = ({
         logError('PlcQuizSessionContent.loadQuiz', err, { assignmentId });
         setLoadError(
           t('plcDashboard.assignmentSession.loadFailed', {
-            defaultValue: 'Could not load this assessment from Google Drive.',
+            defaultValue: 'Could not load this quiz from Google Drive.',
           })
         );
       });

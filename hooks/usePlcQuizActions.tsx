@@ -784,10 +784,10 @@ export function usePlcQuizActions(plc: Plc): PlcQuizActionsApi {
       try {
         if (!user) throw new Error('Not authenticated.');
         const meta = personalQuizzes.find((q) => q.id === personalQuizId);
-        if (!meta) throw new Error('Quiz no longer in your library.');
+        if (!meta) throw new Error('Assessment no longer in your library.');
         if (isDistrictLinkedCopy(meta)) {
           throw new Error(
-            'District library quizzes stay with the district. Make your own copy to share it.'
+            'District library assessments stay with the district. Make your own copy to share it.'
           );
         }
         if (meta.sync?.groupId && plcSyncGroupIds.has(meta.sync.groupId)) {

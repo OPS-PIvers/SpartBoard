@@ -43,8 +43,7 @@ const NAMESPACE = 'plcDashboard.resources';
 
 // Keys where the DE/ES/FR translation is *intentionally* identical to the EN
 // source — established cognates/loanwords already used elsewhere in these
-// locale files (e.g. plcDashboard.trash.type.quiz keeps "Quiz" untranslated
-// in DE and FR). Listed explicitly so a future accidental verbatim-EN
+// locale files (e.g. FR keeps "Documents" untranslated). Listed explicitly so a future accidental verbatim-EN
 // regression on a *different* key is still caught.
 const EXPECTED_COGNATE_MATCHES: Record<string, string[]> = {
   // NOTE: an earlier version of this allowlist also carried
@@ -59,9 +58,9 @@ const EXPECTED_COGNATE_MATCHES: Record<string, string[]> = {
   // never a valid precedent for anything. Fixed in
   // deDashboardPlgTerminologyLocales.test.ts; do not re-add "PLC" here.
   // ES's established term is "Comunidad" (same mistake as de above). Fixed in esDashboardComunidadTerminologyLocales.test.ts.
-  de: ['kindBadge.quiz'],
+  de: [],
   es: [],
-  fr: ['kindBadge.quiz', 'kind.doc'],
+  fr: ['kind.doc'],
 };
 
 describe('EN locale — plcDashboard.resources namespace exists', () => {

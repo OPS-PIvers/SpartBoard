@@ -359,7 +359,7 @@ export function useDepartmentHubData(
           title: q.title,
           meta: [
             t('teams.hub.quizKind', {
-              defaultValue: 'Quiz · {{count}} questions',
+              defaultValue: 'Assessment · {{count}} questions',
               count: q.questionCount,
             }),
             q.sharedByName,
