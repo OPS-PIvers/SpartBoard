@@ -16,6 +16,8 @@ interface HandlerDeps {
   getProfile: () => Promise<ExtensionProfile>;
   /** How Chrome got this extension; undefined when it can't be read. */
   getInstall?: () => Promise<ExtensionInstall | undefined>;
+  /** True on a device the admin marked as a student's; only the ping answers there. */
+  isStudentDevice?: () => Promise<boolean>;
   /** Opens the tour's first page and starts playback there; resolves to the new tab's id. */
   startWebTour?: (
     message: WebTourStartMessage | WebTourCheckStartMessage,
@@ -36,6 +38,7 @@ export function createExternalHandler({
   version,
   getProfile,
   getInstall,
+  isStudentDevice,
   startWebTour,
   openWebTour,
   signIn,
@@ -49,7 +52,10 @@ export function createExternalHandler({
     const parsed = parseExtensionMessage(raw);
     if (parsed.kind !== 'ok') return { ok: false, error: parsed.kind };
     const profile = await getProfile();
-    if (parsed.staffOnly && profile !== 'staff') {
+    if (
+      parsed.staffOnly &&
+      (profile !== 'staff' || (await isStudentDevice?.()) === true)
+    ) {
       return { ok: false, error: 'refused' };
     }
     switch (parsed.message.type) {

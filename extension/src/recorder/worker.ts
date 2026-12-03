@@ -977,12 +977,9 @@ export function handleRecorderPort(port: chrome.runtime.Port): void {
   });
 }
 
-/** Wires the recorder into the service worker: panel and content-script messages, re-injection, panel behaviour. */
+/** Wires the recorder into the service worker: panel and content-script messages and re-injection; the worker sets the panel behaviour (studentMode.ts). */
 export function installRecorder(origins: readonly string[] = []): void {
   intake = createIntake(origins, notifyPanel);
-  void chrome.sidePanel
-    .setPanelBehavior({ openPanelOnActionClick: true })
-    .catch(() => undefined);
 
   chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     if (sender.id !== chrome.runtime.id) return false;
