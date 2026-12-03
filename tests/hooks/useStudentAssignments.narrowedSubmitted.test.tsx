@@ -132,3 +132,33 @@ describe('useStudentAssignments: class narrowed after students submitted', () =>
     expect(result.current.assignments).toEqual([]);
   });
 });
+
+describe('useStudentAssignments: narrowed class when pointers fail to load', () => {
+  it('keeps hiding the row, since a skip may live on the unread pointer', async () => {
+    rig(
+      { quiz_sessions: [{ id: 'q1', data: narrowedSession }] },
+      { 'quiz_sessions/q1/responses/student-a': { status: 'completed' } }
+    );
+    const ok = vi.mocked(firestore.onSnapshot).getMockImplementation();
+    vi.mocked(firestore.onSnapshot).mockImplementation(((
+      ref: { __name?: string },
+      onNext: (s: unknown) => void,
+      onError: (e: unknown) => void
+    ) => {
+      if (ref.__name?.startsWith('student_assignments')) {
+        onError(Object.assign(new Error('denied'), { code: 'unavailable' }));
+        return () => undefined;
+      }
+      return (ok as unknown as (r: unknown, n: unknown) => () => void)(
+        ref,
+        onNext
+      );
+    }) as unknown as typeof firestore.onSnapshot);
+    const { result } = renderHook(() =>
+      useStudentAssignments({ classIds: ['p7'], studentUid: 'student-a' })
+    );
+    await waitFor(() => expect(result.current.hasErrors).toBe(true));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(result.current.assignments).toEqual([]);
+  });
+});

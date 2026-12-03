@@ -1004,7 +1004,14 @@ export function useStudentAssignments({
     ids: new Set(),
   });
   useEffect(() => {
-    if (isAuthBypass || !studentUid) return;
+    // A skip lives on the pointer, so nothing is kept until pointers have loaded cleanly.
+    if (
+      isAuthBypass ||
+      !studentUid ||
+      pointerLoadState !== 'ready' ||
+      pointerErrored
+    )
+      return;
     const identity = currentPointerIdentityRef.current;
     if (keptCheckRef.current.identity !== identity) {
       keptCheckRef.current = { identity, ids: new Set() };
@@ -1032,7 +1039,13 @@ export function useStudentAssignments({
           checked.delete(key);
         });
     }
-  }, [rawByKindSession, pointerItems, studentUid]);
+  }, [
+    rawByKindSession,
+    pointerItems,
+    pointerLoadState,
+    pointerErrored,
+    studentUid,
+  ]);
 
   useEffect(() => {
     // Bypass mode renders the layout against an empty assignment list so the
@@ -1307,7 +1320,7 @@ export function useStudentAssignments({
       for (const a of active) {
         if (
           a.individualTargeting &&
-          !keptSubmitted.has(`${kind}:${a.sessionId}`)
+          (pointerErrored || !keptSubmitted.has(`${kind}:${a.sessionId}`))
         )
           continue;
         merged.set(`${kind}:${a.sessionId}`, a);
@@ -1315,7 +1328,7 @@ export function useStudentAssignments({
       for (const a of ended) {
         if (
           a.individualTargeting &&
-          !keptSubmitted.has(`${kind}:${a.sessionId}`)
+          (pointerErrored || !keptSubmitted.has(`${kind}:${a.sessionId}`))
         )
           continue;
         merged.set(`${kind}:${a.sessionId}`, a); // Ended overrides
@@ -1369,6 +1382,7 @@ export function useStudentAssignments({
   }, [
     byKindChannel,
     keptSubmitted,
+    pointerErrored,
     pointerItems,
     rawByKindSession,
     hydratedSessions,
