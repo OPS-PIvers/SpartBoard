@@ -102,6 +102,8 @@ interface RosterEditorModalProps {
     onSwitch: (rosterId: string) => void;
     /** `rail` lists classes down the left; `menu` opens them from the header title. */
     style: 'rail' | 'menu';
+    /** Rail selected-row look; options for Paul to pick from. */
+    railLook?: ClassRailLook;
   };
   /** Page only: show each student's support staff (flag support-staff, on a class that can have them). */
   supportStaffEnabled?: boolean;
@@ -487,7 +489,8 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
     const pinUnsaved =
       editing !== null &&
       typedPin !== undefined &&
-      typedPin !== (roster.students.find((st) => st.id === editing)?.pin ?? '');
+      typedPin !==
+        (roster?.students.find((st) => st.id === editing)?.pin ?? '');
     let saved = sharesRef.current === 0 && (await autosave.flush());
     if (saved && pinUnsaved) {
       try {
@@ -982,6 +985,7 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
     >
       {showRail && roster && (
         <ClassRail
+          look={classNav?.railLook ?? 'solid'}
           rosters={navRosters}
           currentId={roster.id}
           currentName={name.trim() || roster.name}
@@ -1301,47 +1305,67 @@ const useClassNavLabels = () => {
 const classLabel = (r: ClassRoster, props: ClassNavProps) =>
   r.id === props.currentId ? props.currentName : r.name;
 
-/** Option A: the teacher's classes down the left of the Edit Class page. */
-const ClassRail: React.FC<ClassNavProps> = (props) => {
+/** Rail look options for Paul to pick from; the others go once he picks. */
+export type ClassRailLook = 'solid' | 'outline' | 'dark';
+
+const RAIL_ROW: Record<ClassRailLook, { on: string; off: string }> = {
+  solid: {
+    on: 'bg-brand-blue-primary text-white shadow-xs',
+    off: 'text-slate-600 hover:bg-slate-200/70 hover:text-slate-900',
+  },
+  outline: {
+    on: 'bg-white text-brand-blue-primary ring-2 ring-inset ring-brand-blue-primary shadow-xs',
+    off: 'text-slate-600 hover:bg-slate-200/70 hover:text-slate-900',
+  },
+  dark: {
+    on: 'bg-slate-800 text-white shadow-xs',
+    off: 'text-slate-600 hover:bg-slate-200/70 hover:text-slate-900',
+  },
+};
+
+/** Option A: the teacher's classes down the left of the Edit Class page, styled like the team page rail. */
+const ClassRail: React.FC<ClassNavProps & { look: ClassRailLook }> = ({
+  look,
+  ...props
+}) => {
   const { listLabel, count } = useClassNavLabels();
+  const tone = RAIL_ROW[look];
   return (
     <nav
       aria-label={listLabel}
-      className="hidden w-64 shrink-0 flex-col overflow-y-auto border-r border-slate-200 bg-slate-50 pb-6 md:flex lg:w-72"
+      className="hidden w-60 shrink-0 flex-col gap-0.5 overflow-y-auto border-r border-slate-200 bg-slate-50 p-2 pb-6 md:flex lg:w-64"
     >
-      <ul className="divide-y divide-slate-200 border-b border-slate-200">
-        {props.rosters.map((r, i) => {
-          const on = r.id === props.currentId;
-          return (
-            <li key={r.id}>
-              <button
-                type="button"
-                aria-current={on ? 'page' : undefined}
-                onClick={() => props.onSwitch(r.id)}
-                {...tourFieldAttr(
-                  'roster-editor.class',
-                  'roster-editor',
-                  `class-${i + 1}`
-                )}
-                className={`flex w-full flex-col gap-0.5 px-4 py-3 text-left transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-blue-primary ${
-                  on
-                    ? 'bg-brand-blue-primary text-white'
-                    : 'text-slate-800 hover:bg-white'
-                }`}
-              >
-                <span className="text-sm font-semibold [overflow-wrap:anywhere]">
-                  {classLabel(r, props)}
-                </span>
-                <span
-                  className={`text-xs ${on ? 'text-white/80' : 'text-slate-500'}`}
-                >
-                  {count(r.studentCount)}
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+      <p className="px-3 pt-2 pb-1.5 text-xxs font-bold uppercase tracking-widest text-slate-500">
+        {listLabel}
+      </p>
+      {props.rosters.map((r, i) => {
+        const on = r.id === props.currentId;
+        return (
+          <button
+            key={r.id}
+            type="button"
+            aria-current={on ? 'page' : undefined}
+            onClick={() => props.onSwitch(r.id)}
+            {...tourFieldAttr(
+              'roster-editor.class',
+              'roster-editor',
+              `class-${i + 1}`
+            )}
+            className={`flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/40 ${on ? `${tone.on} font-semibold` : tone.off}`}
+          >
+            <Users className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+              {classLabel(r, props)}
+            </span>
+            <span
+              className={`mt-0.5 shrink-0 text-xs tabular-nums ${on ? 'opacity-80' : 'text-slate-400'}`}
+              title={count(r.studentCount)}
+            >
+              {r.studentCount}
+            </span>
+          </button>
+        );
+      })}
     </nav>
   );
 };

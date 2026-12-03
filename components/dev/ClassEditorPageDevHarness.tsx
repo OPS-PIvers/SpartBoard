@@ -3,7 +3,10 @@ import React, { useState } from 'react';
 import { AuthProvider } from '@/context/AuthContext';
 import { DialogProvider } from '@/context/DialogContext';
 import type { ClassRoster, Student } from '@/types';
-import { RosterEditorModal } from '@/components/classes/RosterEditorModal';
+import {
+  RosterEditorModal,
+  type ClassRailLook,
+} from '@/components/classes/RosterEditorModal';
 import type { SupportStaffListEntry } from '@/utils/supportStaff/contract';
 
 const NAMES: [string, string][] = [
@@ -102,6 +105,11 @@ const navFromUrl = (): 'rail' | 'menu' | 'modal' => {
   return v === 'menu' || v === 'modal' ? v : 'rail';
 };
 
+const lookFromUrl = (): ClassRailLook => {
+  const v = new URLSearchParams(window.location.search).get('look');
+  return v === 'outline' || v === 'dark' ? v : 'solid';
+};
+
 const Harness: React.FC = () => {
   const [rosters, setRosters] = useState(INITIAL);
   const [editingId, setEditingId] = useState<string | null>('r1');
@@ -141,7 +149,12 @@ const Harness: React.FC = () => {
           classNav={
             nav === 'modal'
               ? undefined
-              : { rosters, onSwitch: setEditingId, style: nav }
+              : {
+                  rosters,
+                  onSwitch: setEditingId,
+                  style: nav,
+                  railLook: lookFromUrl(),
+                }
           }
           supportStaffEnabled
           supportStaffFixture={FIXTURE}
