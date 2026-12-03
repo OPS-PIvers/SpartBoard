@@ -536,18 +536,24 @@ export const useGuidedLearningSessionStudent = (
     ? JSON.stringify([
         rawSession?.periodAccess ?? null,
         uid ? (rawSession?.studentAccess?.[uid] ?? null) : null,
+        uid ? (rawSession?.studentAccessFrom?.[uid] ?? null) : null,
       ])
     : '';
   useEffect(() => {
     if (!rawSession || !hasPeriodAccess(rawSession)) return;
-    const nextOpen = nextScheduledOpen(rawSession, periodKeys, getServerNow());
+    const nextOpen = nextScheduledOpen(
+      rawSession,
+      periodKeys,
+      getServerNow(),
+      uid
+    );
     if (nextOpen == null) return;
     const id = setTimeout(
       () => setContentRetry((n) => n + 1),
       Math.max(0, nextOpen - getServerNow()) + 1000
     );
     return () => clearTimeout(id);
-  }, [rawSession, periodKeys]);
+  }, [rawSession, periodKeys, uid]);
   useEffect(() => {
     if (!inContent || !sessionId) return;
     return onSnapshot(

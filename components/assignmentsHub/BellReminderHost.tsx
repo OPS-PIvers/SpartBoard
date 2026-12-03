@@ -3,6 +3,7 @@ import React, {
   useEffect,
   useEffectEvent,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import type {
@@ -85,7 +86,7 @@ export const BellReminderHost: React.FC = () => {
         id: a.id,
         title: a.quizTitle,
         status: deriveAssignedStatus(quizAssignedInput(a, extras), now),
-        canMakeUp: true,
+        canMakeUp: a.mode !== 'view-only' && !a.paper && !!a.periodAccess,
       })),
       ...others.map(({ kind, title, run, adapt }) => ({
         key: `${kind}:${run.id}`,
@@ -182,6 +183,7 @@ export const BellReminderHost: React.FC = () => {
           rosters={rosters}
           lifecycle={quizLifecycle}
           schedule={job.schedule}
+          makeUp={makeUpKeys.has(step.sourceKey)}
           step={stepLabel}
           onDone={(closed) => advance(job.index, step.dismissKey, closed)}
         />
@@ -221,7 +223,12 @@ const CloseNow: React.FC<{
       () => onDone(false)
     )
   );
-  useEffect(() => void run(), []);
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    void run();
+  }, []);
   return null;
 };
 
@@ -238,9 +245,20 @@ const QuizStep: React.FC<{
   rosters: ClassRoster[];
   lifecycle: QuizLifecycle;
   schedule: boolean;
+  /** False closes straight away, with no make-up. */
+  makeUp: boolean;
   step?: string;
   onDone: (closed: boolean) => void;
-}> = ({ entry, assignment: a, rosters, lifecycle, schedule, step, onDone }) => {
+}> = ({
+  entry,
+  assignment: a,
+  rosters,
+  lifecycle,
+  schedule,
+  makeUp,
+  step,
+  onDone,
+}) => {
   const { addToast } = useDashboard();
   const actions = useQuizClassActions(a, lifecycle, rosters);
   const { classKey } = entry;
@@ -256,6 +274,7 @@ const QuizStep: React.FC<{
       throw err;
     }
   }, [schedule, classKey, actions, addToast]);
+  if (!makeUp) return <CloseNow close={close} onDone={onDone} />;
   return (
     <QuizMakeUp
       assignment={a}

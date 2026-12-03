@@ -966,7 +966,11 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
   onAssignOpened,
 }) => {
   const isReview = variant === 'review';
-  const { canAccessFeature, user } = useAuth();
+  const {
+    canAccessFeature,
+    user,
+    featurePermissions: linkPermissions,
+  } = useAuth();
   const supportStaffOn = canAccessFeature(SUPPORT_STAFF_FEATURE_ID);
   // ASSIGNED_TAB.md D12/D19: Library and Assigned, Quiz only, behind the preview flag.
   // ADR 0018: the assignment page design wins over the Assigned tab design when both are on (F2).
@@ -1687,8 +1691,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
    * `version` exceeds local `lastSyncedVersion`.
    */
   // L4: the Library's one link opens the newest live assignment's page, else the newest one.
-  const linkNow = useMinuteClock();
-  const { featurePermissions: linkPermissions } = useAuth();
+  const linkNow = useMinuteClock(pageOn);
   const pageLinkFor = (
     related: readonly QuizAssignment[]
   ): { label: string; open: () => void } | null => {
