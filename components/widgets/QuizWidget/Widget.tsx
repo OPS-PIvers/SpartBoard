@@ -270,6 +270,7 @@ import {
 } from '@/utils/paperImportQuota';
 import {
   PAPER_REWORD_SYNC_FEATURE,
+  newlySkippedRewords,
   paperRewordQuestions,
 } from '@/utils/paperRewordSync';
 import { PaperQuestionTextModal } from './components/PaperQuestionTextModal';
@@ -1016,6 +1017,7 @@ const TeacherQuizWidget: React.FC<{
     paperSheets.enabled && canAccessFeature(PAPER_REWORD_SYNC_FEATURE);
   const lastRewordSync = useRef(new Map<string, string>());
   const lastRewordErrorAt = useRef(0);
+  const rewordSkippedSeen = useRef(new Map<string, Set<string>>());
   const rewordSyncRuns = useRef(new Map<string, Promise<void>>());
   const latestSavedQuiz = useRef<QuizData | null>(null);
   /** Saved answers are choice text, so scanned tests follow a teacher's rewording. */
@@ -1058,7 +1060,12 @@ const TeacherQuizWidget: React.FC<{
       // Skipped responses are retried on the next save, so don't cache the payload.
       if ((res.data?.responsesSkipped ?? 0) > 0) throw new Error('skipped');
       lastRewordSync.current.set(quizId, payload);
-      if ((res.data?.questionsSkipped?.length ?? 0) > 0) {
+      const fresh = newlySkippedRewords(
+        rewordSkippedSeen.current,
+        quizId,
+        res.data?.questionsSkipped ?? []
+      );
+      if (fresh.length > 0) {
         addToast(
           'Some scanned answers were left as they were. Their choices changed too much to match.',
           'info'

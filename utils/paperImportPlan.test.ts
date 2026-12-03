@@ -123,6 +123,14 @@ describe('isRewordOnly', () => {
       true
     );
   });
+  it('rejects a long choice that moved past a one-character choice', () => {
+    expect(
+      isRewordOnly(
+        ['7', 'The mitochondria', 'nucleus', 'ribosome'],
+        ['The mitochondria.', '8', 'nucleus', 'ribosome']
+      )
+    ).toBe(false);
+  });
   it('accepts any new wording over a letter stub in any order', () => {
     expect(isRewordOnly(['B', 'A', 'C'], ['one', 'two', 'three'])).toBe(true);
   });

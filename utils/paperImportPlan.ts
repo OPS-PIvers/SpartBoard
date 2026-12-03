@@ -118,9 +118,9 @@ function similarity(a: string, b: string): number {
 /** A changed choice moved when another changed slot's old text beats its own by this much, or when two changed choices each lean to the other's. */
 const MOVE_MARGIN = 0.25;
 
-/** One-character texts have too few character pairs to compare. */
+/** One-character or short-number texts have too few character pairs to compare. */
 const tiny = (...texts: string[]) =>
-  texts.some((t) => Array.from(t).length < 2);
+  texts.every((t) => Array.from(t).length <= 1 || /^\d{1,2}$/.test(t));
 
 // Mirrors isRewordOnly in functions/src/paperRewordSync.ts, which adds blank and duplicate guards.
 /** True when every choice kept its letter: unchanged, or reworded without looking like another changed choice's old text (a letter stub has no wording to compare). */
