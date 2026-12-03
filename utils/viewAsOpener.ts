@@ -78,9 +78,16 @@ function pollClosed(): void {
   }
 }
 
+/** Where a View as tab lands: the teacher app, or the Substitute Portal as a sub sees it. */
+export type ViewAsPage = 'teacher' | 'subs';
+
 /** Opens the tab synchronously (keeps the click's pop-up allowance), then mints the session for it. */
-export async function openViewAsTab(targetEmail: string): Promise<void> {
-  const win = window.open(`/?${VIEW_AS_PARAM}=1`, '_blank');
+export async function openViewAsTab(
+  targetEmail: string,
+  page: ViewAsPage = 'teacher'
+): Promise<void> {
+  const path = page === 'subs' ? '/subs' : '/';
+  const win = window.open(`${path}?${VIEW_AS_PARAM}=1`, '_blank');
   if (!win) throw new Error('Allow pop-ups for SpartBoard to use View as.');
   if (!listening) {
     window.addEventListener('message', onMessage);

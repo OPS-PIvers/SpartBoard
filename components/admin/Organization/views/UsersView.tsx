@@ -16,6 +16,7 @@ import {
   UserCog,
   Building2,
   Eye,
+  GraduationCap,
 } from 'lucide-react';
 import type {
   BuildingRecord,
@@ -69,6 +70,8 @@ interface Props {
   onDeleteAccount: (email: string) => void;
   /** Super admin View as; absent when the actor can't use it. */
   onViewAs?: (email: string) => void;
+  /** Super admin View as on the Substitute Portal; absent when the actor can't use it. */
+  onViewAsSub?: (email: string) => void;
   /** The signed-in admin, who can't view as themselves. */
   actorEmail?: string | null;
   onInvite: (
@@ -146,6 +149,7 @@ export const UsersView: React.FC<Props> = ({
   onRemove,
   onDeleteAccount,
   onViewAs,
+  onViewAsSub,
   actorEmail,
   onInvite,
   onBulkInvite,
@@ -534,6 +538,13 @@ export const UsersView: React.FC<Props> = ({
                       ? () => onViewAs(u.email)
                       : undefined
                   }
+                  onViewAsSub={
+                    onViewAsSub &&
+                    inScope &&
+                    u.email.toLowerCase() !== actorEmail?.toLowerCase()
+                      ? () => onViewAsSub(u.email)
+                      : undefined
+                  }
                   onEdit={() => setEditingUserId(u.id)}
                   onResendInvite={() => onResendInvite(u)}
                   onResetPassword={() => onResetPassword(u)}
@@ -853,6 +864,7 @@ const UserRow: React.FC<{
   onUpdate: (patch: Partial<UserRecord>) => void;
   onDelete: () => void;
   onViewAs?: () => void;
+  onViewAsSub?: () => void;
   onEdit: () => void;
   onResendInvite: () => void;
   onResetPassword: () => void;
@@ -869,6 +881,7 @@ const UserRow: React.FC<{
   canDeleteAccount,
   onDelete,
   onViewAs,
+  onViewAsSub,
   onEdit,
   onResendInvite,
   onResetPassword,
@@ -1136,6 +1149,16 @@ const UserRow: React.FC<{
                   label: 'View as',
                   icon: <Eye size={14} />,
                   onClick: onViewAs,
+                  disabled: user.status !== 'active',
+                },
+              ]
+            : []),
+          ...(onViewAsSub
+            ? [
+                {
+                  label: 'View as sub',
+                  icon: <GraduationCap size={14} />,
+                  onClick: onViewAsSub,
                   disabled: user.status !== 'active',
                 },
               ]

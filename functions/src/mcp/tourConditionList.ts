@@ -181,6 +181,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'video-activity-live',
   'video-activity-share-sync',
   'video-import-ai',
+  'view-as-sub-portal',
   'weather-details',
   'web-tours',
   'webcam-ai',
