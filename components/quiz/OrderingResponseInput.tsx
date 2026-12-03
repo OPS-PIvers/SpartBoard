@@ -30,7 +30,7 @@ import {
   AnswerImageZoomButton,
   AnswerLabel,
 } from './AnswerImage';
-import { seededShuffle } from '@/utils/quizShuffle';
+import { seededBankOrder } from '@/utils/quizShuffle';
 import { pictureOnlyName } from './pictureOnlyName';
 import { ReadAloudButton } from './readAloud/ReadAloudButton';
 import {
@@ -52,6 +52,8 @@ interface OrderingResponseInputProps {
   readAloud?: ReadAloudItemControls;
   /** False keeps the word bank below the list, for narrow hosts like the review game. */
   sideBank?: boolean;
+  /** Per student and attempt, so each student's word bank order differs. */
+  shuffleSeed?: string;
 }
 
 const BANK_ID = '__bank__';
@@ -295,6 +297,7 @@ export const OrderingResponseInput: React.FC<OrderingResponseInputProps> = ({
   light,
   readAloud,
   sideBank = true,
+  shuffleSeed = '',
 }) => {
   const { t } = useTranslation();
   const side = sideBank && hasSideBank(question);
@@ -338,12 +341,13 @@ export const OrderingResponseInput: React.FC<OrderingResponseInputProps> = ({
       }
     }
     // Shuffle the full list, then drop placed items, so the bank keeps its order.
-    const bank = seededShuffle(
-      items.map((_, i) => i),
-      `${question.id}:bank`
+    const bank = seededBankOrder(
+      items.length,
+      `${shuffleSeed}:${question.id}`,
+      true
     ).filter((i) => !used.has(i));
     return [slots, bank];
-  }, [question.id, items, savedAnswer]);
+  }, [question.id, shuffleSeed, items, savedAnswer]);
 
   const [slots, setSlots] = React.useState<(number | null)[]>(initialSlots);
   const [bankItems, setBankItems] = React.useState<number[]>(initialBank);
@@ -439,10 +443,7 @@ export const OrderingResponseInput: React.FC<OrderingResponseInputProps> = ({
     const blank = items.map(() => null);
     setSlots(blank);
     setBankItems(
-      seededShuffle(
-        items.map((_, i) => i),
-        `${question.id}:bank`
-      )
+      seededBankOrder(items.length, `${shuffleSeed}:${question.id}`, true)
     );
     setSelectedSource(null);
     emit(blank);

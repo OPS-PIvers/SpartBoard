@@ -295,3 +295,28 @@ describe('OrderingResponseInput bank order', () => {
     expect(rest).toEqual(full.filter((x) => x !== 'A' && x !== 'B'));
   });
 });
+
+describe('OrderingResponseInput per-student bank', () => {
+  it('gives different students different bank orders', () => {
+    const items = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+    const orders = new Set<string>();
+    for (const seed of ['s1', 's2', 's3', 's4']) {
+      const view = render(
+        <OrderingResponseInput
+          question={makeQuestion(items)}
+          savedAnswer={null}
+          onChange={vi.fn()}
+          shuffleSeed={seed}
+        />
+      );
+      orders.add(
+        screen
+          .getAllByRole('button', { name: /in word bank/ })
+          .map((b) => b.getAttribute('aria-label'))
+          .join('|')
+      );
+      view.unmount();
+    }
+    expect(orders.size).toBeGreaterThan(1);
+  });
+});

@@ -5630,6 +5630,7 @@ export const ActiveQuiz: React.FC<{
                     <StructuredQuestionInput
                       key={`${currentQuestion.id}:${activeLocale ?? 'en'}${watchRev}`}
                       orderingList={session.orderingList === true}
+                      shuffleSeed={studentShuffleSeed}
                       question={displayQuestion}
                       submitted={submitted}
                       isAutoSubmitted={
@@ -5962,6 +5963,8 @@ const StructuredQuestionInput: React.FC<{
   readAloud?: ReadAloudItemControls;
   /** Ordering as one drag-to-order list; older sessions without the stamp use slots. */
   orderingList?: boolean;
+  /** The student and attempt seed for the word bank order. */
+  shuffleSeed?: string;
   /** The last step's label: REVIEW with the review step, else SUBMIT. */
   finishLabel?: string;
   /** Review step on and the attempt not yet submitted: never show the complete state. */
@@ -5981,6 +5984,7 @@ const StructuredQuestionInput: React.FC<{
   saveError,
   readAloud,
   orderingList,
+  shuffleSeed,
   finishLabel,
   reviewPending = false,
 }) => {
@@ -6068,6 +6072,7 @@ const StructuredQuestionInput: React.FC<{
           {isMatching ? (
             <MatchingResponseInput
               question={question}
+              shuffleSeed={shuffleSeed}
               savedAnswer={savedAnswer}
               onChange={handleAnswerChange}
               disabled={submitting}
@@ -6086,6 +6091,7 @@ const StructuredQuestionInput: React.FC<{
           ) : (
             <OrderingResponseInput
               question={question}
+              shuffleSeed={shuffleSeed}
               savedAnswer={savedAnswer}
               onChange={handleAnswerChange}
               disabled={submitting}

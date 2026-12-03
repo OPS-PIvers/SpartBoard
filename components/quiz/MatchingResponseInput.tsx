@@ -33,7 +33,7 @@ import {
   AnswerLabel,
   ZoomableAnswerImage,
 } from './AnswerImage';
-import { seededShuffle } from '@/utils/quizShuffle';
+import { seededBankOrder } from '@/utils/quizShuffle';
 import { pictureOnlyName } from './pictureOnlyName';
 import { ReadAloudButton } from './readAloud/ReadAloudButton';
 import {
@@ -55,6 +55,8 @@ interface MatchingResponseInputProps {
   readAloud?: ReadAloudItemControls;
   /** False keeps the word bank below the list, for narrow hosts like the review game. */
   sideBank?: boolean;
+  /** Per student and attempt, so each student's word bank order differs. */
+  shuffleSeed?: string;
 }
 
 const BANK_ID = '__bank__';
@@ -230,6 +232,7 @@ export const MatchingResponseInput: React.FC<MatchingResponseInputProps> = ({
   light,
   readAloud,
   sideBank = true,
+  shuffleSeed = '',
 }) => {
   const { t } = useTranslation();
   const side = sideBank && hasSideBank(question);
@@ -312,12 +315,13 @@ export const MatchingResponseInput: React.FC<MatchingResponseInputProps> = ({
       Object.values(initialPlacements).filter((v): v is number => v !== null)
     );
     // Shuffle the full list, then drop placed items, so the bank keeps its order.
-    const remaining = seededShuffle(
-      allOptions.map((_, i) => i),
-      `${question.id}:bank`
+    const remaining = seededBankOrder(
+      allOptions.length,
+      `${shuffleSeed}:${question.id}`,
+      false
     ).filter((i) => !placedIndices.has(i));
     return [initialPlacements, remaining];
-  }, [question.id, terms, allOptions, savedAnswer]);
+  }, [question.id, shuffleSeed, terms, allOptions, savedAnswer]);
 
   const [zonePlacements, setZonePlacements] = React.useState(placements);
   const [bankItems, setBankItems] = React.useState<number[]>(bankOrder);
@@ -420,10 +424,7 @@ export const MatchingResponseInput: React.FC<MatchingResponseInputProps> = ({
     });
     setZonePlacements(blank);
     setBankItems(
-      seededShuffle(
-        allOptions.map((_, i) => i),
-        `${question.id}:bank`
-      )
+      seededBankOrder(allOptions.length, `${shuffleSeed}:${question.id}`, false)
     );
     setSelectedSource(null);
     emit(blank);
