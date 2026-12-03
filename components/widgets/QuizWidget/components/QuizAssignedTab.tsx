@@ -861,7 +861,8 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
         return void exec(() => actions.pauseClass(key));
       case 'close':
         // M1: the assignment page's Close asks next about students who didn't submit.
-        if (page && !viewOnly && !a.paper) return setMakeUp({ key });
+        if (page && !viewOnly && !a.paper && a.periodAccess)
+          return setMakeUp({ key });
         // A single-line Close is the whole assignment, so it offers Undo.
         if (key == null)
           return withUndo(

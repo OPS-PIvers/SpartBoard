@@ -34,7 +34,8 @@ export const BellReminderCard: React.FC<BellReminderCardProps> = ({
   };
   return (
     <div
-      role="status"
+      role="region"
+      aria-label={text.title}
       aria-busy={busy ? true : undefined}
       data-settings-exclude
       className="fixed w-[min(360px,calc(100vw-32px))] rounded-2xl border border-slate-200 bg-white p-4 text-slate-800 shadow-xl"
@@ -44,7 +45,9 @@ export const BellReminderCard: React.FC<BellReminderCardProps> = ({
         bottom: 'calc(1rem + env(safe-area-inset-bottom, 0px))',
       }}
     >
-      <p className="font-semibold [overflow-wrap:anywhere]">{text.title}</p>
+      <p role="status" className="font-semibold [overflow-wrap:anywhere]">
+        {text.title}
+      </p>
       {text.body && (
         <p className="mt-1 text-sm text-slate-600 [overflow-wrap:anywhere]">
           {text.body}

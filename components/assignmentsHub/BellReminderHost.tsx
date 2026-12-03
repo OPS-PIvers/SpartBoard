@@ -1,6 +1,7 @@
 import React, {
   useCallback,
   useEffect,
+  useEffectEvent,
   useMemo,
   useRef,
   useState,
@@ -10,7 +11,6 @@ import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
 import { todaysBell } from '@/hooks/usePeriodAccess';
 import { useMinuteClock } from '@/hooks/useMinuteClock';
-import { usePeriodRunner } from '@/hooks/usePeriodRunner';
 import {
   useQuizClassActions,
   type QuizLifecycle,
@@ -99,17 +99,25 @@ export const BellReminderHost: React.FC = () => {
     writeBellDismissals([...next]);
   };
   const [job, setJob] = useState<Job | null>(null);
-  const card = job ? null : bellCard(bellSources, now, dismissed);
+  // Entries being closed this session; a cancelled or failed close puts its entry back.
+  const [answered, setAnswered] = useState<ReadonlySet<string>>(new Set());
+  const hidden = useMemo(
+    () => new Set([...dismissed, ...answered]),
+    [dismissed, answered]
+  );
+  const card = job ? null : bellCard(bellSources, now, hidden);
 
-  const advance = useCallback(
-    () =>
-      setJob((j) =>
-        j && j.index + 1 < j.entries.length
+  const advance = useCallback((index: number, key: string, closed: boolean) => {
+    if (!closed)
+      setAnswered((prev) => new Set([...prev].filter((k) => k !== key)));
+    setJob((j) =>
+      !j || j.index !== index
+        ? j
+        : j.index + 1 < j.entries.length
           ? { ...j, index: j.index + 1 }
           : null
-      ),
-    []
-  );
+    );
+  }, []);
 
   const step = job?.entries[job.index] ?? null;
   const quizSteps = job?.entries.filter((e) => e.kind === 'quiz') ?? [];
@@ -142,6 +150,9 @@ export const BellReminderHost: React.FC = () => {
                 )
                 .map((e) => e.dismissKey)
             );
+            setAnswered(
+              (prev) => new Set([...prev, ...ticked.map((e) => e.dismissKey)])
+            );
             setJob({
               schedule: card.kind === 'clock',
               entries: ticked,
@@ -159,7 +170,7 @@ export const BellReminderHost: React.FC = () => {
           lifecycle={quizLifecycle}
           schedule={job.schedule}
           step={stepLabel}
-          onDone={advance}
+          onDone={(closed) => advance(job.index, step.dismissKey, closed)}
         />
       )}
       {job && step && other && otherActions && (
@@ -169,11 +180,14 @@ export const BellReminderHost: React.FC = () => {
           run={other.run}
           actions={otherActions}
           rosters={rosters}
-          onDone={advance}
+          onDone={(closed) => advance(job.index, step.dismissKey, closed)}
         />
       )}
       {job && step && !quiz && !(other && otherActions) && (
-        <Skip onDone={advance} />
+        <Skip
+          key={job.index}
+          onDone={() => advance(job.index, step.dismissKey, false)}
+        />
       )}
     </>
   );
@@ -181,7 +195,8 @@ export const BellReminderHost: React.FC = () => {
 
 /** A step whose assignment is gone moves the queue on. */
 const Skip: React.FC<{ onDone: () => void }> = ({ onDone }) => {
-  useEffect(() => onDone(), [onDone]);
+  const done = useEffectEvent(onDone);
+  useEffect(() => done(), []);
   return null;
 };
 
@@ -192,7 +207,7 @@ const QuizStep: React.FC<{
   lifecycle: QuizLifecycle;
   schedule: boolean;
   step?: string;
-  onDone: () => void;
+  onDone: (closed: boolean) => void;
 }> = ({ entry, assignment: a, rosters, lifecycle, schedule, step, onDone }) => {
   const { addToast } = useDashboard();
   const actions = useQuizClassActions(a, lifecycle, rosters);
@@ -216,6 +231,7 @@ const QuizStep: React.FC<{
       classLabel={entry.classLabel}
       rosters={rosters}
       step={step}
+      scheduleOnly={schedule}
       close={close}
       onDone={onDone}
     />
@@ -228,21 +244,31 @@ const OtherStep: React.FC<{
   run: OtherRun;
   actions: KindActions;
   rosters: ClassRoster[];
-  onDone: () => void;
+  onDone: (closed: boolean) => void;
 }> = ({ entry, run, actions, rosters, onDone }) => {
+  const { addToast } = useDashboard();
   const ca = useAssignmentClassActions(
     run,
     actions.collections,
     actions.lifecycle,
     rosters
   );
-  const exec = usePeriodRunner('BellReminderHost.close');
+  const closeNow = useEffectEvent(async () => {
+    try {
+      await ca.closeClass(entry.classKey);
+      onDone(true);
+    } catch (err) {
+      logError('BellReminderHost.close', err);
+      addToast('Could not close the class. Try again.', 'error');
+      onDone(false);
+    }
+  });
   const started = useRef(false);
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    void exec(() => ca.closeClass(entry.classKey)).finally(onDone);
-  }, [exec, ca, entry.classKey, onDone]);
+    void closeNow();
+  }, []);
   return null;
 };
 

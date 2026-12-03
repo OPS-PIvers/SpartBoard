@@ -4,7 +4,12 @@ import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
 import { logError } from '@/utils/logError';
 import { nextMeeting } from '@/hooks/usePeriodAccess';
-import { scheduleQuizStudents } from '@/utils/heldStudentTime';
+import {
+  scheduleQuizStudents,
+  unscheduleQuizStudents,
+} from '@/utils/heldStudentTime';
+import { liftExpiredQuizClose } from '@/hooks/quizAssignments/liftExpiredClose';
+import { useSetAssignmentTargets } from '@/hooks/useSetAssignmentTargets';
 import { MakeUpDialog } from '@/components/common/library/assigned/MakeUpDialog';
 import { useMakeUpStudents } from '@/components/common/library/assigned/useMakeUpStudents';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
@@ -26,6 +31,8 @@ export interface QuizMakeUpProps {
   classLabel: string;
   rosters: ClassRoster[];
   step?: string;
+  /** B3: the class already closed, so only students are scheduled and the run's hold is recorded. */
+  scheduleOnly?: boolean;
   /** Closes the class; runs after any passes are written. */
   close: () => Promise<void>;
   /** The flow ended: closed, or cancelled with the class left open. */
@@ -39,9 +46,13 @@ export const QuizMakeUp: React.FC<QuizMakeUpProps> = ({
   classLabel,
   rosters,
   step,
+  scheduleOnly = false,
   close,
   onDone,
 }) => {
+  const { setAssignmentTargets } = useSetAssignmentTargets();
+  // Passes already written this time, taken back if the teacher cancels.
+  const [written, setWritten] = useState<string[]>([]);
   const { featurePermissions } = useAuth();
   const { addToast } = useDashboard();
   const [nowMs] = useState(() => Date.now());
@@ -95,17 +106,38 @@ export const QuizMakeUp: React.FC<QuizMakeUpProps> = ({
       accent={LIBRARY_HEADER_ACCENTS.quiz}
       nowMs={nowMs}
       onSkip={() => finish(close)}
+      heading={scheduleOnly ? `Schedule for ${classLabel}` : undefined}
       onSchedule={async (times) => {
-        try {
-          await scheduleQuizStudents(a.id, times);
-        } catch (err) {
-          logError('QuizMakeUp.schedule', err);
-          addToast('Could not schedule the students. Try again.', 'error');
-          return;
+        const uids = Object.keys(times);
+        if (written.length === 0) {
+          try {
+            // A quiz-wide close that has passed would keep scheduled students out.
+            await liftExpiredQuizClose(
+              a.teacherUid,
+              a.id,
+              setAssignmentTargets
+            );
+            await scheduleQuizStudents(
+              a.teacherUid,
+              a.id,
+              times,
+              scheduleOnly ? { current: a.passHold } : undefined
+            );
+          } catch (err) {
+            logError('QuizMakeUp.schedule', err);
+            addToast('Could not schedule the students. Try again.', 'error');
+            return;
+          }
+          setWritten(uids);
         }
         await finish(close);
       }}
-      onCancel={() => onDone(false)}
+      onCancel={() => {
+        if (written.length === 0) return onDone(false);
+        void unscheduleQuizStudents(a.teacherUid, a.id, written)
+          .catch((err: unknown) => logError('QuizMakeUp.unschedule', err))
+          .finally(() => onDone(false));
+      }}
     />
   );
 };

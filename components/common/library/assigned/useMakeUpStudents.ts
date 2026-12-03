@@ -51,7 +51,10 @@ export function useMakeUpStudents(
     target?.kind ?? null,
     target?.sessionId ?? null
   );
+  // Rosters arrive after the first render; an empty list means they are still loading.
+  const noRosters = rosters.length === 0;
   return useMemo(() => {
+    if (target && noRosters) return null;
     if (!target || !roster) return target ? [] : null;
     if (loading || pseudonyms.loading) return null;
     const inClass = new Set(
@@ -94,6 +97,7 @@ export function useMakeUpStudents(
       .map(({ sortName: _sortName, ...s }) => s);
   }, [
     target,
+    noRosters,
     roster,
     students,
     loading,

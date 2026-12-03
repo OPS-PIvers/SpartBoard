@@ -16,6 +16,8 @@ export interface MakeUpTime {
 export interface MakeUpDialogProps {
   title: string;
   classLabel: string;
+  /** The dialog title; defaults to Close and the class. */
+  heading?: string;
   /** Null while the students load. */
   students: MakeUpStudent[] | null;
   /** M3: the class's next meeting, the default for every ticked student. */
@@ -54,6 +56,7 @@ const timeError = (t: MakeUpTime | null, nowMs: number): string | null =>
 export const MakeUpDialog: React.FC<MakeUpDialogProps> = ({
   title,
   classLabel,
+  heading,
   students,
   defaultTime,
   step,
@@ -66,15 +69,16 @@ export const MakeUpDialog: React.FC<MakeUpDialogProps> = ({
   // M2: students who didn't start are ticked; students who started are not.
   const [ticked, setTicked] = useState<ReadonlySet<string> | null>(null);
   const picked =
-    ticked ?? new Set((students ?? []).filter((s) => !s.started).map((s) => s.uid));
+    ticked ??
+    new Set((students ?? []).filter((s) => !s.started).map((s) => s.uid));
   const [each, setEach] = useState(false);
   const [shared, setShared] = useState(() => ({
     opens: timeFields(defaultTime.from),
     closes: timeFields(defaultTime.until),
   }));
-  const [own, setOwn] = useState<Record<string, { opens: Fields; closes: Fields }>>(
-    {}
-  );
+  const [own, setOwn] = useState<
+    Record<string, { opens: Fields; closes: Fields }>
+  >({});
   const [busy, setBusy] = useState(false);
 
   const fieldsFor = (uid: string) => own[uid] ?? shared;
@@ -140,7 +144,7 @@ export const MakeUpDialog: React.FC<MakeUpDialogProps> = ({
       accent={accent}
       isOpen
       onClose={busy ? () => undefined : onCancel}
-      title={`Close ${classLabel}`}
+      title={heading ?? `Close ${classLabel}`}
       ariaLabel={`Close ${classLabel} for ${title}`}
       zIndex="z-modal-deep"
       maxWidth="max-w-lg"
@@ -241,11 +245,16 @@ export const MakeUpDialog: React.FC<MakeUpDialogProps> = ({
             {...tourAttr('make-up.each-time')}
             className="text-sm font-semibold text-brand-blue-primary hover:underline"
           >
-            {each ? 'Same time for every student' : 'Different time for each student'}
+            {each
+              ? 'Same time for every student'
+              : 'Different time for each student'}
           </button>
         )}
         {chosen.length > 0 && errors.length > 0 && (
-          <p role="alert" className="text-sm font-semibold text-brand-red-primary">
+          <p
+            role="alert"
+            className="text-sm font-semibold text-brand-red-primary"
+          >
             {errors[0]}
           </p>
         )}
