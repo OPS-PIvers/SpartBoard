@@ -214,7 +214,7 @@ export const CurrentQuestionCard: React.FC<CurrentQuestionCardProps> = ({
         <QuestionAudioButton
           key={currentQ.id}
           audio={currentQ.promptAudio}
-          size="small"
+          size="scaled"
         />
       )}
       {/* Collapsed by default; expandable so the teacher can project the

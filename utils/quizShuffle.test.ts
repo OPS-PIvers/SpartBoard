@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  seededBankOrder,
   seededShuffle,
   shufflePublicQuestions,
   shuffleQuestionForStudent,
@@ -191,5 +192,28 @@ describe('shufflePublicQuestions', () => {
       'uid:attempt-0'
     ).map((q) => q.id);
     expect(questionOrder).not.toEqual(optionLikeOrder);
+  });
+});
+
+describe('seededBankOrder', () => {
+  it('differs between students and stays put for one', () => {
+    const a = seededBankOrder(8, 's1:attempt-0:q1');
+    expect(seededBankOrder(8, 's1:attempt-0:q1')).toEqual(a);
+    const others = ['s2', 's3', 's4', 's5'].map((s) =>
+      seededBankOrder(8, `${s}:attempt-0:q1`).join()
+    );
+    expect(others.some((o) => o !== a.join())).toBe(true);
+  });
+
+  it('never lists the items as given when asked, for any short list', () => {
+    for (let n = 2; n <= 4; n++) {
+      for (let i = 0; i < 200; i++) {
+        const order = seededBankOrder(n, `student-${i}:q`, true);
+        expect(order.some((v, idx) => v !== idx)).toBe(true);
+        expect([...order].sort()).toEqual(
+          Array.from({ length: n }, (_, k) => k)
+        );
+      }
+    }
   });
 });

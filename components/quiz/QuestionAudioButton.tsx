@@ -10,8 +10,8 @@ type Status = 'idle' | 'loading' | 'playing' | 'failed';
 
 export const QuestionAudioButton: React.FC<{
   audio: QuestionAudio;
-  /** `large` is the student prompt button; `small` sits beside a prompt in teacher views. */
-  size?: 'large' | 'small';
+  /** `large` is the student prompt button; `small` sits beside a prompt in teacher views; `scaled` shrinks with a widget. */
+  size?: 'large' | 'small' | 'scaled';
   light?: boolean;
   className?: string;
   /** Student only: plays already started this attempt; enforces `audio.playLimit`. */
@@ -87,6 +87,7 @@ export const QuestionAudioButton: React.FC<{
           ? RotateCcw
           : Play;
   const large = size === 'large';
+  const scaled = size === 'scaled';
   const tone = active
     ? 'border-brand-blue-primary bg-brand-blue-lighter text-brand-blue-primary'
     : light
@@ -103,14 +104,32 @@ export const QuestionAudioButton: React.FC<{
         disabled={usedUp && !active}
         onClick={active ? stop : start}
         onPointerDown={(e) => e.stopPropagation()}
-        className={`inline-flex shrink-0 items-center justify-center gap-2 border-2 font-bold transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/60 ${
-          large
-            ? 'min-h-11 rounded-2xl px-4 text-base'
-            : 'min-h-8 rounded-lg px-2.5 text-xs'
+        style={
+          scaled
+            ? {
+                minHeight: 'min(32px, 9cqmin)',
+                padding: '0 min(10px, 3cqmin)',
+                gap: 'min(8px, 2cqmin)',
+                fontSize:
+                  'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
+              }
+            : undefined
+        }
+        className={`inline-flex shrink-0 items-center justify-center border-2 font-bold transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/60 ${
+          scaled
+            ? 'rounded-lg'
+            : large
+              ? 'min-h-11 gap-2 rounded-2xl px-4 text-base'
+              : 'min-h-8 gap-2 rounded-lg px-2.5 text-xs'
         } ${tone} disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
       >
         <Icon
-          className={`${large ? 'h-5 w-5' : 'h-3.5 w-3.5'} ${
+          style={
+            scaled
+              ? { width: 'min(14px, 4.5cqmin)', height: 'min(14px, 4.5cqmin)' }
+              : undefined
+          }
+          className={`${scaled ? '' : large ? 'h-5 w-5' : 'h-3.5 w-3.5'} ${
             status === 'loading'
               ? 'animate-spin motion-reduce:animate-none'
               : ''
