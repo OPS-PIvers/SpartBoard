@@ -314,6 +314,23 @@ describe('useAssignmentClassActions', () => {
     expect(onWindowCleared).toHaveBeenCalledWith('a1', { closeAt: null });
   });
 
+  it('reopening one class clears a run-wide close that has passed', async () => {
+    const onWindowCleared = vi.fn(() => Promise.resolve());
+    const x = setup(
+      run({
+        closeAt: 10,
+        periodAccess: {
+          c1: row({ state: 'closed', closedAt: 9 }),
+          c2: row({ state: 'closed', closedAt: 9 }),
+        },
+      }),
+      lifecycleOf({ onWindowCleared })
+    );
+    await act(() => x.current.reopenClass('c1'));
+    expect(store.doc?.closeAt).toBeNull();
+    expect(onWindowCleared).toHaveBeenCalledWith('a1', { closeAt: null });
+  });
+
   it('stamps when a single line is opened, so a class left open is measured from it', async () => {
     const x = setup(run({ status: 'inactive', closedAt: 5 }), lifecycleOf({}));
     await act(() => x.current.reopenClass(null));

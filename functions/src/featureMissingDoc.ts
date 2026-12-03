@@ -104,6 +104,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'quiz-random-numbers',
   'quiz-keep-option-order',
   'subs-live-tours',
+  'view-as-sub-portal',
   'student-live-tours',
   'support-staff',
   'support-notes',

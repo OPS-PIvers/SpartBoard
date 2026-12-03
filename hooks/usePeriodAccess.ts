@@ -48,6 +48,8 @@ export interface PeriodAccessCollections {
   assignmentId?: string;
   /** Kinds whose session no client writes (Writing) send the period and Let in patches through this instead. */
   commit?: (patch: PeriodAccessPatch) => Promise<void>;
+  /** Runs before a Let in or Schedule pass is written, to clear a run-wide close that would still hold the student out. */
+  beforePass?: () => Promise<unknown>;
   /** Moves a whole-quiz session onto per-class rows before a pass is written; null when it can't. */
   toPerClass?: () => Promise<Record<string, PeriodAccess> | null>;
 }
@@ -150,6 +152,7 @@ export function usePeriodAccess(
     assignmentId,
     commit,
     toPerClass,
+    beforePass,
   }: PeriodAccessCollections,
   rosters: readonly BellRoster[] | undefined
 ) {
@@ -336,6 +339,7 @@ export function usePeriodAccess(
         if (toPerClass) throw new Error('Cannot let in here');
         return;
       }
+      await beforePass?.();
       const until = letInUntil(
         rows,
         rosters ?? [],
@@ -376,6 +380,7 @@ export function usePeriodAccess(
       refs,
       perClassRows,
       toPerClass,
+      beforePass,
       rosters,
       featurePermissions,
       commit,
@@ -393,6 +398,7 @@ export function usePeriodAccess(
       if (!refs || commit) throw new Error('Cannot schedule here');
       if (time && !(await perClassRows()))
         throw new Error('Cannot schedule here');
+      if (time) await beforePass?.();
       await updateDoc(
         refs.session,
         new FieldPath('studentAccess', uid),
@@ -402,7 +408,7 @@ export function usePeriodAccess(
       );
       await refreshHold(uid, time);
     },
-    [refs, commit, perClassRows, refreshHold]
+    [refs, commit, perClassRows, beforePass, refreshHold]
   );
 
   const keys = useMemo(() => Object.keys(periodAccess ?? {}), [periodAccess]);
