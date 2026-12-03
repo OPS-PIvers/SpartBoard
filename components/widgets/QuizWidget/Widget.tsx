@@ -285,6 +285,7 @@ import { PAPER_WRITTEN_HYBRID_FEATURE } from '@/utils/paperWrittenHybrid';
 import { PAPER_BLANK_COPIES_FEATURE } from '@/utils/paperBlankCopies';
 import {
   blankCopyPick,
+  importStackOrder,
   printedGroupForPrint,
   printedGroupQuiz,
   printedGroupResolved,
@@ -3996,7 +3997,11 @@ const TeacherQuizWidget: React.FC<{
                   // An assignment that took scans before Paper cards has no batch of its own; never offer another's.
                   .filter((b) =>
                     opts?.copies
-                      ? copyIds.includes(b.id)
+                      ? copyIds.includes(b.id) ||
+                        // Scans from before Paper cards stay importable once copies are printed.
+                        (!!assignment.hasPaperResponses &&
+                          !assignment.paperBatchId &&
+                          !linkedPaperBatchIds.has(b.id))
                       : assignment.paperBatchId
                         ? b.id === assignment.paperBatchId ||
                           // A paper assignment's blank copies scan in with its own stack.
@@ -4007,8 +4012,8 @@ const TeacherQuizWidget: React.FC<{
                   )
                   .sort(
                     (a, b) =>
-                      (a.printedGroup?.number ?? 0) -
-                      (b.printedGroup?.number ?? 0)
+                      importStackOrder(a, assignment) -
+                      importStackOrder(b, assignment)
                   );
                 warnLibraryFallback(loaded, batches);
                 setPaperImport({ quiz: data, meta, batches, assignment });

@@ -450,3 +450,13 @@ export function printedTranslation(
   if (Object.keys(questions).length === 0) return undefined;
   return { ...(title ? { title } : {}), questions };
 }
+
+/** Import picker order: the assignment's own stack, then groups by number, then blank copies. */
+export function importStackOrder(
+  batch: Pick<PaperBatch, 'id' | 'printedGroup'>,
+  assignment: { paperBatchId?: string }
+): number {
+  if (batch.id === assignment.paperBatchId) return -1;
+  if (batch.printedGroup?.blank) return Number.MAX_SAFE_INTEGER;
+  return batch.printedGroup?.number ?? 0;
+}

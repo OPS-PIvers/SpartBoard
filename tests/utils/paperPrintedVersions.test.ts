@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { QuizData, QuizQuestion } from '@/types';
 import {
   blankCopyPick,
+  importStackOrder,
   printedGroupForPrint,
   printedGroupQuiz,
   printedGroupRecord,
@@ -339,5 +340,29 @@ describe('blank copies', () => {
       { printedGroup: { number: 0, answerChoices: 'all', blank: true } },
     ]);
     expect(picks).toHaveLength(1);
+  });
+});
+
+describe('importStackOrder', () => {
+  it("puts the assignment's stack first and blank copies last", () => {
+    const stacks = [
+      {
+        id: 'blank',
+        printedGroup: {
+          number: 0,
+          answerChoices: 'all' as const,
+          blank: true as const,
+        },
+      },
+      { id: 'g2', printedGroup: { number: 2, answerChoices: 'all' as const } },
+      { id: 'own' },
+      { id: 'g1', printedGroup: { number: 1, answerChoices: 'all' as const } },
+    ];
+    const a = { paperBatchId: 'own' };
+    expect(
+      [...stacks]
+        .sort((x, y) => importStackOrder(x, a) - importStackOrder(y, a))
+        .map((s) => s.id)
+    ).toEqual(['own', 'g1', 'g2', 'blank']);
   });
 });
