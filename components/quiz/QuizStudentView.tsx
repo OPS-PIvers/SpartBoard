@@ -56,6 +56,10 @@ interface LibraryStudentViewProps {
   crossOutOn?: boolean;
   /** Teacher has the quiz time limit, so a quiz-wide limit runs as Assign stamps it. */
   timeLimitOn?: boolean;
+  /** Teacher has read aloud, so "Read aloud for entire class" plays as Assign stamps it. */
+  readAloudOn?: boolean;
+  /** Teacher has passage quotes, so they run as Assign stamps them. */
+  stimulusQuotesOn?: boolean;
   assigned?: undefined;
 }
 
@@ -66,6 +70,8 @@ interface AssignedStudentViewProps {
   behavior?: undefined;
   crossOutOn?: undefined;
   timeLimitOn?: undefined;
+  readAloudOn?: undefined;
+  stimulusQuotesOn?: undefined;
 }
 
 type QuizStudentViewProps = (
@@ -103,6 +109,8 @@ export const QuizStudentView: React.FC<QuizStudentViewProps> = ({
   tabAwayTimerOn: teacherAwayTimerOn,
   crossOutOn = false,
   timeLimitOn = false,
+  readAloudOn = false,
+  stimulusQuotesOn = false,
   versions,
   initialVersionId,
   onExit,
@@ -123,8 +131,19 @@ export const QuizStudentView: React.FC<QuizStudentViewProps> = ({
             stimulusTabs: true,
             crossOut: crossOutOn,
             timeLimit: timeLimitOn,
+            readAloud: readAloudOn,
+            stimulusQuotes: stimulusQuotesOn,
           }),
-    [assigned, quiz, behavior, tabAwayTimerOn, crossOutOn, timeLimitOn]
+    [
+      assigned,
+      quiz,
+      behavior,
+      tabAwayTimerOn,
+      crossOutOn,
+      timeLimitOn,
+      readAloudOn,
+      stimulusQuotesOn,
+    ]
   );
   const saved = useMemo(
     () =>

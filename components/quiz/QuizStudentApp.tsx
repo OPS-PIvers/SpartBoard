@@ -2635,6 +2635,7 @@ export const ActiveQuiz: React.FC<{
       ? orderedPublicQuestions[localIndex + 1]
       : undefined,
     stimulusTextById: session.readAloudTextByStimulusId,
+    language: session.language,
   });
   const readAloudOn = readAloud.enabled;
   // Waits for the response doc so a cross-out never lands under a placeholder key.
