@@ -68,11 +68,14 @@ export interface FocusSettings {
   window: FocusWindow;
   /** F4: adds each student's current domain to the live roster. Off on prod until counsel (G1). */
   showLiveSite: boolean;
+  /** Student-mode devices follow Focus sessions only when this is on. */
+  studentDevices: boolean;
 }
 
 export const DEFAULT_FOCUS_SETTINGS: FocusSettings = {
   window: DEFAULT_FOCUS_WINDOW,
   showLiveSite: false,
+  studentDevices: false,
 };
 
 /** `focus_sessions/{sessionId}`, server-written. Times are epoch ms on the server clock. */
@@ -147,6 +150,8 @@ export interface FocusPushSubscription {
 export interface FocusStatusRequest {
   protocol: number;
   push?: FocusPushSubscription | null;
+  /** Sent by a device in student mode; the server answers it only while Focus is on for student devices. */
+  studentDevice?: true;
 }
 
 /** The session as the student's extension sees it. */
@@ -449,12 +454,16 @@ export function validFocusWindow(raw: unknown): FocusWindow | null {
   return { start, end, days: [...new Set(days as number[])], timeZone };
 }
 
-/** Reads `admin_settings/focus_sessions`; a malformed window falls back to the default, and only an explicit true turns on the live site. */
+/** Reads `admin_settings/focus_sessions`; a malformed window falls back to the default, and only an explicit true turns on a switch. */
 export function parseFocusSettings(raw: unknown): FocusSettings {
   if (!raw || typeof raw !== 'object') return DEFAULT_FOCUS_SETTINGS;
-  const { window, showLiveSite } = raw as Record<string, unknown>;
+  const { window, showLiveSite, studentDevices } = raw as Record<
+    string,
+    unknown
+  >;
   return {
     window: validFocusWindow(window) ?? DEFAULT_FOCUS_WINDOW,
     showLiveSite: showLiveSite === true,
+    studentDevices: studentDevices === true,
   };
 }

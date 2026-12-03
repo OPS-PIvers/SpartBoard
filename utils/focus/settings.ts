@@ -41,12 +41,16 @@ export function validFocusWindow(raw: unknown): FocusWindow | null {
   return { start, end, days: [...new Set(days as number[])], timeZone };
 }
 
-/** Reads `admin_settings/focus_sessions`; a malformed window falls back to the default, and only an explicit true turns on the live site. */
+/** Reads `admin_settings/focus_sessions`; a malformed window falls back to the default, and only an explicit true turns on a switch. */
 export function parseFocusSettings(raw: unknown): FocusSettings {
   if (!raw || typeof raw !== 'object') return DEFAULT_FOCUS_SETTINGS;
-  const { window, showLiveSite } = raw as Record<string, unknown>;
+  const { window, showLiveSite, studentDevices } = raw as Record<
+    string,
+    unknown
+  >;
   return {
     window: validFocusWindow(window) ?? DEFAULT_FOCUS_WINDOW,
     showLiveSite: showLiveSite === true,
+    studentDevices: studentDevices === true,
   };
 }

@@ -79,6 +79,15 @@ export interface ParsedStatusRequest {
   push: FocusPushSubscription | null | undefined;
 }
 
+/** The refusal a student-mode device gets while Focus is off for student devices. */
+export const STUDENT_DEVICES_OFF = 'Focus is off for student devices.';
+
+/** A status check from an extension in student mode (Admin console policy). */
+export const isStudentDeviceRequest = (body: unknown): boolean =>
+  !!body &&
+  typeof body === 'object' &&
+  (body as { studentDevice?: unknown }).studentDevice === true;
+
 export function parseStatusRequest(body: unknown): ParsedStatusRequest {
   const b = (body && typeof body === 'object' ? body : {}) as Record<
     string,

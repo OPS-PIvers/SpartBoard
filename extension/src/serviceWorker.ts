@@ -466,8 +466,9 @@ const focus = createFocusClient({
   origins,
   ownPages: chrome.runtime.getURL(''),
   protocol: FOCUS_ENFORCE_PROTOCOL,
-  // No email means no session check, so a student device never polls or enforces.
-  email: async () => ((await isStudentDevice()) ? undefined : getChromeEmail()),
+  email: getChromeEmail,
+  // A student device follows Focus only while the admin switch is on; the server answers no until then.
+  studentDevice: isStudentDevice,
   status: (body) => callSpartBoard(focusApi, 'focusStatusV1', body),
   report: (body) => callSpartBoard(focusApi, 'focusReportV1', body),
   pushSubscription: () => chromePushSubscription(scope, __SPART_VAPID_KEY__),
