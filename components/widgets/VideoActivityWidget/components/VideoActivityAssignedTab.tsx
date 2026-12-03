@@ -29,6 +29,8 @@ import {
   type ClassActionKind,
   mainActionLabel,
 } from '@/components/common/library/assigned';
+import { AssignedSplitTab } from '@/components/common/library/assigned/AssignedSplitTab';
+import { AssignedSplitRows } from '@/components/common/library/assigned/AssignedSplitRows';
 import type { LibraryMenuAction } from '@/components/common/library/types';
 import { todaysBell } from '@/hooks/usePeriodAccess';
 import { usePeriodRunner } from '@/hooks/usePeriodRunner';
@@ -97,6 +99,8 @@ interface VideoActivityAssignedTabProps extends VideoActivityAssignedHandlers {
   onBulkDelete?: (assignments: VideoActivityAssignment[]) => Promise<number>;
   /** Opens the publish dialog once for the picked closed rows. */
   onBulkPublish?: (assignments: VideoActivityAssignment[]) => void;
+  /** The `assignment-page` tab: Activity | Class instead of the list. */
+  split?: boolean;
 }
 
 const TICK_MS = 30_000;
@@ -287,6 +291,7 @@ export const VideoActivityAssignedTab: React.FC<
   emptySub,
   onBulkDelete,
   onBulkPublish,
+  split,
   ...handlers
 }) => {
   const { featurePermissions } = useAuth();
@@ -397,6 +402,34 @@ export const VideoActivityAssignedTab: React.FC<
       ? pinned.id
       : null;
 
+  if (split)
+    return (
+      <AssignedSplitTab<RowModel>
+        rows={rows}
+        titleOf={vaTitleOf}
+        rosters={rosters}
+        now={now}
+        loading={loading}
+        kindLabel="Activity"
+        searchPlaceholder="Search activities"
+        emptyTitle={emptyTitle}
+        emptySub={emptySub}
+        tourWidgetType="video-activity"
+        host={(row, index, classKey) => (
+          <VideoActivityAssignedRowHost
+            key={`${row.id}:${classKey ?? ''}`}
+            row={row}
+            index={index}
+            now={now}
+            rosters={rosters}
+            lifecycle={lifecycle}
+            classKey={classKey}
+            {...handlers}
+          />
+        )}
+      />
+    );
+
   return (
     <AssignedList<RowModel>
       items={rows}
@@ -478,7 +511,11 @@ interface RowHostProps extends VideoActivityAssignedHandlers {
   now: number;
   rosters: ClassRoster[];
   lifecycle: VideoActivityLifecycle;
+  /** Set in the split tab: null is the whole item, a key one class. */
+  classKey?: string | null;
 }
+
+const vaTitleOf = (r: RowModel) => r.assignment.activityTitle;
 
 /** Turns a closed single line's open attempts in once the save grace after its close mark passes (D6); returns a cancel. */
 function scheduleRunTurnIn(
@@ -538,8 +575,10 @@ const VideoActivityAssignedRowHost: React.FC<RowHostProps> = ({
   onPublish,
   onCopyLink,
   menu,
+  classKey,
 }) => {
   const { assignment: a, status, needsGrading, bells } = row;
+  const split = classKey !== undefined;
   const { user } = useAuth();
   const { addToast } = useDashboard();
   const actions = useAssignmentClassActions(a, COLLECTIONS, lifecycle, rosters);
@@ -655,11 +694,14 @@ const VideoActivityAssignedRowHost: React.FC<RowHostProps> = ({
         () => actions.closeAll(),
         `${a.activityTitle} is closed for all classes.`
       ),
-    onMoveToDone: () =>
-      withUndo(
-        () => actions.moveToDone(),
-        `${a.activityTitle} moved to Finished.`
-      ),
+    onMoveToDone: split
+      ? undefined
+      : () =>
+          withUndo(
+            () => actions.moveToDone(),
+            `${a.activityTitle} moved to Finished.`
+          ),
+    page: split,
     // A live run that ended stays ended (no per-class reopen).
     onReopen: live
       ? undefined
@@ -708,16 +750,46 @@ const VideoActivityAssignedRowHost: React.FC<RowHostProps> = ({
     `Assigned ${new Date(a.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`,
   ];
 
-  return (
-    <>
-      {reopening && (
-        <AssignedReopenDialog
+  const reopenDialog = reopening && (
+    <AssignedReopenDialog
+      title={a.activityTitle}
+      status={status}
+      onReopen={(key) => exec(() => actions.reopenClass(key))}
+      onClose={() => setReopening(false)}
+    />
+  );
+
+  if (split)
+    return (
+      <>
+        {reopenDialog}
+        <AssignedSplitRows
           title={a.activityTitle}
           status={status}
-          onReopen={(key) => exec(() => actions.reopenClass(key))}
-          onClose={() => setReopening(false)}
+          now={now}
+          classKey={classKey}
+          index={index}
+          tourWidgetType="video-activity"
+          viewOnly={viewOnly}
+          busy={busy}
+          override={
+            copyMain ? { label: 'Copy link', onClick: () => copyMain(a) } : null
+          }
+          canPause={!viewOnly}
+          canReopen={!live}
+          onMonitor={() => onMonitor(a)}
+          onResults={() => onResults(a)}
+          gradeCount={needsGrading}
+          onClassAction={onClassAction}
+          detail={detail}
+          menuActions={menuActions}
         />
-      )}
+      </>
+    );
+
+  return (
+    <>
+      {reopenDialog}
       <AssignedRow
         title={a.activityTitle}
         status={status}

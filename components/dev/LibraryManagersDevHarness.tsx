@@ -7,6 +7,7 @@ import type {
 } from '@/components/common/library/assigned/bellReminder';
 import { MakeUpDialog } from '@/components/common/library/assigned/MakeUpDialog';
 import type { MakeUpStudent } from '@/components/common/library/assigned/useMakeUpStudents';
+import { useAuth } from '@/context/useAuth';
 import React, { useContext, useMemo, useState } from 'react';
 import { PublishScoresModal } from '@/components/common/library/PublishScoresModal';
 import {
@@ -1234,6 +1235,7 @@ const WRITING_FIXTURE = {
 };
 const WritingAssignedView: React.FC = () => {
   const [tab, setTab] = useState<LibraryTab>('active');
+  const { canAccessFeature } = useAuth();
   return (
     <WritingAssignedFixture.Provider value={WRITING_FIXTURE}>
       <LibraryShell
@@ -1247,6 +1249,7 @@ const WritingAssignedView: React.FC = () => {
         assignedLayout
       >
         <WritingAssignedTab
+          split={canAccessFeature('assignment-page')}
           records={WRITING_ASSIGNED_FIXTURES}
           loading={false}
           rosters={ASSIGNED_ROSTERS}

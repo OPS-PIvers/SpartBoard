@@ -32,6 +32,8 @@ import { BELL_CLOSE_CUSHION_MS, type EpochWindow } from '@/utils/periodPlan';
 import { logError } from '@/utils/logError';
 import type { LibraryMenuAction } from '../types';
 import { AssignedList } from './AssignedList';
+import { AssignedSplitTab } from './AssignedSplitTab';
+import { AssignedSplitRows } from './AssignedSplitRows';
 import { AssignedLeftOpenFlag } from './AssignedLeftOpenFlag';
 import { AssignedRow } from './AssignedRow';
 import { AssignedReopenDialog } from './AssignedReopenDialog';
@@ -93,6 +95,8 @@ export interface RunAssignedTabProps<A extends RunAssignment> {
   onBulkDelete?: (assignments: A[]) => Promise<number>;
   /** Opens the publish dialog once for the picked closed rows. */
   onBulkPublish?: (assignments: A[]) => void;
+  /** The `assignment-page` tab: the item | Class split instead of the list. */
+  split?: { kindLabel: string; searchPlaceholder: string };
 }
 
 const TICK_MS = 30_000;
@@ -218,6 +222,7 @@ export function RunAssignedTab<A extends RunAssignment>(
     normalize,
     onBulkDelete,
     onBulkPublish,
+    split,
   } = props;
   const { featurePermissions } = useAuth();
   const now = useNow();
@@ -281,6 +286,35 @@ export function RunAssignedTab<A extends RunAssignment>(
         )
     )
     .sort((a, b) => b.assignment.createdAt - a.assignment.createdAt)[0];
+
+  if (split)
+    return (
+      <>
+        <AssignedSplitTab<RowModel<A>>
+          rows={rows}
+          titleOf={(r) => props.title(r.assignment)}
+          rosters={rosters}
+          now={now}
+          loading={loading}
+          kindLabel={split.kindLabel}
+          searchPlaceholder={split.searchPlaceholder}
+          emptyTitle={emptyTitle}
+          emptySub={emptySub}
+          tourWidgetType={tourWidgetType}
+          host={(row, index, classKey) => (
+            <RunAssignedRowHost<A>
+              key={`${row.id}:${classKey ?? ''}`}
+              row={row}
+              index={index}
+              now={now}
+              classKey={classKey}
+              {...props}
+            />
+          )}
+        />
+        {footer}
+      </>
+    );
 
   return (
     <div className="flex flex-col">
@@ -390,10 +424,14 @@ function RunAssignedRowHost<A extends RunAssignment>({
   replacedMenuIds,
   submits,
   footerLead,
+  split,
+  classKey: splitKey,
 }: RunAssignedTabProps<A> & {
   row: RowModel<A>;
   index: number;
   now: number;
+  /** Set in the split tab: null is the whole item, a key one class. */
+  classKey?: string | null;
 }): React.ReactElement {
   const { assignment: a, status, bells } = row;
   const { user } = useAuth();
@@ -481,8 +519,11 @@ function RunAssignedRowHost<A extends RunAssignment>({
     published: row.published,
     onCloseAll: () =>
       withUndo(() => actions.closeAll(), `${title} is closed for all classes.`),
-    onMoveToDone: () =>
-      withUndo(() => actions.moveToDone(), `${title} moved to Finished.`),
+    onMoveToDone: split
+      ? undefined
+      : () =>
+          withUndo(() => actions.moveToDone(), `${title} moved to Finished.`),
+    page: !!split,
     onReopen: viewOnly
       ? () => onClassAction('reopen', null)
       : () => setReopening(true),
@@ -550,16 +591,43 @@ function RunAssignedRowHost<A extends RunAssignment>({
     `Assigned ${new Date(a.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`,
   ];
 
-  return (
-    <>
-      {reopening && (
-        <AssignedReopenDialog
+  const reopenDialog = reopening && (
+    <AssignedReopenDialog
+      title={title}
+      status={status}
+      onReopen={(key) => exec(() => actions.reopenClass(key))}
+      onClose={() => setReopening(false)}
+    />
+  );
+
+  if (split)
+    return (
+      <>
+        {reopenDialog}
+        <AssignedSplitRows
           title={title}
           status={status}
-          onReopen={(key) => exec(() => actions.reopenClass(key))}
-          onClose={() => setReopening(false)}
+          now={now}
+          classKey={splitKey ?? null}
+          index={index}
+          tourWidgetType={tourWidgetType}
+          viewOnly={viewOnly}
+          busy={busy}
+          override={viewOnly && !allClosed ? fallback : null}
+          canPause={!viewOnly && !!lifecycle.pause}
+          onMonitor={monitor ? () => monitor(a) : undefined}
+          onResults={onResults ? () => onResults(a) : undefined}
+          onClassAction={onClassAction}
+          classCounts={counts}
+          summary={detail}
+          menuActions={menuActions}
         />
-      )}
+      </>
+    );
+
+  return (
+    <>
+      {reopenDialog}
       <AssignedRow
         title={title}
         status={status}

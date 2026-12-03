@@ -29509,15 +29509,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": []
-      },
-      {
-        "surface": "quiz.face",
-        "kind": "widget",
-        "widget_type": "quiz",
-        "path": [],
-        "needs": [
-          "widget-on-stage"
-        ]
       }
     ]
   },
@@ -29810,13 +29801,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "scope": "board",
     "routes": [
       {
-        "surface": "quiz.face",
-        "kind": "widget",
-        "widget_type": "quiz",
-        "path": [],
-        "needs": [
-          "widget-on-stage"
-        ]
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
       }
     ]
   },
@@ -29828,13 +29815,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "row_list": "assignment-rows",
     "routes": [
       {
-        "surface": "quiz.face",
-        "kind": "widget",
-        "widget_type": "quiz",
-        "path": [],
-        "needs": [
-          "widget-on-stage"
-        ]
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
       }
     ]
   },
@@ -69350,12 +69333,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "label": "Edit classes item in an In Progress assignment row menu",
     "scope": "widget type",
     "panel": true,
-    "keys": [
-      "guided-learning",
-      "miniApp",
-      "quiz",
-      "video-activity"
-    ],
     "routes": [
       {
         "surface": "guidedLearning.face",
@@ -69382,6 +69359,11 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         ]
       },
       {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      },
+      {
         "surface": "library.video-activity",
         "kind": "widget",
         "widget_type": "video-activity",
@@ -69389,15 +69371,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "library-shell.archive-menu:video-activity#row-1"
         ],
         "reveal": "library-shell.archive-menu:video-activity#row-1",
-        "needs": [
-          "widget-on-stage"
-        ]
-      },
-      {
-        "surface": "quiz.face",
-        "kind": "widget",
-        "widget_type": "quiz",
-        "path": [],
         "needs": [
           "widget-on-stage"
         ]
