@@ -26,6 +26,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'paper-image-markup',
   'paper-score-bubbles',
   'paper-rubric-pages',
+  'paper-blank-copies',
   'rubric-print',
   'rubric-attach-after-assign',
   'rubric-score-scaling',

@@ -461,3 +461,77 @@ describe('QuizManager — row menu', () => {
     expect(onPreview).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('QuizManager — Print blank copies', () => {
+  const DEVICE: QuizAssignment = {
+    ...COPIES,
+    id: 'qa-device',
+    hasPaperResponses: false,
+    paperCopyBatchIds: undefined,
+  };
+
+  it('stays out of the menu when the feature is off', () => {
+    renderTab('active', DEVICE);
+    openRowMenu();
+    expect(screen.queryByText('Print blank copies')).toBeNull();
+  });
+
+  it('is a plain row on a device assignment with no paper stacks', () => {
+    const onPrintBlankCopies = vi.fn();
+    renderTab('active', DEVICE, { onPrintBlankCopies });
+    openRowMenu();
+    fireEvent.click(screen.getByText('Print blank copies'));
+    expect(onPrintBlankCopies).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'qa-device' })
+    );
+  });
+
+  it('joins the Paper menu beside printed copies', () => {
+    const onPrintBlankCopies = vi.fn();
+    renderTab('active', COPIES, {
+      onImportPaperResponses: vi.fn(),
+      onReprintPaperSheets: vi.fn(),
+      onPrintBlankCopies,
+    });
+    openRowMenu();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Paper' }));
+    fireEvent.click(screen.getByText('Print blank copies'));
+    expect(onPrintBlankCopies).toHaveBeenCalledOnce();
+  });
+
+  it('is offered on a paper assignment, running or completed', () => {
+    const onPrintBlankCopies = vi.fn();
+    renderTab('active', PAPER, {
+      onImportPaperResponses: vi.fn(),
+      onReprintPaperSheets: vi.fn(),
+      onPrintBlankCopies,
+    });
+    openRowMenu();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Paper' }));
+    fireEvent.click(screen.getByText('Print blank copies'));
+    expect(onPrintBlankCopies).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'qa-paper' })
+    );
+  });
+
+  it('keeps Import responses on a completed paper assignment with blank copies', () => {
+    const onImportPaperResponses = vi.fn();
+    renderTab(
+      'archive',
+      { ...PAPER, status: 'inactive', paperCopyBatchIds: ['b-blank'] },
+      {
+        onImportPaperResponses,
+        onReprintPaperSheets: vi.fn(),
+        onPrintBlankCopies: vi.fn(),
+      }
+    );
+    openRowMenu();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Paper' }));
+    expect(screen.getByText('Print blank copies')).toBeTruthy();
+    expect(screen.queryByText('Import paper responses')).toBeNull();
+    fireEvent.click(screen.getByText('Import responses'));
+    expect(onImportPaperResponses).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'qa-paper' })
+    );
+  });
+});

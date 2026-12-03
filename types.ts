@@ -7039,6 +7039,8 @@ export interface PaperPrintedGroupRecord {
   language?: string;
   /** One student's copy printed from the monitor, rather than a group's stack. */
   single?: true;
+  /** Copies printed with no student on them, from the assignment's menu. */
+  blank?: true;
   /** Option text left off per question id: a student copy's own hidden answer choices. */
   hiddenChoices?: Record<string, string[]>;
   /** The questions a student copy or group printed, when given only some. */
@@ -12269,6 +12271,8 @@ export type GlobalFeature =
   /** Score bubbles under written boxes on printed sheets, read on scan import as the grade. */
   | 'paper-score-bubbles'
   | 'paper-rubric-pages'
+  /** "Print blank copies" on an assigned quiz's menu: unnamed paper copies scanned back into the assignment. */
+  | 'paper-blank-copies'
   /** Print button on the full rubric table. */
   | 'rubric-print'
   /** Attach rubric in the grader for a written question that was assigned without one. */

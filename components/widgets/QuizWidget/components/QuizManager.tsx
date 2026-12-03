@@ -354,6 +354,8 @@ interface QuizManagerProps {
     assignment: QuizAssignment,
     opts?: PaperStackChoice
   ) => void;
+  /** Print copies of the assigned quiz with no student on them. Absent when the feature is off. */
+  onPrintBlankCopies?: (assignment: QuizAssignment) => void;
   /** Import a stack with no Paper card (a teammate's print, or one from before Assign on paper). */
   onImportLooseStack?: (quiz: QuizMetadata) => void;
   /** The quiz has a printed stack that no paper assignment owns. */
@@ -667,6 +669,17 @@ const reprintCopiesAction = (
   onClick: () => onReprint(a, { copies: true }),
 });
 
+const printBlankAction = (
+  a: QuizAssignment,
+  onPrint: (a: QuizAssignment) => void
+): LibraryMenuAction => ({
+  id: 'print-blank',
+  label: 'Print blank copies',
+  icon: Printer,
+  anchor: tourTypeAttr('quiz-library.print-blank-copies', 'quiz'),
+  onClick: () => onPrint(a),
+});
+
 /* ─── Status resolver for archive cards ───────────────────────────────────── */
 
 /** Folds related In Progress and Completed menu rows into side menus; a group of one stays a plain row. */
@@ -689,6 +702,7 @@ function groupArchiveSecondaries(
         'reprint-written',
         'import-copies',
         'reprint-copies',
+        'print-blank',
       ],
       id: 'paper',
       label: 'Paper',
@@ -854,6 +868,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
   onAssignOnPaper,
   onImportPaperResponses,
   onReprintPaperSheets,
+  onPrintBlankCopies,
   onImportLooseStack,
   hasLooseStack,
   writtenOnPaperAvailable = false,
@@ -1913,6 +1928,8 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
           onClick: () => onReprintPaperSheets(a),
         });
       }
+      if (onPrintBlankCopies)
+        secondaries.push(printBlankAction(a, onPrintBlankCopies));
       secondaries.push({
         id: 'delete',
         label: 'Delete',
@@ -2026,6 +2043,8 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
           onClick: () => onReprintPaperSheets(a),
         });
       }
+      if (onPrintBlankCopies)
+        secondaries.push(printBlankAction(a, onPrintBlankCopies));
       // D32: Review rows have no settings dialog.
       if (onArchiveEditSettings) {
         secondaries.push({
@@ -2139,7 +2158,11 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
         onClick: () => onImportPaperResponses(a),
       });
     }
-    if (a.paperCopyBatchIds?.length || a.paperCopyGroups?.length) {
+    // A paper assignment's blank copies import with its own stack.
+    if (
+      !a.paper &&
+      (a.paperCopyBatchIds?.length || a.paperCopyGroups?.length)
+    ) {
       if (onImportPaperResponses && a.paperCopyBatchIds?.length)
         secondaries.push(importCopiesAction(a, onImportPaperResponses));
       if (onReprintPaperSheets)
@@ -2166,6 +2189,8 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
         });
       }
     }
+    if (onPrintBlankCopies)
+      secondaries.push(printBlankAction(a, onPrintBlankCopies));
     secondaries.push({
       id: 'monitor',
       label: 'Monitor',

@@ -897,6 +897,22 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  // "Print blank copies" on an assigned quiz's menu: unnamed sheets that scan back into the assignment.
+  'paper-blank-copies': {
+    label: 'Print blank copies',
+    icon: Printer,
+    description:
+      'Teachers print copies of an assigned quiz with no student name. Each scanned copy is matched to a student on import.',
+    stage: 'preview',
+    afterLaunch: 'keep',
+    widget: 'quiz',
+    modalLabel: 'Print blank copies',
+    group: 'questions',
+    requires: 'paper-answer-sheets',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   // Print button on the full rubric table.
   'rubric-print': {
     label: 'Print rubrics',

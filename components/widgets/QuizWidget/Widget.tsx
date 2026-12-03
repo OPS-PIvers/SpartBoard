@@ -282,7 +282,9 @@ import type {
 } from '@/utils/paperImportPlan';
 import { usePaperAnswerSheetsGate } from '@/hooks/usePaperAnswerSheetsGate';
 import { PAPER_WRITTEN_HYBRID_FEATURE } from '@/utils/paperWrittenHybrid';
+import { PAPER_BLANK_COPIES_FEATURE } from '@/utils/paperBlankCopies';
 import {
+  blankCopyPick,
   printedGroupForPrint,
   printedGroupQuiz,
   printedGroupResolved,
@@ -1091,6 +1093,8 @@ const TeacherQuizWidget: React.FC<{
   // A modification group's printed version, scanned back into the device assignment.
   const printedVersionsOn = !!paperUid;
   const studentCopyOn = !!paperUid;
+  const blankCopiesOn =
+    !!paperUid && canAccessFeature(PAPER_BLANK_COPIES_FEATURE);
   const [paperGroupReprint, setPaperGroupReprint] = useState<
     PaperReprintGroup[] | null
   >(null);
@@ -1327,6 +1331,22 @@ const TeacherQuizWidget: React.FC<{
       undefined,
       resolved,
       name
+    );
+  };
+  // Unnamed copies of the quiz as assigned; scans are matched to students on import.
+  const printBlankCopies = async (assignment: QuizAssignment) => {
+    const meta = paperAssignmentMeta(assignment);
+    const data = await loadPaperQuiz(assignment, meta);
+    if (!data) return;
+    const resolved = await frozenBankPools(assignment);
+    if (resolved === false) return;
+    await queuePrintedGroups(
+      assignment.id,
+      data,
+      [blankCopyPick()],
+      meta.translations,
+      undefined,
+      resolved
     );
   };
   const printedQueueGroup = (
@@ -3581,7 +3601,7 @@ const TeacherQuizWidget: React.FC<{
     user?.uid &&
     printedQueue.groups[0] && (
       <PaperPrintModal
-        key={`${printedQueue.assignmentId}-${printedQueue.groups[0].pick.number}-${printedQueue.groups[0].pick.single ? printedQueue.groups[0].pick.students[0]?.studentId : ''}`}
+        key={`${printedQueue.assignmentId}-${printedQueue.groups[0].pick.number}-${printedQueue.groups[0].pick.single ? printedQueue.groups[0].pick.students[0]?.studentId : ''}${printedQueue.groups[0].pick.blank ? '-blank' : ''}`}
         quiz={printedQueue.groups[0].quiz}
         group={printedQueueGroup(printedQueue.groups[0])}
         {...(printedQueue.groups[0].resolved
@@ -3978,7 +3998,9 @@ const TeacherQuizWidget: React.FC<{
                     opts?.copies
                       ? copyIds.includes(b.id)
                       : assignment.paperBatchId
-                        ? b.id === assignment.paperBatchId
+                        ? b.id === assignment.paperBatchId ||
+                          // A paper assignment's blank copies scan in with its own stack.
+                          (!!assignment.paper && copyIds.includes(b.id))
                         : copyIds.length
                           ? copyIds.includes(b.id)
                           : !linkedPaperBatchIds.has(b.id)
@@ -4015,7 +4037,10 @@ const TeacherQuizWidget: React.FC<{
                   )
                 );
                 const copyIds = assignment.paperCopyBatchIds ?? [];
-                const copies = stacks.filter((b) => copyIds.includes(b.id));
+                // Blank copies have no students to print again.
+                const copies = stacks.filter(
+                  (b) => copyIds.includes(b.id) && !b.printedGroup?.blank
+                );
                 const unprinted = opts?.copies
                   ? unprintedCopyPicks(assignment.paperCopyGroups, copies)
                   : [];
@@ -4039,6 +4064,8 @@ const TeacherQuizWidget: React.FC<{
                 ) {
                   const groups = await reprintGroupsFor(data, copies, index);
                   if (groups.length > 0) setPaperGroupReprint(groups);
+                  else if (blankCopiesOn && copies.length === 0)
+                    await printBlankCopies(assignment);
                   else
                     addToast('Could not find these response sheets.', 'error');
                   return;
@@ -4066,6 +4093,19 @@ const TeacherQuizWidget: React.FC<{
                 ).filter((b) => !linkedPaperBatchIds.has(b.id));
                 setPaperImport({ quiz: data, meta, batches, assignment: null });
               }
+            : undefined
+        }
+        onPrintBlankCopies={
+          blankCopiesOn
+            ? (assignment) =>
+                void printBlankCopies(assignment).catch((err: unknown) =>
+                  addToast(
+                    err instanceof Error
+                      ? err.message
+                      : 'Could not print these copies.',
+                    'error'
+                  )
+                )
             : undefined
         }
         hasLooseStack={(quizId) => looseStackQuizIds.has(quizId)}

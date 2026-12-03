@@ -182,6 +182,8 @@ const printBoxTour = (key: string): BoxTourAttrs => {
 };
 
 const MAX_SPARES = 20;
+/** Blank copies can cover a whole class. */
+const MAX_BLANK_COPIES = 40;
 /** Upload cap for a sheet image; a page of toner cannot use more than this. */
 const MAX_SHEET_IMAGE_BYTES = 10 * 1024 * 1024;
 
@@ -272,6 +274,8 @@ export interface PaperPrintGroup {
   translation?: PrintedTranslation;
   /** Prints by page map, so a scan reads the rows of a student's own question subset. */
   servedQuestionIds?: readonly string[];
+  /** Copies with no student on them: the teacher sets how many. */
+  blank?: boolean;
 }
 
 /** What the print dialog records on an authored quiz. */
@@ -349,8 +353,11 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
       assign ? paperSelectedStudentIds(classes, rosters) : pickedStudentIds,
     [assign, classes, rosters, pickedStudentIds]
   );
-  // A group's stack is for named students, so it starts with no spares.
-  const [spareCount, setSpareCount] = useState(group ? 0 : 2);
+  // A group's stack is for named students, so it starts with no spares; blank copies start at one.
+  const [spareCount, setSpareCount] = useState(
+    group?.blank ? 1 : group ? 0 : 2
+  );
+  const maxSpares = group?.blank ? MAX_BLANK_COPIES : MAX_SPARES;
   const selectionsForPrint = useMemo(
     () =>
       rosters
@@ -1836,7 +1843,7 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
         </p>
       )}
 
-      {group && (
+      {group && !group.blank && (
         <div>
           <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
             Who gets a sheet
@@ -1849,21 +1856,27 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
 
       <div className="flex items-center justify-between gap-3">
         <label htmlFor="paper-spares" className="text-sm text-slate-700">
-          Blank spare sheets
-          <span className="ml-1 text-xs text-slate-500">
-            for walk-ins and make-ups
-          </span>
+          {group?.blank ? (
+            'Copies'
+          ) : (
+            <>
+              Blank spare sheets
+              <span className="ml-1 text-xs text-slate-500">
+                for walk-ins and make-ups
+              </span>
+            </>
+          )}
         </label>
         <input
           id="paper-spares"
           type="number"
           min={0}
-          max={MAX_SPARES}
+          max={maxSpares}
           {...tourTypeAttr('quiz-print.spare-count', 'quiz')}
           value={spareCount}
           onChange={(e) =>
             setSpareCount(
-              Math.max(0, Math.min(MAX_SPARES, Number(e.target.value) || 0))
+              Math.max(0, Math.min(maxSpares, Number(e.target.value) || 0))
             )
           }
           className="w-20 rounded-lg border border-slate-200 px-3 py-1.5 text-sm"

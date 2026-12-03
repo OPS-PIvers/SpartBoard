@@ -142,9 +142,14 @@ export function printedGroupLabel(
   number: number,
   language: string | undefined,
   translated: boolean,
-  single?: boolean
+  single?: boolean,
+  blank?: boolean
 ): string {
-  const base = single ? STUDENT_COPY_LABEL : `Group ${number}`;
+  const base = blank
+    ? BLANK_COPY_LABEL
+    : single
+      ? STUDENT_COPY_LABEL
+      : `Group ${number}`;
   const name = QUIZ_TRANSLATION_LANGUAGES.find(
     (l) => l.code === language
   )?.label;
@@ -155,6 +160,9 @@ export function printedGroupLabel(
 /** What a stack printed for one student from the monitor is called. */
 export const STUDENT_COPY_LABEL = 'Student copy';
 
+/** What a stack of copies printed with no student on them is called. */
+export const BLANK_COPY_LABEL = 'Blank copies';
+
 /** What the print dialog needs for one printed group. */
 export function printedGroupForPrint(
   pick: PrintedGroupPick,
@@ -164,6 +172,7 @@ export function printedGroupForPrint(
   students: Record<string, string[]>;
   supports: PrintedSupport[];
   translation?: PrintedTranslation;
+  blank?: true;
 } {
   const students: Record<string, string[]> = {};
   for (const s of pick.students)
@@ -173,11 +182,13 @@ export function printedGroupForPrint(
       pick.number,
       pick.group.language,
       !!translation,
-      pick.single
+      pick.single,
+      pick.blank
     ),
     students,
     supports: printedSupports(pick.group.supports),
     ...(translation ? { translation } : {}),
+    ...(pick.blank ? { blank: true as const } : {}),
   };
 }
 
@@ -194,6 +205,7 @@ export function printedGroupRecord(
     ...(supports?.length ? { supports } : {}),
     ...(language ? { language } : {}),
     ...(pick.single ? { single: true as const } : {}),
+    ...(pick.blank ? { blank: true as const } : {}),
     ...(pick.hiddenChoices && Object.keys(pick.hiddenChoices).length
       ? { hiddenChoices: pick.hiddenChoices }
       : {}),
@@ -229,6 +241,24 @@ export function studentCopyPick(
   };
 }
 
+/** Copies with no student on them: the whole quiz as assigned, every answer choice. */
+export function blankCopyPick(): PrintedGroupPick {
+  return {
+    number: 0,
+    blank: true,
+    students: [],
+    group: {
+      id: 'blank-copy',
+      studentKeys: [],
+      answerChoices: 'all',
+      time: 'standard',
+      readAloud: false,
+      speechToText: false,
+      printed: true,
+    },
+  };
+}
+
 /** What the assignment keeps about a printed group, so it can print later. */
 export function printedCopyPlan(pick: PrintedGroupPick): PaperCopyGroupPlan {
   return { ...printedGroupRecord(pick), students: pick.students };
@@ -241,7 +271,9 @@ export function unprintedCopyPicks(
 ): PrintedGroupPick[] {
   const printed = new Set(
     batches.flatMap((b) =>
-      b.printedGroup && !b.printedGroup.single ? [b.printedGroup.number] : []
+      b.printedGroup && !b.printedGroup.single && !b.printedGroup.blank
+        ? [b.printedGroup.number]
+        : []
     )
   );
   return (plans ?? [])
@@ -261,6 +293,7 @@ export function recordPick(
     supports,
     language,
     single,
+    blank,
     hiddenChoices,
     questionIds,
   } = record;
@@ -268,6 +301,7 @@ export function recordPick(
     number,
     students,
     ...(single ? { single } : {}),
+    ...(blank ? { blank } : {}),
     ...(hiddenChoices ? { hiddenChoices } : {}),
     ...(questionIds ? { questionIds } : {}),
     group: {
@@ -306,7 +340,8 @@ export function printedReprintGroups(
         record?.number ?? i + 1,
         record?.language,
         !!translation,
-        record?.single
+        record?.single,
+        record?.blank
       ),
       quiz: printedGroupQuiz(quiz, record ?? { answerChoices: 'all' }, record),
       batch,
