@@ -9,7 +9,10 @@ import {
   FOCUS_TTL_FIELD,
 } from './contract';
 import { parseFocusSettings, validFocusWindow } from './settings';
-import { normalizeFocusLiveSiteSettings } from '@/config/focusSessions';
+import {
+  normalizeFocusLiveSiteSettings,
+  normalizeFocusStudentDevicesSettings,
+} from '@/config/focusSessions';
 
 const W = {
   start: '08:15',
@@ -34,6 +37,25 @@ describe('parseFocusSettings', () => {
     expect(normalizeFocusLiveSiteSettings(undefined)).toEqual({
       enabled: false,
     });
+  });
+
+  it('turns Focus on for student devices only for an explicit true', () => {
+    expect(parseFocusSettings({ studentDevices: true }).studentDevices).toBe(
+      true
+    );
+    for (const v of ['true', 1, null, false, undefined])
+      expect(parseFocusSettings({ studentDevices: v }).studentDevices).toBe(
+        false
+      );
+    expect(
+      normalizeFocusStudentDevicesSettings({
+        showLiveSite: true,
+        studentDevices: true,
+      })
+    ).toEqual({ enabled: true });
+    expect(
+      normalizeFocusStudentDevicesSettings({ showLiveSite: true })
+    ).toEqual({ enabled: false });
   });
 
   it('keeps a valid window and replaces a malformed one with the default', () => {

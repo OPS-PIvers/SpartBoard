@@ -36,6 +36,8 @@ import {
   focusReport,
   focusStatus,
   isSessionRunning,
+  isStudentDeviceRequest,
+  STUDENT_DEVICES_OFF,
   type FocusStudentStore,
 } from './studentStatus';
 
@@ -73,7 +75,29 @@ const tokenCache = new BoundedCache<{ email: string; until: number }>();
 const uidCache = new BoundedCache<{ uid: string | null; until: number }>();
 const pushCache = new BoundedCache<{ print: string; until: number }>();
 const PUSH_CACHE_MS = 10 * 60_000;
-let settingsCache: { showLiveSite: boolean; until: number } | null = null;
+let settingsCache: {
+  showLiveSite: boolean;
+  studentDevices: boolean;
+  until: number;
+} | null = null;
+
+/** `admin_settings/focus_sessions`, cached briefly; only an explicit true turns either switch on. */
+async function focusSwitches(
+  db: Firestore
+): Promise<{ showLiveSite: boolean; studentDevices: boolean }> {
+  const now = Date.now();
+  if (settingsCache && settingsCache.until > now) return settingsCache;
+  const snap = await db
+    .collection('admin_settings')
+    .doc(FOCUS_SETTINGS_DOC)
+    .get();
+  settingsCache = {
+    showLiveSite: snap.get('showLiveSite') === true,
+    studentDevices: snap.get('studentDevices') === true,
+    until: now + SETTINGS_CACHE_MS,
+  };
+  return settingsCache;
+}
 
 async function tokenEmail(
   token: string,
@@ -235,16 +259,7 @@ function firestoreStore(db: Firestore): FocusStudentStore {
       pushCache.set(uid, { print, until: now + PUSH_CACHE_MS });
     },
     async showLiveSite() {
-      const now = Date.now();
-      if (settingsCache && settingsCache.until > now)
-        return settingsCache.showLiveSite;
-      const snap = await db
-        .collection('admin_settings')
-        .doc(FOCUS_SETTINGS_DOC)
-        .get();
-      const showLiveSite = snap.get('showLiveSite') === true;
-      settingsCache = { showLiveSite, until: now + SETTINGS_CACHE_MS };
-      return showLiveSite;
+      return (await focusSwitches(db)).showLiveSite;
     },
     report(sessionId, uid, apply) {
       return db.runTransaction(async (tx) => {
@@ -310,6 +325,12 @@ const studentEndpoint = (handler: Handler) =>
           clientId,
           now
         );
+        // A student-mode device follows Focus only once an admin turns it on, checked before the roster lookup.
+        if (
+          isStudentDeviceRequest(req.body) &&
+          !(await focusSwitches(db)).studentDevices
+        )
+          throw new FocusCallError(403, STUDENT_DEVICES_OFF);
         const uid = await studentUid(db, email, now);
         // Staff never enforce (F3): only a ClassLink student or a mock-class member gets past here.
         if (!uid) throw new FocusCallError(403, "You aren't a student.");
