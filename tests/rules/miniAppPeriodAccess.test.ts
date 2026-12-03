@@ -381,6 +381,29 @@ describe('gate writes on a mini-app session', () => {
     );
   });
 
+  it('lets the owner schedule a student for later and hold the run for them', async () => {
+    await assertSucceeds(
+      updateDoc(doc(asTeacher(), sessionPath(S)), {
+        [`studentAccess.${STUDENT_UID}`]: FUTURE,
+        [`studentAccessFrom.${STUDENT_UID}`]: FUTURE - 1,
+        passHold: {
+          until: FUTURE,
+          students: { [STUDENT_UID]: { from: FUTURE - 1, until: FUTURE } },
+        },
+      })
+    );
+    await assertFails(
+      updateDoc(doc(asStudent(), sessionPath(S)), {
+        [`studentAccessFrom.${STUDENT_UID}`]: PAST,
+      })
+    );
+    await assertFails(
+      updateDoc(doc(asTeacher(OTHER_TEACHER_UID), sessionPath(S)), {
+        passHold: null,
+      })
+    );
+  });
+
   it('refuses gate writes from another teacher or a student', async () => {
     await assertFails(
       updateDoc(doc(asTeacher(OTHER_TEACHER_UID), sessionPath(S)), {
