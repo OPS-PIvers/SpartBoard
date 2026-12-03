@@ -1,9 +1,9 @@
-import React, { useContext, useEffect, useState } from 'react';
+import React, { useCallback, useContext, useEffect, useState } from 'react';
 import { collection, onSnapshot, type DocumentData } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
-import type { ClassRoster, StudentTargetRef } from '@/types';
+import type { AssignmentKind, ClassRoster, StudentTargetRef } from '@/types';
 import {
   pickedClassSizes,
   pickedStudents,
@@ -37,6 +37,7 @@ import { AssignedSplitRows } from './AssignedSplitRows';
 import { AssignedLeftOpenFlag } from './AssignedLeftOpenFlag';
 import { AssignedRow } from './AssignedRow';
 import { AssignedReopenDialog } from './AssignedReopenDialog';
+import { AssignmentMakeUp } from './AssignmentMakeUp';
 import { assignedMenu } from './assignedMenu';
 import { useAssignedBulkOps } from './assignedBulkContext';
 import { RunAssignedResponsesFixture } from './runAssignedFixture';
@@ -53,6 +54,8 @@ export interface RunAssignment extends AssignmentRun {
   scoreVisibility?: string | null;
   targetMode?: 'class' | 'students';
   targetStudents?: StudentTargetRef[];
+  classIds?: string[];
+  excludedTargets?: StudentTargetRef[];
 }
 
 export interface RunAssignedTabProps<A extends RunAssignment> {
@@ -97,6 +100,8 @@ export interface RunAssignedTabProps<A extends RunAssignment> {
   onBulkPublish?: (assignments: A[]) => void;
   /** The `assignment-page` tab: the item | Class split instead of the list. */
   split?: { kindLabel: string; searchPlaceholder: string };
+  /** M1: Close in the split tab asks next about students who didn't submit. */
+  makeUp?: { kind: AssignmentKind; accent?: string };
 }
 
 const TICK_MS = 30_000;
@@ -425,6 +430,7 @@ function RunAssignedRowHost<A extends RunAssignment>({
   submits,
   footerLead,
   split,
+  makeUp: makeUpKind,
   classKey: splitKey,
 }: RunAssignedTabProps<A> & {
   row: RowModel<A>;
@@ -460,6 +466,9 @@ function RunAssignedRowHost<A extends RunAssignment>({
       case 'pause':
         return void exec(() => actions.pauseClass(key));
       case 'close':
+        // M1: the split tab's Close asks next about students who didn't submit.
+        if (split && makeUpKind && !viewOnly && a.periodAccess)
+          return setMakeUp({ key });
         // A single-line Close is the whole assignment, so it offers Undo.
         if (key == null)
           return withUndo(
@@ -473,6 +482,54 @@ function RunAssignedRowHost<A extends RunAssignment>({
         return monitor?.(a);
     }
   };
+
+  const [makeUp, setMakeUp] = useState<{ key: string | null } | null>(null);
+  const makeUpKey = makeUp?.key;
+  const closeForMakeUp = useCallback(async () => {
+    try {
+      await (makeUpKey == null
+        ? actions.closeAll()
+        : actions.closeClass(makeUpKey));
+    } catch (err) {
+      logError('RunAssignedTab.makeUpClose', err);
+      addToast('Could not close the class. Try again.', 'error');
+      throw err;
+    }
+  }, [makeUpKey, actions, addToast]);
+  const endMakeUp = useCallback(() => setMakeUp(null), []);
+  const makeUpKey0 =
+    makeUp && (makeUp.key ?? Object.keys(a.periodAccess ?? {})[0] ?? '');
+  const makeUpDialog = makeUp && makeUpKind && user && (
+    <AssignmentMakeUp
+      title={title}
+      classLabel={
+        (makeUp.key != null
+          ? status.classes.find((c) => c.key === makeUp.key)?.label
+          : status.classes[0]?.label) ?? title
+      }
+      accent={makeUpKind.accent}
+      target={{
+        kind: makeUpKind.kind,
+        sessionId: a.sessionId ?? a.id,
+        classIds: a.classIds,
+        rosterId:
+          a.periodAccess?.[makeUpKey0 ?? '']?.rosterId ?? makeUpKey0 ?? '',
+        targetMode: a.targetMode,
+        targetStudents: a.targetStudents,
+        excludedTargets: a.excludedTargets,
+      }}
+      docs={{
+        sessionCollection: collections.sessionCollection,
+        sessionId: a.sessionId ?? a.id,
+        assignmentCollection: collections.assignmentCollection,
+        assignmentId: a.id,
+        teacherUid: a.teacherUid,
+      }}
+      rosters={[...rosters]}
+      close={closeForMakeUp}
+      onDone={endMakeUp}
+    />
+  );
 
   const withUndo = (act: () => Promise<void>, message: string) => {
     const prev = a;
@@ -604,6 +661,7 @@ function RunAssignedRowHost<A extends RunAssignment>({
     return (
       <>
         {reopenDialog}
+        {makeUpDialog}
         <AssignedSplitRows
           title={title}
           status={status}

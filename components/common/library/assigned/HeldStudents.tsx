@@ -5,7 +5,11 @@ import type { HeldStudent } from '@/utils/assignedStatus';
 import type { StudentName } from '@/hooks/useAssignmentPseudonyms';
 import type { PassHold } from '@/types';
 import { useDialog } from '@/context/useDialog';
-import { setHeldStudentTime } from '@/utils/heldStudentTime';
+import {
+  quizPassDocs,
+  setHeldStudentTime,
+  type PassDocs,
+} from '@/utils/heldStudentTime';
 import { logError } from '@/utils/logError';
 import { SetStudentTimeDialog } from '@/components/widgets/QuizWidget/components/monitor/SetStudentTimeDialog';
 import { heldRows, useHeldStudentNames } from './heldStudentsData';
@@ -16,6 +20,8 @@ export interface HeldStudentEditTarget {
   assignmentId: string;
   hold: PassHold | null | undefined;
   dueAt?: number | null;
+  /** The run's docs when it is not a quiz. */
+  docs?: PassDocs;
 }
 
 const LINK =
@@ -51,8 +57,7 @@ export const HeldStudentsList: React.FC<{
   ) => {
     if (!edit) return;
     await setHeldStudentTime(
-      edit.teacherUid,
-      edit.assignmentId,
+      edit.docs ?? quizPassDocs(edit.teacherUid, edit.assignmentId),
       edit.hold,
       uid,
       time

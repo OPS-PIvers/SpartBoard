@@ -26,6 +26,7 @@
  * session lifecycle lives in the parent Widget.tsx.
  */
 
+import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import React, { useCallback, useMemo, useState } from 'react';
 import {
   Plus,
@@ -1343,6 +1344,11 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
         split={
           pageOn
             ? { kindLabel: 'App', searchPlaceholder: 'Search mini-apps' }
+            : undefined
+        }
+        makeUp={
+          pageOn
+            ? { kind: 'mini-app', accent: LIBRARY_HEADER_ACCENTS.miniApp }
             : undefined
         }
         assignments={assignments}

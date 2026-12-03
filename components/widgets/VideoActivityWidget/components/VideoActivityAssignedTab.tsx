@@ -1,5 +1,13 @@
+import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
+import { AssignmentMakeUp } from '@/components/common/library/assigned/AssignmentMakeUp';
 import { scoresShown } from '@/utils/assignedStatus';
-import React, { useContext, useEffect, useMemo, useState } from 'react';
+import React, {
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import {
   collection,
   doc,
@@ -643,6 +651,9 @@ const VideoActivityAssignedRowHost: React.FC<RowHostProps> = ({
       case 'pause':
         return void exec(() => actions.pauseClass(key));
       case 'close':
+        // M1: the split tab's Close asks next about students who didn't submit.
+        if (split && !viewOnly && !live && a.periodAccess)
+          return setMakeUp({ key });
         // A single-line Close is the whole assignment, so it offers Undo.
         if (key == null)
           return withUndo(
@@ -656,6 +667,54 @@ const VideoActivityAssignedRowHost: React.FC<RowHostProps> = ({
         return onMonitor(a);
     }
   };
+
+  const [makeUp, setMakeUp] = useState<{ key: string | null } | null>(null);
+  const makeUpKey = makeUp?.key;
+  const closeForMakeUp = useCallback(async () => {
+    try {
+      await (makeUpKey == null
+        ? actions.closeAll()
+        : actions.closeClass(makeUpKey));
+    } catch (err) {
+      logError('VideoActivityAssignedTab.makeUpClose', err);
+      addToast('Could not close the class. Try again.', 'error');
+      throw err;
+    }
+  }, [makeUpKey, actions, addToast]);
+  const endMakeUp = useCallback(() => setMakeUp(null), []);
+  const makeUpClass =
+    makeUp && (makeUp.key ?? Object.keys(a.periodAccess ?? {})[0] ?? '');
+  const makeUpDialog = makeUp && (
+    <AssignmentMakeUp
+      title={a.activityTitle}
+      classLabel={
+        (makeUp.key != null
+          ? status.classes.find((c) => c.key === makeUp.key)?.label
+          : status.classes[0]?.label) ?? a.activityTitle
+      }
+      accent={LIBRARY_HEADER_ACCENTS['video-activity']}
+      target={{
+        kind: 'video-activity',
+        sessionId: a.id,
+        classIds: a.classIds,
+        rosterId:
+          a.periodAccess?.[makeUpClass ?? '']?.rosterId ?? makeUpClass ?? '',
+        targetMode: a.targetMode,
+        targetStudents: a.targetStudents,
+        excludedTargets: a.excludedTargets,
+      }}
+      docs={{
+        sessionCollection: COLLECTIONS.sessionCollection,
+        sessionId: a.id,
+        assignmentCollection: COLLECTIONS.assignmentCollection,
+        assignmentId: a.id,
+        teacherUid: a.teacherUid,
+      }}
+      rosters={rosters}
+      close={closeForMakeUp}
+      onDone={endMakeUp}
+    />
+  );
 
   // A live run that ends stays ended, so ending one has no Undo.
   const withUndo = (act: () => Promise<void>, message: string) => {
@@ -783,6 +842,7 @@ const VideoActivityAssignedRowHost: React.FC<RowHostProps> = ({
     return (
       <>
         {reopenDialog}
+        {makeUpDialog}
         <AssignedSplitRows
           title={a.activityTitle}
           status={status}

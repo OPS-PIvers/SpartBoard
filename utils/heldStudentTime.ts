@@ -2,6 +2,39 @@ import { deleteField, doc, FieldPath, writeBatch } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import type { HeldPass, PassHold } from '@/types';
 
+/** Where one run's passes live: its session doc and the teacher's assignment doc. */
+export interface PassDocs {
+  sessionCollection: string;
+  sessionId: string;
+  /** Under `users/{teacherUid}`. */
+  assignmentCollection: string;
+  assignmentId: string;
+  teacherUid: string;
+}
+
+/** A quiz's session and assignment share the assignment id. */
+export const quizPassDocs = (
+  teacherUid: string,
+  assignmentId: string
+): PassDocs => ({
+  sessionCollection: 'quiz_sessions',
+  sessionId: assignmentId,
+  assignmentCollection: 'quiz_assignments',
+  assignmentId,
+  teacherUid,
+});
+
+const refsOf = (d: PassDocs) => ({
+  session: doc(db, d.sessionCollection, d.sessionId),
+  assignment: doc(
+    db,
+    'users',
+    d.teacherUid,
+    d.assignmentCollection,
+    d.assignmentId
+  ),
+});
+
 /** The hold after one student's time changes; with no pass left its until is now, so the sweep ends the run. */
 export function nextHold(
   hold: PassHold | null | undefined,
@@ -16,22 +49,14 @@ export function nextHold(
   return { until: untils.length > 0 ? Math.max(...untils) : nowMs, students };
 }
 
-/** Changes or removes one held student's scheduled time on the quiz session, and the hold on both docs. */
+/** Changes or removes one held student's scheduled time on the session, and the hold on both docs. */
 export async function setHeldStudentTime(
-  teacherUid: string,
-  assignmentId: string,
+  docs: PassDocs,
   hold: PassHold | null | undefined,
   uid: string,
   time: { from: number; until: number } | null
 ): Promise<void> {
-  const session = doc(db, 'quiz_sessions', assignmentId);
-  const assignment = doc(
-    db,
-    'users',
-    teacherUid,
-    'quiz_assignments',
-    assignmentId
-  );
+  const { session, assignment } = refsOf(docs);
   const next = nextHold(hold, uid, time, Date.now());
   const batch = writeBatch(db);
   batch.update(
@@ -47,32 +72,25 @@ export async function setHeldStudentTime(
   await batch.commit();
 }
 
-/** M4: gives students their own window on a quiz; with `hold` the run is already closed, so it records the hold too. */
-export async function scheduleQuizStudents(
-  teacherUid: string,
-  assignmentId: string,
+/** M4: gives students their own window; with `hold` the run is already closed, so it records the hold too. */
+export async function scheduleStudents(
+  docs: PassDocs,
   times: Readonly<Record<string, { from: number; until: number }>>,
   hold?: { current: PassHold | null | undefined }
 ): Promise<void> {
-  await writePasses(teacherUid, assignmentId, times, hold);
+  await writePasses(docs, times, hold);
 }
 
-/** Takes back passes written by `scheduleQuizStudents` when the teacher cancels before the close. */
-export async function unscheduleQuizStudents(
-  teacherUid: string,
-  assignmentId: string,
+/** Takes back passes written by `scheduleStudents` when the teacher cancels before the close. */
+export async function unscheduleStudents(
+  docs: PassDocs,
   uids: readonly string[]
 ): Promise<void> {
-  await writePasses(
-    teacherUid,
-    assignmentId,
-    Object.fromEntries(uids.map((u) => [u, null]))
-  );
+  await writePasses(docs, Object.fromEntries(uids.map((u) => [u, null])));
 }
 
 async function writePasses(
-  teacherUid: string,
-  assignmentId: string,
+  docs: PassDocs,
   times: Readonly<Record<string, { from: number; until: number } | null>>,
   hold?: { current: PassHold | null | undefined }
 ): Promise<void> {
@@ -89,12 +107,9 @@ async function writePasses(
   ]);
   if (hold && next) pairs.push(new FieldPath('passHold'), next);
   const [field, value, ...rest] = pairs as [FieldPath, unknown, ...unknown[]];
+  const { session, assignment } = refsOf(docs);
   const batch = writeBatch(db);
-  batch.update(doc(db, 'quiz_sessions', assignmentId), field, value, ...rest);
-  if (hold && next)
-    batch.update(
-      doc(db, 'users', teacherUid, 'quiz_assignments', assignmentId),
-      { passHold: next }
-    );
+  batch.update(session, field, value, ...rest);
+  if (hold && next) batch.update(assignment, { passHold: next });
   await batch.commit();
 }
