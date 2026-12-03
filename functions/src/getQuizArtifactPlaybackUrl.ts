@@ -345,9 +345,12 @@ export async function resolveArtifactPlayback(
       Date.now()
     )
   ) {
+    // Only a PIN student has a PIN to join with.
     throw new HttpsError(
       'permission-denied',
-      'Join this activity with your PIN.'
+      input.callerClaims?.pinLogin === true
+        ? 'Join this activity with your PIN.'
+        : 'This activity is not for your class.'
     );
   }
 
