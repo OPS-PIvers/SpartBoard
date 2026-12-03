@@ -533,7 +533,11 @@ export function availabilityFromStored(
           ),
         }
       : {}),
-    allowLate: storedClose == null && stored.dueAt != null,
+    // A class row that closes means late work is off, even when the classes close at different times.
+    allowLate:
+      storedClose == null &&
+      stored.dueAt != null &&
+      Object.values(stored.periodAccess ?? {}).every((r) => r.closeAt == null),
   };
 }
 
@@ -574,6 +578,17 @@ export type PeriodAccessWindowEdits = Record<
   { openAt?: number | null; closeAt?: number | null }
 >;
 
+/** A new close one cushion past its class bell when the stored close was one cushion past the one it replaces. */
+export function keepCushion(
+  next: number,
+  stored: number | null | undefined,
+  was: number | null | undefined
+): number {
+  return stored != null && was != null && stored - was === BELL_CLOSE_CUSHION_MS
+    ? next + BELL_CLOSE_CUSHION_MS
+    : next;
+}
+
 /** Window edits for each class row whose window the edit changed. */
 export function periodAccessWindowEdits(
   periodAccess: Record<string, PeriodAccess>,
@@ -588,7 +603,11 @@ export function periodAccessWindowEdits(
     if (!next) continue;
     const edit: PeriodAccessWindowEdits[string] = {};
     if (prev?.openAt !== next.openAt) edit.openAt = next.openAt ?? null;
-    if (prev?.closeAt !== next.closeAt) edit.closeAt = next.closeAt ?? null;
+    if (prev?.closeAt !== next.closeAt)
+      edit.closeAt =
+        next.closeAt == null
+          ? null
+          : keepCushion(next.closeAt, row.closeAt, prev?.closeAt);
     if (Object.keys(edit).length > 0) out[key] = edit;
   }
   return out;

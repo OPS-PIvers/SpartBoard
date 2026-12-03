@@ -4,6 +4,7 @@ import {
   type availabilityFromStored,
   changedWindow,
   closesBeforeOpens,
+  keepCushion,
   periodAccessWindowEdits,
   resolveAvailability,
   specForRoster,
@@ -99,7 +100,18 @@ export function assignmentWindowEdit({
               (r) => r.id === row.rosterId || key === periodKeyForRoster(r)
             )
           )
-            rowEdits[key] = edit;
+            rowEdits[key] = {
+              ...edit,
+              ...(edit.closeAt != null
+                ? {
+                    closeAt: keepCushion(
+                      edit.closeAt,
+                      row.closeAt,
+                      baseline.resolved.closeAt
+                    ),
+                  }
+                : {}),
+            };
         }
       }
     }
