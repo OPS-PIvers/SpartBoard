@@ -29,7 +29,7 @@ import {
   parseColumn,
   parseMark,
 } from './gradebook/gradeProjection';
-import { legacyRowId } from './gradebook/gradeRowMath';
+import { legacyRowId, rowId } from './gradebook/gradeRowMath';
 import { resolveFinalScore, type GradebookColumnConfig } from './gradebookCore';
 import type { IndexRow } from './gradebook/types';
 
@@ -167,12 +167,17 @@ export async function studentFinalScore(
   if (!column || column.ownerUid !== input.teacherUid) return null;
   const policy = column.attemptPolicy;
   if (policy !== 'highest' && policy !== 'average') return null;
+  // Index rows sit at the kind-keyed id (a row not yet migrated keeps the old one); marks keep the old id.
   const id = legacyRowId(input.sessionId, input.studentUid);
-  const [rowSnap, markSnap] = await Promise.all([
+  const [rowSnap, legacySnap, markSnap] = await Promise.all([
+    db
+      .collection(GRADE_INDEX)
+      .doc(rowId('quiz', input.sessionId, input.studentUid))
+      .get(),
     db.collection(GRADE_INDEX).doc(id).get(),
     db.collection(GRADEBOOK_MARKS).doc(id).get(),
   ]);
-  const row = rowSnap.data() as IndexRow | undefined;
+  const row = (rowSnap.data() ?? legacySnap.data()) as IndexRow | undefined;
   if (
     !row ||
     row.ownerUid !== input.teacherUid ||

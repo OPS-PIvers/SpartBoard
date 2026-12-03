@@ -434,6 +434,25 @@ describe('buildResultsSheetData', () => {
       expect(dataRows[0][6]).toBe('100% (provisional)');
       expect(dataRows[0][8]).toBe('1');
     });
+
+    it('does not take a paper question off twice when the student was never served it', () => {
+      const questions = [q({ id: 'q1' }), q({ id: 'q2' }), q({ id: 'q3' })];
+      const response = r({
+        answers: [
+          { questionId: 'q1', answer: 'a' },
+          { questionId: 'q3', answer: 'a' },
+        ],
+        servedQuestionIds: ['q1', 'q3'],
+      });
+      const { dataRows } = buildResultsSheetData(
+        [response],
+        questions,
+        ALWAYS_FULL,
+        { paperWrittenQuestionIds: ['q2'] }
+      );
+      expect(dataRows[0][6]).toBe('100%');
+      expect(dataRows[0][8]).toBe('2');
+    });
   });
 
   // RR-06 finding 4 / RR-08: once every passed-over question writes an

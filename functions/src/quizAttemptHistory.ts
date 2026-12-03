@@ -466,6 +466,8 @@ export function isEmptyRetakeSubmit(w: AttemptWrite): boolean {
   return (
     !!before &&
     !!after &&
+    // Only the Submit itself; a later teacher write on a blank attempt leaves it be.
+    !isCompleted(before) &&
     isCompleted(after) &&
     !attemptHasAnswers(after) &&
     !attemptHasAnswers(before)

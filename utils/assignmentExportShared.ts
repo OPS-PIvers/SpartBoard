@@ -411,7 +411,12 @@ export function buildResultsSheetData<
         !answerMap.has(q.id) &&
         !r.grading?.[q.id] &&
         !r._notChosen?.includes(q.id) &&
-        !notAsked.has(q.id));
+        !notAsked.has(q.id) &&
+        // A question this student was never served isn't in rowMaxPoints already.
+        !(
+          (r.servedQuestionIds?.length ?? 0) > 0 &&
+          !r.servedQuestionIds?.includes(q.id)
+        ));
     const awaitingGrade = questions.some(isAwaiting);
     const earnedPoints = questions.reduce((sum, q) => {
       const grade = grades.get(q.id);

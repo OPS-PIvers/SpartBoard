@@ -198,16 +198,22 @@ export const StudentSupportsPage: React.FC<{
     if (!enabled) return;
     let live = true;
     const ids = rosterIds ? rosterIds.split('\u0000') : [];
-    Promise.all(
+    // One Class the server refuses must not hide the others.
+    void Promise.allSettled(
       ids.map(async (id) => [id, await source.loadStaff(id)] as const)
-    ).then(
-      (pairs) =>
-        live && setState({ status: 'ready', byRoster: new Map(pairs) }),
-      (err: unknown) => {
-        logError('studentSupports.load', err);
-        if (live) setState({ status: 'error' });
-      }
-    );
+    ).then((results) => {
+      if (!live) return;
+      const pairs = results.flatMap((r) => {
+        if (r.status === 'fulfilled') return [r.value];
+        logError('studentSupports.load', r.reason);
+        return [];
+      });
+      setState(
+        ids.length > 0 && pairs.length === 0
+          ? { status: 'error' }
+          : { status: 'ready', byRoster: new Map(pairs) }
+      );
+    });
     return () => {
       live = false;
     };

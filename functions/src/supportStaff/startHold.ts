@@ -273,18 +273,43 @@ export async function handleCheckStartHold(
   db: Firestore,
   uid: string,
   raw: unknown,
-  now: number
-): Promise<{ waiting: boolean }> {
+  now: number,
+  /** Whether the quiz's teacher can see Start; a hold never bites a quiz whose teacher can't press it. */
+  teacherCanStart: (teacherUid: string) => Promise<boolean> = () =>
+    Promise.resolve(true)
+): Promise<{ waiting: boolean; released: boolean }> {
   const sessionId = cleanId((raw as Doc | null)?.sessionId);
   if (!sessionId) throw new HttpsError('invalid-argument', 'Invalid request.');
   const ref = startHoldRef(db, uid);
-  const hold = readStartHold((await ref.get()).data(), now);
-  if (!hold) return { waiting: false };
+  const snap = await ref.get();
+  const hold = readStartHold(snap.data(), now);
+  if (!hold) {
+    // The join rule reads any stored doc, so one from an earlier school year must go.
+    if (snap.exists) {
+      await ref.delete();
+      return { waiting: false, released: true };
+    }
+    return { waiting: false, released: false };
+  }
   const session =
     (await db.collection('quiz_sessions').doc(sessionId).get()).data() ?? {};
   const mine = sessionClassIds(session).filter((c) => hold.classes[c]);
   if (mine.length === 0 || hold.started[sessionId] !== undefined)
-    return { waiting: false };
+    return { waiting: false, released: false };
+  const teacherUid =
+    typeof session.teacherUid === 'string' ? session.teacherUid : '';
+  if (!teacherUid || !(await teacherCanStart(teacherUid))) {
+    await db.runTransaction(async (tx) => {
+      const fresh = readStartHold((await tx.get(ref)).data(), now);
+      if (!fresh || fresh.started[sessionId] !== undefined) return;
+      tx.set(ref, {
+        ...fresh,
+        started: { ...fresh.started, [sessionId]: now },
+        updatedAt: now,
+      });
+    });
+    return { waiting: false, released: true };
+  }
   const grants = hold.studentSourcedId
     ? await liveGrantsForStudent(db, hold.studentSourcedId, now)
     : [];
@@ -311,5 +336,6 @@ export async function handleCheckStartHold(
       for (const c of stale) delete classes[c];
       tx.set(ref, { ...fresh, classes, updatedAt: now });
     });
-  return { waiting: stale.length < mine.length };
+  const waiting = stale.length < mine.length;
+  return { waiting, released: !waiting };
 }

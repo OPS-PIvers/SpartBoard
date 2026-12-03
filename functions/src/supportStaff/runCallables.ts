@@ -23,7 +23,7 @@ import {
   type RunCaller,
   type RunDeps,
 } from './run';
-import type { SupportRunAction } from './shared.gen';
+import { SUPPORT_STAFF_FEATURE_ID, type SupportRunAction } from './shared.gen';
 
 const SECRETS = [
   CLASSLINK_CLIENT_ID,
@@ -181,11 +181,33 @@ export const checkStartHoldV1 = onCall(
     if (!request.auth)
       throw new HttpsError('unauthenticated', 'Sign in required.');
     const { handleCheckStartHold } = await import('./startHold');
+    const db = admin.firestore();
+    const { isGlobalFeatureGranted } = await import('../featureGrant');
     return handleCheckStartHold(
-      admin.firestore(),
+      db,
       request.auth.uid,
       request.data,
-      Date.now()
+      Date.now(),
+      async (teacherUid) => {
+        // A lookup error throws so the student retries; only a missing account counts as "can't start".
+        const user = await admin
+          .auth()
+          .getUser(teacherUid)
+          .catch((err: unknown) => {
+            if (
+              (err as { code?: string } | null)?.code === 'auth/user-not-found'
+            )
+              return null;
+            throw err;
+          });
+        const email = user?.email ?? null;
+        return isGlobalFeatureGranted(
+          db,
+          SUPPORT_STAFF_FEATURE_ID,
+          email,
+          teacherUid
+        );
+      }
     );
   }
 );

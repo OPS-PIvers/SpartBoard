@@ -4,17 +4,17 @@ import { httpsCallable } from 'firebase/functions';
 import { db, functions } from '@/config/firebase';
 import { SUPPORT_START_HOLDS_COLLECTION } from '@/utils/supportStaff/contract';
 
-/** True when a refused join is this student waiting for Start. */
+/** True when a refused join is this student waiting for Start, or a hold the check just released. */
 export async function isWaitingForStart(sessionId: string): Promise<boolean> {
   try {
     const res = await httpsCallable<
       { sessionId: string },
-      { waiting: boolean }
+      { waiting: boolean; released?: boolean }
     >(
       functions,
       'checkStartHoldV1'
     )({ sessionId });
-    return res.data.waiting === true;
+    return res.data.waiting === true || res.data.released === true;
   } catch {
     return false;
   }

@@ -578,6 +578,17 @@ describe('blank retakes', () => {
     expect(stub.has(`${RESPONSE}/attempts/2`)).toBe(false);
   });
 
+  it('leaves a blank attempt alone when a later write lands on it, not its Submit', async () => {
+    const stub = await retaken();
+    const blank = done({ submittedAt: T + 100, answers: abandoned });
+    stub.store.set(RESPONSE, blank);
+    await applyAttemptWrite(
+      stub.db as unknown as Db,
+      write(blank, { ...blank, grading: { q1: { pointsAwarded: 0 } } }, T + 200)
+    );
+    expect(stub.get(RESPONSE)?.submittedAt).toBe(T + 100);
+  });
+
   it('keeps a paper retake whose written boxes still wait on their scan', async () => {
     const stub = await retaken();
     const paper = done({
