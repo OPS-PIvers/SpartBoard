@@ -3877,6 +3877,7 @@ describe('index barrel — deployed export set', () => {
     'archiveActivityWallSubmissionOnCreate',
     'fetchLinkPreview',
     'fetchImportImage',
+    'submitLunchCountV1',
     'fetchImportPageV1',
     'archiveProjectUploadOnCreate',
     'archiveQuizMediaArtifact',

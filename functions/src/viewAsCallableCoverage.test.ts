@@ -151,6 +151,7 @@ const CALLABLE_MODES: Record<string, Mode> = {
   updatePaperTranscriptV1: 'write',
   // Outward actions (assign, share, invite, AI, export): unlocked and confirmed.
   addSupportStaffV1: 'outward',
+  submitLunchCountV1: 'outward',
   archiveQuizMediaArtifact: 'outward',
   saveStudentVersionV1: 'outward',
   chooseStudentVersionV1: 'outward',
