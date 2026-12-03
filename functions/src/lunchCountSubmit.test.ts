@@ -290,6 +290,7 @@ describe('submitLunchCountV1', () => {
     ],
     ['student', { ...token, studentRole: true }],
     ['PIN', { ...token, pinLogin: true }],
+    ['deactivated', { ...token, deactivated: true }],
     ['unverified', { email: 't@orono.k12.mn.us', email_verified: false }],
     [
       'verified gmail.com',
