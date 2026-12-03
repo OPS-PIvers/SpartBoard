@@ -46,3 +46,55 @@ export async function setHeldStudentTime(
   batch.update(assignment, { passHold: next });
   await batch.commit();
 }
+
+/** M4: gives students their own window on a quiz; with `hold` the run is already closed, so it records the hold too. */
+export async function scheduleQuizStudents(
+  teacherUid: string,
+  assignmentId: string,
+  times: Readonly<Record<string, { from: number; until: number }>>,
+  hold?: { current: PassHold | null | undefined }
+): Promise<void> {
+  await writePasses(teacherUid, assignmentId, times, hold);
+}
+
+/** Takes back passes written by `scheduleQuizStudents` when the teacher cancels before the close. */
+export async function unscheduleQuizStudents(
+  teacherUid: string,
+  assignmentId: string,
+  uids: readonly string[]
+): Promise<void> {
+  await writePasses(
+    teacherUid,
+    assignmentId,
+    Object.fromEntries(uids.map((u) => [u, null]))
+  );
+}
+
+async function writePasses(
+  teacherUid: string,
+  assignmentId: string,
+  times: Readonly<Record<string, { from: number; until: number } | null>>,
+  hold?: { current: PassHold | null | undefined }
+): Promise<void> {
+  const entries = Object.entries(times);
+  if (entries.length === 0) return;
+  const now = Date.now();
+  let next = hold?.current ?? null;
+  if (hold) for (const [uid, t] of entries) next = nextHold(next, uid, t, now);
+  const pairs: unknown[] = entries.flatMap(([uid, t]) => [
+    new FieldPath('studentAccess', uid),
+    t ? t.until : deleteField(),
+    new FieldPath('studentAccessFrom', uid),
+    t ? t.from : deleteField(),
+  ]);
+  if (hold && next) pairs.push(new FieldPath('passHold'), next);
+  const [field, value, ...rest] = pairs as [FieldPath, unknown, ...unknown[]];
+  const batch = writeBatch(db);
+  batch.update(doc(db, 'quiz_sessions', assignmentId), field, value, ...rest);
+  if (hold && next)
+    batch.update(
+      doc(db, 'users', teacherUid, 'quiz_assignments', assignmentId),
+      { passHold: next }
+    );
+  await batch.commit();
+}

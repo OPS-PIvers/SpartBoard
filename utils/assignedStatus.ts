@@ -108,6 +108,8 @@ export interface AssignedClass {
   leftOpenSince: number | null;
   /** Open with no close time, and its bell has rung since it opened (ASSIGNED_LIST_AND_PAGE W2, B1). */
   openPastBell: boolean;
+  /** B1: when today's bell rang on this class while it stayed open with no close time; null otherwise. */
+  bellRangAt: number | null;
   submitted: number;
   total: number | null;
 }
@@ -207,6 +209,7 @@ function classOf(
     inSession,
     leftOpenSince: null,
     openPastBell: false,
+    bellRangAt: null,
     submitted: cls.submitted,
     total: cls.total,
   };
@@ -251,6 +254,7 @@ function classOf(
         ...out('open'),
         leftOpenSince: leftOpenSince(item, cls, gate, nowMs),
         openPastBell: openPastBell(item, cls, gate, nowMs),
+        bellRangAt: bellRangAt(item, cls, gate, nowMs),
       };
     case 'scheduled':
       return out('scheduled');
@@ -286,7 +290,7 @@ function leftOpenSince(
   return (stamped && since < today) || bellRang ? since : null;
 }
 
-/** W2/B1: an open class with no close time whose bell has rung since it was opened, or that was opened before today. */
+/** W2: an open class with no close time whose bell has rung since it was opened, or that was opened before today. */
 function openPastBell(
   item: AssignedInput,
   cls: AssignedClassInput,
@@ -294,13 +298,30 @@ function openPastBell(
   nowMs: number
 ): boolean {
   if (item.viewOnly || gate.closeAt != null || !cls.bell) return false;
+  if (bellRangAt(item, cls, gate, nowMs) != null) return true;
+  const starts = [gate.openedAt, gate.openAt].filter(
+    (t): t is number => t != null && t <= nowMs
+  );
+  return (
+    starts.length > 0 &&
+    Math.max(...starts) < new Date(nowMs).setHours(0, 0, 0, 0)
+  );
+}
+
+/** B1: today's bell close time, when it has rung since this open class with no close time was opened. */
+function bellRangAt(
+  item: AssignedInput,
+  cls: AssignedClassInput,
+  gate: GateFields,
+  nowMs: number
+): number | null {
+  if (item.viewOnly || gate.closeAt != null || !cls.bell) return null;
+  if (cls.bell.closeAt > nowMs) return null;
   const starts = [gate.openedAt, gate.openAt].filter(
     (t): t is number => t != null && t <= nowMs
   );
   const since = starts.length > 0 ? Math.max(...starts) : item.createdAt;
-  if (starts.length > 0 && since < new Date(nowMs).setHours(0, 0, 0, 0))
-    return true;
-  return cls.bell.closeAt <= nowMs && since < cls.bell.closeAt;
+  return since < cls.bell.closeAt ? cls.bell.closeAt : null;
 }
 
 const RANK: Record<ClassStatus, number> = {

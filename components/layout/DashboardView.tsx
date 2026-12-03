@@ -131,6 +131,9 @@ const DeepLinkShareImporter = React.lazy(() =>
     default: m.DeepLinkShareImporter,
   }))
 );
+const BellReminderHost = React.lazy(
+  () => import('@/components/assignmentsHub/BellReminderHost')
+);
 // Sidebar and Dock are code-split out of the synchronous teacher mount so the
 // board canvas paints first; they stream in (behind the Suspense boundary
 // below) on the next microtask. Both are position:fixed overlays, so deferring
@@ -1911,6 +1914,13 @@ export const DashboardView: React.FC = () => {
       {canAccessFeature('group-reminders') &&
         canAccessFeature('group-schedules') && <GroupReminderHost />}
       {canAccessFeature('schoology-quiz-import') && <SchoologyReviewHost />}
+      {canAccessFeature('assignment-page') && !isViewAsTab && (
+        <LazyChunkErrorBoundary fallback={() => null}>
+          <React.Suspense fallback={null}>
+            <BellReminderHost />
+          </React.Suspense>
+        </LazyChunkErrorBoundary>
+      )}
       {universalImport && (
         <LazyChunkErrorBoundary>
           <React.Suspense fallback={null}>

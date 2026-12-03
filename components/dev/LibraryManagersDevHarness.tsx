@@ -1,5 +1,12 @@
 // Real library managers on fixture data at /library-managers-dev (dev and auth-bypass builds only), for layout checks.
 
+import { BellReminderCard } from '@/components/common/library/assigned/BellReminderCard';
+import type {
+  BellCard,
+  BellEntry,
+} from '@/components/common/library/assigned/bellReminder';
+import { MakeUpDialog } from '@/components/common/library/assigned/MakeUpDialog';
+import type { MakeUpStudent } from '@/components/common/library/assigned/useMakeUpStudents';
 import React, { useContext, useMemo, useState } from 'react';
 import { PublishScoresModal } from '@/components/common/library/PublishScoresModal';
 import {
@@ -377,6 +384,7 @@ const LIBRARY_HARNESS_VIEWS = [
   'activity-wall',
   'activity-wall-face',
   'review',
+  'bell-reminder',
 ] as const;
 type HarnessView = (typeof LIBRARY_HARNESS_VIEWS)[number];
 
@@ -1263,6 +1271,85 @@ const GuidedLearningAssignedView: React.FC = () => (
   </RunAssignedResponsesFixture.Provider>
 );
 
+// The bell reminder card and the make-up dialog on fixtures (ASSIGNED_LIST_AND_PAGE B1 to M5).
+const BELL_STATE =
+  new URLSearchParams(window.location.search).get('state') ?? 'bell';
+const bellEntry = (title: string, classLabel = 'Period 2'): BellEntry => ({
+  sourceKey: `quiz:${title}`,
+  kind: 'quiz',
+  id: title,
+  title,
+  classKey: 'P2',
+  classLabel,
+  dismissKey: title,
+});
+const BELL_CARDS: Record<string, BellCard> = {
+  bell: {
+    kind: 'bell',
+    classLabel: 'Period 2',
+    entries: [bellEntry('Cells Quiz')],
+    sinceYesterday: false,
+  },
+  'bell-several': {
+    kind: 'bell',
+    classLabel: 'Period 2',
+    entries: [
+      bellEntry('Cells Quiz'),
+      bellEntry('Mitosis Vocabulary Check'),
+      bellEntry('Lab Safety'),
+    ],
+    sinceYesterday: false,
+  },
+  clock: {
+    kind: 'clock',
+    classLabel: 'Period 2',
+    entries: [bellEntry('Cells Quiz')],
+    sinceYesterday: false,
+  },
+  stale: {
+    kind: 'stale',
+    classLabel: null,
+    entries: [
+      bellEntry('Cells Quiz'),
+      bellEntry('Photosynthesis Exit Ticket', 'Period 5'),
+    ],
+    sinceYesterday: true,
+  },
+};
+const MAKE_UP_STUDENTS: MakeUpStudent[] = [
+  { uid: 'a', name: 'Abernathy-Castellanos, Maximiliana', started: false },
+  { uid: 'b', name: 'Lee, J', started: false },
+  { uid: 'c', name: 'Nguyen, Bao', started: true },
+  { uid: 'd', name: 'Okafor, Chidinma', started: false },
+];
+const BellReminderView: React.FC = () => {
+  const card = BELL_CARDS[BELL_STATE];
+  return (
+    <div className="fixed inset-0 bg-slate-700">
+      {card && (
+        <BellReminderCard card={card} onPrimary={noop} onSecondary={noop} />
+      )}
+      {BELL_STATE.startsWith('make-up') && (
+        <MakeUpDialog
+          title="Cells Quiz"
+          classLabel="Period 2"
+          students={MAKE_UP_STUDENTS}
+          defaultTime={{
+            from: NOW + 22 * 3600_000,
+            until: NOW + 23 * 3600_000,
+          }}
+          step={BELL_STATE === 'make-up-step' ? '1 of 2' : undefined}
+          accent={LIBRARY_HEADER_ACCENTS.quiz}
+          nowMs={NOW}
+          onSkip={noop}
+          onSchedule={() => Promise.resolve()}
+          onCancel={noop}
+        />
+      )}
+    </div>
+  );
+};
+
 const VIEW_COMPONENTS: Record<HarnessView, React.FC> = {
   quiz: QuizView,
   'video-activity': VideoActivityView,
@@ -1279,6 +1366,7 @@ const VIEW_COMPONENTS: Record<HarnessView, React.FC> = {
   'writing-assigned': WritingAssignedView,
   'mini-app-assigned': MiniAppAssignedView,
   'guided-learning-assigned': GuidedLearningAssignedView,
+  'bell-reminder': BellReminderView,
 };
 
 const SIZE = new URLSearchParams(window.location.search);

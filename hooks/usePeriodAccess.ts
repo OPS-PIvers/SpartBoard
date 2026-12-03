@@ -101,6 +101,29 @@ export function todaysBell(
     : null;
 }
 
+/** M3: the class's next bell window after now, up to two weeks out; null without a bell schedule. */
+export function nextMeeting(
+  rosterId: string | undefined,
+  rosters: readonly BellRoster[],
+  permissions: readonly FeaturePermission[] | undefined,
+  nowMs: number
+): { openAt: number; closeAt: number } | null {
+  const roster = rosters.find((r) => r.id === rosterId);
+  if (!roster?.bellPeriod) return null;
+  const defaults = readBuildingScheduleDefaults(
+    permissions,
+    roster.bellPeriod.buildingId
+  );
+  for (let d = 0; d <= 14; d++) {
+    const day = new Date(nowMs);
+    day.setDate(day.getDate() + d);
+    if (day.getDay() === 0 || day.getDay() === 6) continue;
+    const window = resolveBellWindow(defaults, roster.bellPeriod, day);
+    if (window && window.openAt > nowMs) return window;
+  }
+  return null;
+}
+
 /** When a Let in now pass runs out: the end of whichever targeted period is in session now, else 30 minutes. */
 export function letInUntil(
   periodAccess: Record<string, PeriodAccess>,

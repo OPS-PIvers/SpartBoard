@@ -20673,6 +20673,47 @@ export const TOUR_ANCHORS = {
     label: 'Select all button for a group in the reopen students dialog',
     panel: true,
   },
+  'make-up.opens-date': {
+    label: 'Opens date in the schedule students after Close dialog',
+    panel: true,
+    perField: true,
+  },
+  'make-up.opens-time': {
+    label: 'Opens time in the schedule students after Close dialog',
+    panel: true,
+    perField: true,
+  },
+  'make-up.closes-date': {
+    label: 'Closes date in the schedule students after Close dialog',
+    panel: true,
+    perField: true,
+  },
+  'make-up.closes-time': {
+    label: 'Closes time in the schedule students after Close dialog',
+    panel: true,
+    perField: true,
+  },
+  'make-up.each-time': {
+    label: 'Different time for each student in the schedule students dialog',
+    panel: true,
+  },
+  'make-up.skip': {
+    label: 'Skip in the schedule students dialog; closes the class',
+    panel: true,
+    persists: true,
+  },
+  'make-up.schedule': {
+    label: 'Schedule in the schedule students dialog; schedules and closes',
+    panel: true,
+    persists: true,
+  },
+  'bell-reminder.primary': {
+    label: 'Close or Schedule on the bell reminder card',
+    persists: true,
+  },
+  'bell-reminder.secondary': {
+    label: 'Keep open or Dismiss on the bell reminder card',
+  },
   'quiz-student-time.opens-date': {
     label: 'Opens date in the schedule one student dialog',
     panel: true,
