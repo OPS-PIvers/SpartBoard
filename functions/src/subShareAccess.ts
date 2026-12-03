@@ -8,7 +8,7 @@ import type * as admin from './firebaseAdmin';
 
 export const MAX_ID_LENGTH = 128;
 
-const DISTRICT_EMAIL = /^[^@]+@orono\.k12\.mn\.us$/;
+export const DISTRICT_EMAIL = /^[^@]+@orono\.k12\.mn\.us$/;
 
 export interface SubShareCaller {
   uid: string;

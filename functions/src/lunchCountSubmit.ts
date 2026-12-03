@@ -5,6 +5,7 @@ import { ALLOWED_ORIGINS } from './classlinkShared';
 import { isTeacherShapedToken } from './aiCallerGate';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { hasDeactivatedClaim } from './authz';
+import { DISTRICT_EMAIL } from './subShareAccess';
 import './functionsInit';
 
 // Same messages the widget showed before submit moved to the server.
@@ -14,7 +15,6 @@ export const NO_SHEET_MESSAGE =
   'No Google Sheet ID configured for this school site. Contact your administrator.';
 
 // A slow Apps Script still lands inside the 120 s function timeout.
-const DISTRICT_EMAIL = /^[^@]+@orono\.k12\.mn\.us$/;
 const FETCH_TIMEOUT_MS = 110_000;
 const MAX_TEXT = 1_000;
 const MAX_NOTES = 10_000;
