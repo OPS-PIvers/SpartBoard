@@ -31,6 +31,8 @@ export interface AssignedSplitRowsProps {
   busy: boolean;
   /** Replaces every class's main button, e.g. a share's Copy link. */
   override?: Main | null;
+  /** The main button where the kind has nothing better, e.g. Copy link without a monitor. */
+  fallback?: Main | null;
   /** True where classes have no open or close controls, e.g. a paper quiz. */
   noClassControls?: boolean;
   canPause: boolean;
@@ -73,6 +75,7 @@ export const AssignedSplitRows: React.FC<AssignedSplitRowsProps> = ({
   viewOnly,
   busy,
   override,
+  fallback,
   noClassControls,
   canPause,
   canReopen = true,
@@ -96,8 +99,9 @@ export const AssignedSplitRows: React.FC<AssignedSplitRowsProps> = ({
   const keyOf = (c: AssignedClass) => (status.singleLine ? null : c.key);
   const monitor = onMonitor ?? onResults;
 
-  const mainFor = (c: AssignedClass): Main | null => {
-    if (override) return override;
+  const mainFor = (c: AssignedClass): Main | null =>
+    override ?? ownMain(c) ?? fallback ?? null;
+  const ownMain = (c: AssignedClass): Main | null => {
     // View-only shares have no monitor or results.
     if (viewOnly) return null;
     const m = classMain(c, status);

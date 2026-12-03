@@ -614,6 +614,7 @@ function RunAssignedRowHost<A extends RunAssignment>({
           viewOnly={viewOnly}
           busy={busy}
           override={viewOnly && !allClosed ? fallback : null}
+          fallback={viewOnly ? null : fallback}
           canPause={!viewOnly && !!lifecycle.pause}
           onMonitor={monitor ? () => monitor(a) : undefined}
           onResults={onResults ? () => onResults(a) : undefined}

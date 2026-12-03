@@ -294,7 +294,7 @@ export const VideoActivityAssignedTab: React.FC<
   split,
   ...handlers
 }) => {
-  const { featurePermissions } = useAuth();
+  const { featurePermissions, user } = useAuth();
   const now = useNow();
   const liveIds = useMemo(
     () => assignments.filter(wantsLiveData).map((a) => a.id),
@@ -390,6 +390,33 @@ export const VideoActivityAssignedTab: React.FC<
       now,
     ]
   );
+
+  // D6: a self-paced single line has no class turn-in, so its Close turns open attempts in itself.
+  // Armed for every row while the tab is open, so a row the split view hides still turns in.
+  const uid = user?.uid;
+  const turnIns = rows
+    .filter(
+      (r) =>
+        r.owesTurnIn &&
+        r.assignment.mode !== 'view-only' &&
+        r.assignment.closedAt != null
+    )
+    .map((r) => `${r.id}@${r.assignment.closedAt}`)
+    .join('|');
+  useEffect(() => {
+    if (!uid || !turnIns) return undefined;
+    const cancels = turnIns.split('|').map((pair) => {
+      const at = pair.lastIndexOf('@');
+      return scheduleRunTurnIn(
+        pair.slice(0, at),
+        uid,
+        Number(pair.slice(at + 1))
+      );
+    });
+    return () => {
+      for (const cancel of cancels) cancel();
+    };
+  }, [uid, turnIns]);
 
   // D17: only a just-assigned row that nothing has opened yet sits on top.
   const pinned = rows.find((r) => r.id === pinnedId);
@@ -607,14 +634,7 @@ const VideoActivityAssignedRowHost: React.FC<RowHostProps> = ({
 
   const viewOnly = a.mode === 'view-only';
   const live = isLive(a);
-  // D6: a self-paced single line has no class turn-in, so its Close turns open attempts in itself.
-  // Re-armed whenever the tab shows the row, so a reload or a monitor End never strands the turn-in.
   const uid = user?.uid;
-  const turnInAt = row.owesTurnIn && !viewOnly ? a.closedAt : null;
-  useEffect(() => {
-    if (!uid || turnInAt == null) return undefined;
-    return scheduleRunTurnIn(a.id, uid, turnInAt);
-  }, [a.id, uid, turnInAt]);
   const onClassAction = (kind: ClassActionKind, key: string | null) => {
     switch (kind) {
       case 'open':

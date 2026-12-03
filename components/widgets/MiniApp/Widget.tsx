@@ -582,7 +582,8 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
         : null,
     [uid, endAssignment, reactivateAssignment, setTargets]
   );
-  const assignedTabOn = canAccessFeature('assigned-tab');
+  const assignedTabOn =
+    canAccessFeature('assignment-page') || canAccessFeature('assigned-tab');
   const openInputs = (appId: string) =>
     openInputsFor(
       assignments,
