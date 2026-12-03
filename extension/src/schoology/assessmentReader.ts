@@ -261,15 +261,13 @@ function clozedropdown(
   );
 }
 
-/** A Learnosity word bank: plain words, or groups of them. */
+/** A Learnosity word bank: plain words, or the words of each group. */
 function bankWords(def: LearnosityQuestion, origin?: string): string[] {
-  return (def.possible_responses ?? [])
-    .flatMap((r): unknown[] =>
-      isRecord(r) && Array.isArray(r.responses)
-        ? Array.from<unknown>(r.responses)
-        : [r]
-    )
-    .map((w) => (typeof w === 'string' ? htmlContent(w, origin).text : ''));
+  const groups = at(def, 'group_possible_responses', 'groups');
+  const words = Array.isArray(groups)
+    ? groups.flatMap((g) => strings(at(g, 'responses')))
+    : strings(def.possible_responses);
+  return words.map((w) => htmlContent(w, origin).text);
 }
 
 /** Drag-into-the-blank questions keep their word bank. */

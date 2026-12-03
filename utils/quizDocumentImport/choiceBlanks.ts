@@ -13,6 +13,13 @@ export const DROPDOWN_FALLBACK =
 export const WORD_BANK_FALLBACK =
   'The word bank could not be read. Students type the answers instead.';
 
+// The Schoology inbox refuses longer lists, so these fall back to typed blanks instead.
+const MAX_CHOICES = 50;
+const MAX_BANK_WORDS = 200;
+const MAX_WORD_CHARS = 500;
+const tooLong = (words: readonly string[], max: number) =>
+  words.length > max || words.some((w) => w.length > MAX_WORD_CHARS);
+
 type Mapped = { fields: ChoiceBlankFields } | { warning: string };
 
 /** Each blank's dropdown choices, or the typed-blank note when they can't grade the key. */
@@ -29,7 +36,11 @@ export function importedDropdown(
     blankType: 'dropdown',
     blankChoices,
   });
-  return problem || blankChoices.some((b) => b.choices.some((c) => !c))
+  return problem ||
+    blankChoices.length > MAX_CHOICES ||
+    blankChoices.some(
+      (b) => b.choices.some((c) => !c) || tooLong(b.choices, MAX_CHOICES)
+    )
     ? { warning: DROPDOWN_FALLBACK }
     : { fields: { blankType: 'dropdown', blankChoices } };
 }
@@ -48,7 +59,9 @@ export function importedWordBank(
     wordBank,
     wordBankReuse: reuse,
   });
-  return problem || wordBank.some((w) => !w)
+  return problem ||
+    wordBank.some((w) => !w) ||
+    tooLong(wordBank, MAX_BANK_WORDS)
     ? { warning: WORD_BANK_FALLBACK }
     : {
         fields: {

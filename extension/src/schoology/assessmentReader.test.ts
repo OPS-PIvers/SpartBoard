@@ -175,6 +175,47 @@ describe('Learnosity types beyond the fixture', () => {
     expect(question.warnings).toEqual([DROPDOWN_FALLBACK]);
   });
 
+  it('falls back to typed blanks when a dropdown is too long to send', () => {
+    const states = Array.from({ length: 51 }, (_, i) => `State ${i}`);
+    const read = readAssessment(
+      single({
+        type: 'clozedropdown',
+        template: '{{response}}',
+        possible_responses: [states],
+        validation: { valid_response: { value: ['State 3'] } },
+      })
+    );
+    expect(read.quiz.questions[0].blankType).toBeUndefined();
+    expect(read.quiz.questions[0].warnings).toEqual([DROPDOWN_FALLBACK]);
+  });
+
+  it('reads number words and grouped word banks', () => {
+    const numbers = readAssessment(
+      single({
+        type: 'clozeassociation',
+        template: '{{response}}',
+        possible_responses: [1, 2, 3],
+        validation: { valid_response: { value: ['2'] } },
+      })
+    );
+    expect(numbers.quiz.questions[0].wordBank).toEqual(['1', '2', '3']);
+    const grouped = readAssessment(
+      single({
+        type: 'clozeassociation',
+        template: '{{response}}',
+        possible_responses: [],
+        group_possible_responses: {
+          groups: [
+            { title: 'Animals', responses: ['cat', 'dog'] },
+            { title: 'Plants', responses: ['fern'] },
+          ],
+        },
+        validation: { valid_response: { value: ['fern'] } },
+      })
+    );
+    expect(grouped.quiz.questions[0].wordBank).toEqual(['cat', 'dog', 'fern']);
+  });
+
   it('keeps a drag-into-the-blank word bank', () => {
     const read = readAssessment(
       single({
