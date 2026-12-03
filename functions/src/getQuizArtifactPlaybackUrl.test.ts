@@ -802,7 +802,19 @@ describe('resolveArtifactPlayback: a PIN token cannot replay another session', (
     const sso = { studentRole: true, sso: true, classIds: ['class-a'] };
     await expect(
       resolveArtifactPlayback({ ...REQ, callerClaims: sso }, makeDeps(docs()))
-    ).rejects.toMatchObject({ code: 'permission-denied' });
+    ).rejects.toMatchObject({
+      code: 'permission-denied',
+      message: 'This activity is for a different class.',
+    });
+  });
+
+  it('tells only a PIN student to join with a PIN (AB-384)', async () => {
+    await expect(
+      resolveArtifactPlayback(
+        { ...REQ, callerClaims: { ...pinA, pinSessionId: 'session-a' } },
+        makeDeps(docs())
+      )
+    ).rejects.toMatchObject({ message: 'Join this activity with your PIN.' });
   });
 
   it('still plays for an untargeted session and a non-student token', async () => {

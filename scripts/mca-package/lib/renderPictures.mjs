@@ -41,7 +41,8 @@ export async function renderPictures({ dir, imageIndex, pictures, log = console.
     browser = await chromium.launch({ channel: 'msedge' });
   } catch (err) {
     throw new Error(
-      `Could not start Microsoft Edge (the picture step needs it installed): ${err.message}`
+      `Could not start Microsoft Edge (the picture step needs it installed): ${err.message}`,
+      { cause: err }
     );
   }
   const out = new Map();

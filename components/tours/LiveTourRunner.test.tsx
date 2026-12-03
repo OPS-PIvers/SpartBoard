@@ -1897,10 +1897,20 @@ describe('LiveTourRunner stacking, feedback, reload and access', () => {
       ['dice']
     );
     const first = await launch(set);
-    expect(saved()).toEqual({ setId: 'set-1', index: 0, addedIds: ['w1'] });
+    expect(saved()).toEqual({
+      setId: 'set-1',
+      index: 0,
+      stepId: 's0',
+      addedIds: ['w1'],
+    });
     fireEvent.click(barButton('Next'));
     await frames();
-    expect(saved()).toEqual({ setId: 'set-1', index: 1, addedIds: ['w1'] });
+    expect(saved()).toEqual({
+      setId: 'set-1',
+      index: 1,
+      stepId: 's1',
+      addedIds: ['w1'],
+    });
 
     first.unmount();
     mount();
@@ -1917,6 +1927,31 @@ describe('LiveTourRunner stacking, feedback, reload and access', () => {
     expect(saved()).toBeNull();
   });
 
+  it('resumes at the saved step id when a show condition flipped meanwhile', async () => {
+    const set = makeSet([
+      { anchor: 'sidebar.boards', action: 'observe' },
+      {
+        anchor: 'sidebar.boards',
+        action: 'observe',
+        showWhen: ['org-has-buildings'],
+      },
+      { anchor: 'sidebar.boards', action: 'observe' },
+    ]);
+    const first = await launch(set);
+    fireEvent.click(barButton('Next'));
+    await frames();
+    fireEvent.click(barButton('Next'));
+    await frames();
+    expect(saved()).toMatchObject({ index: 2, stepId: 's2' });
+
+    first.unmount();
+    conds.facts.set('org-has-buildings', false);
+    mount();
+    fireEvent.click(screen.getByRole('button', { name: 'Resume tour' }));
+    await frames();
+    expect(progress()).toBe('2 / 2');
+  });
+
   it('resumes a Studio draft run from the draft', async () => {
     h.loadDraft.mockReset();
     const set = makeSet([
@@ -1927,6 +1962,7 @@ describe('LiveTourRunner stacking, feedback, reload and access', () => {
     expect(saved()).toEqual({
       setId: 'set-1',
       index: 0,
+      stepId: 's0',
       addedIds: [],
       draft: true,
     });

@@ -292,7 +292,7 @@ export function usePlcQuizActions(plc: Plc): PlcQuizActionsApi {
         addToast(
           t('plcDashboard.quizLibrary.driveRequired', {
             defaultValue:
-              'Connect Google Drive in your account to import PLC quizzes.',
+              'Connect Google Drive in your account to import PLC assessments.',
           }),
           'error'
         );
@@ -385,7 +385,7 @@ export function usePlcQuizActions(plc: Plc): PlcQuizActionsApi {
           err instanceof Error
             ? err.message
             : t('plcDashboard.quizLibrary.importFailed', {
-                defaultValue: 'Failed to import quiz.',
+                defaultValue: 'Failed to import assessment.',
               }),
           'error'
         );
@@ -603,7 +603,7 @@ export function usePlcQuizActions(plc: Plc): PlcQuizActionsApi {
         addToast(
           t('plcDashboard.quizLibrary.driveRequiredForEdit', {
             defaultValue:
-              'Connect Google Drive in your account to edit PLC quizzes.',
+              'Connect Google Drive in your account to edit PLC assessments.',
           }),
           'error'
         );
@@ -735,7 +735,8 @@ export function usePlcQuizActions(plc: Plc): PlcQuizActionsApi {
         }
         addToast(
           t('plcDashboard.quizLibrary.editSaved', {
-            defaultValue: 'Quiz saved — teammates will sync automatically.',
+            defaultValue:
+              'Assessment saved — teammates will sync automatically.',
           }),
           'success'
         );
@@ -754,7 +755,7 @@ export function usePlcQuizActions(plc: Plc): PlcQuizActionsApi {
           addToast(
             t('plcDashboard.quizLibrary.editConflict', {
               defaultValue:
-                'Another teacher published an update to this quiz. We pulled their changes; your unsaved edits were not saved. Reopen the quiz to re-apply.',
+                'Another teacher published an update to this assessment. We pulled their changes; your unsaved edits were not saved. Reopen the assessment to re-apply.',
             }),
             'warning'
           );
@@ -783,10 +784,10 @@ export function usePlcQuizActions(plc: Plc): PlcQuizActionsApi {
       try {
         if (!user) throw new Error('Not authenticated.');
         const meta = personalQuizzes.find((q) => q.id === personalQuizId);
-        if (!meta) throw new Error('Quiz no longer in your library.');
+        if (!meta) throw new Error('Assessment no longer in your library.');
         if (isDistrictLinkedCopy(meta)) {
           throw new Error(
-            'District library quizzes stay with the district. Make your own copy to share it.'
+            'District library assessments stay with the district. Make your own copy to share it.'
           );
         }
         if (meta.sync?.groupId && plcSyncGroupIds.has(meta.sync.groupId)) {
@@ -898,7 +899,7 @@ export function usePlcQuizActions(plc: Plc): PlcQuizActionsApi {
           err instanceof Error
             ? err.message
             : t('plcDashboard.quizLibrary.sharePicker.shareFailed', {
-                defaultValue: 'Failed to share quiz with this PLC.',
+                defaultValue: 'Failed to share assessment with this PLC.',
               }),
           'error'
         );
@@ -989,15 +990,16 @@ export function usePlcQuizActions(plc: Plc): PlcQuizActionsApi {
         <PlcSharePickerModal
           widgetType="quiz"
           title={t('plcDashboard.quizLibrary.sharePicker.title', {
-            defaultValue: 'Share a quiz with this PLC',
+            defaultValue: 'Share an assessment with this PLC',
           })}
           subtitle={plc.name}
           prompt={t('plcDashboard.quizLibrary.sharePicker.prompt', {
             defaultValue:
-              'Pick a quiz from your personal library. Teammates will then be able to import it from this list.',
+              'Pick an assessment from your personal library. Teammates will then be able to import it from this list.',
           })}
           emptyMessage={t('plcDashboard.quizLibrary.sharePicker.empty', {
-            defaultValue: 'You have no quizzes in your personal library yet.',
+            defaultValue:
+              'You have no assessments in your personal library yet.',
           })}
           items={sharePickerItems}
           onPick={handleShareFromPicker}

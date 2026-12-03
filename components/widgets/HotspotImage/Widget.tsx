@@ -129,7 +129,7 @@ export const HotspotImageWidget: React.FC<{ widget: WidgetData }> = ({
                 const isActive = activePinId === spot.id;
 
                 let popoverPositionClass = '';
-                let popoverMarginStyle: React.CSSProperties = {};
+                let popoverMarginStyle: React.CSSProperties;
 
                 if (spot.xPct < 25) {
                   popoverPositionClass += ' left-0';

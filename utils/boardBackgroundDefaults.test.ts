@@ -36,22 +36,30 @@ describe('board background defaults', () => {
     );
   });
 
-  it('finds the first board only while it still has the SpartBoard default', () => {
+  it('finds the first board only while the app set its background and it still shows', () => {
+    const settings = { backgroundFromApp: true };
+    const snowy = DEFAULT_BOARD_BACKGROUND;
     const boards = [
-      { id: 'later', background: DEFAULT_BOARD_BACKGROUND, createdAt: 2 },
-      { id: 'first', background: DEFAULT_BOARD_BACKGROUND, createdAt: 1 },
+      { id: 'later', settings, background: snowy, createdAt: 2 },
+      { id: 'first', settings, background: snowy, createdAt: 1 },
     ];
     expect(firstBoardOnDefault(boards)?.id).toBe('first');
     expect(
+      firstBoardOnDefault([{ id: 'first', background: snowy, createdAt: 1 }])
+    ).toBeNull();
+    expect(
       firstBoardOnDefault([
-        { id: 'first', background: 'bg-white', createdAt: 1 },
+        { id: 'first', settings, background: 'bg-white', createdAt: 1 },
       ])
     ).toBeNull();
     expect(firstBoardOnDefault([])).toBeNull();
   });
 
   it('also finds a first board the app already gave the district default', () => {
-    const boards = [{ id: 'first', background: 'district-bg', createdAt: 1 }];
+    const settings = { backgroundFromApp: true };
+    const boards = [
+      { id: 'first', settings, background: 'district-bg', createdAt: 1 },
+    ];
     expect(firstBoardOnDefault(boards)).toBeNull();
     expect(firstBoardOnDefault(boards, ['district-bg'])?.id).toBe('first');
   });

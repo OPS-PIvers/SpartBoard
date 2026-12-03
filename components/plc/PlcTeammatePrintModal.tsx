@@ -421,7 +421,7 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
           <span>
             {t('plcDashboard.teammatePrint.copyDeferred', {
               defaultValue:
-                'This quiz goes into {{name}}’s library the next time they open SpartBoard.',
+                'This assessment goes into {{name}}’s library the next time they open SpartBoard.',
               name: context.targetName,
             })}
           </span>
@@ -490,7 +490,7 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
           <span>
             {t('plcDashboard.teammatePrint.alreadyPrinted', {
               defaultValue:
-                '{{name}} already has {{count}} stack(s) for this quiz. Printing again gives each student a second sheet.',
+                '{{name}} already has {{count}} stack(s) for this assessment. Printing again gives each student a second sheet.',
               count: context.existingBatches.length,
               name: context.targetName,
             })}
@@ -773,7 +773,7 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
           <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>
             {t('plcDashboard.teammatePrint.copyCreated', {
-              defaultValue: 'This quiz was added to {{name}}’s library.',
+              defaultValue: 'This assessment was added to {{name}}’s library.',
               name: printed.printedForTeacherName,
             })}
           </span>
@@ -787,7 +787,7 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
           <span>
             {t('plcDashboard.teammatePrint.copyPending', {
               defaultValue:
-                'This quiz goes into {{name}}’s library the next time they open SpartBoard.',
+                'This assessment goes into {{name}}’s library the next time they open SpartBoard.',
               name: printed.printedForTeacherName,
             })}
           </span>

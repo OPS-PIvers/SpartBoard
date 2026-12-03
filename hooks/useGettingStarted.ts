@@ -39,7 +39,7 @@ export interface GettingStartedTour extends GettingStartedEntry {
 interface GettingStartedFacts {
   finished: Readonly<Record<string, number>>;
   hasBuilding: boolean;
-  hasDriveGrant: boolean;
+  hasDriveGrant: boolean | undefined;
   hasClass: boolean;
   isExternalUser: boolean;
 }
@@ -64,7 +64,7 @@ export function resolveGettingStartedTours(
       entry.doneWhen === 'building'
         ? facts.hasBuilding
         : entry.doneWhen === 'drive'
-          ? facts.hasDriveGrant
+          ? facts.hasDriveGrant === true
           : entry.doneWhen === 'classes'
             ? facts.hasClass
             : facts.finished[setId] !== undefined;

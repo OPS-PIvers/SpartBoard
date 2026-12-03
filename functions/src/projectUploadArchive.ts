@@ -211,7 +211,7 @@ export async function archiveProjectUploadCore(
     return lost;
   };
 
-  let mimeType = '';
+  let mimeType: string;
   try {
     const stat = await deps.statObject(storagePath);
     if (!stat) {

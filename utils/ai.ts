@@ -200,7 +200,7 @@ async function callAI(
       errorMessage += ` Underlying error: ${error.message}`;
     }
 
-    throw new Error(errorMessage);
+    throw new Error(errorMessage, { cause: error });
   }
 }
 
@@ -556,14 +556,15 @@ export async function generateVideoActivity(
   } catch (error) {
     console.error('Video Activity Generation Error:', error);
     if (isFunctionsDeadlineExceededError(error)) {
-      throw new Error(VIDEO_ACTIVITY_TIMEOUT_ERROR);
+      throw new Error(VIDEO_ACTIVITY_TIMEOUT_ERROR, { cause: error });
     }
 
     if (error instanceof Error) {
       throw error;
     }
     throw new Error(
-      'Failed to generate video activity. Please try again with a different video.'
+      'Failed to generate video activity. Please try again with a different video.',
+      { cause: error }
     );
   }
 }
@@ -657,12 +658,14 @@ export async function transcribeVideoWithGemini(
   } catch (error) {
     console.error('Audio Transcription Error:', error);
     if (isFunctionsDeadlineExceededError(error)) {
-      throw new Error(VIDEO_ACTIVITY_TIMEOUT_ERROR);
+      throw new Error(VIDEO_ACTIVITY_TIMEOUT_ERROR, { cause: error });
     }
     if (error instanceof Error) {
       throw error;
     }
-    throw new Error('Failed to transcribe video. Please try again.');
+    throw new Error('Failed to transcribe video. Please try again.', {
+      cause: error,
+    });
   }
 }
 
@@ -800,7 +803,9 @@ export async function generateGuidedLearning(
       // network errors rather than a generic "try again" string.
       throw error;
     }
-    throw new Error('Failed to generate guided learning experience.');
+    throw new Error('Failed to generate guided learning experience.', {
+      cause: error,
+    });
   }
 }
 

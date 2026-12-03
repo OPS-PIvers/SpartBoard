@@ -205,7 +205,7 @@ function isFramed(): boolean {
  * host (open redirect) — is rejected, never assigned to the form.
  */
 function postDeepLinkResponse(returnUrl: string, jwt: string): void {
-  let parsed: URL | null = null;
+  let parsed: URL | null;
   try {
     parsed = new URL(returnUrl);
   } catch {

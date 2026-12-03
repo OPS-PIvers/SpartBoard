@@ -125,7 +125,7 @@ export function createBrowserEngine(): BrowserSpeechEngine | null {
   const Recognition = recognitionConstructor();
   if (!Recognition) return null;
 
-  let punctuates = false;
+  let punctuates: boolean;
   try {
     punctuates = 'unspokenPunctuation' in new Recognition();
   } catch {

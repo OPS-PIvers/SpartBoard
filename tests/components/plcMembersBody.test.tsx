@@ -206,20 +206,18 @@ describe('MembersBody — manager gating', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('allows a co-lead to manage (manager) but not act on the lead or self', () => {
+  it('lets a co-lead change roles and transfer lead but not remove, or act on the lead or self', () => {
     mockUser = { uid: 'uid-co', email: 'co@school.edu' };
     render(<MembersBody plc={mapPlc()} />);
     // Co-lead can manage the plain member and viewer (2 rows), not the lead
     // (sitting lead is never actionable) nor itself.
     const selects = screen.getAllByRole('combobox');
     expect(selects).toHaveLength(2);
-    expect(screen.getByLabelText('Remove mem@school.edu')).toBeInTheDocument();
+    // Only the lead can remove a member; the server refuses a co-lead.
+    expect(screen.queryByLabelText(/^Remove /)).not.toBeInTheDocument();
     expect(
-      screen.queryByLabelText('Remove lead@school.edu')
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByLabelText('Remove co@school.edu')
-    ).not.toBeInTheDocument();
+      screen.getByLabelText('Make mem@school.edu the lead')
+    ).toBeInTheDocument();
   });
 
   it('hides all management controls + shows the hint for a plain member', () => {

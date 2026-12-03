@@ -170,7 +170,7 @@ export function createSchoologyWorker(deps: SchoologyWorkerDeps) {
   ): Promise<SendReply | PictureReply | { ok: true }> | null {
     const msg = parseSchoologyMessage(raw);
     if (!msg) return null;
-    let host = '';
+    let host: string;
     try {
       host = new URL(senderUrl ?? '').hostname;
     } catch {
@@ -214,11 +214,11 @@ export function createSchoologyWorker(deps: SchoologyWorkerDeps) {
           signal,
         });
         if (res.type === 'opaqueredirect') {
-          // Chrome hides where this goes, so only a trusted picture host's redirect is followed, without cookies.
+          // Chrome hides where this goes, so only a trusted picture host's redirect is followed; only Schoology's own file links keep the sign-in.
           if (url.protocol !== 'https:' || !trustedPictureHost(url.hostname))
             return { ok: false };
           const followed = await fetchPicture(url.toString(), {
-            credentials: 'omit',
+            credentials: schoology ? 'include' : 'omit',
             redirect: 'follow',
             signal,
           });

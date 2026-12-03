@@ -405,7 +405,7 @@ export const LiveViewPanel: React.FC<LiveViewPanelProps> = ({
   const questionId =
     reported?.questionId ??
     (response ? newestAnswerQuestionId(response) : null);
-  // The student's device reads the shuffle once per attempt, so the panel does too.
+  // The student's device reads the shuffle once per attempt; its own report wins over the panel's latch.
   const attemptKey = `${studentKey}:${response?.completedAttempts ?? 0}`;
   const [shuffleLatch, setShuffleLatch] = useState(() => ({
     key: attemptKey,
@@ -417,12 +417,13 @@ export const LiveViewPanel: React.FC<LiveViewPanelProps> = ({
       questions: session.shuffleQuestions === true,
     });
   }
+  const shuffleQuestions = reported?.shuffle ?? shuffleLatch.questions;
   const watched = useMemo(
     () =>
-      (session.shuffleQuestions === true) === shuffleLatch.questions
+      (session.shuffleQuestions === true) === shuffleQuestions
         ? session
-        : { ...session, shuffleQuestions: shuffleLatch.questions },
-    [session, shuffleLatch.questions]
+        : { ...session, shuffleQuestions },
+    [session, shuffleQuestions]
   );
   const placed = useMemo(
     () =>

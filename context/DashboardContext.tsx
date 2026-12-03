@@ -525,6 +525,16 @@ const serializeForShare = (d: Dashboard): string => {
   });
 };
 
+/** A teacher's own background change ends the app's claim on it. */
+const withoutAppBackground = (
+  settings: Dashboard['settings']
+): Dashboard['settings'] => {
+  if (!settings?.backgroundFromApp) return settings;
+  const rest = { ...settings };
+  delete rest.backgroundFromApp;
+  return rest;
+};
+
 // Key-stable: a merged snapshot echo carries Firestore's key order, and a plain JSON.stringify would read it as an unsaved change and save again, forever.
 const serializeDashboard = (d: Dashboard): string =>
   stableStringify({
@@ -2148,7 +2158,8 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         if (onlyQuizTeams) return keepQuizTeamsLocal();
         // Rejecting stops callers' success toasts/ref updates/localStorage removal from firing.
         throw new Error(
-          '[PII] Aborted dashboard save because PII supplement could not be saved to Drive'
+          '[PII] Aborted dashboard save because PII supplement could not be saved to Drive',
+          { cause: e }
         );
       }
     },
@@ -2987,7 +2998,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
               // server config for widgets untouched locally so remote controls
               // (checklist toggles, remote timer start/stop, etc.) take effect
               // even while other widgets are actively updating.
-              let lastSavedWidgets: WidgetData[] = [];
+              let lastSavedWidgets: WidgetData[];
               try {
                 lastSavedWidgets = JSON.parse(
                   lastSavedFieldsRef.current.widgets || '[]'
@@ -3261,6 +3272,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
             id: `first-board-${user.uid}`,
             name: 'My First Board',
             background: DEFAULT_BOARD_BACKGROUND,
+            settings: { backgroundFromApp: true },
             widgets: [],
             createdAt: Date.now(),
           };
@@ -5684,6 +5696,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
               await loadBoardBackgroundDefaults(),
               selectedBuildings
             ),
+            settings: { backgroundFromApp: true },
             widgets: [],
             createdAt: Date.now(),
             order: maxOrder + 1,
@@ -8943,7 +8956,9 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     lastUpdateWasSettingsOnly.current = false;
     setDashboards((prev) =>
       prev.map((d) =>
-        d.id === activeIdRef.current ? { ...d, background: bg } : d
+        d.id === activeIdRef.current
+          ? { ...d, background: bg, settings: withoutAppBackground(d.settings) }
+          : d
       )
     );
     // Recording the choice as a "recent" is intentionally NOT done here.
@@ -9000,7 +9015,17 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     // eslint-disable-next-line react-hooks/immutability -- ref mutation outside render
     lastUpdateWasSettingsOnly.current = false;
     setDashboards((prev) =>
-      prev.map((d) => (d.id === activeIdRef.current ? { ...d, ...updates } : d))
+      prev.map((d) =>
+        d.id === activeIdRef.current
+          ? {
+              ...d,
+              ...updates,
+              ...('background' in updates && updates.settings === undefined
+                ? { settings: withoutAppBackground(d.settings) }
+                : {}),
+            }
+          : d
+      )
     );
   }, []);
 
@@ -9297,7 +9322,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       // Flag the upcoming addAnnotationObject so it doesn't also clear our
       // redo branch — without this, `redo` would always leave the stack at 0.
       isRedoingAnnotationRef.current = true;
-      let added = false;
+      let added: boolean;
       try {
         // Re-emit through the canonical add path so the live-share mirror,
         // author-uid stamping, and listener semantics all stay consistent.

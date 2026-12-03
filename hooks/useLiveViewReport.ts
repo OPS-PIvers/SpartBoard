@@ -13,6 +13,8 @@ export interface UseLiveViewReportArgs {
   questionId: string | undefined;
   /** The red tab warning is on screen. */
   warning: boolean;
+  /** The question-order shuffle this attempt latched on the student's device. */
+  shuffle?: boolean;
   report: ((state: QuizLiveState) => Promise<void>) | undefined;
 }
 
@@ -21,6 +23,7 @@ export function useLiveViewReport({
   until,
   questionId,
   warning,
+  shuffle,
   report,
 }: UseLiveViewReportArgs): void {
   const arrivalRef = useRef<{ id: string; at: number } | null>(null);
@@ -46,6 +49,7 @@ export function useLiveViewReport({
       questionId,
       at: arrivalRef.current?.at ?? getServerNow(),
       ...(warning ? { warning } : {}),
+      ...(shuffle !== undefined ? { shuffle } : {}),
       ...(activeAt != null ? { activeAt } : {}),
     }).catch((err: unknown) =>
       console.error('[ActiveQuiz] live position report failed:', err)
@@ -55,7 +59,7 @@ export function useLiveViewReport({
   // Each renewal re-reports, so a reopened panel never starts from a stale place.
   useEffect(() => {
     if (until > 0 && questionId) send();
-  }, [until, questionId, warning]);
+  }, [until, questionId, warning, shuffle]);
 
   const onActivity = useEffectEvent(() => {
     activeAtRef.current = getServerNow();

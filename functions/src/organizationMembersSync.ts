@@ -277,7 +277,7 @@ export const organizationMembersSync = onDocumentWritten(
       }
     }
 
-    await mirrorAdminDoc(orgId, emailLower, beforeData, afterData);
+    await mirrorAdminDoc(orgId, emailLower, beforeData);
     if (claimError) throw claimError;
   }
 );
@@ -285,11 +285,10 @@ export const organizationMembersSync = onDocumentWritten(
 async function mirrorAdminDoc(
   orgId: string,
   emailLower: string,
-  beforeData: MemberDocFields | null,
-  eventAfterData: MemberDocFields | null
+  beforeData: MemberDocFields | null
 ): Promise<void> {
   // The live doc, not the event snapshot, decides the mirror so a retried stale event cannot revert a newer change.
-  let afterData = eventAfterData;
+  let afterData: MemberDocFields | null;
   try {
     const liveSnap = await admin
       .firestore()
@@ -335,7 +334,7 @@ async function mirrorAdminDoc(
   const db = admin.firestore();
   const adminRef = db.doc(`admins/${emailLower}`);
 
-  let existingAdmin: { source?: string; orgId?: string } | null = null;
+  let existingAdmin: { source?: string; orgId?: string } | null;
   try {
     const adminSnap = await adminRef.get();
     existingAdmin = adminSnap.exists

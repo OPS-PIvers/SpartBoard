@@ -330,7 +330,7 @@ export async function targetJoinedPlc(
     return true;
   }
 
-  let email: string | null = null;
+  let email: string | null;
   try {
     const user = await admin.auth().getUser(input.targetUid);
     email = user.emailVerified && user.email ? user.email.toLowerCase() : null;

@@ -128,7 +128,7 @@ export async function signOutStaleStudentSession(): Promise<boolean> {
   const user = auth.currentUser;
   if (!user || user.isAnonymous || studentPreviewBlocksWrite()) return false;
   if (!(await isStudentSessionStale(user))) return false;
-  let pinLogin = false;
+  let pinLogin: boolean;
   try {
     const { claims } = await user.getIdTokenResult();
     if (claims?.studentRole !== true) return false;

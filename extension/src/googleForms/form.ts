@@ -146,7 +146,7 @@ export function formFromLoadData(
       else count('picture');
       continue;
     }
-    let kind = KIND_BY_TYPE[type];
+    const kind = KIND_BY_TYPE[type];
     if (!kind) continue;
     const entries = arr(it[4]).map(arr);
     const first = entries[0] ?? [];
@@ -162,7 +162,7 @@ export function formFromLoadData(
       count('picture', questionPictures - 1);
     }
     if (kind === 'grid') {
-      if (arr(arr(first[11]))[0] === 1) kind = item.kind = 'checkboxGrid';
+      if (arr(arr(first[11]))[0] === 1) item.kind = 'checkboxGrid';
       item.rows = entries
         .map((e) => str(arr(e[3])[0]))
         .slice(0, IMPORT_MAX_FORM_OPTIONS);

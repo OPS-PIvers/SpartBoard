@@ -1299,6 +1299,40 @@ describe('publicQuestionsFromKey', () => {
       'no usable questions'
     );
   });
+
+  it('refuses a dropdown or drag blank whose answer cannot be picked', () => {
+    const SEP = '\u001F';
+    const dropdown = (answer: string) => ({
+      id: 'q1',
+      type: 'FIB',
+      text: 'Ice ___',
+      correctAnswer: answer,
+      blankType: 'dropdown',
+      blankChoices: [{ choices: ['freezes', 'melts'] }],
+    });
+    expect(publicQuestionsFromKey([dropdown('Melts')])).toHaveLength(1);
+    expect(() => publicQuestionsFromKey([dropdown('boils')])).toThrow(
+      'Question 1 has a blank that cannot be answered.'
+    );
+    const drag = (wordBank: string[], reuse = false) => ({
+      id: 'q2',
+      type: 'FIB',
+      text: '___ and ___',
+      correctAnswer: `heat${SEP}heat`,
+      blankType: 'drag',
+      wordBank,
+      wordBankReuse: reuse,
+    });
+    expect(
+      publicQuestionsFromKey([drag(['heat', 'heat', 'light'])])
+    ).toHaveLength(1);
+    expect(() => publicQuestionsFromKey([drag(['heat', 'light'])])).toThrow(
+      'cannot be answered'
+    );
+    expect(
+      publicQuestionsFromKey([drag(['heat', 'light'], true)])
+    ).toHaveLength(1);
+  });
 });
 
 describe('resolveTargeting', () => {

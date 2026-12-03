@@ -169,7 +169,10 @@ const TOUR_KEYS = new Set([
   'doneWhen',
 ]);
 // The runner measures a drag on the widget window and a resize on its corner handle.
-const MEASURED_ANCHOR = { drag: 'widget.window', resize: 'widget.resize-handle' };
+const MEASURED_ANCHOR = {
+  drag: 'widget.window',
+  resize: 'widget.resize-handle',
+};
 // Proportional layouts are fractions of the safe board; allow rounding at the edges.
 const PROP_SLACK = 0.01;
 // row-<n> and list.<n>.field refs point at whatever sits in that position on the teacher's board.
@@ -947,7 +950,9 @@ if (isCli) {
   try {
     set = JSON.parse(source);
   } catch (error) {
-    throw new Error(`File is not valid JSON: ${error.message}`);
+    throw new Error(`File is not valid JSON: ${error.message}`, {
+      cause: error,
+    });
   }
   const { images, warnings } = validateGlSet(set, {
     tourAnchors: await loadTourAnchors(),

@@ -1198,9 +1198,7 @@ function useStableActions(
         mergeActionItems(existingActionItems, incoming)
       );
 
-      let targetNoteId: string;
       if (noteId) {
-        targetNoteId = noteId;
         const fields: Record<string, unknown> = {
           lastEditedBy: u.uid,
           lastEditedAt: serverTimestamp(),
@@ -1209,10 +1207,9 @@ function useStableActions(
         if (existingVersion !== undefined) {
           fields.version = existingVersion + 1;
         }
-        writes.push({ coll: 'notes', id: targetNoteId, op: 'update', fields });
+        writes.push({ coll: 'notes', id: noteId, op: 'update', fields });
       } else {
         const newNoteRef = doc(notesRef());
-        targetNoteId = newNoteRef.id;
         writes.push({
           coll: 'notes',
           id: newNoteRef.id,

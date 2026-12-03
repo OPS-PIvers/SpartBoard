@@ -260,3 +260,55 @@ describe('MatchingResponseInput undo reset', () => {
     expect(screen.getByRole('button', { name: /Reset/ })).toBeInTheDocument();
   });
 });
+
+describe('MatchingResponseInput bank order', () => {
+  const rights = ['a1', 'b2', 'c3', 'd4', 'e5', 'f6', 'g7', 'h8'];
+  const lefts = ['A', 'B'];
+  const bankOrder = () =>
+    screen
+      .getAllByRole('button', { name: /in word bank/ })
+      .map((b) => (b.getAttribute('aria-label') ?? '').split(',')[0]);
+
+  it('keeps the same bank order on remount', () => {
+    const view = render(
+      <MatchingResponseInput
+        question={makeQuestion(lefts, rights)}
+        savedAnswer={null}
+        onChange={vi.fn()}
+      />
+    );
+    const first = bankOrder();
+    view.unmount();
+    for (let i = 0; i < 3; i++) {
+      const again = render(
+        <MatchingResponseInput
+          question={makeQuestion(lefts, rights)}
+          savedAnswer={null}
+          onChange={vi.fn()}
+        />
+      );
+      expect(bankOrder()).toEqual(first);
+      again.unmount();
+    }
+  });
+
+  it('keeps the remaining bank order when saved matches are placed', () => {
+    const view = render(
+      <MatchingResponseInput
+        question={makeQuestion(lefts, rights)}
+        savedAnswer={null}
+        onChange={vi.fn()}
+      />
+    );
+    const full = bankOrder();
+    view.unmount();
+    render(
+      <MatchingResponseInput
+        question={makeQuestion(lefts, rights)}
+        savedAnswer="A:a1|B:b2"
+        onChange={vi.fn()}
+      />
+    );
+    expect(bankOrder()).toEqual(full.filter((x) => x !== 'a1' && x !== 'b2'));
+  });
+});

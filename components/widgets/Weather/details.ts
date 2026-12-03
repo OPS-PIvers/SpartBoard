@@ -103,7 +103,7 @@ export async function fetchUvHours(
     signal && typeof AbortSignal.any === 'function'
       ? AbortSignal.any([signal, timeout])
       : timeout;
-  let fresh: WeatherDetails['uvHours'] = null;
+  let fresh: WeatherDetails['uvHours'];
   try {
     const res = await fetch(`${EPA_UV_URL}/${zip}/JSON`, { signal: combined });
     fresh = res.ok ? parseEpaUvHours(await res.json()) : null;

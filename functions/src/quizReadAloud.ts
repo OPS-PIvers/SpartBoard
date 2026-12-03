@@ -1632,7 +1632,7 @@ export function buildDefaultDeps(): ReadAloudDeps {
       };
     },
     isFeatureGranted: async (teacherUid) => {
-      let email: string | null = null;
+      let email: string | null;
       try {
         const user = await admin.auth().getUser(teacherUid);
         // Unverified email must never reach the admins/{email} bypass lookup (same rail as quizStimulusText.ts's chargeOcr).

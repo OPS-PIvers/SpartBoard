@@ -5797,6 +5797,8 @@ export interface PeriodAccessSessionFields {
   studentAccess?: Record<string, number>;
   /** "Set a time": auth uid → epoch ms the pass starts; absent means it starts at once. */
   studentAccessFrom?: Record<string, number>;
+  /** Quiz "Let in now": auth uid → when it was given and the `studentAccess` it was given with, so the time limit runs through it. */
+  studentLetIn?: Record<string, { at: number; until: number }>;
   /** Epoch ms of the last whole-session pause; see `PeriodAccess.pausedAt`. */
   pausedAt?: number;
   /** Manual due date: true locks every period at `dueAt`; false allows late work past it. */
@@ -6540,6 +6542,8 @@ export interface QuizLiveState {
   activeAt?: number;
   /** The red tab warning is on the student's screen. */
   warning?: boolean;
+  /** Whether this attempt's question order is shuffled on the student's device; absent from older clients. */
+  shuffle?: boolean;
 }
 
 /** `users/{uid}/quiz_assignments/{id}/live_log/{id}`: what a teacher did in Live view. Never on the response doc. */
@@ -11173,7 +11177,7 @@ export interface WritingAssignmentSession
   minWords?: number;
   maxWords?: number;
   enforceWordLimit?: boolean;
-  /** Snapshot at assign time, rubric included (D14). */
+  /** Snapshot at assign time, rubric included without example responses (D14); those are on the record. */
   grading: WritingGrading;
   /** D8: paste and drop from outside the piece; off blocks both. */
   allowPaste: boolean;
@@ -11256,6 +11260,8 @@ export interface WritingAssignmentRecord {
   doneAt?: number | null;
   /** Peer review groups, written by `setWritingPeerReviewV1`; each student reads the next one's writing. */
   peerGroups?: { members: string[] }[];
+  /** Scoring-guide example responses by criterion id; teacher-only, so the session's rubric carries none. */
+  rubricExamples?: Record<string, string[]>;
 }
 
 /** The Writing record summary (D9), kept on the response and copied onto each frozen copy. */
@@ -11768,6 +11774,8 @@ export interface DashboardSettings {
   spotlightWidgetId?: string | null;
   /** Whether remote control is enabled for this dashboard. Default is usually true or false depending on the user. */
   remoteControlEnabled?: boolean;
+  /** The app set this board's background; cleared on any background change. */
+  backgroundFromApp?: boolean;
 }
 
 export interface UserRolesConfig {

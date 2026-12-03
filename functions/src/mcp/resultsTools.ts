@@ -184,6 +184,9 @@ async function quizSessionSummary(
           assignment.overridesByStudentUid,
           s.sessionMode === 'student'
         ),
+        servedLanguageByStudentUid: recompute.parseServedLanguageMap(
+          assignment.servedLanguageByStudentUid
+        ),
         sections: parseChooseSections(s.sections),
         paperWrittenQuestionIds: recompute.parsePaperWrittenQuestionIds(
           s.paperWrittenQuestionIds

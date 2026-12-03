@@ -114,7 +114,7 @@ interface GlRow extends GlMonitorRow {
   qCorrect: number;
 }
 
-export const GuidedLearningResults: React.FC<Props> = ({
+const GuidedLearningResultsBody: React.FC<Props> = ({
   set,
   sessionId,
   onClose,
@@ -799,3 +799,8 @@ export const GuidedLearningResults: React.FC<Props> = ({
     </div>
   );
 };
+
+// Keyed by session so a new session never shows old targets.
+export const GuidedLearningResults: React.FC<Props> = (props) => (
+  <GuidedLearningResultsBody key={props.sessionId} {...props} />
+);

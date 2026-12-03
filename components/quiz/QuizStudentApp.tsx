@@ -1161,7 +1161,7 @@ const QuizJoinFlow: React.FC<{
   const [ackKeyRead, setAckKeyRead] = useState<string | null>(null);
   if (noticeAckKey && ackKeyRead !== noticeAckKey) {
     setAckKeyRead(noticeAckKey);
-    let stored: number | null = null;
+    let stored: number | null;
     try {
       const raw = window.localStorage.getItem(noticeAckKey);
       stored = raw ? Number(raw) || null : null;
@@ -2241,7 +2241,10 @@ export const ActiveQuiz: React.FC<{
   }, [closeAtForAttempt, myResponse?.status, reopened, attemptCloseAutoSubmit]);
 
   // Overall time limit: counts from the server-stamped attempt start, scaled by extended time.
-  const myPauses = classPauses(session, myResponse?.classId);
+  const myPauses = classPauses(session, myResponse?.classId, {
+    uid: myResponse?.studentUid,
+    now: getServerNow(),
+  });
   const attemptDeadline =
     session.sessionMode === 'student' && !myPauses.paused
       ? resolveAttemptDeadline(
@@ -2556,6 +2559,7 @@ export const ActiveQuiz: React.FC<{
     until: liveViewUntil,
     questionId: currentQuestion?.id,
     warning: tabPolicy.warningOpen,
+    shuffle: attemptShuffle.questions,
     report: onReportLivePosition,
   });
   // Unusual-input counters; stamped on the session only with the input-signals flag.
@@ -5629,6 +5633,7 @@ export const ActiveQuiz: React.FC<{
                     <StructuredQuestionInput
                       key={`${currentQuestion.id}:${activeLocale ?? 'en'}${watchRev}`}
                       orderingList={session.orderingList === true}
+                      shuffleSeed={studentShuffleSeed}
                       question={displayQuestion}
                       submitted={submitted}
                       isAutoSubmitted={
@@ -5961,6 +5966,8 @@ const StructuredQuestionInput: React.FC<{
   readAloud?: ReadAloudItemControls;
   /** Ordering as one drag-to-order list; older sessions without the stamp use slots. */
   orderingList?: boolean;
+  /** The student and attempt seed for the word bank order. */
+  shuffleSeed?: string;
   /** The last step's label: REVIEW with the review step, else SUBMIT. */
   finishLabel?: string;
   /** Review step on and the attempt not yet submitted: never show the complete state. */
@@ -5980,6 +5987,7 @@ const StructuredQuestionInput: React.FC<{
   saveError,
   readAloud,
   orderingList,
+  shuffleSeed,
   finishLabel,
   reviewPending = false,
 }) => {
@@ -6067,6 +6075,7 @@ const StructuredQuestionInput: React.FC<{
           {isMatching ? (
             <MatchingResponseInput
               question={question}
+              shuffleSeed={shuffleSeed}
               savedAnswer={savedAnswer}
               onChange={handleAnswerChange}
               disabled={submitting}
@@ -6085,6 +6094,7 @@ const StructuredQuestionInput: React.FC<{
           ) : (
             <OrderingResponseInput
               question={question}
+              shuffleSeed={shuffleSeed}
               savedAnswer={savedAnswer}
               onChange={handleAnswerChange}
               disabled={submitting}

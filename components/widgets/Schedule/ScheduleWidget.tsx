@@ -319,7 +319,7 @@ export const ScheduleWidget: React.FC<{ widget: WidgetData }> = ({
       // For timer-mode items, launch a standalone countdown using the item's
       // configured duration (not wall-clock endTime). This lets a teacher
       // start the first idle timer manually even with no clock anchor.
-      let remainingSeconds = 0;
+      let remainingSeconds: number;
       let isIdleTimerLaunch = false;
       if (item.mode === 'timer') {
         remainingSeconds = getItemDurationSeconds(item);

@@ -92,7 +92,8 @@ function loadCredentials() {
       };
     } catch (e) {
       throw new Error(
-        `Failed to parse FIREBASE_SERVICE_ACCOUNT env var as JSON: ${e.message}`
+        `Failed to parse FIREBASE_SERVICE_ACCOUNT env var as JSON: ${e.message}`,
+        { cause: e }
       );
     }
   }
