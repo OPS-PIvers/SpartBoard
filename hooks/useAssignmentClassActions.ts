@@ -16,7 +16,11 @@ import {
   type PeriodAccessPatch,
 } from '@/hooks/usePeriodAccess';
 import { isClassClosed, runStatus } from '@/utils/assignedStatus';
-import { effectivePeriodState, pendingPasses } from '@/utils/periodAccess';
+import {
+  effectivePeriodState,
+  pendingPasses,
+  rowsKeepingRunWindow,
+} from '@/utils/periodAccess';
 
 /** The assignment doc fields the class actions read, common to every kind whose teacher writes its session. */
 export interface AssignmentRun extends PeriodAccessSessionFields {
@@ -337,31 +341,52 @@ export function useAssignmentClassActions(
     return null;
   }, [keepLiveForPasses, id, fresh, ended, owned, writeHold, endIfLive]);
 
-  // A single line's own clock must not hold students out once the teacher opens it.
-  const clearSingleGate = useCallback(async () => {
-    const { session, assignment: assignmentRef } = owned();
-    const a = await fresh();
-    // The session can hold a close the teacher's row lacks, and the rules read the session's.
-    const s = writer
-      ? undefined
-      : ((await getDoc(session)).data() as
-          Pick<AssignmentRun, 'openAt' | 'closeAt'> | undefined);
-    const now = Date.now();
-    const patch: Record<string, null> = {};
-    if ([a?.openAt, s?.openAt].some((at) => at != null && at > now))
-      patch.openAt = null;
-    if ([a?.closeAt, s?.closeAt].some((at) => at != null && at <= now))
-      patch.closeAt = null;
-    if (Object.keys(patch).length === 0) return;
-    if (writer && id) await writer.clearWindow(id, patch);
-    else {
-      const batch = writeBatch(db);
-      batch.update(session, patch);
-      batch.update(assignmentRef, patch);
-      await batch.commit();
-    }
-    if (id && onWindowCleared) await onWindowCleared(id, patch);
-  }, [id, fresh, owned, writer, onWindowCleared]);
+  // A single line's own clock must not hold students out once the teacher opens it; other open classes keep it.
+  const clearSingleGate = useCallback(
+    async (except?: string) => {
+      const { session, assignment: assignmentRef } = owned();
+      const a = await fresh();
+      // The session can hold a close the teacher's row lacks, and the rules read the session's.
+      const s = writer
+        ? undefined
+        : ((await getDoc(session)).data() as
+            | Pick<AssignmentRun, 'openAt' | 'closeAt' | 'periodAccess'>
+            | undefined);
+      const now = Date.now();
+      const patch: Record<string, null> = {};
+      const futureOpen = [s?.openAt, a?.openAt].find(
+        (at): at is number => at != null && at > now
+      );
+      const pastClose = [s?.closeAt, a?.closeAt].find(
+        (at): at is number => at != null && at <= now
+      );
+      if (futureOpen != null) patch.openAt = null;
+      if (pastClose != null) patch.closeAt = null;
+      if (Object.keys(patch).length === 0) return;
+      if (writer && id) await writer.clearWindow(id, patch);
+      else {
+        const rows = rowsKeepingRunWindow(
+          s?.periodAccess ?? a?.periodAccess,
+          { openAt: futureOpen, closeAt: pastClose },
+          except
+        );
+        const pairs: unknown[] = Object.entries(patch).flatMap(([f, v]) => [
+          new FieldPath(f),
+          v,
+        ]);
+        for (const [key, row] of Object.entries(rows))
+          for (const [f, v] of Object.entries(row))
+            pairs.push(new FieldPath('periodAccess', key, f), v);
+        const [first, firstValue, ...rest] = pairs;
+        const batch = writeBatch(db);
+        batch.update(session, first as FieldPath, firstValue, ...rest);
+        batch.update(assignmentRef, first as FieldPath, firstValue, ...rest);
+        await batch.commit();
+      }
+      if (id && onWindowCleared) await onWindowCleared(id, patch);
+    },
+    [id, fresh, owned, writer, onWindowCleared]
+  );
 
   const open = useCallback(
     async (key: string | null, isReopen: boolean): Promise<void> => {
@@ -375,7 +400,7 @@ export function useAssignmentClassActions(
         return;
       }
       // An expired run-wide close would still hold the class out after it opens.
-      await clearSingleGate();
+      if (!writer) await clearSingleGate(k);
       if (isReopen) await periods.reopenPeriod(k);
       else await periods.startPeriod(k);
       await ensureActive(k);
@@ -386,6 +411,7 @@ export function useAssignmentClassActions(
       classKey,
       owned,
       clearSingleGate,
+      writer,
       ensureActive,
       mark,
       periods,
