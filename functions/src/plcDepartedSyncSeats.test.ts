@@ -53,8 +53,11 @@ const put = (
 const participantsOf = (s: Stub, path: string): string[] =>
   Object.keys((s.get(path)?.participants as Record<string, unknown>) ?? {});
 
-const revoke = (s: Stub, uids = ['leaver'], now?: number) =>
-  revokeDepartedSyncSeats(s.db as unknown as Db, 'p1', uids, now);
+const revoke = (s: Stub, uids = ['leaver'], now?: number, plcId = 'p1') =>
+  revokeDepartedSyncSeats(s.db as unknown as Db, plcId, uids, now);
+
+const seatOf = (s: Stub, path: string, uid = 'leaver') =>
+  (s.get(path)?.participants as Record<string, unknown> | undefined)?.[uid];
 
 describe('departedMemberUids', () => {
   it('lists uids dropped from memberUids', () => {
@@ -94,6 +97,7 @@ describe('revokeDepartedSyncSeats', () => {
 
   it('removes a seat stamped as granted by this PLC and keeps other stamps', async () => {
     const s = seed();
+    put(s, 'plcs/p9', { memberUids: ['leaver'] }, 100);
     s.store.set('synced_quizzes/g1', {
       participants: {
         lead: owner,
@@ -253,6 +257,59 @@ describe('revokeDepartedSyncSeats', () => {
     const s = seed();
     s.store.set('synced_quizzes/g1', {
       participants: { lead: owner, leaver: { joinedAt: 150 } },
+    });
+    await revoke(s);
+    expect(participantsOf(s, 'synced_quizzes/g1')).toEqual(['lead', 'leaver']);
+  });
+
+  it('removes a seat stamped for a PLC the member has left or that is gone', async () => {
+    const s = seed();
+    put(s, 'plcs/p8', { memberUids: ['someone'] }, 100);
+    s.store.set('synced_quizzes/g1', {
+      participants: {
+        lead: owner,
+        leaver: { joinedAt: 300, via: 'plc', plcId: 'p8' },
+      },
+    });
+    s.store.set('synced_quizzes/g3', {
+      participants: {
+        lead: owner,
+        leaver: { joinedAt: 300, via: 'plc', plcId: 'gone' },
+      },
+    });
+    await revoke(s);
+    expect(participantsOf(s, 'synced_quizzes/g1')).toEqual(['lead']);
+    expect(participantsOf(s, 'synced_quizzes/g3')).toEqual(['lead']);
+  });
+
+  it.each([
+    ['stamped', { joinedAt: 300, via: 'plc', plcId: 'p1' }],
+    ['unstamped', { joinedAt: 300 }],
+  ])(
+    'ends a %s seat after leaving both PLCs one after the other',
+    async (_label, leaverSeat) => {
+      const s = seed();
+      s.store.set('synced_quizzes/g1', {
+        participants: { lead: owner, leaver: leaverSeat },
+      });
+      put(s, 'plcs/p2', { memberUids: ['leaver', 'lead'] }, 100);
+      put(s, 'plcs/p2/quizzes/x', { syncGroupId: 'g1', sharedBy: 'lead' }, 400);
+      await revoke(s);
+      expect(seatOf(s, 'synced_quizzes/g1')).toEqual({
+        joinedAt: 300,
+        via: 'plc',
+        plcId: 'p2',
+      });
+      s.store.set('plcs/p2', { memberUids: ['lead'] });
+      expect(await revoke(s, ['leaver'], 7, 'p2')).toBe(1);
+      expect(participantsOf(s, 'synced_quizzes/g1')).toEqual(['lead']);
+    }
+  );
+
+  it('never treats a seat without a numeric joinedAt as granted by the PLC', async () => {
+    const s = seed();
+    s.store.set('synced_quizzes/g1', {
+      participants: { lead: owner, leaver: {} },
     });
     await revoke(s);
     expect(participantsOf(s, 'synced_quizzes/g1')).toEqual(['lead', 'leaver']);

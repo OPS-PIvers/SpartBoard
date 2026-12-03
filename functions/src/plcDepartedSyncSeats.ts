@@ -64,28 +64,35 @@ async function plcHeaders(
 const createdAt = (s: LinkSnap): number =>
   s.createTime?.toMillis() ?? Number.POSITIVE_INFINITY;
 
-/** True when `seat` came through this PLC, judged only from server-written facts. */
-export function seatGrantedByPlc(
+/** Where a seat came from, judged only from server-written facts; `stamped-elsewhere` names another PLC's join. */
+export type SeatSource = 'this-plc' | 'not-this-plc' | 'stamped-elsewhere';
+
+export function seatSource(
   plcId: string,
   plc: LinkSnap,
   headers: LinkSnap[],
   group: LinkSnap,
   uid: string,
   seat: Data
-): boolean {
+): SeatSource {
   // Joins since the provenance stamp record exactly how the seat was granted.
-  if (seat.via === 'share') return false;
-  if (seat.via === 'plc') return seat.plcId === plcId;
+  if (seat.via === 'share') return 'not-this-plc';
+  if (seat.via === 'plc') {
+    return seat.plcId === plcId ? 'this-plc' : 'stamped-elsewhere';
+  }
   // Older seats: in scope only when the server can verify the PLC link.
   if (!headers.some((h) => isGroupLinkedToPlc(plcId, plc, h, group))) {
-    return false;
+    return 'not-this-plc';
   }
   const first = headers.reduce((a, b) => (createdAt(b) < createdAt(a) ? b : a));
   // The member who first brought the group here held it before the PLC did.
-  if (first.data()?.sharedBy === uid) return false;
-  // A seat older than every header here (creator, share-link join) wasn't granted by this PLC.
+  if (first.data()?.sharedBy === uid) return 'not-this-plc';
+  // Creators and share-link joiners from before every header here keep the seat; every real seat has a numeric joinedAt.
   const joinedAt = seat.joinedAt;
-  return !(typeof joinedAt === 'number' && joinedAt < createdAt(first));
+  if (typeof joinedAt !== 'number' || joinedAt < createdAt(first)) {
+    return 'not-this-plc';
+  }
+  return 'this-plc';
 }
 
 /** Mirrors `assertPlcContentEditor`: a non-viewer, non-removed member could join through this PLC. */
@@ -98,8 +105,8 @@ function canJoinThrough(plc: Data | undefined, uid: string): boolean {
   return entry.role !== 'viewer' && entry.status !== 'removed';
 }
 
-/** True when another PLC the member can still join through has a teammate's live, verified header for the group. */
-async function joinableThroughOtherPlc(
+/** Id of another PLC the member can still join through whose teammate's live header verifiably links the group, else null. */
+async function vouchingPlc(
   db: admin.firestore.Firestore,
   kind: PlcHeaderGroupKind,
   group: LinkSnap,
@@ -107,7 +114,7 @@ async function joinableThroughOtherPlc(
   uid: string,
   plcId: string,
   memberOf: () => Promise<PlcSnap[]>
-): Promise<boolean> {
+): Promise<string | null> {
   for (const other of await memberOf()) {
     const otherId = other.id;
     if (otherId === plcId) continue;
@@ -128,10 +135,10 @@ async function joinableThroughOtherPlc(
           isGroupLinkedToPlc(otherId, other, h, group)
         );
       });
-      if (vouched) return true;
+      if (vouched) return otherId;
     }
   }
-  return false;
+  return null;
 }
 
 async function withRetry<T>(fn: () => Promise<T>): Promise<T> {
@@ -177,19 +184,33 @@ export async function revokeDepartedSyncSeats(
       for (const uid of departedUids) {
         const seat = participants[uid];
         if (!isRecord(seat)) continue;
-        if (!seatGrantedByPlc(plcId, plc, headers, group, uid, seat)) continue;
-        let keep: boolean;
-        try {
-          keep = await withRetry(() =>
-            joinableThroughOtherPlc(
-              db,
-              kind,
-              group,
-              groupId,
-              uid,
+        const source = seatSource(plcId, plc, headers, group, uid, seat);
+        if (source === 'not-this-plc') continue;
+        if (source === 'stamped-elsewhere') {
+          let stale: boolean;
+          try {
+            const mine = await withRetry(memberOf(uid));
+            // A stamp naming a PLC the member has left (or that is gone) no longer backs the seat.
+            stale = !mine.some(
+              (p) => p.id === seat.plcId && canJoinThrough(p.data(), uid)
+            );
+          } catch (err) {
+            logger.warn('Departed sync seat stamp check failed; seat kept', {
               plcId,
-              memberOf(uid)
-            )
+              groupId,
+              err: err instanceof Error ? err.message : String(err),
+            });
+            continue;
+          }
+          const linked = headers.some((h) =>
+            isGroupLinkedToPlc(plcId, plc, h, group)
+          );
+          if (!stale || !linked) continue;
+        }
+        let vouch: string | null;
+        try {
+          vouch = await withRetry(() =>
+            vouchingPlc(db, kind, group, groupId, uid, plcId, memberOf(uid))
           );
         } catch (err) {
           // The seat came from this PLC; another PLC's verified header lets them re-join.
@@ -198,9 +219,8 @@ export async function revokeDepartedSyncSeats(
             groupId,
             err: err instanceof Error ? err.message : String(err),
           });
-          keep = false;
+          vouch = null;
         }
-        if (keep) continue;
         const didRemove = await db.runTransaction(async (tx) => {
           const snap = await tx.get(groupRef);
           const current: unknown = snap.data()?.participants;
@@ -210,11 +230,18 @@ export async function revokeDepartedSyncSeats(
             !isRecord(current) ||
             !isRecord(cur) ||
             cur.joinedAt !== seat.joinedAt ||
-            cur.via !== seat.via
+            cur.via !== seat.via ||
+            cur.plcId !== seat.plcId
           ) {
             return false;
           }
           const next = { ...current };
+          if (vouch) {
+            // Kept through another PLC: restamp so leaving that PLC ends it.
+            next[uid] = { ...cur, via: 'plc', plcId: vouch };
+            tx.update(groupRef, { participants: next });
+            return false;
+          }
           delete next[uid];
           tx.update(groupRef, { participants: next, updatedAt: now });
           return true;
