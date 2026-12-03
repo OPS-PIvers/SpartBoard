@@ -14,6 +14,7 @@ import {
   type ExtractedQuestion,
   type ExtractedQuiz,
 } from '@/utils/quizDocumentImport/types';
+import type { ChoiceBlankFields } from '@/utils/quizDocumentImport/choiceBlanks';
 
 export const SCHOOLOGY_INBOX_COLLECTION = 'schoology_import_inbox';
 
@@ -103,7 +104,27 @@ function parseQuestion(v: unknown, index: number): ExtractedQuestion | null {
     ...(blankAlternates?.some((b) => b.answers.length)
       ? { blankAlternates }
       : {}),
+    ...choiceBlanksOf(v),
   };
+}
+
+/** Dropdown or drag blanks; anything partial reads as typed blanks. */
+function choiceBlanksOf(v: Obj): ChoiceBlankFields {
+  if (v.blankType === 'dropdown' && Array.isArray(v.blankChoices))
+    return {
+      blankType: 'dropdown',
+      blankChoices: v.blankChoices.map((b) => ({
+        choices: isObj(b) ? strs(b.choices) : [],
+      })),
+    };
+  const bank = strs(v.wordBank);
+  if (v.blankType === 'drag' && bank.length)
+    return {
+      blankType: 'drag',
+      wordBank: bank,
+      ...(v.wordBankReuse === true ? { wordBankReuse: true } : {}),
+    };
+  return {};
 }
 
 function parseSettings(v: unknown): SchoologyInboxSettings {

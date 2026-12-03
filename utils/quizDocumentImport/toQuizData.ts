@@ -21,6 +21,7 @@ import type {
 } from '@/types';
 import { sectionsForQuestions } from '@/utils/quizSections';
 import { questionFromRows } from '@/utils/quizChoiceRows';
+import { choiceBlankFields } from './choiceBlanks';
 import { importSections } from './importSections';
 import { mathMarker } from './mathMarkup';
 import {
@@ -121,6 +122,7 @@ export function toQuizQuestion(q: ExtractedQuestion): QuizQuestion {
     ...(q.allowPartialCredit ? { allowPartialCredit: true } : {}),
     ...(isWritten ? {} : choicePictures(q.options, optionTexts)),
     ...fibAlternates(q),
+    ...choiceBlankFields(q),
     // The reader's own image ids. `attachDocumentImages` swaps them for real
     // stimulus ids at save; nothing persists a quiz before that runs.
     ...(q.imageIds.length > 0 ? { stimulusIds: [...q.imageIds] } : {}),

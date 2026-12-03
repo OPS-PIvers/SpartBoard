@@ -198,6 +198,43 @@ describe('parseInboxPayload', () => {
     );
   });
 
+  it('keeps dropdown and drag blanks without nested arrays', () => {
+    const q = body().quiz;
+    const dropdown = {
+      ...q.questions[0],
+      type: 'FIB',
+      blankType: 'dropdown',
+      blankChoices: [{ choices: ['red', 'blue'] }, { choices: ['a', 'b'] }],
+    };
+    const drag = {
+      ...q.questions[0],
+      type: 'FIB',
+      blankType: 'drag',
+      wordBank: ['one', 'two'],
+      wordBankReuse: true,
+    };
+    const p = parseInboxPayload(
+      body({ quiz: { ...q, questions: [dropdown, drag] } })
+    );
+    expect(p.questions[0]).toMatchObject({
+      blankType: 'dropdown',
+      blankChoices: [{ choices: ['red', 'blue'] }, { choices: ['a', 'b'] }],
+    });
+    expect(p.questions[1]).toMatchObject({
+      blankType: 'drag',
+      wordBank: ['one', 'two'],
+      wordBankReuse: true,
+    });
+    for (const bad of [
+      { ...dropdown, blankType: 'hotspot' },
+      { ...dropdown, blankChoices: [['red', 'blue']] },
+      { ...drag, wordBankReuse: 'yes' },
+    ])
+      expect(() =>
+        parseInboxPayload(body({ quiz: { ...q, questions: [bad] } }))
+      ).toThrow();
+  });
+
   it('keeps a long dropdown, drops unholdable settings and inline picture ids', () => {
     const q = body().quiz;
     const options = Array.from({ length: 30 }, (_, i) => ({
