@@ -115,6 +115,9 @@ interface UnlinkClassroomCourseResult {
   removed: boolean;
 }
 
+// Edit Class page: `rail` lists classes on the left, `menu` opens them from the header.
+const CLASS_NAV_STYLE: 'rail' | 'menu' = 'rail';
+
 interface SidebarClassesProps {
   isVisible: boolean;
 }
@@ -150,6 +153,7 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
   const studentPageOn = canAccessFeature('class-student-page');
   const coursesOn = canAccessFeature('course-agenda');
   const supportStaffOn = canAccessFeature('support-staff');
+  const classEditorPage = canAccessFeature('class-editor-page');
   const [supportStaffRoster, setSupportStaffRoster] =
     useState<ClassRoster | null>(null);
   const supportStaffNotes = useSupportStaffClassNotes(supportStaffOn);
@@ -687,6 +691,21 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
             settings: canAccessFeature('group-settings'),
           }}
           bellPeriodOptions={bellPeriodOptions}
+          variant={classEditorPage ? 'page' : 'modal'}
+          classNav={
+            classEditorPage
+              ? {
+                  rosters,
+                  onSwitch: setEditingRosterId,
+                  style: CLASS_NAV_STYLE,
+                }
+              : undefined
+          }
+          supportStaffEnabled={
+            supportStaffOn &&
+            !!editingRoster &&
+            supportStaffClass(editingRoster, isDevProject || isAdmin === true)
+          }
         />
       )}
 

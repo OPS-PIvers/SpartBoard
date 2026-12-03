@@ -2099,6 +2099,17 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'class-editor-page': {
+    label: 'Edit Class page',
+    icon: Users,
+    description:
+      'Edit Class opens as a full page. Teachers switch between classes without closing it.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'group-maker-looks': {
     label: 'Group Maker: group colors and names',
     icon: Users,
