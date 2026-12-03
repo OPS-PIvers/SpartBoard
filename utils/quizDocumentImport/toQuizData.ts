@@ -62,7 +62,11 @@ function fibAlternates(
   };
 }
 
-export function toQuizQuestion(q: ExtractedQuestion): QuizQuestion {
+export function toQuizQuestion(
+  q: ExtractedQuestion,
+  /** False when the teacher can't use dropdown and drag blanks; those blanks come in typed. */
+  choiceBlanks = true
+): QuizQuestion {
   if (q.type === 'Ordering') {
     const order = q.correctAnswer.trim();
     if (!order) return unkeyedOrdering(q);
@@ -122,7 +126,7 @@ export function toQuizQuestion(q: ExtractedQuestion): QuizQuestion {
     ...(q.allowPartialCredit ? { allowPartialCredit: true } : {}),
     ...(isWritten ? {} : choicePictures(q.options, optionTexts)),
     ...fibAlternates(q),
-    ...choiceBlankFields(q),
+    ...(choiceBlanks ? choiceBlankFields(q) : {}),
     // The reader's own image ids. `attachDocumentImages` swaps them for real
     // stimulus ids at save; nothing persists a quiz before that runs.
     ...(q.imageIds.length > 0 ? { stimulusIds: [...q.imageIds] } : {}),
@@ -226,6 +230,8 @@ export function extractedToQuizData(
     standardsFromText?: ReadonlySet<string>;
     /** Fractions, powers and roots in a question and its choices become equations the quiz draws. */
     equations?: boolean;
+    /** False when the teacher can't use dropdown and drag blanks; those blanks come in typed. */
+    choiceBlanks?: boolean;
   } = {}
 ): QuizData {
   const now = options.now ?? Date.now();
@@ -293,7 +299,10 @@ export function extractedToQuizData(
             ],
           }
         : trimmed;
-    const plain = toQuizQuestion(markMath ? markChoices(q, markMath) : q);
+    const plain = toQuizQuestion(
+      markMath ? markChoices(q, markMath) : q,
+      options.choiceBlanks ?? true
+    );
     const built = markMath ? { ...plain, text: markMath(plain.text) } : plain;
     const shared = q.sharedTextId
       ? stimulusIdByText.get(q.sharedTextId)

@@ -164,6 +164,31 @@ describe('extractedToQuizData — fill-in-the-blank alternates', () => {
   });
 });
 
+describe('extractedToQuizData — dropdown and drag blanks', () => {
+  const dropdown = question({
+    type: 'FIB',
+    options: [],
+    correctAnswer: 'Paris',
+    blankType: 'dropdown',
+    blankChoices: [{ choices: ['Paris', 'Rome'] }],
+  });
+
+  it('keeps dropdown blanks for a teacher who can use them', () => {
+    const q = extractedToQuizData(quiz({ questions: [dropdown] })).questions[0];
+    expect(q.blankType).toBe('dropdown');
+    expect(q.blankChoices).toEqual([{ choices: ['Paris', 'Rome'] }]);
+  });
+
+  it("brings them in typed for a teacher who can't", () => {
+    const q = extractedToQuizData(quiz({ questions: [dropdown] }), {
+      choiceBlanks: false,
+    }).questions[0];
+    expect(q.blankType).toBeUndefined();
+    expect(q.blankChoices).toBeUndefined();
+    expect(q.correctAnswer).toBe('Paris');
+  });
+});
+
 describe('readerNotes', () => {
   it('gives a question its own notes', () => {
     expect(

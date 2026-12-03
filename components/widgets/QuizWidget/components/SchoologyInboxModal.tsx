@@ -81,6 +81,8 @@ interface SchoologyInboxModalProps {
   ) => Promise<QuizData>;
   /** False when Drive isn't connected, so pictures can't be copied. */
   canUploadPictures: boolean;
+  /** False when the teacher can't use dropdown and drag blanks; those blanks come in typed. */
+  choiceBlanks?: boolean;
   onClose: (summary: SchoologyInboxSummary | null) => void;
 }
 
@@ -102,6 +104,7 @@ export const SchoologyInboxModal: React.FC<SchoologyInboxModalProps> = ({
   removeItem,
   attachPictures,
   canUploadPictures,
+  choiceBlanks = true,
   onClose,
 }) => {
   // Unticked rather than ticked, so an item that arrives while this is open starts ticked.
@@ -155,7 +158,10 @@ export const SchoologyInboxModal: React.FC<SchoologyInboxModalProps> = ({
     const cached = built.current.get(row.item.id);
     if (cached) return cached;
     const { item } = row;
-    const fresh = extractedToQuizData(item.quiz, { title: item.quiz.title });
+    const fresh = extractedToQuizData(item.quiz, {
+      title: item.quiz.title,
+      choiceBlanks,
+    });
     const images =
       withPictures && item.images.length ? await loadImages(item) : [];
     const pictured = await attachPictures(fresh, images);

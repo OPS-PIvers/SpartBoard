@@ -69,6 +69,8 @@ interface CartridgeBankImportModalProps {
   ) => Promise<QuizData>;
   /** False when Drive isn't connected, so pictures can't be copied. */
   canUploadPictures: boolean;
+  /** False when the teacher can't use dropdown and drag blanks; those blanks come in typed. */
+  choiceBlanks?: boolean;
   fetchRemoteImage?: RemoteImageFetcher;
 }
 
@@ -97,6 +99,7 @@ export const CartridgeBankImportModal: React.FC<
   saveItem,
   attachPictures,
   canUploadPictures,
+  choiceBlanks = true,
   fetchRemoteImage,
 }) => {
   const [read, setRead] = useState<ReadState>({ kind: 'reading' });
@@ -196,7 +199,7 @@ export const CartridgeBankImportModal: React.FC<
         images: [],
         warnings: [],
       },
-      { title: bank.title }
+      { title: bank.title, choiceBlanks }
     );
     const pictured = await attachPictures(
       quiz,
