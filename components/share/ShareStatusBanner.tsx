@@ -63,7 +63,7 @@ export const ShareStatusBanner: React.FC = () => {
   const ended = activeDashboard.linkedShareEnded;
   const hostName = activeDashboard.linkedShareHostName;
 
-  let Icon = Cloud;
+  let Icon: typeof Cloud;
   let label: string;
   let detail: string;
   // The chip is a colored ring around a neutral background — keeps it tiny
