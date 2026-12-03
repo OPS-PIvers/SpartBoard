@@ -28,6 +28,7 @@ import {
 } from '@/utils/bellSchedule';
 import { BELL_CLOSE_CUSHION_MS } from '@/utils/periodPlan';
 import { dueLockAt } from '@/utils/periodAccess';
+import { getServerNow } from '@/utils/serverTime';
 import { nextHold } from '@/utils/heldStudentTime';
 import { appendPauseSpan } from '@/utils/quizTimeLimit';
 
@@ -343,7 +344,7 @@ export function usePeriodAccess(
       );
       if (commit) await commit({ studentAccess: { [uid]: until } });
       else if (sessionCollection === 'quiz_sessions') {
-        const now = Date.now();
+        const now = getServerNow();
         const prior = session?.studentLetIn?.[uid];
         const running =
           !!prior &&
