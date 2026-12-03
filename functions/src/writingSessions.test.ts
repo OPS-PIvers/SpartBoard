@@ -513,7 +513,7 @@ describe('Manual assign and updateWritingSessionV1', () => {
     it('schedules a student for later and a Let in clears that start', async () => {
       await update({
         studentAccess: { s1: 900, s2: 50 },
-        studentAccessFrom: { s1: 100, s2: 60, 'a.b': 1 },
+        studentAccessFrom: { s1: 100, 'a.b': 1 },
       });
       expect(passOf(SESSION)).toEqual({
         access: { s1: 900, s2: 50 },
@@ -525,6 +525,20 @@ describe('Manual assign and updateWritingSessionV1', () => {
         access: { s1: 800, s2: 50 },
         from: {},
       });
+    });
+
+    it('refuses a scheduled start at or after its end', async () => {
+      await expect(
+        update({ studentAccess: { s1: 50 }, studentAccessFrom: { s1: 60 } })
+      ).rejects.toMatchObject({ code: 'invalid-argument' });
+      expect(store.get(SESSION).studentAccess).toBeUndefined();
+    });
+
+    it('the End callable drops a hold', async () => {
+      store.set(SESSION, { ...store.get(SESSION), passHold: { until: 9 } });
+      await handleEndWritingSession(db, teacher, { sessionId: 'S1' }, 8);
+      for (const path of [SESSION, RECORD])
+        expect(store.get(path).passHold).toBeUndefined();
     });
 
     it('removes a pass and its start', async () => {
@@ -565,7 +579,7 @@ describe('Manual assign and updateWritingSessionV1', () => {
       expect(store.get(SESSION).passHold).toBeUndefined();
     });
 
-    it('a changed pass moves the hold, and removing the last one leaves it due now', async () => {
+    it('a changed pass moves the hold, and removing the last one ends the run', async () => {
       await update({ studentAccess: { s1: 900 } });
       await update({
         periodAccess: { c1: closed },
@@ -581,8 +595,10 @@ describe('Manual assign and updateWritingSessionV1', () => {
         students: { s1: { from: 300, until: 1_200 } },
       });
       await update({ studentAccess: { s1: null } });
-      for (const path of [SESSION, RECORD])
-        expect(store.get(path).passHold).toEqual({ until: 7, students: {} });
+      for (const path of [SESSION, RECORD]) {
+        expect(store.get(path).status).toBe('ended');
+        expect(store.get(path).passHold).toBeUndefined();
+      }
     });
 
     it('opening a class again or ending drops the hold', async () => {

@@ -83,6 +83,12 @@ describe('heldRunStep', () => {
     ).toEqual({ kind: 'clear' });
   });
 
+  it('forgets the hold on a run with no class rows', () => {
+    expect(heldRunStep({ status: 'active', periodAccess: {} }, NOW)).toEqual({
+      kind: 'clear',
+    });
+  });
+
   it('a paused class is not closed', () => {
     expect(
       heldRunStep(
@@ -542,7 +548,27 @@ describe('runEndHeldRuns: every other kind', () => {
       );
     docs.set('flashcard_sessions/f1', held());
     expect(await run(docs)).toMatchObject({ ended: MAX_PER_TEACHER });
-    expect(docs.get('flashcard_sessions/f1')?.status).toBe('active');
+    const left = [...docs.values()].filter((d) => d.status === 'active');
+    expect(left).toHaveLength(1);
+  });
+
+  it('starts at a different kind each hour', async () => {
+    const hour = 3_600_000;
+    const base = Math.floor(Date.now() / hour / 6) * 6 * hour;
+    const early = () => held({ passHold: { until: 1, students: {} } });
+    const setup = () => {
+      const docs = new Map<string, Doc>();
+      for (let i = 0; i < MAX_PER_TEACHER; i++)
+        docs.set(`quiz_sessions/q${String(i).padStart(3, '0')}`, early());
+      docs.set('flashcard_sessions/f1', early());
+      return docs;
+    };
+    const first = setup();
+    await runEndHeldRuns(fakeDb(first) as never, base);
+    expect(first.get('flashcard_sessions/f1')?.status).toBe('active');
+    const later = setup();
+    await runEndHeldRuns(fakeDb(later) as never, base + 4 * hour);
+    expect(later.get('flashcard_sessions/f1')?.status).toBe('ended');
   });
 
   it('only sweeps the kinds asked for', async () => {

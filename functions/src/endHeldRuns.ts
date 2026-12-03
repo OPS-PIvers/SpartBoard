@@ -364,7 +364,9 @@ export async function runEndHeldRuns(
   const out: HeldRunTotals = { ended: 0, waiting: 0, cleared: 0, failed: 0 };
   const started = Date.now();
   const perTeacher = new Map<string, number>();
-  for (const kind of kinds) {
+  // Starts at a different kind each hour, so a backlog in one can't starve the rest.
+  const shift = Math.floor(now / 3_600_000) % Math.max(1, kinds.length);
+  for (const kind of [...kinds.slice(shift), ...kinds.slice(0, shift)]) {
     const spec = HELD_KINDS[kind];
     const done = { n: 0 };
     let last: admin.firestore.QueryDocumentSnapshot | undefined;

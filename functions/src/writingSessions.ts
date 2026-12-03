@@ -368,7 +368,12 @@ export async function handleEndWritingSession(
   if (snap.get('teacherUid') !== caller.uid)
     throw new HttpsError('permission-denied', 'Not your assignment.');
   if (snap.get('status') === 'ended') return { ended: false };
-  const patch = { status: 'ended', endedAt: now, updatedAt: now };
+  const patch = {
+    status: 'ended',
+    endedAt: now,
+    updatedAt: now,
+    passHold: FieldValue.delete(),
+  };
   const batch = db.batch();
   batch.update(ref, patch);
   batch.set(
@@ -458,7 +463,12 @@ export function applyPasses(
     }
   for (const [uid, at] of Object.entries(fromPatch).slice(0, MAX_REFS)) {
     if (!passUid(uid)) continue;
-    if (isNum(at) && isNum(access[uid]) && at < access[uid]) {
+    if (isNum(at)) {
+      if (!isNum(access[uid]) || at >= access[uid])
+        throw new HttpsError(
+          'invalid-argument',
+          'A scheduled start must come before its end.'
+        );
       from[uid] = at;
       changed = true;
     } else if (at === null && uid in from) {
@@ -581,13 +591,17 @@ export async function handleUpdateWritingSession(
         if (held) shared.passHold = FieldValue.delete();
       }
     } else if (held && !ended) {
-      // A class opened again drops the hold; a changed pass moves it, and with none left the sweep ends the run.
+      // A class opened again drops the hold; a changed pass moves it, and with none left the run ends.
       if (!allShut) shared.passHold = FieldValue.delete();
-      else if (passes)
-        shared.passHold = pendingPasses(passView, now) ?? {
-          until: now,
-          students: {},
-        };
+      else if (passes) {
+        const next = pendingPasses(passView, now);
+        if (next) shared.passHold = next;
+        else {
+          shared.status = 'ended';
+          shared.endedAt = now;
+          shared.passHold = FieldValue.delete();
+        }
+      }
     }
     const marks =
       typeof d.marks === 'object' && d.marks !== null ? (d.marks as Data) : {};
