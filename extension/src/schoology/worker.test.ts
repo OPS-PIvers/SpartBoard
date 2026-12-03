@@ -235,7 +235,7 @@ describe('Schoology worker pictures', () => {
     ];
     expect(calledUrl).toBe(LEARNOSITY);
     expect(init.credentials).toBe('omit');
-    expect(init.redirect).toBe('follow');
+    expect(init.redirect).toBe('manual');
     expect(init.signal).toBeInstanceOf(AbortSignal);
   });
 
@@ -250,7 +250,7 @@ describe('Schoology worker pictures', () => {
     ];
     expect(calledUrl).toBe(url);
     expect(init.credentials).toBe('include');
-    expect(init.redirect).toBe('follow');
+    expect(init.redirect).toBe('manual');
     expect(init.signal).toBeInstanceOf(AbortSignal);
   });
 
@@ -282,17 +282,121 @@ describe('Schoology worker pictures', () => {
     expect(fetchPicture).not.toHaveBeenCalled();
   });
 
-  it('refuses a redirect into the local network, a failure and an oversized file', async () => {
-    const intranet = new Response(PNG);
-    Object.defineProperty(intranet, 'url', { value: 'http://10.0.0.5/a.png' });
+  const redirect = (to: string) =>
+    new Response(null, { status: 302, headers: { Location: to } });
+  const opaque = () => {
+    const res = new Response(null);
+    Object.defineProperty(res, 'type', { value: 'opaqueredirect' });
+    return res;
+  };
+  const calls = (fn: ReturnType<typeof vi.fn>) =>
+    fn.mock.calls as unknown as [string, RequestInit][];
+
+  it('refuses a failure and an oversized file', async () => {
     const huge = new Response(PNG, {
       headers: { 'Content-Length': String(MAX_FETCH_BYTES + 1) },
     });
-    for (const res of [intranet, new Response('', { status: 403 }), huge]) {
+    for (const res of [new Response('', { status: 403 }), huge]) {
       const { worker } = setup({ fetchPicture: () => Promise.resolve(res) });
       await expect(
         worker.message({ type: 'schoology/picture', url: LEARNOSITY }, QUIZ_URL)
       ).resolves.toEqual({ ok: false });
     }
+  });
+
+  it('never requests a redirect to an IP literal, a local name or another port', async () => {
+    for (const to of [
+      'http://10.0.0.5/a.png',
+      'http://localhost/a.png',
+      'https://example.com:8443/a.png',
+      'file:///C:/a.png',
+    ]) {
+      const fetchPicture = vi.fn(() => Promise.resolve(redirect(to)));
+      const { worker } = setup({ fetchPicture });
+      await expect(
+        worker.message({ type: 'schoology/picture', url: LEARNOSITY }, QUIZ_URL)
+      ).resolves.toEqual({ ok: false });
+      expect(fetchPicture).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it("follows a checked redirect, sending the sign-in only to Schoology's hosts", async () => {
+    const fetchPicture = vi
+      .fn()
+      .mockResolvedValueOnce(redirect('https://app.schoology.com/f/1'))
+      .mockResolvedValueOnce(redirect('https://cdn.example.net/f/1?sig=x'))
+      .mockResolvedValueOnce(new Response(PNG));
+    const { worker } = setup({ fetchPicture });
+    await expect(
+      worker.message(
+        {
+          type: 'schoology/picture',
+          url: 'https://files-cdn.schoology.com/abc',
+        },
+        QUIZ_URL
+      )
+    ).resolves.toEqual({ ok: true, data: toBase64(PNG) });
+    expect(calls(fetchPicture).map(([u, i]) => [u, i.credentials])).toEqual([
+      ['https://files-cdn.schoology.com/abc', 'include'],
+      ['https://app.schoology.com/f/1', 'include'],
+      ['https://cdn.example.net/f/1?sig=x', 'omit'],
+    ]);
+    expect(calls(fetchPicture).every(([, i]) => i.redirect === 'manual')).toBe(
+      true
+    );
+  });
+
+  it('gives up after three redirects', async () => {
+    const fetchPicture = vi.fn(() =>
+      Promise.resolve(redirect('https://cdn.example.net/again'))
+    );
+    const { worker } = setup({ fetchPicture });
+    await expect(
+      worker.message({ type: 'schoology/picture', url: LEARNOSITY }, QUIZ_URL)
+    ).resolves.toEqual({ ok: false });
+    expect(fetchPicture).toHaveBeenCalledTimes(4);
+  });
+
+  it('follows a hidden redirect only from Schoology or Learnosity, without cookies', async () => {
+    const signed = new Response(PNG);
+    Object.defineProperty(signed, 'url', {
+      value: `https://media.example-cdn.net/a.png?sig=${'x'.repeat(4000)}`,
+    });
+    const fetchPicture = vi
+      .fn()
+      .mockResolvedValueOnce(opaque())
+      .mockResolvedValueOnce(signed);
+    const { worker } = setup({ fetchPicture });
+    const url = 'https://files-cdn.schoology.com/abc';
+    await expect(
+      worker.message({ type: 'schoology/picture', url }, QUIZ_URL)
+    ).resolves.toEqual({ ok: true, data: toBase64(PNG) });
+    expect(calls(fetchPicture)[1]).toEqual([
+      url,
+      expect.objectContaining({ credentials: 'omit', redirect: 'follow' }),
+    ]);
+
+    const other = vi.fn(() => Promise.resolve(opaque()));
+    const second = setup({ fetchPicture: other });
+    await expect(
+      second.worker.message(
+        { type: 'schoology/picture', url: 'https://pics.example.com/a.png' },
+        QUIZ_URL
+      )
+    ).resolves.toEqual({ ok: false });
+    expect(other).toHaveBeenCalledTimes(1);
+  });
+
+  it('refuses a hidden redirect that landed in the local network', async () => {
+    const intranet = new Response(PNG);
+    Object.defineProperty(intranet, 'url', { value: 'http://10.0.0.5/a.png' });
+    const fetchPicture = vi
+      .fn()
+      .mockResolvedValueOnce(opaque())
+      .mockResolvedValueOnce(intranet);
+    const { worker } = setup({ fetchPicture });
+    await expect(
+      worker.message({ type: 'schoology/picture', url: LEARNOSITY }, QUIZ_URL)
+    ).resolves.toEqual({ ok: false });
   });
 });
