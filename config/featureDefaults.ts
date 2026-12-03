@@ -1961,7 +1961,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     label: 'Assignment page',
     icon: ClipboardList,
     description:
-      'One Assigned list, newest first. Each assignment opens its own page with Students and Results.',
+      'The Assigned tab can be viewed by assignment or by class. Each assignment opens its own page with Students and Results. A reminder appears when a class ends.',
     previewWidgets: [
       'quiz',
       'video-activity',

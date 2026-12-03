@@ -787,12 +787,18 @@ export const useVideoActivitySessionStudent =
       ? JSON.stringify([
           periodKeys.map((k) => session?.periodAccess?.[k] ?? null),
           gateUid ? (session?.studentAccess?.[gateUid] ?? null) : null,
+          gateUid ? (session?.studentAccessFrom?.[gateUid] ?? null) : null,
           session?.status === 'ended',
         ])
       : '';
     useEffect(() => {
       if (!session || !hasPeriodAccess(session)) return;
-      const nextOpen = nextScheduledOpen(session, periodKeys, getServerNow());
+      const nextOpen = nextScheduledOpen(
+        session,
+        periodKeys,
+        getServerNow(),
+        gateUid
+      );
       if (nextOpen == null) return;
       const id = setTimeout(
         () => {
@@ -802,7 +808,7 @@ export const useVideoActivitySessionStudent =
         Math.max(0, nextOpen - getServerNow()) + 1000
       );
       return () => clearTimeout(id);
-    }, [session, periodKeys, runDeferredReset]);
+    }, [session, periodKeys, runDeferredReset, gateUid]);
     useEffect(() => {
       if (!inContent || !sessionId || !responseDocId) return;
       return onSnapshot(
