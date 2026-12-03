@@ -197,8 +197,8 @@ _Avoid_: final score (that is a course grade in the gradebook), scaled score, gr
 ## Assigned work
 
 **Assignment**:
-A Library item given to one or more Classes for students to do. It is one thing however many Classes get it, and it has no status of its own: it is Active until it is Finished.
-_Avoid_: session (that is a student activity), instance, run
+A Library item given to one or more Classes for students to do. It is one thing however many Classes get it, and it has no status of its own: each Class is Open, Paused or Closed.
+_Avoid_: session (that is a student activity), instance, run, finished, ended
 
 **Ready**:
 A Class's state before the assignment has been opened for it. Scheduled is the same state with an opening time set.
@@ -213,16 +213,12 @@ A short freeze for one Class during a lesson; work is saved and the teacher is e
 _Avoid_: stopped, locked
 
 **Closed**:
-A Class is finished with the assignment and its students can no longer work on it. The teacher can Reopen it.
-_Avoid_: ended, archived, completed, inactive
+A Class is finished with the assignment and its students can no longer work on it. The teacher can Reopen it. An assignment whose Classes are all Closed is simply closed, whatever is left to grade or publish.
+_Avoid_: ended, archived, completed, inactive, finished, done
 
 **Reopen**:
 Letting a Closed Class, or chosen students in it, back into an assignment at once. Students who have used every attempt stay out.
 _Avoid_: reactivate, restart, return (that is giving writing back)
-
-**Finished**:
-An assignment with every Class Closed, nothing waiting for a grade and its scores published. It leaves the Active list by itself.
-_Avoid_: done, completed (that is a student's finished attempt), archive, ended
 
 ## Getting Started
 
