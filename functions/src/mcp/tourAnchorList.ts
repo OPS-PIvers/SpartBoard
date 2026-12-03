@@ -30966,11 +30966,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "row_list": "classes",
     "routes": [
       {
-        "surface": "board.sidebar-classes",
+        "surface": "board.sidebar",
         "kind": "sidebar",
         "path": [
-          "sidebar.open-menu",
-          "sidebar.classes"
+          "sidebar.open-menu"
         ]
       }
     ]
@@ -30984,11 +30983,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "row_list": "classes",
     "routes": [
       {
-        "surface": "board.sidebar-classes",
+        "surface": "board.sidebar",
         "kind": "sidebar",
         "path": [
-          "sidebar.open-menu",
-          "sidebar.classes"
+          "sidebar.open-menu"
         ]
       }
     ]
@@ -31002,11 +31000,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "row_list": "classes",
     "routes": [
       {
-        "surface": "board.sidebar-classes",
+        "surface": "board.sidebar",
         "kind": "sidebar",
         "path": [
-          "sidebar.open-menu",
-          "sidebar.classes"
+          "sidebar.open-menu"
         ]
       }
     ]
@@ -31020,11 +31017,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "row_list": "classes",
     "routes": [
       {
-        "surface": "board.sidebar-classes",
+        "surface": "board.sidebar",
         "kind": "sidebar",
         "path": [
-          "sidebar.open-menu",
-          "sidebar.classes"
+          "sidebar.open-menu"
         ]
       }
     ]
@@ -31058,7 +31054,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "sidebar.classes",
           "classes.support-staff:classes"
         ],
         "needs": [
@@ -31078,7 +31073,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "sidebar.classes",
           "classes.support-staff:classes"
         ],
         "needs": [
@@ -31098,7 +31092,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "sidebar.classes",
           "classes.support-staff:classes"
         ],
         "needs": [
@@ -31118,7 +31111,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "sidebar.classes",
           "classes.support-staff:classes"
         ],
         "needs": [
@@ -31138,7 +31130,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "sidebar.classes",
           "classes.support-staff:classes"
         ],
         "needs": [
@@ -31160,7 +31151,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "sidebar.classes",
           "classes.support-staff:classes"
         ],
         "needs": [
@@ -31181,7 +31171,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "sidebar.classes",
           "classes.support-staff:classes"
         ],
         "needs": [
@@ -31201,7 +31190,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "sidebar.classes",
           "classes.support-staff:classes"
         ],
         "needs": [
@@ -31223,7 +31211,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "sidebar.classes",
           "classes.support-staff:classes"
         ],
         "needs": [
@@ -31245,7 +31232,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "sidebar.classes",
           "classes.support-staff:classes"
         ],
         "needs": [
@@ -31268,7 +31254,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "sidebar.classes",
           "classes.support-staff:classes"
         ],
         "needs": [
@@ -31291,7 +31276,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "sidebar.classes",
           "classes.support-staff:classes"
         ],
         "needs": [
@@ -31311,7 +31295,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "sidebar.classes",
           "classes.support-staff:classes"
         ],
         "needs": [
@@ -31332,7 +31315,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "sidebar.classes",
           "classes.support-staff:classes"
         ],
         "needs": [
@@ -31349,11 +31331,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "destructive": true,
     "routes": [
       {
-        "surface": "board.sidebar-classes",
+        "surface": "board.sidebar",
         "kind": "sidebar",
         "path": [
-          "sidebar.open-menu",
-          "sidebar.classes"
+          "sidebar.open-menu"
         ]
       }
     ]
@@ -85738,6 +85719,126 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "id": "roster-editor.bell-period",
     "label": "Bell period menu in the roster editor",
     "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.roster-editor",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.edit-roster:classes"
+        ],
+        "opened_by": [
+          "classes.new-class",
+          "classes.new-class-empty"
+        ],
+        "needs": [
+          "class"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "roster-editor.back",
+    "label": "Back arrow in the Edit Class page header",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.roster-editor",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.edit-roster:classes"
+        ],
+        "opened_by": [
+          "classes.new-class",
+          "classes.new-class-empty"
+        ],
+        "needs": [
+          "class"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "roster-editor.switch-class",
+    "label": "Class name button in the Edit Class page header that lists your classes",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.roster-editor",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.edit-roster:classes"
+        ],
+        "opened_by": [
+          "classes.new-class",
+          "classes.new-class-empty"
+        ],
+        "needs": [
+          "class"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "roster-editor.class-actions",
+    "label": "Class actions menu in the Edit Class page header",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.roster-editor",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.edit-roster:classes"
+        ],
+        "opened_by": [
+          "classes.new-class",
+          "classes.new-class-empty"
+        ],
+        "needs": [
+          "class"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "roster-editor.class-action",
+    "label": "A row in the Edit Class page Class actions menu",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.roster-editor",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.edit-roster:classes"
+        ],
+        "opened_by": [
+          "classes.new-class",
+          "classes.new-class-empty"
+        ],
+        "needs": [
+          "class"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "roster-editor.class",
+    "label": "A class in the Edit Class page class list",
+    "scope": "field",
     "panel": true,
     "routes": [
       {

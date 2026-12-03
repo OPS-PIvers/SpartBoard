@@ -40,6 +40,8 @@ export interface ChecklistSelectProps {
   noMatchesText?: string;
   /** Button text; defaults to the picked labels (or codes) joined. */
   summary?: string;
+  /** Shown before the button text. */
+  icon?: React.ReactNode;
   disabled?: boolean;
   id?: string;
   /** Layout classes added to the default field look. */
@@ -69,6 +71,7 @@ export const ChecklistSelect: React.FC<ChecklistSelectProps> = ({
   emptyText,
   noMatchesText = emptyText,
   summary,
+  icon,
   disabled,
   id,
   className = '',
@@ -242,6 +245,7 @@ export const ChecklistSelect: React.FC<ChecklistSelectProps> = ({
           `${CHECKLIST_FIELD} flex min-w-0 items-center gap-2 text-left ${className}`
         }
       >
+        {icon}
         <span
           className={`min-w-0 flex-1 truncate ${pickedOptions.length || summary ? '' : 'text-slate-400'}`}
         >

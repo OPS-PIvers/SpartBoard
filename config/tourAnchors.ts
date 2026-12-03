@@ -19997,6 +19997,29 @@ export const TOUR_ANCHORS = {
     label: 'Bell period menu in the roster editor',
     panel: true,
   },
+  'roster-editor.back': {
+    label: 'Back arrow in the Edit Class page header',
+    panel: true,
+  },
+  'roster-editor.switch-class': {
+    label:
+      'Class name button in the Edit Class page header that lists your classes',
+    panel: true,
+  },
+  'roster-editor.class-actions': {
+    label: 'Class actions menu in the Edit Class page header',
+    panel: true,
+  },
+  'roster-editor.class-action': {
+    label: 'A row in the Edit Class page Class actions menu',
+    perField: true,
+    panel: true,
+  },
+  'roster-editor.class': {
+    label: 'A class in the Edit Class page class list',
+    perField: true,
+    panel: true,
+  },
   'roster-editor.columns': {
     label: 'Columns menu on the roster editor Students tab',
     panel: true,

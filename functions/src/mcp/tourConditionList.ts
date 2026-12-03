@@ -42,6 +42,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'assigned-tab',
   'assignment-modes',
   'assignments-hub',
+  'class-editor-page',
   'class-read-aloud',
   'class-student-page',
   'claude-connector',
