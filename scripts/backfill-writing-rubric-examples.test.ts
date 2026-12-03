@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { planSession } from './backfill-writing-rubric-examples.mjs';
+import {
+  libraryKeepsExamples,
+  planSession,
+  resolveProject,
+} from './backfill-writing-rubric-examples.mjs';
 
 describe('planSession', () => {
   it('strips every example and keeps the non-empty ones for the record', () => {
@@ -40,5 +44,36 @@ describe('planSession', () => {
         },
       })
     ).toBeNull();
+  });
+});
+
+describe('libraryKeepsExamples', () => {
+  const item = {
+    grading: {
+      rubricSnapshot: {
+        criteria: [{ id: 'a', guide: { examples: [' Model ', 'Other'] } }],
+      },
+    },
+  };
+
+  it('is true only when every example is still in the library item', () => {
+    expect(libraryKeepsExamples({ a: ['Model'] }, item)).toBe(true);
+    expect(libraryKeepsExamples({ a: ['Model', 'Gone'] }, item)).toBe(false);
+    expect(libraryKeepsExamples({ b: ['Model'] }, item)).toBe(false);
+    expect(libraryKeepsExamples({ a: ['Model'] }, undefined)).toBe(false);
+  });
+});
+
+describe('resolveProject', () => {
+  it('maps dev and prod and passes other ids through', () => {
+    expect(resolveProject('dev', undefined)).toBe('spartboard-dev');
+    expect(resolveProject('prod', '')).toBe('spartboard');
+    expect(resolveProject('my-proj', undefined)).toBe('my-proj');
+    expect(resolveProject(null, 'spartboard')).toBeNull();
+  });
+
+  it('refuses a --project that disagrees with GOOGLE_CLOUD_PROJECT', () => {
+    expect(resolveProject('dev', 'spartboard-dev')).toBe('spartboard-dev');
+    expect(() => resolveProject('prod', 'spartboard-dev')).toThrow(/disagrees/);
   });
 });

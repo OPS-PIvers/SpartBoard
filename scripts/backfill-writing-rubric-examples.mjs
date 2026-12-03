@@ -40,6 +40,34 @@ export function planSession(session) {
   };
 }
 
+/** True when every example the session holds is still in the library item, so stripping a record-less session loses nothing. */
+export function libraryKeepsExamples(examples, item) {
+  const rubric = item?.grading?.rubricSnapshot;
+  const criteria = Array.isArray(rubric?.criteria) ? rubric.criteria : [];
+  return Object.entries(examples).every(([id, list]) => {
+    const row = criteria.find((c) => isObj(c) && c.id === id);
+    const kept = Array.isArray(row?.guide?.examples)
+      ? row.guide.examples
+          .filter((e) => typeof e === 'string')
+          .map((e) => e.trim())
+      : [];
+    return list.every((e) => kept.includes(e));
+  });
+}
+
+const PROJECTS = { dev: 'spartboard-dev', prod: 'spartboard' };
+
+/** The project id for --project (dev|prod aliases); throws when GOOGLE_CLOUD_PROJECT names a different one. */
+export function resolveProject(arg, envProject) {
+  if (!arg) return null;
+  const project = PROJECTS[arg] ?? arg;
+  if (envProject && envProject !== project)
+    throw new Error(
+      `--project ${project} disagrees with GOOGLE_CLOUD_PROJECT=${envProject}; refusing to run.`
+    );
+  return project;
+}
+
 function parseArgs(argv) {
   const args = { apply: false, project: null, help: false };
   for (let i = 0; i < argv.length; i++) {
@@ -73,10 +101,11 @@ async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help || !args.project) {
     console.log(
-      'Usage: node scripts/backfill-writing-rubric-examples.mjs --project <id> [--apply]'
+      'Usage: node scripts/backfill-writing-rubric-examples.mjs --project dev|prod|<id> [--apply]'
     );
     process.exit(args.help ? 0 : 1);
   }
+  args.project = resolveProject(args.project, process.env.GOOGLE_CLOUD_PROJECT);
 
   initializeApp({
     credential: credential(args.project),
@@ -102,7 +131,27 @@ async function main() {
             .doc(d.id)
         : null;
     const record = recordRef ? await recordRef.get() : null;
-    plans.push({ ref: d.ref, recordRef, record, plan });
+    let skip = null;
+    if (!record?.exists && Object.keys(plan.examples).length > 0) {
+      // No record to hold the examples: strip only if the library item still has them.
+      const itemId = d.get('itemId');
+      const item =
+        typeof teacherUid === 'string' &&
+        teacherUid &&
+        typeof itemId === 'string' &&
+        itemId
+          ? await db
+              .collection('users')
+              .doc(teacherUid)
+              .collection('writing_assignments')
+              .doc(itemId)
+              .get()
+          : null;
+      if (!item?.exists || !libraryKeepsExamples(plan.examples, item.data()))
+        skip =
+          'no record and the library item lacks these examples: left as is';
+    }
+    plans.push({ ref: d.ref, recordRef, record, plan, skip });
   }
 
   console.log(
@@ -110,11 +159,13 @@ async function main() {
   );
   for (const p of plans) {
     const rows = Object.keys(p.plan.examples).length;
-    const where = p.record?.exists
-      ? p.record.get('rubricExamples')
-        ? 'record already has them'
-        : `${rows} rows to the record`
-      : 'no record: stripped only';
+    const where = p.skip
+      ? `SKIPPED (${p.skip})`
+      : p.record?.exists
+        ? p.record.get('rubricExamples')
+          ? 'record already has them'
+          : `${rows} rows to the record`
+        : 'no record: stripped only, the library item keeps the examples';
     console.log(`  ${p.ref.path}  ${where}`);
   }
 
@@ -125,6 +176,7 @@ async function main() {
   let wrote = 0;
   let failed = 0;
   for (const p of plans) {
+    if (p.skip) continue;
     try {
       const batch = db.batch();
       if (
