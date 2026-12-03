@@ -297,7 +297,7 @@ const TargetAggregateRow: React.FC<{
 };
 
 const QUESTION_SORTS: ReadonlyArray<[PlcQuestionSort, string, string]> = [
-  ['order', 'sortQuizOrder', 'Quiz order'],
+  ['order', 'sortQuizOrder', 'Assessment order'],
   ['missed', 'sortMostMissed', 'Most missed'],
 ];
 const CARD_SORTS: ReadonlyArray<[PlcQuestionSort, string, string]> = [

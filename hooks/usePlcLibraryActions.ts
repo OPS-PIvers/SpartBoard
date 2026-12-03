@@ -34,13 +34,13 @@ const I18N_KEYS: Record<PlcLibraryActionKind, I18nKeySet> = {
     confirmDefault:
       'Remove "{{title}}" from this PLC? Other teammates will lose access to the shared library entry. Their personal copies (if any) keep working.',
     title: 'plcDashboard.quizLibrary.unshareTitle',
-    titleDefault: 'Unshare quiz',
+    titleDefault: 'Unshare assessment',
     action: 'plcDashboard.quizLibrary.unshareAction',
     actionDefault: 'Unshare',
     success: 'plcDashboard.quizLibrary.unshared',
     successDefault: '"{{title}}" removed from this PLC.',
     failure: 'plcDashboard.quizLibrary.unshareFailed',
-    failureDefault: 'Failed to unshare quiz.',
+    failureDefault: 'Failed to unshare assessment.',
     errorMessageFirst: true,
   },
   videoActivity: {
@@ -79,7 +79,7 @@ const I18N_KEYS: Record<PlcLibraryActionKind, I18nKeySet> = {
   questionBank: {
     confirm: 'plcDashboard.bankLibrary.groupUnshareConfirm',
     confirmDefault:
-      'Stop sharing "{{title}}" with this group? Teammates’ quizzes that draw from it will stop resolving; copies in their libraries keep working.',
+      'Stop sharing "{{title}}" with this group? Teammates’ assessments that draw from it will stop resolving; copies in their libraries keep working.',
     title: 'plcDashboard.bankLibrary.unshareTitle',
     titleDefault: 'Stop sharing bank',
     action: 'plcDashboard.bankLibrary.unshareAction',

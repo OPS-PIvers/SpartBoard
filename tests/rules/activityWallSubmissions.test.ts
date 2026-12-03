@@ -673,6 +673,65 @@ describe('activity wall submissions — student edit and delete toggles', () => 
     );
   });
 
+  describe('link preview on a self-edit', () => {
+    const linkPost = () =>
+      existing({
+        type: 'link',
+        content: 'https://trusted.example/',
+        linkPreview: { title: 'Trusted', domain: 'trusted.example' },
+      });
+
+    it('author can change the URL when the old preview is dropped', async () => {
+      await seedSession(padletSession({ allowStudentEdit: true }));
+      await seedSubmission('sub-1', linkPost());
+      await assertSucceeds(
+        updateDoc(doc(asStudent(), submissionPath('sub-1')), {
+          content: 'https://other.example/',
+          linkPreview: deleteField(),
+          editedAt: 1_800_000,
+        })
+      );
+    });
+
+    it('author cannot change the URL and keep the old preview', async () => {
+      await seedSession(padletSession({ allowStudentEdit: true }));
+      await seedSubmission('sub-1', linkPost());
+      await assertFails(
+        updateDoc(doc(asStudent(), submissionPath('sub-1')), {
+          content: 'https://evil.example/',
+          editedAt: 1_800_000,
+        })
+      );
+    });
+
+    it('author cannot write a new preview', async () => {
+      await seedSession(padletSession({ allowStudentEdit: true }));
+      await seedSubmission('sub-1', linkPost());
+      await assertFails(
+        updateDoc(doc(asStudent(), submissionPath('sub-1')), {
+          content: 'https://evil.example/',
+          linkPreview: { title: 'Trusted', domain: 'trusted.example' },
+        })
+      );
+      await assertFails(
+        updateDoc(doc(asStudent(), submissionPath('sub-1')), {
+          linkPreview: { title: 'Spoofed', domain: 'trusted.example' },
+        })
+      );
+    });
+
+    it('author can still edit only the title and keep the preview', async () => {
+      await seedSession(padletSession({ allowStudentEdit: true }));
+      await seedSubmission('sub-1', linkPost());
+      await assertSucceeds(
+        updateDoc(doc(asStudent(), submissionPath('sub-1')), {
+          title: 'My source',
+          editedAt: 1_800_000,
+        })
+      );
+    });
+  });
+
   it('author can delete when allowStudentDelete is true', async () => {
     await seedSession(padletSession({ allowStudentDelete: true }));
     await seedSubmission('sub-1', existing());

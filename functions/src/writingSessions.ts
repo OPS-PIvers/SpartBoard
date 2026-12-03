@@ -20,6 +20,10 @@ import {
 } from './studentAssignmentTargets';
 import { WRITING_RESPONSES, WRITING_SESSIONS } from './writingResponses';
 import {
+  rubricExamplesByCriterion,
+  stripRubricExamples,
+} from './rubricExamples';
+import {
   CLASS_NOT_TAUGHT_MESSAGE,
   refusedClassTargets,
 } from './verifiedClassList';
@@ -59,20 +63,59 @@ function numberMap(v: unknown): Record<string, number> | undefined {
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
-/** The library fields a session snapshots (title, prompt, stimuli, word limits, grading with its rubric). */
+const isObj = (v: unknown): v is Data => typeof v === 'object' && v !== null;
+
+/** The library rubric with its criteria kept to objects and each guide row's examples to strings. */
+function libraryRubric(
+  item: Data
+):
+  | (Data & { criteria: { id: string; guide?: { examples?: string[] } }[] })
+  | null {
+  const grading = isObj(item.grading) ? item.grading : {};
+  const raw = grading.rubricSnapshot;
+  if (
+    grading.mode !== 'rubric' ||
+    typeof grading.rubricId !== 'string' ||
+    !isObj(raw)
+  )
+    return null;
+  const criteria = (Array.isArray(raw.criteria) ? raw.criteria : [])
+    .filter(isObj)
+    .map((c) => {
+      const id = typeof c.id === 'string' ? c.id : '';
+      if (c.guide === undefined) return { ...c, id };
+      const ex = isObj(c.guide) ? c.guide.examples : undefined;
+      const examples = Array.isArray(ex)
+        ? ex.filter((e): e is string => typeof e === 'string')
+        : [];
+      return { ...c, id, guide: { examples } };
+    });
+  return { ...raw, criteria };
+}
+
+/** Teacher-only scoring-guide examples by criterion, kept on the record; null when there are none. */
+export function libraryRubricExamples(
+  item: Data
+): Record<string, string[]> | null {
+  const rubric = libraryRubric(item);
+  if (!rubric) return null;
+  const examples = rubricExamplesByCriterion(rubric);
+  return Object.keys(examples).length > 0 ? examples : null;
+}
+
+/** The library fields a session snapshots (title, prompt, stimuli, word limits, grading with its rubric minus example responses). */
 export function snapshotLibraryItem(item: Data): Data {
   const grading = (item.grading ?? {}) as Data;
   const mode = grading.mode;
+  const rubric = libraryRubric(item);
   const snapGrading =
     mode === 'points' && isNum(grading.points)
       ? { mode, points: grading.points }
-      : mode === 'rubric' &&
-          typeof grading.rubricId === 'string' &&
-          typeof grading.rubricSnapshot === 'object'
+      : rubric
         ? {
             mode,
             rubricId: grading.rubricId,
-            rubricSnapshot: grading.rubricSnapshot,
+            rubricSnapshot: stripRubricExamples(rubric),
           }
         : { mode: 'ungraded' };
   return {
@@ -202,6 +245,7 @@ export async function handleAssignWriting(
   if (!itemSnap.exists)
     throw new HttpsError('not-found', 'Writing assignment not found.');
   const snapshot = snapshotLibraryItem(itemSnap.data() ?? {});
+  const rubricExamples = libraryRubricExamples(itemSnap.data() ?? {});
   const settings = sessionSettings(d);
   const classIds = strings(d.classIds);
   // Same class targeting check firestore.rules applies to client-written sessions.
@@ -263,6 +307,7 @@ export async function handleAssignWriting(
       : {}),
     ...(targetGroupIds.length > 0 ? { targetGroupIds } : {}),
     ...(overridesBySourcedId ? { overridesBySourcedId } : {}),
+    ...(rubricExamples ? { rubricExamples } : {}),
   };
   const batch = db.batch();
   batch.create(db.collection(WRITING_SESSIONS).doc(sessionId), session);

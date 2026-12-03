@@ -13,7 +13,10 @@ import {
 } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import { ViewAsStudentButton } from '@/components/viewAs/ViewAsStudentButton';
-import { useMediaUrl } from '@/components/activityWall/render/useMediaUrl';
+import {
+  linkHost,
+  useMediaUrl,
+} from '@/components/activityWall/render/useMediaUrl';
 import type { ActivityWallSubmission } from '@/types';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
@@ -63,14 +66,6 @@ const excerpt = (submission: ActivityWallSubmission): string => {
   const trimmed = source.trim();
   if (!trimmed) return type === 'photo' ? 'photo' : type;
   return trimmed.length > 40 ? `${trimmed.slice(0, 40)}…` : trimmed;
-};
-
-const linkDomain = (url: string): string => {
-  try {
-    return new URL(url).hostname.replace(/^www\./, '');
-  } catch {
-    return url;
-  }
 };
 
 /** Compact per-type preview so photo/link/file/video posts never show a raw URL or storage path. */
@@ -132,7 +127,7 @@ const SubmissionPreview: React.FC<{ submission: ActivityWallSubmission }> = ({
         </span>
         <span className="flex items-center gap-1 truncate text-xs text-slate-600">
           <LinkIcon aria-hidden="true" className="h-3 w-3 shrink-0" />
-          {submission.linkPreview?.domain ?? linkDomain(submission.content)}
+          {linkHost(submission.content) ?? submission.content}
         </span>
       </span>
     );

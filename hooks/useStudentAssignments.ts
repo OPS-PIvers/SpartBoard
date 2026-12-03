@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { classCloseAt, studentDueAt } from '@/utils/studentWindow';
 import {
   collection,
@@ -879,11 +886,33 @@ export function useStudentAssignments({
     return map;
   }, [byKindChannel]);
 
+  // Hydration fetches survive effect re-runs; in-flight ids are tracked so a re-run never refetches them.
+  const hydrationInFlightRef = useRef<{ identity: string; ids: Set<string> }>({
+    identity: '',
+    ids: new Set(),
+  });
+  const currentPointerIdentityRef = useRef(currentPointerIdentity);
+  const mountedRef = useRef(true);
+  useLayoutEffect(() => {
+    currentPointerIdentityRef.current = currentPointerIdentity;
+  }, [currentPointerIdentity]);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
   // Direct-hydration fallback: a pointer whose session isn't in any
   // class-channel bucket (ended-cap fallout, or GL's missing ended channel)
   // is fetched once via `getDoc`; a missing session doc drops the pointer.
   useEffect(() => {
     if (isAuthBypass) return;
+    const identity = currentPointerIdentityRef.current;
+    if (hydrationInFlightRef.current.identity !== identity) {
+      hydrationInFlightRef.current = { identity, ids: new Set() };
+    }
+    const inFlight = hydrationInFlightRef.current.ids;
     const toFetch: Array<[string, StudentAssignmentPointer]> = [];
     for (const [assignmentId, pointer] of Object.entries(pointerItems)) {
       if (pointer.excluded) continue;
@@ -891,10 +920,11 @@ export function useStudentAssignments({
       if (rawByKindSession.has(rawKey)) continue;
       if (Object.prototype.hasOwnProperty.call(hydratedSessions, assignmentId))
         continue;
+      if (inFlight.has(assignmentId)) continue;
       toFetch.push([assignmentId, pointer]);
     }
     if (toFetch.length === 0) return;
-    let cancelled = false;
+    for (const [assignmentId] of toFetch) inFlight.add(assignmentId);
     void (async () => {
       const updates: Record<string, AssignmentSummary | null> = {};
       // A transient getDoc rejection is NOT the same as a confirmed-missing
@@ -940,16 +970,17 @@ export function useStudentAssignments({
           hadFetchError = true;
         }
       }
-      if (!cancelled) {
+      for (const [assignmentId] of toFetch) inFlight.delete(assignmentId);
+      if (
+        mountedRef.current &&
+        currentPointerIdentityRef.current === identity
+      ) {
         if (Object.keys(updates).length > 0) {
           setHydratedSessions((prev) => ({ ...prev, ...updates }));
         }
         if (hadFetchError) setPointerErrored(true);
       }
     })();
-    return () => {
-      cancelled = true;
-    };
   }, [pointerItems, rawByKindSession, hydratedSessions, studentClassIdsSet]);
 
   useEffect(() => {
