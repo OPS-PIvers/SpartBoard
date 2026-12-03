@@ -286,7 +286,7 @@ function leftOpenSince(
   return (stamped && since < today) || bellRang ? since : null;
 }
 
-/** W2/B1: an open class with no close time whose bell has rung since it was opened. */
+/** W2/B1: an open class with no close time whose bell has rung since it was opened, or that was opened before today. */
 function openPastBell(
   item: AssignedInput,
   cls: AssignedClassInput,
@@ -294,12 +294,13 @@ function openPastBell(
   nowMs: number
 ): boolean {
   if (item.viewOnly || gate.closeAt != null || !cls.bell) return false;
-  if (cls.bell.closeAt > nowMs) return false;
   const starts = [gate.openedAt, gate.openAt].filter(
     (t): t is number => t != null && t <= nowMs
   );
   const since = starts.length > 0 ? Math.max(...starts) : item.createdAt;
-  return since < cls.bell.closeAt;
+  if (starts.length > 0 && since < new Date(nowMs).setHours(0, 0, 0, 0))
+    return true;
+  return cls.bell.closeAt <= nowMs && since < cls.bell.closeAt;
 }
 
 const RANK: Record<ClassStatus, number> = {

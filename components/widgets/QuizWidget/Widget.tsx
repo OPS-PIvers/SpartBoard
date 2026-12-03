@@ -3474,7 +3474,7 @@ const TeacherQuizWidget: React.FC<{
     ? renderAssignmentSettings(editingAssignment, false)
     : null;
 
-  const deleteQuizAssignment = async (a: QuizAssignment): Promise<void> => {
+  const deleteQuizAssignment = async (a: QuizAssignment): Promise<boolean> => {
     try {
       const hadColumn = await sessionHasToolColumn('quiz', a.id);
       await deleteAssignment(a.id);
@@ -3487,11 +3487,13 @@ const TeacherQuizWidget: React.FC<{
           addToast,
         });
       }
+      return true;
     } catch (err) {
       addToast(
         err instanceof Error ? err.message : 'Failed to delete',
         'error'
       );
+      return false;
     }
   };
 
@@ -3576,8 +3578,7 @@ const TeacherQuizWidget: React.FC<{
           }
         );
         if (!ok) return;
-        await deleteQuizAssignment(a);
-        backToLibrary();
+        if (await deleteQuizAssignment(a)) backToLibrary();
       },
     });
     return items;
@@ -4776,7 +4777,9 @@ const TeacherQuizWidget: React.FC<{
           }
           return results.filter((r) => r.status === 'rejected').length;
         }}
-        onArchiveDelete={deleteQuizAssignment}
+        onArchiveDelete={async (a) => {
+          await deleteQuizAssignment(a);
+        }}
         syncedGroups={syncedGroups}
         onPullSyncedQuiz={async (quiz) => {
           try {

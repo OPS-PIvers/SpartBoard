@@ -195,6 +195,8 @@ import { useFolderViewSidebar } from '@/components/common/library/useFolderViewS
 import type { FolderDeleteActions } from '@/components/common/library/FolderSidebar';
 import type { QuizLifecycle } from '@/hooks/useQuizClassActions';
 import { QuizAssignedTab } from './QuizAssignedTab';
+import { useMinuteClock } from '@/hooks/useMinuteClock';
+import { todaysBell } from '@/hooks/usePeriodAccess';
 import { libraryLinkText } from '@/components/common/library/assigned';
 import {
   deriveAssignedStatus,
@@ -1685,7 +1687,8 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
    * `version` exceeds local `lastSyncedVersion`.
    */
   // L4: the Library's one link opens the newest live assignment's page, else the newest one.
-  const [linkNow] = useState(() => Date.now());
+  const linkNow = useMinuteClock();
+  const { featurePermissions: linkPermissions } = useAuth();
   const pageLinkFor = (
     related: readonly QuizAssignment[]
   ): { label: string; open: () => void } | null => {
@@ -1696,7 +1699,12 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
     const live = mine.filter((a) => a.status !== 'inactive');
     const a = newest(live.length > 0 ? live : mine);
     const status = deriveAssignedStatus(
-      quizAssignedInput(a, { responses: null, needsGrading: null }),
+      quizAssignedInput(a, {
+        responses: null,
+        needsGrading: null,
+        bellFor: (access) =>
+          todaysBell(access, rosters, linkPermissions, linkNow),
+      }),
       linkNow
     );
     const allClosed = status.classes.every((c) => c.status === 'closed');

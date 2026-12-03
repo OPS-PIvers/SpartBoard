@@ -1,5 +1,5 @@
-import React from 'react';
-import { ChevronRight, Pause } from 'lucide-react';
+import React, { useState } from 'react';
+import { ChevronDown, ChevronRight, Pause } from 'lucide-react';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import type { AssignedStatus } from '@/utils/assignedStatus';
 import { OverflowMenu } from '@/components/common/OverflowMenu';
@@ -25,15 +25,16 @@ export interface AssignedPageRowProps {
   onOpen: () => void;
   /** Replaces the derived detail, e.g. for paper quizzes. */
   detail?: string[];
-  /** Extra inline items after the sentence (sync pill, skipped marker). */
+  /** Extra items beside the row button (sync pill, skipped marker); kept outside it so their own buttons work. */
   meta?: React.ReactNode;
   /** W3: the same whole-assignment menu as the page header. */
   menuActions: LibraryMenuAction[];
   busy?: boolean;
   tourIndex: number;
   tourWidgetType: string;
-  /** Students scheduled for later on a closed run, shown under the row. */
+  /** Students scheduled for later, shown under the row when the sentence's count is tapped. */
   held?: React.ReactNode;
+  heldCount?: number;
 }
 
 const WORD_CLASS: Record<PageStatusWord, string> = {
@@ -62,8 +63,11 @@ export const AssignedPageRow: React.FC<AssignedPageRowProps> = ({
   tourIndex,
   tourWidgetType,
   held,
+  heldCount = 0,
 }) => {
   const select = useAssignedRowSelect();
+  const [heldOpen, setHeldOpen] = useState(false);
+  const showHeld = !!held && heldCount > 0;
   const rowKey = `row-${tourIndex + 1}`;
   const sentence = rowSentence(status, nowMs);
   const parts = detail ?? sentence.detail;
@@ -90,20 +94,21 @@ export const AssignedPageRow: React.FC<AssignedPageRowProps> = ({
             )}
           />
         )}
-        <button
-          type="button"
-          onClick={select ? select.toggle : onOpen}
-          {...tourFieldAttr(
-            'library-shell.assigned-open-page',
-            tourWidgetType,
-            rowKey
-          )}
-          className="group flex min-w-0 flex-1 items-center rounded-lg text-left focus-visible:outline-2 focus-visible:outline-brand-blue-primary"
+        <div
+          className="group relative flex min-w-0 flex-1 items-center rounded-lg text-left"
           style={{ gap: 'min(10px, 2.2cqmin)' }}
         >
           <span className="min-w-0 flex-1">
-            <span
-              className="block font-bold text-brand-blue-dark [overflow-wrap:anywhere] group-hover:text-brand-blue-primary"
+            {/* The title is the row's button; its ::after stretches over the whole row. */}
+            <button
+              type="button"
+              onClick={select ? select.toggle : onOpen}
+              {...tourFieldAttr(
+                'library-shell.assigned-open-page',
+                tourWidgetType,
+                rowKey
+              )}
+              className="block text-left font-bold text-brand-blue-dark [overflow-wrap:anywhere] after:absolute after:inset-0 after:rounded-lg after:content-[''] group-hover:text-brand-blue-primary focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-brand-blue-primary"
               style={{
                 fontSize:
                   'calc(min(14px, 4.2cqmin) * var(--widget-text-scale, 1))',
@@ -111,7 +116,7 @@ export const AssignedPageRow: React.FC<AssignedPageRowProps> = ({
               }}
             >
               {title}
-            </span>
+            </button>
             <span
               className="flex min-w-0 flex-wrap items-center text-slate-500 tabular-nums"
               style={{
@@ -155,10 +160,51 @@ export const AssignedPageRow: React.FC<AssignedPageRowProps> = ({
                   {p}
                 </span>
               ))}
-              {meta}
+              {showHeld && (
+                <span
+                  className="relative z-[1] inline-flex items-center"
+                  style={{ gap: '0.3em' }}
+                >
+                  {(sentence.lead || parts.length > 0) && (
+                    <span aria-hidden="true">·</span>
+                  )}
+                  <button
+                    type="button"
+                    aria-expanded={heldOpen}
+                    onClick={() => setHeldOpen(!heldOpen)}
+                    {...tourFieldAttr(
+                      'library-shell.assigned-held-toggle',
+                      tourWidgetType,
+                      rowKey
+                    )}
+                    className="relative touch-target-expand inline-flex items-center font-semibold text-brand-blue-primary hover:underline"
+                    style={{ gap: 'min(3px, 0.8cqmin)' }}
+                  >
+                    {heldCount === 1
+                      ? '1 student scheduled'
+                      : `${heldCount} students scheduled`}
+                    <ChevronDown
+                      aria-hidden="true"
+                      className={`shrink-0 transition-transform ${heldOpen ? 'rotate-180' : ''}`}
+                      style={{
+                        width: 'min(13px, 3.6cqmin)',
+                        height: 'min(13px, 3.6cqmin)',
+                      }}
+                    />
+                  </button>
+                </span>
+              )}
             </span>
           </span>
-        </button>
+        </div>
+        {meta && (
+          <span
+            className="flex shrink-0 items-center text-slate-500"
+            style={{ ...TEXT, gap: 'min(6px, 1.4cqmin)' }}
+          >
+            {meta}
+          </span>
+        )}
         {due && !select && (
           <button
             type="button"
@@ -202,8 +248,13 @@ export const AssignedPageRow: React.FC<AssignedPageRowProps> = ({
           />
         )}
       </div>
-      {held && (
-        <div style={{ padding: '0 min(8px, 1.8cqmin) min(8px, 1.8cqmin)' }}>
+      {showHeld && heldOpen && (
+        <div
+          style={{
+            padding: '0 min(8px, 1.8cqmin) min(10px, 2.2cqmin)',
+            marginTop: 'calc(-1 * min(6px, 1.4cqmin))',
+          }}
+        >
           {held}
         </div>
       )}

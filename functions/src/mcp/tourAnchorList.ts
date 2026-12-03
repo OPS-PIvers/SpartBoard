@@ -29757,6 +29757,20 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "library-shell.assigned-held-toggle",
+    "label": "Students scheduled count on an Assigned row; shows their times",
+    "scope": "field",
+    "row_wildcard": true,
+    "row_list": "assignment-rows",
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
     "id": "library-shell.assigned-due-now",
     "label": "Open for or Close button on an Assigned row when a class needs it now",
     "scope": "field",

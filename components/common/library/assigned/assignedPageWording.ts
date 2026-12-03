@@ -90,10 +90,6 @@ export function rowSentence(s: AssignedStatus, nowMs: number): RowSentence {
     (c) => c.status === 'ready' || c.status === 'scheduled'
   );
   const detail: string[] = [];
-  const held =
-    s.line.kind === 'students-scheduled'
-      ? plural(s.line.students.length, 'student', 'students') + ' scheduled'
-      : null;
   if (s.line.kind === 'view-only') {
     return {
       word:
@@ -135,7 +131,6 @@ export function rowSentence(s: AssignedStatus, nowMs: number): RowSentence {
       detail: [],
     };
   }
-  if (held) detail.push(held);
   const left = leftText(s);
   if (left) detail.push(left);
   return { word: 'Closed', lead: 'Closed', detail };

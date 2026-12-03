@@ -7396,6 +7396,12 @@ export const TOUR_ANCHORS = {
     rows: true,
     rowList: 'assignment-rows',
   },
+  'library-shell.assigned-held-toggle': {
+    label: 'Students scheduled count on an Assigned row; shows their times',
+    perField: true,
+    rows: true,
+    rowList: 'assignment-rows',
+  },
   'library-shell.assigned-due-now': {
     label:
       'Open for or Close button on an Assigned row when a class needs it now',

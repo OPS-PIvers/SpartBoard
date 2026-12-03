@@ -798,6 +798,7 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
         students={status.line.students}
         edit={heldEdit(null)}
         onError={(m) => addToast(m, 'error')}
+        heading={!page}
       />
     ) : undefined;
 
@@ -830,6 +831,11 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
           tourIndex={index}
           tourWidgetType={tourWidgetType}
           held={heldList}
+          heldCount={
+            status.line.kind === 'students-scheduled'
+              ? status.line.students.length
+              : 0
+          }
         />
       </>
     );

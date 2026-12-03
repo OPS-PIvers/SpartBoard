@@ -1582,6 +1582,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'assigned-reopen.confirm': ['library.shell'],
     'library-shell.assigned-results': ['library.shell'],
     'library-shell.assigned-open-page': ['library.shell'],
+    'library-shell.assigned-held-toggle': ['library.shell'],
     'library-shell.assigned-due-now': ['library.shell'],
     'library-shell.assigned-library-link': ['quiz.face'],
     'assignment-page.view': ['library.shell'],
