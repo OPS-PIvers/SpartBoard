@@ -12277,6 +12277,8 @@ export type GlobalFeature =
   | 'paper-rubric-pages'
   /** One "Print paper copies" item on an assigned quiz's menu: named and blank copies scanned back into the assignment. */
   | 'paper-copies-menu'
+  /** Lunch Count reports sent by the server instead of the browser. */
+  | 'lunch-count-server-send'
   /** Print button on the full rubric table. */
   | 'rubric-print'
   /** Attach rubric in the grader for a written question that was assigned without one. */
@@ -12697,7 +12699,7 @@ export interface LunchCountGlobalConfig {
   schumannSheetId?: string;
   /** Google Sheet ID for Intermediate School submissions */
   intermediateSheetId?: string;
-  /** Apps Script web app URL; only submitLunchCountV1 uses it. */
+  /** Apps Script web app URL used to POST submission data (by the browser, or by submitLunchCountV1 when its preview is on). */
   submissionUrl?: string;
 }
 

@@ -1492,6 +1492,17 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'lunch-count-server-send': {
+    label: 'Lunch Count server send',
+    icon: Utensils,
+    description: 'SpartBoard sends each lunch report to the sheet.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    widget: 'lunchCount',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'need-do-put-then-redesign': {
     label: 'Need Do Put Then redesign',
     icon: ListTodo,
