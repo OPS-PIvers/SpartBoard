@@ -713,6 +713,41 @@ describe('LiveTourRunner', () => {
     expect(progress()).toBe('2 / 2');
   });
 
+  it('keeps an open menu behind the dim on a step with no control', async () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+      () => new DOMRect(200, 100, 120, 40)
+    );
+    const set = makeSet([
+      { anchor: 'sidebar.boards', action: 'observe' },
+      { anchor: 'sidebar.boards', action: 'observe' },
+    ]);
+    const steps = set.steps.map((step, i) =>
+      i === 1 ? { ...step, tour: undefined } : step
+    );
+    await start({ ...set, steps });
+    fireEvent.click(barButton('Next'));
+    await frames(400);
+    expect(
+      screen.getByTestId('tour-spotlight-hit').getAttribute('d')?.match(/M/g)
+        ?.length
+    ).toBe(1);
+  });
+
+  it('counts a side menu the teacher opened before the step began', async () => {
+    await start(
+      makeSet([
+        { anchor: 'sidebar.boards', action: 'click' },
+        { anchor: 'quiz-library.card-share-menu:quiz', action: 'click' },
+        { anchor: 'dock.item:dice', action: 'click' },
+      ])
+    );
+    fireEvent.pointerEnter(screen.getByText('Share row'));
+    fireEvent.click(screen.getByText('Boards'));
+    await frames(100);
+    await frames(1000);
+    expect(progress()).toBe('3 / 3');
+  });
+
   it('keeps an open menu reachable while a side-menu step waits for its control', async () => {
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
       () => new DOMRect(200, 100, 120, 40)

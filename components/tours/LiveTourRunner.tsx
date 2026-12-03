@@ -342,16 +342,8 @@ const openMenusHole = (): {
 } | null => {
   const [first, ...rest] = openPopupBoxes();
   if (!first) return null;
-  const box = rest.reduce((out, p) => {
-    const x = Math.min(out.x, p.x);
-    const y = Math.min(out.y, p.y);
-    return {
-      x,
-      y,
-      w: Math.max(out.x + out.w, p.x + p.w) - x,
-      h: Math.max(out.y + out.h, p.y + p.h) - y,
-    };
-  }, first);
+  // Only menus beside the first one, so a popover across the screen doesn't open up everything between.
+  const box = withNearbyPopups(first, rest);
   return { x: box.x, y: box.y, width: box.w, height: box.h };
 };
 
@@ -1794,6 +1786,8 @@ export const LiveTourRunner: React.FC = () => {
         attributes: true,
         attributeFilter: ['aria-expanded'],
       });
+    // A side menu the teacher opened before this step began counts too.
+    onExpand();
     return () => {
       clearTimeout(typing);
       clearTimeout(hovering);
@@ -3110,7 +3104,9 @@ export const LiveTourRunner: React.FC = () => {
             hole={
               spot
                 ? { x: spot.x, y: spot.y, width: spot.w, height: spot.h }
-                : openMenusHole()
+                : binding && !plain
+                  ? openMenusHole()
+                  : null
             }
             onMisclick={misclick}
             pulse={anchor.centred}

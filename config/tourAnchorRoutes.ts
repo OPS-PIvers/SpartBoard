@@ -5,7 +5,7 @@ import {
   type TourSurfaceNeed,
 } from './tourSurfaces';
 import { TOUR_ANCHOR_SURFACES } from './tourAnchorSurfaces.generated';
-import { parseTourAnchorRef } from './tourAnchors';
+import { isSideMenuAnchor, parseTourAnchorRef } from './tourAnchors';
 
 export interface TourAnchorRoute {
   surface: string;
@@ -139,14 +139,16 @@ export function tourAnchorHealRoutes(ref: string): TourAnchorRoute[] {
       0,
       route.path.length - revealChain(def, id).length
     );
-    const sides = innerReveal(def, id).also.map((opener) => ({
-      ...route,
-      path: [
-        ...reach,
-        ...revealChain(def, parseTourAnchorRef(opener).id),
-        opener,
-      ],
-    }));
+    const sides = innerReveal(def, id)
+      .also.filter(isSideMenuAnchor)
+      .map((opener) => ({
+        ...route,
+        path: [
+          ...reach,
+          ...revealChain(def, parseTourAnchorRef(opener).id),
+          opener,
+        ],
+      }));
     return [route, ...sides];
   });
 }

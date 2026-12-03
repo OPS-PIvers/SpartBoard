@@ -3,6 +3,7 @@ import {
   isCreatesAnchor,
   isDestructiveAnchor,
   isPersistsAnchor,
+  isSideMenuAnchor,
 } from '@/config/tourAnchors';
 import { dispatchAutoClick, waitFor } from './autopilot';
 import {
@@ -83,7 +84,11 @@ export async function healAnchor(
       // A row folded into a side menu shows that menu's row instead, so another route takes over.
       const sideRows = routes.flatMap((r) => {
         const at = r.path.indexOf(click);
-        return at < 0 ? [] : r.path.slice(at + 1).filter((a) => a !== next);
+        return at < 0
+          ? []
+          : r.path
+              .slice(at + 1)
+              .filter((a) => a !== next && isSideMenuAnchor(a));
       });
       const hidden = sideRows.filter((a) => !visible(a));
       const sideRow = () => hidden.some(visible);
