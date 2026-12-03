@@ -1570,6 +1570,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
             label: 'Share',
             icon: Share2,
             onClick: () => onShare(quiz),
+            anchor: tourTypeAttr('quiz-library.card-share', 'quiz'),
             submenu: [
               {
                 id: 'get-link',
@@ -1582,6 +1583,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
                 label: 'Share with PLC',
                 icon: Users2,
                 onClick: () => onShareWithPlc(quiz),
+                anchor: tourTypeAttr('quiz-library.card-share-plc', 'quiz'),
               },
             ],
           }
@@ -1590,6 +1592,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
             label: 'Share',
             icon: Link2,
             onClick: () => onShare(quiz),
+            anchor: tourTypeAttr('quiz-library.card-share', 'quiz'),
           },
     ];
     if (isStale && onPullSyncedQuiz) {

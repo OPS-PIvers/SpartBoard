@@ -20426,6 +20426,18 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
+  'quiz-library.card-share': {
+    label: 'Share item in a quiz card menu',
+    perWidgetType: true,
+    persists: true,
+    panel: true,
+  },
+  'quiz-library.card-share-plc': {
+    label: 'Share with PLC item in the Share submenu of a quiz card menu',
+    perWidgetType: true,
+    persists: true,
+    panel: true,
+  },
   'quiz-library.import-stack': {
     label:
       'Import responses item in a quiz card menu, for a stack with no paper assignment',

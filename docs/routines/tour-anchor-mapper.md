@@ -70,3 +70,4 @@ When the script lists nothing outside **Deferred**, say so in the final message 
 | 2026-11-07 | claude/tour-anchors-2026-11-07 | 2 | 0 | Dev only; prod queue empty. Create button and name box in the shared prompt dialog. |
 | 2026-11-30 | claude/tour-anchors-2026-11-30 | 1 | 0 | Prod only; dev queue empty. Scores chip "Published" option: re-routed publish/unpublish scores anchors (quiz, Mini App) through the Scores chip. |
 | 2026-12-01 | claude/tour-anchors-2026-12-01 | 2 | 0 | Prod only; dev queue empty. Previews list in Profile & Settings and the Previews section of widget settings. |
+| 2026-12-03 | claude/tour-anchors-2026-12-03 | 2 | 0 | Prod only; dev queue empty. Share and Share with PLC items in a quiz card menu got stable per-type anchors. |
