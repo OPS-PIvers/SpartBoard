@@ -478,7 +478,9 @@ describe('submitPost helpers', () => {
 
   it('updatePost drops the old link preview when the URL changes', async () => {
     await updatePost(
-      session({ allowedTypes: { link: true } }),
+      session({
+        allowedTypes: { photo: false, link: true, file: false, video: false },
+      }),
       'u__0',
       { ...EMPTY_DRAFT, type: 'link', url: 'https://evil.example/x' },
       {},
@@ -491,7 +493,9 @@ describe('submitPost helpers', () => {
 
     mockUpdateDoc.mockClear();
     await updatePost(
-      session({ allowedTypes: { link: true } }),
+      session({
+        allowedTypes: { photo: false, link: true, file: false, video: false },
+      }),
       'u__0',
       {
         ...EMPTY_DRAFT,
