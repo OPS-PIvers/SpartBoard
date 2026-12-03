@@ -21,7 +21,7 @@ const card = (titles: string[]): BellCard => ({
 
 describe('BellReminderCard', () => {
   it('closes only the ticked assignments (B1)', () => {
-    const onPrimary = vi.fn();
+    const onPrimary = vi.fn<(entries: BellEntry[]) => void>();
     render(
       <BellReminderCard
         card={card(['Cells Quiz', 'Vocab'])}
