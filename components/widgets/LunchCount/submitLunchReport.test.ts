@@ -25,11 +25,86 @@ const report: LunchReportRequest = {
   classKey: '11:30 - GR4 #roster-1',
 };
 
+const server = { serverSend: true, globalConfig: {} };
+const globalConfig = {
+  submissionUrl: 'https://script.google.com/macros/s/x/exec',
+  schumannSheetId: 'sheet-s',
+  intermediateSheetId: 'sheet-i',
+};
+const direct = { serverSend: false, globalConfig };
+
+describe('submitLunchReport with the preview off', () => {
+  const mockFetch = (status: number, text: string) => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: status < 400,
+      status,
+      text: () => Promise.resolve(text),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    return fetchMock;
+  };
+
+  it('posts the old body straight to the Apps Script', async () => {
+    h.httpsCallable.mockClear();
+    const fetchMock = mockFetch(200, 'Success');
+    await submitLunchReport(report, direct);
+    const { schoolSite: _site, ...rest } = report;
+    expect(fetchMock).toHaveBeenCalledWith(globalConfig.submissionUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ ...rest, spreadsheetId: 'sheet-i' }),
+    });
+    expect(h.httpsCallable).not.toHaveBeenCalled();
+  });
+
+  it('uses the Schumann sheet for any other site', async () => {
+    const fetchMock = mockFetch(200, 'Success');
+    await submitLunchReport(
+      { ...report, schoolSite: 'schumann-elementary' },
+      direct
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
+      globalConfig.submissionUrl,
+      expect.objectContaining({
+        body: expect.stringContaining('"spreadsheetId":"sheet-s"') as unknown,
+      })
+    );
+  });
+
+  it('shows the old messages for a missing URL, sheet or a sheet error', async () => {
+    mockFetch(200, 'Success');
+    await expect(
+      submitLunchReport(report, { serverSend: false, globalConfig: {} }).catch(
+        submitErrorMessage
+      )
+    ).resolves.toBe(
+      'No submission URL configured. Contact your administrator.'
+    );
+    await expect(
+      submitLunchReport(report, {
+        serverSend: false,
+        globalConfig: { submissionUrl: globalConfig.submissionUrl },
+      }).catch(submitErrorMessage)
+    ).resolves.toBe(
+      'No Google Sheet ID configured for this school site. Contact your administrator.'
+    );
+    mockFetch(200, 'Error: sheet locked');
+    await expect(
+      submitLunchReport(report, direct).catch(submitErrorMessage)
+    ).resolves.toBe('Error: sheet locked');
+    mockFetch(500, '');
+    await expect(
+      submitLunchReport(report, direct).catch(submitErrorMessage)
+    ).resolves.toBe('Submission failed with status 500');
+    vi.unstubAllGlobals();
+  });
+});
+
 describe('submitLunchReport', () => {
   it('calls submitLunchCountV1 with the report and nothing else', async () => {
     h.call.mockResolvedValue({ data: { result: 'Success' } });
     h.httpsCallable.mockReturnValue(h.call);
-    await submitLunchReport(report);
+    await submitLunchReport(report, server);
     expect(h.httpsCallable).toHaveBeenCalledWith(
       { app: 'fns' },
       'submitLunchCountV1',
@@ -41,11 +116,10 @@ describe('submitLunchReport', () => {
   it('sends a pizza count the field could not read as null, as the old body did', async () => {
     h.call.mockResolvedValue({ data: { result: 'Success' } });
     h.httpsCallable.mockReturnValue(h.call);
-    await submitLunchReport({
-      ...report,
-      extraPizza: Number.parseInt('.5'),
-      hotLunch: Infinity,
-    });
+    await submitLunchReport(
+      { ...report, extraPizza: Number.parseInt('.5'), hotLunch: Infinity },
+      server
+    );
     expect(h.call).toHaveBeenCalledWith({
       ...report,
       extraPizza: null,
@@ -60,7 +134,7 @@ describe('submitLunchReport', () => {
     });
     h.call.mockRejectedValue(err);
     h.httpsCallable.mockReturnValue(h.call);
-    await expect(submitLunchReport(report)).rejects.toBe(err);
+    await expect(submitLunchReport(report, server)).rejects.toBe(err);
   });
 });
 

@@ -93,6 +93,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'live-tour-editing-v2',
   'live-tour-freshservice',
   'lunch-count-redesign',
+  'lunch-count-server-send',
   'magic-layout',
   'managed-profile-check',
   'mini-app-ai',
