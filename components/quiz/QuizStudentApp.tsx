@@ -1161,7 +1161,7 @@ const QuizJoinFlow: React.FC<{
   const [ackKeyRead, setAckKeyRead] = useState<string | null>(null);
   if (noticeAckKey && ackKeyRead !== noticeAckKey) {
     setAckKeyRead(noticeAckKey);
-    let stored: number | null = null;
+    let stored: number | null;
     try {
       const raw = window.localStorage.getItem(noticeAckKey);
       stored = raw ? Number(raw) || null : null;

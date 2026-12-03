@@ -130,8 +130,8 @@ function guessFile(fileName: string, mimeType: string, text = ''): TargetGuess {
 const YOUTUBE = /(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com)$/;
 
 function guessUrl(url: string): TargetGuess {
-  let host = '';
-  let path = '';
+  let host: string;
+  let path: string;
   try {
     const u = new URL(url);
     host = u.hostname.toLowerCase();

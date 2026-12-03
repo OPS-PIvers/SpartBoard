@@ -184,7 +184,7 @@ describe('whiteboard log recorder', () => {
     while (!rec.budgetReached) {
       rec.push({ kind: 'add', object: path(`p${i++}`, 4) });
     }
-    rec.push({ kind: 'add', object: path(`p${i++}`, 4) });
+    rec.push({ kind: 'add', object: path(`p${i}`, 4) });
     expect(onBudgetReached).toHaveBeenCalledTimes(1);
     expect(rec.bytes).toBeGreaterThanOrEqual(2000);
     const serialized = serializeWhiteboardLog(rec.toLog()).length;

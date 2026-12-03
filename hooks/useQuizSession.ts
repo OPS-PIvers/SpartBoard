@@ -3516,7 +3516,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
       let historySnapshot: {
         priorEntry: QuizResponseAnswer;
         now: number;
-      } | null = null;
+      } | null;
 
       if (isDraft) {
         // Draft autosaves are the hot debounced-typing path (500ms per

@@ -933,7 +933,7 @@ export async function archiveActivityWallMediaCore(
   const uploadKey = `${SESSIONS_COLLECTION}/${sessionId}/${SUBMISSIONS_COLLECTION}/${submissionId}`;
   let driveFileId = await trustedResumeFileId(deps, uploadKey, claim);
   let unrecoverable = false;
-  let drivePermissionValue: DrivePermissionValue = 'domain';
+  let drivePermissionValue: DrivePermissionValue;
 
   /** Resolves true when this attempt settled the submission at 'lost'. */
   const writeFailure = async (error: unknown): Promise<boolean> => {
@@ -971,7 +971,7 @@ export async function archiveActivityWallMediaCore(
     });
   };
 
-  let type: ArchivableType = 'photo';
+  let type: ArchivableType;
   let accessToken = '';
   try {
     if (!hasActivityWallStoragePrefix(storagePath, sessionId, submissionId)) {

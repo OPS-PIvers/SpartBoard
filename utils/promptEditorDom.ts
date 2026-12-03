@@ -38,6 +38,7 @@ export function fillPromptEditor(root: HTMLElement, text: string): void {
   const doc = root.ownerDocument;
   root.replaceChildren();
   let list = null as HTMLElement | null;
+  let next = 1;
   for (const raw of text.split('\n')) {
     const line = classifyPromptLine(raw);
     if (line.kind === 'text') {
@@ -51,9 +52,17 @@ export function fillPromptEditor(root: HTMLElement, text: string): void {
       if (line.kind === 'number' && line.n !== 1) {
         list.setAttribute('start', String(line.n));
       }
+      next = line.kind === 'number' ? line.n : 1;
       root.appendChild(list);
     }
-    list.appendChild(lineBlock(doc, 'li', line.text));
+    const item = lineBlock(doc, 'li', line.text);
+    // A typed number that breaks the count is kept as the item's own value.
+    if (line.kind === 'number' && line.n !== next) {
+      item.setAttribute('value', String(line.n));
+      next = line.n;
+    }
+    next += 1;
+    list.appendChild(item);
   }
 }
 
@@ -170,6 +179,9 @@ function listLines(list: HTMLElement): string[] {
   const lines: string[] = [];
   for (const li of Array.from(list.children)) {
     if (!(li instanceof HTMLElement)) continue;
+    // A value equal to the last number is a copy made by splitting an item, so the count carries on.
+    const typed = Number(li.getAttribute('value'));
+    if (ordered && typed > 0 && typed !== n - 1) n = typed;
     const [first = '', ...rest] = blockText(li).split('\n');
     lines.push(`${ordered ? `${n}. ` : '• '}${first}`, ...rest);
     n += 1;

@@ -11,7 +11,7 @@ import {
   validateRun,
 } from './lib/convert.mjs';
 import { createClient } from './lib/fetchMdeItems.mjs';
-import { imageIds } from './lib/html.mjs';
+import { imageIds, removeElements, stripTags, text } from './lib/html.mjs';
 import { parseItem } from './lib/parse.mjs';
 import { writePackage } from './lib/writePackage.mjs';
 
@@ -358,5 +358,24 @@ describe('createClient', () => {
         Promise.resolve(new Response('', { status: 404 }))) as typeof fetch,
     });
     await expect(get('/x')).rejects.toThrow(/404/);
+  });
+});
+
+describe('html tag helpers', () => {
+  it('stripTags drops tags and a lone angle bracket', () => {
+    expect(stripTags('a<b>b</b> <i class="x">c</i>')).toBe('ab c');
+    expect(stripTags('1 < 2')).toBe('1  2');
+    expect(stripTags('<scr<script>ipt>alert(1)')).toBe('ipt>alert(1)');
+    expect(text('<p>x &lt; y</p>')).toBe('x < y');
+  });
+
+  it('removeElements drops whole elements and stray open tags in any case', () => {
+    expect(removeElements('a<iframe src="x">b</iframe>c', 'iframe')).toBe('ac');
+    expect(
+      removeElements('a<IFRAME>b</IFRAME >c<iframe src="y">d', 'iframe')
+    ).toBe('acd');
+    expect(removeElements('<iframes>keep</iframes>', 'iframe')).toBe(
+      '<iframes>keep</iframes>'
+    );
   });
 });

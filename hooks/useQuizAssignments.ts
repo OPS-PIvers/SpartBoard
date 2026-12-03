@@ -3017,7 +3017,8 @@ export const useQuizAssignments = (
         });
         const cause = err instanceof Error ? err.message : String(err);
         throw new Error(
-          `Partial publish: ${responsesCommitted} of ${updates.length} student responses graded. Re-run "Publish scores" to finish. (${cause})`
+          `Partial publish: ${responsesCommitted} of ${updates.length} student responses graded. Re-run "Publish scores" to finish. (${cause})`,
+          { cause: err }
         );
       }
 

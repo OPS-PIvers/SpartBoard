@@ -114,7 +114,7 @@ export function dibToBmp(dib: Uint8Array): Uint8Array | null {
   // Every real DIB header is 12 bytes or 40 and up.
   if ((headerSize !== 12 && headerSize < 40) || headerSize > dib.length)
     return null;
-  let colors = 0;
+  let colors: number;
   let masks = 0;
   if (headerSize === 12) {
     const bpp = view.getUint16(10, true);

@@ -83,7 +83,7 @@ export const NextUpSessionField: React.FC<{ ctx: CustomRenderCtx }> = ({
   const startSession = async (kind: 'new' | 'existing', id?: string) => {
     if (!driveService || !user) return;
     let fileId = id;
-    let name = '';
+    let name: string;
 
     if (kind === 'new') {
       const title = await showPrompt(

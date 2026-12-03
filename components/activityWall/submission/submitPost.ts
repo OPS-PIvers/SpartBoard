@@ -239,7 +239,7 @@ export const createPost = async ({
   }
 
   const submissionId = cappedSlot ?? `${uid}__${uncappedSubmissionSuffix()}`;
-  let content = '';
+  let content: string;
   let storagePath: string | undefined;
   let linkPreview: ActivityWallLinkPreview | undefined;
 

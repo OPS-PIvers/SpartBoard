@@ -772,10 +772,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         // teacher reconnect from a real click (which runs the code flow and
         // finally captures a refresh_token).
         if (clientId && email && typeof window.google !== 'undefined') {
-          let gisResult: GisTokenResult = {
-            kind: 'unavailable',
-            reason: 'gis-init-threw',
-          };
+          let gisResult: GisTokenResult;
           try {
             gisResult = await new Promise<GisTokenResult>((resolve) => {
               // Use optional chaining as a belt-and-suspenders guard: the outer

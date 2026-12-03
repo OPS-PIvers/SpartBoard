@@ -255,7 +255,7 @@ export class LocalFlashcardAdapter extends BaseFlashcardAdapter {
   constructor(shareId: string, initialState?: FlashcardStudyState) {
     super();
     this.storageKey = `spart.flashcards.v1.${shareId}`;
-    let stored: FlashcardStudyState | null = null;
+    let stored: FlashcardStudyState | null;
     try {
       stored = parseStoredState(localStorage.getItem(this.storageKey));
     } catch {

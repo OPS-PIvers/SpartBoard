@@ -103,6 +103,6 @@ export async function decodeIfHeic(file: File): Promise<File> {
     });
   } catch (err) {
     console.warn('[quizImport] HEIC decode failed', err);
-    throw new Error(HEIC_UNREADABLE);
+    throw new Error(HEIC_UNREADABLE, { cause: err });
   }
 }

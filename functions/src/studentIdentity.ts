@@ -436,7 +436,7 @@ export const studentLoginV1 = onCall(
     let email: string;
     let hd: string | undefined;
     let emailVerified: boolean;
-    let firstName = 'Student';
+    let firstName: string;
     try {
       const ticket = await oauthClient.verifyIdToken({
         idToken,

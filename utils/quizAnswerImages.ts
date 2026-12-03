@@ -144,7 +144,7 @@ export function imageOnlyPictures(
   const items = q.type === 'Ordering' ? q.correctAnswer.split('|') : [];
   for (const entry of q.imageOnlyAnswers) {
     const label = entry.text.trim();
-    let url = '';
+    let url: string;
     if (q.type === 'Ordering') {
       const i = items.findIndex((t) => normalize(t) === label);
       const candidate = i >= 0 ? q.orderingImages?.[i] : undefined;
