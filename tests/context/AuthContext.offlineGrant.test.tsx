@@ -290,14 +290,39 @@ describe('AuthContext — offline grant probe', () => {
 
     expect(getCtx().googleAccessToken).toBeNull();
     expect(getCtx().offlineGrantMissing).toBe(false);
+    expect(getCtx().offlineGrantPresent).toBe(false);
   });
 
-  it('probes only once per browser session', async () => {
+  it('probes again when an older tab left the bare flag', async () => {
     sessionStorage.setItem(PROBED_KEY, '1');
     seedLiveToken();
     await mountSignedIn();
 
-    expect(refreshAccessTokenViaBackend).not.toHaveBeenCalled();
+    expect(refreshAccessTokenViaBackend).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports the grant as unknown until the probe answers, then after an error retries', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      vi.mocked(refreshAccessTokenViaBackend)
+        .mockResolvedValueOnce({ status: 'error', message: 'network' })
+        .mockResolvedValue({
+          status: 'ok',
+          token: 'backend-token',
+          expiresIn: 3600,
+        });
+      seedLiveToken();
+      await mountSignedIn();
+      expect(getCtx().offlineGrantPresent).toBeUndefined();
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(31_000);
+      });
+      expect(refreshAccessTokenViaBackend).toHaveBeenCalledTimes(2);
+      expect(getCtx().offlineGrantPresent).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
@@ -349,7 +374,7 @@ describe('AuthContext — offline grant answer stays current', () => {
     });
 
     expect(getCtx().user?.uid).toBe('next');
-    expect(getCtx().offlineGrantPresent).toBe(false);
+    expect(getCtx().offlineGrantPresent).toBeUndefined();
   });
 
   it('forgets the answer when Drive is disconnected', async () => {

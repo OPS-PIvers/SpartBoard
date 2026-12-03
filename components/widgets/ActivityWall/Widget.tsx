@@ -486,7 +486,9 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
             linked.moderating && composer.post.type === 'link'
               ? { ...draft, url: composer.post.content }
               : draft;
-          await updatePost(session, composer.post.id, editDraft, placement);
+          await updatePost(session, composer.post.id, editDraft, placement, {
+            currentContent: composer.post.content,
+          });
           addToast('Post updated.', 'success');
         } else {
           await createPost({

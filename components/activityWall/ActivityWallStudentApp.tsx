@@ -256,7 +256,8 @@ export const ActivityWallStudentApp: React.FC = () => {
   const { uid, isGuest, isStudent, myPosts, posts, wallVisible } = state;
   const wall = state.session;
   const mode = wall.identificationMode;
-  const asksIdentity = mode !== 'anonymous' && !isStudent;
+  const storesPinOnly = mode === 'pin' && wall.showNames !== true;
+  const asksIdentity = mode !== 'anonymous' && !isStudent && !storesPinOnly;
 
   if (asksIdentity && !identity) {
     return (

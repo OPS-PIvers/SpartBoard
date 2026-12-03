@@ -104,6 +104,15 @@ describe('attempt helpers', () => {
     expect(isAtAttemptCap(session({ attemptLimit: 1 }), null)).toBe(false);
   });
 
+  it('counts a dropped blank retake toward the cap', () => {
+    expect(
+      isAtAttemptCap(
+        session({ attemptLimit: 2 }),
+        response({ completedAttempts: 1, discardedAttempts: 1 })
+      )
+    ).toBe(true);
+  });
+
   it('starts the clock on any open timed self-paced attempt without one, including a paper-scan row with no lastWriteAt', () => {
     const timed = session({ sessionMode: 'student', timeLimitMinutes: 10 });
     const scanRow = response({ status: 'joined' });

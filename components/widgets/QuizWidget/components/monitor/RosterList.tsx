@@ -26,7 +26,8 @@ import {
 import { InputSignalsBadge } from '@/components/common/InputSignalsPopover';
 import { useServerNow } from '@/hooks/useServerNow';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
-import { studentSetTime } from '@/utils/periodAccess';
+import { pendingPasses, studentSetTime } from '@/utils/periodAccess';
+import { getServerNow } from '@/utils/serverTime';
 import { studentCanEnterAnyGate } from '@/utils/perClassConversion';
 import { formatStudentTime, formatStudentTimeStart } from './studentTimeFormat';
 import { canTeacherSubmit, isTabLockedOut } from '@/utils/quizTeacherSubmit';
@@ -201,7 +202,8 @@ const RowMenu: React.FC<{
     (tabLocked ||
       (typeof attemptLimit === 'number' &&
         attemptLimit > 0 &&
-        (r.completedAttempts ?? 0) >= attemptLimit));
+        (r.completedAttempts ?? 0) + (r.discardedAttempts ?? 0) >=
+          attemptLimit));
   // A turned-in attempt reopens without the one-exit rule; a tab lockout still unlocks with it.
   const canReopen = !!onReopen && r.status === 'completed' && !tabLocked;
 
@@ -340,7 +342,9 @@ export const RosterList: React.FC<RosterListProps> = ({
   onPrintCopy,
   printCopyKeys,
 }) => {
-  const now = useServerNow(onLetIn ? 30_000 : null);
+  // Passes start and end on the clock, so a run with a live one keeps time moving.
+  const livePass = pendingPasses(session, getServerNow()) !== null;
+  const now = useServerNow(onLetIn || livePass ? 30_000 : null);
   const showToolbar = bucket !== 'notStarted';
   const showScores = (config.monitorShowScores ?? false) && bucket === 'done';
   const tabWarningsAllowed = session.tabWarningsEnabled !== false;
@@ -496,7 +500,10 @@ export const RosterList: React.FC<RosterListProps> = ({
           targetRefKeyByStudentUid
         );
         const refKey = targetRefKeyByStudentUid?.get(r.studentUid);
-        const pauses = classPauses(session, r.classId);
+        const pauses = classPauses(session, r.classId, {
+          uid: r.studentUid,
+          now,
+        });
         const deadline =
           session.sessionMode === 'student' && !pauses.paused
             ? resolveAttemptDeadline(
@@ -518,7 +525,8 @@ export const RosterList: React.FC<RosterListProps> = ({
             )) ||
             (typeof session.attemptLimit === 'number' &&
               session.attemptLimit > 0 &&
-              (r.completedAttempts ?? 0) >= session.attemptLimit));
+              (r.completedAttempts ?? 0) + (r.discardedAttempts ?? 0) >=
+                session.attemptLimit));
         return (
           <RosterRow
             key={s.key}

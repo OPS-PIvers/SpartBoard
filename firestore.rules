@@ -72,7 +72,7 @@ service cloud.firestore {
     function isTimestamp(k) { return request.resource.data[k] is timestamp; }
 
     // Server collection-group queries trust any doc in these subcollections, so wildcard admin paths may not create one.
-    function notServerCgPath(p) { return !string(p).matches('(?s)(.*/)?(claude_activity|mcp_grants|assignments|video_activities|domains|group_email_alerts|members|rosters|dashboards|responses|submissions|recordings|assessments|aggregates|keys|userProfile|gradebook_classes|paperPrivate|paper_transcription_jobs|guided_learning|claude_revisions|gl_media_tombstones|quizzes|quiz_assignments|miniapps|activity_wall_activities|notebooks|rubrics)/.*'); }
+    function notServerCgPath(p) { return !string(p).matches('(?s)(.*/)?(claude_activity|mcp_grants|assignments|video_activities|domains|group_email_alerts|members|rosters|dashboards|responses|submissions|recordings|assessments|aggregates|keys|userProfile|gradebook_classes|paperPrivate|paper_transcription_jobs|guided_learning|claude_revisions|gl_media_tombstones|quizzes|quiz_assignments|miniapps|activity_wall_activities|notebooks|rubrics|claude_pictures)/.*'); }
 
     // True if the caller's email has an /admins/{email} doc.
     // token.get('email','') (not direct .email) avoids a CEL "undefined" throw on
@@ -3304,7 +3304,8 @@ service cloud.firestore {
                  (to == 'joined' && from == 'completed' && d.get('answers', []).size() == 0 &&
                   d.get('score', null) == null &&
                   (d.get('attemptStartedAt', null) == request.time || !timedRun(s)) &&
-                  (limit == null || (done < limit && limit > 1)));
+                  // Blank retakes the server dropped (discardedAttempts) still used a slot.
+                  (limit == null || (done + e.get('discardedAttempts', 0) < limit && limit > 1)));
         }
         // The published answer key fields, on the response and its per-student override.
         function keyFields() {
@@ -3437,7 +3438,7 @@ service cloud.firestore {
              'artifactArchive', 'hasStuckArchive', 'backTranslations', 'paperSeat',
              'paperBatchId', 'paperWrittenBatchId', 'paperWrittenSeat', 'game', 'allowAnyBrowser',
              'revealedRubricExamples', 'revealedExplanations', 'paperPages', 'revealedRubrics',
-             'supportRun', 'supportAction'
+             'supportRun', 'supportAction', 'discardedAttempts'
            ]) ||
           (incoming().get('timeUp', null) == null &&
           incoming().get('allowAnyBrowser', null) == null &&
@@ -3461,6 +3462,7 @@ service cloud.firestore {
           incoming().get('revealedExplanations', null) == null &&
           incoming().get('revealedRubrics', null) == null &&
           incoming().get('countedChoices', null) == null &&
+          incoming().get('discardedAttempts', null) == null &&
           // Archive state, back-translations and the paper seat are server-written; the archive pipeline and hourly sweep trust them.
           incoming().get('artifactArchive', null) == null &&
           incoming().get('hasStuckArchive', null) == null &&
@@ -3501,6 +3503,8 @@ service cloud.firestore {
         }
         // The student's own update; s is the session, k the keys the write affects (computed once: this runs near the 1,000-expression limit).
         function studentUpdateOk(s, k, u) {
+          // Read once: the cap check and statusMoveOk both use it.
+          let lim = s.get('attemptLimit', null);
           return u == existing().studentUid &&
            passesStudentClassGateList(s.get('classIds', [])) &&
            // Student writes stop at the session close time (M17) or the run's end.
@@ -3658,9 +3662,9 @@ service cloud.firestore {
              incoming().get('resultsLockedOut', false) == true)) &&
            // Attempt-cap: completedAttempts ≤ attemptLimit (null = unlimited),
            // else a hostile client could increment past the cap.
-           (s.get('attemptLimit', null) == null ||
-            incoming().get('completedAttempts', 0) <= s.get('attemptLimit', null)) &&
-           (!k.hasAny(['status']) || statusMoveOk(existing(), incoming(), s.get('attemptLimit', null), s)) &&
+           (lim == null ||
+            incoming().get('completedAttempts', 0) <= lim) &&
+           (!k.hasAny(['status']) || statusMoveOk(existing(), incoming(), lim, s)) &&
            // Only the turn-in (statusMoveOk: by one) moves the attempt count.
            (!k.hasAny(['completedAttempts']) || (k.hasAny(['status']) && incoming().status == 'completed'));
         }
@@ -3727,12 +3731,13 @@ service cloud.firestore {
           allow create, update: if signedIn() &&
             liveId == 'state' &&
             pinUid() == dbGet4('quiz_sessions', sessionId, 'responses', responseKey).data.studentUid &&
-            incoming().keys().hasOnly(['questionId', 'at', 'activeAt', 'warning']) &&
+            incoming().keys().hasOnly(['questionId', 'at', 'activeAt', 'warning', 'shuffle']) &&
             isStr('questionId') &&
             incoming().questionId.size() <= 200 &&
             isNumber('at') &&
             optNumber(incoming(), 'activeAt') &&
-            optBool(incoming(), 'warning');
+            optBool(incoming(), 'warning') &&
+            optBool(incoming(), 'shuffle');
         }
 
         // Handwritten paper answers: AI transcript internals. Session teacher reads; only the server writes.
@@ -5211,10 +5216,11 @@ service cloud.firestore {
                                       'storageCleanupPending', 'archivedAt', 'archiveError', 'lastAttemptAt']) &&
                             (!changed(['storagePath']) || awStoragePathOk());
         // Student self-edit: only the author, only while the wall is open and the teacher
-        // enabled editing, only text and placement fields (media and link previews stay as
-        // reviewed). `status` is writable in exactly one direction: when moderation is on
-        // and the edit touches `content`, `title` or `label`, the post returns to 'pending'.
-        // With moderation off, status must stay untouched.
+        // enabled editing, only text and placement fields (media stays as reviewed; a link
+        // preview can only be dropped, and must be when the URL changes). `status` is writable
+        // in exactly one direction: when moderation is on and the edit touches `content`,
+        // `title` or `label`, the post returns to 'pending'. With moderation off, status must
+        // stay untouched.
         allow update: if signedIn() &&
                             awIsPadletSession() &&
                             existing().get('authorUid', '') == authUid() &&
@@ -5222,10 +5228,11 @@ service cloud.firestore {
                             awAcceptingResponses() &&
                             changedOnly([
                               'content', 'title', 'label', 'sectionId', 'cellKey',
-                              'lat', 'lng', 'editedAt', 'status'
+                              'lat', 'lng', 'editedAt', 'status', 'linkPreview'
                             ]) &&
                             (!changed(['content']) ||
                              awContentEditable(['text', 'word', 'link'])) &&
+                            (!changed(['content', 'linkPreview']) || !('linkPreview' in incoming())) &&
                             (awSessionModerationEnabled() &&
                              changed(['content', 'title', 'label'])
                               ? incoming().status == 'pending'

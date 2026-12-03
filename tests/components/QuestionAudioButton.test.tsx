@@ -31,3 +31,13 @@ describe('QuestionAudioButton play limit', () => {
     expect(button.hasAttribute('disabled')).toBe(false);
   });
 });
+
+describe('QuestionAudioButton scaled size', () => {
+  it('sizes from the widget instead of fixed pixels', () => {
+    render(<QuestionAudioButton audio={audio} size="scaled" />);
+    const button = screen.getByRole('button');
+    expect(button.getAttribute('style')).toContain('cqmin');
+    expect(button.className).not.toContain('text-xs');
+    expect(button.className).not.toContain('min-h-8');
+  });
+});

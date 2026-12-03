@@ -58,6 +58,18 @@ describe('ModerationDrawer previews', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('shows the real host of a link, not the stored preview domain', () => {
+    renderDrawer([
+      makeSubmission({
+        type: 'link',
+        content: 'https://evil.example/login',
+        linkPreview: { title: 'Google Docs', domain: 'docs.google.com' },
+      }),
+    ]);
+    expect(screen.getByText('evil.example')).toBeInTheDocument();
+    expect(screen.queryByText('docs.google.com')).not.toBeInTheDocument();
+  });
+
   it('shows a file chip instead of the storage path', () => {
     renderDrawer([
       makeSubmission({

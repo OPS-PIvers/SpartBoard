@@ -264,7 +264,7 @@ export function createRecognizer(
   const doPrepare = async (allowMetered: boolean): Promise<void> => {
     if (!env.hasWorker()) return fail('no-worker');
     if (!env.hasWasm()) return fail('no-wasm');
-    let cached = false;
+    let cached: boolean;
     try {
       cached = await env.isCached(env.urls);
     } catch {

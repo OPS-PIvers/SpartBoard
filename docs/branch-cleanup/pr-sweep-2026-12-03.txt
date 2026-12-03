@@ -1,0 +1,6 @@
+nightly/unifier-log-2026-12-03 (#7193 unifier log)
+nightly/debugger-log-2026-12-03 (#7201 debugger log)
+claude/deps-safe-2026-12-03 (#7205 safe deps)
+nightly/state-data-2026-12-03 (#7199 assignment hydration refetch)
+nightly/admin-config-2026-12-03 (#7200 library Move up order)
+claude/project-thread-r3flc0-sec-lunch (#7202 Lunch Count server submit; #7203 keeps its own branch)

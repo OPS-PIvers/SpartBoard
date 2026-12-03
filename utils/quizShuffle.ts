@@ -178,3 +178,17 @@ export function shufflePublicQuestions(
   const units = groupIntoStimulusUnits(questions);
   return seededShuffle(units, `${attemptSeed}:question-order`).flat();
 }
+
+/** A word-bank order for one student and question; with `avoidIdentity` it never lists the items as given (n > 1). */
+export function seededBankOrder(
+  length: number,
+  seed: string,
+  avoidIdentity = false
+): number[] {
+  for (let salt = 0; ; salt++) {
+    const order = seededPermutation(length, `${seed}:bank:${salt}`);
+    if (!avoidIdentity || length < 2 || order.some((v, i) => v !== i)) {
+      return order;
+    }
+  }
+}

@@ -54,6 +54,7 @@ const EmbedVerifyControlImpl: React.FC<Props> = ({
         'www.carriderpro.com',
         'carriderpro.com',
         ...TRUSTED_EMBED_HOSTNAMES,
+        window.location.hostname.toLowerCase(),
         ...(globalConfig?.whitelistUrls ?? []).map((d) => d.toLowerCase()),
       ]),
     [globalConfig?.whitelistUrls]

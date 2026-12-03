@@ -414,6 +414,50 @@ export function publicBlankFieldsFromKey(
   return {};
 }
 
+// Mirrors utils/quizBlankTypes blankTypeProblem: true when a dropdown or drag blank cannot be answered as authored.
+export function blankCannotBeAnswered(q: KeyQuestion): boolean {
+  if (q.type !== 'FIB') return false;
+  const answers = (q.correctAnswer ?? '')
+    .split(FIB_BLANK_SEP)
+    .map(cleanBlankWord);
+  const lower = (list: string[]) => list.map((w) => w.toLowerCase());
+  if (q.blankType === 'dropdown') {
+    const raw = Array.isArray(q.blankChoices) ? q.blankChoices : [];
+    return answers.some((answer, i) => {
+      const entry: unknown = raw[i];
+      const choices =
+        entry && typeof entry === 'object'
+          ? (entry as { choices?: unknown }).choices
+          : undefined;
+      const list = lower(
+        [
+          ...new Set(Array.isArray(choices) ? choices.map(cleanBlankWord) : []),
+        ].filter(Boolean)
+      );
+      return (
+        list.length < 2 || (!!answer && !list.includes(answer.toLowerCase()))
+      );
+    });
+  }
+  if (q.blankType === 'drag') {
+    const bank = lower(
+      (Array.isArray(q.wordBank) ? q.wordBank : [])
+        .map(cleanBlankWord)
+        .filter(Boolean)
+    );
+    if (bank.length < 2) return true;
+    const reuse = q.wordBankReuse === true;
+    return lower(answers).some((answer) => {
+      if (!answer) return false;
+      const need = reuse
+        ? 1
+        : answers.filter((a) => a.toLowerCase() === answer).length;
+      return bank.filter((w) => w === answer).length < need;
+    });
+  }
+  return false;
+}
+
 function shuffled<T>(items: T[]): T[] {
   const out = [...items];
   for (let i = out.length - 1; i > 0; i -= 1) {
@@ -600,6 +644,8 @@ export function publicQuestionsFromKey(
     if (typeof q.id !== 'string' || !q.id || seen.has(q.id)) continue;
     if (typeof q.type !== 'string' || typeof q.text !== 'string') continue;
     seen.add(q.id);
+    if (blankCannotBeAnswered(q))
+      denied(`Question ${out.length + 1} has a blank that cannot be answered.`);
     out.push(publicQuestionFromKey(q));
   }
   if (out.length === 0) denied('The shared quiz has no usable questions.');

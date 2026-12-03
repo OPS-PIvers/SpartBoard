@@ -120,6 +120,21 @@ describe('prompt editor DOM', () => {
     }
   });
 
+  it('keeps typed list numbers that break the count', () => {
+    for (const text of [
+      '5. a\n3. b',
+      '1. a\n7. b\n8. c',
+      '4. a\n2. b\n9. c',
+      '2. a\n3. b',
+    ]) {
+      expect(roundTrip(text)).toBe(text);
+    }
+  });
+
+  it('renumbers a typed number that repeats the previous one (known limit: a split item copies its value)', () => {
+    expect(roundTrip('3. a\n3. b')).toBe('3. a\n4. b');
+  });
+
   it('keeps part-word and touching formats readable', () => {
     for (const html of [
       '<p><i>un</i>happy</p>',

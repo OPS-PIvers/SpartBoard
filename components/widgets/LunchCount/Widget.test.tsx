@@ -13,10 +13,17 @@ import { useAuth } from '@/context/useAuth';
 import { WidgetData, LunchCountConfig } from '@/types';
 import { mockPointerEvent } from '@/tests/testHelpers/mocks';
 import { SubShareHostContext } from '@/context/SubShareHostContextValue';
+import type { LunchReportRequest } from './submitLunchReport';
 
 // Mock dependencies
 vi.mock('@/context/useDashboard');
 vi.mock('@/context/useAuth');
+const submit = vi.hoisted(() => vi.fn());
+vi.mock('./submitLunchReport', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./submitLunchReport')>()),
+  submitLunchReport: submit,
+}));
+const sentReport = () => submit.mock.calls.at(-1)?.[0] as LunchReportRequest;
 // Class groups default OFF here, so these suites keep asserting the
 // pre-feature behaviour (docs/plans/shipped/ROSTER_GROUPS_INTEGRATION.md D23).
 // Flip `gate.enabled` inside a test to exercise the feature.
@@ -496,18 +503,8 @@ describe('LunchCountWidget — class group pool', () => {
       fireEvent.click(
         screen.getByRole('button', { name: /Confirm & Submit/i })
       );
-      await waitFor(() =>
-        expect(global.fetch).toHaveBeenCalledWith(
-          'https://script.example/exec',
-          expect.anything()
-        )
-      );
-      const call = (global.fetch as ReturnType<typeof vi.fn>).mock.calls.find(
-        ([url]) => url === 'https://script.example/exec'
-      );
-      return JSON.parse((call?.[1] as { body: string }).body) as {
-        label: string;
-      };
+      await waitFor(() => expect(submit).toHaveBeenCalled());
+      return sentReport();
     };
     const base = pooledWidget(null, { s1: 'hot', s2: 'bento' });
     const assigned: WidgetData = {
@@ -593,10 +590,6 @@ describe('LunchCountWidget — missing lunch time or grade', () => {
         },
       ],
     });
-    global.fetch = vi.fn().mockResolvedValue({
-      ok: true,
-      text: () => Promise.resolve('Success'),
-    });
   });
 
   it('asks for both before the report, then saves them to the widget', () => {
@@ -678,16 +671,12 @@ describe('LunchCountWidget — missing lunch time or grade', () => {
     fireEvent.click(screen.getByRole('button', { name: /Save and continue/i }));
     fireEvent.click(screen.getByRole('button', { name: /Confirm & Submit/i }));
 
-    await waitFor(() => expect(global.fetch).toHaveBeenCalled());
-    const body = JSON.parse(
-      (
-        (global.fetch as ReturnType<typeof vi.fn>).mock.calls[0][1] as {
-          body: string;
-        }
-      ).body
-    ) as { label: string; classKey?: string };
+    await waitFor(() => expect(submit).toHaveBeenCalled());
+    const body = sentReport();
     expect(body.label).toBe('10:00 - K - P. Awes');
     expect(body.classKey).toBe('10:00 - K #roster-1');
+    // Without the server-send preview, the browser posts as before.
+    expect(submit.mock.calls[0][1]).toMatchObject({ serverSend: false });
   });
 
   it('asks for the school when the profile has no building', () => {

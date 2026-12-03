@@ -351,7 +351,7 @@
         }
       },
       "quickCreate": {
-        "quiz": "Attribuer un quiz",
+        "quiz": "Attribuer une évaluation",
         "video": "Attribuer une activité vidéo",
         "doc": "Ajouter un document",
         "docModal": {
@@ -368,7 +368,7 @@
     },
     "newAssignment": {
       "quiz": {
-        "ctaDisabledDrive": "Connectez Google Drive pour attribuer un quiz.",
+        "ctaDisabledDrive": "Connectez Google Drive pour attribuer une évaluation.",
         "ctaDisabledEmpty": "Vous n'avez encore aucun quiz dans votre bibliothèque personnelle. Créez-en un d'abord dans le widget Quiz."
       },
       "video": {
@@ -380,7 +380,7 @@
     "close": "Fermer",
     "tabs": {
       "overview": "Vue d'ensemble",
-      "quizzes": "Quiz",
+      "quizzes": "Évaluations",
       "videoActivities": "Activités vidéo",
       "assessments": "Évaluations",
       "notes": "Notes",
@@ -407,7 +407,7 @@
       "completed": "Terminé"
     },
     "quizzesSubTabs": {
-      "label": "Vues des quiz",
+      "label": "Vues des évaluations",
       "library": "Bibliothèque",
       "inProgress": "En cours",
       "completed": "Terminé"
@@ -506,7 +506,7 @@
       "description": "Choisissez les sections qui apparaissent dans le tableau de cette Communauté. Tout membre peut mettre à jour ces paramètres.",
       "saveFailed": "Impossible d'enregistrer les paramètres",
       "quizzes": {
-        "title": "Bibliothèque de quiz"
+        "title": "Bibliothèque d'évaluations"
       },
       "videoActivities": {
         "title": "Activités vidéo"
@@ -555,7 +555,7 @@
         "completedAssignments": {
           "heading": "Résultats récents",
           "empty": "Aucune activité effectuée",
-          "emptySubtitle": "Les quiz que vous exécutez en mode Communauté apparaissent ici.",
+          "emptySubtitle": "Les évaluations que vous exécutez en mode Communauté apparaissent ici.",
           "viewAll": "Tout afficher"
         },
         "notes": {
@@ -593,9 +593,9 @@
           "addTodo": "Ajouter une tâche"
         },
         "quizLibrary": {
-          "title": "Bibliothèque de quiz",
-          "teaser": "Partagez des quiz avec votre Communauté.",
-          "heading": "Bibliothèque de Quiz",
+          "title": "Bibliothèque d'évaluations",
+          "teaser": "Partagez des évaluations avec votre Communauté.",
+          "heading": "Bibliothèque d'évaluations",
           "questionCount_one": "{{count}} q",
           "questionCount_other": "{{count}} q",
           "bySharer": "partagé par {{name}}",
@@ -721,23 +721,23 @@
       "inLibrary": "Dans votre bibliothèque",
       "alreadySynced": "« {{title}} » est déjà synchronisé avec votre bibliothèque.",
       "unshareAction": "Ne plus partager",
-      "unshareTitle": "Ne plus partager le quiz",
+      "unshareTitle": "Ne plus partager l'évaluation",
       "unshareConfirm": "Retirer « {{title}} » de cette Communauté ? Les autres collègues perdront l'accès à l'entrée de bibliothèque partagée. Leurs copies personnelles (le cas échéant) continueront de fonctionner.",
       "unshared": "« {{title}} » retiré de cette Communauté.",
-      "unshareFailed": "Impossible d'arrêter le partage du quiz.",
+      "unshareFailed": "Impossible d'arrêter le partage de l'évaluation.",
       "importedSync": "« {{title}} » ajouté à votre bibliothèque (synchronisé).",
       "importedCopy": "« {{title}} » copié dans votre bibliothèque.",
-      "importFailed": "Impossible d'importer le quiz.",
+      "importFailed": "Impossible d'importer l'évaluation.",
       "editAction": "Modifier",
       "editAutoImported": "« {{title}} » ajouté à votre bibliothèque — ouverture de l'éditeur.",
-      "editSaved": "Quiz enregistré — les collègues se synchroniseront automatiquement.",
-      "editConflict": "Un autre enseignant a publié une mise à jour de ce quiz. Nous avons récupéré ses modifications ; vos modifications non enregistrées n'ont pas été sauvegardées. Rouvrez le quiz pour les appliquer à nouveau.",
+      "editSaved": "Évaluation enregistrée — les collègues se synchroniseront automatiquement.",
+      "editConflict": "Un autre enseignant a publié une mise à jour de cette évaluation. Nous avons récupéré ses modifications ; vos modifications non enregistrées n'ont pas été sauvegardées. Rouvrez l'évaluation pour les appliquer à nouveau.",
       "editFailed": "Impossible d'ouvrir l'éditeur.",
-      "driveRequired": "Connectez Google Drive dans votre compte pour importer les quiz de la Communauté.",
-      "driveRequiredForEdit": "Connectez Google Drive dans votre compte pour modifier les quiz de la Communauté.",
+      "driveRequired": "Connectez Google Drive dans votre compte pour importer les évaluations de la Communauté.",
+      "driveRequiredForEdit": "Connectez Google Drive dans votre compte pour modifier les évaluations de la Communauté.",
       "shareCta": {
-        "driveDisconnected": "Connectez Google Drive pour partager un quiz.",
-        "tooltip": "Choisissez un quiz dans votre bibliothèque personnelle pour le partager avec cette CAP."
+        "driveDisconnected": "Connectez Google Drive pour partager une évaluation.",
+        "tooltip": "Choisissez une évaluation dans votre bibliothèque personnelle pour la partager avec cette CAP."
       }
     },
     "rubricLibrary": {
@@ -795,7 +795,7 @@
       "unshareLabel": "Arrêter de partager {{title}}",
       "unshareTitle": "Arrêter de partager la banque",
       "unshareAction": "Arrêter de partager",
-      "unshareConfirm": "Arrêter de partager « {{title}} » avec cette CAP ? Les quiz de vos collègues qui en tirent des questions cesseront de fonctionner ; les copies dans leurs bibliothèques restent utilisables.",
+      "unshareConfirm": "Arrêter de partager « {{title}} » avec cette CAP ? Les évaluations de vos collègues qui en tirent des questions cesseront de fonctionner ; les copies dans leurs bibliothèques restent utilisables.",
       "unshareFailed": "Impossible d’arrêter le partage de la banque.",
       "sharePickerTitle": "Partager une banque de questions avec cette CAP",
       "sharePickerEmpty": "Vous n’avez pas encore de banque de questions. Créez-en une dans l’onglet Banques du widget Quiz.",
@@ -1159,7 +1159,7 @@
       "archived": "Archivée",
       "noResultsYet": "Pas encore de résultats",
       "assign": "Attribuer à mes classes",
-      "shareQuiz": "Partager un quiz",
+      "shareQuiz": "Partager une évaluation",
       "moreActions": "Plus d’actions pour {{title}}",
       "rename": "Renommer",
       "archive": "Archiver",
@@ -1176,9 +1176,9 @@
       "loading": "Chargement des évaluations…",
       "loadError": "Impossible de charger les évaluations.",
       "emptyTitle": "Aucune évaluation pour l’instant",
-      "emptySubtitle": "Partagez un quiz pour commencer.",
+      "emptySubtitle": "Partagez une évaluation pour commencer.",
       "noMatches": "Aucune évaluation ne correspond à ce filtre.",
-      "noArchived": "Aucun quiz archivé.",
+      "noArchived": "Aucune évaluation archivée.",
       "folders": {
         "sidebarLabel": "Dossiers",
         "moveToFolder": "Déplacer vers un dossier",
@@ -1215,7 +1215,7 @@
       "choiceDistribution": "Répartition des réponses",
       "choiceCount": "{{count}} · {{percent}} %",
       "sortQuestions": "Trier les questions",
-      "sortQuizOrder": "Ordre du quiz",
+      "sortQuizOrder": "Ordre de l'évaluation",
       "sortMostMissed": "Les plus ratées",
       "summaryHeading": "Résultats de l’équipe",
       "scoreDistribution": "Répartition des scores",

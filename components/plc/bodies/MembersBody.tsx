@@ -526,22 +526,24 @@ export const MembersBody: React.FC<MembersBodyProps> = ({
                     >
                       <Crown aria-hidden="true" className="w-4 h-4" />
                     </button>
-                    <button
-                      {...tourFieldAttr('plc-members.remove', 'plc', m.uid)}
-                      type="button"
-                      onClick={() => void handleRemoveMember(m)}
-                      disabled={rowBusy}
-                      className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                      aria-label={t('plcDashboard.members.removeAriaLabel', {
-                        defaultValue: 'Remove {{email}}',
-                        email: m.email || m.uid,
-                      })}
-                      title={t('plcDashboard.members.remove', {
-                        defaultValue: 'Remove',
-                      })}
-                    >
-                      <UserMinus aria-hidden="true" className="w-4 h-4" />
-                    </button>
+                    {myRole === 'lead' && (
+                      <button
+                        {...tourFieldAttr('plc-members.remove', 'plc', m.uid)}
+                        type="button"
+                        onClick={() => void handleRemoveMember(m)}
+                        disabled={rowBusy}
+                        className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                        aria-label={t('plcDashboard.members.removeAriaLabel', {
+                          defaultValue: 'Remove {{email}}',
+                          email: m.email || m.uid,
+                        })}
+                        title={t('plcDashboard.members.remove', {
+                          defaultValue: 'Remove',
+                        })}
+                      >
+                        <UserMinus aria-hidden="true" className="w-4 h-4" />
+                      </button>
+                    )}
                   </div>
                 )}
               </li>

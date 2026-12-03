@@ -32,3 +32,16 @@ export function paperRewordQuestions(
     )
     .slice(0, MAX_SYNC_QUESTIONS);
 }
+
+/** The skipped question ids not yet announced for this quiz; remembers them. */
+export function newlySkippedRewords(
+  seen: Map<string, Set<string>>,
+  quizId: string,
+  skipped: readonly string[]
+): string[] {
+  const known = seen.get(quizId) ?? new Set<string>();
+  seen.set(quizId, known);
+  const fresh = skipped.filter((id) => !known.has(id));
+  fresh.forEach((id) => known.add(id));
+  return fresh;
+}

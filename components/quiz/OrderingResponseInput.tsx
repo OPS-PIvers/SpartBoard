@@ -30,6 +30,7 @@ import {
   AnswerImageZoomButton,
   AnswerLabel,
 } from './AnswerImage';
+import { seededBankOrder } from '@/utils/quizShuffle';
 import { pictureOnlyName } from './pictureOnlyName';
 import { ReadAloudButton } from './readAloud/ReadAloudButton';
 import {
@@ -51,18 +52,11 @@ interface OrderingResponseInputProps {
   readAloud?: ReadAloudItemControls;
   /** False keeps the word bank below the list, for narrow hosts like the review game. */
   sideBank?: boolean;
+  /** Per student and attempt, so each student's word bank order differs. */
+  shuffleSeed?: string;
 }
 
 const BANK_ID = '__bank__';
-
-function shuffle<T>(arr: T[]): T[] {
-  const out = [...arr];
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [out[i], out[j]] = [out[j], out[i]];
-  }
-  return out;
-}
 
 const DraggableChip: React.FC<{
   id: string;
@@ -303,6 +297,7 @@ export const OrderingResponseInput: React.FC<OrderingResponseInputProps> = ({
   light,
   readAloud,
   sideBank = true,
+  shuffleSeed = '',
 }) => {
   const { t } = useTranslation();
   const side = sideBank && hasSideBank(question);
@@ -329,8 +324,7 @@ export const OrderingResponseInput: React.FC<OrderingResponseInputProps> = ({
     pictureOnlyName(t, question, items[index], images?.[index], index + 1);
 
   // Slot state: each slot holds either an item index (into `items`) or null.
-  // Bank holds the rest, in shuffled order. Per-attempt re-shuffle on
-  // remount via `key={question.id}` in QuizStudentApp.
+  // Bank holds the rest, in shuffled order. Seeded by question id, so it stays put on remount.
   const [initialSlots, initialBank] = React.useMemo(() => {
     const slots: (number | null)[] = items.map(() => null);
     const used = new Set<number>();
@@ -346,15 +340,14 @@ export const OrderingResponseInput: React.FC<OrderingResponseInputProps> = ({
         }
       }
     }
-    const bank: number[] = [];
-    for (let i = 0; i < items.length; i++) {
-      if (!used.has(i)) bank.push(i);
-    }
-    return [slots, shuffle(bank)];
-    // question.id forces a fresh shuffle when navigating to a new question
-    // even if orderingItems is referentially identical.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [question.id, items, savedAnswer]);
+    // Shuffle the full list, then drop placed items, so the bank keeps its order.
+    const bank = seededBankOrder(
+      items.length,
+      `${shuffleSeed}:${question.id}`,
+      true
+    ).filter((i) => !used.has(i));
+    return [slots, bank];
+  }, [question.id, shuffleSeed, items, savedAnswer]);
 
   const [slots, setSlots] = React.useState<(number | null)[]>(initialSlots);
   const [bankItems, setBankItems] = React.useState<number[]>(initialBank);
@@ -449,7 +442,9 @@ export const OrderingResponseInput: React.FC<OrderingResponseInputProps> = ({
     if (slots.some((v) => v !== null)) setUndo({ slots, bank: bankItems });
     const blank = items.map(() => null);
     setSlots(blank);
-    setBankItems(shuffle(items.map((_, i) => i)));
+    setBankItems(
+      seededBankOrder(items.length, `${shuffleSeed}:${question.id}`, true)
+    );
     setSelectedSource(null);
     emit(blank);
   };

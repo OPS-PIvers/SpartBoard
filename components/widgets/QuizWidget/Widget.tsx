@@ -252,7 +252,10 @@ import {
 import { useAssignmentPseudonymsMulti } from '@/hooks/useAssignmentPseudonyms';
 import { releasePaperRow } from '@/hooks/quizSession/joinHelpers';
 import { QuizLiveMonitor } from './components/QuizLiveMonitor';
-import { PaperPrintModal } from './components/PaperPrintModal';
+import {
+  PaperPrintModal,
+  type PaperCopyStudent,
+} from './components/PaperPrintModal';
 import type { PrintSeat } from './components/monitor/printSeats';
 import {
   PaperImportModal,
@@ -270,6 +273,7 @@ import {
 } from '@/utils/paperImportQuota';
 import {
   PAPER_REWORD_SYNC_FEATURE,
+  newlySkippedRewords,
   paperRewordQuestions,
 } from '@/utils/paperRewordSync';
 import { PaperQuestionTextModal } from './components/PaperQuestionTextModal';
@@ -281,7 +285,12 @@ import type {
 } from '@/utils/paperImportPlan';
 import { usePaperAnswerSheetsGate } from '@/hooks/usePaperAnswerSheetsGate';
 import { PAPER_WRITTEN_HYBRID_FEATURE } from '@/utils/paperWrittenHybrid';
+import { PAPER_COPIES_MENU_FEATURE } from '@/utils/paperCopiesMenu';
 import {
+  blankCopyPick,
+  hasOwnPaperVersion,
+  importStackOrder,
+  paperCopiesRecord,
   printedGroupForPrint,
   printedGroupQuiz,
   printedGroupResolved,
@@ -336,7 +345,11 @@ import {
 } from '@/hooks/useDistrictLibrary';
 import { DistrictLibraryModal } from './components/DistrictLibraryModal';
 import { useDistrictFolders } from '@/hooks/useDistrictLibraryFolders';
-import { lastFirst } from '@/utils/studentName';
+import { compareLastFirst, lastFirst } from '@/utils/studentName';
+import {
+  resolveStudentTargetRef,
+  studentTargetRefKey,
+} from '@/utils/studentTargetRef';
 
 const QuizStudentView = lazy(() =>
   import('@/components/quiz/QuizStudentView').then((m) => ({
@@ -1016,6 +1029,7 @@ const TeacherQuizWidget: React.FC<{
     paperSheets.enabled && canAccessFeature(PAPER_REWORD_SYNC_FEATURE);
   const lastRewordSync = useRef(new Map<string, string>());
   const lastRewordErrorAt = useRef(0);
+  const rewordSkippedSeen = useRef(new Map<string, Set<string>>());
   const rewordSyncRuns = useRef(new Map<string, Promise<void>>());
   const latestSavedQuiz = useRef<QuizData | null>(null);
   /** Saved answers are choice text, so scanned tests follow a teacher's rewording. */
@@ -1050,7 +1064,7 @@ const TeacherQuizWidget: React.FC<{
     try {
       const res = await httpsCallable<
         unknown,
-        { responsesSkipped?: number } | null
+        { responsesSkipped?: number; questionsSkipped?: string[] } | null
       >(
         functions,
         'paperRewordSyncV1'
@@ -1058,6 +1072,17 @@ const TeacherQuizWidget: React.FC<{
       // Skipped responses are retried on the next save, so don't cache the payload.
       if ((res.data?.responsesSkipped ?? 0) > 0) throw new Error('skipped');
       lastRewordSync.current.set(quizId, payload);
+      const fresh = newlySkippedRewords(
+        rewordSkippedSeen.current,
+        quizId,
+        res.data?.questionsSkipped ?? []
+      );
+      if (fresh.length > 0) {
+        addToast(
+          'Some scanned answers were not updated. Their choices changed too much.',
+          'info'
+        );
+      }
     } catch {
       // A partial run may have moved some answers, so the next save always syncs.
       lastRewordSync.current.delete(quizId);
@@ -1078,6 +1103,8 @@ const TeacherQuizWidget: React.FC<{
   // A modification group's printed version, scanned back into the device assignment.
   const printedVersionsOn = !!paperUid;
   const studentCopyOn = !!paperUid;
+  const paperCopiesMenuOn =
+    !!paperUid && canAccessFeature(PAPER_COPIES_MENU_FEATURE);
   const [paperGroupReprint, setPaperGroupReprint] = useState<
     PaperReprintGroup[] | null
   >(null);
@@ -1091,6 +1118,8 @@ const TeacherQuizWidget: React.FC<{
       resolved?: ResolvedQuizAssignment;
       translation?: PrintedTranslation;
       studentName?: string;
+      /** Print paper copies: the assignment's students to pick from. */
+      pickable?: PaperCopyStudent[];
     }[];
     /** Already printed groups, offered for reprint once the queue is done. */
     then?: PaperReprintGroup[];
@@ -1231,7 +1260,8 @@ const TeacherQuizWidget: React.FC<{
     then?: PaperReprintGroup[],
     resolved?: ResolvedQuizAssignment | null,
     /** A student copy's dialog names the student in place of "Student copy". */
-    studentName?: string
+    studentName?: string,
+    opts?: { append?: boolean; pickable?: PaperCopyStudent[] }
   ) => {
     const translations = await printedGroupTranslations(
       quiz,
@@ -1240,34 +1270,45 @@ const TeacherQuizWidget: React.FC<{
       translationLoader(),
       printTranslationUnavailable
     );
-    setPrintedQueue({
-      assignmentId,
-      groups: picks.map((given, i) => {
-        // A bank draw replaces a question subset on devices too (QuizStudentApp drawIds).
-        const { questionIds: _subset, ...withoutSubset } = given;
-        const { questionIds: _groupSubset, ...groupWithout } = given.group;
-        const pick = resolved
-          ? { ...withoutSubset, group: groupWithout }
-          : given;
-        return {
-          pick,
-          quiz: printedGroupQuiz(quiz, pick.group, pick),
-          ...(resolved
-            ? {
-                resolved: printedGroupResolved(
-                  resolved,
-                  quiz,
-                  pick.group,
-                  pick.hiddenChoices
-                ),
-              }
-            : {}),
-          ...(translations[i] ? { translation: translations[i] } : {}),
-          ...(studentName && pick.single ? { studentName } : {}),
-        };
-      }),
-      ...(then?.length ? { then } : {}),
+    const groups = picks.map((given, i) => {
+      // A bank draw replaces a question subset on devices too (QuizStudentApp drawIds).
+      const { questionIds: _subset, ...withoutSubset } = given;
+      const { questionIds: _groupSubset, ...groupWithout } = given.group;
+      const pick = resolved ? { ...withoutSubset, group: groupWithout } : given;
+      return {
+        pick,
+        quiz: printedGroupQuiz(quiz, pick.group, pick),
+        ...(resolved
+          ? {
+              resolved: printedGroupResolved(
+                resolved,
+                quiz,
+                pick.group,
+                pick.hiddenChoices
+              ),
+            }
+          : {}),
+        ...(translations[i] ? { translation: translations[i] } : {}),
+        ...(studentName && pick.single ? { studentName } : {}),
+        ...(opts?.pickable && pick.blank ? { pickable: opts.pickable } : {}),
+      };
     });
+    // A modified student's copy follows the dialog still open, so it joins the queue.
+    if (opts?.append)
+      setPrintedQueue((prev) =>
+        !prev
+          ? { assignmentId, groups }
+          : prev.assignmentId === assignmentId
+            ? { ...prev, groups: [...prev.groups, ...groups] }
+            : // Another assignment's queue opened meanwhile; it keeps going.
+              prev
+      );
+    else
+      setPrintedQueue({
+        assignmentId,
+        groups,
+        ...(then?.length ? { then } : {}),
+      });
   };
   // Bank pulls print from the pools this assignment froze; false after a load error toast.
   const frozenBankPools = async (
@@ -1316,6 +1357,86 @@ const TeacherQuizWidget: React.FC<{
       name
     );
   };
+  // The assignment's students, each with the override their own copy prints with.
+  const copyStudentsOf = (assignment: QuizAssignment) => {
+    // Only the students the assignment reaches: picked students, minus any removed.
+    const picked =
+      assignment.targetMode === 'students'
+        ? new Set((assignment.targetStudents ?? []).map(studentTargetRefKey))
+        : null;
+    const excluded = new Set(
+      (assignment.excludedTargets ?? []).map(studentTargetRefKey)
+    );
+    return (assignment.rosterIds ?? []).flatMap((id) => {
+      const roster = rosters.find((r) => r.id === id);
+      if (!roster) return [];
+      return [...roster.students].sort(compareLastFirst).flatMap((student) => {
+        const ref = resolveStudentTargetRef(student, roster);
+        const key = ref ? studentTargetRefKey(ref) : null;
+        if (picked && (!key || !picked.has(key))) return [];
+        if (key && excluded.has(key)) return [];
+        const override = key
+          ? assignment.overridesBySourcedId?.[key]
+          : undefined;
+        return [{ roster, student, override }];
+      });
+    });
+  };
+  // Named copies for picked students and blank copies; scans are matched on import.
+  const printPaperCopies = async (assignment: QuizAssignment) => {
+    const meta = paperAssignmentMeta(assignment);
+    const data = await loadPaperQuiz(assignment, meta);
+    if (!data) return;
+    const resolved = await frozenBankPools(assignment);
+    if (resolved === false) return;
+    const pickable = copyStudentsOf(assignment).map(
+      ({ roster, student, override }) => ({
+        rosterId: roster.id,
+        studentId: student.id,
+        ...(hasOwnPaperVersion(override) ? { modified: true } : {}),
+      })
+    );
+    await queuePrintedGroups(
+      assignment.id,
+      data,
+      [blankCopyPick()],
+      meta.translations,
+      undefined,
+      resolved,
+      undefined,
+      { pickable }
+    );
+  };
+  // Picked students with modifications, each queued as their own student copy.
+  const printModifiedCopies = async (
+    assignmentId: string,
+    students: PaperCopyStudent[]
+  ) => {
+    const assignment = assignments.find((a) => a.id === assignmentId);
+    if (!assignment) return;
+    const meta = paperAssignmentMeta(assignment);
+    const data = await loadPaperQuiz(assignment, meta);
+    if (!data) return;
+    const resolved = await frozenBankPools(assignment);
+    if (resolved === false) return;
+    const all = copyStudentsOf(assignment);
+    for (const s of students) {
+      const hit = all.find(
+        (x) => x.roster.id === s.rosterId && x.student.id === s.studentId
+      );
+      if (!hit) continue;
+      await queuePrintedGroups(
+        assignment.id,
+        data,
+        [studentCopyPick(s, hit.override)],
+        meta.translations,
+        undefined,
+        resolved,
+        lastFirst(hit.student),
+        { append: true }
+      );
+    }
+  };
   const printedQueueGroup = (
     entry: NonNullable<typeof printedQueue>['groups'][number]
   ) => {
@@ -1330,6 +1451,8 @@ const TeacherQuizWidget: React.FC<{
       ...(entry.pick.questionIds
         ? { servedQuestionIds: entry.pick.questionIds }
         : {}),
+      // Print paper copies names the dialog itself, so the subtitle is the quiz alone.
+      ...(entry.pickable ? { pickable: entry.pickable, label: '' } : {}),
     };
   };
   const paperAssignmentMeta = (assignment: QuizAssignment): QuizMetadata =>
@@ -3568,13 +3691,29 @@ const TeacherQuizWidget: React.FC<{
     user?.uid &&
     printedQueue.groups[0] && (
       <PaperPrintModal
-        key={`${printedQueue.assignmentId}-${printedQueue.groups[0].pick.number}-${printedQueue.groups[0].pick.single ? printedQueue.groups[0].pick.students[0]?.studentId : ''}`}
+        key={`${printedQueue.assignmentId}-${printedQueue.groups[0].pick.number}-${printedQueue.groups[0].pick.single ? printedQueue.groups[0].pick.students[0]?.studentId : ''}${printedQueue.groups[0].pick.blank ? '-blank' : ''}`}
         quiz={printedQueue.groups[0].quiz}
         group={printedQueueGroup(printedQueue.groups[0])}
         {...(printedQueue.groups[0].resolved
           ? { resolved: printedQueue.groups[0].resolved }
           : {})}
         rosters={rosters}
+        {...(printedQueue.groups[0].pickable
+          ? {
+              onPrintModified: (students: PaperCopyStudent[]) =>
+                void printModifiedCopies(
+                  printedQueue.assignmentId,
+                  students
+                ).catch((err: unknown) =>
+                  addToast(
+                    err instanceof Error
+                      ? err.message
+                      : 'Could not print these copies.',
+                    'error'
+                  )
+                ),
+            }
+          : {})}
         onSaveBatch={async (batch) => {
           const { pick } = printedQueue.groups[0];
           await savePrintedCopyBatch(user.uid, printedQueue.assignmentId, {
@@ -3591,19 +3730,21 @@ const TeacherQuizWidget: React.FC<{
                   ],
                 }
               : {}),
-            printedGroup: printedGroupRecord(pick),
+            printedGroup: pick.blank
+              ? paperCopiesRecord(batch)
+              : printedGroupRecord(pick),
           });
         }}
         onClose={() => {
-          if (printedQueue.groups.length > 1)
-            setPrintedQueue({
-              ...printedQueue,
-              groups: printedQueue.groups.slice(1),
-            });
-          else {
-            setPrintedQueue(null);
-            if (printedQueue.then) setPaperGroupReprint(printedQueue.then);
-          }
+          // Functional, so copies queued while this dialog was open stay queued.
+          setPrintedQueue((prev) =>
+            prev && prev.groups.length > 1
+              ? { ...prev, groups: prev.groups.slice(1) }
+              : null
+          );
+          // The last dialog of a single-entry queue hands over to the reprint.
+          if (printedQueue.groups.length === 1 && printedQueue.then)
+            setPaperGroupReprint(printedQueue.then);
         }}
         onError={(message) => addToast(message, 'error')}
       />
@@ -3963,17 +4104,23 @@ const TeacherQuizWidget: React.FC<{
                   // An assignment that took scans before Paper cards has no batch of its own; never offer another's.
                   .filter((b) =>
                     opts?.copies
-                      ? copyIds.includes(b.id)
+                      ? copyIds.includes(b.id) ||
+                        // Scans from before Paper cards stay importable once copies are printed.
+                        (!!assignment.hasPaperResponses &&
+                          !assignment.paperBatchId &&
+                          !linkedPaperBatchIds.has(b.id))
                       : assignment.paperBatchId
-                        ? b.id === assignment.paperBatchId
+                        ? b.id === assignment.paperBatchId ||
+                          // A paper assignment's blank copies scan in with its own stack.
+                          (!!assignment.paper && copyIds.includes(b.id))
                         : copyIds.length
                           ? copyIds.includes(b.id)
                           : !linkedPaperBatchIds.has(b.id)
                   )
                   .sort(
                     (a, b) =>
-                      (a.printedGroup?.number ?? 0) -
-                      (b.printedGroup?.number ?? 0)
+                      importStackOrder(a, assignment) -
+                      importStackOrder(b, assignment)
                   );
                 warnLibraryFallback(loaded, batches);
                 setPaperImport({ quiz: data, meta, batches, assignment });
@@ -4002,7 +4149,11 @@ const TeacherQuizWidget: React.FC<{
                   )
                 );
                 const copyIds = assignment.paperCopyBatchIds ?? [];
-                const copies = stacks.filter((b) => copyIds.includes(b.id));
+                // Blank copies have no students to print again.
+                const copies = stacks.filter(
+                  (b) => copyIds.includes(b.id) && !b.printedGroup?.blank
+                );
+
                 const unprinted = opts?.copies
                   ? unprintedCopyPicks(assignment.paperCopyGroups, copies)
                   : [];
@@ -4053,6 +4204,19 @@ const TeacherQuizWidget: React.FC<{
                 ).filter((b) => !linkedPaperBatchIds.has(b.id));
                 setPaperImport({ quiz: data, meta, batches, assignment: null });
               }
+            : undefined
+        }
+        onPrintPaperCopies={
+          paperCopiesMenuOn
+            ? (assignment) =>
+                void printPaperCopies(assignment).catch((err: unknown) =>
+                  addToast(
+                    err instanceof Error
+                      ? err.message
+                      : 'Could not print these copies.',
+                    'error'
+                  )
+                )
             : undefined
         }
         hasLooseStack={(quizId) => looseStackQuizIds.has(quizId)}

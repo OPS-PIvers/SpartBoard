@@ -2,11 +2,7 @@ import { useState, useMemo, useCallback, useLayoutEffect, useRef } from 'react';
 import { useDashboard } from '@/context/useDashboard';
 import { useAuth } from '@/context/useAuth';
 import { useSubShareHost } from '@/context/SubShareHostContextValue';
-import type {
-  WidgetData,
-  LunchCountConfig,
-  LunchCountGlobalConfig,
-} from '@/types';
+import type { WidgetData, LunchCountConfig } from '@/types';
 import { useRosterGroupsGate } from '@/hooks/useRosterGroupsGate';
 import { useWidgetRoster } from '@/components/common/useWidgetRoster';
 import { rosterGroupMemberIds } from '@/utils/rosterGroups';
@@ -29,6 +25,11 @@ import {
   sheetRowKey,
 } from './lunchCountFormat';
 import { useSentDetails } from '../useSentDetails';
+import {
+  LUNCH_COUNT_SERVER_SEND,
+  submitErrorMessage,
+  submitLunchReport,
+} from '../submitLunchReport';
 import { applyAssignment } from '../applyAssignment';
 
 export interface LunchStudent {
@@ -43,7 +44,8 @@ export function useLunchCountModel(widget: WidgetData) {
   const { updateWidget, addToast, rosters, activeDashboard } = useDashboard();
   const widgetRoster = useWidgetRoster(widget, { stamp: true });
   const widgetClass = widgetRoster.roster ?? undefined;
-  const { user, featurePermissions, selectedBuildings } = useAuth();
+  const { user, selectedBuildings, featurePermissions, canAccessFeature } =
+    useAuth();
   const subShareHost = useSubShareHost();
   const reportName = subShareHost
     ? (subShareHost.teacherName ?? 'Staff')
@@ -75,11 +77,6 @@ export function useLunchCountModel(widget: WidgetData) {
   const needsTime = !formatLunchTime(lunchTimeHour, lunchTimeMinute);
   const needsGrade = !formatGradeLabel(gradeLevel);
   const rosterGroupsEnabled = useRosterGroupsGate();
-
-  const lunchGlobalConfig = useMemo((): LunchCountGlobalConfig => {
-    const perm = featurePermissions.find((p) => p.widgetType === 'lunchCount');
-    return perm?.config ?? {};
-  }, [featurePermissions]);
 
   const { isSyncing, fetchNutrislice } = useNutrislice({
     widgetId: widget.id,
@@ -236,30 +233,6 @@ export function useLunchCountModel(widget: WidgetData) {
   const { drags, handlers: dragHandlers } = useMultiDrag(handleDrop, handleTap);
 
   const handleSubmitReport = async (notes: string, extraPizza?: number) => {
-    const { submissionUrl, schumannSheetId, intermediateSheetId } =
-      lunchGlobalConfig;
-
-    if (!submissionUrl) {
-      addToast(
-        'No submission URL configured. Contact your administrator.',
-        'error'
-      );
-      return;
-    }
-
-    const sheetId =
-      schoolSite === 'orono-intermediate-school'
-        ? intermediateSheetId
-        : schumannSheetId;
-
-    if (!sheetId) {
-      addToast(
-        'No Google Sheet ID configured for this school site. Contact your administrator.',
-        'error'
-      );
-      return;
-    }
-
     const teacherName = formatTeacherName(reportName);
     const gradeLabel = formatGradeLabel(gradeLevel);
     const lunchTime = formatLunchTime(lunchTimeHour, lunchTimeMinute);
@@ -277,26 +250,18 @@ export function useLunchCountModel(widget: WidgetData) {
         bentoBox: reportStats.bentoBox,
         extraPizza: isIntermediate ? (extraPizza ?? 0) : 0,
         notes,
-        spreadsheetId: sheetId,
         classKey: sheetRowKey(sentClass, user?.uid ?? 'anon'),
       };
 
-      const response = await fetch(submissionUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'text/plain;charset=utf-8',
-        },
-        body: JSON.stringify(payload),
-      });
-
-      if (!response.ok) {
-        throw new Error(`Submission failed with status ${response.status}`);
-      }
-
-      const result = await response.text();
-      if (result.startsWith('Error')) {
-        throw new Error(result);
-      }
+      await submitLunchReport(
+        { schoolSite: schoolSite ?? 'schumann-elementary', ...payload },
+        {
+          serverSend: canAccessFeature(LUNCH_COUNT_SERVER_SEND),
+          globalConfig:
+            featurePermissions.find((p) => p.widgetType === 'lunchCount')
+              ?.config ?? {},
+        }
+      );
 
       updateWidget(widget.id, {
         config: submittedMarker(config, widget.id, dayKey, sentClass, {
@@ -310,12 +275,7 @@ export function useLunchCountModel(widget: WidgetData) {
       logError('LunchCountWidget.handleSubmitReport', err, {
         widgetId: widget.id,
       });
-      addToast(
-        err instanceof Error
-          ? err.message
-          : 'Failed to submit report. Check your connection and try again.',
-        'error'
-      );
+      addToast(submitErrorMessage(err), 'error');
     } finally {
       setIsSubmitting(false);
     }

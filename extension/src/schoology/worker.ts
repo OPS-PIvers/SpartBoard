@@ -170,7 +170,7 @@ export function createSchoologyWorker(deps: SchoologyWorkerDeps) {
   ): Promise<SendReply | PictureReply | { ok: true }> | null {
     const msg = parseSchoologyMessage(raw);
     if (!msg) return null;
-    let host = '';
+    let host: string;
     try {
       host = new URL(senderUrl ?? '').hostname;
     } catch {

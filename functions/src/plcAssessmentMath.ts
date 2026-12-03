@@ -173,6 +173,8 @@ export interface SessionInput {
     string,
     { language?: string; modifiedQuestions?: boolean }
   >;
+  /** Assignment-doc record of each student's override language, kept after the override is cleared. */
+  servedLanguageByStudentUid?: Record<string, string>;
   /** The session's sections; a choose-N section leaves unchosen questions out. */
   sections?: ChooseSection[];
   /** Hybrid paper quiz: written questions answered on a printed sheet. */
@@ -205,14 +207,18 @@ export function fibExtrasFor(
 export function servedFibAnswers(
   session: Pick<
     SessionInput,
-    'localizedFibAnswers' | 'overridesByStudentUid' | 'lenientFibLocales'
+    | 'localizedFibAnswers'
+    | 'overridesByStudentUid'
+    | 'servedLanguageByStudentUid'
+    | 'lenientFibLocales'
   >,
   studentUid: string,
   questionId: string
 ): FibExtras {
   return fibExtrasFor(
     session.localizedFibAnswers?.[questionId],
-    session.overridesByStudentUid?.[studentUid]?.language,
+    session.overridesByStudentUid?.[studentUid]?.language ??
+      session.servedLanguageByStudentUid?.[studentUid],
     session.lenientFibLocales
   );
 }

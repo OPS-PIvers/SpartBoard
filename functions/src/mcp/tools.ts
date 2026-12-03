@@ -336,7 +336,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     },
     () =>
       run('get_my_account', ctx, async () => {
-        let name: string | null = null;
+        let name: string | null;
         try {
           name = (await admin.auth().getUser(uid)).displayName ?? null;
         } catch {

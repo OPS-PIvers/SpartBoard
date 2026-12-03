@@ -4,6 +4,8 @@ export interface TourStartRequest {
   setId: string;
   /** Index among ALL of the set's steps (liveTourStepsOf), not only the anchored ones. */
   fromStep?: number;
+  /** Resume at this step id when it still applies; `fromStep` is the fallback. */
+  fromStepId?: string;
   /** Runs the saved set instead of the published snapshot. */
   draft?: boolean;
   /** Started from Getting Started, so finishing it offers the next tour there. */

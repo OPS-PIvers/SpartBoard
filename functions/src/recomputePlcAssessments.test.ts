@@ -22,6 +22,7 @@ import {
   parseCompletedResponse,
   parseLocalizedFibAnswers,
   parseServedLanguages,
+  parseServedLanguageMap,
   RECOMPUTE_MAX_FAILURES,
   RECOMPUTE_MAX_UNFINISHED,
   recomputeOnePlcAssessment,
@@ -901,6 +902,13 @@ describe('assignment-doc FIB translation inputs', () => {
       })
     ).toEqual({ 'stu-1': { language: 'es' } });
     expect(parseServedLanguages(undefined)).toBeUndefined();
+  });
+
+  it('keeps the class-default served language per student', () => {
+    expect(
+      parseServedLanguageMap({ 'stu-1': 'es', 'stu-2': '', 'stu-3': 4 })
+    ).toEqual({ 'stu-1': 'es' });
+    expect(parseServedLanguageMap(undefined)).toBeUndefined();
   });
 });
 

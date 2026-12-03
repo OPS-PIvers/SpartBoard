@@ -17,6 +17,7 @@ import { mockPointerEvent } from '@/tests/testHelpers/mocks';
 import { SubShareHostContext } from '@/context/SubShareHostContextValue';
 import { getCentralDayKey, submittedMarker } from './lunchCountFormat';
 import { resetSentDetailsReads } from '../useSentDetails';
+import type { LunchReportRequest } from '../submitLunchReport';
 
 // Mock dependencies
 vi.mock('@/context/useDashboard');
@@ -24,6 +25,12 @@ vi.mock('@/context/useAuth');
 vi.mock('../MiddleHighLunchCount', () => ({
   MiddleHighLunchCount: () => <div data-testid="middle-high-face" />,
 }));
+const submit = vi.hoisted(() => vi.fn());
+vi.mock('../submitLunchReport', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../submitLunchReport')>()),
+  submitLunchReport: submit,
+}));
+const sentReport = () => submit.mock.calls.at(-1)?.[0] as LunchReportRequest;
 const nut = vi.hoisted(() => ({ isSyncing: false, fetch: vi.fn() }));
 vi.mock('../useNutrislice', () => ({
   useNutrislice: () => ({
@@ -60,6 +67,7 @@ const mockDashboardContext = {
 };
 
 const mockAuthContext = {
+  canAccessFeature: () => true,
   user: { displayName: 'Teacher' },
   featurePermissions: [],
   selectedBuildings: ['schumann'],
@@ -410,6 +418,7 @@ describe('LunchCountRedesign — class group pool', () => {
   describe('submitting from a substitute share', () => {
     const submitWith = async (ui: ReactElement) => {
       (useAuth as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+        canAccessFeature: () => true,
         user: { displayName: 'Sam Substitute' },
         selectedBuildings: ['schumann'],
         featurePermissions: [
@@ -427,18 +436,8 @@ describe('LunchCountRedesign — class group pool', () => {
       fireEvent.click(
         screen.getByRole('button', { name: /Confirm & Submit/i })
       );
-      await waitFor(() =>
-        expect(global.fetch).toHaveBeenCalledWith(
-          'https://script.example/exec',
-          expect.anything()
-        )
-      );
-      const call = (global.fetch as ReturnType<typeof vi.fn>).mock.calls.find(
-        ([url]) => url === 'https://script.example/exec'
-      );
-      return JSON.parse((call?.[1] as { body: string }).body) as {
-        label: string;
-      };
+      await waitFor(() => expect(submit).toHaveBeenCalled());
+      return sentReport();
     };
     const base = pooledWidget(null, { s1: 'hot', s2: 'bento' });
     const assigned: WidgetData = {
@@ -474,11 +473,109 @@ describe('LunchCountRedesign — class group pool', () => {
       expect(payload.label).toBe('11:30 - GR1 - S. Substitute');
     });
 
-    it('keys the sheet row and keeps what was sent for a resend', async () => {
-      global.fetch = vi.fn().mockResolvedValue({
-        ok: true,
-        text: () => Promise.resolve('Success'),
+    const markedSent = () =>
+      mockDashboardContext.updateWidget.mock.calls.some(
+        ([, u]) =>
+          (u as { config?: LunchCountConfig }).config?.lastSubmittedClasses !==
+          undefined
+      );
+    const submitWithoutConfig = () => {
+      (useAuth as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+        canAccessFeature: () => true,
+        user: { displayName: 'Sam Substitute', uid: 'u1' },
+        selectedBuildings: ['schumann'],
+        featurePermissions: [{ widgetType: 'lunchCount', config: {} }],
       });
+      render(<LunchCountWidget widget={assigned} />);
+      fireEvent.click(screen.getByRole('button', { name: /Submit Report/i }));
+      fireEvent.click(
+        screen.getByRole('button', { name: /Confirm & Submit/i })
+      );
+    };
+
+    it('sends through the server without the address or Sheet id on the client', async () => {
+      submitWithoutConfig();
+      await waitFor(() =>
+        expect(mockDashboardContext.addToast).toHaveBeenCalledWith(
+          'Lunch report submitted successfully!',
+          'success'
+        )
+      );
+      expect(submit).toHaveBeenCalledTimes(1);
+      expect(sentReport()).toEqual({
+        schoolSite: 'schumann-elementary',
+        timestamp: expect.any(String) as string,
+        label: '11:30 - GR1 - S. Substitute',
+        hotLunch: 1,
+        bentoBox: 1,
+        extraPizza: 0,
+        notes: '',
+        classKey: '11:30 - GR1 #roster-1',
+      });
+      expect(global.fetch).not.toHaveBeenCalledWith(
+        expect.stringContaining('script'),
+        expect.anything()
+      );
+      expect(markedSent()).toBe(true);
+    });
+
+    it('shows the server message and keeps the class unsent when the server refuses', async () => {
+      submit.mockRejectedValueOnce(
+        Object.assign(
+          new Error(
+            'No submission URL configured. Contact your administrator.'
+          ),
+          { code: 'functions/failed-precondition' }
+        )
+      );
+      submitWithoutConfig();
+      await waitFor(() =>
+        expect(mockDashboardContext.addToast).toHaveBeenCalledWith(
+          'No submission URL configured. Contact your administrator.',
+          'error'
+        )
+      );
+      expect(markedSent()).toBe(false);
+      expect(
+        screen.getByRole('button', { name: /Confirm & Submit/i })
+      ).toBeEnabled();
+    });
+
+    it('reports a widget with no saved school to Schumann', async () => {
+      (useAuth as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+        canAccessFeature: () => true,
+        user: { displayName: 'Sam Substitute', uid: 'u1' },
+        selectedBuildings: ['schumann'],
+        featurePermissions: [],
+      });
+      const noSite = {
+        ...assigned,
+        config: { ...assigned.config, schoolSite: null },
+      } as unknown as WidgetData;
+      render(<LunchCountWidget widget={noSite} />);
+      fireEvent.click(screen.getByRole('button', { name: /Submit Report/i }));
+      fireEvent.click(
+        screen.getByRole('button', { name: /Confirm & Submit/i })
+      );
+      await waitFor(() => expect(submit).toHaveBeenCalled());
+      expect(sentReport().schoolSite).toBe('schumann-elementary');
+    });
+
+    it('shows the connection message for an unexpected failure', async () => {
+      submit.mockRejectedValueOnce(
+        Object.assign(new Error('internal'), { code: 'functions/internal' })
+      );
+      submitWithoutConfig();
+      await waitFor(() =>
+        expect(mockDashboardContext.addToast).toHaveBeenCalledWith(
+          'Failed to submit report. Check your connection and try again.',
+          'error'
+        )
+      );
+      expect(markedSent()).toBe(false);
+    });
+
+    it('keys the sheet row and keeps what was sent for a resend', async () => {
       const payload = await submitWith(<LunchCountWidget widget={assigned} />);
       expect(payload).toHaveProperty('classKey', '11:30 - GR1 #roster-1');
       await waitFor(() =>
@@ -501,6 +598,7 @@ describe('LunchCountRedesign — class group pool', () => {
 
     it('offers Review and Resend once today’s count is sent', () => {
       (useAuth as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+        canAccessFeature: () => true,
         user: { displayName: 'Sam Substitute' },
         selectedBuildings: ['schumann'],
         featurePermissions: [],
@@ -568,6 +666,7 @@ describe('LunchCountRedesign — class group pool', () => {
       };
       const signIn = () =>
         (useAuth as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+          canAccessFeature: () => true,
           user: { displayName: 'Sam Substitute', uid: 'u1' },
           selectedBuildings: ['schumann'],
           featurePermissions: [
@@ -703,10 +802,6 @@ describe('LunchCountRedesign — class group pool', () => {
       });
 
       it('opens the form for a class not sent yet without waiting on Drive', async () => {
-        global.fetch = vi.fn().mockResolvedValue({
-          ok: true,
-          text: () => Promise.resolve('Success'),
-        });
         const sentOther = sendFrom(
           assigned.config as LunchCountConfig,
           otherKey,
@@ -736,10 +831,6 @@ describe('LunchCountRedesign — class group pool', () => {
       });
 
       it('keeps the first class’s notes once they have loaded', async () => {
-        global.fetch = vi.fn().mockResolvedValue({
-          ok: true,
-          text: () => Promise.resolve('Success'),
-        });
         const sentOther = sendFrom(
           assigned.config as LunchCountConfig,
           otherKey,
@@ -805,6 +896,7 @@ describe('LunchCountRedesign — missing lunch time or grade', () => {
       mockDashboardContext
     );
     (useAuth as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+      canAccessFeature: () => true,
       user: { displayName: 'Kristan Nalezny' },
       selectedBuildings: auth.buildings,
       featurePermissions: [
@@ -816,10 +908,6 @@ describe('LunchCountRedesign — missing lunch time or grade', () => {
           },
         },
       ],
-    });
-    global.fetch = vi.fn().mockResolvedValue({
-      ok: true,
-      text: () => Promise.resolve('Success'),
     });
   });
 
@@ -902,14 +990,8 @@ describe('LunchCountRedesign — missing lunch time or grade', () => {
     fireEvent.click(screen.getByRole('button', { name: /Save and continue/i }));
     fireEvent.click(screen.getByRole('button', { name: /Confirm & Submit/i }));
 
-    await waitFor(() => expect(global.fetch).toHaveBeenCalled());
-    const body = JSON.parse(
-      (
-        (global.fetch as ReturnType<typeof vi.fn>).mock.calls[0][1] as {
-          body: string;
-        }
-      ).body
-    ) as { label: string };
+    await waitFor(() => expect(submit).toHaveBeenCalled());
+    const body = sentReport();
     expect(body.label).toBe('10:00 - K - P. Awes');
     expect(body).toHaveProperty('classKey', '10:00 - K #roster-1');
   });

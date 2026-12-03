@@ -65,7 +65,7 @@ async function fetchWithTimeout(
       error.name === 'AbortError' &&
       !outer?.aborted
     ) {
-      throw new Error(timeoutMessage);
+      throw new Error(timeoutMessage, { cause: error });
     }
     throw error;
   } finally {

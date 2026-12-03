@@ -87486,6 +87486,32 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "quiz-library.print-paper-copies",
+    "label": "Print paper copies item in a quiz assignment menu, for named and blank copies",
+    "scope": "widget type",
+    "panel": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.face",
+        "kind": "widget",
+        "widget_type": "quiz",
+        "path": [
+          "library-shell.archive-menu:quiz#row-1"
+        ],
+        "reveal": "library-shell.archive-menu:quiz#row-1",
+        "opened_by": [
+          "quiz-library.archive-paper-menu:quiz"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "quiz-library.import-written-answers",
     "label": "Import written answers item in a quiz assignment menu, for written answers on paper",
     "scope": "widget type",

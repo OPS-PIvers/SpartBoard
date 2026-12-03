@@ -59,6 +59,23 @@ describe('checkReferenceFraming', () => {
     expect(check).not.toHaveBeenCalled();
   });
 
+  it("treats the app's own pages as embeddable, since they allow framing by the app", async () => {
+    const check = vi.fn().mockResolvedValue({
+      isEmbeddable: false,
+      reason: 'Site has a strict Content Security Policy (frame-ancestors).',
+      headers: {
+        'x-frame-options': '',
+        'content-security-policy': "frame-ancestors 'self'",
+      },
+    });
+    await expect(
+      checkReferenceFraming(`https://${window.location.hostname}/poll/abc`, {
+        check,
+      })
+    ).resolves.toEqual({ status: 'ok' });
+    expect(check).not.toHaveBeenCalled();
+  });
+
   it('refuses plain http pages, which the browser blocks inside the app', async () => {
     const check = vi.fn();
     await expect(

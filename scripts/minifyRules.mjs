@@ -121,7 +121,8 @@ export function proveRenamed(before, after, map) {
       .pop();
   } catch (err) {
     throw new Error(
-      `minified rules are not equivalent to the source:\n${err.stdout ?? ''}${err.stderr ?? err}`
+      `minified rules are not equivalent to the source:\n${err.stdout ?? ''}${err.stderr ?? err}`,
+      { cause: err }
     );
   }
 }

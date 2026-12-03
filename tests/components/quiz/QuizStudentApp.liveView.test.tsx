@@ -166,6 +166,7 @@ describe('ActiveQuiz on a watched student’s device', () => {
       expect(report).toHaveBeenCalledWith({
         questionId: 'q1',
         at: expect.any(Number),
+        shuffle: false,
       })
     );
     expect(screen.getByText('Your teacher is viewing your quiz')).toBeTruthy();

@@ -368,7 +368,7 @@ function drawAnswer(
       continue;
     }
     // The corner a badge hangs from: the top right of the item's box.
-    let corner: PaperPointMm | null = null;
+    let corner: PaperPointMm | null;
     if (kind === 'stamp') {
       const at = pointOf(item.atMm);
       const symbol = STAMPS.find((s) => s === item.symbol);

@@ -472,7 +472,7 @@ export async function setPlcNormingFlag(
     updatedAt: now,
   };
 
-  let winner: string | null = null;
+  let winner: string | null;
   try {
     winner = await db.runTransaction(async (tx) => {
       const [plcNow, assessmentNow, sourceNow] = await Promise.all([

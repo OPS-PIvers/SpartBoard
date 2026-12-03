@@ -28,6 +28,7 @@ import {
 } from '@/utils/bellSchedule';
 import { BELL_CLOSE_CUSHION_MS } from '@/utils/periodPlan';
 import { dueLockAt } from '@/utils/periodAccess';
+import { getServerNow } from '@/utils/serverTime';
 import { nextHold } from '@/utils/heldStudentTime';
 import { appendPauseSpan } from '@/utils/quizTimeLimit';
 
@@ -342,7 +343,25 @@ export function usePeriodAccess(
         Date.now()
       );
       if (commit) await commit({ studentAccess: { [uid]: until } });
-      else
+      else if (sessionCollection === 'quiz_sessions') {
+        const now = getServerNow();
+        const prior = session?.studentLetIn?.[uid];
+        const running =
+          !!prior &&
+          prior.until === session?.studentAccess?.[uid] &&
+          prior.until > now &&
+          session?.studentAccessFrom?.[uid] == null;
+        await updateDoc(
+          refs.session,
+          new FieldPath('studentAccess', uid),
+          until,
+          new FieldPath('studentAccessFrom', uid),
+          deleteField(),
+          // When the Let in began, so the time limit runs through the pass; extending one keeps its start.
+          new FieldPath('studentLetIn', uid),
+          { at: running && prior ? prior.at : now, until }
+        );
+      } else
         await updateDoc(
           refs.session,
           new FieldPath('studentAccess', uid),
@@ -361,6 +380,10 @@ export function usePeriodAccess(
       featurePermissions,
       commit,
       refreshHold,
+      sessionCollection,
+      session?.studentLetIn,
+      session?.studentAccess,
+      session?.studentAccessFrom,
     ]
   );
 

@@ -223,7 +223,7 @@ describe('AuthContext — backend needs-consent latch', () => {
     await mountLatched();
     hiddenSpy = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
     gisSucceeds = true;
-    sessionStorage.setItem(PROBED_KEY, '1');
+    sessionStorage.setItem(PROBED_KEY, 'test-uid:present');
 
     await advance(6 * MINUTE);
 
@@ -324,7 +324,7 @@ describe('AuthContext — backend needs-consent latch', () => {
 
   it('still reaches the interactive path while latched; the exchange clears the latch', async () => {
     await mountLatched();
-    sessionStorage.setItem(PROBED_KEY, '1');
+    sessionStorage.setItem(PROBED_KEY, 'test-uid:present');
     exchange.mockResolvedValue({
       kind: 'success',
       result: {

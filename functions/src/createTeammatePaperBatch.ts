@@ -647,7 +647,7 @@ export async function handleCreateTeammatePaperBatch(
     .get();
   const copy = copySnap.docs[0];
 
-  let accessToken: string | null = null;
+  let accessToken: string | null;
   try {
     accessToken = await deps.getAccessToken(input.targetUid);
   } catch {

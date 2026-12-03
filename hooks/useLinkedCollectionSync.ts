@@ -654,7 +654,7 @@ export const useLinkedCollectionSync = (deps: LinkedCollectionSyncDeps) => {
           await d.stopSharingBoard(s.shareId).catch(() => undefined);
         }
       };
-      let listed = false;
+      let listed: boolean;
       try {
         listed = await d.linkedCollectionApi.editLinkedCollection(
           link.linkId,

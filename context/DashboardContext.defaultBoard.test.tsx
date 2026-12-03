@@ -210,6 +210,7 @@ describe('DashboardProvider default board creation', () => {
     ) as [Dashboard, unknown, unknown, boolean];
     expect(board.id).toBe('first-board-test-user');
     expect(createOnly).toBe(true);
+    expect(board.settings?.backgroundFromApp).toBe(true);
   });
 
   it('marks no first run when the board already existed', async () => {

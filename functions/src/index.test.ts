@@ -3877,6 +3877,7 @@ describe('index barrel — deployed export set', () => {
     'archiveActivityWallSubmissionOnCreate',
     'fetchLinkPreview',
     'fetchImportImage',
+    'submitLunchCountV1',
     'fetchImportPageV1',
     'archiveProjectUploadOnCreate',
     'archiveQuizMediaArtifact',
@@ -4230,6 +4231,7 @@ describe('index barrel — deployed export set', () => {
     'mcpOAuth',
     'mcpAuthorizeV1',
     'revokeMcpGrantV1',
+    'claudePictureSweep',
   ] as const;
 
   it('exports exactly the expected identifier set', () => {

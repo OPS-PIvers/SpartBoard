@@ -159,7 +159,8 @@ export async function convertWithAi<T extends AiConversionTarget>(
     throw new Error(
       error instanceof Error && error.message
         ? error.message
-        : 'The AI could not convert this. Try again.'
+        : 'The AI could not convert this. Try again.',
+      { cause: error }
     );
   }
 }

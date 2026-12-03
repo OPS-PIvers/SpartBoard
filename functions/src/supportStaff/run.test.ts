@@ -347,6 +347,10 @@ describe('quiz run actions', () => {
     const session = stub.get('quiz_sessions/q1');
     // A pass for this one student; the Class stays closed.
     expect(session?.studentAccess).toEqual({ [uid('s1')]: NOW + 30 * 60_000 });
+    // When the pass began, so the quiz's time limit runs through it.
+    expect(session?.studentLetIn).toEqual({
+      [uid('s1')]: { at: NOW, until: NOW + 30 * 60_000 },
+    });
     expect(session?.periodAccess).toEqual({ [C]: { state: 'closed' } });
     expect(session?.status).toBe('active');
   });

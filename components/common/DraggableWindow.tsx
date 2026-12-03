@@ -782,7 +782,7 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
 
   const maybeShowPinnedTooltip = useCallback(
     (clientX: number, clientY: number) => {
-      let alreadyShown = false;
+      let alreadyShown: boolean;
       try {
         alreadyShown =
           sessionStorage.getItem(PINNED_TOOLTIP_SESSION_KEY) === 'true';

@@ -1278,7 +1278,9 @@ export const useRosters = (user: User | null) => {
                   : r
               )
             );
-            throw new Error('Failed to save roster changes to Drive');
+            throw new Error('Failed to save roster changes to Drive', {
+              cause: err,
+            });
           }
         } else {
           // Drive unavailable — update count in Firestore at least
@@ -1403,7 +1405,7 @@ export const useRosters = (user: User | null) => {
               : r
           )
         );
-        throw new Error('Failed to save groups to Drive');
+        throw new Error('Failed to save groups to Drive', { cause: err });
       }
     },
     [user, driveService, uploadRosterFileToDrive, loadRosterFileFromDrive]

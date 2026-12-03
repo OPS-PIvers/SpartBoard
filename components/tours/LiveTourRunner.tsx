@@ -135,6 +135,7 @@ import { primaryBtn, secondaryBtn } from './tourButtons';
 import {
   clearSavedTour,
   readSavedTour,
+  resumeIndex,
   writeSavedTour,
   type SavedTour,
 } from './tourResume';
@@ -706,6 +707,9 @@ export const LiveTourRunner: React.FC = () => {
           setId: tour.set.id,
           // A reload rebuilds the full step list, so the dropped steps count again.
           index: fullRunIndex(tour.index, tour.dropped),
+          ...(tour.steps[tour.index]?.id
+            ? { stepId: tour.steps[tour.index].id }
+            : {}),
           // Unsaved tour widgets do not survive a reload, so only saved ones are listed.
           addedIds: legacyAdded,
           ...(tour.draft ? { draft: true } : {}),
@@ -1208,7 +1212,12 @@ export const LiveTourRunner: React.FC = () => {
           return;
         }
         // The welcome opens a tour from the start, not a run from a chosen step.
-        const from = req.fromStep ?? 0;
+        const from = req.fromStepId
+          ? resumeIndex(steps, {
+              index: req.fromStep ?? 0,
+              stepId: req.fromStepId,
+            })
+          : (req.fromStep ?? 0);
         beginRef.current(
           set,
           steps,
@@ -1245,9 +1254,9 @@ export const LiveTourRunner: React.FC = () => {
 
   const resumeTour = () => {
     if (!resumeOffer) return;
-    const { setId, index, addedIds, draft } = resumeOffer;
+    const { setId, index, stepId, addedIds, draft } = resumeOffer;
     launch(
-      { setId, fromStep: index, draft },
+      { setId, fromStep: index, fromStepId: stepId, draft },
       { claimIds: addedIds, skipWelcome: true }
     );
   };

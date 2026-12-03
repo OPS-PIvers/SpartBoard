@@ -130,7 +130,7 @@ export function usePaperTestStimulusFiles(
       let pageTotal = 0;
       for (const s of fetched) {
         if (s.type === 'image' || !live || capped) continue;
-        let blob: Blob | null = null;
+        let blob: Blob | null;
         const docId = stimulusDocFileId(s);
         if (docId) {
           // The teacher's own access first, then the link anyone can view.

@@ -179,7 +179,10 @@ export function liveViewStats(
   const exits = (response.tabExits ?? []).filter((e) => e.attempt === attempt);
   const startedAt =
     timestampMillis(response.attemptStartedAt) ?? response.joinedAt;
-  const pauses = classPauses(session, response.classId);
+  const pauses = classPauses(session, response.classId, {
+    uid: response.studentUid,
+    now,
+  });
   return {
     startedAt,
     deadline: pauses.paused
