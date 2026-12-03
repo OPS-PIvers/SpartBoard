@@ -46,8 +46,10 @@ export function submitErrorMessage(err: unknown): string {
 export async function submitLunchReport(
   request: LunchReportRequest
 ): Promise<void> {
+  // Waits past the server's 120 s limit so a slow sheet never reads as a failure.
   await httpsCallable<LunchReportRequest, { result: string }>(
     functions,
-    'submitLunchCountV1'
+    'submitLunchCountV1',
+    { timeout: 125_000 }
   )(request);
 }

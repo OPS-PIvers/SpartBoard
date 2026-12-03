@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const h = vi.hoisted(() => ({
-  staff: true,
   admin: false,
   config: undefined as Record<string, unknown> | undefined,
   docPaths: [] as string[],
@@ -27,7 +26,7 @@ vi.mock('./viewAsGuard', () => ({
   assertViewAsAllowed: vi.fn(() => Promise.resolve(null)),
 }));
 vi.mock('./districtStaff', () => ({
-  isDistrictStaffToken: vi.fn(() => Promise.resolve(h.staff)),
+  isDistrictStaffToken: vi.fn(() => Promise.resolve(false)),
 }));
 vi.mock('./authz', () => ({
   isLiveAdmin: vi.fn(() => Promise.resolve(h.admin)),
@@ -189,6 +188,15 @@ describe('parseLunchReport', () => {
     expect(parseLunchReport({ ...report, extra: 'ignored' })).toEqual(report);
   });
 
+  it.each([null, undefined])(
+    'reports a %s school site to Schumann, as the widget did',
+    (site) => {
+      expect(parseLunchReport({ ...report, schoolSite: site }).schoolSite).toBe(
+        'schumann-elementary'
+      );
+    }
+  );
+
   it('keeps a blank pizza count as null, as the old JSON body did', () => {
     expect(parseLunchReport({ ...report, extraPizza: null }).extraPizza).toBe(
       null
@@ -205,7 +213,7 @@ describe('parseLunchReport', () => {
     ['label', 5],
     ['notes', 'x'.repeat(10_001)],
     ['hotLunch', '3'],
-    ['schoolSite', undefined],
+    ['schoolSite', 7],
   ])('rejects a bad %s', (field, value) => {
     expect(() => parseLunchReport({ ...report, [field]: value })).toThrow();
   });
@@ -219,7 +227,6 @@ describe('submitLunchCountV1', () => {
   const token = { email: 't@orono.k12.mn.us', email_verified: true };
 
   beforeEach(() => {
-    h.staff = true;
     h.admin = false;
     h.config = CONFIG;
     h.docPaths = [];
@@ -257,32 +264,43 @@ describe('submitLunchCountV1', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('refuses an anonymous, student or PIN session', async () => {
-    h.staff = false;
-    await expect(
-      handler({ auth: { uid: 'anon', token: {} }, data: report })
-    ).rejects.toMatchObject({ code: 'permission-denied' });
+  it('lets a verified Google teacher with no staff record send', async () => {
     await expect(
       handler({
         auth: {
-          uid: 's1',
-          token: { ...token, studentRole: true },
+          uid: 'u2',
+          token: { email: 'new@orono.k12.mn.us', email_verified: true },
         },
         data: report,
       })
-    ).rejects.toMatchObject({ code: 'permission-denied' });
-    expect(fetchMock).not.toHaveBeenCalled();
+    ).resolves.toEqual({ result: 'Success' });
   });
 
-  it('lets an admin without a staff record send', async () => {
-    h.staff = false;
-    h.admin = true;
+  it('lets a substitute signed in through the portal send', async () => {
+    const sub = {
+      email: 'sub@orono.k12.mn.us',
+      email_verified: true,
+      firebase: { sign_in_provider: 'google.com' },
+    };
     await expect(
-      handler({
-        auth: { uid: 'a1', token: { email: 'a@x.org', email_verified: true } },
-        data: report,
-      })
+      handler({ auth: { uid: 'sub1', token: sub }, data: report })
     ).resolves.toEqual({ result: 'Success' });
+  });
+
+  it.each([
+    ['anonymous', { firebase: { sign_in_provider: 'anonymous' } }],
+    [
+      'anonymous with an email',
+      { ...token, firebase: { sign_in_provider: 'anonymous' } },
+    ],
+    ['student', { ...token, studentRole: true }],
+    ['PIN', { ...token, pinLogin: true }],
+    ['unverified', { email: 't@x.org', email_verified: false }],
+  ])('refuses a %s session', async (_label, tok) => {
+    await expect(
+      handler({ auth: { uid: 'x', token: tok }, data: report })
+    ).rejects.toMatchObject({ code: 'permission-denied' });
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('ignores a spreadsheet id in the request', async () => {

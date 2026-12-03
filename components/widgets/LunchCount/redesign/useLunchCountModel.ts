@@ -248,7 +248,10 @@ export function useLunchCountModel(widget: WidgetData) {
         classKey: sheetRowKey(sentClass, user?.uid ?? 'anon'),
       };
 
-      await submitLunchReport({ schoolSite, ...payload });
+      await submitLunchReport({
+        schoolSite: schoolSite ?? 'schumann-elementary',
+        ...payload,
+      });
 
       updateWidget(widget.id, {
         config: submittedMarker(config, widget.id, dayKey, sentClass, {

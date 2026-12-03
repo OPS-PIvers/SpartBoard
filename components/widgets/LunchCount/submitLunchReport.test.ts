@@ -32,7 +32,8 @@ describe('submitLunchReport', () => {
     await submitLunchReport(report);
     expect(h.httpsCallable).toHaveBeenCalledWith(
       { app: 'fns' },
-      'submitLunchCountV1'
+      'submitLunchCountV1',
+      { timeout: 125_000 }
     );
     expect(h.call).toHaveBeenCalledWith(report);
   });

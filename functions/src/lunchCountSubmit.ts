@@ -2,7 +2,7 @@
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import { ALLOWED_ORIGINS } from './classlinkShared';
-import { isDistrictStaffToken } from './districtStaff';
+import { isTeacherShapedToken } from './aiCallerGate';
 import { isLiveAdmin } from './authz';
 import { assertViewAsAllowed } from './viewAsGuard';
 import './functionsInit';
@@ -13,7 +13,8 @@ export const NO_URL_MESSAGE =
 export const NO_SHEET_MESSAGE =
   'No Google Sheet ID configured for this school site. Contact your administrator.';
 
-const FETCH_TIMEOUT_MS = 45_000;
+// A slow Apps Script still lands inside the 120 s function timeout.
+const FETCH_TIMEOUT_MS = 110_000;
 const MAX_TEXT = 1_000;
 const MAX_NOTES = 10_000;
 
@@ -48,7 +49,11 @@ export function parseLunchReport(data: unknown): LunchReportInput {
     unknown
   >;
   return {
-    schoolSite: text(d.schoolSite, 'schoolSite', 100),
+    // A widget saved without a site has always reported to Schumann.
+    schoolSite:
+      d.schoolSite === null || d.schoolSite === undefined
+        ? 'schumann-elementary'
+        : text(d.schoolSite, 'schoolSite', 100),
     timestamp: text(d.timestamp, 'timestamp', MAX_TEXT),
     label: text(d.label, 'label', MAX_TEXT),
     hotLunch: count(d.hotLunch, 'hotLunch'),
@@ -135,7 +140,7 @@ const postToAppsScript: SubmitDeps['post'] = async (url, body) => {
 export const submitLunchCountV1 = onCall(
   {
     memory: '256MiB',
-    timeoutSeconds: 60,
+    timeoutSeconds: 120,
     maxInstances: 20,
     cors: ALLOWED_ORIGINS,
   },
@@ -148,15 +153,15 @@ export const submitLunchCountV1 = onCall(
       );
     const db = admin.firestore();
     const token = request.auth.token;
-    const staff =
-      (await isDistrictStaffToken(db, token)) ||
+    const allowed =
+      isTeacherShapedToken(token) ||
       (token.email_verified === true &&
         !!token.email &&
         (await isLiveAdmin(db, token.email, token)));
-    if (!staff)
+    if (!allowed)
       throw new HttpsError(
         'permission-denied',
-        'Only district staff can send lunch reports.'
+        'Sign in with your school Google account to send a lunch report.'
       );
     const report = parseLunchReport(request.data);
     return submitLunchReport(report, {

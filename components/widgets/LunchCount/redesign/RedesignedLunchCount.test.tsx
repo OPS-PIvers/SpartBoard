@@ -538,6 +538,25 @@ describe('LunchCountRedesign — class group pool', () => {
       ).toBeEnabled();
     });
 
+    it('reports a widget with no saved school to Schumann', async () => {
+      (useAuth as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+        user: { displayName: 'Sam Substitute', uid: 'u1' },
+        selectedBuildings: ['schumann'],
+        featurePermissions: [],
+      });
+      const noSite = {
+        ...assigned,
+        config: { ...assigned.config, schoolSite: null },
+      } as unknown as WidgetData;
+      render(<LunchCountWidget widget={noSite} />);
+      fireEvent.click(screen.getByRole('button', { name: /Submit Report/i }));
+      fireEvent.click(
+        screen.getByRole('button', { name: /Confirm & Submit/i })
+      );
+      await waitFor(() => expect(submit).toHaveBeenCalled());
+      expect(sentReport().schoolSite).toBe('schumann-elementary');
+    });
+
     it('shows the connection message for an unexpected failure', async () => {
       submit.mockRejectedValueOnce(
         Object.assign(new Error('internal'), { code: 'functions/internal' })

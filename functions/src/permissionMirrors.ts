@@ -28,22 +28,10 @@ export const betaEmails = (
   ];
 };
 
-/** Admin-only config keys per doc that only functions read; scripts/backfill-permission-mirrors.mjs repeats this list. */
-export const PRIVATE_CONFIG_KEYS: Readonly<Record<string, readonly string[]>> =
-  {
-    lunchCount: ['submissionUrl', 'schumannSheetId', 'intermediateSheetId'],
-  };
-
-/** Beta and excluded emails and private config stripped: the mirror every signed-in caller may read. */
-export const publicView = (d: Record<string, unknown>, id?: string) => {
+/** Beta and excluded emails stripped: the mirror every signed-in caller may read. */
+export const publicView = (d: Record<string, unknown>) => {
   const rest: Record<string, unknown> = { ...d, betaUsers: [] };
   delete rest.excludedUsers;
-  const hidden = id ? PRIVATE_CONFIG_KEYS[id] : undefined;
-  if (hidden && rest.config && typeof rest.config === 'object') {
-    const config = { ...(rest.config as Record<string, unknown>) };
-    for (const k of hidden) delete config[k];
-    rest.config = config;
-  }
   return rest;
 };
 
@@ -84,7 +72,7 @@ export async function sync(
   const liveSnap = await db.doc(srcPath).get();
   const live = liveSnap.exists ? liveSnap.data() : undefined;
   const pub = db.collection(PUBLIC[kind]).doc(id);
-  if (live) await pub.set(publicView(live, id));
+  if (live) await pub.set(publicView(live));
   else await pub.delete();
   // Each person's grant doc holds their own beta grants and their own exclusions.
   const FV = FieldValue;
