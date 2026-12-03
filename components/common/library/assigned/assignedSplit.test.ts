@@ -23,6 +23,7 @@ const cls = (over: Partial<AssignedClass> = {}): AssignedClass => ({
   inSession: false,
   leftOpenSince: null,
   openPastBell: false,
+  bellRangAt: null,
   submitted: 3,
   total: 28,
   ...over,
