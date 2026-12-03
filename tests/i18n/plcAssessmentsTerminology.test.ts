@@ -15,6 +15,10 @@ const WIDGET_KEYS = new Set([
   'bankLibrary.emptyHint',
   'bankLibrary.sharePickerEmpty',
   'assessmentList.showInQuizLibrary',
+  'assessmentsTypes.quizzes',
+  'trash.type.quiz',
+  'resources.kindBadge.quiz',
+  'resources.kind.quiz',
 ]);
 
 function flatten(o: Tree, prefix = ''): Array<[string, string]> {
@@ -44,9 +48,9 @@ describe.each([
 
 const ROOT = join(__dirname, '..', '..');
 const SOURCES = ['components/plc', 'hooks'];
-// Strings that still name the Quiz widget, its library or editor, or the Gradebook modal.
+// Item-type labels stay Quiz(zes); strings that still name the Quiz widget, its library or editor, or the Gradebook modal.
 const ALLOWED =
-  /Quiz widget|Quiz library|quiz library|quiz editor|Make one in the Quiz|from Google Drive/;
+  /^'Quiz(zes)?'\s*$|^'Quiz · |Quiz widget|Quiz library|quiz library|quiz editor|Make one in the Quiz|from Google Drive/;
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((n) => {
@@ -66,7 +70,7 @@ describe('plcDashboard inline fallbacks', () => {
     for (const dir of SOURCES) {
       for (const f of sourceFiles(join(ROOT, dir))) {
         for (const m of readFileSync(f, 'utf8').matchAll(re)) {
-          if (/\bquiz(zes)?\b/i.test(m[1]) && !ALLOWED.test(m[1])) {
+          if (/\bquiz(zes)?\b/i.test(m[1]) && !ALLOWED.test(m[1].trim())) {
             offenders.push(`${f.replace(ROOT, '')}: ${m[1].trim()}`);
           }
         }

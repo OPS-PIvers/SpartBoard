@@ -395,7 +395,7 @@
     },
     "assessmentsTypes": {
       "label": "Type d'évaluation",
-      "quizzes": "Évaluations",
+      "quizzes": "Quiz",
       "videoActivities": "Activités vidéo",
       "rubrics": "Grilles d'évaluation",
       "questionBanks": "Banques de questions"
@@ -1005,7 +1005,7 @@
         "todo": "Tâche",
         "doc": "Document",
         "comment": "Commentaire",
-        "quiz": "Évaluation",
+        "quiz": "Quiz",
         "videoActivity": "Activité vidéo",
         "rubric": "Grille d'évaluation"
       }
@@ -1079,7 +1079,7 @@
       "cancelForm": "Annuler",
       "kindLabel": "Type",
       "kindBadge": {
-        "quiz": "Évaluation",
+        "quiz": "Quiz",
         "video-activity": "Activité vidéo",
         "assignment": "Devoir",
         "doc": "Document / Lien",
@@ -1122,7 +1122,7 @@
       "inboxTitle": "Ressources",
       "inboxSubtitle": "De votre administrateur.",
       "kind": {
-        "quiz": "Évaluations",
+        "quiz": "Quiz",
         "video-activity": "Activités vidéo",
         "assignment": "Devoirs",
         "doc": "Documents",

@@ -34,7 +34,7 @@ const TYPE_NAV: readonly TypeNavDef[] = [
     id: 'quiz',
     icon: BookOpen,
     labelKey: 'plcDashboard.assessmentsTypes.quizzes',
-    labelDefault: 'Assessments',
+    labelDefault: 'Quizzes',
   },
   {
     id: 'bank',

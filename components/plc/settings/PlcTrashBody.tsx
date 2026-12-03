@@ -48,7 +48,7 @@ const TYPE_META: Record<
   quiz: {
     icon: BookOpen,
     labelKey: 'plcDashboard.trash.type.quiz',
-    labelDefault: 'Assessment',
+    labelDefault: 'Quiz',
   },
   videoActivity: {
     icon: Film,

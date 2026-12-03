@@ -399,7 +399,7 @@
     },
     "assessmentsTypes": {
       "label": "Assessment type",
-      "quizzes": "Assessments",
+      "quizzes": "Quizzes",
       "videoActivities": "Video Activities",
       "rubrics": "Rubrics",
       "questionBanks": "Question Banks"
@@ -1009,7 +1009,7 @@
         "todo": "To-do",
         "doc": "Doc",
         "comment": "Comment",
-        "quiz": "Assessment",
+        "quiz": "Quiz",
         "videoActivity": "Video activity",
         "rubric": "Rubric"
       }
@@ -1083,7 +1083,7 @@
       "cancelForm": "Cancel",
       "kindLabel": "Kind",
       "kindBadge": {
-        "quiz": "Assessment",
+        "quiz": "Quiz",
         "video-activity": "Video Activity",
         "assignment": "Assignment",
         "doc": "Document / Link",
@@ -1126,7 +1126,7 @@
       "inboxTitle": "Resources",
       "inboxSubtitle": "From your admin.",
       "kind": {
-        "quiz": "Assessments",
+        "quiz": "Quizzes",
         "video-activity": "Video Activities",
         "assignment": "Assignments",
         "doc": "Documents",

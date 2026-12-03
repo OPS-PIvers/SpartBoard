@@ -395,7 +395,7 @@
     },
     "assessmentsTypes": {
       "label": "Bewertungstyp",
-      "quizzes": "Bewertungen",
+      "quizzes": "Quizze",
       "videoActivities": "Videoaktivitäten",
       "rubrics": "Bewertungsraster",
       "questionBanks": "Fragenpools"
@@ -1005,7 +1005,7 @@
         "todo": "Aufgabe",
         "doc": "Dokument",
         "comment": "Kommentar",
-        "quiz": "Bewertung",
+        "quiz": "Quiz",
         "videoActivity": "Videoaktivität",
         "rubric": "Bewertungsraster"
       }
@@ -1079,7 +1079,7 @@
       "cancelForm": "Abbrechen",
       "kindLabel": "Art",
       "kindBadge": {
-        "quiz": "Bewertung",
+        "quiz": "Quiz",
         "video-activity": "Videoaktivität",
         "assignment": "Aufgabe",
         "doc": "Dokument / Link",
@@ -1122,7 +1122,7 @@
       "inboxTitle": "Ressourcen",
       "inboxSubtitle": "Von deinem Admin.",
       "kind": {
-        "quiz": "Bewertungen",
+        "quiz": "Quizze",
         "video-activity": "Videoaktivitäten",
         "assignment": "Aufgaben",
         "doc": "Dokumente",

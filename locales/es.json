@@ -395,7 +395,7 @@
     },
     "assessmentsTypes": {
       "label": "Tipo de evaluación",
-      "quizzes": "Evaluaciones",
+      "quizzes": "Cuestionarios",
       "videoActivities": "Actividades de Video",
       "rubrics": "Rúbricas",
       "questionBanks": "Bancos de preguntas"
@@ -1005,7 +1005,7 @@
         "todo": "Tarea",
         "doc": "Documento",
         "comment": "Comentario",
-        "quiz": "Evaluación",
+        "quiz": "Cuestionario",
         "videoActivity": "Actividad de video",
         "rubric": "Rúbrica"
       }
@@ -1079,7 +1079,7 @@
       "cancelForm": "Cancelar",
       "kindLabel": "Tipo",
       "kindBadge": {
-        "quiz": "Evaluación",
+        "quiz": "Cuestionario",
         "video-activity": "Actividad de video",
         "assignment": "Tarea",
         "doc": "Documento / Enlace",
@@ -1122,7 +1122,7 @@
       "inboxTitle": "Recursos",
       "inboxSubtitle": "De tu administrador.",
       "kind": {
-        "quiz": "Evaluaciones",
+        "quiz": "Cuestionarios",
         "video-activity": "Actividades de video",
         "assignment": "Tareas",
         "doc": "Documentos",
