@@ -1517,7 +1517,7 @@ export const useQuizSessionTeacher = (
             studentAccessFrom: rawSession?.studentAccessFrom,
           },
           target.classId,
-          { uid: target.studentUid, now: Date.now() }
+          { uid: target.studentUid, now: getServerNow() }
         ).pauseSpans
       );
       const currentAttempts = target.completedAttempts ?? 0;

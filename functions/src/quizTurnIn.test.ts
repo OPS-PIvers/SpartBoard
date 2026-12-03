@@ -111,12 +111,18 @@ describe('quizAttemptDeadline', () => {
     const session = {
       ...timed,
       periodAccess: { c1: { state: 'closed', closedAt: T, pausedAt: T } },
-      studentAccess: { u1: T + 300 * MIN, u2: T + 300 * MIN },
+      studentAccess: {
+        u1: T + 300 * MIN,
+        u2: T + 300 * MIN,
+        u4: T + 300 * MIN,
+      },
       studentAccessFrom: { u1: T + 5 * MIN },
+      studentLetIn: { u4: { at: T + 5 * MIN, until: T + 300 * MIN } },
     };
     const r = { attemptStartedAt: T + 6 * MIN, classId: 'c1' };
+    const at = T + 60 * MIN;
     expect(
-      quizAttemptDeadline(session, { ...r, studentUid: 'u1' }, 1, T + 60 * MIN)
+      quizAttemptDeadline(session, { ...r, studentUid: 'u1' }, 1, at)
     ).toBe(T + 16 * MIN);
     // Started before a Schedule pass: the closed time up to the pass's start is skipped.
     expect(
@@ -124,24 +130,62 @@ describe('quizAttemptDeadline', () => {
         session,
         { ...r, attemptStartedAt: T - MIN, studentUid: 'u1' },
         1,
-        T + 60 * MIN
+        at
       )
     ).toBe(T + 14 * MIN);
+    // A recorded Let in runs like a Schedule pass, scaled for extended time.
     expect(
-      quizAttemptDeadline(
-        session,
-        { ...r, studentUid: 'u2' },
-        1.5,
-        T + 60 * MIN
-      )
+      quizAttemptDeadline(session, { ...r, studentUid: 'u4' }, 1.5, at)
     ).toBe(T + 21 * MIN);
-    // No pass, or one that ended: the closed class still holds the clock.
+    // A Let in with no record (an older tab), or no pass: the closed class still holds the clock.
     expect(
-      quizAttemptDeadline(session, { ...r, studentUid: 'u3' }, 1, T + 60 * MIN)
+      quizAttemptDeadline(session, { ...r, studentUid: 'u2' }, 1, at)
     ).toBe(T + 70 * MIN);
     expect(
+      quizAttemptDeadline(session, { ...r, studentUid: 'u3' }, 1, at)
+    ).toBe(T + 70 * MIN);
+    // After the pass ends the closed class holds again, without crediting the pass back.
+    expect(
       quizAttemptDeadline(session, { ...r, studentUid: 'u1' }, 1, T + 400 * MIN)
-    ).toBe(T + 410 * MIN);
+    ).toBe(T + 116 * MIN);
+  });
+
+  it('charges only the time a class pause held before a Let in, and not the pass after it ends', () => {
+    // 30-minute quiz, started at 0, class paused at 10, Let in at 40.
+    const letIn = {
+      ...timed,
+      timeLimitMinutes: 30,
+      periodAccess: { c1: { state: 'paused', pausedAt: T + 10 * MIN } },
+      studentAccess: { u1: T + 90 * MIN },
+      studentLetIn: { u1: { at: T + 40 * MIN, until: T + 90 * MIN } },
+    };
+    const r = { studentUid: 'u1', classId: 'c1', attemptStartedAt: T };
+    expect(quizAttemptDeadline(letIn, r, 1, T + 45 * MIN)).toBe(T + 60 * MIN);
+    // Pass 40-90, class resumed at 100.
+    const resumed = {
+      ...letIn,
+      periodAccess: {
+        c1: {
+          state: 'open',
+          pauseSpans: [{ from: T + 10 * MIN, to: T + 100 * MIN }],
+        },
+      },
+    };
+    expect(quizAttemptDeadline(resumed, r, 1, T + 110 * MIN)).toBe(
+      T + 70 * MIN
+    );
+  });
+
+  it("runs the clock through Support staff's pass for a held student", () => {
+    // run.ts letInIfHeld writes this shape for a student whose class is closed.
+    const held = {
+      ...timed,
+      periodAccess: { c1: { state: 'closed', pausedAt: T + 2 * MIN } },
+      studentAccess: { u1: T + 40 * MIN },
+      studentLetIn: { u1: { at: T + 10 * MIN, until: T + 40 * MIN } },
+    };
+    const r = { studentUid: 'u1', classId: 'c1', attemptStartedAt: T };
+    expect(quizAttemptDeadline(held, r, 1, T + 15 * MIN)).toBe(T + 18 * MIN);
   });
 
   it('has no deadline for teacher-paced, untimed or unstarted attempts', () => {
@@ -532,6 +576,7 @@ describe('runFinalizeExpiredQuizAttempts', () => {
       studentTimes: true,
       periodAccess: { c1: { state: 'closed', pausedAt: T } },
       studentAccess: { u1: T + 300 * MIN },
+      studentLetIn: { u1: { at: T, until: T + 300 * MIN } },
     };
     const r = { studentUid: 'u1', classId: 'c1', attemptStartedAt: T };
     expect(await isOverTime(db, session, r, T + 11 * MIN)).toBe(false);

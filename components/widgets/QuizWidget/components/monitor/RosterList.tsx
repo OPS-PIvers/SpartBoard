@@ -26,7 +26,8 @@ import {
 import { InputSignalsBadge } from '@/components/common/InputSignalsPopover';
 import { useServerNow } from '@/hooks/useServerNow';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
-import { studentSetTime } from '@/utils/periodAccess';
+import { pendingPasses, studentSetTime } from '@/utils/periodAccess';
+import { getServerNow } from '@/utils/serverTime';
 import { studentCanEnterAnyGate } from '@/utils/perClassConversion';
 import { formatStudentTime, formatStudentTimeStart } from './studentTimeFormat';
 import { canTeacherSubmit, isTabLockedOut } from '@/utils/quizTeacherSubmit';
@@ -340,8 +341,9 @@ export const RosterList: React.FC<RosterListProps> = ({
   onPrintCopy,
   printCopyKeys,
 }) => {
-  // Passes start and end on the clock, so a run with any keeps time moving.
-  const now = useServerNow(onLetIn || session.studentAccess ? 30_000 : null);
+  // Passes start and end on the clock, so a run with a live one keeps time moving.
+  const livePass = pendingPasses(session, getServerNow()) !== null;
+  const now = useServerNow(onLetIn || livePass ? 30_000 : null);
   const showToolbar = bucket !== 'notStarted';
   const showScores = (config.monitorShowScores ?? false) && bucket === 'done';
   const tabWarningsAllowed = session.tabWarningsEnabled !== false;

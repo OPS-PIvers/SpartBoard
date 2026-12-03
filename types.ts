@@ -5797,6 +5797,8 @@ export interface PeriodAccessSessionFields {
   studentAccess?: Record<string, number>;
   /** "Set a time": auth uid → epoch ms the pass starts; absent means it starts at once. */
   studentAccessFrom?: Record<string, number>;
+  /** Quiz "Let in now": auth uid → when it was given and the `studentAccess` it was given with, so the time limit runs through it. */
+  studentLetIn?: Record<string, { at: number; until: number }>;
   /** Epoch ms of the last whole-session pause; see `PeriodAccess.pausedAt`. */
   pausedAt?: number;
   /** Manual due date: true locks every period at `dueAt`; false allows late work past it. */

@@ -73,6 +73,7 @@ export function buildAssignedStudentView(
     accessMode: _accessMode,
     periodAccess: _periodAccess,
     studentAccess: _studentAccess,
+    studentLetIn: _studentLetIn,
     pausedAt: _pausedAt,
     pauseSpans: _pauseSpans,
     questionsInContent: _inContent,
