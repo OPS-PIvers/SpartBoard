@@ -384,6 +384,84 @@ describe('NextUpWidget taking in student joins', () => {
     ]);
   });
 
+  const setupAdvance = async (id: string) => {
+    const utils = render(
+      <NextUpWidget
+        widget={{
+          ...buildWidget({
+            isActive: true,
+            activeDriveFileId: 'queue-file',
+            createdAt: Date.now(),
+          }),
+          id,
+        }}
+      />
+    );
+    await act(async () => {
+      await Promise.resolve();
+    });
+    await act(async () => {
+      entriesListener?.(entrySnap('a', 'b'));
+      await Promise.resolve();
+    });
+    await act(async () => {
+      entriesListener?.(entrySnap('a', 'b'));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    await utils.findByText('Student b');
+    updateFileContent.mockClear();
+    return utils;
+  };
+
+  it('still advances from its own copy when the Drive read fails', async () => {
+    const { getByText } = await setupAdvance('nextup-advance-fail');
+    downloadFile.mockRejectedValue(new Error('offline'));
+    await act(async () => {
+      fireEvent.click(getByText('NEXT'));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    const saved = JSON.parse(
+      await (updateFileContent.mock.calls.at(-1)?.[1] as Blob).text()
+    ) as { id: string; status: string }[];
+    expect(saved.map((q) => `${q.id}:${q.status}`)).toEqual([
+      'a_1:done',
+      'b_1:active',
+    ]);
+  });
+
+  it('advances once when NEXT is clicked again during the Drive read', async () => {
+    const { getByText } = await setupAdvance('nextup-advance-twice');
+    let finish: (v: unknown) => void = () => undefined;
+    downloadFile.mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      })
+    );
+    await act(async () => {
+      fireEvent.click(getByText('NEXT'));
+      fireEvent.click(getByText('NEXT'));
+      await Promise.resolve();
+    });
+    expect(getByText('NEXT')).toBeDisabled();
+    await act(async () => {
+      finish({
+        text: () =>
+          Promise.resolve(
+            JSON.stringify([
+              { id: 'a_1', name: 'Student a', joinedAt: 1, status: 'active' },
+              { id: 'b_1', name: 'Student b', joinedAt: 1, status: 'waiting' },
+            ])
+          ),
+      });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(updateFileContent).toHaveBeenCalledTimes(1);
+    const saved = JSON.parse(
+      await (updateFileContent.mock.calls[0][1] as Blob).text()
+    ) as { id: string; status: string }[];
+    expect(saved.map((q) => q.status)).toEqual(['done', 'active']);
+  });
+
   it('takes in a student who joins again after the first join was drained', async () => {
     render(
       <NextUpWidget
