@@ -2,7 +2,12 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const MIME = { svg: 'image/svg+xml', jpg: 'image/jpeg', png: 'image/png', gif: 'image/gif' };
+const MIME = {
+  svg: 'image/svg+xml',
+  jpg: 'image/jpeg',
+  png: 'image/png',
+  gif: 'image/gif',
+};
 
 const dataUri = (dir, index, id) => {
   const info = index[id];
@@ -21,7 +26,10 @@ export const inlinePictures = (html, dir, index) =>
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
-export const sheetPage = (title, body) => `<!doctype html><meta charset="utf-8"><style>
+export const sheetPage = (
+  title,
+  body
+) => `<!doctype html><meta charset="utf-8"><style>
   body{margin:0;background:#fff;font:19px/1.55 Georgia,'Times New Roman',serif;color:#111}
   #sheet{width:860px;padding:28px 36px 32px;box-sizing:border-box}
   h1{font:700 22px/1.3 Arial,Helvetica,sans-serif;margin:0 0 14px;padding-bottom:10px;border-bottom:3px solid #2d3f89;color:#2d3f89}
@@ -34,14 +42,20 @@ export const sheetPage = (title, body) => `<!doctype html><meta charset="utf-8">
  * @param {{ dir: string, imageIndex: object, pictures: { tabs: object[], figures: object[], charts: object[] } }} input
  * @returns {Promise<Map<string, Buffer>>} keyed by the path stimuli use (`pictures/x.png`)
  */
-export async function renderPictures({ dir, imageIndex, pictures, log = console.log }) {
+export async function renderPictures({
+  dir,
+  imageIndex,
+  pictures,
+  log = console.log,
+}) {
   const { chromium } = await import('@playwright/test');
   let browser;
   try {
     browser = await chromium.launch({ channel: 'msedge' });
   } catch (err) {
     throw new Error(
-      `Could not start Microsoft Edge (the picture step needs it installed): ${err.message}`
+      `Could not start Microsoft Edge (the picture step needs it installed): ${err.message}`,
+      { cause: err }
     );
   }
   const out = new Map();
@@ -54,23 +68,35 @@ export async function renderPictures({ dir, imageIndex, pictures, log = console.
     const shoot = async (html) => {
       await page.setContent(html, { waitUntil: 'load' });
       await page.evaluate(() =>
-        Promise.all([...document.images].map((i) => i.decode().catch(() => null)))
+        Promise.all(
+          [...document.images].map((i) => i.decode().catch(() => null))
+        )
       );
       return page.locator('#sheet').screenshot({ type: 'png' });
     };
     for (const tab of pictures.tabs) {
       out.set(
         `pictures/${tab.file}`,
-        await shoot(sheetPage(tab.title, inlinePictures(tab.html, dir, imageIndex)))
+        await shoot(
+          sheetPage(tab.title, inlinePictures(tab.html, dir, imageIndex))
+        )
       );
     }
     log(`${pictures.tabs.length} stimulus tabs rendered`);
     for (const fig of pictures.figures) {
       const path = `pictures/${fig.file}`;
       if (fig.ext === 'png' || fig.ext === 'jpg') {
-        out.set(path, readFileSync(join(dir, 'img', `${fig.imgId}.${fig.ext}`)));
+        out.set(
+          path,
+          readFileSync(join(dir, 'img', `${fig.imgId}.${fig.ext}`))
+        );
       } else {
-        out.set(path, await shoot(sheetPage('', `<img src="${dataUri(dir, imageIndex, fig.imgId)}">`)));
+        out.set(
+          path,
+          await shoot(
+            sheetPage('', `<img src="${dataUri(dir, imageIndex, fig.imgId)}">`)
+          )
+        );
       }
     }
     log(`${pictures.figures.length} item figures ready`);
@@ -78,7 +104,10 @@ export async function renderPictures({ dir, imageIndex, pictures, log = console.
     await browser.close();
   }
   for (const c of pictures.charts) {
-    out.set(`pictures/${c.file}`, readFileSync(join(dir, 'charts', `${c.itemTableId}.png`)));
+    out.set(
+      `pictures/${c.file}`,
+      readFileSync(join(dir, 'charts', `${c.itemTableId}.png`))
+    );
   }
   return out;
 }
