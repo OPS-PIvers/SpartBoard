@@ -50,6 +50,15 @@ const set = {
     { id: 'intro' },
     { id: 'a', tour: { anchor: 'sidebar.boards', action: 'click' } },
     { id: 'b', tour: { anchor: 'sidebar.nowhere', action: 'observe' } },
+    {
+      id: 'c',
+      tour: {
+        anchor: '',
+        action: 'click',
+        fallback: { role: 'button', name: 'Share with PLC' },
+      },
+    },
+    { id: 'd', tour: { anchor: '', action: 'click' } },
   ],
 } as unknown as GuidedLearningSet;
 
@@ -60,6 +69,8 @@ describe('tourHealthOf', () => {
     ).toEqual([
       ['a', 2, null],
       ['b', 3, 'unknown-anchor'],
+      ['c', 4, null],
+      ['d', 5, 'unknown-anchor'],
     ]);
   });
 });
