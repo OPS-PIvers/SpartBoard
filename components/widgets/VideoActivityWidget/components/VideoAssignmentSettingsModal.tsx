@@ -14,6 +14,7 @@ import {
   type AssignAvailability,
   type PeriodAccessWindowEdits,
 } from '@/utils/assignAvailability';
+import { untouchedClassDrop } from '@/utils/assignmentWindowEdit';
 import {
   dueAtByClassIdFromRosters,
   earliestDueAt,
@@ -93,7 +94,9 @@ export const VideoAssignmentSettingsModal: React.FC<
   const windowFields = (): VideoAssignmentSettingsPatch => {
     if (manualStart) return {};
     const resolved = resolveAvailability(availability, classes, undefined);
-    const changed = changedWindow(baseline.resolved, resolved);
+    const changed = untouchedClassDrop(baseline, resolved, availability)
+      ? {}
+      : changedWindow(baseline.resolved, resolved);
     let edit: VideoAssignmentSettingsPatch;
     // A session gated by its rows never gets a shared window, which would add a second gate.
     if (hasRows) {

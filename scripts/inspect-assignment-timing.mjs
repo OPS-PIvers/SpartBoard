@@ -76,7 +76,7 @@ async function main() {
   const users = await db
     .collection('users')
     .where('email', '>=', args.email)
-    .where('email', '<', `${args.email}`)
+    .where('email', '<', `${args.email}${String.fromCharCode(0xf8ff)}`)
     .get();
   if (users.empty) {
     console.log(`No user with an email starting ${args.email}.`);
@@ -100,6 +100,8 @@ async function main() {
             ms(d[k]) && k !== 'status' ? when(d[k]) : JSON.stringify(d[k]);
           console.log(`  ${k}: ${v}`);
         }
+        for (const [r, v] of Object.entries(d.dueAtByRosterId ?? {}))
+          console.log(`  dueAtByRosterId[${r}]: ${when(v)}`);
         if (d.dueAtByClassId)
           for (const [c, v] of Object.entries(d.dueAtByClassId))
             console.log(`  dueAtByClassId[${c}]: ${when(v)}`);

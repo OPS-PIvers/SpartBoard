@@ -658,10 +658,16 @@ export function applyWindowEdit(
     before,
     resolveAvailability(availability, [], undefined, workKind)
   );
+  // Class rows gate a per-class session; a shared close on top would add a second gate.
+  const rowGated =
+    stored.closeAt == null &&
+    Object.values(stored.periodAccess ?? {}).some((r) => r.closeAt != null);
   return {
     ...rest,
     ...('openAt' in edit ? { openAt: edit.openAt ?? undefined } : {}),
-    ...('closeAt' in edit ? { closeAt: edit.closeAt ?? undefined } : {}),
+    ...('closeAt' in edit && !rowGated
+      ? { closeAt: edit.closeAt ?? undefined }
+      : {}),
     ...(withDue && 'dueAt' in edit ? { dueAt: edit.dueAt ?? undefined } : {}),
   };
 }

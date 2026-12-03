@@ -17,7 +17,9 @@ function parseArgs(argv) {
     else if (a === '--session') args.session = argv[++i];
     else if (a === '--close') {
       const [key, iso] = argv[++i].split('=');
-      args.closes.push({ key, at: Date.parse(iso) });
+      // An ISO time without a zone would be read in the machine's zone (UTC in cloud sessions).
+      const zoned = /(Z|[+-]\d\d:\d\d)$/.test(iso ?? '');
+      args.closes.push({ key, at: zoned ? Date.parse(iso) : NaN });
     } else if (a === '--apply') args.apply = true;
   }
   return args;

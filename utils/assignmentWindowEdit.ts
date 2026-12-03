@@ -51,6 +51,20 @@ export function windowBackwards(
     : closesBeforeOpens(availability.all, rosters, undefined);
 }
 
+/** Unchecking classes down to one, with no date touched: the kept class keeps its own window and due. */
+export function untouchedClassDrop(
+  baseline: WindowBaseline,
+  resolved: ResolvedAvailability,
+  availability: AssignAvailability
+): boolean {
+  return (
+    !resolved.periodPlan &&
+    !!baseline.resolved.periodPlan &&
+    availability.allowLate === baseline.value.allowLate &&
+    JSON.stringify(availability.all) === JSON.stringify(baseline.value.all)
+  );
+}
+
 export interface AssignmentWindowEdit {
   openAt?: number | null;
   closeAt?: number | null;
@@ -82,7 +96,9 @@ export function assignmentWindowEdit({
     undefined,
     workKind
   );
-  const changed = changedWindow(baseline.resolved, resolved);
+  const changed = untouchedClassDrop(baseline, resolved, availability)
+    ? {}
+    : changedWindow(baseline.resolved, resolved);
   const out: AssignmentWindowEdit = {};
   if (perPeriod) {
     const rowEdits: PeriodAccessWindowEdits = resolved.periodPlan
@@ -107,7 +123,8 @@ export function assignmentWindowEdit({
                     closeAt: keepCushion(
                       edit.closeAt,
                       row.closeAt,
-                      baseline.resolved.closeAt
+                      baseline.resolved.periodPlan?.rows?.[row.rosterId ?? '']
+                        ?.closeAt ?? baseline.resolved.closeAt
                     ),
                   }
                 : {}),

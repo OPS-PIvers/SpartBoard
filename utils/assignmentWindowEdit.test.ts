@@ -5,6 +5,8 @@ import {
   windowBaselineFor,
 } from './assignmentWindowEdit';
 import { BELL_CLOSE_CUSHION_MS } from './periodPlan';
+import { applyWindowEdit } from './assignAvailability';
+import { EMPTY_ASSIGN_TARGETING_VALUE } from './studentTargetRef';
 
 const at = (day: string, time: string): number => {
   const [y, m, d] = day.split('-').map(Number);
@@ -98,6 +100,38 @@ describe('editing a per-class Scheduled close', () => {
     expect(edit.periodAccessEdits).toEqual({
       c1: { closeAt: at('2026-12-04', '08:41') + BELL_CLOSE_CUSHION_MS },
     });
+  });
+
+  it('leaves the kept class alone when another class is unchecked', () => {
+    const baseline = windowBaselineFor(stored, rosters);
+    const edit = assignmentWindowEdit({
+      periodAccess: stored.periodAccess,
+      perPeriod: true,
+      baseline,
+      availability: baseline.value,
+      rosters: [rosters[1]],
+    });
+    expect(edit).toEqual({});
+  });
+
+  it('never adds a shared close to a session its class rows gate', () => {
+    const value = windowBaselineFor(stored, []).value;
+    const next = applyWindowEdit(
+      {
+        ...EMPTY_ASSIGN_TARGETING_VALUE,
+        availability: {
+          ...value,
+          all: {
+            ...value.all,
+            closes: { ...value.all.closes, day: '2026-12-04' },
+          },
+        },
+      },
+      stored,
+      true
+    );
+    expect(next.closeAt).toBeUndefined();
+    expect(next.dueAt).toBe(at('2026-12-04', '08:41'));
   });
 
   it('keeps late work allowed when no class row closes', () => {
