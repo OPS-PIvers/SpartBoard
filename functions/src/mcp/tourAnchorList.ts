@@ -29843,7 +29843,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "id": "assignment-page.view",
     "label": "Students or Results switch on an assignment page",
     "scope": "field",
-    "key_pattern": "[a-z-]+#(students|results)",
+    "key_pattern": "[a-zA-Z-]+#(students|results)",
     "key_hint": "quiz#results is Results on a quiz assignment page",
     "routes": [
       {
