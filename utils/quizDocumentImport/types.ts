@@ -195,6 +195,14 @@ export interface ExtractedQuestion {
   correction?: string;
   /** FIB only: other accepted answers per blank, index-aligned with the blanks in `correctAnswer`; maps, as Firestore has no nested arrays. */
   blankAlternates?: { answers: string[] }[];
+  /** FIB only: how students fill the blanks; absent = typed. Set through `choiceBlanks.ts`, which checks it grades. */
+  blankType?: 'dropdown' | 'drag';
+  /** FIB dropdown only: each blank's choices, index-aligned with the blanks; includes its answer. */
+  blankChoices?: { choices: string[] }[];
+  /** FIB drag only: every word in the bank, each blank's answer included. */
+  wordBank?: string[];
+  /** FIB drag only: a bank word can fill more than one blank. */
+  wordBankReuse?: boolean;
 }
 
 /** What an ExamView section heading says its items are (E5). */

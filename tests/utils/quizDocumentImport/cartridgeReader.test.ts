@@ -603,3 +603,73 @@ describe('readQuizDocument — .imscc', () => {
     expect(quiz.questions[0].correctAnswer).toBe('Paris');
   });
 });
+
+const dropdownLid = (name: string, ident: string, choices: string[]) => `
+      <response_lid ident="${ident}">
+        <material><mattext>${name}</mattext></material>
+        <render_choice>${choices
+          .map(
+            (c, i) =>
+              `<response_label ident="${ident}_${i}"><material><mattext texttype="text/plain">${c}</mattext></material></response_label>`
+          )
+          .join('')}</render_choice>
+      </response_lid>`;
+
+const dropdownItem = (blanks: [string, string[], number][]) => `
+  <item ident="i9" title="Q9">
+    <itemmetadata><qtimetadata><qtimetadatafield>
+      <fieldlabel>question_type</fieldlabel><fieldentry>multiple_dropdowns_question</fieldentry>
+    </qtimetadatafield></qtimetadata></itemmetadata>
+    <presentation>
+      <material><mattext texttype="text/html">${blanks.map(([n]) => `[${n}]`).join(' and ')}</mattext></material>
+      ${blanks.map(([n, c]) => dropdownLid(n, `response_${n}`, c)).join('')}
+    </presentation>
+    <resprocessing>
+      <outcomes><decvar/></outcomes>
+      ${blanks
+        .map(
+          ([n, , right]) => `<respcondition>
+        <conditionvar><varequal respident="response_${n}">response_${n}_${right}</varequal></conditionvar>
+        <setvar varname="SCORE" action="Add">50</setvar>
+      </respcondition>`
+        )
+        .join('')}
+    </resprocessing>
+  </item>`;
+
+describe('readCartridge — dropdown blanks', () => {
+  it('keeps each dropdown blank with its own choices', async () => {
+    const quiz = await readCartridge(
+      await oneQuiz(
+        dropdownItem([
+          ['one', ['red', 'blue'], 1],
+          ['two', ['cat', 'dog', 'cow'], 0],
+        ])
+      ),
+      'fallback'
+    );
+    expect(quiz.questions[0]).toMatchObject({
+      type: 'FIB',
+      text: '___ and ___',
+      correctAnswer: 'blue\u001Fcat',
+      blankType: 'dropdown',
+      blankChoices: [
+        { choices: ['red', 'blue'] },
+        { choices: ['cat', 'dog', 'cow'] },
+      ],
+    });
+  });
+
+  it('keeps a one-blank dropdown as a dropdown blank', async () => {
+    const quiz = await readCartridge(
+      await oneQuiz(dropdownItem([['only', ['yes', 'no'], 0]])),
+      'fallback'
+    );
+    expect(quiz.questions[0]).toMatchObject({
+      type: 'FIB',
+      correctAnswer: 'yes',
+      blankType: 'dropdown',
+      blankChoices: [{ choices: ['yes', 'no'] }],
+    });
+  });
+});
