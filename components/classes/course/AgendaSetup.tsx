@@ -75,8 +75,12 @@ function shareErrorText(t: TFn, err: unknown): string | null {
 }
 
 export const AgendaSetup: React.FC<
-  CourseGroupProps & { courses?: readonly Course[] }
-> = ({ group, saveCourse, courses = [] }) => {
+  CourseGroupProps & {
+    courses?: readonly Course[];
+    /** Edit Class page: no row spacing and a full-size, clearly visible button. */
+    onPage?: boolean;
+  }
+> = ({ group, saveCourse, courses = [], onPage = false }) => {
   const { t } = useTranslation();
   const { user, googleAccessToken, refreshGoogleToken } = useAuth();
   const { showConfirm } = useDialog();
@@ -351,20 +355,42 @@ export const AgendaSetup: React.FC<
 
   return (
     <div
-      className={`${group.course && group.rosters.length > 1 ? 'pl-9' : 'pl-2'} pr-2 pb-2 -mt-1.5`}
+      className={
+        onPage
+          ? 'min-w-0'
+          : `${group.course && group.rosters.length > 1 ? 'pl-9' : 'pl-2'} pr-2 pb-2 -mt-1.5`
+      }
     >
       <button
         type="button"
         onClick={() => setOpen(true)}
         {...tourAttr('classes.agenda-open')}
-        className={`flex max-w-full items-center gap-1.5 rounded py-0.5 text-left text-xs hover:text-brand-blue-primary ${
-          warn ? 'text-amber-700' : agenda ? 'text-slate-500' : 'text-slate-400'
-        }`}
+        className={
+          onPage
+            ? `flex max-w-full items-center gap-1.5 rounded-xl border px-3 py-2 text-left text-sm font-semibold transition-colors ${
+                warn
+                  ? 'border-amber-300 bg-amber-50 text-amber-800'
+                  : 'border-slate-200 bg-white text-slate-700 hover:border-brand-blue-primary hover:text-brand-blue-primary'
+              }`
+            : `flex max-w-full items-center gap-1.5 rounded py-0.5 text-left text-xs hover:text-brand-blue-primary ${
+                warn
+                  ? 'text-amber-700'
+                  : agenda
+                    ? 'text-slate-500'
+                    : 'text-slate-400'
+              }`
+        }
       >
         {warn ? (
-          <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <AlertTriangle
+            className={`${onPage ? 'h-4 w-4' : 'h-3.5 w-3.5'} shrink-0`}
+            aria-hidden="true"
+          />
         ) : (
-          <Presentation className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <Presentation
+            className={`${onPage ? 'h-4 w-4' : 'h-3.5 w-3.5'} shrink-0`}
+            aria-hidden="true"
+          />
         )}
         <span className="min-w-0 truncate">
           {warn

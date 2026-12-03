@@ -17,7 +17,12 @@ import {
   Check,
   ChevronDown,
   Columns3,
+  MoreVertical,
 } from 'lucide-react';
+import {
+  OverflowMenu,
+  type OverflowMenuItem,
+} from '@/components/common/OverflowMenu';
 import {
   Student,
   ClassRoster,
@@ -102,9 +107,11 @@ interface RosterEditorModalProps {
     onSwitch: (rosterId: string) => void;
     /** `rail` lists classes down the left; `menu` opens them from the header title. */
     style: 'rail' | 'menu';
-    /** Rail selected-row look; options for Paul to pick from. */
-    railLook?: ClassRailLook;
   };
+  /** Page only: the open class's actions menu (the My Classes row menu). */
+  classActions?: OverflowMenuItem[];
+  /** Page only: shown beside Bell period, such as the class's Agenda. */
+  classExtras?: React.ReactNode;
   /** Page only: show each student's support staff (flag support-staff, on a class that can have them). */
   supportStaffEnabled?: boolean;
   /** Dev harness only: support staff served without the backend. */
@@ -150,6 +157,8 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
   classNav,
   supportStaffEnabled = false,
   supportStaffFixture,
+  classActions,
+  classExtras,
 }) => {
   const { t } = useTranslation();
   const isPage = variant === 'page';
@@ -623,6 +632,7 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
             </select>
           </label>
         )}
+        {isPage && classExtras}
         {!isPage && statusSlot}
       </div>
 
@@ -980,12 +990,35 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
           )}
           <span className="flex-1" />
           <div className="flex shrink-0 items-center">{statusSlot}</div>
+          {classActions && classActions.length > 0 && (
+            <OverflowMenu
+              items={classActions.map((item) => ({
+                ...item,
+                anchor: undefined,
+                // Saves the open class first, as leaving it does.
+                onClick: () => void requestLeave(item.onClick),
+              }))}
+              ariaLabel={t('sidebar.classes.actionsMenuFor', {
+                defaultValue: 'Class actions for {{name}}',
+                name: name.trim() || (roster?.name ?? ''),
+              })}
+              triggerTitle={t('sidebar.classes.actionsMenu', {
+                defaultValue: 'Class actions',
+              })}
+              triggerAnchor={tourAttr('roster-editor.class-actions')}
+              tourId="roster-editor.class-action"
+              tourScope="roster-editor"
+              triggerClassName="shrink-0 rounded-lg p-2 text-white/85 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white"
+              triggerContent={
+                <MoreVertical className="h-5 w-5" aria-hidden="true" />
+              }
+            />
+          )}
         </div>
       }
     >
       {showRail && roster && (
         <ClassRail
-          look={classNav?.railLook ?? 'solid'}
           rosters={navRosters}
           currentId={roster.id}
           currentName={name.trim() || roster.name}
@@ -1305,31 +1338,9 @@ const useClassNavLabels = () => {
 const classLabel = (r: ClassRoster, props: ClassNavProps) =>
   r.id === props.currentId ? props.currentName : r.name;
 
-/** Rail look options for Paul to pick from; the others go once he picks. */
-export type ClassRailLook = 'solid' | 'outline' | 'dark';
-
-const RAIL_ROW: Record<ClassRailLook, { on: string; off: string }> = {
-  solid: {
-    on: 'bg-brand-blue-primary text-white shadow-xs',
-    off: 'text-slate-600 hover:bg-slate-200/70 hover:text-slate-900',
-  },
-  outline: {
-    on: 'bg-white text-brand-blue-primary ring-2 ring-inset ring-brand-blue-primary shadow-xs',
-    off: 'text-slate-600 hover:bg-slate-200/70 hover:text-slate-900',
-  },
-  dark: {
-    on: 'bg-slate-800 text-white shadow-xs',
-    off: 'text-slate-600 hover:bg-slate-200/70 hover:text-slate-900',
-  },
-};
-
 /** Option A: the teacher's classes down the left of the Edit Class page, styled like the team page rail. */
-const ClassRail: React.FC<ClassNavProps & { look: ClassRailLook }> = ({
-  look,
-  ...props
-}) => {
+const ClassRail: React.FC<ClassNavProps> = (props) => {
   const { listLabel, count } = useClassNavLabels();
-  const tone = RAIL_ROW[look];
   return (
     <nav
       aria-label={listLabel}
@@ -1351,7 +1362,7 @@ const ClassRail: React.FC<ClassNavProps & { look: ClassRailLook }> = ({
               'roster-editor',
               `class-${i + 1}`
             )}
-            className={`flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/40 ${on ? `${tone.on} font-semibold` : tone.off}`}
+            className={`flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/40 ${on ? 'bg-brand-blue-primary font-semibold text-white shadow-xs' : 'text-slate-600 hover:bg-slate-200/70 hover:text-slate-900'}`}
           >
             <Users className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
             <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">

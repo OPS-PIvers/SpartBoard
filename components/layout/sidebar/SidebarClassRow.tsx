@@ -1,20 +1,10 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  GraduationCap,
-  HandHeart,
-  MoreVertical,
-  Pencil,
-  RefreshCw,
-  ScanEye,
-  Trash2,
-} from 'lucide-react';
+import { GraduationCap, MoreVertical, Pencil } from 'lucide-react';
 
 import type { ClassRoster } from '@/types';
-import {
-  OverflowMenu,
-  type OverflowMenuItem,
-} from '@/components/common/OverflowMenu';
+import { OverflowMenu } from '@/components/common/OverflowMenu';
+import { classActionItems, classNeedsBackfill } from './classActionItems';
 import { tourFieldAttr } from '@/config/tourAnchors';
 
 interface SidebarClassRowProps {
@@ -51,72 +41,17 @@ export const SidebarClassRow: React.FC<SidebarClassRowProps> = ({
 }) => {
   const { t } = useTranslation();
   // Pre-metadata ClassLink rosters need a re-sync before student SSO sees them.
-  const needsBackfill =
-    !r.classlinkClassId && r.students.some((s) => s.classLinkSourcedId);
-
-  // A Course section only needs the picker until it has its own ClassLink class.
-  const showClassLink = !inCourse || !r.classlinkClassId;
-  const items: OverflowMenuItem[] = [];
-  if (classLinkEnabled && showClassLink) {
-    items.push({
-      id: 'sync-classlink',
-      label:
-        needsBackfill || inCourse
-          ? t('sidebar.classes.linkClassLink', {
-              defaultValue: 'Link to ClassLink class',
-            })
-          : t('sidebar.classes.syncClassLink', {
-              defaultValue: 'Sync with ClassLink',
-            }),
-      icon: RefreshCw,
-      onClick: onSyncClassLink,
-      anchor: tourFieldAttr('classes.sync-classlink', 'classes', rowKey),
-    });
-  }
-  if (classLinkEnabled) {
-    items.push({
-      id: 'link-classroom',
-      label: r.googleClassroomCourseId
-        ? t('sidebar.classes.changeGoogleClassroomLink', {
-            defaultValue: 'Change Google Classroom link',
-          })
-        : t('sidebar.classes.linkGoogleClassroom.button', {
-            defaultValue: 'Link to Google Classroom',
-          }),
-      icon: GraduationCap,
-      onClick: onLinkClassroom,
-      anchor: tourFieldAttr('classes.link-classroom', 'classes', rowKey),
-    });
-  }
-  if (onViewStudentPage && !inCourse) {
-    items.push({
-      id: 'view-student-page',
-      label: t('sidebar.classes.viewStudentPage', {
-        defaultValue: 'View Student Page',
-      }),
-      icon: ScanEye,
-      onClick: onViewStudentPage,
-      anchor: tourFieldAttr('classes.view-student-page', 'classes', rowKey),
-    });
-  }
-  if (onSupportStaff) {
-    items.push({
-      id: 'support-staff',
-      label: t('sidebar.classes.supportStaff', {
-        defaultValue: 'Support staff',
-      }),
-      icon: HandHeart,
-      onClick: onSupportStaff,
-      anchor: tourFieldAttr('classes.support-staff', 'classes', rowKey),
-    });
-  }
-  items.push({
-    id: 'delete',
-    label: t('sidebar.classes.delete', { defaultValue: 'Delete Class' }),
-    icon: Trash2,
-    destructive: true,
-    onClick: onDelete,
-    anchor: tourFieldAttr('classes.delete-roster', 'classes', rowKey),
+  const needsBackfill = classNeedsBackfill(r);
+  const items = classActionItems(t, {
+    roster: r,
+    classLinkEnabled,
+    rowKey,
+    onSyncClassLink,
+    onLinkClassroom,
+    onViewStudentPage,
+    onDelete,
+    onSupportStaff,
+    inCourse,
   });
 
   return (

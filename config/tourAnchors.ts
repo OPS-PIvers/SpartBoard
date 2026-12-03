@@ -20006,6 +20006,15 @@ export const TOUR_ANCHORS = {
       'Class name button in the Edit Class page header that lists your classes',
     panel: true,
   },
+  'roster-editor.class-actions': {
+    label: 'Class actions menu in the Edit Class page header',
+    panel: true,
+  },
+  'roster-editor.class-action': {
+    label: 'A row in the Edit Class page Class actions menu',
+    perField: true,
+    panel: true,
+  },
   'roster-editor.class': {
     label: 'A class in the Edit Class page class list',
     perField: true,

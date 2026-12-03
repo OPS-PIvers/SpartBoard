@@ -1,12 +1,14 @@
 // Edit Class page (flag class-editor-page) on fixtures at /class-editor-dev?nav=rail|menu|modal (dev builds only).
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { classActionItems } from '@/components/layout/sidebar/classActionItems';
+import { AgendaSetup } from '@/components/classes/course/AgendaSetup';
+
+const noop = () => undefined;
 import { AuthProvider } from '@/context/AuthContext';
 import { DialogProvider } from '@/context/DialogContext';
 import type { ClassRoster, Student } from '@/types';
-import {
-  RosterEditorModal,
-  type ClassRailLook,
-} from '@/components/classes/RosterEditorModal';
+import { RosterEditorModal } from '@/components/classes/RosterEditorModal';
 import type { SupportStaffListEntry } from '@/utils/supportStaff/contract';
 
 const NAMES: [string, string][] = [
@@ -105,15 +107,11 @@ const navFromUrl = (): 'rail' | 'menu' | 'modal' => {
   return v === 'menu' || v === 'modal' ? v : 'rail';
 };
 
-const lookFromUrl = (): ClassRailLook => {
-  const v = new URLSearchParams(window.location.search).get('look');
-  return v === 'outline' || v === 'dark' ? v : 'solid';
-};
-
 const Harness: React.FC = () => {
   const [rosters, setRosters] = useState(INITIAL);
   const [editingId, setEditingId] = useState<string | null>('r1');
   const nav = navFromUrl();
+  const { t } = useTranslation();
   const editing = rosters.find((r) => r.id === editingId) ?? null;
   return (
     <div className="h-screen w-screen bg-slate-800 p-6 text-white">
@@ -153,11 +151,26 @@ const Harness: React.FC = () => {
                   rosters,
                   onSwitch: setEditingId,
                   style: nav,
-                  railLook: lookFromUrl(),
                 }
           }
           supportStaffEnabled
           supportStaffFixture={FIXTURE}
+          classActions={classActionItems(t, {
+            roster: editing,
+            classLinkEnabled: true,
+            onSyncClassLink: noop,
+            onLinkClassroom: noop,
+            onViewStudentPage: noop,
+            onDelete: noop,
+            onSupportStaff: noop,
+          })}
+          classExtras={
+            <AgendaSetup
+              group={{ course: null, rosters: [editing] }}
+              saveCourse={() => Promise.reject(new Error('Harness'))}
+              onPage
+            />
+          }
         />
       )}
     </div>
