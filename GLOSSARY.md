@@ -220,6 +220,14 @@ _Avoid_: reactivate, restart, return (that is giving writing back)
 Where one assignment lives, in every state, opened by clicking its row. It has a Class picker and two views, Students (who is working and how far along) and Results. On screen it shows only the assignment's title; "assignment page" is the word for help, tours and release notes.
 _Avoid_: Monitor (once a button, it named an action, not a place), status page, in progress, dashboard
 
+**Bell reminder**:
+The card on the board when a Class's bell rings and assignments are still Open for it, listing each one with Keep open and Close. Without a bell schedule it comes the next time a board opens. It replaces any status for "left open by mistake".
+_Avoid_: alert, flag, notification, nag
+
+**Make-up**:
+Giving chosen students of a Closed Class their own later Opens and Closes for the same assignment, offered right after closing. Students who didn't start are picked by default; SpartBoard has no attendance, so "absent" means "didn't start".
+_Avoid_: retake (that is a second attempt), late work, extension
+
 **Upcoming**:
 What a student sees on My Assignments for work given to their Class that the teacher has not opened yet and that has no opening time. With an opening time, they see the time instead ("Opens Fri 8:05 AM"). Students only: teachers see no status word for it.
 _Avoid_: not open yet, scheduled, ready, locked
