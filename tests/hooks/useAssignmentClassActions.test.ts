@@ -414,6 +414,7 @@ describe('restoreRun', () => {
 });
 
 describe('useAssignmentClassActions with a server writer (Writing)', () => {
+  const HELD = { until: 9e12, students: { s1: { from: null, until: 9e12 } } };
   const sent: Array<[string, unknown]> = [];
   const writer = {
     commit: vi.fn((id: string, patch: unknown) => {
@@ -428,9 +429,15 @@ describe('useAssignmentClassActions with a server writer (Writing)', () => {
       sent.push(['clearWindow', patch]);
       return Promise.resolve();
     }),
-    closeClass: vi.fn((id: string, key: string) => {
-      sent.push(['closeClass', key]);
-      return Promise.resolve();
+    closeClass: vi.fn(
+      (id: string, key: string, closedAt: number, hold: boolean) => {
+        sent.push(['closeClass', { key, hold }]);
+        return Promise.resolve(hold ? HELD : null);
+      }
+    ),
+    endOrHold: vi.fn((id: string) => {
+      sent.push(['endOrHold', id]);
+      return Promise.resolve(HELD);
     }),
     restore: vi.fn(() => Promise.resolve()),
   };
@@ -487,8 +494,24 @@ describe('useAssignmentClassActions with a server writer (Writing)', () => {
       lifecycle
     );
     await act(() => x.current.closeClass('c1'));
-    expect(sent).toEqual([['closeClass', 'c1']]);
+    expect(sent).toEqual([['closeClass', { key: 'c1', hold: false }]]);
     expect(lifecycle.end).not.toHaveBeenCalled();
+    noDirectWrites();
+  });
+
+  it('asks the server to hold the run for passes, and reports the hold', async () => {
+    const onHeld = vi.fn();
+    const x = setupWriter(
+      run({ periodAccess: { c1: row(), c2: row({ state: 'closed' }) } }),
+      { ...writingLifecycle(), keepLiveForPasses: true, onHeld }
+    );
+    await act(() => x.current.closeClass('c1'));
+    expect(sent).toEqual([['closeClass', { key: 'c1', hold: true }]]);
+    expect(onHeld).toHaveBeenCalledWith(HELD, 'c1');
+    sent.length = 0;
+    await act(() => x.current.closeAll());
+    expect(sent).toEqual([['endOrHold', 'a1']]);
+    expect(onHeld).toHaveBeenLastCalledWith(HELD, null);
     noDirectWrites();
   });
 

@@ -4,6 +4,7 @@ import { collection, onSnapshot, orderBy, query } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { db, functions } from '@/config/firebase';
 import type {
+  PassHold,
   StudentOverride,
   StudentTargetRef,
   WritingAssignmentRecord,
@@ -37,6 +38,8 @@ export interface UpdateWritingSessionInput extends PeriodAccessPatch {
   end?: boolean;
   /** Ends the session when this patch closes its last class (D21). */
   endIfAllClosed?: boolean;
+  /** With `end` or `endIfAllClosed`: keeps the run live while passes have time left. */
+  holdForPasses?: boolean;
   /** Record-only Assigned tab marks (D24, D5); null clears one. */
   marks?: { closedAt?: number | null; doneAt?: number | null };
 }
@@ -44,10 +47,10 @@ export interface UpdateWritingSessionInput extends PeriodAccessPatch {
 /** No client writes a Writing session or its record; these edits go through the server. */
 export async function updateWritingSession(
   input: UpdateWritingSessionInput
-): Promise<void> {
+): Promise<{ held: PassHold | null }> {
   const res = await httpsCallable<
     UpdateWritingSessionInput,
-    { updated: boolean; assignedTab?: true }
+    { updated: boolean; assignedTab?: true; held?: PassHold }
   >(
     functions,
     'updateWritingSessionV1'
@@ -60,6 +63,7 @@ export async function updateWritingSession(
     input.marks != null;
   if (assignedTabCall && res.data?.assignedTab !== true)
     throw new Error('updateWritingSessionV1 predates the Assigned tab fields.');
+  return { held: res.data?.held ?? null };
 }
 
 export async function endWritingSession(sessionId: string): Promise<void> {

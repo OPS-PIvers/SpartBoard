@@ -1,6 +1,7 @@
 import { deleteField, doc, FieldPath, writeBatch } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import type { HeldPass, PassHold } from '@/types';
+import type { PeriodAccessPatch } from '@/hooks/usePeriodAccess';
 
 /** Where one run's passes live: its session doc and the teacher's assignment doc. */
 export interface PassDocs {
@@ -10,7 +11,21 @@ export interface PassDocs {
   assignmentCollection: string;
   assignmentId: string;
   teacherUid: string;
+  /** Set for a kind only the server writes (Writing): passes go through it, and it moves the hold itself. */
+  server?: (patch: PeriodAccessPatch) => Promise<unknown>;
 }
+
+const serverPatch = (
+  times: Readonly<Record<string, { from: number; until: number } | null>>
+): PeriodAccessPatch => {
+  const entries = Object.entries(times);
+  return {
+    studentAccess: Object.fromEntries(entries.map(([u, t]) => [u, t ? t.until : null])),
+    studentAccessFrom: Object.fromEntries(
+      entries.flatMap(([u, t]) => (t ? [[u, t.from]] : []))
+    ),
+  };
+};
 
 /** A quiz's session and assignment share the assignment id. */
 export const quizPassDocs = (
@@ -56,6 +71,10 @@ export async function setHeldStudentTime(
   uid: string,
   time: { from: number; until: number } | null
 ): Promise<void> {
+  if (docs.server) {
+    await docs.server(serverPatch({ [uid]: time }));
+    return;
+  }
   const { session, assignment } = refsOf(docs);
   const next = nextHold(hold, uid, time, Date.now());
   const batch = writeBatch(db);
@@ -96,6 +115,10 @@ async function writePasses(
 ): Promise<void> {
   const entries = Object.entries(times);
   if (entries.length === 0) return;
+  if (docs.server) {
+    await docs.server(serverPatch(times));
+    return;
+  }
   const now = Date.now();
   let next = hold?.current ?? null;
   if (hold) for (const [uid, t] of entries) next = nextHold(next, uid, t, now);

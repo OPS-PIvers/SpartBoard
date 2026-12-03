@@ -64,12 +64,15 @@ export interface AssignmentWriter {
     assignmentId: string,
     patch: { openAt?: null; closeAt?: null }
   ) => Promise<void>;
-  /** Closes one class and, when it was the last one open, ends the run in the same write. */
+  /** Closes one class and, when it was the last one open, ends the run in the same write or holds it for passes. */
   closeClass: (
     assignmentId: string,
     key: string,
-    closedAt: number
-  ) => Promise<void>;
+    closedAt: number,
+    holdForPasses: boolean
+  ) => Promise<PassHold | null>;
+  /** Ends a run whose classes are all closed, or holds it while passes have time left. */
+  endOrHold: (assignmentId: string) => Promise<PassHold | null>;
   /** Puts back a run's classes, status and marks as they were before a Close or Move to Finished. */
   restore: (prev: AssignmentRun, wasEnded: boolean) => Promise<void>;
 }
@@ -326,6 +329,10 @@ export function useAssignmentClassActions(
 
   // Every class is closed: end the run, unless students still hold passes.
   const endOrHold = useCallback(async (): Promise<PassHold | null> => {
+    if (keepLiveForPasses && id && writer) {
+      const a = await fresh();
+      return a && !ended(a) ? writer.endOrHold(id) : null;
+    }
     if (keepLiveForPasses && id) {
       const a = await fresh();
       if (a && !ended(a)) {
@@ -339,7 +346,16 @@ export function useAssignmentClassActions(
     }
     await endIfLive();
     return null;
-  }, [keepLiveForPasses, id, fresh, ended, owned, writeHold, endIfLive]);
+  }, [
+    keepLiveForPasses,
+    id,
+    writer,
+    fresh,
+    ended,
+    owned,
+    writeHold,
+    endIfLive,
+  ]);
 
   // A single line's own clock must not hold students out once the teacher opens it; other open classes keep it.
   const clearSingleGate = useCallback(
@@ -430,10 +446,15 @@ export function useAssignmentClassActions(
     } | null> => {
       const { session, assignment: assignmentRef } = owned();
       if (writer && id) {
-        // The server ends the run in the same write when this was the last class.
+        // The server ends or holds the run in the same write when this was the last class.
         const now = Date.now();
-        await writer.closeClass(id, key, now);
-        return { last: false, closedAt: now, held: null };
+        const held = await writer.closeClass(
+          id,
+          key,
+          now,
+          !!keepLiveForPasses
+        );
+        return { last: false, closedAt: now, held };
       }
       return runTransaction(db, async (tx) => {
         const a = (await tx.get(assignmentRef)).data() as

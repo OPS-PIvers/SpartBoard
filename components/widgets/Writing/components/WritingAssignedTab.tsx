@@ -1,4 +1,14 @@
-import React, { useContext, useEffect, useMemo, useState } from 'react';
+import React, {
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
+import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
+import { AssignmentMakeUp } from '@/components/common/library/assigned/AssignmentMakeUp';
+import { AssignedHeldStudents } from '@/components/common/library/assigned/HeldStudents';
+import type { PassDocs } from '@/utils/heldStudentTime';
 import {
   pickedClassSizes,
   pickedStudents,
@@ -41,6 +51,7 @@ import {
   WRITING_CLASS_COLLECTIONS,
   writingLifecycle,
 } from '../utils/writingClassLifecycle';
+import { updateWritingSession } from '@/hooks/useWritingAssignmentSessions';
 import { writingAssignedInput } from '@/utils/assignedAdapters';
 import {
   deriveAssignedStatus,
@@ -502,6 +513,8 @@ const WritingAssignedRowHost: React.FC<RowHostProps> = ({
       case 'pause':
         return void exec(() => actions.pauseClass(key));
       case 'close':
+        // M1: the split tab's Close asks next about students who didn't submit.
+        if (split && r.periodAccess) return setMakeUp({ key });
         // A single-line Close is the whole assignment, so it offers Undo.
         if (key == null)
           return withUndo(() => actions.closeAll(), `${title} is closed.`);
@@ -512,6 +525,60 @@ const WritingAssignedRowHost: React.FC<RowHostProps> = ({
         return onMonitor(r);
     }
   };
+
+  // Passes go through the server, which also moves the run's hold.
+  const passDocs: PassDocs = useMemo(
+    () => ({
+      sessionCollection: WRITING_CLASS_COLLECTIONS.sessionCollection,
+      sessionId: r.id,
+      assignmentCollection: WRITING_CLASS_COLLECTIONS.assignmentCollection,
+      assignmentId: r.id,
+      teacherUid: r.teacherUid,
+      server: (patch) => updateWritingSession({ sessionId: r.id, ...patch }),
+    }),
+    [r.id, r.teacherUid]
+  );
+  const [makeUp, setMakeUp] = useState<{ key: string | null } | null>(null);
+  const makeUpKey = makeUp?.key;
+  const closeForMakeUp = useCallback(async () => {
+    try {
+      await (makeUpKey == null
+        ? actions.closeAll()
+        : actions.closeClass(makeUpKey));
+    } catch (err) {
+      logError('WritingAssignedTab.makeUpClose', err);
+      addToast('Could not close the class. Try again.', 'error');
+      throw err;
+    }
+  }, [makeUpKey, actions, addToast]);
+  const endMakeUp = useCallback(() => setMakeUp(null), []);
+  const makeUpClass =
+    makeUp && (makeUp.key ?? Object.keys(r.periodAccess ?? {})[0] ?? '');
+  const makeUpDialog = makeUp && (
+    <AssignmentMakeUp
+      title={title}
+      classLabel={
+        (makeUp.key != null
+          ? status.classes.find((c) => c.key === makeUp.key)?.label
+          : status.classes[0]?.label) ?? title
+      }
+      accent={LIBRARY_HEADER_ACCENTS.writing}
+      target={{
+        kind: 'writing',
+        sessionId: r.id,
+        classIds: r.classIds,
+        rosterId:
+          r.periodAccess?.[makeUpClass ?? '']?.rosterId ?? makeUpClass ?? '',
+        targetMode: r.targetMode,
+        targetStudents: r.targetStudents,
+        excludedTargets: r.excludedTargets,
+      }}
+      docs={passDocs}
+      rosters={rosters}
+      close={closeForMakeUp}
+      onDone={endMakeUp}
+    />
+  );
 
   const withUndo = (act: () => Promise<void>, message: string) => {
     const prev = r;
@@ -602,6 +669,7 @@ const WritingAssignedRowHost: React.FC<RowHostProps> = ({
     return (
       <>
         {reopenDialog}
+        {makeUpDialog}
         <AssignedSplitRows
           title={title}
           status={status}
@@ -617,6 +685,33 @@ const WritingAssignedRowHost: React.FC<RowHostProps> = ({
           gradeCount={needsGrading}
           onClassAction={onClassAction}
           menuActions={menuActions}
+          held={
+            status.line.kind === 'students-scheduled'
+              ? {
+                  count: status.line.students.length,
+                  list: (
+                    <AssignedHeldStudents
+                      assignmentId={r.id}
+                      classIds={r.classIds}
+                      students={status.line.students}
+                      edit={
+                        uid === r.teacherUid
+                          ? {
+                              teacherUid: r.teacherUid,
+                              assignmentId: r.id,
+                              hold: r.passHold,
+                              docs: passDocs,
+                              noun: 'assignment',
+                            }
+                          : null
+                      }
+                      onError={(m) => addToast(m, 'error')}
+                      heading={false}
+                    />
+                  ),
+                }
+              : null
+          }
         />
       </>
     );
