@@ -14,6 +14,7 @@ import {
 } from '@firebase/rules-unit-testing';
 import { doc, getDoc } from 'firebase/firestore';
 
+const PROJECT_ID = 'spartboard-not-deactivated-no-email';
 const RULES_PATH = fileURLToPath(
   new URL('../../firestore.rules', import.meta.url)
 );
@@ -22,7 +23,7 @@ let testEnv: RulesTestEnvironment;
 
 beforeAll(async () => {
   testEnv = await initializeTestEnvironment({
-    projectId: 'spartboard-not-deactivated-no-email',
+    projectId: PROJECT_ID,
     firestore: { rules: readFileSync(RULES_PATH, 'utf8') },
   });
 });
