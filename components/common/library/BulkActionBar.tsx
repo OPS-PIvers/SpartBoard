@@ -109,14 +109,13 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
           const disabled = Boolean(busy) || Boolean(action.disabled);
           return (
             <button
-              {...action.anchor}
               key={action.id}
               type="button"
               onClick={() => {
                 if (!disabled) void action.onClick();
               }}
               disabled={disabled}
-              {...tourAttr('library-shell.bulk-action')}
+              {...(action.anchor ?? tourAttr('library-shell.bulk-action'))}
               className={`inline-flex items-center rounded-lg bg-white font-bold uppercase tracking-wider shadow-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                 action.destructive
                   ? 'text-brand-red-dark ring-1 ring-brand-red-primary/20 hover:bg-brand-red-lighter/30 hover:ring-brand-red-primary/40'
