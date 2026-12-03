@@ -3,7 +3,7 @@
 _Audit model: claude-sonnet-4-6_
 _Action model: claude-opus-4-6_
 _Audit cadence: daily_
-_Last audited: 2026-12-02_
+_Last audited: 2026-12-03_
 _Last action: 2026-10-07 — LOW `projects` scaling base updated to 620×560 to match its spawn size. Prior: 2026-09-26 — LOW `WIDGET_DEFAULTS` `as XConfig` trio resolved for `specialist-schedule`/`graphic-organizer`/`reveal-grid`: changed all three from `as` to `satisfies` per the skill's Step 5 guidance, with no field changes needed since every required field was already present. Moved to Completed._
 
 _2026-12-02: Daily audit (Wednesday) against `origin/dev-paul` @ `2eaffa820` via worktree. `WidgetType` 72; `WIDGET_COMPONENTS` 71/72 (only `sticker`, documented); `WIDGET_SCALING_CONFIG` 72/72; `WIDGET_DEFAULTS` 72/72; `WIDGET_GRADE_LEVELS` 75 (72 + `magic`/`record`/`remote`); `config/tools.ts` 68 (gap = 7 documented exclusions); `WIDGET_SETTINGS_SCHEMAS` 69/72 (`blooms-detail`/`onboarding`/`sticker` absent, documented); legacy `WIDGET_SETTINGS_COMPONENTS`/`WIDGET_APPEARANCE_COMPONENTS` intentionally empty. All 69 `lazyNamed()` export names resolve. 0 new issues._
@@ -126,6 +126,8 @@ _Nothing currently in progress._
 _2026-09-26 action: Item selection ran across today's reading list (the three dailies only — no weekly journal carries a Saturday cadence). Nothing In Progress anywhere. All Open items across all three dailies were LOW severity (widget-registry's 3, css-scaling's 17, typescript-eslint's 0 structured items), so priority fell to journal order among dailies (widget-registry > css-scaling > typescript-eslint) and then document order within this journal: the `as XConfig` trio, first of this journal's 3 Open items. File-recency check passed: `git log --oneline -10 -- config/widgetDefaults.ts` returned `88a00fe`/`8f90d50`, neither among `scheduled-tasks`' 10 most recent commits, so the file wasn't touched by another agent in the last 5 commits. Changed `as SpecialistScheduleConfig`/`as GraphicOrganizerConfig`/`as RevealGridConfig` to `satisfies` on all three (no field changes needed — this journal's own prior audits had already confirmed every required field present on all three literals). `pnpm exec vitest related --run config/widgetDefaults.ts` — 301 test files / 3114 tests, all passed. PR opened to `dev-paul`. Moved to Completed._
 
 ## Open
+
+_2026-12-03: Daily audit (Thursday), against `origin/dev-paul` (`7f52b848b`). `WidgetType` has 72 members. `WIDGET_COMPONENTS` 71/72 (only `sticker`, documented). `WIDGET_SETTINGS_SCHEMAS` 69/72 (absent: `blooms-detail`, `onboarding`, `sticker`); `WIDGET_SETTINGS_COMPONENTS` and `WIDGET_APPEARANCE_COMPONENTS` are intentionally empty (schema-driven drawer). `WIDGET_DEFAULTS` 72/72, `WIDGET_GRADE_LEVELS` covers all 72 plus `magic`/`record`/`remote`, `tools.ts` gap is the 7 documented exclusions. All 69 `lazyNamed()` export names resolve (the 3 Catalyst entries import the folder `index.ts`, which re-exports with `export *`). 0 new issues, 0 resolved._
 
 _2026-12-01 action: Tuesday daily run. Nothing In Progress in any journal. No Open items in widget-registry or typescript-eslint; css-scaling's two LOW items are portaled popover menus where scaling is a design call (unchanged). Rebase onto `dev-paul` conflicts (unrelated histories, aborted); tree already synced via merge. No code change._
 

@@ -3,7 +3,7 @@
 _Audit model: claude-sonnet-4-6_
 _Action model: claude-opus-4-6_
 _Audit cadence: weekly — Tuesday_
-_Last audited: 2026-12-01_
+_Last audited: 2026-12-03_
 _Last action: 2026-09-22 — HIGH `SpecialistSchedule` stale `Settings.tsx` reference fixed in both new-widget and admin-widget-config skills (all 4 mirror files): file-layout callout rewritten to the current schema-driven files, `featurePermissions`-read example repointed to `settingsFields.tsx`. Moved to Completed._
 
 _2026-11-17: Tuesday Audit B1, against `origin/dev-paul` (`6d3b439ec`). Skills read from `.claude/skills/{new-widget,admin-widget-config}/SKILL.md` (`/mnt/skills/user/` absent). Path scan: only `YourWidget` template placeholders fail to resolve (the `miniAppViewState.test.ts` hit is a false positive; it lives at `tests/components/miniApp/`). Checklist matches current registration files and the `pnpm run new-widget-settings` scaffold script exists; `SpecialistSchedule/` still has `SpecialistScheduleWidget.tsx`, `settings.schema.ts`, `settingsFields.tsx`; `lazyNamed` convention matches `WidgetRegistry.ts`; skills correctly state there are no `Settings.tsx` files. 0 new issues._
@@ -29,6 +29,8 @@ _Nothing currently in progress._
 ---
 
 ## Open
+
+_2026-12-03: Thursday Audit B1 against `origin/dev-paul`. The skills live in `.claude/skills/` (the `/mnt/skills/user/` path no longer exists in this environment). Every repo path cited in `new-widget` and `admin-widget-config` exists apart from `YourWidget` template placeholders. `WIDGET_SETTINGS_SCHEMAS`, `BUILDING_CONFIG_PANELS` (`FeatureConfigurationPanel.tsx:92`), `CUSTOM_MODAL_TYPES` (`FeaturePermissionsManager.tsx:66`) and `components/widgets/SpecialistSchedule/SpecialistScheduleWidget.tsx` all still match what the skills describe; `getAdminBuildingConfig` now lives in `utils/adminBuildingConfig.ts` (imported by `DashboardContext.tsx`). 0 new issues._
 
 _2026-12-01: Tuesday Audit B1. `/mnt/skills/user/spart-*` is not mounted in this environment, so the in-repo `.claude/skills/{new-widget,admin-widget-config}/SKILL.md` were checked (the standing HIGH `spart-` fork item is unchanged and not verifiable here). Every path the skills cite resolves (admin panels `Clock/Dice/Feature/Schedule/TimeToolConfigurationPanel`, `FeaturePermissionsManager`, Flashcards `results/` files; the rest are bare filenames or `YourWidget` placeholders). `components/widgets/SpecialistSchedule/` still has `SpecialistScheduleWidget.tsx`, `Settings.tsx`, `settings.schema.ts`, `settingsFields.tsx`, `utils.ts`, `index.ts`. `lazyNamed` convention still matches `WidgetRegistry.ts`. The `.agents/skills/` mirror no longer exists. 0 new issues._
 

@@ -3,7 +3,7 @@
 _Audit model: claude-sonnet-4-6_
 _Action model: claude-opus-4-6_
 _Audit cadence: weekly — Tuesday_
-_Last audited: 2026-12-01_
+_Last audited: 2026-12-03_
 _Last action: 2026-09-15 — HIGH `browserslist`/`baseline-browser-mapping` resolved: added `pnpm.overrides.browserslist: "^4.28.7"` to both `package.json` and `functions/package.json`, clearing two HIGH + one moderate advisory in the Babel/Jest build-toolchain chain. PR opened against dev-paul. Item moved to Completed._
 
 _2026-11-10: Tuesday Audit B2 (read-only). Root: 4 moderate (glob, minimatch); `functions/`: 2 moderate (same). The `zod` and `@hono/node-server` advisories no longer appear and moved to Completed; `qs` also no longer appears (open `qs` items left for a manual check). New: `glob`/`minimatch` item. `pnpm outdated`: patch/minor only for tailwindcss, typescript-eslint, vite 8.3.5→8.3.7, hono, axios; functions `@google/genai` 2.32→3.0.0, `typescript` 6→7, `@anthropic-ai/sdk` 1.3→1.7, vitest 5.0→5.1; `crypto-js`/`fluent-ffmpeg` deprecated. `firebase` and `react` not flagged. 1 new issue._
@@ -28,6 +28,8 @@ _Nothing currently in progress._
 
 ## Open
 
+_2026-12-03: Thursday Audit B2 (read-only), `origin/dev-paul`. `pnpm audit --audit-level=moderate`: no known vulnerabilities in root or `functions/`, so the `cross-spawn` and `glob` items moved to Completed. `pnpm outdated` root: `typescript` 6.0.3 vs 7.0.2 (intentional alias), `crypto-js` deprecated, minor bumps for `dompurify`, `@google/genai`, `axios`, `firebase-tools`. `functions/`: `fluent-ffmpeg` and `crypto-js` deprecated; no package is more than one major behind (versions shown as missing because `functions/node_modules` is not installed here). firebase, react and vite are current. 0 new issues, 2 resolved._
+
 _2026-12-01: Tuesday Audit B2 (read-only). Root: 2 moderate+ (1 critical `cross-spawn`, 1 moderate `glob`); functions/: the same 2. `pnpm outdated` root: `typescript` 6.0.3 vs 7.0.2 (intentional, TS 7 runs via alias) and `crypto-js` deprecated. functions/: `crypto-js` and `fluent-ffmpeg` deprecated, `jose` 6.2.18 vs 6.2.19, `@anthropic-ai/sdk` 1.14.0 vs 1.15.0. firebase, react and vite are not listed as outdated, so the 'Major version updates' LOW item's firebase/react/vite versions are stale and were not rewritten this cycle. 3 new items, 3 resolved._
 
 _2026-10-27 action note: HIGH `zod` item skipped this run — the only fix is forcing `@imgly/background-removal` from zod 3 to 4, which cannot be verified in an unattended pass. Selected the next fixable item (fast-uri)._
@@ -38,20 +40,6 @@ _2026-10-06: Tuesday Audit B2 (read-only). Root `pnpm audit --audit-level=modera
 
 _2026-11-17: Tuesday Audit B2 (read-only), audited against `origin/dev-paul` (`6d3b439ec`). Root `pnpm audit --audit-level=moderate`: **0 moderate+ (1 low)** — `fast-xml-parser` via `firebase-admin>@google-cloud/storage`. `functions/`: same, 1 low. Every earlier advisory item (braces, grpc-js, zod, vitest, protobufjs, ws, dompurify, postcss, vite, hono, etc.) no longer appears, so the two still-Open advisory items (`@grpc/grpc-js`, dev-toolchain `braces` group) were moved to Completed as resolved outside the journal workflow. Outdated >1 major behind: `eslint` 9→10, `@eslint/js` 9→10, `typescript` 6→7 (root+functions), `@google/genai` 2→3 (root+functions), `@modelcontextprotocol/ext-apps` 1→2. 1 major behind and higher priority: `firebase` 13.3.0→13.4.0 (minor only), `react` and `vite` not listed (current). Deprecated: `crypto-js` (root+functions), `fluent-ffmpeg` (functions). 1 new LOW filed._
 
-
-### HIGH `cross-spawn` critical advisory (GHSA-ghv9-86vm-4v8m) via `@modelcontextprotocol/sdk` in root and functions
-
-- **Detected:** 2026-12-01
-- **File:** package.json, functions/package.json (transitive: `@google/genai>@modelcontextprotocol/sdk>cross-spawn` in root; `@modelcontextprotocol/sdk>cross-spawn` in functions)
-- **Detail:** `pnpm audit --audit-level=moderate` reports a critical command injection on Windows for `cross-spawn` >=7.0.0 <7.1.0 (patched >=7.1.0). Cloud Functions and CI run Linux so practical exposure is low, but it fails the audit gate.
-- **Fix:** Add a `pnpm.overrides` entry forcing `cross-spawn` >=7.1.0 in root and functions, or bump `@modelcontextprotocol/sdk`/`@google/genai`; re-run `pnpm audit`.
-
-### MEDIUM `glob` moderate advisory (GHSA-qxr8-q827-836c) via `firebase-admin>@google-cloud/firestore>google-gax>rimraf`
-
-- **Detected:** 2026-12-01
-- **File:** package.json, functions/package.json (transitive)
-- **Detail:** `glob` >=13.0.5 <=14.0.5 lacks a `braceExpandMax` limit on `ignore` patterns (patched >=14.0.6). Reported in both root and functions.
-- **Fix:** Add a `pnpm.overrides` entry for `glob` >=14.0.6 if compatible with `rimraf`, or wait for a `google-gax` bump.
 
 ### LOW `fluent-ffmpeg@2.1.3` is deprecated — production dependency in functions/
 
@@ -91,6 +79,24 @@ _2026-11-17: Tuesday Audit B2 (read-only), audited against `origin/dev-paul` (`6
 ---
 
 ## Completed
+
+### MEDIUM `glob` moderate advisory (GHSA-qxr8-q827-836c) via `firebase-admin>@google-cloud/firestore>google-gax>rimraf`
+
+- **Detected:** 2026-12-01
+- **File:** package.json, functions/package.json (transitive)
+- **Detail:** `glob` >=13.0.5 <=14.0.5 lacks a `braceExpandMax` limit on `ignore` patterns (patched >=14.0.6). Reported in both root and functions.
+- **Fix:** Add a `pnpm.overrides` entry for `glob` >=14.0.6 if compatible with `rimraf`, or wait for a `google-gax` bump.
+- **Completed:** 2026-12-03 — Resolved outside journal workflow. `pnpm audit --audit-level=moderate` reports no known vulnerabilities in root or `functions/`.
+
+
+### HIGH `cross-spawn` critical advisory (GHSA-ghv9-86vm-4v8m) via `@modelcontextprotocol/sdk` in root and functions
+
+- **Detected:** 2026-12-01
+- **File:** package.json, functions/package.json (transitive: `@google/genai>@modelcontextprotocol/sdk>cross-spawn` in root; `@modelcontextprotocol/sdk>cross-spawn` in functions)
+- **Detail:** `pnpm audit --audit-level=moderate` reports a critical command injection on Windows for `cross-spawn` >=7.0.0 <7.1.0 (patched >=7.1.0). Cloud Functions and CI run Linux so practical exposure is low, but it fails the audit gate.
+- **Fix:** Add a `pnpm.overrides` entry forcing `cross-spawn` >=7.1.0 in root and functions, or bump `@modelcontextprotocol/sdk`/`@google/genai`; re-run `pnpm audit`.
+- **Completed:** 2026-12-03 — Resolved outside journal workflow. `pnpm audit --audit-level=moderate` reports no known vulnerabilities in root or `functions/`.
+
 
 ### RESOLVED 2026-12-01 LOW `jose@4.15.9` (functions) is 2 major versions behind — JWT library in production Cloud Functions
 
