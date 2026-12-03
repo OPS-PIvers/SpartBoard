@@ -49,6 +49,11 @@ import {
   resolveWorkKind,
   type WorkKind,
 } from '@/utils/gradebook/gradebookCore';
+import {
+  DOC_ID_STRATEGY,
+  readStudentResponseDoc,
+} from '@/utils/studentResponseDoc';
+import { readTurnInState } from '@/utils/studentTurnIn';
 
 /**
  * useStudentAssignments
@@ -782,6 +787,10 @@ export function useStudentAssignments({
   const [hydratedSessions, setHydratedSessions] = useState<
     Record<string, AssignmentSummary | null>
   >({});
+  // A class narrowed to picked students after this student turned in still shows them their work and results.
+  const [keptSubmitted, setKeptSubmitted] = useState<ReadonlySet<string>>(
+    () => new Set()
+  );
 
   const classIdsKey = useMemo(
     () => classIds.slice().sort().join('|'),
@@ -819,6 +828,7 @@ export function useStudentAssignments({
     setResetPointerIdentity(currentPointerIdentity);
     setPointerItems({});
     setHydratedSessions({});
+    setKeptSubmitted(new Set());
     setPointerErrored(false);
     setPointerLoadState(isAuthBypass || !studentUid ? 'ready' : 'loading');
   }
@@ -988,6 +998,41 @@ export function useStudentAssignments({
       }
     })();
   }, [pointerItems, rawByKindSession, hydratedSessions, studentClassIdsSet]);
+
+  const keptCheckRef = useRef<{ identity: string; ids: Set<string> }>({
+    identity: '',
+    ids: new Set(),
+  });
+  useEffect(() => {
+    if (isAuthBypass || !studentUid) return;
+    const identity = currentPointerIdentityRef.current;
+    if (keptCheckRef.current.identity !== identity) {
+      keptCheckRef.current = { identity, ids: new Set() };
+    }
+    const checked = keptCheckRef.current.ids;
+    const pointed = new Set(
+      Object.values(pointerItems).map((p) => `${p.kind}:${p.sessionId}`)
+    );
+    for (const [key, row] of rawByKindSession) {
+      if (!row.individualTargeting || pointed.has(key) || checked.has(key))
+        continue;
+      if (DOC_ID_STRATEGY[row.kind] !== 'auth-uid') continue;
+      checked.add(key);
+      readStudentResponseDoc(row, studentUid)
+        .then((data) => {
+          if (
+            !mountedRef.current ||
+            currentPointerIdentityRef.current !== identity ||
+            readTurnInState(row.kind, row.flashcardKind, data) !== 'turned-in'
+          )
+            return;
+          setKeptSubmitted((prev) => new Set(prev).add(key));
+        })
+        .catch(() => {
+          checked.delete(key);
+        });
+    }
+  }, [rawByKindSession, pointerItems, studentUid]);
 
   useEffect(() => {
     // Bypass mode renders the layout against an empty assignment list so the
@@ -1260,11 +1305,19 @@ export function useStudentAssignments({
       const active = byKindChannel[activeKey] ?? [];
       const ended = byKindChannel[endedKey] ?? [];
       for (const a of active) {
-        if (a.individualTargeting) continue;
+        if (
+          a.individualTargeting &&
+          !keptSubmitted.has(`${kind}:${a.sessionId}`)
+        )
+          continue;
         merged.set(`${kind}:${a.sessionId}`, a);
       }
       for (const a of ended) {
-        if (a.individualTargeting) continue;
+        if (
+          a.individualTargeting &&
+          !keptSubmitted.has(`${kind}:${a.sessionId}`)
+        )
+          continue;
         merged.set(`${kind}:${a.sessionId}`, a); // Ended overrides
       }
     }
@@ -1315,6 +1368,7 @@ export function useStudentAssignments({
     return out;
   }, [
     byKindChannel,
+    keptSubmitted,
     pointerItems,
     rawByKindSession,
     hydratedSessions,
