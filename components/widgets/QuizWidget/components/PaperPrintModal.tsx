@@ -356,6 +356,7 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
   // Print paper copies: the students the teacher ticks.
   const pickable = group?.pickable;
   const [copyPicks, setCopyPicks] = useState<ReadonlySet<string>>(new Set());
+  const modifiedSentRef = useRef(false);
   const modifiedPicks = useMemo(
     () =>
       (pickable ?? []).filter((s) => s.modified && copyPicks.has(copyKey(s))),
@@ -1532,7 +1533,11 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
         committedRef.current = { batch, sheets, assigned: true, picks };
         setLockedFormCount(formCount);
       }
-      if (modifiedPicks.length > 0) onPrintModified?.(modifiedPicks);
+      // Once per dialog, so a second Print click doesn't queue the copies twice.
+      if (modifiedPicks.length > 0 && !modifiedSentRef.current) {
+        modifiedSentRef.current = true;
+        onPrintModified?.(modifiedPicks);
+      }
       print({
         ...jobFor(batch, sheets, quiz.title),
         // Closing unmounts this modal, which revokes the object URLs the print window is reading from.
@@ -1917,7 +1922,7 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
         </p>
       )}
 
-      {pickable && (
+      {pickable && pickable.length > 0 && (
         <div>
           <PrintStudentTree
             nodes={copyTree}

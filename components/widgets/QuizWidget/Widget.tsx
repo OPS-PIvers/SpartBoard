@@ -1296,9 +1296,12 @@ const TeacherQuizWidget: React.FC<{
     // A modified student's copy follows the dialog still open, so it joins the queue.
     if (opts?.append)
       setPrintedQueue((prev) =>
-        prev && prev.assignmentId === assignmentId
-          ? { ...prev, groups: [...prev.groups, ...groups] }
-          : { assignmentId, groups }
+        !prev
+          ? { assignmentId, groups }
+          : prev.assignmentId === assignmentId
+            ? { ...prev, groups: [...prev.groups, ...groups] }
+            : // Another assignment's queue opened meanwhile; it keeps going.
+              prev
       );
     else
       setPrintedQueue({
@@ -1355,18 +1358,30 @@ const TeacherQuizWidget: React.FC<{
     );
   };
   // The assignment's students, each with the override their own copy prints with.
-  const copyStudentsOf = (assignment: QuizAssignment) =>
-    (assignment.rosterIds ?? []).flatMap((id) => {
+  const copyStudentsOf = (assignment: QuizAssignment) => {
+    // Only the students the assignment reaches: picked students, minus any removed.
+    const picked =
+      assignment.targetMode === 'students'
+        ? new Set((assignment.targetStudents ?? []).map(studentTargetRefKey))
+        : null;
+    const excluded = new Set(
+      (assignment.excludedTargets ?? []).map(studentTargetRefKey)
+    );
+    return (assignment.rosterIds ?? []).flatMap((id) => {
       const roster = rosters.find((r) => r.id === id);
       if (!roster) return [];
-      return [...roster.students].sort(compareLastFirst).map((student) => {
+      return [...roster.students].sort(compareLastFirst).flatMap((student) => {
         const ref = resolveStudentTargetRef(student, roster);
-        const override = ref
-          ? assignment.overridesBySourcedId?.[studentTargetRefKey(ref)]
+        const key = ref ? studentTargetRefKey(ref) : null;
+        if (picked && (!key || !picked.has(key))) return [];
+        if (key && excluded.has(key)) return [];
+        const override = key
+          ? assignment.overridesBySourcedId?.[key]
           : undefined;
-        return { roster, student, override };
+        return [{ roster, student, override }];
       });
     });
+  };
   // Named copies for picked students and blank copies; scans are matched on import.
   const printPaperCopies = async (assignment: QuizAssignment) => {
     const meta = paperAssignmentMeta(assignment);
@@ -3722,12 +3737,14 @@ const TeacherQuizWidget: React.FC<{
         }}
         onClose={() => {
           // Functional, so copies queued while this dialog was open stay queued.
-          setPrintedQueue((prev) => {
-            if (prev && prev.groups.length > 1)
-              return { ...prev, groups: prev.groups.slice(1) };
-            if (prev?.then) setPaperGroupReprint(prev.then);
-            return null;
-          });
+          setPrintedQueue((prev) =>
+            prev && prev.groups.length > 1
+              ? { ...prev, groups: prev.groups.slice(1) }
+              : null
+          );
+          // The last dialog of a single-entry queue hands over to the reprint.
+          if (printedQueue.groups.length === 1 && printedQueue.then)
+            setPaperGroupReprint(printedQueue.then);
         }}
         onError={(message) => addToast(message, 'error')}
       />

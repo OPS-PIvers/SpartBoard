@@ -538,4 +538,20 @@ describe('QuizManager — Print paper copies', () => {
       expect.objectContaining({ id: 'qa-paper' })
     );
   });
+
+  it('keeps Print paper copies reprint on a paper assignment when the feature is off', () => {
+    const onReprintPaperSheets = vi.fn();
+    renderTab(
+      'archive',
+      { ...PAPER, status: 'inactive', paperCopyBatchIds: ['b-student'] },
+      { onImportPaperResponses: vi.fn(), onReprintPaperSheets }
+    );
+    openRowMenu();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Paper' }));
+    fireEvent.click(screen.getByText('Print paper copies'));
+    expect(onReprintPaperSheets).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'qa-paper' }),
+      { copies: true }
+    );
+  });
 });

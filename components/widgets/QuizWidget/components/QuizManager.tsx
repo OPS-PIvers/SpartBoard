@@ -2159,9 +2159,9 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
         onClick: () => onImportPaperResponses(a),
       });
     }
-    // A paper assignment's printed copies import with its own stack.
+    // With Print paper copies on, a paper assignment's copies import with its own stack.
     if (
-      !a.paper &&
+      !(a.paper && onPrintPaperCopies) &&
       (a.paperCopyBatchIds?.length || a.paperCopyGroups?.length)
     ) {
       if (onImportPaperResponses && a.paperCopyBatchIds?.length)
