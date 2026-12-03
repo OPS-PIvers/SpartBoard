@@ -4164,7 +4164,8 @@ service cloud.firestore {
           && existing().visible == true
           && (existing().orgId == null || existing().orgId == tok().get('orgId', ''));
       }
-      allow read: if helpReaderOk() || helpStudentReaderOk();
+      // isSuperAdmin() leads and reads no resource field, so a super admin's unfiltered list stays provable.
+      allow read: if isSuperAdmin() || helpReaderOk() || helpStudentReaderOk();
       // isAdmin() alone misses a member super admin with no /admins/{email} doc; match the read gate.
       allow create: if (isAdmin() || isSuperAdmin()) && helpShapeOk(incoming())
         && helpScopeOk(incoming())
