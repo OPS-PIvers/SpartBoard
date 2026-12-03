@@ -34,4 +34,3 @@ export const timeFields = (ms: number) => {
   const d = new Date(ms);
   return { day: getLocalIsoDate(d), time: hhmm(d) };
 };
-

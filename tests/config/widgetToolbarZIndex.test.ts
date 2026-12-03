@@ -30,6 +30,7 @@ const BELOW_TOOLBAR: ZIndexLayer[] = [
   'shareChip',
   'drawer',
   'widgetActionBar',
+  'bellReminder',
 ];
 
 // Full-screen surfaces that sit under the toolbar on purpose.
