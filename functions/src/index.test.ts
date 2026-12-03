@@ -4230,6 +4230,7 @@ describe('index barrel — deployed export set', () => {
     'mcpOAuth',
     'mcpAuthorizeV1',
     'revokeMcpGrantV1',
+    'claudePictureSweep',
   ] as const;
 
   it('exports exactly the expected identifier set', () => {

@@ -1,5 +1,9 @@
 // Pictures a teacher shares with Claude: a 30-minute ticket, raw-body POSTs into the teacher's Drive, then `picture:` refs.
-import { Timestamp, type Firestore } from 'firebase-admin/firestore';
+import {
+  Timestamp,
+  type Firestore,
+  type QueryDocumentSnapshot,
+} from 'firebase-admin/firestore';
 import { createHash, randomBytes } from 'node:crypto';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
@@ -32,12 +36,20 @@ export const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
 /** Uploads one ticket allows, so a leaked ticket can't fill a Drive. */
 export const MAX_UPLOADS_PER_TICKET = 30;
 const LIST_WINDOW_MS = 24 * 60 * 60 * 1000;
-/** Pictures older than this are trashed from Drive when the teacher next starts an upload. */
+/** Pictures older than this are trashed from Drive by the daily sweep or the teacher's next upload. */
 export const PICTURE_KEEP_MS = 7 * 24 * 60 * 60 * 1000;
 /** TTL backstop for picture docs of teachers who never upload again. */
 export const PICTURE_DOC_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const PRUNE_LIMIT = 20;
 const PRUNE_CONCURRENCY = 4;
+/** Failed trash attempts after which a picture is left for the doc TTL. */
+export const PRUNE_MAX_FAILURES = 3;
+const PRUNE_PAGES = 5;
+const SWEEP_PAGE = 200;
+/** Pictures one sweep tries to trash. */
+export const SWEEP_MAX_DOCS = 2000;
+/** Docs one sweep reads, given-up ones included. */
+const SWEEP_MAX_READS = 20000;
 /** Longest a new ticket waits on the prune; the rest is picked up next time. */
 export const PRUNE_WAIT_MS = 5000;
 const LIST_LIMIT = 20;
@@ -62,6 +74,7 @@ export interface PictureDoc {
   name: string;
   bytes: number;
   createdAt: number;
+  pruneFailures?: number;
 }
 
 export const isPictureRef = (value: string): boolean => PICTURE_REF.test(value);
@@ -118,6 +131,28 @@ interface TicketDoc {
   uses?: number;
 }
 
+type PruneOutcome = 'trashed' | 'failed' | 'skipped';
+
+/** Trashes one picture's Drive file, then its doc; only a Drive refusal is counted on the doc. */
+async function prunePicture(
+  d: QueryDocumentSnapshot,
+  token: string | null
+): Promise<PruneOutcome> {
+  const { driveId, pruneFailures } = d.data() as Partial<PictureDoc>;
+  // No token says nothing about the file, so it waits for a later run without a strike.
+  if (driveId && !token) return 'skipped';
+  // The doc is the only pointer to the file, so it stays until the trash succeeds.
+  if (driveId && token && !(await tryTrashDriveFile(token, driveId))) {
+    await d.ref.update({ pruneFailures: (pruneFailures ?? 0) + 1 });
+    return 'failed';
+  }
+  await d.ref.delete();
+  return 'trashed';
+}
+
+const givenUp = (d: QueryDocumentSnapshot) =>
+  ((d.data() as Partial<PictureDoc>).pruneFailures ?? 0) >= PRUNE_MAX_FAILURES;
+
 /** Trashes the teacher's week-old uploaded pictures and their docs; never fails the caller. */
 export async function pruneOldPictures(
   ctx: ToolContext,
@@ -125,21 +160,82 @@ export async function pruneOldPictures(
   now = Date.now()
 ): Promise<void> {
   try {
-    const snap = await picturesOf(ctx.db, ctx.uid)
-      .where('createdAt', '<', now - PICTURE_KEEP_MS)
-      .limit(PRUNE_LIMIT)
-      .get();
-    await mapWithConcurrency(snap.docs, PRUNE_CONCURRENCY, async (d) => {
-      const { driveId } = d.data() as Partial<PictureDoc>;
-      // The doc is the only pointer to the file, so it stays until the trash succeeds.
-      if (driveId && !(await tryTrashDriveFile(token, driveId))) return;
-      await d.ref.delete();
-    });
+    // The token is known good here, so given-up pictures get another try; paging keeps stuck ones from starving the rest.
+    let last: QueryDocumentSnapshot | undefined;
+    for (let page = 0; page < PRUNE_PAGES; page += 1) {
+      let query = picturesOf(ctx.db, ctx.uid)
+        .where('createdAt', '<', now - PICTURE_KEEP_MS)
+        .orderBy('createdAt')
+        .limit(PRUNE_LIMIT);
+      if (last) query = query.startAfter(last);
+      const snap = await query.get();
+      if (snap.empty) return;
+      last = snap.docs[snap.docs.length - 1];
+      await mapWithConcurrency(
+        snap.docs,
+        PRUNE_CONCURRENCY,
+        async (d) => void (await prunePicture(d, token))
+      );
+      if (snap.docs.length < PRUNE_LIMIT) return;
+    }
   } catch (err) {
     console.warn(
       `[pictureUploads] prune failed for ${ctx.uid}: ${String(err)}`
     );
   }
+}
+
+/** Every teacher's week-old pictures, for those who never upload again before the doc TTL drops the pointer. */
+export async function sweepOldPictures(
+  db: Firestore,
+  now = Date.now(),
+  tokenFor: (uid: string) => Promise<string> = driveTokenFor
+): Promise<{
+  scanned: number;
+  trashed: number;
+  failed: number;
+  skipped: number;
+}> {
+  const tokens = new Map<string, Promise<string | null>>();
+  const tokenOf = (uid: string) => {
+    let token = tokens.get(uid);
+    if (!token) {
+      token = tokenFor(uid).catch(() => null);
+      tokens.set(uid, token);
+    }
+    return token;
+  };
+  const result = { scanned: 0, trashed: 0, failed: 0, skipped: 0 };
+  let attempted = 0;
+  let last: QueryDocumentSnapshot | undefined;
+  // Given-up docs are read past, not counted against the attempt cap, so they never starve newer pictures.
+  while (attempted < SWEEP_MAX_DOCS && result.scanned < SWEEP_MAX_READS) {
+    let query = db
+      .collectionGroup(PICTURES)
+      .where('createdAt', '<', now - PICTURE_KEEP_MS)
+      .orderBy('createdAt')
+      .limit(SWEEP_PAGE);
+    if (last) query = query.startAfter(last);
+    const snap = await query.get();
+    if (snap.empty) break;
+    result.scanned += snap.size;
+    last = snap.docs[snap.size - 1];
+    const live = snap.docs
+      .filter((d) => !givenUp(d))
+      .slice(0, SWEEP_MAX_DOCS - attempted);
+    attempted += live.length;
+    await mapWithConcurrency(live, PRUNE_CONCURRENCY, async (d) => {
+      const uid = d.ref.parent.parent?.id;
+      try {
+        result[await prunePicture(d, uid ? await tokenOf(uid) : null)] += 1;
+      } catch (err) {
+        result.failed += 1;
+        console.warn(`[pictureUploads] sweep failed: ${String(err)}`);
+      }
+    });
+    if (snap.size < SWEEP_PAGE) break;
+  }
+  return result;
 }
 
 export type UploadOutcome =

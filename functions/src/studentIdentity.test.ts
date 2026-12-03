@@ -970,6 +970,54 @@ describe('studentLoginV1', () => {
     await expectCode(callStudentLogin({ data: { idToken: 'x' } }), 'internal');
   });
 
+  it('reads a class list longer than one page (AB-459)', async () => {
+    seedDomain('org-orono', '@orono.k12.mn.us');
+    const sections = Array.from({ length: 205 }, (_, i) => `S${i}`);
+    seedTeacher('t');
+    h.docStore.set('users/t/rosters/r1', { classlinkClassId: 'S50' });
+    const offsets: number[] = [];
+    h.axiosGet = async (url: string, cfg?: unknown) => {
+      if (url.includes('/classes')) {
+        const offset = Number(
+          (cfg as { params?: { offset?: string } }).params?.offset ?? 0
+        );
+        offsets.push(offset);
+        return {
+          data: {
+            classes: sections
+              .slice(offset, offset + 200)
+              .map((sourcedId) => ({ sourcedId })),
+          },
+        };
+      }
+      if (url.endsWith('/users'))
+        return { data: { users: [{ sourcedId: 'SID-1', role: 'student' }] } };
+      throw new Error('unexpected url: ' + url);
+    };
+    await callStudentLogin({ data: { idToken: 'x' } });
+    expect(offsets).toEqual([0, 200]);
+    expect((h.lastCustomToken?.claims as any).classIds).toEqual(['S50']);
+  });
+
+  it('fails, never signing in with part of the class list, at the page cap (AB-459)', async () => {
+    seedDomain('org-orono', '@orono.k12.mn.us');
+    h.axiosGet = async (url: string) => {
+      if (url.includes('/classes'))
+        return {
+          data: {
+            classes: Array.from({ length: 200 }, (_, i) => ({
+              sourcedId: `S${i}`,
+            })),
+          },
+        };
+      if (url.endsWith('/users'))
+        return { data: { users: [{ sourcedId: 'SID-1', role: 'student' }] } };
+      throw new Error('unexpected url: ' + url);
+    };
+    await expectCode(callStudentLogin({ data: { idToken: 'x' } }), 'internal');
+    expect(h.lastCustomToken).toBeFalsy();
+  });
+
   it('maps a createCustomToken failure to internal', async () => {
     seedDomain('org-orono', '@orono.k12.mn.us');
     h.failCustomToken = true;

@@ -357,7 +357,7 @@ describe('Schoology worker pictures', () => {
     expect(fetchPicture).toHaveBeenCalledTimes(4);
   });
 
-  it('follows a hidden redirect only from Schoology or Learnosity, without cookies', async () => {
+  it('follows a hidden redirect only from Schoology or Learnosity, with cookies only for Schoology', async () => {
     const signed = new Response(PNG);
     Object.defineProperty(signed, 'url', {
       value: `https://media.example-cdn.net/a.png?sig=${'x'.repeat(4000)}`,
@@ -373,6 +373,20 @@ describe('Schoology worker pictures', () => {
     ).resolves.toEqual({ ok: true, data: toBase64(PNG) });
     expect(calls(fetchPicture)[1]).toEqual([
       url,
+      expect.objectContaining({ credentials: 'include', redirect: 'follow' }),
+    ]);
+
+    const learnosity = vi
+      .fn()
+      .mockResolvedValueOnce(opaque())
+      .mockResolvedValueOnce(new Response(PNG));
+    const third = setup({ fetchPicture: learnosity });
+    await third.worker.message(
+      { type: 'schoology/picture', url: LEARNOSITY },
+      QUIZ_URL
+    );
+    expect(calls(learnosity)[1]).toEqual([
+      LEARNOSITY,
       expect.objectContaining({ credentials: 'omit', redirect: 'follow' }),
     ]);
 

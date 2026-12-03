@@ -72,7 +72,7 @@ service cloud.firestore {
     function isTimestamp(k) { return request.resource.data[k] is timestamp; }
 
     // Server collection-group queries trust any doc in these subcollections, so wildcard admin paths may not create one.
-    function notServerCgPath(p) { return !string(p).matches('(?s)(.*/)?(claude_activity|mcp_grants|assignments|video_activities|domains|group_email_alerts|members|rosters|dashboards|responses|submissions|recordings|assessments|aggregates|keys|userProfile|gradebook_classes|paperPrivate|paper_transcription_jobs|guided_learning|claude_revisions|gl_media_tombstones|quizzes|quiz_assignments|miniapps|activity_wall_activities|notebooks|rubrics)/.*'); }
+    function notServerCgPath(p) { return !string(p).matches('(?s)(.*/)?(claude_activity|mcp_grants|assignments|video_activities|domains|group_email_alerts|members|rosters|dashboards|responses|submissions|recordings|assessments|aggregates|keys|userProfile|gradebook_classes|paperPrivate|paper_transcription_jobs|guided_learning|claude_revisions|gl_media_tombstones|quizzes|quiz_assignments|miniapps|activity_wall_activities|notebooks|rubrics|claude_pictures)/.*'); }
 
     // True if the caller's email has an /admins/{email} doc.
     // token.get('email','') (not direct .email) avoids a CEL "undefined" throw on
@@ -994,9 +994,8 @@ service cloud.firestore {
     }
 
     // Docs every signed-in user reads (district settings and rollout switches); tests/rulesDeadPaths.test.ts fails on a retired name.
-    // plc_note_collab, plc_delegated_printing and student_context_menu stay one release for previous-client tabs (AB-457).
     match /admin_settings/{docId} {
-      allow read: if (signedIn() && docId.matches('subjects|flashcardsSpeak|flashcardsSpeakWordFixes|import_conversion|quiz_translation|plc_note_collab|paper_answer_sheets|sub_launch_as_teacher|plc_delegated_printing|roster_groups_integration|quiz_document_import|group_reminder_emails|claude_review_reminders|quiz_recording_notice|getting_started|board_backgrounds|student_context_menu|student_grammarly')) ||
+      allow read: if (signedIn() && docId.matches('subjects|flashcardsSpeak|flashcardsSpeakWordFixes|import_conversion|quiz_translation|paper_answer_sheets|sub_launch_as_teacher|roster_groups_integration|quiz_document_import|group_reminder_emails|claude_review_reminders|quiz_recording_notice|getting_started|board_backgrounds|student_grammarly')) ||
                      (staffSignedIn() && docId.matches('gradebook|focus_sessions')) ||
                      (signedIn() && notAnon() && docId == 'team_type_defaults');
     }

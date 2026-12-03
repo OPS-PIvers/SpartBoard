@@ -25,10 +25,8 @@ const SIGNED_IN_DOCS = [
   'flashcardsSpeakWordFixes',
   'import_conversion',
   'quiz_translation',
-  'plc_note_collab',
   'paper_answer_sheets',
   'sub_launch_as_teacher',
-  'plc_delegated_printing',
   'roster_groups_integration',
   'quiz_document_import',
   'group_reminder_emails',
@@ -36,13 +34,15 @@ const SIGNED_IN_DOCS = [
   'quiz_recording_notice',
   'getting_started',
   'board_backgrounds',
-  'student_context_menu',
   'student_grammarly',
 ];
 const STAFF_DOCS = ['gradebook', 'focus_sessions'];
 const NOT_ANON_DOCS = ['team_type_defaults'];
 const SUPER_ADMIN_WRITE = new Set(['sub_launch_as_teacher', 'focus_sessions']);
 const ADMIN_ONLY_DOCS = [
+  'plc_note_collab',
+  'plc_delegated_printing',
+  'student_context_menu',
   'quiz_read_aloud',
   'projects_widget',
   'user_roles',

@@ -564,6 +564,7 @@ export {
 export { mcpServer } from './mcp/mcpEndpoint';
 export { mcpOAuth } from './mcp/oauthEndpoints';
 export { mcpAuthorizeV1, revokeMcpGrantV1 } from './mcp/authorizeCallables';
+export { claudePictureSweep } from './mcp/pictureSweep';
 export {
   addSupportStaffCaseloadV1,
   findSupportStaffStudentsV1,
