@@ -242,6 +242,10 @@ describe('handleJoinPlcVideoActivitySyncGroup - join semantics', () => {
     };
     expect(patch.participants[MEMBER_UID]).toBeDefined();
     expect(typeof patch.participants[MEMBER_UID].joinedAt).toBe('number');
+    expect(patch.participants[MEMBER_UID]).toMatchObject({
+      via: 'plc',
+      plcId: PLC_ID,
+    });
     expect(typeof patch.updatedAt).toBe('number');
   });
 
