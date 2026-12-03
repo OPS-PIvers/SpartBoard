@@ -83,6 +83,7 @@ import {
   SharedBoardItemGate,
   type SharedBoardLocal,
 } from '@/components/sharedBoard/SharedBoardItemGate';
+import { SharedBoardItemUnavailable } from '@/components/sharedBoard/SharedBoardItemUnavailable';
 import { useSharedBoardItemPublisher } from '@/hooks/useSharedBoardItem';
 import {
   sharedBoardVideoActivityPayload,
@@ -1756,6 +1757,16 @@ export const VideoActivityWidget: React.FC<{ widget: WidgetData }> = ({
       )}
       renderOwn={(own, local) => (
         <TeacherVideoActivityWidget widget={own} local={local} />
+      )}
+      renderUnavailable={(loading) => (
+        <SharedBoardItemUnavailable
+          label="video activity"
+          loading={loading}
+          title={(widget.config as VideoActivityConfig).selectedActivityTitle}
+          ownerUid={
+            (widget.config as VideoActivityConfig).selectedActivityOwnerUid
+          }
+        />
       )}
     />
   );

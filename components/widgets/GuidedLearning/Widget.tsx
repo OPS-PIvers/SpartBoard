@@ -43,6 +43,7 @@ import {
   SharedBoardItemGate,
   type SharedBoardLocal,
 } from '@/components/sharedBoard/SharedBoardItemGate';
+import { SharedBoardItemUnavailable } from '@/components/sharedBoard/SharedBoardItemUnavailable';
 import { useSharedBoardItemPublisher } from '@/hooks/useSharedBoardItem';
 import { guidedLearningShareView } from '@/utils/bundleSubShareContent';
 import type { SharedBoardGuidedLearningPayload } from '@/utils/sharedBoardItems';
@@ -2271,6 +2272,14 @@ export const GuidedLearningWidget: React.FC<{ widget: WidgetData }> = ({
       )}
       renderOwn={(own, local) => (
         <TeacherGuidedLearningWidget widget={own} local={local} />
+      )}
+      renderUnavailable={(loading) => (
+        <SharedBoardItemUnavailable
+          label="guided activity"
+          loading={loading}
+          title={null}
+          ownerUid={(widget.config as GuidedLearningConfig).playerSetOwnerUid}
+        />
       )}
     />
   );
