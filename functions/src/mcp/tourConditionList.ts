@@ -41,6 +41,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'anonymous-join',
   'assigned-tab',
   'assignment-modes',
+  'assignment-page',
   'assignments-hub',
   'class-editor-page',
   'class-read-aloud',

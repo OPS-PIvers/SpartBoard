@@ -29509,6 +29509,15 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": []
+      },
+      {
+        "surface": "quiz.face",
+        "kind": "widget",
+        "widget_type": "quiz",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
       }
     ]
   },
@@ -29739,6 +29748,151 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "library-shell.assigned-classes"
         ],
         "reveal": "library-shell.assigned-classes"
+      }
+    ]
+  },
+  {
+    "id": "library-shell.assigned-view",
+    "label": "Quiz or Class switch on the Assigned tab",
+    "scope": "field",
+    "key_pattern": "[a-z-]+#(quiz|class)",
+    "key_hint": "quiz#class is Class on the Quiz widget Assigned tab",
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "library-shell.assigned-rail-item",
+    "label": "A quiz or class in the list on the left of the Assigned tab",
+    "scope": "field",
+    "row_wildcard": true,
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "library-shell.assigned-rail-select",
+    "label": "Quiz or class picker on a narrow Assigned tab",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "library-shell.assigned-class-main",
+    "label": "Main button on one class of an assignment: Monitor, Open, Resume, Results or Grade",
+    "scope": "field",
+    "persists": true,
+    "row_wildcard": true,
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "library-shell.assigned-quiz-menu",
+    "label": "More actions menu for the quiz picked on the Assigned tab",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "quiz.face",
+        "kind": "widget",
+        "widget_type": "quiz",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "library-shell.assigned-held-toggle",
+    "label": "Students scheduled count on an Assigned row; shows their times",
+    "scope": "field",
+    "row_wildcard": true,
+    "row_list": "assignment-rows",
+    "routes": [
+      {
+        "surface": "quiz.face",
+        "kind": "widget",
+        "widget_type": "quiz",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "library-shell.assigned-library-link",
+    "label": "Link on an assigned Library item that opens its assignment page",
+    "scope": "field",
+    "row_wildcard": true,
+    "row_list": "library-cards",
+    "routes": [
+      {
+        "surface": "quiz.face",
+        "kind": "widget",
+        "widget_type": "quiz",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "assignment-page.view",
+    "label": "Students or Results switch on an assignment page",
+    "scope": "field",
+    "key_pattern": "[a-z-]+#(students|results)",
+    "key_hint": "quiz#results is Results on a quiz assignment page",
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "assignment-page.menu",
+    "label": "More actions menu on an assignment page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "assignment-page.menu-item",
+    "label": "Item inside the More actions menu on an assignment page",
+    "scope": "field",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
       }
     ]
   },
@@ -69199,6 +69353,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "keys": [
       "guided-learning",
       "miniApp",
+      "quiz",
       "video-activity"
     ],
     "routes": [
@@ -69234,6 +69389,15 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "library-shell.archive-menu:video-activity#row-1"
         ],
         "reveal": "library-shell.archive-menu:video-activity#row-1",
+        "needs": [
+          "widget-on-stage"
+        ]
+      },
+      {
+        "surface": "quiz.face",
+        "kind": "widget",
+        "widget_type": "quiz",
+        "path": [],
         "needs": [
           "widget-on-stage"
         ]

@@ -49,6 +49,7 @@ export type StateKey =
   | 'past-due'
   | 'assigned-tab'
   | 'assigned-single'
+  | 'assignment-page'
   | 'multi-class'
   | 'no-answer-key'
   | 'stop'
@@ -121,6 +122,7 @@ const SESSION_STATE_LABELS: Record<string, string> = {
   'past-due': 'Per-class past the due (monitor)',
   'assigned-tab': 'Assigned tab, per class (monitor)',
   'assigned-single': 'Assigned tab, one class (monitor)',
+  'assignment-page': 'Assignment page, Students and Results (monitor)',
   'multi-class': 'Several classes',
   'no-answer-key': 'Answer key unread (VA monitor)',
   stop: 'Stop checkpoint (monitor)',

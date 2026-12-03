@@ -19,6 +19,18 @@
  */
 
 import React, { useContext, useMemo, useState } from 'react';
+import {
+  Send,
+  Settings as SettingsIcon,
+  Share2,
+  Trash2,
+  Users2,
+} from 'lucide-react';
+import {
+  AssignmentPageViews,
+  type AssignmentPageView,
+} from '@/components/common/library/assigned';
+import type { LibraryMenuAction } from '@/components/common/library/types';
 import { AuthContext } from '@/context/AuthContextValue';
 import { TEACHER_AUDIO_UPLOAD_FEATURE } from '@/utils/teacherAudioUpload';
 import { DialogProvider } from '@/context/DialogContext';
@@ -341,11 +353,39 @@ const PRESENT_STANDINGS = [
   { studentUid: 'u3', name: 'Katherine Johnson', score: 720, rank: 3 },
 ];
 
+const HARNESS_PAGE_MENU: LibraryMenuAction[] = [
+  { id: 'settings', label: 'Settings', icon: SettingsIcon, onClick: noop },
+  { id: 'share', label: 'Share', icon: Share2, onClick: noop },
+  { id: 'publish-scores', label: 'Publish scores', icon: Send, onClick: noop },
+  {
+    id: 'share-plc-results',
+    label: 'Share results with PLC',
+    icon: Users2,
+    onClick: noop,
+  },
+  {
+    id: 'delete',
+    label: 'Delete',
+    icon: Trash2,
+    destructive: true,
+    onClick: noop,
+  },
+];
+
 const SessionView: React.FC<{
   view: ViewKey;
   state: StateKey;
   showNames: boolean;
 }> = ({ view, state, showNames }) => {
+  const [pageView, setPageView] = useState<AssignmentPageView>('students');
+  const pageViewsFor = (v: AssignmentPageView) => (
+    <AssignmentPageViews
+      view={v}
+      onView={setPageView}
+      menuActions={HARNESS_PAGE_MENU}
+      tourWidgetType="quiz"
+    />
+  );
   if (view === 'audio-capture') {
     const audioState = [
       ...AUDIO_CAPTURE_STATES,
@@ -428,7 +468,8 @@ const SessionView: React.FC<{
                 : makeQuizResponses();
     const pastDue = state === 'past-due';
     const perPeriod = state === 'per-period' || pastDue;
-    const assignedTab = state === 'assigned-tab';
+    const pageState = state === 'assignment-page';
+    const assignedTab = state === 'assigned-tab' || pageState;
     const period = (
       label: string,
       state: 'open' | 'paused' | 'closed',
@@ -491,8 +532,23 @@ const SessionView: React.FC<{
                   : makeQuizSession(status);
     // Same kind rule as QuizWidget, so a Quiz fixture never shows the Review monitor.
     const quizKind = getAssignmentWidgetKind(session) === 'quiz';
+    if (pageState && pageView === 'results')
+      return (
+        <QuizResults
+          quiz={makeQuizData()}
+          responses={responses}
+          config={makeQuizConfig()}
+          session={session}
+          onBack={() => undefined}
+          onSubmitStudent={noop}
+          studentResultsActions={HARNESS_RESULTS_ACTIONS}
+          onPublishScores={() => undefined}
+          pageViews={pageViewsFor('results')}
+        />
+      );
     return (
       <QuizMonitorDev
+        pageViews={pageState ? pageViewsFor('students') : undefined}
         session={{ ...session, rosterIds: ['roster-p3'] }}
         assessmentOnly={quizKind}
         hideLiveScoreboard={quizKind}

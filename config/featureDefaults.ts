@@ -1957,6 +1957,25 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'assignment-page': {
+    label: 'Assignment page',
+    icon: ClipboardList,
+    description:
+      'One Assigned list, newest first. Each assignment opens its own page with Students and Results.',
+    previewWidgets: [
+      'quiz',
+      'video-activity',
+      'guided-learning',
+      'miniApp',
+      'flashcards',
+      'writing',
+    ],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'writing-peer-review': {
     label: 'Writing peer review',
     icon: Users,

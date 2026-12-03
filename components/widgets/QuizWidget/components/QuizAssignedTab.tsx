@@ -50,7 +50,11 @@ import {
 } from '@/components/common/library/assigned/HeldStudents';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import type { LibraryMenuAction } from '@/components/common/library/types';
-import { tourTypeAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
+import {
+  tourFieldAttr,
+  tourTypeAttr,
+  type TourAnchorAttrs,
+} from '@/config/tourAnchors';
 import { todaysBell } from '@/hooks/usePeriodAccess';
 import { usePeriodRunner } from '@/hooks/usePeriodRunner';
 import {
@@ -68,7 +72,29 @@ import { BELL_CLOSE_CUSHION_MS, type EpochWindow } from '@/utils/periodPlan';
 import { logError } from '@/utils/logError';
 import { isResponseAwaitingGrade } from '../utils/quizScoreboard';
 import { AssignedResponsesFixture } from './assignedResponsesFixture';
-import { PowerOff } from 'lucide-react';
+import {
+  ChevronDown,
+  Eye,
+  Inbox,
+  Pause,
+  PowerOff,
+  RotateCcw,
+  Users2,
+} from 'lucide-react';
+import { AssignedSplit } from '@/components/common/library/assigned/AssignedSplit';
+import { AssignedClassRow } from '@/components/common/library/assigned/AssignedClassRow';
+import { classBadge } from '@/components/common/library/assigned/assignedWording';
+import {
+  classMain,
+  classMenuKinds,
+  classRowDetail,
+  stillOpen,
+  type SplitClass,
+} from '@/components/common/library/assigned/assignedSplit';
+import { EDIT_CLASSES_LABEL } from '@/components/common/library/AssignmentClassesModal';
+import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
+import { OverflowMenu } from '@/components/common/OverflowMenu';
+import { libraryMenuProps } from '@/components/common/library/libraryMenuProps';
 
 /** What the row's main button does beyond the class actions. */
 export interface QuizAssignedHandlers {
@@ -98,6 +124,10 @@ interface QuizAssignedTabProps extends QuizAssignedHandlers {
   onBulkDelete?: (assignments: QuizAssignment[]) => Promise<number>;
   /** Opens the publish dialog once for the picked closed rows. */
   onBulkPublish?: (assignments: QuizAssignment[]) => void;
+  /** ADR 0018 (`assignment-page`): one dated list whose rows open the assignment page. */
+  page?: boolean;
+  /** Notes after a page row's sentence, such as the sync pill. */
+  metaFor?: (a: QuizAssignment) => React.ReactNode;
 }
 
 const TICK_MS = 30_000;
@@ -339,6 +369,8 @@ export const QuizAssignedTab: React.FC<QuizAssignedTabProps> = ({
   emptySub,
   onBulkDelete,
   onBulkPublish,
+  page = false,
+  metaFor,
   ...handlers
 }) => {
   const { rows, now } = useQuizAssignedRows(
@@ -358,6 +390,21 @@ export const QuizAssignedTab: React.FC<QuizAssignedTabProps> = ({
     )
       ? pinned.id
       : null;
+
+  if (page)
+    return (
+      <QuizAssignedSplit
+        rows={rows}
+        now={now}
+        loading={loading}
+        rosters={rosters}
+        lifecycle={lifecycle}
+        emptyTitle={emptyTitle}
+        emptySub={emptySub}
+        metaFor={metaFor}
+        handlers={handlers}
+      />
+    );
 
   return (
     <AssignedList<QuizAssignedRowModel>
@@ -401,6 +448,216 @@ export const QuizAssignedTab: React.FC<QuizAssignedTabProps> = ({
         />
       )}
     />
+  );
+};
+
+/** ADR 0018: the Assigned tab as Quiz | Class, each class with one main button. */
+const QuizAssignedSplit: React.FC<{
+  rows: QuizAssignedRowModel[];
+  now: number;
+  loading: boolean;
+  rosters: ClassRoster[];
+  lifecycle: QuizLifecycle;
+  emptyTitle: string;
+  emptySub: string;
+  metaFor?: (a: QuizAssignment) => React.ReactNode;
+  handlers: QuizAssignedHandlers;
+}> = ({
+  rows,
+  now,
+  loading,
+  rosters,
+  lifecycle,
+  emptyTitle,
+  emptySub,
+  metaFor,
+  handlers,
+}) => {
+  const { featurePermissions } = useAuth();
+  const idOf = (a: QuizAssignment, key: string) =>
+    a.periodAccess?.[key]?.rosterId ?? key;
+  const items = useMemo(
+    () =>
+      rows.map((r) => ({
+        id: r.id,
+        title: r.assignment.quizTitle,
+        status: r.status,
+        sortAt: r.assignment.createdAt,
+        row: r,
+      })),
+    [rows]
+  );
+  const { classes, late } = useMemo(() => {
+    const byId = new Map<string, SplitClass>();
+    const lateIds = new Set<string>();
+    for (const r of rows) {
+      if (r.status.singleLine && !r.assignment.periodAccess) {
+        // Assigned by roster alone: the roster loop below names the class.
+        if (r.status.classes.some(stillOpen))
+          for (const id of r.assignment.rosterIds ?? []) lateIds.add(id);
+        continue;
+      }
+      for (const c of r.status.classes) {
+        const id = idOf(r.assignment, c.key);
+        if (!byId.has(id))
+          byId.set(id, {
+            id,
+            label: c.label || id,
+            bell: r.bells[c.key] ?? null,
+          });
+        if (stillOpen(c)) lateIds.add(id);
+      }
+    }
+    for (const roster of rosters)
+      if (!byId.has(roster.id))
+        byId.set(roster.id, {
+          id: roster.id,
+          label: roster.name,
+          bell: todaysBell(
+            { rosterId: roster.id },
+            rosters,
+            featurePermissions,
+            now
+          ),
+        });
+    return { classes: [...byId.values()], late: lateIds };
+  }, [rows, rosters, featurePermissions, now]);
+
+  const host = (
+    r: QuizAssignedRowModel,
+    index: number,
+    classKey: string | null
+  ) => (
+    <QuizAssignedRowHost
+      key={`${r.id}:${classKey ?? ''}`}
+      row={r}
+      index={index}
+      now={now}
+      rosters={rosters}
+      lifecycle={lifecycle}
+      page
+      split={{ classKey }}
+      meta={metaFor?.(r.assignment)}
+      {...handlers}
+    />
+  );
+
+  return (
+    <AssignedSplit
+      items={items}
+      classes={classes}
+      stillOpen={late}
+      nowMs={now}
+      loading={loading}
+      kindLabel="Quiz"
+      searchPlaceholder="Search quizzes"
+      emptyTitle={emptyTitle}
+      emptySub={emptySub}
+      tourWidgetType="quiz"
+      renderItem={(it) => host(it.row, 0, null)}
+      renderClass={(cls) => (
+        <QuizClassPane
+          key={cls.id}
+          label={cls.label}
+          entries={rows.flatMap((r) => {
+            if (r.status.singleLine && !r.assignment.periodAccess) {
+              const only = r.status.classes[0];
+              return only && r.assignment.rosterIds?.includes(cls.id)
+                ? [{ r, c: only }]
+                : [];
+            }
+            const c = r.status.classes.find(
+              (x) => idOf(r.assignment, x.key) === cls.id
+            );
+            return c ? [{ r, c }] : [];
+          })}
+          host={host}
+        />
+      )}
+    />
+  );
+};
+
+const CLASS_ORDER: Record<AssignedClass['status'], number> = {
+  open: 0,
+  paused: 0,
+  ready: 1,
+  scheduled: 2,
+  closed: 3,
+};
+
+/** One class's assignments: open first, then waiting, then closed; Finished folds away. */
+const QuizClassPane: React.FC<{
+  label: string;
+  entries: { r: QuizAssignedRowModel; c: AssignedClass }[];
+  host: (
+    r: QuizAssignedRowModel,
+    index: number,
+    classKey: string | null
+  ) => React.ReactNode;
+}> = ({ label, entries, host }) => {
+  const [showDone, setShowDone] = useState(false);
+  if (entries.length === 0)
+    return (
+      <ScaledEmptyState
+        icon={Inbox}
+        title={`Nothing assigned to ${label}`}
+        subtitle=""
+      />
+    );
+  const rank = (e: { r: QuizAssignedRowModel; c: AssignedClass }) =>
+    CLASS_ORDER[e.c.status] -
+    (e.c.status === 'closed' && e.r.status.grading === 'needs-grading'
+      ? 0.5
+      : 0);
+  const sorted = [...entries].sort(
+    (x, y) =>
+      rank(x) - rank(y) || y.r.assignment.createdAt - x.r.assignment.createdAt
+  );
+  const active = sorted.filter((e) => e.r.status.bucket !== 'done');
+  const done = sorted.filter((e) => e.r.status.bucket === 'done');
+  return (
+    <>
+      <h3
+        className="font-bold text-slate-800 [overflow-wrap:anywhere]"
+        style={{
+          fontSize: 'calc(min(18px, 5cqmin) * var(--widget-text-scale, 1))',
+          marginBottom: 'min(4px, 1cqmin)',
+        }}
+      >
+        {label}
+      </h3>
+      {active.map(({ r, c }, n) => host(r, n, c.key))}
+      {done.length > 0 && (
+        <button
+          type="button"
+          aria-expanded={showDone}
+          onClick={() => setShowDone(!showDone)}
+          {...tourFieldAttr(
+            'library-shell.assigned-done-section',
+            'quiz',
+            'class-done'
+          )}
+          className="flex items-center font-semibold text-slate-500 hover:text-slate-700"
+          style={{
+            fontSize: 'calc(min(12px, 3.4cqmin) * var(--widget-text-scale, 1))',
+            gap: 'min(4px, 1cqmin)',
+            paddingTop: 'min(10px, 2.2cqmin)',
+          }}
+        >
+          Finished ({done.length})
+          <ChevronDown
+            aria-hidden="true"
+            className={`transition-transform ${showDone ? 'rotate-180' : ''}`}
+            style={{
+              width: 'min(13px, 3.6cqmin)',
+              height: 'min(13px, 3.6cqmin)',
+            }}
+          />
+        </button>
+      )}
+      {showDone && done.map(({ r, c }, n) => host(r, active.length + n, c.key))}
+    </>
   );
 };
 
@@ -484,6 +741,10 @@ export interface QuizAssignedRowHostProps extends QuizAssignedHandlers {
   selected?: boolean;
   onSelect?: () => void;
   selectAnchor?: TourAnchorAttrs;
+  /** ADR 0018: the assignment page design; drops Move to Finished. */
+  page?: boolean;
+  /** The Quiz | Class layout: every class of this quiz, or the one class picked. */
+  split?: { classKey: string | null };
 }
 
 /** Puts back what Close for all classes or Move to Finished changed (D10 Undo). */
@@ -539,8 +800,11 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
   selected,
   onSelect,
   selectAnchor,
+  page = false,
+  split,
 }) => {
   const { assignment: a, status, needsGrading, bells, picked } = row;
+  const [heldOpen, setHeldOpen] = useState(false);
   const auth = useAuth();
   const { user } = auth;
   const showJoinCode = canShowJoinCode(auth);
@@ -640,7 +904,7 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
           };
         },
     moveToDone:
-      status.bucket === 'active' && !viewOnly
+      !page && status.bucket === 'active' && !viewOnly
         ? async () => {
             const prev = a;
             const uid = user?.uid;
@@ -683,8 +947,14 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
         () => actions.closeAll(),
         `${a.quizTitle} is closed for all classes.`
       ),
-    onMoveToDone: () =>
-      withUndo(() => actions.moveToDone(), `${a.quizTitle} moved to Finished.`),
+    onMoveToDone: page
+      ? undefined
+      : () =>
+          withUndo(
+            () => actions.moveToDone(),
+            `${a.quizTitle} moved to Finished.`
+          ),
+    page,
     onReopen: onPaper
       ? undefined
       : viewOnly
@@ -744,7 +1014,7 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
       : []),
   ];
 
-  return (
+  const dialogs = (
     <>
       {heldNotice && noticeStudents.length > 0 && (
         <AssignedHeldDialog
@@ -767,6 +1037,224 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
           onClose={() => setReopening(false)}
         />
       )}
+    </>
+  );
+  const heldList =
+    status.line.kind === 'students-scheduled' ? (
+      <AssignedHeldStudents
+        assignmentId={a.id}
+        classIds={a.classIds}
+        students={status.line.students}
+        edit={heldEdit(null)}
+        onError={(m) => addToast(m, 'error')}
+        heading={!page}
+      />
+    ) : undefined;
+
+  if (split) {
+    const one = split.classKey != null;
+    const shown = one
+      ? status.classes.filter((c) => c.key === split.classKey)
+      : status.classes;
+    const keyOf = (c: AssignedClass) => (status.singleLine ? null : c.key);
+    const mainFor = (c: AssignedClass) => {
+      if (legacy) return { label: legacy.label, onClick: legacy.onClick };
+      const m = classMain(c, status);
+      // View-only shares have no monitor or results.
+      if (viewOnly) return null;
+      switch (m.kind) {
+        case 'monitor':
+          return { label: m.label, onClick: () => onMonitor(a) };
+        case 'results':
+          return { label: m.label, onClick: () => onResults(a) };
+        case 'grade':
+          return {
+            label: needsGrading ? `Grade (${needsGrading})` : 'Grade',
+            onClick: () => onResults(a),
+          };
+        default:
+          return {
+            label: m.label,
+            onClick: () => onClassAction(m.kind as ClassActionKind, keyOf(c)),
+          };
+      }
+    };
+    const CLASS_ICON = {
+      close: PowerOff,
+      pause: Pause,
+      reopen: RotateCcw,
+      monitor: Eye,
+    } as const;
+    const classMenu = (c: AssignedClass): LibraryMenuAction[] =>
+      onPaper
+        ? []
+        : classMenuKinds(c)
+            .filter((k) => !viewOnly || (k !== 'pause' && k !== 'monitor'))
+            .map((k) => ({
+              id: `class-${k}`,
+              label:
+                k === 'close' && c.label && !status.singleLine
+                  ? `Close ${c.label}`
+                  : k === 'reopen' && c.label && !status.singleLine
+                    ? `Reopen ${c.label}`
+                    : k === 'close'
+                      ? 'Close'
+                      : k === 'pause'
+                        ? 'Pause'
+                        : k === 'reopen'
+                          ? 'Reopen'
+                          : 'Monitor',
+              icon: CLASS_ICON[k as keyof typeof CLASS_ICON],
+              disabled: busy,
+              onClick: () =>
+                k === 'monitor' ? onMonitor(a) : onClassAction(k, keyOf(c)),
+            }));
+    const heldCount =
+      status.line.kind === 'students-scheduled'
+        ? status.line.students.length
+        : 0;
+    const heldToggle = heldCount > 0 && (
+      <button
+        type="button"
+        aria-expanded={heldOpen}
+        onClick={() => setHeldOpen(!heldOpen)}
+        {...tourFieldAttr(
+          'library-shell.assigned-held-toggle',
+          tourWidgetType,
+          `row-${index + 1}`
+        )}
+        className="relative touch-target-expand inline-flex items-center font-semibold text-brand-blue-primary hover:underline"
+        style={{ gap: 'min(3px, 0.8cqmin)' }}
+      >
+        {heldCount === 1
+          ? '1 student scheduled'
+          : `${heldCount} students scheduled`}
+        <ChevronDown
+          aria-hidden="true"
+          className={`shrink-0 transition-transform ${heldOpen ? 'rotate-180' : ''}`}
+          style={{
+            width: 'min(13px, 3.6cqmin)',
+            height: 'min(13px, 3.6cqmin)',
+          }}
+        />
+      </button>
+    );
+    const rowsFor = (offset: number) =>
+      shown.map((c, n) => (
+        <AssignedClassRow
+          key={c.key}
+          title={one ? a.quizTitle : c.label || 'All students'}
+          badge={classBadge(c)}
+          detail={paper && detail ? detail : classRowDetail(c, now)}
+          main={mainFor(c)}
+          menuActions={classMenu(c)}
+          busy={busy}
+          meta={
+            one && (meta != null || (c.status === 'closed' && heldToggle)) ? (
+              <>
+                {meta}
+                {c.status === 'closed' && heldToggle}
+              </>
+            ) : undefined
+          }
+          tourIndex={offset + n}
+          tourWidgetType={tourWidgetType}
+        />
+      ));
+    if (one)
+      return (
+        <>
+          {dialogs}
+          {rowsFor(index)}
+          {heldOpen && heldList}
+        </>
+      );
+    // Classes live in the Settings dialog; the header names that job too.
+    const settingsItem = menuActions.find((m) => m.id === 'settings');
+    const editClasses: LibraryMenuAction[] = settingsItem
+      ? [
+          {
+            id: 'edit-classes',
+            label: EDIT_CLASSES_LABEL,
+            icon: Users2,
+            disabled: busy,
+            onClick: settingsItem.onClick,
+            anchor: tourTypeAttr('library-shell.archive-edit-classes', 'quiz'),
+          },
+        ]
+      : [];
+    const headerMenu: LibraryMenuAction[] = [
+      ...(viewOnly || menuActions.some((m) => m.id === 'results')
+        ? []
+        : [
+            {
+              id: 'results',
+              label: 'Results',
+              icon: Eye,
+              onClick: () => onResults(a),
+            },
+          ]),
+      ...editClasses,
+      ...menuActions,
+    ];
+    return (
+      <>
+        {dialogs}
+        <div
+          className="flex items-start justify-between"
+          style={{
+            gap: 'min(10px, 2.2cqmin)',
+            marginBottom: 'min(4px, 1cqmin)',
+          }}
+        >
+          <div className="min-w-0">
+            <h3
+              className="font-bold text-slate-800 [overflow-wrap:anywhere]"
+              style={{
+                fontSize:
+                  'calc(min(18px, 5cqmin) * var(--widget-text-scale, 1))',
+              }}
+            >
+              {a.quizTitle}
+            </h3>
+            {(meta != null || heldCount > 0) && (
+              <div
+                className="flex flex-wrap items-center text-slate-500"
+                style={{
+                  fontSize:
+                    'calc(min(12.5px, 3.6cqmin) * var(--widget-text-scale, 1))',
+                  gap: 'min(6px, 1.4cqmin)',
+                  marginTop: 'min(2px, 0.5cqmin)',
+                }}
+              >
+                {heldToggle}
+                {meta}
+              </div>
+            )}
+          </div>
+          {headerMenu.length > 0 && (
+            <OverflowMenu
+              items={headerMenu}
+              {...libraryMenuProps({
+                widgetType: tourWidgetType,
+                archive: true,
+                anchor: tourTypeAttr(
+                  'library-shell.assigned-quiz-menu',
+                  tourWidgetType
+                ),
+              })}
+            />
+          )}
+        </div>
+        {heldOpen && heldList}
+        <div>{rowsFor(0)}</div>
+      </>
+    );
+  }
+
+  return (
+    <>
+      {dialogs}
       <AssignedRow
         title={a.quizTitle}
         status={status}
@@ -798,17 +1286,7 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
         selectAnchor={selectAnchor}
         picked={picked}
         periodAccess={a.periodAccess}
-        held={
-          status.line.kind === 'students-scheduled' ? (
-            <AssignedHeldStudents
-              assignmentId={a.id}
-              classIds={a.classIds}
-              students={status.line.students}
-              edit={heldEdit(null)}
-              onError={(m) => addToast(m, 'error')}
-            />
-          ) : undefined
-        }
+        held={heldList}
       />
     </>
   );
