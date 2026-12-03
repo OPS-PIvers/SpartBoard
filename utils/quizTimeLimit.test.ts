@@ -218,4 +218,55 @@ describe('classPauses', () => {
     expect(classPauses(s, 'a').paused).toBe(false);
     expect(classPauses(s, undefined).paused).toBe(false);
   });
+  it('runs the clock for a student on a pass while their class row stays closed', () => {
+    const MIN = 60_000;
+    // "Different time for each student": the row is closed at assign, each student enters on a pass.
+    const session = {
+      status: 'active',
+      periodAccess: { a: { state: 'closed', pausedAt: MIN } },
+      studentAccess: { u1: 100 * MIN, u2: 100 * MIN },
+      studentAccessFrom: { u1: 5 * MIN },
+    };
+    const scheduled = classPauses(session, 'a', { uid: 'u1', now: 20 * MIN });
+    expect(scheduled.paused).toBe(false);
+    expect(scheduled.pausedAt).toBeUndefined();
+    expect(scheduled.pauseSpans).toEqual([{ from: MIN, to: 5 * MIN }]);
+    expect(
+      resolveAttemptDeadline(6 * MIN, 10, undefined, scheduled.pauseSpans)
+    ).toBe(16 * MIN);
+    const letIn = classPauses(session, 'a', { uid: 'u2', now: 20 * MIN });
+    expect(letIn).toEqual({ pauseSpans: [], paused: false });
+  });
+  it('still holds the clock when the pass has not started, has ended, or is another student', () => {
+    const session = {
+      status: 'active',
+      periodAccess: { a: { state: 'paused', pausedAt: 60 } },
+      studentAccess: { u1: 500, u2: 100 },
+      studentAccessFrom: { u1: 300 },
+    };
+    for (const pass of [
+      { uid: 'u1', now: 200 },
+      { uid: 'u2', now: 200 },
+      { uid: 'u3', now: 200 },
+    ]) {
+      const out = classPauses(session, 'a', pass);
+      expect(out.paused).toBe(true);
+      expect(out.pausedAt).toBe(60);
+    }
+    expect(classPauses(session, 'a').paused).toBe(true);
+  });
+  it('keeps a whole-quiz pause holding a student on a pass', () => {
+    const out = classPauses(
+      {
+        status: 'paused',
+        pausedAt: 70,
+        periodAccess: { a: { state: 'closed', pausedAt: 60 } },
+        studentAccess: { u1: 500 },
+      },
+      'a',
+      { uid: 'u1', now: 200 }
+    );
+    expect(out.paused).toBe(true);
+    expect(out.pausedAt).toBe(70);
+  });
 });

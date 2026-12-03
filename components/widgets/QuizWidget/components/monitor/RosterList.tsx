@@ -340,7 +340,8 @@ export const RosterList: React.FC<RosterListProps> = ({
   onPrintCopy,
   printCopyKeys,
 }) => {
-  const now = useServerNow(onLetIn ? 30_000 : null);
+  // Passes start and end on the clock, so a run with any keeps time moving.
+  const now = useServerNow(onLetIn || session.studentAccess ? 30_000 : null);
   const showToolbar = bucket !== 'notStarted';
   const showScores = (config.monitorShowScores ?? false) && bucket === 'done';
   const tabWarningsAllowed = session.tabWarningsEnabled !== false;
@@ -496,7 +497,10 @@ export const RosterList: React.FC<RosterListProps> = ({
           targetRefKeyByStudentUid
         );
         const refKey = targetRefKeyByStudentUid?.get(r.studentUid);
-        const pauses = classPauses(session, r.classId);
+        const pauses = classPauses(session, r.classId, {
+          uid: r.studentUid,
+          now,
+        });
         const deadline =
           session.sessionMode === 'student' && !pauses.paused
             ? resolveAttemptDeadline(

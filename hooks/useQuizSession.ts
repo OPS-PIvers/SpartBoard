@@ -1513,8 +1513,11 @@ export const useQuizSessionTeacher = (
             pauseSpans: rawSession?.pauseSpans,
             pausedAt: rawSession?.pausedAt,
             periodAccess: rawSession?.periodAccess,
+            studentAccess: rawSession?.studentAccess,
+            studentAccessFrom: rawSession?.studentAccessFrom,
           },
-          target.classId
+          target.classId,
+          { uid: target.studentUid, now: Date.now() }
         ).pauseSpans
       );
       const currentAttempts = target.completedAttempts ?? 0;
@@ -1587,6 +1590,8 @@ export const useQuizSessionTeacher = (
       rawSession?.pauseSpans,
       rawSession?.pausedAt,
       rawSession?.periodAccess,
+      rawSession?.studentAccess,
+      rawSession?.studentAccessFrom,
     ]
   );
   const unlockStudentAttempt = useCallback(

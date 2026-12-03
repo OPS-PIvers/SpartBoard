@@ -128,6 +128,22 @@ interface PauseSource {
     string,
     { state?: string; pausedAt?: number; pauseSpans?: readonly PauseSpan[] }
   >;
+  studentAccess?: Record<string, number>;
+  studentAccessFrom?: Record<string, number>;
+}
+
+/** When this student's Let in or Schedule pass is running at `now`, its start (null for a Let in with no start); undefined when none is. */
+function activePassStart(
+  session: PauseSource,
+  uid: unknown,
+  now: number | undefined
+): number | null | undefined {
+  if (typeof uid !== 'string' || typeof now !== 'number') return undefined;
+  const until = session.studentAccess?.[uid];
+  if (typeof until !== 'number' || until <= now) return undefined;
+  const from = session.studentAccessFrom?.[uid];
+  if (typeof from !== 'number') return null;
+  return from <= now ? from : undefined;
 }
 
 /** Overlapping spans joined into one, oldest first. */
@@ -143,30 +159,47 @@ function unionSpans(spans: readonly PauseSpan[]): PauseSpan[] {
   return out;
 }
 
-/** The pauses one student's clock skips: the whole quiz's and their class's, and whether either holds it now. */
+/** The pauses one student's clock skips: the whole quiz's and their class's, and whether either holds it now. A running pass ends their class's pause (functions/src/quizTurnIn.ts withClassPauses). */
 export function classPauses(
   session: PauseSource,
-  classId: unknown
+  classId: unknown,
+  pass?: { uid: unknown; now: number }
 ): { pauseSpans: PauseSpan[]; pausedAt?: number; paused: boolean } {
   const row =
     typeof classId === 'string' ? session.periodAccess?.[classId] : undefined;
+  const rowPausedAt =
+    row && row.state !== 'open' && hasOpenPause(row.pauseSpans, row.pausedAt)
+      ? row.pausedAt
+      : undefined;
+  const passStart = activePassStart(session, pass?.uid, pass?.now);
+  const onPass = passStart !== undefined;
+  // The class stays closed while the pass runs, so its pause stops at the pass's start.
+  const passEnded: PauseSpan[] =
+    onPass &&
+    typeof rowPausedAt === 'number' &&
+    typeof passStart === 'number' &&
+    passStart > rowPausedAt
+      ? [{ from: rowPausedAt, to: passStart }]
+      : [];
   const pauseSpans = unionSpans([
     ...(session.pauseSpans ?? []),
     ...(row?.pauseSpans ?? []),
+    ...passEnded,
   ]);
   const opens = [
     hasOpenPause(session.pauseSpans, session.pausedAt)
       ? session.pausedAt
       : undefined,
-    row && row.state !== 'open' && hasOpenPause(row.pauseSpans, row.pausedAt)
-      ? row.pausedAt
-      : undefined,
+    onPass ? undefined : rowPausedAt,
   ].filter((t): t is number => typeof t === 'number');
   const lastTo = pauseSpans.length ? pauseSpans[pauseSpans.length - 1].to : 0;
   const pausedAt =
     opens.length > 0 ? Math.max(Math.min(...opens), lastTo + 1) : undefined;
   const rowHeld =
-    !!row && row.state !== 'open' && typeof row.pausedAt === 'number';
+    !onPass &&
+    !!row &&
+    row.state !== 'open' &&
+    typeof row.pausedAt === 'number';
   return {
     pauseSpans,
     ...(pausedAt != null ? { pausedAt } : {}),

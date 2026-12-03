@@ -2241,7 +2241,10 @@ export const ActiveQuiz: React.FC<{
   }, [closeAtForAttempt, myResponse?.status, reopened, attemptCloseAutoSubmit]);
 
   // Overall time limit: counts from the server-stamped attempt start, scaled by extended time.
-  const myPauses = classPauses(session, myResponse?.classId);
+  const myPauses = classPauses(session, myResponse?.classId, {
+    uid: myResponse?.studentUid,
+    now: getServerNow(),
+  });
   const attemptDeadline =
     session.sessionMode === 'student' && !myPauses.paused
       ? resolveAttemptDeadline(
