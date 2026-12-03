@@ -26,6 +26,7 @@ export const MEDIA_GRADING_STATES = [
   'queue',
   'typed',
   'typed-guide',
+  'typed-no-rubric',
   'playing',
   'provisional',
   'capture-unavailable',
@@ -35,6 +36,7 @@ export const MEDIA_GRADING_STATES = [
   'device-gated',
   'whiteboard',
   'override',
+  'no-recording',
 ] as const;
 export type MediaGradingStateKey = (typeof MEDIA_GRADING_STATES)[number];
 
@@ -90,6 +92,8 @@ export const STUDENT_QUIZ_STATES = [
   'sq-picture',
   'sq-pictures',
   'sq-whiteboard',
+  'sq-recording-saving',
+  'sq-recording-failed',
   'sq-stop-part',
   'sq-stop-wait',
   'sq-stop-open',

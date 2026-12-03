@@ -45,6 +45,8 @@ import {
 } from './rosterStyles';
 import {
   RosterIdleChip,
+  RosterSupportChip,
+  RosterTimeLeft,
   RosterOnQuestion,
   RosterRow,
   RosterRowMenu,
@@ -54,9 +56,7 @@ import {
   type RosterMenuItem,
 } from './RosterParts';
 import {
-  QUIZ_TIME_LIMIT_WARN_MS,
   classPauses,
-  formatTimeLeft,
   resolveAttemptDeadline,
   timestampMillis,
 } from '@/utils/quizTimeLimit';
@@ -97,6 +97,10 @@ interface RosterListProps {
   onLetIn?: (studentUid: string) => void;
   /** Per-period sessions: opens the dialog that sets one student's own time. */
   onSetTime?: (studentUid: string, name: string) => void;
+  /** C25: keys of not-joined students who wait for an adult's Start. */
+  heldForStart?: ReadonlySet<string>;
+  /** C25: lets one held student begin. */
+  onStartHeld?: (studentUid: string) => void;
   /** Quizzes with a Stop: open the next part for one waiting student. */
   onOpenPart?: (response: QuizResponse, part: number) => void;
   /** M17 E2 F2: the active assignment's per-student overrides, keyed by
@@ -113,31 +117,6 @@ interface RosterListProps {
   onPrintCopy?: (key: string) => void;
   printCopyKeys?: ReadonlySet<string>;
 }
-
-/** Time left on a student's overall quiz time limit; ticks on its own so the list doesn't. */
-const TimeLeft: React.FC<{ deadline: number }> = ({ deadline }) => {
-  const now = useServerNow(1000);
-  const left = Math.max(0, deadline - now);
-  const text = formatTimeLeft(left);
-  return (
-    <span
-      className={`inline-flex items-center font-sans tabular-nums ${
-        left <= QUIZ_TIME_LIMIT_WARN_MS
-          ? 'text-amber-700 font-semibold'
-          : 'text-brand-gray-primary'
-      }`}
-      title="Time left"
-      aria-label={`Time left ${text}`}
-      style={{
-        gap: 'min(2px, 0.5cqmin)',
-        fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
-      }}
-    >
-      <Timer aria-hidden style={iconSize} />
-      {text}
-    </span>
-  );
-};
 
 const PRINT_COPY_LABEL = 'Print paper copy';
 
@@ -351,6 +330,8 @@ export const RosterList: React.FC<RosterListProps> = ({
   onAllowAnyBrowser,
   onLetIn,
   onSetTime,
+  heldForStart,
+  onStartHeld,
   onOpenPart,
   overridesBySourcedId = null,
   targetRefKeyByStudentUid = null,
@@ -524,7 +505,8 @@ export const RosterList: React.FC<RosterListProps> = ({
                 refKey
                   ? overridesBySourcedId?.[refKey]?.timeMultiplier
                   : undefined,
-                pauses.pauseSpans
+                pauses.pauseSpans,
+                r.supportRun
               )
             : null;
         const locked =
@@ -575,8 +557,9 @@ export const RosterList: React.FC<RosterListProps> = ({
               </span>
             )}
             {r.status !== 'completed' && deadline != null && (
-              <TimeLeft deadline={deadline} />
+              <RosterTimeLeft deadline={deadline} />
             )}
+            <RosterSupportChip mark={r.supportAction} />
             {r.paperBatchId && paperBatchIds?.has(r.paperBatchId) && (
               <span
                 className="inline-flex items-center text-brand-gray-primary font-sans"
@@ -801,6 +784,16 @@ export const RosterList: React.FC<RosterListProps> = ({
             onClick: () => onLetIn(uid),
           });
         }
+        const held = !!onStartHeld && !!heldForStart?.has(s.key);
+        if (held && onStartHeld && s.studentUid) {
+          const uid = s.studentUid;
+          items.unshift({
+            label: 'Start',
+            closes: true,
+            tour: tourTypeAttr('quiz-monitor.student-start', 'quiz'),
+            onClick: () => onStartHeld(uid),
+          });
+        }
         const setTime = studentSetTime(session, s.studentUid);
         if (onSetTime && s.studentUid) {
           const uid = s.studentUid;
@@ -853,7 +846,11 @@ export const RosterList: React.FC<RosterListProps> = ({
                       'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
                   }}
                 >
-                  {s.onPaper ? 'On paper' : 'Not joined'}
+                  {s.onPaper
+                    ? 'On paper'
+                    : held
+                      ? 'Waiting for Start'
+                      : 'Not joined'}
                 </span>
               )
             )}

@@ -3089,6 +3089,13 @@ service cloud.firestore {
     // ACROSS assignments. Teacher surfaces resolve identity through the per-assignment
     // pseudonym functions, which preserves cross-assignment unlinkability. A
     // collectionGroup query on `items` is denied by omission.
+    // C25: a held student reads only their own hold (class ids and quiz ids, no names); functions write it.
+    match /support_start_holds/{uid} {
+      // shorthands: off (authUid() has no uid here for a PIN token)
+      allow get: if signedIn() && request.auth.uid == uid;
+      // shorthands: on
+    }
+
     match /student_assignments/{studentUid} {
 
       match /items/{assignmentId} {
@@ -3307,6 +3314,12 @@ service cloud.firestore {
           return !d.keys().hasAny(keyFields()) && !d.get('resultsOverride', {}).keys().hasAny(keyFields());
         }
 
+        // C25: a student held in one of the session's Classes joins only after an adult's Start (startHeldStudentV1, caseloadStartAttemptV1).
+        function startOk(s, u) {
+          return !dbExists('support_start_holds', u) ||
+                 !dbGet('support_start_holds', u).data.get('classes', {}).keys().hasAny(s.get('classIds', [])) ||
+                 sessionId in dbGet('support_start_holds', u).data.get('started', {});
+        }
         // A timed self-paced attempt takes answers only once its server clock has started (cheapest check first).
         function clockOk(s) {
           return s.get('timeLimitMinutes', null) == null || s.get('sessionMode', '') != 'student' ||
@@ -3420,7 +3433,8 @@ service cloud.firestore {
              'dealtQuestionIds', 'resultsOverride', 'revealedAnswers', 'countedChoices',
              'artifactArchive', 'hasStuckArchive', 'backTranslations', 'paperSeat',
              'paperBatchId', 'paperWrittenBatchId', 'paperWrittenSeat', 'game', 'allowAnyBrowser',
-             'revealedRubricExamples', 'revealedExplanations', 'paperPages', 'revealedRubrics'
+             'revealedRubricExamples', 'revealedExplanations', 'paperPages', 'revealedRubrics',
+             'supportRun', 'supportAction'
            ]) ||
           (incoming().get('timeUp', null) == null &&
           incoming().get('allowAnyBrowser', null) == null &&
@@ -3454,6 +3468,9 @@ service cloud.firestore {
           incoming().get('paperWrittenSeat', null) == null &&
           // Scanned pages are server-written; the org media list reads every listed scan.
           incoming().get('paperPages', null) == null &&
+          // Support staff's pause, added time and marker are written by the run callables only.
+          incoming().get('supportRun', null) == null &&
+          incoming().get('supportAction', null) == null &&
           // Review games: checkQuizGameAnswerV1 alone writes points, verdicts and answers.
           incoming().get('game', null) == null)) &&
           // A timed attempt's clock starts at the join; answers wait for it.
@@ -3471,6 +3488,7 @@ service cloud.firestore {
           periodJoinOk(sessionData(), incoming()) && claimClassOk(incoming()) &&
           staffJoinOk(sessionData(), incoming()) &&
           joinKeyOk(sessionData(), responseKey) &&
+          startOk(sessionData(), incoming().studentUid) &&
           // The PIN is short text the hourly archive email quotes.
           incoming().get('pin', '') is string && incoming().get('pin', '').size() <= 10 &&
           // A uid-keyed seat carries a PIN only when pinLoginV1 proved one (teacher views name a seat by its PIN).

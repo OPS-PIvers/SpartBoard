@@ -13,6 +13,7 @@ import {
   legacyRowId,
   mergeAttempts,
   rowId,
+  toMillis,
   trustedTurnInMs,
 } from './gradebook/gradeRowMath';
 import type { IndexAttempt } from './gradebook/types';
@@ -203,6 +204,13 @@ async function saveAttempt(
     ]);
     // A late event for a response already removed must not leave an orphan copy.
     if (!live.exists) return 'skipped';
+    // A late event for a blank attempt the live doc has since replaced (a restore) must not land on a copy.
+    if (
+      !close &&
+      !attemptHasAnswers(data) &&
+      toMillis(live.data()?.submittedAt) !== toMillis(data.submittedAt)
+    )
+      return 'newer';
     const prev: Doc | undefined = existing.data();
     // A closed copy is frozen; only a teacher grade on it changes it afterwards.
     if (prev?.closed === true) return 'newer';
@@ -436,6 +444,159 @@ export async function applyAttemptGradeWrite(
   }
 }
 
+/** True when an attempt holds anything the student answered; blank text or an abandoned question doesn't count. */
+export function attemptHasAnswers(d: Doc | undefined): boolean {
+  const answers: unknown = d?.answers;
+  if (!Array.isArray(answers)) return false;
+  return answers.some((a: unknown) => {
+    if (!a || typeof a !== 'object') return false;
+    const entry = a as Doc;
+    if (entry.unresponded) return false;
+    // A paper box waiting on its scan is still an answer.
+    if (entry.paperTranscript !== undefined) return true;
+    if (Array.isArray(entry.artifacts) && entry.artifacts.length > 0)
+      return true;
+    return typeof entry.answer === 'string' && entry.answer.trim() !== '';
+  });
+}
+
+/** A retake that was submitted with nothing answered; it must not replace the attempt before it. */
+export function isEmptyRetakeSubmit(w: AttemptWrite): boolean {
+  const { before, after } = w;
+  return (
+    !!before &&
+    !!after &&
+    // Only the Submit itself; a later teacher write on a blank attempt leaves it be.
+    !isCompleted(before) &&
+    isCompleted(after) &&
+    !attemptHasAnswers(after) &&
+    !attemptHasAnswers(before)
+  );
+}
+
+// The student's own identity and archive stay on the live doc; the rest of the attempt comes back from its copy.
+const KEPT_ON_RESTORE = new Set<string>([
+  'studentUid',
+  'pin',
+  'classPeriod',
+  'classId',
+  'joinedAt',
+  'artifactArchive',
+]);
+
+/** The live-doc patch that puts a saved attempt back as the current one. */
+export function restorePatch(copy: Doc, n: number): Doc {
+  const del = admin.firestore.FieldValue.delete();
+  const patch: Doc = {
+    status: 'completed',
+    unlocked: false,
+    completedAttempts: n,
+  };
+  for (const f of COPIED_FIELDS) {
+    if (KEPT_ON_RESTORE.has(f)) continue;
+    patch[f] = copy[f] !== undefined ? copy[f] : del;
+  }
+  // The copy's score predates grades given on it since; scoring reads its grading instead.
+  patch.score = null;
+  return patch;
+}
+
+/** Puts the last answered attempt back when a retake is submitted blank; 'none' leaves the blank attempt to be saved as usual. */
+export async function restoreEarlierAttempt(
+  db: Firestore,
+  w: AttemptWrite
+): Promise<'restored' | 'stale' | 'none'> {
+  const liveRef = responseRef(db, w.sessionId, w.responseKey);
+  const listRef = scoresRef(db, w.sessionId, w.responseKey);
+  const indexOn = await isGradeIndexEnabled(db);
+  const restored = await db.runTransaction(async (tx) => {
+    const liveSnap = await tx.get(liveRef);
+    const live: Doc | undefined = liveSnap.data();
+    // The live doc moved on (a retry after the restore, or a rejoin whose own event saves this attempt).
+    if (
+      !live ||
+      !isCompleted(live) ||
+      attemptHasAnswers(live) ||
+      toMillis(live.submittedAt) !== toMillis(w.after?.submittedAt)
+    )
+      return 'stale' as const;
+    const copies = (
+      await tx.get(liveRef.collection(QUIZ_ATTEMPTS_SUBCOLLECTION))
+    ).docs
+      .map((d) => ({ ref: d.ref, data: d.data() ?? {} }))
+      .map((c) => ({ ...c, n: Number(c.data.n) || Number(c.ref.id) || 0 }))
+      .sort((a, b) => b.n - a.n);
+    const keep = copies.find(
+      (c) => c.data.closed === true && attemptHasAnswers(c.data)
+    );
+    if (!keep) return 'none' as const;
+    const later = copies.filter((c) => c.n > keep.n);
+    // Only blank attempts are ever dropped.
+    if (later.some((c) => attemptHasAnswers(c.data))) return 'none' as const;
+    const list = await tx.get(listRef);
+    const studentUid =
+      typeof live.studentUid === 'string' ? live.studentUid : '';
+    const indexRef =
+      indexOn && studentUid
+        ? db.collection(GRADE_INDEX).doc(rowId('quiz', w.sessionId, studentUid))
+        : null;
+    const newSnap = indexRef ? await tx.get(indexRef) : null;
+    const legacyRef =
+      indexRef && !newSnap?.exists
+        ? db.collection(GRADE_INDEX).doc(legacyRowId(w.sessionId, studentUid))
+        : null;
+    const legacySnap = legacyRef ? await tx.get(legacyRef) : null;
+    const indexSnap = newSnap?.exists ? newSnap : legacySnap;
+    const rowRef = newSnap?.exists ? indexRef : legacyRef;
+
+    tx.update(liveRef, restorePatch(keep.data, keep.n));
+    // The copy is the live attempt's again, so later grades follow it.
+    // One past this event, so a retry of it can't write the blank attempt over the copy.
+    tx.update(keep.ref, {
+      closed: admin.firestore.FieldValue.delete(),
+      eventAt: w.eventAt + 1,
+    });
+    for (const c of later) tx.delete(c.ref);
+    const upTo = (raw: unknown): IndexAttempt[] =>
+      (Array.isArray(raw) ? (raw as IndexAttempt[]) : []).filter(
+        (a) => a.n <= keep.n
+      );
+    if (list.exists) {
+      tx.update(listRef, {
+        attempts: upTo(list.data()?.attempts),
+        updatedAt: w.eventAt,
+      });
+    }
+    if (
+      rowRef &&
+      indexSnap?.exists &&
+      (indexSnap.data()?.kind ?? 'quiz') === 'quiz'
+    ) {
+      tx.update(rowRef, {
+        attempts: upTo(indexSnap.data()?.attempts),
+        updatedAt: Date.now(),
+      });
+    }
+    return { n: keep.n, dropped: later.map((c) => c.n) };
+  });
+  if (typeof restored === 'string') return restored;
+  logger.info('quizAttemptHistory: blank retake dropped', {
+    sessionId: w.sessionId,
+    responseKey: w.responseKey,
+    restored: restored.n,
+    dropped: restored.dropped,
+  });
+  if (indexOn) {
+    await markSessionDirty(db, 'quiz', w.sessionId).catch((err: unknown) =>
+      logger.warn('quizAttemptHistory: recompute request failed', {
+        sessionId: w.sessionId,
+        error: err instanceof Error ? err.message : String(err),
+      })
+    );
+  }
+  return 'restored';
+}
+
 /** Response trigger body; failures are logged and rethrown so the trigger retries (the copy writes are idempotent). */
 export async function applyAttemptWrite(
   db: Firestore,
@@ -447,6 +608,11 @@ export async function applyAttemptWrite(
       case 'none':
         return;
       case 'copy':
+        if (
+          isEmptyRetakeSubmit(w) &&
+          (await restoreEarlierAttempt(db, w)) !== 'none'
+        )
+          return;
         await saveAttempt(db, w, action.data, action.n, false);
         return;
       case 'retake':

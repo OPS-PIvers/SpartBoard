@@ -1,10 +1,12 @@
-import type {
-  Rubric,
-  RubricCriterion,
-  RubricLevel,
-  RubricLevelOrder,
-  WrittenAnswerGrade,
-  WrittenAnswerRubricScore,
+import {
+  isFreeResponseType,
+  type QuizQuestionType,
+  type Rubric,
+  type RubricCriterion,
+  type RubricLevel,
+  type RubricLevelOrder,
+  type WrittenAnswerGrade,
+  type WrittenAnswerRubricScore,
 } from '@/types';
 import { roundScore } from '@/utils/formatScore';
 
@@ -435,4 +437,45 @@ export const saveRubricThenRescore = async (
   }
   await rescore();
   if (libraryError) throw libraryError;
+};
+
+/** A rubric scored out of the question's points; null when those aren't a whole number of 1 or more. */
+export const fitRubricToPoints = (
+  rubric: Rubric,
+  points: number
+): Rubric | null => {
+  if (!Number.isInteger(points) || points < 1) return null;
+  if (rubricTotalPoints(rubric) === points) return rubric;
+  return { ...rubric, totalPoints: points };
+};
+
+/** Thrown when a question already holds another rubric. */
+export class RubricAlreadyAttachedError extends Error {}
+
+/** Attaches a rubric to the written question with this id; its points never change. A question already holding it is left alone. */
+export const attachRubricToQuestion = <
+  Q extends {
+    id: string;
+    type: QuizQuestionType;
+    rubricSnapshot?: Rubric;
+  },
+>(
+  questions: Q[],
+  questionId: string,
+  attach: (q: Q) => Q,
+  rubricId: string
+): { questions: Q[]; changed: boolean } => {
+  let changed = false;
+  const next = questions.map((q) => {
+    if (q.id !== questionId || !isFreeResponseType(q.type)) return q;
+    if (q.rubricSnapshot) {
+      if (q.rubricSnapshot.id === rubricId) return q;
+      throw new RubricAlreadyAttachedError(
+        'This question already has a rubric.'
+      );
+    }
+    changed = true;
+    return attach(q);
+  });
+  return { questions: next, changed };
 };

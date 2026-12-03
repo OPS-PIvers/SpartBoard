@@ -29,6 +29,7 @@ import {
   makeTimedStudentResponse,
   makeVocabQuizSession,
   makeWhiteboardQuizSession,
+  makeSpokenQuizFixture,
 } from './sessionViewsMocks';
 import { type StudentQuizStateKey } from './devViewStates';
 
@@ -100,6 +101,7 @@ const answersFrom = (picks: Record<string, string>) =>
     isCorrect: RIGHT[questionId] === answer,
   }));
 
+const FINAL_PARAM = new URLSearchParams(window.location.search).get('final');
 const attemptsLoader: MyQuizAttemptsLoader = () =>
   Promise.resolve({
     attempts: [
@@ -130,6 +132,15 @@ const attemptsLoader: MyQuizAttemptsLoader = () =>
         }),
       },
     ],
+    // ?final=highest or ?final=average shows the Final score line.
+    ...(['highest', 'average'].includes(FINAL_PARAM ?? '')
+      ? {
+          finalScore: {
+            policy: FINAL_PARAM as 'highest' | 'average',
+            score: FINAL_PARAM === 'highest' ? 80 : 60,
+          },
+        }
+      : {}),
   });
 
 function attemptsFixture(live: boolean) {
@@ -514,6 +525,39 @@ export const StudentQuizDevView: React.FC<{ state: StudentQuizStateKey }> = ({
         onStart={noop}
         pin="1004"
       />
+    );
+  }
+  if (state === 'sq-recording-saving' || state === 'sq-recording-failed') {
+    const spoken = makeSpokenQuizFixture(
+      state === 'sq-recording-saving' ? 'pending' : 'failed'
+    );
+    return (
+      <div className="h-full overflow-y-auto">
+        <ActiveQuiz
+          key={state}
+          session={spoken.session}
+          currentQuestion={spoken.session.publicQuestions[0]}
+          alreadyAnswered={false}
+          myResponse={spoken.response}
+          onAnswer={noop}
+          onCommitRecording={noop}
+          onRetryRecordingUpload={noop}
+          canRetryRecordingUpload={() => false}
+          recordingUploadState={() =>
+            state === 'sq-recording-saving' ? 'uploading' : 'failed'
+          }
+          onMarkUnresponded={noop}
+          noticeAckedAt={1_700_000_000_000}
+          onAcknowledgeNotice={() => undefined}
+          onComplete={noop}
+          reportTabSwitch={countDevStrike}
+          onSetHandRaised={noop}
+          handRaised={false}
+          warningCount={0}
+          onRecordStimulusPlay={noop}
+          onReportStimulusError={noop}
+        />
+      </div>
     );
   }
   const timedResponse = makeTimedStudentResponse(

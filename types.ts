@@ -4,7 +4,11 @@ import type {
   WritingTurnedInBy,
 } from '@/utils/writingResponseState';
 import type { FocusSite } from '@/utils/focus/contract';
-import type { StudentVersionServed } from '@/utils/supportStaff/contract';
+import type {
+  StudentVersionServed,
+  SupportRunMark,
+  SupportRunState,
+} from '@/utils/supportStaff/contract';
 import type { ImportAttribution } from '@/utils/import/contract';
 import type { TourConditionRef, TourDoneFact } from '@/config/tourConditions';
 
@@ -4268,10 +4272,20 @@ export interface MathToolConfig {
   placeValueColumns?: string[];
 }
 
+/** A pen stroke pinned to one PDF page; x, y and width are fractions of the page width. */
+export interface PdfPageStroke {
+  page: number;
+  color: string;
+  width: number;
+  points: Point[];
+}
+
 export interface PdfConfig {
   activePdfId: string | null;
   activePdfUrl: string | null;
   activePdfName: string | null;
+  /** Page-pinned drawing per PDF id, oldest stroke first. */
+  pageStrokes?: Record<string, PdfPageStroke[]>;
 }
 
 export interface MaterialsConfig {
@@ -6227,6 +6241,8 @@ export interface ResponseArtifact {
   uploadState: ArtifactUploadState;
   /** `kind: 'whiteboard'` only: the final picture or the drawing log of the take. */
   part?: WhiteboardArtifactPart;
+  /** The teacher uploaded this file for the student; it plays as stored, not as an archived M4A. */
+  teacherUpload?: true;
 }
 
 /** A whiteboard take is up to three artifacts: audio, `picture` and `log`. */
@@ -6734,6 +6750,10 @@ export interface QuizResponse extends StaffResponseFields {
   unlockedAt?: number;
   /** 'reopen' when a teacher reopened a turned-in attempt; that unlock skips the one-exit submit. */
   unlockKind?: 'reopen';
+  /** Support staff's pause and added time for this student; only the run callables write it. */
+  supportRun?: SupportRunState;
+  /** The last Support staff run action, shown on the teacher's monitor row. */
+  supportAction?: SupportRunMark;
   /**
    * Set by `importPaperResponsesV1` on a response read from a scanned answer
    * sheet. Its presence is the paper-sourced flag: no speed or streak bonus,
@@ -11325,6 +11345,8 @@ export interface WritingResponse {
   logPurgedAt?: number;
   /** D15: Live view's watch and Nudge; only the session's teacher writes it. */
   liveView?: QuizLiveViewStamp | null;
+  /** The last Support staff run action, shown on the teacher's monitor row. */
+  supportAction?: SupportRunMark;
   updatedAt: number;
 }
 
@@ -12213,6 +12235,8 @@ export type GlobalFeature =
   | 'tab-away-timer'
   /** Clock widget analog and combined faces. */
   | 'clock-analog-face'
+  /** PDF Viewer drawing that stays on its page as the teacher scrolls, zooms or resizes. */
+  | 'pdf-page-drawing'
   /** Students add selected passage or PDF text to a written answer as a tracked quote. */
   | 'quiz-stimulus-quotes'
   /** Students cross out multiple-choice options while they work; display only, never graded. */
@@ -12239,6 +12263,8 @@ export type GlobalFeature =
   | 'paper-rubric-pages'
   /** Print button on the full rubric table. */
   | 'rubric-print'
+  /** Attach rubric in the grader for a written question that was assigned without one. */
+  | 'rubric-attach-after-assign'
   /** Total points on a rubric and a Scale on a scoring guide (docs/plans/shipped/QUIZ_RUBRIC_SCORE_SCALING.md). */
   | 'rubric-score-scaling'
   /** Claude connector: teachers connect Claude to their library (docs/plans/shipped/CLAUDE_CONNECTOR.md). */
@@ -12380,10 +12406,18 @@ export type GlobalFeature =
   | 'student-live-tours'
   /** Support staff attached to chosen students, and their Caseload page (docs/plans/SUPPORT_STAFF.md). */
   | 'support-staff'
+  /** Support notes between Support staff and a student's teachers; also needs `support-staff` (docs/plans/CASELOAD_REDESIGN.md C24). */
+  | 'support-notes'
+  /** Support staff run an assignment for one of their students (docs/plans/CASELOAD_REDESIGN.md C7). */
+  | 'support-staff-run'
   /** Quiz editor: a section can keep its questions in order when the assignment shuffles. */
   | 'quiz-section-order'
   /** Quiz Assign: a whole-class Read aloud switch; also needs `quiz-read-aloud`. */
-  | 'class-read-aloud';
+  | 'class-read-aloud'
+  /** Quiz results and grader: the teacher uploads an audio file as a student's recording answer. */
+  | 'quiz-teacher-audio-upload'
+  /** Quiz results: a Final score row (latest, highest or average) that works after the quiz ends. */
+  | 'results-final-score';
 
 /** Which paid dictation extras a student's page may use, from `getSpeechToTextAccessV1`. */
 export interface SpeechToTextSettings {

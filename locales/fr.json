@@ -99,6 +99,7 @@
       "assignments": "Devoirs",
       "gradebook": "Carnet de notes",
       "caseload": "Élèves suivis",
+      "studentSupports": "Soutiens aux élèves",
       "classes": "Mes Classes",
       "plcs": "Mes CAP",
       "widgets": "Widgets",
@@ -2287,6 +2288,10 @@
     "submitted": "Le temps est écoulé. Tes réponses ont été envoyées."
   },
   "quizStudent": {
+    "startHold": {
+      "title": "Attends que ton enseignant démarre ton quiz.",
+      "body": "Garde cet onglet ouvert."
+    },
     "common": {
       "loading": "Chargement…",
       "loadingQuestions": "Chargement des questions",
@@ -2409,6 +2414,9 @@
       "lockedBody": "Tu as quitté la page des résultats trop de fois, elle est donc verrouillée. Demande à ton enseignant de déverrouiller tes résultats.",
       "title": "Tes résultats",
       "attempt": "Tentative",
+      "finalScore": "Note finale : {{score}} %",
+      "finalHighest": "Ta meilleure tentative compte.",
+      "finalAverage": "La moyenne de tes tentatives compte.",
       "fullyCorrect": "{{correct}} sur {{total}} entièrement correctes",
       "pointsOf": "{{earned}} sur {{possible}} points",
       "writtenPending": "Ta réponse écrite est encore en cours de correction. Reviens bientôt.",
@@ -2469,7 +2477,14 @@
     "confirmBlank_one": "{{count}} question n'a pas de réponse. Tu ne pourras plus modifier tes réponses après cela.",
     "confirmBlank_other": "{{count}} questions n'ont pas de réponse. Tu ne pourras plus modifier tes réponses après cela.",
     "confirmSubmit": "Remettre",
-    "tryAgain": "Réessayer"
+    "tryAgain": "Réessayer",
+    "recordingSavingTitle": "Ton enregistrement est encore en cours de sauvegarde",
+    "recordingSavingBody": "Attends quelques secondes. Puis sélectionne Remettre à nouveau.",
+    "recordingSlowBody": "Si tu remets maintenant, ton enseignant risque de ne pas recevoir ton enregistrement.",
+    "recordingFailedTitle": "Un enregistrement n'a pas été sauvegardé",
+    "recordingFailedBody_one": "La question {{numbers}} n'a pas d'enregistrement sauvegardé. Reviens et enregistre-la à nouveau.",
+    "recordingFailedBody_other": "Les questions {{numbers}} n'ont pas d'enregistrements sauvegardés. Reviens et enregistre-les à nouveau.",
+    "submitAnyway": "Remettre quand même"
   },
   "quizParts": {
     "confirmTitle": "Rendre la partie {{part}} ?",
@@ -2766,6 +2781,8 @@
       "questionOf": "Question {{index}} of {{total}}",
       "studentOf": "Student {{index}} of {{total}}",
       "queueLabel": "Students on this question",
+      "attemptLabel": "Tentative",
+      "attemptNoAnswers": "{{n}} · Aucune réponse",
       "slotLabel": "Response slot",
       "slot": {
         "primary": "Recorded answer",
@@ -2835,6 +2852,8 @@
         "blankHelp": "Count it as a zero, like an unanswered question.",
         "substitute": "Offline substitute",
         "substituteHelp": "You heard the answer another way. A note is required.",
+        "noResponseTitle": "Aucune réponse",
+        "noResponseBody": "Cet élève a soumis sans répondre. Sélectionnez comment cette question compte.",
         "deviceGatedTitle": "Cet élève n'a pas pu dessiner",
         "deviceGatedBody": "Son appareil était tenu à la verticale, donc le tableau ne s'est jamais ouvert. Choisissez comment cette question compte avant que la note soit définitive.",
         "substituteHelpWhiteboard": "Vous avez vu le travail autrement. Une note est obligatoire."
@@ -2892,6 +2911,7 @@
       "resetToAuto": "Reset to auto",
       "fullCredit": "Full credit",
       "noCredit": "No credit",
+      "attachRubric": "Joindre une grille d'évaluation",
       "emptyQuestions": {
         "title": "Ce quiz ne contient aucune question à réponse libre",
         "body": "La notation manuelle n'est disponible que pour les questions à réponse libre."
@@ -5169,5 +5189,24 @@
   },
   "studentOffline": {
     "banner": "Tu es hors ligne. Garde cet onglet ouvert jusqu'à la reconnexion."
+  },
+  "supportStaff": {
+    "log": {
+      "runReopen": "{{actor}} a rouvert un devoir pour {{student}}.",
+      "runUnlock": "{{actor}} a déverrouillé une tentative pour {{student}}.",
+      "runPause": "{{actor}} a mis en pause une tentative pour {{student}}.",
+      "runResume": "{{actor}} a repris une tentative pour {{student}}.",
+      "runEnd": "{{actor}} a remis un devoir pour {{student}}.",
+      "runAddTime": "{{actor}} a ajouté du temps pour {{student}}.",
+      "runPaperCopy": "{{actor}} a imprimé une copie papier pour {{student}}.",
+      "runStart": "{{actor}} a démarré un quiz pour {{student}}.",
+      "startHoldOn": "{{actor}} a indiqué que {{student}} passe les tests avec le personnel de soutien.",
+      "startHoldOff": "{{actor}} a désactivé les tests avec le personnel de soutien pour {{student}}."
+    },
+    "startHold": {
+      "label": "Passe les tests avec le personnel de soutien",
+      "hint": "Les quiz de cet élève dans cette classe attendent qu’un adulte les démarre.",
+      "title": "Le démarrage montre qu’un adulte était présent au début du quiz. Il ne montre pas que l’adulte est resté."
+    }
   }
 }

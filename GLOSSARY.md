@@ -51,12 +51,20 @@ A set of students split up for class work, as in the Randomizer or a roster's sa
 _Avoid_: Team (unqualified, when talking about students)
 
 **Support staff**:
-A staff member added to chosen students in another teacher's Class, such as a case manager, EL teacher or para. They see those students' assigned work and results and can set their accommodations and Student versions, and nothing about the Class's other students.
+A staff member added to chosen students in another teacher's Class, such as a case manager, EL teacher or para. They see those students' assigned work and results, can set their accommodations and Student versions, and can run an assignment for one of those students (Reopen it, unlock an attempt, pause or end it, add time, print a paper copy). They never grade, and they see and change nothing about the Class's other students.
 _Avoid_: co-teacher (that is a second ClassLink teacher of the section, who sees the whole Class), case manager (too narrow), aide, collaborator
 
 **Caseload**:
-The page listing a Support staff member's students across every Class, with each student's assigned work and accommodations.
+The page where a Support staff member picks one of their students and sees that student's assigned work, accommodations, Support notes and activity log across every Class.
 _Avoid_: My students, roster (that is a Class's student list)
+
+**Student supports**:
+The classroom teacher's page listing the students in their Classes who have Support staff, with each student's Support staff, accommodations, Support notes and activity log.
+_Avoid_: Caseload (that is the Support staff member's page), Supported students, Accommodations (one part of the page)
+
+**Support note**:
+A message about one student, written by a Support staff member or one of the student's teachers to readers the writer picks from that student's teachers and Support staff.
+_Avoid_: message, comment (that is a PLC comment), email
 
 **Student version**:
 A Support staff member's rewrite of a question's text or stimuli for one or more of their students. It sits over the teacher's modified version and never changes the original question.

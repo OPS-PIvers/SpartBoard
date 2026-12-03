@@ -2070,6 +2070,86 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "pdf.page-prev",
+    "label": "Previous page button in PDF",
+    "scope": "widget",
+    "requires": "widget-restored",
+    "routes": [
+      {
+        "surface": "widgets.pdf.face",
+        "kind": "widget",
+        "widget_type": "pdf",
+        "path": [
+          "pdf.open:pdf#row-1"
+        ],
+        "reveal": "pdf.open:pdf#row-1",
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pdf.page-next",
+    "label": "Next page button in PDF",
+    "scope": "widget",
+    "requires": "widget-restored",
+    "routes": [
+      {
+        "surface": "widgets.pdf.face",
+        "kind": "widget",
+        "widget_type": "pdf",
+        "path": [
+          "pdf.open:pdf#row-1"
+        ],
+        "reveal": "pdf.open:pdf#row-1",
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pdf.zoom-out",
+    "label": "Zoom out button in PDF",
+    "scope": "widget",
+    "requires": "widget-restored",
+    "routes": [
+      {
+        "surface": "widgets.pdf.face",
+        "kind": "widget",
+        "widget_type": "pdf",
+        "path": [
+          "pdf.open:pdf#row-1"
+        ],
+        "reveal": "pdf.open:pdf#row-1",
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pdf.zoom-in",
+    "label": "Zoom in button in PDF",
+    "scope": "widget",
+    "requires": "widget-restored",
+    "routes": [
+      {
+        "surface": "widgets.pdf.face",
+        "kind": "widget",
+        "widget_type": "pdf",
+        "path": [
+          "pdf.open:pdf#row-1"
+        ],
+        "reveal": "pdf.open:pdf#row-1",
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "pdf.upload",
     "label": "Upload button in PDF",
     "scope": "widget",
@@ -18267,6 +18347,33 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "quiz-results.final-score",
+    "label": "Final score dropdown (latest, highest or average attempt) in Quiz results",
+    "scope": "widget type",
+    "persists": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.results",
+        "kind": "panel",
+        "path": [
+          "library-shell.tab:quiz#archive",
+          "library-shell.archive-primary-action:quiz#row-1"
+        ],
+        "opened_by": [
+          "quiz-library.archive-results:quiz"
+        ],
+        "needs": [
+          "library-item",
+          "student-data",
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "quiz-results.drill-questions",
     "label": "Questions drill row in Quiz results",
     "scope": "widget type",
@@ -19398,6 +19505,19 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "quiz-results.accept-answer",
     "label": "Accept button beside a missed fill-in-the-blank answer in a student report in Quiz results, by question",
+    "scope": "field",
+    "persists": true,
+    "routes": [
+      {
+        "surface": "quiz.student-answer-line",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "quiz-results.upload-audio",
+    "label": "Upload audio button beside a recording question in a student report in Quiz results or in the grader, by question",
     "scope": "field",
     "persists": true,
     "routes": [
@@ -20842,6 +20962,31 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "quiz-grading.attempt",
+    "label": "Attempt picker for a student in the Quiz grader",
+    "scope": "widget type",
+    "panel": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.grader",
+        "kind": "modal",
+        "path": [
+          "library-shell.tab:quiz#archive",
+          "library-shell.archive-primary-action:quiz#row-1",
+          "quiz-grading.open:quiz"
+        ],
+        "needs": [
+          "student-data",
+          "library-item",
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "quiz-grading.auto-advance",
     "label": "Auto-advance switch in the Quiz grader",
     "scope": "widget type",
@@ -21241,6 +21386,31 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "scope": "widget type",
     "panel": true,
     "destructive": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.grader",
+        "kind": "modal",
+        "path": [
+          "library-shell.tab:quiz#archive",
+          "library-shell.archive-primary-action:quiz#row-1",
+          "quiz-grading.open:quiz"
+        ],
+        "needs": [
+          "student-data",
+          "library-item",
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-grading.attach-rubric",
+    "label": "Attach rubric in the Quiz grader",
+    "scope": "widget type",
+    "panel": true,
     "keys": [
       "quiz"
     ],
@@ -22360,6 +22530,33 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "library-shell.tab:quiz#active",
           "library-shell.archive-primary-action:quiz#row-1"
         ],
+        "needs": [
+          "widget-on-stage",
+          "library-item",
+          "live-session"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-monitor.student-start",
+    "label": "Start item in the Quiz monitor student menu, for a student who waits for an adult",
+    "scope": "widget type",
+    "panel": true,
+    "persists": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.monitor",
+        "kind": "panel",
+        "path": [
+          "library-shell.tab:quiz#active",
+          "library-shell.archive-primary-action:quiz#row-1",
+          "quiz-monitor.roster-row-actions:quiz"
+        ],
+        "reveal": "quiz-monitor.roster-row-actions:quiz",
         "needs": [
           "widget-on-stage",
           "library-item",
@@ -65861,6 +66058,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "sidebar.student-supports",
+    "label": "Student supports item in the menu",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board",
+        "kind": "board",
+        "path": [
+          "sidebar.open-menu"
+        ],
+        "reveal": "sidebar.open-menu"
+      }
+    ]
+  },
+  {
     "id": "sidebar.google-drive",
     "label": "Google Drive item in the menu",
     "scope": "board",
@@ -77549,7 +77762,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "caseload.close",
-    "label": "Back to board button in the Caseload header",
+    "label": "Back button in the Caseload header",
     "scope": "board",
     "routes": [
       {
@@ -77567,7 +77780,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "caseload.back",
-    "label": "Back to Caseload button in the Caseload header",
+    "label": "Back to assignments button on a piece of Caseload work",
     "scope": "board",
     "routes": [
       {
@@ -77604,8 +77817,80 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "caseload.search",
+    "label": "Search students field on the Caseload page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload"
+        ],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
     "id": "caseload.student-row",
-    "label": "Student row on the Caseload page",
+    "label": "Student row in the Caseload student list",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload"
+        ],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.tab",
+    "label": "Assignments, Accommodations, Notes or Activity log tab for a Caseload student",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload"
+        ],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.class-filter",
+    "label": "Class picker above a Caseload student's assignments",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload"
+        ],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.agenda-toggle",
+    "label": "Show agenda button on a class in a Caseload student's assignments",
     "scope": "field",
     "routes": [
       {
@@ -77623,7 +77908,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "caseload.work-row",
-    "label": "Assigned work row on the Caseload page",
+    "label": "Assigned work row in a Caseload student's assignments",
     "scope": "field",
     "routes": [
       {
@@ -77633,6 +77918,498 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "sidebar.open-menu",
           "sidebar.caseload"
         ],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.close",
+    "label": "Back button in the Student supports header",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports"
+        ],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.retry",
+    "label": "Try again button on the Student supports page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports"
+        ],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.search",
+    "label": "Search students field on the Student supports page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports"
+        ],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.student-row",
+    "label": "Student row in the Student supports student list",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports"
+        ],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.tab",
+    "label": "Support staff, Accommodations, Notes or Activity log tab for a student on Student supports",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports"
+        ],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.edit-staff",
+    "label": "Add or edit support staff button on a class in Student supports",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports"
+        ],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.remove-staff",
+    "label": "Remove button on a support staff member in Student supports",
+    "scope": "field",
+    "destructive": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports"
+        ],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.note-connect",
+    "label": "Connect Google Drive button on the Notes tab on Caseload",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.tab:caseload#notes"
+        ],
+        "reveal": "caseload.tab:caseload#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.note-text",
+    "label": "New note field on the Notes tab on Caseload",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.tab:caseload#notes"
+        ],
+        "reveal": "caseload.tab:caseload#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.note-readers",
+    "label": "All teachers or Select teachers picker for a new note on Caseload",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.tab:caseload#notes"
+        ],
+        "reveal": "caseload.tab:caseload#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.note-reader",
+    "label": "Teacher checkbox for a new note on Caseload",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.tab:caseload#notes"
+        ],
+        "reveal": "caseload.tab:caseload#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.note-save",
+    "label": "Save note button on the Notes tab on Caseload",
+    "scope": "board",
+    "persists": true,
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.tab:caseload#notes"
+        ],
+        "reveal": "caseload.tab:caseload#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.note-reply",
+    "label": "Reply button on a note on Caseload",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.tab:caseload#notes"
+        ],
+        "reveal": "caseload.tab:caseload#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.note-reply-text",
+    "label": "Reply field on a note on Caseload",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.tab:caseload#notes"
+        ],
+        "reveal": "caseload.tab:caseload#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.note-reply-save",
+    "label": "Save reply button on a note on Caseload",
+    "scope": "board",
+    "persists": true,
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.tab:caseload#notes"
+        ],
+        "reveal": "caseload.tab:caseload#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.note-reply-cancel",
+    "label": "Cancel button on a note reply on Caseload",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.tab:caseload#notes"
+        ],
+        "reveal": "caseload.tab:caseload#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.note-connect",
+    "label": "Connect Google Drive button on the Notes tab on Student supports",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports",
+          "student-supports.tab:student-supports#notes"
+        ],
+        "reveal": "student-supports.tab:student-supports#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.note-text",
+    "label": "New note field on the Notes tab on Student supports",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports",
+          "student-supports.tab:student-supports#notes"
+        ],
+        "reveal": "student-supports.tab:student-supports#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.note-readers",
+    "label": "All teachers or Select teachers picker for a new note on Student supports",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports",
+          "student-supports.tab:student-supports#notes"
+        ],
+        "reveal": "student-supports.tab:student-supports#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.note-reader",
+    "label": "Teacher checkbox for a new note on Student supports",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports",
+          "student-supports.tab:student-supports#notes"
+        ],
+        "reveal": "student-supports.tab:student-supports#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.note-save",
+    "label": "Save note button on the Notes tab on Student supports",
+    "scope": "board",
+    "persists": true,
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports",
+          "student-supports.tab:student-supports#notes"
+        ],
+        "reveal": "student-supports.tab:student-supports#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.note-reply",
+    "label": "Reply button on a note on Student supports",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports",
+          "student-supports.tab:student-supports#notes"
+        ],
+        "reveal": "student-supports.tab:student-supports#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.note-reply-text",
+    "label": "Reply field on a note on Student supports",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports",
+          "student-supports.tab:student-supports#notes"
+        ],
+        "reveal": "student-supports.tab:student-supports#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.note-reply-save",
+    "label": "Save reply button on a note on Student supports",
+    "scope": "board",
+    "persists": true,
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports",
+          "student-supports.tab:student-supports#notes"
+        ],
+        "reveal": "student-supports.tab:student-supports#notes",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student-supports.note-reply-cancel",
+    "label": "Cancel button on a note reply on Student supports",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.student-supports",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.student-supports",
+          "student-supports.tab:student-supports#notes"
+        ],
+        "reveal": "student-supports.tab:student-supports#notes",
         "needs": [
           "student-data"
         ]
@@ -77720,6 +78497,153 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "caseload.run-menu",
+    "label": "Actions menu on a student's Quiz or Writing work on Caseload",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.work-row:caseload#row-0"
+        ],
+        "reveal": "caseload.work-row:caseload#row-0",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.run-action",
+    "label": "Reopen, Unlock attempt, Pause, Resume, Add time, Submit for student or Print paper copy in a Caseload student's actions menu",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.work-row:caseload#row-0",
+          "caseload.run-menu"
+        ],
+        "reveal": "caseload.run-menu",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.run-minutes",
+    "label": "Minutes field when adding time for a Caseload student",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.work-row:caseload#row-0",
+          "caseload.run-menu",
+          "caseload.run-action:caseload#add-time"
+        ],
+        "reveal": "caseload.run-action:caseload#add-time",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.run-add-time",
+    "label": "Add time button for a Caseload student",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.work-row:caseload#row-0",
+          "caseload.run-menu",
+          "caseload.run-action:caseload#add-time"
+        ],
+        "reveal": "caseload.run-action:caseload#add-time",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.run-cancel",
+    "label": "Cancel button when adding time for a Caseload student",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.work-row:caseload#row-0",
+          "caseload.run-menu",
+          "caseload.run-action:caseload#add-time"
+        ],
+        "reveal": "caseload.run-action:caseload#add-time",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.run-start",
+    "label": "Start button for a Caseload student who waits for an adult",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.work-row:caseload#row-0"
+        ],
+        "reveal": "caseload.work-row:caseload#row-0",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.accommodations-start-hold",
+    "label": "Takes tests with Support staff switch in a student's accommodations on Caseload",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.tab:caseload#accommodations"
+        ],
+        "reveal": "caseload.tab:caseload#accommodations",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
     "id": "caseload.accommodations-scope",
     "label": "Applies to class picker for a student's accommodations on Caseload",
     "scope": "board",
@@ -77730,9 +78654,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
-          "caseload.student-row:caseload#row-0"
+          "caseload.tab:caseload#accommodations"
         ],
-        "reveal": "caseload.student-row:caseload#row-0",
+        "reveal": "caseload.tab:caseload#accommodations",
         "needs": [
           "student-data"
         ]
@@ -77750,9 +78674,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
-          "caseload.student-row:caseload#row-0"
+          "caseload.tab:caseload#accommodations"
         ],
-        "reveal": "caseload.student-row:caseload#row-0",
+        "reveal": "caseload.tab:caseload#accommodations",
         "needs": [
           "student-data"
         ]
@@ -77770,9 +78694,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.open-menu",
           "sidebar.caseload",
-          "caseload.student-row:caseload#row-0"
+          "caseload.tab:caseload#accommodations"
         ],
-        "reveal": "caseload.student-row:caseload#row-0",
+        "reveal": "caseload.tab:caseload#accommodations",
         "needs": [
           "student-data"
         ]

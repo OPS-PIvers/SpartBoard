@@ -11,6 +11,7 @@ import {
   getEarnedPoints,
   getResponseScore,
   getMaxAnsweredPoints,
+  getResponseScoreBreakdown,
 } from './quizScoreboard';
 import type { QuizQuestion, QuizResponse, Rubric } from '@/types';
 
@@ -434,5 +435,82 @@ describe('isResponseAwaitingGrade: written answers on paper', () => {
     expect(isResponseAwaitingGrade(r, [mc('q1'), essay('e1')], ids)).toBe(
       false
     );
+  });
+});
+
+describe('getResponseScoreBreakdown (ungraded answers leave the score)', () => {
+  const qs = [mc('q1'), mc('q2'), essay('e1')];
+
+  it('leaves an ungraded essay out of earned and possible, never a 0', () => {
+    const r = response([
+      { questionId: 'q1', answer: 'A' },
+      { questionId: 'q2', answer: 'B' },
+      { questionId: 'e1', answer: 'my essay' },
+    ]);
+    expect(getResponseScoreBreakdown(r, qs)).toEqual({
+      earned: 1,
+      possible: 2,
+      awaitingPossible: 6,
+      percent: 50,
+    });
+    expect(getResponseScore(r, qs)).toBe(50);
+  });
+
+  it('counts the essay once it is graded', () => {
+    const r = response(
+      [
+        { questionId: 'q1', answer: 'A' },
+        { questionId: 'q2', answer: 'B' },
+        { questionId: 'e1', answer: 'my essay' },
+      ],
+      { e1: { pointsAwarded: 3, gradedBy: 't', gradedAt: 1 } }
+    );
+    expect(getResponseScoreBreakdown(r, qs).percent).toBe(50);
+    expect(getResponseScoreBreakdown(r, qs).possible).toBe(8);
+  });
+
+  it('keeps a blank essay as a genuine 0', () => {
+    const r = response([
+      { questionId: 'q1', answer: 'A' },
+      { questionId: 'q2', answer: 'A' },
+    ]);
+    expect(getResponseScoreBreakdown(r, qs)).toMatchObject({
+      possible: 8,
+      awaitingPossible: 0,
+      percent: 25,
+    });
+  });
+
+  it('has no percent while nothing is graded yet', () => {
+    const r = response([{ questionId: 'e1', answer: 'my essay' }]);
+    expect(getResponseScoreBreakdown(r, [essay('e1')]).percent).toBeNull();
+  });
+
+  it('leaves partial rubric points out until every criterion is scored', () => {
+    const snap = rubric(['c1', 'c2']);
+    const r = response([{ questionId: 'e1', answer: 'my essay' }], {
+      e1: {
+        pointsAwarded: 3,
+        gradedBy: 't',
+        gradedAt: 1,
+        rubricScores: [{ criterionId: 'c1', levelId: 'c1-hi', points: 3 }],
+      },
+    });
+    const qs2 = [mc('q1'), essay('e1', snap)];
+    const withMc = {
+      ...r,
+      answers: [{ questionId: 'q1', answer: 'A' }, ...r.answers],
+    } as QuizResponse;
+    expect(isResponseAwaitingGrade(withMc, qs2)).toBe(true);
+    expect(getEarnedPoints(withMc, qs2)).toBe(1);
+    expect(getResponseScore(withMc, qs2)).toBe(100);
+  });
+
+  it('leaves an ungraded answer out of the live running accuracy', () => {
+    const r = response([
+      { questionId: 'q1', answer: 'A' },
+      { questionId: 'e1', answer: 'my essay' },
+    ]);
+    expect(getMaxAnsweredPoints(r, qs)).toBe(1);
   });
 });

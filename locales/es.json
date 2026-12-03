@@ -99,6 +99,7 @@
       "assignments": "Tareas",
       "gradebook": "Libro de calificaciones",
       "caseload": "Estudiantes a cargo",
+      "studentSupports": "Apoyos para estudiantes",
       "classes": "Mis Clases",
       "plcs": "Mis Comunidades",
       "widgets": "Widgets",
@@ -2287,6 +2288,10 @@
     "submitted": "Se acabó el tiempo. Tus respuestas se entregaron."
   },
   "quizStudent": {
+    "startHold": {
+      "title": "Espera a que tu docente inicie tu cuestionario.",
+      "body": "Deja esta pestaña abierta."
+    },
     "common": {
       "loading": "Cargando…",
       "loadingQuestions": "Cargando preguntas",
@@ -2409,6 +2414,9 @@
       "lockedBody": "Saliste de la página de resultados demasiadas veces, así que se bloqueó. Pide a tu maestro que desbloquee tus resultados.",
       "title": "Tus resultados",
       "attempt": "Intento",
+      "finalScore": "Calificación final: {{score}} %",
+      "finalHighest": "Cuenta tu intento más alto.",
+      "finalAverage": "Cuenta el promedio de tus intentos.",
       "fullyCorrect": "{{correct}} de {{total}} totalmente correctas",
       "pointsOf": "{{earned}} de {{possible}} puntos",
       "writtenPending": "Tu respuesta escrita aún se está calificando. Vuelve a mirar pronto.",
@@ -2469,7 +2477,14 @@
     "confirmBlank_one": "{{count}} pregunta no tiene respuesta. Después de esto no podrás cambiar tus respuestas.",
     "confirmBlank_other": "{{count}} preguntas no tienen respuesta. Después de esto no podrás cambiar tus respuestas.",
     "confirmSubmit": "Entregar",
-    "tryAgain": "Intentar de nuevo"
+    "tryAgain": "Intentar de nuevo",
+    "recordingSavingTitle": "Tu grabación todavía se está guardando",
+    "recordingSavingBody": "Espera unos segundos. Luego selecciona Entregar otra vez.",
+    "recordingSlowBody": "Si entregas ahora, es posible que tu maestro no reciba tu grabación.",
+    "recordingFailedTitle": "No se guardó una grabación",
+    "recordingFailedBody_one": "La pregunta {{numbers}} no tiene una grabación guardada. Vuelve y grábala otra vez.",
+    "recordingFailedBody_other": "Las preguntas {{numbers}} no tienen grabaciones guardadas. Vuelve y grábalas otra vez.",
+    "submitAnyway": "Entregar de todos modos"
   },
   "quizParts": {
     "confirmTitle": "¿Entregar la Parte {{part}}?",
@@ -2766,6 +2781,8 @@
       "questionOf": "Question {{index}} of {{total}}",
       "studentOf": "Student {{index}} of {{total}}",
       "queueLabel": "Students on this question",
+      "attemptLabel": "Intento",
+      "attemptNoAnswers": "{{n}} · Sin respuestas",
       "slotLabel": "Response slot",
       "slot": {
         "primary": "Recorded answer",
@@ -2835,6 +2852,8 @@
         "blankHelp": "Count it as a zero, like an unanswered question.",
         "substitute": "Offline substitute",
         "substituteHelp": "You heard the answer another way. A note is required.",
+        "noResponseTitle": "Sin respuesta",
+        "noResponseBody": "Este estudiante entregó sin responder. Selecciona cómo cuenta esta pregunta.",
         "deviceGatedTitle": "Este estudiante no pudo dibujar",
         "deviceGatedBody": "Su dispositivo estaba en vertical, así que la pizarra nunca se abrió. Elija cómo cuenta esta pregunta antes de que la calificación sea final.",
         "substituteHelpWhiteboard": "Vio el trabajo de otra manera. Se requiere una nota."
@@ -2892,6 +2911,7 @@
       "resetToAuto": "Reset to auto",
       "fullCredit": "Full credit",
       "noCredit": "No credit",
+      "attachRubric": "Adjuntar rúbrica",
       "emptyQuestions": {
         "title": "Este cuestionario no tiene preguntas de respuesta libre",
         "body": "La calificación manual solo está disponible para preguntas de respuesta libre."
@@ -5169,5 +5189,24 @@
   },
   "studentOffline": {
     "banner": "No tienes conexión. Deja esta pestaña abierta hasta que vuelvas a conectarte."
+  },
+  "supportStaff": {
+    "log": {
+      "runReopen": "{{actor}} reabrió una tarea para {{student}}.",
+      "runUnlock": "{{actor}} desbloqueó un intento para {{student}}.",
+      "runPause": "{{actor}} pausó un intento para {{student}}.",
+      "runResume": "{{actor}} reanudó un intento para {{student}}.",
+      "runEnd": "{{actor}} entregó una tarea para {{student}}.",
+      "runAddTime": "{{actor}} añadió tiempo para {{student}}.",
+      "runPaperCopy": "{{actor}} imprimió una copia en papel para {{student}}.",
+      "runStart": "{{actor}} inició un cuestionario para {{student}}.",
+      "startHoldOn": "{{actor}} indicó que {{student}} hace los exámenes con el personal de apoyo.",
+      "startHoldOff": "{{actor}} desactivó los exámenes con el personal de apoyo para {{student}}."
+    },
+    "startHold": {
+      "label": "Hace los exámenes con el personal de apoyo",
+      "hint": "Los cuestionarios de este estudiante en esta clase esperan hasta que un adulto los inicie.",
+      "title": "El inicio muestra que un adulto estaba presente cuando empezó el cuestionario. No muestra que el adulto se quedó."
+    }
   }
 }

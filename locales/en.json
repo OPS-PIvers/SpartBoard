@@ -99,6 +99,7 @@
       "assignments": "Assignments",
       "gradebook": "Gradebook",
       "caseload": "Caseload",
+      "studentSupports": "Student supports",
       "classes": "My Classes",
       "plcs": "My Teams",
       "widgets": "Widgets",
@@ -3554,6 +3555,10 @@
     "submitted": "Time's up. Your answers were submitted."
   },
   "quizStudent": {
+    "startHold": {
+      "title": "Waiting for your teacher to start your quiz.",
+      "body": "Keep this tab open."
+    },
     "common": {
       "loading": "Loading…",
       "loadingQuestions": "Loading questions",
@@ -3676,6 +3681,9 @@
       "lockedBody": "You left the results page too many times, so it’s locked. Ask your teacher to unlock your results.",
       "title": "Your Results",
       "attempt": "Attempt",
+      "finalScore": "Final score: {{score}}%",
+      "finalHighest": "Your highest attempt counts.",
+      "finalAverage": "The average of your attempts counts.",
       "fullyCorrect": "{{correct}} of {{total}} fully correct",
       "pointsOf": "{{earned}} out of {{possible}} points",
       "writtenPending": "Your written response is still being graded. Check back soon.",
@@ -3736,7 +3744,14 @@
     "confirmBlank_one": "{{count}} question has no answer. You can't change your answers after this.",
     "confirmBlank_other": "{{count}} questions have no answer. You can't change your answers after this.",
     "confirmSubmit": "Submit",
-    "tryAgain": "Try again"
+    "tryAgain": "Try again",
+    "recordingSavingTitle": "Your recording is still saving",
+    "recordingSavingBody": "Wait a few seconds. Then select Submit again.",
+    "recordingSlowBody": "If you submit now, your teacher might not get your recording.",
+    "recordingFailedTitle": "A recording wasn't saved",
+    "recordingFailedBody_one": "Question {{numbers}} has no saved recording. Go back and record it again.",
+    "recordingFailedBody_other": "Questions {{numbers}} have no saved recordings. Go back and record them again.",
+    "submitAnyway": "Submit anyway"
   },
   "quizParts": {
     "confirmTitle": "Submit Part {{part}}?",
@@ -4084,6 +4099,8 @@
       "questionOf": "Question {{index}} of {{total}}",
       "studentOf": "Student {{index}} of {{total}}",
       "queueLabel": "Students on this question",
+      "attemptLabel": "Attempt",
+      "attemptNoAnswers": "{{n}} · No answers",
       "slotLabel": "Response slot",
       "slot": {
         "primary": "Recorded answer",
@@ -4153,6 +4170,8 @@
         "blankHelp": "Count it as a zero, like an unanswered question.",
         "substitute": "Offline substitute",
         "substituteHelp": "You heard the answer another way. A note is required.",
+        "noResponseTitle": "No response",
+        "noResponseBody": "This student submitted without answering. Select how this question counts.",
         "deviceGatedTitle": "This student could not draw",
         "deviceGatedBody": "Their device was held upright, so the whiteboard never opened. Choose how this question counts before the grade is final.",
         "substituteHelpWhiteboard": "You saw the work another way. A note is required."
@@ -4210,6 +4229,7 @@
       "resetToAuto": "Reset to auto",
       "fullCredit": "Full credit",
       "noCredit": "No credit",
+      "attachRubric": "Attach rubric",
       "emptyQuestions": {
         "title": "No Free Response questions in this quiz",
         "body": "Manual grading is only available for Free Response questions."
@@ -6644,5 +6664,24 @@
   },
   "studentOffline": {
     "banner": "You're offline. Keep this tab open until you reconnect."
+  },
+  "supportStaff": {
+    "log": {
+      "runReopen": "{{actor}} reopened an assignment for {{student}}.",
+      "runUnlock": "{{actor}} unlocked an attempt for {{student}}.",
+      "runPause": "{{actor}} paused an attempt for {{student}}.",
+      "runResume": "{{actor}} resumed an attempt for {{student}}.",
+      "runEnd": "{{actor}} submitted an assignment for {{student}}.",
+      "runAddTime": "{{actor}} added time for {{student}}.",
+      "runPaperCopy": "{{actor}} printed a paper copy for {{student}}.",
+      "runStart": "{{actor}} started a quiz for {{student}}.",
+      "startHoldOn": "{{actor}} set {{student}} to take tests with Support staff.",
+      "startHoldOff": "{{actor}} turned off tests with Support staff for {{student}}."
+    },
+    "startHold": {
+      "label": "Takes tests with Support staff",
+      "hint": "This student's quizzes in this class wait until an adult starts them.",
+      "title": "Start shows an adult was there when the quiz began. It does not show the adult stayed."
+    }
   }
 }

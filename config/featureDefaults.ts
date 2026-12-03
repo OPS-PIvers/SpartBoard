@@ -23,6 +23,7 @@ import {
   Globe,
   GraduationCap,
   HandHeart,
+  NotebookPen,
   Footprints,
   Languages,
   Layers,
@@ -650,6 +651,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  // PDF Viewer drawing pinned to the page. Admin-only until Paul has tested it in prod.
+  'pdf-page-drawing': {
+    label: 'Draw on PDF pages',
+    icon: FileText,
+    description: 'Drawing on a PDF stays on its page as you scroll.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    widget: 'pdf',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   // Quote from passages in written answers. Admin-only until Paul has tested it in prod.
   'quiz-stimulus-quotes': {
     label: 'Quote from passages',
@@ -889,6 +902,19 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     label: 'Print rubrics',
     icon: Printer,
     description: 'Teachers print a rubric from the full rubric table.',
+    previewWidgets: ['quiz'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  // Attach rubric in the grader for a written question assigned without one.
+  'rubric-attach-after-assign': {
+    label: 'Attach a rubric after assigning',
+    icon: ClipboardCheck,
+    description:
+      'Teachers attach a rubric in the grader to a written question that was assigned without one.',
     previewWidgets: ['quiz'],
     stage: 'preview',
     afterLaunch: 'retire',
@@ -1940,6 +1966,31 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'support-notes': {
+    label: 'Support notes',
+    icon: NotebookPen,
+    description:
+      'Support staff and teachers write notes about a student. Notes are saved in the writer’s Google Drive. Also needs Support staff.',
+    stage: 'preview',
+    afterLaunch: 'keep',
+    category: 'students',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'support-staff-run': {
+    label: 'Support staff run controls',
+    icon: HandHeart,
+    description:
+      'Support staff reopen, unlock, pause, end or add time on a quiz or writing assignment for one of their students.',
+    previewWidgets: ['quiz'],
+    stage: 'preview',
+    afterLaunch: 'keep',
+    category: 'students',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'student-live-tours': {
     label: 'Live tours for students',
     icon: GraduationCap,
@@ -1974,11 +2025,35 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'quiz-teacher-audio-upload': {
+    label: 'Quiz: upload audio for a student',
+    icon: FileUp,
+    description:
+      "An Upload audio button on recording questions in quiz results. The file becomes the student's answer.",
+    previewWidgets: ['quiz'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'class-read-aloud': {
     label: 'Quiz: read aloud for the whole class',
     icon: Volume2,
     description:
       'A Read aloud switch in the quiz Assign steps. It reads the quiz aloud to every student.',
+    previewWidgets: ['quiz'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'results-final-score': {
+    label: 'Quiz: Final score in results',
+    icon: ListChecks,
+    description:
+      'A Final score row in Quiz results. Teachers can change it after the quiz ends.',
     previewWidgets: ['quiz'],
     stage: 'preview',
     afterLaunch: 'retire',

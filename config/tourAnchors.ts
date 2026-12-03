@@ -456,6 +456,26 @@ export const TOUR_ANCHORS = {
     perWidget: true,
     requires: 'widget-restored',
   },
+  'pdf.page-prev': {
+    label: 'Previous page button in PDF',
+    perWidget: true,
+    requires: 'widget-restored',
+  },
+  'pdf.page-next': {
+    label: 'Next page button in PDF',
+    perWidget: true,
+    requires: 'widget-restored',
+  },
+  'pdf.zoom-out': {
+    label: 'Zoom out button in PDF',
+    perWidget: true,
+    requires: 'widget-restored',
+  },
+  'pdf.zoom-in': {
+    label: 'Zoom in button in PDF',
+    perWidget: true,
+    requires: 'widget-restored',
+  },
   'pdf.upload': {
     label: 'Upload button in PDF',
     perWidget: true,
@@ -4573,6 +4593,12 @@ export const TOUR_ANCHORS = {
     label: 'Period filter chip in Quiz results, by period',
     perField: true,
   },
+  'quiz-results.final-score': {
+    label:
+      'Final score dropdown (latest, highest or average attempt) in Quiz results',
+    perWidgetType: true,
+    persists: true,
+  },
   'quiz-results.drill-questions': {
     label: 'Questions drill row in Quiz results',
     perWidgetType: true,
@@ -4834,6 +4860,12 @@ export const TOUR_ANCHORS = {
   'quiz-results.accept-answer': {
     label:
       'Accept button beside a missed fill-in-the-blank answer in a student report in Quiz results, by question',
+    perField: true,
+    persists: true,
+  },
+  'quiz-results.upload-audio': {
+    label:
+      'Upload audio button beside a recording question in a student report in Quiz results or in the grader, by question',
     perField: true,
     persists: true,
   },
@@ -5143,6 +5175,11 @@ export const TOUR_ANCHORS = {
     perField: true,
     panel: true,
   },
+  'quiz-grading.attempt': {
+    label: 'Attempt picker for a student in the Quiz grader',
+    perWidgetType: true,
+    panel: true,
+  },
   'quiz-grading.auto-advance': {
     label: 'Auto-advance switch in the Quiz grader',
     perWidgetType: true,
@@ -5230,6 +5267,11 @@ export const TOUR_ANCHORS = {
     label: 'Undo excuse in the Quiz grader',
     perWidgetType: true,
     destructive: true,
+    panel: true,
+  },
+  'quiz-grading.attach-rubric': {
+    label: 'Attach rubric in the Quiz grader',
+    perWidgetType: true,
     panel: true,
   },
   'quiz-grading.full-credit': {
@@ -5573,6 +5615,13 @@ export const TOUR_ANCHORS = {
     persists: true,
     rows: true,
     rowList: 'quiz-monitor-open-part-period',
+  },
+  'quiz-monitor.student-start': {
+    label:
+      'Start item in the Quiz monitor student menu, for a student who waits for an adult',
+    perWidgetType: true,
+    persists: true,
+    panel: true,
   },
   'quiz-monitor.student-let-in': {
     label: 'Let in now item in the Quiz monitor student menu',
@@ -15167,6 +15216,10 @@ export const TOUR_ANCHORS = {
   'sidebar.back': { label: 'Back button in the menu', panel: true },
   'sidebar.gradebook': { label: 'Gradebook item in the menu', panel: true },
   'sidebar.caseload': { label: 'Caseload item in the menu', panel: true },
+  'sidebar.student-supports': {
+    label: 'Student supports item in the menu',
+    panel: true,
+  },
   'sidebar.google-drive': {
     label: 'Google Drive item in the menu',
     panel: true,
@@ -18128,18 +18181,122 @@ export const TOUR_ANCHORS = {
     label: 'Grades and Data analysis tabs in the gradebook header',
   },
   'gradebook.close': { label: 'Close button in the gradebook header' },
-  'caseload.close': { label: 'Back to board button in the Caseload header' },
+  'caseload.close': { label: 'Back button in the Caseload header' },
   'caseload.back': {
-    label: 'Back to Caseload button in the Caseload header',
+    label: 'Back to assignments button on a piece of Caseload work',
   },
   'caseload.retry': { label: 'Try again button on the Caseload page' },
+  'caseload.search': { label: 'Search students field on the Caseload page' },
   'caseload.student-row': {
-    label: 'Student row on the Caseload page',
+    label: 'Student row in the Caseload student list',
+    perField: true,
+  },
+  'caseload.tab': {
+    label:
+      'Assignments, Accommodations, Notes or Activity log tab for a Caseload student',
+    perField: true,
+  },
+  'caseload.class-filter': {
+    label: "Class picker above a Caseload student's assignments",
+  },
+  'caseload.agenda-toggle': {
+    label: "Show agenda button on a class in a Caseload student's assignments",
     perField: true,
   },
   'caseload.work-row': {
-    label: 'Assigned work row on the Caseload page',
+    label: "Assigned work row in a Caseload student's assignments",
     perField: true,
+  },
+  'student-supports.close': {
+    label: 'Back button in the Student supports header',
+  },
+  'student-supports.retry': {
+    label: 'Try again button on the Student supports page',
+  },
+  'student-supports.search': {
+    label: 'Search students field on the Student supports page',
+  },
+  'student-supports.student-row': {
+    label: 'Student row in the Student supports student list',
+    perField: true,
+  },
+  'student-supports.tab': {
+    label:
+      'Support staff, Accommodations, Notes or Activity log tab for a student on Student supports',
+    perField: true,
+  },
+  'student-supports.edit-staff': {
+    label: 'Add or edit support staff button on a class in Student supports',
+    perField: true,
+  },
+  'student-supports.remove-staff': {
+    label: 'Remove button on a support staff member in Student supports',
+    perField: true,
+    destructive: true,
+    persists: true,
+  },
+  'caseload.note-connect': {
+    label: 'Connect Google Drive button on the Notes tab on Caseload',
+  },
+  'caseload.note-text': {
+    label: 'New note field on the Notes tab on Caseload',
+  },
+  'caseload.note-readers': {
+    label: 'All teachers or Select teachers picker for a new note on Caseload',
+  },
+  'caseload.note-reader': {
+    label: 'Teacher checkbox for a new note on Caseload',
+    perField: true,
+  },
+  'caseload.note-save': {
+    label: 'Save note button on the Notes tab on Caseload',
+    persists: true,
+  },
+  'caseload.note-reply': {
+    label: 'Reply button on a note on Caseload',
+    perField: true,
+  },
+  'caseload.note-reply-text': {
+    label: 'Reply field on a note on Caseload',
+  },
+  'caseload.note-reply-save': {
+    label: 'Save reply button on a note on Caseload',
+    persists: true,
+  },
+  'caseload.note-reply-cancel': {
+    label: 'Cancel button on a note reply on Caseload',
+  },
+  'student-supports.note-connect': {
+    label: 'Connect Google Drive button on the Notes tab on Student supports',
+  },
+  'student-supports.note-text': {
+    label: 'New note field on the Notes tab on Student supports',
+  },
+  'student-supports.note-readers': {
+    label:
+      'All teachers or Select teachers picker for a new note on Student supports',
+  },
+  'student-supports.note-reader': {
+    label: 'Teacher checkbox for a new note on Student supports',
+    perField: true,
+  },
+  'student-supports.note-save': {
+    label: 'Save note button on the Notes tab on Student supports',
+    persists: true,
+  },
+  'student-supports.note-reply': {
+    label: 'Reply button on a note on Student supports',
+    perField: true,
+  },
+  'student-supports.note-reply-text': {
+    label: 'Reply field on a note on Student supports',
+  },
+  'student-supports.note-reply-save': {
+    label: 'Save reply button on a note on Student supports',
+    persists: true,
+  },
+  'student-supports.note-reply-cancel': {
+    label: 'Cancel button on a note reply on Student supports',
   },
   'caseload.status-bucket': {
     label: 'Not started, In progress or Submitted count on Caseload work',
@@ -18156,6 +18313,30 @@ export const TOUR_ANCHORS = {
   'caseload.student-version': {
     label: 'Modify questions button on a student row in a Caseload quiz',
     perField: true,
+  },
+  'caseload.run-menu': {
+    label: "Actions menu on a student's Quiz or Writing work on Caseload",
+  },
+  'caseload.run-action': {
+    label:
+      "Reopen, Unlock attempt, Pause, Resume, Add time, Submit for student or Print paper copy in a Caseload student's actions menu",
+    perField: true,
+  },
+  'caseload.run-minutes': {
+    label: 'Minutes field when adding time for a Caseload student',
+  },
+  'caseload.run-add-time': {
+    label: 'Add time button for a Caseload student',
+  },
+  'caseload.run-cancel': {
+    label: 'Cancel button when adding time for a Caseload student',
+  },
+  'caseload.run-start': {
+    label: 'Start button for a Caseload student who waits for an adult',
+  },
+  'caseload.accommodations-start-hold': {
+    label:
+      "Takes tests with Support staff switch in a student's accommodations on Caseload",
   },
   'caseload.accommodations-scope': {
     label: "Applies to class picker for a student's accommodations on Caseload",

@@ -364,6 +364,10 @@ export const SURFACES: TourSurfaceMap = {
     needs: ['widget-on-stage'],
     inner: {
       'pdf.back-to-library': 'pdf.open:pdf#row-1',
+      'pdf.page-prev': 'pdf.open:pdf#row-1',
+      'pdf.page-next': 'pdf.open:pdf#row-1',
+      'pdf.zoom-out': 'pdf.open:pdf#row-1',
+      'pdf.zoom-in': 'pdf.open:pdf#row-1',
     },
   },
   'widgets.pdf.settings': {

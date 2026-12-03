@@ -49,6 +49,7 @@ import {
 import {
   RosterIdleChip,
   RosterRow,
+  RosterSupportChip,
   ToggleChip,
 } from '@/components/widgets/QuizWidget/components/monitor/RosterParts';
 import { hasPeriodAccess } from '@/utils/periodAccess';
@@ -552,6 +553,7 @@ const WritingRosterList: React.FC<{
                 Returned
               </span>
             )}
+            <RosterSupportChip mark={row.response?.supportAction} />
             {row.idleMs != null && (
               <RosterIdleChip minutes={Math.floor(row.idleMs / 60_000)} />
             )}

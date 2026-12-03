@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import {
   collection,
   doc,
@@ -113,6 +113,10 @@ function rosterIdsOf(marks: ReadonlyMap<string, GradebookMark>): string[] {
   return [...ids].sort();
 }
 
+/** Harness pages supply a fixed overlay here; the app leaves it null. */
+export const FinalScoreOverlaySourceContext =
+  createContext<FinalScoreOverlay | null>(null);
+
 /** D9 overlay for a Results view; null with no listeners unless the gradebook flag is on or it is a quiz, and the teacher owns the session. */
 export function useFinalScoreOverlay(
   target: FinalScoreOverlayTarget
@@ -121,7 +125,9 @@ export function useFinalScoreOverlay(
   const uid = user?.uid ?? null;
   const { kind, sessionId, teacherUid } = target;
   const historyOn = kind === 'quiz';
+  const fixed = useContext(FinalScoreOverlaySourceContext);
   const active =
+    !fixed &&
     (canAccessFeature('gradebook') || historyOn) &&
     !!uid &&
     !!sessionId &&
@@ -220,6 +226,7 @@ export function useFinalScoreOverlay(
   const closeAt = target.closeAt ?? null;
 
   return useMemo(() => {
+    if (fixed) return fixed;
     if (!key || !uid || !sessionId || !marks) return null;
     return {
       kind,
@@ -234,6 +241,7 @@ export function useFinalScoreOverlay(
       ...(attempts ? { attempts } : {}),
     };
   }, [
+    fixed,
     key,
     uid,
     sessionId,

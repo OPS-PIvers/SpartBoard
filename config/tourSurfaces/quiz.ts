@@ -344,6 +344,7 @@ export const SURFACES: TourSurfaceMap = {
       `${C}QuizTargetResults.tsx`,
       `${C}results/DrilldownNameList.tsx`,
       `${C}results/StudentResultsBulkBar.tsx`,
+      `${C}results/FinalScoreRow.tsx`,
     ],
     inner: {
       'quiz-results.scoreboard-names': 'quiz-results.scoreboard:quiz',
@@ -464,6 +465,7 @@ export const SURFACES: TourSurfaceMap = {
     files: [
       `${C}results/StudentAnswerLine.tsx`,
       `${C}results/CountedChoicesPicker.tsx`,
+      `${C}results/UploadStudentAudioButton.tsx`,
     ],
   },
   'quiz.monitor': {
@@ -481,6 +483,7 @@ export const SURFACES: TourSurfaceMap = {
       'quiz-monitor.copy-join-link': 'quiz-monitor.menu-show-join-code',
       'quiz-monitor.open-join-link': 'quiz-monitor.menu-show-join-code',
       'quiz-monitor.question-result': 'quiz-monitor.menu-question-results',
+      'quiz-monitor.student-start': 'quiz-monitor.roster-row-actions:quiz',
       'quiz-monitor.student-let-in': 'quiz-monitor.roster-row-actions:quiz',
       'quiz-monitor.student-set-time': 'quiz-monitor.roster-row-actions:quiz',
       'quiz-monitor.student-unlock-attempt':

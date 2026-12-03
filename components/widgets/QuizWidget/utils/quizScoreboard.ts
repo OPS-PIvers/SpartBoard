@@ -14,7 +14,10 @@ import {
   QuizSession,
   QuizLeaderboardEntry,
 } from '@/types';
-import { gradeAnswer, hasPaperWrittenAwaiting } from '@/hooks/useQuizSession';
+import {
+  gradeAnswer,
+  isPaperWrittenSlotAwaiting,
+} from '@/hooks/useQuizSession';
 import { gradingPaperTranscript } from '@/utils/paperWritten';
 import {
   fibAnswersForResponse,
@@ -41,7 +44,8 @@ import {
 import { lastFirst } from '@/utils/studentName';
 
 type QuizScoringSession =
-  | Pick<QuizSession, 'speedBonusEnabled' | 'streakBonusEnabled'>
+  | (Partial<Pick<QuizSession, 'speedBonusEnabled' | 'streakBonusEnabled'>> &
+      Partial<Pick<QuizSession, 'paperWrittenQuestionIds'>>)
   | null
   | undefined;
 
@@ -113,6 +117,8 @@ export function getEarnedPoints(
 
     // An excused question is worth 0 of 0; it must not break the streak.
     if (grade.excused || grade.pointsMax === 0) continue;
+    // An ungraded answer counts for nothing until graded, and never breaks the streak.
+    if (grade.state === 'awaiting-grade') continue;
     if (grade.pointsEarned <= 0) {
       streak = 0;
       continue;
@@ -167,10 +173,12 @@ export function getMaxAnsweredPoints(
 ): number {
   const qMap = new Map(questions.map((q) => [q.id, q]));
   const representative = selectRepresentativeAnswers(r.answers);
+  // An ungraded answer leaves the denominator, as it leaves `getEarnedPoints`.
+  const awaiting = awaitingGradeQuestionIds(r, questions);
   let total = 0;
   for (const a of representative.values()) {
     const q = qMap.get(a.questionId);
-    if (q) total += questionPointsFor(q, r);
+    if (q && !awaiting.has(q.id)) total += questionPointsFor(q, r);
   }
   return total;
 }
@@ -186,36 +194,78 @@ export function isGamificationActive(session?: QuizScoringSession): boolean {
   );
 }
 
+export interface ResponseScoreBreakdown {
+  /** Points earned on graded questions. */
+  earned: number;
+  /** Points possible on graded questions; ungraded ones are left out until graded. */
+  possible: number;
+  /** Points held back on questions still awaiting a teacher grade. */
+  awaitingPossible: number;
+  /** Rounded percent of `possible`, or null while nothing is graded yet. */
+  percent: number | null;
+}
+
 /**
- * Compute a student's percentage score using per-question point values.
+ * The one client score for a quiz response: earned over possible, with every
+ * question still awaiting a teacher grade left out of BOTH sides, so an
+ * ungraded written answer never reads as a 0 (mirrors `gradedMax` in
+ * functions/src/quizResponseTotal.ts). A blank answer is a genuine 0 and stays in.
  *
- * Drive-sync duplication and arrayUnion races can write the same question id
- * twice into `questions`. `getEarnedPoints` already guards the *answer* side
- * via `selectRepresentativeAnswers`, but the *denominator* must also dedup — otherwise
- * `maxPoints` inflates while `earned` stays correct, deflating the score (e.g.
- * a student who answered the only real question correctly scores 50% instead of
- * 100% when that question appears twice). Mirrors the identical guard in
- * `buildResultsSheetData` (assignmentExportShared.ts).
+ * Questions are deduped by id so a Drive-sync duplicate can't inflate the
+ * denominator while `getEarnedPoints` (which dedupes answers) stays correct.
  */
+export function getResponseScoreBreakdown(
+  r: QuizResponse,
+  questions: QuizQuestion[],
+  session?: QuizScoringSession,
+  fibGrading?: FibGradingContext | null
+): ResponseScoreBreakdown {
+  const awaiting = awaitingGradeQuestionIds(
+    r,
+    questions,
+    session?.paperWrittenQuestionIds,
+    fibGrading
+  );
+  const seenIds = new Set<string>();
+  let possible = 0;
+  let awaitingPossible = 0;
+  for (const q of questions) {
+    if (seenIds.has(q.id)) continue;
+    seenIds.add(q.id);
+    const pts = questionPointsFor(q, r);
+    if (awaiting.has(q.id)) awaitingPossible += pts;
+    else possible += pts;
+  }
+  const earned = getEarnedPoints(r, questions, session, fibGrading);
+  // Nothing gradable at all (an empty quiz) is the long-standing 0, not "pending".
+  const percent =
+    possible > 0
+      ? Math.round((earned / possible) * 100)
+      : awaitingPossible > 0
+        ? null
+        : 0;
+  return { earned, possible, awaitingPossible, percent };
+}
+
+/** A student's percentage score; 0 while nothing is graded yet (check `getResponseScoreBreakdown` to tell). */
 export function getResponseScore(
   r: QuizResponse,
   questions: QuizQuestion[],
   session?: QuizScoringSession,
   fibGrading?: FibGradingContext | null
 ): number {
-  // Deduplicate by question id before summing maxPoints so a Drive-sync
-  // duplicate doesn't inflate the denominator while earned stays correct.
-  // A question this student was excused from leaves the denominator too.
-  const seenIds = new Set<string>();
-  const maxPoints = questions.reduce((sum, q) => {
-    if (seenIds.has(q.id)) return sum;
-    seenIds.add(q.id);
-    return sum + questionPointsFor(q, r);
-  }, 0);
-  if (maxPoints === 0) return 0;
-  return Math.round(
-    (getEarnedPoints(r, questions, session, fibGrading) / maxPoints) * 100
+  return (
+    getResponseScoreBreakdown(r, questions, session, fibGrading).percent ?? 0
   );
+}
+
+/** True when every scoreable point on the response is still awaiting a teacher grade. */
+export function hasNoGradedScore(
+  r: QuizResponse,
+  questions: QuizQuestion[],
+  session?: QuizScoringSession
+): boolean {
+  return getResponseScoreBreakdown(r, questions, session).percent === null;
 }
 
 /**
@@ -286,18 +336,71 @@ export function canScoreResponse(
 }
 
 /**
- * Whether any of the response's answered questions is still awaiting a teacher
- * grade — an ungraded written response, or a rubric with criteria left unscored
- * (M12 decision 8).
+ * Ids of the questions on this response still owed a teacher grade: an
+ * ungraded written answer, a rubric with criteria left unscored (M12 decision
+ * 8), a recording slot awaiting a decision, or an unscanned paper answer.
  *
- * Such a response's total is PROVISIONAL: `getEarnedPoints` counts the ungraded
- * slot as 0, so the displayed score understates what the student will end up
- * with. Gradebook pushes must omit these responses entirely (a phantom 0 in a
- * real gradebook is persistent and hard to notice), and every surface that
- * renders the score must mark it.
- *
- * Unanswered written questions do NOT count — a blank is a genuine 0, not
+ * Unanswered written questions are NOT included: a blank is a genuine 0, not
  * something the teacher still owes a grade for.
+ */
+export function awaitingGradeQuestionIds(
+  r: QuizResponse,
+  questions: QuizQuestion[],
+  /** `QuizSession.paperWrittenQuestionIds`: unscanned paper answers are owed a grade. */
+  paperWrittenQuestionIds?: readonly string[],
+  fibGrading?: FibGradingContext | null
+): Set<string> {
+  const out = new Set<string>();
+  if (paperWrittenQuestionIds?.length) {
+    for (const q of questions) {
+      if (isPaperWrittenSlotAwaiting(r, q.id, paperWrittenQuestionIds))
+        out.add(q.id);
+    }
+  }
+  const qMap = new Map(questions.map((q) => [q.id, q]));
+  // Same shared dedup as getEarnedPoints, so both pick the same representative
+  // answer when arrayUnion races (or a genuine retake) duplicate a questionId.
+  const representative = selectRepresentativeAnswers(r.answers ?? []);
+  for (const ans of representative.values()) {
+    const q = qMap.get(ans.questionId);
+    if (!q || out.has(q.id) || r._notChosen?.includes(q.id)) continue;
+    const manualGrade = scoringGradeFor(r.grading, q);
+    const grade = applyMediaSlots(
+      q,
+      r,
+      gradeAnswer(
+        questionForResponse(q, r, fibGrading),
+        ans.answer,
+        manualGrade,
+        fibAnswersForResponse(fibGrading, r, q.id),
+        gradingPaperTranscript(q, r, ans)
+      )
+    );
+    if (grade.state === 'awaiting-grade') out.add(q.id);
+  }
+  // A capture-unavailable slot has an `unresponded` marker, so it is skipped
+  // by the representative loop above; it still owes the teacher a decision.
+  for (const q of questions) {
+    if (
+      q.recording &&
+      !out.has(q.id) &&
+      collectMediaSlots(q, r).some(
+        (slot) => resolveSlotState(slot) === 'awaiting-grade'
+      )
+    )
+      out.add(q.id);
+  }
+  return out;
+}
+
+/**
+ * Whether any question on the response is still awaiting a teacher grade.
+ *
+ * Its score leaves those questions out (`getResponseScoreBreakdown`), so the
+ * number will change once they're graded. Gradebook pushes must omit these
+ * responses entirely (a phantom partial score in a real gradebook is
+ * persistent and hard to notice), and every surface that renders the score
+ * must mark it.
  */
 export function isResponseAwaitingGrade(
   r: QuizResponse,
@@ -305,46 +408,8 @@ export function isResponseAwaitingGrade(
   /** `QuizSession.paperWrittenQuestionIds`: unscanned paper answers are owed a grade. */
   paperWrittenQuestionIds?: readonly string[]
 ): boolean {
-  if (
-    paperWrittenQuestionIds?.length &&
-    hasPaperWrittenAwaiting(
-      r,
-      questions.map((q) => q.id),
-      paperWrittenQuestionIds
-    )
-  )
-    return true;
-  const qMap = new Map(questions.map((q) => [q.id, q]));
-  // Same shared dedup as getEarnedPoints, so both pick the same representative
-  // answer when arrayUnion races (or a genuine retake) duplicate a questionId.
-  const representative = selectRepresentativeAnswers(r.answers ?? []);
-  for (const ans of representative.values()) {
-    const q = qMap.get(ans.questionId);
-    if (!q || r._notChosen?.includes(q.id)) continue;
-    const manualGrade = scoringGradeFor(r.grading, q);
-    const grade = applyMediaSlots(
-      q,
-      r,
-      gradeAnswer(
-        questionForResponse(q, r),
-        ans.answer,
-        manualGrade,
-        undefined,
-        gradingPaperTranscript(q, r, ans)
-      )
-    );
-    if (grade.state === 'awaiting-grade') {
-      return true;
-    }
-  }
-  // A capture-unavailable slot has an `unresponded` marker, so it is skipped
-  // by the representative loop above; it still owes the teacher a decision.
-  return questions.some(
-    (q) =>
-      !!q.recording &&
-      collectMediaSlots(q, r).some(
-        (slot) => resolveSlotState(slot) === 'awaiting-grade'
-      )
+  return (
+    awaitingGradeQuestionIds(r, questions, paperWrittenQuestionIds).size > 0
   );
 }
 

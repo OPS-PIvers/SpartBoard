@@ -74,6 +74,7 @@ export const SURFACES: TourSurfaceMap = {
       'sidebar.backgrounds': MENU,
       'sidebar.gradebook': MENU,
       'sidebar.caseload': MENU,
+      'sidebar.student-supports': MENU,
       'sidebar.assignments': MENU,
       'sidebar.classes': MENU,
       'sidebar.profile-settings': MENU,
@@ -219,14 +220,59 @@ export const SURFACES: TourSurfaceMap = {
       'components/supportStaff/SharedAccommodationsEditor.tsx',
     ],
     inner: {
+      'caseload.note-connect': 'caseload.tab:caseload#notes',
+      'caseload.note-text': 'caseload.tab:caseload#notes',
+      'caseload.note-readers': 'caseload.tab:caseload#notes',
+      'caseload.note-reader': 'caseload.tab:caseload#notes',
+      'caseload.note-save': 'caseload.tab:caseload#notes',
+      'caseload.note-reply': 'caseload.tab:caseload#notes',
+      'caseload.note-reply-text': 'caseload.tab:caseload#notes',
+      'caseload.note-reply-save': 'caseload.tab:caseload#notes',
+      'caseload.note-reply-cancel': 'caseload.tab:caseload#notes',
       'caseload.back': 'caseload.work-row:caseload#row-0',
       'caseload.status-bucket': 'caseload.work-row:caseload#row-0',
       'caseload.result-row': 'caseload.work-row:caseload#row-0',
       'caseload.answers-toggle': 'caseload.work-row:caseload#row-0',
       'caseload.student-version': 'caseload.work-row:caseload#row-0',
-      'caseload.accommodations-scope': 'caseload.student-row:caseload#row-0',
-      'caseload.accommodations-save': 'caseload.student-row:caseload#row-0',
-      'caseload.accommodations-retry': 'caseload.student-row:caseload#row-0',
+      'caseload.run-menu': 'caseload.work-row:caseload#row-0',
+      'caseload.run-action': 'caseload.run-menu',
+      'caseload.run-minutes': 'caseload.run-action:caseload#add-time',
+      'caseload.run-add-time': 'caseload.run-action:caseload#add-time',
+      'caseload.run-cancel': 'caseload.run-action:caseload#add-time',
+      'caseload.run-start': 'caseload.work-row:caseload#row-0',
+      'caseload.accommodations-start-hold':
+        'caseload.tab:caseload#accommodations',
+      'caseload.accommodations-scope': 'caseload.tab:caseload#accommodations',
+      'caseload.accommodations-save': 'caseload.tab:caseload#accommodations',
+      'caseload.accommodations-retry': 'caseload.tab:caseload#accommodations',
+    },
+  },
+  'board.student-supports': {
+    label:
+      'Student supports page for classroom teachers (sidebar Student supports; URL /student-supports)',
+    kind: 'page',
+    opensWith: 'sidebar.student-supports',
+    needs: ['student-data'],
+    files: ['components/supportStaff/studentSupports/'],
+    inner: {
+      'student-supports.note-connect':
+        'student-supports.tab:student-supports#notes',
+      'student-supports.note-text':
+        'student-supports.tab:student-supports#notes',
+      'student-supports.note-readers':
+        'student-supports.tab:student-supports#notes',
+      'student-supports.note-reader':
+        'student-supports.tab:student-supports#notes',
+      'student-supports.note-save':
+        'student-supports.tab:student-supports#notes',
+      'student-supports.note-reply':
+        'student-supports.tab:student-supports#notes',
+      'student-supports.note-reply-text':
+        'student-supports.tab:student-supports#notes',
+      'student-supports.note-reply-save':
+        'student-supports.tab:student-supports#notes',
+      'student-supports.note-reply-cancel':
+        'student-supports.tab:student-supports#notes',
     },
   },
   // The substitute portal; subs see its tours from Help, admins record them there.

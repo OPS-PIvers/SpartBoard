@@ -115,6 +115,8 @@ vi.mock('firebase/firestore', async (importOriginal) => {
 
 import {
   applyRubricEditToPublicQuestions,
+  attachRubricToPublicQuestions,
+  attachRubricToSession,
   refreshAssignmentRubric,
   refreshRubricForSession,
   refreshRubricPeers,
@@ -127,6 +129,9 @@ import {
 import { mergeScoreOnSubmitKey } from '@/utils/quizScoreOnSubmit';
 import {
   applyRubricEdit,
+  attachRubricToQuestion,
+  fitRubricToPoints,
+  RubricAlreadyAttachedError,
   RubricSavedError,
   saveRubricThenRescore,
 } from '@/utils/rubricPoints';
@@ -966,5 +971,208 @@ describe('saveRubricThenRescore', () => {
       )
     ).rejects.toThrow('scores');
     expect(rescore).toHaveBeenCalledOnce();
+  });
+});
+
+// A written question assigned without a rubric, worth 4 points.
+const unrubricked = (): QuizPublicQuestion[] =>
+  [
+    {
+      id: 'w1',
+      type: 'free-response',
+      text: 'Explain.',
+      timeLimit: 0,
+      points: 4,
+    },
+    { id: 'm1', type: 'MC', text: 'Pick', timeLimit: 0, choices: ['a', 'b'] },
+  ] as unknown as QuizPublicQuestion[];
+
+describe('fitRubricToPoints', () => {
+  it('scores a rubric out of the question points', () => {
+    // Criteria total 7; the question is worth 4.
+    expect(fitRubricToPoints(rubric(5), 4)?.totalPoints).toBe(4);
+  });
+
+  it('leaves a rubric that already totals the question points', () => {
+    const r = rubric(2);
+    expect(fitRubricToPoints(r, 4)).toBe(r);
+  });
+
+  it('refuses points that are not a whole number of 1 or more', () => {
+    expect(fitRubricToPoints(rubric(2), 0.5)).toBeNull();
+    expect(fitRubricToPoints(rubric(2), 0)).toBeNull();
+  });
+});
+
+describe('attachRubricToQuestion', () => {
+  const attach = (q: QuizData['questions'][number]) => ({
+    ...q,
+    rubricId: 'r1',
+    rubricSnapshot: rubric(2),
+  });
+
+  it('attaches to the written question only and keeps its points', () => {
+    const quiz = quizWith();
+    const bare = quiz.questions.map(
+      ({ rubricId: _id, rubricSnapshot: _snap, ...q }) => q
+    ) as QuizData['questions'];
+    const { questions, changed } = attachRubricToQuestion(
+      bare,
+      'w1',
+      attach,
+      'r1'
+    );
+    expect(changed).toBe(true);
+    expect(questions[0].rubricSnapshot?.id).toBe('r1');
+    expect(questions[0].points).toBe(4);
+    expect(questions[1]).toBe(bare[1]);
+  });
+
+  it('does nothing when the question already holds this rubric', () => {
+    const quiz = quizWith();
+    const { changed, questions } = attachRubricToQuestion(
+      quiz.questions,
+      'w1',
+      attach,
+      'r1'
+    );
+    expect(changed).toBe(false);
+    expect(questions[0]).toBe(quiz.questions[0]);
+  });
+
+  it('refuses a question that holds another rubric', () => {
+    expect(() =>
+      attachRubricToQuestion(quizWith().questions, 'w1', attach, 'other')
+    ).toThrow(RubricAlreadyAttachedError);
+  });
+
+  it('never attaches to a question that is not written', () => {
+    const { changed } = attachRubricToQuestion(
+      quizWith().questions,
+      'm1',
+      attach,
+      'r1'
+    );
+    expect(changed).toBe(false);
+  });
+});
+
+describe('attachRubricToPublicQuestions', () => {
+  it('serves the rubric hidden, without examples, at the same points', () => {
+    const { questions, changed } = attachRubricToPublicQuestions(
+      unrubricked(),
+      'w1',
+      { ...rubric(5, true), totalPoints: 4 }
+    );
+    expect(changed).toBe(true);
+    expect(questions[0].points).toBe(4);
+    expect(questions[0].rubricHidden).toBe(true);
+    expect(questions[0].rubricSnapshot?.id).toBe('r1');
+    expect(JSON.stringify(questions[0].rubricSnapshot)).not.toContain('secret');
+  });
+});
+
+describe('attachRubricToSession', () => {
+  it('serves the rubric on the session and leaves the server key alone', async () => {
+    seedSession('a1', { publicQuestions: unrubricked() });
+    const keyBefore = store.get(KEY('a1'));
+    await attachRubricToSession({
+      sessionId: 'a1',
+      questionId: 'w1',
+      rubric: { ...rubric(5), totalPoints: 4 },
+    });
+    const q = (
+      store.get('quiz_sessions/a1')?.publicQuestions as QuizPublicQuestion[]
+    )[0];
+    expect(q.rubricSnapshot?.id).toBe('r1');
+    expect(q.points).toBe(4);
+    expect(typeof store.get('quiz_sessions/a1')?.rubricRefreshedAt).toBe(
+      'number'
+    );
+    expect(store.get(KEY('a1'))).toBe(keyBefore);
+  });
+
+  it('writes the content doc of a per-period session', async () => {
+    store.set('quiz_sessions/a1', {
+      teacherUid: 't1',
+      questionsInContent: true,
+      publicQuestions: [],
+    });
+    store.set('quiz_sessions/a1/content/questions', {
+      publicQuestions: unrubricked(),
+    });
+    await attachRubricToSession({
+      sessionId: 'a1',
+      questionId: 'w1',
+      rubric: rubric(2),
+    });
+    const content = store.get('quiz_sessions/a1/content/questions');
+    expect(
+      (content?.publicQuestions as QuizPublicQuestion[])[0].rubricSnapshot?.id
+    ).toBe('r1');
+    expect(store.get('quiz_sessions/a1')?.publicQuestions).toEqual([]);
+  });
+
+  it('gives translated students the rubric so their question stays translated', () => {
+    const input = unrubricked();
+    (input[0] as { localized?: unknown }).localized = {
+      es: { text: 'Explica.' },
+    };
+    const { questions } = attachRubricToPublicQuestions(input, 'w1', rubric(2));
+    expect(questions[0].localized?.es?.text).toBe('Explica.');
+    expect(questions[0].localized?.es?.rubricSnapshot?.id).toBe('r1');
+  });
+
+  it('replaces a rubric left served by an attach that did not finish', async () => {
+    seedSession('a1');
+    await attachRubricToSession({
+      sessionId: 'a1',
+      questionId: 'w1',
+      rubric: { ...rubric(2), id: 'r2' },
+    });
+    const q = (
+      store.get('quiz_sessions/a1')?.publicQuestions as QuizPublicQuestion[]
+    )[0];
+    expect(q.rubricSnapshot?.id).toBe('r2');
+    expect(q.localized?.es?.rubricSnapshot?.id).toBe('r2');
+  });
+
+  it('fails when the question is not served or the session is gone', async () => {
+    seedSession('a1', { publicQuestions: unrubricked() });
+    await expect(
+      attachRubricToSession({
+        sessionId: 'a1',
+        questionId: 'm1',
+        rubric: rubric(2),
+      })
+    ).rejects.toThrow();
+    await expect(
+      attachRubricToSession({
+        sessionId: 'gone',
+        questionId: 'w1',
+        rubric: rubric(2),
+      })
+    ).rejects.toThrow();
+  });
+
+  it('writes nothing when the rubric is already served', async () => {
+    seedSession('a1', { publicQuestions: unrubricked() });
+    await attachRubricToSession({
+      sessionId: 'a1',
+      questionId: 'w1',
+      rubric: rubric(2),
+    });
+    const first = store.get('quiz_sessions/a1')?.rubricRefreshedAt;
+    store.set('quiz_sessions/a1', {
+      ...store.get('quiz_sessions/a1'),
+      rubricRefreshedAt: undefined,
+    });
+    await attachRubricToSession({
+      sessionId: 'a1',
+      questionId: 'w1',
+      rubric: rubric(2),
+    });
+    expect(typeof first).toBe('number');
+    expect(store.get('quiz_sessions/a1')?.rubricRefreshedAt).toBeUndefined();
   });
 });

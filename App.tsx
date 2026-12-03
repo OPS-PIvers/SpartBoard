@@ -342,6 +342,11 @@ const GradebookDevHarness = import.meta.env.DEV
       }))
     )
   : null;
+const StudentSupportsRouteHost = lazy(() =>
+  import('./components/supportStaff/studentSupports/StudentSupportsRouteHost').then(
+    (module) => ({ default: module.StudentSupportsRouteHost })
+  )
+);
 const CaseloadDevHarness = import.meta.env.DEV
   ? lazy(() =>
       import('./components/dev/CaseloadDevHarness').then((module) => ({
@@ -1047,6 +1052,12 @@ const AppContent: React.FC = () => {
           <CaseloadRouteHost />
         </Suspense>
       )}
+      {pathname === '/student-supports' &&
+        canAccessFeature('support-staff') && (
+          <Suspense fallback={<FullPageLoader />}>
+            <StudentSupportsRouteHost />
+          </Suspense>
+        )}
       {isGettingStartedRoute(pathname) && (
         <Suspense fallback={<FullPageLoader />}>
           <GettingStartedPage />

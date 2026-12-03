@@ -18,7 +18,9 @@
  * LibraryDevHarness) — excluded from production bundles.
  */
 
-import React, { useState } from 'react';
+import React, { useContext, useMemo, useState } from 'react';
+import { AuthContext } from '@/context/AuthContextValue';
+import { TEACHER_AUDIO_UPLOAD_FEATURE } from '@/utils/teacherAudioUpload';
 import { DialogProvider } from '@/context/DialogContext';
 import { AuthProvider } from '@/context/AuthContext';
 import { DialogContainer } from '@/components/common/DialogContainer';
@@ -40,6 +42,7 @@ import { SAMPLE_ROSTERS } from '@/components/common/library/assignStepper/assign
 import { Results as VideoActivityResults } from '@/components/widgets/VideoActivityWidget/components/Results';
 import { toVideoActivityPublicQuestion } from '@/utils/videoActivityPublicQuestions';
 import type {
+  GlobalFeature,
   PeriodAccess,
   QuizResponse,
   VideoActivityPublicQuestion,
@@ -52,6 +55,8 @@ import { QuizEditorDevView } from './QuizEditorDevView';
 import { MediaGradingDevView } from './MediaGradingDevView';
 import { ResultsPlaybackDevView } from './ResultsPlaybackDevView';
 import { StudentQuizDevView } from './StudentQuizDevView';
+import { FinalScoreOverlaySourceContext } from '@/hooks/gradebook/useFinalScoreOverlay';
+import { makeRetakeOverlay } from './finalScoreMocks';
 import {
   VIEWS,
   STATES,
@@ -77,12 +82,19 @@ import {
   makeChooseNSession,
   makeQuizFrqData,
   makeQuizFrqClassResponses,
+  makeFrqAttemptsResponses,
+  makeFrqAttemptCopies,
   makeOrderingQuizData,
   makePictureOnlyQuizData,
   makePictureOnlyResponses,
+  makeRecordingUploadQuizData,
+  makeRecordingUploadResponses,
+  makeRecordingUploadSession,
   makeOrderingResponses,
   makeBankDrawQuizData,
   makeBankDrawResponses,
+  makeWrittenQuizData,
+  makeWrittenQuizResponses,
   makeQuizConfig,
   makeVaSession,
   makeVaResponses,
@@ -144,6 +156,38 @@ const HARNESS_RESULTS_ACTIONS = {
   publish: () => Promise.resolve({ responsesUpdated: 0, skipped: 0 }),
   hide: noop,
   clear: noop,
+};
+
+/** Quiz Results with a spoken question; the bypass admin lacks the fail-closed media gate. */
+const RecordingUploadResultsDev: React.FC<{ uploaded: boolean }> = ({
+  uploaded,
+}) => {
+  const auth = useContext(AuthContext);
+  const devAuth = useMemo(
+    () =>
+      auth
+        ? {
+            ...auth,
+            canAccessQuizMediaResponse: () => true,
+            canAccessFeature: (id: GlobalFeature) =>
+              id === TEACHER_AUDIO_UPLOAD_FEATURE || auth.canAccessFeature(id),
+          }
+        : auth,
+    [auth]
+  );
+  return (
+    <AuthContext.Provider value={devAuth}>
+      <QuizResults
+        quiz={makeRecordingUploadQuizData()}
+        responses={makeRecordingUploadResponses(uploaded)}
+        config={makeQuizConfig()}
+        session={makeRecordingUploadSession()}
+        onBack={() => undefined}
+        onSubmitStudent={noop}
+        studentResultsActions={HARNESS_RESULTS_ACTIONS}
+      />
+    </AuthContext.Provider>
+  );
 };
 
 /** Quiz Results for Spanish-served students; Accept saves in memory. */
@@ -369,6 +413,7 @@ const SessionView: React.FC<{
       state === 'paused' ? 'paused' : state === 'ended' ? 'ended' : 'active';
     const timed = state === 'timed';
     const paperCopies = state === 'paper-copies';
+    const written = state === 'ungraded-written';
     const responses =
       state === 'waiting'
         ? []
@@ -378,7 +423,9 @@ const SessionView: React.FC<{
             ? makeStopQuizResponses()
             : paperCopies
               ? withPaperScan(makeQuizResponses())
-              : makeQuizResponses();
+              : written
+                ? makeWrittenQuizResponses()
+                : makeQuizResponses();
     const pastDue = state === 'past-due';
     const perPeriod = state === 'per-period' || pastDue;
     const assignedTab = state === 'assigned-tab';
@@ -432,14 +479,16 @@ const SessionView: React.FC<{
             }
           : state === 'stop'
             ? makeStopQuizSession(status)
-            : state === 'multi-class'
-              ? {
-                  ...makeQuizSession(status),
-                  periodNames: ['Period 1', 'Period 3'],
-                }
-              : state === 'review'
-                ? makeReviewSession(status)
-                : makeQuizSession(status);
+            : written
+              ? makeQuizSession('ended')
+              : state === 'multi-class'
+                ? {
+                    ...makeQuizSession(status),
+                    periodNames: ['Period 1', 'Period 3'],
+                  }
+                : state === 'review'
+                  ? makeReviewSession(status)
+                  : makeQuizSession(status);
     // Same kind rule as QuizWidget, so a Quiz fixture never shows the Review monitor.
     const quizKind = getAssignmentWidgetKind(session) === 'quiz';
     return (
@@ -449,7 +498,7 @@ const SessionView: React.FC<{
         hideLiveScoreboard={quizKind}
         responsesLoaded
         responses={responses}
-        quizData={makeQuizData()}
+        quizData={written ? makeWrittenQuizData() : makeQuizData()}
         rosters={[makeQuizMonitorRoster()]}
         rosterTargets={
           paperCopies ? { paperCopyBatchIds: [PAPER_BATCH_ID] } : {}
@@ -515,6 +564,25 @@ const SessionView: React.FC<{
     );
   }
 
+  if (view === 'quiz-results' && state === 'frq-attempts') {
+    return (
+      <QuizAttemptSourceContext.Provider
+        value={(_sessionId, key) => makeFrqAttemptCopies(key)}
+      >
+        <QuizResults
+          quiz={makeQuizFrqData()}
+          responses={makeFrqAttemptsResponses()}
+          config={makeQuizConfig()}
+          session={makeQuizSession('ended')}
+          onBack={() => undefined}
+          onSubmitStudent={noop}
+          studentResultsActions={HARNESS_RESULTS_ACTIONS}
+          onPublishScores={() => undefined}
+        />
+      </QuizAttemptSourceContext.Provider>
+    );
+  }
+
   if (view === 'quiz-results' && state === 'multi-class') {
     return (
       <QuizResults
@@ -549,6 +617,15 @@ const SessionView: React.FC<{
 
   if (view === 'quiz-results' && state === 'choose-n') {
     return <ChooseNResultsDev />;
+  }
+
+  if (
+    view === 'quiz-results' &&
+    (state === 'recording-upload' || state === 'recording-uploaded')
+  ) {
+    return (
+      <RecordingUploadResultsDev uploaded={state === 'recording-uploaded'} />
+    );
   }
 
   if (view === 'quiz-results' && state === 'picture-only') {
@@ -595,6 +672,37 @@ const SessionView: React.FC<{
       <QuizResults
         quiz={makeOrderingQuizData()}
         responses={makeOrderingResponses()}
+        config={makeQuizConfig()}
+        session={makeQuizSession('ended')}
+        onBack={() => undefined}
+        onSubmitStudent={noop}
+        studentResultsActions={HARNESS_RESULTS_ACTIONS}
+      />
+    );
+  }
+
+  if (view === 'quiz-results' && state === 'retakes') {
+    return (
+      <FinalScoreOverlaySourceContext.Provider value={makeRetakeOverlay()}>
+        <QuizResults
+          quiz={makeQuizData()}
+          responses={makeQuizResponses()}
+          config={makeQuizConfig()}
+          session={{ ...makeQuizSession('ended'), attemptLimit: 3 }}
+          onBack={() => undefined}
+          onSubmitStudent={noop}
+          studentResultsActions={HARNESS_RESULTS_ACTIONS}
+          onPublishScores={() => undefined}
+        />
+      </FinalScoreOverlaySourceContext.Provider>
+    );
+  }
+
+  if (view === 'quiz-results' && state === 'ungraded-written') {
+    return (
+      <QuizResults
+        quiz={makeWrittenQuizData()}
+        responses={makeWrittenQuizResponses()}
         config={makeQuizConfig()}
         session={makeQuizSession('ended')}
         onBack={() => undefined}

@@ -1,6 +1,32 @@
 {
   "entries": [
     {
+      "version": "2026.12.02.2",
+      "date": "2026-12-02",
+      "title": "Open and close times for each class",
+      "overview": [
+        {
+          "type": "improvement",
+          "subtitle": "Assigning",
+          "items": [
+            {
+              "text": "When you assign to more than one class, each class can have its own Opens and Closes time. This works for every assignment type, with or without bell periods."
+            }
+          ]
+        },
+        {
+          "type": "improvement",
+          "subtitle": "Writing",
+          "items": [
+            {
+              "text": "Writing closes at each class's own Closes time. After that time, students in that class see Closed."
+            }
+          ]
+        }
+      ],
+      "details": []
+    },
+    {
       "version": "2026.12.02.1",
       "date": "2026-12-02",
       "title": "Rubric scores in quiz results and timed questions",

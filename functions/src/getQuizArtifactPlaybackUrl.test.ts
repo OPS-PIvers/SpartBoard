@@ -67,6 +67,7 @@ import {
   MAX_PLAYBACK_BYTES_BY_PART,
   parsePlaybackRequest,
   playbackBlockReason,
+  playbackMimeType,
   resolveArtifactPlayback,
   selectPlaybackTake,
   type PlaybackDeps,
@@ -458,6 +459,45 @@ describe('resolveArtifactPlayback', () => {
     });
   });
 
+  it('serves a teacher-uploaded file as its own type', async () => {
+    const docs = makeDocs({
+      response: {
+        studentUid: STUDENT,
+        answers: [
+          {
+            questionId: 'q1',
+            takeIndex: 0,
+            artifacts: [
+              {
+                id: 't1',
+                slot: 'primary',
+                kind: 'audio',
+                mimeType: 'audio/mpeg',
+                durationMs: 9000,
+                teacherUpload: true,
+              },
+            ],
+          },
+        ],
+        artifactArchive: {
+          t1: { archiveStatus: 'archived', driveFileId: 'drive-t1' },
+        },
+      },
+    });
+    const download = vi.fn(() => Promise.resolve(Buffer.from('mp3')));
+    const result = await resolveArtifactPlayback(
+      REQ,
+      makeDeps(docs, { downloadDriveFile: download })
+    );
+    expect(result).toMatchObject({
+      status: 'ready',
+      artifactId: 't1',
+      mimeType: 'audio/mpeg',
+      durationMs: 9000,
+    });
+    expect(download).toHaveBeenCalledWith('token', 'drive-t1');
+  });
+
   it('serves the graded take, not the newest one', async () => {
     const docs = makeDocs({
       response: {
@@ -796,5 +836,28 @@ describe('resolveArtifactPlayback: a PIN token cannot replay another session', (
         makeDeps(docs())
       )
     ).resolves.toMatchObject({ status: 'ready' });
+  });
+});
+
+describe('playbackMimeType', () => {
+  it('keeps the archived type for student takes and unknown types', () => {
+    expect(playbackMimeType('audio', { mimeType: 'audio/webm' })).toBe(
+      'audio/mp4'
+    );
+    expect(
+      playbackMimeType('audio', {
+        teacherUpload: true,
+        mimeType: 'text/html',
+      })
+    ).toBe('audio/mp4');
+    expect(
+      playbackMimeType('picture', {
+        teacherUpload: true,
+        mimeType: 'audio/mpeg',
+      })
+    ).toBe('image/png');
+    expect(
+      playbackMimeType('audio', { teacherUpload: true, mimeType: 'audio/wav' })
+    ).toBe('audio/wav');
   });
 });

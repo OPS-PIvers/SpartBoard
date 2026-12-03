@@ -3,6 +3,7 @@ import { gameDisplayPoints } from '@/utils/quizGame';
 import {
   canScoreResponse,
   getDisplayScore,
+  hasNoGradedScore,
   isGamificationActive,
   isResponseAwaitingGrade,
 } from '@/components/widgets/QuizWidget/utils/quizScoreboard';
@@ -60,27 +61,27 @@ export function resultsDisplayScore(
 export interface ClassAverage {
   /** Whole-number average, or null when no student counts. */
   average: number | null;
-  /** True when a counted student still has an ungraded answer scored as 0. */
+  /** True when a counted student still has an ungraded answer (left out of their score). */
   provisional: boolean;
-  /** Students left out because they are awaiting a grade. */
+  /** Students left out because nothing on their quiz is graded yet. */
   skipped: number;
 }
 
-/** The responses class stats count; with `skipAwaiting`, students awaiting a grade sit out (AB-389). */
+/** The responses class stats count: ungraded answers leave each score, and a student with nothing graded yet sits out. */
 export function classStatResponses(
   responses: QuizResponse[],
   questions: QuizQuestion[],
-  session: Pick<QuizSession, 'paperWrittenQuestionIds'> | null | undefined,
-  skipAwaiting: boolean
+  session: Pick<QuizSession, 'paperWrittenQuestionIds'> | null | undefined
 ): QuizResponse[] {
-  if (!skipAwaiting) return responses;
   return responses.filter(
     (r) =>
-      !isResponseAwaitingGrade(r, questions, session?.paperWrittenQuestionIds)
+      !hasNoGradedScore(r, questions, {
+        paperWrittenQuestionIds: session?.paperWrittenQuestionIds,
+      })
   );
 }
 
-/** Class average over scoreable responses; with `skipAwaiting`, students awaiting a grade are left out, like the gradebook and PLC (AB-389). */
+/** Class average over scoreable responses, each scored on its graded questions only. */
 export function classAverage(
   scoreable: QuizResponse[],
   questions: QuizQuestion[],
@@ -89,27 +90,25 @@ export function classAverage(
     | null
     | undefined,
   fibGrading: FibGradingContext | null | undefined,
-  skipAwaiting: boolean
+  /** A student's Final score percent when it differs from the latest attempt. */
+  finalPctFor?: (r: QuizResponse) => number | null
 ): ClassAverage {
   const awaiting = (r: QuizResponse) =>
     isResponseAwaitingGrade(r, questions, session?.paperWrittenQuestionIds);
-  const counted = classStatResponses(
-    scoreable,
-    questions,
-    session,
-    skipAwaiting
-  );
+  const counted = classStatResponses(scoreable, questions, session);
   const skipped = scoreable.length - counted.length;
   if (counted.length === 0)
     return { average: null, provisional: false, skipped };
   const sum = counted.reduce(
     (total, r) =>
-      total + resultsDisplayScore(r, questions, session, fibGrading),
+      total +
+      ((!isGamificationActive(session) ? finalPctFor?.(r) : null) ??
+        resultsDisplayScore(r, questions, session, fibGrading)),
     0
   );
   return {
     average: Math.round(sum / counted.length),
-    provisional: !skipAwaiting && counted.some(awaiting),
+    provisional: counted.some(awaiting),
     skipped,
   };
 }

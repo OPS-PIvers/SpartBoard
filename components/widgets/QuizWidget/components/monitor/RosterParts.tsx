@@ -1,5 +1,8 @@
 import React from 'react';
-import { Clock, MoreVertical } from 'lucide-react';
+import { Clock, HandHeart, MoreVertical, Timer } from 'lucide-react';
+import { useServerNow } from '@/hooks/useServerNow';
+import { QUIZ_TIME_LIMIT_WARN_MS, formatTimeLeft } from '@/utils/quizTimeLimit';
+import type { SupportRunMark } from '@/utils/supportStaff/contract';
 import { OverflowMenu } from '@/components/common/OverflowMenu';
 import { tourTypeAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
 import type { BucketKey } from './StatusBuckets';
@@ -280,7 +283,7 @@ export const RosterScorePill: React.FC<{
       }`}
       title={
         awaitingGrade
-          ? 'Provisional — a written response is still ungraded, so this total will change.'
+          ? 'Ungraded written answers are left out of this score.'
           : undefined
       }
       style={{
@@ -332,3 +335,68 @@ export const RosterOnQuestion: React.FC<{ index: number }> = ({ index }) => (
     Q{index}
   </span>
 );
+
+/** Time left on a student's time limit; ticks on its own so the list doesn't. */
+export const RosterTimeLeft: React.FC<{ deadline: number }> = ({
+  deadline,
+}) => {
+  const now = useServerNow(1000);
+  const left = Math.max(0, deadline - now);
+  const text = formatTimeLeft(left);
+  return (
+    <span
+      className={`inline-flex items-center font-sans tabular-nums ${
+        left <= QUIZ_TIME_LIMIT_WARN_MS
+          ? 'text-amber-700 font-semibold'
+          : 'text-brand-gray-primary'
+      }`}
+      title="Time left"
+      aria-label={`Time left ${text}`}
+      style={{
+        gap: 'min(2px, 0.5cqmin)',
+        fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+      }}
+    >
+      <Timer aria-hidden style={rosterIconSize} />
+      {text}
+    </span>
+  );
+};
+
+const SUPPORT_ACTION_WORDS: Record<SupportRunMark['action'], string> = {
+  reopen: 'Reopened',
+  unlock: 'Unlocked',
+  pause: 'Paused',
+  resume: 'Resumed',
+  end: 'Submitted',
+  'add-time': 'Time added',
+  start: 'Started',
+};
+
+const SUPPORT_MARK_WHEN = new Intl.DateTimeFormat(undefined, {
+  month: 'short',
+  day: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit',
+});
+
+/** "Reopened by Kim Lee": the last thing Support staff did for this student (C10). */
+export const RosterSupportChip: React.FC<{
+  mark: SupportRunMark | null | undefined;
+}> = ({ mark }) => {
+  const word = mark ? SUPPORT_ACTION_WORDS[mark.action] : undefined;
+  if (!mark || !word) return null;
+  return (
+    <span
+      className="inline-flex items-center font-sans text-brand-blue-dark"
+      title={SUPPORT_MARK_WHEN.format(mark.at)}
+      style={{
+        gap: 'min(2px, 0.5cqmin)',
+        fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+      }}
+    >
+      <HandHeart aria-hidden style={rosterIconSize} />
+      {word} by {mark.byName || 'Support staff'}
+    </span>
+  );
+};

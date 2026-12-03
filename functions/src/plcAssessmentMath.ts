@@ -15,7 +15,7 @@ import {
   type FibExtras,
 } from './quizFibMatch';
 
-export const AGGREGATE_SCHEMA_VERSION = 8;
+export const AGGREGATE_SCHEMA_VERSION = 9;
 
 /** Lower bounds of the pooled score bands; mirrors `SCORE_DISTRIBUTION_BANDS` in utils/scoreColor.ts. */
 export const SCORE_BAND_MINS = [90, 80, 60, 0] as const;
@@ -1253,7 +1253,7 @@ export function computeAssessmentAggregate(
       );
 
       // Grade locally from the answer key so unpublished sessions still score;
-      // any served question without a key or an owed manual grade blocks the score.
+      // any served question without a key blocks the score.
       const keyed: GroupQuestion[] = [];
       let unmapped = false;
       for (const sessionQid of servedSet) {
@@ -1292,7 +1292,9 @@ export function computeAssessmentAggregate(
           return { ...q, calc: own.calc, calcValues: own.calcValues };
         },
       });
-      const gradable = !unmapped && !total.awaiting && !total.noKey;
+      // An ungraded answer leaves earned and possible until graded; nothing graded yet sits out.
+      const gradable =
+        !unmapped && !total.noKey && !(total.awaiting && total.gradedMax === 0);
       const earned = total.earned;
       const max = total.gradedMax;
       const scoredGrades = new Map<string, LocalGrade>();

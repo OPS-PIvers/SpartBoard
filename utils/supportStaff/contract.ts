@@ -1,6 +1,38 @@
 // Support staff shared contract (docs/plans/SUPPORT_STAFF.md); copied into functions/src/supportStaff/shared.gen.ts.
 
 export const SUPPORT_STAFF_FEATURE_ID = 'support-staff';
+/** C24: gates the run controls; ANDed with `support-staff`. */
+export const SUPPORT_STAFF_RUN_FEATURE_ID = 'support-staff-run';
+
+/** C7: what Support staff can do to one student's Quiz or Writing work. */
+export const SUPPORT_RUN_ACTIONS = [
+  'reopen',
+  'unlock',
+  'pause',
+  'resume',
+  'end',
+  'add-time',
+  'start',
+] as const;
+export type SupportRunAction = (typeof SUPPORT_RUN_ACTIONS)[number];
+export type SupportRunKind = 'quiz' | 'writing';
+export const SUPPORT_RUN_MAX_MINUTES = 120;
+
+/** C10: the last run action on a student's response, written only by the run callables. */
+export interface SupportRunMark {
+  action: SupportRunAction;
+  at: number;
+  /** The Support staff member's display name, for the teacher's monitor. */
+  byName: string;
+}
+
+/** Quiz: one student's pause and added time, written only by the run callables. */
+export interface SupportRunState {
+  /** Set while Support staff hold this student's attempt. */
+  pausedAt?: number | null;
+  /** Time added to this attempt's limit, pauses included. */
+  extraMs?: number;
+}
 
 /** One doc per (staff member, teacher's Class, student). Functions write it; clients never read it. */
 export const SUPPORT_STAFF_GRANTS_COLLECTION = 'support_staff_grants';
@@ -14,6 +46,24 @@ export const STUDENT_VERSIONS_COLLECTION = 'student_versions';
 export const SUPPORT_STAFF_LOG_COLLECTION = 'support_staff_log';
 /** S23: one doc per staff member with the assignment ids they have opened. */
 export const SUPPORT_STAFF_SEEN_COLLECTION = 'support_staff_seen';
+/** C15: one pointer per Support note or reply. The text is a file in the writer's Drive, never here. */
+export const SUPPORT_NOTES_COLLECTION = 'support_notes';
+/** C17: one doc per reader with the time they last opened each student's notes. */
+export const SUPPORT_NOTES_SEEN_COLLECTION = 'support_notes_seen';
+
+/** C25: one doc per held student, keyed by their pseudonymous uid. Functions write it; the quiz join rule reads it. */
+export const SUPPORT_START_HOLDS_COLLECTION = 'support_start_holds';
+
+/** C25: the Classes where an adult starts this student's quizzes, and the quizzes already started. No names. */
+export interface SupportStartHoldDoc {
+  studentSourcedId: string;
+  /** ClassLink class id to true. */
+  classes: Record<string, true>;
+  /** Quiz session id to the time an adult pressed Start. */
+  started: Record<string, number>;
+  updatedAt: number;
+  schoolYear: string;
+}
 
 /** Every support staff collection; each doc carries `schoolYear` and is purged at the rollover (S12). */
 export const SUPPORT_STAFF_COLLECTIONS = [
@@ -23,6 +73,9 @@ export const SUPPORT_STAFF_COLLECTIONS = [
   STUDENT_VERSIONS_COLLECTION,
   SUPPORT_STAFF_LOG_COLLECTION,
   SUPPORT_STAFF_SEEN_COLLECTION,
+  SUPPORT_NOTES_COLLECTION,
+  SUPPORT_NOTES_SEEN_COLLECTION,
+  SUPPORT_START_HOLDS_COLLECTION,
 ] as const;
 
 export type SupportStaffRoute = 'teacher' | 'admin';
@@ -117,7 +170,17 @@ export type SupportStaffLogAction =
   | 'accommodations-changed'
   | 'student-version-saved'
   | 'student-version-chosen'
-  | 'student-version-removed';
+  | 'student-version-removed'
+  | 'note-written'
+  | 'run-reopen'
+  | 'run-unlock'
+  | 'run-pause'
+  | 'run-resume'
+  | 'run-end'
+  | 'run-add-time'
+  | 'run-paper-copy'
+  | 'run-start'
+  | 'start-hold-changed';
 
 export interface SupportStaffLogEntry {
   action: SupportStaffLogAction;
@@ -236,6 +299,10 @@ export interface SupportAccommodationsDoc {
   changes: Partial<Record<SupportAccommodationKey, SupportAccommodationChange>>;
   /** Class adjustments only: the teacher's roster defaults were carried in once (S15). */
   carriedIn: boolean;
+  /** C25, Class adjustments only: an adult starts this student's quizzes in this Class. */
+  startHold?: boolean;
+  /** Who last switched `startHold`. */
+  startHoldChange?: SupportAccommodationChange;
   updatedAt: number;
   schoolYear: string;
 }
@@ -370,4 +437,81 @@ export interface StudentVersionRow extends StudentVersionContent {
   updatedAt: number;
   /** The one the student gets (latest wins). */
   inUse: boolean;
+}
+
+/** C24: Support notes ride their own preview flag, ANDed with `support-staff`. */
+export const SUPPORT_NOTES_FEATURE_ID = 'support-notes';
+
+/** The writer's Drive folder for note files, under the app folder. */
+export const SUPPORT_NOTES_DRIVE_FOLDER = 'Caseload';
+export const SUPPORT_NOTE_MAX_TEXT = 4000;
+
+/** `support_notes/{autoId}`: functions write it and clients never read it. No note text, title or name (C15). */
+export interface SupportNotePointer {
+  driveFileId: string;
+  writerUid: string;
+  writerEmail: string;
+  /** ClassLink student `sourcedId`. */
+  studentSourcedId: string;
+  /** `supportNoteClassKey` of each Class the note was written through. */
+  classKeys: string[];
+  /** Uids of the teachers the writer chose (C14). */
+  readerUids: string[];
+  /** The note this one replies to; null for a note. */
+  replyTo: string | null;
+  at: number;
+  schoolYear: string;
+}
+
+/** Every field a pointer may hold; a test fails if a write adds another. */
+export const SUPPORT_NOTE_POINTER_FIELDS = [
+  'driveFileId',
+  'writerUid',
+  'writerEmail',
+  'studentSourcedId',
+  'classKeys',
+  'readerUids',
+  'replyTo',
+  'at',
+  'schoolYear',
+] as const satisfies readonly (keyof SupportNotePointer)[];
+
+export const supportNoteClassKey = (
+  teacherUid: string,
+  classlinkClassId: string
+) => `${teacherUid}/${classlinkClassId}`;
+
+/** listSupportNotesV1 row. `text` null means the file is gone or the writer's Drive can't be read. */
+export interface SupportNoteRow {
+  id: string;
+  replyTo: string | null;
+  writerEmail: string;
+  mine: boolean;
+  at: number;
+  readerUids: string[];
+  text: string | null;
+}
+
+export interface SupportNotesResult {
+  notes: SupportNoteRow[];
+  /** Teachers the caller can choose as readers of a new note. */
+  teacherUids: string[];
+  /** Display names for every teacher uid above and on a row, read at call time. */
+  teacherNames: Record<string, string>;
+  /** The caller has the stored Drive access a note needs. */
+  driveConnected: boolean;
+}
+
+export interface SaveSupportNoteInput {
+  studentSourcedId: string;
+  driveFileId: string;
+  /** Chosen teachers; absent means all of them. Ignored on a reply. */
+  teacherUids?: string[];
+  replyTo?: string;
+}
+
+/** getSupportNotesUnreadV1: unread notes per student, for the Caseload and Student supports rails. */
+export interface SupportNotesUnread {
+  caseload: Record<string, number>;
+  supports: Record<string, number>;
 }

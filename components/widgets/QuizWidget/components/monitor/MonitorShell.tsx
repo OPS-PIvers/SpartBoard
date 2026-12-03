@@ -43,6 +43,11 @@ import {
 } from '@/types';
 import { db } from '@/config/firebase';
 import { useDialog } from '@/context/useDialog';
+import { useTeacherSharedAccommodations } from '@/hooks/useTeacherSharedAccommodations';
+import {
+  heldStudentKeys,
+  startHeldStudent,
+} from '@/utils/supportStaff/sharedAccommodations';
 import { useDashboard } from '@/context/useDashboard';
 import { AuthContext } from '@/context/AuthContextValue';
 import { useClickOutside } from '@/hooks/useClickOutside';
@@ -391,6 +396,32 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
       : current.filter((id) => id !== student.studentId);
     setAbsentStudents(roster.id, next).catch(() =>
       addToast('Could not save the absent list. Try again.', 'error')
+    );
+  };
+
+  // C25: students of this teacher's who wait for an adult's Start; null sets (flag off, sub portal) hold nobody.
+  const isOwner = authContext?.user?.uid === session.teacherUid;
+  const sharedSets = useTeacherSharedAccommodations(
+    isOwner ? session.teacherUid : null
+  );
+  const [startedUids, setStartedUids] = useState<ReadonlySet<string>>(
+    () => new Set()
+  );
+  const heldForStart = useMemo(
+    () => heldStudentKeys(data.notJoined, rosters, sharedSets, startedUids),
+    [data.notJoined, rosters, sharedSets, startedUids]
+  );
+  const startHeld = (studentUid: string) => {
+    startHeldStudent({ sessionId: session.id, studentUid }).then(
+      () => setStartedUids((prev) => new Set(prev).add(studentUid)),
+      (err: unknown) => {
+        const reason = (err as { details?: { reason?: unknown } } | null)
+          ?.details?.reason;
+        // Someone already pressed Start, or the hold is gone: the student can begin.
+        if (reason === 'no-change' || reason === 'not-held')
+          setStartedUids((prev) => new Set(prev).add(studentUid));
+        else addToast('Could not start this student. Try again.', 'error');
+      }
     );
   };
 
@@ -1583,6 +1614,14 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
                 onSetTime={
                   canSetTime
                     ? (uid, name) => setTimeFor({ uid, name })
+                    : undefined
+                }
+                heldForStart={heldForStart}
+                onStartHeld={
+                  heldForStart.size > 0 &&
+                  session.status !== 'ended' &&
+                  !outward.locked
+                    ? startHeld
                     : undefined
                 }
                 onOpenPart={

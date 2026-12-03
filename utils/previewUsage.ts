@@ -84,6 +84,7 @@ export const PREVIEW_USE_TRACKED: ReadonlySet<GlobalFeature> =
     'mini-app-share-link',
     'clock-analog-face',
     'group-maker-looks',
+    'pdf-page-drawing',
   ]);
 
 /** Call from a preview's main action, and add the id to PREVIEW_USE_TRACKED. */

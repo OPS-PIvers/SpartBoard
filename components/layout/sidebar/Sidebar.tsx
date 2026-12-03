@@ -23,6 +23,7 @@ import {
   SlidersHorizontal,
   Users,
   UsersRound,
+  HeartHandshake,
   Users2,
   Link2,
   Sparkles,
@@ -65,6 +66,11 @@ import { SidebarGettingStarted } from './SidebarGettingStarted';
 import { usePlcs } from '@/hooks/usePlcs';
 import { usePlcInvitations } from '@/hooks/usePlcInvitations';
 import { buildPlcPath, spaNavigate } from '@/utils/plcPath';
+import {
+  useSupportNotesEnabled,
+  useSupportNotesUnread,
+} from '@/hooks/supportStaff/useSupportNotes';
+import { unreadTotal } from '@/utils/supportStaff/notes';
 import { BoardsModal } from '@/components/boardsModal/BoardsModal';
 import { tourAttr } from '@/config/tourAnchors';
 import {
@@ -156,6 +162,11 @@ export const Sidebar: React.FC = () => {
     roleId,
     orgId,
   } = useAuth();
+  const unreadNotes = useSupportNotesUnread(useSupportNotesEnabled());
+  const noteCounts = {
+    caseload: unreadTotal(unreadNotes.caseload),
+    supports: unreadTotal(unreadNotes.supports),
+  };
   const orgOnlyAdmin = isOrgOnlyAdmin(isAdmin, roleId, orgId);
   usePreloadAdminSettings(isAdmin === true || orgOnlyAdmin);
   const {
@@ -678,6 +689,38 @@ export const Sidebar: React.FC = () => {
                           defaultValue: 'Caseload',
                         })}
                       </span>
+                      {noteCounts.caseload > 0 && (
+                        <span className="text-xxs bg-brand-blue-lighter text-brand-blue-primary px-2 py-0.5 rounded-full font-bold">
+                          {noteCounts.caseload}
+                          <span className="sr-only"> new notes</span>
+                        </span>
+                      )}
+                      <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-brand-blue-primary transition-colors" />
+                    </button>
+                  )}
+                  {canAccessFeature('support-staff') && rosters.length > 0 && (
+                    <button
+                      {...tourAttr('sidebar.student-supports')}
+                      onClick={() => {
+                        spaNavigate('/student-supports');
+                        setIsOpen(false);
+                      }}
+                      className="group flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-brand-blue-lighter/40 transition-colors text-left"
+                    >
+                      <div className="w-8 h-8 rounded-lg bg-brand-blue-lighter group-hover:bg-brand-blue-lighter flex items-center justify-center transition-colors shrink-0">
+                        <HeartHandshake className="w-4 h-4 text-brand-blue-light group-hover:text-brand-blue-primary transition-colors" />
+                      </div>
+                      <span className="grow text-[13px]">
+                        {t('sidebar.nav.studentSupports', {
+                          defaultValue: 'Student supports',
+                        })}
+                      </span>
+                      {noteCounts.supports > 0 && (
+                        <span className="text-xxs bg-brand-blue-lighter text-brand-blue-primary px-2 py-0.5 rounded-full font-bold">
+                          {noteCounts.supports}
+                          <span className="sr-only"> new notes</span>
+                        </span>
+                      )}
                       <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-brand-blue-primary transition-colors" />
                     </button>
                   )}

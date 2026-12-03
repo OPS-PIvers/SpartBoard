@@ -12,7 +12,9 @@ import {
 } from '@firebase/rules-unit-testing';
 import {
   Timestamp,
+  deleteDoc,
   doc,
+  getDoc,
   increment,
   serverTimestamp,
   setDoc,
@@ -477,6 +479,84 @@ describe('quiz school profile flags', () => {
         allowAnyBrowser: true,
       })
     );
+  });
+
+  it("a student cannot write Support staff's pause, added time or marker", async () => {
+    const forged = {
+      supportRun: { extraMs: 3_600_000 },
+      supportAction: { action: 'add-time', at: 1, byName: 'x' },
+    };
+    for (const [key, value] of Object.entries(forged)) {
+      await assertFails(
+        updateDoc(doc(asStudent(), QUIZ_RESPONSE), { [key]: value })
+      );
+    }
+    await testEnv.clearFirestore();
+    await seed(QUIZ, quizSession());
+    for (const [key, value] of Object.entries(forged)) {
+      await assertFails(
+        setDoc(doc(asStudent(), QUIZ_RESPONSE), {
+          ...quizResponse({ status: 'joined' }),
+          lastWriteAt: serverTimestamp(),
+          [key]: value,
+        })
+      );
+    }
+  });
+
+  describe('a student held until an adult starts them (C25)', () => {
+    const HOLD = `support_start_holds/${STUDENT_UID}`;
+    const join = () =>
+      setDoc(doc(asStudent(), QUIZ_RESPONSE), {
+        ...quizResponse({ status: 'joined' }),
+        lastWriteAt: serverTimestamp(),
+      });
+    const hold = (extra: Record<string, unknown> = {}) => ({
+      studentSourcedId: 's1',
+      classes: { [CLASS_ID]: true },
+      started: {},
+      schoolYear: '2026-27',
+      ...extra,
+    });
+
+    beforeEach(async () => {
+      await testEnv.clearFirestore();
+      await seed(QUIZ, quizSession());
+    });
+
+    it('a student with no hold joins', async () => {
+      await assertSucceeds(join());
+    });
+
+    it('a held student cannot join before Start', async () => {
+      await seed(HOLD, hold());
+      await assertFails(join());
+    });
+
+    it('a held student joins once Start is recorded for this quiz', async () => {
+      await seed(HOLD, hold({ started: { 'another-quiz': 1 } }));
+      await assertFails(join());
+      await seed(HOLD, hold({ started: { 'quiz-integrity': 1 } }));
+      await assertSucceeds(join());
+    });
+
+    it('a hold in another Class does not stop the join', async () => {
+      await seed(HOLD, hold({ classes: { 'other-class': true } }));
+      await assertSucceeds(join());
+    });
+
+    it('a student reads their own hold and cannot write it', async () => {
+      await seed(HOLD, hold());
+      await assertSucceeds(getDoc(doc(asStudent(), HOLD)));
+      await assertFails(setDoc(doc(asStudent(), HOLD), hold({ classes: {} })));
+      await assertFails(
+        updateDoc(doc(asStudent(), HOLD), {
+          started: { 'quiz-integrity': 1 },
+        })
+      );
+      await assertFails(deleteDoc(doc(asStudent(), HOLD)));
+      await assertFails(getDoc(doc(asTeacher(), HOLD)));
+    });
   });
 
   it('the teacher allows any browser', async () => {

@@ -153,11 +153,14 @@ import {
 import { getRubricDoc, saveRubricDoc } from '@/hooks/useRubrics';
 import {
   applyRubricEdit,
+  attachRubricToQuestion,
+  fitRubricToPoints,
   RUBRIC_SCORES_FAILED,
   RubricSavedError,
   updateLibraryRubrics,
 } from '@/utils/rubricPoints';
 import {
+  attachRubricToSession,
   refreshRubricPeers,
   writeRubricToFrozenCopy,
 } from '@/hooks/quizRubricRefresh';
@@ -3154,6 +3157,92 @@ const TeacherQuizWidget: React.FC<{
               'success'
             );
           }}
+          onAttachRubric={
+            canAccessFeature('rubric-attach-after-assign') &&
+            liveSession &&
+            user?.uid === liveSession.teacherUid
+              ? async (questionId, picked) => {
+                  const meta =
+                    quizzes.find((m) => m.id === config.selectedQuizId) ??
+                    quizzes.find((m) => m.id === loadedQuizData.id);
+                  if (!meta)
+                    throw new Error('This quiz is not in your library.');
+                  const question = loadedQuizData.questions.find(
+                    (q) => q.id === questionId
+                  );
+                  if (!question)
+                    throw new Error("Couldn't attach this rubric. Try again.");
+                  const rubric = fitRubricToPoints(
+                    picked,
+                    question.points ?? 1
+                  );
+                  if (!rubric)
+                    throw new Error('A rubric needs a whole number of points.');
+                  const attach = <Q extends QuizQuestion>(qs: Q[]) =>
+                    attachRubricToQuestion(
+                      qs,
+                      questionId,
+                      (q) => ({
+                        ...q,
+                        rubricId: rubric.id,
+                        rubricSnapshot: rubric,
+                      }),
+                      rubric.id
+                    );
+                  if (config.activeAssignmentId && !activeAssignment)
+                    throw new Error("Couldn't attach this rubric. Try again.");
+                  // The frozen copy grades this assignment; an older assignment without one grades on the library quiz.
+                  const frozenId = assignmentFrozenFileId(activeAssignment);
+                  const gradingFileId =
+                    frozenId && frozenId !== meta.driveFileId
+                      ? frozenId
+                      : undefined;
+                  if (
+                    !gradingFileId &&
+                    (isDistrictLinkedCopy(meta) || meta.sync)
+                  )
+                    throw new Error(
+                      'A rubric cannot be attached to this assignment.'
+                    );
+                  // Served first: a failed Drive save leaves Attach showing, and the retry replaces it.
+                  await attachRubricToSession({
+                    sessionId: liveSession.id,
+                    questionId,
+                    rubric,
+                  });
+                  const fileId = gradingFileId ?? meta.driveFileId;
+                  const stored = await loadQuizData(fileId);
+                  const edit = attach(stored.questions);
+                  if (edit.changed) {
+                    if (gradingFileId) {
+                      const saved = await saveDriveSnapshot(
+                        { ...stored, questions: edit.questions },
+                        gradingFileId
+                      );
+                      if (saved !== gradingFileId)
+                        throw new Error(
+                          'Failed to upload quiz content to Drive'
+                        );
+                    } else {
+                      await saveQuiz(
+                        {
+                          ...stored,
+                          questions: edit.questions,
+                          updatedAt: Date.now(),
+                        },
+                        meta.driveFileId
+                      );
+                    }
+                  }
+                  setLoadedQuizData((prev) =>
+                    prev
+                      ? { ...prev, questions: attach(prev.questions).questions }
+                      : prev
+                  );
+                  addToast('Rubric attached.', 'success');
+                }
+              : undefined
+          }
           paperSheetsEnabled={paperSheets.enabled}
           responses={responses}
           config={config}

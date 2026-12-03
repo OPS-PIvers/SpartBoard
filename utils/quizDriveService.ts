@@ -634,6 +634,7 @@ export class QuizDriveService {
       byStudentUid?: Map<string, { givenName: string; familyName: string }>;
       teacherName?: string;
       fibGrading?: FibGradingContext | null;
+      paperWrittenQuestionIds?: readonly string[];
     },
     includeAnswerText = true
   ): { headers: string[]; dataRows: string[][] } {
@@ -676,6 +677,7 @@ export class QuizDriveService {
       byStudentUid?: Map<string, { givenName: string; familyName: string }>;
       teacherName?: string;
       fibGrading?: FibGradingContext | null;
+      paperWrittenQuestionIds?: readonly string[];
     }
   ): Promise<string> {
     const ownerName =
@@ -772,6 +774,8 @@ export class QuizDriveService {
       timeAway?: boolean;
       /** Live video activity questions the class was never asked. */
       notAskedQuestionIds?: string[];
+      /** Hybrid paper quiz: unscanned written answers leave the row totals. */
+      paperWrittenQuestionIds?: readonly string[];
       /** Answer-text columns for a caller-supplied grader (Guided Learning); solo sheets only. */
       formatAnswer?: BuildResultsSheetDataOptions<
         QuizQuestion,

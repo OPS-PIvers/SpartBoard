@@ -1,12 +1,28 @@
 // Client shapes and loaders for the Caseload page (SUPPORT_STAFF.md slice 2); mirrors functions/src/supportStaff/caseload.ts.
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '@/config/firebase';
-import type { QuizQuestion, QuizResponse } from '@/types';
+import type {
+  QuizPublicQuestion,
+  QuizQuestion,
+  QuizResponse,
+  QuizStimulus,
+  StudentOverride,
+  WritingResponse,
+} from '@/types';
 import type {
   SaveSharedInput,
+  SetStartHoldInput,
   StaffSharedSets,
 } from '@/utils/supportStaff/sharedAccommodations';
 import type { StudentVersionCalls } from '@/hooks/useStudentVersions';
+import type {
+  StudentVersionServed,
+  SupportNotesUnread,
+  SupportRunAction,
+  SupportRunKind,
+  SupportStaffLogRow,
+} from '@/utils/supportStaff/contract';
+import type { SupportNotesSource } from '@/utils/supportStaff/notes';
 
 export type CaseloadKind =
   | 'quiz'
@@ -44,6 +60,66 @@ export interface CaseloadClass {
   work: CaseloadWorkItem[];
 }
 
+/** One piece of work as one student has it (getCaseloadStudentV1). */
+export interface CaseloadStudentWork extends Omit<
+  CaseloadWorkItem,
+  'studentIds'
+> {
+  /** The teacher ended it, or its close time has passed. */
+  closed: boolean;
+  status: CaseloadRowStatus;
+  percent: number | null;
+  awaitingGrade: boolean;
+  submittedAt: number | null;
+}
+
+export interface CaseloadStudentClass {
+  teacherUid: string;
+  teacherName: string;
+  rosterId: string;
+  classlinkClassId: string;
+  className: string;
+  /** The teacher's Class page copy as stored; read it with `readClassPageCopy`. */
+  classPage: Record<string, unknown> | null;
+  work: CaseloadStudentWork[];
+}
+
+export const caseloadClassKey = (c: { teacherUid: string; rosterId: string }) =>
+  `${c.teacherUid}/${c.rosterId}`;
+
+export type CaseloadSection = 'open' | 'expired' | 'completed';
+
+/** Where a piece of work sits on the Assignments tab (C5). */
+export const caseloadSection = (
+  w: Pick<CaseloadStudentWork, 'status' | 'closed'>
+): CaseloadSection =>
+  w.status === 'done' ? 'completed' : w.closed ? 'expired' : 'open';
+
+/** One student on the rail, with every Class the caller sees them in (C3). */
+export interface CaseloadRailStudent extends CaseloadStudent {
+  classes: CaseloadClass[];
+  /** Work assigned since the caller was added that they have not opened. */
+  hasNew: boolean;
+}
+
+/** The Classes folded so each student appears once, A to Z. */
+export function foldCaseloadStudents(
+  classes: readonly CaseloadClass[]
+): CaseloadRailStudent[] {
+  const byId = new Map<string, CaseloadRailStudent>();
+  for (const cls of classes) {
+    for (const s of cls.students) {
+      const row = byId.get(s.sourcedId) ?? { ...s, classes: [], hasNew: false };
+      row.classes.push(cls);
+      row.hasNew ||= cls.work.some(
+        (w) => w.isNew && w.studentIds.includes(s.sourcedId)
+      );
+      byId.set(s.sourcedId, row);
+    }
+  }
+  return [...byId.values()].sort(compareCaseloadStudents);
+}
+
 export interface CaseloadWorkInput {
   teacherUid: string;
   rosterId: string;
@@ -76,6 +152,106 @@ export interface CaseloadWorkResult {
   questions: QuizQuestion[] | null;
 }
 
+/** One student on one Quiz or Writing assignment (C7 to C11). */
+export interface CaseloadRunInput {
+  teacherUid: string;
+  rosterId: string;
+  kind: SupportRunKind;
+  sessionId: string;
+  studentSourcedId: string;
+}
+
+/** The piece as the live view shows it. */
+export type CaseloadRunWriting = Pick<
+  WritingResponse,
+  'status' | 'html' | 'summary' | 'supportAction'
+>;
+
+/** getCaseloadLiveV1: one student's work as it stands now. */
+export interface CaseloadRunLive {
+  kind: SupportRunKind;
+  title: string;
+  row: CaseloadWorkRow;
+  /** The teacher ended the assignment. */
+  ended: boolean;
+  locked: boolean;
+  paused: boolean;
+  /** C25: the student can't begin until an adult presses Start. */
+  waitingForStart?: boolean;
+  timed: boolean;
+  /** Epoch ms the clock runs out; null with no limit or while paused. */
+  deadline: number | null;
+  handRaised: boolean;
+  tabWarnings: number;
+  response: QuizResponse | CaseloadRunWriting | null;
+  questions: QuizQuestion[] | null;
+}
+
+/** getCaseloadPaperCopyV1: the questions as this student is served them, without the key. */
+export interface CaseloadPaperCopy {
+  title: string;
+  questions: QuizPublicQuestion[];
+  stimuli: QuizStimulus[];
+  override: Pick<
+    StudentOverride,
+    'hiddenOptionIdsByQuestion' | 'modifiedQuestions'
+  >;
+  studentVersions: StudentVersionServed;
+}
+
+export interface CaseloadRunSource {
+  live: (
+    input: CaseloadRunInput,
+    withQuestions: boolean
+  ) => Promise<CaseloadRunLive>;
+  act: (
+    input: CaseloadRunInput,
+    action: SupportRunAction,
+    minutes?: number
+  ) => Promise<void>;
+  paperCopy: (input: CaseloadRunInput) => Promise<CaseloadPaperCopy>;
+}
+
+const RUN_CALLABLE: Record<SupportRunAction, string> = {
+  reopen: 'caseloadReopenV1',
+  unlock: 'caseloadUnlockAttemptV1',
+  pause: 'caseloadPauseAttemptV1',
+  resume: 'caseloadPauseAttemptV1',
+  end: 'caseloadEndAttemptV1',
+  'add-time': 'caseloadAddTimeV1',
+  start: 'caseloadStartAttemptV1',
+};
+
+export const callableCaseloadRun: CaseloadRunSource = {
+  live: async (input, withQuestions) => {
+    const call = httpsCallable<
+      CaseloadRunInput & { withQuestions: boolean },
+      CaseloadRunLive
+    >(functions, 'getCaseloadLiveV1');
+    return (await call({ ...input, withQuestions })).data;
+  },
+  act: async (input, action, minutes) => {
+    const call = httpsCallable<
+      CaseloadRunInput & { paused?: boolean; minutes?: number },
+      { ok: true }
+    >(functions, RUN_CALLABLE[action]);
+    await call({
+      ...input,
+      ...(action === 'pause' || action === 'resume'
+        ? { paused: action === 'pause' }
+        : {}),
+      ...(action === 'add-time' ? { minutes } : {}),
+    });
+  },
+  paperCopy: async (input) => {
+    const call = httpsCallable<CaseloadRunInput, CaseloadPaperCopy>(
+      functions,
+      'getCaseloadPaperCopyV1'
+    );
+    return (await call(input)).data;
+  },
+};
+
 /** Where the page gets its data; the dev harness swaps in fixtures. */
 export interface CaseloadSource {
   loadCaseload: () => Promise<CaseloadClass[]>;
@@ -84,10 +260,22 @@ export interface CaseloadSource {
     input: CaseloadWorkInput,
     opening: boolean
   ) => Promise<CaseloadWorkResult>;
+  loadStudent: (studentSourcedId: string) => Promise<CaseloadStudentClass[]>;
+  /** One student's activity log; absent means the live callable. */
+  loadLog?: (studentSourcedId: string) => Promise<SupportStaffLogRow[]>;
+  /** Support notes data; absent means the live callables and the writer's own Drive. */
+  notes?: SupportNotesSource;
+  notesUnread?: () => Promise<SupportNotesUnread>;
+  /** Fixture decks on the dev harness, which can't reach Google. */
+  agendaEmbedUrl?: (fileId: string) => string;
+  /** Run controls and the live view; absent hides them (the run preview is off). */
+  run?: CaseloadRunSource;
   /** Accommodations editor data; absent means the live callables. */
   accommodations?: {
     load: (studentSourcedId: string) => Promise<StaffSharedSets>;
     save: (input: SaveSharedInput) => Promise<void>;
+    /** C25; absent hides the switch (the run preview is off). */
+    setStartHold?: (input: SetStartHoldInput) => Promise<void>;
   };
   /** Student versions editor data; absent means the live callables. */
   studentVersions?: {
@@ -127,6 +315,13 @@ export const callableCaseloadSource: CaseloadSource = {
       { classes: CaseloadClass[] }
     >(functions, 'getCaseloadV1');
     return (await call({})).data.classes;
+  },
+  loadStudent: async (studentSourcedId) => {
+    const call = httpsCallable<
+      { studentSourcedId: string },
+      { classes: CaseloadStudentClass[] }
+    >(functions, 'getCaseloadStudentV1', { timeout: 120_000 });
+    return (await call({ studentSourcedId })).data.classes;
   },
   loadWork: async (input, opening) => {
     const call = httpsCallable<
