@@ -62,6 +62,29 @@ describe('DatedTimelineLayout', () => {
     expect(screen.queryByTestId(/^aw-timeline-card-/)).toBeNull();
   });
 
+  it('shows a link card with its real host beside the preview title', () => {
+    render(
+      <LayoutRouter
+        session={makeSession({ layout: 'timeline', timelineDates: true })}
+        mode="gallery"
+        showNames
+        submissions={[
+          makeSubmission({
+            id: 'link',
+            type: 'link',
+            label: '1776',
+            content: 'https://evil.example/login',
+            linkPreview: { title: 'Google Docs', domain: 'docs.google.com' },
+          }),
+        ]}
+      />
+    );
+    const card = screen.getByTestId('aw-timeline-card-link');
+    expect(card).toHaveTextContent('Google Docs');
+    expect(card).toHaveTextContent('evil.example');
+    expect(card).not.toHaveTextContent('docs.google.com');
+  });
+
   it('opens the full post with teacher actions on click', () => {
     const onPin = vi.fn();
     render(

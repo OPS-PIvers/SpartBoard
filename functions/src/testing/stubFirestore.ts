@@ -16,6 +16,7 @@ export interface StubDocSnap {
   ref: StubDocRef;
   data: () => StubData | undefined;
   get: (field: string) => unknown;
+  createTime?: { toMillis: () => number };
 }
 
 export interface StubQuery {
@@ -131,6 +132,8 @@ export function makeStubFirestore(
   for (const [path, data] of Object.entries(seed)) store.set(path, { ...data });
   const writes: Array<{ op: string; path: string; data?: StubData }> = [];
   const reads: string[] = [];
+  // Server create times (ms) by doc path; a snap carries `createTime` only when set here.
+  const createTimes = new Map<string, number>();
   const hooks: {
     beforeQuery?: (label: string) => Promise<void> | void;
     beforeWrite?: (op: string, path: string) => void;
@@ -209,12 +212,16 @@ export function makeStubFirestore(
 
   const snapFor = (path: string): StubDocSnap => {
     const data = store.get(path);
+    const createdAt = data === undefined ? undefined : createTimes.get(path);
     return {
       id: path.split('/').pop()!,
       exists: data !== undefined,
       ref: makeDoc(path),
       data: () => (data === undefined ? undefined : { ...data }),
       get: (field: string) => data?.[field],
+      ...(createdAt === undefined
+        ? {}
+        : { createTime: { toMillis: () => createdAt } }),
     };
   };
 
@@ -354,6 +361,7 @@ export function makeStubFirestore(
     writes,
     reads,
     hooks,
+    createTimes,
     get: (path: string) => store.get(path),
     has: (path: string) => store.has(path),
   };

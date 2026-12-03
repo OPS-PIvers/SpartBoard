@@ -26,7 +26,11 @@ import * as admin from './firebaseAdmin';
 import { isAiTeacherCaller } from './aiCallerGate';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { assertNotDistrictGroup } from './districtLibraryGuard';
-import { assertShareAuthorInGroup } from './plcSyncJoinGuards';
+import {
+  assertShareAuthorInGroup,
+  shareJoinSeat,
+  type SyncSeat,
+} from './plcSyncJoinGuards';
 import {
   findLeaverPlcHeaders,
   writeLeaverHeaderMarkers,
@@ -43,9 +47,7 @@ if (!admin.apps.length) {
 // root types.ts. Shape mirrors `SyncedQuizGroup` and `SharedQuizAssignment`.
 // ---------------------------------------------------------------------------
 
-export interface SyncedParticipant {
-  joinedAt: number;
-}
+export type SyncedParticipant = SyncSeat;
 
 export interface JoinSyncedQuizGroupRequest {
   shareId?: unknown;
@@ -124,7 +126,7 @@ export async function handleJoinSyncedQuizGroup(
       assertShareAuthorInGroup(shareData, groupSnap.data());
       assertNotDistrictGroup(groupSnap.data());
       const now = Date.now();
-      participants[uid] = { joinedAt: now };
+      participants[uid] = shareJoinSeat(now);
       tx.update(groupRef, {
         participants,
         // updatedAt tracks any server-side touch; updatedBy is left at the

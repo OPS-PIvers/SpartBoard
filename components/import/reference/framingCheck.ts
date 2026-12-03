@@ -48,6 +48,10 @@ const callCheckUrlCompatibility: CompatibilityCheck = async (url) => {
   return (await call({ url })).data;
 };
 
+// The app's own pages allow framing by the app itself.
+const ownAppHostname = (): string =>
+  typeof window === 'undefined' ? '' : window.location.hostname.toLowerCase();
+
 /** True when the host is one the Embed widget always frames (Google, YouTube, Vimeo) or the building's admin allowlist. */
 export function isAllowListedEmbedHost(
   url: string,
@@ -62,6 +66,7 @@ export function isAllowListedEmbedHost(
   return (
     TRUSTED_EMBED_HOSTNAMES.includes(host) ||
     EXTRA_EMBED_HOSTNAMES.includes(host) ||
+    host === ownAppHostname() ||
     allowListedHosts.some((h) => h.trim().toLowerCase() === host)
   );
 }

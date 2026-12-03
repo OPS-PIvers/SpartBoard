@@ -218,4 +218,137 @@ describe('classPauses', () => {
     expect(classPauses(s, 'a').paused).toBe(false);
     expect(classPauses(s, undefined).paused).toBe(false);
   });
+  const MIN = 60_000;
+  const closedAt = (pausedAt: number) => ({
+    a: { state: 'closed', pausedAt },
+  });
+  it('runs the clock for a student on a Schedule pass while their class row stays closed', () => {
+    // "Different time for each student": the row is closed at assign, each student enters on a pass.
+    const session = {
+      status: 'active',
+      periodAccess: closedAt(MIN),
+      studentAccess: { u1: 100 * MIN },
+      studentAccessFrom: { u1: 5 * MIN },
+    };
+    const out = classPauses(session, 'a', { uid: 'u1', now: 20 * MIN });
+    expect(out.paused).toBe(false);
+    expect(out.pausedAt).toBeUndefined();
+    expect(out.pauseSpans).toEqual([{ from: MIN, to: 5 * MIN }]);
+    expect(resolveAttemptDeadline(6 * MIN, 10, undefined, out.pauseSpans)).toBe(
+      16 * MIN
+    );
+  });
+  it('skips a class pause only up to a recorded Let in', () => {
+    // 30-minute quiz, start 0, class paused at 10, Let in at 40.
+    const session = {
+      status: 'active',
+      periodAccess: closedAt(10 * MIN),
+      studentAccess: { u1: 100 * MIN },
+      studentLetIn: { u1: { at: 40 * MIN, until: 100 * MIN } },
+    };
+    const out = classPauses(session, 'a', { uid: 'u1', now: 45 * MIN });
+    expect(out.paused).toBe(false);
+    expect(out.pauseSpans).toEqual([{ from: 10 * MIN, to: 40 * MIN }]);
+    expect(resolveAttemptDeadline(0, 30, undefined, out.pauseSpans)).toBe(
+      60 * MIN
+    );
+  });
+  it('keeps holding for a Let in with no record or a record for another pass', () => {
+    for (const studentLetIn of [
+      undefined,
+      { u1: { at: 40 * MIN, until: 90 * MIN } },
+    ]) {
+      const out = classPauses(
+        {
+          status: 'active',
+          periodAccess: closedAt(10 * MIN),
+          studentAccess: { u1: 100 * MIN },
+          studentLetIn,
+        },
+        'a',
+        { uid: 'u1', now: 45 * MIN }
+      );
+      expect(out.paused).toBe(true);
+      expect(out.pausedAt).toBe(10 * MIN);
+      expect(out.pauseSpans).toEqual([]);
+    }
+  });
+  it('does not credit back time worked on a pass that has ended', () => {
+    const pass = {
+      studentAccess: { u1: 90 * MIN },
+      studentLetIn: { u1: { at: 40 * MIN, until: 90 * MIN } },
+    };
+    // Resumed at 100: only 10-40 and 90-100 stop the clock.
+    const resumed = classPauses(
+      {
+        status: 'active',
+        periodAccess: {
+          a: { state: 'open', pauseSpans: [{ from: 10 * MIN, to: 100 * MIN }] },
+        },
+        ...pass,
+      },
+      'a',
+      { uid: 'u1', now: 110 * MIN }
+    );
+    expect(resumed.pauseSpans).toEqual([
+      { from: 10 * MIN, to: 40 * MIN },
+      { from: 90 * MIN, to: 100 * MIN },
+    ]);
+    expect(resolveAttemptDeadline(0, 30, undefined, resumed.pauseSpans)).toBe(
+      70 * MIN
+    );
+    // Still closed: the pause holds again from the pass's end.
+    const held = classPauses(
+      { status: 'active', periodAccess: closedAt(10 * MIN), ...pass },
+      'a',
+      { uid: 'u1', now: 95 * MIN }
+    );
+    expect(held.paused).toBe(true);
+    expect(held.pausedAt).toBe(90 * MIN);
+    expect(held.pauseSpans).toEqual([{ from: 10 * MIN, to: 40 * MIN }]);
+  });
+  it('still holds the clock before a pass starts and for another student', () => {
+    const session = {
+      status: 'active',
+      periodAccess: { a: { state: 'paused', pausedAt: 60 } },
+      studentAccess: { u1: 500 },
+      studentAccessFrom: { u1: 300 },
+    };
+    for (const uid of ['u1', 'u3']) {
+      const out = classPauses(session, 'a', { uid, now: 200 });
+      expect(out.paused).toBe(true);
+      expect(out.pausedAt).toBe(60);
+    }
+  });
+  it('keeps a whole-quiz pause holding a student on a pass', () => {
+    const out = classPauses(
+      {
+        status: 'paused',
+        pausedAt: 70,
+        periodAccess: { a: { state: 'closed', pausedAt: 60 } },
+        studentAccess: { u1: 500 },
+        studentAccessFrom: { u1: 50 },
+      },
+      'a',
+      { uid: 'u1', now: 200 }
+    );
+    expect(out.paused).toBe(true);
+    expect(out.pausedAt).toBe(70);
+  });
+  it('leaves a run without passes exactly as before', () => {
+    const session = {
+      status: 'active',
+      pauseSpans: [{ from: 10, to: 20 }],
+      periodAccess: {
+        a: {
+          state: 'paused',
+          pausedAt: 60,
+          pauseSpans: [{ from: 15, to: 30 }],
+        },
+      },
+    };
+    expect(classPauses(session, 'a', { uid: 'u1', now: 200 })).toEqual(
+      classPauses(session, 'a')
+    );
+  });
 });

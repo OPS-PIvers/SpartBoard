@@ -32,7 +32,7 @@ export const PlcQuizImportModal: React.FC<PlcQuizImportModalProps> = ({
       isOpen
       onClose={onClose}
       ariaLabel={t('plcDashboard.quizImportModal.ariaLabel', {
-        defaultValue: 'Choose how to import this quiz',
+        defaultValue: 'Choose how to import this assessment',
       })}
       maxWidth="max-w-md"
       contentClassName=""

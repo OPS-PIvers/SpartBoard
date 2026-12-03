@@ -57,6 +57,8 @@ export interface WritingGraderProps {
   initialUid: string | null;
   draftsByStudent: ReadonlyMap<string, WritingDraftWithId[]>;
   teacherUid: string;
+  /** Scoring-guide examples from the teacher's record; the session's rubric has none. */
+  rubricExamples?: Record<string, string[]>;
   onSaveFeedback: (
     input: SaveWritingFeedbackInput
   ) => Promise<{ counts: boolean }>;
@@ -85,6 +87,7 @@ export const WritingGrader: React.FC<WritingGraderProps> = ({
   initialUid,
   draftsByStudent,
   teacherUid,
+  rubricExamples,
   onSaveFeedback,
   onReturn,
   onClose,
@@ -94,8 +97,8 @@ export const WritingGrader: React.FC<WritingGraderProps> = ({
 }) => {
   const ungraded = session.grading.mode === 'ungraded';
   const quiz = useMemo(
-    () => writingGraderQuiz(session, draftsByStudent),
-    [session, draftsByStudent]
+    () => writingGraderQuiz(session, draftsByStudent, rubricExamples),
+    [session, draftsByStudent, rubricExamples]
   );
   const responses = useMemo(
     () => writingGraderResponses(rows, draftsByStudent),

@@ -1,6 +1,6 @@
 # Rename "Quizzes" to "Assessments" in PLC copy
 
-**Status:** outline only, not grilled
+**Status:** shipped 2026-12-02 (AB-50). Scope settled 2026-11-28: PLC page copy only; the Quiz widget, Dock, library and students keep "Quiz". Help Center articles are admin-edited content, not in the repo.
 **Origin:** lead-teacher feedback 2026-09-09: "I'd rather just rename quizzes as
 assessments"; separate quiz and assessment concepts feel like Schoology.
 **Depends on:** `docs/plans/shipped/PLC_ASSESSMENT_DATA.md` PR 2 (merged Assessments tab)
@@ -19,8 +19,8 @@ assessments"; separate quiz and assessment concepts feel like Schoology.
 
 ## Checklist
 
-- [ ] Grilling session with Paul (`/grill-me`) to settle scope and wording
-- [ ] Inventory every user-visible "quiz" string in the chosen scope
-- [ ] Update en/de/es/fr and inline fallbacks
+- [x] Grilling session with Paul (`/grill-me`) to settle scope and wording
+- [x] Inventory every user-visible "quiz" string in the chosen scope
+- [x] Update en/de/es/fr and inline fallbacks
 - [ ] Help center and changelog
 - [ ] i18n tests pass; screenshots of the PLC page in all four locales
