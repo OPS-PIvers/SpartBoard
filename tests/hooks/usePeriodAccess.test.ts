@@ -358,14 +358,12 @@ describe('usePeriodAccess', () => {
 
   it('records when a quiz Let in began, keeping the start when one still running is extended', async () => {
     const until = at(9, 5) + BELL_CLOSE_CUSHION_MS;
+    const initialProps: { s: Parameters<typeof usePeriodAccess>[0] } = {
+      s: session,
+    };
     const { result, rerender } = renderHook(
-      ({ s }: { s: Parameters<typeof usePeriodAccess>[0] }) =>
-        usePeriodAccess(s, collections, rosters),
-      {
-        initialProps: {
-          s: session,
-        },
-      }
+      ({ s }) => usePeriodAccess(s, collections, rosters),
+      { initialProps }
     );
     await act(async () => {
       await result.current.letIn('student-9');
