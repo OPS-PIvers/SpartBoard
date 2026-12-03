@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { splitBlanks } from '@/utils/quizFibBlanks';
 import { toQuizQuestion } from '@/utils/quizDocumentImport/toQuizData';
+import { DROPDOWN_FALLBACK } from '@/utils/quizDocumentImport/choiceBlanks';
 import fixture from './fixtures/assessment.json';
 import { readAssessment } from './assessmentReader';
 import { SchoologyReadError } from './readResult';
@@ -113,7 +114,7 @@ describe('Learnosity types beyond the fixture', () => {
     ]);
   });
 
-  it('turns a one-blank dropdown into multiple choice', () => {
+  it('keeps a one-blank dropdown as a dropdown blank', () => {
     const read = readAssessment(
       single({
         type: 'clozedropdown',
@@ -124,9 +125,113 @@ describe('Learnosity types beyond the fixture', () => {
       })
     );
     expect(read.quiz.questions[0]).toMatchObject({
-      type: 'MC',
+      type: 'FIB',
       text: 'Choose\nThe sky is ___.',
       correctAnswer: 'blue',
+      blankType: 'dropdown',
+      blankChoices: [{ choices: ['green', 'blue'] }],
+      warnings: [],
+    });
+    expect(toQuizQuestion(read.quiz.questions[0])).toMatchObject({
+      type: 'FIB',
+      correctAnswer: 'blue',
+      blankType: 'dropdown',
+      blankChoices: [{ choices: ['green', 'blue'] }],
+    });
+  });
+
+  it('keeps each blank of a multi-blank dropdown as its own list', () => {
+    const read = readAssessment(
+      single({
+        type: 'clozedropdown',
+        template: '{{response}} &amp; {{response}}',
+        possible_responses: [
+          ['salt', 'sugar'],
+          ['pepper', 'R&amp;B'],
+        ],
+        validation: { valid_response: { value: ['salt', 'R&amp;B'] } },
+      })
+    );
+    const question = read.quiz.questions[0];
+    expect(splitBlanks(question.correctAnswer)).toEqual(['salt', 'R&B']);
+    expect(question.blankChoices).toEqual([
+      { choices: ['salt', 'sugar'] },
+      { choices: ['pepper', 'R&B'] },
+    ]);
+  });
+
+  it('falls back to typed blanks when a dropdown cannot grade its key', () => {
+    const read = readAssessment(
+      single({
+        type: 'clozedropdown',
+        template: '{{response}}',
+        possible_responses: [['green', 'red']],
+        validation: { valid_response: { value: ['blue'] } },
+      })
+    );
+    const question = read.quiz.questions[0];
+    expect(question.type).toBe('FIB');
+    expect(question.blankType).toBeUndefined();
+    expect(question.warnings).toEqual([DROPDOWN_FALLBACK]);
+  });
+
+  it('falls back to typed blanks when a dropdown is too long to send', () => {
+    const states = Array.from({ length: 51 }, (_, i) => `State ${i}`);
+    const read = readAssessment(
+      single({
+        type: 'clozedropdown',
+        template: '{{response}}',
+        possible_responses: [states],
+        validation: { valid_response: { value: ['State 3'] } },
+      })
+    );
+    expect(read.quiz.questions[0].blankType).toBeUndefined();
+    expect(read.quiz.questions[0].warnings).toEqual([DROPDOWN_FALLBACK]);
+  });
+
+  it('reads number words and grouped word banks', () => {
+    const numbers = readAssessment(
+      single({
+        type: 'clozeassociation',
+        template: '{{response}}',
+        possible_responses: [1, 2, 3],
+        validation: { valid_response: { value: ['2'] } },
+      })
+    );
+    expect(numbers.quiz.questions[0].wordBank).toEqual(['1', '2', '3']);
+    const grouped = readAssessment(
+      single({
+        type: 'clozeassociation',
+        template: '{{response}}',
+        possible_responses: [],
+        group_possible_responses: {
+          groups: [
+            { title: 'Animals', responses: ['cat', 'dog'] },
+            { title: 'Plants', responses: ['fern'] },
+          ],
+        },
+        validation: { valid_response: { value: ['fern'] } },
+      })
+    );
+    expect(grouped.quiz.questions[0].wordBank).toEqual(['cat', 'dog', 'fern']);
+  });
+
+  it('keeps a drag-into-the-blank word bank', () => {
+    const read = readAssessment(
+      single({
+        type: 'clozeassociation',
+        template: '{{response}} then {{response}}',
+        possible_responses: ['first', 'second', 'third'],
+        duplicate_responses: true,
+        validation: { valid_response: { value: ['first', 'second'] } },
+      })
+    );
+    expect(read.quiz.questions[0]).toMatchObject({
+      type: 'FIB',
+      blankType: 'drag',
+      wordBank: ['first', 'second', 'third'],
+      wordBankReuse: true,
+      warnings: [],
     });
   });
 

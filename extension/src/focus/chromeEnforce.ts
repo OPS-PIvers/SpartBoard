@@ -45,7 +45,7 @@ const STUDENT_TRANSITIONS = new Set([
 // Chrome's about:blank#blocked (a javascript: link opened in a new tab) is not a page-started blank.
 const isBlank = (url: string) =>
   /^about:blank/i.test(url) && !/^about:blank#blocked/i.test(url);
-/** A tab the worker is restoring is left alone for this long, so its way back isn't read as a try. */
+/** The worker's own restore navigation is left alone for this long, so its way back isn't read as a try. */
 const RESTORING_MS = 10_000;
 
 interface LockRecord {
@@ -232,7 +232,7 @@ export function createChromeEnforcer(deps: {
       : [];
   };
   const recent = new Map<number, { url: string; at: number }>();
-  const restoring = new Map<number, number>();
+  const restoring = new Map<number, { url: string; at: number }>();
 
   // Set synchronously when the tab is made, so its first navigation already sees it.
   const openedNow = new Set<number>();
@@ -350,7 +350,7 @@ export function createChromeEnforcer(deps: {
       base,
       ownPages
     )) {
-      restoring.set(t.id, deps.now());
+      restoring.set(t.id, { url: t.url, at: deps.now() });
       await chrome.tabs.update(t.id, { url: t.url }).catch(() => undefined);
     }
     if (blocking) {
@@ -430,8 +430,12 @@ export function createChromeEnforcer(deps: {
     const state = await deps.load();
     const now = deps.now();
     if (!isBlocking(state, now)) return false;
-    const since = restoring.get(tabId);
-    if (since !== undefined && now - since < RESTORING_MS) return false;
+    // Only the address the worker is restoring is exempt; anything else the tab loads is checked.
+    const restore = restoring.get(tabId);
+    if (restore && restore.url === url && now - restore.at < RESTORING_MS) {
+      if (committed) restoring.delete(tabId);
+      return false;
+    }
     const opened = isBlank(url) && (await mayShowBlank(tabId));
     if (!isBlockedUrl(url, state, deps.origins, ownPages, opened)) {
       // Remember where an allowed tab is, so a late event can still send it back there rather than close it.

@@ -18,6 +18,7 @@ import type {
   ExtractedQuiz,
 } from './types';
 import { multiAnswerKey, type ReaderOptions } from './types';
+import { importedDropdown, type ChoiceBlankFields } from './choiceBlanks';
 import type { QuizQuestionType } from '@/types';
 import { DocumentTooLargeError, MAX_CARTRIDGE_UNZIPPED_BYTES } from './limits';
 import { readableText } from './cartridgeHtml';
@@ -227,6 +228,7 @@ function typeOf(
   if (kind.includes('ordering')) return 'Ordering';
   if (kind.includes('short_answer') || kind.includes('numerical')) return 'FIB';
   if (kind.includes('fill_in') || kind.includes('fib')) return 'FIB';
+  if (kind.includes('dropdown')) return 'FIB';
   if (
     multi &&
     (kind.includes('multiple_answers') || kind.includes('multiple_response'))
@@ -300,9 +302,10 @@ function fillInMultipleBlanks(
   responseLids: Element[],
   correct: Map<string, string[]>,
   stemText: string
-): { text: string; answer: string; warnings: string[] } {
+): { text: string; answers: string[]; lists: string[][]; warnings: string[] } {
   let text = stemText;
   const answers: string[] = [];
+  const lists: string[][] = [];
   const warnings: string[] = [];
   for (const lid of responseLids) {
     const name = childrenNamed(lid, 'material')
@@ -312,6 +315,7 @@ function fillInMultipleBlanks(
     if (name && text.includes(`[${name}]`))
       text = text.split(`[${name}]`).join('___');
     const choices = choicesOf(lid);
+    lists.push(choices.map((c) => c.text));
     const ident = lid.getAttribute('ident') ?? '';
     const wanted = offered(correct.get(ident) ?? [], choices);
     const accepted = choices
@@ -325,7 +329,7 @@ function fillInMultipleBlanks(
       );
     }
   }
-  return { text, answer: joinBlanks(answers), warnings };
+  return { text, answers, lists, warnings };
 }
 
 function toQuestion(
@@ -341,6 +345,9 @@ function toQuestion(
   const declared = metadataField(item, 'question_type');
   const profile = metadataField(item, 'cc_profile');
   const type = typeOf(declared, profile, responseLids, multi);
+  // Canvas "multiple dropdowns": each blank offers its own list of choices.
+  const dropdown = declared.toLowerCase().includes('dropdown');
+  let blankFields: ChoiceBlankFields = {};
 
   // The stem is the material that is not inside a choice list.
   const stemHolders = presentation
@@ -419,11 +426,16 @@ function toQuestion(
     warnings.push(
       'This came in as an ordering question; the export does not record the order, so put the items in order in the editor.'
     );
-  } else if (type === 'FIB' && responseLids.length >= 2) {
+  } else if (type === 'FIB' && (responseLids.length >= 2 || dropdown)) {
     const blanks = fillInMultipleBlanks(responseLids, correct, stem.text);
     stem.text = blanks.text;
-    correctAnswer = blanks.answer;
+    correctAnswer = joinBlanks(blanks.answers);
     warnings.push(...blanks.warnings);
+    if (dropdown) {
+      const mapped = importedDropdown(blanks.answers, blanks.lists);
+      if ('fields' in mapped) blankFields = mapped.fields;
+      else warnings.push(mapped.warning);
+    }
   } else if (type === 'FIB') {
     const accepted = [...correct.values()].flat().filter(Boolean);
     correctAnswer = accepted[0] ?? '';
@@ -444,6 +456,7 @@ function toQuestion(
     correctAnswer,
     imageIds: [...new Set(stem.imageSrcs)],
     warnings,
+    ...blankFields,
   };
 }
 

@@ -39,7 +39,18 @@ const doc = (over: Record<string, unknown> = {}) => ({
         warnings: [],
         blankAlternates: [{ answers: ['sky'] }, { answers: [] }],
       },
-      { number: 3, text: 'Bad', type: 'hotspot' },
+      {
+        number: 3,
+        text: 'The sky is ___',
+        type: 'FIB',
+        options: [],
+        correctAnswer: 'blue',
+        imageIds: [],
+        warnings: [],
+        blankType: 'dropdown',
+        blankChoices: [{ choices: ['green', 'blue'] }],
+      },
+      { number: 4, text: 'Bad', type: 'hotspot' },
     ],
   },
   unsupported: [],
@@ -59,7 +70,11 @@ const doc = (over: Record<string, unknown> = {}) => ({
 describe('parseInboxItem', () => {
   it('reads questions, unpacks blank answers and drops unknown types', () => {
     const item = parseInboxItem('testQuiz_8629405092', doc());
-    expect(item?.quiz.questions).toHaveLength(2);
+    expect(item?.quiz.questions).toHaveLength(3);
+    expect(item?.quiz.questions[2]).toMatchObject({
+      blankType: 'dropdown',
+      blankChoices: [{ choices: ['green', 'blue'] }],
+    });
     expect(item?.quiz.questions[1].blankAlternates).toEqual([
       { answers: ['sky'] },
       { answers: [] },

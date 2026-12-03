@@ -1,7 +1,11 @@
 // Reads a Schoology Assessment from the `/iapi2/test-quiz` JSON its editor loads; questions are Learnosity definitions.
 
 import type { ExtractedQuestion } from '@/utils/quizDocumentImport/types';
-import { joinBlanks } from '@/utils/quizFibBlanks';
+import { joinBlanks, splitBlanks } from '@/utils/quizFibBlanks';
+import {
+  importedDropdown,
+  importedWordBank,
+} from '@/utils/quizDocumentImport/choiceBlanks';
 import { multiAnswerKey } from '@/utils/quizDocumentImport/types';
 import {
   absoluteUrl,
@@ -33,6 +37,7 @@ interface LearnosityQuestion {
   template?: string;
   options?: { label?: string; value?: string }[] | null;
   multiple_responses?: boolean;
+  duplicate_responses?: boolean;
   stimulus_list?: string[];
   possible_responses?: unknown[];
   list?: string[];
@@ -211,35 +216,74 @@ function written(
   };
 }
 
-/** A dropdown blank: one blank becomes multiple choice, several become typed blanks. */
+/** The key's answers as the plain text the choices are read to. */
+function plainKey(
+  def: LearnosityQuestion,
+  origin?: string
+): LearnosityQuestion {
+  const plain = (v: unknown) =>
+    strings(v).map((a) => htmlContent(a, origin).text);
+  return {
+    ...def,
+    validation: {
+      valid_response: { value: plain(def.validation?.valid_response?.value) },
+      alt_responses: (def.validation?.alt_responses ?? []).map((r) => ({
+        value: plain(r.value),
+      })),
+    },
+  };
+}
+
+function withBlanks(
+  question: ExtractedQuestion,
+  mapped: ReturnType<typeof importedDropdown>
+): ExtractedQuestion {
+  return 'fields' in mapped
+    ? { ...question, ...mapped.fields }
+    : { ...question, warnings: [...question.warnings, mapped.warning] };
+}
+
+/** Dropdown blanks stay dropdown blanks. */
 function clozedropdown(
   number: number,
   def: LearnosityQuestion,
   origin?: string
 ): ExtractedQuestion {
-  const { content, count } = blanksOf(def, origin);
+  const question = fibFrom(number, plainKey(def, origin), [], origin);
   const lists = Array.isArray(def.possible_responses)
-    ? def.possible_responses.map(strings)
+    ? def.possible_responses.map((list) =>
+        strings(list).map((c) => htmlContent(c, origin).text)
+      )
     : [];
-  if (count === 1 && lists[0]?.length) {
-    const key = strings(def.validation?.valid_response?.value)[0] ?? '';
-    return {
-      number,
-      text: content.text,
-      type: 'MC',
-      options: asOptions(lists[0]),
-      correctAnswer: lists[0].includes(key) ? key : '',
-      imageIds: content.imageUrls,
-      warnings: [],
-    };
-  }
-  return fibFrom(
-    number,
-    def,
-    [
-      'Schoology showed a dropdown for each blank; students type the answers here.',
-    ],
-    origin
+  return withBlanks(
+    question,
+    importedDropdown(splitBlanks(question.correctAnswer), lists)
+  );
+}
+
+/** A Learnosity word bank: plain words, or the words of each group. */
+function bankWords(def: LearnosityQuestion, origin?: string): string[] {
+  const groups = at(def, 'group_possible_responses', 'groups');
+  const words = Array.isArray(groups)
+    ? groups.flatMap((g) => strings(at(g, 'responses')))
+    : strings(def.possible_responses);
+  return words.map((w) => htmlContent(w, origin).text);
+}
+
+/** Drag-into-the-blank questions keep their word bank. */
+function clozeassociation(
+  number: number,
+  def: LearnosityQuestion,
+  origin?: string
+): ExtractedQuestion {
+  const question = fibFrom(number, plainKey(def, origin), [], origin);
+  return withBlanks(
+    question,
+    importedWordBank(
+      splitBlanks(question.correctAnswer),
+      bankWords(def, origin),
+      def.duplicate_responses === true
+    )
   );
 }
 
@@ -254,15 +298,7 @@ const READERS: Record<string, Reader> = {
   association,
   orderlist,
   clozetext: (n, d, o) => fibFrom(n, d, [], o),
-  clozeassociation: (n, d, o) =>
-    fibFrom(
-      n,
-      d,
-      [
-        'Schoology had students drag words into the blanks; students type them here.',
-      ],
-      o
-    ),
+  clozeassociation,
   clozedropdown,
   shorttext: (n, d, o) => fibFrom(n, { ...d, template: '' }, [], o),
   longtextV2: written,
