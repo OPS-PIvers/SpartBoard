@@ -33,7 +33,7 @@ export interface AssignedSplitRowsProps {
   override?: Main | null;
   /** The main button where the kind has nothing better, e.g. Copy link without a monitor. */
   fallback?: Main | null;
-  /** True where classes have no open or close controls, e.g. a paper quiz. */
+  /** True where the class ⋯ menu stays empty, e.g. a paper quiz. */
   noClassControls?: boolean;
   canPause: boolean;
   /** False where a closed class can't open again, e.g. a teacher-paced video run. */
@@ -118,12 +118,10 @@ export const AssignedSplitRows: React.FC<AssignedSplitRowsProps> = ({
             }
           : null;
       default:
-        return noClassControls
-          ? null
-          : {
-              label: m.label,
-              onClick: () => onClassAction(m.kind as ClassActionKind, keyOf(c)),
-            };
+        return {
+          label: m.label,
+          onClick: () => onClassAction(m.kind as ClassActionKind, keyOf(c)),
+        };
     }
   };
 
