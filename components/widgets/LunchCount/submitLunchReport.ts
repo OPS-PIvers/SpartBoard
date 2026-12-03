@@ -58,13 +58,9 @@ const finiteOrNull = (n: number | null): number | null =>
 /** The send teachers have today: the browser posts to the Apps Script from the public config. */
 async function submitDirect(
   { schoolSite, ...report }: LunchReportRequest,
-  globalConfig: LunchCountGlobalConfig
+  submissionUrl: string,
+  { schumannSheetId, intermediateSheetId }: LunchCountGlobalConfig
 ): Promise<void> {
-  const { submissionUrl, schumannSheetId, intermediateSheetId } = globalConfig;
-  if (!submissionUrl)
-    throw new LunchSendError(
-      'No submission URL configured. Contact your administrator.'
-    );
   const sheetId =
     schoolSite === 'orono-intermediate-school'
       ? intermediateSheetId
@@ -90,7 +86,10 @@ export async function submitLunchReport(
   request: LunchReportRequest,
   via: { serverSend: boolean; globalConfig: LunchCountGlobalConfig }
 ): Promise<void> {
-  if (!via.serverSend) return submitDirect(request, via.globalConfig);
+  // A config without the URL (the public mirror strips it) sends through the server.
+  const { submissionUrl } = via.globalConfig;
+  if (!via.serverSend && submissionUrl)
+    return submitDirect(request, submissionUrl, via.globalConfig);
   // Waits past the server's 120 s limit so a slow sheet never reads as a failure.
   await httpsCallable<LunchReportRequest, { result: string }>(
     functions,
