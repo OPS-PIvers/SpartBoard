@@ -897,6 +897,22 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  // One "Print paper copies" item on an assigned quiz's menu: named copies for picked students and blank copies.
+  'paper-copies-menu': {
+    label: 'Print paper copies',
+    icon: Printer,
+    description:
+      'Teachers print paper copies of an assigned quiz for selected students. Blank copies print with no name. Each scanned copy is matched to a student on import.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    widget: 'quiz',
+    modalLabel: 'Print paper copies',
+    group: 'questions',
+    requires: 'paper-answer-sheets',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   // Print button on the full rubric table.
   'rubric-print': {
     label: 'Print rubrics',
@@ -1469,6 +1485,17 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     label: 'Lunch Count redesign',
     icon: Utensils,
     description: 'Big counts, layouts for every size and clearer empty states.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    widget: 'lunchCount',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'lunch-count-server-send': {
+    label: 'Lunch Count server send',
+    icon: Utensils,
+    description: 'SpartBoard sends each lunch report to the sheet.',
     stage: 'preview',
     afterLaunch: 'retire',
     widget: 'lunchCount',

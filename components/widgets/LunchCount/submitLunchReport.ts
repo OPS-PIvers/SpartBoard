@@ -1,5 +1,12 @@
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '@/config/firebase';
+import type { LunchCountGlobalConfig } from '@/types';
+
+/** Preview flag: reports go through the server instead of straight to the Apps Script. */
+export const LUNCH_COUNT_SERVER_SEND = 'lunch-count-server-send';
+
+/** A direct-send failure whose message is meant for the teacher. */
+export class LunchSendError extends Error {}
 
 /** What the widget sends; the server adds the Sheet id and posts it to the district endpoint. */
 export interface LunchReportRequest {
@@ -28,6 +35,7 @@ const SHOWN_CODES = new Set([
 
 /** The toast text for a failed submit. */
 export function submitErrorMessage(err: unknown): string {
+  if (err instanceof LunchSendError) return err.message;
   if (
     err &&
     typeof err === 'object' &&
@@ -47,9 +55,42 @@ export function submitErrorMessage(err: unknown): string {
 const finiteOrNull = (n: number | null): number | null =>
   n !== null && Number.isFinite(n) ? n : null;
 
-export async function submitLunchReport(
-  request: LunchReportRequest
+/** The send teachers have today: the browser posts to the Apps Script from the public config. */
+async function submitDirect(
+  { schoolSite, ...report }: LunchReportRequest,
+  globalConfig: LunchCountGlobalConfig
 ): Promise<void> {
+  const { submissionUrl, schumannSheetId, intermediateSheetId } = globalConfig;
+  if (!submissionUrl)
+    throw new LunchSendError(
+      'No submission URL configured. Contact your administrator.'
+    );
+  const sheetId =
+    schoolSite === 'orono-intermediate-school'
+      ? intermediateSheetId
+      : schumannSheetId;
+  if (!sheetId)
+    throw new LunchSendError(
+      'No Google Sheet ID configured for this school site. Contact your administrator.'
+    );
+  const response = await fetch(submissionUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ ...report, spreadsheetId: sheetId }),
+  });
+  if (!response.ok)
+    throw new LunchSendError(
+      `Submission failed with status ${response.status}`
+    );
+  const result = await response.text();
+  if (result.startsWith('Error')) throw new LunchSendError(result);
+}
+
+export async function submitLunchReport(
+  request: LunchReportRequest,
+  via: { serverSend: boolean; globalConfig: LunchCountGlobalConfig }
+): Promise<void> {
+  if (!via.serverSend) return submitDirect(request, via.globalConfig);
   // Waits past the server's 120 s limit so a slow sheet never reads as a failure.
   await httpsCallable<LunchReportRequest, { result: string }>(
     functions,

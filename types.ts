@@ -6720,6 +6720,8 @@ export interface QuizResponse extends StaffResponseFields {
    * treats missing+`status==='completed'` as a single completed attempt.
    */
   completedAttempts?: number;
+  /** Blank retakes the server dropped to restore the attempt before; each still used a slot (server-written). */
+  discardedAttempts?: number;
   /**
    * The assignment's `syncedVersion` at the moment this response was
    * created OR last touched before a sync rebuilt the session questions.
@@ -7039,6 +7041,10 @@ export interface PaperPrintedGroupRecord {
   language?: string;
   /** One student's copy printed from the monitor, rather than a group's stack. */
   single?: true;
+  /** Copies printed with no student on them, from the assignment's menu. */
+  blank?: true;
+  /** Copies printed from the assignment's menu for picked students, with or without blank copies. */
+  copies?: true;
   /** Option text left off per question id: a student copy's own hidden answer choices. */
   hiddenChoices?: Record<string, string[]>;
   /** The questions a student copy or group printed, when given only some. */
@@ -12269,6 +12275,10 @@ export type GlobalFeature =
   /** Score bubbles under written boxes on printed sheets, read on scan import as the grade. */
   | 'paper-score-bubbles'
   | 'paper-rubric-pages'
+  /** One "Print paper copies" item on an assigned quiz's menu: named and blank copies scanned back into the assignment. */
+  | 'paper-copies-menu'
+  /** Lunch Count reports sent by the server instead of the browser. */
+  | 'lunch-count-server-send'
   /** Print button on the full rubric table. */
   | 'rubric-print'
   /** Attach rubric in the grader for a written question that was assigned without one. */

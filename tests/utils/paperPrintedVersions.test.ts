@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { QuizData, QuizQuestion } from '@/types';
 import {
+  blankCopyPick,
+  importStackOrder,
   printedGroupForPrint,
   printedGroupQuiz,
   printedGroupRecord,
@@ -309,5 +311,58 @@ describe('student copy', () => {
         { printedGroup: { number: 1, answerChoices: 'all', single: true } },
       ])
     ).toHaveLength(1);
+  });
+});
+
+describe('blank copies', () => {
+  it('prints the whole quiz with no students, labeled Blank copies', () => {
+    const forPrint = printedGroupForPrint(blankCopyPick());
+    expect(forPrint.students).toEqual({});
+    expect(forPrint.label).toBe('Blank copies');
+    expect(forPrint.blank).toBe(true);
+  });
+
+  it('records the stack as blank and reads it back as blank', () => {
+    const record = printedGroupRecord(blankCopyPick());
+    expect(record).toEqual({ number: 0, answerChoices: 'all', blank: true });
+    expect(recordPick(record).blank).toBe(true);
+  });
+
+  it('never counts a blank stack as a printed group', () => {
+    const plans = [
+      {
+        number: 0,
+        answerChoices: 'all' as const,
+        students: [{ rosterId: 'r', studentId: 's' }],
+      },
+    ];
+    const picks = unprintedCopyPicks(plans, [
+      { printedGroup: { number: 0, answerChoices: 'all', blank: true } },
+    ]);
+    expect(picks).toHaveLength(1);
+  });
+});
+
+describe('importStackOrder', () => {
+  it("puts the assignment's stack first and blank copies last", () => {
+    const stacks = [
+      {
+        id: 'blank',
+        printedGroup: {
+          number: 0,
+          answerChoices: 'all' as const,
+          blank: true as const,
+        },
+      },
+      { id: 'g2', printedGroup: { number: 2, answerChoices: 'all' as const } },
+      { id: 'own' },
+      { id: 'g1', printedGroup: { number: 1, answerChoices: 'all' as const } },
+    ];
+    const a = { paperBatchId: 'own' };
+    expect(
+      [...stacks]
+        .sort((x, y) => importStackOrder(x, a) - importStackOrder(y, a))
+        .map((s) => s.id)
+    ).toEqual(['own', 'g1', 'g2', 'blank']);
   });
 });

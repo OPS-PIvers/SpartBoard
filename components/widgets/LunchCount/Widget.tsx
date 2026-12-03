@@ -40,7 +40,11 @@ import {
   sheetRowKey,
 } from './redesign/lunchCountFormat';
 import { useSentDetails } from './useSentDetails';
-import { submitErrorMessage, submitLunchReport } from './submitLunchReport';
+import {
+  LUNCH_COUNT_SERVER_SEND,
+  submitErrorMessage,
+  submitLunchReport,
+} from './submitLunchReport';
 import { logError } from '@/utils/logError';
 import { toLunchCountSchoolSite } from '@/config/buildings';
 
@@ -244,7 +248,8 @@ export const LunchCountWidget: React.FC<{ widget: WidgetData }> = ({
   const { updateWidget, addToast, activeDashboard } = useDashboard();
   const widgetRoster = useWidgetRoster(widget, { stamp: true });
   const widgetClass = widgetRoster.roster ?? undefined;
-  const { user, selectedBuildings } = useAuth();
+  const { user, selectedBuildings, featurePermissions, canAccessFeature } =
+    useAuth();
   // A substitute reports for the teacher whose board this is, not under their own name.
   const subShareHost = useSubShareHost();
   const reportName = subShareHost
@@ -540,10 +545,15 @@ export const LunchCountWidget: React.FC<{ widget: WidgetData }> = ({
         classKey: sheetRowKey(sentClass, user?.uid ?? 'anon'),
       };
 
-      await submitLunchReport({
-        schoolSite: schoolSite ?? 'schumann-elementary',
-        ...payload,
-      });
+      await submitLunchReport(
+        { schoolSite: schoolSite ?? 'schumann-elementary', ...payload },
+        {
+          serverSend: canAccessFeature(LUNCH_COUNT_SERVER_SEND),
+          globalConfig:
+            featurePermissions.find((p) => p.widgetType === 'lunchCount')
+              ?.config ?? {},
+        }
+      );
 
       updateWidget(widget.id, {
         config: submittedMarker(config, widget.id, dayKey, sentClass, {

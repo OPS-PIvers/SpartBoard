@@ -20,6 +20,7 @@ import {
   printedGroupQuiz,
   printedGroupResolved,
   studentCopyPick,
+  blankCopyPick,
 } from '@/utils/paperPrintedVersions';
 import { RosterList } from '@/components/widgets/QuizWidget/components/monitor/RosterList';
 import type { MonitorStudent } from '@/components/widgets/QuizWidget/components/monitor/useMonitorData';
@@ -130,7 +131,8 @@ const CONFIG: QuizConfig = {
 const Manager: React.FC<{
   tab: QuizManagerTab;
   assignments: QuizAssignment[];
-}> = ({ tab: initial, assignments }) => {
+  blankCopies?: boolean;
+}> = ({ tab: initial, assignments, blankCopies }) => {
   const [tab, setTab] = useState<QuizManagerTab>(initial);
   return (
     <QuizManager
@@ -162,6 +164,7 @@ const Manager: React.FC<{
       onReadPaperQuestions={noop}
       onImportPaperResponses={noop}
       onReprintPaperSheets={noop}
+      {...(blankCopies ? { onPrintPaperCopies: noop } : {})}
       assignments={assignments}
       assignmentsLoading={false}
     />
@@ -1060,6 +1063,35 @@ const VIEWS = {
       onError={noop}
     />
   ),
+  'blank-menu': () => (
+    <Manager tab="active" assignments={IN_PROGRESS} blankCopies />
+  ),
+  'blank-menu-completed': () => (
+    <Manager tab="archive" assignments={COMPLETED} blankCopies />
+  ),
+  'blank-copy': () => {
+    const pick = blankCopyPick();
+    return (
+      <PaperPrintModal
+        quiz={printedGroupQuiz(ASSIGN_QUIZ, pick.group, pick)}
+        group={{
+          ...printedGroupForPrint(pick),
+          label: '',
+          pickable: ROSTERS.slice(0, 2).flatMap((r) =>
+            r.students.map((st, i) => ({
+              rosterId: r.id,
+              studentId: st.id,
+              ...(i === 1 ? { modified: true } : {}),
+            }))
+          ),
+        }}
+        rosters={ROSTERS}
+        onSaveBatch={() => Promise.resolve()}
+        onClose={noop}
+        onError={noop}
+      />
+    );
+  },
   'student-copy-menu': () => <StudentCopyMenu />,
   'student-copy': () => {
     const pick = studentCopyPick(

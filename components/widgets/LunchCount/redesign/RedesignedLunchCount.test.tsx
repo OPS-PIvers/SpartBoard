@@ -67,6 +67,7 @@ const mockDashboardContext = {
 };
 
 const mockAuthContext = {
+  canAccessFeature: () => true,
   user: { displayName: 'Teacher' },
   featurePermissions: [],
   selectedBuildings: ['schumann'],
@@ -417,6 +418,7 @@ describe('LunchCountRedesign — class group pool', () => {
   describe('submitting from a substitute share', () => {
     const submitWith = async (ui: ReactElement) => {
       (useAuth as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+        canAccessFeature: () => true,
         user: { displayName: 'Sam Substitute' },
         selectedBuildings: ['schumann'],
         featurePermissions: [
@@ -479,6 +481,7 @@ describe('LunchCountRedesign — class group pool', () => {
       );
     const submitWithoutConfig = () => {
       (useAuth as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+        canAccessFeature: () => true,
         user: { displayName: 'Sam Substitute', uid: 'u1' },
         selectedBuildings: ['schumann'],
         featurePermissions: [{ widgetType: 'lunchCount', config: {} }],
@@ -540,6 +543,7 @@ describe('LunchCountRedesign — class group pool', () => {
 
     it('reports a widget with no saved school to Schumann', async () => {
       (useAuth as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+        canAccessFeature: () => true,
         user: { displayName: 'Sam Substitute', uid: 'u1' },
         selectedBuildings: ['schumann'],
         featurePermissions: [],
@@ -594,6 +598,7 @@ describe('LunchCountRedesign — class group pool', () => {
 
     it('offers Review and Resend once today’s count is sent', () => {
       (useAuth as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+        canAccessFeature: () => true,
         user: { displayName: 'Sam Substitute' },
         selectedBuildings: ['schumann'],
         featurePermissions: [],
@@ -661,6 +666,7 @@ describe('LunchCountRedesign — class group pool', () => {
       };
       const signIn = () =>
         (useAuth as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+          canAccessFeature: () => true,
           user: { displayName: 'Sam Substitute', uid: 'u1' },
           selectedBuildings: ['schumann'],
           featurePermissions: [
@@ -890,6 +896,7 @@ describe('LunchCountRedesign — missing lunch time or grade', () => {
       mockDashboardContext
     );
     (useAuth as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+      canAccessFeature: () => true,
       user: { displayName: 'Kristan Nalezny' },
       selectedBuildings: auth.buildings,
       featurePermissions: [

@@ -675,6 +675,8 @@ describe('LunchCountWidget — missing lunch time or grade', () => {
     const body = sentReport();
     expect(body.label).toBe('10:00 - K - P. Awes');
     expect(body.classKey).toBe('10:00 - K #roster-1');
+    // Without the server-send preview, the browser posts as before.
+    expect(submit.mock.calls[0][1]).toMatchObject({ serverSend: false });
   });
 
   it('asks for the school when the profile has no building', () => {

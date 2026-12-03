@@ -20449,6 +20449,12 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
+  'quiz-library.print-paper-copies': {
+    label:
+      'Print paper copies item in a quiz assignment menu, for named and blank copies',
+    perWidgetType: true,
+    panel: true,
+  },
   'quiz-library.import-written-answers': {
     label:
       'Import written answers item in a quiz assignment menu, for written answers on paper',
