@@ -522,6 +522,8 @@ describe('blank retakes', () => {
       autoSubmitted: DELETE,
       unlocked: false,
     });
+    // The sweep didn't count the blank retake, so it costs no slot.
+    expect(stub.get(RESPONSE)?.discardedAttempts ?? 0).toBe(0);
     expect(stub.get(`${RESPONSE}/attempts/1`)).toMatchObject({
       closed: DELETE,
       eventAt: T + 101,

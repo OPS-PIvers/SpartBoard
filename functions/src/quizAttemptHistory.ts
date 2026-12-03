@@ -554,10 +554,12 @@ export async function restoreEarlierAttempt(
     const indexSnap = newSnap?.exists ? newSnap : legacySnap;
     const rowRef = newSnap?.exists ? indexRef : legacyRef;
 
-    const prior = Number(live[DISCARDED_ATTEMPTS_FIELD]);
+    const count = (v: unknown): number =>
+      typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0;
+    // Only a submit that raised completedAttempts used a slot; a sweep's blank finalize doesn't.
     const discarded =
-      (Number.isFinite(prior) && prior > 0 ? Math.floor(prior) : 0) +
-      Math.max(1, attemptNumberOf(live) - keep.n);
+      count(live[DISCARDED_ATTEMPTS_FIELD]) +
+      Math.max(0, count(live.completedAttempts) - keep.n);
     tx.update(liveRef, {
       ...restorePatch(keep.data, keep.n),
       // The dropped retake still used a slot.
