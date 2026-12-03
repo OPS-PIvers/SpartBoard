@@ -72,7 +72,7 @@ describe('rowSentence', () => {
         periodAccess: {
           P1: row('Period 1', { closedAt: NOW - HOUR }),
           P2: row('Period 2', { state: 'open', openedAt: NOW - HOUR }),
-          P5: row('Period 5', { state: 'scheduled', openAt: NOW + HOUR }),
+          P5: row('Period 5', { state: 'open', openAt: NOW + HOUR }),
         },
       },
       { responses: [done('P2')], sizes: { P2: 27 } }
@@ -88,8 +88,8 @@ describe('rowSentence', () => {
     const s = derive({
       status: 'paused',
       periodAccess: {
-        P3: row('Period 3', { state: 'scheduled', openAt: NOW + HOUR }),
-        P4: row('Period 4', { state: 'scheduled', openAt: NOW + HOUR }),
+        P3: row('Period 3', { state: 'open', openAt: NOW + HOUR }),
+        P4: row('Period 4', { state: 'open', openAt: NOW + HOUR }),
       },
     });
     const out = rowSentence(s, NOW);
@@ -118,15 +118,15 @@ describe('rowSentence', () => {
   it('says opens at different times when the classes differ', () => {
     const s = derive({
       periodAccess: {
-        P3: row('Period 3', { state: 'scheduled', openAt: NOW + HOUR }),
-        P4: row('Period 4', { state: 'scheduled', openAt: NOW + 2 * HOUR }),
+        P3: row('Period 3', { state: 'open', openAt: NOW + HOUR }),
+        P4: row('Period 4', { state: 'open', openAt: NOW + 2 * HOUR }),
       },
     });
     expect(rowSentence(s, NOW).lead).toBe('Opens at different times');
   });
 
   it('says what is left on a closed run (V3)', () => {
-    const closed = (needsGrading: number, scoreVisibility?: 'score') =>
+    const closed = (needsGrading: number, scoreVisibility?: 'score-only') =>
       derive(
         { status: 'inactive', closedAt: NOW - HOUR, scoreVisibility },
         { responses: [done('')], needsGrading }
@@ -139,7 +139,7 @@ describe('rowSentence', () => {
     expect(rowSentence(closed(0), NOW).detail).toEqual([
       'scores not published',
     ]);
-    expect(rowSentence(closed(0, 'score'), NOW).detail).toEqual([
+    expect(rowSentence(closed(0, 'score-only'), NOW).detail).toEqual([
       'scores published',
     ]);
   });
