@@ -2788,7 +2788,6 @@ const TeacherQuizWidget: React.FC<{
           attachImagesToQuiz(quiz, images, stimulusUploader)
         }
         canUploadPictures={!!driveService}
-        choiceBlanks={canAccessFeature('quiz-blank-types')}
         onClose={(summary) => {
           setSchoologyReviewOpen(false);
           if (summary && summary.saved > 0) {
@@ -2836,7 +2835,6 @@ const TeacherQuizWidget: React.FC<{
           attachImagesToQuiz(quiz, images, stimulusUploader)
         }
         canUploadPictures={!!driveService}
-        choiceBlanks={canAccessFeature('quiz-blank-types')}
         fetchRemoteImage={fetchImageThroughServer}
       />
     );
@@ -2872,7 +2870,6 @@ const TeacherQuizWidget: React.FC<{
           attachImagesToQuiz(quiz, images, stimulusUploader)
         }
         canUploadPictures={!!driveService}
-        choiceBlanks={canAccessFeature('quiz-blank-types')}
         fetchRemoteImage={fetchImageThroughServer}
       />
     );

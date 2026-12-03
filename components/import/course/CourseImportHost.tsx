@@ -41,10 +41,10 @@ const nextFrame = () =>
 
 type FolderLibrary = 'quiz' | 'question_bank' | 'flashcards';
 
-const quizFromBank = (bank: CartridgeBank, choiceBlanks: boolean): QuizData =>
+const quizFromBank = (bank: CartridgeBank): QuizData =>
   extractedToQuizData(
     { title: bank.title, questions: bank.questions, images: [], warnings: [] },
-    { title: bank.title, choiceBlanks }
+    { title: bank.title }
   );
 
 /** Wires the course checklist to the teacher's libraries; mounted only while it is open. */
@@ -170,7 +170,7 @@ export const CourseImportHost: React.FC<{
           const quiz =
             pictured.current.get(key) ??
             (await attachDocumentImages(
-              quizFromBank(row.bank, canAccessFeature('quiz-blank-types')),
+              quizFromBank(row.bank),
               withPictures ? row.bank.images : [],
               uploader
             ));
