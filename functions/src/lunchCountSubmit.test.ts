@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const h = vi.hoisted(() => ({
-  admin: false,
   config: undefined as Record<string, unknown> | undefined,
   docPaths: [] as string[],
 }));
@@ -27,9 +26,6 @@ vi.mock('./viewAsGuard', () => ({
 }));
 vi.mock('./districtStaff', () => ({
   isDistrictStaffToken: vi.fn(() => Promise.resolve(false)),
-}));
-vi.mock('./authz', () => ({
-  isLiveAdmin: vi.fn(() => Promise.resolve(h.admin)),
 }));
 vi.mock('./firebaseAdmin', () => ({
   firestore: () => ({
@@ -227,7 +223,6 @@ describe('submitLunchCountV1', () => {
   const token = { email: 't@orono.k12.mn.us', email_verified: true };
 
   beforeEach(() => {
-    h.admin = false;
     h.config = CONFIG;
     h.docPaths = [];
     fetchMock.mockReset();
@@ -295,7 +290,15 @@ describe('submitLunchCountV1', () => {
     ],
     ['student', { ...token, studentRole: true }],
     ['PIN', { ...token, pinLogin: true }],
-    ['unverified', { email: 't@x.org', email_verified: false }],
+    ['unverified', { email: 't@orono.k12.mn.us', email_verified: false }],
+    [
+      'verified gmail.com',
+      { email: 'someone@gmail.com', email_verified: true },
+    ],
+    [
+      'look-alike domain',
+      { email: 'x@orono.k12.mn.us.evil.com', email_verified: true },
+    ],
   ])('refuses a %s session', async (_label, tok) => {
     await expect(
       handler({ auth: { uid: 'x', token: tok }, data: report })

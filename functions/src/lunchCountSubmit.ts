@@ -3,7 +3,6 @@ import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import { ALLOWED_ORIGINS } from './classlinkShared';
 import { isTeacherShapedToken } from './aiCallerGate';
-import { isLiveAdmin } from './authz';
 import { assertViewAsAllowed } from './viewAsGuard';
 import './functionsInit';
 
@@ -14,6 +13,7 @@ export const NO_SHEET_MESSAGE =
   'No Google Sheet ID configured for this school site. Contact your administrator.';
 
 // A slow Apps Script still lands inside the 120 s function timeout.
+const DISTRICT_EMAIL = /^[^@]+@orono\.k12\.mn\.us$/;
 const FETCH_TIMEOUT_MS = 110_000;
 const MAX_TEXT = 1_000;
 const MAX_NOTES = 10_000;
@@ -153,11 +153,10 @@ export const submitLunchCountV1 = onCall(
       );
     const db = admin.firestore();
     const token = request.auth.token;
+    // District Google accounts only: teachers and substitutes, never students or PIN sessions.
     const allowed =
-      isTeacherShapedToken(token) ||
-      (token.email_verified === true &&
-        !!token.email &&
-        (await isLiveAdmin(db, token.email, token)));
+      isTeacherShapedToken(token) &&
+      DISTRICT_EMAIL.test((token.email ?? '').trim().toLowerCase());
     if (!allowed)
       throw new HttpsError(
         'permission-denied',
