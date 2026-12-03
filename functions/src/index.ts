@@ -45,6 +45,7 @@ export { fetchExternalProxy, checkUrlCompatibility } from './embedProxy';
 export { fetchLinkPreview } from './linkPreview';
 export { fetchImportPageV1 } from './importPageFetch';
 export { fetchImportImage } from './fetchImportImage';
+export { submitLunchCountV1 } from './lunchCountSubmit';
 
 // ── Activity Wall media → teacher Drive archive (server-driven) + sweep ────
 export {

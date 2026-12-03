@@ -1,6 +1,7 @@
 import {
   collection,
   deleteDoc,
+  deleteField,
   doc,
   setDoc,
   updateDoc,
@@ -366,6 +367,13 @@ export const updatePost = async (
     ('title' in patch && patch.title !== options.currentTitle) ||
     ('label' in patch && patch.label !== options.currentLabel);
   if (options.requeueForModeration && textChanged) patch.status = 'pending';
+  // A new URL drops the old preview so its title and image never describe another site.
+  if (
+    type === 'link' &&
+    options.currentContent !== undefined &&
+    patch.content !== options.currentContent
+  )
+    patch.linkPreview = deleteField();
   if (
     (session.layout === 'columns' || session.layout === 'timeline') &&
     placement.sectionId

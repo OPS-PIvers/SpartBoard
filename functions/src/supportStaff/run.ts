@@ -229,10 +229,15 @@ async function letInIfHeld(
 ): Promise<void> {
   if (!isPeriodFrozen(target.session, { studentUid: target.uid, classId }, now))
     return;
+  const until = now + RUN_PASS_MS;
   await target.sessionRef.set(
     {
-      studentAccess: { [target.uid]: now + RUN_PASS_MS },
+      studentAccess: { [target.uid]: until },
       studentAccessFrom: { [target.uid]: FieldValue.delete() },
+      // When the pass began, so a quiz's time limit runs through it (utils/quizTimeLimit.ts studentPassWindow).
+      ...(target.input.kind === 'quiz'
+        ? { studentLetIn: { [target.uid]: { at: now, until } } }
+        : {}),
     },
     { merge: true }
   );

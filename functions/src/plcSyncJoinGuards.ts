@@ -108,6 +108,26 @@ export function isGroupLinkedToPlc(
   return memberUids.some((m) => hasKey(participants, m));
 }
 
+/** A synced-group seat; server joins record how it was granted so a PLC departure ends only that PLC's seats. */
+export interface SyncSeat {
+  joinedAt: number;
+  via?: 'plc' | 'share';
+  plcId?: string;
+}
+
+/** Seat written by a PLC join callable. */
+export const plcJoinSeat = (now: number, plcId: string): SyncSeat => ({
+  joinedAt: now,
+  via: 'plc',
+  plcId,
+});
+
+/** Seat written by a share-link join callable. */
+export const shareJoinSeat = (now: number): SyncSeat => ({
+  joinedAt: now,
+  via: 'share',
+});
+
 /** PLC header subcollections that point at a synced group, by group kind. */
 export const PLC_HEADER_COLLECTIONS = {
   quiz: ['quizzes', 'assignments'],

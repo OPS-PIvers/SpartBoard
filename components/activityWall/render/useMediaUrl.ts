@@ -13,6 +13,15 @@ export const isSafeHttpUrl = (value: string): boolean => {
   }
 };
 
+/** The host a link really goes to, read from its URL and never from client-written preview metadata. */
+export const linkHost = (value: string): string | null => {
+  try {
+    return new URL(value).hostname || null;
+  } catch {
+    return null;
+  }
+};
+
 export const isArchived = (submission: ActivityWallSubmission): boolean =>
   submission.archiveStatus === 'archived' || Boolean(submission.driveFileId);
 

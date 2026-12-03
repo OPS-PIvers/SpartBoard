@@ -253,6 +253,7 @@ export const EmbedWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
         'www.carriderpro.com',
         'carriderpro.com',
         ...TRUSTED_EMBED_HOSTNAMES,
+        window.location.hostname.toLowerCase(),
         ...(globalConfig?.whitelistUrls ?? []).map((d) => d.toLowerCase()),
       ]);
       return allowListedDomains.has(hostname);

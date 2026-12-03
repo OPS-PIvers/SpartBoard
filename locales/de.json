@@ -351,7 +351,7 @@
         }
       },
       "quickCreate": {
-        "quiz": "Quiz zuweisen",
+        "quiz": "Bewertung zuweisen",
         "video": "Videoaktivität zuweisen",
         "doc": "Dokument hinzufügen",
         "docModal": {
@@ -368,7 +368,7 @@
     },
     "newAssignment": {
       "quiz": {
-        "ctaDisabledDrive": "Verbinden Sie Google Drive, um ein Quiz zuzuweisen.",
+        "ctaDisabledDrive": "Verbinden Sie Google Drive, um eine Bewertung zuzuweisen.",
         "ctaDisabledEmpty": "Sie haben noch keine Quizze in Ihrer persönlichen Bibliothek. Erstellen Sie zuerst eines im Quiz-Widget."
       },
       "video": {
@@ -380,7 +380,7 @@
     "close": "Schließen",
     "tabs": {
       "overview": "Übersicht",
-      "quizzes": "Quizze",
+      "quizzes": "Bewertungen",
       "videoActivities": "Videoaktivitäten",
       "assessments": "Bewertungen",
       "notes": "Notizen",
@@ -407,7 +407,7 @@
       "completed": "Abgeschlossen"
     },
     "quizzesSubTabs": {
-      "label": "Quizansichten",
+      "label": "Bewertungsansichten",
       "library": "Bibliothek",
       "inProgress": "Laufend",
       "completed": "Abgeschlossen"
@@ -506,7 +506,7 @@
       "description": "Wähle, welche Bereiche im Dashboard dieser PLG angezeigt werden. Jedes PLG-Mitglied kann diese Einstellungen ändern.",
       "saveFailed": "Einstellungen konnten nicht gespeichert werden",
       "quizzes": {
-        "title": "Quiz-Bibliothek"
+        "title": "Bewertungsbibliothek"
       },
       "videoActivities": {
         "title": "Videoaktivitäten"
@@ -555,7 +555,7 @@
         "completedAssignments": {
           "heading": "Aktuelle Ergebnisse",
           "empty": "Noch keine Aufgaben durchgeführt",
-          "emptySubtitle": "Quizze, die du im PLG-Modus durchführst, erscheinen hier.",
+          "emptySubtitle": "Bewertungen, die du im PLG-Modus durchführst, erscheinen hier.",
           "viewAll": "Alle anzeigen"
         },
         "notes": {
@@ -593,9 +593,9 @@
           "addTodo": "Aufgabe hinzufügen"
         },
         "quizLibrary": {
-          "title": "Quiz-Bibliothek",
-          "teaser": "Teile Quizze mit deiner PLG.",
-          "heading": "Quiz-Bibliothek",
+          "title": "Bewertungsbibliothek",
+          "teaser": "Teile Bewertungen mit deiner PLG.",
+          "heading": "Bewertungsbibliothek",
           "questionCount_one": "{{count}} Frage",
           "questionCount_other": "{{count}} Fragen",
           "bySharer": "geteilt von {{name}}",
@@ -721,23 +721,23 @@
       "inLibrary": "In deiner Bibliothek",
       "alreadySynced": "„{{title}}“ ist bereits mit deiner Bibliothek synchronisiert.",
       "unshareAction": "Freigabe aufheben",
-      "unshareTitle": "Quiz-Freigabe aufheben",
+      "unshareTitle": "Bewertungsfreigabe aufheben",
       "unshareConfirm": "„{{title}}“ aus dieser PLG entfernen? Andere Teammitglieder verlieren den Zugriff auf den geteilten Bibliothekseintrag. Persönliche Kopien (falls vorhanden) bleiben funktionsfähig.",
       "unshared": "„{{title}}“ aus dieser PLG entfernt.",
-      "unshareFailed": "Quiz-Freigabe konnte nicht aufgehoben werden.",
+      "unshareFailed": "Bewertungsfreigabe konnte nicht aufgehoben werden.",
       "importedSync": "„{{title}}“ zu deiner Bibliothek hinzugefügt (synchronisiert).",
       "importedCopy": "„{{title}}“ in deine Bibliothek kopiert.",
-      "importFailed": "Quiz konnte nicht importiert werden.",
+      "importFailed": "Bewertung konnte nicht importiert werden.",
       "editAction": "Bearbeiten",
       "editAutoImported": "„{{title}}“ zu deiner Bibliothek hinzugefügt – Editor wird geöffnet.",
-      "editSaved": "Quiz gespeichert – Teammitglieder synchronisieren automatisch.",
-      "editConflict": "Ein anderer Lehrer hat ein Update für dieses Quiz veröffentlicht. Wir haben seine Änderungen übernommen; deine nicht gespeicherten Änderungen wurden nicht gespeichert. Öffne das Quiz erneut, um sie neu anzuwenden.",
+      "editSaved": "Bewertung gespeichert – Teammitglieder synchronisieren automatisch.",
+      "editConflict": "Ein anderer Lehrer hat ein Update für diese Bewertung veröffentlicht. Wir haben seine Änderungen übernommen; deine nicht gespeicherten Änderungen wurden nicht gespeichert. Öffne die Bewertung erneut, um sie neu anzuwenden.",
       "editFailed": "Editor konnte nicht geöffnet werden.",
-      "driveRequired": "Verbinde Google Drive in deinem Konto, um PLG-Quizze zu importieren.",
-      "driveRequiredForEdit": "Verbinde Google Drive in deinem Konto, um PLG-Quizze zu bearbeiten.",
+      "driveRequired": "Verbinde Google Drive in deinem Konto, um PLG-Bewertungen zu importieren.",
+      "driveRequiredForEdit": "Verbinde Google Drive in deinem Konto, um PLG-Bewertungen zu bearbeiten.",
       "shareCta": {
-        "driveDisconnected": "Verbinde Google Drive, um ein Quiz zu teilen.",
-        "tooltip": "Wähle ein Quiz aus deiner persönlichen Bibliothek, um es mit dieser PLG zu teilen."
+        "driveDisconnected": "Verbinde Google Drive, um eine Bewertung zu teilen.",
+        "tooltip": "Wähle eine Bewertung aus deiner persönlichen Bibliothek, um sie mit dieser PLG zu teilen."
       }
     },
     "rubricLibrary": {
@@ -795,7 +795,7 @@
       "unshareLabel": "{{title}} nicht mehr teilen",
       "unshareTitle": "Pool nicht mehr teilen",
       "unshareAction": "Nicht mehr teilen",
-      "unshareConfirm": "„{{title}}“ nicht mehr mit dieser PLG teilen? Quizze von Kolleg:innen, die daraus ziehen, funktionieren dann nicht mehr; Kopien in ihren Bibliotheken bleiben erhalten.",
+      "unshareConfirm": "„{{title}}“ nicht mehr mit dieser PLG teilen? Bewertungen von Kolleg:innen, die daraus ziehen, funktionieren dann nicht mehr; Kopien in ihren Bibliotheken bleiben erhalten.",
       "unshareFailed": "Teilen des Fragenpools konnte nicht beendet werden.",
       "sharePickerTitle": "Fragenpool mit dieser PLG teilen",
       "sharePickerEmpty": "Du hast noch keine Fragenpools. Erstelle einen im Tab „Pools“ des Quiz-Widgets.",
@@ -1159,7 +1159,7 @@
       "archived": "Archiviert",
       "noResultsYet": "Noch keine Ergebnisse",
       "assign": "Meinen Klassen zuweisen",
-      "shareQuiz": "Quiz teilen",
+      "shareQuiz": "Bewertung teilen",
       "moreActions": "Weitere Aktionen für {{title}}",
       "rename": "Umbenennen",
       "archive": "Archivieren",
@@ -1176,9 +1176,9 @@
       "loading": "Bewertungen werden geladen…",
       "loadError": "Bewertungen konnten nicht geladen werden.",
       "emptyTitle": "Noch keine Bewertungen",
-      "emptySubtitle": "Teile ein Quiz, um zu beginnen.",
+      "emptySubtitle": "Teile eine Bewertung, um zu beginnen.",
       "noMatches": "Keine Bewertungen passen zu diesem Filter.",
-      "noArchived": "Keine archivierten Quiz.",
+      "noArchived": "Keine archivierten Bewertungen.",
       "folders": {
         "sidebarLabel": "Ordner",
         "moveToFolder": "In Ordner verschieben",
@@ -1215,7 +1215,7 @@
       "choiceDistribution": "Antwortverteilung",
       "choiceCount": "{{count}} · {{percent}} %",
       "sortQuestions": "Fragen sortieren",
-      "sortQuizOrder": "Quiz-Reihenfolge",
+      "sortQuizOrder": "Bewertungsreihenfolge",
       "sortMostMissed": "Am häufigsten falsch",
       "summaryHeading": "So hat das Team abgeschnitten",
       "scoreDistribution": "Punkteverteilung",

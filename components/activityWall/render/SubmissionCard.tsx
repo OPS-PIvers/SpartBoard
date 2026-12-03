@@ -17,7 +17,12 @@ import {
   wallImageDimensions,
 } from './imageSize';
 import { ImageLightbox } from '@/components/common/ImageLightbox';
-import { isArchived, isSafeHttpUrl, useMediaUrl } from './useMediaUrl';
+import {
+  isArchived,
+  isSafeHttpUrl,
+  linkHost,
+  useMediaUrl,
+} from './useMediaUrl';
 import { tourFieldAttr } from '@/config/tourAnchors';
 
 export interface SubmissionCardProps extends WallRenderActions {
@@ -260,7 +265,7 @@ export const SubmissionCard: React.FC<SubmissionCardProps> = ({
             className="block break-all opacity-80"
             style={{ marginTop: tight, fontSize: scale.meta }}
           >
-            {preview?.domain ?? new URL(url).hostname}
+            {linkHost(url)}
           </span>
         </a>
       );

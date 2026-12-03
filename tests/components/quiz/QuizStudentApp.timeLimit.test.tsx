@@ -94,6 +94,7 @@ vi.mock('@/hooks/useQuizSession', () => ({
     reportTabSwitch: vi.fn(),
     setServedQuestionIds: vi.fn(),
     warningCount: 0,
+    periodKeys: ['class-1'],
   }),
   normalizeAnswer: (s: string) => s,
 }));
@@ -276,6 +277,36 @@ describe('QuizStudentApp — overall time limit', () => {
     expect(await screen.findByText(/What is 2 \+ 2/i)).toBeInTheDocument();
     expect(screen.queryByRole('timer')).not.toBeInTheDocument();
     expect(mockCompleteQuiz).not.toHaveBeenCalled();
+  });
+
+  it('runs the clock on a pass while the class row stays closed', async () => {
+    const assignedAt = Date.now() - 60 * 60_000;
+    hookState.session = buildSession({
+      timeLimitMinutes: 30,
+      studentTimes: true,
+      periodAccess: {
+        'class-1': {
+          state: 'closed',
+          openAt: null,
+          closeAt: null,
+          bellPeriodId: null,
+          verified: true,
+          label: 'Period 1',
+          closedAt: assignedAt,
+          pausedAt: assignedAt,
+        },
+      },
+      studentAccess: { 'sso-uid-1': Date.now() + 60 * 60_000 },
+      studentAccessFrom: { 'sso-uid-1': Date.now() - 15 * 60_000 },
+    });
+    hookState.myResponse = buildResponse({
+      classId: 'class-1',
+      attemptStartedAt: startedAt(10 * 60_000),
+    });
+
+    render(<QuizStudentApp />);
+
+    expect(await screen.findByRole('timer')).toHaveTextContent('20:00');
   });
 
   it('ignores the limit on a teacher-paced session', async () => {

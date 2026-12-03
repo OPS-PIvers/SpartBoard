@@ -348,6 +348,68 @@ describe('usePeriodAccess', () => {
     expect(until).toBe(at(9, 5) + BELL_CLOSE_CUSHION_MS);
   });
 
+  const letInWrites = (): Record<string, unknown> => {
+    const [, ...rest] = (updateDoc as Mock).mock.calls[0] as unknown[];
+    const out: Record<string, unknown> = {};
+    for (let i = 0; i < rest.length; i += 2)
+      out[(rest[i] as { segments: string[] }).segments.join('.')] = rest[i + 1];
+    return out;
+  };
+
+  it('records when a quiz Let in began, keeping the start when one still running is extended', async () => {
+    const until = at(9, 5) + BELL_CLOSE_CUSHION_MS;
+    const initialProps: { s: Parameters<typeof usePeriodAccess>[0] } = {
+      s: session,
+    };
+    const { result, rerender } = renderHook(
+      ({ s }) => usePeriodAccess(s, collections, rosters),
+      { initialProps }
+    );
+    await act(async () => {
+      await result.current.letIn('student-9');
+    });
+    expect(letInWrites()['studentLetIn.student-9']).toEqual({
+      at: at(8, 30),
+      until,
+    });
+    (updateDoc as Mock).mockClear();
+    vi.setSystemTime(at(8, 40));
+    rerender({
+      s: {
+        ...session,
+        studentAccess: { 'student-9': until },
+        studentLetIn: { 'student-9': { at: at(8, 30), until } },
+      },
+    });
+    await act(async () => {
+      await result.current.letIn('student-9');
+    });
+    expect(letInWrites()['studentLetIn.student-9']).toEqual({
+      at: at(8, 30),
+      until,
+    });
+  });
+
+  it('writes no Let in record outside quiz sessions', async () => {
+    const { result } = renderHook(() =>
+      usePeriodAccess(
+        session,
+        {
+          sessionCollection: 'mini_app_sessions',
+          assignmentCollection: 'mini_app_assignments',
+        },
+        rosters
+      )
+    );
+    await act(async () => {
+      await result.current.letIn('student-9');
+    });
+    expect(Object.keys(letInWrites())).toEqual([
+      'studentAccess.student-9',
+      'studentAccessFrom.student-9',
+    ]);
+  });
+
   it('sends Start, Pause and Let in through commit when the kind saves by callable', async () => {
     const send = vi.fn().mockResolvedValue(undefined);
     const { result } = renderHook(() =>
