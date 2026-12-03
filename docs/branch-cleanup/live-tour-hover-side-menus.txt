@@ -1,0 +1,2 @@
+claude/project-thread-b2quxp (Live tours: hover side menus, #7218)
+claude/tour-anchors-2026-12-03 (superseded by #7218)
