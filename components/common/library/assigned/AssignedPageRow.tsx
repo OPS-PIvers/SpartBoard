@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronDown, ChevronRight, Pause } from 'lucide-react';
+import { ChevronDown, Pause } from 'lucide-react';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import type { AssignedStatus } from '@/utils/assignedStatus';
 import { OverflowMenu } from '@/components/common/OverflowMenu';
@@ -8,7 +8,6 @@ import type { LibraryMenuAction } from '../types';
 import { AssignedCheckbox } from './AssignedBulk';
 import { useAssignedRowSelect } from './assignedBulkContext';
 import {
-  assignedDateLabel,
   rowSentence,
   type DueNow,
   type PageStatusWord,
@@ -46,7 +45,6 @@ const WORD_CLASS: Record<PageStatusWord, string> = {
 const TEXT: React.CSSProperties = {
   fontSize: 'calc(min(12.5px, 3.6cqmin) * var(--widget-text-scale, 1))',
 };
-const ICON = { width: 'min(16px, 4.5cqmin)', height: 'min(16px, 4.5cqmin)' };
 
 /** One assignment on the dated Assigned list: title, one sentence, and a button only when due (ASSIGNED_LIST_AND_PAGE W1 to W3). */
 export const AssignedPageRow: React.FC<AssignedPageRowProps> = ({
@@ -224,12 +222,6 @@ export const AssignedPageRow: React.FC<AssignedPageRowProps> = ({
             {due.label}
           </button>
         )}
-        <span
-          className="shrink-0 text-right text-slate-500 tabular-nums [@container(max-width:420px)]:hidden"
-          style={{ ...TEXT, minWidth: 'min(72px, 16cqmin)' }}
-        >
-          {assignedDateLabel(status.createdAt, nowMs)}
-        </span>
         {!select && menuActions.length > 0 && (
           <OverflowMenu
             items={menuActions}
@@ -238,13 +230,6 @@ export const AssignedPageRow: React.FC<AssignedPageRowProps> = ({
               widgetType: tourWidgetType,
               archive: true,
             })}
-          />
-        )}
-        {!select && (
-          <ChevronRight
-            aria-hidden="true"
-            className="shrink-0 text-slate-400"
-            style={ICON}
           />
         )}
       </div>

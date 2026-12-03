@@ -8,6 +8,7 @@ import {
 import type { EpochWindow } from '@/utils/periodPlan';
 import {
   assignedDateLabel,
+  classNames,
   dueNow,
   libraryLinkText,
   rowSentence,
@@ -115,14 +116,16 @@ describe('rowSentence', () => {
     });
   });
 
-  it('says opens at different times when the classes differ', () => {
+  it('names the next class to open and counts the rest', () => {
     const s = derive({
       periodAccess: {
         P3: row('Period 3', { state: 'open', openAt: NOW + HOUR }),
         P4: row('Period 4', { state: 'open', openAt: NOW + 2 * HOUR }),
       },
     });
-    expect(rowSentence(s, NOW).lead).toBe('Opens at different times');
+    const out = rowSentence(s, NOW);
+    expect(out.lead).toMatch(/^Period 3 opens /);
+    expect(out.detail).toEqual(['1 more class']);
   });
 
   it('says what is left on a closed run (V3)', () => {
@@ -156,6 +159,24 @@ describe('rowSentence', () => {
         .toLowerCase();
       expect(text).not.toMatch(/ready|scheduled|not open yet|finished/);
     }
+  });
+});
+
+describe('classNames', () => {
+  it('folds Period labels and lists other names', () => {
+    expect(classNames(['Period 3', 'Period 4', 'Period 5'])).toBe(
+      'Periods 3, 4 and 5'
+    );
+    expect(classNames(['Biology', 'Period 2'])).toBe('Biology and Period 2');
+    expect(classNames(['Period 1'])).toBe('Period 1');
+  });
+
+  it('names the classes when nothing is set to open', () => {
+    const s = derive({
+      status: 'paused',
+      periodAccess: { P3: row('Period 3'), P4: row('Period 4') },
+    });
+    expect(rowSentence(s, NOW).lead).toBe('Periods 3 and 4');
   });
 });
 

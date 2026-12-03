@@ -36,6 +36,8 @@ import {
 } from './assignedBulkContext';
 import { LibrarySelectToggle } from '../LibrarySelectToggle';
 import { SearchField } from '@/components/common/SearchField';
+import { useMinuteClock } from '@/hooks/useMinuteClock';
+import { assignedDateLabel } from './assignedPageWording';
 
 export interface AssignedListItem {
   id: string;
@@ -175,6 +177,7 @@ export function AssignedList<T extends AssignedListItem>({
   dated = false,
 }: AssignedListProps<T>): React.ReactElement {
   const renderLeftOpen = dated ? undefined : renderLeftOpenProp;
+  const dayNow = useMinuteClock();
   const [doneOpen, setDoneOpen] = useState(false);
   const [selectingOn, setSelecting] = useState(false);
   const selecting = !!bulk && selectingOn;
@@ -627,11 +630,33 @@ export function AssignedList<T extends AssignedListItem>({
             subtitle={emptySub}
           />
         ) : (
-          active.map((item, i) => (
-            <React.Fragment key={item.id}>
-              {wrap(item, renderRow(item, i))}
-            </React.Fragment>
-          ))
+          active.map((item, i) => {
+            const day = dated
+              ? assignedDateLabel(item.status.createdAt, dayNow)
+              : null;
+            const prev = active[i - 1];
+            const newDay =
+              day != null &&
+              (!prev ||
+                assignedDateLabel(prev.status.createdAt, dayNow) !== day);
+            return (
+              <React.Fragment key={item.id}>
+                {newDay && (
+                  <div
+                    className="font-semibold text-slate-500"
+                    style={{
+                      fontSize:
+                        'calc(min(12px, 3.4cqmin) * var(--widget-text-scale, 1))',
+                      padding: `${i === 0 ? 'min(4px, 1cqmin)' : 'min(14px, 3.4cqmin)'} min(8px, 1.8cqmin) min(2px, 0.5cqmin)`,
+                    }}
+                  >
+                    {day}
+                  </div>
+                )}
+                {wrap(item, renderRow(item, i))}
+              </React.Fragment>
+            );
+          })
         )}
         {done.length > 0 && (
           <>

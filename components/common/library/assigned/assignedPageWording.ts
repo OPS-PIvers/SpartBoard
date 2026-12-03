@@ -39,27 +39,45 @@ const forClasses = (word: string, of: readonly AssignedClass[]) =>
         : word
       : `${word} for ${of.length} classes`;
 
-/** V2: what happens next for classes not opened yet; empty when nothing is set. */
-export function nextText(
+/** V2: what happens next for classes not opened yet, as sentence parts; empty when nothing is set. */
+export function nextParts(
   waiting: readonly AssignedClass[],
   nowMs: number
-): string | null {
-  if (waiting.length === 0) return null;
+): string[] {
+  if (waiting.length === 0) return [];
   const inClass = waiting.find((c) => c.inSession && c.status === 'ready');
   if (inClass)
-    return !inClass.label ? 'In class now' : `${inClass.label} is in class now`;
-  const times = [
-    ...new Set(
-      waiting
-        .filter((c) => c.status === 'scheduled' && c.opensAt != null)
-        .map((c) => c.opensAt as number)
-    ),
+    return [
+      !inClass.label ? 'In class now' : `${inClass.label} is in class now`,
+    ];
+  const timed = waiting
+    .filter((c) => c.status === 'scheduled' && c.opensAt != null)
+    .sort((a, b) => (a.opensAt as number) - (b.opensAt as number));
+  if (timed.length === 0) return [];
+  const first = timed[0];
+  const at = formatOpensAt(first.opensAt as number, nowMs);
+  const same = waiting.every(
+    (c) => c.status === 'scheduled' && c.opensAt === first.opensAt
+  );
+  if (same || !first.label) return [`Opens ${at}`];
+  const rest = waiting.length - 1;
+  return [
+    `${first.label} opens ${at}`,
+    `${plural(rest, 'more class', 'more classes')}`,
   ];
-  const unscheduled = waiting.some((c) => c.status === 'ready');
-  if (times.length === 1 && !unscheduled)
-    return `Opens ${formatOpensAt(times[0], nowMs)}`;
-  if (times.length > 0) return 'Opens at different times';
-  return null;
+}
+
+/** "Periods 3, 4 and 5" for classes named "Period N"; otherwise the names in a list. */
+export function classNames(labels: readonly string[]): string {
+  const named = labels.filter((l) => l.trim());
+  const nums = named.map((l) => /^Period (\S+)$/.exec(l.trim())?.[1]);
+  const list = (xs: readonly string[]) =>
+    xs.length <= 1
+      ? (xs[0] ?? '')
+      : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`;
+  if (named.length > 1 && nums.every((n): n is string => !!n))
+    return `Periods ${list(nums)}`;
+  return list(named);
 }
 
 /** V3: what is left once a run is closed; empty when nothing is. */
@@ -102,8 +120,7 @@ export function rowSentence(s: AssignedStatus, nowMs: number): RowSentence {
     const live = open.length > 0 ? open : paused;
     const word: PageStatusWord = open.length > 0 ? 'Open' : 'Paused';
     detail.push(submittedText(live));
-    const next = nextText(waiting, nowMs);
-    if (next) detail.push(next);
+    detail.push(...nextParts(waiting, nowMs));
     if (s.grading === 'needs-grading') {
       const left = leftText(s);
       if (left) detail.push(left);
@@ -111,24 +128,20 @@ export function rowSentence(s: AssignedStatus, nowMs: number): RowSentence {
     return { word, lead: forClasses(word, live), detail };
   }
   if (waiting.length > 0) {
-    const next = nextText(waiting, nowMs);
+    const next = nextParts(waiting, nowMs);
     const closed = by('closed');
     if (closed.length > 0) {
       const left = leftText(s);
       return {
         word: 'Closed',
         lead: forClasses('Closed', closed),
-        detail: [next, left].filter((x): x is string => !!x),
+        detail: [...next, ...(left ? [left] : [])],
       };
     }
     return {
       word: null,
-      lead:
-        next ??
-        (s.classes.length <= 1
-          ? (s.classes[0]?.label ?? '')
-          : plural(s.classes.length, 'class', 'classes')),
-      detail: [],
+      lead: next[0] ?? classNames(s.classes.map((c) => c.label)),
+      detail: next.slice(1),
     };
   }
   const left = leftText(s);
