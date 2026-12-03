@@ -22,6 +22,8 @@ export interface HeldStudentEditTarget {
   dueAt?: number | null;
   /** The run's docs when it is not a quiz. */
   docs?: PassDocs;
+  /** What the run is called in the Remove confirm; defaults to quiz. */
+  noun?: string;
 }
 
 const LINK =
@@ -64,11 +66,14 @@ export const HeldStudentsList: React.FC<{
     );
   };
   const remove = async (uid: string, name: string) => {
-    const ok = await showConfirm(`${name} loses access to this quiz.`, {
-      title: 'Remove scheduled time',
-      variant: 'warning',
-      confirmLabel: 'Remove',
-    });
+    const ok = await showConfirm(
+      `${name} loses access to this ${edit?.noun ?? 'quiz'}.`,
+      {
+        title: 'Remove scheduled time',
+        variant: 'warning',
+        confirmLabel: 'Remove',
+      }
+    );
     if (!ok) return;
     setBusy(uid);
     try {

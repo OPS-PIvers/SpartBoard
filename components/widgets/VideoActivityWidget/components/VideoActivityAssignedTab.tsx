@@ -1,5 +1,6 @@
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import { AssignmentMakeUp } from '@/components/common/library/assigned/AssignmentMakeUp';
+import { AssignedHeldStudents } from '@/components/common/library/assigned/HeldStudents';
 import { scoresShown } from '@/utils/assignedStatus';
 import React, {
   useCallback,
@@ -863,6 +864,41 @@ const VideoActivityAssignedRowHost: React.FC<RowHostProps> = ({
           onClassAction={onClassAction}
           detail={detail}
           menuActions={menuActions}
+          held={
+            status.line.kind === 'students-scheduled'
+              ? {
+                  count: status.line.students.length,
+                  list: (
+                    <AssignedHeldStudents
+                      assignmentId={a.id}
+                      classIds={a.classIds}
+                      students={status.line.students}
+                      edit={
+                        uid === a.teacherUid
+                          ? {
+                              teacherUid: a.teacherUid,
+                              assignmentId: a.id,
+                              hold: a.passHold,
+                              docs: {
+                                sessionCollection:
+                                  COLLECTIONS.sessionCollection,
+                                sessionId: a.id,
+                                assignmentCollection:
+                                  COLLECTIONS.assignmentCollection,
+                                assignmentId: a.id,
+                                teacherUid: a.teacherUid,
+                              },
+                              noun: 'activity',
+                            }
+                          : null
+                      }
+                      onError={(m) => addToast(m, 'error')}
+                      heading={false}
+                    />
+                  ),
+                }
+              : null
+          }
         />
       </>
     );

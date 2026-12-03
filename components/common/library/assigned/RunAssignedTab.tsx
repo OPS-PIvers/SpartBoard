@@ -38,6 +38,7 @@ import { AssignedLeftOpenFlag } from './AssignedLeftOpenFlag';
 import { AssignedRow } from './AssignedRow';
 import { AssignedReopenDialog } from './AssignedReopenDialog';
 import { AssignmentMakeUp } from './AssignmentMakeUp';
+import { AssignedHeldStudents } from './HeldStudents';
 import { assignedMenu } from './assignedMenu';
 import { useAssignedBulkOps } from './assignedBulkContext';
 import { RunAssignedResponsesFixture } from './runAssignedFixture';
@@ -680,6 +681,41 @@ function RunAssignedRowHost<A extends RunAssignment>({
           classCounts={counts}
           summary={detail}
           menuActions={menuActions}
+          held={
+            status.line.kind === 'students-scheduled'
+              ? {
+                  count: status.line.students.length,
+                  list: (
+                    <AssignedHeldStudents
+                      assignmentId={a.sessionId ?? a.id}
+                      classIds={a.classIds}
+                      students={status.line.students}
+                      edit={
+                        user?.uid === a.teacherUid && !collections.writer
+                          ? {
+                              teacherUid: a.teacherUid,
+                              assignmentId: a.id,
+                              hold: a.passHold,
+                              docs: {
+                                sessionCollection:
+                                  collections.sessionCollection,
+                                sessionId: a.sessionId ?? a.id,
+                                assignmentCollection:
+                                  collections.assignmentCollection,
+                                assignmentId: a.id,
+                                teacherUid: a.teacherUid,
+                              },
+                              noun: split?.kindLabel.toLowerCase(),
+                            }
+                          : null
+                      }
+                      onError={(m) => addToast(m, 'error')}
+                      heading={false}
+                    />
+                  ),
+                }
+              : null
+          }
         />
       </>
     );

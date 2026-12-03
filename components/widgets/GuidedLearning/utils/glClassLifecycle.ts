@@ -91,6 +91,8 @@ export function guidedLearningLifecycle(
     );
 
   return {
+    // Scheduled students keep a fully closed run live; the server sweep ends it.
+    keepLiveForPasses: true,
     async end(id) {
       const sessionRef = doc(db, SESSIONS, id);
       const rowRef = doc(db, 'users', uid, ASSIGNMENTS, id);

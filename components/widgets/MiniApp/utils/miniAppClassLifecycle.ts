@@ -41,6 +41,8 @@ export function miniAppLifecycle(
     Pick<UseSetAssignmentTargetsResult, 'setAssignmentTargets'>
 ): MiniAppLifecycle {
   return {
+    // Scheduled students keep a fully closed run live; the server sweep ends it.
+    keepLiveForPasses: true,
     end: (id) => actions.endAssignment(id),
     reopen: (id) => actions.reactivateAssignment(id),
     isEnded: (a) => a.status === 'inactive',
