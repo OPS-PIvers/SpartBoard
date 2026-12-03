@@ -411,6 +411,18 @@ describe('help_resources — read', () => {
     await assertSucceeds(getDoc(doc(asSuper(), 'help_resources/org-b-1')));
   });
 
+  // Regression: prod denied the Help Center manager's unfiltered listener once the reader checked staff before isSuperAdmin().
+  it('a super admin lists the whole collection with no filter', async () => {
+    await assertSucceeds(getDocs(collection(asSuper(), 'help_resources')));
+    await assertSucceeds(
+      getDocs(collection(asMemberOnlySuper(), 'help_resources'))
+    );
+  });
+
+  it('a teacher cannot list the whole collection with no filter', async () => {
+    await assertFails(getDocs(collection(asTeacher(), 'help_resources')));
+  });
+
   it('an anonymous PIN student cannot read a global item', async () => {
     await assertFails(getDoc(doc(asAnonStudent(), 'help_resources/global-1')));
   });
