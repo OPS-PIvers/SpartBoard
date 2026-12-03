@@ -143,13 +143,16 @@ export function printedGroupLabel(
   language: string | undefined,
   translated: boolean,
   single?: boolean,
-  blank?: boolean
+  blank?: boolean,
+  copies?: boolean
 ): string {
-  const base = blank
-    ? BLANK_COPY_LABEL
-    : single
-      ? STUDENT_COPY_LABEL
-      : `Group ${number}`;
+  const base = copies
+    ? PAPER_COPIES_LABEL
+    : blank
+      ? BLANK_COPY_LABEL
+      : single
+        ? STUDENT_COPY_LABEL
+        : `Group ${number}`;
   const name = QUIZ_TRANSLATION_LANGUAGES.find(
     (l) => l.code === language
   )?.label;
@@ -162,6 +165,18 @@ export const STUDENT_COPY_LABEL = 'Student copy';
 
 /** What a stack of copies printed with no student on them is called. */
 export const BLANK_COPY_LABEL = 'Blank copies';
+
+/** What a stack printed from the assignment's menu for picked students is called. */
+export const PAPER_COPIES_LABEL = 'Paper copies';
+
+/** The record for a stack printed from the assignment's Print paper copies dialog. */
+export function paperCopiesRecord(
+  batch: Pick<PaperBatch, 'seats'>
+): PaperPrintedGroupRecord {
+  return Object.keys(batch.seats).length > 0
+    ? { number: 0, answerChoices: 'all', copies: true }
+    : { number: 0, answerChoices: 'all', blank: true };
+}
 
 /** What the print dialog needs for one printed group. */
 export function printedGroupForPrint(
@@ -259,6 +274,21 @@ export function blankCopyPick(): PrintedGroupPick {
   };
 }
 
+/** Whether a student's copy differs from the assignment's quiz, so it prints as its own stack. */
+export function hasOwnPaperVersion(
+  override: StudentOverride | undefined
+): boolean {
+  if (!override) return false;
+  const pick = studentCopyPick({ rosterId: '', studentId: '' }, override);
+  return (
+    !!pick.hiddenChoices ||
+    !!pick.questionIds ||
+    !!pick.group.modifiedQuestions ||
+    !!pick.group.supports?.length ||
+    !!pick.group.language
+  );
+}
+
 /** What the assignment keeps about a printed group, so it can print later. */
 export function printedCopyPlan(pick: PrintedGroupPick): PaperCopyGroupPlan {
   return { ...printedGroupRecord(pick), students: pick.students };
@@ -271,7 +301,10 @@ export function unprintedCopyPicks(
 ): PrintedGroupPick[] {
   const printed = new Set(
     batches.flatMap((b) =>
-      b.printedGroup && !b.printedGroup.single && !b.printedGroup.blank
+      b.printedGroup &&
+      !b.printedGroup.single &&
+      !b.printedGroup.blank &&
+      !b.printedGroup.copies
         ? [b.printedGroup.number]
         : []
     )
@@ -294,6 +327,7 @@ export function recordPick(
     language,
     single,
     blank,
+    copies: _copies,
     hiddenChoices,
     questionIds,
   } = record;
@@ -341,7 +375,8 @@ export function printedReprintGroups(
         record?.language,
         !!translation,
         record?.single,
-        record?.blank
+        record?.blank,
+        record?.copies
       ),
       quiz: printedGroupQuiz(quiz, record ?? { answerChoices: 'all' }, record),
       batch,
@@ -457,6 +492,7 @@ export function importStackOrder(
   assignment: { paperBatchId?: string }
 ): number {
   if (batch.id === assignment.paperBatchId) return -1;
-  if (batch.printedGroup?.blank) return Number.MAX_SAFE_INTEGER;
+  if (batch.printedGroup?.blank || batch.printedGroup?.copies)
+    return Number.MAX_SAFE_INTEGER;
   return batch.printedGroup?.number ?? 0;
 }

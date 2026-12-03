@@ -897,16 +897,16 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // "Print blank copies" on an assigned quiz's menu: unnamed sheets that scan back into the assignment.
-  'paper-blank-copies': {
-    label: 'Print blank copies',
+  // One "Print paper copies" item on an assigned quiz's menu: named copies for picked students and blank copies.
+  'paper-copies-menu': {
+    label: 'Print paper copies',
     icon: Printer,
     description:
-      'Teachers print copies of an assigned quiz with no student name. Each scanned copy is matched to a student on import.',
+      'Teachers print paper copies of an assigned quiz for selected students. Blank copies print with no name. Each scanned copy is matched to a student on import.',
     stage: 'preview',
-    afterLaunch: 'keep',
+    afterLaunch: 'retire',
     widget: 'quiz',
-    modalLabel: 'Print blank copies',
+    modalLabel: 'Print paper copies',
     group: 'questions',
     requires: 'paper-answer-sheets',
     defaultAccessLevel: 'admin',

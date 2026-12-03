@@ -20449,9 +20449,9 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
-  'quiz-library.print-blank-copies': {
+  'quiz-library.print-paper-copies': {
     label:
-      'Print blank copies item in a quiz assignment menu, for copies with no student name',
+      'Print paper copies item in a quiz assignment menu, for named and blank copies',
     perWidgetType: true,
     panel: true,
   },

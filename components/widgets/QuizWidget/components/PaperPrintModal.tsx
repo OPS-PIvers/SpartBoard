@@ -169,6 +169,8 @@ import {
   sessionSectionsFor,
 } from '@/utils/quizSections';
 import { compareLastFirst, lastFirst } from '@/utils/studentName';
+import { buildPrintStudentTree } from '@/utils/quizResultsPrintTree';
+import { PrintStudentTree, type PrintTreeStudent } from './PrintStudentTree';
 
 const printBoxTour = (key: string): BoxTourAttrs => {
   const attrs = {
@@ -182,6 +184,9 @@ const printBoxTour = (key: string): BoxTourAttrs => {
 };
 
 const MAX_SPARES = 20;
+/** Picked students with modifications print on their own copies after this stack. */
+const MODIFIED_NEXT =
+  'Students marked Modified print on their own copies next.';
 /** Blank copies can cover a whole class. */
 const MAX_BLANK_COPIES = 40;
 /** Upload cap for a sheet image; a page of toner cannot use more than this. */
@@ -263,6 +268,8 @@ interface PaperPrintModalProps {
   resolved?: ResolvedQuizAssignment;
   /** Test seam mirroring `printPaperSheets`. */
   print?: typeof printPaperSheets;
+  /** Picked students with modifications, each to print as their own copy once this stack is printed. */
+  onPrintModified?: (students: PaperCopyStudent[]) => void;
 }
 
 /** The students a printed group's stack is for, by roster id. */
@@ -276,7 +283,20 @@ export interface PaperPrintGroup {
   servedQuestionIds?: readonly string[];
   /** Copies with no student on them: the teacher sets how many. */
   blank?: boolean;
+  /** The assignment's students to pick named copies from; `modified` ones print their own version after this stack. */
+  pickable?: readonly PaperCopyStudent[];
 }
+
+/** A student the Print paper copies dialog can print a named copy for. */
+export interface PaperCopyStudent {
+  rosterId: string;
+  studentId: string;
+  /** Has modifications, so the copy prints as its own stack. */
+  modified?: boolean;
+}
+
+const copyKey = (s: Pick<PaperCopyStudent, 'rosterId' | 'studentId'>) =>
+  `${s.rosterId}/${s.studentId}`;
 
 /** What the print dialog records on an authored quiz. */
 export interface PaperPrintSetup {
@@ -302,6 +322,7 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
   onError,
   resolved: resolvedBanks,
   print = printPaperSheets,
+  onPrintModified,
 }) => {
   const { driveService } = useGoogleDrive();
   const { canAccessFeature } = useAuth();
@@ -324,7 +345,7 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
     () => withPaperBoxStyles(withPaperBoxSizes(savedQuiz, boxSizes), boxStyles),
     [savedQuiz, boxSizes, boxStyles]
   );
-  const [pickedStudentIds] = useState<Record<string, Set<string>>>(() =>
+  const [groupStudentIds] = useState<Record<string, Set<string>>>(() =>
     Object.fromEntries(
       Object.entries(group?.students ?? {}).map(([id, ids]) => [
         id,
@@ -332,6 +353,49 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
       ])
     )
   );
+  // Print paper copies: the students the teacher ticks.
+  const pickable = group?.pickable;
+  const [copyPicks, setCopyPicks] = useState<ReadonlySet<string>>(new Set());
+  const modifiedPicks = useMemo(
+    () =>
+      (pickable ?? []).filter((s) => s.modified && copyPicks.has(copyKey(s))),
+    [pickable, copyPicks]
+  );
+  const copyTree = useMemo(
+    () =>
+      buildPrintStudentTree(
+        (pickable ?? []).map((s) => ({
+          key: copyKey(s),
+          period: rosters.find((r) => r.id === s.rosterId)?.name ?? null,
+        })),
+        rosters,
+        []
+      ),
+    [pickable, rosters]
+  );
+  const copyTreeStudents = useMemo(() => {
+    const out = new Map<string, PrintTreeStudent>();
+    for (const s of pickable ?? []) {
+      const st = rosters
+        .find((r) => r.id === s.rosterId)
+        ?.students.find((x) => x.id === s.studentId);
+      if (!st) continue;
+      out.set(copyKey(s), {
+        key: copyKey(s),
+        name: lastFirst(st),
+        ...(s.modified ? { detail: 'Modified' } : {}),
+      });
+    }
+    return out;
+  }, [pickable, rosters]);
+  const pickedStudentIds = useMemo(() => {
+    if (!pickable) return groupStudentIds;
+    const out: Record<string, Set<string>> = {};
+    for (const s of pickable)
+      if (!s.modified && copyPicks.has(copyKey(s)))
+        (out[s.rosterId] ??= new Set()).add(s.studentId);
+    return out;
+  }, [pickable, copyPicks, groupStudentIds]);
   const [classes, setClasses] = useState<AssignClassesValue>(
     EMPTY_ASSIGN_CLASSES_VALUE
   );
@@ -353,11 +417,10 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
       assign ? paperSelectedStudentIds(classes, rosters) : pickedStudentIds,
     [assign, classes, rosters, pickedStudentIds]
   );
-  // A group's stack is for named students, so it starts with no spares; blank copies start at one.
-  const [spareCount, setSpareCount] = useState(
-    group?.blank ? 1 : group ? 0 : 2
-  );
-  const maxSpares = group?.blank ? MAX_BLANK_COPIES : MAX_SPARES;
+  // A group's stack is for named students, so it starts with no spares.
+  const [spareCount, setSpareCount] = useState(group ? 0 : 2);
+  const copiesMode = !!pickable || !!group?.blank;
+  const maxSpares = copiesMode ? MAX_BLANK_COPIES : MAX_SPARES;
   const selectionsForPrint = useMemo(
     () =>
       rosters
@@ -1006,8 +1069,10 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
   const printedPages = sheetCount * (pagesPerSheet + stimulusPagesPerSheet);
   const stimuliLoading =
     testStimulusFiles.loading || (questionTextLayout && !stimuliLayout);
+  // Only modified students picked: nothing prints here, and each prints as its own copy next.
+  const onlyModified = sheetCount === 0 && modifiedPicks.length > 0;
   const canPrint =
-    sheetCount > 0 &&
+    (sheetCount > 0 || onlyModified) &&
     questionCount + writtenCount > 0 &&
     analysis.writtenRefusals.length === 0 &&
     !tooManyPages &&
@@ -1372,6 +1437,11 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
       onError(stimulusLoadErrorMessage(sheetImages.failed));
       return;
     }
+    if (onlyModified) {
+      onPrintModified?.(modifiedPicks);
+      onClose();
+      return;
+    }
     setPrinting(true);
     try {
       const now = Date.now();
@@ -1462,6 +1532,7 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
         committedRef.current = { batch, sheets, assigned: true, picks };
         setLockedFormCount(formCount);
       }
+      if (modifiedPicks.length > 0) onPrintModified?.(modifiedPicks);
       print({
         ...jobFor(batch, sheets, quiz.title),
         // Closing unmounts this modal, which revokes the object URLs the print window is reading from.
@@ -1662,10 +1733,13 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
     ? selectionsForPrint.flatMap(({ students }) => students.map(lastFirst))
     : [];
 
+  const nothingPicked = copiesMode
+    ? 'Select students or add blank copies.'
+    : 'Pick at least one student or spare sheet.';
   const footerMessage = tooManyPages
     ? tooManyPagesMessage(pagesPerSheet)
     : sheetCount === 0
-      ? 'Pick at least one student or spare sheet.'
+      ? nothingPicked
       : stimuliLoading
         ? 'Loading stimuli.'
         : null;
@@ -1843,7 +1917,21 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
         </p>
       )}
 
-      {group && !group.blank && (
+      {pickable && (
+        <div>
+          <PrintStudentTree
+            nodes={copyTree}
+            students={copyTreeStudents}
+            selected={copyPicks}
+            onChange={setCopyPicks}
+          />
+          {modifiedPicks.length > 0 && (
+            <p className="mt-1 text-xs text-slate-600">{MODIFIED_NEXT}</p>
+          )}
+        </div>
+      )}
+
+      {group && !group.blank && !pickable && (
         <div>
           <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
             Who gets a sheet
@@ -1856,8 +1944,8 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
 
       <div className="flex items-center justify-between gap-3">
         <label htmlFor="paper-spares" className="text-sm text-slate-700">
-          {group?.blank ? (
-            'Copies'
+          {copiesMode ? (
+            'Blank copies'
           ) : (
             <>
               Blank spare sheets
@@ -1901,9 +1989,11 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
     ? tooManyPagesMessage(pagesPerSheet)
     : stimuliLoading || sheetImages.loading
       ? 'Loading the pages.'
-      : sheetCount === 0
-        ? 'Pick at least one student or spare sheet.'
-        : 'Add a question to see the pages.';
+      : onlyModified
+        ? MODIFIED_NEXT
+        : sheetCount === 0
+          ? nothingPicked
+          : 'Add a question to see the pages.';
   const previewPane = (
     <>
       <div className="flex items-center justify-between gap-3 px-5 pt-4">
@@ -2033,7 +2123,7 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
             </div>
             <div>
               <h2 className="text-base font-bold text-white">
-                Print response sheets
+                {pickable ? 'Print paper copies' : 'Print response sheets'}
               </h2>
               <p className="mt-0.5 max-w-[24rem] truncate text-xs text-white/80">
                 {[quiz.title || 'Untitled paper test', group?.label]
@@ -2060,13 +2150,15 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
           >
             {tooManyPages
               ? tooManyPagesMessage(pagesPerSheet)
-              : sheetCount === 0
-                ? 'Pick at least one student or spare sheet.'
-                : `${sheetCount} sheet${sheetCount === 1 ? '' : 's'} · ${
-                    printedPages
-                  } page${printedPages === 1 ? '' : 's'}${
-                    versionsDealt > 1 ? ` · ${versionsDealt} versions` : ''
-                  }`}
+              : onlyModified
+                ? MODIFIED_NEXT
+                : sheetCount === 0
+                  ? nothingPicked
+                  : `${sheetCount} sheet${sheetCount === 1 ? '' : 's'} · ${
+                      printedPages
+                    } page${printedPages === 1 ? '' : 's'}${
+                      versionsDealt > 1 ? ` · ${versionsDealt} versions` : ''
+                    }`}
           </p>
           <div className="flex gap-2">
             <button

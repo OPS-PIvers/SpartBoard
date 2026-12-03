@@ -87486,8 +87486,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "quiz-library.print-blank-copies",
-    "label": "Print blank copies item in a quiz assignment menu, for copies with no student name",
+    "id": "quiz-library.print-paper-copies",
+    "label": "Print paper copies item in a quiz assignment menu, for named and blank copies",
     "scope": "widget type",
     "panel": true,
     "keys": [

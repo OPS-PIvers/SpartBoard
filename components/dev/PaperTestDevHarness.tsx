@@ -164,7 +164,7 @@ const Manager: React.FC<{
       onReadPaperQuestions={noop}
       onImportPaperResponses={noop}
       onReprintPaperSheets={noop}
-      {...(blankCopies ? { onPrintBlankCopies: noop } : {})}
+      {...(blankCopies ? { onPrintPaperCopies: noop } : {})}
       assignments={assignments}
       assignmentsLoading={false}
     />
@@ -1074,7 +1074,17 @@ const VIEWS = {
     return (
       <PaperPrintModal
         quiz={printedGroupQuiz(ASSIGN_QUIZ, pick.group, pick)}
-        group={printedGroupForPrint(pick)}
+        group={{
+          ...printedGroupForPrint(pick),
+          label: '',
+          pickable: ROSTERS.slice(0, 2).flatMap((r) =>
+            r.students.map((st, i) => ({
+              rosterId: r.id,
+              studentId: st.id,
+              ...(i === 1 ? { modified: true } : {}),
+            }))
+          ),
+        }}
         rosters={ROSTERS}
         onSaveBatch={() => Promise.resolve()}
         onClose={noop}

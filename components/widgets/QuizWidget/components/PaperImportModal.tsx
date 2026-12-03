@@ -104,10 +104,7 @@ import { rubricItemsOf } from '@/utils/paperRubricPage';
 import { seatQuestionId } from '@/utils/paperSheetVersions';
 import { paperBatchTag } from '@/utils/paperSheetMarker';
 import { isPaperKeySeat } from '@/utils/paperSheetPlan';
-import {
-  BLANK_COPY_LABEL,
-  STUDENT_COPY_LABEL,
-} from '@/utils/paperPrintedVersions';
+import { printedGroupLabel } from '@/utils/paperPrintedVersions';
 import {
   blankWrittenCrop,
   cropWrittenBox,
@@ -1702,7 +1699,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                   {batches.map((b) => (
                     <option key={b.id} value={b.id}>
                       {b.printedGroup
-                        ? `${b.printedGroup.blank ? BLANK_COPY_LABEL : b.printedGroup.single ? STUDENT_COPY_LABEL : `Group ${b.printedGroup.number}`} · `
+                        ? `${printedGroupLabel(b.printedGroup.number, undefined, false, b.printedGroup.single, b.printedGroup.blank, b.printedGroup.copies)} · `
                         : ''}
                       {formatDate(b.createdAt)} ·{' '}
                       {Object.keys(b.seats).length + b.spareSeats.length} sheets

@@ -355,7 +355,7 @@ interface QuizManagerProps {
     opts?: PaperStackChoice
   ) => void;
   /** Print copies of the assigned quiz with no student on them. Absent when the feature is off. */
-  onPrintBlankCopies?: (assignment: QuizAssignment) => void;
+  onPrintPaperCopies?: (assignment: QuizAssignment) => void;
   /** Import a stack with no Paper card (a teammate's print, or one from before Assign on paper). */
   onImportLooseStack?: (quiz: QuizMetadata) => void;
   /** The quiz has a printed stack that no paper assignment owns. */
@@ -669,14 +669,14 @@ const reprintCopiesAction = (
   onClick: () => onReprint(a, { copies: true }),
 });
 
-const printBlankAction = (
+const printCopiesAction = (
   a: QuizAssignment,
   onPrint: (a: QuizAssignment) => void
 ): LibraryMenuAction => ({
-  id: 'print-blank',
-  label: 'Print blank copies',
+  id: 'print-copies',
+  label: 'Print paper copies',
   icon: Printer,
-  anchor: tourTypeAttr('quiz-library.print-blank-copies', 'quiz'),
+  anchor: tourTypeAttr('quiz-library.print-paper-copies', 'quiz'),
   onClick: () => onPrint(a),
 });
 
@@ -702,7 +702,7 @@ function groupArchiveSecondaries(
         'reprint-written',
         'import-copies',
         'reprint-copies',
-        'print-blank',
+        'print-copies',
       ],
       id: 'paper',
       label: 'Paper',
@@ -868,7 +868,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
   onAssignOnPaper,
   onImportPaperResponses,
   onReprintPaperSheets,
-  onPrintBlankCopies,
+  onPrintPaperCopies,
   onImportLooseStack,
   hasLooseStack,
   writtenOnPaperAvailable = false,
@@ -1919,7 +1919,8 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
             anchor: tourTypeAttr('quiz-library.import-responses', 'quiz'),
           }
         : null;
-      if (onReprintPaperSheets && a.paperBatchId) {
+      // One Print paper copies item replaces the reprint where it is on.
+      if (onReprintPaperSheets && a.paperBatchId && !onPrintPaperCopies) {
         secondaries.push({
           id: 'reprint-paper',
           label: 'Print response sheets',
@@ -1928,8 +1929,8 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
           onClick: () => onReprintPaperSheets(a),
         });
       }
-      if (onPrintBlankCopies)
-        secondaries.push(printBlankAction(a, onPrintBlankCopies));
+      if (onPrintPaperCopies)
+        secondaries.push(printCopiesAction(a, onPrintPaperCopies));
       secondaries.push({
         id: 'delete',
         label: 'Delete',
@@ -2023,7 +2024,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       if (a.paperCopyBatchIds?.length || a.paperCopyGroups?.length) {
         if (onImportPaperResponses && a.paperCopyBatchIds?.length)
           secondaries.push(importCopiesAction(a, onImportPaperResponses));
-        if (onReprintPaperSheets)
+        if (onReprintPaperSheets && !onPrintPaperCopies)
           secondaries.push(reprintCopiesAction(a, onReprintPaperSheets));
       } else if (a.hasPaperResponses && !a.paper && onImportPaperResponses) {
         secondaries.push({
@@ -2043,8 +2044,8 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
           onClick: () => onReprintPaperSheets(a),
         });
       }
-      if (onPrintBlankCopies)
-        secondaries.push(printBlankAction(a, onPrintBlankCopies));
+      if (onPrintPaperCopies)
+        secondaries.push(printCopiesAction(a, onPrintPaperCopies));
       // D32: Review rows have no settings dialog.
       if (onArchiveEditSettings) {
         secondaries.push({
@@ -2158,14 +2159,14 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
         onClick: () => onImportPaperResponses(a),
       });
     }
-    // A paper assignment's blank copies import with its own stack.
+    // A paper assignment's printed copies import with its own stack.
     if (
       !a.paper &&
       (a.paperCopyBatchIds?.length || a.paperCopyGroups?.length)
     ) {
       if (onImportPaperResponses && a.paperCopyBatchIds?.length)
         secondaries.push(importCopiesAction(a, onImportPaperResponses));
-      if (onReprintPaperSheets)
+      if (onReprintPaperSheets && !onPrintPaperCopies)
         secondaries.push(reprintCopiesAction(a, onReprintPaperSheets));
     }
     // More scans from the same stack (another class, make-ups) still import here.
@@ -2179,7 +2180,8 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       });
     }
     if (a.paper) {
-      if (onReprintPaperSheets && a.paperBatchId) {
+      // One Print paper copies item replaces the reprint where it is on.
+      if (onReprintPaperSheets && a.paperBatchId && !onPrintPaperCopies) {
         secondaries.push({
           id: 'reprint-paper',
           label: 'Print response sheets',
@@ -2189,8 +2191,8 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
         });
       }
     }
-    if (onPrintBlankCopies)
-      secondaries.push(printBlankAction(a, onPrintBlankCopies));
+    if (onPrintPaperCopies)
+      secondaries.push(printCopiesAction(a, onPrintPaperCopies));
     secondaries.push({
       id: 'monitor',
       label: 'Monitor',

@@ -462,7 +462,7 @@ describe('QuizManager — row menu', () => {
   });
 });
 
-describe('QuizManager — Print blank copies', () => {
+describe('QuizManager — Print paper copies', () => {
   const DEVICE: QuizAssignment = {
     ...COPIES,
     id: 'qa-device',
@@ -473,61 +473,65 @@ describe('QuizManager — Print blank copies', () => {
   it('stays out of the menu when the feature is off', () => {
     renderTab('active', DEVICE);
     openRowMenu();
-    expect(screen.queryByText('Print blank copies')).toBeNull();
+    expect(screen.queryByText('Print paper copies')).toBeNull();
   });
 
   it('is a plain row on a device assignment with no paper stacks', () => {
-    const onPrintBlankCopies = vi.fn();
-    renderTab('active', DEVICE, { onPrintBlankCopies });
+    const onPrintPaperCopies = vi.fn();
+    renderTab('active', DEVICE, { onPrintPaperCopies });
     openRowMenu();
-    fireEvent.click(screen.getByText('Print blank copies'));
-    expect(onPrintBlankCopies).toHaveBeenCalledWith(
+    fireEvent.click(screen.getByText('Print paper copies'));
+    expect(onPrintPaperCopies).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'qa-device' })
     );
   });
 
-  it('joins the Paper menu beside printed copies', () => {
-    const onPrintBlankCopies = vi.fn();
+  it('replaces the reprint of printed copies under Paper', () => {
+    const onPrintPaperCopies = vi.fn();
+    const onReprintPaperSheets = vi.fn();
     renderTab('active', COPIES, {
       onImportPaperResponses: vi.fn(),
-      onReprintPaperSheets: vi.fn(),
-      onPrintBlankCopies,
+      onReprintPaperSheets,
+      onPrintPaperCopies,
     });
     openRowMenu();
     fireEvent.click(screen.getByRole('menuitem', { name: 'Paper' }));
-    fireEvent.click(screen.getByText('Print blank copies'));
-    expect(onPrintBlankCopies).toHaveBeenCalledOnce();
+    expect(screen.getAllByText('Print paper copies')).toHaveLength(1);
+    fireEvent.click(screen.getByText('Print paper copies'));
+    expect(onPrintPaperCopies).toHaveBeenCalledOnce();
+    expect(onReprintPaperSheets).not.toHaveBeenCalled();
   });
 
-  it('is offered on a paper assignment, running or completed', () => {
-    const onPrintBlankCopies = vi.fn();
+  it('replaces Print response sheets on a paper assignment', () => {
+    const onPrintPaperCopies = vi.fn();
     renderTab('active', PAPER, {
       onImportPaperResponses: vi.fn(),
       onReprintPaperSheets: vi.fn(),
-      onPrintBlankCopies,
+      onPrintPaperCopies,
     });
     openRowMenu();
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Paper' }));
-    fireEvent.click(screen.getByText('Print blank copies'));
-    expect(onPrintBlankCopies).toHaveBeenCalledWith(
+    expect(screen.queryByText('Print response sheets')).toBeNull();
+    fireEvent.click(screen.getByText('Print paper copies'));
+    expect(onPrintPaperCopies).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'qa-paper' })
     );
   });
 
-  it('keeps Import responses on a completed paper assignment with blank copies', () => {
+  it('keeps Import responses on a completed paper assignment with copies', () => {
     const onImportPaperResponses = vi.fn();
     renderTab(
       'archive',
-      { ...PAPER, status: 'inactive', paperCopyBatchIds: ['b-blank'] },
+      { ...PAPER, status: 'inactive', paperCopyBatchIds: ['b-copies'] },
       {
         onImportPaperResponses,
         onReprintPaperSheets: vi.fn(),
-        onPrintBlankCopies: vi.fn(),
+        onPrintPaperCopies: vi.fn(),
       }
     );
     openRowMenu();
     fireEvent.click(screen.getByRole('menuitem', { name: 'Paper' }));
-    expect(screen.getByText('Print blank copies')).toBeTruthy();
+    expect(screen.getByText('Print paper copies')).toBeTruthy();
+    expect(screen.queryByText('Print response sheets')).toBeNull();
     expect(screen.queryByText('Import paper responses')).toBeNull();
     fireEvent.click(screen.getByText('Import responses'));
     expect(onImportPaperResponses).toHaveBeenCalledWith(
