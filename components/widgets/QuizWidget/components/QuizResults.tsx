@@ -343,6 +343,8 @@ function buildSchemaMismatchMessage(
 }
 
 interface QuizResultsProps {
+  /** Assignment page (flag `assignment-page`): the Students / Results switch and ⋯ under the header. */
+  pageViews?: React.ReactNode;
   quiz: QuizData;
   responses: QuizResponse[];
   config: QuizConfig;
@@ -545,6 +547,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
   responses: rawResponses,
   config,
   onBack,
+  pageViews,
   tabWarningsEnabled,
   session,
   onDeleteResponse,
@@ -2712,16 +2715,20 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
             />
           )}
         </button>
-        <span
-          className="shrink-0 rounded-full font-sans font-semibold uppercase tracking-wider bg-black/20 text-white"
-          style={{
-            fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
-            padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
-          }}
-        >
-          Results
-        </span>
+        {!pageViews && (
+          <span
+            className="shrink-0 rounded-full font-sans font-semibold uppercase tracking-wider bg-black/20 text-white"
+            style={{
+              fontSize:
+                'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+              padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
+            }}
+          >
+            Results
+          </span>
+        )}
       </div>
+      {effectiveScreen === 'home' && pageViews}
 
       {session?.launchedBy && (
         <div

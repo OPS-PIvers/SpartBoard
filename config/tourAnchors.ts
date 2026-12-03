@@ -7390,6 +7390,41 @@ export const TOUR_ANCHORS = {
     rows: true,
     rowList: 'assignment-rows',
   },
+  'library-shell.assigned-open-page': {
+    label: 'An assignment row on the Assigned list; opens its page',
+    perField: true,
+    rows: true,
+    rowList: 'assignment-rows',
+  },
+  'library-shell.assigned-due-now': {
+    label:
+      'Open for or Close button on an Assigned row when a class needs it now',
+    persists: true,
+    perField: true,
+    rows: true,
+    rowList: 'assignment-rows',
+  },
+  'library-shell.assigned-library-link': {
+    label: 'Link on an assigned Library item that opens its assignment page',
+    perField: true,
+    rows: true,
+    rowList: 'library-cards',
+  },
+  'assignment-page.view': {
+    label: 'Students or Results switch on an assignment page',
+    perField: true,
+    keyPattern: '[a-z-]+#(students|results)',
+    keyHint: 'quiz#results is Results on a quiz assignment page',
+  },
+  'assignment-page.menu': {
+    label: 'More actions menu on an assignment page',
+  },
+  'assignment-page.menu-item': {
+    label: 'Item inside the More actions menu on an assignment page',
+    persists: true,
+    perField: true,
+    panel: true,
+  },
   'library-shell.assigned-search': {
     label: 'Search box above the Assigned tab list',
   },

@@ -37,9 +37,12 @@ import type {
 import {
   AssignedLeftOpenFlag,
   AssignedList,
+  AssignedPageRow,
   AssignedReopenDialog,
   AssignedRow,
   assignedMenu,
+  dueNow,
+  type DueNow,
   useAssignedBulkOps,
   type ClassActionKind,
   mainActionLabel,
@@ -98,6 +101,10 @@ interface QuizAssignedTabProps extends QuizAssignedHandlers {
   onBulkDelete?: (assignments: QuizAssignment[]) => Promise<number>;
   /** Opens the publish dialog once for the picked closed rows. */
   onBulkPublish?: (assignments: QuizAssignment[]) => void;
+  /** ADR 0018 (`assignment-page`): one dated list whose rows open the assignment page. */
+  page?: boolean;
+  /** Notes after a page row's sentence, such as the sync pill. */
+  metaFor?: (a: QuizAssignment) => React.ReactNode;
 }
 
 const TICK_MS = 30_000;
@@ -339,6 +346,8 @@ export const QuizAssignedTab: React.FC<QuizAssignedTabProps> = ({
   emptySub,
   onBulkDelete,
   onBulkPublish,
+  page = false,
+  metaFor,
   ...handlers
 }) => {
   const { rows, now } = useQuizAssignedRows(
@@ -364,7 +373,8 @@ export const QuizAssignedTab: React.FC<QuizAssignedTabProps> = ({
       items={rows}
       titleOf={(r) => r.assignment.quizTitle}
       loading={loading}
-      pinnedId={freshPin}
+      pinnedId={page ? null : freshPin}
+      dated={page}
       emptyTitle={emptyTitle}
       emptySub={emptySub}
       tourWidgetType="quiz"
@@ -397,6 +407,8 @@ export const QuizAssignedTab: React.FC<QuizAssignedTabProps> = ({
           now={now}
           rosters={rosters}
           lifecycle={lifecycle}
+          page={page}
+          meta={page ? metaFor?.(row.assignment) : undefined}
           {...handlers}
         />
       )}
@@ -484,6 +496,8 @@ export interface QuizAssignedRowHostProps extends QuizAssignedHandlers {
   selected?: boolean;
   onSelect?: () => void;
   selectAnchor?: TourAnchorAttrs;
+  /** ADR 0018: the dated list's row, which opens the assignment page. */
+  page?: boolean;
 }
 
 /** Puts back what Close for all classes or Move to Finished changed (D10 Undo). */
@@ -539,6 +553,7 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
   selected,
   onSelect,
   selectAnchor,
+  page = false,
 }) => {
   const { assignment: a, status, needsGrading, bells, picked } = row;
   const auth = useAuth();
@@ -640,7 +655,7 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
           };
         },
     moveToDone:
-      status.bucket === 'active' && !viewOnly
+      !page && status.bucket === 'active' && !viewOnly
         ? async () => {
             const prev = a;
             const uid = user?.uid;
@@ -683,8 +698,14 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
         () => actions.closeAll(),
         `${a.quizTitle} is closed for all classes.`
       ),
-    onMoveToDone: () =>
-      withUndo(() => actions.moveToDone(), `${a.quizTitle} moved to Finished.`),
+    onMoveToDone: page
+      ? undefined
+      : () =>
+          withUndo(
+            () => actions.moveToDone(),
+            `${a.quizTitle} moved to Finished.`
+          ),
+    page,
     onReopen: onPaper
       ? undefined
       : viewOnly
@@ -744,7 +765,7 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
       : []),
   ];
 
-  return (
+  const dialogs = (
     <>
       {heldNotice && noticeStudents.length > 0 && (
         <AssignedHeldDialog
@@ -767,6 +788,56 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
           onClose={() => setReopening(false)}
         />
       )}
+    </>
+  );
+  const heldList =
+    status.line.kind === 'students-scheduled' ? (
+      <AssignedHeldStudents
+        assignmentId={a.id}
+        classIds={a.classIds}
+        students={status.line.students}
+        edit={heldEdit(null)}
+        onError={(m) => addToast(m, 'error')}
+      />
+    ) : undefined;
+
+  if (page) {
+    // D16 and paper keep their own button while they run; otherwise only what is due now (W2).
+    const due: DueNow | null = legacy
+      ? { kind: 'open', classKey: null, label: legacy.label }
+      : viewOnly || onPaper
+        ? null
+        : dueNow(status);
+    const onDue = (d: DueNow) => {
+      if (legacy) return legacy.onClick();
+      onClassAction(d.kind, d.classKey);
+    };
+    return (
+      <>
+        {dialogs}
+        <AssignedPageRow
+          title={a.quizTitle}
+          status={status}
+          nowMs={now}
+          due={due}
+          onDue={onDue}
+          // P2: Students while any class is open or waiting, Results once every class is closed.
+          onOpen={() => (allClosed && !viewOnly ? onResults(a) : onMonitor(a))}
+          detail={paper && detail ? [detail] : undefined}
+          meta={meta}
+          menuActions={menuActions}
+          busy={busy}
+          tourIndex={index}
+          tourWidgetType={tourWidgetType}
+          held={heldList}
+        />
+      </>
+    );
+  }
+
+  return (
+    <>
+      {dialogs}
       <AssignedRow
         title={a.quizTitle}
         status={status}
@@ -798,17 +869,7 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
         selectAnchor={selectAnchor}
         picked={picked}
         periodAccess={a.periodAccess}
-        held={
-          status.line.kind === 'students-scheduled' ? (
-            <AssignedHeldStudents
-              assignmentId={a.id}
-              classIds={a.classIds}
-              students={status.line.students}
-              edit={heldEdit(null)}
-              onError={(m) => addToast(m, 'error')}
-            />
-          ) : undefined
-        }
+        held={heldList}
       />
     </>
   );

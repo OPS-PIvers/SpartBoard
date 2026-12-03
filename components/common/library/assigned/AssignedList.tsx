@@ -74,6 +74,8 @@ interface AssignedListProps<T extends AssignedListItem> {
     /** Rows that can never publish (no scores); they are left out silently. */
     canPublish?: (item: T) => boolean;
   };
+  /** ADR 0018: one list, newest assignment first, rows never move (`assignment-page`). */
+  dated?: boolean;
 }
 
 type StatusFilter = '' | ClassStatus | 'grade' | 'publish';
@@ -83,6 +85,13 @@ const STATUS_OPTIONS: [StatusFilter, string][] = [
   ['paused', 'Paused'],
   ['ready', 'Ready'],
   ['closed', 'Closed'],
+  ['grade', 'To grade'],
+  ['publish', 'To publish'],
+];
+// L2: the dated list's Show filter keeps the date order.
+const SHOW_OPTIONS: [StatusFilter, string][] = [
+  ['', 'Everything'],
+  ['open', 'Open now'],
   ['grade', 'To grade'],
   ['publish', 'To publish'],
 ];
@@ -161,9 +170,11 @@ export function AssignedList<T extends AssignedListItem>({
   emptyTitle,
   emptySub,
   tourWidgetType,
-  renderLeftOpen,
+  renderLeftOpen: renderLeftOpenProp,
   bulk,
+  dated = false,
 }: AssignedListProps<T>): React.ReactElement {
+  const renderLeftOpen = dated ? undefined : renderLeftOpenProp;
   const [doneOpen, setDoneOpen] = useState(false);
   const [selectingOn, setSelecting] = useState(false);
   const selecting = !!bulk && selectingOn;
@@ -234,6 +245,13 @@ export function AssignedList<T extends AssignedListItem>({
   };
   const doneId = useId();
   const { active, done } = useMemo(() => {
+    if (dated)
+      return {
+        active: items
+          .filter(matches)
+          .sort((a, b) => b.status.createdAt - a.status.createdAt),
+        done: [] as T[],
+      };
     const sorted = items
       .filter(matches)
       .sort(
@@ -247,7 +265,7 @@ export function AssignedList<T extends AssignedListItem>({
       done: sorted.filter((i) => i.status.bucket === 'done'),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- matches reads only the listed filters
-  }, [items, pinnedId, query, focusClass, statusFilter]);
+  }, [items, pinnedId, query, focusClass, statusFilter, dated]);
 
   const shown = doneOpen ? [...active, ...done] : active;
   // Only rows on screen count, so a closed Finished section is never acted on.
@@ -338,9 +356,8 @@ export function AssignedList<T extends AssignedListItem>({
   const canClose = selected.some((i) =>
     i.status.classes.some((c) => c.status !== 'closed')
   );
-  const canMove = selected.some(
-    (i) => i.status.bucket === 'active' && !i.viewOnly
-  );
+  const canMove =
+    !dated && selected.some((i) => i.status.bucket === 'active' && !i.viewOnly);
   const isClosed = (i: T) =>
     !i.inProgress && i.status.classes.every((c) => c.status === 'closed');
   // Already-published rows are left out so a bulk run never re-pushes LMS grades.
@@ -537,13 +554,13 @@ export function AssignedList<T extends AssignedListItem>({
         active={!!statusFilter}
         value={statusFilter}
         onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
-        aria-label="Status"
+        aria-label={dated ? 'Show' : 'Status'}
         {...tourTypeAttr(
           'library-shell.assigned-filter-status',
           tourWidgetType
         )}
       >
-        {STATUS_OPTIONS.map(([value, label]) => (
+        {(dated ? SHOW_OPTIONS : STATUS_OPTIONS).map(([value, label]) => (
           <option key={value} value={value}>
             {label}
           </option>
@@ -566,6 +583,7 @@ export function AssignedList<T extends AssignedListItem>({
           Clear
         </button>
       )}
+      {dated && selectToggle}
     </div>
   );
 
@@ -583,10 +601,12 @@ export function AssignedList<T extends AssignedListItem>({
             );
           })}
         {toolbar}
-        <div className={SECTION_CLASS} style={SECTION_STYLE}>
-          <SectionLabel label="Active" count={active.length} />
-          {selectToggle}
-        </div>
+        {!dated && (
+          <div className={SECTION_CLASS} style={SECTION_STYLE}>
+            <SectionLabel label="Active" count={active.length} />
+            {selectToggle}
+          </div>
+        )}
         {active.length === 0 && filtering ? (
           <p
             className="text-center text-slate-500"
@@ -596,7 +616,9 @@ export function AssignedList<T extends AssignedListItem>({
               padding: 'min(20px, 5cqmin) 0',
             }}
           >
-            Nothing active matches these filters.
+            {dated
+              ? 'Nothing matches these filters.'
+              : 'Nothing active matches these filters.'}
           </p>
         ) : active.length === 0 ? (
           <ScaledEmptyState

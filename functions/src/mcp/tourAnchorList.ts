@@ -29743,6 +29743,93 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "library-shell.assigned-open-page",
+    "label": "An assignment row on the Assigned list; opens its page",
+    "scope": "field",
+    "row_wildcard": true,
+    "row_list": "assignment-rows",
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "library-shell.assigned-due-now",
+    "label": "Open for or Close button on an Assigned row when a class needs it now",
+    "scope": "field",
+    "persists": true,
+    "row_wildcard": true,
+    "row_list": "assignment-rows",
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "library-shell.assigned-library-link",
+    "label": "Link on an assigned Library item that opens its assignment page",
+    "scope": "field",
+    "row_wildcard": true,
+    "row_list": "library-cards",
+    "routes": [
+      {
+        "surface": "quiz.face",
+        "kind": "widget",
+        "widget_type": "quiz",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "assignment-page.view",
+    "label": "Students or Results switch on an assignment page",
+    "scope": "field",
+    "key_pattern": "[a-z-]+#(students|results)",
+    "key_hint": "quiz#results is Results on a quiz assignment page",
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "assignment-page.menu",
+    "label": "More actions menu on an assignment page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "assignment-page.menu-item",
+    "label": "Item inside the More actions menu on an assignment page",
+    "scope": "field",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
     "id": "library-shell.assigned-search",
     "label": "Search box above the Assigned tab list",
     "scope": "board",

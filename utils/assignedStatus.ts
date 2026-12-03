@@ -106,6 +106,8 @@ export interface AssignedClass {
   inSession: boolean;
   /** D11: open by hand past its period (or since an earlier day); when it was opened. */
   leftOpenSince: number | null;
+  /** Open with no close time, and its bell has rung since it opened (ASSIGNED_LIST_AND_PAGE W2, B1). */
+  openPastBell: boolean;
   submitted: number;
   total: number | null;
 }
@@ -167,6 +169,8 @@ export interface AssignedMainAction {
 
 export interface AssignedStatus {
   id: string;
+  /** When the assignment was made; the dated list sorts by it (ADR 0018). */
+  createdAt: number;
   bucket: AssignedBucket;
   /** D20: ended before the Assigned tab handled it, so Done whatever its grading. */
   legacyDone: boolean;
@@ -202,6 +206,7 @@ function classOf(
     label: cls.label,
     inSession,
     leftOpenSince: null,
+    openPastBell: false,
     submitted: cls.submitted,
     total: cls.total,
   };
@@ -245,6 +250,7 @@ function classOf(
       return {
         ...out('open'),
         leftOpenSince: leftOpenSince(item, cls, gate, nowMs),
+        openPastBell: openPastBell(item, cls, gate, nowMs),
       };
     case 'scheduled':
       return out('scheduled');
@@ -278,6 +284,22 @@ function leftOpenSince(
     !!cls.bell && cls.bell.closeAt <= nowMs && since < cls.bell.closeAt;
   // Without a stamp, only a bell that has rung today says it was left open.
   return (stamped && since < today) || bellRang ? since : null;
+}
+
+/** W2/B1: an open class with no close time whose bell has rung since it was opened. */
+function openPastBell(
+  item: AssignedInput,
+  cls: AssignedClassInput,
+  gate: GateFields,
+  nowMs: number
+): boolean {
+  if (item.viewOnly || gate.closeAt != null || !cls.bell) return false;
+  if (cls.bell.closeAt > nowMs) return false;
+  const starts = [gate.openedAt, gate.openAt].filter(
+    (t): t is number => t != null && t <= nowMs
+  );
+  const since = starts.length > 0 ? Math.max(...starts) : item.createdAt;
+  return since < cls.bell.closeAt;
 }
 
 const RANK: Record<ClassStatus, number> = {
@@ -440,6 +462,7 @@ export function deriveAssignedStatus(
 
   return {
     id: item.id,
+    createdAt: item.createdAt,
     bucket,
     legacyDone,
     movedToDone,
