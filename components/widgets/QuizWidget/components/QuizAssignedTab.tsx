@@ -451,7 +451,6 @@ export const QuizAssignedTab: React.FC<QuizAssignedTabProps> = ({
   );
 };
 
-/** D11: Close or Leave open for one class left open, with the row's own class actions. */
 /** ADR 0018: the Assigned tab as Quiz | Class, each class with one main button. */
 const QuizAssignedSplit: React.FC<{
   rows: QuizAssignedRowModel[];
@@ -492,7 +491,12 @@ const QuizAssignedSplit: React.FC<{
     const byId = new Map<string, SplitClass>();
     const lateIds = new Set<string>();
     for (const r of rows) {
-      if (r.status.singleLine && !r.assignment.periodAccess) continue;
+      if (r.status.singleLine && !r.assignment.periodAccess) {
+        // Assigned by roster alone: the roster loop below names the class.
+        if (r.status.classes.some(stillOpen))
+          for (const id of r.assignment.rosterIds ?? []) lateIds.add(id);
+        continue;
+      }
       for (const c of r.status.classes) {
         const id = idOf(r.assignment, c.key);
         if (!byId.has(id))
@@ -556,7 +560,12 @@ const QuizAssignedSplit: React.FC<{
           key={cls.id}
           label={cls.label}
           entries={rows.flatMap((r) => {
-            if (r.status.singleLine && !r.assignment.periodAccess) return [];
+            if (r.status.singleLine && !r.assignment.periodAccess) {
+              const only = r.status.classes[0];
+              return only && r.assignment.rosterIds?.includes(cls.id)
+                ? [{ r, c: only }]
+                : [];
+            }
             const c = r.status.classes.find(
               (x) => idOf(r.assignment, x.key) === cls.id
             );
@@ -652,6 +661,7 @@ const QuizClassPane: React.FC<{
   );
 };
 
+/** D11: Close or Leave open for one class left open, with the row's own class actions. */
 const QuizLeftOpenHost: React.FC<{
   row: QuizAssignedRowModel;
   cls: AssignedClass;
@@ -1050,7 +1060,8 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
     const mainFor = (c: AssignedClass) => {
       if (legacy) return { label: legacy.label, onClick: legacy.onClick };
       const m = classMain(c, status);
-      if (viewOnly && m.kind !== 'monitor' && m.kind !== 'results') return null;
+      // View-only shares have no monitor or results.
+      if (viewOnly) return null;
       switch (m.kind) {
         case 'monitor':
           return { label: m.label, onClick: () => onMonitor(a) };
@@ -1078,7 +1089,7 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
       onPaper
         ? []
         : classMenuKinds(c)
-            .filter((k) => k !== 'pause' || !viewOnly)
+            .filter((k) => !viewOnly || (k !== 'pause' && k !== 'monitor'))
             .map((k) => ({
               id: `class-${k}`,
               label:
@@ -1139,7 +1150,12 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
           menuActions={classMenu(c)}
           busy={busy}
           meta={
-            one && c.status === 'closed' ? heldToggle || undefined : undefined
+            one && (meta != null || (c.status === 'closed' && heldToggle)) ? (
+              <>
+                {meta}
+                {c.status === 'closed' && heldToggle}
+              </>
+            ) : undefined
           }
           tourIndex={offset + n}
           tourWidgetType={tourWidgetType}

@@ -118,11 +118,14 @@ export function AssignedSplit<T extends SplitItem>({
   const classList = useMemo(() => orderClasses(classes), [classes]);
 
   const item =
-    ordered.find((i) => i.id === pickedItem) ?? active[0] ?? done[0] ?? null;
+    matching.find((i) => i.id === pickedItem) ?? active[0] ?? done[0] ?? null;
   const cls =
     classList.find((c) => c.id === pickedClass) ??
     classList.find((c) => c.id === defaultClass(classList, nowMs)) ??
     null;
+  // Pin the shown default so a status change or the bell never swaps the pane mid-task.
+  if (item && item.id !== pickedItem) setPickedItem(item.id);
+  if (cls && cls.id !== pickedClass) setPickedClass(cls.id);
 
   const pickView = (v: SplitView) => {
     setView(v);
@@ -243,13 +246,14 @@ export function AssignedSplit<T extends SplitItem>({
   const rail =
     view === 'quiz' ? (
       <>
-        <SearchField
-          value={query}
-          onChange={setQuery}
-          placeholder={searchPlaceholder}
-          anchor={tourTypeAttr('library-shell.assigned-search', tourWidgetType)}
-          size="scaled"
-        />
+        {q && matching.length === 0 && (
+          <p
+            className="text-slate-500"
+            style={{ ...SMALL, padding: 'min(8px, 1.8cqmin)' }}
+          >
+            No matches
+          </p>
+        )}
         <div className="flex flex-col" style={{ gap: 'min(2px, 0.5cqmin)' }}>
           {active.map((i, n) => itemButton(i, n))}
         </div>
@@ -345,13 +349,25 @@ export function AssignedSplit<T extends SplitItem>({
   return (
     <div className="flex min-h-0 flex-1 [@container(max-width:640px)]:flex-col">
       <aside
-        className="flex w-[min(280px,34cqw)] shrink-0 flex-col overflow-y-auto border-r border-slate-200 pb-3 [@container(max-width:640px)]:w-auto [@container(max-width:640px)]:border-b [@container(max-width:640px)]:border-r-0 [@container(max-width:640px)]:pb-0"
+        className="flex w-[min(280px,34cqw)] shrink-0 flex-col overflow-y-auto border-r border-slate-200 [@container(max-width:640px)]:w-auto [@container(max-width:640px)]:border-b [@container(max-width:640px)]:border-r-0"
         style={{
           gap: 'min(6px, 1.4cqmin)',
           padding: 'min(10px, 2.2cqmin)',
         }}
       >
         {switcher}
+        {view === 'quiz' && (
+          <SearchField
+            value={query}
+            onChange={setQuery}
+            placeholder={searchPlaceholder}
+            anchor={tourTypeAttr(
+              'library-shell.assigned-search',
+              tourWidgetType
+            )}
+            size="scaled"
+          />
+        )}
         <div className={NARROW_ONLY}>{narrowPick}</div>
         <div
           className={`flex flex-col ${NARROW_HIDE}`}
@@ -361,8 +377,10 @@ export function AssignedSplit<T extends SplitItem>({
         </div>
       </aside>
       <section
-        className="min-w-0 flex-1 overflow-y-auto pb-4"
-        style={{ padding: 'min(12px, 2.6cqmin) min(16px, 3.4cqmin)' }}
+        className="min-w-0 flex-1 overflow-y-auto"
+        style={{
+          padding: 'min(12px, 2.6cqmin) min(16px, 3.4cqmin) 16px',
+        }}
       >
         {pane}
       </section>

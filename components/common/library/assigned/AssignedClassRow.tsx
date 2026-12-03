@@ -54,35 +54,27 @@ export const AssignedClassRow: React.FC<AssignedClassRowProps> = ({
       }}
       aria-busy={busy || undefined}
     >
+      {main && (
+        // no-tour-anchor: a row-wide tap area that repeats the main button, which tours point at.
+        <button
+          type="button"
+          aria-hidden="true"
+          tabIndex={-1}
+          onClick={main.onClick}
+          disabled={busy}
+          className="absolute inset-0 cursor-pointer disabled:cursor-default"
+        />
+      )}
       <span className="min-w-0 flex-1">
-        {main ? (
-          // no-tour-anchor: the stretched title repeats the main button, which tours point at.
-          <button
-            type="button"
-            onClick={main.onClick}
-            disabled={busy}
-            tabIndex={-1}
-            className="block text-left font-bold text-slate-800 [overflow-wrap:anywhere] after:absolute after:inset-0 after:content-[''] group-hover:text-brand-blue-primary"
-            style={{
-              fontSize:
-                'calc(min(14px, 4.2cqmin) * var(--widget-text-scale, 1))',
-              lineHeight: 1.3,
-            }}
-          >
-            {title}
-          </button>
-        ) : (
-          <span
-            className="block font-bold text-slate-800 [overflow-wrap:anywhere]"
-            style={{
-              fontSize:
-                'calc(min(14px, 4.2cqmin) * var(--widget-text-scale, 1))',
-              lineHeight: 1.3,
-            }}
-          >
-            {title}
-          </span>
-        )}
+        <span
+          className={`block font-bold text-slate-800 [overflow-wrap:anywhere] ${main ? 'group-hover:text-brand-blue-primary' : ''}`}
+          style={{
+            fontSize: 'calc(min(14px, 4.2cqmin) * var(--widget-text-scale, 1))',
+            lineHeight: 1.3,
+          }}
+        >
+          {title}
+        </span>
         <span
           className="flex min-w-0 flex-wrap items-center text-slate-500 tabular-nums"
           style={{
@@ -120,11 +112,11 @@ export const AssignedClassRow: React.FC<AssignedClassRowProps> = ({
           </span>
           {detail && <span className="min-w-0">· {detail}</span>}
           {meta && (
+            // Hides itself, dot included, when the meta renders nothing.
             <span
-              className="relative z-[1] inline-flex items-center"
+              className="relative z-[1] inline-flex items-center before:content-['·'] empty:hidden"
               style={{ gap: '0.3em' }}
             >
-              <span aria-hidden="true">·</span>
               {meta}
             </span>
           )}
