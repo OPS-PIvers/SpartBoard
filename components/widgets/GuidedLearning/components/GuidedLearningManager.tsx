@@ -18,6 +18,7 @@
  * Reference: components/widgets/QuizWidget/components/QuizManager.tsx.
  */
 
+import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import React, { useCallback, useMemo, useState, lazy, Suspense } from 'react';
 import {
   Plus,
@@ -561,8 +562,12 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
     !!auth?.canAccessFeature('guided-learning-ai');
   const [tabState, setTab] = React.useState<LibraryTab>('library');
   // ASSIGNED_TAB.md D12/D19: Library and Assigned, behind the preview flag.
+  // ADR 0018: the assignment page design wins over the Assigned tab design when both are on (F2).
+  const pageOn =
+    classLifecycle !== undefined && !!auth?.canAccessFeature('assignment-page');
   const assignedOn =
-    classLifecycle !== undefined && !!auth?.canAccessFeature('assigned-tab');
+    pageOn ||
+    (classLifecycle !== undefined && !!auth?.canAccessFeature('assigned-tab'));
   const tab: LibraryTab =
     assignedOn && tabState === 'archive' ? 'active' : tabState;
   const [seenAssignedFocus, setSeenAssignedFocus] =
@@ -1529,6 +1534,19 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
 
   const renderAssignedTab = () => (
     <RunAssignedTab<GuidedLearningAssignment>
+      split={
+        pageOn
+          ? { kindLabel: 'Set', searchPlaceholder: 'Search sets' }
+          : undefined
+      }
+      makeUp={
+        pageOn
+          ? {
+              kind: 'guided-learning',
+              accent: LIBRARY_HEADER_ACCENTS['guided-learning'],
+            }
+          : undefined
+      }
       assignments={assignments}
       loading={assignmentsLoading}
       rosters={rosters}

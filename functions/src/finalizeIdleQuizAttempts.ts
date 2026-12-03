@@ -58,7 +58,7 @@ import { buildQuizFinalizeUpdate, sessionQuestionIds } from './quizFinalize';
 import { withServerTurnIn } from './quizTurnIn';
 import { safeErr } from './safeLog';
 import { staysOpenAtClose } from './staysOpenAtClose';
-import { runEndHeldQuizRuns } from './endHeldQuizRuns';
+import { runEndHeldRuns } from './endHeldRuns';
 
 export { resolveUnrespondedQuestionIds } from './quizFinalize';
 
@@ -744,8 +744,8 @@ export const finalizeIdleQuizAttempts = onSchedule(
   },
   async () => {
     const db = admin.firestore();
-    // Quizzes kept live for scheduled students end once the last pass runs out.
-    await runEndHeldQuizRuns(db).catch((err: unknown) =>
+    // Runs of every kind kept live for scheduled students end once the last pass runs out.
+    await runEndHeldRuns(db).catch((err: unknown) =>
       logger.error('[finalizeIdleQuizAttempts] held runs failed', {
         err: safeErr(err),
       })

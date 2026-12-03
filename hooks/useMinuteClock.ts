@@ -30,5 +30,12 @@ const subscribe = (onStoreChange: () => void): (() => void) => {
 
 const getSnapshot = (): number => currentMs;
 
-export const useMinuteClock = (): number =>
-  useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+const noSubscribe = (): (() => void) => () => undefined;
+
+/** Pass `enabled: false` to skip the ticking (the value then stays as last read). */
+export const useMinuteClock = (enabled = true): number =>
+  useSyncExternalStore(
+    enabled ? subscribe : noSubscribe,
+    getSnapshot,
+    getSnapshot
+  );

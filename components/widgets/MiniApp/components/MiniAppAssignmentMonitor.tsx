@@ -12,7 +12,8 @@ export const MiniAppAssignmentMonitor: React.FC<{
   view: 'monitor' | 'results';
   onClose: () => void;
   onMissing: () => void;
-}> = ({ assignment, view, onClose, onMissing }) => {
+  onView?: (view: 'monitor' | 'results') => void;
+}> = ({ assignment, view, onClose, onMissing, onView }) => {
   const [session, setSession] = useState<MiniAppSession | null>(null);
   const { sessionId } = assignment;
   const missing = useEffectEvent(onMissing);
@@ -49,6 +50,7 @@ export const MiniAppAssignmentMonitor: React.FC<{
       session={session}
       view={view}
       onClose={onClose}
+      onView={onView}
     />
   );
 };

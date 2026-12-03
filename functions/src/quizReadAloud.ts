@@ -7,7 +7,8 @@
  *   - `synthesizeQuizAudioV1` (student fallback + teacher preview): one part
  *     on demand, patching the manifest so the next student hits the cache.
  *
- * Text is only ever read from the session doc (never from the request), MP3s
+ * Student text is only ever read from the session doc (never from the request;
+ * the teacher's Student view, which has no session, sends its own), MP3s
  * are content-hashed under `quiz_tts_cache/{voice}/{hash}.mp3`, every
  * synthesized character is billed to the teacher, and a self-tracked monthly
  * counter flips new synthesis to Standard voices past the admin cap.
@@ -155,7 +156,21 @@ export type SynthesizeQuizAudioRequest =
       /** Translation locale the student is viewing; absent = English (today's behaviour). */
       locale?: string;
     }
-  | { mode: 'preview'; language: string; voice?: string };
+  | { mode: 'preview'; language: string; voice?: string }
+  | {
+      /** Teacher's Student view: no session exists, so the question travels with the request. */
+      mode: 'studentView';
+      language?: string;
+      question: Record<string, unknown>;
+      part: QuizReadAloudPart;
+      /** Reviewed passage text for a stimulus part. */
+      stimulusText?: string;
+      locale?: string;
+    };
+
+/** Student view request ceilings: one question's JSON, and one passage's text. */
+export const STUDENT_VIEW_MAX_QUESTION_CHARS = 64 * 1024;
+export const STUDENT_VIEW_MAX_STIMULUS_CHARS = 30_000;
 
 export interface SynthesizeQuizAudioResult {
   path: string;
@@ -709,6 +724,39 @@ export function parseSynthesizeRequest(
     )
       throw new HttpsError('invalid-argument', 'Unknown voice.');
     return { mode: 'preview', language, ...(voice ? { voice } : {}) };
+  }
+  if (data.mode === 'studentView') {
+    const language =
+      typeof data.language === 'string' ? data.language.trim() : '';
+    if (language && !LANGUAGE_TAG_RE.test(language))
+      throw new HttpsError('invalid-argument', 'Unknown language.');
+    const question = data.question;
+    if (
+      typeof question !== 'object' ||
+      question === null ||
+      Array.isArray(question) ||
+      JSON.stringify(question).length > STUDENT_VIEW_MAX_QUESTION_CHARS
+    )
+      throw new HttpsError('invalid-argument', 'A question is required.');
+    const part = parsePart(data.part);
+    const stimulusText =
+      typeof data.stimulusText === 'string' ? data.stimulusText : '';
+    if (stimulusText.length > STUDENT_VIEW_MAX_STIMULUS_CHARS)
+      throw new HttpsError('invalid-argument', 'That passage is too long.');
+    const locale = typeof data.locale === 'string' ? data.locale.trim() : '';
+    if (locale && !ttsLanguageForTranslationLocale(locale))
+      throw new HttpsError(
+        'invalid-argument',
+        'That language has no read-aloud voice.'
+      );
+    return {
+      mode: 'studentView',
+      question: question as Record<string, unknown>,
+      part,
+      ...(language ? { language } : {}),
+      ...(stimulusText ? { stimulusText } : {}),
+      ...(locale ? { locale } : {}),
+    };
   }
   if (data.mode !== 'student')
     throw new HttpsError('invalid-argument', 'Unknown mode.');
@@ -1273,6 +1321,124 @@ function inSessionClass(
   return classIds.some((c) => ids.has(c));
 }
 
+/** Speaks a passage in chunks; cache hits are counted, misses billed to `teacherUid`. */
+async function synthesizeStimulusChunks(
+  deps: ReadAloudDeps,
+  input: {
+    stimulusId: string;
+    text: string;
+    language: string;
+    teacherUid: string;
+    settings: QuizReadAloudSettings;
+  }
+): Promise<{
+  paths: string[];
+  keys: string[];
+  files: Record<string, string>;
+  chars: number;
+  cached: boolean;
+  hits: number;
+}> {
+  const chunks = chunkText(normalizeReadAloudText(input.text));
+  if (chunks.length === 0)
+    throw new HttpsError(
+      'invalid-argument',
+      'No read-aloud text for this stimulus.'
+    );
+  const paths: string[] = [];
+  const keys: string[] = [];
+  const files: Record<string, string> = {};
+  let chars = 0;
+  let cached = true;
+  let hits = 0;
+  for (const [i, chunk] of chunks.entries()) {
+    const result = await synthesizePart(deps, {
+      subParts: [{ text: chunk }],
+      language: input.language,
+      teacherUid: input.teacherUid,
+      settings: input.settings,
+    });
+    const key = stimulusChunkKey(input.stimulusId, i);
+    keys.push(key);
+    files[key] = result.path;
+    paths.push(result.path);
+    chars += result.chars;
+    if (result.cached) hits += 1;
+    else cached = false;
+  }
+  return { paths, keys, files, chars, cached, hits };
+}
+
+/** Student view: the student path's text rules on a question the teacher already holds, billed to the teacher. */
+async function synthesizeForStudentView(
+  request: Extract<SynthesizeQuizAudioRequest, { mode: 'studentView' }>,
+  teacherUid: string,
+  deps: ReadAloudDeps
+): Promise<SynthesizeQuizAudioResult> {
+  const canonical = request.question as SessionQuestion;
+  const question = request.locale
+    ? localizedSessionQuestion(canonical, request.locale)
+    : canonical;
+  if (!question)
+    throw new HttpsError(
+      'invalid-argument',
+      'No translation stored for this question.'
+    );
+  const settings = await loadSettings(deps.db);
+  const language =
+    ttsLanguageForTranslationLocale(request.locale) ??
+    request.language ??
+    settings.defaultLanguage;
+  if (request.part.kind === 'stimulus') {
+    if (request.locale)
+      throw new HttpsError(
+        'invalid-argument',
+        'Stimulus read-aloud is English only.'
+      );
+    const sid = request.part.stimulusId;
+    if (
+      !strings(question.stimulusIds).includes(sid) &&
+      !strings(question.modifiedStimulusIds).includes(sid)
+    )
+      throw new HttpsError(
+        'invalid-argument',
+        'Stimulus is not attached to this question.'
+      );
+    const out = await synthesizeStimulusChunks(deps, {
+      stimulusId: sid,
+      text: request.stimulusText ?? '',
+      language,
+      teacherUid,
+      settings,
+    });
+    await recordCacheHits(deps.db, out.hits, deps.now());
+    return {
+      path: out.paths[0],
+      mimeType: 'audio/mpeg',
+      chars: out.chars,
+      cached: out.cached,
+      chunks: out.paths,
+    };
+  }
+  const subParts = resolvePartText(question, request.part);
+  if (!subParts)
+    throw new HttpsError('invalid-argument', 'Nothing to read for this part.');
+  const result = await synthesizePart(deps, {
+    subParts,
+    language,
+    teacherUid,
+    settings,
+  });
+  if (result.cached) await recordCacheHits(deps.db, 1, deps.now());
+  return {
+    path: result.path,
+    mimeType: 'audio/mpeg',
+    chars: result.chars,
+    cached: result.cached,
+    ...(result.timings ? { parts: result.timings } : {}),
+  };
+}
+
 export async function synthesizeQuizAudio(
   request: SynthesizeQuizAudioRequest,
   caller: {
@@ -1316,6 +1482,17 @@ export async function synthesizeQuizAudio(
       chars: result.chars,
       cached: result.cached,
     };
+  }
+
+  if (request.mode === 'studentView') {
+    if (caller.studentRole)
+      throw new HttpsError('permission-denied', 'Teacher account required.');
+    if (!(await deps.isFeatureGranted(caller.uid)))
+      throw new HttpsError(
+        'permission-denied',
+        'Read-aloud is not enabled for this account.'
+      );
+    return synthesizeForStudentView(request, caller.uid, deps);
   }
 
   if (!caller.studentRole)
@@ -1493,42 +1670,24 @@ export async function synthesizeQuizAudio(
       unknown
     >;
     const raw = byStimulus[sid];
-    const text = typeof raw === 'string' ? raw : '';
-    const chunks = chunkText(normalizeReadAloudText(text));
-    if (chunks.length === 0)
-      throw new HttpsError(
-        'invalid-argument',
-        'No read-aloud text for this stimulus.'
-      );
-    const paths: string[] = [];
-    const files: Record<string, string> = {};
-    let chars = 0;
-    let cached = true;
-    let hits = 0;
-    const keys: string[] = [];
-    for (const [i, chunk] of chunks.entries()) {
-      const result = await synthesizePart(deps, {
-        subParts: [{ text: chunk }],
-        language,
-        teacherUid,
-        settings,
-      });
-      const key = stimulusChunkKey(sid, i);
-      keys.push(key);
-      files[key] = result.path;
-      paths.push(result.path);
-      chars += result.chars;
-      if (result.cached) hits += 1;
-      else cached = false;
-    }
-    await patchManifest({ files, stimulusChunks: { [sid]: keys } });
-    await recordCacheHits(db, hits, nowMs);
+    const out = await synthesizeStimulusChunks(deps, {
+      stimulusId: sid,
+      text: typeof raw === 'string' ? raw : '',
+      language,
+      teacherUid,
+      settings,
+    });
+    await patchManifest({
+      files: out.files,
+      stimulusChunks: { [sid]: out.keys },
+    });
+    await recordCacheHits(db, out.hits, nowMs);
     return {
-      path: paths[0],
+      path: out.paths[0],
       mimeType: 'audio/mpeg',
-      chars,
-      cached,
-      chunks: paths,
+      chars: out.chars,
+      cached: out.cached,
+      chunks: out.paths,
     };
   }
 
@@ -1700,7 +1859,7 @@ export const synthesizeQuizAudioV1 = onCall(
     if (!request.auth)
       throw new HttpsError('unauthenticated', 'Sign in required.');
     const parsed = parseSynthesizeRequest(request.data);
-    if (parsed.mode === 'preview')
+    if (parsed.mode === 'preview' || parsed.mode === 'studentView')
       await assertAiTeacherCaller(admin.firestore(), request.auth.token);
     return synthesizeQuizAudio(
       parsed,

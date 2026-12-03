@@ -408,6 +408,25 @@ describe('answer writes on a per-period video activity', () => {
     );
   });
 
+  it('refuses answers before a scheduled pass starts', async () => {
+    await withPeriod(
+      { state: 'closed' },
+      {
+        studentAccess: { [STUDENT_UID]: FUTURE },
+        studentAccessFrom: { [STUDENT_UID]: FUTURE - 1 },
+      }
+    );
+    await assertFails(writeAnswer());
+    await withPeriod(
+      { state: 'closed' },
+      {
+        studentAccess: { [STUDENT_UID]: FUTURE },
+        studentAccessFrom: { [STUDENT_UID]: PAST },
+      }
+    );
+    await assertSucceeds(writeAnswer());
+  });
+
   it('refuses answers on a response with no period', async () => {
     await withPeriod({});
     await seedResponse(S, STUDENT_UID, { studentUid: STUDENT_UID });
@@ -542,6 +561,17 @@ describe('content and seats', () => {
       { studentAccess: { [STUDENT_UID]: FUTURE } }
     );
     await assertSucceeds(getDoc(doc(asStudent(), contentPath)));
+  });
+
+  it('hides it from a student scheduled for later', async () => {
+    await withPeriod(
+      { state: 'closed' },
+      {
+        studentAccess: { [STUDENT_UID]: FUTURE },
+        studentAccessFrom: { [STUDENT_UID]: FUTURE - 1 },
+      }
+    );
+    await assertFails(getDoc(doc(asStudent(), contentPath)));
   });
 
   it('lets an anonymous joiner read it through their PIN-key seat', async () => {

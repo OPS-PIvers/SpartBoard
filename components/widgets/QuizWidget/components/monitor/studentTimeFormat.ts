@@ -1,3 +1,4 @@
+import { getLocalIsoDate } from '@/utils/localDate';
 export interface StudentTime {
   from: number;
   until: number;
@@ -24,3 +25,12 @@ export function formatStudentTime(time: StudentTime): string {
   const sameDay = day(from) === day(until);
   return `${day(from)}, ${clock(from)} to ${sameDay ? '' : `${day(until)}, `}${clock(until)}`;
 }
+
+const hhmm = (d: Date) =>
+  `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+
+/** A time as the Opens and Closes fields hold it. */
+export const timeFields = (ms: number) => {
+  const d = new Date(ms);
+  return { day: getLocalIsoDate(d), time: hhmm(d) };
+};

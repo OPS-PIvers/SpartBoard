@@ -1,5 +1,14 @@
 // Real library managers on fixture data at /library-managers-dev (dev and auth-bypass builds only), for layout checks.
 
+import { AssignmentPageViews } from '@/components/common/library/assigned/AssignmentPageViews';
+import { BellReminderCard } from '@/components/common/library/assigned/BellReminderCard';
+import type {
+  BellCard,
+  BellEntry,
+} from '@/components/common/library/assigned/bellReminder';
+import { MakeUpDialog } from '@/components/common/library/assigned/MakeUpDialog';
+import type { MakeUpStudent } from '@/components/common/library/assigned/useMakeUpStudents';
+import { useAuth } from '@/context/useAuth';
 import React, { useContext, useMemo, useState } from 'react';
 import { PublishScoresModal } from '@/components/common/library/PublishScoresModal';
 import {
@@ -377,6 +386,7 @@ const LIBRARY_HARNESS_VIEWS = [
   'activity-wall',
   'activity-wall-face',
   'review',
+  'bell-reminder',
 ] as const;
 type HarnessView = (typeof LIBRARY_HARNESS_VIEWS)[number];
 
@@ -822,6 +832,15 @@ const MiniAppView: React.FC<{ assigned?: boolean }> = ({
       {edit.dialog}
       {monitoring && (
         <MiniAppSubmissionsMonitor
+          pageViews={
+            new URLSearchParams(window.location.search).has('page') ? (
+              <AssignmentPageViews
+                view="students"
+                onView={() => undefined}
+                tourWidgetType="miniApp"
+              />
+            ) : undefined
+          }
           session={
             {
               id: monitoring.sessionId,
@@ -1226,28 +1245,32 @@ const WRITING_FIXTURE = {
 };
 const WritingAssignedView: React.FC = () => {
   const [tab, setTab] = useState<LibraryTab>('active');
+  const { canAccessFeature } = useAuth();
   return (
     <WritingAssignedFixture.Provider value={WRITING_FIXTURE}>
-      <LibraryShell
-        widgetLabel="Writing"
-        widgetType="writing"
-        tab={tab}
-        onTabChange={setTab}
-        counts={{ library: 4 }}
-        tabLabels={{ archive: 'Completed' }}
-        visibleTabs={['library', 'active', 'archive']}
-        assignedLayout
-      >
-        <WritingAssignedTab
-          records={WRITING_ASSIGNED_FIXTURES}
-          loading={false}
-          rosters={ASSIGNED_ROSTERS}
-          onMonitor={noop}
-          onResults={noop}
-          onDelete={noop}
-          onBulkDelete={bulkNoop}
-        />
-      </LibraryShell>
+      <HeldNamesFixture.Provider value={HELD_NAMES}>
+        <LibraryShell
+          widgetLabel="Writing"
+          widgetType="writing"
+          tab={tab}
+          onTabChange={setTab}
+          counts={{ library: 4 }}
+          tabLabels={{ archive: 'Completed' }}
+          visibleTabs={['library', 'active', 'archive']}
+          assignedLayout
+        >
+          <WritingAssignedTab
+            split={canAccessFeature('assignment-page')}
+            records={WRITING_ASSIGNED_FIXTURES}
+            loading={false}
+            rosters={ASSIGNED_ROSTERS}
+            onMonitor={noop}
+            onResults={noop}
+            onDelete={noop}
+            onBulkDelete={bulkNoop}
+          />
+        </LibraryShell>
+      </HeldNamesFixture.Provider>
     </WritingAssignedFixture.Provider>
   );
 };
@@ -1262,6 +1285,101 @@ const GuidedLearningAssignedView: React.FC = () => (
     <GuidedLearningManagerView onAssignmentEditClasses={noop} assigned />
   </RunAssignedResponsesFixture.Provider>
 );
+
+// The bell reminder card and the make-up dialog on fixtures (ASSIGNED_LIST_AND_PAGE B1 to M5).
+const BELL_STATE =
+  new URLSearchParams(window.location.search).get('state') ?? 'bell';
+// ?kind= shows the make-up dialog as another kind opens it.
+const MAKE_UP_KIND = (new URLSearchParams(window.location.search).get('kind') ??
+  'quiz') as keyof typeof LIBRARY_HEADER_ACCENTS;
+const MAKE_UP_TITLES: Record<string, string> = {
+  quiz: 'Cells Quiz',
+  writing: 'Memoir Draft',
+  'video-activity': 'Photosynthesis Video',
+  miniApp: 'Fraction Builder',
+  'guided-learning': 'Cell Parts Tour',
+  flashcards: 'Mitosis Vocabulary',
+};
+const bellEntry = (title: string, classLabel = 'Period 2'): BellEntry => ({
+  sourceKey: `quiz:${title}`,
+  kind: 'quiz',
+  id: title,
+  title,
+  classKey: 'P2',
+  classLabel,
+  dismissKey: title,
+});
+const BELL_CARDS: Record<string, BellCard> = {
+  bell: {
+    kind: 'bell',
+    classLabel: 'Period 2',
+    entries: [bellEntry('Cells Quiz')],
+    sinceYesterday: false,
+  },
+  'bell-several': {
+    kind: 'bell',
+    classLabel: 'Period 2',
+    entries: [
+      bellEntry('Cells Quiz'),
+      bellEntry('Mitosis Vocabulary Check'),
+      bellEntry('Lab Safety'),
+    ],
+    sinceYesterday: false,
+  },
+  clock: {
+    kind: 'clock',
+    classLabel: 'Period 2',
+    entries: [bellEntry(MAKE_UP_TITLES[MAKE_UP_KIND] ?? 'Cells Quiz')],
+    sinceYesterday: false,
+  },
+  stale: {
+    kind: 'stale',
+    classLabel: null,
+    entries: [
+      bellEntry('Cells Quiz'),
+      bellEntry('Photosynthesis Exit Ticket', 'Period 5'),
+    ],
+    sinceYesterday: true,
+  },
+};
+const MAKE_UP_STUDENTS: MakeUpStudent[] = [
+  { uid: 'a', name: 'Abernathy-Castellanos, Maximiliana', started: false },
+  { uid: 'b', name: 'Lee, J', started: false },
+  { uid: 'c', name: 'Nguyen, Bao', started: true },
+  { uid: 'd', name: 'Okafor, Chidinma', started: false },
+];
+const BellReminderView: React.FC = () => {
+  const card = BELL_CARDS[BELL_STATE];
+  return (
+    <div className="fixed inset-0 bg-slate-700">
+      {card && (
+        <BellReminderCard card={card} onPrimary={noop} onSecondary={noop} />
+      )}
+      {BELL_STATE.startsWith('make-up') && (
+        <MakeUpDialog
+          title={MAKE_UP_TITLES[MAKE_UP_KIND] ?? 'Cells Quiz'}
+          classLabel="Period 2"
+          students={MAKE_UP_STUDENTS}
+          defaultTime={{
+            from: NOW + 22 * 3600_000,
+            until: NOW + 23 * 3600_000,
+          }}
+          step={BELL_STATE === 'make-up' ? undefined : '1 of 2'}
+          heading={
+            BELL_STATE === 'make-up-schedule'
+              ? 'Schedule for Period 2'
+              : undefined
+          }
+          accent={LIBRARY_HEADER_ACCENTS[MAKE_UP_KIND]}
+          nowMs={NOW}
+          onSkip={noop}
+          onSchedule={() => Promise.resolve()}
+          onCancel={noop}
+        />
+      )}
+    </div>
+  );
+};
 
 const VIEW_COMPONENTS: Record<HarnessView, React.FC> = {
   quiz: QuizView,
@@ -1279,6 +1397,7 @@ const VIEW_COMPONENTS: Record<HarnessView, React.FC> = {
   'writing-assigned': WritingAssignedView,
   'mini-app-assigned': MiniAppAssignedView,
   'guided-learning-assigned': GuidedLearningAssignedView,
+  'bell-reminder': BellReminderView,
 };
 
 const SIZE = new URLSearchParams(window.location.search);

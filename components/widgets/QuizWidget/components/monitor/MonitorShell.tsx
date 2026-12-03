@@ -208,6 +208,8 @@ export interface QuizLiveMonitorProps {
   loadPaperBatch?: LoadPaperBatch;
   /** Assigned tab (flag `assigned-tab`): the header acts on the picked class and Close all leaves the footer. */
   assignedTab?: { assignment: QuizAssignment; lifecycle: QuizLifecycle } | null;
+  /** Assignment page (flag `assignment-page`): the Students / Results switch and ⋯ under the header. */
+  pageViews?: React.ReactNode;
   /** Opens the picker that reopens this ended quiz for chosen students. */
   reopenPicker?: {
     /** Cancel: leave without reopening. */
@@ -302,6 +304,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     reopenPicker = null,
     loadPaperBatch,
     assignedTab = null,
+    pageViews,
   } = props;
   // Any Quiz-kind session is an assessment, including PLC mounts that omit the prop.
   const assessmentOnly = assessmentOnlyProp || !isReviewGame(session);
@@ -720,7 +723,14 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
       return 'Late';
     if (c.status === 'open' && c.closesAt != null)
       return `Open until ${formatClock(c.closesAt)}`;
+    // The assignment page has no word for a class not opened yet (V2).
+    if (pageViews && c.status === 'ready')
+      return c.inSession ? 'In class now' : '';
     return CLASS_STATUS_WORD[c.status];
+  };
+  const classOption = (label: string, c: AssignedClass) => {
+    const text = classOptionText(c);
+    return text ? `${label} · ${text}` : label;
   };
   const pickedClass = assigned?.classes.find((c) => c.key === pickedKey);
   const topClass = assigned?.classes.reduce<AssignedClass | undefined>(
@@ -753,7 +763,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
                   )
                   .map((c) => ({
                     value: c.key,
-                    label: `${c.label} · ${classOptionText(c)}`,
+                    label: classOption(c.label, c),
                   })),
               ],
               onChange: pickClass,
@@ -768,7 +778,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
                   { value: '', label: 'All classes' },
                   ...data.periodNames.map((p) => ({
                     value: p,
-                    label: `${p} · ${classOptionText(assigned.classes[0])}`,
+                    label: classOption(p, assigned.classes[0]),
                   })),
                 ],
                 onChange: (name: string) =>
@@ -1373,6 +1383,10 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
               : 'live'
         }
         classStatus={assignedOn ? headerClassStatus : undefined}
+        hidePill={
+          !!pageViews &&
+          (headerClassStatus === 'ready' || headerClassStatus === 'scheduled')
+        }
         onBack={
           onBack != null || !onHome
             ? () =>
@@ -1390,6 +1404,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
         // A connected Review carries the corner tab; keep the status pill clear of it.
         paddingRight={liveScoreboardLink ? 40 : undefined}
       />
+      {screen.name === 'home' && pageViews}
 
       <div
         className="flex-1 overflow-y-auto"

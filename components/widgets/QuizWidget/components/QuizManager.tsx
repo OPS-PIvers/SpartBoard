@@ -195,6 +195,13 @@ import { useFolderViewSidebar } from '@/components/common/library/useFolderViewS
 import type { FolderDeleteActions } from '@/components/common/library/FolderSidebar';
 import type { QuizLifecycle } from '@/hooks/useQuizClassActions';
 import { QuizAssignedTab } from './QuizAssignedTab';
+import { useMinuteClock } from '@/hooks/useMinuteClock';
+import { todaysBell } from '@/hooks/usePeriodAccess';
+import { libraryLinkText } from '@/components/common/library/assigned';
+import {
+  deriveAssignedStatus,
+  quizAssignedInput,
+} from '@/utils/assignedStatus';
 
 export interface PlcOptions {
   plcMode: boolean;
@@ -959,11 +966,19 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
   onAssignOpened,
 }) => {
   const isReview = variant === 'review';
-  const { canAccessFeature, user } = useAuth();
+  const {
+    canAccessFeature,
+    user,
+    featurePermissions: linkPermissions,
+  } = useAuth();
   const supportStaffOn = canAccessFeature(SUPPORT_STAFF_FEATURE_ID);
   // ASSIGNED_TAB.md D12/D19: Library and Assigned, Quiz only, behind the preview flag.
+  // ADR 0018: the assignment page design wins over the Assigned tab design when both are on (F2).
+  const pageOn =
+    !isReview && !!classLifecycle && canAccessFeature('assignment-page');
   const assignedOn =
-    !isReview && !!classLifecycle && canAccessFeature('assigned-tab');
+    pageOn ||
+    (!isReview && !!classLifecycle && canAccessFeature('assigned-tab'));
   const managerTab: QuizManagerTab =
     assignedOn && managerTabProp === 'archive' ? 'active' : managerTabProp;
   // Banks open from the Library sidebar instead of their own tab; Archive reads Completed.
@@ -1675,6 +1690,36 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
    * group, upgraded to "Sync available" (warn tone) when canonical
    * `version` exceeds local `lastSyncedVersion`.
    */
+  // L4: the Library's one link opens the newest live assignment's page, else the newest one.
+  const linkNow = useMinuteClock(pageOn);
+  const pageLinkFor = (
+    related: readonly QuizAssignment[]
+  ): { label: string; open: () => void } | null => {
+    const mine = related.filter((a) => a.mode !== 'view-only');
+    if (mine.length === 0) return null;
+    const newest = (list: readonly QuizAssignment[]) =>
+      list.reduce((best, a) => (a.createdAt > best.createdAt ? a : best));
+    const live = mine.filter((a) => a.status !== 'inactive');
+    const a = newest(live.length > 0 ? live : mine);
+    const status = deriveAssignedStatus(
+      quizAssignedInput(a, {
+        responses: null,
+        needsGrading: null,
+        bellFor: (access) =>
+          todaysBell(access, rosters, linkPermissions, linkNow),
+      }),
+      linkNow
+    );
+    const allClosed = status.classes.every((c) => c.status === 'closed');
+    return {
+      label: libraryLinkText(status, linkNow),
+      open: () =>
+        void (allClosed
+          ? (onArchiveResults ?? noop)(a)
+          : (onArchiveMonitor ?? noop)(a)),
+    };
+  };
+
   const buildQuizBadges = (quiz: QuizMetadata) => {
     // Assignment-status badges first: "Live now" jumps to the monitor,
     // "Assigned" jumps to the In Progress tab, "Results" opens stats.
@@ -1689,7 +1734,9 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       actionLabel?: string;
       onClick?: () => void;
     }> = [];
-    if (liveAssignment) {
+    if (pageOn) {
+      // L4: no status badges; the subtitle's link names the assignment.
+    } else if (liveAssignment) {
       statusBadges.push({
         label: 'Live now',
         tone: 'success',
@@ -1715,7 +1762,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
         tone: 'warn',
       });
     }
-    if (archivedCount > 0 && !isViewOnly) {
+    if (archivedCount > 0 && !isViewOnly && !pageOn) {
       statusBadges.push({
         label: 'Results',
         tone: 'neutral',
@@ -2661,8 +2708,22 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       (max, a) => Math.max(max, a.createdAt ?? 0),
       0
     );
+    const linked = pageOn ? pageLinkFor(related) : null;
     return (
       <LibraryRowSubtitle
+        assignedLink={
+          linked
+            ? {
+                label: linked.label,
+                onClick: linked.open,
+                anchor: tourFieldAttr(
+                  'library-shell.assigned-library-link',
+                  variant,
+                  quiz.id
+                ),
+              }
+            : undefined
+        }
         countLabel={`${quiz.questionCount} Qs`}
         status={`Updated ${new Date(quiz.updatedAt || quiz.createdAt).toLocaleDateString()}`}
         lastAssignedAt={lastAssignedAt}
@@ -3202,7 +3263,16 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
           pinnedId={config.activeAssignmentId ?? null}
           onBulkDelete={onArchiveDeleteMany}
           onBulkPublish={onArchivePublishMany}
-          emptyTitle="Nothing active"
+          page={pageOn}
+          metaFor={(a) => (
+            <QuizAssignedNotes
+              assignment={a}
+              syncedGroups={syncedGroups}
+              quizUpdatedAtById={quizUpdatedAtById}
+              onSyncNow={onSyncAssignment ? confirmSyncAssignment : undefined}
+            />
+          )}
+          emptyTitle={pageOn ? 'Nothing assigned yet' : 'Nothing active'}
           emptySub={
             isViewOnly
               ? 'Share a quiz from the Library.'
@@ -3958,6 +4028,115 @@ interface QuizArchiveRowProps {
   tourWidgetType: 'quiz' | 'review';
 }
 
+/** The assigned quiz's sync pill: Synced, or Sync available as a button (ASSIGNED_LIST_AND_PAGE "Capabilities kept"). */
+const QuizSyncNotes: React.FC<{
+  assignment: QuizAssignment;
+  syncBadge: { label: string; tone: 'info' | 'warn' } | null;
+  editedSinceAssigned: boolean;
+  onSyncNow?: (a: QuizAssignment) => void | Promise<void>;
+}> = ({ assignment: a, syncBadge, editedSinceAssigned, onSyncNow }) => (
+  <>
+    {syncBadge &&
+      (() => {
+        const pillClass = `inline-flex items-center rounded-full font-bold uppercase tracking-wider ${
+          syncBadge.tone === 'warn'
+            ? 'bg-amber-100 text-amber-700'
+            : 'bg-blue-100 text-blue-700'
+        }`;
+        const pillStyle = {
+          gap: 'min(4px, 1cqmin)',
+          padding: 'min(2px, 0.5cqmin) min(6px, 1.5cqmin)',
+          fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+        };
+        const pillInner = (
+          <>
+            <Cloud
+              style={{
+                width: 'min(10px, 2.5cqmin)',
+                height: 'min(10px, 2.5cqmin)',
+              }}
+            />
+            {syncBadge.label}
+          </>
+        );
+        if (syncBadge.tone === 'warn' && onSyncNow) {
+          return (
+            // no-tour-anchor: same action as the Sync now menu row
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                void onSyncNow(a);
+              }}
+              title="Sync now"
+              aria-label="Sync now"
+              className={`${pillClass} touch-target-expand relative cursor-pointer transition-colors hover:bg-amber-200 active:scale-95 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-current focus-visible:ring-offset-1`}
+              style={pillStyle}
+            >
+              {pillInner}
+            </button>
+          );
+        }
+        return (
+          <span className={pillClass} style={pillStyle}>
+            {pillInner}
+          </span>
+        );
+      })()}
+    {editedSinceAssigned && <EditedSinceAssigned />}
+  </>
+);
+
+const EditedSinceAssigned: React.FC = () => (
+  <span
+    title="Students still have the assigned version."
+    className="inline-flex items-center font-medium text-slate-500"
+    style={{ gap: 'min(3px, 0.75cqmin)' }}
+  >
+    <PencilLine
+      aria-hidden
+      style={{
+        width: 'min(10px, 2.5cqmin)',
+        height: 'min(10px, 2.5cqmin)',
+      }}
+    />
+    Edited since assigned
+  </span>
+);
+
+/** The sync badge for an assigned quiz; null when it isn't synced or is view-only. */
+function quizSyncBadge(
+  a: QuizAssignment,
+  syncedGroups: Map<string, SyncedQuizGroup> | undefined
+): { label: string; tone: 'info' | 'warn' } | null {
+  if (a.mode === 'view-only' || !a.sync) return null;
+  const group = syncedGroups?.get(a.sync.groupId);
+  if (group && group.version > a.sync.syncedVersion)
+    return { label: 'Sync available', tone: 'warn' };
+  return { label: 'Synced', tone: 'info' };
+}
+
+/** Sync pill and "Edited since assigned" for an Assigned row. */
+const QuizAssignedNotes: React.FC<{
+  assignment: QuizAssignment;
+  syncedGroups?: Map<string, SyncedQuizGroup>;
+  quizUpdatedAtById?: ReadonlyMap<string, number>;
+  onSyncNow?: (a: QuizAssignment) => void | Promise<void>;
+}> = ({ assignment: a, syncedGroups, quizUpdatedAtById, onSyncNow }) => (
+  <QuizSyncNotes
+    assignment={a}
+    syncBadge={quizSyncBadge(a, syncedGroups)}
+    editedSinceAssigned={
+      a.mode !== 'view-only' &&
+      !a.paper &&
+      !a.sync &&
+      a.status !== 'inactive' &&
+      (quizUpdatedAtById?.get(a.quizId) ?? 0) > a.createdAt
+    }
+    onSyncNow={onSyncNow}
+  />
+);
+
 /**
  * Per-row hook host. View-only quizzes annotate the meta line with a view
  * count fetched from the session's `views/` subcollection on mount; synced
@@ -4084,76 +4263,19 @@ const QuizArchiveRow: React.FC<QuizArchiveRowProps> = ({
             />
           </span>
         )}
-        {syncBadge &&
-          (() => {
-            const pillClass = `inline-flex items-center rounded-full font-bold uppercase tracking-wider ${
-              syncBadge.tone === 'warn'
-                ? 'bg-amber-100 text-amber-700'
-                : 'bg-blue-100 text-blue-700'
-            }`;
-            const pillStyle = {
-              gap: 'min(4px, 1cqmin)',
-              padding: 'min(2px, 0.5cqmin) min(6px, 1.5cqmin)',
-              fontSize:
-                'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
-            };
-            const pillInner = (
-              <>
-                <Cloud
-                  style={{
-                    width: 'min(10px, 2.5cqmin)',
-                    height: 'min(10px, 2.5cqmin)',
-                  }}
-                />
-                {syncBadge.label}
-              </>
-            );
-            if (syncBadge.tone === 'warn' && onSyncNow) {
-              return (
-                // no-tour-anchor: same action as the Sync now menu row
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    void onSyncNow(a);
-                  }}
-                  title="Sync now"
-                  aria-label="Sync now"
-                  className={`${pillClass} touch-target-expand relative cursor-pointer transition-colors hover:bg-amber-200 active:scale-95 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-current focus-visible:ring-offset-1`}
-                  style={pillStyle}
-                >
-                  {pillInner}
-                </button>
-              );
-            }
-            return (
-              <span className={pillClass} style={pillStyle}>
-                {pillInner}
-              </span>
-            );
-          })()}
+        <QuizSyncNotes
+          assignment={a}
+          syncBadge={syncBadge}
+          editedSinceAssigned={false}
+          onSyncNow={onSyncNow}
+        />
         {mode === 'active' && (a.reopenedFor?.length ?? 0) > 0 && (
           <span className="inline-flex items-center font-medium text-slate-500">
             Open for {a.reopenedFor?.length} student
             {a.reopenedFor?.length === 1 ? '' : 's'}
           </span>
         )}
-        {editedSinceAssigned && (
-          <span
-            title="Students still have the assigned version."
-            className="inline-flex items-center font-medium text-slate-500"
-            style={{ gap: 'min(3px, 0.75cqmin)' }}
-          >
-            <PencilLine
-              aria-hidden
-              style={{
-                width: 'min(10px, 2.5cqmin)',
-                height: 'min(10px, 2.5cqmin)',
-              }}
-            />
-            Edited since assigned
-          </span>
-        )}
+        {editedSinceAssigned && <EditedSinceAssigned />}
         {skippedCount > 0 && (
           <span
             title={`${skippedCount} student${skippedCount === 1 ? '' : 's'} could not be individually targeted`}

@@ -48,18 +48,24 @@ export function useSeatedPeriodContent<T>({
     ? JSON.stringify([
         session?.periodAccess ?? null,
         uid ? (session?.studentAccess?.[uid] ?? null) : null,
+        uid ? (session?.studentAccessFrom?.[uid] ?? null) : null,
       ])
     : '';
   useEffect(() => {
     if (!session || !hasPeriodAccess(session)) return;
-    const nextOpen = nextScheduledOpen(session, periodKeys, getServerNow());
+    const nextOpen = nextScheduledOpen(
+      session,
+      periodKeys,
+      getServerNow(),
+      uid
+    );
     if (nextOpen == null) return;
     const id = setTimeout(
       () => setContentRetry((n) => n + 1),
       Math.max(0, nextOpen - getServerNow()) + 1000
     );
     return () => clearTimeout(id);
-  }, [session, periodKeys]);
+  }, [session, periodKeys, uid]);
   useEffect(() => {
     if (!inContent || !sessionId) return;
     return onSnapshot(

@@ -308,6 +308,15 @@ export async function loadStudentVersionQuestions(
   return (await call(input)).data;
 }
 
+/** True when the caller is anyone's Support staff this school year. */
+export async function getHasCaseload(): Promise<boolean> {
+  const call = httpsCallable<Record<string, never>, { hasCaseload: boolean }>(
+    functions,
+    'getSupportStaffStatusV1'
+  );
+  return (await call({})).data.hasCaseload === true;
+}
+
 export const callableCaseloadSource: CaseloadSource = {
   loadCaseload: async () => {
     const call = httpsCallable<

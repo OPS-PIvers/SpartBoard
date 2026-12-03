@@ -1,4 +1,5 @@
 // `/writing-grader-dev?view=results|grader|student|table[&structure=1]&grading=points|rubric|dreamhome|ungraded[&order=low-first][&jump=1][&opennext=0]`: Writing results, grader and feedback on fixtures.
+import { AssignmentPageViews } from '@/components/common/library/assigned/AssignmentPageViews';
 import React, { useMemo, useState } from 'react';
 import type {
   Rubric,
@@ -482,6 +483,15 @@ export const WritingGraderDevHarness: React.FC = () => {
               >
                 <WritingResultsView
                   title={session.title}
+                  pageViews={
+                    new URLSearchParams(window.location.search).has('page') ? (
+                      <AssignmentPageViews
+                        view="results"
+                        onView={() => undefined}
+                        tourWidgetType="writing"
+                      />
+                    ) : undefined
+                  }
                   rows={rows}
                   maxPoints={max}
                   loading={false}

@@ -104,7 +104,16 @@ export const WritingMonitor: React.FC<{
   showWordCounts?: boolean;
   onShowWordCounts?: (on: boolean) => void;
   onBack: () => void;
-}> = ({ sessionId, record, showWordCounts, onShowWordCounts, onBack }) => {
+  /** The assignment page's Students / Results switch, under the header. */
+  pageViews?: React.ReactNode;
+}> = ({
+  sessionId,
+  record,
+  showWordCounts,
+  onShowWordCounts,
+  onBack,
+  pageViews,
+}) => {
   const { orgId } = useAuth();
   const { session, responses, loading, missing, seenAt } =
     useWritingMonitor(sessionId);
@@ -301,6 +310,7 @@ export const WritingMonitor: React.FC<{
       classId={classId}
       onClassChange={setClassId}
       onBack={onBack}
+      pageViews={pageViews}
     />
   );
 };
@@ -325,6 +335,7 @@ export const WritingMonitorView: React.FC<{
   classId: string;
   onClassChange: (classId: string) => void;
   onBack: () => void;
+  pageViews?: React.ReactNode;
 }> = ({
   session,
   periodBar = null,
@@ -342,6 +353,7 @@ export const WritingMonitorView: React.FC<{
   onClassChange,
   onBack,
   peerControl,
+  pageViews,
 }) => {
   const now = useServerNow(15_000);
   const [openBucket, setOpenBucket] = useState<BucketKey | null>(null);
@@ -501,6 +513,7 @@ export const WritingMonitorView: React.FC<{
         onBack={onBack}
         backAnchor={tourTypeAttr('writing-monitor.back', TYPE)}
       />
+      {pageViews}
       {body}
       {session && canLiveView && watching && (
         <Suspense fallback={null}>

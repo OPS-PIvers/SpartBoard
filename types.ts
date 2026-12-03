@@ -11250,6 +11250,8 @@ export interface WritingAssignmentRecord {
   /** Manual assign: each class starts paused; mirrored from the session by `updateWritingSessionV1`. */
   accessMode?: AccessMode;
   periodAccess?: Record<string, PeriodAccess>;
+  /** Every class closed while students still had passes; the server ends the run when the last one runs out. */
+  passHold?: PassHold | null;
   dueLocks?: boolean;
   targetMode?: 'class' | 'students';
   targetStudents?: StudentTargetRef[];
@@ -12411,6 +12413,8 @@ export type GlobalFeature =
   | 'video-import-ai'
   /** Library and Assigned tabs with a status per class (docs/plans/ASSIGNED_TAB.md D19). */
   | 'assigned-tab'
+  /** One dated Assigned list and one page per assignment (docs/plans/ASSIGNED_LIST_AND_PAGE.md F1). */
+  | 'assignment-page'
   /** Writing peer review: teachers pair students to read, comment on or suggest edits to each other's writing. */
   | 'writing-peer-review'
   /** The sidebar Assignments hub; on for everyone until an admin narrows it. */
@@ -12437,7 +12441,9 @@ export type GlobalFeature =
   /** Quiz results and grader: the teacher uploads an audio file as a student's recording answer. */
   | 'quiz-teacher-audio-upload'
   /** Quiz results: a Final score row (latest, highest or average) that works after the quiz ends. */
-  | 'results-final-score';
+  | 'results-final-score'
+  /** My Classes: Edit Class opens as a full page with a class list to switch between classes. */
+  | 'class-editor-page';
 
 /** Which paid dictation extras a student's page may use, from `getSpeechToTextAccessV1`. */
 export interface SpeechToTextSettings {

@@ -7,6 +7,38 @@ import { useWritingAssignmentSessions } from '@/hooks/useWritingAssignmentSessio
 import { WritingManager } from './components/WritingManager';
 import { WritingMonitor } from './components/monitor/WritingMonitor';
 import { WritingResults } from './components/results/WritingResults';
+import { AssignmentPageViews } from '@/components/common/library/assigned/AssignmentPageViews';
+
+/** ADR 0018 (`assignment-page`): the monitor and the results are one page with a Students / Results switch. */
+const usePageViews = (
+  widget: WidgetData,
+  sessionId: string,
+  current: 'students' | 'results'
+): React.ReactNode => {
+  const { canAccessFeature } = useAuth();
+  const { updateWidget } = useDashboard();
+  if (!canAccessFeature('assignment-page')) return undefined;
+  const {
+    monitorSessionId: _m,
+    resultsSessionId: _r,
+    ...rest
+  } = widget.config as WritingConfig;
+  return (
+    <AssignmentPageViews
+      view={current}
+      onView={(next) => {
+        if (next === current) return;
+        updateWidget(widget.id, {
+          config:
+            next === 'students'
+              ? { ...rest, view: 'monitor', monitorSessionId: sessionId }
+              : { ...rest, view: 'results', resultsSessionId: sessionId },
+        });
+      }}
+      tourWidgetType="writing"
+    />
+  );
+};
 
 const WritingMonitorView: React.FC<{
   widget: WidgetData;
@@ -17,6 +49,7 @@ const WritingMonitorView: React.FC<{
   const { records } = useWritingAssignmentSessions(user?.uid);
   const { monitorSessionId: _closed, ...config } =
     widget.config as WritingConfig;
+  const pageViews = usePageViews(widget, sessionId, 'students');
   return (
     <WritingMonitor
       sessionId={sessionId}
@@ -32,6 +65,7 @@ const WritingMonitorView: React.FC<{
           config: { ...config, view: 'manager' },
         })
       }
+      pageViews={pageViews}
     />
   );
 };
@@ -42,8 +76,10 @@ const WritingResultsFace: React.FC<{
 }> = ({ widget, sessionId }) => {
   const { updateWidget } = useDashboard();
   const config = widget.config as WritingConfig;
+  const pageViews = usePageViews(widget, sessionId, 'results');
   return (
     <WritingResults
+      pageViews={pageViews}
       sessionId={sessionId}
       onBack={() => {
         const { resultsSessionId: _closed, ...rest } = config;

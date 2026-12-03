@@ -47,6 +47,7 @@ import {
 import {
   FOCUS_SESSIONS_SETTINGS_DOC,
   normalizeFocusLiveSiteSettings,
+  normalizeFocusStudentDevicesSettings,
 } from '@/config/focusSessions';
 import {
   VERIFIED_CLASSES_FILL_SETTINGS_DOC,
@@ -164,6 +165,15 @@ export const ROLLOUT_SWITCHES: readonly RolloutSwitch[] = [
       'During a focus session, the roster shows the site each student is on.',
     superAdminOnly: true,
     normalize: normalizeFocusLiveSiteSettings,
+  },
+  {
+    docId: FOCUS_SESSIONS_SETTINGS_DOC,
+    field: 'studentDevices',
+    title: 'Focus sessions on student devices',
+    description:
+      "Student devices follow a teacher's Focus session. When this is off, Focus doesn't redirect or lock student devices.",
+    superAdminOnly: true,
+    normalize: normalizeFocusStudentDevicesSettings,
   },
   {
     docId: VERIFIED_CLASSES_FILL_SETTINGS_DOC,

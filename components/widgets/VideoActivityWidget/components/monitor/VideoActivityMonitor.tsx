@@ -98,6 +98,7 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
   onUnlockStudent,
   onBack,
   onEditSettings,
+  pageViews,
 }) => {
   const { showConfirm } = useDialog();
   const outward = useViewAsOutward();
@@ -367,6 +368,7 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
         }
         backAnchor={tourTypeAttr('video-activity.monitor-back', TYPE)}
       />
+      {onHome && pageViews}
 
       <div
         className="flex-1 overflow-y-auto"

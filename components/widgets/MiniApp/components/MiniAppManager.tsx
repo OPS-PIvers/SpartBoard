@@ -26,6 +26,7 @@
  * session lifecycle lives in the parent Widget.tsx.
  */
 
+import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import React, { useCallback, useMemo, useState } from 'react';
 import {
   Plus,
@@ -445,8 +446,12 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
   // Some hosts mount the manager outside AuthProvider, so read the context softly.
   const auth = React.useContext(AuthContext);
   // ASSIGNED_TAB.md D12/D19: Library and Assigned, behind the preview flag.
+  // ADR 0018: the assignment page design wins over the Assigned tab design when both are on (F2).
+  const pageOn =
+    classLifecycle !== undefined && !!auth?.canAccessFeature('assignment-page');
   const assignedOn =
-    classLifecycle !== undefined && !!auth?.canAccessFeature('assigned-tab');
+    pageOn ||
+    (classLifecycle !== undefined && !!auth?.canAccessFeature('assigned-tab'));
   const tab: LibraryTab =
     assignedOn && tabProp === 'archive' ? 'active' : tabProp;
   // The host wires the monitor only behind the Mini App submissions flag.
@@ -1336,6 +1341,16 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
   if (tab === 'active' && assignedOn) {
     tabContent = (
       <RunAssignedTab<MiniAppAssignment>
+        split={
+          pageOn
+            ? { kindLabel: 'App', searchPlaceholder: 'Search mini-apps' }
+            : undefined
+        }
+        makeUp={
+          pageOn
+            ? { kind: 'mini-app', accent: LIBRARY_HEADER_ACCENTS.miniApp }
+            : undefined
+        }
         assignments={assignments}
         loading={assignmentsLoading}
         rosters={rosters}

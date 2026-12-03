@@ -29743,6 +29743,143 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "library-shell.assigned-view",
+    "label": "Quiz or Class switch on the Assigned tab",
+    "scope": "field",
+    "key_pattern": "[a-z-]+#(quiz|class)",
+    "key_hint": "quiz#class is Class on the Quiz widget Assigned tab",
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "library-shell.assigned-rail-item",
+    "label": "A quiz or class in the list on the left of the Assigned tab",
+    "scope": "field",
+    "row_wildcard": true,
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "library-shell.assigned-rail-select",
+    "label": "Quiz or class picker on a narrow Assigned tab",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "library-shell.assigned-class-main",
+    "label": "Main button on one class of an assignment: Monitor, Open, Resume, Results or Grade",
+    "scope": "field",
+    "persists": true,
+    "row_wildcard": true,
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "library-shell.assigned-quiz-menu",
+    "label": "More actions menu for the quiz picked on the Assigned tab",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "library-shell.assigned-held-toggle",
+    "label": "Students scheduled count on an Assigned row; shows their times",
+    "scope": "field",
+    "row_wildcard": true,
+    "row_list": "assignment-rows",
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "library-shell.assigned-library-link",
+    "label": "Link on an assigned Library item that opens its assignment page",
+    "scope": "field",
+    "row_wildcard": true,
+    "row_list": "library-cards",
+    "routes": [
+      {
+        "surface": "quiz.face",
+        "kind": "widget",
+        "widget_type": "quiz",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "assignment-page.view",
+    "label": "Students or Results switch on an assignment page",
+    "scope": "field",
+    "key_pattern": "[a-zA-Z-]+#(students|results)",
+    "key_hint": "quiz#results is Results on a quiz assignment page",
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "assignment-page.menu",
+    "label": "More actions menu on an assignment page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "assignment-page.menu-item",
+    "label": "Item inside the More actions menu on an assignment page",
+    "scope": "field",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
     "id": "library-shell.assigned-search",
     "label": "Search box above the Assigned tab list",
     "scope": "board",
@@ -30966,11 +31103,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "row_list": "classes",
     "routes": [
       {
-        "surface": "board.sidebar-classes",
+        "surface": "board.sidebar",
         "kind": "sidebar",
         "path": [
-          "sidebar.open-menu",
-          "sidebar.classes"
+          "sidebar.open-menu"
         ]
       }
     ]
@@ -30984,11 +31120,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "row_list": "classes",
     "routes": [
       {
-        "surface": "board.sidebar-classes",
+        "surface": "board.sidebar",
         "kind": "sidebar",
         "path": [
-          "sidebar.open-menu",
-          "sidebar.classes"
+          "sidebar.open-menu"
         ]
       }
     ]
@@ -31002,11 +31137,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "row_list": "classes",
     "routes": [
       {
-        "surface": "board.sidebar-classes",
+        "surface": "board.sidebar",
         "kind": "sidebar",
         "path": [
-          "sidebar.open-menu",
-          "sidebar.classes"
+          "sidebar.open-menu"
         ]
       }
     ]
@@ -31020,11 +31154,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "row_list": "classes",
     "routes": [
       {
-        "surface": "board.sidebar-classes",
+        "surface": "board.sidebar",
         "kind": "sidebar",
         "path": [
-          "sidebar.open-menu",
-          "sidebar.classes"
+          "sidebar.open-menu"
         ]
       }
     ]
@@ -31058,7 +31191,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "sidebar.classes",
           "classes.support-staff:classes"
         ],
         "needs": [
@@ -31078,7 +31210,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "sidebar.classes",
           "classes.support-staff:classes"
         ],
         "needs": [
@@ -31098,7 +31229,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "sidebar.classes",
           "classes.support-staff:classes"
         ],
         "needs": [
@@ -31118,7 +31248,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "sidebar.classes",
           "classes.support-staff:classes"
         ],
         "needs": [
@@ -31138,7 +31267,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "sidebar.classes",
           "classes.support-staff:classes"
         ],
         "needs": [
@@ -31160,7 +31288,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "sidebar.classes",
           "classes.support-staff:classes"
         ],
         "needs": [
@@ -31181,7 +31308,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "sidebar.classes",
           "classes.support-staff:classes"
         ],
         "needs": [
@@ -31201,7 +31327,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "sidebar.classes",
           "classes.support-staff:classes"
         ],
         "needs": [
@@ -31223,7 +31348,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "sidebar.classes",
           "classes.support-staff:classes"
         ],
         "needs": [
@@ -31245,7 +31369,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "sidebar.classes",
           "classes.support-staff:classes"
         ],
         "needs": [
@@ -31268,7 +31391,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "sidebar.classes",
           "classes.support-staff:classes"
         ],
         "needs": [
@@ -31291,7 +31413,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "sidebar.classes",
           "classes.support-staff:classes"
         ],
         "needs": [
@@ -31311,7 +31432,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "sidebar.classes",
           "classes.support-staff:classes"
         ],
         "needs": [
@@ -31332,7 +31452,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "kind": "modal",
         "path": [
           "sidebar.open-menu",
-          "sidebar.classes",
           "classes.support-staff:classes"
         ],
         "needs": [
@@ -31349,11 +31468,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "destructive": true,
     "routes": [
       {
-        "surface": "board.sidebar-classes",
+        "surface": "board.sidebar",
         "kind": "sidebar",
         "path": [
-          "sidebar.open-menu",
-          "sidebar.classes"
+          "sidebar.open-menu"
         ]
       }
     ]
@@ -69215,11 +69333,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "label": "Edit classes item in an In Progress assignment row menu",
     "scope": "widget type",
     "panel": true,
-    "keys": [
-      "guided-learning",
-      "miniApp",
-      "video-activity"
-    ],
     "routes": [
       {
         "surface": "guidedLearning.face",
@@ -69244,6 +69357,11 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "needs": [
           "widget-on-stage"
         ]
+      },
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
       },
       {
         "surface": "library.video-activity",
@@ -85759,6 +85877,126 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "roster-editor.back",
+    "label": "Back arrow in the Edit Class page header",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.roster-editor",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.edit-roster:classes"
+        ],
+        "opened_by": [
+          "classes.new-class",
+          "classes.new-class-empty"
+        ],
+        "needs": [
+          "class"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "roster-editor.switch-class",
+    "label": "Class name button in the Edit Class page header that lists your classes",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.roster-editor",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.edit-roster:classes"
+        ],
+        "opened_by": [
+          "classes.new-class",
+          "classes.new-class-empty"
+        ],
+        "needs": [
+          "class"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "roster-editor.class-actions",
+    "label": "Class actions menu in the Edit Class page header",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.roster-editor",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.edit-roster:classes"
+        ],
+        "opened_by": [
+          "classes.new-class",
+          "classes.new-class-empty"
+        ],
+        "needs": [
+          "class"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "roster-editor.class-action",
+    "label": "A row in the Edit Class page Class actions menu",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.roster-editor",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.edit-roster:classes"
+        ],
+        "opened_by": [
+          "classes.new-class",
+          "classes.new-class-empty"
+        ],
+        "needs": [
+          "class"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "roster-editor.class",
+    "label": "A class in the Edit Class page class list",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.roster-editor",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.edit-roster:classes"
+        ],
+        "opened_by": [
+          "classes.new-class",
+          "classes.new-class-empty"
+        ],
+        "needs": [
+          "class"
+        ]
+      }
+    ]
+  },
+  {
     "id": "roster-editor.columns",
     "label": "Columns menu on the roster editor Students tab",
     "scope": "board",
@@ -88093,6 +88331,124 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "needs": [
           "widget-on-stage"
         ]
+      }
+    ]
+  },
+  {
+    "id": "make-up.opens-date",
+    "label": "Opens date in the schedule students after Close dialog",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "make-up.opens-time",
+    "label": "Opens time in the schedule students after Close dialog",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "make-up.closes-date",
+    "label": "Closes date in the schedule students after Close dialog",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "make-up.closes-time",
+    "label": "Closes time in the schedule students after Close dialog",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "make-up.each-time",
+    "label": "Different time for each student in the schedule students dialog",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "make-up.skip",
+    "label": "Skip in the schedule students dialog; closes the class",
+    "scope": "board",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "make-up.schedule",
+    "label": "Schedule in the schedule students dialog; schedules and closes",
+    "scope": "board",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "bell-reminder.primary",
+    "label": "Close or Schedule on the bell reminder card",
+    "scope": "board",
+    "persists": true,
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "bell-reminder.secondary",
+    "label": "Keep open or Dismiss on the bell reminder card",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
       }
     ]
   },

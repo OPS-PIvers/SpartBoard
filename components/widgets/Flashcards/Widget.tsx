@@ -215,7 +215,10 @@ export const FlashcardsWidget: React.FC<{ widget: WidgetData }> = ({
         : undefined,
     [uid, inShare, endAssignment, reopenAssignment, setAssignmentTargets]
   );
-  const assignedOn = !!classLifecycle && canAccessFeature('assigned-tab');
+  // ADR 0018: the assignment page design also turns on the Assigned tab (F2).
+  const assignedOn =
+    !!classLifecycle &&
+    (canAccessFeature('assignment-page') || canAccessFeature('assigned-tab'));
   const openInputs = (setId: string) =>
     openInputsFor(
       assignments,
@@ -878,6 +881,14 @@ export const FlashcardsWidget: React.FC<{ widget: WidgetData }> = ({
                   updateWidget(widget.id, { config: updates })
                 }
                 onEditSettings={() => setSettingsTarget(openResults)}
+                onScreen={
+                  canAccessFeature('assignment-page')
+                    ? (resultsScreen) =>
+                        updateWidget(widget.id, {
+                          config: { resultsScreen },
+                        })
+                    : undefined
+                }
               />
             ) : view === 'present' && presentSet ? (
               inShare ? (

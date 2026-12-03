@@ -27,6 +27,9 @@ const NOT_ON_ASSIGNED = new Set([
   'paper',
 ]);
 
+/** The dated list keeps these: its row opens the page, so Share and Stop sharing return (ASSIGNED_LIST_AND_PAGE "Capabilities kept"). */
+const BACK_ON_PAGE = new Set(['share', 'stop-sharing-plc']);
+
 /** Shown only while a class is Ready, Scheduled, Open or Paused (R6). */
 const WHILE_LIVE = new Set([
   'settings',
@@ -67,6 +70,8 @@ export interface AssignedMenuOptions {
   reopenAnchor?: TourAnchorAttrs;
   tourWidgetType: string;
   busy?: boolean;
+  /** The `assignment-page` list: no Finished, and nothing is a chip. */
+  page?: boolean;
 }
 
 /** The Assigned row's actions that fit its state (R6 to R9); items with `chip` go in the row's chips, not its ⋯ menu. */
@@ -74,9 +79,10 @@ export function assignedMenu(o: AssignedMenuOptions): LibraryMenuAction[] {
   const { status, viewOnly } = o;
   const allClosed = status.classes.every((c) => c.status === 'closed');
   const anyClosed = status.classes.some((c) => c.status === 'closed');
-  const finished = status.bucket === 'done';
+  const finished = !o.page && status.bucket === 'done';
 
   const keep = (m: LibraryMenuAction): boolean => {
+    if (o.page && BACK_ON_PAGE.has(m.id)) return !viewOnly;
     if (NOT_ON_ASSIGNED.has(m.id)) return false;
     // A view-only share keeps only Reopen and Delete; Copy link is its row button.
     if (viewOnly) return !!m.destructive;
@@ -127,7 +133,7 @@ export function assignedMenu(o: AssignedMenuOptions): LibraryMenuAction[] {
         tourTypeAttr('library-shell.assigned-reopen', o.tourWidgetType),
       onClick: o.onReopen,
     });
-  if (o.onMoveToDone && !viewOnly && status.bucket === 'active')
+  if (o.onMoveToDone && !o.page && !viewOnly && status.bucket === 'active')
     lifecycle.push({
       id: 'assigned-move-to-done',
       label: 'Move to Finished',

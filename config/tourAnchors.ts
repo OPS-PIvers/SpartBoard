@@ -7390,6 +7390,59 @@ export const TOUR_ANCHORS = {
     rows: true,
     rowList: 'assignment-rows',
   },
+
+  'library-shell.assigned-view': {
+    label: 'Quiz or Class switch on the Assigned tab',
+    perField: true,
+    keyPattern: '[a-z-]+#(quiz|class)',
+    keyHint: 'quiz#class is Class on the Quiz widget Assigned tab',
+  },
+  'library-shell.assigned-rail-item': {
+    label: 'A quiz or class in the list on the left of the Assigned tab',
+    perField: true,
+    rows: true,
+  },
+  'library-shell.assigned-rail-select': {
+    label: 'Quiz or class picker on a narrow Assigned tab',
+  },
+  'library-shell.assigned-class-main': {
+    label:
+      'Main button on one class of an assignment: Monitor, Open, Resume, Results or Grade',
+    persists: true,
+    perField: true,
+    rows: true,
+  },
+  'library-shell.assigned-quiz-menu': {
+    label: 'More actions menu for the quiz picked on the Assigned tab',
+  },
+  'library-shell.assigned-held-toggle': {
+    label: 'Students scheduled count on an Assigned row; shows their times',
+    perField: true,
+    rows: true,
+    rowList: 'assignment-rows',
+  },
+
+  'library-shell.assigned-library-link': {
+    label: 'Link on an assigned Library item that opens its assignment page',
+    perField: true,
+    rows: true,
+    rowList: 'library-cards',
+  },
+  'assignment-page.view': {
+    label: 'Students or Results switch on an assignment page',
+    perField: true,
+    keyPattern: '[a-zA-Z-]+#(students|results)',
+    keyHint: 'quiz#results is Results on a quiz assignment page',
+  },
+  'assignment-page.menu': {
+    label: 'More actions menu on an assignment page',
+  },
+  'assignment-page.menu-item': {
+    label: 'Item inside the More actions menu on an assignment page',
+    persists: true,
+    perField: true,
+    panel: true,
+  },
   'library-shell.assigned-search': {
     label: 'Search box above the Assigned tab list',
   },
@@ -19997,6 +20050,29 @@ export const TOUR_ANCHORS = {
     label: 'Bell period menu in the roster editor',
     panel: true,
   },
+  'roster-editor.back': {
+    label: 'Back arrow in the Edit Class page header',
+    panel: true,
+  },
+  'roster-editor.switch-class': {
+    label:
+      'Class name button in the Edit Class page header that lists your classes',
+    panel: true,
+  },
+  'roster-editor.class-actions': {
+    label: 'Class actions menu in the Edit Class page header',
+    panel: true,
+  },
+  'roster-editor.class-action': {
+    label: 'A row in the Edit Class page Class actions menu',
+    perField: true,
+    panel: true,
+  },
+  'roster-editor.class': {
+    label: 'A class in the Edit Class page class list',
+    perField: true,
+    panel: true,
+  },
   'roster-editor.columns': {
     label: 'Columns menu on the roster editor Students tab',
     panel: true,
@@ -20596,6 +20672,47 @@ export const TOUR_ANCHORS = {
   'quiz-reopen-students.select-group': {
     label: 'Select all button for a group in the reopen students dialog',
     panel: true,
+  },
+  'make-up.opens-date': {
+    label: 'Opens date in the schedule students after Close dialog',
+    panel: true,
+    perField: true,
+  },
+  'make-up.opens-time': {
+    label: 'Opens time in the schedule students after Close dialog',
+    panel: true,
+    perField: true,
+  },
+  'make-up.closes-date': {
+    label: 'Closes date in the schedule students after Close dialog',
+    panel: true,
+    perField: true,
+  },
+  'make-up.closes-time': {
+    label: 'Closes time in the schedule students after Close dialog',
+    panel: true,
+    perField: true,
+  },
+  'make-up.each-time': {
+    label: 'Different time for each student in the schedule students dialog',
+    panel: true,
+  },
+  'make-up.skip': {
+    label: 'Skip in the schedule students dialog; closes the class',
+    panel: true,
+    persists: true,
+  },
+  'make-up.schedule': {
+    label: 'Schedule in the schedule students dialog; schedules and closes',
+    panel: true,
+    persists: true,
+  },
+  'bell-reminder.primary': {
+    label: 'Close or Schedule on the bell reminder card',
+    persists: true,
+  },
+  'bell-reminder.secondary': {
+    label: 'Keep open or Dismiss on the bell reminder card',
   },
   'quiz-student-time.opens-date': {
     label: 'Opens date in the schedule one student dialog',

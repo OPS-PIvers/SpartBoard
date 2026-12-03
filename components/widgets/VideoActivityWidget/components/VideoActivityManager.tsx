@@ -602,7 +602,10 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
   const primaryActionLabel = isViewOnly ? 'Share' : 'Assign';
   const [tabState, setTab] = useState<LibraryTab>('library');
   // ASSIGNED_TAB.md D12/D19: Library and Assigned, behind the preview flag.
-  const assignedOn = !!classLifecycle && canAccessFeature('assigned-tab');
+  // ADR 0018: the assignment page design wins over the Assigned tab design when both are on (F2).
+  const pageOn = !!classLifecycle && canAccessFeature('assignment-page');
+  const assignedOn =
+    pageOn || (!!classLifecycle && canAccessFeature('assigned-tab'));
   const tab: LibraryTab =
     assignedOn && tabState === 'archive' ? 'active' : tabState;
   const [lastAssignedId, setLastAssignedId] = useState<string | null>(null);
@@ -1598,6 +1601,7 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
       {tab === 'library' && renderLibraryTab()}
       {tab === 'active' && assignedOn && classLifecycle && (
         <VideoActivityAssignedTab
+          split={pageOn}
           assignments={assignments}
           loading={assignmentsLoading}
           rosters={rosters}

@@ -315,7 +315,23 @@ import {
   savePendingReview,
 } from '@/utils/paperBatchStore';
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';
-import { Loader2, AlertTriangle, LogIn, Gamepad2 } from 'lucide-react';
+import {
+  Loader2,
+  AlertTriangle,
+  LogIn,
+  Gamepad2,
+  EyeOff,
+  Send,
+  Settings as SettingsIcon,
+  Share2,
+  Trash2,
+  Users2,
+} from 'lucide-react';
+import {
+  AssignmentPageViews,
+  type AssignmentPageView,
+} from '@/components/common/library/assigned';
+import type { LibraryMenuAction } from '@/components/common/library/types';
 import { SCOREBOARD_COLORS } from '@/config/scoreboard';
 import { deriveSessionTargetsFromRosters } from '@/utils/resolveAssignmentTargets';
 import { usePlcs } from '@/hooks/usePlcs';
@@ -3177,301 +3193,6 @@ const TeacherQuizWidget: React.FC<{
       />
     ) : null;
 
-  if (view === 'results' && loadedQuizData) {
-    // NOTE: responses here come from the teacher's current quiz_sessions/{uid} document.
-    // This means results are only available while the session data is in Firestore
-    // (immediately after or during a session). Historical sessions are not yet persisted
-    // separately; config.resultsSessionId is reserved for future per-session history.
-    const activeAssignmentId = config.activeAssignmentId;
-    const activeAssignment = activeAssignmentId
-      ? assignments.find((a) => a.id === activeAssignmentId)
-      : undefined;
-    return (
-      <>
-        <QuizResults
-          key={`${config.activeAssignmentId ?? 'none'}-${resultsEnterToken}`}
-          quiz={loadedQuizData}
-          onSaveRubric={async (rubric) => {
-            const meta =
-              quizzes.find((m) => m.id === config.selectedQuizId) ??
-              quizzes.find((m) => m.id === loadedQuizData.id);
-            if (!meta || !user)
-              throw new Error('This quiz is not in your library.');
-            // Edit the library quiz file itself, not the graded copy, which may hold drawn bank questions.
-            const stored = await loadQuizData(meta.driveFileId);
-            const inQuiz = applyRubricEdit(stored.questions, rubric);
-            const shownNow = applyRubricEdit(loadedQuizData.questions, rubric);
-            const requiredTotal =
-              inQuiz.requiredTotal ?? shownNow.requiredTotal;
-            if (requiredTotal !== undefined)
-              throw new Error(
-                `Both versions of this rubric must total ${requiredTotal} points.`
-              );
-            const before = inQuiz.before ?? shownNow.before;
-            const frozenCopies = {
-              load: loadQuizData,
-              save: saveDriveSnapshot,
-            };
-            // The open assignment's frozen copy grades it on reload and publish, so it takes the edit first.
-            const activeFrozenId = assignmentFrozenFileId(activeAssignment);
-            if (before && activeFrozenId && activeFrozenId !== meta.driveFileId)
-              await writeRubricToFrozenCopy(
-                activeFrozenId,
-                rubric,
-                frozenCopies
-              );
-            if (inQuiz.changed) {
-              await saveQuiz(
-                {
-                  ...stored,
-                  questions: inQuiz.questions,
-                  updatedAt: Date.now(),
-                },
-                meta.driveFileId
-              );
-            }
-            const libraryIds = new Set([
-              ...inQuiz.libraryIds,
-              ...shownNow.libraryIds,
-            ]);
-            setLoadedQuizData((prev) =>
-              prev
-                ? {
-                    ...prev,
-                    questions: applyRubricEdit(prev.questions, rubric)
-                      .questions,
-                  }
-                : prev
-            );
-            // Every other assignment of this quiz, ended or frozen, follows the new total.
-            const peersOk = before
-              ? await refreshRubricPeers(assignments, {
-                  quizId: meta.id,
-                  libraryDriveFileId: meta.driveFileId,
-                  activeAssignmentId: config.activeAssignmentId,
-                  teacherUid: user.uid,
-                  rubric,
-                  before,
-                  frozenCopies,
-                  // Throws instead of a toast per peer; one combined failure shows below.
-                  loadGradingQuiz: (a) =>
-                    loadAssignmentAnswerKeyQuiz(
-                      meta.driveFileId,
-                      assignmentFrozenFileId(a),
-                      { loadQuizData, loadBankContentsForQuiz },
-                      keyFixOptionsFor(a)
-                    ),
-                })
-              : true;
-            const { kept: libraryKept } = await updateLibraryRubrics(
-              [...libraryIds],
-              rubric,
-              before,
-              {
-                get: (id) => getRubricDoc(user.uid, id),
-                save: (next) => saveRubricDoc(user.uid, next),
-              }
-            );
-            if (!peersOk) throw new RubricSavedError(RUBRIC_SCORES_FAILED);
-            addToast(
-              libraryKept
-                ? 'Rubric saved to this quiz. Your library copy has newer edits, so it was left as is.'
-                : 'Rubric saved.',
-              'success'
-            );
-          }}
-          onAttachRubric={
-            canAccessFeature('rubric-attach-after-assign') &&
-            liveSession &&
-            user?.uid === liveSession.teacherUid
-              ? async (questionId, picked) => {
-                  const meta =
-                    quizzes.find((m) => m.id === config.selectedQuizId) ??
-                    quizzes.find((m) => m.id === loadedQuizData.id);
-                  if (!meta)
-                    throw new Error('This quiz is not in your library.');
-                  const question = loadedQuizData.questions.find(
-                    (q) => q.id === questionId
-                  );
-                  if (!question)
-                    throw new Error("Couldn't attach this rubric. Try again.");
-                  const rubric = fitRubricToPoints(
-                    picked,
-                    question.points ?? 1
-                  );
-                  if (!rubric)
-                    throw new Error('A rubric needs a whole number of points.');
-                  const attach = <Q extends QuizQuestion>(qs: Q[]) =>
-                    attachRubricToQuestion(
-                      qs,
-                      questionId,
-                      (q) => ({
-                        ...q,
-                        rubricId: rubric.id,
-                        rubricSnapshot: rubric,
-                      }),
-                      rubric.id
-                    );
-                  if (config.activeAssignmentId && !activeAssignment)
-                    throw new Error("Couldn't attach this rubric. Try again.");
-                  // The frozen copy grades this assignment; an older assignment without one grades on the library quiz.
-                  const frozenId = assignmentFrozenFileId(activeAssignment);
-                  const gradingFileId =
-                    frozenId && frozenId !== meta.driveFileId
-                      ? frozenId
-                      : undefined;
-                  if (
-                    !gradingFileId &&
-                    (isDistrictLinkedCopy(meta) || meta.sync)
-                  )
-                    throw new Error(
-                      'A rubric cannot be attached to this assignment.'
-                    );
-                  // Served first: a failed Drive save leaves Attach showing, and the retry replaces it.
-                  await attachRubricToSession({
-                    sessionId: liveSession.id,
-                    questionId,
-                    rubric,
-                  });
-                  const fileId = gradingFileId ?? meta.driveFileId;
-                  const stored = await loadQuizData(fileId);
-                  const edit = attach(stored.questions);
-                  if (edit.changed) {
-                    if (gradingFileId) {
-                      const saved = await saveDriveSnapshot(
-                        { ...stored, questions: edit.questions },
-                        gradingFileId
-                      );
-                      if (saved !== gradingFileId)
-                        throw new Error(
-                          'Failed to upload quiz content to Drive'
-                        );
-                    } else {
-                      await saveQuiz(
-                        {
-                          ...stored,
-                          questions: edit.questions,
-                          updatedAt: Date.now(),
-                        },
-                        meta.driveFileId
-                      );
-                    }
-                  }
-                  setLoadedQuizData((prev) =>
-                    prev
-                      ? { ...prev, questions: attach(prev.questions).questions }
-                      : prev
-                  );
-                  addToast('Rubric attached.', 'success');
-                }
-              : undefined
-          }
-          paperSheetsEnabled={paperSheets.enabled}
-          responses={responses}
-          config={config}
-          onBack={backToLibrary}
-          tabWarningsEnabled={liveSession?.tabWarningsEnabled ?? true}
-          session={liveSession}
-          paperCopyBatchIds={
-            printedVersionsOn ? activeAssignment?.paperCopyBatchIds : undefined
-          }
-          onDeleteResponse={removeStudent}
-          onUnlockResultsForStudent={unlockResultsForStudent}
-          onReopenStudent={reopenStudentAttempt}
-          onUnlockTabLockedStudent={unlockStudentAttempt}
-          onSubmitStudent={submitForStudent}
-          onPlcSheetUrlReplaced={async (newUrl) => {
-            // After QuizResults regenerates a stale PLC sheet (404
-            // recovery), replace the URL on this widget's config so future
-            // exports don't re-trigger the regenerate dance, AND on the
-            // active assignment doc so other consumers (assignment list,
-            // settings modal, copy-to-clipboard menu) see the live URL.
-            updateWidget(widget.id, {
-              config: { ...config, plcSheetUrl: newUrl },
-            });
-            if (config.activeAssignmentId && activeAssignment?.plc) {
-              try {
-                // Persist the full PlcLinkage with the new sheetUrl —
-                // Firestore replaces the entire `plc` field on update, so
-                // we have to carry every other field through to avoid
-                // wiping the linkage.
-                await updateAssignmentSettings(config.activeAssignmentId, {
-                  plc: { ...activeAssignment.plc, sheetUrl: newUrl },
-                });
-              } catch (err) {
-                console.error(
-                  '[QuizWidget] Failed to persist regenerated PLC URL on assignment:',
-                  err
-                );
-              }
-            }
-          }}
-          overridesBySourcedId={activeAssignment?.overridesBySourcedId ?? null}
-          localizedFibAnswers={activeAssignment?.localizedFibAnswers ?? null}
-          lenientFibLocales={activeAssignment?.lenientFibLocales ?? null}
-          overridesByStudentUid={
-            activeAssignment?.overridesByStudentUid ?? null
-          }
-          servedLanguageByStudentUid={
-            activeAssignment?.servedLanguageByStudentUid ?? null
-          }
-          initialExportUrl={activeAssignment?.exportUrl ?? null}
-          plcSheetUrl={activeAssignment?.plc?.sheetUrl ?? null}
-          onExportUrlSaved={
-            activeAssignmentId
-              ? (url) => setAssignmentExportUrl(activeAssignmentId, url)
-              : undefined
-          }
-          initialExportedResponseIds={
-            activeAssignment?.exportedResponseIds ?? null
-          }
-          initialExportedAttempts={activeAssignment?.exportedAttempts ?? null}
-          onExportedResponseIdsSaved={
-            activeAssignmentId
-              ? (ids, attempts) =>
-                  setAssignmentExportedResponseIds(
-                    activeAssignmentId,
-                    ids,
-                    attempts
-                  )
-              : undefined
-          }
-          variant={isReview ? 'review' : 'quiz'}
-          studentResultsActions={
-            activeAssignmentId && !isReview
-              ? {
-                  publish: (keys, visibility, expiresAt, protection) =>
-                    publishResultsForStudents(
-                      activeAssignmentId,
-                      loadedQuizData,
-                      keys,
-                      visibility,
-                      expiresAt,
-                      protection
-                    ),
-                  hide: (keys) =>
-                    hideResultsForStudents(activeAssignmentId, keys),
-                  clear: (keys) =>
-                    clearResultsOverride(
-                      activeAssignmentId,
-                      keys,
-                      loadedQuizData
-                    ),
-                }
-              : undefined
-          }
-          onPublishScores={
-            activeAssignment && !isReview
-              ? () => requestPublishScores(activeAssignment)
-              : undefined
-          }
-        />
-        {publishInProgressDialog}
-        {publishScoresModal}
-      </>
-    );
-  }
-
   // Assign's "Add to the X assignment": the picked classes join an open copy instead of a new one.
   const addClassesToAssignment = (
     assignmentId: string,
@@ -3753,6 +3474,432 @@ const TeacherQuizWidget: React.FC<{
     ? renderAssignmentSettings(editingAssignment, false)
     : null;
 
+  const deleteQuizAssignment = async (a: QuizAssignment): Promise<boolean> => {
+    try {
+      const hadColumn = await sessionHasToolColumn('quiz', a.id);
+      await deleteAssignment(a.id);
+      addToast('Assignment deleted.', 'success');
+      if (hadColumn) {
+        await offerToolColumnRemoval({
+          functions,
+          sessionId: a.id,
+          showConfirm,
+          addToast,
+        });
+      }
+      return true;
+    } catch (err) {
+      addToast(
+        err instanceof Error ? err.message : 'Failed to delete',
+        'error'
+      );
+      return false;
+    }
+  };
+
+  // ADR 0018 (`assignment-page`): the monitor and the results are one page with a Students / Results switch (P1).
+  const pageAssignment = config.activeAssignmentId
+    ? assignments.find((a) => a.id === config.activeAssignmentId)
+    : undefined;
+  const pageFor =
+    !isReview &&
+    canAccessFeature('assignment-page') &&
+    pageAssignment &&
+    getAssignmentWidgetKind(pageAssignment) === 'quiz' &&
+    pageAssignment.mode !== 'view-only'
+      ? pageAssignment
+      : null;
+  /** W3/P3: the whole-assignment items that work from the page; the row's ⋯ keeps the rest. */
+  const pageMenu = (a: QuizAssignment): LibraryMenuAction[] => {
+    const published = !!a.scoreVisibility && a.scoreVisibility !== 'none';
+    const items: LibraryMenuAction[] = [
+      {
+        id: 'settings',
+        label: 'Settings',
+        icon: SettingsIcon,
+        onClick: () => setEditingAssignment(a),
+      },
+      {
+        id: 'share',
+        label: 'Share',
+        icon: Share2,
+        onClick: () => void linkShare.onArchiveShare(a),
+      },
+      {
+        id: 'publish-scores',
+        label: published ? 'Publish settings' : 'Publish scores',
+        icon: Send,
+        onClick: () => requestPublishScores(a),
+      },
+    ];
+    if (published)
+      items.push({
+        id: 'unpublish-scores',
+        label: 'Unpublish scores',
+        icon: EyeOff,
+        onClick: async () => {
+          const ok = await showConfirm(
+            'Students will no longer be able to see their scores or responses. You can republish anytime.',
+            {
+              title: 'Unpublish scores',
+              variant: 'danger',
+              confirmLabel: 'Unpublish',
+            }
+          );
+          if (ok) await onUnpublishScores(a);
+        },
+      });
+    if (a.plc)
+      items.push({
+        id: 'stop-sharing-plc',
+        label: `Stop sharing with ${a.plc.name}`,
+        icon: Users2,
+        onClick: () => void handleStopSharingPlc(a),
+      });
+    else if (plcs.length > 0)
+      items.push({
+        id: 'share-plc-results',
+        label: 'Share results with PLC',
+        icon: Users2,
+        onClick: () => setSharePlcResultsTarget(a),
+      });
+    items.push({
+      id: 'delete',
+      label: 'Delete',
+      icon: Trash2,
+      destructive: true,
+      onClick: async () => {
+        const ok = await showConfirm(
+          'Delete this assignment and all responses? This cannot be undone.',
+          {
+            title: 'Delete Assignment',
+            variant: 'danger',
+            confirmLabel: 'Delete',
+          }
+        );
+        if (!ok) return;
+        if (await deleteQuizAssignment(a)) backToLibrary();
+      },
+    });
+    return items;
+  };
+  const pageViews = (current: AssignmentPageView) =>
+    pageFor ? (
+      <AssignmentPageViews
+        view={current}
+        onView={(next) => {
+          if (next === current) return;
+          updateWidget(widget.id, {
+            config: {
+              ...config,
+              view: next === 'students' ? 'monitor' : 'results',
+              activeLiveSessionCode: pageFor.code,
+            },
+          });
+        }}
+        menuActions={pageMenu(pageFor)}
+        tourWidgetType="quiz"
+      />
+    ) : undefined;
+
+  if (view === 'results' && loadedQuizData) {
+    // NOTE: responses here come from the teacher's current quiz_sessions/{uid} document.
+    // This means results are only available while the session data is in Firestore
+    // (immediately after or during a session). Historical sessions are not yet persisted
+    // separately; config.resultsSessionId is reserved for future per-session history.
+    const activeAssignmentId = config.activeAssignmentId;
+    const activeAssignment = activeAssignmentId
+      ? assignments.find((a) => a.id === activeAssignmentId)
+      : undefined;
+    return (
+      <>
+        <QuizResults
+          key={`${config.activeAssignmentId ?? 'none'}-${resultsEnterToken}`}
+          quiz={loadedQuizData}
+          onSaveRubric={async (rubric) => {
+            const meta =
+              quizzes.find((m) => m.id === config.selectedQuizId) ??
+              quizzes.find((m) => m.id === loadedQuizData.id);
+            if (!meta || !user)
+              throw new Error('This quiz is not in your library.');
+            // Edit the library quiz file itself, not the graded copy, which may hold drawn bank questions.
+            const stored = await loadQuizData(meta.driveFileId);
+            const inQuiz = applyRubricEdit(stored.questions, rubric);
+            const shownNow = applyRubricEdit(loadedQuizData.questions, rubric);
+            const requiredTotal =
+              inQuiz.requiredTotal ?? shownNow.requiredTotal;
+            if (requiredTotal !== undefined)
+              throw new Error(
+                `Both versions of this rubric must total ${requiredTotal} points.`
+              );
+            const before = inQuiz.before ?? shownNow.before;
+            const frozenCopies = {
+              load: loadQuizData,
+              save: saveDriveSnapshot,
+            };
+            // The open assignment's frozen copy grades it on reload and publish, so it takes the edit first.
+            const activeFrozenId = assignmentFrozenFileId(activeAssignment);
+            if (before && activeFrozenId && activeFrozenId !== meta.driveFileId)
+              await writeRubricToFrozenCopy(
+                activeFrozenId,
+                rubric,
+                frozenCopies
+              );
+            if (inQuiz.changed) {
+              await saveQuiz(
+                {
+                  ...stored,
+                  questions: inQuiz.questions,
+                  updatedAt: Date.now(),
+                },
+                meta.driveFileId
+              );
+            }
+            const libraryIds = new Set([
+              ...inQuiz.libraryIds,
+              ...shownNow.libraryIds,
+            ]);
+            setLoadedQuizData((prev) =>
+              prev
+                ? {
+                    ...prev,
+                    questions: applyRubricEdit(prev.questions, rubric)
+                      .questions,
+                  }
+                : prev
+            );
+            // Every other assignment of this quiz, ended or frozen, follows the new total.
+            const peersOk = before
+              ? await refreshRubricPeers(assignments, {
+                  quizId: meta.id,
+                  libraryDriveFileId: meta.driveFileId,
+                  activeAssignmentId: config.activeAssignmentId,
+                  teacherUid: user.uid,
+                  rubric,
+                  before,
+                  frozenCopies,
+                  // Throws instead of a toast per peer; one combined failure shows below.
+                  loadGradingQuiz: (a) =>
+                    loadAssignmentAnswerKeyQuiz(
+                      meta.driveFileId,
+                      assignmentFrozenFileId(a),
+                      { loadQuizData, loadBankContentsForQuiz },
+                      keyFixOptionsFor(a)
+                    ),
+                })
+              : true;
+            const { kept: libraryKept } = await updateLibraryRubrics(
+              [...libraryIds],
+              rubric,
+              before,
+              {
+                get: (id) => getRubricDoc(user.uid, id),
+                save: (next) => saveRubricDoc(user.uid, next),
+              }
+            );
+            if (!peersOk) throw new RubricSavedError(RUBRIC_SCORES_FAILED);
+            addToast(
+              libraryKept
+                ? 'Rubric saved to this quiz. Your library copy has newer edits, so it was left as is.'
+                : 'Rubric saved.',
+              'success'
+            );
+          }}
+          onAttachRubric={
+            canAccessFeature('rubric-attach-after-assign') &&
+            liveSession &&
+            user?.uid === liveSession.teacherUid
+              ? async (questionId, picked) => {
+                  const meta =
+                    quizzes.find((m) => m.id === config.selectedQuizId) ??
+                    quizzes.find((m) => m.id === loadedQuizData.id);
+                  if (!meta)
+                    throw new Error('This quiz is not in your library.');
+                  const question = loadedQuizData.questions.find(
+                    (q) => q.id === questionId
+                  );
+                  if (!question)
+                    throw new Error("Couldn't attach this rubric. Try again.");
+                  const rubric = fitRubricToPoints(
+                    picked,
+                    question.points ?? 1
+                  );
+                  if (!rubric)
+                    throw new Error('A rubric needs a whole number of points.');
+                  const attach = <Q extends QuizQuestion>(qs: Q[]) =>
+                    attachRubricToQuestion(
+                      qs,
+                      questionId,
+                      (q) => ({
+                        ...q,
+                        rubricId: rubric.id,
+                        rubricSnapshot: rubric,
+                      }),
+                      rubric.id
+                    );
+                  if (config.activeAssignmentId && !activeAssignment)
+                    throw new Error("Couldn't attach this rubric. Try again.");
+                  // The frozen copy grades this assignment; an older assignment without one grades on the library quiz.
+                  const frozenId = assignmentFrozenFileId(activeAssignment);
+                  const gradingFileId =
+                    frozenId && frozenId !== meta.driveFileId
+                      ? frozenId
+                      : undefined;
+                  if (
+                    !gradingFileId &&
+                    (isDistrictLinkedCopy(meta) || meta.sync)
+                  )
+                    throw new Error(
+                      'A rubric cannot be attached to this assignment.'
+                    );
+                  // Served first: a failed Drive save leaves Attach showing, and the retry replaces it.
+                  await attachRubricToSession({
+                    sessionId: liveSession.id,
+                    questionId,
+                    rubric,
+                  });
+                  const fileId = gradingFileId ?? meta.driveFileId;
+                  const stored = await loadQuizData(fileId);
+                  const edit = attach(stored.questions);
+                  if (edit.changed) {
+                    if (gradingFileId) {
+                      const saved = await saveDriveSnapshot(
+                        { ...stored, questions: edit.questions },
+                        gradingFileId
+                      );
+                      if (saved !== gradingFileId)
+                        throw new Error(
+                          'Failed to upload quiz content to Drive'
+                        );
+                    } else {
+                      await saveQuiz(
+                        {
+                          ...stored,
+                          questions: edit.questions,
+                          updatedAt: Date.now(),
+                        },
+                        meta.driveFileId
+                      );
+                    }
+                  }
+                  setLoadedQuizData((prev) =>
+                    prev
+                      ? { ...prev, questions: attach(prev.questions).questions }
+                      : prev
+                  );
+                  addToast('Rubric attached.', 'success');
+                }
+              : undefined
+          }
+          paperSheetsEnabled={paperSheets.enabled}
+          responses={responses}
+          config={config}
+          onBack={backToLibrary}
+          pageViews={pageViews('results')}
+          tabWarningsEnabled={liveSession?.tabWarningsEnabled ?? true}
+          session={liveSession}
+          paperCopyBatchIds={
+            printedVersionsOn ? activeAssignment?.paperCopyBatchIds : undefined
+          }
+          onDeleteResponse={removeStudent}
+          onUnlockResultsForStudent={unlockResultsForStudent}
+          onReopenStudent={reopenStudentAttempt}
+          onUnlockTabLockedStudent={unlockStudentAttempt}
+          onSubmitStudent={submitForStudent}
+          onPlcSheetUrlReplaced={async (newUrl) => {
+            // After QuizResults regenerates a stale PLC sheet (404
+            // recovery), replace the URL on this widget's config so future
+            // exports don't re-trigger the regenerate dance, AND on the
+            // active assignment doc so other consumers (assignment list,
+            // settings modal, copy-to-clipboard menu) see the live URL.
+            updateWidget(widget.id, {
+              config: { ...config, plcSheetUrl: newUrl },
+            });
+            if (config.activeAssignmentId && activeAssignment?.plc) {
+              try {
+                // Persist the full PlcLinkage with the new sheetUrl —
+                // Firestore replaces the entire `plc` field on update, so
+                // we have to carry every other field through to avoid
+                // wiping the linkage.
+                await updateAssignmentSettings(config.activeAssignmentId, {
+                  plc: { ...activeAssignment.plc, sheetUrl: newUrl },
+                });
+              } catch (err) {
+                console.error(
+                  '[QuizWidget] Failed to persist regenerated PLC URL on assignment:',
+                  err
+                );
+              }
+            }
+          }}
+          overridesBySourcedId={activeAssignment?.overridesBySourcedId ?? null}
+          localizedFibAnswers={activeAssignment?.localizedFibAnswers ?? null}
+          lenientFibLocales={activeAssignment?.lenientFibLocales ?? null}
+          overridesByStudentUid={
+            activeAssignment?.overridesByStudentUid ?? null
+          }
+          servedLanguageByStudentUid={
+            activeAssignment?.servedLanguageByStudentUid ?? null
+          }
+          initialExportUrl={activeAssignment?.exportUrl ?? null}
+          plcSheetUrl={activeAssignment?.plc?.sheetUrl ?? null}
+          onExportUrlSaved={
+            activeAssignmentId
+              ? (url) => setAssignmentExportUrl(activeAssignmentId, url)
+              : undefined
+          }
+          initialExportedResponseIds={
+            activeAssignment?.exportedResponseIds ?? null
+          }
+          initialExportedAttempts={activeAssignment?.exportedAttempts ?? null}
+          onExportedResponseIdsSaved={
+            activeAssignmentId
+              ? (ids, attempts) =>
+                  setAssignmentExportedResponseIds(
+                    activeAssignmentId,
+                    ids,
+                    attempts
+                  )
+              : undefined
+          }
+          variant={isReview ? 'review' : 'quiz'}
+          studentResultsActions={
+            activeAssignmentId && !isReview
+              ? {
+                  publish: (keys, visibility, expiresAt, protection) =>
+                    publishResultsForStudents(
+                      activeAssignmentId,
+                      loadedQuizData,
+                      keys,
+                      visibility,
+                      expiresAt,
+                      protection
+                    ),
+                  hide: (keys) =>
+                    hideResultsForStudents(activeAssignmentId, keys),
+                  clear: (keys) =>
+                    clearResultsOverride(
+                      activeAssignmentId,
+                      keys,
+                      loadedQuizData
+                    ),
+                }
+              : undefined
+          }
+          onPublishScores={
+            activeAssignment && !isReview
+              ? () => requestPublishScores(activeAssignment)
+              : undefined
+          }
+        />
+        {publishInProgressDialog}
+        {publishScoresModal}
+        {pageFor && sharePlcResultsModal}
+        {pageFor && assignmentSettingsModal}
+      </>
+    );
+  }
+
   if (view === 'monitor' && liveSession) {
     // M17 E2 F2: resolve the active assignment's per-student overrides so
     // RosterList can honor per-student tab-warning-threshold accommodations.
@@ -3982,8 +4129,9 @@ const TeacherQuizWidget: React.FC<{
           lenientFibLocales={monitorActiveAssignment?.lenientFibLocales ?? null}
           rosterTargets={monitorActiveAssignment ?? null}
           responsesLoaded={liveResponsesLoaded}
+          pageViews={pageViews('students')}
           assignedTab={
-            canAccessFeature('assigned-tab') &&
+            (canAccessFeature('assigned-tab') || !!pageFor) &&
             !isReview &&
             monitorActiveAssignment &&
             getAssignmentWidgetKind(monitorActiveAssignment) === 'quiz'
@@ -4005,6 +4153,8 @@ const TeacherQuizWidget: React.FC<{
         {assignmentSettingsModal}
         {sharePlcResultsModal}
         {printedQueueModal}
+        {pageFor && publishInProgressDialog}
+        {pageFor && publishScoresModal}
       </>
     );
   }
@@ -4022,6 +4172,8 @@ const TeacherQuizWidget: React.FC<{
                   behavior: studentView.behavior,
                   crossOutOn: canAccessFeature('quiz-cross-out'),
                   timeLimitOn: canAccessFeature(QUIZ_TIME_LIMIT_FEATURE),
+                  readAloudOn: canAccessFeature('quiz-read-aloud'),
+                  stimulusQuotesOn: canAccessFeature('quiz-stimulus-quotes'),
                 })}
             tabAwayTimerOn={canAccessFeature('tab-away-timer')}
             versions={studentView.versions}
@@ -4628,24 +4780,7 @@ const TeacherQuizWidget: React.FC<{
           return results.filter((r) => r.status === 'rejected').length;
         }}
         onArchiveDelete={async (a) => {
-          try {
-            const hadColumn = await sessionHasToolColumn('quiz', a.id);
-            await deleteAssignment(a.id);
-            addToast('Assignment deleted.', 'success');
-            if (hadColumn) {
-              await offerToolColumnRemoval({
-                functions,
-                sessionId: a.id,
-                showConfirm,
-                addToast,
-              });
-            }
-          } catch (err) {
-            addToast(
-              err instanceof Error ? err.message : 'Failed to delete',
-              'error'
-            );
-          }
+          await deleteQuizAssignment(a);
         }}
         syncedGroups={syncedGroups}
         onPullSyncedQuiz={async (quiz) => {

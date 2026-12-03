@@ -219,7 +219,7 @@ function dueLine(
   return <span className="text-slate-500">{label}</span>;
 }
 
-/** D22: a locked class reads Paused, its scheduled open, or Not open yet. */
+/** D22, ASSIGNED_LIST_AND_PAGE V4: a locked class reads Paused, its scheduled open, or Upcoming. */
 function periodLockLine(
   gate: NonNullable<AssignmentSummary['periodGate']>,
   nowMs: number,
@@ -243,7 +243,7 @@ function periodLockLine(
       const access = gate.periodAccess?.[k];
       return !!access && effectivePeriodState(access, nowMs) === 'ended';
     });
-  return ended ? 'Closed' : 'Not open yet';
+  return ended ? 'Closed' : 'Upcoming';
 }
 
 interface WorkRowProps {
@@ -276,7 +276,7 @@ export const WorkRow: React.FC<WorkRowProps> = ({
     : a.held
       ? a.held === 'paused'
         ? 'Paused'
-        : 'Not open yet'
+        : 'Upcoming'
       : periodLocked
         ? periodLockLine(gate, nowMs, pseudonymUid)
         : profileBlocked

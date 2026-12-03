@@ -14,7 +14,7 @@ import {
 } from '../secrets';
 import { ALLOWED_ORIGINS, computeStudentUid } from '../classlinkShared';
 import { assertViewAsAllowed } from '../viewAsGuard';
-import { assertSupportStaffFeature } from './grants';
+import { assertSupportStaffFeature, hasSupportStaffCaseload } from './grants';
 import { classLive } from './classLive';
 import {
   buildCaseload,
@@ -180,6 +180,25 @@ export const getCaseloadV1 = onCall(
       names: loadNames,
       teacherName,
     });
+  }
+);
+
+/** Whether the caller is anyone's Support staff, so the sidebar shows Caseload only to them. */
+export const getSupportStaffStatusV1 = onCall(
+  {
+    memory: '256MiB',
+    timeoutSeconds: 30,
+    maxInstances: 20,
+    cors: ALLOWED_ORIGINS,
+    invoker: 'public',
+  },
+  async (request) => {
+    await assertViewAsAllowed(request, { read: true });
+    const db = admin.firestore();
+    const email = await assertCaller(db, request);
+    return {
+      hasCaseload: await hasSupportStaffCaseload(db, email, Date.now()),
+    };
   }
 );
 

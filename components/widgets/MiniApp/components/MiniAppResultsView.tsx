@@ -224,6 +224,8 @@ export const MiniAppResultsView: React.FC<{
   onExport?: () => Promise<string>;
   /** Per-period open/close controls, shown under the header. */
   periodControls?: React.ReactNode;
+  /** The assignment page's Students / Results switch; replaces the Results pill. */
+  pageViews?: React.ReactNode;
   /** Keys the shared Quiz results view choices (hide names, % or points). */
   uid?: string;
 }> = ({
@@ -235,6 +237,7 @@ export const MiniAppResultsView: React.FC<{
   onBack,
   onExport,
   periodControls,
+  pageViews,
   uid,
 }) => {
   const hideKey = `${HIDE_NAMES_KEY}.${uid ?? 'anon'}`;
@@ -421,16 +424,20 @@ export const MiniAppResultsView: React.FC<{
             <Eye aria-hidden style={HEADER_ICON} />
           )}
         </button>
-        <span
-          className="shrink-0 rounded-full font-sans font-semibold uppercase tracking-wider bg-black/20 text-white"
-          style={{
-            fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
-            padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
-          }}
-        >
-          Results
-        </span>
+        {!pageViews && (
+          <span
+            className="shrink-0 rounded-full font-sans font-semibold uppercase tracking-wider bg-black/20 text-white"
+            style={{
+              fontSize:
+                'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+              padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
+            }}
+          >
+            Results
+          </span>
+        )}
       </div>
+      {screen === 'home' && pageViews}
 
       {periodControls && (
         <div

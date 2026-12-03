@@ -11,6 +11,13 @@ export function normalizeFocusLiveSiteSettings(raw: unknown): {
   return { enabled: parseFocusSettings(raw).showLiveSite };
 }
 
+/** The student-device switch as a rollout switch row; off unless an admin saved an explicit true. */
+export function normalizeFocusStudentDevicesSettings(raw: unknown): {
+  enabled: boolean;
+} {
+  return { enabled: parseFocusSettings(raw).studentDevices };
+}
+
 export const FOCUS_HOURS_TITLE = 'Focus session hours';
 /** Search fields for the hours row on Admin Settings > Previews. */
 export const FOCUS_HOURS_SEARCH_FIELDS = [

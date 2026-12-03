@@ -25,6 +25,9 @@ export const PUSH_RESEND_MS = 24 * 60 * 60_000;
 /** A profile the server refused is asked again after this long, short so a student ClassLink just added is picked up soon, or at once on start-up, sign-in or opening the panel. */
 export const REFUSED_RECHECK_MS = 30 * 60_000;
 
+/** A student device refused while Focus is off for student devices asks again after this long, or at once on start-up or sign-in. */
+export const STUDENT_DEVICE_RECHECK_MS = 6 * 60 * 60_000;
+
 export interface PushSent {
   endpoint: string;
   at: number;
@@ -44,6 +47,8 @@ export interface FocusClientDeps {
   protocol: number;
   /** The Chrome profile's email, read fresh each time. */
   email(): Promise<string | undefined>;
+  /** True in student mode; the server then answers only while Focus is on for student devices. */
+  studentDevice?(): Promise<boolean>;
   status(body: FocusStatusRequest): Promise<ApiResult<unknown>>;
   report(body: FocusReportRequest): Promise<ApiResult<unknown>>;
   load(): Promise<FocusLocalState | undefined>;
@@ -157,19 +162,25 @@ export function createFocusClient(deps: FocusClientDeps) {
   };
 
   // Teachers share the students' domain, so every district profile asks; one the server refused waits a while.
-  const mayAsk = async (email: string | undefined, fresh: boolean) => {
+  const mayAsk = async (
+    email: string | undefined,
+    fresh: boolean,
+    student: boolean
+  ) => {
     if (!email || !isDistrictEmail(email)) return false;
     if (fresh) return true;
     const refused = await deps.loadRefused().catch(() => undefined);
     return (
       refused?.email !== email.toLowerCase() ||
-      deps.now() - refused.at >= REFUSED_RECHECK_MS
+      deps.now() - refused.at >=
+        (student ? STUDENT_DEVICE_RECHECK_MS : REFUSED_RECHECK_MS)
     );
   };
 
   const check = async (fresh = false) => {
     const email = await deps.email().catch(() => undefined);
-    if (!(await mayAsk(email, fresh))) {
+    const student = (await deps.studentDevice?.().catch(() => true)) ?? false;
+    if (!(await mayAsk(email, fresh, student))) {
       if (await deps.load()) await clear();
       return;
     }
@@ -177,6 +188,7 @@ export function createFocusClient(deps: FocusClientDeps) {
     const res = await deps.status({
       protocol: deps.protocol,
       ...(push ? { push } : {}),
+      ...(student ? { studentDevice: true as const } : {}),
     });
     const prev = await deps.load();
     if (!res.ok) {

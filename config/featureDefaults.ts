@@ -1957,6 +1957,25 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'assignment-page': {
+    label: 'Assignment page',
+    icon: ClipboardList,
+    description:
+      'The Assigned tab can be viewed by assignment or by class. Each assignment opens its own page with Students and Results. A reminder appears when a class ends.',
+    previewWidgets: [
+      'quiz',
+      'video-activity',
+      'guided-learning',
+      'miniApp',
+      'flashcards',
+      'writing',
+    ],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'writing-peer-review': {
     label: 'Writing peer review',
     icon: Users,
@@ -2093,6 +2112,17 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     description:
       'A Final score row in Quiz results. Teachers can change it after the quiz ends.',
     previewWidgets: ['quiz'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'class-editor-page': {
+    label: 'Edit Class page',
+    icon: Users,
+    description:
+      'Edit Class opens as a full page. Teachers switch between classes without closing it.',
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',
