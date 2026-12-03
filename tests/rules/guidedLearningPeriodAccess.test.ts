@@ -357,6 +357,19 @@ describe('the content doc', () => {
     await assertFails(getDoc(doc(asStudent(OTHER_UID), contentPath(S))));
   });
 
+  it('stays hidden to a student scheduled for later, until their time starts', async () => {
+    await seedSession(S, {
+      accessMode: 'assessment',
+      periodAccess: { [CLASS_A]: period({ state: 'closed' }) },
+      studentAccess: { [STUDENT_UID]: FUTURE, [OTHER_UID]: FUTURE },
+      studentAccessFrom: { [STUDENT_UID]: FUTURE - 1, [OTHER_UID]: PAST },
+    });
+    await seedSeat(S, STUDENT_UID, CLASS_A);
+    await seedSeat(S, OTHER_UID, CLASS_A);
+    await assertFails(getDoc(doc(asStudent(), contentPath(S))));
+    await assertSucceeds(getDoc(doc(asStudent(OTHER_UID), contentPath(S))));
+  });
+
   it('stays readable to a student who finished, after their period closes', async () => {
     await seedSeat(S, STUDENT_UID, CLASS_A);
     await assertFails(getDoc(doc(asStudent(), contentPath(S))));

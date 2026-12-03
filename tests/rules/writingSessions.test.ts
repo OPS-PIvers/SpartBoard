@@ -410,6 +410,19 @@ describe('responses: student writes', () => {
       })
     );
     await assertSucceeds(updateDoc(doc(asStudent(STUDENT), RESP), save()));
+    // A pass scheduled for later lets nothing in before it starts.
+    await seed(
+      SESSION,
+      session({
+        accessMode: 'assessment',
+        periodAccess: pa('paused'),
+        studentAccess: { [STUDENT]: Date.now() + 3_600_000 },
+        studentAccessFrom: { [STUDENT]: Date.now() + 1_800_000 },
+      })
+    );
+    await assertFails(
+      updateDoc(doc(asStudent(STUDENT), RESP), save({ saveCount: 4 }))
+    );
     await seed(
       SESSION,
       session({ accessMode: 'assessment', periodAccess: pa('open') })
