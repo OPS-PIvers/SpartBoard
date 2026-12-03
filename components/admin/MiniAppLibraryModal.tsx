@@ -30,6 +30,7 @@ import { SettingsLabel } from '@/components/common/SettingsLabel';
 import { useDialog } from '@/context/useDialog';
 import { useDashboard } from '@/context/useDashboard';
 import { Modal } from '@/components/common/Modal';
+import { moveUpPatches, nextLibraryOrder } from './libraryOrder';
 
 interface MiniAppLibraryModalProps {
   onClose: () => void;
@@ -150,7 +151,7 @@ export const MiniAppLibraryModal: React.FC<MiniAppLibraryModalProps> = ({
           : Date.now(),
         order: editingId
           ? (apps.find((a) => a.id === editingId)?.order ?? apps.length)
-          : apps.length,
+          : nextLibraryOrder(apps),
       };
       await setDoc(doc(db, COLLECTION, id), appData);
       showMessage(
@@ -191,14 +192,9 @@ export const MiniAppLibraryModal: React.FC<MiniAppLibraryModalProps> = ({
 
   const handleMoveUp = async (index: number) => {
     if (index === 0) return;
-    const appToMoveUp = apps[index];
-    const appToMoveDown = apps[index - 1];
-    // Swap only the two affected documents — O(1) writes instead of O(n)
-    const orderUp = appToMoveUp.order ?? index;
-    const orderDown = appToMoveDown.order ?? index - 1;
     const batch = writeBatch(db);
-    batch.update(doc(db, COLLECTION, appToMoveUp.id), { order: orderDown });
-    batch.update(doc(db, COLLECTION, appToMoveDown.id), { order: orderUp });
+    for (const { id, order } of moveUpPatches(apps, index))
+      batch.update(doc(db, COLLECTION, id), { order });
     try {
       await batch.commit();
     } catch (err) {
