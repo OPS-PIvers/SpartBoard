@@ -608,6 +608,51 @@ describe('SmartNotebookWidget', () => {
     expect(mockUploadFile).toHaveBeenCalledTimes(1);
   });
 
+  it('retries an edit whose upload failed when the notebook switches', async () => {
+    const nb = (id: string) => ({
+      id,
+      title: id,
+      pageUrls: [`http://example.com/${id}.svg`],
+      pagePaths: [`users/test-uid/notebooks/${id}/page0.svg`],
+      createdAt: 1,
+    });
+    (firestore.onSnapshot as unknown as Mock).mockImplementation(
+      (_q: unknown, cb: (s: { docs: unknown[] }) => void) => {
+        cb({
+          docs: [
+            { data: () => nb('nb-a'), id: 'nb-a' },
+            { data: () => nb('nb-b'), id: 'nb-b' },
+          ],
+        });
+        return vi.fn();
+      }
+    );
+    mockUploadFile.mockRejectedValueOnce(new Error('offline'));
+    mockUploadFile.mockResolvedValue('http://example.com/new.svg');
+    (firestore.updateDoc as unknown as Mock).mockResolvedValue(undefined);
+
+    const widgetA = { ...mockWidget, config: { activeNotebookId: 'nb-a' } };
+    const { rerender } = render(<SmartNotebookWidget widget={widgetA} />);
+    fireEvent.click(screen.getByTestId('edit-nb-a'));
+    await waitFor(() => expect(mockUploadFile).toHaveBeenCalledTimes(1), {
+      timeout: 4000,
+    });
+    await waitFor(() =>
+      expect(mockAddToast).toHaveBeenCalledWith(
+        'Autosave failed — your edits are kept locally',
+        'error'
+      )
+    );
+
+    const widgetB = { ...mockWidget, config: { activeNotebookId: 'nb-b' } };
+    rerender(<SmartNotebookWidget widget={widgetB} />);
+
+    await waitFor(() => expect(mockUploadFile).toHaveBeenCalledTimes(2));
+    expect(mockUploadFile.mock.calls[1][0]).toBe(
+      'users/test-uid/notebooks/nb-a/page0.svg'
+    );
+  });
+
   describe('inside a sub share', () => {
     const inShare = (load: () => Promise<unknown>) =>
       function InShare({ children }: { children: React.ReactNode }) {
