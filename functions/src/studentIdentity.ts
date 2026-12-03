@@ -517,21 +517,17 @@ export const studentLoginV1 = onCall(
     const sourcedId = student.sourcedId;
     let sectionIds: string[];
     try {
-      const classesUrl = `${tenantUrl.replace(/\/$/, '')}${ONEROSTER_BASE}/users/${sourcedId}/classes`;
-      const classesHeaders = getOAuthHeaders(
-        classesUrl,
-        {},
-        'GET',
-        classlinkClientId,
-        classlinkClientSecret
+      const classes = await fetchOneRosterPages<ClassLinkClass>(
+        `${tenantUrl.replace(/\/$/, '')}${ONEROSTER_BASE}/users/${encodeURIComponent(sourcedId)}/classes`,
+        'classes',
+        { classlinkClientId, classlinkClientSecret },
+        true
       );
-      const classesResp = await axios.get<{ classes: ClassLinkClass[] }>(
-        classesUrl,
-        { headers: { ...classesHeaders } }
-      );
+      // A cut-off list would sign the student in to only some classes, so fail as the teacher paths do.
+      if (!classes) throw new Error('class list truncated');
       sectionIds = [
         ...new Set(
-          (classesResp.data.classes ?? [])
+          classes
             .map((c) => c.sourcedId)
             .filter(
               (id): id is string => typeof id === 'string' && id.length > 0
