@@ -71,6 +71,7 @@ interface JoinEntry {
   ref: DocumentReference;
 }
 
+const PRE_ADVANCE_LOAD_MS = 2000;
 const SESSIONS_COLLECTION = 'nextup_sessions';
 const ENTRIES_SUBCOLLECTION = 'entries';
 
@@ -194,6 +195,10 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
     sessionId,
     board,
   ]);
+
+  const holdingRef = React.useRef<() => boolean>(() => false);
+  const advancingRef = React.useRef(false);
+  const [advancing, setAdvancing] = useState(false);
 
   const downloadQueue = useCallback(async () => {
     if (!driveService || !activeDriveFileId || !sessionId || !board) {
@@ -324,6 +329,7 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
       },
     });
 
+    holdingRef.current = controller.holding;
     const onPageHide = () => {
       const id = knownNextUpTabId();
       if (!controller.holding() || !id) return;
@@ -342,6 +348,7 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
       unsubscribe();
       window.removeEventListener('pagehide', onPageHide);
       const held = controller.stop();
+      holdingRef.current = () => false;
       untrack();
       if (!held) return;
       // A re-run effect starts its successor in the same commit; only a real leave hands the lease back.
@@ -372,6 +379,17 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
         return;
       }
       try {
+        // Advance from what Drive holds now; a slow or failed read falls back to this tab's copy.
+        if (action.type === 'advance' && !holdingRef.current()) {
+          let timer: ReturnType<typeof setTimeout> | undefined;
+          await Promise.race([
+            store.load(downloadQueue).catch(() => undefined),
+            new Promise<void>((resolve) => {
+              timer = setTimeout(resolve, PRE_ADVANCE_LOAD_MS);
+            }),
+          ]);
+          clearTimeout(timer);
+        }
         await store.dispatch(action, (updated) =>
           writeQueue(activeDriveFileId, updated)
         );
@@ -381,10 +399,17 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
         console.error('Failed to sync queue:', error);
       }
     },
-    [activeDriveFileId, driveService, store, writeQueue, announceQueueChange]
+    [
+      activeDriveFileId,
+      driveService,
+      store,
+      writeQueue,
+      announceQueueChange,
+      downloadQueue,
+    ]
   );
 
-  const handleNextStudent = useCallback(async () => {
+  const advanceQueue = useCallback(async () => {
     const nextIdx = store.getQueue().findIndex((q) => q.status === 'waiting');
 
     // Nexus: Auto-Start Timer integration (from #770)
@@ -421,6 +446,18 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
     syncToDrive,
     updateWidget,
   ]);
+
+  const handleNextStudent = useCallback(async () => {
+    if (advancingRef.current) return;
+    advancingRef.current = true;
+    setAdvancing(true);
+    try {
+      await advanceQueue();
+    } finally {
+      advancingRef.current = false;
+      setAdvancing(false);
+    }
+  }, [advanceQueue]);
 
   // Nexus: External trigger (e.g., from Time Tool auto-advance)
   useEffect(() => {
@@ -550,7 +587,7 @@ export const NextUpWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
                     reportHandAction(widget.id, 'next');
                     void handleNextStudent();
                   }}
-                  disabled={loading}
+                  disabled={loading || advancing}
                   className="bg-white/20 hover:bg-white/30 rounded-sm font-bold transition-all text-white disabled:opacity-50"
                   style={{
                     fontSize:
