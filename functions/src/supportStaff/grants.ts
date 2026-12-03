@@ -2,6 +2,7 @@
 import { HttpsError } from 'firebase-functions/v2/https';
 import type { Firestore, WriteBatch } from 'firebase-admin/firestore';
 import {
+  SUPPORT_STAFF_CASELOAD_COLLECTION,
   SUPPORT_STAFF_FEATURE_ID,
   SUPPORT_STAFF_GRANTS_COLLECTION,
   SUPPORT_STAFF_LOG_COLLECTION,
@@ -46,6 +47,24 @@ export async function loadStaffGrants(
   return snap.docs
     .map((d) => liveGrant(d.data(), now))
     .filter((g): g is SupportStaffGrant => g !== null);
+}
+
+/** True when someone added this staff member this school year: a live grant or an admin by-student entry. */
+export async function hasSupportStaffCaseload(
+  db: Firestore,
+  staffEmail: string,
+  now: number
+): Promise<boolean> {
+  const [grants, snap] = await Promise.all([
+    loadStaffGrants(db, staffEmail, now),
+    db
+      .collection(SUPPORT_STAFF_CASELOAD_COLLECTION)
+      .where('staffEmail', '==', staffEmail.trim().toLowerCase())
+      .get(),
+  ]);
+  if (grants.length > 0) return true;
+  const year = schoolYearOf(now);
+  return snap.docs.some((d) => d.get('schoolYear') === year);
 }
 
 /** The ClassLink student ids a staff member may see in one teacher's Class (S3). Empty means none. */

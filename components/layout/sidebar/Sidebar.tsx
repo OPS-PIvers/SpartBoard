@@ -71,6 +71,7 @@ import {
   useSupportNotesUnread,
 } from '@/hooks/supportStaff/useSupportNotes';
 import { unreadTotal } from '@/utils/supportStaff/notes';
+import { useHasCaseload } from '@/hooks/supportStaff/useCaseload';
 import { BoardsModal } from '@/components/boardsModal/BoardsModal';
 import { tourAttr } from '@/config/tourAnchors';
 import {
@@ -163,6 +164,7 @@ export const Sidebar: React.FC = () => {
     orgId,
   } = useAuth();
   const unreadNotes = useSupportNotesUnread(useSupportNotesEnabled());
+  const hasCaseload = useHasCaseload(canAccessFeature('support-staff'), isOpen);
   const noteCounts = {
     caseload: unreadTotal(unreadNotes.caseload),
     supports: unreadTotal(unreadNotes.supports),
@@ -672,7 +674,7 @@ export const Sidebar: React.FC = () => {
                       <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-brand-blue-primary transition-colors" />
                     </button>
                   ) : null}
-                  {canAccessFeature('support-staff') && (
+                  {hasCaseload && (
                     <button
                       {...tourAttr('sidebar.caseload')}
                       onClick={() => {
