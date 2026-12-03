@@ -34,7 +34,9 @@ vi.mock('firebase/firestore', () => ({
   setDoc: vi.fn().mockResolvedValue(undefined),
   deleteDoc: vi.fn().mockResolvedValue(undefined),
   writeBatch: vi.fn(() => ({
-    update: (...args: unknown[]) => batchUpdate(...args),
+    update: (...args: unknown[]): void => {
+      batchUpdate(...args);
+    },
     commit: vi.fn().mockResolvedValue(undefined),
   })),
   onSnapshot: vi.fn(
