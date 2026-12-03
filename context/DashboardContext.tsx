@@ -525,6 +525,16 @@ const serializeForShare = (d: Dashboard): string => {
   });
 };
 
+/** A teacher's own background change ends the app's claim on it. */
+const withoutAppBackground = (
+  settings: Dashboard['settings']
+): Dashboard['settings'] => {
+  if (!settings?.backgroundFromApp) return settings;
+  const rest = { ...settings };
+  delete rest.backgroundFromApp;
+  return rest;
+};
+
 // Key-stable: a merged snapshot echo carries Firestore's key order, and a plain JSON.stringify would read it as an unsaved change and save again, forever.
 const serializeDashboard = (d: Dashboard): string =>
   stableStringify({
@@ -2329,10 +2339,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     restyledFirstBoard.current = true;
     const buildings = selectedBuildings;
     void loadBoardBackgroundDefaults().then((defaults) => {
-      // The district default may already be on it from when the app made it, before any building.
-      const appSet =
-        firstBuildingSaved && defaults.district ? [defaults.district] : [];
-      const board = firstBoardOnDefault(dashboards, appSet);
+      const board = firstBoardOnDefault(dashboards);
       if (!board) return;
       const background = defaultBackgroundFor(defaults, buildings);
       if (background === board.background) return;
@@ -3261,6 +3268,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
             id: `first-board-${user.uid}`,
             name: 'My First Board',
             background: DEFAULT_BOARD_BACKGROUND,
+            settings: { backgroundFromApp: true },
             widgets: [],
             createdAt: Date.now(),
           };
@@ -5684,6 +5692,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
               await loadBoardBackgroundDefaults(),
               selectedBuildings
             ),
+            settings: { backgroundFromApp: true },
             widgets: [],
             createdAt: Date.now(),
             order: maxOrder + 1,
@@ -8943,7 +8952,9 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     lastUpdateWasSettingsOnly.current = false;
     setDashboards((prev) =>
       prev.map((d) =>
-        d.id === activeIdRef.current ? { ...d, background: bg } : d
+        d.id === activeIdRef.current
+          ? { ...d, background: bg, settings: withoutAppBackground(d.settings) }
+          : d
       )
     );
     // Recording the choice as a "recent" is intentionally NOT done here.
@@ -9000,7 +9011,17 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     // eslint-disable-next-line react-hooks/immutability -- ref mutation outside render
     lastUpdateWasSettingsOnly.current = false;
     setDashboards((prev) =>
-      prev.map((d) => (d.id === activeIdRef.current ? { ...d, ...updates } : d))
+      prev.map((d) =>
+        d.id === activeIdRef.current
+          ? {
+              ...d,
+              ...updates,
+              ...('background' in updates && updates.settings === undefined
+                ? { settings: withoutAppBackground(d.settings) }
+                : {}),
+            }
+          : d
+      )
     );
   }, []);
 
