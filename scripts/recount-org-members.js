@@ -33,7 +33,7 @@
  *   --org       Target org id. Defaults to 'orono'.
  *   --verbose   Log per-member bucket assignments.
  *
- * Credentials resolution matches scripts/backfill-org-members.js:
+ * Credentials resolution:
  *   1. FIREBASE_SERVICE_ACCOUNT env var (JSON)
  *   2. scripts/service-account-key.json
  *   3. applicationDefault() via GOOGLE_APPLICATION_CREDENTIALS or gcloud ADC

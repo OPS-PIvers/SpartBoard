@@ -5,7 +5,7 @@ import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import { ALLOWED_ORIGINS } from './classlinkShared';
 import { assertViewAsAllowed } from './viewAsGuard';
-import { isAiTeacherCaller } from './aiCallerGate';
+import { isAiTeacherCaller, isTeacherShapedToken } from './aiCallerGate';
 import { isLiveAdmin } from './authz';
 import { chicagoDateKey } from './adminAnalyticsHistory';
 import { isGlobalFeatureGranted } from './featureGrant';
@@ -138,9 +138,13 @@ export const getPreviewUsageV1 = onCall(
     await assertViewAsAllowed(request, { read: true });
     if (!request.auth)
       throw new HttpsError('unauthenticated', 'Sign in required.');
+    const token = request.auth.token;
+    // A verified, non-student, non-PIN email first, as the rules' isAdmin() requires.
+    if (!isTeacherShapedToken(token))
+      throw new HttpsError('permission-denied', 'Admins only.');
     const db = admin.firestore();
-    const emailLower = (request.auth.token.email ?? '').trim().toLowerCase();
-    if (!emailLower || !(await isLiveAdmin(db, emailLower, request.auth.token)))
+    const emailLower = (token.email ?? '').trim().toLowerCase();
+    if (!emailLower || !(await isLiveAdmin(db, emailLower, token)))
       throw new HttpsError('permission-denied', 'Admins only.');
     const from = chicagoDateKey(Date.now() - (WINDOW_DAYS - 1) * DAY_MS);
     const snap = await db

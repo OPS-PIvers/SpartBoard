@@ -22,7 +22,7 @@
  * AUTO-ENROLLMENT: resolving an org for a verified-email caller who has no
  * member doc also CREATES `/organizations/{orgId}/members/{emailLower}` as an
  * active teacher. Historically member docs only came from the 2026-04-19
- * backfill (scripts/backfill-org-members.js) or invite acceptance, so a
+ * backfill (a since-removed script) or invite acceptance, so a
  * registered-domain teacher signing in for the first time silently landed in
  * the free tier with ClassLink and every org surface hidden. Students share
  * the staff domain, so enrollment needs a positive staff signal: ClassLink
@@ -126,8 +126,8 @@ export function resolveDomainCandidates(
 
 /**
  * True when an email is eligible for auto-enrollment as a teacher: non-empty
- * local part that is not all digits (numeric locals are student accounts —
- * same rail as backfill-org-members.js). Pure so it's unit-testable.
+ * local part that is not all digits (numeric locals are student accounts,
+ * the first of several student rails). Pure so it's unit-testable.
  */
 export function isAutoEnrollableEmail(email: string): boolean {
   const local = email.split('@')[0] ?? '';
