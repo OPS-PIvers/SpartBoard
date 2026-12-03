@@ -7,7 +7,11 @@ import {
 import type { TurnInMap } from '@/hooks/useStudentTurnIns';
 import { getWindowState, isResourceAvailable } from '@/utils/assignmentWindow';
 import { isMissingStillOpen, type TurnInState } from '@/utils/studentTurnIn';
-import { effectivePeriodState, studentCanEnter } from '@/utils/periodAccess';
+import {
+  effectivePeriodState,
+  isLetIn,
+  studentCanEnter,
+} from '@/utils/periodAccess';
 import { readsTurnIn } from '@/utils/studentResponseDoc';
 import { listBellPeriods, normalizePeriodKey } from '@/utils/bellSchedule';
 import type { ScheduleLookup } from '@/utils/studentClassOrder';
@@ -50,6 +54,17 @@ function isClosed(a: AssignmentSummary, nowMs: number): boolean {
     a.endedAt !== undefined ||
     getWindowState(a, nowMs) === 'closed'
   );
+}
+
+/** A Let in or Schedule pass running now lifts the Manual due's class lock for that student. */
+export function withPassWindow(
+  a: AssignmentSummary,
+  uid: string | null,
+  nowMs: number
+): AssignmentSummary {
+  if (!a.closeIsDueLock || !a.periodGate || !isLetIn(a.periodGate, uid, nowMs))
+    return a;
+  return { ...a, closeAt: undefined, closeIsDueLock: undefined };
 }
 
 /** One row's state, or null when it does not belong on the page (yet). */
@@ -142,7 +157,8 @@ export function partitionLanding(
     done: [],
     expired: [],
   };
-  for (const assignment of assignments) {
+  for (const listed of assignments) {
+    const assignment = withPassWindow(listed, uid, nowMs);
     const state = landingRowState(assignment, checks, nowMs);
     if (!state) continue;
     const row = { assignment, state };

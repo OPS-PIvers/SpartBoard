@@ -653,9 +653,11 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
   });
   const built = menu(a);
   // The per-student reopen sits under today's Reopen; the chooser offers it (R7).
-  const pickStudents = built
-    .find((m) => m.id === 'reopen')
-    ?.submenu?.find((m) => m.id === 'reopen-students');
+  const pickStudents = allClosed
+    ? built
+        .find((m) => m.id === 'reopen')
+        ?.submenu?.find((m) => m.id === 'reopen-students')
+    : undefined;
   // A paper quiz has no class controls in its panel, so its Close stays in the menu.
   const paperClose: LibraryMenuAction[] =
     onPaper && status.singleLine && !allClosed

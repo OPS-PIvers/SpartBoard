@@ -180,6 +180,7 @@ import {
   type AssignmentLifecycleEvent,
 } from '@/utils/sessionLifecycle';
 import { reopenSessionPatch } from '@/utils/quizSessionPhase';
+import { liftExpiredQuizClose } from './quizAssignments/liftExpiredClose';
 import { isReviewGame } from '@/utils/quizWidgetKind';
 import {
   END_TURN_IN_DELAY_MS,
@@ -1244,6 +1245,8 @@ export const useQuizAssignments = (
         (await convertQuizToPerClass(userId, assignmentId, rosters));
       // Without class rows a resume would open the quiz to everyone.
       if (!periodAccess) throw new Error('Could not reopen for these students');
+      // A quiz-wide close that has passed would still hold the chosen students out.
+      await liftExpiredQuizClose(userId, assignmentId, setAssignmentTargets);
       const now = Date.now();
       const until = now + REOPEN_PASS_MS;
       const rows: unknown[] = [];
@@ -1279,7 +1282,7 @@ export const useQuizAssignments = (
       await batch.commit();
       await resumeAssignment(assignmentId);
     },
-    [userId, resumeAssignment]
+    [userId, resumeAssignment, setAssignmentTargets]
   );
 
   const deleteAssignment = useCallback<

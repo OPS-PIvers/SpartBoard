@@ -116,6 +116,8 @@ export interface AssignmentSummary {
   /** Window/due fields, session-level; pointer-fan-out values win when present (M17 C1). */
   openAt?: number;
   closeAt?: number;
+  /** `closeAt` is the Manual due's class lock, which a Let in or Schedule pass lifts. */
+  closeIsDueLock?: true;
   dueAt?: number;
   /** This student's accommodation override, from their own pointer doc (M17 C1). */
   override?: StudentOverride;
@@ -535,6 +537,9 @@ export function buildAssignmentSummary(
     narrowed !== null &&
     intersected.length > 0 &&
     intersected.every((c) => narrowed.has(c));
+  const classClose = classCloseAt(record);
+  const lockClose =
+    classClose == null ? dueLockClose(record, intersected) : undefined;
 
   return {
     compositeId: `${kind}:${docId}`,
@@ -552,7 +557,8 @@ export function buildAssignmentSummary(
         ? true
         : undefined,
     openAt: typeof record.openAt === 'number' ? record.openAt : undefined,
-    closeAt: classCloseAt(record) ?? dueLockClose(record, intersected),
+    closeAt: classClose ?? lockClose,
+    closeIsDueLock: lockClose !== undefined ? true : undefined,
     dueAt: studentDueAt(record, intersected) ?? undefined,
     acceptingResponses: acceptingFlag(
       kind === 'projects' ? record.acceptingUpdates : record.acceptingResponses
@@ -1292,6 +1298,8 @@ export function useStudentAssignments({
         classIds,
         openAt: pointer.openAt ?? base.openAt,
         closeAt: pointer.closeAt ?? base.closeAt,
+        closeIsDueLock:
+          pointer.closeAt == null ? base.closeIsDueLock : undefined,
         dueAt: pointer.dueAt ?? base.dueAt,
         override: pointer.override,
       });
