@@ -203,6 +203,7 @@ export {
   getCaseloadV1,
   getCaseloadStudentV1,
   getCaseloadWorkV1,
+  getSupportStaffStatusV1,
 } from './supportStaff/caseloadCallables';
 export {
   listSupportNotesV1,

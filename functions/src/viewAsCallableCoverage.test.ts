@@ -30,6 +30,7 @@ const CALLABLE_MODES: Record<string, Mode> = {
   getCaseloadV1: 'read',
   getCaseloadStudentV1: 'read',
   getCaseloadWorkV1: 'read',
+  getSupportStaffStatusV1: 'read',
   listSupportNotesV1: 'read',
   getSupportNotesUnreadV1: 'read',
   getCaseloadLiveV1: 'read',

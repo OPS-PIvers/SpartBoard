@@ -3916,6 +3916,7 @@ describe('index barrel — deployed export set', () => {
     'getCaseloadV1',
     'getCaseloadStudentV1',
     'getCaseloadWorkV1',
+    'getSupportStaffStatusV1',
     'listSupportNotesV1',
     'saveSupportNoteV1',
     'getSupportNotesUnreadV1',
