@@ -716,6 +716,139 @@ describe('synthesizeQuizAudio — teacher preview', () => {
   });
 });
 
+describe('synthesizeQuizAudio — Student view', () => {
+  const req = {
+    mode: 'studentView' as const,
+    language: 'en-US',
+    question: QUESTIONS[0],
+    part: { kind: 'whole' as const },
+  };
+
+  it('speaks the sent question with the student text rules and bills the teacher', async () => {
+    const docs: Record<string, Doc> = {};
+    const { deps, synthesize } = makeDeps(docs);
+    const res = await synthesizeQuizAudio(req, teacher, deps);
+    expect(res.path.startsWith('quiz_tts_cache/en-US-Neural2-')).toBe(true);
+    expect(res.parts?.map((p) => p.kind)).toEqual([
+      'question',
+      'choice',
+      'choice',
+      'choice',
+    ]);
+    expect(synthesize).toHaveBeenCalledWith(
+      expect.objectContaining({
+        ssml: expect.stringContaining('What is 2 + 2?') as string,
+      })
+    );
+    expect(docs[`ai_usage/${teacherDailyDocId(TEACHER, NOW)}`]).toMatchObject({
+      count: 1,
+    });
+    // Same text as a student's request, so a student's cached file is reused.
+    const fromStudent = await synthesizeQuizAudio(
+      {
+        mode: 'student',
+        sessionId: 's1',
+        questionId: 'q1',
+        part: { kind: 'whole' },
+      },
+      classStudent,
+      makeDeps(makeDocs({ session: { classIds: ['c1'] } })).deps
+    );
+    expect(fromStudent.path).toBe(res.path);
+  });
+
+  it('reads a passage from the sent text only when the question holds it', async () => {
+    const { deps } = makeDeps({});
+    const res = await synthesizeQuizAudio(
+      {
+        ...req,
+        question: QUESTIONS[1],
+        part: { kind: 'stimulus', stimulusId: 'stim-1' },
+        stimulusText: 'Paris is the capital of France.',
+      },
+      teacher,
+      deps
+    );
+    expect(res.chunks).toHaveLength(1);
+    await expect(
+      synthesizeQuizAudio(
+        {
+          ...req,
+          part: { kind: 'stimulus', stimulusId: 'stim-1' },
+          stimulusText: 'Anything',
+        },
+        teacher,
+        deps
+      )
+    ).rejects.toMatchObject({ code: 'invalid-argument' });
+  });
+
+  it('denies students and flag-off teachers, and never touches a session', async () => {
+    const docs: Record<string, Doc> = {};
+    const { deps } = makeDeps(docs);
+    await expect(synthesizeQuizAudio(req, student, deps)).rejects.toMatchObject(
+      { code: 'permission-denied' }
+    );
+    const off = makeDeps(
+      {},
+      { isFeatureGranted: () => Promise.resolve(false) }
+    );
+    await expect(
+      synthesizeQuizAudio(req, teacher, off.deps)
+    ).rejects.toMatchObject({ code: 'permission-denied' });
+    await synthesizeQuizAudio(req, teacher, deps);
+    expect(Object.keys(docs).some((k) => k.startsWith('quiz_sessions'))).toBe(
+      false
+    );
+  });
+
+  it('asks for English when the question has no stored translation', async () => {
+    const { deps } = makeDeps({});
+    await expect(
+      synthesizeQuizAudio({ ...req, locale: 'es' }, teacher, deps)
+    ).rejects.toMatchObject({ code: 'failed-precondition' });
+  });
+
+  it('parses and bounds the request', () => {
+    expect(
+      parseSynthesizeRequest({
+        mode: 'studentView',
+        question: { id: 'q1', type: 'MC', text: 'Hi' },
+        part: { kind: 'question' },
+      })
+    ).toMatchObject({ mode: 'studentView', part: { kind: 'question' } });
+    expect(() =>
+      parseSynthesizeRequest({
+        mode: 'studentView',
+        part: { kind: 'question' },
+      })
+    ).toThrow('A question is required.');
+    expect(() =>
+      parseSynthesizeRequest({
+        mode: 'studentView',
+        question: { text: 'x'.repeat(70 * 1024) },
+        part: { kind: 'question' },
+      })
+    ).toThrow('A question is required.');
+    expect(() =>
+      parseSynthesizeRequest({
+        mode: 'studentView',
+        question: { id: 'q1' },
+        part: { kind: 'stimulus', stimulusId: 's' },
+        stimulusText: 'x'.repeat(100_001),
+      })
+    ).toThrow('That passage is too long.');
+    expect(() =>
+      parseSynthesizeRequest({
+        mode: 'studentView',
+        language: 'not a tag',
+        question: { id: 'q1' },
+        part: { kind: 'question' },
+      })
+    ).toThrow('Unknown language.');
+  });
+});
+
 describe('prepareQuizReadAloud', () => {
   it('denies non-owners and flag-off teachers', async () => {
     const { deps } = makeDeps(makeDocs());

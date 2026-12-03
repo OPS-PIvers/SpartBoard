@@ -169,6 +169,8 @@ const Preview: React.FC = () => {
           quiz={QUIZ}
           behavior={behavior}
           timeLimitOn
+          readAloudOn
+          stimulusQuotesOn
           tabAwayTimerOn={false}
           versions={open.versions}
           initialVersionId={open.initialVersionId}

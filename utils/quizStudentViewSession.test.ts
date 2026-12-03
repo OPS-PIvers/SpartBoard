@@ -164,6 +164,45 @@ describe('buildStudentViewSession cross-out', () => {
   });
 });
 
+describe('buildStudentViewSession class-wide supports', () => {
+  const withReadAloud = {
+    ...BEHAVIOR,
+    sessionOptions: {
+      ...BEHAVIOR.sessionOptions,
+      readAloudAll: true,
+      allowStimulusQuotes: false,
+    },
+  };
+
+  it('stamps read aloud for the whole class only with the teacher’s flag', () => {
+    expect(
+      buildStudentViewSession(QUIZ, withReadAloud, false)
+    ).not.toHaveProperty('readAloudAll');
+    expect(
+      buildStudentViewSession(QUIZ, withReadAloud, false, { readAloud: true })
+        .readAloudAll
+    ).toBe(true);
+    expect(
+      buildStudentViewSession(QUIZ, BEHAVIOR, false, { readAloud: true })
+    ).not.toHaveProperty('readAloudAll');
+  });
+
+  it('stamps passage quotes with the flag, defaulting on as Assign does', () => {
+    expect(buildStudentViewSession(QUIZ, BEHAVIOR, false)).not.toHaveProperty(
+      'allowStimulusQuotes'
+    );
+    expect(
+      buildStudentViewSession(QUIZ, BEHAVIOR, false, { stimulusQuotes: true })
+        .allowStimulusQuotes
+    ).toBe(true);
+    expect(
+      buildStudentViewSession(QUIZ, withReadAloud, false, {
+        stimulusQuotes: true,
+      }).allowStimulusQuotes
+    ).toBe(false);
+  });
+});
+
 describe('buildAssignedStudentView', () => {
   const live = {
     ...buildStudentViewSession(QUIZ, BEHAVIOR, true),
