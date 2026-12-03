@@ -18,6 +18,7 @@ const sectionLabel =
 /** Video Activity's red results header in the Quiz results layout. */
 export const ParityHeader: React.FC<{
   title: string;
+  /** Empty hides the pill, as the assignment page's switch says it already. */
   status: string;
   onBack: () => void;
   backAnchor: TourAnchorAttrs;
@@ -50,15 +51,17 @@ export const ParityHeader: React.FC<{
       {title}
     </p>
     {actions}
-    <span
-      className="shrink-0 rounded-full font-sans font-semibold uppercase tracking-wider bg-black/20 text-white"
-      style={{
-        fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
-        padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
-      }}
-    >
-      {status}
-    </span>
+    {status && (
+      <span
+        className="shrink-0 rounded-full font-sans font-semibold uppercase tracking-wider bg-black/20 text-white"
+        style={{
+          fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+          padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
+        }}
+      >
+        {status}
+      </span>
+    )}
   </div>
 );
 

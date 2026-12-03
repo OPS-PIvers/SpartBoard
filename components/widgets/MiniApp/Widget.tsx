@@ -2130,10 +2130,19 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
             {assignDialog}
             {monitoring && (
               <MiniAppAssignmentMonitor
-                key={`${monitoring.assignment.id}-${monitoring.view}`}
+                key={monitoring.assignment.id}
                 assignment={monitoring.assignment}
                 view={monitoring.view}
                 onClose={() => setMonitoring(null)}
+                onView={
+                  canAccessFeature('assignment-page')
+                    ? (view) =>
+                        setMonitoring({
+                          assignment: monitoring.assignment,
+                          view,
+                        })
+                    : undefined
+                }
                 onMissing={() => {
                   setMonitoring(null);
                   addToast("Couldn't open this assignment.", 'error');

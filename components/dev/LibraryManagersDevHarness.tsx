@@ -1,5 +1,6 @@
 // Real library managers on fixture data at /library-managers-dev (dev and auth-bypass builds only), for layout checks.
 
+import { AssignmentPageViews } from '@/components/common/library/assigned/AssignmentPageViews';
 import { BellReminderCard } from '@/components/common/library/assigned/BellReminderCard';
 import type {
   BellCard,
@@ -831,6 +832,15 @@ const MiniAppView: React.FC<{ assigned?: boolean }> = ({
       {edit.dialog}
       {monitoring && (
         <MiniAppSubmissionsMonitor
+          pageViews={
+            new URLSearchParams(window.location.search).has('page') ? (
+              <AssignmentPageViews
+                view="students"
+                onView={() => undefined}
+                tourWidgetType="miniApp"
+              />
+            ) : undefined
+          }
           session={
             {
               id: monitoring.sessionId,

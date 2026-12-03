@@ -23,6 +23,8 @@ export interface VideoActivityLiveMonitorProps {
   onBack?: () => void;
   /** Opens the assignment's Settings dialog (When and the rule steps). */
   onEditSettings?: () => void;
+  /** The assignment page's Students / Results switch, under the header. */
+  pageViews?: React.ReactNode;
 }
 
 export const VideoActivityLiveMonitor = VideoActivityMonitor;

@@ -881,6 +881,14 @@ export const FlashcardsWidget: React.FC<{ widget: WidgetData }> = ({
                   updateWidget(widget.id, { config: updates })
                 }
                 onEditSettings={() => setSettingsTarget(openResults)}
+                onScreen={
+                  canAccessFeature('assignment-page')
+                    ? (resultsScreen) =>
+                        updateWidget(widget.id, {
+                          config: { resultsScreen },
+                        })
+                    : undefined
+                }
               />
             ) : view === 'present' && presentSet ? (
               inShare ? (

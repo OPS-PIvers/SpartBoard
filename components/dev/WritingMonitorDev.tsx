@@ -1,4 +1,5 @@
 // `/writing-dev?view=monitor`: the Writing monitor on fake responses, sized like the widget; needs VITE_AUTH_BYPASS.
+import { AssignmentPageViews } from '@/components/common/library/assigned/AssignmentPageViews';
 import React, { useState } from 'react';
 import type {
   WritingAssignmentSession,
@@ -164,6 +165,17 @@ export const WritingMonitorDev: React.FC = () => {
                 >
                   <WritingMonitorView
                     session={SESSION}
+                    pageViews={
+                      new URLSearchParams(window.location.search).has(
+                        'page'
+                      ) ? (
+                        <AssignmentPageViews
+                          view="students"
+                          onView={() => undefined}
+                          tourWidgetType="writing"
+                        />
+                      ) : undefined
+                    }
                     periodBar={
                       new URLSearchParams(window.location.search).get(
                         'classes'

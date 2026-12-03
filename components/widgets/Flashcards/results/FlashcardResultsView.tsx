@@ -32,6 +32,10 @@ import { flashcardClassVisibility } from '@/utils/flashcardResultsVisibility';
 import type { StudentResultsActions } from '@/components/widgets/QuizWidget/components/results/studentResultsSelection';
 import { canTryAgain } from '@/components/flashcards/checkAttempt';
 import { FlashcardMonitor } from './FlashcardMonitor';
+import {
+  AssignmentPageViews,
+  type AssignmentPageView,
+} from '@/components/common/library/assigned/AssignmentPageViews';
 import { FlashcardResultsScreen } from './FlashcardResultsScreen';
 import { useSyncPlcFlashcardResult } from './useSyncPlcFlashcardResult';
 import { lastFirst } from '@/utils/studentName';
@@ -50,6 +54,8 @@ interface FlashcardResultsViewProps {
   screen?: 'monitor' | 'results';
   /** Opens the assignment's Settings dialog from the monitor. */
   onEditSettings?: () => void;
+  /** ADR 0018: switches a Check between Students and Results on one page. */
+  onScreen?: (screen: 'monitor' | 'results') => void;
 }
 
 export const FlashcardResultsView: React.FC<FlashcardResultsViewProps> = ({
@@ -61,6 +67,7 @@ export const FlashcardResultsView: React.FC<FlashcardResultsViewProps> = ({
   onUpdateMonitorPrefs,
   screen = 'monitor',
   onEditSettings,
+  onScreen,
 }) => {
   const { orgId, canAccessFeature } = useAuth();
   const { rosters, addToast } = useDashboard();
@@ -314,6 +321,18 @@ export const FlashcardResultsView: React.FC<FlashcardResultsViewProps> = ({
         />
       </div>
     );
+  // Only a Check has a Results screen, so Practice keeps the monitor alone.
+  const pageViews = (current: AssignmentPageView) =>
+    onScreen && session?.kind === 'check' ? (
+      <AssignmentPageViews
+        view={current}
+        onView={(next) => {
+          if (next !== current)
+            onScreen(next === 'students' ? 'monitor' : 'results');
+        }}
+        tourWidgetType="flashcards"
+      />
+    ) : undefined;
   if (!error && session && session.kind === 'check' && screen === 'results') {
     const launchedBy = assignment.launchedBy ? (
       <LaunchedBySubTag
@@ -352,6 +371,7 @@ export const FlashcardResultsView: React.FC<FlashcardResultsViewProps> = ({
           ) : null
         }
         launchedBy={launchedBy}
+        pageViews={pageViews('results')}
         addToast={addToast}
         studentResultsActions={studentResultsActions}
         onUnlockResults={unlockResults}
@@ -435,6 +455,7 @@ export const FlashcardResultsView: React.FC<FlashcardResultsViewProps> = ({
         onEnd={onEnd ? handleCloseAll : undefined}
         onEditSettings={session.status !== 'ended' ? onEditSettings : undefined}
         classControls={classControls}
+        pageViews={pageViews('students')}
         launchedBy={
           assignment.launchedBy ? (
             <LaunchedBySubTag
