@@ -12421,6 +12421,8 @@ export type GlobalFeature =
   | 'quiz-keep-option-order'
   /** Live tours on the /subs portal: the help button subs see and the Substitutes audience. */
   | 'subs-live-tours'
+  /** Super admins open the /subs portal signed in as a chosen sub (View as). */
+  | 'view-as-sub-portal'
   | 'student-live-tours'
   /** Support staff attached to chosen students, and their Caseload page (docs/plans/SUPPORT_STAFF.md). */
   | 'support-staff'
