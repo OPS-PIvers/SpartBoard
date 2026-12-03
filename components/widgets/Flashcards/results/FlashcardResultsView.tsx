@@ -327,8 +327,10 @@ export const FlashcardResultsView: React.FC<FlashcardResultsViewProps> = ({
       <AssignmentPageViews
         view={current}
         onView={(next) => {
-          if (next !== current)
-            onScreen(next === 'students' ? 'monitor' : 'results');
+          if (next === current) return;
+          // A class picked on one side may not exist on the other.
+          setClassFilter(null);
+          onScreen(next === 'students' ? 'monitor' : 'results');
         }}
         tourWidgetType="flashcards"
       />
