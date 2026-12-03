@@ -135,6 +135,22 @@ describe('Sidebar Caseload entry', () => {
     expect(screen.queryByRole('button', { name: 'Caseload' })).toBeNull();
   });
 
+  it('asks again on the next menu open after a failed check', async () => {
+    hasCaseload
+      .mockRejectedValueOnce(
+        Object.assign(new Error('down'), { code: 'functions/unavailable' })
+      )
+      .mockResolvedValue(true);
+    render(<Sidebar />);
+    await waitFor(() => expect(hasCaseload).toHaveBeenCalledTimes(1));
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Open Menu' })
+    );
+    expect(
+      await screen.findByRole('button', { name: 'Caseload' })
+    ).toBeInTheDocument();
+  });
+
   it('never asks the server when the flag is off', async () => {
     supportStaffOn = false;
     await openMenu();

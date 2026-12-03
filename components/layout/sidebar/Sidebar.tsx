@@ -164,7 +164,7 @@ export const Sidebar: React.FC = () => {
     orgId,
   } = useAuth();
   const unreadNotes = useSupportNotesUnread(useSupportNotesEnabled());
-  const hasCaseload = useHasCaseload(canAccessFeature('support-staff'));
+  const hasCaseload = useHasCaseload(canAccessFeature('support-staff'), isOpen);
   const noteCounts = {
     caseload: unreadTotal(unreadNotes.caseload),
     supports: unreadTotal(unreadNotes.supports),

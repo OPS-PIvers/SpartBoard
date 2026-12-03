@@ -55,11 +55,14 @@ export async function hasSupportStaffCaseload(
   staffEmail: string,
   now: number
 ): Promise<boolean> {
-  if ((await loadStaffGrants(db, staffEmail, now)).length > 0) return true;
-  const snap = await db
-    .collection(SUPPORT_STAFF_CASELOAD_COLLECTION)
-    .where('staffEmail', '==', staffEmail.trim().toLowerCase())
-    .get();
+  const [grants, snap] = await Promise.all([
+    loadStaffGrants(db, staffEmail, now),
+    db
+      .collection(SUPPORT_STAFF_CASELOAD_COLLECTION)
+      .where('staffEmail', '==', staffEmail.trim().toLowerCase())
+      .get(),
+  ]);
+  if (grants.length > 0) return true;
   const year = schoolYearOf(now);
   return snap.docs.some((d) => d.get('schoolYear') === year);
 }
