@@ -692,7 +692,7 @@ describe('SmartNotebookWidget', () => {
     await waitFor(() => expect(mockAddToast).toHaveBeenCalled());
 
     // A page was added before it: the edited page is now index 1.
-    await act(async () => {
+    act(() => {
       emit(['users/test-uid/notebooks/nb-a/blank.svg', orig]);
     });
     const widgetB = { ...mockWidget, config: { activeNotebookId: 'nb-b' } };
@@ -700,8 +700,9 @@ describe('SmartNotebookWidget', () => {
 
     await waitFor(() => expect(mockUploadFile).toHaveBeenCalledTimes(2));
     expect(mockUploadFile.mock.calls[1][0]).toBe(orig);
-    const [, written] = (firestore.updateDoc as unknown as Mock).mock.calls[0];
-    expect((written as { pagePaths: string[] }).pagePaths).toEqual([
+    const calls = (firestore.updateDoc as unknown as Mock).mock
+      .calls as unknown[][];
+    expect((calls[0][1] as { pagePaths: string[] }).pagePaths).toEqual([
       'users/test-uid/notebooks/nb-a/blank.svg',
       orig,
     ]);
