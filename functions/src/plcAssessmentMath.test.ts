@@ -1306,6 +1306,16 @@ describe('localized FIB grading', () => {
     expect(servedFibAnswers({}, 'stu-1', 'q2')).toEqual([]);
   });
 
+  it('falls back to the class-default served language, override first', () => {
+    const input = {
+      localizedFibAnswers: { q2: { es: ['cuatro'], fr: ['quatre'] } },
+      servedLanguageByStudentUid: { 'stu-1': 'es', 'stu-3': 'es' },
+      overridesByStudentUid: { 'stu-3': { language: 'fr' } },
+    };
+    expect(servedFibAnswers(input, 'stu-1', 'q2')).toEqual(['cuatro']);
+    expect(servedFibAnswers(input, 'stu-3', 'q2')).toEqual(['quatre']);
+  });
+
   it('scores a Spanish FIB answer for the student served Spanish', () => {
     const responses = [
       response([answer('q2', 'cuatro')], { studentUid: 'stu-1' }),
