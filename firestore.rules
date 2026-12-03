@@ -11,7 +11,9 @@ service cloud.firestore {
     function nowMs() { return request.time.toMillis(); }
     function emailVerified() { return request.auth.token.get('email_verified', false) == true; }
     function myEmail() { return request.auth.token.email.lower(); }
+    // shorthands: off (written out for compile time)
     function newKeys() { return request.resource.data.keys(); }
+    // shorthands: on
     function noDoc() { return resource == null; }
     function mySid(id) { return id.matches(authUid() + '_.*') && notDeactivated(); }
     function mySidU(id, u) { return id.matches(u + '_.*') && notDeactivated(); }
@@ -80,6 +82,7 @@ service cloud.firestore {
     // unverified self-reported email could otherwise be forged to an admin's address
     // to claim the /admins doc. Matches aiGeneration.ts / resolveOrgForUser.ts.
     // Leaf helpers are written out inline here and in the other most-called helpers (compile time).
+    // shorthands: off (written out for compile time)
     function isAdmin() {
       let t = request.auth.token;
       return request.auth != null &&
@@ -92,6 +95,7 @@ service cloud.firestore {
              exists(/databases/$(database)/documents/admins/$(request.auth.token.email.lower())) &&
              notDeactivated();
     }
+    // shorthands: on
     // Site admin as storage.rules isSiteAdmin(): a synced building_admin never reaches other teachers' student data.
     function isSiteAdmin() {
       return isAdmin() && siteAdminDoc(get(/databases/$(database)/documents/admins/$(request.auth.token.email.lower())).data);
@@ -126,6 +130,7 @@ service cloud.firestore {
     // District staff: a verified @orono address (email/password sign-in allows a
     // self-reported one) that holds an active, non-student Orono member doc.
     // Students share the domain, so the address alone never proves staff.
+    // shorthands: off (written out for compile time)
     function isDistrictStaff() {
       return request.auth.token.get('email_verified', false) == true &&
              request.auth.token.get('email', '').lower().matches('^[^@]+@orono[.]k12[.]mn[.]us$') &&
@@ -134,6 +139,7 @@ service cloud.firestore {
              // A View as token stops passing staff checks at its exp (U9mm).
              request.auth.token.get('viewAs', {}).get('exp', 99999999999999) > request.time.toMillis();
     }
+    // shorthands: on
     function staffMemberOk(m) {
       return m != null && m.data.get('status', 'active') in ['active', 'invited'] && m.data.get('roleId', '') != 'student';
     }
@@ -219,6 +225,7 @@ service cloud.firestore {
               exists(/databases/$(database)/documents/tour_authors/$(tok().email.lower())));
     }
     // Signed in, not anonymous, not a studentRole token.
+    // shorthands: off (written out for compile time)
     function staffSignedIn() {
       return request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous' &&
              !(request.auth != null && request.auth.token.get('studentRole', false) == true);
@@ -227,6 +234,7 @@ service cloud.firestore {
       return request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous' &&
              !(request.auth != null && request.auth.token.get('studentRole', false) == true) && notDeactivated();
     }
+    // shorthands: on
     // The caller is the named uid field of the incoming or stored doc.
     function myOldTeacher() { return liveUid(existing().teacherUid); }
     function myNewTeacher() { return liveUid(incoming().teacherUid); }
@@ -285,9 +293,11 @@ service cloud.firestore {
     // token.get('studentRole', false) (not direct access): the engine throws on
     // a missing claim (anon PIN tokens) even behind a != null guard, which would
     // make every passesStudentClassGate() callsite deny anon PIN students.
+    // shorthands: off (written out for compile time)
     function isStudentRoleUser() {
       return request.auth != null && request.auth.token.get('studentRole', false) == true;
     }
+    // shorthands: on
 
     // pinLoginV1 tokens share a student's SSO uid but prove only one class.
     function isPinLoginToken() {
@@ -432,6 +442,7 @@ service cloud.firestore {
     // run until the share expires (SUB_SHARE_COLLECTIONS.md D7). Both fields are
     // written only by launchSubAssignmentV1 through the Admin SDK, and read with
     // .get() so an ordinary session denies instead of throwing.
+    // shorthands: off (written out for compile time)
     function isSubMonitor(s, u) {
       return request.auth != null &&
              u in s.get('subMonitorUids', []) &&
@@ -439,6 +450,7 @@ service cloud.firestore {
              (s.get('launchedBy', null) == null || subShareLive(s.launchedBy.shareId, s.teacherUid)) &&
              notDeactivated();
     }
+    // shorthands: on
     // The teacher name a substitute share shows in /subs: absent, null or a short string.
     function subNameOk(k) {
       let v = incoming().get(k, '');
@@ -528,6 +540,7 @@ service cloud.firestore {
     // Mirrors OrganizationPanel.resolveActorRole. roleId is read from the operator
     // org (`orono`) by fixed path - CEL cannot resolve the caller's org dynamically.
     // email_verified is REQUIRED, same reason as isAdmin() above.
+    // shorthands: off (written out for compile time)
     function isSuperAdmin() {
       let t = request.auth.token;
       return request.auth != null &&
@@ -539,6 +552,7 @@ service cloud.firestore {
                request.method in ['get', 'list'])) &&
              isMemberSuperAdmin();
     }
+    // shorthands: on
 
     // Deactivate keeps roleId, so the tier needs an active doc; sign-in turns an invited one active.
     function isMemberSuperAdmin() {
@@ -577,12 +591,14 @@ service cloud.firestore {
     // True when the caller holds a live, non-student member doc under the given org
     // (a demoted student or deactivated member keeps only the self-read of their own doc).
     // email_verified is REQUIRED, same reason as isAdmin() above.
+    // shorthands: off (written out for compile time)
     function isOrgMember(orgId) {
       return request.auth != null && request.auth.token.email != null &&
              request.auth.token.get('email_verified', false) == true &&
              request.auth.token.get('viewAs', {}).get('exp', 99999999999999) > request.time.toMillis() &&
              staffMemberOk(get(/databases/$(database)/documents/organizations/$(orgId)/members/$(request.auth.token.email.lower())));
     }
+    // shorthands: on
 
     // ---- M1 full sign-in lockout (deny-by-status) ----
     // CEL can't resolve a user's org dynamically or enumerate orgs, so the gate runs
@@ -611,6 +627,7 @@ service cloud.firestore {
     // order as the inline form it replaces, so the cheap checks still short-circuit
     // before notDeactivated()'s get(). ownsUserTeacher also denies studentRole
     // tokens, which never own teacher-namespace docs.
+    // shorthands: off (written out for compile time)
     function ownsUser(userId) {
       return request.auth != null && authUid() == userId && notDeactivated();
     }
@@ -618,6 +635,7 @@ service cloud.firestore {
       return request.auth != null && authUid() == userId &&
              !(request.auth != null && request.auth.token.get('studentRole', false) == true) && notDeactivated();
     }
+    // shorthands: on
 
     // ---- Organizations collection ----
     // Every org, building, domain, role and member write goes through orgAdminV1
@@ -3113,12 +3131,14 @@ service cloud.firestore {
     // code only through them (the code is a path segment, so knowing it is the gate).
     // Reads are open to any authed caller including anonymous K-2 PIN students.
     // Only staff (active non-student member doc) claim codes or create sessions.
+    // shorthands: off (written out for compile time)
     function quizStaff() {
       return request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous' &&
         !(request.auth != null && request.auth.token.get('studentRole', false) == true) &&
         request.auth.token.get('email_verified', false) == true &&
         staffMemberOk(get(/databases/$(database)/documents/organizations/orono/members/$(request.auth.token.email.lower())));
     }
+    // shorthands: on
     // Student-facing sessions and public pages: staff or an admin, never a student's own district account.
     function sessionStaff() {
       return quizStaff() || isAdmin();
