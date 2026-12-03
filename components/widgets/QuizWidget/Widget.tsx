@@ -1067,7 +1067,7 @@ const TeacherQuizWidget: React.FC<{
       );
       if (fresh.length > 0) {
         addToast(
-          'Some scanned answers were left as they were. Their choices changed too much to match.',
+          'Some scanned answers were not updated. Their choices changed too much.',
           'info'
         );
       }
