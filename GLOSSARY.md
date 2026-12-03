@@ -200,13 +200,9 @@ _Avoid_: final score (that is a course grade in the gradebook), scaled score, gr
 A Library item given to one or more Classes for students to do. It is one thing however many Classes get it, and it has no status of its own: each Class is Open, Paused or Closed.
 _Avoid_: session (that is a student activity), instance, run, finished, ended
 
-**Ready**:
-A Class's state before the assignment has been opened for it. Scheduled is the same state with an opening time set.
-_Avoid_: waiting, not started (that is a student who hasn't begun)
-
 **Open**:
-A Class's students can do the assignment now, whether the teacher opened it or a schedule did.
-_Avoid_: live (that is Live view and Live tours), active, started, in progress
+A Class's students can do the assignment now, whether the teacher opened it or a schedule did. A Class not opened yet has no status word; teachers see when it opens instead.
+_Avoid_: live (that is Live view and Live tours), active, started, in progress, ready, scheduled
 
 **Paused**:
 A short freeze for one Class during a lesson; work is saved and the teacher is expected to Resume. Never the way to finish a Class.
@@ -219,6 +215,14 @@ _Avoid_: ended, archived, completed, inactive, finished, done
 **Reopen**:
 Letting a Closed Class, or chosen students in it, back into an assignment at once. Students who have used every attempt stay out.
 _Avoid_: reactivate, restart, return (that is giving writing back)
+
+**Assignment page**:
+Where one assignment lives, in every state, opened by clicking its row. It has a Class picker and two views, Students (who is working and how far along) and Results. On screen it shows only the assignment's title; "assignment page" is the word for help, tours and release notes.
+_Avoid_: Monitor (once a button, it named an action, not a place), status page, in progress, dashboard
+
+**Upcoming**:
+What a student sees on My Assignments for work given to their Class that the teacher has not opened yet and that has no opening time. With an opening time, they see the time instead ("Opens Fri 8:05 AM"). Students only: teachers see no status word for it.
+_Avoid_: not open yet, scheduled, ready, locked
 
 ## Getting Started
 
