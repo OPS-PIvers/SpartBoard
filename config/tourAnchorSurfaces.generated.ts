@@ -4764,6 +4764,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'quiz-library.assign-paper': ['quiz.face'],
     'quiz-library.import-responses': ['quiz.face'],
     'quiz-library.card-share': ['quiz.face'],
+    'quiz-library.card-share-menu': ['quiz.face'],
     'quiz-library.card-share-plc': ['quiz.face'],
     'quiz-library.import-stack': ['quiz.face'],
     'quiz-library.reprint-sheets': ['quiz.face'],

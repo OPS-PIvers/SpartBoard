@@ -1570,7 +1570,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
             label: 'Share',
             icon: Share2,
             onClick: () => onShare(quiz),
-            anchor: tourTypeAttr('quiz-library.card-share', 'quiz'),
+            anchor: tourTypeAttr('quiz-library.card-share-menu', 'quiz'),
             submenu: [
               {
                 id: 'get-link',

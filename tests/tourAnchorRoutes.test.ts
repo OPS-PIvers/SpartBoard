@@ -22,6 +22,7 @@ import {
   surfaceShowing,
   surfacePath,
   tourAnchorRoutes,
+  tourAnchorHealRoutes,
 } from '@/config/tourAnchorRoutes';
 import {
   anchorKeys,
@@ -321,6 +322,22 @@ describe('side-menu rows on assignment rows', () => {
       });
     }
   );
+
+  it('lets the player reopen a grouped item through its side menu', () => {
+    expect(
+      tourAnchorHealRoutes('quiz-library.archive-share:quiz').map((r) => r.path)
+    ).toEqual([[KEBAB], [KEBAB, share]]);
+    expect(
+      tourAnchorHealRoutes('quiz-library.card-share-plc:quiz').map(
+        (r) => r.path
+      )
+    ).toEqual([
+      [
+        'library-shell.card-menu:quiz#row-1',
+        'quiz-library.card-share-menu:quiz',
+      ],
+    ]);
+  });
 
   it('offers a second route for a grouped item through its group row', () => {
     const { also } = innerReveal(def, 'quiz-library.reprint-sheets');

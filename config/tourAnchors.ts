@@ -20427,9 +20427,14 @@ export const TOUR_ANCHORS = {
     panel: true,
   },
   'quiz-library.card-share': {
-    label: 'Share item in a quiz card menu',
+    label: 'Share item in a quiz card menu, for a quiz with no PLC sharing',
     perWidgetType: true,
     persists: true,
+    panel: true,
+  },
+  'quiz-library.card-share-menu': {
+    label: 'Share row in a quiz card menu; opens the share side menu',
+    perWidgetType: true,
     panel: true,
   },
   'quiz-library.card-share-plc': {

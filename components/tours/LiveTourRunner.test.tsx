@@ -324,6 +324,8 @@ vi.mock('@/config/tourAnchorRoutes', async (importOriginal) => {
     ...real,
     tourAnchorRoutes: (ref: string) =>
       routes.get(ref) ?? real.tourAnchorRoutes(ref),
+    tourAnchorHealRoutes: (ref: string) =>
+      routes.get(ref) ?? real.tourAnchorHealRoutes(ref),
   };
 });
 
@@ -378,8 +380,31 @@ const Fixture: React.FC = () => {
     () => h.board.widgets
   );
   const [menuRow, setMenuRow] = useState(0);
+  const [sideOpen, setSideOpen] = useState(false);
   return (
     <div>
+      <div role="menu" aria-label="Quiz card menu">
+        <button
+          role="menuitem"
+          aria-haspopup="menu"
+          aria-expanded={sideOpen}
+          {...tourTypeAttr('quiz-library.card-share-menu', 'quiz')}
+          onPointerEnter={() => setSideOpen(true)}
+          onPointerLeave={() => setSideOpen(false)}
+        >
+          Share row
+        </button>
+      </div>
+      {sideOpen && (
+        <div role="menu" aria-label="Share">
+          <button
+            role="menuitem"
+            {...tourTypeAttr('quiz-library.card-share-plc', 'quiz')}
+          >
+            Share with PLC
+          </button>
+        </div>
+      )}
       {[1, 2, 3].map((n) => (
         <button
           key={n}
@@ -666,6 +691,53 @@ describe('LiveTourRunner', () => {
     fireEvent.click(screen.getByRole('button', { name: /Back/ }));
     await frames();
     expect(progress()).toBe('1 / 2');
+  });
+
+  it('advances a click step on a side-menu row once hovering opens its menu', async () => {
+    await start(
+      makeSet([
+        { anchor: 'quiz-library.card-share-menu:quiz', action: 'click' },
+        { anchor: 'sidebar.boards', action: 'click' },
+      ])
+    );
+    expect(progress()).toBe('1 / 2');
+    const row = screen.getByText('Share row');
+    // Passing over the row on the way elsewhere doesn't count.
+    fireEvent.pointerEnter(row);
+    await frames(100);
+    fireEvent.pointerLeave(row);
+    await frames(400);
+    expect(progress()).toBe('1 / 2');
+    fireEvent.pointerEnter(row);
+    await frames(400);
+    expect(progress()).toBe('2 / 2');
+  });
+
+  it('keeps an open menu reachable while a side-menu step waits for its control', async () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+      () => new DOMRect(200, 100, 120, 40)
+    );
+    await start(
+      makeSet([
+        { anchor: 'quiz-library.card-share-plc:quiz', action: 'click' },
+        { anchor: 'sidebar.boards', action: 'click' },
+      ])
+    );
+    const row = screen.getByText('Share row');
+    fireEvent.pointerEnter(row);
+    await frames(400);
+    const hit = () =>
+      screen.getByTestId('tour-spotlight-hit').getAttribute('d');
+    // The side menu closed: the dim still lets the pointer reach the open menu.
+    fireEvent.pointerLeave(row);
+    await frames(100);
+    expect(screen.queryByText('Share with PLC')).toBeNull();
+    expect(hit()?.match(/M/g)?.length).toBe(2);
+    fireEvent.pointerEnter(row);
+    await frames(100);
+    fireEvent.click(screen.getByText('Share with PLC'));
+    await frames();
+    expect(progress()).toBe('2 / 2');
   });
 
   it('lets the teacher pick any row, then follows that row into its menu', async () => {
