@@ -5212,10 +5212,11 @@ service cloud.firestore {
                                       'storageCleanupPending', 'archivedAt', 'archiveError', 'lastAttemptAt']) &&
                             (!changed(['storagePath']) || awStoragePathOk());
         // Student self-edit: only the author, only while the wall is open and the teacher
-        // enabled editing, only text and placement fields (media and link previews stay as
-        // reviewed). `status` is writable in exactly one direction: when moderation is on
-        // and the edit touches `content`, `title` or `label`, the post returns to 'pending'.
-        // With moderation off, status must stay untouched.
+        // enabled editing, only text and placement fields (media stays as reviewed; a link
+        // preview can only be dropped, and must be when the URL changes). `status` is writable
+        // in exactly one direction: when moderation is on and the edit touches `content`,
+        // `title` or `label`, the post returns to 'pending'. With moderation off, status must
+        // stay untouched.
         allow update: if signedIn() &&
                             awIsPadletSession() &&
                             existing().get('authorUid', '') == authUid() &&
@@ -5223,10 +5224,11 @@ service cloud.firestore {
                             awAcceptingResponses() &&
                             changedOnly([
                               'content', 'title', 'label', 'sectionId', 'cellKey',
-                              'lat', 'lng', 'editedAt', 'status'
+                              'lat', 'lng', 'editedAt', 'status', 'linkPreview'
                             ]) &&
                             (!changed(['content']) ||
                              awContentEditable(['text', 'word', 'link'])) &&
+                            (!changed(['content', 'linkPreview']) || !('linkPreview' in incoming())) &&
                             (awSessionModerationEnabled() &&
                              changed(['content', 'title', 'label'])
                               ? incoming().status == 'pending'

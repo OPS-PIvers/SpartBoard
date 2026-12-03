@@ -36,6 +36,7 @@ vi.mock('firebase/firestore', () => ({
   setDoc: mockSetDoc,
   updateDoc: mockUpdateDoc,
   deleteDoc: mockDeleteDoc,
+  deleteField: () => 'DELETE_FIELD',
 }));
 vi.mock('firebase/storage', () => ({
   ref: (...args: unknown[]) => ({ kind: 'ref', args }),
@@ -473,6 +474,35 @@ describe('submitPost helpers', () => {
       { requeueForModeration: true, currentContent: 'same', currentTitle: 'T' }
     );
     expect(mockUpdateDoc.mock.calls[0][1]).not.toHaveProperty('status');
+  });
+
+  it('updatePost drops the old link preview when the URL changes', async () => {
+    await updatePost(
+      session({ allowedTypes: { link: true } }),
+      'u__0',
+      { ...EMPTY_DRAFT, type: 'link', url: 'https://evil.example/x' },
+      {},
+      { currentContent: 'https://trusted.example/' }
+    );
+    expect(mockUpdateDoc.mock.calls[0][1]).toHaveProperty(
+      'linkPreview',
+      'DELETE_FIELD'
+    );
+
+    mockUpdateDoc.mockClear();
+    await updatePost(
+      session({ allowedTypes: { link: true } }),
+      'u__0',
+      {
+        ...EMPTY_DRAFT,
+        type: 'link',
+        url: 'https://trusted.example/',
+        title: 'New',
+      },
+      {},
+      { currentContent: 'https://trusted.example/' }
+    );
+    expect(mockUpdateDoc.mock.calls[0][1]).not.toHaveProperty('linkPreview');
   });
 
   it('deletePost targets the submission doc', async () => {
