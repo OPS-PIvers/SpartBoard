@@ -6,7 +6,7 @@ import { useDashboardCanvasSelector } from '@/context/dashboardCanvasStore';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 
 export const SharedBoardItemUnavailable: React.FC<{
-  /** The item's name in the notice, such as "quiz" or "video activity". */
+  /** The item's name in the notice, such as "quiz" or "Video Activity". */
   label: string;
   loading: boolean;
   title: string | null | undefined;

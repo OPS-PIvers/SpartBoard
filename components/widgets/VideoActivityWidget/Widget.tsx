@@ -1753,7 +1753,7 @@ export const VideoActivityWidget: React.FC<{ widget: WidgetData }> = ({
       kind="videoActivity"
       itemId={videoActivityItemView(widget.config as VideoActivityConfig)}
       ownerUid={(widget.config as VideoActivityConfig).selectedActivityOwnerUid}
-      label="video activity"
+      label="Video Activity"
       libraryConfig={VIDEO_ACTIVITY_LIBRARY_CONFIG}
       renderShared={(item, onCopied) => (
         <SharedBoardVideoActivityView item={item} onCopied={onCopied} />
@@ -1763,7 +1763,7 @@ export const VideoActivityWidget: React.FC<{ widget: WidgetData }> = ({
       )}
       renderUnavailable={(loading) => (
         <SharedBoardItemUnavailable
-          label="video activity"
+          label="Video Activity"
           loading={loading}
           title={(widget.config as VideoActivityConfig).selectedActivityTitle}
           ownerUid={

@@ -78,7 +78,7 @@ describe('VideoActivityWidget on a shared board', () => {
   it("shows a loading state while the colleague's copy loads", () => {
     shared.status = 'pending';
     renderWidget();
-    expect(screen.getByText('Loading video activity…')).toBeInTheDocument();
+    expect(screen.getByText('Loading Video Activity…')).toBeInTheDocument();
     expect(screen.queryByText(/isn't available/)).not.toBeInTheDocument();
   });
 });

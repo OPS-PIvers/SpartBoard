@@ -2267,7 +2267,7 @@ export const GuidedLearningWidget: React.FC<{ widget: WidgetData }> = ({
       kind="guidedLearning"
       itemId={guidedLearningItemView(widget.config as GuidedLearningConfig)}
       ownerUid={(widget.config as GuidedLearningConfig).playerSetOwnerUid}
-      label="guided activity"
+      label="Guided Learning activity"
       libraryConfig={GUIDED_LEARNING_LIBRARY_CONFIG}
       renderShared={(item, onCopied) => (
         <SharedBoardGuidedLearningView item={item} onCopied={onCopied} />
@@ -2277,7 +2277,7 @@ export const GuidedLearningWidget: React.FC<{ widget: WidgetData }> = ({
       )}
       renderUnavailable={(loading) => (
         <SharedBoardItemUnavailable
-          label="guided activity"
+          label="Guided Learning activity"
           loading={loading}
           title={null}
           ownerUid={(widget.config as GuidedLearningConfig).playerSetOwnerUid}

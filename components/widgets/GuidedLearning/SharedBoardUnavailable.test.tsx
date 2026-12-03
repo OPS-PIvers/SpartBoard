@@ -73,7 +73,9 @@ describe('GuidedLearningWidget on a shared board', () => {
   it("shows a loading state while the colleague's copy loads", () => {
     shared.status = 'pending';
     renderWidget();
-    expect(screen.getByText('Loading guided activity…')).toBeInTheDocument();
+    expect(
+      screen.getByText('Loading Guided Learning activity…')
+    ).toBeInTheDocument();
     expect(screen.queryByText(/isn't available/)).not.toBeInTheDocument();
   });
 });
