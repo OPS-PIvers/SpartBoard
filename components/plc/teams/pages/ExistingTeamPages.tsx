@@ -75,7 +75,7 @@ export const TeamResourcesPage: React.FC<TeamPageProps> = ({ plc }) => {
     {
       value: 'quiz',
       label: t('plcDashboard.resources.kind.quiz', {
-        defaultValue: 'Quizzes',
+        defaultValue: 'Assessments',
       }),
     },
     {
