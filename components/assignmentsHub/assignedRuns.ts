@@ -49,6 +49,10 @@ export type OtherRun = AssignmentRun & {
   resultsVersion?: number;
   targetMode?: 'class' | 'students';
   targetStudents?: StudentTargetRef[];
+  excludedTargets?: StudentTargetRef[];
+  classIds?: string[];
+  /** Video Activity: 'teacher' is a teacher-paced run, which has no make-up. */
+  sessionMode?: string;
 };
 
 export interface OtherRunEntry {

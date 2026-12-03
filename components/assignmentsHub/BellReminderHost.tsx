@@ -3,10 +3,17 @@ import React, {
   useEffect,
   useEffectEvent,
   useMemo,
-  useRef,
   useState,
 } from 'react';
-import type { ClassRoster, PeriodAccess, QuizAssignment } from '@/types';
+import type {
+  ClassRoster,
+  PeriodAccess,
+  QuizAssignment,
+  WidgetType,
+} from '@/types';
+import { runPassDocs } from '@/utils/heldStudentTime';
+import { AssignmentMakeUp } from '@/components/common/library/assigned/AssignmentMakeUp';
+import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
 import { todaysBell } from '@/hooks/usePeriodAccess';
@@ -36,6 +43,7 @@ import {
   useOtherRuns,
   useQuizLifecycle,
   type KindActions,
+  type OtherKind,
   type OtherRun,
 } from './assignedRuns';
 import { useUnifiedAssignments } from './useUnifiedAssignments';
@@ -84,7 +92,9 @@ export const BellReminderHost: React.FC = () => {
         id: run.id,
         title,
         status: deriveAssignedStatus(adapt(extras), now),
-        canMakeUp: false,
+        canMakeUp: !(
+          kind === 'video-activity' && run.sessionMode === 'teacher'
+        ),
       })),
     ];
   }, [quizzes, others, rosters, featurePermissions, now]);
@@ -120,10 +130,10 @@ export const BellReminderHost: React.FC = () => {
   }, []);
 
   const step = job?.entries[job.index] ?? null;
-  const quizSteps = job?.entries.filter((e) => e.kind === 'quiz') ?? [];
+  const entries = job?.entries ?? [];
   const stepLabel =
-    step && step.kind === 'quiz' && quizSteps.length > 1
-      ? `${quizSteps.indexOf(step) + 1} of ${quizSteps.length}`
+    step && entries.length > 1
+      ? `${entries.indexOf(step) + 1} of ${entries.length}`
       : undefined;
   const quiz =
     step?.kind === 'quiz' ? quizzes.find((a) => a.id === step.id) : undefined;
@@ -177,9 +187,12 @@ export const BellReminderHost: React.FC = () => {
         <OtherStep
           key={`${job.index}:${step.dismissKey}`}
           entry={step}
+          kind={other.kind}
           run={other.run}
           actions={otherActions}
           rosters={rosters}
+          schedule={job.schedule}
+          step={stepLabel}
           onDone={(closed) => advance(job.index, step.dismissKey, closed)}
         />
       )}
@@ -238,14 +251,25 @@ const QuizStep: React.FC<{
   );
 };
 
-/** Other kinds have no make-up yet, so their Close runs straight away. */
+const ACCENT_TYPE: Record<OtherKind, WidgetType> = {
+  'video-activity': 'video-activity',
+  'guided-learning': 'guided-learning',
+  'mini-app': 'miniApp',
+  flashcards: 'flashcards',
+  writing: 'writing',
+};
+
+/** The shared make-up step for every other kind, as its Assigned tab opens it. */
 const OtherStep: React.FC<{
   entry: BellEntry;
+  kind: OtherKind;
   run: OtherRun;
   actions: KindActions;
   rosters: ClassRoster[];
+  schedule: boolean;
+  step?: string;
   onDone: (closed: boolean) => void;
-}> = ({ entry, run, actions, rosters, onDone }) => {
+}> = ({ entry, kind, run, actions, rosters, schedule, step, onDone }) => {
   const { addToast } = useDashboard();
   const ca = useAssignmentClassActions(
     run,
@@ -253,23 +277,48 @@ const OtherStep: React.FC<{
     actions.lifecycle,
     rosters
   );
-  const closeNow = useEffectEvent(async () => {
+  const { classKey } = entry;
+  const close = useCallback(async () => {
+    if (schedule) return;
     try {
-      await ca.closeClass(entry.classKey);
-      onDone(true);
+      await ca.closeClass(classKey);
     } catch (err) {
       logError('BellReminderHost.close', err);
       addToast('Could not close the class. Try again.', 'error');
-      onDone(false);
+      throw err;
     }
-  });
-  const started = useRef(false);
-  useEffect(() => {
-    if (started.current) return;
-    started.current = true;
-    void closeNow();
-  }, []);
-  return null;
+  }, [schedule, classKey, ca, addToast]);
+  const docs = useMemo(
+    () => runPassDocs(actions.collections, run),
+    [actions.collections, run]
+  );
+  const key = classKey ?? Object.keys(run.periodAccess ?? {})[0] ?? '';
+  return (
+    <AssignmentMakeUp
+      title={entry.title}
+      classLabel={entry.classLabel}
+      accent={LIBRARY_HEADER_ACCENTS[ACCENT_TYPE[kind]]}
+      target={{
+        kind,
+        sessionId: run.sessionId ?? run.id,
+        classIds: run.classIds,
+        rosterId:
+          run.periodAccess?.[key]?.rosterId ??
+          (key || run.rosterIds?.[0]) ??
+          '',
+        targetMode: run.targetMode,
+        targetStudents: run.targetStudents,
+        excludedTargets: run.excludedTargets,
+      }}
+      docs={docs}
+      hold={run.passHold}
+      rosters={rosters}
+      step={step}
+      scheduleOnly={schedule}
+      close={close}
+      onDone={onDone}
+    />
+  );
 };
 
 export default BellReminderHost;

@@ -1289,6 +1289,17 @@ const GuidedLearningAssignedView: React.FC = () => (
 // The bell reminder card and the make-up dialog on fixtures (ASSIGNED_LIST_AND_PAGE B1 to M5).
 const BELL_STATE =
   new URLSearchParams(window.location.search).get('state') ?? 'bell';
+// ?kind= shows the make-up dialog as another kind opens it.
+const MAKE_UP_KIND = (new URLSearchParams(window.location.search).get('kind') ??
+  'quiz') as keyof typeof LIBRARY_HEADER_ACCENTS;
+const MAKE_UP_TITLES: Record<string, string> = {
+  quiz: 'Cells Quiz',
+  writing: 'Memoir Draft',
+  'video-activity': 'Photosynthesis Video',
+  miniApp: 'Fraction Builder',
+  'guided-learning': 'Cell Parts Tour',
+  flashcards: 'Mitosis Vocabulary',
+};
 const bellEntry = (title: string, classLabel = 'Period 2'): BellEntry => ({
   sourceKey: `quiz:${title}`,
   kind: 'quiz',
@@ -1318,7 +1329,7 @@ const BELL_CARDS: Record<string, BellCard> = {
   clock: {
     kind: 'clock',
     classLabel: 'Period 2',
-    entries: [bellEntry('Cells Quiz')],
+    entries: [bellEntry(MAKE_UP_TITLES[MAKE_UP_KIND] ?? 'Cells Quiz')],
     sinceYesterday: false,
   },
   stale: {
@@ -1337,17 +1348,6 @@ const MAKE_UP_STUDENTS: MakeUpStudent[] = [
   { uid: 'c', name: 'Nguyen, Bao', started: true },
   { uid: 'd', name: 'Okafor, Chidinma', started: false },
 ];
-// ?kind= shows the make-up dialog as another kind opens it.
-const MAKE_UP_KIND = (new URLSearchParams(window.location.search).get('kind') ??
-  'quiz') as keyof typeof LIBRARY_HEADER_ACCENTS;
-const MAKE_UP_TITLES: Record<string, string> = {
-  quiz: 'Cells Quiz',
-  writing: 'Memoir Draft',
-  'video-activity': 'Photosynthesis Video',
-  miniApp: 'Fraction Builder',
-  'guided-learning': 'Cell Parts Tour',
-  flashcards: 'Mitosis Vocabulary',
-};
 const BellReminderView: React.FC = () => {
   const card = BELL_CARDS[BELL_STATE];
   return (
@@ -1364,7 +1364,12 @@ const BellReminderView: React.FC = () => {
             from: NOW + 22 * 3600_000,
             until: NOW + 23 * 3600_000,
           }}
-          step={BELL_STATE === 'make-up-step' ? '1 of 2' : undefined}
+          step={BELL_STATE === 'make-up' ? undefined : '1 of 2'}
+          heading={
+            BELL_STATE === 'make-up-schedule'
+              ? 'Schedule for Period 2'
+              : undefined
+          }
           accent={LIBRARY_HEADER_ACCENTS[MAKE_UP_KIND]}
           nowMs={NOW}
           onSkip={noop}

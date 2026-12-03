@@ -73,6 +73,12 @@ export interface AssignmentWriter {
   ) => Promise<PassHold | null>;
   /** Ends a run whose classes are all closed, or holds it while passes have time left. */
   endOrHold: (assignmentId: string) => Promise<PassHold | null>;
+  /** Let in and Schedule passes; `holdIfAllClosed` keeps a fully closed run live for them. */
+  passes: (
+    assignmentId: string,
+    patch: PeriodAccessPatch,
+    holdIfAllClosed: boolean
+  ) => Promise<unknown>;
   /** Puts back a run's classes, status and marks as they were before a Close or Move to Finished. */
   restore: (prev: AssignmentRun, wasEnded: boolean) => Promise<void>;
 }
