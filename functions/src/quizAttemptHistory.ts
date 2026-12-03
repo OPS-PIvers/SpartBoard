@@ -474,7 +474,7 @@ export function isEmptyRetakeSubmit(w: AttemptWrite): boolean {
   );
 }
 
-// The student's own identity and archive stay on the live doc; the rest of the attempt comes back from its copy.
+// Identity, archive and tab-exit history stay on the live doc; the rest of the attempt comes back from its copy.
 const KEPT_ON_RESTORE = new Set<string>([
   'studentUid',
   'pin',
@@ -482,7 +482,12 @@ const KEPT_ON_RESTORE = new Set<string>([
   'classId',
   'joinedAt',
   'artifactArchive',
+  'tabSwitchWarnings',
+  'tabExits',
 ]);
+
+/** Server-written count of blank retakes dropped by the restore; the rules' retake cap adds it to completedAttempts. */
+export const DISCARDED_ATTEMPTS_FIELD = 'discardedAttempts';
 
 /** The live-doc patch that puts a saved attempt back as the current one. */
 export function restorePatch(copy: Doc, n: number): Doc {
@@ -549,7 +554,15 @@ export async function restoreEarlierAttempt(
     const indexSnap = newSnap?.exists ? newSnap : legacySnap;
     const rowRef = newSnap?.exists ? indexRef : legacyRef;
 
-    tx.update(liveRef, restorePatch(keep.data, keep.n));
+    const prior = Number(live[DISCARDED_ATTEMPTS_FIELD]);
+    const discarded =
+      (Number.isFinite(prior) && prior > 0 ? Math.floor(prior) : 0) +
+      Math.max(1, attemptNumberOf(live) - keep.n);
+    tx.update(liveRef, {
+      ...restorePatch(keep.data, keep.n),
+      // The dropped retake still used a slot.
+      [DISCARDED_ATTEMPTS_FIELD]: discarded,
+    });
     // The copy is the live attempt's again, so later grades follow it.
     // One past this event, so a retry of it can't write the blank attempt over the copy.
     tx.update(keep.ref, {

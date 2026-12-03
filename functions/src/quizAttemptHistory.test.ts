@@ -548,6 +548,38 @@ describe('blank retakes', () => {
     expect(stub.has(`${RESPONSE}/attempts/2`)).toBe(false);
   });
 
+  it('counts the dropped retake and keeps its tab exits', async () => {
+    const stub = await retaken();
+    const exits = [{ leftAt: T + 50, returnedAt: T + 60 }];
+    const blank = done({
+      completedAttempts: 2,
+      submittedAt: T + 100,
+      answers: [],
+      tabSwitchWarnings: 3,
+      tabExits: exits,
+    });
+    await apply(stub, write(reset(), blank, T + 100));
+    expect(stub.get(RESPONSE)).toMatchObject({
+      completedAttempts: 1,
+      discardedAttempts: 1,
+      tabSwitchWarnings: 3,
+      tabExits: exits,
+    });
+    // A second blank retake adds to the count instead of handing the slot back.
+    const restored = stub.get(RESPONSE) ?? {};
+    const restart = reset({ ...restored, status: 'joined', answers: [] });
+    await apply(stub, write(restored, restart, T + 200));
+    const again = { ...restart, ...done({ completedAttempts: 2 }) };
+    await apply(
+      stub,
+      write(restart, { ...again, submittedAt: T + 300, answers: [] }, T + 300)
+    );
+    expect(stub.get(RESPONSE)).toMatchObject({
+      completedAttempts: 1,
+      discardedAttempts: 2,
+    });
+  });
+
   it('writes nothing when the same blank event is delivered again after the restore', async () => {
     const stub = await retaken();
     const blank = done({ submittedAt: T + 100, answers: abandoned });
