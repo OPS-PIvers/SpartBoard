@@ -56,7 +56,7 @@ export const AssignedClassRow: React.FC<AssignedClassRowProps> = ({
     >
       <span className="min-w-0 flex-1">
         {main ? (
-          // The title stretches over the row so a tap anywhere runs the main button.
+          // no-tour-anchor: the stretched title repeats the main button, which tours point at.
           <button
             type="button"
             onClick={main.onClick}
