@@ -39,6 +39,7 @@ import { BoardNavFab } from './BoardNavFab';
 import { AnnouncementOverlay } from '@/components/announcements/AnnouncementOverlay';
 import { GroupReminderHost } from '@/components/groupReminders/GroupReminderHost';
 import { SchoologyReviewHost } from '@/components/widgets/QuizWidget/SchoologyReviewHost';
+
 import { MountedBoardsLayer } from './MountedBoardsLayer';
 import { ConnectionsRunner } from '@/components/connections/ConnectionsRunner';
 import { ScheduleWarningBanner } from '@/components/connections/ScheduleWarningBanner';
@@ -126,6 +127,9 @@ import { useWallBoardAccessCleanup } from '@/components/widgets/ActivityWall/hoo
 // callbacks/effects/modal) is mounted lazily — only when a pending share id is
 // actually present (see the latch in DashboardView below). On the common
 // teacher load no share import is in flight, so none of those listeners open.
+const BellReminderHost = React.lazy(
+  () => import('@/components/assignmentsHub/BellReminderHost')
+);
 const DeepLinkShareImporter = React.lazy(() =>
   import('./DeepLinkShareImporter').then((m) => ({
     default: m.DeepLinkShareImporter,
@@ -1911,6 +1915,13 @@ export const DashboardView: React.FC = () => {
       {canAccessFeature('group-reminders') &&
         canAccessFeature('group-schedules') && <GroupReminderHost />}
       {canAccessFeature('schoology-quiz-import') && <SchoologyReviewHost />}
+      {canAccessFeature('assignment-page') && !isViewAsTab && (
+        <LazyChunkErrorBoundary fallback={() => null}>
+          <React.Suspense fallback={null}>
+            <BellReminderHost />
+          </React.Suspense>
+        </LazyChunkErrorBoundary>
+      )}
       {universalImport && (
         <LazyChunkErrorBoundary>
           <React.Suspense fallback={null}>

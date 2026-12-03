@@ -38,6 +38,7 @@ export const Z_INDEX = {
   annotationChromeLift: 9965, // Dock/Sidebar/FAB raised over the ink layer while annotating
   annotationChrome: 9970, // Annotation toolbar / text editor (above the ink layer)
   shareChip: 9975, // Live-share status chip (board chrome; under the drawer and every full page)
+  bellReminder: 9976, // Bell reminder corner card (board chrome; under the drawer and every modal)
   drawer: 9980, // Widget settings drawer (above annotation chrome, below every modal)
   widgetActionBar: 9981, // A widget's own floating action bar (MiniApp, Embed), just under the widget toolbar
   toolMenu: 9982, // Widget floating toolbar: above board chrome, below every full-screen overlay

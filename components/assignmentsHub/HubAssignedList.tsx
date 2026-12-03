@@ -14,7 +14,6 @@ import type {
   FlashcardProgress,
   GuidedLearningResponse,
   QuizMetadata,
-  StudentTargetRef,
   VideoActivityResponse,
   WritingResponse,
 } from '@/types';
@@ -34,60 +33,39 @@ import {
 import { useQuiz } from '@/hooks/useQuiz';
 import { todaysBell } from '@/hooks/usePeriodAccess';
 import { usePeriodRunner } from '@/hooks/usePeriodRunner';
-import { useSetAssignmentTargets } from '@/hooks/useSetAssignmentTargets';
 import {
   restoreRun,
   useAssignmentClassActions,
   type AssignmentClassCollections,
   type AssignmentLifecycle,
-  type AssignmentRun,
 } from '@/hooks/useAssignmentClassActions';
 import {
   SESSIONS_COLLECTION_BY_KIND,
   SUBCOLLECTION_BY_KIND,
 } from '@/hooks/useAssignmentRosterStatus';
 import {
-  VIDEO_ACTIVITY_RUN_COLLECTIONS,
-  videoActivityLifecycle,
-} from '@/components/widgets/VideoActivityWidget/videoActivityLifecycle';
-import {
-  MINI_APP_CLASS_COLLECTIONS,
-  miniAppLifecycle,
-} from '@/components/widgets/MiniApp/utils/miniAppClassLifecycle';
-import {
-  GL_CLASS_COLLECTIONS,
-  guidedLearningLifecycle,
-} from '@/components/widgets/GuidedLearning/utils/glClassLifecycle';
-import {
-  FLASHCARD_CLASS_COLLECTIONS,
-  flashcardLifecycle,
-} from '@/components/widgets/Flashcards/utils/flashcardClassLifecycle';
-import {
-  WRITING_CLASS_COLLECTIONS,
-  writingLifecycle,
-} from '@/components/widgets/Writing/utils/writingClassLifecycle';
-import {
   deriveAssignedStatus,
   runStatus,
   type AssignedActionKind,
   type AssignedExtras,
-  type AssignedInput,
   type AssignedResponse,
   type AssignedStatus,
 } from '@/utils/assignedStatus';
 import {
-  flashcardAssignedInput,
   flashcardAssignedResponse,
-  guidedLearningAssignedInput,
   guidedLearningAssignedResponse,
-  miniAppAssignedInput,
   miniAppAssignedResponse,
-  videoActivityAssignedInput,
   videoActivityAssignedResponse,
-  writingAssignedInput,
   writingAssignedResponse,
 } from '@/utils/assignedAdapters';
 import { logError } from '@/utils/logError';
+import {
+  useKindActions,
+  useOtherRuns,
+  useQuizLifecycle,
+  type OtherKind,
+  type OtherRun,
+} from './assignedRuns';
 import {
   UnifiedAssignmentsFixture,
   type AssignmentKind,
@@ -103,18 +81,6 @@ const HUB_MAIN_KINDS: readonly AssignedActionKind[] = [
   'monitor',
   'choose-class',
 ];
-
-type OtherKind = Exclude<AssignmentKind, 'quiz'>;
-
-/** A non-quiz assignment doc as the hub reads it. */
-type OtherRun = AssignmentRun & {
-  scoreVisibility?: string | null;
-  sessionId?: string;
-  rosterIds?: string[];
-  resultsVersion?: number;
-  targetMode?: 'class' | 'students';
-  targetStudents?: StudentTargetRef[];
-};
 
 interface OtherRowModel {
   id: string;
@@ -278,57 +244,7 @@ export const HubAssignedList: React.FC<HubAssignedListProps> = ({
     rosters
   );
 
-  const runs = useMemo(() => {
-    const out: {
-      kind: OtherKind;
-      title: string;
-      run: OtherRun;
-      adapt: (extras: AssignedExtras) => AssignedInput;
-    }[] = [];
-    for (const a of sources.videoActivity.assignments)
-      out.push({
-        kind: 'video-activity',
-        title: a.activityTitle,
-        run: a,
-        adapt: (x) => videoActivityAssignedInput(a, x),
-      });
-    for (const a of sources.guidedLearning.assignments)
-      out.push({
-        kind: 'guided-learning',
-        title: a.setTitle,
-        run: a,
-        adapt: (x) => guidedLearningAssignedInput(a, x),
-      });
-    for (const a of sources.miniApp.assignments)
-      out.push({
-        kind: 'mini-app',
-        title: a.assignmentName?.trim() ? a.assignmentName : a.appTitle,
-        run: a,
-        adapt: (x) => miniAppAssignedInput(a, x),
-      });
-    for (const a of sources.flashcards.assignments)
-      out.push({
-        kind: 'flashcards',
-        title: a.setTitle,
-        run: a,
-        adapt: (x) => flashcardAssignedInput(a, x),
-      });
-    for (const a of sources.writing.records)
-      out.push({
-        kind: 'writing',
-        title: a.title,
-        run: a,
-        // Grading lives on the session, which the hub doesn't load, so a closed row stays Active.
-        adapt: (x) => writingAssignedInput(a, null, x),
-      });
-    return out;
-  }, [
-    sources.videoActivity.assignments,
-    sources.guidedLearning.assignments,
-    sources.miniApp.assignments,
-    sources.flashcards.assignments,
-    sources.writing.records,
-  ]);
+  const runs = useOtherRuns(sources);
 
   const livePaths = useMemo(
     () =>
@@ -405,103 +321,8 @@ export const HubAssignedList: React.FC<HubAssignedListProps> = ({
     return out;
   }, [rows, quizRows, otherRows]);
 
-  const quizLifecycle = useMemo(
-    () => ({
-      pauseAssignment: sources.quiz.pauseAssignment,
-      resumeAssignment: sources.quiz.resumeAssignment,
-      deactivateAssignment: sources.quiz.deactivateAssignment,
-      reopenAssignment: sources.quiz.reopenAssignment,
-    }),
-    [
-      sources.quiz.pauseAssignment,
-      sources.quiz.resumeAssignment,
-      sources.quiz.deactivateAssignment,
-      sources.quiz.reopenAssignment,
-    ]
-  );
-  const { setAssignmentTargets } = useSetAssignmentTargets();
-  const va = sources.videoActivity;
-  const vaLifecycle = useMemo(
-    () =>
-      videoActivityLifecycle(
-        va,
-        uid ? { uid, setAssignmentTargets } : undefined
-      ),
-    // The hook's writes are stable callbacks.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [
-      va.pauseAssignment,
-      va.resumeAssignment,
-      va.deactivateAssignment,
-      va.reactivateAssignment,
-      uid,
-      setAssignmentTargets,
-    ]
-  );
-  const { endAssignment, reactivateAssignment } = sources.miniApp;
-  const { archiveAssignment } = sources.guidedLearning;
-  const fc = sources.flashcards;
-  const kindActions = useMemo<
-    Partial<
-      Record<
-        OtherKind,
-        {
-          collections: AssignmentClassCollections;
-          lifecycle: AssignmentLifecycle;
-        }
-      >
-    >
-  >(
-    () => ({
-      'video-activity': {
-        collections: VIDEO_ACTIVITY_RUN_COLLECTIONS,
-        lifecycle: vaLifecycle,
-      },
-      ...(uid
-        ? {
-            'mini-app': {
-              collections: MINI_APP_CLASS_COLLECTIONS,
-              lifecycle: miniAppLifecycle(uid, {
-                endAssignment,
-                reactivateAssignment,
-                setAssignmentTargets,
-              }),
-            },
-            'guided-learning': {
-              collections: GL_CLASS_COLLECTIONS,
-              lifecycle: guidedLearningLifecycle(uid, {
-                archiveAssignment,
-                setAssignmentTargets,
-              }),
-            },
-            flashcards: {
-              collections: FLASHCARD_CLASS_COLLECTIONS,
-              lifecycle: flashcardLifecycle(uid, {
-                endAssignment: fc.endAssignment,
-                reopenAssignment: fc.reopenAssignment,
-                setAssignmentTargets,
-              }),
-            },
-            writing: {
-              collections: WRITING_CLASS_COLLECTIONS,
-              lifecycle: writingLifecycle(uid, {
-                setAssignmentTargets,
-              }),
-            },
-          }
-        : {}),
-    }),
-    [
-      uid,
-      vaLifecycle,
-      endAssignment,
-      reactivateAssignment,
-      archiveAssignment,
-      fc.endAssignment,
-      fc.reopenAssignment,
-      setAssignmentTargets,
-    ]
-  );
+  const quizLifecycle = useQuizLifecycle(sources);
+  const kindActions = useKindActions(sources, uid);
 
   const pick = (id: string) => () => onSelect(id);
   const monitor = (id: string) => () => onSelect(id, true);

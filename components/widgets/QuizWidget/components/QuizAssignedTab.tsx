@@ -95,6 +95,7 @@ import { EDIT_CLASSES_LABEL } from '@/components/common/library/AssignmentClasse
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { OverflowMenu } from '@/components/common/OverflowMenu';
 import { libraryMenuProps } from '@/components/common/library/libraryMenuProps';
+import { QuizMakeUp } from './QuizMakeUp';
 
 /** What the row's main button does beyond the class actions. */
 export interface QuizAssignedHandlers {
@@ -859,6 +860,8 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
       case 'pause':
         return void exec(() => actions.pauseClass(key));
       case 'close':
+        // M1: the assignment page's Close asks next about students who didn't submit.
+        if (page && !viewOnly && !a.paper) return setMakeUp({ key });
         // A single-line Close is the whole assignment, so it offers Undo.
         if (key == null)
           return withUndo(
@@ -872,6 +875,21 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
         return onMonitor(a);
     }
   };
+
+  const [makeUp, setMakeUp] = useState<{ key: string | null } | null>(null);
+  const makeUpKey = makeUp?.key;
+  const closeForMakeUp = useCallback(async () => {
+    try {
+      await (makeUpKey == null
+        ? actions.closeAll()
+        : actions.closeClass(makeUpKey));
+    } catch (err) {
+      logError('QuizAssignedTab.makeUpClose', err);
+      addToast('Could not close the class. Try again.', 'error');
+      throw err;
+    }
+  }, [makeUpKey, actions, addToast]);
+  const endMakeUp = useCallback(() => setMakeUp(null), []);
 
   const withUndo = (act: () => Promise<void>, message: string) => {
     const prev = a;
@@ -1026,6 +1044,20 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
           edit={heldEdit(heldNotice.hold)}
           onError={(m) => addToast(m, 'error')}
           onClose={() => setHeldNotice(null)}
+        />
+      )}
+      {makeUp && (
+        <QuizMakeUp
+          assignment={a}
+          classKey={makeUp.key ?? Object.keys(a.periodAccess ?? {})[0] ?? ''}
+          classLabel={
+            (makeUp.key != null
+              ? status.classes.find((c) => c.key === makeUp.key)?.label
+              : status.classes[0]?.label) ?? a.quizTitle
+          }
+          rosters={rosters}
+          close={closeForMakeUp}
+          onDone={endMakeUp}
         />
       )}
       {reopening && (
