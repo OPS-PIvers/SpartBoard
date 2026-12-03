@@ -147,10 +147,21 @@ export interface SaveSharedInput {
   carryIn?: boolean;
 }
 
+const savedListeners = new Set<() => void>();
+
+/** Called after any shared set saves, from Caseload, Student supports or Edit Class. */
+export function onSharedAccommodationsSaved(listener: () => void): () => void {
+  savedListeners.add(listener);
+  return () => savedListeners.delete(listener);
+}
+
+const notifySaved = () => savedListeners.forEach((l) => l());
+
 export async function saveSharedAccommodations(
   input: SaveSharedInput
 ): Promise<void> {
   await httpsCallable(functions, 'saveSupportAccommodationsV1')(input);
+  notifySaved();
 }
 
 /** C25: switch "Takes tests with Support staff" for one student in one Class. */
@@ -164,6 +175,7 @@ export interface SetStartHoldInput {
 
 export async function setStartHold(input: SetStartHoldInput): Promise<void> {
   await httpsCallable(functions, 'setCaseloadStartHoldV1')(input);
+  notifySaved();
 }
 
 /** C25: keys of the not-joined monitor rows whose student waits for an adult's Start in that roster's Class. */

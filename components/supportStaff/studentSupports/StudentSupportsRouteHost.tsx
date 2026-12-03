@@ -1,7 +1,6 @@
 import React, { useCallback, useMemo } from 'react';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
-import { refreshTeacherSharedSets } from '@/hooks/useTeacherSharedAccommodations';
 import { spaNavigate } from '@/utils/plcPath';
 import { SUPPORT_STAFF_RUN_FEATURE_ID } from '@/utils/supportStaff/contract';
 import { listSupportStaff, removeSupportStaff } from '@/utils/supportStaff/api';
@@ -9,7 +8,6 @@ import {
   fetchTeacherSharedSets,
   saveSharedAccommodations,
   setStartHold,
-  type SetStartHoldInput,
 } from '@/utils/supportStaff/sharedAccommodations';
 import {
   teacherSetsForStudent,
@@ -33,19 +31,9 @@ export const StudentSupportsRouteHost: React.FC = () => {
       accommodations: {
         load: async (key) =>
           teacherSetsForStudent(await fetchTeacherSharedSets(), key, uid),
-        save: async (input) => {
-          await saveSharedAccommodations(input);
-          // Rosters read the same sets and pick up the change.
-          void refreshTeacherSharedSets(uid);
-        },
-        ...(run
-          ? {
-              setStartHold: async (input: SetStartHoldInput) => {
-                await setStartHold(input);
-                void refreshTeacherSharedSets(uid);
-              },
-            }
-          : {}),
+        // Rosters reload the shared sets after either save.
+        save: saveSharedAccommodations,
+        ...(run ? { setStartHold } : {}),
       },
     }),
     [uid, run]
