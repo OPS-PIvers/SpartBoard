@@ -494,3 +494,49 @@ describe('completedItems', () => {
     ).toEqual([['m', true]]);
   });
 });
+
+describe('a pass on a quiz past its Manual due', () => {
+  const closedGate = (studentAccess: Record<string, number>) => ({
+    accessMode: 'assessment' as const,
+    periodAccess: {
+      c1: {
+        state: 'closed' as const,
+        openAt: null,
+        closeAt: NOW - DAY,
+        bellPeriodId: null,
+        verified: true,
+        label: 'P1',
+      },
+    },
+    studentAccess,
+    periodKeys: ['c1'],
+  });
+  const locked = (studentAccess: Record<string, number>) =>
+    a({
+      sessionId: 'unit6',
+      dueAt: NOW - DAY,
+      closeAt: NOW - DAY,
+      closeIsDueLock: true,
+      periodGate: closedGate(studentAccess),
+    });
+
+  it('stays open work for the student holding a running pass', () => {
+    const row = locked({ kid: NOW + 60_000 });
+    const p = partitionLanding([row], checked(row, 'not-started'), NOW, 'kid');
+    expect(p.expired).toEqual([]);
+    expect(p.work.map((r) => r.state)).toEqual(['missing-open']);
+    expect(workAvailability(p.work[0], NOW, 'kid')).toBe('open');
+  });
+
+  it('is still expired for a classmate without a pass', () => {
+    const row = locked({ kid: NOW + 60_000 });
+    const p = partitionLanding([row], checked(row, 'not-started'), NOW, 'pal');
+    expect(p.expired.map((r) => r.state)).toEqual(['missing']);
+  });
+
+  it('keeps a close that is not the due lock', () => {
+    const row = { ...locked({ kid: NOW + 60_000 }), closeIsDueLock: undefined };
+    const p = partitionLanding([row], checked(row, 'not-started'), NOW, 'kid');
+    expect(p.expired.map((r) => r.state)).toEqual(['missing']);
+  });
+});

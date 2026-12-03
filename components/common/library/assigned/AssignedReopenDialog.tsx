@@ -32,7 +32,7 @@ export const AssignedReopenDialog: React.FC<AssignedReopenDialogProps> = ({
   const options: { id: Who; label: string }[] = [
     { id: 'everyone', label: 'Everyone in the class' },
     ...(onPickStudents
-      ? [{ id: 'students' as const, label: 'Only chosen students' }]
+      ? [{ id: 'students' as const, label: 'Selected students only' }]
       : []),
   ];
   const pickClass = !status.singleLine && who === 'everyone';

@@ -339,13 +339,20 @@ export function useAssignmentClassActions(
 
   // A single line's own clock must not hold students out once the teacher opens it.
   const clearSingleGate = useCallback(async () => {
+    const { session, assignment: assignmentRef } = owned();
     const a = await fresh();
+    // The session can hold a close the teacher's row lacks, and the rules read the session's.
+    const s = writer
+      ? undefined
+      : ((await getDoc(session)).data() as
+          Pick<AssignmentRun, 'openAt' | 'closeAt'> | undefined);
     const now = Date.now();
     const patch: Record<string, null> = {};
-    if (a?.openAt != null && a.openAt > now) patch.openAt = null;
-    if (a?.closeAt != null && a.closeAt <= now) patch.closeAt = null;
+    if ([a?.openAt, s?.openAt].some((at) => at != null && at > now))
+      patch.openAt = null;
+    if ([a?.closeAt, s?.closeAt].some((at) => at != null && at <= now))
+      patch.closeAt = null;
     if (Object.keys(patch).length === 0) return;
-    const { session, assignment: assignmentRef } = owned();
     if (writer && id) await writer.clearWindow(id, patch);
     else {
       const batch = writeBatch(db);
@@ -367,6 +374,8 @@ export function useAssignmentClassActions(
         await mark({ openedAt: Date.now() });
         return;
       }
+      // An expired run-wide close would still hold the class out after it opens.
+      await clearSingleGate();
       if (isReopen) await periods.reopenPeriod(k);
       else await periods.startPeriod(k);
       await ensureActive(k);
