@@ -22,11 +22,18 @@ export interface StudentModeDeps {
 /** Reads the policy once per worker start and again when the admin changes it; a failed read is not student mode. */
 export function createStudentMode(deps: StudentModeDeps) {
   let known = false;
-  const read = () =>
-    deps
+  let reads = 0;
+  // Only the newest read sets `known`, so a slow startup read can't undo a later change.
+  const read = () => {
+    const mine = ++reads;
+    return deps
       .readPolicy()
       .then(isStudentPolicy, () => false)
-      .then((on) => (known = on));
+      .then((on) => {
+        if (mine === reads) known = on;
+        return on;
+      });
+  };
   let current = read();
   // One redraw at a time, each from the latest read, so a startup read and a policy change never interleave.
   let queue: Promise<void> = Promise.resolve();

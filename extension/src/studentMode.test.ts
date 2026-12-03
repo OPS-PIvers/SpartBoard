@@ -33,6 +33,24 @@ describe('createStudentMode', () => {
     expect(applyUi).toHaveBeenLastCalledWith(false);
   });
 
+  it('keeps the newest read when a slow startup read lands last', async () => {
+    let finishFirst: (v: unknown) => void = () => {};
+    const reads = [
+      new Promise<unknown>((r) => (finishFirst = r)),
+      Promise.resolve({}),
+    ];
+    const mode = createStudentMode({
+      readPolicy: () => reads.shift() ?? Promise.resolve({}),
+      applyUi: () => Promise.resolve(),
+    });
+    const startup = mode.get();
+    await mode.changed();
+    finishFirst({ audience: 'students' });
+    await startup;
+    expect(mode.now()).toBe(false);
+    await expect(mode.get()).resolves.toBe(false);
+  });
+
   it('treats a failed policy read as a staff device', async () => {
     const applyUi = vi.fn(() => Promise.resolve());
     const mode = createStudentMode({

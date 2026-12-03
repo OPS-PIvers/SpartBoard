@@ -232,7 +232,8 @@ const send = createSendWorker({
     (await chrome.tabs.get(tabId).catch(() => null))?.url,
   syncMenu: async (on) => {
     await chrome.contextMenus.removeAll();
-    if (on)
+    // A staff answer that lands after the policy changed must not bring the item back.
+    if (on && !(await isStudentDevice()))
       chrome.contextMenus.create({
         id: SEND_MENU_ID,
         title: 'Send to SpartBoard',
@@ -547,16 +548,18 @@ chrome.runtime.onMessageExternal.addListener(
   }
 );
 
-installRecorder(origins);
-// A student device also drops any cached tour list, so no tab keeps a tour count.
-const studentModeReady = () =>
-  isStudentDevice().then((on) => (on ? tourList.refresh() : undefined));
-void studentMode.apply().then(studentModeReady);
+installRecorder(origins, staffFeatures);
+// A student device drops the cached tour list. A policy change redraws every tab's tour count.
+const studentModeReady = (changed = false) =>
+  isStudentDevice().then((on) =>
+    on || changed ? tourList.refresh() : undefined
+  );
+void studentMode.apply().then(() => studentModeReady());
 chrome.storage.onChanged.addListener((_changes, area) => {
   if (area !== 'managed') return;
   void studentMode
     .changed()
-    .then(studentModeReady)
+    .then(() => studentModeReady(true))
     .then(() => focus.check(true));
 });
 
