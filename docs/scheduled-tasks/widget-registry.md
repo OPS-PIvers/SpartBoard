@@ -127,6 +127,8 @@ _2026-09-26 action: Item selection ran across today's reading list (the three da
 
 ## Open
 
+_2026-12-03 action: Thursday daily run. Nothing In Progress in any journal. No Open items in widget-registry or typescript-eslint; css-scaling's two LOW items are portaled popover menus where scaling is a design call (unchanged). Higher-severity Open items are not actionable unattended (skill-freshness HIGH forks skills outside the repo). Rebase onto `dev-paul` conflicts (unrelated histories, aborted). No code changes, no PR._
+
 _2026-12-03: Daily audit (Thursday), against `origin/dev-paul` (`7f52b848b`). `WidgetType` has 72 members. `WIDGET_COMPONENTS` 71/72 (only `sticker`, documented). `WIDGET_SETTINGS_SCHEMAS` 69/72 (absent: `blooms-detail`, `onboarding`, `sticker`); `WIDGET_SETTINGS_COMPONENTS` and `WIDGET_APPEARANCE_COMPONENTS` are intentionally empty (schema-driven drawer). `WIDGET_DEFAULTS` 72/72, `WIDGET_GRADE_LEVELS` covers all 72 plus `magic`/`record`/`remote`, `tools.ts` gap is the 7 documented exclusions. All 69 `lazyNamed()` export names resolve (the 3 Catalyst entries import the folder `index.ts`, which re-exports with `export *`). 0 new issues, 0 resolved._
 
 _2026-12-01 action: Tuesday daily run. Nothing In Progress in any journal. No Open items in widget-registry or typescript-eslint; css-scaling's two LOW items are portaled popover menus where scaling is a design call (unchanged). Rebase onto `dev-paul` conflicts (unrelated histories, aborted); tree already synced via merge. No code change._
