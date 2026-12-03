@@ -29,6 +29,7 @@ import { useDashboard } from '@/context/useDashboard';
 import type { Toast } from '@/types';
 import { isSuperAdminActor } from '@/utils/superAdmin';
 import { openViewAsTab, type ViewAsPage } from '@/utils/viewAsOpener';
+import { useAllPresetSubEmails } from '@/hooks/usePresetSubEmails';
 import { useOrganizations } from '@/hooks/useOrganizations';
 import { useOrganization } from '@/hooks/useOrganization';
 import { useOrgBuildings } from '@/hooks/useOrgBuildings';
@@ -446,6 +447,9 @@ export const OrganizationPanel: React.FC = () => {
     });
   };
   const handleViewAsSub = (email: string) => handleViewAs(email, 'subs');
+  const viewAsSubEnabled =
+    isSuperAdmin && canAccessFeature('view-as-sub-portal');
+  const presetSubEmails = useAllPresetSubEmails(viewAsSubEnabled);
 
   // Step 1 of the full delete: preflight only. Opens the confirm dialog with
   // the server's report; nothing is destroyed until `handleConfirmDelete`.
@@ -918,11 +922,8 @@ export const OrganizationPanel: React.FC = () => {
                   onViewAs={
                     isSuperAdmin ? (email) => handleViewAs(email) : undefined
                   }
-                  onViewAsSub={
-                    isSuperAdmin && canAccessFeature('view-as-sub-portal')
-                      ? handleViewAsSub
-                      : undefined
-                  }
+                  onViewAsSub={viewAsSubEnabled ? handleViewAsSub : undefined}
+                  viewAsSubEmails={presetSubEmails}
                   actorEmail={user?.email}
                   onInvite={handleInvite}
                   onBulkInvite={handleBulkInvite}

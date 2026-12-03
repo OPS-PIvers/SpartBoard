@@ -19,6 +19,7 @@ import {
   UserX,
 } from 'lucide-react';
 import { useAuth } from '@/context/useAuth';
+import { isViewAsTab } from '@/utils/viewAsTab';
 
 const ALLOWED_DOMAIN = '@orono.k12.mn.us';
 
@@ -49,7 +50,8 @@ export const SubsAuthGate: React.FC<Props> = ({ children }) => {
   // domain. Fire-and-forget — the auth subscription will re-render us
   // into the sign-in panel.
   useEffect(() => {
-    if (!loading && user && !allowed) {
+    // A View as tab keeps its session: the banner's Exit ends it.
+    if (!loading && user && !allowed && !isViewAsTab) {
       void signOut();
     }
   }, [loading, user, allowed, signOut]);

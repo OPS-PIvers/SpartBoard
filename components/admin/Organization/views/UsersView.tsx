@@ -72,6 +72,8 @@ interface Props {
   onViewAs?: (email: string) => void;
   /** Super admin View as on the Substitute Portal; absent when the actor can't use it. */
   onViewAsSub?: (email: string) => void;
+  /** Sub Presets emails (lowercased): only these rows offer View as sub. */
+  viewAsSubEmails?: ReadonlySet<string>;
   /** The signed-in admin, who can't view as themselves. */
   actorEmail?: string | null;
   onInvite: (
@@ -150,6 +152,7 @@ export const UsersView: React.FC<Props> = ({
   onDeleteAccount,
   onViewAs,
   onViewAsSub,
+  viewAsSubEmails,
   actorEmail,
   onInvite,
   onBulkInvite,
@@ -541,6 +544,8 @@ export const UsersView: React.FC<Props> = ({
                   onViewAsSub={
                     onViewAsSub &&
                     inScope &&
+                    u.email.toLowerCase().endsWith('@orono.k12.mn.us') &&
+                    viewAsSubEmails?.has(u.email.toLowerCase()) &&
                     u.email.toLowerCase() !== actorEmail?.toLowerCase()
                       ? () => onViewAsSub(u.email)
                       : undefined
