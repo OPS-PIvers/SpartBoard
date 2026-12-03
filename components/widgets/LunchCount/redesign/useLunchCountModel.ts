@@ -25,7 +25,11 @@ import {
   sheetRowKey,
 } from './lunchCountFormat';
 import { useSentDetails } from '../useSentDetails';
-import { submitErrorMessage, submitLunchReport } from '../submitLunchReport';
+import {
+  LUNCH_COUNT_SERVER_SEND,
+  submitErrorMessage,
+  submitLunchReport,
+} from '../submitLunchReport';
 import { applyAssignment } from '../applyAssignment';
 
 export interface LunchStudent {
@@ -40,7 +44,8 @@ export function useLunchCountModel(widget: WidgetData) {
   const { updateWidget, addToast, rosters, activeDashboard } = useDashboard();
   const widgetRoster = useWidgetRoster(widget, { stamp: true });
   const widgetClass = widgetRoster.roster ?? undefined;
-  const { user, selectedBuildings } = useAuth();
+  const { user, selectedBuildings, featurePermissions, canAccessFeature } =
+    useAuth();
   const subShareHost = useSubShareHost();
   const reportName = subShareHost
     ? (subShareHost.teacherName ?? 'Staff')
@@ -248,10 +253,15 @@ export function useLunchCountModel(widget: WidgetData) {
         classKey: sheetRowKey(sentClass, user?.uid ?? 'anon'),
       };
 
-      await submitLunchReport({
-        schoolSite: schoolSite ?? 'schumann-elementary',
-        ...payload,
-      });
+      await submitLunchReport(
+        { schoolSite: schoolSite ?? 'schumann-elementary', ...payload },
+        {
+          serverSend: canAccessFeature(LUNCH_COUNT_SERVER_SEND),
+          globalConfig:
+            featurePermissions.find((p) => p.widgetType === 'lunchCount')
+              ?.config ?? {},
+        }
+      );
 
       updateWidget(widget.id, {
         config: submittedMarker(config, widget.id, dayKey, sentClass, {
