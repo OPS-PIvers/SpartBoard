@@ -79,7 +79,21 @@ export function useMakeUpStudents(
       excludedTargets: target.excludedTargets,
       t,
     });
+    // Mini App rows are keyed by the assignment pseudonym; a pass is keyed by the student's uid.
+    const uidByRefKey = new Map<string, string>();
+    for (const [uid, key] of pseudonyms.targetRefKeyByStudentUid)
+      uidByRefKey.set(key, uid);
+    const uidOf = (key: string) =>
+      target.kind === 'mini-app'
+        ? uidByRefKey.get(
+            pseudonyms.targetRefKeyByAssignmentPseudonym.get(key) ?? ''
+          )
+        : key;
     return rows
+      .flatMap((r) => {
+        const uid = uidOf(r.key);
+        return uid ? [{ ...r, key: uid }] : [];
+      })
       .filter(
         (r) =>
           (r.status === 'not-started' || r.status === 'in-progress') &&

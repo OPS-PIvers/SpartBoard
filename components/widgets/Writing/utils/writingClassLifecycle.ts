@@ -78,7 +78,7 @@ export function writingLifecycle(
     reopen: async (id) => {
       await updateWritingSession({ sessionId: id, reopen: true });
     },
-    keepLiveForPasses: true,
+    keepLiveForPasses: 'assignment-page',
     reopenClearsMarks: true,
     isEnded: (a: Pick<AssignmentRun, 'status'>) => a.status === 'ended',
     onWindowCleared: (id, window) =>

@@ -39,7 +39,7 @@ export function flashcardLifecycle(
 ): FlashcardLifecycle {
   return {
     // Scheduled students keep a fully closed run live; the server sweep ends it.
-    keepLiveForPasses: true,
+    keepLiveForPasses: 'assignment-page',
     end: (id) => actions.endAssignment(id),
     reopen: (id) => actions.reopenAssignment(id),
     onWindowCleared: (id, patch) =>

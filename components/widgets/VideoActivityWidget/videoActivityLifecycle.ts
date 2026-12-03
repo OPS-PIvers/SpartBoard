@@ -33,7 +33,7 @@ export interface VideoActivityLifecycle {
   turnInDelayMs: number;
   /** End leaves attempts open, so the last class's Close still turns its own in. */
   endTurnsIn: false;
-  keepLiveForPasses: true;
+  keepLiveForPasses: 'assignment-page';
   /** Keeps each targeted student's own pointer window in step with a cleared run window. */
   onWindowCleared?: (
     assignmentId: string,
@@ -78,7 +78,7 @@ export function videoActivityLifecycle(
 ): VideoActivityLifecycle {
   return {
     // Scheduled students keep a fully closed run live; the server sweep ends it.
-    keepLiveForPasses: true,
+    keepLiveForPasses: 'assignment-page',
     ...(pointers
       ? {
           onWindowCleared: (

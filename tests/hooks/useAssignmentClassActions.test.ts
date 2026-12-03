@@ -115,7 +115,7 @@ vi.mock('firebase/firestore', () => {
 });
 vi.mock('@/config/firebase', () => ({ db: {} }));
 vi.mock('@/context/useAuth', () => ({
-  useAuth: () => ({ user: { uid: 't1' } }),
+  useAuth: () => ({ user: { uid: 't1' }, canAccessFeature: () => true }),
 }));
 
 const row = (over: Partial<PeriodAccess> = {}): PeriodAccess => ({
