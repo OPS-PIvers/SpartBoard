@@ -39,6 +39,8 @@ export interface WritingResultsViewProps {
   /** Export to Sheets; absent in harness pages. */
   sheet?: ResultsSheetExport;
   canExport?: boolean;
+  /** The assignment page's Students / Results switch; replaces the Results pill. */
+  pageViews?: React.ReactNode;
 }
 
 type Screen = 'home' | 'students';
@@ -82,6 +84,7 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
   onGrade,
   sheet,
   canExport = false,
+  pageViews,
 }) => {
   const [screen, setScreen] = useState<Screen>('home');
   const [sort, setSort] = useState<StudentSort>('lastName');
@@ -170,16 +173,20 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
             <Eye aria-hidden style={headerIcon} />
           )}
         </button>
-        <span
-          className="shrink-0 rounded-full bg-white/20 font-sans font-semibold uppercase tracking-wider text-white"
-          style={{
-            fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
-            padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
-          }}
-        >
-          Results
-        </span>
+        {!pageViews && (
+          <span
+            className="shrink-0 rounded-full bg-white/20 font-sans font-semibold uppercase tracking-wider text-white"
+            style={{
+              fontSize:
+                'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
+              padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
+            }}
+          >
+            Results
+          </span>
+        )}
       </div>
+      {screen === 'home' && pageViews}
 
       {loading ? (
         <div className="flex flex-1 items-center justify-center text-yellow-800">

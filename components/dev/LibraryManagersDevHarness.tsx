@@ -1,5 +1,6 @@
 // Real library managers on fixture data at /library-managers-dev (dev and auth-bypass builds only), for layout checks.
 
+import { AssignmentPageViews } from '@/components/common/library/assigned/AssignmentPageViews';
 import { BellReminderCard } from '@/components/common/library/assigned/BellReminderCard';
 import type {
   BellCard,
@@ -7,6 +8,7 @@ import type {
 } from '@/components/common/library/assigned/bellReminder';
 import { MakeUpDialog } from '@/components/common/library/assigned/MakeUpDialog';
 import type { MakeUpStudent } from '@/components/common/library/assigned/useMakeUpStudents';
+import { useAuth } from '@/context/useAuth';
 import React, { useContext, useMemo, useState } from 'react';
 import { PublishScoresModal } from '@/components/common/library/PublishScoresModal';
 import {
@@ -830,6 +832,15 @@ const MiniAppView: React.FC<{ assigned?: boolean }> = ({
       {edit.dialog}
       {monitoring && (
         <MiniAppSubmissionsMonitor
+          pageViews={
+            new URLSearchParams(window.location.search).has('page') ? (
+              <AssignmentPageViews
+                view="students"
+                onView={() => undefined}
+                tourWidgetType="miniApp"
+              />
+            ) : undefined
+          }
           session={
             {
               id: monitoring.sessionId,
@@ -1234,6 +1245,7 @@ const WRITING_FIXTURE = {
 };
 const WritingAssignedView: React.FC = () => {
   const [tab, setTab] = useState<LibraryTab>('active');
+  const { canAccessFeature } = useAuth();
   return (
     <WritingAssignedFixture.Provider value={WRITING_FIXTURE}>
       <LibraryShell
@@ -1247,6 +1259,7 @@ const WritingAssignedView: React.FC = () => {
         assignedLayout
       >
         <WritingAssignedTab
+          split={canAccessFeature('assignment-page')}
           records={WRITING_ASSIGNED_FIXTURES}
           loading={false}
           rosters={ASSIGNED_ROSTERS}

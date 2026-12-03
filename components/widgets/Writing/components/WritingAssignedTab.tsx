@@ -27,6 +27,8 @@ import {
   type ClassActionKind,
   mainActionLabel,
 } from '@/components/common/library/assigned';
+import { AssignedSplitTab } from '@/components/common/library/assigned/AssignedSplitTab';
+import { AssignedSplitRows } from '@/components/common/library/assigned/AssignedSplitRows';
 import { todaysBell } from '@/hooks/usePeriodAccess';
 import { usePeriodRunner } from '@/hooks/usePeriodRunner';
 import {
@@ -85,6 +87,8 @@ interface WritingAssignedTabProps extends WritingAssignedHandlers {
   pinnedId?: string | null;
   /** Deletes without asking; resolves to how many failed. Turns on bulk select. */
   onBulkDelete?: (records: WritingAssignmentRecord[]) => Promise<number>;
+  /** The `assignment-page` tab: Assignment | Class instead of the list. */
+  split?: boolean;
 }
 
 const TICK_MS = 30_000;
@@ -233,6 +237,8 @@ interface RowModel {
   id: string;
   status: AssignedStatus;
   record: WritingAssignmentRecord;
+  /** The same record, under the name the split tab reads. */
+  assignment: WritingAssignmentRecord;
   needsGrading: number | null;
   bells: Record<string, EpochWindow | null>;
   picked: PickedStudents | null;
@@ -245,6 +251,7 @@ export const WritingAssignedTab: React.FC<WritingAssignedTabProps> = ({
   rosters,
   pinnedId,
   onBulkDelete,
+  split,
   ...handlers
 }) => {
   const { featurePermissions } = useAuth();
@@ -317,7 +324,15 @@ export const WritingAssignedTab: React.FC<WritingAssignedTabProps> = ({
           { ...input, publishesScores: false },
           now
         );
-        return { id: r.id, status, record: r, needsGrading, bells, picked };
+        return {
+          id: r.id,
+          status,
+          record: r,
+          assignment: r,
+          needsGrading,
+          bells,
+          picked,
+        };
       }),
     [records, countsById, gradingById, rosters, featurePermissions, now]
   );
@@ -332,6 +347,33 @@ export const WritingAssignedTab: React.FC<WritingAssignedTabProps> = ({
     )
       ? pinned.id
       : null;
+
+  if (split)
+    return (
+      <AssignedSplitTab<RowModel>
+        rows={rows}
+        titleOf={writingTitleOf}
+        rosters={rosters}
+        now={now}
+        loading={loading}
+        kindLabel="Assignment"
+        searchPlaceholder="Search assignments"
+        emptyTitle="Nothing assigned yet"
+        emptySub="Assign one from the Library."
+        tourWidgetType="writing"
+        host={(row, index, classKey) => (
+          <WritingAssignedRowHost
+            key={`${row.id}:${classKey ?? ''}`}
+            row={row}
+            index={index}
+            now={now}
+            rosters={rosters}
+            classKey={classKey}
+            {...handlers}
+          />
+        )}
+      />
+    );
 
   return (
     <AssignedList<RowModel>
@@ -411,7 +453,12 @@ interface RowHostProps extends WritingAssignedHandlers {
   index: number;
   now: number;
   rosters: ClassRoster[];
+  /** Set in the split tab: null is the whole item, a key one class. */
+  classKey?: string | null;
 }
+
+const writingTitleOf = (r: RowModel) =>
+  r.record.title || 'Untitled writing assignment';
 
 const WritingAssignedRowHost: React.FC<RowHostProps> = ({
   row,
@@ -421,8 +468,10 @@ const WritingAssignedRowHost: React.FC<RowHostProps> = ({
   onMonitor,
   onResults,
   onDelete,
+  classKey,
 }) => {
   const { record: r, status, needsGrading, bells, picked } = row;
+  const split = classKey !== undefined;
   const { addToast } = useDashboard();
   const { uid, lifecycle } = useWritingLifecycle();
   const actions = useAssignmentClassActions(
@@ -509,8 +558,11 @@ const WritingAssignedRowHost: React.FC<RowHostProps> = ({
     published: false,
     onCloseAll: () =>
       withUndo(() => actions.closeAll(), `${title} is closed for all classes.`),
-    onMoveToDone: () =>
-      withUndo(() => actions.moveToDone(), `${title} moved to Finished.`),
+    onMoveToDone: split
+      ? undefined
+      : () =>
+          withUndo(() => actions.moveToDone(), `${title} moved to Finished.`),
+    page: split,
     onReopen: () => setReopening(true),
     tourWidgetType: 'writing',
     busy,
@@ -537,16 +589,41 @@ const WritingAssignedRowHost: React.FC<RowHostProps> = ({
     `Assigned ${new Date(r.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`,
   ];
 
-  return (
-    <>
-      {reopening && (
-        <AssignedReopenDialog
+  const reopenDialog = reopening && (
+    <AssignedReopenDialog
+      title={title}
+      status={status}
+      onReopen={(key) => exec(() => actions.reopenClass(key))}
+      onClose={() => setReopening(false)}
+    />
+  );
+
+  if (split)
+    return (
+      <>
+        {reopenDialog}
+        <AssignedSplitRows
           title={title}
           status={status}
-          onReopen={(key) => exec(() => actions.reopenClass(key))}
-          onClose={() => setReopening(false)}
+          now={now}
+          classKey={classKey}
+          index={index}
+          tourWidgetType="writing"
+          viewOnly={false}
+          busy={busy}
+          canPause
+          onMonitor={() => onMonitor(r)}
+          onResults={() => onResults(r)}
+          gradeCount={needsGrading}
+          onClassAction={onClassAction}
+          menuActions={menuActions}
         />
-      )}
+      </>
+    );
+
+  return (
+    <>
+      {reopenDialog}
       <AssignedRow
         title={title}
         status={status}

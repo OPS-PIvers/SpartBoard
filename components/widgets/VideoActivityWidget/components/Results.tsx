@@ -146,6 +146,8 @@ interface ResultsProps {
   plc?: PlcLinkage;
   /** Opens a self-paced make-up for an ended live session, pre-targeted at students with no answers. */
   onAssignMakeUp?: (targetStudents: StudentTargetRef[]) => void;
+  /** The assignment page's Students / Results switch, under the header. */
+  pageViews?: React.ReactNode;
 }
 
 const MARK_ICON_STYLE = {
@@ -159,6 +161,7 @@ export const Results: React.FC<ResultsProps> = ({
   onBack,
   plc: _plc,
   onAssignMakeUp,
+  pageViews,
 }) => {
   const outward = useViewAsOutward();
   const {
@@ -737,13 +740,16 @@ export const Results: React.FC<ResultsProps> = ({
               ? 'Students'
               : session.assignmentName
         }
-        status={session.status === 'ended' ? 'Results' : 'Live'}
+        status={
+          pageViews ? '' : session.status === 'ended' ? 'Results' : 'Live'
+        }
         onBack={() =>
           activeTab === 'overview' ? onBack() : setActiveTab('overview')
         }
         backAnchor={tourAttr('video-activity.results-back')}
         actions={toolColumnPush.dialog}
       />
+      {activeTab === 'overview' && pageViews}
 
       {session.launchedBy && (
         <div

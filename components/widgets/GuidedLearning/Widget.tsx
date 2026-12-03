@@ -361,7 +361,10 @@ const TeacherGuidedLearningWidget: React.FC<{
     publishAssignmentScores,
     unpublishAssignmentScores,
     setAssignmentClasses,
-  } = useGuidedLearningAssignments(user?.uid, canAccessFeature('assigned-tab'));
+  } = useGuidedLearningAssignments(
+    user?.uid,
+    canAccessFeature('assignment-page') || canAccessFeature('assigned-tab')
+  );
   const openInputs = (target: AssignDialogTarget) =>
     openInputsFor(
       assignments,

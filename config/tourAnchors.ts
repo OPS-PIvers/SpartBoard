@@ -7431,7 +7431,7 @@ export const TOUR_ANCHORS = {
   'assignment-page.view': {
     label: 'Students or Results switch on an assignment page',
     perField: true,
-    keyPattern: '[a-z-]+#(students|results)',
+    keyPattern: '[a-zA-Z-]+#(students|results)',
     keyHint: 'quiz#results is Results on a quiz assignment page',
   },
   'assignment-page.menu': {

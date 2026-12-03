@@ -74,6 +74,8 @@ export const MiniAppSubmissionsMonitor: React.FC<{
   periodActions?: PeriodAccessActions;
   orgId: string | null | undefined;
   onClose: () => void;
+  /** The assignment page's Students / Results switch, under the header. */
+  pageViews?: React.ReactNode;
 }> = ({
   session,
   assignmentName,
@@ -86,6 +88,7 @@ export const MiniAppSubmissionsMonitor: React.FC<{
   periodActions,
   orgId,
   onClose,
+  pageViews,
 }) => {
   const { rosters } = useDashboard();
   const [selected, setSelected] = useState('');
@@ -210,6 +213,7 @@ export const MiniAppSubmissionsMonitor: React.FC<{
         onBack={onClose}
         backAnchor={tourTypeAttr('mini-app.submissions-close', 'miniApp')}
       />
+      {pageViews}
 
       <div
         className="flex-1 overflow-y-auto custom-scrollbar"

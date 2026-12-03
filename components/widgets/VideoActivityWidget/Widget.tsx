@@ -5,6 +5,10 @@
  * as a sibling of the Manager library view.
  */
 
+import {
+  AssignmentPageViews,
+  type AssignmentPageView,
+} from '@/components/common/library/assigned/AssignmentPageViews';
 import { canShowJoinCode } from '@/utils/anonymousJoin';
 import { copyLinkWithToast } from '@/hooks/useCopyShortLink';
 import React, {
@@ -643,6 +647,31 @@ const TeacherVideoActivityWidget: React.FC<{
     );
   }
 
+  // ADR 0018 (`assignment-page`): monitor and results are one page while the assignment is open.
+  const pageAssignment = selectedSession
+    ? assignments.find((a) => a.id === selectedSession.id)
+    : undefined;
+  const pageViews = (current: AssignmentPageView) =>
+    canAccessFeature('assignment-page') &&
+    pageAssignment &&
+    pageAssignment.status !== 'inactive' &&
+    pageAssignment.mode !== 'view-only' &&
+    pageAssignment.sessionMode !== 'teacher' ? (
+      <AssignmentPageViews
+        view={current}
+        onView={(next) => {
+          if (next === current) return;
+          updateWidget(widget.id, {
+            config: {
+              ...config,
+              view: next === 'students' ? 'monitor' : 'results',
+            },
+          });
+        }}
+        tourWidgetType="video-activity"
+      />
+    ) : undefined;
+
   if (view === 'results' && selectedSession) {
     const resultsAssignment = assignments.find(
       (a) => a.id === selectedSession.id
@@ -664,6 +693,7 @@ const TeacherVideoActivityWidget: React.FC<{
         responses={responses}
         plc={resultsAssignment?.plc}
         onBack={exitResults}
+        pageViews={pageViews('results')}
         onAssignMakeUp={(targetStudents) => {
           const meta = activities.find(
             (a) =>
@@ -751,6 +781,7 @@ const TeacherVideoActivityWidget: React.FC<{
       <>
         <VideoActivityLiveMonitor
           session={sessionForMonitor}
+          pageViews={pageViews('students')}
           onEditSettings={
             monitorAssignment &&
             monitorAssignment.mode !== 'view-only' &&

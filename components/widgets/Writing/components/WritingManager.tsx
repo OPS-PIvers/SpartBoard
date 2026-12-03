@@ -150,7 +150,9 @@ export const WritingManager: React.FC<{ widget: WidgetData }> = ({
   const { updateWidget, addToast, rosters } = useDashboard();
   const { user, canAccessFeature } = useAuth();
   // ASSIGNED_TAB.md D12/D19: Library and Assigned, behind the preview flag.
-  const assignedOn = canAccessFeature('assigned-tab');
+  // ADR 0018: the assignment page design wins over the Assigned tab design when both are on (F2).
+  const pageOn = canAccessFeature('assignment-page');
+  const assignedOn = pageOn || canAccessFeature('assigned-tab');
   const confirmDelete = useLibraryDeleteConfirm();
   const userId = user?.uid;
 
@@ -680,6 +682,7 @@ export const WritingManager: React.FC<{ widget: WidgetData }> = ({
         </div>
       ) : tab === 'active' && assignedOn ? (
         <WritingAssignedTab
+          split={pageOn}
           records={sessions.records}
           loading={sessions.loading}
           rosters={rosters}
