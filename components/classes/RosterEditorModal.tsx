@@ -457,11 +457,22 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
   });
 
   // Waits for the last autosave before leaving this class, and asks only if it failed.
+  const leavingRef = useRef(false);
   const requestLeave = async (leave: () => void) => {
     if (roster === null || loadFailed) {
       leave();
       return;
     }
+    // A second Back or class click while this one waits would land on the next class.
+    if (leavingRef.current) return;
+    leavingRef.current = true;
+    try {
+      await leaveAfterSave(leave);
+    } finally {
+      leavingRef.current = false;
+    }
+  };
+  const leaveAfterSave = async (leave: () => void) => {
     // A Drive share adds its support when it finishes, so let it land first.
     const giveUpAt = Date.now() + 60_000;
     while (sharesRef.current > 0 && Date.now() < giveUpAt) {

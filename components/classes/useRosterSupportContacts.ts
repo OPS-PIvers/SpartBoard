@@ -74,7 +74,7 @@ export const useRosterSupportContacts = (
         )
         .map((e) => ({
           email: e.staffEmail,
-          name: names.get(e.staffEmail) ?? '',
+          name: names.get(e.staffEmail.toLowerCase()) ?? '',
         }));
       if (staff.length > 0) out.set(st.id, staff);
     }
