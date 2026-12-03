@@ -309,7 +309,7 @@ describe('PlcAssessmentDetail', () => {
 
   it('re-sorts to most missed first and back, keeping quiz numbers', () => {
     render(<PlcAssessmentDetail plc={makePlc()} assessmentId="a1" />);
-    const quizOrder = screen.getByRole('button', { name: 'Quiz order' });
+    const quizOrder = screen.getByRole('button', { name: 'Assessment order' });
     const mostMissed = screen.getByRole('button', { name: 'Most missed' });
     expect(quizOrder).toHaveAttribute('aria-pressed', 'true');
 
