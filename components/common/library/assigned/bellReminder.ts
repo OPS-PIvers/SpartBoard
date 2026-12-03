@@ -94,7 +94,7 @@ export function bellCard(
   const firstClass = (list: BellEntry[]): BellCard | null => {
     if (list.length === 0) return null;
     const label = list[0].classLabel;
-    return null as BellCard | null ?? {
+    return {
       kind: 'bell',
       classLabel: label,
       entries: list.filter((e) => e.classLabel === label),

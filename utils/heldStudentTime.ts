@@ -1,4 +1,10 @@
-import { deleteField, doc, FieldPath, writeBatch } from 'firebase/firestore';
+import {
+  deleteField,
+  doc,
+  FieldPath,
+  updateDoc,
+  writeBatch,
+} from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import type { HeldPass, PassHold } from '@/types';
 
@@ -45,4 +51,20 @@ export async function setHeldStudentTime(
   );
   batch.update(assignment, { passHold: next });
   await batch.commit();
+}
+
+/** M4: gives students their own window on a quiz before its class closes; the close then holds the run for them. */
+export async function scheduleQuizStudents(
+  assignmentId: string,
+  times: Readonly<Record<string, { from: number; until: number }>>
+): Promise<void> {
+  const pairs = Object.entries(times).flatMap(([uid, t]) => [
+    new FieldPath('studentAccess', uid),
+    t.until,
+    new FieldPath('studentAccessFrom', uid),
+    t.from,
+  ]);
+  if (pairs.length === 0) return;
+  const [field, value, ...rest] = pairs as [FieldPath, number, ...unknown[]];
+  await updateDoc(doc(db, 'quiz_sessions', assignmentId), field, value, ...rest);
 }
