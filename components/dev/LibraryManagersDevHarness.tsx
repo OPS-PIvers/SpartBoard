@@ -1248,27 +1248,29 @@ const WritingAssignedView: React.FC = () => {
   const { canAccessFeature } = useAuth();
   return (
     <WritingAssignedFixture.Provider value={WRITING_FIXTURE}>
-      <LibraryShell
-        widgetLabel="Writing"
-        widgetType="writing"
-        tab={tab}
-        onTabChange={setTab}
-        counts={{ library: 4 }}
-        tabLabels={{ archive: 'Completed' }}
-        visibleTabs={['library', 'active', 'archive']}
-        assignedLayout
-      >
-        <WritingAssignedTab
-          split={canAccessFeature('assignment-page')}
-          records={WRITING_ASSIGNED_FIXTURES}
-          loading={false}
-          rosters={ASSIGNED_ROSTERS}
-          onMonitor={noop}
-          onResults={noop}
-          onDelete={noop}
-          onBulkDelete={bulkNoop}
-        />
-      </LibraryShell>
+      <HeldNamesFixture.Provider value={HELD_NAMES}>
+        <LibraryShell
+          widgetLabel="Writing"
+          widgetType="writing"
+          tab={tab}
+          onTabChange={setTab}
+          counts={{ library: 4 }}
+          tabLabels={{ archive: 'Completed' }}
+          visibleTabs={['library', 'active', 'archive']}
+          assignedLayout
+        >
+          <WritingAssignedTab
+            split={canAccessFeature('assignment-page')}
+            records={WRITING_ASSIGNED_FIXTURES}
+            loading={false}
+            rosters={ASSIGNED_ROSTERS}
+            onMonitor={noop}
+            onResults={noop}
+            onDelete={noop}
+            onBulkDelete={bulkNoop}
+          />
+        </LibraryShell>
+      </HeldNamesFixture.Provider>
     </WritingAssignedFixture.Provider>
   );
 };
@@ -1335,6 +1337,17 @@ const MAKE_UP_STUDENTS: MakeUpStudent[] = [
   { uid: 'c', name: 'Nguyen, Bao', started: true },
   { uid: 'd', name: 'Okafor, Chidinma', started: false },
 ];
+// ?kind= shows the make-up dialog as another kind opens it.
+const MAKE_UP_KIND = (new URLSearchParams(window.location.search).get('kind') ??
+  'quiz') as keyof typeof LIBRARY_HEADER_ACCENTS;
+const MAKE_UP_TITLES: Record<string, string> = {
+  quiz: 'Cells Quiz',
+  writing: 'Memoir Draft',
+  'video-activity': 'Photosynthesis Video',
+  miniApp: 'Fraction Builder',
+  'guided-learning': 'Cell Parts Tour',
+  flashcards: 'Mitosis Vocabulary',
+};
 const BellReminderView: React.FC = () => {
   const card = BELL_CARDS[BELL_STATE];
   return (
@@ -1344,7 +1357,7 @@ const BellReminderView: React.FC = () => {
       )}
       {BELL_STATE.startsWith('make-up') && (
         <MakeUpDialog
-          title="Cells Quiz"
+          title={MAKE_UP_TITLES[MAKE_UP_KIND] ?? 'Cells Quiz'}
           classLabel="Period 2"
           students={MAKE_UP_STUDENTS}
           defaultTime={{
@@ -1352,7 +1365,7 @@ const BellReminderView: React.FC = () => {
             until: NOW + 23 * 3600_000,
           }}
           step={BELL_STATE === 'make-up-step' ? '1 of 2' : undefined}
-          accent={LIBRARY_HEADER_ACCENTS.quiz}
+          accent={LIBRARY_HEADER_ACCENTS[MAKE_UP_KIND]}
           nowMs={NOW}
           onSkip={noop}
           onSchedule={() => Promise.resolve()}
