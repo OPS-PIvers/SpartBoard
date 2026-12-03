@@ -211,6 +211,15 @@
         ]
       },
       {
+        "regex": "^/(join|quiz|nextup|poll|miniapp|guided-learning|activity-wall|writing|flashcards|my-assignments|student/login|project|r|family|tour-steps|mcp-app)(/.*)?$",
+        "headers": [
+          {
+            "key": "Content-Security-Policy",
+            "value": "frame-ancestors *"
+          }
+        ]
+      },
+      {
         "source": "/spotify-callback",
         "headers": [
           {
@@ -242,28 +251,6 @@
           {
             "key": "Referrer-Policy",
             "value": "no-referrer"
-          },
-          {
-            "key": "Content-Security-Policy",
-            "value": "frame-ancestors *"
-          }
-        ]
-      },
-      {
-        "source": "/flashcards/**",
-        "headers": [
-          {
-            "key": "Content-Security-Policy",
-            "value": "frame-ancestors *"
-          }
-        ]
-      },
-      {
-        "source": "/flashcards/a/**",
-        "headers": [
-          {
-            "key": "Content-Security-Policy",
-            "value": "frame-ancestors 'self'"
           }
         ]
       },
