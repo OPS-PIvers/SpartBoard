@@ -91,6 +91,7 @@ describe('tour anchor registry', () => {
   it('flags assign, share, publish and delete anchors as persists or destructive', () => {
     const OPENS_ONLY = new Set([
       'quiz-library.archive-share-menu',
+      'quiz-library.card-share-menu',
       'quiz-library.archive-published-menu',
       'library-shell.assigned-classes',
       'library-shell.assigned-done-section',

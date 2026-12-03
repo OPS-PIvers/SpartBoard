@@ -1570,6 +1570,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
             label: 'Share',
             icon: Share2,
             onClick: () => onShare(quiz),
+            anchor: tourTypeAttr('quiz-library.card-share-menu', 'quiz'),
             submenu: [
               {
                 id: 'get-link',
@@ -1582,6 +1583,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
                 label: 'Share with PLC',
                 icon: Users2,
                 onClick: () => onShareWithPlc(quiz),
+                anchor: tourTypeAttr('quiz-library.card-share-plc', 'quiz'),
               },
             ],
           }
@@ -1590,6 +1592,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
             label: 'Share',
             icon: Link2,
             onClick: () => onShare(quiz),
+            anchor: tourTypeAttr('quiz-library.card-share', 'quiz'),
           },
     ];
     if (isStale && onPullSyncedQuiz) {
@@ -1812,6 +1815,43 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
       }
     );
     if (ok) await onSyncAssignment(a);
+  };
+
+  // Reopen, with the student picker where the quiz can hold passes.
+  const reopenAction = (a: QuizAssignment): LibraryMenuAction => {
+    const reopenAll = () => void (onArchiveReopen ?? noop)(a);
+    return {
+      id: 'reopen',
+      label: 'Reopen',
+      icon: RefreshCw,
+      anchor: tourTypeAttr('quiz-library.archive-reopen', 'quiz'),
+      onClick: reopenAll,
+      ...(onArchiveReopenStudents &&
+      (a.periodAccess || (a.rosterIds?.length ?? 0) > 0) &&
+      a.sessionMode === 'student'
+        ? {
+            submenu: [
+              {
+                id: 'reopen-all',
+                label: 'All students',
+                icon: Users2,
+                anchor: tourTypeAttr('quiz-library.archive-reopen-all', 'quiz'),
+                onClick: reopenAll,
+              },
+              {
+                id: 'reopen-students',
+                label: 'Select students…',
+                icon: UserCheck,
+                anchor: tourTypeAttr(
+                  'quiz-library.archive-reopen-students',
+                  'quiz'
+                ),
+                onClick: () => onArchiveReopenStudents(a),
+              },
+            ],
+          }
+        : {}),
+    };
   };
 
   const buildArchiveActionsRaw = (
@@ -2253,39 +2293,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
         },
       });
     }
-    const reopenAll = () => void (onArchiveReopen ?? noop)(a);
-    secondaries.push({
-      id: 'reopen',
-      label: 'Reopen',
-      icon: RefreshCw,
-      anchor: tourTypeAttr('quiz-library.archive-reopen', 'quiz'),
-      onClick: reopenAll,
-      ...(onArchiveReopenStudents &&
-      (a.periodAccess || (a.rosterIds?.length ?? 0) > 0) &&
-      a.sessionMode === 'student'
-        ? {
-            submenu: [
-              {
-                id: 'reopen-all',
-                label: 'All students',
-                icon: Users2,
-                anchor: tourTypeAttr('quiz-library.archive-reopen-all', 'quiz'),
-                onClick: reopenAll,
-              },
-              {
-                id: 'reopen-students',
-                label: 'Select students…',
-                icon: UserCheck,
-                anchor: tourTypeAttr(
-                  'quiz-library.archive-reopen-students',
-                  'quiz'
-                ),
-                onClick: () => onArchiveReopenStudents(a),
-              },
-            ],
-          }
-        : {}),
-    });
+    secondaries.push(reopenAction(a));
     secondaries.push({
       id: 'delete',
       label: 'Delete',
@@ -3214,10 +3222,13 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
               : null;
           }}
           menu={(a) =>
-            buildArchiveActionsRaw(
-              a,
-              a.status === 'inactive' ? 'archive' : 'active'
-            ).secondaries
+            a.status === 'inactive'
+              ? buildArchiveActionsRaw(a, 'archive').secondaries
+              : // Classes can all be closed while the quiz itself has not ended.
+                [
+                  ...buildArchiveActionsRaw(a, 'active').secondaries,
+                  ...(a.mode === 'view-only' ? [] : [reopenAction(a)]),
+                ]
           }
           monitorBadge={(a) =>
             a.id === config.activeAssignmentId &&

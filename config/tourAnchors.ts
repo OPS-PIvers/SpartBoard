@@ -18,6 +18,8 @@ export interface TourAnchorDef {
   creates?: true;
   /** Shown only once a menu, the dock or another panel is open. */
   panel?: true;
+  /** A menu row that opens a side menu on hover or click; heal opens the side menu through it. */
+  sideMenu?: true;
   /** State the runner sets up before it looks for the anchor. */
   requires?: TourAnchorPrerequisite;
   /** Regex over the whole `type#key` suffix (or `type`), for keys the app computes; the dry run refuses others. */
@@ -20426,6 +20428,24 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
+  'quiz-library.card-share': {
+    label: 'Share item in a quiz card menu, for a quiz with no PLC sharing',
+    perWidgetType: true,
+    persists: true,
+    panel: true,
+  },
+  'quiz-library.card-share-menu': {
+    label: 'Share row in a quiz card menu; opens the share side menu',
+    perWidgetType: true,
+    panel: true,
+    sideMenu: true,
+  },
+  'quiz-library.card-share-plc': {
+    label: 'Share with PLC item in the Share submenu of a quiz card menu',
+    perWidgetType: true,
+    persists: true,
+    panel: true,
+  },
   'quiz-library.import-stack': {
     label:
       'Import responses item in a quiz card menu, for a stack with no paper assignment',
@@ -20508,17 +20528,20 @@ export const TOUR_ANCHORS = {
     label: 'Paper row in a quiz assignment row menu; opens the paper side menu',
     perWidgetType: true,
     panel: true,
+    sideMenu: true,
   },
   'quiz-library.archive-share-menu': {
     label: 'Share row in a quiz assignment row menu; opens the share side menu',
     perWidgetType: true,
     panel: true,
+    sideMenu: true,
   },
   'quiz-library.archive-published-menu': {
     label:
       'Published scores row in a quiz assignment row menu; opens the published scores side menu',
     perWidgetType: true,
     panel: true,
+    sideMenu: true,
   },
   'quiz-library.archive-share': {
     label: 'Share item (copies a share link) in a quiz assignment row menu',
@@ -21418,6 +21441,14 @@ export const isPersistsAnchor = (ref: string): boolean => {
   if (!isTourAnchorId(id)) return false;
   const def: TourAnchorDef = TOUR_ANCHORS[id];
   return !!def.persists;
+};
+
+/** Whether a menu row opens a side menu, so heal may open it to reach a row folded inside. */
+export const isSideMenuAnchor = (ref: string): boolean => {
+  const { id } = parseTourAnchorRef(ref);
+  if (!isTourAnchorId(id)) return false;
+  const def: TourAnchorDef = TOUR_ANCHORS[id];
+  return !!def.sideMenu;
 };
 
 /** Whether a step's anchor makes a real board or collection. */

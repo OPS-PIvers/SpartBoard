@@ -1113,14 +1113,29 @@ const App: React.FC = () => {
     );
   }
 
-  // Super admin View as tab: the teacher app signed in as the target, whatever the path.
+  // Super admin View as tab: the Substitute Portal on /subs, otherwise the teacher app, signed in as the target.
   if (isViewAsTab) {
+    const viewAsPath = window.location.pathname;
+    const viewAsSubs =
+      viewAsPath === '/subs' || viewAsPath.startsWith('/subs/');
     return (
       <ViewAsGate loader={<FullPageLoader />}>
         <DialogProvider>
           <AuthProvider>
             <ViewAsBanner />
-            <AuthenticatedApp />
+            {viewAsSubs ? (
+              <>
+                <div className="fixed inset-x-0 top-0 h-8 bg-slate-900" />
+                {/* The portal fills the space below the banner; the transform also pins its fixed controls there. */}
+                <div className="fixed inset-x-0 top-8 bottom-0 overflow-hidden [transform:translateZ(0)] [&_.h-dvh]:h-full [&_.min-h-screen]:min-h-full">
+                  <Suspense fallback={<FullPageLoader />}>
+                    <SubsApp />
+                  </Suspense>
+                </div>
+              </>
+            ) : (
+              <AuthenticatedApp />
+            )}
           </AuthProvider>
           <DialogContainer />
         </DialogProvider>

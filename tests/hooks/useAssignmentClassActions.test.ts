@@ -74,7 +74,14 @@ vi.mock('firebase/firestore', () => {
     writeBatch: () => {
       const ops: Array<[string, Record<string, unknown>]> = [];
       return {
-        update: (p: string, f: Record<string, unknown>) => ops.push([p, f]),
+        update: (p: string, ...args: unknown[]) => {
+          if (!(args[0] instanceof FieldPath))
+            return ops.push([p, args[0] as Record<string, unknown>]);
+          const out: Record<string, unknown> = {};
+          for (let i = 0; i < args.length; i += 2)
+            out[(args[i] as FieldPath).segments.join('.')] = args[i + 1];
+          return ops.push([p, out]);
+        },
         commit: () => {
           for (const [p, f] of ops) apply(p, f);
           return Promise.resolve();
@@ -312,6 +319,43 @@ describe('useAssignmentClassActions', () => {
     );
     await act(() => x.current.reopenClass(null));
     expect(onWindowCleared).toHaveBeenCalledWith('a1', { closeAt: null });
+  });
+
+  it('reopening one class clears a run-wide close that has passed', async () => {
+    const onWindowCleared = vi.fn(() => Promise.resolve());
+    const x = setup(
+      run({
+        closeAt: 10,
+        periodAccess: {
+          c1: row({ state: 'closed', closedAt: 9 }),
+          c2: row({ state: 'closed', closedAt: 9 }),
+        },
+      }),
+      lifecycleOf({ onWindowCleared })
+    );
+    await act(() => x.current.reopenClass('c1'));
+    expect(store.doc?.closeAt).toBeNull();
+    expect(onWindowCleared).toHaveBeenCalledWith('a1', { closeAt: null });
+  });
+
+  it('reopening one class keeps the passed close on other classes still open', async () => {
+    const x = setup(
+      run({
+        closeAt: 10,
+        periodAccess: {
+          c1: row({ state: 'closed', closedAt: 9 }),
+          c2: row({ state: 'open' }),
+          c3: row({ state: 'open', closeAt: 99 }),
+        },
+      }),
+      lifecycleOf({})
+    );
+    await act(() => x.current.reopenClass('c1'));
+    const pa = store.doc?.periodAccess as Record<string, PeriodAccess>;
+    expect(store.doc?.closeAt).toBeNull();
+    expect(pa.c2.closeAt).toBe(10);
+    expect(pa.c3.closeAt).toBe(99);
+    expect(pa.c1.closeAt).toBeNull();
   });
 
   it('stamps when a single line is opened, so a class left open is measured from it', async () => {

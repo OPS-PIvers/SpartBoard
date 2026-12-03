@@ -9,7 +9,7 @@
  */
 
 import { useEffect, useState } from 'react';
-import { doc, onSnapshot } from 'firebase/firestore';
+import { collection, doc, onSnapshot } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import { canonicalBuildingId } from '@/config/buildings';
 
@@ -75,4 +75,39 @@ export function usePresetSubEmails(buildingId: string): PresetSubEmailsState {
     return { emails: [], loading: true };
   }
   return { emails: snapshot.emails, loading: false };
+}
+
+/** Trimmed, lowercased preset emails from every building doc, for marking which users are subs. */
+export function presetSubEmailSet(
+  docs: readonly { emails?: unknown }[]
+): ReadonlySet<string> {
+  const out = new Set<string>();
+  for (const d of docs) {
+    if (!Array.isArray(d.emails)) continue;
+    for (const e of d.emails as unknown[]) {
+      if (typeof e !== 'string') continue;
+      const email = e.trim().toLowerCase();
+      if (email) out.add(email);
+    }
+  }
+  return out;
+}
+
+const NO_EMAILS: ReadonlySet<string> = new Set();
+
+/** Every building's preset sub emails; empty and unsubscribed while `enabled` is false. */
+export function useAllPresetSubEmails(enabled: boolean): ReadonlySet<string> {
+  const [emails, setEmails] = useState<ReadonlySet<string>>(NO_EMAILS);
+  useEffect(() => {
+    if (!enabled) return;
+    return onSnapshot(
+      collection(db, 'preset_sub_emails'),
+      (snap) => setEmails(presetSubEmailSet(snap.docs.map((d) => d.data()))),
+      (err) => {
+        console.error('[useAllPresetSubEmails] snapshot error:', err);
+        setEmails(NO_EMAILS);
+      }
+    );
+  }, [enabled]);
+  return enabled ? emails : NO_EMAILS;
 }

@@ -27,6 +27,8 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { doc, updateDoc } from 'firebase/firestore';
+import { useSetAssignmentTargets } from '@/hooks/useSetAssignmentTargets';
+import { liftExpiredQuizClose } from '@/hooks/quizAssignments/liftExpiredClose';
 import {
   clearLiveLeaderboard,
   publishLiveLeaderboard,
@@ -470,6 +472,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     showStrip && data.periodNames.every((p) => chipNames.has(p));
   const ownsSession =
     !!session.teacherUid && authContext?.user?.uid === session.teacherUid;
+  const { setAssignmentTargets } = useSetAssignmentTargets();
   const periodActions = usePeriodAccess(
     session,
     {
@@ -477,6 +480,14 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
       assignmentCollection: 'quiz_assignments',
       toPerClass: ownsSession
         ? () => convertQuizToPerClass(session.teacherUid, session.id, rosters)
+        : undefined,
+      beforePass: ownsSession
+        ? () =>
+            liftExpiredQuizClose(
+              session.teacherUid,
+              session.id,
+              setAssignmentTargets
+            )
         : undefined,
     },
     rosters

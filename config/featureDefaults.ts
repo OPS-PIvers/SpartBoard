@@ -1980,6 +1980,17 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'view-as-sub-portal': {
+    label: 'View as sub',
+    icon: UserCheck,
+    description:
+      'Super admins open the Substitute Portal as a sub sees it. Starts read-only.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'support-staff': {
     label: 'Support staff',
     icon: HandHeart,

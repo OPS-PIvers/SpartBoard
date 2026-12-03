@@ -158,3 +158,22 @@ export function dueLockAt(session: {
     ? session.dueAt
     : null;
 }
+
+/** When a run-wide openAt or closeAt is lifted, copies it onto the other open rows lacking their own, so only the chosen class or student gets in. */
+export function rowsKeepingRunWindow(
+  periodAccess: Record<string, PeriodAccess> | null | undefined,
+  lifted: { openAt?: number | null; closeAt?: number | null },
+  except?: string | null
+): Record<string, Partial<PeriodAccess>> {
+  const rows: Record<string, Partial<PeriodAccess>> = {};
+  for (const [key, row] of Object.entries(periodAccess ?? {})) {
+    if (key === except || row?.state !== 'open') continue;
+    const patch: Partial<PeriodAccess> = {};
+    if (typeof lifted.openAt === 'number' && row.openAt == null)
+      patch.openAt = lifted.openAt;
+    if (typeof lifted.closeAt === 'number' && row.closeAt == null)
+      patch.closeAt = lifted.closeAt;
+    if (Object.keys(patch).length > 0) rows[key] = patch;
+  }
+  return rows;
+}
