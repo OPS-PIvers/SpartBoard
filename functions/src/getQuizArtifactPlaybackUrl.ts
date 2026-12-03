@@ -350,7 +350,7 @@ export async function resolveArtifactPlayback(
       'permission-denied',
       input.callerClaims?.pinLogin === true
         ? 'Join this activity with your PIN.'
-        : 'This activity is not for your class.'
+        : 'This activity is for a different class.'
     );
   }
 

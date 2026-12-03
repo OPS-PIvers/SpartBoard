@@ -804,7 +804,7 @@ describe('resolveArtifactPlayback: a PIN token cannot replay another session', (
       resolveArtifactPlayback({ ...REQ, callerClaims: sso }, makeDeps(docs()))
     ).rejects.toMatchObject({
       code: 'permission-denied',
-      message: 'This activity is not for your class.',
+      message: 'This activity is for a different class.',
     });
   });
 
