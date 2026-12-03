@@ -92,19 +92,18 @@ Still holding: D1, D4, D6 (verbs), D9, D15, D16 (minus "Finished"), D18, D20 (mi
 
 - **F1. A new preview flag, `assignment-page`** (label "Assignment page"): `GlobalFeature` id, `FEATURE_DEFAULTS` entry with `defaultAccessLevel: 'admin'`, `defaultEnabled: true`, `missingDocPublic: false`, `stage: 'preview'`, `afterLaunch: 'retire'`, the same `previewWidgets` as `assigned-tab`; also in `functions/src/featureMissingDoc.ts`. Admin path to open it: Admin Settings > Access > Previews > Assignment page > Public.
 - **F2. The new flag wins.** With both flags on, the new design shows. To compare, switch `assignment-page` off and the `assigned-tab` design returns. No in-widget switch. With neither on, teachers keep today's three tabs.
-- **F3. Quiz first.** Paul tries it on `spartboard-dev` and in prod; no teacher task test before the other five kinds. Then the other kinds, one per PR.
+- **F3. Quiz first.** Paul tries it on `spartboard-dev` and in prod; no teacher task test before the other five kinds. Then the other kinds in one PR (see PRs below).
 - **F4. When `assignment-page` opens to everyone,** retire both flags together: delete `assigned-tab`'s design and the three-tab view, then this plan moves to `docs/plans/shipped/` with ASSIGNED_TAB.
 
-## Slices
+## PRs
 
-1. **Derivation helper changes.** Drop the Active/Finished bucket; add "what happens next" (V2), "what is left" (V3), the due-now button (W2), and the open-after-bell test the bell reminder and the row share.
-2. **Quiz list and row** behind `assignment-page` (L1 to L4, W1 to W3), with tour anchors.
-3. **Quiz assignment page** (P1 to P4) on the shared monitor and results shells.
-4. **Bell reminder** (B1 to B4) and **make-up step** (M1 to M5), shared by every kind.
-5. **My Assignments words** (V4).
-6. **Other kinds**, one per PR (K1).
+Three PRs. Everything is behind the admin-only flag, so no teacher sees a half-built state.
 
-Paul OKs slices 2 to 4 on `spartboard-dev` before slice 6 starts.
+1. **Quiz, end to end.** The `assignment-page` flag (F1, F2); the helper changes (drop the Active/Finished bucket, add "what happens next" V2, "what is left" V3, the due-now button W2 and the open-after-bell test the row and the bell reminder share); the list and row (L1 to L4, W1 to W3) with tour anchors; the assignment page (P1 to P4) on the shared monitor and results shells; My Assignments words (V4). Paul tries this on `spartboard-dev`.
+2. **Bell reminder and make-up** (B1 to B4, M1 to M5), built once for every kind. Kept separate because it carries the timers and the per-student passes, the riskiest part to review.
+3. **The other five kinds** (K1) on the same helper, row and page. Mini App and Guided Learning also get per-class Close and Reopen. Split into two PRs only if review can't take it whole.
+
+Paul OKs PRs 1 and 2 on `spartboard-dev` before PR 3 starts.
 
 ## Not in scope
 
