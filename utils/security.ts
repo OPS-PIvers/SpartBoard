@@ -99,6 +99,7 @@ export const sanitizeQuizResponse = (html: string): string => {
     ALLOWED_ATTR: [QUOTE_ATTR, QUOTE_TEXT_ATTR, MATH_ATTR],
     RETURN_DOM_FRAGMENT: true,
   });
+  if (!fragment) return '';
   // Spans survive only as passage-quote or equation markers; those attributes live nowhere else.
   for (const el of Array.from(fragment.querySelectorAll('*'))) {
     if (el.tagName === 'SPAN' && el.hasAttribute(QUOTE_ATTR)) {

@@ -3304,7 +3304,8 @@ service cloud.firestore {
                  (to == 'joined' && from == 'completed' && d.get('answers', []).size() == 0 &&
                   d.get('score', null) == null &&
                   (d.get('attemptStartedAt', null) == request.time || !timedRun(s)) &&
-                  (limit == null || (done < limit && limit > 1)));
+                  // Blank retakes the server dropped (discardedAttempts) still used a slot.
+                  (limit == null || (done + e.get('discardedAttempts', 0) < limit && limit > 1)));
         }
         // The published answer key fields, on the response and its per-student override.
         function keyFields() {
@@ -3437,7 +3438,7 @@ service cloud.firestore {
              'artifactArchive', 'hasStuckArchive', 'backTranslations', 'paperSeat',
              'paperBatchId', 'paperWrittenBatchId', 'paperWrittenSeat', 'game', 'allowAnyBrowser',
              'revealedRubricExamples', 'revealedExplanations', 'paperPages', 'revealedRubrics',
-             'supportRun', 'supportAction'
+             'supportRun', 'supportAction', 'discardedAttempts'
            ]) ||
           (incoming().get('timeUp', null) == null &&
           incoming().get('allowAnyBrowser', null) == null &&
@@ -3461,6 +3462,7 @@ service cloud.firestore {
           incoming().get('revealedExplanations', null) == null &&
           incoming().get('revealedRubrics', null) == null &&
           incoming().get('countedChoices', null) == null &&
+          incoming().get('discardedAttempts', null) == null &&
           // Archive state, back-translations and the paper seat are server-written; the archive pipeline and hourly sweep trust them.
           incoming().get('artifactArchive', null) == null &&
           incoming().get('hasStuckArchive', null) == null &&
@@ -3501,6 +3503,8 @@ service cloud.firestore {
         }
         // The student's own update; s is the session, k the keys the write affects (computed once: this runs near the 1,000-expression limit).
         function studentUpdateOk(s, k, u) {
+          // Read once: the cap check and statusMoveOk both use it.
+          let lim = s.get('attemptLimit', null);
           return u == existing().studentUid &&
            passesStudentClassGateList(s.get('classIds', [])) &&
            // Student writes stop at the session close time (M17) or the run's end.
@@ -3658,9 +3662,9 @@ service cloud.firestore {
              incoming().get('resultsLockedOut', false) == true)) &&
            // Attempt-cap: completedAttempts ≤ attemptLimit (null = unlimited),
            // else a hostile client could increment past the cap.
-           (s.get('attemptLimit', null) == null ||
-            incoming().get('completedAttempts', 0) <= s.get('attemptLimit', null)) &&
-           (!k.hasAny(['status']) || statusMoveOk(existing(), incoming(), s.get('attemptLimit', null), s)) &&
+           (lim == null ||
+            incoming().get('completedAttempts', 0) <= lim) &&
+           (!k.hasAny(['status']) || statusMoveOk(existing(), incoming(), lim, s)) &&
            // Only the turn-in (statusMoveOk: by one) moves the attempt count.
            (!k.hasAny(['completedAttempts']) || (k.hasAny(['status']) && incoming().status == 'completed'));
         }

@@ -2833,7 +2833,8 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
             );
           } else if (existing.status === 'completed') {
             const completed = Math.max(
-              existing.completedAttempts ?? 0,
+              (existing.completedAttempts ?? 0) +
+                (existing.discardedAttempts ?? 0),
               ledgerCompleted,
               1
             );

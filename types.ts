@@ -6720,6 +6720,8 @@ export interface QuizResponse extends StaffResponseFields {
    * treats missing+`status==='completed'` as a single completed attempt.
    */
   completedAttempts?: number;
+  /** Blank retakes the server dropped to restore the attempt before; each still used a slot (server-written). */
+  discardedAttempts?: number;
   /**
    * The assignment's `syncedVersion` at the moment this response was
    * created OR last touched before a sync rebuilt the session questions.
@@ -12695,7 +12697,7 @@ export interface LunchCountGlobalConfig {
   schumannSheetId?: string;
   /** Google Sheet ID for Intermediate School submissions */
   intermediateSheetId?: string;
-  /** Apps Script web app URL used to POST submission data */
+  /** Apps Script web app URL; only submitLunchCountV1 uses it. */
   submissionUrl?: string;
 }
 

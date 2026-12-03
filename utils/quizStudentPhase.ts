@@ -51,10 +51,17 @@ export function isAttemptStarted(
 /** Whether the student has used every attempt the session allows. */
 export function isAtAttemptCap(
   session: Pick<QuizSession, 'attemptLimit'>,
-  response: Pick<QuizResponse, 'completedAttempts'> | null | undefined
+  response:
+    | Pick<QuizResponse, 'completedAttempts' | 'discardedAttempts'>
+    | null
+    | undefined
 ): boolean {
   const limit = session.attemptLimit ?? null;
-  return limit !== null && (response?.completedAttempts ?? 0) >= limit;
+  return (
+    limit !== null &&
+    (response?.completedAttempts ?? 0) + (response?.discardedAttempts ?? 0) >=
+      limit
+  );
 }
 
 // ─── Join flow ───────────────────────────────────────────────────────────────
