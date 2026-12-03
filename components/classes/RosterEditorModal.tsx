@@ -39,7 +39,10 @@ import { AutosaveIndicator } from '@/components/common/EditorModalShell';
 import { useAutosave } from '@/hooks/useAutosave';
 import { DialogContext } from '@/context/DialogContextValue';
 import { assignPins } from '@/utils/rosterPins';
-import { mergeOverrideEdits } from '@/utils/rosterDefaultOverrides';
+import {
+  mergeOverrideEdits,
+  rebaseOverrides,
+} from '@/utils/rosterDefaultOverrides';
 import { mergeGroupEdits } from '@/utils/rosterGroups';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { ChecklistSelect } from '@/components/common/ChecklistSelect';
@@ -53,10 +56,7 @@ import { SupportContactButton } from './SupportContactButton';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { useViewAs } from '@/context/useViewAs';
 import { AuthContext } from '@/context/AuthContextValue';
-import {
-  refreshTeacherSharedSets,
-  useTeacherSharedAccommodations,
-} from '@/hooks/useTeacherSharedAccommodations';
+import { useTeacherSharedAccommodations } from '@/hooks/useTeacherSharedAccommodations';
 import {
   pushTeacherEdits,
   rosterSupportClassId,
@@ -240,11 +240,27 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
   );
   const [defaultOverrides, setDefaultOverrides] =
     useState<Record<string, StudentOverride>>(initialOverrides);
+  // A newer class or shared set replaces each student's row the draft hasn't changed.
+  const [seenOverrides, setSeenOverrides] = useState(initialOverrides);
+  if (seenOverrides !== initialOverrides) {
+    setSeenOverrides(initialOverrides);
+    setDefaultOverrides((cur) =>
+      rebaseOverrides(initialOverrides, seenOverrides, cur)
+    );
+  }
   // What the overrides tab last matched in the saved class; only edits since then are written.
   const savedOverridesRef = useRef(initialOverrides);
   const latestOverridesRef = useRef(initialOverrides);
+  const prevInitialOverridesRef = useRef(initialOverrides);
   useLayoutEffect(() => {
     latestOverridesRef.current = initialOverrides;
+    // Arrivals count as saved, so they are never written back as this teacher's edits.
+    savedOverridesRef.current = rebaseOverrides(
+      initialOverrides,
+      prevInitialOverridesRef.current,
+      savedOverridesRef.current
+    );
+    prevInitialOverridesRef.current = initialOverrides;
   }, [initialOverrides]);
   useLayoutEffect(() => {
     latestGroupsRef.current = initialGroups;
@@ -279,7 +295,8 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
   const viewAs = useViewAs();
   const dialog = useContext(DialogContext);
   const authUid = useContext(AuthContext)?.user?.uid ?? null;
-  const sharedSets = useTeacherSharedAccommodations(authUid);
+  // Fresh on open, so edits support staff made since the board loaded show here.
+  const sharedSets = useTeacherSharedAccommodations(authUid, { fresh: true });
   const sharedChangesByStudent = useMemo(() => {
     const classId = roster ? rosterSupportClassId(roster) : null;
     const byStudent = classId ? sharedSets?.[classId] : undefined;
@@ -304,6 +321,7 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
 
   // One write with only the tabs that differ from the saved class.
   const writeRoster = async (rosterName: string, students: Student[]) => {
+    const savedBefore = savedOverridesRef.current;
     // Drop deleted students first, as the saved copy does, so they don't read as a change.
     const ids = new Set(students.map((st) => st.id));
     const keptGroups = groups.map((g) =>
@@ -360,13 +378,12 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
     }
     // S15: an attached student's settings are shared with support staff, so they save there too.
     if (overridesChanged && roster && authUid && sharedSets) {
-      const { sent, failed } = await pushTeacherEdits(
+      const { failed } = await pushTeacherEdits(
         roster,
         sharedSets,
         savedOverridesRef.current,
         keptOverrides
       );
-      if (sent > 0) void refreshTeacherSharedSets(authUid);
       if (failed > 0)
         setSaveError(
           t('supportStaff.accommodations.shareFailed', {
@@ -384,7 +401,12 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
       });
     }
     if (overridesChanged) {
-      savedOverridesRef.current = mergedOverrides;
+      // Keep any arrival that landed during the save; add only what this save wrote.
+      savedOverridesRef.current = rebaseOverrides(
+        mergedOverrides,
+        savedBefore,
+        savedOverridesRef.current
+      );
       setDefaultOverrides((cur) => {
         const next = mergeOverrideEdits(mergedOverrides, keptOverrides, cur);
         return JSON.stringify(next) === JSON.stringify(cur) ? cur : next;
