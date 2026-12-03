@@ -5294,3 +5294,17 @@ rather than "no data") is also still open.
   - Scoped verification per CLAUDE.md: the emulator rules suites and one unit test file, with lint through the pre-commit hook. I didn't run a full type-check or lint.
   - `gh pr` is unavailable (GraphQL), so I posted all reviews through the REST reviews endpoint.
   - Five subagents reviewed the large PRs in parallel.
+
+## 2026-12-03
+
+- PRs reviewed: #7203 Lunch Count mirror strip (release 2 of 2), #7202 Lunch Count server submit (release 1 of 2), #7201 Nightly debugger log run 142, #7200 Mini App/PDF library Move up order fix, #7199 useStudentAssignments hydration refetch, #7194 AB-50 PLC Quizzes → Assessments, #7193 Unifier run 165 log
+- Comments processed: 14 bot comments across 4 PRs (no inline comments): 1 fixed, the rest answered with a reply (already fixed in a later commit, release or product decisions, or optional scope notes)
+- Fixes pushed:
+  - #7202 `claude/project-thread-r3flc0-sec-lunch` (eec605da): `submitLunchCountV1` refuses tokens with the deactivated claim, with a test row.
+  - #7203 `claude/project-thread-r3flc0-sec-lunch-2`: merged the #7202 fix into the stacked branch.
+- Reviews posted: 7
+  - Ready: #7200, #7199, #7194, #7201, #7193
+  - Ready with minor notes: #7202 (hardcoded district domain, no rate limit, confirm substitutes on non-district accounts), #7203 (merge only after #7202 has been live a school day; run the mirror backfill at release)
+- Notes:
+  - Left the "unused" `./districtStaff` mock in `lunchCountSubmit.test.ts`. `aiCallerGate` imports that module, so the mock keeps it out of the test.
+  - Scoped verification: the functions type-check and `lunchCountSubmit.test.ts` (32/32), with lint through the pre-commit hook. I didn't run a full type-check or lint.
