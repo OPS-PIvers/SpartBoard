@@ -340,6 +340,35 @@ describe('useAssignmentClassActions', () => {
   });
 });
 
+describe('restoreRun', () => {
+  it('resumes only after the reopen has finished, so a resume read sees it', async () => {
+    store.doc = { status: 'archived' };
+    const seen: string[] = [];
+    const lifecycle = lifecycleOf({
+      reopen: vi.fn(async () => {
+        await Promise.resolve();
+        if (store.doc) store.doc.status = 'active';
+        seen.push('reopen');
+      }),
+      resume: vi.fn(() => {
+        seen.push(`resume:${String(store.doc?.status)}`);
+        return Promise.resolve();
+      }),
+    });
+    await restoreRun(run({ status: 'active' }), 't1', COLLECTIONS, lifecycle);
+    expect(seen).toEqual(['reopen', 'resume:active']);
+  });
+
+  it('does not resume a run that was paused or ended', async () => {
+    store.doc = { status: 'archived' };
+    const resume = vi.fn(() => Promise.resolve());
+    const lifecycle = lifecycleOf({ resume });
+    await restoreRun(run({ status: 'paused' }), 't1', COLLECTIONS, lifecycle);
+    await restoreRun(run({ status: 'archived' }), 't1', COLLECTIONS, lifecycle);
+    expect(resume).not.toHaveBeenCalled();
+  });
+});
+
 describe('useAssignmentClassActions with a server writer (Writing)', () => {
   const sent: Array<[string, unknown]> = [];
   const writer = {

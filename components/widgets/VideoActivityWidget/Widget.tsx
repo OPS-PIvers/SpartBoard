@@ -83,6 +83,7 @@ import {
   SharedBoardItemGate,
   type SharedBoardLocal,
 } from '@/components/sharedBoard/SharedBoardItemGate';
+import { SharedBoardItemUnavailable } from '@/components/sharedBoard/SharedBoardItemUnavailable';
 import { useSharedBoardItemPublisher } from '@/hooks/useSharedBoardItem';
 import {
   sharedBoardVideoActivityPayload,
@@ -1208,6 +1209,7 @@ const TeacherVideoActivityWidget: React.FC<{
                 ...config,
                 ...(openLive ? { view: 'monitor' } : {}),
                 selectedActivityId: meta.id,
+                selectedActivityOwnerUid: uid ?? null,
                 selectedActivityTitle: meta.title,
                 resultsSessionId: sessionId,
                 lastRosterIdsByActivityId: nextMap,
@@ -1420,6 +1422,7 @@ const TeacherVideoActivityWidget: React.FC<{
                 ...config,
                 view: 'results',
                 selectedActivityId: assignment.activityId,
+                selectedActivityOwnerUid: uid ?? null,
                 selectedActivityTitle: assignment.activityTitle,
                 resultsSessionId: assignment.id,
               },
@@ -1467,6 +1470,7 @@ const TeacherVideoActivityWidget: React.FC<{
                 ...config,
                 view: 'monitor',
                 selectedActivityId: assignment.activityId,
+                selectedActivityOwnerUid: uid ?? null,
                 selectedActivityTitle: assignment.activityTitle,
                 resultsSessionId: assignment.id,
               },
@@ -1749,13 +1753,23 @@ export const VideoActivityWidget: React.FC<{ widget: WidgetData }> = ({
       kind="videoActivity"
       itemId={videoActivityItemView(widget.config as VideoActivityConfig)}
       ownerUid={(widget.config as VideoActivityConfig).selectedActivityOwnerUid}
-      label="video activity"
+      label="Video Activity"
       libraryConfig={VIDEO_ACTIVITY_LIBRARY_CONFIG}
       renderShared={(item, onCopied) => (
         <SharedBoardVideoActivityView item={item} onCopied={onCopied} />
       )}
       renderOwn={(own, local) => (
         <TeacherVideoActivityWidget widget={own} local={local} />
+      )}
+      renderUnavailable={(loading) => (
+        <SharedBoardItemUnavailable
+          label="Video Activity"
+          loading={loading}
+          title={(widget.config as VideoActivityConfig).selectedActivityTitle}
+          ownerUid={
+            (widget.config as VideoActivityConfig).selectedActivityOwnerUid
+          }
+        />
       )}
     />
   );

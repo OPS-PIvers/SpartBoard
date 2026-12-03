@@ -43,6 +43,7 @@ import {
   SharedBoardItemGate,
   type SharedBoardLocal,
 } from '@/components/sharedBoard/SharedBoardItemGate';
+import { SharedBoardItemUnavailable } from '@/components/sharedBoard/SharedBoardItemUnavailable';
 import { useSharedBoardItemPublisher } from '@/hooks/useSharedBoardItem';
 import { guidedLearningShareView } from '@/utils/bundleSubShareContent';
 import type { SharedBoardGuidedLearningPayload } from '@/utils/sharedBoardItems';
@@ -691,6 +692,7 @@ const TeacherGuidedLearningWidget: React.FC<{
           ...config,
           view: 'player',
           playerSetId: setId,
+          playerSetOwnerUid: buildingEntry ? null : (user?.uid ?? null),
         },
       },
       { pickItem: true }
@@ -1869,6 +1871,7 @@ const TeacherGuidedLearningWidget: React.FC<{
                         ...config,
                         view: 'library',
                         playerSetId: null,
+                        playerSetOwnerUid: null,
                       },
                     })
                   }
@@ -2264,13 +2267,21 @@ export const GuidedLearningWidget: React.FC<{ widget: WidgetData }> = ({
       kind="guidedLearning"
       itemId={guidedLearningItemView(widget.config as GuidedLearningConfig)}
       ownerUid={(widget.config as GuidedLearningConfig).playerSetOwnerUid}
-      label="guided activity"
+      label="Guided Learning activity"
       libraryConfig={GUIDED_LEARNING_LIBRARY_CONFIG}
       renderShared={(item, onCopied) => (
         <SharedBoardGuidedLearningView item={item} onCopied={onCopied} />
       )}
       renderOwn={(own, local) => (
         <TeacherGuidedLearningWidget widget={own} local={local} />
+      )}
+      renderUnavailable={(loading) => (
+        <SharedBoardItemUnavailable
+          label="Guided Learning activity"
+          loading={loading}
+          title={null}
+          ownerUid={(widget.config as GuidedLearningConfig).playerSetOwnerUid}
+        />
       )}
     />
   );
