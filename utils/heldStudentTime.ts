@@ -2,6 +2,7 @@ import { deleteField, doc, FieldPath, writeBatch } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import type { HeldPass, PassHold } from '@/types';
 import type { PeriodAccessPatch } from '@/hooks/usePeriodAccess';
+import type { AssignmentClassCollections } from '@/hooks/useAssignmentClassActions';
 
 /** Where one run's passes live: its session doc and the teacher's assignment doc. */
 export interface PassDocs {
@@ -12,7 +13,34 @@ export interface PassDocs {
   assignmentId: string;
   teacherUid: string;
   /** Set for a kind only the server writes (Writing): passes go through it, and it moves the hold itself. */
-  server?: (patch: PeriodAccessPatch) => Promise<unknown>;
+  server?: (
+    patch: PeriodAccessPatch,
+    holdIfAllClosed: boolean
+  ) => Promise<unknown>;
+}
+
+/** Where a run's passes live, from its kind's class collections. */
+export function runPassDocs(
+  c: Pick<
+    AssignmentClassCollections,
+    'sessionCollection' | 'assignmentCollection' | 'writer'
+  >,
+  run: { id: string; sessionId?: string; teacherUid: string }
+): PassDocs {
+  const { writer } = c;
+  return {
+    sessionCollection: c.sessionCollection,
+    sessionId: run.sessionId ?? run.id,
+    assignmentCollection: c.assignmentCollection,
+    assignmentId: run.id,
+    teacherUid: run.teacherUid,
+    ...(writer
+      ? {
+          server: (patch: PeriodAccessPatch, hold: boolean) =>
+            writer.passes(run.id, patch, hold),
+        }
+      : {}),
+  };
 }
 
 const serverPatch = (
@@ -74,7 +102,7 @@ export async function setHeldStudentTime(
   time: { from: number; until: number } | null
 ): Promise<void> {
   if (docs.server) {
-    await docs.server(serverPatch({ [uid]: time }));
+    await docs.server(serverPatch({ [uid]: time }), false);
     return;
   }
   const { session, assignment } = refsOf(docs);
@@ -118,7 +146,8 @@ async function writePasses(
   const entries = Object.entries(times);
   if (entries.length === 0) return;
   if (docs.server) {
-    await docs.server(serverPatch(times));
+    // A Schedule on a closed run asks the server to hold the run for it, as the client kinds do below.
+    await docs.server(serverPatch(times), !!hold);
     return;
   }
   const now = Date.now();

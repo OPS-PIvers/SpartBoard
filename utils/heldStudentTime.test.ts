@@ -49,7 +49,7 @@ describe('nextHold', () => {
 });
 
 describe('passes for a kind only the server writes', () => {
-  const server = vi.fn((_patch: unknown) => Promise.resolve());
+  const server = vi.fn((_patch: unknown, _hold: boolean) => Promise.resolve());
   const docs: PassDocs = {
     sessionCollection: 'writing_assignment_sessions',
     sessionId: 'w1',
@@ -61,19 +61,28 @@ describe('passes for a kind only the server writes', () => {
 
   it('sends a Schedule, a removal and an edit through the server', async () => {
     await scheduleStudents(docs, { a: { from: 10, until: 20 } });
-    expect(server).toHaveBeenLastCalledWith({
-      studentAccess: { a: 20 },
-      studentAccessFrom: { a: 10 },
-    });
+    expect(server).toHaveBeenLastCalledWith(
+      { studentAccess: { a: 20 }, studentAccessFrom: { a: 10 } },
+      false
+    );
+    await scheduleStudents(
+      docs,
+      { c: { from: 1, until: 2 } },
+      { current: null }
+    );
+    expect(server).toHaveBeenLastCalledWith(
+      { studentAccess: { c: 2 }, studentAccessFrom: { c: 1 } },
+      true
+    );
     await unscheduleStudents(docs, ['a']);
-    expect(server).toHaveBeenLastCalledWith({
-      studentAccess: { a: null },
-      studentAccessFrom: {},
-    });
+    expect(server).toHaveBeenLastCalledWith(
+      { studentAccess: { a: null }, studentAccessFrom: {} },
+      false
+    );
     await setHeldStudentTime(docs, null, 'b', { from: 30, until: 40 });
-    expect(server).toHaveBeenLastCalledWith({
-      studentAccess: { b: 40 },
-      studentAccessFrom: { b: 30 },
-    });
+    expect(server).toHaveBeenLastCalledWith(
+      { studentAccess: { b: 40 }, studentAccessFrom: { b: 30 } },
+      false
+    );
   });
 });

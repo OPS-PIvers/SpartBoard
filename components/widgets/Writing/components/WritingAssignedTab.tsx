@@ -8,7 +8,7 @@ import React, {
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import { AssignmentMakeUp } from '@/components/common/library/assigned/AssignmentMakeUp';
 import { AssignedHeldStudents } from '@/components/common/library/assigned/HeldStudents';
-import type { PassDocs } from '@/utils/heldStudentTime';
+import { runPassDocs } from '@/utils/heldStudentTime';
 import {
   pickedClassSizes,
   pickedStudents,
@@ -51,7 +51,6 @@ import {
   WRITING_CLASS_COLLECTIONS,
   writingLifecycle,
 } from '../utils/writingClassLifecycle';
-import { updateWritingSession } from '@/hooks/useWritingAssignmentSessions';
 import { writingAssignedInput } from '@/utils/assignedAdapters';
 import {
   deriveAssignedStatus,
@@ -527,15 +526,12 @@ const WritingAssignedRowHost: React.FC<RowHostProps> = ({
   };
 
   // Passes go through the server, which also moves the run's hold.
-  const passDocs: PassDocs = useMemo(
-    () => ({
-      sessionCollection: WRITING_CLASS_COLLECTIONS.sessionCollection,
-      sessionId: r.id,
-      assignmentCollection: WRITING_CLASS_COLLECTIONS.assignmentCollection,
-      assignmentId: r.id,
-      teacherUid: r.teacherUid,
-      server: (patch) => updateWritingSession({ sessionId: r.id, ...patch }),
-    }),
+  const passDocs = useMemo(
+    () =>
+      runPassDocs(WRITING_CLASS_COLLECTIONS, {
+        id: r.id,
+        teacherUid: r.teacherUid,
+      }),
     [r.id, r.teacherUid]
   );
   const [makeUp, setMakeUp] = useState<{ key: string | null } | null>(null);

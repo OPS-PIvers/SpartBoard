@@ -36,6 +36,12 @@ export const WRITING_CLASS_WRITER: AssignmentWriter = {
         ...(holdForPasses ? { holdForPasses } : {}),
       })
     ).held,
+  passes: (sessionId, patch, holdIfAllClosed) =>
+    updateWritingSession({
+      sessionId,
+      ...patch,
+      ...(holdIfAllClosed ? { endIfAllClosed: true, holdForPasses: true } : {}),
+    }),
   endOrHold: async (sessionId) =>
     (await updateWritingSession({ sessionId, end: true, holdForPasses: true }))
       .held,

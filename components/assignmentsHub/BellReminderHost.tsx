@@ -3,10 +3,17 @@ import React, {
   useEffect,
   useEffectEvent,
   useMemo,
-  useRef,
   useState,
 } from 'react';
-import type { ClassRoster, PeriodAccess, QuizAssignment } from '@/types';
+import type {
+  ClassRoster,
+  PeriodAccess,
+  QuizAssignment,
+  WidgetType,
+} from '@/types';
+import { runPassDocs } from '@/utils/heldStudentTime';
+import { AssignmentMakeUp } from '@/components/common/library/assigned/AssignmentMakeUp';
+import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
 import { todaysBell } from '@/hooks/usePeriodAccess';
@@ -36,6 +43,8 @@ import {
   useOtherRuns,
   useQuizLifecycle,
   type KindActions,
+  otherCanMakeUp,
+  type OtherKind,
   type OtherRun,
 } from './assignedRuns';
 import { useUnifiedAssignments } from './useUnifiedAssignments';
@@ -84,7 +93,7 @@ export const BellReminderHost: React.FC = () => {
         id: run.id,
         title,
         status: deriveAssignedStatus(adapt(extras), now),
-        canMakeUp: false,
+        canMakeUp: otherCanMakeUp(kind, run),
       })),
     ];
   }, [quizzes, others, rosters, featurePermissions, now]);
@@ -120,10 +129,14 @@ export const BellReminderHost: React.FC = () => {
   }, []);
 
   const step = job?.entries[job.index] ?? null;
-  const quizSteps = job?.entries.filter((e) => e.kind === 'quiz') ?? [];
+  // Only entries that open the make-up dialog are counted.
+  const makeUpKeys = new Set(
+    bellSources.filter((s) => s.canMakeUp).map((s) => s.key)
+  );
+  const steps = job?.entries.filter((e) => makeUpKeys.has(e.sourceKey)) ?? [];
   const stepLabel =
-    step && step.kind === 'quiz' && quizSteps.length > 1
-      ? `${quizSteps.indexOf(step) + 1} of ${quizSteps.length}`
+    step && steps.length > 1 && steps.includes(step)
+      ? `${steps.indexOf(step) + 1} of ${steps.length}`
       : undefined;
   const quiz =
     step?.kind === 'quiz' ? quizzes.find((a) => a.id === step.id) : undefined;
@@ -177,9 +190,13 @@ export const BellReminderHost: React.FC = () => {
         <OtherStep
           key={`${job.index}:${step.dismissKey}`}
           entry={step}
+          kind={other.kind}
           run={other.run}
           actions={otherActions}
           rosters={rosters}
+          schedule={job.schedule}
+          makeUp={makeUpKeys.has(step.sourceKey)}
+          step={stepLabel}
           onDone={(closed) => advance(job.index, step.dismissKey, closed)}
         />
       )}
@@ -191,6 +208,21 @@ export const BellReminderHost: React.FC = () => {
       )}
     </>
   );
+};
+
+/** Closes at once, for a run with no make-up step. */
+const CloseNow: React.FC<{
+  close: () => Promise<void>;
+  onDone: (closed: boolean) => void;
+}> = ({ close, onDone }) => {
+  const run = useEffectEvent(() =>
+    close().then(
+      () => onDone(true),
+      () => onDone(false)
+    )
+  );
+  useEffect(() => void run(), []);
+  return null;
 };
 
 /** A step whose assignment is gone moves the queue on. */
@@ -238,14 +270,37 @@ const QuizStep: React.FC<{
   );
 };
 
-/** Other kinds have no make-up yet, so their Close runs straight away. */
+const ACCENT_TYPE: Record<OtherKind, WidgetType> = {
+  'video-activity': 'video-activity',
+  'guided-learning': 'guided-learning',
+  'mini-app': 'miniApp',
+  flashcards: 'flashcards',
+  writing: 'writing',
+};
+
+/** The shared make-up step for every other kind, as its Assigned tab opens it. */
 const OtherStep: React.FC<{
   entry: BellEntry;
+  kind: OtherKind;
   run: OtherRun;
   actions: KindActions;
   rosters: ClassRoster[];
+  schedule: boolean;
+  /** False closes straight away, with no make-up. */
+  makeUp: boolean;
+  step?: string;
   onDone: (closed: boolean) => void;
-}> = ({ entry, run, actions, rosters, onDone }) => {
+}> = ({
+  entry,
+  kind,
+  run,
+  actions,
+  rosters,
+  schedule,
+  makeUp,
+  step,
+  onDone,
+}) => {
   const { addToast } = useDashboard();
   const ca = useAssignmentClassActions(
     run,
@@ -253,23 +308,49 @@ const OtherStep: React.FC<{
     actions.lifecycle,
     rosters
   );
-  const closeNow = useEffectEvent(async () => {
+  const { classKey } = entry;
+  const close = useCallback(async () => {
+    if (schedule) return;
     try {
-      await ca.closeClass(entry.classKey);
-      onDone(true);
+      await ca.closeClass(classKey);
     } catch (err) {
       logError('BellReminderHost.close', err);
       addToast('Could not close the class. Try again.', 'error');
-      onDone(false);
+      throw err;
     }
-  });
-  const started = useRef(false);
-  useEffect(() => {
-    if (started.current) return;
-    started.current = true;
-    void closeNow();
-  }, []);
-  return null;
+  }, [schedule, classKey, ca, addToast]);
+  const docs = useMemo(
+    () => runPassDocs(actions.collections, run),
+    [actions.collections, run]
+  );
+  const key = classKey ?? Object.keys(run.periodAccess ?? {})[0] ?? '';
+  if (!makeUp) return <CloseNow close={close} onDone={onDone} />;
+  return (
+    <AssignmentMakeUp
+      title={entry.title}
+      classLabel={entry.classLabel}
+      accent={LIBRARY_HEADER_ACCENTS[ACCENT_TYPE[kind]]}
+      target={{
+        kind,
+        sessionId: run.sessionId ?? run.id,
+        classIds: run.classIds,
+        rosterId:
+          run.periodAccess?.[key]?.rosterId ??
+          (key || run.rosterIds?.[0]) ??
+          '',
+        targetMode: run.targetMode,
+        targetStudents: run.targetStudents,
+        excludedTargets: run.excludedTargets,
+      }}
+      docs={docs}
+      hold={run.passHold}
+      rosters={rosters}
+      step={step}
+      scheduleOnly={schedule}
+      close={close}
+      onDone={onDone}
+    />
+  );
 };
 
 export default BellReminderHost;

@@ -435,6 +435,7 @@ describe('useAssignmentClassActions with a server writer (Writing)', () => {
         return Promise.resolve(hold ? HELD : null);
       }
     ),
+    passes: vi.fn(() => Promise.resolve()),
     endOrHold: vi.fn((id: string) => {
       sent.push(['endOrHold', id]);
       return Promise.resolve(HELD);

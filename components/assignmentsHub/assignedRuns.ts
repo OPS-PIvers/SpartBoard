@@ -49,7 +49,23 @@ export type OtherRun = AssignmentRun & {
   resultsVersion?: number;
   targetMode?: 'class' | 'students';
   targetStudents?: StudentTargetRef[];
+  excludedTargets?: StudentTargetRef[];
+  classIds?: string[];
+  /** Video Activity: 'teacher' is a teacher-paced run, which has no make-up. */
+  sessionMode?: string;
+  /** Video Activity and Mini Apps: 'view-only' takes no answers. */
+  mode?: string;
+  /** Guided Learning: 'view-only' takes no answers. */
+  assignmentMode?: string;
 };
+
+/** Matches the Assigned tabs: per-class, not view-only, and not a teacher-paced video. */
+export function otherCanMakeUp(kind: OtherKind, run: OtherRun): boolean {
+  if (Object.keys(run.periodAccess ?? {}).length === 0) return false;
+  if (run.mode === 'view-only' || run.assignmentMode === 'view-only')
+    return false;
+  return !(kind === 'video-activity' && run.sessionMode === 'teacher');
+}
 
 export interface OtherRunEntry {
   kind: OtherKind;
