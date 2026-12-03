@@ -202,7 +202,8 @@ const RowMenu: React.FC<{
     (tabLocked ||
       (typeof attemptLimit === 'number' &&
         attemptLimit > 0 &&
-        (r.completedAttempts ?? 0) >= attemptLimit));
+        (r.completedAttempts ?? 0) + (r.discardedAttempts ?? 0) >=
+          attemptLimit));
   // A turned-in attempt reopens without the one-exit rule; a tab lockout still unlocks with it.
   const canReopen = !!onReopen && r.status === 'completed' && !tabLocked;
 
@@ -524,7 +525,8 @@ export const RosterList: React.FC<RosterListProps> = ({
             )) ||
             (typeof session.attemptLimit === 'number' &&
               session.attemptLimit > 0 &&
-              (r.completedAttempts ?? 0) >= session.attemptLimit));
+              (r.completedAttempts ?? 0) + (r.discardedAttempts ?? 0) >=
+                session.attemptLimit));
         return (
           <RosterRow
             key={s.key}

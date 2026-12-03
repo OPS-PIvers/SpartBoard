@@ -253,7 +253,9 @@ const isLocked = (session: Doc, r: Doc): boolean => {
     r.status === 'completed' &&
     typeof limit === 'number' &&
     limit > 0 &&
-    (typeof r.completedAttempts === 'number' ? r.completedAttempts : 0) >= limit
+    (typeof r.completedAttempts === 'number' ? r.completedAttempts : 0) +
+      (typeof r.discardedAttempts === 'number' ? r.discardedAttempts : 0) >=
+      limit
   );
 };
 

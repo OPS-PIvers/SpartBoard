@@ -6720,6 +6720,8 @@ export interface QuizResponse extends StaffResponseFields {
    * treats missing+`status==='completed'` as a single completed attempt.
    */
   completedAttempts?: number;
+  /** Blank retakes the server dropped to restore the attempt before; each still used a slot (server-written). */
+  discardedAttempts?: number;
   /**
    * The assignment's `syncedVersion` at the moment this response was
    * created OR last touched before a sync rebuilt the session questions.
