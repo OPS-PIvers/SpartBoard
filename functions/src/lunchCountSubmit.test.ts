@@ -244,9 +244,17 @@ describe('submitLunchCountV1', () => {
     expect(h.docPaths).toEqual(['feature_permissions/lunchCount']);
     const [url, init] = fetchMock.mock.calls[0] as [
       string,
-      { method: string; headers: Record<string, string>; body: string },
+      {
+        method: string;
+        headers: Record<string, string>;
+        body: string;
+        redirect: string;
+        signal: unknown;
+      },
     ];
     expect(url).toBe(URL);
+    expect(init.redirect).toBe('follow');
+    expect(init.signal).toBeInstanceOf(AbortSignal);
     expect(init.method).toBe('POST');
     expect(init.headers['Content-Type']).toBe('text/plain;charset=utf-8');
     expect(JSON.parse(init.body)).toHaveProperty('spreadsheetId', 'sheet-s');

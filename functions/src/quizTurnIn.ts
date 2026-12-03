@@ -104,38 +104,77 @@ function openPauseMs(session: Doc, startedAt: number, at: number): number {
   return Math.max(0, at - Math.max(pausedAt, startedAt));
 }
 
-/** The whole quiz's pauses joined with the student's class pauses (utils/quizTimeLimit.ts classPauses). */
-export function withClassPauses(session: Doc, classId: unknown): Doc {
+type Span = { from: number; to: number };
+
+/** This student's pass as a span: a Schedule pass from its start, a Let in from when it was given; null when unknown. Mirrors utils/quizTimeLimit.ts studentPassWindow. */
+export function studentPassWindow(session: Doc, uid: unknown): Span | null {
+  if (typeof uid !== 'string') return null;
+  const until = (session.studentAccess as Doc | undefined)?.[uid];
+  if (typeof until !== 'number') return null;
+  const from = (session.studentAccessFrom as Doc | undefined)?.[uid];
+  const letIn = (session.studentLetIn as Record<string, Doc> | undefined)?.[
+    uid
+  ];
+  const start =
+    typeof from === 'number'
+      ? from
+      : letIn && letIn.until === until && typeof letIn.at === 'number'
+        ? letIn.at
+        : null;
+  return start !== null && until > start ? { from: start, to: until } : null;
+}
+
+/** The whole quiz's pauses joined with the student's class pauses less their pass (utils/quizTimeLimit.ts classPauses). */
+export function withClassPauses(
+  session: Doc,
+  classId: unknown,
+  pass?: { uid: unknown; now: number }
+): Doc {
   const pa = session.periodAccess as Record<string, Doc> | undefined;
   const row =
     typeof classId === 'string' && pa && typeof pa === 'object'
       ? pa[classId]
       : undefined;
   if (!row || typeof row !== 'object') return session;
-  const spanList = (v: unknown): { from: number; to: number }[] =>
+  const spanList = (v: unknown): Span[] =>
     (Array.isArray(v) ? v : [])
       .map((s) => ({
         from: Number((s as Doc)?.from),
         to: Number((s as Doc)?.to),
       }))
       .filter((s) => s.to > s.from);
-  const merged: { from: number; to: number }[] = [];
-  for (const s of [
-    ...spanList(session.pauseSpans),
-    ...spanList(row.pauseSpans),
-  ].sort((a, b) => a.from - b.from)) {
-    const last = merged[merged.length - 1];
-    if (last && s.from <= last.to) last.to = Math.max(last.to, s.to);
-    else merged.push({ ...s });
-  }
   const openStart = (spans: unknown, at: unknown): number | null => {
     const list = spanList(spans);
     const lastTo = list.length ? list[list.length - 1].to : 0;
     return typeof at === 'number' && at > lastTo ? at : null;
   };
+  const w = pass ? studentPassWindow(session, pass.uid) : null;
+  let rowOpen =
+    row.state !== 'open' ? openStart(row.pauseSpans, row.pausedAt) : null;
+  const rowSpans = spanList(row.pauseSpans).flatMap((s) =>
+    w
+      ? [
+          { from: s.from, to: Math.min(s.to, w.from) },
+          { from: Math.max(s.from, w.to), to: s.to },
+        ].filter((x) => x.to > x.from)
+      : [s]
+  );
+  if (w && pass && w.from <= pass.now && rowOpen !== null && w.to > rowOpen) {
+    // The class's pause stops at the pass's start and holds again once it ends.
+    if (w.from > rowOpen) rowSpans.push({ from: rowOpen, to: w.from });
+    rowOpen = w.to <= pass.now ? w.to : null;
+  }
+  const merged: Span[] = [];
+  for (const s of [...spanList(session.pauseSpans), ...rowSpans].sort(
+    (a, b) => a.from - b.from
+  )) {
+    const last = merged[merged.length - 1];
+    if (last && s.from <= last.to) last.to = Math.max(last.to, s.to);
+    else merged.push({ ...s });
+  }
   const opens = [
     openStart(session.pauseSpans, session.pausedAt),
-    row.state !== 'open' ? openStart(row.pauseSpans, row.pausedAt) : null,
+    rowOpen,
   ].filter((t): t is number => t !== null);
   const lastTo = merged.length ? merged[merged.length - 1].to : 0;
   return {
@@ -158,7 +197,10 @@ export function quizAttemptDeadline(
   if (minutes === null || startedAt === null || multiplier === 'unlimited')
     return null;
   const scale = multiplier === 1.5 || multiplier === 2 ? multiplier : 1;
-  const paused = withClassPauses(session, response.classId);
+  const paused = withClassPauses(session, response.classId, {
+    uid: response.studentUid,
+    now: at ?? Date.now(),
+  });
   // Support staff's pause and added time for this one student (utils/quizTimeLimit.ts).
   const run = (response.supportRun ?? {}) as Doc;
   const heldAt = typeof run.pausedAt === 'number' ? run.pausedAt : null;

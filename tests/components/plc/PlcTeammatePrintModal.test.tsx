@@ -313,7 +313,7 @@ describe('PlcTeammatePrintModal', () => {
     );
     pick('Bob Teacher');
     expect(
-      screen.getByText(/already has 1 stack\(s\) for this quiz/)
+      screen.getByText(/already has 1 stack\(s\) for this assessment/)
     ).toBeInTheDocument();
   });
 
