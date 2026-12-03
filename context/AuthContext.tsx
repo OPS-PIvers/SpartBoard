@@ -401,16 +401,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   // one-time card never flashes while the answer is still unknown.
   const [offlineGrantMissing, setOfflineGrantMissing] = useState(false);
   const [offlineGrantPresent, setOfflineGrantPresent] = useState(false);
+  // Known absent (probe said so or Drive was disconnected); both flags false means still unknown.
+  const [offlineGrantAbsent, setOfflineGrantAbsent] = useState(false);
+  const [probeRetry, setProbeRetry] = useState(0);
+  const probeInFlightUid = useRef<string | null>(null);
   // One teacher's grant answer must not carry over to the next on this tab.
   const [offlineGrantUid, setOfflineGrantUid] = useState(user?.uid);
   if (offlineGrantUid !== user?.uid) {
     setOfflineGrantUid(user?.uid);
     setOfflineGrantMissing(false);
     setOfflineGrantPresent(false);
+    setOfflineGrantAbsent(false);
   }
   const recordOfflineGrant = useCallback((uid: string | undefined) => {
     if (!uid || auth.currentUser?.uid !== uid) return;
     setOfflineGrantMissing(false);
+    setOfflineGrantAbsent(false);
     setOfflineGrantPresent(true);
     writeOfflineGrantProbe(uid, 'present');
   }, []);
@@ -1093,36 +1099,43 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     if (known === 'missing') {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- restoring from sessionStorage
       setOfflineGrantMissing(true);
-    } else if (known === 'present') {
-      setOfflineGrantPresent(true);
+      setOfflineGrantAbsent(true);
+      return;
     }
-    if (known) return;
-
-    // Claim the session BEFORE awaiting: a googleAccessToken change while the
-    // probe is in flight re-runs this effect, and a flag set afterwards would
-    // not yet be there to stop the second call. An unanswered claim stays
-    // 'unknown', so a transient failure doesn't re-probe on every reload.
-    writeOfflineGrantProbe(user.uid, 'unknown');
+    if (known === 'present') {
+      setOfflineGrantPresent(true);
+      return;
+    }
+    // An unanswered probe (error or an older tab's bare flag) asks again.
+    if (probeInFlightUid.current === user.uid) return;
+    probeInFlightUid.current = user.uid;
 
     let cancelled = false;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
     void (async () => {
       const outcome = await refreshAccessTokenViaBackend();
       if (cancelled) return;
+      probeInFlightUid.current = null;
       // Only `needs-consent` proves absence. A transient `error` must NOT
       // surface the card — prompting for consent on a network blip would train
       // teachers to dismiss a prompt that matters.
       if (outcome.status === 'needs-consent') {
         setOfflineGrantMissing(true);
+        setOfflineGrantAbsent(true);
         writeOfflineGrantProbe(user.uid, 'missing');
       } else if (outcome.status === 'ok') {
         recordOfflineGrant(user.uid);
+      } else if (probeRetry < 2) {
+        retryTimer = setTimeout(() => setProbeRetry((n) => n + 1), 30_000);
       }
     })();
 
     return () => {
       cancelled = true;
+      clearTimeout(retryTimer);
+      probeInFlightUid.current = null;
     };
-  }, [user, googleAccessToken, recordOfflineGrant]);
+  }, [user, googleAccessToken, recordOfflineGrant, probeRetry]);
 
   /**
    * Ensure the shared Google access token carries an on-demand sensitive scope
@@ -1494,6 +1507,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       clearOfflineGrantProbe();
       setOfflineGrantMissing(false);
       setOfflineGrantPresent(false);
+      setOfflineGrantAbsent(true);
     }
   }, []);
 
@@ -3650,6 +3664,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     }
   }, [flushDebouncedWrites]);
 
+  const offlineGrantFact = offlineGrantPresent
+    ? true
+    : offlineGrantAbsent
+      ? false
+      : undefined;
   const value = useMemo<AuthContextType>(
     () => ({
       user,
@@ -3674,7 +3693,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       signInWithGoogle,
       signOut,
       offlineGrantMissing,
-      offlineGrantPresent,
+      offlineGrantPresent: offlineGrantFact,
       captureOfflineGrant,
       selectedBuildings,
       userGradeLevels,
@@ -3760,7 +3779,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       signInWithGoogle,
       signOut,
       offlineGrantMissing,
-      offlineGrantPresent,
+      offlineGrantFact,
       captureOfflineGrant,
       selectedBuildings,
       userGradeLevels,
