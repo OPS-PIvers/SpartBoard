@@ -22,8 +22,22 @@ vi.mock('@/config/firebase', () => ({ db: {}, isAuthBypass: false }));
 
 // An app was deleted earlier, so orders are 1 and 2 with only two apps left.
 const apps = [
-  { id: 'b', title: 'B', html: '<p>b</p>', buildings: [], order: 1, createdAt: 1 },
-  { id: 'c', title: 'C', html: '<p>c</p>', buildings: [], order: 2, createdAt: 2 },
+  {
+    id: 'b',
+    title: 'B',
+    html: '<p>b</p>',
+    buildings: [],
+    order: 1,
+    createdAt: 1,
+  },
+  {
+    id: 'c',
+    title: 'C',
+    html: '<p>c</p>',
+    buildings: [],
+    order: 2,
+    createdAt: 2,
+  },
 ];
 
 vi.mock('firebase/firestore', () => ({
@@ -62,9 +76,12 @@ describe('MiniAppLibraryModal ordering', () => {
   it('gives a new app an order no existing app already holds', async () => {
     render(<MiniAppLibraryModal onClose={vi.fn()} />);
     fireEvent.click(await screen.findByText('New App'));
-    fireEvent.change(screen.getByPlaceholderText('e.g. Vocabulary Flashcards'), {
-      target: { value: 'D' },
-    });
+    fireEvent.change(
+      screen.getByPlaceholderText('e.g. Vocabulary Flashcards'),
+      {
+        target: { value: 'D' },
+      }
+    );
     fireEvent.change(
       screen.getByPlaceholderText('Paste your HTML, CSS, and JS here…'),
       { target: { value: '<p>d</p>' } }
