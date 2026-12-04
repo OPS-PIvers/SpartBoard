@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { languageDisplayLabel } from './languageDisplayLabel';
 
 describe('languageDisplayLabel', () => {
@@ -19,5 +19,24 @@ describe('languageDisplayLabel', () => {
 
   it('returns an empty tag unchanged', () => {
     expect(languageDisplayLabel('  ', 'en')).toBe('');
+  });
+
+  it('reuses one Intl.DisplayNames per locale', () => {
+    const Real = Intl.DisplayNames;
+    const ctor = vi.fn(function (
+      ...args: ConstructorParameters<typeof Intl.DisplayNames>
+    ) {
+      return new Real(...args);
+    });
+    vi.spyOn(Intl, 'DisplayNames').mockImplementation(
+      ctor as unknown as typeof Intl.DisplayNames
+    );
+    try {
+      languageDisplayLabel('es', 'de');
+      languageDisplayLabel('ru', 'de');
+      expect(ctor).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.restoreAllMocks();
+    }
   });
 });
