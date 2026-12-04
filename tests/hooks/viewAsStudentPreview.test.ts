@@ -184,7 +184,12 @@ describe('Quiz preview', () => {
     renderHook(() =>
       useQuizScoreOnSubmit(
         { id: 's1', showScoreOnSubmit: true },
-        { status: 'completed', score: null, completedAttempts: 1 }
+        {
+          status: 'completed',
+          score: null,
+          completedAttempts: 1,
+          submittedAt: 1000,
+        }
       )
     );
     expectNoWrites();
