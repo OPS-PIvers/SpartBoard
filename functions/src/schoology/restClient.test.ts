@@ -4,6 +4,8 @@ import {
   getGradingPeriod,
   getSectionBySisId,
   getColumnCategory,
+  getColumnTotal,
+  setColumnMaxPoints,
   isSchoologyApiUrl,
   listColumnGrades,
   listEnrollments,
@@ -12,6 +14,7 @@ import {
   schoologyUidFromSub,
   publishColumn,
   setColumnCategory,
+  setColumnDue,
   setExceptions,
   SchoologyRestError,
   SCHOOLOGY_EXCEPTION,
@@ -207,6 +210,81 @@ describe('column category', () => {
   it('returns null for a column that is gone', async () => {
     stubFetch(json({ assignment: [] }));
     await expect(getColumnCategory(CREDS, SECTION, '1')).resolves.toBeNull();
+  });
+});
+
+describe('column total', () => {
+  it('reads a column Out of and category', async () => {
+    stubFetch(
+      json({
+        assignment: [
+          {
+            id: 8604205395,
+            max_points: '100.00',
+            grading_category: '96180675',
+          },
+        ],
+      }),
+      json({ assignment: [{ id: 8604205395, max_points: 43 }] })
+    );
+    await expect(getColumnTotal(CREDS, SECTION, '8604205395')).resolves.toEqual(
+      { maxPoints: 100, categoryId: '96180675' }
+    );
+    await expect(getColumnTotal(CREDS, SECTION, '8604205395')).resolves.toEqual(
+      { maxPoints: 43, categoryId: '0' }
+    );
+  });
+
+  it('returns null for a missing column, and a null total when none is shown', async () => {
+    stubFetch(json({ assignment: [] }), json({ assignment: [{ id: 2 }] }));
+    await expect(getColumnTotal(CREDS, SECTION, '1')).resolves.toBeNull();
+    await expect(getColumnTotal(CREDS, SECTION, '2')).resolves.toEqual({
+      maxPoints: null,
+      categoryId: '0',
+    });
+  });
+
+  it('sets a column Out of and keeps its category in the same write', async () => {
+    const fetchMock = stubFetch(
+      new Response(null, { status: 204 }),
+      new Response(null, { status: 204 })
+    );
+    await setColumnMaxPoints(CREDS, SECTION, '8604205395', 43, '96180675');
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      `${API}/sections/${SECTION}/assignments/8604205395`
+    );
+    expect(fetchMock.mock.calls[0][1]?.method).toBe('PUT');
+    expect(bodyOf(fetchMock.mock.calls[0])).toEqual({
+      max_points: 43,
+      grading_category: 96180675,
+    });
+    await setColumnMaxPoints(CREDS, SECTION, '8604205395', 43, '0');
+    expect(bodyOf(fetchMock.mock.calls[1])).toEqual({ max_points: 43 });
+  });
+
+  it('sends the total with the category and due date writes', async () => {
+    const fetchMock = stubFetch(
+      new Response(null, { status: 204 }),
+      new Response(null, { status: 204 })
+    );
+    await setColumnCategory(CREDS, SECTION, '8604205395', '97895530', 43);
+    await setColumnDue(CREDS, SECTION, '8604205395', '2026-12-04', 43);
+    expect(bodyOf(fetchMock.mock.calls[0])).toEqual({
+      grading_category: 97895530,
+      max_points: 43,
+    });
+    expect(bodyOf(fetchMock.mock.calls[1])).toEqual({
+      due: '2026-12-04 23:59:00',
+      max_points: 43,
+    });
+  });
+
+  it('refuses a total that is not positive', async () => {
+    const fetchMock = stubFetch();
+    await expect(
+      setColumnMaxPoints(CREDS, SECTION, '8604205395', 0)
+    ).rejects.toThrow();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
 
