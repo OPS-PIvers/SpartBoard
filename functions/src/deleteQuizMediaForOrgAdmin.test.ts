@@ -805,10 +805,8 @@ describe('deleteOrgQuizMediaSets', () => {
     const deps = makeDeps(db);
     const original = db.runTransaction;
     let txCalls = 0;
-    db.runTransaction = (<T>(fn: (tx: unknown) => Promise<T>) =>
-      ++txCalls === 1
-        ? Promise.reject(new Error('aborted'))
-        : original(fn));
+    db.runTransaction = <T>(fn: (tx: unknown) => Promise<T>) =>
+      ++txCalls === 1 ? Promise.reject(new Error('aborted')) : original(fn);
     const { results } = await deleteOrgQuizMediaSets(
       {
         orgId: ORG,
