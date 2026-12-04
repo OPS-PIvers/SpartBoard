@@ -2,7 +2,11 @@
 
 import React, { useId } from 'react';
 import { icons } from 'lucide-react';
-import { LUCIDE_ICON_NAMES, lucideIconByName } from './pieceHelpers';
+import {
+  LUCIDE_ICON_NAMES,
+  lucideIconByName,
+  moveRadioFocus,
+} from './pieceHelpers';
 import { Button, type ButtonVariant } from '@/components/common/Button';
 import {
   IconButton,
@@ -423,6 +427,7 @@ const VariantGallery: React.FC<{
     {...tourAttr('playground.piece-variant')}
     role="radiogroup"
     aria-labelledby={labelId}
+    onKeyDown={moveRadioFocus}
     className="grid grid-cols-2 gap-1.5"
   >
     {spec.options.map((opt, i) => {
@@ -436,7 +441,7 @@ const VariantGallery: React.FC<{
           role="radio"
           aria-checked={selected}
           aria-label={label}
-          tabIndex={0}
+          tabIndex={selected ? 0 : -1}
           onClick={pick}
           onKeyDown={(e) => {
             if (e.key === ' ' || e.key === 'Enter') {

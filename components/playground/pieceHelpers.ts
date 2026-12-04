@@ -1,5 +1,5 @@
 // Lookups shared by the Playground's component Pieces and the canvas Pieces panel.
-
+import type React from 'react';
 import { icons, type LucideIcon } from 'lucide-react';
 import {
   PIECE_MANIFEST,
@@ -19,3 +19,20 @@ export const lucideIconByName = (name: unknown): LucideIcon | null =>
 export const defaultPieceProps = (
   name: PieceName
 ): Record<string, PiecePropValue> => ({ ...PIECE_MANIFEST[name].defaults });
+
+/** Arrow keys move between the radios of a group and select the one they land on. */
+export const moveRadioFocus = (e: React.KeyboardEvent<HTMLElement>) => {
+  const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[
+    e.key
+  ];
+  if (!step) return;
+  const radios = Array.from(
+    e.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]')
+  );
+  const at = radios.indexOf(e.target as HTMLElement);
+  if (at === -1) return;
+  e.preventDefault();
+  const next = radios[(at + step + radios.length) % radios.length];
+  next.focus();
+  next.click();
+};

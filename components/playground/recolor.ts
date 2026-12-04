@@ -23,7 +23,7 @@ export const recolorFields = (component: string): readonly RecolorField[] =>
 // Important utilities on the component's own root, fed by variables, so the shared component stays as it is.
 const RECOLOR_CLASS: Record<RecolorField, string> = {
   bg: '[&>*]:bg-(--pg-fill)! [&>*]:bg-none!',
-  textColor: '[&>*]:text-(color:--pg-text)!',
+  textColor: 'text-(color:--pg-text)! [&>*]:text-(color:--pg-text)!',
   border: '[&>*]:border! [&>*]:border-solid! [&>*]:border-(--pg-border)!',
 };
 const RECOLOR_VAR: Record<RecolorField, string> = {

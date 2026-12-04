@@ -73,6 +73,7 @@ import {
 import { ASSIGNMENT_VIEW_LABELS, SHELL_LABELS } from './shells';
 import { ComponentPieceInspector } from './ComponentPiece';
 import { recolorFields } from './recolor';
+import { moveRadioFocus } from './pieceHelpers';
 import { CopyPicker } from './CopyPicker';
 import { unpackFrame } from './unpackFrame';
 import { logError } from '@/utils/logError';
@@ -225,6 +226,7 @@ const SwatchGrid: React.FC<{
       type="button"
       role="radio"
       aria-checked={!value}
+      tabIndex={!value || (!current && !custom) ? 0 : -1}
       aria-label="None"
       title="None"
       onClick={() => onChange(undefined)}
@@ -244,13 +246,14 @@ const SwatchGrid: React.FC<{
       <div className="flex items-baseline justify-between gap-2">
         <span className={labelClass}>{label}</span>
         <span className="truncate text-xs text-slate-500">
-          {current?.label ?? (value ? 'Custom' : 'None')}
+          {current?.label ?? value ?? 'None'}
         </span>
       </div>
       <div
         {...anchor}
         role="radiogroup"
         aria-label={label}
+        onKeyDown={moveRadioFocus}
         className="grid grid-cols-11 gap-1"
       >
         {ordered.map((o, i) => (
@@ -264,6 +267,7 @@ const SwatchGrid: React.FC<{
                     type="button"
                     role="radio"
                     aria-checked
+                    tabIndex={0}
                     aria-label="Custom"
                     title={value}
                     className={swatch}
@@ -277,6 +281,7 @@ const SwatchGrid: React.FC<{
               type="button"
               role="radio"
               aria-checked={o.value === value}
+              tabIndex={o.value === value ? 0 : -1}
               aria-label={o.label}
               title={o.label}
               onClick={() => onChange(o.value)}
