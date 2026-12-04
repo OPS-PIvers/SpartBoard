@@ -1426,6 +1426,14 @@ export const useQuizAssignments = (
       const priorRow = assignmentsRef.current.find(
         (a) => a.id === assignmentId
       );
+      // On-submit Protection lands on both docs, as Publish writes it.
+      const protectionWrite = submitProtectionEdit(
+        priorRow,
+        sessionOptionEdits,
+        submitPublishOn
+      );
+      if (protectionWrite !== undefined)
+        assignmentPatch.protection = protectionWrite;
       const batch = writeBatch(db);
       const assignmentRef = doc(
         db,
@@ -1466,15 +1474,8 @@ export const useQuizAssignments = (
             true
           )
         );
-        const protectionWrite = submitProtectionEdit(
-          editedRow,
-          sessionOptionEdits,
-          submitPublishOn
-        );
-        if (protectionWrite !== undefined) {
+        if (protectionWrite !== undefined)
           sessionPatch.protection = protectionWrite;
-          assignmentPatch.protection = protectionWrite;
-        }
       }
       // Clearing `plc` must also drop the session's plcId/syncGroupId/plcLinkedAt (mirrors stopSharingAssignmentWithPlc) — markPlcAssessmentDirty reads those, not assignment.plc, to keep pooling responses.
       if (clearingPlc) {

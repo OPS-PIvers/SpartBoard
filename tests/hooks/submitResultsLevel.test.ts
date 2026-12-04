@@ -51,6 +51,21 @@ describe('submitResultsLevel', () => {
   });
 });
 
+describe('sharedSubmitResults protection', () => {
+  it('opens on the default protection students see when none is saved', () => {
+    expect(
+      sharedSubmitResults([
+        {
+          sessionOptions: {
+            showScoreOnSubmit: true,
+            showRightWrongOnSubmit: true,
+          },
+        },
+      ]).protection
+    ).toEqual(RESULTS_PROTECTION_DEFAULTS);
+  });
+});
+
 describe('submitResultsProtection', () => {
   it('applies only with per-question results on', () => {
     expect(submitResultsProtection({ showScoreOnSubmit: true })).toBeNull();

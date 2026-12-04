@@ -1,3 +1,4 @@
+import { submitResultsProtection } from '@/hooks/quizAssignments/sessionPatch';
 import type {
   QuizScoreVisibility,
   QuizSessionOptions,
@@ -26,8 +27,9 @@ export function sharedSubmitResults(
   if (targets.length === 0) return {};
   const levels = targets.map((t) => submitResultsLevel(t.sessionOptions));
   const level = levels.every((l) => l === levels[0]) ? levels[0] : undefined;
+  // The Protection students see on submit now; none when per-question results are off.
   const protections = targets.map(
-    (t) => t.sessionOptions?.resultsProtection ?? undefined
+    (t) => submitResultsProtection(t.sessionOptions ?? {}) ?? undefined
   );
   const same = protections.every(
     (p) => JSON.stringify(p) === JSON.stringify(protections[0])
