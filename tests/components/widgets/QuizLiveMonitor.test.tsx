@@ -457,7 +457,7 @@ describe('QuizLiveMonitor (rebuilt)', () => {
       responses: [makeResponse({ pin: '1111', classPeriod: 'Period 1' })],
     });
     openBucket(/Done/);
-    expect(screen.getByText('100%')).toBeInTheDocument();
+    expect(screen.getByText('1/1 · 100%')).toBeInTheDocument();
   });
 
   it('persists sort and filter choices and applies the score filter to the visible list', () => {
