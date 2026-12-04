@@ -316,6 +316,19 @@ describe('ltiFindSchoologySectionsV1 find', () => {
     }
   });
 
+  it('asks to try again when ClassLink cannot confirm a class being linked', async () => {
+    taught.ids = new Set(['cl-1']);
+    taught.uncertain = true;
+    await expect(
+      call({ auth: TEACHER, data: { rosterIds: ['r-1', 'r-2'] } })
+    ).rejects.toMatchObject({
+      code: 'unavailable',
+      message: 'Couldn’t check your ClassLink classes. Try again.',
+    });
+    expect(sectionMock).not.toHaveBeenCalled();
+    expect(courseLinks.size).toBe(0);
+  });
+
   it('shows a class ClassLink could not confirm as not checked', async () => {
     taught.ids = new Set(['cl-1']);
     taught.uncertain = true;

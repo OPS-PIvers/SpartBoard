@@ -396,6 +396,12 @@ export const ltiFindSchoologySectionsV1 = onCall(
       return { rows: [...rows, ...unchecked] };
     }
 
+    if (uncertain && dropped.some((r) => rosterIds.includes(r.rosterId))) {
+      throw new HttpsError(
+        'unavailable',
+        'Couldn’t check your ClassLink classes. Try again.'
+      );
+    }
     const wanted = onePerClass(
       owned.filter((r) => rosterIds.includes(r.rosterId))
     );
