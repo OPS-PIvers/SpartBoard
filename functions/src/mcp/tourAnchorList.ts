@@ -87339,6 +87339,19 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "student.quiz.picture-retry",
+    "label": "Reload button when an answer picture does not load",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "student-quiz.page",
+        "kind": "page",
+        "url": "/quiz",
+        "path": []
+      }
+    ]
+  },
+  {
     "id": "student.quiz.supports",
     "label": "Supports button on a question",
     "scope": "board",

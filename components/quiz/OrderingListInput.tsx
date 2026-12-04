@@ -19,7 +19,11 @@ import { CSS } from '@dnd-kit/utilities';
 import { GripVertical } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { QuizPublicQuestion } from '@/types';
-import { AnswerImageZoomButton, AnswerLabel } from './AnswerImage';
+import {
+  AnswerImageReloadArea,
+  AnswerImageZoomButton,
+  AnswerLabel,
+} from './AnswerImage';
 import { pictureOnlyName } from './pictureOnlyName';
 import { ReadAloudButton } from './readAloud/ReadAloudButton';
 import { READ_ALOUD_HIGHLIGHT_CLASS } from './readAloud/readAloudHighlight';
@@ -192,55 +196,57 @@ export const OrderingListInput: React.FC<OrderingListInputProps> = ({
   };
 
   return (
-    <DndContext
-      sensors={sensors}
-      collisionDetection={closestCenter}
-      onDragEnd={handleDragEnd}
-    >
-      <SortableContext
-        items={order.map(String)}
-        strategy={verticalListSortingStrategy}
+    <AnswerImageReloadArea light={light === true}>
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCenter}
+        onDragEnd={handleDragEnd}
       >
-        <ol className="space-y-2">
-          {order.map((itemIndex, position) => {
-            const label = items[itemIndex];
-            const pictureName = pictureOnlyName(
-              t,
-              question,
-              label,
-              images?.[itemIndex],
-              itemIndex + 1
-            );
-            return (
-              <Row
-                key={itemIndex}
-                id={String(itemIndex)}
-                position={position}
-                count={order.length}
-                label={pictureName ?? label}
-                pictureOnly={!!pictureName}
-                image={images?.[itemIndex]}
-                disabled={disabled}
-                light={light}
-                onMove={(dir) => move(position, dir)}
-                speaker={
-                  readAloud ? (
-                    <ReadAloudButton
-                      label={t('quizReadAloud.readItem', 'Read item aloud')}
-                      status={readAloud.status('orderingItem', label)}
-                      onClick={() => readAloud.play('orderingItem', label)}
-                      onStop={readAloud.stop}
-                    />
-                  ) : null
-                }
-                highlighted={
-                  readAloud?.highlighted('orderingItem', label) === true
-                }
-              />
-            );
-          })}
-        </ol>
-      </SortableContext>
-    </DndContext>
+        <SortableContext
+          items={order.map(String)}
+          strategy={verticalListSortingStrategy}
+        >
+          <ol className="space-y-2">
+            {order.map((itemIndex, position) => {
+              const label = items[itemIndex];
+              const pictureName = pictureOnlyName(
+                t,
+                question,
+                label,
+                images?.[itemIndex],
+                itemIndex + 1
+              );
+              return (
+                <Row
+                  key={itemIndex}
+                  id={String(itemIndex)}
+                  position={position}
+                  count={order.length}
+                  label={pictureName ?? label}
+                  pictureOnly={!!pictureName}
+                  image={images?.[itemIndex]}
+                  disabled={disabled}
+                  light={light}
+                  onMove={(dir) => move(position, dir)}
+                  speaker={
+                    readAloud ? (
+                      <ReadAloudButton
+                        label={t('quizReadAloud.readItem', 'Read item aloud')}
+                        status={readAloud.status('orderingItem', label)}
+                        onClick={() => readAloud.play('orderingItem', label)}
+                        onStop={readAloud.stop}
+                      />
+                    ) : null
+                  }
+                  highlighted={
+                    readAloud?.highlighted('orderingItem', label) === true
+                  }
+                />
+              );
+            })}
+          </ol>
+        </SortableContext>
+      </DndContext>
+    </AnswerImageReloadArea>
   );
 };

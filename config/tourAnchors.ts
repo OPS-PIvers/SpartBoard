@@ -20393,6 +20393,9 @@ export const TOUR_ANCHORS = {
   'student.quiz.picture-enlarge': {
     label: 'Enlarge picture button on an answer picture',
   },
+  'student.quiz.picture-retry': {
+    label: 'Reload button when an answer picture does not load',
+  },
   'student.quiz.supports': {
     label: 'Supports button on a question',
   },

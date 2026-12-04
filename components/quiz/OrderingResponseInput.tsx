@@ -29,6 +29,7 @@ import {
   ANSWER_TILE_WIDTH,
   AnswerImageZoomButton,
   AnswerLabel,
+  AnswerImageReloadArea,
 } from './AnswerImage';
 import { seededBankOrder } from '@/utils/quizShuffle';
 import { pictureOnlyName } from './pictureOnlyName';
@@ -530,108 +531,111 @@ export const OrderingResponseInput: React.FC<OrderingResponseInputProps> = ({
   };
 
   return (
-    <DndContext
-      sensors={sensors}
-      collisionDetection={rectIntersection}
-      onDragEnd={handleDragEnd}
-    >
-      <div className={`space-y-4 ${side ? SIDE_BANK_WRAPPER : ''}`}>
-        <div className="space-y-2">
-          {slots.map((slot, i) => {
-            const label =
-              slot !== null && slot !== undefined ? items[slot] : null;
-            const selectedHere =
-              selectedSource?.kind === 'slot' && selectedSource.slotIndex === i;
-            return (
-              <Slot
-                key={i}
-                id={`slot-${i}`}
-                index={i}
-                filledLabel={
-                  slot !== null && slot !== undefined
-                    ? (pictureName(slot) ?? label)
-                    : label
-                }
-                filledPictureOnly={
-                  slot !== null && slot !== undefined && !!pictureName(slot)
-                }
-                filledImage={
-                  slot !== null && slot !== undefined
-                    ? images?.[slot]
-                    : undefined
-                }
-                selectedHere={selectedHere}
-                onTapEmpty={() => handleEmptySlotTap(i)}
-                onChipTap={() => handleSlotChipTap(i)}
-                onMove={(dir) => swapSlots(i, dir)}
-                upDisabled={i === 0}
-                downDisabled={i === slots.length - 1}
-                disabled={disabled}
-                light={light}
-                speaker={label ? speaker(label) : null}
-                highlighted={label ? isHighlighted(label) : false}
-              />
-            );
-          })}
-        </div>
-
-        <BankDropZone light={light} side={side}>
-          <div className="flex items-center justify-between mb-2">
-            <span
-              className={`text-xs uppercase tracking-wider font-bold ${light ? 'text-slate-500' : 'text-slate-400'}`}
-            >
-              {t('quizStudent.wordBank')}
-            </span>
-            <button
-              {...tourAttr('student.quiz.ordering-reset')}
-              type="button"
-              onClick={undo ? undoReset : reset}
-              disabled={disabled}
-              className={`flex items-center gap-1 min-h-[44px] px-3 text-xs font-bold rounded-lg transition-colors disabled:opacity-30 ${light ? 'text-slate-600 hover:text-slate-700 hover:bg-slate-100' : 'text-slate-400 hover:text-white hover:bg-slate-700'}`}
-              aria-label={
-                undo ? t('quizStudent.undoReset') : t('quizStudent.resetAll')
-              }
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              {undo ? t('quizSubmit.undo') : t('quizStudent.reset')}
-            </button>
-          </div>
-          <div className="flex flex-wrap gap-2 min-h-[48px]">
-            {bankItems.length === 0 && (
-              <span className="text-xs text-slate-500 italic px-2 py-1">
-                {t('quizStudent.allItemsPlaced')}
-              </span>
-            )}
-            {bankItems.map((itemIndex) => {
-              const selected =
-                selectedSource?.kind === 'bank' &&
-                selectedSource.itemIndex === itemIndex;
+    <AnswerImageReloadArea light={light === true}>
+      <DndContext
+        sensors={sensors}
+        collisionDetection={rectIntersection}
+        onDragEnd={handleDragEnd}
+      >
+        <div className={`space-y-4 ${side ? SIDE_BANK_WRAPPER : ''}`}>
+          <div className="space-y-2">
+            {slots.map((slot, i) => {
+              const label =
+                slot !== null && slot !== undefined ? items[slot] : null;
+              const selectedHere =
+                selectedSource?.kind === 'slot' &&
+                selectedSource.slotIndex === i;
               return (
-                <span
-                  key={itemIndex}
-                  className={`inline-flex ${images?.[itemIndex] ? 'items-stretch' : 'items-center self-center'} gap-1 rounded-xl ${isHighlighted(items[itemIndex]) ? READ_ALOUD_HIGHLIGHT_CLASS : ''}`}
-                >
-                  <DraggableChip
-                    id={`bank-${itemIndex}`}
-                    label={pictureName(itemIndex) ?? items[itemIndex]}
-                    pictureOnly={!!pictureName(itemIndex)}
-                    image={images?.[itemIndex]}
-                    selected={selected}
-                    disabled={disabled}
-                    onTap={() => handleBankChipTap(itemIndex)}
-                    ariaLabel={t('quizStudent.inWordBank', {
-                      name: pictureName(itemIndex) ?? items[itemIndex],
-                    })}
-                    light={light}
-                  />
-                  {speaker(items[itemIndex])}
-                </span>
+                <Slot
+                  key={i}
+                  id={`slot-${i}`}
+                  index={i}
+                  filledLabel={
+                    slot !== null && slot !== undefined
+                      ? (pictureName(slot) ?? label)
+                      : label
+                  }
+                  filledPictureOnly={
+                    slot !== null && slot !== undefined && !!pictureName(slot)
+                  }
+                  filledImage={
+                    slot !== null && slot !== undefined
+                      ? images?.[slot]
+                      : undefined
+                  }
+                  selectedHere={selectedHere}
+                  onTapEmpty={() => handleEmptySlotTap(i)}
+                  onChipTap={() => handleSlotChipTap(i)}
+                  onMove={(dir) => swapSlots(i, dir)}
+                  upDisabled={i === 0}
+                  downDisabled={i === slots.length - 1}
+                  disabled={disabled}
+                  light={light}
+                  speaker={label ? speaker(label) : null}
+                  highlighted={label ? isHighlighted(label) : false}
+                />
               );
             })}
           </div>
-        </BankDropZone>
-      </div>
-    </DndContext>
+
+          <BankDropZone light={light} side={side}>
+            <div className="flex items-center justify-between mb-2">
+              <span
+                className={`text-xs uppercase tracking-wider font-bold ${light ? 'text-slate-500' : 'text-slate-400'}`}
+              >
+                {t('quizStudent.wordBank')}
+              </span>
+              <button
+                {...tourAttr('student.quiz.ordering-reset')}
+                type="button"
+                onClick={undo ? undoReset : reset}
+                disabled={disabled}
+                className={`flex items-center gap-1 min-h-[44px] px-3 text-xs font-bold rounded-lg transition-colors disabled:opacity-30 ${light ? 'text-slate-600 hover:text-slate-700 hover:bg-slate-100' : 'text-slate-400 hover:text-white hover:bg-slate-700'}`}
+                aria-label={
+                  undo ? t('quizStudent.undoReset') : t('quizStudent.resetAll')
+                }
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                {undo ? t('quizSubmit.undo') : t('quizStudent.reset')}
+              </button>
+            </div>
+            <div className="flex flex-wrap gap-2 min-h-[48px]">
+              {bankItems.length === 0 && (
+                <span className="text-xs text-slate-500 italic px-2 py-1">
+                  {t('quizStudent.allItemsPlaced')}
+                </span>
+              )}
+              {bankItems.map((itemIndex) => {
+                const selected =
+                  selectedSource?.kind === 'bank' &&
+                  selectedSource.itemIndex === itemIndex;
+                return (
+                  <span
+                    key={itemIndex}
+                    className={`inline-flex ${images?.[itemIndex] ? 'items-stretch' : 'items-center self-center'} gap-1 rounded-xl ${isHighlighted(items[itemIndex]) ? READ_ALOUD_HIGHLIGHT_CLASS : ''}`}
+                  >
+                    <DraggableChip
+                      id={`bank-${itemIndex}`}
+                      label={pictureName(itemIndex) ?? items[itemIndex]}
+                      pictureOnly={!!pictureName(itemIndex)}
+                      image={images?.[itemIndex]}
+                      selected={selected}
+                      disabled={disabled}
+                      onTap={() => handleBankChipTap(itemIndex)}
+                      ariaLabel={t('quizStudent.inWordBank', {
+                        name: pictureName(itemIndex) ?? items[itemIndex],
+                      })}
+                      light={light}
+                    />
+                    {speaker(items[itemIndex])}
+                  </span>
+                );
+              })}
+            </div>
+          </BankDropZone>
+        </div>
+      </DndContext>
+    </AnswerImageReloadArea>
   );
 };
 
