@@ -825,11 +825,16 @@ const PieceInspector: React.FC<{
             rows={3}
             onBlur={(e) => {
               if (e.target.value !== piece.text)
-                set((p) =>
-                  p.kind === 'text'
-                    ? { ...p, text: e.target.value, copy: { source: 'new' } }
-                    : p
-                );
+                set((p) => {
+                  if (p.kind !== 'text') return p;
+                  // Edited words drop the copied runs.
+                  const { runs: _runs, ...rest } = p;
+                  return {
+                    ...rest,
+                    text: e.target.value,
+                    copy: { source: 'new' },
+                  };
+                });
             }}
             className={`${fieldClass} resize-y`}
           />
@@ -839,7 +844,11 @@ const PieceInspector: React.FC<{
             text={piece.text}
             copy={piece.copy}
             onChange={({ text, copy }) =>
-              set((p) => (p.kind === 'text' ? { ...p, text, copy } : p))
+              set((p) => {
+                if (p.kind !== 'text') return p;
+                const { runs: _runs, ...rest } = p;
+                return { ...rest, text, copy };
+              })
             }
           />
         )}

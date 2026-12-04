@@ -35,7 +35,7 @@ export function arbitraryCss(cls: string): Css | null {
   if (!m) return null;
   const [, prefix, raw] = m;
   // Never load a resource or add a second declaration from a stored value.
-  if (/url\(|image-set\(|expression\(|;/i.test(raw)) return null;
+  if (/url\(|image-set\(|expression\(|[;\\]/i.test(raw)) return null;
   const v = raw.replace(/_/g, ' ');
   const color = COLOR.test(v);
   const length = LENGTH.test(v);

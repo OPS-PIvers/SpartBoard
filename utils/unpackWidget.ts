@@ -287,8 +287,9 @@ const drawingOf = (
     const out = to[i];
     if (!out) return;
     const s = view.getComputedStyle(src);
+    // The root's fade is kept by its Piece, so the copy doesn't fade twice.
     const parts = SVG_PAINT.map((p) => [p, s.getPropertyValue(p)] as const)
-      .filter(([, v]) => v !== '')
+      .filter(([p, v]) => v !== '' && !(i === 0 && p === 'opacity'))
       .map(([p, v]) => `${p}:${v}`);
     if (i > 0 && s.transform && s.transform !== 'none')
       parts.push(
@@ -602,6 +603,10 @@ export function unpackWidget(
     return { ...r, top: r.top - extra / 2, height: r.height + extra };
   };
   // Lone text in a block box starts at the content edge (a button centres it); glyph boxes don't say where its lines start.
+  // A button, or a table cell set to middle, centres its lines.
+  const centresText = (el: Element, cs: CSSStyleDeclaration): boolean =>
+    el.tagName.toUpperCase() === 'BUTTON' ||
+    (cs.display === 'table-cell' && cs.verticalAlign === 'middle');
   const flowLines = (
     el: Element,
     cs: CSSStyleDeclaration,
@@ -626,7 +631,7 @@ export function unpackWidget(
       px(cs.paddingBottom) -
       px(cs.borderBottomWidth);
     const height = Math.max(1, lines) * lh;
-    const centred = el.tagName.toUpperCase() === 'BUTTON';
+    const centred = centresText(el, cs);
     return {
       ...glyphs,
       top: centred ? top + Math.max(0, (inner - height) / 2) : top,
@@ -743,7 +748,7 @@ export function unpackWidget(
         if (tag === 'BR') return (breaks = true);
         if (SKIP_TAGS.has(tag) || isScreenReaderOnly(c)) return true;
         const ccs = view.getComputedStyle(c);
-        if (ccs.display === 'none') return true;
+        if (ccs.display === 'none' || ccs.visibility === 'hidden') return true;
         if (ccs.display !== 'inline' || tag === 'SVG' || MEDIA_TAGS[tag])
           return false;
         if (readPieceMarker(c)) return false;
@@ -765,9 +770,13 @@ export function unpackWidget(
     // A run reads at its line's scale.
     const lineScale = ownScale.get(cs);
     if (lineScale) ownScale.set(pcs, lineScale);
-    const classes = styleFromClasses(classTokens(p));
+    // Measured the same way as the line, so only real differences count.
     const candidate: PieceStyle = {};
-    for (const key of RUN_KEYS) if (classes[key]) candidate[key] = classes[key];
+    if (!probe) {
+      const classes = styleFromClasses(classTokens(p));
+      for (const key of RUN_KEYS)
+        if (classes[key]) candidate[key] = classes[key];
+    }
     const own = measure(candidate, pcs, RUN_KEYS);
     const out: PieceStyle = {};
     for (const key of RUN_KEYS) {
@@ -813,6 +822,11 @@ export function unpackWidget(
     const visit = (node: Node) => {
       if (node.nodeType === 3) {
         const parent = node.parentElement ?? el;
+        if (
+          parent !== el &&
+          view.getComputedStyle(parent).visibility === 'hidden'
+        )
+          return;
         raw.push({ text: node.textContent ?? '', style: lookOf(parent) });
         return;
       }
@@ -850,7 +864,8 @@ export function unpackWidget(
       }
       text = runs.map((r) => r.text).join('');
     }
-    return { text, runs };
+    // Past 200 runs the Sketch keeps plain text.
+    return { text, runs: runs.length <= 200 ? runs : [] };
   };
 
   const contentBox = (cs: CSSStyleDeclaration, box: Rect): Rect => {
@@ -901,7 +916,10 @@ export function unpackWidget(
         : (field.value ?? '');
     const text = type === 'password' ? '•'.repeat(value.length) : value;
     const placeholder = !text ? (el.getAttribute('placeholder') ?? '') : '';
-    const shown = cleanText(text || placeholder);
+    const shown =
+      tag === 'TEXTAREA' && text
+        ? text.replace(/\s+$/, '')
+        : cleanText(text || placeholder);
     if (!shown) return null;
     const style = textStyle(el, cs, el);
     if (placeholder) {
@@ -1091,6 +1109,15 @@ export function unpackWidget(
           style: measure(styleFromClasses(classTokens(el)), cs, BOX_KEYS),
           children: words ? [words] : [],
           visual: true,
+          // The words sit inside the field's border.
+          ...(words
+            ? {
+                inset: {
+                  left: (parseFloat(cs.borderLeftWidth) || 0) * vs(cs),
+                  top: (parseFloat(cs.borderTopWidth) || 0) * vs(cs),
+                },
+              }
+            : {}),
           ...(options.pictures?.has(el)
             ? { picture: options.pictures.get(el) }
             : {}),
@@ -1128,6 +1155,8 @@ export function unpackWidget(
         }
         if (cs.display === 'inline')
           textRect = lineBoxes(textRect, firstRect(el), cs);
+        else if (rich && centresText(el, cs))
+          textRect = flowLines(el, cs, rect, range, textRect);
       }
       return [
         {
