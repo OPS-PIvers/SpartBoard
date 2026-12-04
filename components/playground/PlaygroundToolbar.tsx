@@ -18,6 +18,7 @@ import type { Sketch } from '@/types/sketch';
 import type { SketchEditor } from './useSketchEditor';
 import { addFrame } from './sketchOps';
 import { SHELL_LABELS } from './shells';
+import { CopyForClaudeButton } from './CopyForClaudeButton';
 
 interface Props {
   editor: SketchEditor;
@@ -161,6 +162,7 @@ export const PlaygroundToolbar: React.FC<Props> = ({
             },
           ]}
         />
+        <CopyForClaudeButton sketch={sketch} />
       </div>
 
       <div className="ml-auto flex items-center gap-1">

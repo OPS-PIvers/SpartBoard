@@ -27,6 +27,10 @@ import {
 import { GuideMarks } from '@/components/common/AlignmentGuidesOverlay';
 import type { SketchEditor } from './useSketchEditor';
 import {
+  createSketchPictureSaver,
+  type SketchPictureSaver,
+} from '@/utils/sketchPicture';
+import {
   addInstruction,
   addPiece,
   alignPieces,
@@ -225,6 +229,30 @@ interface Props {
 export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
   const { commit, preview, beginGesture, endGesture } = editor;
   const viewportRef = useRef<HTMLDivElement>(null);
+  const pictureSaver = useRef<SketchPictureSaver | null>(null);
+  const lastSave = useRef(editor.save);
+  useEffect(() => {
+    const saver = createSketchPictureSaver(
+      sketch.id,
+      () => viewportRef.current
+    );
+    pictureSaver.current = saver;
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') void saver.flush();
+    };
+    document.addEventListener('visibilitychange', onHide);
+    return () => {
+      document.removeEventListener('visibilitychange', onHide);
+      saver.cancel();
+      pictureSaver.current = null;
+    };
+  }, [sketch.id]);
+  useEffect(() => {
+    // A new picture follows each finished save, not the first load.
+    if (lastSave.current === 'saving' && editor.save === 'saved')
+      pictureSaver.current?.schedule();
+    lastSave.current = editor.save;
+  }, [editor.save]);
   const frameBodies = useRef(new Map<string, HTMLDivElement>());
   const gesture = useRef<Gesture | null>(null);
   const [view, setView] = useState<View>({ x: 80, y: 80, zoom: 1 });

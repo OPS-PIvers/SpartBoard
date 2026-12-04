@@ -16,6 +16,7 @@ import { logError } from '@/utils/logError';
 import { toStored } from '@/components/playground/useSketchEditor';
 import { sketchPerson } from '@/components/playground/sketchPerson';
 import { useComputerScreen } from '@/components/playground/useComputerScreen';
+import { CopyForClaudeButton } from '@/components/playground/CopyForClaudeButton';
 
 const formatWhen = (ms: number): string =>
   ms
@@ -187,6 +188,7 @@ export const PlaygroundTab: React.FC = () => {
                     )}
                 </p>
               </div>
+              <CopyForClaudeButton sketch={s} compact />
               {wide && (
                 <>
                   <button
