@@ -6,6 +6,7 @@ import type {
   FlashcardSpeakProgress,
   FlashcardStudyState,
   FlashcardTestType,
+  TabExit,
 } from '@/types';
 import {
   createFlashcardStudyState,
@@ -362,6 +363,8 @@ export class TrackedFlashcardAdapter extends BaseFlashcardAdapter {
   private dirty = false;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private pending: Promise<void> = Promise.resolve();
+  // The last progress write itself, rejecting when it was refused.
+  private lastSent: Promise<void> = Promise.resolve();
   private paused = false;
   private attemptFields: FlashcardAttemptFields = {};
 
@@ -491,6 +494,15 @@ export class TrackedFlashcardAdapter extends BaseFlashcardAdapter {
     return this.writeNow();
   }
 
+  /** Saves the tab-away log with the next write; rejects when that write fails, so the tracker can resync. */
+  writeTabExits(tabExits: TabExit[]): Promise<void> {
+    this.attemptFields = { ...this.attemptFields, tabExits };
+    this.dirty = true;
+    const before = this.lastSent;
+    void this.writeNow();
+    return this.lastSent === before ? Promise.resolve() : this.lastSent;
+  }
+
   /** Holds writes (the rules would refuse them) while the student's period is shut; resuming sends them. */
   setPaused(paused: boolean): void {
     if (this.paused === paused) return;
@@ -599,14 +611,23 @@ export class TrackedFlashcardAdapter extends BaseFlashcardAdapter {
     this.attemptFields = {};
     Object.assign(payload, attemptFields);
     const rate = this.rate;
-    this.pending = this.pending
-      .then(() => (this.discarded ? undefined : this.write(payload)))
+    const sent = this.pending.then(() =>
+      this.discarded ? undefined : this.write(payload)
+    );
+    this.lastSent = sent;
+    this.pending = sent
       .catch((error: unknown) => {
         for (const cardId of cardIds) this.dirtyCards.add(cardId);
         for (const cardId of checkIds) this.dirtyCheckLog.add(cardId);
+        // A refused exit log is the tracker's to resync, so the rest goes again once without it.
+        const { tabExits, ...otherFields } = attemptFields;
+        const retry = !isPermissionDenied(error) || tabExits !== undefined;
         // A refused Speak map or attempt field (e.g. a stale tab count) must not block the rest of the progress.
-        if (!isPermissionDenied(error)) {
-          this.attemptFields = { ...attemptFields, ...this.attemptFields };
+        if (retry) {
+          this.attemptFields = {
+            ...(isPermissionDenied(error) ? otherFields : attemptFields),
+            ...this.attemptFields,
+          };
           for (const cardId of speakIds) this.dirtySpeak.add(cardId);
           for (const token of soundIds) this.dirtySounds.add(token);
         }

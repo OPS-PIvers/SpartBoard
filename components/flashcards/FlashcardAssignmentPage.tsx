@@ -17,7 +17,7 @@ import {
   Lock,
   PauseCircle,
 } from 'lucide-react';
-import { doc, onSnapshot, setDoc } from 'firebase/firestore';
+import { doc, onSnapshot, setDoc, updateDoc } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { useTranslation } from 'react-i18next';
 import { db, functions } from '@/config/firebase';
@@ -344,7 +344,20 @@ export const TrackedPlayer: React.FC<{
     serverExits: progress?.tabExits,
     attempt: progress?.completedAttempts ?? 0,
     getPosition: () => ({}),
-    saveExits: (tabExits) => adapter.writeAttemptFields({ tabExits }),
+    // On its own write, so a refused log can't take other progress with it.
+    saveExits: (tabExits) =>
+      hasProgress
+        ? updateDoc(
+            doc(
+              db,
+              'flashcard_sessions',
+              session.id,
+              PROGRESS_SUBCOLLECTION,
+              studentUid
+            ),
+            { tabExits }
+          )
+        : adapter.writeTabExits(tabExits),
     fullscreenRequired: protections?.fullscreen === true,
   });
   // A teacher reset starts the attempt over.

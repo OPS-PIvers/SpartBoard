@@ -121,6 +121,21 @@ describe('useTabAwayTracker', () => {
     expect(hook.result.current.away?.outcome).toBe('returned');
   });
 
+  it('starts the log over from the server copy after a reset', async () => {
+    const { hook, base, lastSaved } = setup({ resetKey: 0 });
+    leave();
+    await flush();
+    comeBack();
+    act(() => {
+      hook.result.current.release();
+      vi.advanceTimersByTime(2_000);
+    });
+    hook.rerender({ ...base, resetKey: 1, serverExits: [] });
+    leave();
+    await flush();
+    expect(lastSaved()).toHaveLength(1);
+  });
+
   it('closes the exit as auto-submitted when the leave ends the attempt', async () => {
     const { onLeave, lastSaved } = setup();
     onLeave.mockResolvedValueOnce(true);

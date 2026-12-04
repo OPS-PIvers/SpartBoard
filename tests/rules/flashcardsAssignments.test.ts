@@ -795,9 +795,12 @@ describe('flashcard_sessions progress', () => {
       setDoc(ref, progress({ tabExits: [open1, { leftAt: 150, attempt: 0 }] }))
     );
     await assertFails(setDoc(ref, progress({ tabExits: [{ leftAt: 'x' }] })));
+    await assertFails(setDoc(ref, progress({ tabExits: { 0: open1 } })));
     await assertSucceeds(setDoc(ref, progress({ tabExits: [open1] })));
-    // The pop-out tab closes the open exit.
-    await assertSucceeds(setDoc(ref, { tabExits: [closed1] }, { merge: true }));
+    // Other progress still saves beside the log.
+    await assertSucceeds(setDoc(ref, { studyMs: 5 }, { merge: true }));
+    // The pop-out tab closes the open exit, on a write of its own.
+    await assertSucceeds(updateDoc(ref, { tabExits: [closed1] }));
     await assertSucceeds(
       setDoc(ref, { tabExits: [closed1, open2] }, { merge: true })
     );
