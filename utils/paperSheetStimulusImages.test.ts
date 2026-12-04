@@ -18,7 +18,9 @@ const stimulus = (
 });
 
 const deps = (over: Partial<StimulusImageDeps> = {}): StimulusImageDeps => ({
-  downloadAsBlob: vi.fn(() => Promise.resolve(new Blob(['x']))),
+  downloadAsBlob: vi.fn(() =>
+    Promise.resolve(new Blob(['x'], { type: 'image/png' }))
+  ),
   preload: vi.fn(() => Promise.resolve(true)),
   createObjectUrl: vi.fn((blob: Blob) => `blob:${blob.size}`),
   revokeObjectUrl: vi.fn(),
@@ -45,6 +47,30 @@ describe('resolveStimulusImages', () => {
     expect(d.preload).toHaveBeenCalledWith(driveImageUrl('drive-1'));
     expect(result.src['stim-1']).toBe(driveImageUrl('drive-1'));
     expect(result.failed).toEqual([]);
+  });
+
+  it('prints an SVG from its link, never from a same-site blob URL', async () => {
+    const d = deps({
+      downloadAsBlob: vi.fn(() =>
+        Promise.resolve(
+          new Blob(['<svg xmlns="http://www.w3.org/2000/svg"/>'], {
+            type: 'image/svg+xml',
+          })
+        )
+      ),
+    });
+    const result = await resolveStimulusImages([stimulus()], d);
+    expect(d.createObjectUrl).not.toHaveBeenCalled();
+    expect(result.src['stim-1']).toBe(driveImageUrl('drive-1'));
+  });
+
+  it('prints an untyped download from its link too', async () => {
+    const d = deps({
+      downloadAsBlob: vi.fn(() => Promise.resolve(new Blob(['<html>']))),
+    });
+    const result = await resolveStimulusImages([stimulus()], d);
+    expect(d.createObjectUrl).not.toHaveBeenCalled();
+    expect(result.src['stim-1']).toBe(driveImageUrl('drive-1'));
   });
 
   it('treats a thrown download as a miss rather than failing the whole print', async () => {
