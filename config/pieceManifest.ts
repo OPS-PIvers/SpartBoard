@@ -356,6 +356,43 @@ export const PIECE_MANIFEST = {
     defaults: { text: 'Solve $x^2 = 9$', format: true },
     size: { w: 200, h: 32 },
   },
+  Spinner: {
+    label: 'Loader',
+    file: 'components/common/Spinner.tsx',
+    props: [
+      {
+        name: 'size',
+        label: 'Size',
+        kind: 'choice',
+        options: ['xs', 'sm', 'md', 'lg'],
+      },
+    ],
+    defaults: { size: 'md' },
+    size: { w: 20, h: 20 },
+  },
+  Checkbox: {
+    label: 'Checkbox',
+    file: 'components/common/Checkbox.tsx',
+    props: [
+      { name: 'checked', label: 'Checked', kind: 'boolean' },
+      { name: 'label', label: 'Label', kind: 'text' },
+      { name: 'disabled', label: 'Disabled', kind: 'boolean' },
+    ],
+    defaults: { checked: true, label: 'Show names', disabled: false },
+    size: { w: 140, h: 24 },
+  },
+  OverflowMenuPanel: {
+    label: 'Menu',
+    file: 'components/common/OverflowMenu.tsx',
+    props: [
+      // "Pencil: Edit" adds an icon; a row ending " *" is checked, " !" is red and " >" opens a side menu.
+      { name: 'rows', label: 'Rows', kind: 'list' },
+    ],
+    defaults: {
+      rows: 'Pencil: Edit\nCopy: Duplicate\nFolderInput: Move to folder >\nTrash: Delete !',
+    },
+    size: { w: 200, h: 138 },
+  },
   GoogleDriveIcon: {
     label: 'Google Drive icon',
     file: 'components/common/GoogleDriveIcon.tsx',

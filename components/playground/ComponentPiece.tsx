@@ -21,6 +21,12 @@ import { FontSelect } from '@/components/common/FontSelect';
 import { FullscreenToggleButton } from '@/components/common/FullscreenToggleButton';
 import { MathText } from '@/components/common/MathText';
 import { GoogleDriveIcon } from '@/components/common/GoogleDriveIcon';
+import { Spinner } from '@/components/common/Spinner';
+import { Checkbox } from '@/components/common/Checkbox';
+import {
+  OverflowMenuPanel,
+  type OverflowMenuPanelRow,
+} from '@/components/common/OverflowMenu';
 import {
   BUTTON_VARIANTS,
   ICON_BUTTON_VARIANTS,
@@ -75,6 +81,28 @@ const parseBarRows = (v: PiecePropValue | undefined) =>
     const label = at === -1 ? body : body.slice(0, at).trim();
     const count = at === -1 ? 0 : Number(body.slice(at + 1)) || 0;
     return { key: `${i}`, label, count, isCorrect: correct };
+  });
+
+// "Pencil: Edit >" is a row with an icon and a side menu; " *" checks it and " !" makes it red.
+const parseMenuRows = (v: PiecePropValue | undefined): OverflowMenuPanelRow[] =>
+  lines(v).map((line) => {
+    let label = line;
+    const row: OverflowMenuPanelRow = { label };
+    for (;;) {
+      const mark = /\s([*!>])$/.exec(label);
+      if (!mark) break;
+      if (mark[1] === '*') row.checked = true;
+      else if (mark[1] === '!') row.destructive = true;
+      else row.hasSub = true;
+      label = label.slice(0, mark.index).trimEnd();
+    }
+    const at = label.indexOf(':');
+    const icon = at > 0 ? lucideIconByName(label.slice(0, at).trim()) : null;
+    if (icon) {
+      row.icon = icon;
+      label = label.slice(at + 1).trim();
+    }
+    return { ...row, label };
   });
 
 const noop = (): void => undefined;
@@ -230,6 +258,25 @@ const RENDERERS: Record<
   ),
   MathText: (p) => <MathText text={str(p.text)} format={bool(p.format)} />,
   GoogleDriveIcon: () => <GoogleDriveIcon className="w-full h-full" />,
+  Spinner: (p) => (
+    <Spinner
+      size={oneOf(p.size, ['xs', 'sm', 'md', 'lg'] as const, 'md')}
+      className="text-slate-400"
+    />
+  ),
+  Checkbox: (p, set) => (
+    <Checkbox
+      checked={bool(p.checked)}
+      onChange={(v) => set('checked', v)}
+      label={str(p.label) || undefined}
+      disabled={bool(p.disabled)}
+    />
+  ),
+  OverflowMenuPanel: (p) => (
+    <div className="w-full self-start">
+      <OverflowMenuPanel rows={parseMenuRows(p.rows)} />
+    </div>
+  ),
 };
 
 export interface ComponentPieceProps {

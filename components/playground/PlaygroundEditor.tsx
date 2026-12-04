@@ -34,6 +34,7 @@ import {
   addInstruction,
   addPiece,
   alignPieces,
+  buildPiece,
   distributePieces,
   duplicatePieces,
   moveFrame,
@@ -67,7 +68,11 @@ import {
   type View,
 } from './canvasGeometry';
 import { PlaygroundToolbar } from './PlaygroundToolbar';
-import { PlaygroundLeftPanel } from './PlaygroundLeftPanel';
+import {
+  PlaygroundLeftPanel,
+  type LeftPanelLayout,
+} from './PlaygroundLeftPanel';
+import { GALLERY_DRAG_TYPE, parseDroppedPiece } from './pieceGallery';
 import { PlaygroundInspector } from './PlaygroundInspector';
 import { Rulers } from './Rulers';
 import { MeasureMarks } from './MeasureMarks';
@@ -224,9 +229,15 @@ const Handles: React.FC<{
 interface Props {
   editor: SketchEditor;
   sketch: Sketch;
+  /** Left panel arrangement; the dev harness compares the options. */
+  leftPanelLayout?: LeftPanelLayout;
 }
 
-export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
+export const PlaygroundEditor: React.FC<Props> = ({
+  editor,
+  sketch,
+  leftPanelLayout,
+}) => {
   const { commit, preview, beginGesture, endGesture } = editor;
   const viewportRef = useRef<HTMLDivElement>(null);
   const pictureSaver = useRef<SketchPictureSaver | null>(null);
@@ -880,6 +891,58 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     if (id) setSelection({ kind: 'pieces', frameId: t.frameId, ids: [id] });
   };
 
+  // A gallery tile dropped on a Frame lands centred under the pointer, inside the box it was dropped on.
+  const onCanvasDragOver = (e: React.DragEvent) => {
+    if (!e.dataTransfer.types.includes(GALLERY_DRAG_TYPE)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+  };
+  const onCanvasDrop = (e: React.DragEvent) => {
+    const spec = parseDroppedPiece(e.dataTransfer.getData(GALLERY_DRAG_TYPE));
+    if (!spec) return;
+    e.preventDefault();
+    const inside = (r: DOMRect) =>
+      e.clientX >= r.left &&
+      e.clientX <= r.right &&
+      e.clientY >= r.top &&
+      e.clientY <= r.bottom;
+    const frame = [...sketch.frames].reverse().find((f) => {
+      const el = frameBodies.current.get(f.id);
+      return el ? inside(el.getBoundingClientRect()) : false;
+    });
+    if (!frame) return;
+    const body = frameBodies.current.get(frame.id);
+    if (!body) return;
+    const boxEl = document
+      .elementsFromPoint(e.clientX, e.clientY)
+      .find((el): el is HTMLElement => {
+        const id = el instanceof HTMLElement ? el.dataset.pieceId : undefined;
+        const p = id ? sketch.pieces.find((x) => x.id === id) : undefined;
+        return p?.kind === 'box' && p.frameId === frame.id;
+      });
+    const parentId = boxEl?.dataset.pieceId ?? null;
+    const origin = (boxEl ?? body).getBoundingClientRect();
+    const size = buildPiece(spec, {
+      id: '',
+      frameId: frame.id,
+      parentId,
+      order: 0,
+      x: 0,
+      y: 0,
+    });
+    const at = {
+      x: Math.max(0, (e.clientX - origin.left) / zoom - size.w / 2),
+      y: Math.max(0, (e.clientY - origin.top) / zoom - size.h / 2),
+    };
+    let id = '';
+    commit((s) => {
+      const r = addPiece(s, frame.id, parentId, spec, at);
+      id = r.pieceId;
+      return r.sketch;
+    });
+    if (id) setSelection({ kind: 'pieces', frameId: frame.id, ids: [id] });
+  };
+
   const tellClaude = (kind: 'note' | 'arrow') => {
     let link: { frameId?: string; pieceId?: string } = {};
     let at = viewCenter();
@@ -1138,6 +1201,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
           onSelect={setSelection}
           onAdd={insertPiece}
           canAdd={sketch.frames.length > 0}
+          layout={leftPanelLayout}
         />
         <div
           ref={viewportRef}
@@ -1146,6 +1210,8 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
           }`}
           onPointerDown={onViewportPointerDown}
           onPointerMove={onCanvasPointerMove}
+          onDragOver={onCanvasDragOver}
+          onDrop={onCanvasDrop}
           data-testid="playground-canvas"
         >
           <div
