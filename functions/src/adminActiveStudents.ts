@@ -666,7 +666,10 @@ export async function loadNames(
             namesByUid.set(uid, name);
             nameCache.set(uid, { name, at: Date.now() });
           }
-          if (batch.length < PAGE_LIMIT) {
+          const missing = unnamed.some(
+            (s) => !namesByUid.has(s.uid) && s.sectionIds.includes(sectionId)
+          );
+          if (batch.length < PAGE_LIMIT || !missing) {
             finished = true;
             break;
           }

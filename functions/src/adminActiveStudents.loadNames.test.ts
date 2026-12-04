@@ -19,6 +19,7 @@ vi.mock('./studentIdentity', () => ({
 }));
 
 import { loadNames } from './adminActiveStudents';
+import { computeStudentUid } from './classlinkShared';
 
 const emptyDb = {
   collectionGroup: () => ({
@@ -50,5 +51,31 @@ describe('loadNames page cap', () => {
     );
     expect(h.get).toHaveBeenCalledTimes(10);
     expect(out.partial).toBe(true);
+  });
+
+  it('stops paging once every student in the class is named', async () => {
+    h.get.mockReset();
+    h.get.mockImplementation(() =>
+      Promise.resolve({
+        data: {
+          users: Array.from({ length: 200 }, (_, i) => ({
+            sourcedId: i === 5 ? 'found' : `y${Math.random()}-${i}`,
+            givenName: 'A',
+            familyName: 'B',
+          })),
+        },
+      })
+    );
+    const uid = computeStudentUid('found', 'hmac');
+    const out = await loadNames(
+      emptyDb,
+      [{ uid, sectionIds: ['sec-1'], lastSignInMs: 1 }],
+      ['sec-1'],
+      Date.now() + 60_000,
+      Date.now() + 60_000
+    );
+    expect(h.get).toHaveBeenCalledTimes(1);
+    expect(out.partial).toBe(false);
+    expect(out.namesByUid.get(uid)).toBe('A B');
   });
 });
