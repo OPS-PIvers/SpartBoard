@@ -104,6 +104,7 @@ describe('unpackWidget', () => {
       </div>`);
     const pieces = unpackWidget(root, 'f1', 'checklist', {
       newId: ids,
+      measure: false,
       sourceFile: 'components/widgets/Checklist',
       matchCopy: (t) =>
         t === 'Saved'
@@ -184,7 +185,10 @@ describe('unpackWidget', () => {
     const root = mount(
       `<div data-root data-r="0,0,200,100" class="flex gap-1">Hello <b data-r="40,0,30,20" class="font-bold">there</b></div>`
     );
-    const pieces = unpackWidget(root, 'f1', 'text', { newId: ids });
+    const pieces = unpackWidget(root, 'f1', 'text', {
+      newId: ids,
+      measure: false,
+    });
     expect(
       pieces
         .filter((p) => p.kind === 'text')
@@ -196,7 +200,10 @@ describe('unpackWidget', () => {
     const root = mount(
       `<div data-root data-r="0,0,200,100" class="bg-slate-50"><span data-r="10,10,50,20" class="text-xs">Hi</span></div>`
     );
-    const pieces = unpackWidget(root, 'f1', 'text', { newId: ids });
+    const pieces = unpackWidget(root, 'f1', 'text', {
+      newId: ids,
+      measure: false,
+    });
     const sketch = parseSketch('s1', {
       frames: [
         {
@@ -217,7 +224,10 @@ describe('unpackWidget', () => {
     const root = mount(
       `<div data-root data-r="0,0,200,100" style="background-color: rgb(4, 120, 87)"><span data-r="0,0,50,20" style="color: rgb(255, 255, 255)">Hi</span><span data-r="60,0,50,20" class="text-white">Yo</span></div>`
     );
-    const pieces = unpackWidget(root, 'f1', 'quiz', { newId: ids });
+    const pieces = unpackWidget(root, 'f1', 'quiz', {
+      newId: ids,
+      measure: false,
+    });
     expect(pieces[0].style?.bg).toBe('bg-[rgb(4,120,87)]');
     expect(pieces[1].style?.textColor).toBe('text-[rgb(255,255,255)]');
     expect(pieces[2].style?.textColor).toBe('text-white');
@@ -227,7 +237,10 @@ describe('unpackWidget', () => {
     const root = mount(
       `<div data-root data-r="0,0,200,100"><span data-r="10,10,30,30" class="bg-red-600 rounded-full flex items-center justify-center text-white">1</span></div>`
     );
-    const pieces = unpackWidget(root, 'f1', 'lunchCount', { newId: ids });
+    const pieces = unpackWidget(root, 'f1', 'lunchCount', {
+      newId: ids,
+      measure: false,
+    });
     const circle = pieces.find((p) => p.kind === 'box' && p.style?.bg);
     expect(circle).toMatchObject({
       style: { bg: 'bg-red-600', radius: 'rounded-full' },
@@ -245,7 +258,10 @@ describe('unpackWidget', () => {
     const root = mount(
       `<div data-root data-r="0,0,200,100" class="bg-white"><button data-piece="${marker['data-piece']}" data-piece-text="children" data-r="0,0,40,40"><svg class="lucide lucide-save" data-r="0,0,10,10"></svg><span class="sr-only" data-r="0,0,1,1">Save</span></button><span class="sr-only" data-r="0,0,1,1">Hidden</span></div>`
     );
-    const pieces = unpackWidget(root, 'f1', 'quiz', { newId: ids });
+    const pieces = unpackWidget(root, 'f1', 'quiz', {
+      newId: ids,
+      measure: false,
+    });
     expect(pieces.find((p) => p.kind === 'component')).toMatchObject({
       props: { icon: 'Save' },
     });
@@ -259,7 +275,10 @@ describe('unpackWidget', () => {
     const root = mount(
       `<div data-root data-r="0,0,200,100" class="bg-white" style="overflow: hidden"><span data-r="0,0,50,20" style="-webkit-line-clamp: 3; text-decoration: line-through">Done</span><span data-r="60,0,50,20">Yo</span></div>`
     );
-    const pieces = unpackWidget(root, 'f1', 'checklist', { newId: ids });
+    const pieces = unpackWidget(root, 'f1', 'checklist', {
+      newId: ids,
+      measure: false,
+    });
     expect(pieces[0].style?.overflow).toBe('overflow-hidden');
     expect(pieces[1].style).toMatchObject({
       wrap: 'line-clamp-3',
@@ -273,6 +292,7 @@ describe('unpackWidget', () => {
     );
     const pieces = unpackWidget(root, 'f1', 'checklist', {
       newId: ids,
+      measure: false,
       iconExists: (n) => n === 'CircleCheck' || n === 'X',
     });
     expect(
@@ -288,7 +308,10 @@ describe('unpackWidget', () => {
         <div data-r="1,1,318,318" class="bg-slate-50 rounded-2xl"></div>
         <div data-r="1,1,318,318" class="bg-white"><span data-r="10,10,100,20">Poll</span><span data-r="10,40,100,20">Vote</span></div>
       </div>`);
-    const [top] = unpackWidget(root, 'f1', 'poll', { newId: ids });
+    const [top] = unpackWidget(root, 'f1', 'poll', {
+      newId: ids,
+      measure: false,
+    });
     expect(top.kind === 'box' && top.layout).toBeFalsy();
   });
 
@@ -296,7 +319,10 @@ describe('unpackWidget', () => {
     const root = mount(
       `<div data-root data-r="0,0,200,100" class="bg-white"><span data-r="0,0,50,20" style="background-color: rgb(255, 0, 0)">Late</span><span data-r="60,0,50,20">Yo</span></div>`
     );
-    const pieces = unpackWidget(root, 'f1', 'quiz', { newId: ids });
+    const pieces = unpackWidget(root, 'f1', 'quiz', {
+      newId: ids,
+      measure: false,
+    });
     expect(pieces.some((p) => p.style?.bg === 'bg-[rgb(255,0,0)]')).toBe(true);
   });
 
@@ -304,11 +330,19 @@ describe('unpackWidget', () => {
     const root = mount(
       `<div data-root data-r="0,0,200,100" class="bg-white"><span class="katex-mathml" data-r="0,0,1,1"><span data-r="0,0,1,1">x</span></span><div data-r="0,0,200,50" style="overflow: auto" class="bg-slate-50"><p data-r="0,0,200,20">Seen</p><p data-r="0,300,200,20">Hidden</p></div></div>`
     );
-    const pieces = unpackWidget(root, 'f1', 'quiz', { newId: ids });
+    const pieces = unpackWidget(root, 'f1', 'quiz', {
+      newId: ids,
+      measure: false,
+    });
     const texts = pieces.flatMap((p) => (p.kind === 'text' ? [p.text] : []));
     expect(texts).toEqual(['Seen']);
     const stats = { truncated: false };
-    unpackWidget(root, 'f1', 'quiz', { newId: ids, maxPieces: 1, stats });
+    unpackWidget(root, 'f1', 'quiz', {
+      newId: ids,
+      measure: false,
+      maxPieces: 1,
+      stats,
+    });
     expect(stats.truncated).toBe(true);
   });
 
@@ -318,6 +352,7 @@ describe('unpackWidget', () => {
     );
     const pieces = unpackWidget(root, 'f1', 'quiz', {
       newId: ids,
+      measure: false,
       hasIconProp: (c) => c === 'Button',
     });
     const comps = pieces.filter((p) => p.kind === 'component');
@@ -333,8 +368,11 @@ describe('unpackWidget', () => {
       `<ul data-root data-r="0,0,100,500" class="bg-white">${items}</ul>`
     );
     expect(
-      unpackWidget(root, 'f1', 'checklist', { newId: ids, maxPieces: 10 })
-        .length
+      unpackWidget(root, 'f1', 'checklist', {
+        newId: ids,
+        measure: false,
+        maxPieces: 10,
+      }).length
     ).toBeLessThanOrEqual(10);
   });
 
@@ -342,7 +380,11 @@ describe('unpackWidget', () => {
     const root = mount(
       `<div data-root data-r="0,0,400,200" class="bg-white"><span data-r="20,40,100,20">Hi</span><span data-r="200,40,100,20">There</span></div>`
     );
-    const pieces = unpackWidget(root, 'f1', 'text', { newId: ids, scale: 2 });
+    const pieces = unpackWidget(root, 'f1', 'text', {
+      newId: ids,
+      measure: false,
+      scale: 2,
+    });
     expect(pieces[0]).toMatchObject({ w: 200, h: 100 });
     expect(pieces[1]).toMatchObject({ x: 10, y: 20, w: 50, h: 10 });
   });

@@ -1,13 +1,9 @@
 import type { SketchFrame, SketchPiece } from '@/types/sketch';
 import { loadCopyIndex } from '@/utils/copyIndex';
-import { newSketchId } from '@/utils/sketch';
 import { unpackWidget } from '@/utils/unpackWidget';
 import { widgetSourceFile } from '@/utils/widgetSourceFile';
 import { PIECE_MANIFEST } from '@/config/pieceManifest';
 import { lucideIconByName } from './pieceHelpers';
-
-/** Gap between a working widget's Frame and its Unpacked copy, in canvas pixels. */
-const UNPACK_GAP = 80;
 
 /** The element to Unpack inside a working widget's page. */
 export const findWidgetRoot = (doc: Document): HTMLElement | null =>
@@ -15,24 +11,32 @@ export const findWidgetRoot = (doc: Document): HTMLElement | null =>
     '[data-playground-widget-root] [data-draggable-window]'
   ) ?? doc.querySelector<HTMLElement>('[data-draggable-window]');
 
-/** Unpacks a working widget Frame into a new Frame beside it (plan D28). */
+/** The iframe document of a working widget Frame on the canvas. */
+export const frameWidgetDocument = (frameId: string): Document | null =>
+  document.querySelector<HTMLIFrameElement>(
+    `[data-frame-body="${CSS.escape(frameId)}"] iframe`
+  )?.contentDocument ?? null;
+
+/** Reads a working widget's page into Pieces for the same Frame, placed exactly where the widget draws them (S3). */
 export async function unpackFrame(
   frame: SketchFrame,
   doc: Document
-): Promise<{ frame: SketchFrame; pieces: SketchPiece[]; truncated: boolean }> {
+): Promise<{ pieces: SketchPiece[]; truncated: boolean }> {
   if (frame.content.kind !== 'widget') {
     throw new Error('Only a working widget can be unpacked');
   }
   const root = findWidgetRoot(doc);
   if (!root) throw new Error('The widget has not finished loading');
-  const { widgetType, fixture } = frame.content;
+  const { widgetType } = frame.content;
   const [index, sourceFile] = await Promise.all([
     loadCopyIndex(),
     widgetSourceFile(widgetType).catch(() => undefined),
   ]);
-  const id = newSketchId();
+  // Read the page as it is now, not as it was before the copy list loaded.
+  const live = doc.defaultView ? findWidgetRoot(doc) : null;
+  if (!live) throw new Error('The widget reloaded during unpack');
   const stats = { truncated: false };
-  const pieces = unpackWidget(root, id, widgetType, {
+  const pieces = unpackWidget(live, frame.id, widgetType, {
     matchCopy: (text) => index.match(text, widgetType),
     sourceFile,
     iconExists: (name) => lucideIconByName(name) !== null,
@@ -42,24 +46,17 @@ export async function unpackFrame(
         (p) => p.name === 'icon'
       ),
     stats,
+    flows: false,
+    components: 'parts',
   });
-  const w = pieces[0]?.w ?? frame.w;
-  const h = pieces[0]?.h ?? frame.h;
+  // The window sits inside the page (chrome margin), and the page fills the Frame from its corner.
+  const at = live.getBoundingClientRect();
+  const dx = Math.round(at.left);
+  const dy = Math.round(at.top);
   return {
-    frame: {
-      id,
-      name: `${frame.name} unpacked`,
-      x: frame.x + frame.w + UNPACK_GAP,
-      y: frame.y,
-      w,
-      h,
-      content: { kind: 'unpacked', widgetType, fixture },
-      showChrome: false,
-      showSettings: false,
-      sizesDesignedAt: [{ w, h }],
-      ...(frame.fill ? { fill: frame.fill } : {}),
-    },
-    pieces,
+    pieces: pieces.map((p) =>
+      p.parentId === null ? { ...p, x: p.x + dx, y: p.y + dy } : p
+    ),
     truncated: stats.truncated,
   };
 }

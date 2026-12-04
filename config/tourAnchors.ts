@@ -12059,7 +12059,11 @@ export const TOUR_ANCHORS = {
     panel: true,
   },
   'playground.frame-unpack': {
-    label: 'Unpack button for a working widget Playground frame',
+    label: 'Packed or Unpacked control for a working widget Playground frame',
+    panel: true,
+  },
+  'playground.frame-reset': {
+    label: 'Reset to live widget button for an edited Playground widget frame',
     panel: true,
   },
   'playground.frame-color': {

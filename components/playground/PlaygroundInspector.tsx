@@ -12,8 +12,7 @@ import {
   ArrowDown,
   ArrowUp,
   Copy,
-  Loader2,
-  PackageOpen,
+  RotateCcw,
   Star,
   Trash2,
   type LucideIcon,
@@ -63,7 +62,8 @@ import {
   type AlignEdge,
   type Rect,
   type SizePreset,
-  insertUnpacked,
+  piecesFingerprint,
+  restoreLiveWidget,
   setFrameFill,
   setWidgetOptions,
   setWidgetWindow,
@@ -75,8 +75,7 @@ import { ComponentPieceInspector } from './ComponentPiece';
 import { recolorFields } from './recolor';
 import { moveRadioFocus } from './pieceHelpers';
 import { CopyPicker } from './CopyPicker';
-import { unpackFrame } from './unpackFrame';
-import { logError } from '@/utils/logError';
+import { FramePackToggle } from './FramePackToggle';
 import { TOOLS } from '@/config/tools';
 import { WIDGET_DEFAULTS } from '@/config/widgetDefaults';
 import type { WidgetType } from '@/types';
@@ -463,54 +462,37 @@ const WidgetOptions: React.FC<{
   </>
 );
 
-/** D28: Unpacks the working widget in this Frame into an editable Frame beside it. */
-const UnpackButton: React.FC<{
+/** S3: Packed/Unpacked, plus a way back to the working widget once its Pieces are edited. */
+const PackOptions: React.FC<{
+  sketch: Sketch;
   frame: SketchFrame;
   commit: Props['commit'];
-  onSelect: Props['onSelect'];
-}> = ({ frame, commit, onSelect }) => {
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
-  const run = async () => {
-    const doc = document.querySelector<HTMLIFrameElement>(
-      `[data-frame-body="${CSS.escape(frame.id)}"] iframe`
-    )?.contentDocument;
-    setBusy(true);
-    setMessage(null);
-    try {
-      if (!doc) throw new Error('The widget has not finished loading');
-      const out = await unpackFrame(frame, doc);
-      commit((s) => insertUnpacked(s, frame.id, out.frame, out.pieces));
-      onSelect({ kind: 'frame', id: out.frame.id });
-      if (out.truncated)
-        setMessage('800 piece limit reached. Additional pieces were skipped.');
-    } catch (err) {
-      logError('playground.unpack', err);
-      setMessage("This widget couldn't be unpacked. Try again.");
-    } finally {
-      setBusy(false);
-    }
-  };
+}> = ({ sketch, frame, commit }) => {
+  const unpack = frame.content.kind === 'widget' ? frame.content.unpack : null;
+  const edited =
+    !!unpack &&
+    (unpack.state === 'locked' ||
+      piecesFingerprint(sketch.pieces.filter((p) => p.frameId === frame.id)) !==
+        unpack.fingerprint);
   return (
     <>
-      <button
-        {...tourAttr('playground.frame-unpack')}
-        type="button"
-        onClick={() => void run()}
-        disabled={busy}
-        className={`${textBtn} self-start disabled:opacity-50`}
-      >
-        {busy ? (
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-        ) : (
-          <PackageOpen className="h-4 w-4" aria-hidden />
-        )}
-        Unpack
-      </button>
-      {message && (
-        <p role="status" className="text-xs text-slate-700">
-          {message}
+      <FramePackToggle frame={frame} commit={commit} />
+      {unpack?.state === 'locked' && (
+        <p className="text-xs text-slate-700">
+          Your edits are kept as a picture.
         </p>
+      )}
+      {edited && (
+        <button
+          {...tourAttr('playground.frame-reset')}
+          type="button"
+          title="Your edits will be removed."
+          onClick={() => commit((s) => restoreLiveWidget(s, frame.id))}
+          className={`${textBtn} justify-center`}
+        >
+          <RotateCcw className="h-4 w-4" aria-hidden />
+          Reset to live widget
+        </button>
       )}
     </>
   );
@@ -526,7 +508,12 @@ const FrameInspector: React.FC<{
   const view =
     frame.content.kind === 'shell' ? frame.content.assignmentView : undefined;
   const chosen = sketch.chosenFrameId === frame.id;
-  const widget = frame.content.kind === 'widget' ? frame.content : null;
+  const isWidget = frame.content.kind === 'widget';
+  // Unpacked, the Frame sizes like a drawn one and its Pieces refit.
+  const widget =
+    frame.content.kind === 'widget' && !frame.content.unpack
+      ? frame.content
+      : null;
   const win = widget ? widgetWindowSize(frame) : { w: frame.w, h: frame.h };
   const resize = (w: number, h: number) =>
     commit((s) =>
@@ -552,10 +539,12 @@ const FrameInspector: React.FC<{
           }}
           className={fieldClass}
         />
-        {widget ? (
+        {isWidget ? (
           <>
-            <WidgetOptions frame={frame} widget={widget} commit={commit} />
-            <UnpackButton frame={frame} commit={commit} onSelect={onSelect} />
+            {widget && (
+              <WidgetOptions frame={frame} widget={widget} commit={commit} />
+            )}
+            <PackOptions sketch={sketch} frame={frame} commit={commit} />
           </>
         ) : (
           <label className="grid grid-cols-[88px_1fr] items-center gap-2">

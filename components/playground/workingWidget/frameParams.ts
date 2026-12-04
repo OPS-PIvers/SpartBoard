@@ -10,6 +10,9 @@ import {
 
 export const WORKING_WIDGET_PATH = '/playground-widget';
 
+/** The page colour around a working widget's window when its chrome shows. */
+export const WORKING_WIDGET_BACKGROUND = 'bg-slate-800';
+
 /** Room around the window for its selection outline and toolbar when chrome shows. */
 export const CHROME_MARGIN = 24;
 export const CHROME_TOOLBAR_ROOM = 56;

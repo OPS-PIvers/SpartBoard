@@ -50690,7 +50690,24 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "playground.frame-unpack",
-    "label": "Unpack button for a working widget Playground frame",
+    "label": "Packed or Unpacked control for a working widget Playground frame",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.frame-reset",
+    "label": "Reset to live widget button for an edited Playground widget frame",
     "scope": "board",
     "panel": true,
     "routes": [

@@ -27,8 +27,16 @@ export type FrameContent =
       /** The widget window's own size, which the Frame's page size can't always give back. */
       windowW?: number;
       windowH?: number;
+      /** Set while the widget's Pieces are out on the Frame in its place. */
+      unpack?: WidgetUnpack;
     }
   | { kind: 'unpacked'; widgetType: WidgetType; fixture: SketchFixture };
+
+/** S3: open shows editable Pieces; locked keeps edited Pieces as one picture. `fingerprint` is the Pieces as Unpack left them. */
+export interface WidgetUnpack {
+  state: 'open' | 'locked';
+  fingerprint: string;
+}
 
 export interface SketchSize {
   w: number;
@@ -78,6 +86,8 @@ export interface PieceStyle {
   wrap?: string;
   /** `line-through`, `underline` or `italic`. */
   decoration?: string;
+  /** An `opacity-*` class. */
+  opacity?: string;
 }
 
 /** D20: how a parent lays out its children. Absent means children sit where they were placed. */

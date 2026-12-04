@@ -8,6 +8,7 @@ import type {
   SketchInstruction,
   SketchPiece,
   AssignmentView,
+  FrameContent,
   SketchFixture,
 } from '@/types/sketch';
 import type { WidgetType } from '@/types';
@@ -187,7 +188,7 @@ export function setWidgetOptions(
 ): Sketch {
   const before = s.frames.find((f) => f.id === frameId);
   const next = replaceFrame(s, frameId, (f) => {
-    if (f.content.kind !== 'widget') return f;
+    if (f.content.kind !== 'widget' || f.content.unpack) return f;
     const win = widgetWindowSize(f);
     const showChrome = patch.showChrome ?? f.showChrome;
     const showSettings = patch.showSettings ?? f.showSettings;
@@ -226,7 +227,7 @@ export function setWidgetWindow(
   win: { w: number; h: number }
 ): Sketch {
   return replaceFrame(s, frameId, (f) => {
-    if (f.content.kind !== 'widget') return f;
+    if (f.content.kind !== 'widget' || f.content.unpack) return f;
     const size = {
       w: Math.max(80, round(win.w)),
       h: Math.max(80, round(win.h)),
@@ -282,11 +283,24 @@ export function duplicateFrame(
     frameId: id,
     parentId: p.parentId ? (idMap.get(p.parentId) ?? null) : null,
   }));
+  const content: FrameContent =
+    src.content.kind === 'widget' &&
+    src.content.unpack &&
+    piecesFingerprint(pieces) === src.content.unpack.fingerprint
+      ? {
+          ...src.content,
+          unpack: {
+            ...src.content.unpack,
+            fingerprint: piecesFingerprint(copies),
+          },
+        }
+      : src.content;
   const frame: SketchFrame = {
     ...src,
     id,
     name: `${src.name} copy`,
     x: src.x + src.w + 80,
+    content,
   };
   // Shift Frames to the right of the source so the copy never overlaps one.
   const shifted = s.frames.map((f) =>
@@ -302,26 +316,135 @@ export function duplicateFrame(
   };
 }
 
-/** Adds an Unpacked Frame beside its source, shifting later Frames right so nothing overlaps. */
-export function insertUnpacked(
+/** Key-sorted JSON, so a reloaded Sketch fingerprints the same as the one Unpack made. */
+const canonical = (v: unknown): string => {
+  if (Array.isArray(v)) return `[${v.map(canonical).join(',')}]`;
+  if (v && typeof v === 'object') {
+    const entries = Object.entries(v as Record<string, unknown>)
+      .filter(([, x]) => x !== undefined)
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+    return `{${entries.map(([k, x]) => `${JSON.stringify(k)}:${canonical(x)}`).join(',')}}`;
+  }
+  return JSON.stringify(v);
+};
+
+/** A short hash of a Frame's Pieces, to tell whether anything changed since Unpack. */
+export function piecesFingerprint(pieces: readonly SketchPiece[]): string {
+  const text = canonical(
+    [...pieces].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+  );
+  let h1 = 0x811c9dc5;
+  let h2 = 0x01000193;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 0x01000193);
+    h2 = Math.imul(h2 ^ c, 0x5bd1e995);
+  }
+  return `${(h1 >>> 0).toString(36)}${(h2 >>> 0).toString(36)}`;
+}
+
+const framePieces = (s: Sketch, frameId: string) =>
+  s.pieces.filter((p) => p.frameId === frameId);
+
+/** S3: true while a working widget's Pieces stand in for it on its Frame. */
+export const isUnpackedWidget = (f: SketchFrame): boolean =>
+  f.content.kind === 'widget' && f.content.unpack !== undefined;
+
+/** S3: puts a widget's Pieces on its own Frame, in the widget's place, ready to edit. */
+export function unpackInPlace(
   s: Sketch,
-  srcId: string,
-  frame: SketchFrame,
+  frameId: string,
   pieces: SketchPiece[]
 ): Sketch {
-  const src = s.frames.find((f) => f.id === srcId);
-  const gap = src ? frame.x - (src.x + src.w) : 0;
-  const shifted = src
-    ? s.frames.map((f) =>
-        f.x > src.x && f.id !== src.id ? { ...f, x: f.x + frame.w + gap } : f
-      )
-    : s.frames;
+  const frame = s.frames.find((f) => f.id === frameId);
+  if (frame?.content.kind !== 'widget' || frame.content.unpack) return s;
+  const own = pieces.map((p) => ({ ...p, frameId }));
+  // Keep the window size, so packing brings the widget back at the same size after a resize.
+  const win = widgetWindowSize(frame);
   return {
-    ...s,
-    frames: [...shifted, frame],
-    pieces: [...s.pieces, ...pieces],
+    ...replaceFrame(s, frameId, (f) =>
+      f.content.kind === 'widget'
+        ? {
+            ...f,
+            content: {
+              ...f.content,
+              windowW: win.w,
+              windowH: win.h,
+              unpack: { state: 'open', fingerprint: piecesFingerprint(own) },
+            },
+          }
+        : f
+    ),
+    pieces: [...s.pieces.filter((p) => p.frameId !== frameId), ...own],
   };
 }
+
+/** S3: the working widget again, its Pieces gone and the Frame back at the widget's page size. */
+export function restoreLiveWidget(s: Sketch, frameId: string): Sketch {
+  const frame = s.frames.find((f) => f.id === frameId);
+  if (frame?.content.kind !== 'widget') return s;
+  const gone = new Set(framePieces(s, frameId).map((p) => p.id));
+  const { unpack: _unpack, ...content } = frame.content;
+  const page = workingWidgetFrameSize({
+    ...widgetWindowSize(frame),
+    showChrome: frame.showChrome,
+    showSettings: frame.showSettings,
+  });
+  return {
+    ...replaceFrame(s, frameId, (f) => ({
+      ...f,
+      w: page.w,
+      h: page.h,
+      content,
+    })),
+    pieces: s.pieces.filter((p) => !gone.has(p.id)),
+    instructions: s.instructions.map((i) => {
+      if (!i.pieceId || !gone.has(i.pieceId)) return i;
+      const { pieceId: _p, ...rest } = i;
+      return rest;
+    }),
+  };
+}
+
+/** S3: Packed again. Untouched Pieces give the working widget back; edited ones lock into one picture. */
+export function packFrame(
+  s: Sketch,
+  frameId: string
+): { sketch: Sketch; edited: boolean } {
+  const frame = s.frames.find((f) => f.id === frameId);
+  if (frame?.content.kind !== 'widget' || !frame.content.unpack) {
+    return { sketch: s, edited: false };
+  }
+  const { unpack } = frame.content;
+  const edited =
+    piecesFingerprint(framePieces(s, frameId)) !== unpack.fingerprint;
+  if (!edited) return { sketch: restoreLiveWidget(s, frameId), edited };
+  return {
+    sketch: replaceFrame(s, frameId, (f) =>
+      f.content.kind === 'widget' && f.content.unpack
+        ? {
+            ...f,
+            content: { ...f.content, unpack: { ...unpack, state: 'locked' } },
+          }
+        : f
+    ),
+    edited,
+  };
+}
+
+/** S3: unlocks an edited widget's Pieces again. */
+export const reopenUnpacked = (s: Sketch, frameId: string): Sketch =>
+  replaceFrame(s, frameId, (f) =>
+    f.content.kind === 'widget' && f.content.unpack
+      ? {
+          ...f,
+          content: {
+            ...f.content,
+            unpack: { ...f.content.unpack, state: 'open' },
+          },
+        }
+      : f
+  );
 
 export function removeFrame(s: Sketch, frameId: string): Sketch {
   const frames = s.frames.filter((f) => f.id !== frameId);
@@ -399,7 +522,7 @@ export function resizeFrame(
 ): Sketch {
   const frame = s.frames.find((f) => f.id === frameId);
   if (!frame) return s;
-  if (frame.content.kind === 'widget') {
+  if (frame.content.kind === 'widget' && !frame.content.unpack) {
     // Dragging a working widget's Frame resizes its window by the same amount.
     const win = widgetWindowSize(frame);
     const sized = setWidgetWindow(s, frameId, {
@@ -437,7 +560,7 @@ export function resizeFrame(
   const resized = { ...frame, x: round(next.x), y: round(next.y), w, h };
   return {
     ...replaceFrame(s, frameId, () =>
-      record ? withDesignedSize(resized) : resized
+      record && !isUnpackedWidget(resized) ? withDesignedSize(resized) : resized
     ),
     pieces: s.pieces.map((p) => updates.get(p.id) ?? p),
   };
@@ -446,6 +569,8 @@ export function resizeFrame(
 export const recordFrameSize = (s: Sketch, frameId: string) =>
   replaceFrame(s, frameId, (f) => {
     if (f.content.kind !== 'widget') return withDesignedSize(f);
+    // Widget Frames list window sizes, which an unpacked Frame's page size isn't.
+    if (f.content.unpack) return f;
     const win = widgetWindowSize(f);
     return f.sizesDesignedAt.some((z) => z.w === win.w && z.h === win.h)
       ? f
@@ -664,10 +789,10 @@ export function borderPx(cls: string | undefined): {
   let top = 0;
   let widthOnly = true;
   for (const c of cls.split(' ')) {
-    const m = c.match(/^border(?:-([xytrbl]))?(?:-(\d+))?$/);
+    const m = c.match(/^border(?:-([xytrbl]))?(?:-(\d+)|-\[([\d.]+)px\])?$/);
     if (!m) continue;
     widthOnly = false;
-    const w = m[2] ? Number(m[2]) : 1;
+    const w = m[2] ? Number(m[2]) : m[3] ? Number(m[3]) : 1;
     if (!m[1] || m[1] === 'x' || m[1] === 'l') left = w;
     if (!m[1] || m[1] === 'y' || m[1] === 't') top = w;
   }
@@ -709,7 +834,12 @@ export function layoutRect(s: Sketch, p: SketchPiece): Rect {
 
 export const paddingPx = (cls: string | undefined): number => {
   const m = cls?.match(/^p-(\d+)$/);
-  return m ? Number(m[1]) * 4 : 0;
+  if (m) return Number(m[1]) * 4;
+  // A measured padding can name each side; the smallest keeps layout from overlapping.
+  const measured = cls?.match(/^p-\[([\d.px_]+)\]$/);
+  if (!measured) return 0;
+  const sides = measured[1].split('_').map((v) => Number.parseFloat(v));
+  return sides.every(Number.isFinite) ? Math.min(...sides) : 0;
 };
 
 /** Grows a row or column box (never shrinks it) so its children fit, then its own layout parent. */

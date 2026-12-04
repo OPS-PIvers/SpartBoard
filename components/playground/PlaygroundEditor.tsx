@@ -54,6 +54,7 @@ import {
   type Rect,
 } from './sketchOps';
 import { FrameView } from './FrameView';
+import { FramePackToggle } from './FramePackToggle';
 import { InstructionsLayer } from './InstructionsLayer';
 import { shellZones } from './shells';
 import {
@@ -72,6 +73,10 @@ import { PlaygroundInspector } from './PlaygroundInspector';
 import { Rulers } from './Rulers';
 import { MeasureMarks } from './MeasureMarks';
 import { marqueePick, rectFromPoints } from './marquee';
+
+/** S3: an edited widget packed into one picture; its Pieces move only with the Frame. */
+const isLockedFrame = (f: SketchFrame): boolean =>
+  f.content.kind === 'widget' && f.content.unpack?.state === 'locked';
 
 export type Selection =
   | { kind: 'frame'; id: string }
@@ -308,6 +313,9 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       return sketch.instructions.some((i) => i.id === selection.id)
         ? selection
         : null;
+    // Locked widget Pieces move only with their Frame.
+    const owner = sketch.frames.find((f) => f.id === selection.frameId);
+    if (owner && isLockedFrame(owner)) return { kind: 'frame', id: owner.id };
     const ids = selection.ids.filter((id) =>
       sketch.pieces.some((p) => p.id === id)
     );
@@ -502,6 +510,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     if (
       part === 'body' &&
       !frameSelected &&
+      !isLockedFrame(frame) &&
       (piecesByFrame.get(frame.id)?.length ?? 0) > 0
     ) {
       startMarquee(e, frame.id);
@@ -594,7 +603,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
   const measureAll = (frameId: string | null) => {
     const out = new Map<string, Map<string, Rect>>();
     for (const f of sketch.frames) {
-      if (frameId && f.id !== frameId) continue;
+      if ((frameId && f.id !== frameId) || isLockedFrame(f)) continue;
       const body = frameBodies.current.get(f.id) ?? null;
       const m = new Map<string, Rect>();
       for (const p of piecesByFrame.get(f.id) ?? []) {
@@ -1311,6 +1320,11 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
                       p.kind === 'component' ? { ...p, props } : p
                     )
                   )
+                }
+                labelExtra={
+                  f.content.kind === 'widget' ? (
+                    <FramePackToggle frame={f} commit={commit} compact />
+                  ) : null
                 }
                 onPieceDoubleClick={(p) => {
                   setSelection({

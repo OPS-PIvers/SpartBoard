@@ -12,7 +12,9 @@ export const join = (...parts: (string | false | undefined)[]) =>
 export function styleClasses(style: PieceStyle | undefined): string {
   if (!style) return '';
   const border = style.border
-    ? style.border.split(' ').some((c) => /^border(-[xytrbl])?(-\d+)?$/.test(c))
+    ? style.border
+        .split(' ')
+        .some((c) => /^border(-[xytrbl])?(-\d+|-\[[\d.]+px\])?$/.test(c))
       ? style.border
       : `border ${style.border}`
     : undefined;
@@ -32,7 +34,8 @@ export function styleClasses(style: PieceStyle | undefined): string {
     style.leading,
     style.overflow,
     style.wrap,
-    style.decoration
+    style.decoration,
+    style.opacity
   );
 }
 

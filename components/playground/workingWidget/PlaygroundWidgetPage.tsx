@@ -46,12 +46,12 @@ import {
   WINDOW_COLOR_READY,
   parseWorkingWidgetUrl,
   readWindowColorMessage,
+  WORKING_WIDGET_BACKGROUND,
   workingWidgetLayout,
   type WorkingWidgetParams,
 } from './frameParams';
 
 const WIDGET_ID = 'playground-widget';
-const BACKGROUND = 'bg-slate-800';
 // Without window chrome the widget sits square-cornered on the canvas itself.
 const BARE_STYLE: GlobalStyle = {
   ...DEFAULT_GLOBAL_STYLE,
@@ -179,7 +179,9 @@ const WorkingBoard: React.FC<{ params: WorkingWidgetParams }> = ({
   // Selection shows the toolbar, which is window chrome.
   const selectedId = params.showChrome ? selectedIdState : null;
   const globalStyle = params.showChrome ? DEFAULT_GLOBAL_STYLE : BARE_STYLE;
-  const background = params.showChrome ? BACKGROUND : 'bg-transparent';
+  const background = params.showChrome
+    ? WORKING_WIDGET_BACKGROUND
+    : 'bg-transparent';
   useEffect(() => {
     if (params.showChrome) return;
     document.body.style.backgroundColor = 'transparent';

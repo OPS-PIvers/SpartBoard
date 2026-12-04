@@ -21,6 +21,7 @@ const ALL_STYLE_KEYS: Required<PieceStyle> = {
   overflow: 'overflow-hidden',
   wrap: 'truncate',
   decoration: 'line-through',
+  opacity: 'opacity-60',
 };
 
 const SAMPLES: unknown[] = [
@@ -66,6 +67,22 @@ const SAMPLES: unknown[] = [
       { content: {} },
       { id: 'f4', fill: 'bg-white border' },
       { id: 'f3', content: { kind: 'unpacked', widgetType: 'quiz' } },
+      {
+        id: 'f4',
+        content: {
+          kind: 'widget',
+          widgetType: 'clock',
+          unpack: { state: 'locked', fingerprint: 'abc' },
+        },
+      },
+      {
+        id: 'f5',
+        content: {
+          kind: 'widget',
+          widgetType: 'clock',
+          unpack: { state: 'bogus', fingerprint: 'abc' },
+        },
+      },
     ],
     pieces: [
       {

@@ -40,6 +40,7 @@ const STYLE_KEYS: readonly (keyof PieceStyle)[] = [
   'overflow',
   'wrap',
   'decoration',
+  'opacity',
 ];
 
 type Obj = Record<string, unknown>;
@@ -70,6 +71,15 @@ const parseContent = (v: unknown): FrameContent => {
       fixture,
       ...(win
         ? { windowW: v.windowW as number, windowH: v.windowH as number }
+        : {}),
+      ...(isObj(v.unpack) &&
+      (v.unpack.state === 'open' || v.unpack.state === 'locked')
+        ? {
+            unpack: {
+              state: v.unpack.state,
+              fingerprint: str(v.unpack.fingerprint),
+            },
+          }
         : {}),
     };
   }
