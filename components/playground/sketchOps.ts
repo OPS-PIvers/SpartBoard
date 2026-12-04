@@ -185,7 +185,8 @@ export function setWidgetOptions(
     showSettings?: boolean;
   }
 ): Sketch {
-  return replaceFrame(s, frameId, (f) => {
+  const before = s.frames.find((f) => f.id === frameId);
+  const next = replaceFrame(s, frameId, (f) => {
     if (f.content.kind !== 'widget') return f;
     const win = widgetWindowSize(f);
     const showChrome = patch.showChrome ?? f.showChrome;
@@ -205,6 +206,17 @@ export function setWidgetOptions(
       },
     };
   });
+  const after = next.frames.find((f) => f.id === frameId);
+  if (!before || !after || after.w === before.w) return next;
+  // Frames to the right move with the Frame's edge, so the drawer never covers them.
+  const edge = before.x + before.w;
+  const dx = after.w - before.w;
+  return {
+    ...next,
+    frames: next.frames.map((f) =>
+      f.id !== frameId && f.x >= edge ? { ...f, x: f.x + dx } : f
+    ),
+  };
 }
 
 /** Resizes a working widget's window; the Frame grows or shrinks around it. */

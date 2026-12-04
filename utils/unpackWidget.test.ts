@@ -282,6 +282,16 @@ describe('unpackWidget', () => {
     ).toEqual(['CircleCheck', 'X']);
   });
 
+  it('drops a flex layout whose children overlap, like an inset layer', () => {
+    const root = mount(`
+      <div data-root data-r="0,0,320,320" class="flex flex-col bg-white">
+        <div data-r="1,1,318,318" class="bg-slate-50 rounded-2xl"></div>
+        <div data-r="1,1,318,318" class="bg-white"><span data-r="10,10,100,20">Poll</span><span data-r="10,40,100,20">Vote</span></div>
+      </div>`);
+    const [top] = unpackWidget(root, 'f1', 'poll', { newId: ids });
+    expect(top.kind === 'box' && top.layout).toBeFalsy();
+  });
+
   it('keeps pure red inline backgrounds', () => {
     const root = mount(
       `<div data-root data-r="0,0,200,100" class="bg-white"><span data-r="0,0,50,20" style="background-color: rgb(255, 0, 0)">Late</span><span data-r="60,0,50,20">Yo</span></div>`

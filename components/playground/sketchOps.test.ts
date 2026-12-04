@@ -270,6 +270,20 @@ describe('working widget frames', () => {
     const on = setWidgetOptions(s, id, { showSettings: true });
     expect(widgetWindowSize(frame(on, id))).toEqual(before);
     expect(frame(on, id).w).toBeGreaterThan(frame(s, id).w);
+    const neighbour = addFrame(s, 'standard');
+    const nx = frame(neighbour.sketch, neighbour.frameId).x;
+    const pushed = setWidgetOptions(neighbour.sketch, id, {
+      showSettings: true,
+    });
+    expect(frame(pushed, neighbour.frameId).x).toBe(
+      nx + frame(on, id).w - frame(s, id).w
+    );
+    expect(
+      frame(
+        setWidgetOptions(pushed, id, { showSettings: false }),
+        neighbour.frameId
+      ).x
+    ).toBe(nx);
     const off = setWidgetOptions(on, id, { showSettings: false });
     expect(widgetWindowSize(frame(off, id))).toEqual(before);
     expect(frame(off, id)).toMatchObject({

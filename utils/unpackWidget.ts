@@ -260,6 +260,19 @@ const layoutFor = (
   };
 };
 
+/** True when the children sit one after another along the layout's axis, so a flex box redraws them in place. */
+const flowsInOrder = (
+  children: readonly { rect: Rect }[],
+  layout: PieceLayout
+): boolean =>
+  children.every((c, i) => {
+    if (i === 0) return true;
+    const prev = children[i - 1].rect;
+    return layout.direction === 'row'
+      ? c.rect.left >= prev.left + prev.width - 1
+      : c.rect.top >= prev.top + prev.height - 1;
+  });
+
 /** The lucide-react export an icon came from; its classes list the name and older aliases. */
 const lucideName = (
   el: Element,
@@ -626,12 +639,13 @@ export function unpackWidget(
       budget++;
       return children;
     }
+    const layout = layoutFor(el, cs);
     return [
       {
         kind: 'box',
         rect,
         style,
-        layout: layoutFor(el, cs),
+        layout: layout && flowsInOrder(children, layout) ? layout : undefined,
         children,
         visual,
       },
