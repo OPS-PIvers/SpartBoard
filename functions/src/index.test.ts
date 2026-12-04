@@ -4157,6 +4157,7 @@ describe('index barrel — deployed export set', () => {
     'focusReportV1',
     // Dev-only prod → dev materials sync
     'syncMyMaterialsFromProdV1',
+    'devSyncExportV1',
     'syncConfigFromProdV1',
     'gradebookDemoV1',
     // Guided Learning Storage slide GC
