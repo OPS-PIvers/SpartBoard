@@ -26,6 +26,7 @@ const ALL_STYLE_KEYS: Required<PieceStyle> = {
   fill: 'fill-[rgb(255,255,255)]',
   stroke: 'stroke-[2.5px]',
   backdrop: 'backdrop-blur-[4px]',
+  turn: 'rotate-[45deg] scale-[0.5_0.5]',
 };
 
 const SAMPLES: unknown[] = [
@@ -207,6 +208,30 @@ const SAMPLES: unknown[] = [
       },
       { id: 'q', kind: 'other' },
       { kind: 'note' },
+    ],
+  },
+  {
+    frames: [
+      { id: 'p1', content: { kind: 'shell', shell: 'blank', packed: true } },
+      { id: 'p2', content: { kind: 'shell', shell: 'blank', packed: 'yes' } },
+    ],
+    pieces: [
+      { id: 'l1', frameId: 'p1', kind: 'box', link: { frameId: 'p2' } },
+      {
+        id: 'l2',
+        frameId: 'p1',
+        kind: 'box',
+        link: { frameId: 'p2', open: 'dialog' },
+      },
+      { id: 'l3', frameId: 'p1', kind: 'box', link: { frameId: 'p1' } },
+      { id: 'l4', frameId: 'p1', kind: 'box', link: { frameId: 'gone' } },
+      { id: 'l5', frameId: 'p2', kind: 'box', link: 'p1' },
+      {
+        id: 'l6',
+        frameId: 'p2',
+        kind: 'box',
+        link: { frameId: 'p1', open: 'popover' },
+      },
     ],
   },
 ];

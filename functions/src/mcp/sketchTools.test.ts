@@ -658,3 +658,43 @@ describe('frameOutline', () => {
     expect(frameOutline(s.pieces, 'f1')).toHaveLength(3);
   });
 });
+
+describe('buildSketch links', () => {
+  const frames = [
+    { ...FRAME, id: 'a' },
+    { ...FRAME, id: 'b' },
+  ];
+  const box = (link: unknown) => ({
+    id: 'p',
+    frameId: 'a',
+    kind: 'box',
+    x: 0,
+    y: 0,
+    w: 10,
+    h: 10,
+    link,
+  });
+  const build = (link: unknown) =>
+    buildSketch(
+      's',
+      {},
+      { frames, pieces: [box(link)], instructions: [] },
+      'a'
+    );
+
+  it('keeps a link to another Frame and accepts null as no link', () => {
+    expect(build({ frameId: 'b', open: 'menu' }).pieces[0].link).toEqual({
+      frameId: 'b',
+      open: 'menu',
+    });
+    expect(build(null).pieces[0]).not.toHaveProperty('link');
+  });
+
+  it('refuses a link to its own Frame, a missing Frame or an unknown open', () => {
+    expect(() => build({ frameId: 'a' })).toThrow(/another Frame/);
+    expect(() => build({ frameId: 'gone' })).toThrow(/another Frame/);
+    expect(() => build({ frameId: 'b', open: 'popover' })).toThrow(
+      /link\.open/
+    );
+  });
+});

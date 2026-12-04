@@ -2734,6 +2734,8 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'playground.frame-copy-image': ['board.playground-page'],
     'playground.frame-delete': ['board.playground-page'],
     'playground.piece-name': ['board.playground-page'],
+    'playground.piece-link': ['board.playground-page'],
+    'playground.piece-link-open': ['board.playground-page'],
     'playground.piece-text': ['board.playground-page'],
     'playground.piece-icon': ['board.playground-page'],
     'playground.piece-shape': ['board.playground-page'],

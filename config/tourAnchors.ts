@@ -12081,7 +12081,7 @@ export const TOUR_ANCHORS = {
     panel: true,
   },
   'playground.frame-unpack': {
-    label: 'Packed or Unpacked control for a working widget Playground frame',
+    label: 'Packed or Unpacked control for a Playground frame',
     panel: true,
   },
   'playground.frame-reset': {
@@ -12120,6 +12120,14 @@ export const TOUR_ANCHORS = {
   },
   'playground.piece-name': {
     label: 'Layer name field in the Playground inspector',
+    panel: true,
+  },
+  'playground.piece-link': {
+    label: 'On click frame select for a Playground layer link',
+    panel: true,
+  },
+  'playground.piece-link-open': {
+    label: 'Opens as View, Menu or Dialog control for a Playground layer link',
     panel: true,
   },
   'playground.piece-text': {

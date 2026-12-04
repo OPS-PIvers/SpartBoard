@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { childPieces, createEmptySketch, parseSketch } from './sketch';
+import {
+  SKETCH_PICTURE_BUDGET,
+  childPieces,
+  createEmptySketch,
+  parseSketch,
+} from './sketch';
 
 const person = { uid: 'u1', email: 'a@example.com', name: 'A' };
 
@@ -186,5 +191,22 @@ describe('box pictures', () => {
     expect(
       read(`data:image/png;base64,${'A'.repeat(40001)}`)
     ).not.toHaveProperty('picture');
+  });
+
+  it('keeps pictures in order until the Sketch is full', () => {
+    const big = `data:image/png;base64,${'A'.repeat(39000)}`;
+    const pieces = parseSketch('s', {
+      frames: [{ id: 'f1', x: 0, y: 0, w: 10, h: 10 }],
+      pieces: Array.from({ length: 20 }, (_, i) => ({
+        id: `p${i}`,
+        frameId: 'f1',
+        kind: 'box',
+        picture: big,
+      })),
+    }).pieces;
+    const kept = pieces.filter((p) => p.kind === 'box' && p.picture).length;
+    expect(kept).toBe(Math.floor(SKETCH_PICTURE_BUDGET / big.length));
+    expect(pieces[0]).toHaveProperty('picture');
+    expect(pieces[19]).not.toHaveProperty('picture');
   });
 });

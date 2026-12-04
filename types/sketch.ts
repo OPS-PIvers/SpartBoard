@@ -20,7 +20,13 @@ export type SketchFixture = 'empty' | 'typical' | 'stress';
 
 /** What a Frame holds: a blank Shell, a working widget (D24) or an Unpacked copy (D28). */
 export type FrameContent =
-  | { kind: 'shell'; shell: ShellKind; assignmentView?: AssignmentView }
+  | {
+      kind: 'shell';
+      shell: ShellKind;
+      assignmentView?: AssignmentView;
+      /** Packed: the Frame's Pieces run as a live preview and their links open other Frames. */
+      packed?: boolean;
+    }
   | {
       kind: 'widget';
       widgetType: WidgetType;
@@ -101,6 +107,8 @@ export interface PieceStyle {
   stroke?: string;
   /** A blur of whatever sits behind the box, e.g. `backdrop-blur-[4px]`. */
   backdrop?: string;
+  /** A turned, scaled or slanted part, e.g. `rotate-[45deg] scale-[0.5_0.5]`. */
+  turn?: string;
 }
 
 /** D20: how a parent lays out its children. Absent means children sit where they were placed. */
@@ -126,6 +134,20 @@ export type PieceCopy =
   | { source: 'say-list'; key: string }
   | { source: 'new' };
 
+/** How a linked Frame opens: in place of the current view, as a menu under the Piece, or as a centred dialog. */
+export type PieceLinkOpen = 'view' | 'menu' | 'dialog';
+export const PIECE_LINK_OPENS: readonly PieceLinkOpen[] = [
+  'view',
+  'menu',
+  'dialog',
+];
+
+/** Clicking the Piece in a Packed Frame opens another Frame. */
+export interface PieceLink {
+  frameId: string;
+  open: PieceLinkOpen;
+}
+
 /** D28: where an Unpacked Piece came from. */
 export interface PieceOrigin {
   widgetType: WidgetType;
@@ -150,6 +172,7 @@ interface PieceBase {
   layout?: PieceLayout;
   name?: string;
   origin?: PieceOrigin;
+  link?: PieceLink;
 }
 
 /** D18: a section or container. */

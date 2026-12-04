@@ -32,6 +32,7 @@ import {
 } from '@/utils/sketchPicture';
 import {
   addInstruction,
+  addLinkedFrame,
   addPiece,
   alignPieces,
   buildPiece,
@@ -41,6 +42,7 @@ import {
   duplicatePieces,
   pastePieces,
   type PieceClipboard,
+  isPackedShell,
   moveFrame,
   nudgePieces,
   recordFrameSize,
@@ -49,6 +51,7 @@ import {
   removePointer,
   addPointer,
   setPointer,
+  setPieceLink,
   removePieces,
   reparentPiece,
   resizeFrame,
@@ -64,6 +67,9 @@ import {
 import { copyElementImage } from '@/utils/copyElementImage';
 import { FrameView } from './FrameView';
 import { FramePackToggle } from './FramePackToggle';
+import { PackedCrumb, PackedFrame } from './PackedFrame';
+import { LinkHandle, LinkLayer } from './LinkLayer';
+import type { LinkDrag, PackedNav } from './prototypeLinks';
 import { MAX_NOTE_POINTERS } from '@/utils/sketch';
 import { InstructionsLayer, type InstructionPart } from './InstructionsLayer';
 import {
@@ -172,6 +178,16 @@ type Gesture =
       base: { frameId: string; ids: string[] } | null;
       started: boolean;
       rects: Map<string, Map<string, Rect>> | null;
+    }
+  | {
+      type: 'link';
+      sx: number;
+      sy: number;
+      /** Where the drag started, in canvas units. */
+      start: { x: number; y: number };
+      pieceId: string;
+      frameId: string;
+      started: boolean;
     }
   | {
       type: 'ins';
@@ -324,6 +340,20 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
   /** The note or arrow whose text is being typed on the canvas. */
   const [editingId, setEditingId] = useState<string | null>(null);
   const [marquee, setMarquee] = useState<Rect | null>(null);
+  /** What each Packed Shell Frame is showing. */
+  const [packedNav, setPackedNav] = useState<Record<string, PackedNav>>({});
+  const [linkDrag, setLinkDrag] = useState<LinkDrag | null>(null);
+  // An unpacked Frame starts from its own view the next time it is packed.
+  const staleNav = Object.keys(packedNav).filter(
+    (id) => !isPackedShell(sketch.frames.find((f) => f.id === id))
+  );
+  if (staleNav.length) {
+    setPackedNav((m) => {
+      const next = { ...m };
+      for (const id of staleNav) delete next[id];
+      return next;
+    });
+  }
 
   const piecesByFrame = useMemo(() => {
     const m = new Map<string, SketchPiece[]>();
@@ -348,7 +378,8 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
         : null;
     // Locked widget Pieces move only with their Frame.
     const owner = sketch.frames.find((f) => f.id === selection.frameId);
-    if (owner && isLockedFrame(owner)) return { kind: 'frame', id: owner.id };
+    if (owner && (isLockedFrame(owner) || isPackedShell(owner)))
+      return { kind: 'frame', id: owner.id };
     const ids = selection.ids.filter((id) =>
       sketch.pieces.some((p) => p.id === id)
     );
@@ -672,6 +703,33 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     return frame ? { frameId: frame.id } : {};
   };
 
+  /** The top Frame under a canvas point, other than `skip`. */
+  const frameAt = (p: { x: number; y: number }, skip: string) =>
+    [...sketch.frames]
+      .reverse()
+      .find(
+        (f) =>
+          f.id !== skip &&
+          p.x >= f.x &&
+          p.x <= f.x + f.w &&
+          p.y >= f.y &&
+          p.y <= f.y + f.h
+      )?.id ?? null;
+
+  const onLinkPointerDown = (e: React.PointerEvent, piece: SketchPiece) => {
+    if (e.button !== 0) return;
+    e.stopPropagation();
+    gesture.current = {
+      type: 'link',
+      sx: e.clientX,
+      sy: e.clientY,
+      start: toCanvas(view, viewportPoint(e).x, viewportPoint(e).y),
+      pieceId: piece.id,
+      frameId: piece.frameId,
+      started: false,
+    };
+  };
+
   const onViewportPointerDown = (e: React.PointerEvent) => {
     if (e.button === 1 || spaceDown) {
       e.preventDefault();
@@ -759,6 +817,26 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       case 'pan':
         setView({ ...g.view0, x: g.view0.x + dxs, y: g.view0.y + dys });
         return;
+      case 'link': {
+        // The button came up outside the window.
+        if (e.buttons === 0) {
+          gesture.current = null;
+          setLinkDrag(null);
+          return;
+        }
+        if (!g.started) {
+          if (!far) return;
+          g.started = true;
+        }
+        const p = viewportPoint(e);
+        const to = toCanvas(view, p.x, p.y);
+        setLinkDrag({
+          pieceId: g.pieceId,
+          to,
+          target: frameAt(to, g.frameId),
+        });
+        return;
+      }
       case 'marquee': {
         if (e.buttons === 0) {
           gesture.current = null;
@@ -1056,7 +1134,27 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     setGuides(null);
     setPanning(false);
     setMarquee(null);
+    setLinkDrag(null);
     if (!g) return;
+    if (g.type === 'link') {
+      if (!g.started) return;
+      const p = viewportPoint(e);
+      const to = toCanvas(view, p.x, p.y);
+      const own = sketch.frames.find((f) => f.id === g.frameId);
+      // Let go over its own Frame or back on the handle, the drag is cancelled.
+      if (own && frameAt(to, '') === own.id) return;
+      if (Math.hypot(to.x - g.start.x, to.y - g.start.y) < 24 / zoom) return;
+      const target = frameAt(to, g.frameId);
+      const open =
+        sketch.pieces.find((x) => x.id === g.pieceId)?.link?.open ?? 'view';
+      // Dropped on empty canvas, the link gets a new Frame there.
+      commit((s) =>
+        target
+          ? setPieceLink(s, g.pieceId, { frameId: target, open })
+          : addLinkedFrame(s, g.pieceId, open, to).sketch
+      );
+      return;
+    }
     if (g.type === 'marquee') {
       // A click without a drag: on a Frame it selects the Frame, on bare canvas it clears.
       if (!g.started) {
@@ -1451,7 +1549,15 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
 
   const onKeyDown = useEffectEvent((e: KeyboardEvent) => {
     if (e.key === 'Alt') setAltDown(true);
+    if (e.key === 'Escape' && gesture.current?.type === 'link') {
+      gesture.current = null;
+      setLinkDrag(null);
+      return;
+    }
     if (isTyping(e.target)) return;
+    // Keys pressed while trying a Packed preview belong to the preview.
+    if (e.target instanceof Element && e.target.closest('[data-packed]'))
+      return;
     const mod = e.ctrlKey || e.metaKey;
     if (e.key === ' ') {
       const el = e.target as HTMLElement | null;
@@ -1602,6 +1708,29 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     <Handles rect={r} zoom={zoom} onHandle={onHandlePointerDown} />
   );
 
+  // A Shell Frame's Packed/Unpacked sits on the canvas once it is packed or selected with Pieces.
+  const showShellToggle = (f: SketchFrame) =>
+    f.content.kind === 'shell' &&
+    (isPackedShell(f) ||
+      (selFrame?.id === f.id && (piecesByFrame.get(f.id)?.length ?? 0) > 0));
+
+  // One selected Piece in a Shell Frame can link to another Frame.
+  const linkable =
+    liveSelection?.kind === 'pieces' &&
+    liveSelection.ids.length === 1 &&
+    selFrame?.content.kind === 'shell' &&
+    selRects.get(liveSelection.ids[0])
+      ? sketch.pieces.find((p) => p.id === liveSelection.ids[0])
+      : undefined;
+  const linkIds =
+    liveSelection?.kind === 'pieces'
+      ? liveSelection.ids
+      : liveSelection?.kind === 'frame' && !packedNav[liveSelection.id]
+        ? (piecesByFrame.get(liveSelection.id) ?? [])
+            .filter((p) => p.link)
+            .map((p) => p.id)
+        : [];
+
   const pieceOverlay =
     liveSelection?.kind === 'pieces' && selFrame ? (
       <div
@@ -1632,6 +1761,14 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
           selRects.get(liveSelection.ids[0]) &&
           !hugs(liveSelection.ids[0]) &&
           renderHandles(selRects.get(liveSelection.ids[0]) as Rect)}
+        {linkable && (
+          <LinkHandle
+            rect={selRects.get(linkable.id) as Rect}
+            zoom={zoom}
+            linked={!!linkable.link}
+            onPointerDown={(e) => onLinkPointerDown(e, linkable)}
+          />
+        )}
         {altDown &&
           hoverId &&
           liveSelection.ids.length === 1 &&
@@ -1762,9 +1899,47 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
                   )
                 }
                 labelExtra={
-                  f.content.kind === 'widget' ? (
-                    <FramePackToggle frame={f} commit={commit} compact />
+                  f.content.kind === 'widget' || showShellToggle(f) ? (
+                    <>
+                      <FramePackToggle frame={f} commit={commit} compact />
+                      {isPackedShell(f) && (
+                        <PackedCrumb
+                          frame={f}
+                          frames={sketch.frames}
+                          nav={packedNav[f.id]}
+                          onRestart={() =>
+                            setPackedNav((m) => {
+                              const next = { ...m };
+                              delete next[f.id];
+                              return next;
+                            })
+                          }
+                        />
+                      )}
+                    </>
                   ) : null
+                }
+                packedView={
+                  isPackedShell(f) ? (
+                    <PackedFrame
+                      frame={f}
+                      frames={sketch.frames}
+                      piecesByFrame={piecesByFrame}
+                      zoom={zoom}
+                      nav={packedNav[f.id] ?? { page: f.id, overlay: null }}
+                      onNav={(nav) =>
+                        setPackedNav((m) => {
+                          const { [f.id]: _gone, ...rest } = m;
+                          // Back at its own view, the Frame needs no entry.
+                          return nav.page === f.id && !nav.overlay
+                            ? rest
+                            : { ...rest, [f.id]: nav };
+                        })
+                      }
+                      onSelect={() => setSelection({ kind: 'frame', id: f.id })}
+                      panning={spaceDown}
+                    />
+                  ) : undefined
                 }
                 onPieceDoubleClick={(p) => {
                   setSelection({
@@ -1788,6 +1963,12 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
                 />
               </div>
             )}
+            <LinkLayer
+              sketch={sketch}
+              pieceIds={linkIds}
+              zoom={zoom}
+              drag={linkDrag}
+            />
             {pieceOverlay}
             {frameHandles}
             {marquee && (

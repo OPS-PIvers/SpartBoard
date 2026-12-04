@@ -4165,6 +4165,8 @@ export interface PdfItem {
   size: number;
   uploadedAt: number;
   order?: number;
+  /** Page-pinned drawing, oldest stroke first; present once the teacher has drawn on it. */
+  pageStrokes?: PdfPageStroke[];
 }
 
 export interface GlobalPdfItem extends PdfItem {

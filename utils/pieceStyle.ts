@@ -72,6 +72,12 @@ export function arbitraryCss(cls: string): Css | null {
       return color ? { fill: v } : null;
     case 'stroke':
       return length ? { strokeWidth: v } : null;
+    case 'rotate':
+      return /^-?[\d.]+deg$/.test(v) ? { rotate: v } : null;
+    case 'scale':
+      return /^-?[\d.]+( -?[\d.]+)?$/.test(v) ? { scale: v } : null;
+    case 'skew-x':
+      return /^-?[\d.]+deg$/.test(v) ? { transform: `skewX(${v})` } : null;
     case 'backdrop-blur':
       return length ? { backdropFilter: `blur(${v})` } : null;
     case 'outline-offset':

@@ -19,7 +19,13 @@ export type SketchFixture = 'empty' | 'typical' | 'stress';
 
 /** What a Frame holds: a blank Shell, a working widget (D24) or an Unpacked copy (D28). */
 export type FrameContent =
-  | { kind: 'shell'; shell: ShellKind; assignmentView?: AssignmentView }
+  | {
+      kind: 'shell';
+      shell: ShellKind;
+      assignmentView?: AssignmentView;
+      /** Packed: the Frame's Pieces run as a live preview and their links open other Frames. */
+      packed?: boolean;
+    }
   | {
       kind: 'widget';
       widgetType: string;
@@ -100,6 +106,8 @@ export interface PieceStyle {
   stroke?: string;
   /** A blur of whatever sits behind the box, e.g. `backdrop-blur-[4px]`. */
   backdrop?: string;
+  /** A turned, scaled or slanted part, e.g. `rotate-[45deg] scale-[0.5_0.5]`. */
+  turn?: string;
 }
 
 /** D20: how a parent lays out its children. Absent means children sit where they were placed. */
@@ -125,6 +133,20 @@ export type PieceCopy =
   | { source: 'say-list'; key: string }
   | { source: 'new' };
 
+/** How a linked Frame opens: in place of the current view, as a menu under the Piece, or as a centred dialog. */
+export type PieceLinkOpen = 'view' | 'menu' | 'dialog';
+export const PIECE_LINK_OPENS: readonly PieceLinkOpen[] = [
+  'view',
+  'menu',
+  'dialog',
+];
+
+/** Clicking the Piece in a Packed Frame opens another Frame. */
+export interface PieceLink {
+  frameId: string;
+  open: PieceLinkOpen;
+}
+
 /** D28: where an Unpacked Piece came from. */
 export interface PieceOrigin {
   widgetType: string;
@@ -149,6 +171,7 @@ interface PieceBase {
   layout?: PieceLayout;
   name?: string;
   origin?: PieceOrigin;
+  link?: PieceLink;
 }
 
 /** D18: a section or container. */
@@ -342,6 +365,7 @@ const STYLE_KEYS: readonly (keyof PieceStyle)[] = [
   'fill',
   'stroke',
   'backdrop',
+  'turn',
 ];
 
 type Obj = Record<string, unknown>;
@@ -399,9 +423,12 @@ const parseContent = (v: unknown): FrameContent => {
   }
   const shell = SHELLS.find((s) => s === v.shell) ?? 'standard';
   const view = VIEWS.find((x) => x === v.assignmentView);
-  return view
-    ? { kind: 'shell', shell, assignmentView: view }
-    : { kind: 'shell', shell };
+  return {
+    kind: 'shell',
+    shell,
+    ...(view ? { assignmentView: view } : {}),
+    ...(v.packed === true ? { packed: true } : {}),
+  };
 };
 
 function isStr(v: unknown): v is string {
@@ -445,6 +472,26 @@ const parseStyle = (v: unknown): PieceStyle | undefined => {
 
 /** Longest picture a box keeps, so a Sketch stays well under the document limit. */
 export const MAX_PICTURE = 40000;
+
+/** All the pictures one Sketch keeps, so its document stays well under Firestore's 1 MiB limit. */
+export const SKETCH_PICTURE_BUDGET = 600_000;
+
+/** Pieces with pictures past the Sketch's budget dropped, in order; they stay plain boxes. */
+export const capPictures = <T extends { kind: string; picture?: string }>(
+  pieces: readonly T[]
+): T[] => {
+  let left = SKETCH_PICTURE_BUDGET;
+  return pieces.map((p) => {
+    if (p.kind !== 'box' || !p.picture) return p;
+    if (p.picture.length <= left) {
+      left -= p.picture.length;
+      return p;
+    }
+    const { picture: _picture, ...rest } = p;
+    void _picture;
+    return rest as T;
+  });
+};
 /** A picture is only ever an image data URL, which an <img> shows without running or loading anything. */
 const parsePicture = (v: unknown): { picture?: string } =>
   typeof v === 'string' &&
@@ -474,6 +521,12 @@ const parseCopy = (v: unknown): PieceCopy => {
     return { source: v.source, key: v.key };
   }
   return { source: 'new' };
+};
+
+const parseLink = (v: unknown): { link?: PieceLink } => {
+  if (!isObj(v) || !isStr(v.frameId)) return {};
+  const open = PIECE_LINK_OPENS.find((o) => o === v.open) ?? 'view';
+  return { link: { frameId: v.frameId, open } };
 };
 
 const parsePiece = (v: unknown): SketchPiece | null => {
@@ -532,6 +585,7 @@ const parsePiece = (v: unknown): SketchPiece | null => {
           },
         }
       : {}),
+    ...parseLink(v.link),
   };
   switch (v.kind) {
     case 'box':
@@ -657,6 +711,16 @@ const parsePerson = (v: unknown): SketchPerson =>
 
 const isPresent = <T>(v: T | null): v is T => v !== null;
 
+const dropBadLink =
+  (frameIds: ReadonlySet<string>) =>
+  (p: SketchPiece): SketchPiece => {
+    if (!p.link) return p;
+    if (frameIds.has(p.link.frameId) && p.link.frameId !== p.frameId) return p;
+    const rest = { ...p };
+    delete rest.link;
+    return rest;
+  };
+
 /** Reads a stored or connector-supplied Sketch, dropping anything malformed. */
 export function parseSketch(id: string, data: unknown): Sketch {
   const d = isObj(data) ? data : {};
@@ -667,11 +731,14 @@ export function parseSketch(id: string, data: unknown): Sketch {
     .filter(isPresent)
     .filter((p) => frameIds.has(p.frameId));
   const pieceIds = new Map(pieces.map((p) => [p.id, p.frameId]));
-  const linked = pieces.map((p) =>
-    p.parentId !== null && pieceIds.get(p.parentId) !== p.frameId
-      ? { ...p, parentId: null }
-      : p
-  );
+  // A link opens another Frame, so one to a gone Frame or its own Frame is dropped.
+  const linked = pieces
+    .map(dropBadLink(frameIds))
+    .map((p) =>
+      p.parentId !== null && pieceIds.get(p.parentId) !== p.frameId
+        ? { ...p, parentId: null }
+        : p
+    );
   const parentOf = new Map(linked.map((p) => [p.id, p.parentId]));
   const inCycle = (id: string) => {
     const seen = new Set<string>();
@@ -683,8 +750,10 @@ export function parseSketch(id: string, data: unknown): Sketch {
     return false;
   };
   // A parent loop would hide its pieces, so each piece on a loop moves to the top level.
-  const fixedPieces = linked.map((p) =>
-    p.parentId !== null && inCycle(p.id) ? { ...p, parentId: null } : p
+  const fixedPieces = capPictures(
+    linked.map((p) =>
+      p.parentId !== null && inCycle(p.id) ? { ...p, parentId: null } : p
+    )
   );
   const status: SketchStatus = d.status === 'built' ? 'built' : 'open';
   const chosen = optStr(d.chosenFrameId);
