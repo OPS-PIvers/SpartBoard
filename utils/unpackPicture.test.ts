@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitImage } from './unpackPicture';
+import { fitImage, youTubeId } from './unpackPicture';
 
 describe('fitImage', () => {
   const natural = { w: 200, h: 100 };
@@ -39,5 +39,17 @@ describe('fitImage', () => {
       width: 20,
       height: 10,
     });
+  });
+});
+
+describe('youTubeId', () => {
+  it('reads the id of an embedded player only', () => {
+    expect(youTubeId('https://www.youtube.com/embed/f-ldPgEfAHI?start=0')).toBe(
+      'f-ldPgEfAHI'
+    );
+    expect(youTubeId('https://www.youtube-nocookie.com/embed/abc123XYZ')).toBe(
+      'abc123XYZ'
+    );
+    expect(youTubeId('https://example.com/embed/abc123XYZ')).toBeUndefined();
   });
 });

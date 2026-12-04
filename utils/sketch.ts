@@ -50,6 +50,7 @@ const STYLE_KEYS: readonly (keyof PieceStyle)[] = [
   'fill',
   'stroke',
   'backdrop',
+  'turn',
 ];
 
 type Obj = Record<string, unknown>;

@@ -123,14 +123,20 @@ for (const c of cases) {
     const body = page.locator('[data-frame-body]').first();
     await body.waitFor();
     // The widget's iframe is loaded and its scene is ready.
-    await page.waitForFunction(() => {
+    const ready = await page.waitForFunction(() => {
       const f = document.querySelector('[data-frame-body] iframe');
+      // A widget the Playground can't run (a sticker) shows a notice instead.
       const d = f?.contentDocument;
+      if (/can.t run in the Playground/.test(d?.body?.textContent ?? '')) return 'skip';
       const host = d?.querySelector('[data-playground-widget-root]');
       if (!host) return false;
       const v = host.getAttribute('data-playground-view');
       return !v || v === 'widget' || !!host.querySelector('[data-playground-scene-ready]');
     });
+    if ((await ready.jsonValue()) === 'skip') {
+      console.log(`  skip   ${name} (not in the Playground)`);
+      continue;
+    }
     await page.waitForTimeout(1500);
     if (click) {
       // A button inside the widget, such as a tab, pressed before the packed picture.

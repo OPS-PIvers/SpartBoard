@@ -100,6 +100,8 @@ export interface PieceStyle {
   stroke?: string;
   /** A blur of whatever sits behind the box, e.g. `backdrop-blur-[4px]`. */
   backdrop?: string;
+  /** A turned, scaled or slanted part, e.g. `rotate-[45deg] scale-[0.5_0.5]`. */
+  turn?: string;
 }
 
 /** D20: how a parent lays out its children. Absent means children sit where they were placed. */
@@ -342,6 +344,7 @@ const STYLE_KEYS: readonly (keyof PieceStyle)[] = [
   'fill',
   'stroke',
   'backdrop',
+  'turn',
 ];
 
 type Obj = Record<string, unknown>;

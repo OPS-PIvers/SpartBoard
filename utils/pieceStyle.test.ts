@@ -39,3 +39,16 @@ describe('measured looks Unpack keeps', () => {
     });
   });
 });
+
+describe('turned parts', () => {
+  it('inlines a turn, a scale and a slant, and refuses anything else', () => {
+    expect(
+      pieceStyleProps({
+        turn: 'rotate-[45deg] scale-[0.5_0.8] skew-x-[10deg]',
+      }).style
+    ).toEqual({ rotate: '45deg', scale: '0.5 0.8', transform: 'skewX(10deg)' });
+    expect(
+      pieceStyleProps({ turn: 'rotate-[calc(1turn)] scale-[x]' }).style
+    ).toEqual({});
+  });
+});
