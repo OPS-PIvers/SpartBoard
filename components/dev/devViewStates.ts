@@ -123,6 +123,7 @@ export const STUDENT_QUIZ_STATES = [
   'sq-submitted-live',
   'sq-results',
   'sq-right-wrong-on-submit',
+  'sq-right-wrong-on-submit-protected',
 ] as const;
 export type StudentQuizStateKey = (typeof STUDENT_QUIZ_STATES)[number];
 

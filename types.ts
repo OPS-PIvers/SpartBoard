@@ -5483,6 +5483,8 @@ export interface QuizSessionOptions extends BaseSessionOptions {
   showScoreOnSubmit?: boolean;
   /** With score on submit, students also see which answers were right or wrong. */
   showRightWrongOnSubmit?: boolean;
+  /** Results protection set at assign; mirrored to the session's `protection` (flag submit-results-publish). */
+  resultsProtection?: ResultsProtection | null;
   /** Overall time limit per attempt in minutes, self-paced only; null/absent = none. */
   timeLimitMinutes?: number | null;
   /** Review: leaderboard rows on the board; absent keeps the legacy top 3. */
@@ -5980,6 +5982,8 @@ export interface QuizSession
   showScoreOnSubmit?: boolean;
   /** With `showScoreOnSubmit`, students also see right/wrong per question before any publish. */
   showRightWrongOnSubmit?: boolean;
+  /** Results show points per question and mark each choose-all pick (flag submit-results-publish). */
+  answerPoints?: boolean;
   /** Overall time limit per attempt in minutes, counted from `QuizResponse.attemptStartedAt`. */
   timeLimitMinutes?: number | null;
   /**
@@ -6262,6 +6266,12 @@ export interface QuizResponseAnswer {
    * stored value are still valid.
    */
   isCorrect?: boolean;
+  /** Written with `isCorrect` by a grader and hidden with it: points earned, partial credit included. */
+  earnedPoints?: number;
+  /** Written with `earnedPoints`. */
+  possiblePoints?: number;
+  /** Choose-all only, written with `isCorrect`: the student's picks that are right options. */
+  rightPicks?: string[];
   /** Percentage speed bonus earned from answering quickly (0–50 means +0% to +50%). */
   speedBonus?: number;
   /**
@@ -7899,6 +7909,8 @@ export interface QuizAssignment
   id: string;
   /** Owning widget, written on create. */
   widgetKind?: QuizWidgetKind;
+  /** Teacher-side twin of `QuizSession.answerPoints`, so graders know to write per-question points. */
+  answerPoints?: boolean;
   /**
    * FIB answer keys translated at assign time, `{ [questionId]: { [locale]: string[] } }`; locale `*` holds answers a teacher accepted for everyone.
    * Teacher-owned only: the session doc is world-readable to students, so it never carries this.
@@ -12306,6 +12318,8 @@ export type GlobalFeature =
   | 'quiz-live-view-screenshot'
   /** Quiz setting that shows students their score as soon as they submit. */
   | 'quiz-score-on-submit'
+  /** Score on submit and Publish scores share one results level and one Protection setting. */
+  | 'submit-results-publish'
   /** Grade every rostered student and override any score (docs/plans/QUIZ_ROSTER_GRADING_AND_REOPEN.md D16). */
   | 'quiz-roster-grading'
   /** Teacher gradebook route (docs/plans/shipped/GRADEBOOK.md). */

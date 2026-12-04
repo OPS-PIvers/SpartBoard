@@ -7,6 +7,8 @@ export interface QuizRuleGates {
   timeLimitOn: boolean;
   tabAwayTimerOn: boolean;
   scoreOnSubmitOn: boolean;
+  /** Score on submit shares Publish's levels and Protection. */
+  submitPublishOn?: boolean;
   stimulusQuotesOn?: boolean;
   pageProtectionsOn?: boolean;
   schoolProfileOn?: boolean;

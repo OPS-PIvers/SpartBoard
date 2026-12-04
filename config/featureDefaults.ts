@@ -1103,6 +1103,22 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  // Score on submit and Publish scores share one results level and Protection. Admin-only until Paul tests it.
+  'submit-results-publish': {
+    label: 'Results on submit match Publish',
+    icon: Gauge,
+    description:
+      'Score on submit and Publish scores use the same results settings.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    widget: 'quiz',
+    modalLabel: 'Results on submit match Publish',
+    group: 'assigning',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+    requires: 'quiz-score-on-submit',
+  },
   // Roster grading: change any score, grade students with no work (QUIZ_ROSTER_GRADING_AND_REOPEN.md D16).
   'quiz-roster-grading': {
     label: 'Quiz roster grading',

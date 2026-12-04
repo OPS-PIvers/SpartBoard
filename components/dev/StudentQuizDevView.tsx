@@ -171,6 +171,67 @@ function attemptsFixture(live: boolean) {
   return { session, response };
 }
 
+// Score on submit with per-question points, a partial-credit choose-all and Protection.
+function pointsFixture() {
+  const ma = {
+    id: 'a6',
+    type: 'MA',
+    text: 'Select every fraction equal to 1/2.',
+    choices: ['2/4', '4/6', '3/6', '5/9', '4/8', '1/3'],
+  };
+  const session = {
+    id: 'session-points',
+    quizTitle: 'Fractions check',
+    sessionMode: 'student',
+    recapAllOptions: true,
+    answerPoints: true,
+    showScoreOnSubmit: true,
+    showRightWrongOnSubmit: true,
+    protection: {
+      watermarkEnabled: true,
+      tabWarningEnabled: true,
+      tabWarningThreshold: 3,
+    },
+    publicQuestions: [
+      ma,
+      ...ATTEMPT_QUESTIONS.slice(0, 4).map((q) => ({ ...q, type: 'MC' })),
+    ],
+  } as unknown as QuizSession;
+  const graded = (questionId: string, answer: string, earned: number) => ({
+    questionId,
+    answer,
+    answeredAt: T,
+    isCorrect: earned === 1,
+    earnedPoints: earned,
+    possiblePoints: 1,
+  });
+  const response = {
+    _responseKey: 'student-1',
+    studentUid: 'student-1',
+    status: 'completed',
+    completedAttempts: 1,
+    submittedAt: T,
+    score: 57,
+    scorePoints: { earned: 4, possible: 7, attempt: 1 },
+    answers: [
+      {
+        questionId: 'a6',
+        answer: '2/4|4/6|3/6',
+        answeredAt: T,
+        isCorrect: false,
+        earnedPoints: 1,
+        possiblePoints: 3,
+        rightPicks: ['2/4', '3/6'],
+      },
+      graded('a1', '7/8', 1),
+      graded('a2', '3/5', 0),
+      graded('a3', '2/3', 1),
+      graded('a4', '3/10', 1),
+    ],
+  } as unknown as QuizResponse & { _responseKey: string };
+  return { session, response };
+}
+
 const RECAP_QUESTIONS = [
   {
     id: 'r1',
@@ -484,6 +545,18 @@ export const StudentQuizDevView: React.FC<{ state: StudentQuizStateKey }> = ({
         pin={state === 'sq-submitted-live' ? '1004' : ''}
         answeredCount={5}
         totalQuestions={5}
+      />
+    );
+  }
+  if (state === 'sq-right-wrong-on-submit-protected') {
+    const { session: s, response: r } = pointsFixture();
+    return (
+      <ResultsScreen
+        session={s}
+        myResponse={r}
+        answeredCount={5}
+        totalQuestions={5}
+        pin=""
       />
     );
   }

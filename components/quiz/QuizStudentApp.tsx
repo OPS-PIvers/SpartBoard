@@ -6838,6 +6838,7 @@ export const PublishedScoreReview: React.FC<{
   const qTextCls = light ? 'text-slate-900' : 'text-slate-100';
   const answerCorrectText = light ? 'text-emerald-700' : 'text-emerald-300';
   const answerIncorrectText = light ? 'text-red-600' : 'text-red-300';
+  const partialText = light ? 'text-amber-700' : 'text-amber-300';
   const answerNeutralText = light ? 'text-slate-700' : 'text-slate-200';
   const trophyCls = light ? 'text-amber-500' : 'text-amber-400';
   // Trophy belongs to Review games only; Quiz is an assessment.
@@ -6850,6 +6851,7 @@ export const PublishedScoreReview: React.FC<{
     visibility === 'score-responses-and-answers';
   const showAnswers = visibility === 'score-responses-and-answers';
   const showChoiceList = session.recapAllOptions === true;
+  const answerPoints = session.answerPoints === true;
 
   const scorePercent =
     typeof myResponse.score === 'number' ? myResponse.score : null;
@@ -7366,9 +7368,25 @@ export const PublishedScoreReview: React.FC<{
                     const isCorrect = isWritten
                       ? writtenIsCorrect
                       : ans?.isCorrect === true;
+                    // Points per auto-graded question; written answers show their own score.
+                    const earned = ans?.earnedPoints;
+                    const possible = ans?.possiblePoints;
+                    const questionPoints =
+                      answerPoints &&
+                      showResponses &&
+                      !isWritten &&
+                      typeof earned === 'number' &&
+                      typeof possible === 'number' &&
+                      possible > 0
+                        ? { earned, possible }
+                        : null;
+                    const isPartial =
+                      !isCorrect &&
+                      questionPoints !== null &&
+                      questionPoints.earned > 0;
                     const isIncorrect = isWritten
                       ? false
-                      : ans?.isCorrect === false;
+                      : ans?.isCorrect === false && !isPartial;
                     const correctAnswer = (revealedAnswers ??
                       session.revealedAnswers)?.[q.id];
                     // A recorded answer IS the response; "no response" would lie.
@@ -7411,6 +7429,20 @@ export const PublishedScoreReview: React.FC<{
                           >
                             {promptLabel(recapQuestion)}
                           </p>
+                          {questionPoints && (
+                            <span
+                              className={`shrink-0 font-mono text-xs font-bold ${
+                                isCorrect
+                                  ? answerCorrectText
+                                  : isPartial
+                                    ? partialText
+                                    : answerIncorrectText
+                              }`}
+                            >
+                              {formatScorePoints(questionPoints.earned)} /{' '}
+                              {formatScorePoints(questionPoints.possible)}
+                            </span>
+                          )}
                           {isCorrect && (
                             <Check
                               className={`h-5 w-5 shrink-0 ${checkIconCls}`}
@@ -7462,6 +7494,9 @@ export const PublishedScoreReview: React.FC<{
                               verdict={ans?.isCorrect}
                               correctAnswer={
                                 showAnswers ? correctAnswer : undefined
+                              }
+                              rightPicks={
+                                answerPoints ? ans?.rightPicks : undefined
                               }
                               pictures={publicImageOnlyPictures(q)}
                               light={light}

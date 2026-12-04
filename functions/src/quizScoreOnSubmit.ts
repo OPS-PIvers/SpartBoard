@@ -20,8 +20,14 @@ import {
   resolveServerResultsVisibility,
   visibilityIncludesResponses,
 } from './quizResultsVisibilityServer';
+import {
+  answerVerdict,
+  withoutAnswerVerdict,
+  type AnswerVerdictFields,
+} from './quizAnswerVerdict';
 
 const SESSIONS = 'quiz_sessions';
+
 const MAX_ID_LENGTH = 128;
 
 export interface ScoreOnSubmitAnswer {
@@ -50,6 +56,8 @@ export interface ScoreContext {
   modified?: boolean;
   /** Hybrid paper quiz: written questions wait for the teacher. */
   paperWrittenQuestionIds?: string[];
+  /** Session opted into per-question points and choose-all marks. */
+  answerPoints?: boolean;
 }
 
 const isId = (value: unknown): value is string =>
@@ -102,11 +110,7 @@ export function representativeAnswers<
 export function withoutVerdicts(
   answers: ScoreOnSubmitAnswer[]
 ): ScoreOnSubmitAnswer[] {
-  return answers.map((a) => {
-    const { isCorrect: _hidden, ...rest } = a;
-    void _hidden;
-    return rest;
-  });
+  return answers.map((a) => withoutAnswerVerdict(a) as ScoreOnSubmitAnswer);
 }
 
 /** Server twin of gradeResponseForPublish; null when any served question needs a teacher grade. */
@@ -158,16 +162,27 @@ export function scoreAttempt(
     return null;
 
   // Only the graded answer per served question gets a verdict, so extra entries can't probe the key.
-  const verdicts = new Map<number, boolean>();
+  const verdicts = new Map<number, AnswerVerdictFields>();
   for (const t of total.questions) {
     const i = t.answer ? entryOf.get(t.answer) : undefined;
-    if (i !== undefined) verdicts.set(i, t.grade.isCorrect);
+    if (i !== undefined)
+      verdicts.set(
+        i,
+        answerVerdict(
+          t.question,
+          t.answer?.answer ?? '',
+          {
+            ...t.grade,
+            state: t.state,
+          },
+          ctx.answerPoints === true && t.counted
+        )
+      );
   }
-  const graded = answers.map((a, i) => {
-    const { isCorrect: _stale, ...rest } = a;
-    void _stale;
+  const graded = answers.map((a, i): ScoreOnSubmitAnswer => {
+    const rest = withoutAnswerVerdict(a) as ScoreOnSubmitAnswer;
     const verdict = verdicts.get(i);
-    return verdict === undefined ? rest : { ...rest, isCorrect: verdict };
+    return verdict === undefined ? rest : { ...rest, ...verdict };
   });
   return {
     score: total.max === 0 ? 0 : Math.round((total.earned / total.max) * 100),
@@ -275,6 +290,7 @@ export async function handleScoreQuizOnSubmit(
     paperWrittenQuestionIds: parsePaperWrittenQuestionIds(
       session.paperWrittenQuestionIds
     ),
+    answerPoints: session.answerPoints === true,
     // Only a student-paced session shows the modified prompt.
     modified:
       session.sessionMode === 'student' &&
