@@ -222,7 +222,14 @@ function fakeDb(seed: Record<string, Data> = {}, hooks: FakeHooks = {}) {
           );
           if (stale)
             return Promise.reject(
-              Object.assign(new Error('precondition'), { code: 9 })
+              Object.assign(new Error('precondition'), {
+                code: staged.some(
+                  ([r, d]) =>
+                    typeof d === 'function' && !docs.has(r.path as string)
+                )
+                  ? 5
+                  : 9,
+              })
             );
           staged.forEach(([r, d]) => {
             const path = r.path as string;
@@ -1324,12 +1331,46 @@ describe('restore_revision', () => {
       set_id: id,
       title: 'Renamed',
     });
-    expect(res.error).toMatch(/Sharing for this set changed/);
+    expect(res.error).toMatch(/share link for this set is broken/);
     expect(fx.docs.has(share)).toBe(false);
     expect(fx.docs.get(setPath(id))).toMatchObject({
       title: 'Mine',
       publicShareId: null,
     });
+  });
+
+  it('refuses when the share is revoked between the check and the commit', async () => {
+    const share = 'public_flashcard_sets/my-share';
+    let revoke = false;
+    const fx = fakeDb(
+      {},
+      {
+        beforeCommit: () => {
+          if (!revoke) return;
+          revoke = false;
+          fx.docs.delete(share);
+        },
+      }
+    );
+    const call = await connect(fx.db);
+    const made = await call('create_flashcard_set', {
+      title: 'Mine',
+      cards: [card(1)],
+    });
+    const id = made.set_id as string;
+    fx.docs.set(share, { teacherUid: 'u1', setId: id, title: 'Mine' });
+    fx.docs.set(setPath(id), {
+      ...(fx.docs.get(setPath(id)) as Data),
+      publicShareId: 'my-share',
+    });
+    revoke = true;
+    const res = await call('update_flashcard_set', {
+      set_id: id,
+      title: 'Renamed',
+    });
+    expect(res.error).toMatch(/changed in SpartBoard/);
+    expect(fx.docs.has(share)).toBe(false);
+    expect(fx.docs.get(setPath(id))).toMatchObject({ title: 'Mine' });
   });
 
   it('refuses to overwrite a set changed in SpartBoard mid-save', async () => {
