@@ -9,7 +9,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { PaperSheetStimulus } from '@/types';
 
 const getDriveFileAsBlob = vi.fn(() =>
-  Promise.resolve({ blob: new Blob(['x']) })
+  Promise.resolve({ blob: new Blob(['x'], { type: 'image/png' }) })
 );
 const drive: { read: typeof getDriveFileAsBlob; service: object | null } = {
   read: getDriveFileAsBlob,
@@ -81,7 +81,9 @@ describe('usePaperSheetStimulusImages', () => {
     const { rerender, findByText } = render(<Probe stimuli={[one]} />);
     await findByText('1');
     getDriveFileAsBlob.mockClear();
-    drive.read = vi.fn(() => Promise.resolve({ blob: new Blob(['y']) }));
+    drive.read = vi.fn(() =>
+      Promise.resolve({ blob: new Blob(['y'], { type: 'image/png' }) })
+    );
     rerender(<Probe stimuli={[one]} />);
     await waitFor(() => expect(drive.read).not.toHaveBeenCalled());
     expect(getDriveFileAsBlob).not.toHaveBeenCalled();

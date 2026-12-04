@@ -169,6 +169,11 @@ describe('parseInboxPayload', () => {
           { id: PIC, mime: 'image/jpeg', data: PNG.toString('base64') },
         ],
       }),
+      body({
+        pictures: [
+          { id: PIC, mime: 'constructor', data: PNG.toString('base64') },
+        ],
+      }),
       body({ pictures: [{ id: PIC, mime: 'image/png', data: 'not base64!' }] }),
       body({ settings: { shuffleQuestions: 'yes' } }),
       body({ folderPath: ['  '] }),

@@ -9,6 +9,7 @@ import { WorkingWidgetFrame } from '@/components/playground/WorkingWidgetFrame';
 import { workingWidgetFrameSize } from '@/components/playground/workingWidget/frameParams';
 import { CopyPicker } from '@/components/playground/CopyPicker';
 import { unpackFrame } from '@/components/playground/unpackFrame';
+import { textContent } from '@/components/playground/pieceStyle';
 import { WIDGET_DEFAULTS } from '@/config/widgetDefaults';
 import { pieceStyleProps } from '@/utils/pieceStyle';
 import type { WidgetType } from '@/types';
@@ -77,7 +78,7 @@ const Pieces: React.FC<{
             }}
             data-unpacked-kind={p.kind}
           >
-            {p.kind === 'text' && p.text}
+            {p.kind === 'text' && textContent(p)}
             {p.kind === 'icon' && (
               <PieceIcon name={p.icon} className="w-full h-full" />
             )}

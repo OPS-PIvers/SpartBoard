@@ -5,6 +5,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { toProgressDoc } from './progressWrite';
 import { flashcardAssignmentId } from '@/utils/publicPagePaths';
 import {
   AlertTriangle,
@@ -144,7 +145,10 @@ const createTrackedAdapter = (
           PROGRESS_SUBCOLLECTION,
           studentUid
         ),
-        { ...payload, ...staffResponseFields(staff) },
+        {
+          ...toProgressDoc(payload),
+          ...staffResponseFields(staff),
+        },
         { merge: true }
       ),
     // Flashcards-mode Checks grade from mastery, so only the server may move it.
@@ -253,8 +257,11 @@ export const TrackedPlayer: React.FC<{
   // Check rules: time limit, tab warnings, page protections and raise hand.
   const options = isCheck ? checkOptionsOf(session) : null;
   const multiplier = override?.timeMultiplier;
-  const timeLimited = checkDeadline(options, 0, multiplier) !== null;
-  const stampedStart = progress?.attemptStartedAt;
+  // Unlimited time still stamps a start: the rules and the server need one on any timed Check.
+  const timeLimited = checkDeadline(options, 0) !== null;
+  const rawStart = progress?.attemptStartedAt;
+  const stampedStart =
+    typeof rawStart === 'number' ? rawStart : rawStart?.toMillis();
   const deadline = checkDeadline(
     options,
     stampedStart ?? tracked.startedAt,
@@ -262,8 +269,8 @@ export const TrackedPlayer: React.FC<{
   );
   useEffect(() => {
     if (!timeLimited || paused || stampedStart !== undefined) return;
-    void adapter.writeAttemptFields({ attemptStartedAt: tracked.startedAt });
-  }, [adapter, timeLimited, paused, stampedStart, tracked.startedAt]);
+    void adapter.writeAttemptFields({ attemptStartedAt: 'server' });
+  }, [adapter, timeLimited, paused, stampedStart]);
 
   // Copies the card subset onto progress so the teacher's counts use it.
   const subsetKey = override?.questionIds?.join('\n') ?? null;
@@ -643,8 +650,11 @@ export const FlashcardAssignmentPage: React.FC<{
       (snapshot) => {
         dispatchListen({
           type: 'snapshot',
+          // The pending start stamp reads as its estimate, so the clock shows at once.
           value: snapshot.exists()
-            ? (snapshot.data() as FlashcardProgress)
+            ? (snapshot.data({
+                serverTimestamps: 'estimate',
+              }) as FlashcardProgress)
             : null,
           first,
         });

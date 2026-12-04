@@ -9,6 +9,7 @@
 
 import type { StimulusUploader } from './attachImages';
 import type { ExtractedImage } from './types';
+import { verifiedRaster } from './rasterPicture';
 import {
   driveViewUrl,
   uploadDriveAsset,
@@ -28,9 +29,15 @@ export function driveStimulusUploader(
   return {
     upload: async (image: ExtractedImage) => {
       if (!drive) throw new Error('Google Drive is not connected.');
+      // The bytes set the type, so nothing but PNG, JPEG, GIF or WebP reaches Drive.
+      const verified = await verifiedRaster(image.blob);
+      if (!verified)
+        throw new Error(
+          "A picture couldn't be saved. Remove it and save again."
+        );
       const safeName = image.name.replace(/[^\w.-]+/g, '_');
-      const file = new File([image.blob], safeName, {
-        type: image.contentType,
+      const file = new File([verified.blob], safeName, {
+        type: verified.contentType,
       });
       // Anyone with the link: students open stimuli without a Google identity.
       const driveFile = await uploadDriveAsset(drive, {

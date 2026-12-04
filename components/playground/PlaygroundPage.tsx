@@ -14,6 +14,8 @@ export const PlaygroundPage: React.FC<{ sketchId: string; user: User }> = ({
   const editor = useSketchEditor(sketchId, person);
   if (editor.load === 'missing')
     return <PlaygroundMessage text="This sketch doesn't exist." />;
+  if (editor.load === 'deleted')
+    return <PlaygroundMessage text="This sketch was deleted." />;
   if (editor.load === 'error')
     return (
       <PlaygroundMessage text="Couldn't load this sketch. Reload the page." />

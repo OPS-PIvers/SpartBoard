@@ -2514,6 +2514,9 @@
     "stop": "Detener",
     "speed": "Velocidad {{rate}}",
     "autoRead": "Lectura automática",
+    "volume": "Volumen",
+    "mute": "Silenciar",
+    "unmute": "Activar sonido",
     "loadError": "No se pudo cargar el audio. Toca para reintentar.",
     "unavailable": "La lectura en voz alta no está disponible ahora.",
     "preparing": "Preparando la lectura en voz alta…",
@@ -5209,5 +5212,14 @@
       "hint": "Los cuestionarios de este estudiante en esta clase esperan hasta que un adulto los inicie.",
       "title": "El inicio muestra que un adulto estaba presente cuando empezó el cuestionario. No muestra que el adulto se quedó."
     }
+  },
+  "quizPreviousAnswers": {
+    "label": "Mostrar respuestas de los estudiantes de intentos anteriores",
+    "hint": "Los estudiantes pueden ver lo que respondieron en el último intento de cada pregunta.",
+    "marksLabel": "Incluir marcas de correcto o incorrecto",
+    "marksHint": "Los estudiantes pueden ver si su respuesta a esta pregunta fue correcta o incorrecta al ver intentos anteriores. Las respuestas escritas muestran una puntuación cuando se califican.",
+    "show": "Mostrar intentos anteriores",
+    "hide": "Ocultar intentos anteriores",
+    "heading": "Tu última respuesta"
   }
 }

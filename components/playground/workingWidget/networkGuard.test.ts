@@ -92,12 +92,41 @@ describe('working widget URL', () => {
       h: 360,
       showChrome: false,
       showSettings: true,
+      showToolbar: false,
+      view: null,
     };
     const url = workingWidgetUrl(params);
     expect(parseWorkingWidgetUrl(url.slice(url.indexOf('?')))).toEqual({
       ok: true,
       params,
     });
+  });
+
+  it('carries a widget view and the toolbar, and drops a view the widget lacks', () => {
+    const params = {
+      widgetType: 'quiz' as const,
+      fixture: 'typical' as const,
+      w: 900,
+      h: 600,
+      showChrome: true,
+      showSettings: false,
+      showToolbar: true,
+      view: 'monitor',
+    };
+    const url = workingWidgetUrl(params);
+    expect(parseWorkingWidgetUrl(url.slice(url.indexOf('?')))).toEqual({
+      ok: true,
+      params,
+    });
+    const stray = parseWorkingWidgetUrl('?type=clock&scene=monitor');
+    expect(stray.ok && stray.params.view).toBeNull();
+  });
+
+  it('leaves room under the window for a widget toolbar', () => {
+    const base = { w: 400, h: 300, showChrome: false, showSettings: false };
+    const layout = workingWidgetLayout({ ...base, showToolbar: true });
+    expect(layout.windowY).toBeGreaterThan(0);
+    expect(layout.pageH - layout.windowY - 300).toBeGreaterThanOrEqual(64);
   });
 
   it('refuses an unknown widget and clamps sizes', () => {

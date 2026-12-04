@@ -19,7 +19,9 @@ import {
   limit,
   orderBy,
   query,
+  serverTimestamp,
   setDoc,
+  Timestamp,
   updateDoc,
   deleteField,
   where,
@@ -745,15 +747,41 @@ describe('flashcard_sessions progress', () => {
     const studentDb = asStudent(STUDENT_UID, [CLASS_A]);
     const ref = doc(studentDb, progressPath);
     const now = Date.now();
+    // A future number is refused; a previous client's stamp from a day back lands.
     await assertFails(
-      setDoc(ref, progress({ attemptStartedAt: now + 10 * 60_000 }))
+      setDoc(ref, progress({ attemptStartedAt: now + 5 * 60_000 }))
     );
-    await assertSucceeds(setDoc(ref, progress({ attemptStartedAt: now })));
+    await assertSucceeds(
+      setDoc(ref, progress({ attemptStartedAt: now - 24 * 60 * 60_000 }))
+    );
+    await seed(progressPath, progress());
     await assertFails(
-      setDoc(ref, { attemptStartedAt: now + 1000 }, { merge: true })
+      setDoc(
+        ref,
+        progress({ attemptStartedAt: Timestamp.fromMillis(now - 60_000) })
+      )
+    );
+    await assertSucceeds(
+      setDoc(ref, progress({ attemptStartedAt: now - 30 * 60_000 }))
+    );
+    await seed(progressPath, progress());
+    await assertSucceeds(
+      setDoc(ref, progress({ attemptStartedAt: serverTimestamp() }))
+    );
+    await assertFails(
+      setDoc(ref, { attemptStartedAt: serverTimestamp() }, { merge: true })
     );
     await assertFails(
       setDoc(ref, { attemptStartedAt: deleteField() }, { merge: true })
+    );
+    await assertFails(setDoc(ref, { attemptStartedAt: now }, { merge: true }));
+    // A previous client's ms start near the server's time still lands once.
+    await seed(progressPath, progress());
+    await assertSucceeds(
+      setDoc(ref, { attemptStartedAt: Date.now() }, { merge: true })
+    );
+    await assertFails(
+      setDoc(ref, { attemptStartedAt: Date.now() }, { merge: true })
     );
     await assertSucceeds(
       setDoc(ref, { handRaisedAt: now, tabSwitchWarnings: 1 }, { merge: true })
@@ -775,6 +803,47 @@ describe('flashcard_sessions progress', () => {
     );
     await assertFails(
       updateDoc(doc(teacherDb, progressPath), { tabSwitchWarnings: 0 })
+    );
+  });
+
+  it('takes answers on a timed Check only once its clock has started', async () => {
+    const studentDb = asStudent(STUDENT_UID, [CLASS_A]);
+    const ref = doc(studentDb, progressPath);
+    const answer = { 'card-1': { response: 'hola', attempts: 1, done: true } };
+    await seed(
+      SESSION_PATH,
+      session({
+        kind: 'check',
+        checkMode: 'write',
+        rules: { attemptLimit: 1, sessionOptions: { timeLimitMinutes: 10 } },
+      })
+    );
+    await assertFails(setDoc(ref, progress({ checkLog: answer })));
+    await assertSucceeds(
+      setDoc(
+        ref,
+        progress({ checkLog: answer, attemptStartedAt: serverTimestamp() })
+      )
+    );
+    await assertSucceeds(
+      setDoc(ref, { checkLog: answer, lastActiveAt: 2 }, { merge: true })
+    );
+    await assertSucceeds(getDoc(ref));
+    // A teacher's Unlock clears the start; answers wait for a fresh stamp.
+    await seed(progressPath, progress({ checkLog: answer }));
+    await assertFails(setDoc(ref, { lastActiveAt: 3 }, { merge: true }));
+    await assertSucceeds(
+      setDoc(
+        ref,
+        { lastActiveAt: 3, attemptStartedAt: serverTimestamp() },
+        { merge: true }
+      )
+    );
+    // Without a time limit, answers need no start.
+    await seed(SESSION_PATH, session({ kind: 'check', checkMode: 'write' }));
+    await seed(progressPath, progress());
+    await assertSucceeds(
+      setDoc(ref, { checkLog: answer, lastActiveAt: 4 }, { merge: true })
     );
   });
 

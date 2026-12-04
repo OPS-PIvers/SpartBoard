@@ -420,3 +420,17 @@ export function checkMiniAppSource(
   }
   return [...new Set(problems)];
 }
+
+/** Whether the app's code can send results to SpartBoard; leans to yes so a working app is never locked. */
+export function miniAppSubmitCheck(html: string): {
+  len: number;
+  submits: boolean;
+} {
+  return {
+    len: html.length,
+    submits:
+      /SPART_MINIAPP_(RESULT|SUBMIT)\b/.test(html) ||
+      (/SpartBoard/.test(html) &&
+        /\bsubmit\s*['"]?\s*\]?\s*\(|\{[^}]*\bsubmit\b[^}]*\}\s*=/.test(html)),
+  };
+}

@@ -284,7 +284,11 @@ const GL_ASSIGNMENTS: GuidedLearningAssignment[] = range((i) => ({
 const MINI_APPS: MiniAppItem[] = range((i) => ({
   id: `app-${i}`,
   title: `Mini app ${i + 1}`,
-  html: '<p>Hello</p>',
+  // Every third app has no way to send results, for the library marker.
+  html:
+    i % 3 === 1
+      ? '<p>Hello</p>'
+      : '<script>SpartBoard.submit({ items: [] })</script>',
   createdAt: NOW - i * 3600_000,
 }));
 
@@ -478,7 +482,7 @@ const districtPreview = (source: BankSource): QuizData => ({
   ],
 });
 
-const QuizView: React.FC<{
+export const QuizView: React.FC<{
   variant?: 'quiz' | 'review';
   assigned?: boolean;
 }> = ({ variant, assigned = false }) => {
@@ -657,7 +661,7 @@ const useEditClasses = () => {
   return { open: setEditing, dialog };
 };
 
-const VideoActivityView: React.FC = () => {
+export const VideoActivityView: React.FC = () => {
   const edit = useEditClasses();
   return (
     <>
@@ -674,7 +678,7 @@ const VA_LIFECYCLE = videoActivityLifecycle({
   reactivateAssignment: asyncNoop,
 });
 
-const VideoActivityAssignedView: React.FC = () => (
+export const VideoActivityAssignedView: React.FC = () => (
   <VaAssignedFixture.Provider
     value={{
       responses: VA_ASSIGNED_RESPONSES,
@@ -682,6 +686,7 @@ const VideoActivityAssignedView: React.FC = () => (
     }}
   >
     <VideoActivityManager
+      initialTab="active"
       userId="mock-user-id"
       activities={ACTIVITIES}
       loading={false}
@@ -732,7 +737,7 @@ const VideoActivityManagerView: React.FC<{
   />
 );
 
-const GuidedLearningView: React.FC = () => {
+export const GuidedLearningView: React.FC = () => {
   const edit = useEditClasses();
   return (
     <>
@@ -753,6 +758,7 @@ const GuidedLearningManagerView: React.FC<{
           classLifecycle: NOOP_RUN_LIFECYCLE,
           rosters: ASSIGNED_ROSTERS,
           assignedFocusCounter: 1,
+          initialTab: 'active' as const,
           onAssignmentDeleteMany: bulkNoop,
           onAssignmentPublishMany: () => undefined,
         }
@@ -803,7 +809,7 @@ const MONITOR_SUBMISSIONS = [0, 3].map((i) => ({
   payload: { completed: true, levelReached: i + 2 },
 }));
 
-const MiniAppView: React.FC<{ assigned?: boolean }> = ({
+export const MiniAppView: React.FC<{ assigned?: boolean }> = ({
   assigned = false,
 }) => {
   const [tab, setTab] = useState<LibraryTab>(assigned ? 'active' : 'library');
@@ -878,6 +884,7 @@ const MiniAppView: React.FC<{ assigned?: boolean }> = ({
         />
       )}
       <MiniAppManager
+        markNoResults
         onArchiveMonitor={setMonitoring}
         onArchiveResults={setMonitoring}
         assignmentClassNames={(a) =>
@@ -1039,7 +1046,7 @@ const useFixtureFolders = (
   };
 };
 
-const FlashcardsView: React.FC<{ assigned?: boolean }> = ({
+export const FlashcardsView: React.FC<{ assigned?: boolean }> = ({
   assigned = false,
 }) => {
   const [tab, setTab] = useState<LibraryTab>(assigned ? 'active' : 'library');
@@ -1116,7 +1123,7 @@ const FlashcardsView: React.FC<{ assigned?: boolean }> = ({
   );
 };
 
-const ActivityWallView: React.FC = () => (
+export const ActivityWallView: React.FC = () => (
   <WallLibraryModal
     open
     onClose={noop}
@@ -1147,7 +1154,7 @@ const WALL_FACE_WIDGET = {
   config: {},
 } as WidgetData;
 
-const ActivityWallFaceView: React.FC = () => {
+export const ActivityWallFaceView: React.FC = () => {
   const [walls, setWalls] = useState(() =>
     WALLS.map((wall, i) => ({
       ...wall,
@@ -1182,7 +1189,7 @@ const ActivityWallFaceView: React.FC = () => {
   );
 };
 
-const ReviewView: React.FC = () => <QuizView variant="review" />;
+export const ReviewView: React.FC = () => <QuizView variant="review" />;
 // ?held-dialog shows the Close notice for the fixture's held students.
 const HELD_DIALOG = new URLSearchParams(window.location.search).has(
   'held-dialog'
@@ -1205,7 +1212,7 @@ const HeldDialogPreview: React.FC = () => {
     />
   );
 };
-const QuizAssignedView: React.FC = () => (
+export const QuizAssignedView: React.FC = () => (
   <AssignedResponsesFixture.Provider value={ASSIGNED_RESPONSES}>
     <HeldNamesFixture.Provider value={HELD_NAMES}>
       <QuizView assigned />
@@ -1233,7 +1240,7 @@ const AssignmentsHubView: React.FC = () => {
   );
 };
 
-const FlashcardsAssignedView: React.FC = () => (
+export const FlashcardsAssignedView: React.FC = () => (
   <RunAssignedResponsesFixture.Provider value={FLASHCARD_ASSIGNED_RESPONSES}>
     <FlashcardsView assigned />
   </RunAssignedResponsesFixture.Provider>
@@ -1243,7 +1250,7 @@ const WRITING_FIXTURE = {
   counts: WRITING_ASSIGNED_COUNTS,
   grading: WRITING_ASSIGNED_GRADING,
 };
-const WritingAssignedView: React.FC = () => {
+export const WritingAssignedView: React.FC = () => {
   const [tab, setTab] = useState<LibraryTab>('active');
   const { canAccessFeature } = useAuth();
   return (
@@ -1275,12 +1282,12 @@ const WritingAssignedView: React.FC = () => {
   );
 };
 
-const MiniAppAssignedView: React.FC = () => (
+export const MiniAppAssignedView: React.FC = () => (
   <RunAssignedResponsesFixture.Provider value={RUN_ASSIGNED_RESPONSES}>
     <MiniAppView assigned />
   </RunAssignedResponsesFixture.Provider>
 );
-const GuidedLearningAssignedView: React.FC = () => (
+export const GuidedLearningAssignedView: React.FC = () => (
   <RunAssignedResponsesFixture.Provider value={RUN_ASSIGNED_RESPONSES}>
     <GuidedLearningManagerView onAssignmentEditClasses={noop} assigned />
   </RunAssignedResponsesFixture.Provider>

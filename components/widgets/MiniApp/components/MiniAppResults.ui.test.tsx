@@ -3,7 +3,7 @@ import '@testing-library/jest-dom';
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { MiniAppAssignStepper } from './MiniAppAssignStepper';
+import { MiniAppAssignStepper, NO_SUBMIT_REASON } from './MiniAppAssignStepper';
 import { MiniAppResultsView } from './MiniAppResultsView';
 import { SAMPLE_ROSTERS } from '@/components/common/library/assignStepper/assignStepperTestRosters';
 
@@ -53,6 +53,30 @@ describe('MiniAppAssignStepper results step', () => {
       attemptLimit: null,
       showCorrectAnswers: true,
     });
+  });
+});
+
+describe('MiniAppAssignStepper for an app that cannot collect results', () => {
+  it('locks Students submit work and assigns a study resource', async () => {
+    const onSubmit = vi.fn((..._args: unknown[]) => Promise.resolve());
+    stepper({
+      onSubmit,
+      canSubmit: false,
+      resultsDefault: { attemptLimit: 1, showCorrectAnswers: true },
+    });
+    const work = screen.getByRole('radio', { name: /students submit work/i });
+    expect(work).toHaveAttribute('aria-disabled', 'true');
+    expect(work).toHaveAttribute('title', NO_SUBMIT_REASON);
+    fireEvent.click(work);
+    expect(work).toHaveAttribute('aria-checked', 'false');
+    expect(
+      screen.getByRole('radio', { name: /study resource/i })
+    ).toHaveAttribute('aria-checked', 'true');
+    expect(screen.queryByText('Attempts and results')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^assign$/i }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ kind: 'resource' });
+    expect(onSubmit.mock.calls[0][1]).toBeUndefined();
   });
 });
 

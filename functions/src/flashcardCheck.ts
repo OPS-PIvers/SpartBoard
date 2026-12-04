@@ -12,6 +12,8 @@ import { isPeriodFrozen } from './quizSessionContent';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { verifiedStaffIdentity, type StaffIdentity } from './staffAudience';
 import { isForeignPointer } from './pointerOwnership';
+import { TIME_LIMIT_GRACE_MS } from './quizTurnIn';
+import { toMillis } from './gradebook/gradeRowMath';
 
 // Local mirrors of the root types.ts shapes; functions cannot import root code.
 type FlashcardMode = 'flashcards' | 'write' | 'test' | 'speak';
@@ -191,6 +193,21 @@ export function forcedSubmitAllowed(
     (o.tabWarningsEnabled === true && isFiniteNumber(ov.tabWarningThreshold)) ||
     (isFiniteNumber(o.tabAwayLimitSeconds) && isFiniteNumber(ov.tabAwayLimit))
   );
+}
+
+/** This student's time limit in ms, with their multiplier (utils/quizTimeLimit.ts); null without a limit or for unlimited time. */
+export function checkTimeLimitMs(
+  session: Record<string, unknown>,
+  pointer: Record<string, unknown>
+): number | null {
+  const raw = sessionOptionsOf(session).timeLimitMinutes;
+  if (!isFiniteNumber(raw) || raw <= 0) return null;
+  const minutes = Math.min(240, Math.max(1, Math.round(raw)));
+  const override = isRecord(pointer.override) ? pointer.override : {};
+  const multiplier = override.timeMultiplier;
+  if (multiplier === 'unlimited') return null;
+  const scale = multiplier === 1.5 || multiplier === 2 ? multiplier : 1;
+  return minutes * 60_000 * scale;
 }
 
 /** null = unlimited; Checks assigned before the Attempts step allow one. */
@@ -642,6 +659,16 @@ export async function handleSubmitFlashcardCheck(
       : {};
     if (isFiniteNumber(progress.submittedAt))
       throw new HttpsError('already-exists', 'Already submitted.');
+    // The time limit runs from the server-stamped start; past it plus grace, the attempt counts as timed out.
+    const limitMs = checkTimeLimitMs(session, access.pointer);
+    let timeUp = false;
+    if (limitMs !== null) {
+      const startedAt = toMillis(progress.attemptStartedAt);
+      // No server start means no proof the attempt stayed in time, so it counts as timed out.
+      timeUp =
+        startedAt === null || nowMs > startedAt + limitMs + TIME_LIMIT_GRACE_MS;
+    }
+    const forcedSubmit = forced ?? (timeUp ? 'time' : undefined);
 
     let score: number;
     if (checkMode === 'flashcards') {
@@ -655,12 +682,12 @@ export async function handleSubmitFlashcardCheck(
           isRecord(entry) && isFiniteNumber(entry.s) && entry.s >= threshold
         );
       }).length;
-      if (masteredCount < cards.length && !forced)
+      if (masteredCount < cards.length && !forcedSubmit)
         throw new HttpsError(
           'failed-precondition',
           'Every card must reach the mastery threshold first.'
         );
-      score = forced ? masteredCount : cards.length;
+      score = forcedSubmit ? masteredCount : cards.length;
     } else {
       score = graded.filter((entry) => entry.correct).length;
     }
@@ -676,7 +703,7 @@ export async function handleSubmitFlashcardCheck(
         (isFiniteNumber(progress.completedAttempts)
           ? progress.completedAttempts
           : 0) + 1,
-      ...(forced ? { forcedSubmit: forced } : {}),
+      ...(forcedSubmit ? { forcedSubmit } : {}),
       handRaisedAt: admin.firestore.FieldValue.delete(),
     };
     if (!progressSnap.exists)

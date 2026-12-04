@@ -235,7 +235,7 @@ export const QuestionDetail: React.FC<QuestionDetailProps> = ({
       const grades = [undefined, ...(localesByAnswer.get(a) ?? [])].map(
         (locale) =>
           gradeAnswer(
-            q,
+            questionForResponse(q, undefined, fibGrading),
             a,
             undefined,
             fibAcceptedAnswers(

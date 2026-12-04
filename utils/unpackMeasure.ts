@@ -20,6 +20,15 @@ const PROPS = {
     'border-bottom-left-radius',
   ],
   shadow: ['box-shadow'],
+  outline: [
+    'outline-style',
+    'outline-width',
+    'outline-color',
+    'outline-offset',
+  ],
+  fill: ['fill'],
+  stroke: ['stroke-width'],
+  backdrop: ['backdrop-filter'],
   padding: ['padding-top', 'padding-right', 'padding-bottom', 'padding-left'],
   textSize: ['font-size'],
   weight: ['font-weight'],
@@ -39,8 +48,17 @@ export const BOX_KEYS: readonly MeasuredKey[] = [
   'border',
   'radius',
   'shadow',
+  'outline',
+  'backdrop',
   'opacity',
   'overflow',
+];
+/** What an icon keeps beyond its name: colour, fade, a solid fill and a heavier or lighter line. */
+export const ICON_KEYS: readonly MeasuredKey[] = [
+  'textColor',
+  'opacity',
+  'fill',
+  'stroke',
 ];
 export const TEXT_KEYS: readonly MeasuredKey[] = [
   'textColor',
@@ -176,6 +194,32 @@ const build = (
     }
     case 'shadow':
       return !v[0] || v[0] === 'none' ? undefined : `shadow-[${arb(v[0])}]`;
+    case 'outline': {
+      const [style, width, color, offset] = v;
+      if (!style || style === 'none' || style === 'auto' || zero(width))
+        return undefined;
+      return [
+        `outline-[${px(width)}]`,
+        ...(['dashed', 'dotted', 'double'].includes(style)
+          ? [`outline-${style}`]
+          : []),
+        `outline-[${arb(color)}]`,
+        ...(zero(offset) ? [] : [`outline-offset-[${px(offset)}]`]),
+      ].join(' ');
+    }
+    case 'fill':
+      return !v[0] || v[0] === 'none' ? undefined : `fill-[${arb(v[0])}]`;
+    case 'stroke': {
+      // An icon's line is in its own 24-unit grid, so it doesn't scale with the page; 2 is lucide's default.
+      const n = parseFloat(v[0]);
+      return Number.isFinite(n) && n !== 2 ? `stroke-[${n}px]` : undefined;
+    }
+    case 'backdrop': {
+      const blur = /blur\(([\d.]+)px\)/.exec(v[0] ?? '');
+      return blur && parseFloat(blur[1]) > 0
+        ? `backdrop-blur-[${Math.round(parseFloat(blur[1]) * k * 100) / 100}px]`
+        : undefined;
+    }
     case 'padding':
       return v.every(zero) ? undefined : `p-[${v.map(px).join('_')}]`;
     case 'textSize': {
@@ -192,7 +236,9 @@ const build = (
         ? undefined
         : `tracking-[${px(v[0])}]`;
     case 'leading':
-      return !v[0] || v[0] === 'normal' ? undefined : `leading-[${px(v[0])}]`;
+      // `normal` stays explicit: the canvas around a Piece has its own line height.
+      if (v[0] === 'normal') return 'leading-[normal]';
+      return !v[0] ? undefined : `leading-[${px(v[0])}]`;
     case 'case':
       return CASES[v[0]];
     case 'align':

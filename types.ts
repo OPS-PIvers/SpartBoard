@@ -3925,6 +3925,8 @@ export interface MiniAppItem {
   collectsResults?: boolean;
   /** Questions the app reports on; ids match result items and the answer key. */
   manifest?: MiniAppManifest;
+  /** Whether the HTML calls `SpartBoard.submit`, checked at save against an HTML of length `len`. */
+  submitCheck?: { len: number; submits: boolean };
 }
 
 export type MiniAppQuestionType =
@@ -4163,6 +4165,8 @@ export interface PdfItem {
   size: number;
   uploadedAt: number;
   order?: number;
+  /** Page-pinned drawing, oldest stroke first; present once the teacher has drawn on it. */
+  pageStrokes?: PdfPageStroke[];
 }
 
 export interface GlobalPdfItem extends PdfItem {
@@ -4784,6 +4788,8 @@ export interface QuizQuestion {
    * for MC/FIB/free-response. Defaults to false.
    */
   allowPartialCredit?: boolean;
+  /** Set only on a grading copy for an assignment using the extra-pick choose-all rule; never saved. */
+  extraPickScoring?: boolean;
   /**
    * Free Response only. Optional placeholder shown inside the student's
    * editor (e.g. "Cite at least two pieces of evidence.").
@@ -5483,6 +5489,12 @@ export interface QuizSessionOptions extends BaseSessionOptions {
   showScoreOnSubmit?: boolean;
   /** With score on submit, students also see which answers were right or wrong. */
   showRightWrongOnSubmit?: boolean;
+  /** On a later attempt, students can show their answer from the last attempt (flag previous-attempt-answers). */
+  showPreviousAnswers?: boolean;
+  /** With `showPreviousAnswers`, those answers are marked right or wrong, and graded typed answers show a score. */
+  showPreviousVerdicts?: boolean;
+  /** Results protection set at assign; mirrored to the session's `protection` (flag submit-results-publish). */
+  resultsProtection?: ResultsProtection | null;
   /** Overall time limit per attempt in minutes, self-paced only; null/absent = none. */
   timeLimitMinutes?: number | null;
   /** Review: leaderboard rows on the board; absent keeps the legacy top 3. */
@@ -5980,6 +5992,14 @@ export interface QuizSession
   showScoreOnSubmit?: boolean;
   /** With `showScoreOnSubmit`, students also see right/wrong per question before any publish. */
   showRightWrongOnSubmit?: boolean;
+  /** Students can show their last attempt's answers during a later attempt (getMyPreviousAnswersV1). */
+  showPreviousAnswers?: boolean;
+  /** With `showPreviousAnswers`, the callable also returns marks and graded scores. */
+  showPreviousVerdicts?: boolean;
+  /** Results show points per question and mark each choose-all pick (flag submit-results-publish). */
+  answerPoints?: boolean;
+  /** Choose-all extra picks cost a point and selecting every option scores 0 (flag choose-all-extra-picks). */
+  extraPickScoring?: boolean;
   /** Overall time limit per attempt in minutes, counted from `QuizResponse.attemptStartedAt`. */
   timeLimitMinutes?: number | null;
   /**
@@ -6262,6 +6282,12 @@ export interface QuizResponseAnswer {
    * stored value are still valid.
    */
   isCorrect?: boolean;
+  /** Written with `isCorrect` by a grader and hidden with it: points earned, partial credit included. */
+  earnedPoints?: number;
+  /** Written with `earnedPoints`. */
+  possiblePoints?: number;
+  /** Choose-all only, written with `isCorrect`: the student's picks that are right options. */
+  rightPicks?: string[];
   /** Percentage speed bonus earned from answering quickly (0–50 means +0% to +50%). */
   speedBonus?: number;
   /**
@@ -7006,8 +7032,8 @@ export interface PaperScoreRow {
   points?: number;
 }
 
-/** How a matching, ordering or choose all question reads its bubbles: `all` fills several in one row, `match` one row per term, `order` one row per position (or per item, bubbling its position, when `across`). */
-export type PaperRowGroup = 'all' | 'match' | 'order';
+/** How a grouped question reads its bubbles: `all` fills several in one row, `match` one row per term, `order` one row per position (or per item, bubbling its position, when `across`), `blank` one row per drop-down or drag blank. */
+export type PaperRowGroup = 'all' | 'match' | 'order' | 'blank';
 
 /** Positions of everything on one physical page; `page` is 1-based and absolute. */
 export interface PaperPageMap {
@@ -7092,6 +7118,8 @@ export interface PaperBatch {
   sheetLayout?: 'questions';
   /** Printed as the response sheet only: no question text, stimuli or test paper, so reprints match. */
   answersOnly?: true;
+  /** Drop-down and drag fill in the blanks printed as bubble rows, or as lines with their choices, so reprints match. */
+  blankChoices?: true;
   /** Present iff `pageMaps` is: every reader and planner then reads positions from the maps. */
   layoutVersion?: 2;
   /** Written boxes printed score bubbles (`paper-score-bubbles`); each item's `score` holds its row. */
@@ -7899,6 +7927,10 @@ export interface QuizAssignment
   id: string;
   /** Owning widget, written on create. */
   widgetKind?: QuizWidgetKind;
+  /** Teacher-side twin of `QuizSession.answerPoints`, so graders know to write per-question points. */
+  answerPoints?: boolean;
+  /** Teacher-side twin of `QuizSession.extraPickScoring`. */
+  extraPickScoring?: boolean;
   /**
    * FIB answer keys translated at assign time, `{ [questionId]: { [locale]: string[] } }`; locale `*` holds answers a teacher accepted for everyone.
    * Teacher-owned only: the session doc is world-readable to students, so it never carries this.
@@ -10818,8 +10850,8 @@ export interface FlashcardProgress
   completedAttempts?: number;
   /** Server-written: submitted for the student when time ran out or they left the tab too often. */
   forcedSubmit?: 'time' | 'tab';
-  /** When this attempt's time limit started (ms). */
-  attemptStartedAt?: number;
+  /** Server-stamped start of this attempt's time limit; older attempts hold ms. */
+  attemptStartedAt?: number | import('firebase/firestore').Timestamp;
   handRaisedAt?: number | null;
   /** Times the student left the Check's tab this attempt. */
   tabSwitchWarnings?: number;
@@ -12306,6 +12338,11 @@ export type GlobalFeature =
   | 'quiz-live-view-screenshot'
   /** Quiz setting that shows students their score as soon as they submit. */
   | 'quiz-score-on-submit'
+  /** Score on submit and Publish scores share one results level and one Protection setting. */
+  | 'submit-results-publish'
+  /** Students can show their answers from the last attempt during a retake. */
+  | 'previous-attempt-answers'
+  | 'choose-all-extra-picks'
   /** Grade every rostered student and override any score (docs/plans/QUIZ_ROSTER_GRADING_AND_REOPEN.md D16). */
   | 'quiz-roster-grading'
   /** Teacher gradebook route (docs/plans/shipped/GRADEBOOK.md). */
@@ -12361,6 +12398,8 @@ export type GlobalFeature =
   | 'annotation-click-through'
   /** Mini App results: helper, server grading, attempts and results table (docs/plans/shipped/MINI_APP_RESULTS.md). */
   | 'mini-app-results'
+  /** Marks Mini Apps whose code can't send results and assigns them only as a study resource. */
+  | 'mini-app-submit-check'
   /** Fill in the blank: Dropdown and Drag blank types beside Typed (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M6). */
   | 'quiz-blank-types'
   /** Lunch Count redesign: count-first zones, size bands and clear empty and menu states. */
