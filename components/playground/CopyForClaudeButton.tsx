@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, ClipboardCopy } from 'lucide-react';
-import { Button } from '@/components/common/Button';
 import { IconButton } from '@/components/common/IconButton';
 import type { Sketch } from '@/types/sketch';
 import { sketchHandoffLine } from '@/utils/sketchHandoff';
@@ -71,15 +70,14 @@ export const CopyForClaudeButton: React.FC<CopyForClaudeButtonProps> = ({
   }
   return (
     // no-tour-anchor: admin-only Playground tool; no live tour walks there
-    <Button
-      variant="ghost"
-      size="sm"
-      icon={icon}
+    <button
+      type="button"
       onClick={(e) => void copy(e)}
-      className={className}
+      className={`inline-flex items-center gap-1.5 rounded-md border border-slate-300 px-2.5 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 ${className ?? ''}`}
       aria-live="polite"
     >
+      {icon}
       {label}
-    </Button>
+    </button>
   );
 };

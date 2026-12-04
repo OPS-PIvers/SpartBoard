@@ -389,6 +389,14 @@ export const SURFACES: TourSurfaceMap = {
       'web-tours.share-freshservice': 'web-tours.copy-link:web-tours',
     },
   },
+  'board.playground-page': {
+    label:
+      'Playground sketch page (canvas, frames, layers and inspector; opened from Admin Settings > Playground)',
+    kind: 'page',
+    url: '/playground/',
+    needs: ['admin'],
+    files: ['components/playground/'],
+  },
   'board.web-tour-editor': {
     label:
       'Web tour editor (the shared tour editor shell beside a picture stage; New web tour or Edit on the Web tours page)',

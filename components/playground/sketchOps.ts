@@ -1,0 +1,758 @@
+// Pure edits on a Sketch (UI_PLAYGROUND.md PR 1); every canvas action goes through these so undo is a snapshot swap.
+import type {
+  PieceKind,
+  PiecePins,
+  ShellKind,
+  Sketch,
+  SketchFrame,
+  SketchInstruction,
+  SketchPiece,
+  AssignmentView,
+} from '@/types/sketch';
+import { childPieces, newSketchId } from '@/utils/sketch';
+import { LARGE_SIZE, MAXIMIZED_SIZE } from '@/config/widgetEnvelopes';
+import { LIBRARY_WIDGET_SIZE } from '@/config/widgetDefaults';
+import { GAP_PX } from '@/config/playgroundTokens';
+
+export interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** D13 presets for a Shell Frame. */
+export const SHELL_DEFAULT_SIZE: Record<ShellKind, { w: number; h: number }> = {
+  standard: { w: 400, h: 300 },
+  library: { w: LIBRARY_WIDGET_SIZE.w, h: LIBRARY_WIDGET_SIZE.h },
+  assignment: { w: LIBRARY_WIDGET_SIZE.w, h: LIBRARY_WIDGET_SIZE.h },
+  fill: { w: 600, h: 400 },
+};
+
+export const SHELL_SMALL_SIZE: Record<ShellKind, { w: number; h: number }> = {
+  standard: { w: 150, h: 100 },
+  library: { w: 600, h: 400 },
+  assignment: { w: 600, h: 400 },
+  fill: { w: 150, h: 100 },
+};
+
+export type SizePreset = 'default' | 'small' | 'large' | 'projector';
+
+export const presetSize = (
+  shell: ShellKind,
+  preset: SizePreset
+): { w: number; h: number } => {
+  switch (preset) {
+    case 'small':
+      return SHELL_SMALL_SIZE[shell];
+    case 'large':
+      return { w: LARGE_SIZE.w, h: LARGE_SIZE.h };
+    case 'projector':
+      return { w: MAXIMIZED_SIZE.w, h: MAXIMIZED_SIZE.h };
+    default:
+      return SHELL_DEFAULT_SIZE[shell];
+  }
+};
+
+export const frameShell = (f: SketchFrame): ShellKind =>
+  f.content.kind === 'shell' ? f.content.shell : 'standard';
+
+const MIN_FRAME = 80;
+const MIN_PIECE = 4;
+const round = (n: number) => Math.round(n);
+
+const replaceFrame = (
+  s: Sketch,
+  id: string,
+  fn: (f: SketchFrame) => SketchFrame
+): Sketch => ({
+  ...s,
+  frames: s.frames.map((f) => (f.id === id ? fn(f) : f)),
+});
+
+/** Records a size designed at, once per distinct size. */
+export const withDesignedSize = (f: SketchFrame): SketchFrame =>
+  f.sizesDesignedAt.some((z) => z.w === f.w && z.h === f.h)
+    ? f
+    : { ...f, sizesDesignedAt: [...f.sizesDesignedAt, { w: f.w, h: f.h }] };
+
+export function addFrame(
+  s: Sketch,
+  shell: ShellKind,
+  assignmentView?: AssignmentView
+): { sketch: Sketch; frameId: string } {
+  const size = SHELL_DEFAULT_SIZE[shell];
+  const right = s.frames.reduce((m, f) => Math.max(m, f.x + f.w), -80);
+  const top = s.frames.length ? Math.min(...s.frames.map((f) => f.y)) : 0;
+  const id = newSketchId();
+  const frame: SketchFrame = {
+    id,
+    name: `Frame ${s.frames.length + 1}`,
+    x: right + 80,
+    y: top,
+    w: size.w,
+    h: size.h,
+    content:
+      shell === 'assignment'
+        ? { kind: 'shell', shell, assignmentView: assignmentView ?? 'monitor' }
+        : { kind: 'shell', shell },
+    showChrome: true,
+    showSettings: false,
+    sizesDesignedAt: [size],
+  };
+  return {
+    sketch: {
+      ...s,
+      frames: [...s.frames, frame],
+      chosenFrameId: s.chosenFrameId ?? id,
+    },
+    frameId: id,
+  };
+}
+
+/** D12: a copy of a Frame and its Pieces beside it, to try a variant. */
+export function duplicateFrame(
+  s: Sketch,
+  frameId: string
+): { sketch: Sketch; frameId: string } {
+  const src = s.frames.find((f) => f.id === frameId);
+  if (!src) return { sketch: s, frameId };
+  const id = newSketchId();
+  const idMap = new Map<string, string>();
+  const pieces = s.pieces.filter((p) => p.frameId === frameId);
+  for (const p of pieces) idMap.set(p.id, newSketchId());
+  const copies = pieces.map((p) => ({
+    ...p,
+    id: idMap.get(p.id) ?? newSketchId(),
+    frameId: id,
+    parentId: p.parentId ? (idMap.get(p.parentId) ?? null) : null,
+  }));
+  const frame: SketchFrame = {
+    ...src,
+    id,
+    name: `${src.name} copy`,
+    x: src.x + src.w + 80,
+  };
+  // Shift Frames to the right of the source so the copy never overlaps one.
+  const shifted = s.frames.map((f) =>
+    f.x > src.x && f.id !== src.id ? { ...f, x: f.x + src.w + 80 } : f
+  );
+  return {
+    sketch: {
+      ...s,
+      frames: [...shifted, frame],
+      pieces: [...s.pieces, ...copies],
+    },
+    frameId: id,
+  };
+}
+
+export function removeFrame(s: Sketch, frameId: string): Sketch {
+  const frames = s.frames.filter((f) => f.id !== frameId);
+  return {
+    ...s,
+    frames,
+    pieces: s.pieces.filter((p) => p.frameId !== frameId),
+    instructions: s.instructions.map((i) =>
+      i.frameId === frameId ? stripLink(i) : i
+    ),
+    chosenFrameId:
+      s.chosenFrameId === frameId ? frames[0]?.id : s.chosenFrameId,
+  };
+}
+
+const stripLink = (i: SketchInstruction): SketchInstruction => {
+  const { frameId: _f, pieceId: _p, ...rest } = i;
+  return rest;
+};
+
+export const moveFrame = (s: Sketch, frameId: string, x: number, y: number) =>
+  replaceFrame(s, frameId, (f) => ({ ...f, x: round(x), y: round(y) }));
+
+export const updateFrame = (
+  s: Sketch,
+  frameId: string,
+  patch: Partial<Pick<SketchFrame, 'name' | 'content' | 'showChrome'>>
+) => replaceFrame(s, frameId, (f) => ({ ...f, ...patch }));
+
+/** New rect for a Piece when its parent box goes from `from` to `to` (D21): pinned edges hold, unpinned scale. */
+export function refitRect(
+  r: Rect,
+  pins: PiecePins | undefined,
+  from: { w: number; h: number },
+  to: { w: number; h: number }
+): Rect {
+  const axis = (
+    pos: number,
+    len: number,
+    a: boolean,
+    b: boolean,
+    oldSize: number,
+    newSize: number
+  ): [number, number] => {
+    const d = newSize - oldSize;
+    if (a && b) return [pos, Math.max(MIN_PIECE, len + d)];
+    if (b) return [pos + d, len];
+    if (a) return [pos, len];
+    const k = oldSize > 0 ? newSize / oldSize : 1;
+    return [pos * k, Math.max(MIN_PIECE, len * k)];
+  };
+  const [x, w] = axis(r.x, r.w, !!pins?.left, !!pins?.right, from.w, to.w);
+  const [y, h] = axis(r.y, r.h, !!pins?.top, !!pins?.bottom, from.h, to.h);
+  return { x: round(x), y: round(y), w: round(w), h: round(h) };
+}
+
+/** Resizes a Frame and refits its Pieces, nested boxes included. */
+export function resizeFrame(
+  s: Sketch,
+  frameId: string,
+  next: Rect,
+  record = false
+): Sketch {
+  const frame = s.frames.find((f) => f.id === frameId);
+  if (!frame) return s;
+  const w = Math.max(MIN_FRAME, round(next.w));
+  const h = Math.max(MIN_FRAME, round(next.h));
+  const updates = new Map<string, SketchPiece>();
+  const refit = (
+    parentId: string | null,
+    from: { w: number; h: number },
+    to: { w: number; h: number }
+  ) => {
+    for (const p of childPieces(s.pieces, frameId, parentId)) {
+      const r = refitRect(p, p.pins, from, to);
+      updates.set(p.id, { ...p, ...r });
+      refit(p.id, { w: p.w, h: p.h }, { w: r.w, h: r.h });
+    }
+  };
+  refit(null, { w: frame.w, h: frame.h }, { w, h });
+  const resized = { ...frame, x: round(next.x), y: round(next.y), w, h };
+  return {
+    ...replaceFrame(s, frameId, () =>
+      record ? withDesignedSize(resized) : resized
+    ),
+    pieces: s.pieces.map((p) => updates.get(p.id) ?? p),
+  };
+}
+
+export const recordFrameSize = (s: Sketch, frameId: string) =>
+  replaceFrame(s, frameId, withDesignedSize);
+
+export const DEFAULT_PIECE_SIZE: Record<
+  Exclude<PieceKind, 'component'>,
+  { w: number; h: number }
+> = {
+  box: { w: 160, h: 96 },
+  line: { w: 120, h: 2 },
+  divider: { w: 200, h: 1 },
+  text: { w: 140, h: 24 },
+  icon: { w: 24, h: 24 },
+};
+
+export type NewPiece =
+  | { kind: 'box' | 'line' | 'divider' }
+  | { kind: 'text'; text: string }
+  | { kind: 'icon'; icon: string };
+
+const nextOrder = (s: Sketch, frameId: string, parentId: string | null) =>
+  childPieces(s.pieces, frameId, parentId).reduce(
+    (m, p) => Math.max(m, p.order + 1),
+    0
+  );
+
+export function addPiece(
+  s: Sketch,
+  frameId: string,
+  parentId: string | null,
+  spec: NewPiece,
+  at: { x: number; y: number }
+): { sketch: Sketch; pieceId: string } {
+  const id = newSketchId();
+  const size = DEFAULT_PIECE_SIZE[spec.kind];
+  const base = {
+    id,
+    frameId,
+    parentId,
+    order: nextOrder(s, frameId, parentId),
+    x: round(at.x),
+    y: round(at.y),
+    w: size.w,
+    h: size.h,
+  };
+  let piece: SketchPiece;
+  switch (spec.kind) {
+    case 'box':
+      piece = {
+        ...base,
+        kind: 'box',
+        style: {
+          bg: 'bg-white',
+          border: 'border-slate-200',
+          radius: 'rounded-lg',
+        },
+      };
+      break;
+    case 'line':
+      piece = { ...base, kind: 'line', style: { bg: 'bg-slate-400' } };
+      break;
+    case 'divider':
+      piece = { ...base, kind: 'divider', style: { bg: 'bg-slate-200' } };
+      break;
+    case 'text':
+      piece = {
+        ...base,
+        w: Math.max(24, spec.text.length * 8 + 8),
+        kind: 'text',
+        text: spec.text,
+        copy: { source: 'new' },
+        style: { textSize: 'text-sm', textColor: 'text-slate-900' },
+      };
+      break;
+    case 'icon':
+      piece = {
+        ...base,
+        kind: 'icon',
+        icon: spec.icon,
+        style: { textColor: 'text-slate-700' },
+      };
+      break;
+  }
+  return {
+    sketch: growToFit({ ...s, pieces: [...s.pieces, piece] }, parentId),
+    pieceId: id,
+  };
+}
+
+export const updatePiece = (
+  s: Sketch,
+  id: string,
+  fn: (p: SketchPiece) => SketchPiece
+): Sketch => ({ ...s, pieces: s.pieces.map((p) => (p.id === id ? fn(p) : p)) });
+
+/** A Piece and every Piece nested in it. */
+export function subtreeIds(s: Sketch, id: string): Set<string> {
+  const out = new Set([id]);
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const p of s.pieces) {
+      if (p.parentId && out.has(p.parentId) && !out.has(p.id)) {
+        out.add(p.id);
+        grew = true;
+      }
+    }
+  }
+  return out;
+}
+
+export function removePieces(s: Sketch, ids: readonly string[]): Sketch {
+  const gone = new Set<string>();
+  for (const id of ids) for (const x of subtreeIds(s, id)) gone.add(x);
+  return {
+    ...s,
+    pieces: s.pieces.filter((p) => !gone.has(p.id)),
+    instructions: s.instructions.map((i) =>
+      i.pieceId && gone.has(i.pieceId) ? stripPiece(i) : i
+    ),
+  };
+}
+
+const stripPiece = (i: SketchInstruction): SketchInstruction => {
+  const { pieceId: _p, ...rest } = i;
+  return rest;
+};
+
+/** The selected ids whose ancestors are not also selected, so a subtree moves or copies once. */
+export function topmostIds(s: Sketch, ids: readonly string[]): string[] {
+  const set = new Set(ids);
+  const parentOf = new Map(s.pieces.map((p) => [p.id, p.parentId]));
+  return ids.filter((id) => {
+    if (!parentOf.has(id)) return false;
+    const seen = new Set<string>();
+    for (
+      let at = parentOf.get(id);
+      at && !seen.has(at);
+      at = parentOf.get(at)
+    ) {
+      if (set.has(at)) return false;
+      seen.add(at);
+    }
+    return true;
+  });
+}
+
+export function duplicatePieces(
+  s: Sketch,
+  ids: readonly string[]
+): { sketch: Sketch; ids: string[] } {
+  const roots = topmostIds(s, ids);
+  const idMap = new Map<string, string>();
+  const copies: SketchPiece[] = [];
+  const newRoots: string[] = [];
+  for (const rootId of roots) {
+    const tree = subtreeIds(s, rootId);
+    for (const id of tree) if (!idMap.has(id)) idMap.set(id, newSketchId());
+    for (const p of s.pieces) {
+      if (!tree.has(p.id)) continue;
+      const isRoot = p.id === rootId;
+      copies.push({
+        ...p,
+        id: idMap.get(p.id) as string,
+        parentId: isRoot ? p.parentId : (idMap.get(p.parentId ?? '') ?? null),
+        x: isRoot ? p.x + 16 : p.x,
+        y: isRoot ? p.y + 16 : p.y,
+        order: isRoot
+          ? nextOrder(s, p.frameId, p.parentId) + newRoots.length
+          : p.order,
+      });
+    }
+    newRoots.push(idMap.get(rootId) as string);
+  }
+  return { sketch: { ...s, pieces: [...s.pieces, ...copies] }, ids: newRoots };
+}
+
+/** Rect of a Piece in its Frame's coordinates, following parents (flow children use laid-out positions). */
+export function absoluteRect(s: Sketch, id: string): Rect | null {
+  const p = s.pieces.find((x) => x.id === id);
+  if (!p) return null;
+  const local = layoutRect(s, p);
+  if (!p.parentId) return local;
+  const parent = absoluteRect(s, p.parentId);
+  if (!parent) return local;
+  const owner = s.pieces.find((x) => x.id === p.parentId);
+  const b = borderPx(owner?.style?.border);
+  return {
+    ...local,
+    x: parent.x + b.left + local.x,
+    y: parent.y + b.top + local.y,
+  };
+}
+
+/** Left and top border widths of a Piece's border classes; children sit inside them. */
+export function borderPx(cls: string | undefined): {
+  left: number;
+  top: number;
+} {
+  if (!cls) return { left: 0, top: 0 };
+  let left = 0;
+  let top = 0;
+  let widthOnly = true;
+  for (const c of cls.split(' ')) {
+    const m = c.match(/^border(?:-([xytrbl]))?(?:-(\d+))?$/);
+    if (!m) continue;
+    widthOnly = false;
+    const w = m[2] ? Number(m[2]) : 1;
+    if (!m[1] || m[1] === 'x' || m[1] === 'l') left = w;
+    if (!m[1] || m[1] === 'y' || m[1] === 't') top = w;
+  }
+  // A colour alone turns on a 1px border all round.
+  return widthOnly ? { left: 1, top: 1 } : { left, top };
+}
+
+/** Where a Piece sits inside its parent: its own x/y, or its slot in a row or column. */
+export function layoutRect(s: Sketch, p: SketchPiece): Rect {
+  const parent = p.parentId
+    ? s.pieces.find((x) => x.id === p.parentId)
+    : undefined;
+  if (!parent?.layout) return { x: p.x, y: p.y, w: p.w, h: p.h };
+  const pad = paddingPx(parent.style?.padding);
+  const gap = GAP_PX[parent.layout.gap] ?? 8;
+  const siblings = childPieces(s.pieces, p.frameId, parent.id);
+  const row = parent.layout.direction === 'row';
+  let offset = pad;
+  for (const c of siblings) {
+    if (c.id === p.id) break;
+    offset += (row ? c.w : c.h) + gap;
+  }
+  const crossSpace = (row ? parent.h : parent.w) - pad * 2;
+  const crossLen = row ? p.h : p.w;
+  const align = parent.layout.align ?? 'start';
+  const cross =
+    align === 'stretch'
+      ? pad
+      : align === 'center'
+        ? pad + (crossSpace - crossLen) / 2
+        : align === 'end'
+          ? pad + crossSpace - crossLen
+          : pad;
+  const stretchLen = align === 'stretch' ? crossSpace : crossLen;
+  return row
+    ? { x: offset, y: cross, w: p.w, h: stretchLen }
+    : { x: cross, y: offset, w: stretchLen, h: p.h };
+}
+
+export const paddingPx = (cls: string | undefined): number => {
+  const m = cls?.match(/^p-(\d+)$/);
+  return m ? Number(m[1]) * 4 : 0;
+};
+
+/** Grows a row or column box (never shrinks it) so its children fit, then its own layout parent. */
+export function growToFit(s: Sketch, boxId: string | null): Sketch {
+  if (!boxId) return s;
+  const box = s.pieces.find((p) => p.id === boxId);
+  if (!box?.layout) return s;
+  const kids = childPieces(s.pieces, box.frameId, box.id);
+  const pad = paddingPx(box.style?.padding) * 2;
+  const gap = (GAP_PX[box.layout.gap] ?? 8) * Math.max(0, kids.length - 1);
+  const row = box.layout.direction === 'row';
+  const along = kids.reduce((m, c) => m + (row ? c.w : c.h), 0) + gap + pad;
+  const across = kids.reduce((m, c) => Math.max(m, row ? c.h : c.w), 0) + pad;
+  const w = Math.max(box.w, round(row ? along : across));
+  const h = Math.max(box.h, round(row ? across : along));
+  if (w === box.w && h === box.h) return s;
+  return growToFit(
+    updatePiece(s, box.id, (b) => ({ ...b, w, h })),
+    box.parentId
+  );
+}
+
+/** Moves Pieces into a new parent (or the Frame top level), keeping where they sit on screen. */
+export function reparentPiece(
+  s: Sketch,
+  id: string,
+  parentId: string | null,
+  absAt: { x: number; y: number },
+  index?: number
+): Sketch {
+  const p = s.pieces.find((x) => x.id === id);
+  if (!p) return s;
+  if (parentId && subtreeIds(s, id).has(parentId)) return s;
+  const parentAbs = parentId ? absoluteRect(s, parentId) : null;
+  const x = round(absAt.x - (parentAbs?.x ?? 0));
+  const y = round(absAt.y - (parentAbs?.y ?? 0));
+  const siblings = childPieces(s.pieces, p.frameId, parentId).filter(
+    (c) => c.id !== id
+  );
+  const slot =
+    index === undefined
+      ? siblings.length
+      : Math.max(0, Math.min(index, siblings.length));
+  const ordered = [
+    ...siblings.slice(0, slot),
+    { ...p, parentId, x, y },
+    ...siblings.slice(slot),
+  ];
+  const orderOf = new Map(ordered.map((c, i) => [c.id, i]));
+  return growToFit(
+    {
+      ...s,
+      pieces: s.pieces.map((c) => {
+        if (c.id === id)
+          return { ...c, parentId, x, y, order: orderOf.get(c.id) ?? 0 };
+        return orderOf.has(c.id)
+          ? { ...c, order: orderOf.get(c.id) ?? c.order }
+          : c;
+      }),
+    },
+    parentId
+  );
+}
+
+/** Bring forward (+1) or send back (-1) among siblings. */
+export function reorderPiece(s: Sketch, id: string, dir: 1 | -1): Sketch {
+  const p = s.pieces.find((x) => x.id === id);
+  if (!p) return s;
+  const sib = childPieces(s.pieces, p.frameId, p.parentId);
+  const i = sib.findIndex((c) => c.id === id);
+  const j = i + dir;
+  if (j < 0 || j >= sib.length) return s;
+  const swapped = [...sib];
+  [swapped[i], swapped[j]] = [swapped[j], swapped[i]];
+  const orderOf = new Map(swapped.map((c, k) => [c.id, k]));
+  return {
+    ...s,
+    pieces: s.pieces.map((c) =>
+      orderOf.has(c.id) ? { ...c, order: orderOf.get(c.id) ?? c.order } : c
+    ),
+  };
+}
+
+export type AlignEdge =
+  'left' | 'hcenter' | 'right' | 'top' | 'vcenter' | 'bottom';
+
+/** Frame-space rects for Pieces, with the offset from each one's own x/y. */
+const framePlaced = (s: Sketch, pieces: SketchPiece[]) =>
+  pieces.map((p) => {
+    const r = absoluteRect(s, p.id) ?? { x: p.x, y: p.y, w: p.w, h: p.h };
+    return { p, r, ox: r.x - p.x, oy: r.y - p.y };
+  });
+
+function alignAcross(
+  s: Sketch,
+  pieces: SketchPiece[],
+  edge: AlignEdge
+): Sketch {
+  const placed = framePlaced(s, pieces);
+  const x = Math.min(...placed.map((a) => a.r.x));
+  const y = Math.min(...placed.map((a) => a.r.y));
+  const w = Math.max(...placed.map((a) => a.r.x + a.r.w)) - x;
+  const h = Math.max(...placed.map((a) => a.r.y + a.r.h)) - y;
+  let next = s;
+  for (const { p, r, ox, oy } of placed) {
+    const pos = { x: r.x, y: r.y };
+    if (edge === 'left') pos.x = x;
+    if (edge === 'right') pos.x = x + w - r.w;
+    if (edge === 'hcenter') pos.x = x + (w - r.w) / 2;
+    if (edge === 'top') pos.y = y;
+    if (edge === 'bottom') pos.y = y + h - r.h;
+    if (edge === 'vcenter') pos.y = y + (h - r.h) / 2;
+    next = updatePiece(next, p.id, (q) => ({
+      ...q,
+      x: round(pos.x - ox),
+      y: round(pos.y - oy),
+    }));
+  }
+  return next;
+}
+
+/** D22 align: several Pieces to their joint bounds, or one Piece to its parent. */
+export function alignPieces(
+  s: Sketch,
+  ids: readonly string[],
+  edge: AlignEdge
+): Sketch {
+  const pieces = topmostIds(s, ids)
+    .map((id) => s.pieces.find((p) => p.id === id))
+    .filter((p): p is SketchPiece => !!p);
+  if (pieces.length === 0) return s;
+  if (pieces.length > 1) return alignAcross(s, pieces, edge);
+  const only = pieces[0];
+  const parent = only.parentId
+    ? s.pieces.find((x) => x.id === only.parentId)
+    : null;
+  const frame = s.frames.find((f) => f.id === only.frameId);
+  const bounds: Rect = parent
+    ? { x: 0, y: 0, w: parent.w, h: parent.h }
+    : { x: 0, y: 0, w: frame?.w ?? 0, h: frame?.h ?? 0 };
+  let next = s;
+  for (const p of pieces) {
+    const pos = { x: p.x, y: p.y };
+    if (edge === 'left') pos.x = bounds.x;
+    if (edge === 'right') pos.x = bounds.x + bounds.w - p.w;
+    if (edge === 'hcenter') pos.x = bounds.x + (bounds.w - p.w) / 2;
+    if (edge === 'top') pos.y = bounds.y;
+    if (edge === 'bottom') pos.y = bounds.y + bounds.h - p.h;
+    if (edge === 'vcenter') pos.y = bounds.y + (bounds.h - p.h) / 2;
+    next = updatePiece(next, p.id, (q) => ({
+      ...q,
+      x: round(pos.x),
+      y: round(pos.y),
+    }));
+  }
+  return next;
+}
+
+/** D22 distribute: equal gaps between three or more Pieces along an axis. */
+export function distributePieces(
+  s: Sketch,
+  ids: readonly string[],
+  axis: 'x' | 'y'
+): Sketch {
+  const pieces = topmostIds(s, ids)
+    .map((id) => s.pieces.find((p) => p.id === id))
+    .filter((p): p is SketchPiece => !!p);
+  if (pieces.length < 3) return s;
+  const placed = framePlaced(s, pieces).sort((a, b) =>
+    axis === 'x' ? a.r.x - b.r.x : a.r.y - b.r.y
+  );
+  const len = (r: Rect) => (axis === 'x' ? r.w : r.h);
+  const pos = (r: Rect) => (axis === 'x' ? r.x : r.y);
+  const first = pos(placed[0].r);
+  const last = placed[placed.length - 1].r;
+  const span = pos(last) + len(last) - first;
+  const total = placed.reduce((m, a) => m + len(a.r), 0);
+  const gap = (span - total) / (placed.length - 1);
+  let at = first;
+  let next = s;
+  for (const { p, r, ox, oy } of placed) {
+    const v = at;
+    next = updatePiece(next, p.id, (q) =>
+      axis === 'x' ? { ...q, x: round(v - ox) } : { ...q, y: round(v - oy) }
+    );
+    at += len(r) + gap;
+  }
+  return next;
+}
+
+export const nudgePieces = (
+  s: Sketch,
+  ids: readonly string[],
+  dx: number,
+  dy: number
+): Sketch => {
+  const set = new Set(topmostIds(s, ids));
+  return {
+    ...s,
+    pieces: s.pieces.map((p) =>
+      set.has(p.id) ? { ...p, x: p.x + dx, y: p.y + dy } : p
+    ),
+  };
+};
+
+export function addInstruction(
+  s: Sketch,
+  kind: 'note' | 'arrow',
+  at: { x: number; y: number },
+  link: { frameId?: string; pieceId?: string }
+): { sketch: Sketch; id: string } {
+  const id = newSketchId();
+  const ins: SketchInstruction =
+    kind === 'note'
+      ? {
+          id,
+          kind: 'note',
+          x: round(at.x),
+          y: round(at.y),
+          w: 220,
+          h: 120,
+          text: '',
+          ...link,
+        }
+      : {
+          id,
+          kind: 'arrow',
+          x: round(at.x),
+          y: round(at.y),
+          toX: round(at.x + 140),
+          toY: round(at.y + 60),
+          ...link,
+        };
+  return { sketch: { ...s, instructions: [...s.instructions, ins] }, id };
+}
+
+export const updateInstruction = (
+  s: Sketch,
+  id: string,
+  fn: (i: SketchInstruction) => SketchInstruction
+): Sketch => ({
+  ...s,
+  instructions: s.instructions.map((i) => (i.id === id ? fn(i) : i)),
+});
+
+export const removeInstruction = (s: Sketch, id: string): Sketch => ({
+  ...s,
+  instructions: s.instructions.filter((i) => i.id !== id),
+});
+
+/** Canvas bounds of everything on the Sketch, for Fit. */
+export function sketchBounds(s: Sketch): Rect | null {
+  const rects: Rect[] = [
+    ...s.frames.map((f) => ({ x: f.x, y: f.y - 28, w: f.w, h: f.h + 28 })),
+    ...s.instructions.map((i) =>
+      i.kind === 'note'
+        ? { x: i.x, y: i.y, w: i.w, h: i.h }
+        : {
+            x: Math.min(i.x, i.toX),
+            y: Math.min(i.y, i.toY),
+            w: Math.abs(i.toX - i.x),
+            h: Math.abs(i.toY - i.y),
+          }
+    ),
+  ];
+  if (rects.length === 0) return null;
+  const x = Math.min(...rects.map((r) => r.x));
+  const y = Math.min(...rects.map((r) => r.y));
+  const x2 = Math.max(...rects.map((r) => r.x + r.w));
+  const y2 = Math.max(...rects.map((r) => r.y + r.h));
+  return { x, y, w: x2 - x, h: y2 - y };
+}

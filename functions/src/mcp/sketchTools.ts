@@ -170,7 +170,9 @@ export function sketchIssues(
       piece.parentId === null
     )
       issues.push(
-        `Piece "${piece.id}" has a parentId that is not a Piece in the same Frame.`
+        pieces.get(p.parentId)?.frameId === piece.frameId
+          ? `Piece "${piece.id}" is inside itself through its parents.`
+          : `Piece "${piece.id}" has a parentId that is not a Piece in the same Frame.`
       );
   });
   for (const piece of parsed.pieces) {

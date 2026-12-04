@@ -28,6 +28,7 @@ import {
   History,
   ShieldBan,
   HandHeart,
+  PencilRuler,
 } from 'lucide-react';
 
 import { useAuth } from '@/context/useAuth';
@@ -46,6 +47,7 @@ import { OrganizationPanel } from './Organization/OrganizationPanel';
 import { AnalyticsManager } from './Analytics/AnalyticsManager';
 import { DashboardTemplatesManager } from './DashboardTemplatesManager';
 import { LinkShortenerManager } from './LinkShortenerManager';
+import { PlaygroundTab } from './Playground/PlaygroundTab';
 import { PresetSubEmailsManager } from './PresetSubEmailsManager';
 import { PlcResourcesManager } from './PlcResourcesManager/PlcResourcesManager';
 import { BuildingGroupsManager } from './PlcResourcesManager/BuildingGroupsManager';
@@ -222,6 +224,12 @@ const TAB_GROUPS = [
         label: 'Links',
         icon: Link2,
         component: LinkShortenerManager,
+      },
+      {
+        id: 'playground',
+        label: 'Playground',
+        icon: PencilRuler,
+        component: PlaygroundTab,
       },
       {
         id: 'import-block-list',

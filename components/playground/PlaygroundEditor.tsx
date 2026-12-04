@@ -1,0 +1,1239 @@
+// The /playground/<id> canvas (UI_PLAYGROUND.md PR 1): pan and zoom, Frames, Pieces, guides, Instructions.
+import React, {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import type {
+  Sketch,
+  SketchFrame,
+  SketchInstruction,
+  SketchPiece,
+} from '@/types/sketch';
+import {
+  computeGuides,
+  EMPTY_GUIDES,
+  GUIDE_SNAP_PX,
+  snapEdge,
+  snapMove,
+  type GuideRect,
+  type Guides,
+  type ResizeEdges,
+} from '@/utils/alignmentGuides';
+import { GuideMarks } from '@/components/common/AlignmentGuidesOverlay';
+import type { SketchEditor } from './useSketchEditor';
+import {
+  createSketchPictureSaver,
+  type SketchPictureSaver,
+} from '@/utils/sketchPicture';
+import {
+  addInstruction,
+  addPiece,
+  alignPieces,
+  distributePieces,
+  duplicatePieces,
+  moveFrame,
+  nudgePieces,
+  recordFrameSize,
+  removeFrame,
+  removeInstruction,
+  removePieces,
+  reparentPiece,
+  resizeFrame,
+  sketchBounds,
+  subtreeIds,
+  topmostIds,
+  updateInstruction,
+  updatePiece,
+  type AlignEdge,
+  type NewPiece,
+  type Rect,
+} from './sketchOps';
+import { FrameView } from './FrameView';
+import { InstructionsLayer } from './InstructionsLayer';
+import { shellZones } from './shells';
+import {
+  clampZoom,
+  fitView,
+  measurePiece,
+  measurePieceInner,
+  snapToGrid,
+  toCanvas,
+  zoomAt,
+  type View,
+} from './canvasGeometry';
+import { PlaygroundToolbar } from './PlaygroundToolbar';
+import { PlaygroundLeftPanel } from './PlaygroundLeftPanel';
+import { PlaygroundInspector } from './PlaygroundInspector';
+import { Rulers } from './Rulers';
+import { MeasureMarks } from './MeasureMarks';
+
+export type Selection =
+  | { kind: 'frame'; id: string }
+  | { kind: 'pieces'; frameId: string; ids: string[] }
+  | { kind: 'instruction'; id: string }
+  | null;
+
+type Handle = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw';
+const HANDLES: Handle[] = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
+const DRAG_START_PX = 3;
+/** Shell regions a new top-level Piece lands in. */
+const CONTENT_ZONES = [
+  'Content',
+  'Items',
+  'Responses',
+  'Question',
+  'Students',
+  'Results',
+];
+
+type Gesture =
+  | { type: 'pan'; sx: number; sy: number; view0: View }
+  | {
+      type: 'frame-move';
+      sx: number;
+      sy: number;
+      frame0: SketchFrame;
+      started: boolean;
+    }
+  | {
+      type: 'frame-resize';
+      sx: number;
+      sy: number;
+      frame0: SketchFrame;
+      handle: Handle;
+    }
+  | {
+      type: 'piece-move';
+      sx: number;
+      sy: number;
+      frameId: string;
+      ids: string[];
+      abs0: Map<string, Rect>;
+      local0: Map<string, { x: number; y: number }>;
+      others: GuideRect[];
+      drops: { id: string; rect: Rect; row: boolean | null }[];
+      started: boolean;
+      floated: boolean;
+      last: Rect | null;
+    }
+  | {
+      type: 'piece-resize';
+      sx: number;
+      sy: number;
+      frameId: string;
+      id: string;
+      handle: Handle;
+      abs0: Rect;
+      parentAbs: { x: number; y: number };
+      others: GuideRect[];
+    }
+  | {
+      type: 'ins';
+      sx: number;
+      sy: number;
+      ins0: SketchInstruction;
+      part: 'body' | 'resize' | 'start' | 'end';
+      started: boolean;
+    };
+
+const isTyping = (el: EventTarget | null) =>
+  el instanceof HTMLElement &&
+  (el.isContentEditable ||
+    ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName));
+
+const handlePos = (h: Handle, r: Rect) => ({
+  x: h.includes('w') ? r.x : h.includes('e') ? r.x + r.w : r.x + r.w / 2,
+  y: h.includes('n') ? r.y : h.includes('s') ? r.y + r.h : r.y + r.h / 2,
+});
+
+const HANDLE_CURSOR: Record<Handle, string> = {
+  n: 'ns-resize',
+  s: 'ns-resize',
+  e: 'ew-resize',
+  w: 'ew-resize',
+  ne: 'nesw-resize',
+  sw: 'nesw-resize',
+  nw: 'nwse-resize',
+  se: 'nwse-resize',
+};
+
+/** Applies a handle drag of (dx, dy) to a rect, keeping a minimum size. */
+const resizeRect = (
+  r: Rect,
+  h: Handle,
+  dx: number,
+  dy: number,
+  min = 4
+): Rect => {
+  let { x, y, w, h: hh } = r;
+  if (h.includes('e')) w = Math.max(min, r.w + dx);
+  if (h.includes('s')) hh = Math.max(min, r.h + dy);
+  if (h.includes('w')) {
+    w = Math.max(min, r.w - dx);
+    x = r.x + r.w - w;
+  }
+  if (h.includes('n')) {
+    hh = Math.max(min, r.h - dy);
+    y = r.y + r.h - hh;
+  }
+  return { x, y, w, h: hh };
+};
+
+const resizeEdges = (h: Handle): ResizeEdges => ({
+  x: h.includes('w') ? 'start' : h.includes('e') ? 'end' : null,
+  y: h.includes('n') ? 'start' : h.includes('s') ? 'end' : null,
+});
+
+const Handles: React.FC<{
+  rect: Rect;
+  zoom: number;
+  onHandle: (e: React.PointerEvent, h: Handle) => void;
+}> = ({ rect, zoom, onHandle }) => {
+  const size = 8 / zoom;
+  return (
+    <>
+      {HANDLES.map((h) => {
+        const p = handlePos(h, rect);
+        return (
+          <div
+            key={h}
+            aria-hidden
+            data-sketch-picture="exclude"
+            onPointerDown={(e) => onHandle(e, h)}
+            className="absolute bg-white border border-brand-blue-primary rounded-[2px]"
+            style={{
+              left: p.x - size / 2,
+              top: p.y - size / 2,
+              width: size,
+              height: size,
+              borderWidth: 1 / zoom,
+              cursor: HANDLE_CURSOR[h],
+            }}
+          />
+        );
+      })}
+    </>
+  );
+};
+
+interface Props {
+  editor: SketchEditor;
+  sketch: Sketch;
+}
+
+export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
+  const { commit, preview, beginGesture, endGesture } = editor;
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const pictureSaver = useRef<SketchPictureSaver | null>(null);
+  const lastSave = useRef(editor.save);
+  useEffect(() => {
+    const saver = createSketchPictureSaver(
+      sketch.id,
+      () => viewportRef.current
+    );
+    pictureSaver.current = saver;
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') void saver.flush();
+    };
+    document.addEventListener('visibilitychange', onHide);
+    return () => {
+      document.removeEventListener('visibilitychange', onHide);
+      saver.cancel();
+      pictureSaver.current = null;
+    };
+  }, [sketch.id]);
+  useEffect(() => {
+    // A new picture follows each finished save, not the first load.
+    if (lastSave.current === 'saving' && editor.save === 'saved')
+      pictureSaver.current?.schedule();
+    lastSave.current = editor.save;
+  }, [editor.save]);
+  const frameBodies = useRef(new Map<string, HTMLDivElement>());
+  const gesture = useRef<Gesture | null>(null);
+  const [view, setView] = useState<View>({ x: 80, y: 80, zoom: 1 });
+  const [selection, setSelection] = useState<Selection>(null);
+  const [guides, setGuides] = useState<{
+    frameId: string;
+    guides: Guides;
+  } | null>(null);
+  const [showGrid, setShowGrid] = useState(false);
+  const [showRulers, setShowRulers] = useState(true);
+  const [snapOn, setSnapOn] = useState(true);
+  const [spaceDown, setSpaceDown] = useState(false);
+  const [altDown, setAltDown] = useState(false);
+  const [hoverId, setHoverId] = useState<string | null>(null);
+  const [panning, setPanning] = useState(false);
+  const [selRects, setSelRects] = useState<Map<string, Rect>>(new Map());
+  const [viewportSize, setViewportSize] = useState({ w: 0, h: 0 });
+  const [focusText, setFocusText] = useState(0);
+
+  const piecesByFrame = useMemo(() => {
+    const m = new Map<string, SketchPiece[]>();
+    for (const p of sketch.pieces) {
+      const list = m.get(p.frameId) ?? [];
+      list.push(p);
+      m.set(p.frameId, list);
+    }
+    return m;
+  }, [sketch.pieces]);
+
+  // Drop a selection that an undo or another admin's edit removed.
+  const liveSelection: Selection = useMemo(() => {
+    if (!selection) return null;
+    if (selection.kind === 'frame')
+      return sketch.frames.some((f) => f.id === selection.id)
+        ? selection
+        : null;
+    if (selection.kind === 'instruction')
+      return sketch.instructions.some((i) => i.id === selection.id)
+        ? selection
+        : null;
+    const ids = selection.ids.filter((id) =>
+      sketch.pieces.some((p) => p.id === id)
+    );
+    return ids.length ? { ...selection, ids } : null;
+  }, [selection, sketch]);
+
+  const zoom = view.zoom;
+
+  // Viewport size, for Fit and the rulers.
+  useLayoutEffect(() => {
+    const el = viewportRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() =>
+      setViewportSize({ w: el.clientWidth, h: el.clientHeight })
+    );
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  // Selected Pieces' rects come from the page, so rows and columns are exact.
+  useLayoutEffect(() => {
+    if (liveSelection?.kind !== 'pieces') {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- rects are read from the laid-out page
+      setSelRects((m) => (m.size ? new Map() : m));
+      return;
+    }
+    const body = frameBodies.current.get(liveSelection.frameId) ?? null;
+    const next = new Map<string, Rect>();
+    for (const id of liveSelection.ids) {
+      const r = measurePiece(body, id, zoom);
+      if (r) next.set(id, r);
+    }
+    for (const id of hoverId && altDown ? [hoverId] : []) {
+      const r = measurePiece(body, id, zoom);
+      if (r) next.set(`hover:${id}`, r);
+    }
+    setSelRects(next);
+  }, [liveSelection, sketch, zoom, hoverId, altDown]);
+
+  const fit = useCallback(() => {
+    const el = viewportRef.current;
+    const b = sketchBounds(sketch);
+    if (!el || !b) return;
+    setView(fitView(b, el.clientWidth, el.clientHeight));
+  }, [sketch]);
+
+  // First paint fits the Sketch; the first Frame lands centred (D12).
+  const fitted = useRef(false);
+  useLayoutEffect(() => {
+    if (fitted.current || viewportSize.w === 0) return;
+    fitted.current = true;
+    fit();
+  }, [fit, viewportSize.w]);
+
+  const viewportPoint = (e: { clientX: number; clientY: number }) => {
+    const r = viewportRef.current?.getBoundingClientRect();
+    return { x: e.clientX - (r?.left ?? 0), y: e.clientY - (r?.top ?? 0) };
+  };
+
+  // Ctrl/Cmd + wheel zooms at the pointer; a plain wheel pans (D11). Needs a non-passive listener.
+  useEffect(() => {
+    const el = viewportRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (isTyping(e.target) && !(e.ctrlKey || e.metaKey)) return;
+      e.preventDefault();
+      const p = viewportPoint(e);
+      if (e.ctrlKey || e.metaKey) {
+        setView((v) =>
+          zoomAt(v, v.zoom * Math.exp(-e.deltaY * 0.01), p.x, p.y)
+        );
+      } else {
+        const dx = e.shiftKey && e.deltaX === 0 ? e.deltaY : e.deltaX;
+        const dy = e.shiftKey && e.deltaX === 0 ? 0 : e.deltaY;
+        setView((v) => ({ ...v, x: v.x - dx, y: v.y - dy }));
+      }
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, []);
+
+  /** Rects in a Frame to snap against: other Pieces, the Frame edges and its Shell regions. */
+  const snapTargetsFor = (
+    frameId: string,
+    exclude: Set<string>
+  ): GuideRect[] => {
+    const frame = sketch.frames.find((f) => f.id === frameId);
+    if (!frame) return [];
+    const body = frameBodies.current.get(frameId) ?? null;
+    const out: GuideRect[] = [
+      { x: 0, y: 0, w: frame.w, h: frame.h },
+      ...shellZones(frame).map((z) => z.rect),
+    ];
+    for (const p of piecesByFrame.get(frameId) ?? []) {
+      if (exclude.has(p.id)) continue;
+      const r = measurePiece(body, p.id, zoom);
+      if (r) out.push(r);
+    }
+    return out;
+  };
+
+  const onPiecePointerDown = (e: React.PointerEvent, piece: SketchPiece) => {
+    if (e.button !== 0 || spaceDown) return;
+    e.stopPropagation();
+    let ids: string[];
+    const cur =
+      liveSelection?.kind === 'pieces' &&
+      liveSelection.frameId === piece.frameId
+        ? liveSelection.ids
+        : [];
+    if (e.shiftKey) {
+      ids = cur.includes(piece.id)
+        ? cur.filter((x) => x !== piece.id)
+        : [...cur, piece.id];
+      setSelection(
+        ids.length ? { kind: 'pieces', frameId: piece.frameId, ids } : null
+      );
+      if (!ids.includes(piece.id)) return;
+    } else {
+      ids = cur.includes(piece.id) ? cur : [piece.id];
+      setSelection({ kind: 'pieces', frameId: piece.frameId, ids });
+    }
+    const body = frameBodies.current.get(piece.frameId) ?? null;
+    const abs0 = new Map<string, Rect>();
+    const moving = new Set<string>();
+    for (const id of ids) {
+      const r = measurePiece(body, id, zoom);
+      if (r) abs0.set(id, r);
+      for (const x of subtreeIds(sketch, id)) moving.add(x);
+    }
+    const drops = (piecesByFrame.get(piece.frameId) ?? [])
+      .filter(
+        (p) => (p.kind === 'box' || p.kind === 'component') && !moving.has(p.id)
+      )
+      .map((p) => ({
+        id: p.id,
+        rect: measurePieceInner(body, p.id, zoom) ?? {
+          x: 0,
+          y: 0,
+          w: 0,
+          h: 0,
+        },
+        row: p.layout ? p.layout.direction === 'row' : null,
+      }));
+    gesture.current = {
+      type: 'piece-move',
+      sx: e.clientX,
+      sy: e.clientY,
+      frameId: piece.frameId,
+      ids,
+      abs0,
+      local0: new Map(
+        sketch.pieces
+          .filter((p) => topmostIds(sketch, ids).includes(p.id))
+          .map((p) => [p.id, { x: p.x, y: p.y }])
+      ),
+      others: snapTargetsFor(piece.frameId, moving),
+      drops,
+      started: false,
+      floated: false,
+      last: null,
+    };
+    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+  };
+
+  const onFramePointerDown = (e: React.PointerEvent, frame: SketchFrame) => {
+    if (e.button !== 0 || spaceDown) return;
+    e.stopPropagation();
+    setSelection({ kind: 'frame', id: frame.id });
+    gesture.current = {
+      type: 'frame-move',
+      sx: e.clientX,
+      sy: e.clientY,
+      frame0: frame,
+      started: false,
+    };
+  };
+
+  const onHandlePointerDown = (e: React.PointerEvent, handle: Handle) => {
+    e.stopPropagation();
+    if (liveSelection?.kind === 'frame') {
+      const frame0 = sketch.frames.find((f) => f.id === liveSelection.id);
+      if (!frame0) return;
+      beginGesture();
+      gesture.current = {
+        type: 'frame-resize',
+        sx: e.clientX,
+        sy: e.clientY,
+        frame0,
+        handle,
+      };
+      return;
+    }
+    if (liveSelection?.kind !== 'pieces' || liveSelection.ids.length !== 1)
+      return;
+    const id = liveSelection.ids[0];
+    const piece = sketch.pieces.find((p) => p.id === id);
+    const abs0 = selRects.get(id);
+    if (!piece || !abs0) return;
+    const body = frameBodies.current.get(piece.frameId) ?? null;
+    const parentAbs = piece.parentId
+      ? (measurePieceInner(body, piece.parentId, zoom) ?? { x: 0, y: 0 })
+      : { x: 0, y: 0 };
+    beginGesture();
+    gesture.current = {
+      type: 'piece-resize',
+      sx: e.clientX,
+      sy: e.clientY,
+      frameId: piece.frameId,
+      id,
+      handle,
+      abs0,
+      parentAbs: { x: parentAbs.x, y: parentAbs.y },
+      others: snapTargetsFor(piece.frameId, subtreeIds(sketch, id)),
+    };
+  };
+
+  const onInstructionPointerDown = (
+    e: React.PointerEvent,
+    ins: SketchInstruction,
+    part: 'body' | 'resize' | 'start' | 'end'
+  ) => {
+    if (e.button !== 0 || spaceDown) return;
+    e.stopPropagation();
+    setSelection({ kind: 'instruction', id: ins.id });
+    if (isTyping(e.target)) return;
+    gesture.current = {
+      type: 'ins',
+      sx: e.clientX,
+      sy: e.clientY,
+      ins0: ins,
+      part,
+      started: false,
+    };
+  };
+
+  const onViewportPointerDown = (e: React.PointerEvent) => {
+    if (e.button === 1 || spaceDown) {
+      e.preventDefault();
+      setPanning(true);
+      gesture.current = {
+        type: 'pan',
+        sx: e.clientX,
+        sy: e.clientY,
+        view0: view,
+      };
+      return;
+    }
+    if (e.button === 0 && e.target === e.currentTarget) setSelection(null);
+  };
+
+  const onPointerMove = useEffectEvent((e: PointerEvent) => {
+    const g = gesture.current;
+    if (!g) return;
+    const dxs = e.clientX - g.sx;
+    const dys = e.clientY - g.sy;
+    const dx = dxs / zoom;
+    const dy = dys / zoom;
+    const far = Math.hypot(dxs, dys) >= DRAG_START_PX;
+    const threshold = GUIDE_SNAP_PX / zoom;
+    switch (g.type) {
+      case 'pan':
+        setView({ ...g.view0, x: g.view0.x + dxs, y: g.view0.y + dys });
+        return;
+      case 'frame-move': {
+        if (!g.started) {
+          if (!far) return;
+          g.started = true;
+          beginGesture();
+        }
+        let r: Rect = {
+          x: g.frame0.x + dx,
+          y: g.frame0.y + dy,
+          w: g.frame0.w,
+          h: g.frame0.h,
+        };
+        if (snapOn) {
+          const others = sketch.frames.filter((f) => f.id !== g.frame0.id);
+          r = { ...r, ...snapMove(r, others, threshold) };
+        }
+        preview((s) => moveFrame(s, g.frame0.id, r.x, r.y));
+        return;
+      }
+      case 'frame-resize': {
+        let r = resizeRect(g.frame0, g.handle, dx, dy, 80);
+        if (showGrid)
+          r = {
+            x: snapToGrid(r.x),
+            y: snapToGrid(r.y),
+            w: snapToGrid(r.w),
+            h: snapToGrid(r.h),
+          };
+        preview((s) => resizeFrame(s, g.frame0.id, r));
+        return;
+      }
+      case 'piece-move': {
+        if (!g.started) {
+          if (!far) return;
+          g.started = true;
+          beginGesture();
+          // A Piece in a row or column floats free while it moves; dropping puts it back in a slot.
+          if (g.ids.length === 1) {
+            const p = sketch.pieces.find((x) => x.id === g.ids[0]);
+            const parent = p?.parentId
+              ? sketch.pieces.find((x) => x.id === p.parentId)
+              : null;
+            const abs = g.abs0.get(g.ids[0]);
+            if (p && parent?.layout && abs) {
+              g.floated = true;
+              preview((s) => reparentPiece(s, p.id, null, abs));
+            }
+          }
+        }
+        if (g.ids.length === 1) {
+          const id = g.ids[0];
+          const a = g.abs0.get(id);
+          if (!a) return;
+          let r: Rect = { ...a, x: a.x + dx, y: a.y + dy };
+          if (showGrid) r = { ...r, x: snapToGrid(r.x), y: snapToGrid(r.y) };
+          if (snapOn) r = { ...r, ...snapMove(r, g.others, threshold) };
+          g.last = r;
+          setGuides(
+            snapOn
+              ? { frameId: g.frameId, guides: computeGuides(r, g.others) }
+              : null
+          );
+          preview((s) => {
+            const p = s.pieces.find((x) => x.id === id);
+            if (!p) return s;
+            const parentAbs = p.parentId
+              ? g.drops.find((d) => d.id === p.parentId)?.rect
+              : null;
+            return updatePiece(s, id, (q) => ({
+              ...q,
+              x: Math.round(r.x - (parentAbs?.x ?? 0)),
+              y: Math.round(r.y - (parentAbs?.y ?? 0)),
+            }));
+          });
+          return;
+        }
+        preview((s) => {
+          let next = s;
+          const ddx = showGrid ? snapToGrid(dx) : Math.round(dx);
+          const ddy = showGrid ? snapToGrid(dy) : Math.round(dy);
+          for (const [id, p] of g.local0) {
+            next = updatePiece(next, id, (q) => ({
+              ...q,
+              x: p.x + ddx,
+              y: p.y + ddy,
+            }));
+          }
+          return next;
+        });
+        return;
+      }
+      case 'piece-resize': {
+        let r = resizeRect(g.abs0, g.handle, dx, dy);
+        const edges = resizeEdges(g.handle);
+        if (showGrid) {
+          const x2 = snapToGrid(r.x + r.w);
+          const y2 = snapToGrid(r.y + r.h);
+          if (edges.x === 'start')
+            r = { ...r, x: snapToGrid(r.x), w: r.x + r.w - snapToGrid(r.x) };
+          if (edges.x === 'end') r = { ...r, w: x2 - r.x };
+          if (edges.y === 'start')
+            r = { ...r, y: snapToGrid(r.y), h: r.y + r.h - snapToGrid(r.y) };
+          if (edges.y === 'end') r = { ...r, h: y2 - r.y };
+        }
+        if (snapOn) {
+          if (edges.x === 'start') {
+            const x = snapEdge(r.x, 'x', g.others, threshold);
+            r = { ...r, x, w: r.x + r.w - x };
+          }
+          if (edges.x === 'end')
+            r = {
+              ...r,
+              w: snapEdge(r.x + r.w, 'x', g.others, threshold) - r.x,
+            };
+          if (edges.y === 'start') {
+            const y = snapEdge(r.y, 'y', g.others, threshold);
+            r = { ...r, y, h: r.y + r.h - y };
+          }
+          if (edges.y === 'end')
+            r = {
+              ...r,
+              h: snapEdge(r.y + r.h, 'y', g.others, threshold) - r.y,
+            };
+          setGuides({
+            frameId: g.frameId,
+            guides: computeGuides(r, g.others, edges),
+          });
+        }
+        const w = Math.max(4, Math.round(r.w));
+        const h = Math.max(4, Math.round(r.h));
+        preview((s) =>
+          updatePiece(s, g.id, (q) => ({
+            ...q,
+            x: Math.round(r.x - g.parentAbs.x),
+            y: Math.round(r.y - g.parentAbs.y),
+            w,
+            h,
+          }))
+        );
+        return;
+      }
+      case 'ins': {
+        if (!g.started) {
+          if (!far) return;
+          g.started = true;
+          beginGesture();
+        }
+        const i0 = g.ins0;
+        preview((s) =>
+          updateInstruction(s, i0.id, (i) => {
+            if (g.part === 'resize' && i0.kind === 'note' && i.kind === 'note')
+              return {
+                ...i,
+                w: Math.max(120, Math.round(i0.w + dx)),
+                h: Math.max(60, Math.round(i0.h + dy)),
+              };
+            if (i0.kind === 'arrow' && i.kind === 'arrow') {
+              if (g.part === 'start')
+                return {
+                  ...i,
+                  x: Math.round(i0.x + dx),
+                  y: Math.round(i0.y + dy),
+                };
+              if (g.part === 'end')
+                return {
+                  ...i,
+                  toX: Math.round(i0.toX + dx),
+                  toY: Math.round(i0.toY + dy),
+                };
+              return {
+                ...i,
+                x: Math.round(i0.x + dx),
+                y: Math.round(i0.y + dy),
+                toX: Math.round(i0.toX + dx),
+                toY: Math.round(i0.toY + dy),
+              };
+            }
+            return { ...i, x: Math.round(i0.x + dx), y: Math.round(i0.y + dy) };
+          })
+        );
+        return;
+      }
+    }
+  });
+
+  const onPointerUp = useEffectEvent((e: PointerEvent) => {
+    const g = gesture.current;
+    gesture.current = null;
+    setGuides(null);
+    setPanning(false);
+    if (!g) return;
+    if (g.type === 'frame-resize') {
+      preview((s) => recordFrameSize(s, g.frame0.id));
+      endGesture();
+      return;
+    }
+    if (g.type === 'piece-move' && g.started && g.ids.length === 1) {
+      const frame = sketch.frames.find((f) => f.id === g.frameId);
+      const body = frameBodies.current.get(g.frameId);
+      const id = g.ids[0];
+      if (frame && body && g.last) {
+        const b = body.getBoundingClientRect();
+        const pt = {
+          x: (e.clientX - b.left) / zoom,
+          y: (e.clientY - b.top) / zoom,
+        };
+        const inside = (r: Rect) =>
+          pt.x >= r.x && pt.y >= r.y && pt.x <= r.x + r.w && pt.y <= r.y + r.h;
+        const hits = g.drops
+          .filter((d) => inside(d.rect))
+          .sort((a, b2) => a.rect.w * a.rect.h - b2.rect.w * b2.rect.h);
+        const target = hits[0] ?? null;
+        const p = sketch.pieces.find((x) => x.id === id);
+        if (p && (target?.id ?? null) !== p.parentId) {
+          let index: number | undefined;
+          if (target && target.row !== null) {
+            const kids = sketch.pieces
+              .filter((c) => c.parentId === target.id && c.id !== id)
+              .sort((a, b2) => a.order - b2.order);
+            index = kids.filter((c) => {
+              const r = measurePiece(body, c.id, zoom);
+              if (!r) return false;
+              return target.row ? r.x + r.w / 2 < pt.x : r.y + r.h / 2 < pt.y;
+            }).length;
+          }
+          const last = g.last;
+          preview((s) =>
+            reparentPiece(
+              s,
+              id,
+              target?.id ?? null,
+              { x: last.x, y: last.y },
+              index
+            )
+          );
+        }
+      }
+    }
+    endGesture();
+  });
+
+  useEffect(() => {
+    const move = (e: PointerEvent) => onPointerMove(e);
+    const up = (e: PointerEvent) => onPointerUp(e);
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+    return () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+    };
+  }, []);
+
+  // ---- Actions shared by the toolbar, panels and keyboard ----
+
+  const selectedPieceIds =
+    liveSelection?.kind === 'pieces' ? liveSelection.ids : [];
+
+  const deleteSelection = () => {
+    if (!liveSelection) return;
+    if (liveSelection.kind === 'pieces')
+      commit((s) => removePieces(s, liveSelection.ids));
+    if (liveSelection.kind === 'frame')
+      commit((s) => removeFrame(s, liveSelection.id));
+    if (liveSelection.kind === 'instruction')
+      commit((s) => removeInstruction(s, liveSelection.id));
+    setSelection(null);
+  };
+
+  const duplicateSelection = () => {
+    if (liveSelection?.kind !== 'pieces') return;
+    let ids: string[] = [];
+    commit((s) => {
+      const r = duplicatePieces(s, liveSelection.ids);
+      ids = r.ids;
+      return r.sketch;
+    });
+    if (ids.length)
+      setSelection({ kind: 'pieces', frameId: liveSelection.frameId, ids });
+  };
+
+  const viewCenter = () =>
+    toCanvas(view, viewportSize.w / 2, viewportSize.h / 2);
+
+  /** Which Frame and parent a new Piece goes into: the selected box, the selection's parent, or the chosen Frame. */
+  const insertTarget = (): {
+    frameId: string;
+    parentId: string | null;
+  } | null => {
+    if (liveSelection?.kind === 'pieces') {
+      const p = sketch.pieces.find((x) => x.id === liveSelection.ids[0]);
+      if (p)
+        return {
+          frameId: p.frameId,
+          parentId: p.kind === 'box' ? p.id : p.parentId,
+        };
+    }
+    if (liveSelection?.kind === 'frame')
+      return { frameId: liveSelection.id, parentId: null };
+    const frameId = sketch.chosenFrameId ?? sketch.frames[0]?.id;
+    return frameId ? { frameId, parentId: null } : null;
+  };
+
+  const insertPiece = (spec: NewPiece) => {
+    const t = insertTarget();
+    if (!t) return;
+    let id = '';
+    let at = { x: 16, y: 16 };
+    const frame = sketch.frames.find((f) => f.id === t.frameId);
+    const zone =
+      !t.parentId && frame
+        ? shellZones(frame).find((z) => CONTENT_ZONES.includes(z.label))
+        : undefined;
+    if (zone) at = { x: zone.rect.x + 8, y: zone.rect.y + 8 };
+    commit((s) => {
+      const r = addPiece(s, t.frameId, t.parentId, spec, at);
+      id = r.pieceId;
+      return r.sketch;
+    });
+    if (id) setSelection({ kind: 'pieces', frameId: t.frameId, ids: [id] });
+  };
+
+  const tellClaude = (kind: 'note' | 'arrow') => {
+    let link: { frameId?: string; pieceId?: string } = {};
+    let at = viewCenter();
+    const frameOf = (id: string) => sketch.frames.find((f) => f.id === id);
+    if (liveSelection?.kind === 'frame') {
+      const f = frameOf(liveSelection.id);
+      if (f) {
+        link = { frameId: f.id };
+        at = { x: f.x + f.w + 32, y: f.y };
+      }
+    } else if (liveSelection?.kind === 'pieces') {
+      const f = frameOf(liveSelection.frameId);
+      const r = selRects.get(liveSelection.ids[0]);
+      if (f) {
+        link = { frameId: f.id, pieceId: liveSelection.ids[0] };
+        at = { x: f.x + f.w + 32, y: f.y + (r?.y ?? 0) };
+      }
+    }
+    let id = '';
+    commit((s) => {
+      const res = addInstruction(s, kind, at, link);
+      id = res.id;
+      if (kind === 'arrow' && liveSelection?.kind === 'pieces') {
+        const f = frameOf(liveSelection.frameId);
+        const r = selRects.get(liveSelection.ids[0]);
+        if (f && r) {
+          return updateInstruction(res.sketch, id, (i) =>
+            i.kind === 'arrow'
+              ? {
+                  ...i,
+                  toX: Math.round(f.x + r.x + r.w),
+                  toY: Math.round(f.y + r.y + r.h / 2),
+                  x: Math.round(at.x + 60),
+                  y: Math.round(at.y),
+                }
+              : i
+          );
+        }
+      }
+      return res.sketch;
+    });
+    if (id) setSelection({ kind: 'instruction', id });
+  };
+
+  const zoomBy = (k: number) =>
+    setView((v) =>
+      zoomAt(v, clampZoom(v.zoom * k), viewportSize.w / 2, viewportSize.h / 2)
+    );
+
+  const onKeyDown = useEffectEvent((e: KeyboardEvent) => {
+    if (e.key === 'Alt') setAltDown(true);
+    if (isTyping(e.target)) return;
+    const mod = e.ctrlKey || e.metaKey;
+    if (e.key === ' ') {
+      const el = e.target as HTMLElement | null;
+      if (el?.closest('button, [role], a, select')) return;
+      e.preventDefault();
+      setSpaceDown(true);
+      return;
+    }
+    if (
+      gesture.current &&
+      mod &&
+      ['z', 'y', 'd'].includes(e.key.toLowerCase())
+    ) {
+      e.preventDefault();
+      return;
+    }
+    if (mod && e.key.toLowerCase() === 'z') {
+      e.preventDefault();
+      if (e.shiftKey) editor.redo();
+      else editor.undo();
+      return;
+    }
+    if (mod && e.key.toLowerCase() === 'y') {
+      e.preventDefault();
+      editor.redo();
+      return;
+    }
+    if (mod && e.key.toLowerCase() === 'd') {
+      e.preventDefault();
+      duplicateSelection();
+      return;
+    }
+    if (e.key === 'Delete' || e.key === 'Backspace') {
+      if (liveSelection) {
+        e.preventDefault();
+        deleteSelection();
+      }
+      return;
+    }
+    if (e.key === 'Escape') {
+      setSelection(null);
+      return;
+    }
+    const arrows: Record<string, [number, number]> = {
+      ArrowLeft: [-1, 0],
+      ArrowRight: [1, 0],
+      ArrowUp: [0, -1],
+      ArrowDown: [0, 1],
+    };
+    const dir = arrows[e.key];
+    if (dir && liveSelection) {
+      e.preventDefault();
+      const step = e.shiftKey ? 4 : 1;
+      const [ax, ay] = [dir[0] * step, dir[1] * step];
+      if (liveSelection.kind === 'pieces')
+        commit((s) => nudgePieces(s, liveSelection.ids, ax, ay));
+      if (liveSelection.kind === 'frame') {
+        const f = sketch.frames.find((x) => x.id === liveSelection.id);
+        if (f) commit((s) => moveFrame(s, f.id, f.x + ax, f.y + ay));
+      }
+      if (liveSelection.kind === 'instruction')
+        commit((s) =>
+          updateInstruction(s, liveSelection.id, (i) =>
+            i.kind === 'arrow'
+              ? {
+                  ...i,
+                  x: i.x + ax,
+                  y: i.y + ay,
+                  toX: i.toX + ax,
+                  toY: i.toY + ay,
+                }
+              : { ...i, x: i.x + ax, y: i.y + ay }
+          )
+        );
+    }
+  });
+
+  const onKeyUp = useEffectEvent((e: KeyboardEvent) => {
+    if (e.key === ' ') setSpaceDown(false);
+    if (e.key === 'Alt') setAltDown(false);
+  });
+
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => onKeyDown(e);
+    const up = (e: KeyboardEvent) => onKeyUp(e);
+    const blur = () => {
+      setSpaceDown(false);
+      setAltDown(false);
+    };
+    window.addEventListener('keydown', down);
+    window.addEventListener('keyup', up);
+    window.addEventListener('blur', blur);
+    return () => {
+      window.removeEventListener('keydown', down);
+      window.removeEventListener('keyup', up);
+      window.removeEventListener('blur', blur);
+    };
+  }, []);
+
+  const onCanvasPointerMove = (e: React.PointerEvent) => {
+    if (!altDown) return;
+    const el = (e.target as HTMLElement).closest<HTMLElement>(
+      '[data-piece-id]'
+    );
+    setHoverId(el?.dataset.pieceId ?? null);
+  };
+
+  // ---- Overlays in canvas coordinates ----
+
+  const selFrame =
+    liveSelection?.kind === 'frame'
+      ? sketch.frames.find((f) => f.id === liveSelection.id)
+      : liveSelection?.kind === 'pieces'
+        ? sketch.frames.find((f) => f.id === liveSelection.frameId)
+        : undefined;
+
+  const renderHandles = (r: Rect) => (
+    <Handles rect={r} zoom={zoom} onHandle={onHandlePointerDown} />
+  );
+
+  const pieceOverlay =
+    liveSelection?.kind === 'pieces' && selFrame ? (
+      <div
+        className="absolute"
+        data-sketch-picture="exclude"
+        style={{ left: selFrame.x, top: selFrame.y }}
+      >
+        {liveSelection.ids.map((id) => {
+          const r = selRects.get(id);
+          if (!r) return null;
+          return (
+            <div
+              key={id}
+              aria-hidden
+              className="absolute pointer-events-none border-brand-blue-primary"
+              style={{
+                left: r.x,
+                top: r.y,
+                width: r.w,
+                height: r.h,
+                borderWidth: 1.5 / zoom,
+                borderStyle: 'solid',
+              }}
+            />
+          );
+        })}
+        {liveSelection.ids.length === 1 &&
+          selRects.get(liveSelection.ids[0]) &&
+          renderHandles(selRects.get(liveSelection.ids[0]) as Rect)}
+        {altDown &&
+          hoverId &&
+          liveSelection.ids.length === 1 &&
+          hoverId !== liveSelection.ids[0] && (
+            <MeasureMarks
+              a={selRects.get(liveSelection.ids[0])}
+              b={selRects.get(`hover:${hoverId}`)}
+              zoom={zoom}
+            />
+          )}
+      </div>
+    ) : null;
+
+  const frameHandles =
+    liveSelection?.kind === 'frame' && selFrame ? (
+      <div className="absolute" style={{ left: 0, top: 0 }}>
+        {renderHandles({
+          x: selFrame.x,
+          y: selFrame.y,
+          w: selFrame.w,
+          h: selFrame.h,
+        })}
+      </div>
+    ) : null;
+
+  const guideFrame = guides
+    ? sketch.frames.find((f) => f.id === guides.frameId)
+    : undefined;
+  const rulerOrigin = selFrame
+    ? { x: selFrame.x, y: selFrame.y }
+    : { x: 0, y: 0 };
+
+  return (
+    <div className="flex h-screen [height:100dvh] flex-col bg-slate-100 text-slate-900">
+      <PlaygroundToolbar
+        editor={editor}
+        sketch={sketch}
+        zoom={zoom}
+        showGrid={showGrid}
+        showRulers={showRulers}
+        snapOn={snapOn}
+        onToggleGrid={() => setShowGrid((v) => !v)}
+        onToggleRulers={() => setShowRulers((v) => !v)}
+        onToggleSnap={() => setSnapOn((v) => !v)}
+        onZoomIn={() => zoomBy(1.25)}
+        onZoomOut={() => zoomBy(0.8)}
+        onFit={fit}
+        onTellClaude={tellClaude}
+        onFrameAdded={(id) => setSelection({ kind: 'frame', id })}
+      />
+      <div className="flex min-h-0 flex-1">
+        <PlaygroundLeftPanel
+          sketch={sketch}
+          selection={liveSelection}
+          onSelect={setSelection}
+          onAdd={insertPiece}
+          canAdd={sketch.frames.length > 0}
+        />
+        <div
+          ref={viewportRef}
+          className={`relative min-w-0 flex-1 overflow-hidden select-none ${
+            panning ? 'cursor-grabbing' : spaceDown ? 'cursor-grab' : ''
+          }`}
+          onPointerDown={onViewportPointerDown}
+          onPointerMove={onCanvasPointerMove}
+          data-testid="playground-canvas"
+        >
+          <div
+            className="absolute left-0 top-0 origin-top-left"
+            style={{
+              transform: `translate(${view.x}px, ${view.y}px) scale(${zoom})`,
+            }}
+          >
+            {sketch.frames.map((f) => (
+              <FrameView
+                key={f.id}
+                frame={f}
+                pieces={piecesByFrame.get(f.id) ?? []}
+                zoom={zoom}
+                selected={
+                  liveSelection?.kind === 'frame' && liveSelection.id === f.id
+                }
+                chosen={sketch.chosenFrameId === f.id}
+                showGrid={showGrid}
+                bodyRef={(el) => {
+                  if (el) frameBodies.current.set(f.id, el);
+                  else frameBodies.current.delete(f.id);
+                }}
+                onFramePointerDown={onFramePointerDown}
+                onPiecePointerDown={onPiecePointerDown}
+                onPieceHover={() => undefined}
+                onPieceDoubleClick={(p) => {
+                  setSelection({
+                    kind: 'pieces',
+                    frameId: p.frameId,
+                    ids: [p.id],
+                  });
+                  if (p.kind === 'text') setFocusText((n) => n + 1);
+                }}
+              />
+            ))}
+            {guides && guideFrame && (
+              <div
+                className="absolute pointer-events-none"
+                data-sketch-picture="exclude"
+                style={{ left: guideFrame.x, top: guideFrame.y }}
+              >
+                <GuideMarks
+                  guides={guides.guides ?? EMPTY_GUIDES}
+                  zoom={zoom}
+                />
+              </div>
+            )}
+            {pieceOverlay}
+            {frameHandles}
+            <InstructionsLayer
+              instructions={sketch.instructions}
+              selectedId={
+                liveSelection?.kind === 'instruction' ? liveSelection.id : null
+              }
+              zoom={zoom}
+              onPointerDown={onInstructionPointerDown}
+              onTextChange={(id, text) =>
+                commit((s) => updateInstruction(s, id, (i) => ({ ...i, text })))
+              }
+            />
+          </div>
+          {showRulers && (
+            <Rulers
+              view={view}
+              width={viewportSize.w}
+              height={viewportSize.h}
+              origin={rulerOrigin}
+            />
+          )}
+        </div>
+        <PlaygroundInspector
+          sketch={sketch}
+          selection={liveSelection}
+          selRects={selRects}
+          focusTextSignal={focusText}
+          commit={commit}
+          onDelete={deleteSelection}
+          onDuplicate={duplicateSelection}
+          onSelect={setSelection}
+          onAlign={(edge: AlignEdge) =>
+            commit((s) => alignPieces(s, selectedPieceIds, edge))
+          }
+          onDistribute={(axis) =>
+            commit((s) => distributePieces(s, selectedPieceIds, axis))
+          }
+        />
+      </div>
+    </div>
+  );
+};

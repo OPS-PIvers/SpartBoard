@@ -380,6 +380,7 @@ export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
   AccentColorSettings: 'A settings drawer section bound to widget config.',
   ActiveClassChip: 'Reads the board roster.',
   AlignmentGuidesOverlay: 'Board drag overlay.',
+  GuideMarks: 'Alignment guide lines drawn during a drag.',
   AnnotationCanvas: 'Board drawing layer.',
   AnonymousJoinBlockedScreen: 'Full student page.',
   AnswerWritingPlayback: 'Needs a recorded writing session.',
