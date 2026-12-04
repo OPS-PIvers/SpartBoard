@@ -495,6 +495,20 @@ describe('sketch tools', () => {
     expect(sketchDoc()).not.toHaveProperty('builtPrUrl');
   });
 
+  it('keeps a current picture current when only the status changes', async () => {
+    h.files.set(sketchPicturePath('s1'), {
+      bytes: Buffer.from('png'),
+      contentType: 'image/png',
+    });
+    const call = await connect();
+    await call('mark_sketch_built', {
+      sketch_id: 's1',
+      pr_url: 'https://github.com/OPS-PIvers/SpartBoard/pull/7300',
+    });
+    const got = await call('get_sketch', { sketch_id: 's1' });
+    expect(got.picture_is_stale).toBe(false);
+  });
+
   it('refuses a pr_url that is not a GitHub pull request', async () => {
     const call = await connect();
     const res = await call('mark_sketch_built', {

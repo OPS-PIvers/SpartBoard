@@ -330,7 +330,8 @@ async function saveSketch(
   snap: admin.firestore.DocumentSnapshot,
   before: Sketch,
   next: Sketch,
-  action: 'update' | 'restore'
+  action: 'update' | 'restore',
+  layoutChanged = true
 ) {
   const now = Date.now();
   const batch = ctx.db.batch();
@@ -352,6 +353,12 @@ async function saveSketch(
     chosenFrameId: next.chosenFrameId ?? del,
     updatedBy: await personOf(ctx),
     updatedAt: now,
+    // A status-only change leaves a current picture current.
+    ...(!layoutChanged &&
+    before.picturePath &&
+    (before.pictureUpdatedAt ?? 0) >= before.updatedAt
+      ? { pictureUpdatedAt: now }
+      : {}),
   };
   batch.update(snap.ref, data, {
     lastUpdateTime: snap.updateTime as admin.firestore.Timestamp,
@@ -627,7 +634,8 @@ export function registerSketchTools(server: McpServer, ctx: ToolContext): void {
           snap,
           sketch,
           { ...sketch, status: 'built', builtPrUrl: pr_url },
-          'update'
+          'update',
+          false
         );
         return { ...saved, status: 'built', built_pr_url: pr_url };
       })
