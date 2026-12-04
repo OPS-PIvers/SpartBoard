@@ -265,6 +265,24 @@ describe('planPlcChange', () => {
     ).toBe('targetNotActiveMember');
   });
 
+  it('a co-lead cannot make themselves lead, but can hand the lead to another member', () => {
+    expect(
+      reasonOf(() =>
+        planPlcChange(
+          plc(),
+          { action: 'transferLead', plcId: 'p', uid: 'co' },
+          ctx('co')
+        )
+      )
+    ).toBe('notAllowed');
+    const { update } = planPlcChange(
+      plc(),
+      { action: 'transferLead', plcId: 'p', uid: 'mem' },
+      ctx('co')
+    );
+    expect(update?.leadUid).toBe('mem');
+  });
+
   it('transferLead on a legacy map-less PLC writes a full members map', () => {
     const { update } = planPlcChange(
       legacy(),
