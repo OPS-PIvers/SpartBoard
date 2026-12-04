@@ -20,6 +20,7 @@ import { AlertTriangle, Loader2 } from 'lucide-react';
 import type { QuizAssignment, QuizConfig, QuizData } from '@/types';
 import type { BankContent } from '@/utils/questionBanks';
 import { useAuth } from '@/context/useAuth';
+import { useReopenWithCurrentKey } from '@/hooks/quizAssignments/refreshScoreKey';
 import { useDashboard } from '@/context/useDashboard';
 import { useQuiz } from '@/hooks/useQuiz';
 import { useQuizAssignments } from '@/hooks/useQuizAssignments';
@@ -171,6 +172,14 @@ export const PlcQuizSessionContent: React.FC<PlcQuizSessionContentProps> = ({
     t,
   ]);
 
+  // The owner's reopen grades the resubmit with today's answer settings.
+  const reopenWithCurrentKey = useReopenWithCurrentKey(
+    reopenStudentAttempt,
+    session,
+    user?.uid,
+    () => Promise.resolve(quizData)
+  );
+
   const handleUpdateConfig = useCallback((updates: Partial<QuizConfig>) => {
     setConfigOverrides((prev) => ({ ...prev, ...updates }));
   }, []);
@@ -310,7 +319,7 @@ export const PlcQuizSessionContent: React.FC<PlcQuizSessionContentProps> = ({
         onUpdateConfig={handleUpdateConfig}
         onRemoveStudent={removeStudent}
         onUnlockStudent={unlockStudentAttempt}
-        onReopenStudent={reopenStudentAttempt}
+        onReopenStudent={reopenWithCurrentKey}
         onSubmitForStudent={submitForStudent}
         onUnlockResultsForStudent={unlockResultsForStudent}
         onClearHand={clearHandForStudent}

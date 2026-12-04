@@ -94,6 +94,7 @@ import { quizMissingPrintedQuestions } from '@/utils/paperReprint';
 import { BankEditorModal } from './components/BankEditorModal';
 import type { QuestionBankData, QuestionBankMetadata } from '@/types';
 import { logError } from '@/utils/logError';
+import { useReopenWithCurrentKey } from '@/hooks/quizAssignments/refreshScoreKey';
 import {
   QUIZ_SESSIONS_COLLECTION,
   useQuizSessionTeacher,
@@ -2226,6 +2227,17 @@ const TeacherQuizWidget: React.FC<{
         : Promise.resolve(null)
   );
 
+  // A reopened attempt is scored on resubmit, so it grades with today's answer settings.
+  const reopenWithCurrentKey = useReopenWithCurrentKey(
+    reopenStudentAttempt,
+    liveSession,
+    user?.uid,
+    () =>
+      liveSessionMeta && liveSessionAssignment
+        ? loadAnswerKeyQuizQuietly(liveSessionMeta, liveSessionAssignment)
+        : Promise.resolve(liveQuizData)
+  );
+
   // D9: a Quiz-kind session has no scoreboard sync, reveal or podium.
   const liveAssessmentOnly =
     !!liveSession && getAssignmentWidgetKind(liveSession) === 'quiz';
@@ -3803,7 +3815,7 @@ const TeacherQuizWidget: React.FC<{
           }
           onDeleteResponse={removeStudent}
           onUnlockResultsForStudent={unlockResultsForStudent}
-          onReopenStudent={reopenStudentAttempt}
+          onReopenStudent={reopenWithCurrentKey}
           onUnlockTabLockedStudent={unlockStudentAttempt}
           onSubmitStudent={submitForStudent}
           onPlcSheetUrlReplaced={async (newUrl) => {
@@ -4079,7 +4091,7 @@ const TeacherQuizWidget: React.FC<{
           onUpdateConfig={handleUpdateQuizConfig}
           onRemoveStudent={removeStudent}
           onUnlockStudent={unlockStudentAttempt}
-          onReopenStudent={reopenStudentAttempt}
+          onReopenStudent={reopenWithCurrentKey}
           onSubmitForStudent={submitForStudent}
           onReleasePaperRow={(key) => releasePaperRow(liveSession.id, key)}
           onPrintPaperCopy={
