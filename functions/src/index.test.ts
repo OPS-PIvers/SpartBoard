@@ -1154,21 +1154,25 @@ describe('adminAnalytics', () => {
     expect(capturedData.users.domains['district.org']).toEqual({
       total: 2,
       monthly: 2,
+      weekly: 1,
       daily: 1,
     });
     expect(capturedData.users.buildings.north).toEqual({
       total: 2,
       monthly: 1,
+      weekly: 1,
       daily: 1,
     });
     expect(capturedData.users.buildings.none).toEqual({
       total: 1,
       monthly: 1,
+      weekly: 0,
       daily: 0,
     });
     expect(capturedData.users.domainBuilding['district.org'].none).toEqual({
       total: 1,
       monthly: 1,
+      weekly: 0,
       daily: 0,
     });
     expect(capturedData.api.totalCalls).toBe(10);
@@ -1865,6 +1869,7 @@ describe('adminAnalytics', () => {
     expect(capturedData.users.domains['school.org']).toEqual({
       total: 1,
       monthly: 1,
+      weekly: 1,
       daily: 1,
     });
 
@@ -1968,6 +1973,7 @@ describe('adminAnalytics', () => {
     expect(capturedData.users.domains['school.org']).toEqual({
       total: 1,
       monthly: 1,
+      weekly: 1,
       daily: 1,
     });
 
@@ -2039,6 +2045,7 @@ describe('adminAnalytics', () => {
     expect(capturedData.users.domains['district.org']).toEqual({
       total: 2,
       monthly: 1,
+      weekly: 1,
       daily: 1,
     });
 
@@ -2046,6 +2053,7 @@ describe('adminAnalytics', () => {
     expect(capturedData.users.buildings.north).toEqual({
       total: 2,
       monthly: 1,
+      weekly: 1,
       daily: 1,
     });
 
