@@ -306,7 +306,11 @@ export function useTabAwayTracker(args: UseTabAwayTrackerArgs) {
     };
   }, [awayOpen, closeOpen, fullscreenOk, watchesFullscreen]);
 
+  const lastResetKeyRef = useRef(args.resetKey);
   useEffect(() => {
+    // Skip mount so a hidden-page exit logged on mount keeps its local copy.
+    if (lastResetKeyRef.current === args.resetKey) return;
+    lastResetKeyRef.current = args.resetKey;
     localExitsRef.current = null;
   }, [args.resetKey]);
 

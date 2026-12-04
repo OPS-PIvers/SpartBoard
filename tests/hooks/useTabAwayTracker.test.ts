@@ -136,6 +136,16 @@ describe('useTabAwayTracker', () => {
     expect(lastSaved()).toHaveLength(1);
   });
 
+  it('keeps an exit logged on a hidden mount', async () => {
+    hasFocus = false;
+    visibility = 'hidden';
+    const { lastSaved } = setup({ resetKey: 0 });
+    await flush();
+    comeBack();
+    expect(lastSaved()).toHaveLength(1);
+    expect(lastSaved()[0].outcome).toBe('returned');
+  });
+
   it('closes the exit as auto-submitted when the leave ends the attempt', async () => {
     const { onLeave, lastSaved } = setup();
     onLeave.mockResolvedValueOnce(true);
