@@ -4784,6 +4784,8 @@ export interface QuizQuestion {
    * for MC/FIB/free-response. Defaults to false.
    */
   allowPartialCredit?: boolean;
+  /** Set only on a grading copy for an assignment using the extra-pick choose-all rule; never saved. */
+  extraPickScoring?: boolean;
   /**
    * Free Response only. Optional placeholder shown inside the student's
    * editor (e.g. "Cite at least two pieces of evidence.").
@@ -5984,6 +5986,8 @@ export interface QuizSession
   showRightWrongOnSubmit?: boolean;
   /** Results show points per question and mark each choose-all pick (flag submit-results-publish). */
   answerPoints?: boolean;
+  /** Choose-all extra picks cost a point and selecting every option scores 0 (flag choose-all-extra-picks). */
+  extraPickScoring?: boolean;
   /** Overall time limit per attempt in minutes, counted from `QuizResponse.attemptStartedAt`. */
   timeLimitMinutes?: number | null;
   /**
@@ -7911,6 +7915,8 @@ export interface QuizAssignment
   widgetKind?: QuizWidgetKind;
   /** Teacher-side twin of `QuizSession.answerPoints`, so graders know to write per-question points. */
   answerPoints?: boolean;
+  /** Teacher-side twin of `QuizSession.extraPickScoring`. */
+  extraPickScoring?: boolean;
   /**
    * FIB answer keys translated at assign time, `{ [questionId]: { [locale]: string[] } }`; locale `*` holds answers a teacher accepted for everyone.
    * Teacher-owned only: the session doc is world-readable to students, so it never carries this.
@@ -12320,6 +12326,7 @@ export type GlobalFeature =
   | 'quiz-score-on-submit'
   /** Score on submit and Publish scores share one results level and one Protection setting. */
   | 'submit-results-publish'
+  | 'choose-all-extra-picks'
   /** Grade every rostered student and override any score (docs/plans/QUIZ_ROSTER_GRADING_AND_REOPEN.md D16). */
   | 'quiz-roster-grading'
   /** Teacher gradebook route (docs/plans/shipped/GRADEBOOK.md). */

@@ -316,6 +316,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
       overridesBySourcedId,
       servedLanguageByStudentUid,
       sessionMode: session?.sessionMode,
+      extraPickScoring: session?.extraPickScoring === true,
     }),
     [
       localizedFibAnswers,
@@ -324,6 +325,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
       overridesBySourcedId,
       servedLanguageByStudentUid,
       session?.sessionMode,
+      session?.extraPickScoring,
     ]
   );
 
