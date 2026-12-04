@@ -402,7 +402,9 @@ describe('FlashcardAssignmentPage tab exits', () => {
       await Promise.resolve();
     });
     const sent = progressWrites();
-    expect(sent.some((w) => w.speak && 'c1' in w.speak)).toBe(true);
+    expect(sent.some((w) => w.speak && Object.hasOwn(w.speak, 'c1'))).toBe(
+      true
+    );
     const created = sent.find((w) => w.tabExits);
     expect(created?.tabExits).toHaveLength(1);
   });
