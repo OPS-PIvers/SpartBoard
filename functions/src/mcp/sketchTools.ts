@@ -56,6 +56,16 @@ const SKETCH_ID = z
 const PR_URL = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+$/;
 // Real classes only (D19): no arbitrary [..] values or raw colours.
 const TOKEN_CLASS = /^[a-z0-9:/._-]+$/;
+// Values Unpack measured from a real widget: one bracketed value, never a URL or a second declaration.
+const MEASURED_CLASS = /^[a-z][a-z-]*-\[[\w#%.,()/'"+:-]*\]$/;
+const measuredClass = (c: string) =>
+  MEASURED_CLASS.test(c) && !/url\(|image-set\(|expression\(|;/i.test(c);
+const measuredClasses = (v: string) =>
+  v.trim() !== '' &&
+  v
+    .trim()
+    .split(/\s+/)
+    .every((c) => TOKEN_CLASS.test(c) || measuredClass(c));
 const tokenClasses = (v: string) =>
   v.trim() !== '' &&
   v
@@ -177,10 +187,12 @@ export function sketchIssues(
   });
   for (const piece of parsed.pieces) {
     // Unpacked Pieces keep the exact values measured from the real widget.
-    for (const [key, value] of Object.entries(
-      piece.origin ? {} : (piece.style ?? {})
-    ) as [string, string][]) {
-      if (!tokenClasses(value))
+    const allowed = piece.origin ? measuredClasses : tokenClasses;
+    for (const [key, value] of Object.entries(piece.style ?? {}) as [
+      string,
+      string,
+    ][]) {
+      if (!allowed(value))
         issues.push(
           `Piece "${piece.id}" style.${key} "${value}" is not made of token classes.`
         );

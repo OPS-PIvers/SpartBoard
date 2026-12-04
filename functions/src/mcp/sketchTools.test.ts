@@ -414,6 +414,24 @@ describe('sketch tools', () => {
     expect(res.error).toBeUndefined();
   });
 
+  it('refuses a URL in a measured value', async () => {
+    const call = await connect();
+    const res = await call('create_sketch', {
+      title: 'Unpacked',
+      frames: [FRAME],
+      pieces: [
+        {
+          ...PIECES[0],
+          origin: { widgetType: 'poll' },
+          style: {
+            bg: 'bg-[linear-gradient(red,url(https://example.com/x.png))]',
+          },
+        },
+      ],
+    });
+    expect(res.error).toMatch(/is not made of token classes/);
+  });
+
   it('refuses a parent loop', () => {
     expect(() =>
       buildSketch(
