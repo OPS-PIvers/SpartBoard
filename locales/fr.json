@@ -5213,7 +5213,7 @@
     "label": "Afficher les réponses des élèves aux tentatives précédentes",
     "hint": "Les élèves peuvent voir ce qu'ils ont répondu à la dernière tentative pour chaque question.",
     "marksLabel": "Inclure les marques correct ou incorrect",
-    "marksHint": "Les réponses écrites affichent une note une fois corrigées.",
+    "marksHint": "Les élèves peuvent voir si leur réponse à cette question était correcte ou incorrecte en consultant les tentatives précédentes. Les réponses écrites affichent une note une fois corrigées.",
     "show": "Afficher les tentatives précédentes",
     "hide": "Masquer les tentatives précédentes",
     "heading": "Ta dernière réponse"

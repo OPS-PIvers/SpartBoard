@@ -108,7 +108,7 @@ export const QuizAttemptsStep: React.FC<QuizRuleStepProps> = ({
           )}
           hint={t(
             'quizPreviousAnswers.marksHint',
-            'Typed answers show a score once graded.'
+            'Students can see if their response to this question was right or wrong when viewing previous attempts. Typed answers show a score once graded.'
           )}
           anchor={tourFieldAttr(
             'assign-rule.toggle',

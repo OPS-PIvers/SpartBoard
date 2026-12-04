@@ -6688,7 +6688,7 @@
     "label": "Show responses from previous attempts",
     "hint": "Students can show their response from the last attempt on each question.",
     "marksLabel": "Include correct or incorrect marks",
-    "marksHint": "Typed answers show a score once graded.",
+    "marksHint": "Students can see if their response to this question was right or wrong when viewing previous attempts. Typed answers show a score once graded.",
     "show": "Show past attempts",
     "hide": "Hide past attempts",
     "heading": "Your last answer"

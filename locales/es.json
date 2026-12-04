@@ -5214,7 +5214,7 @@
     "label": "Mostrar respuestas de los estudiantes de intentos anteriores",
     "hint": "Los estudiantes pueden ver lo que respondieron en el último intento de cada pregunta.",
     "marksLabel": "Incluir marcas de correcto o incorrecto",
-    "marksHint": "Las respuestas escritas muestran una puntuación cuando se califican.",
+    "marksHint": "Los estudiantes pueden ver si su respuesta a esta pregunta fue correcta o incorrecta al ver intentos anteriores. Las respuestas escritas muestran una puntuación cuando se califican.",
     "show": "Mostrar intentos anteriores",
     "hide": "Ocultar intentos anteriores",
     "heading": "Tu última respuesta"

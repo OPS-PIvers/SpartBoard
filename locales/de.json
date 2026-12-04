@@ -5213,7 +5213,7 @@
     "label": "Schülerantworten aus vorherigen Versuchen anzeigen",
     "hint": "Schüler können bei jeder Frage sehen, was sie im letzten Versuch geantwortet haben.",
     "marksLabel": "Richtig- oder Falsch-Markierungen anzeigen",
-    "marksHint": "Getippte Antworten zeigen eine Punktzahl, sobald sie bewertet sind.",
+    "marksHint": "Schüler können sehen, ob ihre Antwort auf diese Frage richtig oder falsch war, wenn sie vorherige Versuche ansehen. Getippte Antworten zeigen eine Punktzahl, sobald sie bewertet sind.",
     "show": "Vorherige Versuche anzeigen",
     "hide": "Vorherige Versuche ausblenden",
     "heading": "Deine letzte Antwort"
