@@ -231,7 +231,12 @@ export function sketchIssues(
   });
   raw.pieces.forEach((p) => {
     const piece = pieces.get(idOf(p));
-    if (piece && p.link !== undefined && !piece.link)
+    const open = (p.link as { open?: unknown } | null | undefined)?.open;
+    if (piece?.link && open !== undefined && open !== piece.link.open)
+      issues.push(
+        `Piece "${piece.id}" link.open must be 'view', 'menu' or 'dialog'.`
+      );
+    if (piece && p.link !== undefined && p.link !== null && !piece.link)
       issues.push(
         `Piece "${piece.id}" link must name another Frame in this Sketch: { frameId, open: 'view' | 'menu' | 'dialog' }.`
       );

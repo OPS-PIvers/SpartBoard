@@ -17,6 +17,8 @@ interface Props {
   onNav: (nav: PackedNav) => void;
   /** A press anywhere in the preview selects the Frame. */
   onSelect: () => void;
+  /** Space is held, so a drag pans the canvas. */
+  panning: boolean;
 }
 
 export const PackedFrame: React.FC<Props> = ({
@@ -27,6 +29,7 @@ export const PackedFrame: React.FC<Props> = ({
   nav,
   onNav,
   onSelect,
+  panning,
 }) => {
   // Toggles and fields change here only, so trying the preview never edits the design.
   const [localProps, setLocalProps] = useState<
@@ -47,6 +50,11 @@ export const PackedFrame: React.FC<Props> = ({
       ? { ...p, props: localProps[p.id] }
       : p;
 
+  // Pan and middle-button drags still reach the canvas.
+  const stopUnlessPan = (e: React.PointerEvent) => {
+    if (e.button === 0 && !panning) e.stopPropagation();
+  };
+
   const renderPieces = (f: SketchFrame) => {
     const list = (piecesByFrame.get(f.id) ?? []).map(withLocal);
     const childrenOf = (id: string) =>
@@ -57,12 +65,13 @@ export const PackedFrame: React.FC<Props> = ({
         piece={p}
         childrenOf={childrenOf}
         inFlow={false}
-        onPointerDown={(e) => e.stopPropagation()}
+        onPointerDown={stopUnlessPan}
         onHover={() => undefined}
         onDoubleClick={() => undefined}
         onComponentProps={(id, props) =>
           setLocalProps((m) => ({ ...m, [id]: props }))
         }
+        preview
       />
     ));
   };
@@ -71,7 +80,8 @@ export const PackedFrame: React.FC<Props> = ({
     const root = e.currentTarget;
     let el = e.target instanceof Element ? e.target : null;
     while (el && el !== root) {
-      const id = el instanceof HTMLElement ? el.dataset.pieceId : undefined;
+      const id =
+        el instanceof HTMLElement ? el.dataset.previewPieceId : undefined;
       const link = id ? byId.get(id)?.link : undefined;
       if (link && frameById(link.frameId)) {
         const r = el.getBoundingClientRect();
@@ -96,7 +106,7 @@ export const PackedFrame: React.FC<Props> = ({
   );
   const scope = `packed-${frame.id}`;
   const cursorCss = linkedIds.length
-    ? `${linkedIds.map((id) => `[data-packed="${CSS.escape(scope)}"] [data-piece-id="${CSS.escape(id)}"]`).join(',')}{cursor:pointer}`
+    ? `${linkedIds.map((id) => `[data-packed="${CSS.escape(scope)}"] [data-preview-piece-id="${CSS.escape(id)}"]`).join(',')}{cursor:pointer}`
     : '';
 
   const overlay = nav.overlay;
@@ -117,24 +127,29 @@ export const PackedFrame: React.FC<Props> = ({
       data-packed={scope}
       data-testid="playground-packed"
       onPointerDown={(e) => {
+        if (e.button !== 0 || panning) return;
         e.stopPropagation();
         onSelect();
       }}
       onClick={onClick}
     >
       {cursorCss && <style>{cursorCss}</style>}
+      {renderPieces(frame)}
       {page.id !== frame.id && (
-        <div
-          aria-hidden
-          className="absolute inset-0 bg-white"
-          style={
-            page.fill ? { backgroundColor: tokenColor(page.fill) } : undefined
-          }
-        />
+        // The saved picture keeps the Frame's own view under this one.
+        <div className="absolute inset-0" data-sketch-picture="exclude">
+          <div
+            aria-hidden
+            className="absolute inset-0 bg-white"
+            style={
+              page.fill ? { backgroundColor: tokenColor(page.fill) } : undefined
+            }
+          />
+          {renderPieces(page)}
+        </div>
       )}
-      {renderPieces(page)}
       {overlay && overlayFrame && overlayBox && (
-        <>
+        <div className="absolute inset-0" data-sketch-picture="exclude">
           <div
             aria-hidden
             data-testid="playground-packed-backdrop"
@@ -164,7 +179,7 @@ export const PackedFrame: React.FC<Props> = ({
           >
             {renderPieces(overlayFrame)}
           </div>
-        </>
+        </div>
       )}
     </div>
   );

@@ -807,6 +807,12 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
         setView({ ...g.view0, x: g.view0.x + dxs, y: g.view0.y + dys });
         return;
       case 'link': {
+        // The button came up outside the window.
+        if (e.buttons === 0) {
+          gesture.current = null;
+          setLinkDrag(null);
+          return;
+        }
         if (!g.started) {
           if (!far) return;
           g.started = true;
@@ -1471,7 +1477,15 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
 
   const onKeyDown = useEffectEvent((e: KeyboardEvent) => {
     if (e.key === 'Alt') setAltDown(true);
+    if (e.key === 'Escape' && gesture.current?.type === 'link') {
+      gesture.current = null;
+      setLinkDrag(null);
+      return;
+    }
     if (isTyping(e.target)) return;
+    // Keys pressed while trying a Packed preview belong to the preview.
+    if (e.target instanceof Element && e.target.closest('[data-packed]'))
+      return;
     const mod = e.ctrlKey || e.metaKey;
     if (e.key === ' ') {
       const el = e.target as HTMLElement | null;
@@ -1841,6 +1855,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
                         })
                       }
                       onSelect={() => setSelection({ kind: 'frame', id: f.id })}
+                      panning={spaceDown}
                     />
                   ) : undefined
                 }

@@ -689,6 +689,10 @@ const FrameInspector: React.FC<{
   const view =
     frame.content.kind === 'shell' ? frame.content.assignmentView : undefined;
   const chosen = sketch.chosenFrameId === frame.id;
+  const packedFlag: { packed?: true } =
+    frame.content.kind === 'shell' && frame.content.packed
+      ? { packed: true }
+      : {};
   const isWidget = frame.content.kind === 'widget';
   // Unpacked, the Frame sizes like a drawn one and its Pieces refit.
   const widget =
@@ -748,8 +752,9 @@ const FrameInspector: React.FC<{
                               kind: 'shell',
                               shell: next,
                               assignmentView: view ?? 'monitor',
+                              ...packedFlag,
                             }
-                          : { kind: 'shell', shell: next },
+                          : { kind: 'shell', shell: next, ...packedFlag },
                     })
                   );
                 }}
@@ -777,6 +782,7 @@ const FrameInspector: React.FC<{
                       kind: 'shell',
                       shell: 'assignment',
                       assignmentView: e.target.value as AssignmentView,
+                      ...packedFlag,
                     },
                   })
                 )
