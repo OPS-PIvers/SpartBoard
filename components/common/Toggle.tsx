@@ -1,5 +1,6 @@
 import React from 'react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
+import { pieceMarker } from '@/utils/pieceMarker';
 
 export interface ToggleProps {
   checked: boolean;
@@ -78,6 +79,14 @@ export const Toggle: React.FC<ToggleProps> = ({
 
   return (
     <button
+      {...pieceMarker('Toggle', {
+        checked,
+        size,
+        label,
+        showLabels,
+        variant,
+        disabled,
+      })}
       {...anchor}
       id={id}
       type="button"

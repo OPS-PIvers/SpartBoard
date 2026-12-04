@@ -1,0 +1,52 @@
+import type { SketchFrame, SketchPiece } from '@/types/sketch';
+import { loadCopyIndex } from '@/utils/copyIndex';
+import { newSketchId } from '@/utils/sketch';
+import { unpackWidget } from '@/utils/unpackWidget';
+import { widgetSourceFile } from '@/utils/widgetSourceFile';
+
+/** Gap between a working widget's Frame and its Unpacked copy, in canvas pixels. */
+const UNPACK_GAP = 80;
+
+/** The element to Unpack inside a working widget's page. */
+export const findWidgetRoot = (doc: Document): HTMLElement | null =>
+  doc.querySelector<HTMLElement>('[data-playground-widget-root]') ??
+  doc.querySelector<HTMLElement>('[data-draggable-window]');
+
+/** Unpacks a working widget Frame into a new Frame beside it (plan D28). */
+export async function unpackFrame(
+  frame: SketchFrame,
+  doc: Document
+): Promise<{ frame: SketchFrame; pieces: SketchPiece[] }> {
+  if (frame.content.kind !== 'widget') {
+    throw new Error('Only a working widget can be unpacked');
+  }
+  const root = findWidgetRoot(doc);
+  if (!root) throw new Error('The widget has not finished loading');
+  const { widgetType, fixture } = frame.content;
+  const [index, sourceFile] = await Promise.all([
+    loadCopyIndex(),
+    widgetSourceFile(widgetType).catch(() => undefined),
+  ]);
+  const id = newSketchId();
+  const pieces = unpackWidget(root, id, widgetType, {
+    matchCopy: (text) => index.match(text),
+    sourceFile,
+  });
+  const w = pieces[0]?.w ?? frame.w;
+  const h = pieces[0]?.h ?? frame.h;
+  return {
+    frame: {
+      id,
+      name: `${frame.name} unpacked`,
+      x: frame.x + frame.w + UNPACK_GAP,
+      y: frame.y,
+      w,
+      h,
+      content: { kind: 'unpacked', widgetType, fixture },
+      showChrome: false,
+      showSettings: false,
+      sizesDesignedAt: [{ w, h }],
+    },
+    pieces,
+  };
+}

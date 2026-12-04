@@ -1,0 +1,226 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { parseSketch } from '@/utils/sketch';
+import { pieceMarker } from '@/utils/pieceMarker';
+import { styleFromClasses, unpackWidget } from './unpackWidget';
+
+const rectOf = (el: Element | null): DOMRect => {
+  const raw = el?.getAttribute?.('data-r');
+  const [x, y, w, h] = raw ? raw.split(',').map(Number) : [0, 0, 0, 0];
+  return {
+    x,
+    y,
+    left: x,
+    top: y,
+    width: w,
+    height: h,
+    right: x + w,
+    bottom: y + h,
+    toJSON: () => ({}),
+  };
+};
+
+beforeEach(() => {
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(
+    function (this: Element) {
+      return rectOf(this);
+    }
+  );
+  Object.defineProperty(Range.prototype, 'getBoundingClientRect', {
+    configurable: true,
+    value(this: Range) {
+      return rectOf(this.startContainer.parentElement);
+    },
+  });
+});
+afterEach(() => vi.restoreAllMocks());
+
+const mount = (html: string): HTMLElement => {
+  document.body.innerHTML = html;
+  return document.querySelector('[data-root]') as HTMLElement;
+};
+
+let n = 0;
+const ids = () => `p${++n}`;
+
+describe('styleFromClasses', () => {
+  it('buckets classes and ignores state variants', () => {
+    expect(
+      styleFromClasses(
+        'bg-white hover:bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-500 font-black uppercase tracking-widest text-center bg-cover'.split(
+          ' '
+        )
+      )
+    ).toEqual({
+      bg: 'bg-white',
+      border: 'border border-slate-200',
+      radius: 'rounded-xl',
+      padding: 'px-3 py-1.5',
+      textSize: 'text-xs',
+      textColor: 'text-slate-500',
+      weight: 'font-black',
+      case: 'uppercase',
+      tracking: 'tracking-widest',
+      align: 'text-center',
+    });
+  });
+
+  it('tells arbitrary text sizes from colours', () => {
+    const s = styleFromClasses([
+      'text-[length:calc(1rem*var(--x))]',
+      'text-[#123456]',
+    ]);
+    expect(s.textSize).toBe('text-[length:calc(1rem*var(--x))]');
+    expect(s.textColor).toBe('text-[#123456]');
+  });
+});
+
+describe('unpackWidget', () => {
+  it('turns markers into components and the rest into boxes and text', () => {
+    const marker = pieceMarker('Button', { variant: 'primary', size: 'sm' });
+    const root = mount(`
+      <div data-root data-r="100,50,400,300" class="bg-white rounded-2xl">
+        <div data-r="100,50,400,300">
+          <header data-r="110,60,380,40" class="flex items-center gap-2 border-b border-slate-200">
+            <svg class="lucide lucide-trash lucide-trash-2 w-4 h-4 text-red-500" data-r="110,70,16,16"></svg>
+            <h3 data-r="130,60,200,40" class="text-sm font-bold text-slate-700">Saved</h3>
+          </header>
+        </div>
+        <button data-piece="${marker['data-piece']}" data-piece-props='${marker['data-piece-props']}' data-piece-text="children" data-r="120,250,80,30">
+          <svg class="lucide lucide-plus" data-r="122,255,10,10"></svg>Add
+        </button>
+        <p data-r="120,150,200,20" style="display:none">Hidden</p>
+        <div data-r="0,0,0,0"><span data-r="120,200,100,20">3 of 6 submitted</span></div>
+      </div>`);
+    const pieces = unpackWidget(root, 'f1', 'checklist', {
+      newId: ids,
+      sourceFile: 'components/widgets/Checklist',
+      matchCopy: (t) =>
+        t === 'Saved'
+          ? { source: 'locale', key: 'common.saved' }
+          : { source: 'new' },
+    });
+
+    const [rootPiece] = pieces;
+    expect(rootPiece).toMatchObject({
+      kind: 'box',
+      parentId: null,
+      x: 0,
+      y: 0,
+      w: 400,
+      h: 300,
+      style: { bg: 'bg-white', radius: 'rounded-2xl' },
+    });
+
+    const header = pieces.find((p) => p.kind === 'box' && p.layout);
+    expect(header).toMatchObject({
+      parentId: rootPiece.id,
+      x: 10,
+      y: 10,
+      layout: { direction: 'row', gap: 'gap-2', align: 'center' },
+    });
+
+    const icon = pieces.find((p) => p.kind === 'icon');
+    expect(icon).toMatchObject({
+      icon: 'Trash2',
+      parentId: header?.id,
+      style: { textColor: 'text-red-500' },
+    });
+
+    const title = pieces.find((p) => p.kind === 'text' && p.text === 'Saved');
+    expect(title).toMatchObject({
+      copy: { source: 'locale', key: 'common.saved' },
+      origin: { widgetType: 'checklist', file: 'components/widgets/Checklist' },
+      style: { textSize: 'text-sm', weight: 'font-bold' },
+    });
+
+    const button = pieces.find((p) => p.kind === 'component');
+    expect(button).toMatchObject({
+      component: 'Button',
+      props: {
+        variant: 'primary',
+        size: 'sm',
+        children: 'Add',
+        icon: 'Plus',
+      },
+      origin: { file: 'components/common/Button.tsx' },
+    });
+    expect(pieces.some((p) => p.parentId === button?.id)).toBe(false);
+
+    expect(pieces.some((p) => p.kind === 'text' && p.text === 'Hidden')).toBe(
+      false
+    );
+    const nested = pieces.find(
+      (p) => p.kind === 'text' && p.text === '3 of 6 submitted'
+    );
+    expect(nested).toMatchObject({
+      parentId: rootPiece.id,
+      x: 20,
+      y: 150,
+      copy: { source: 'new' },
+    });
+
+    // The single-child wrapper with no look of its own is folded away.
+    expect(pieces.filter((p) => p.kind === 'box')).toHaveLength(2);
+    // Orders are unique among siblings.
+    const siblings = pieces
+      .filter((p) => p.parentId === rootPiece.id)
+      .map((p) => p.order);
+    expect(new Set(siblings).size).toBe(siblings.length);
+  });
+
+  it('keeps mixed text runs as their own Pieces', () => {
+    const root = mount(
+      `<div data-root data-r="0,0,200,100" class="flex gap-1">Hello <b data-r="40,0,30,20" class="font-bold">there</b></div>`
+    );
+    const pieces = unpackWidget(root, 'f1', 'text', { newId: ids });
+    expect(
+      pieces
+        .filter((p) => p.kind === 'text')
+        .map((p) => (p.kind === 'text' ? p.text : ''))
+    ).toEqual(['Hello', 'there']);
+  });
+
+  it('survives a round trip through parseSketch', () => {
+    const root = mount(
+      `<div data-root data-r="0,0,200,100" class="bg-slate-50"><span data-r="10,10,50,20" class="text-xs">Hi</span></div>`
+    );
+    const pieces = unpackWidget(root, 'f1', 'text', { newId: ids });
+    const sketch = parseSketch('s1', {
+      frames: [
+        {
+          id: 'f1',
+          x: 0,
+          y: 0,
+          w: 200,
+          h: 100,
+          content: { kind: 'unpacked', widgetType: 'text', fixture: 'typical' },
+        },
+      ],
+      pieces,
+    });
+    expect(sketch.pieces).toEqual(pieces);
+  });
+
+  it('stops at the Piece limit', () => {
+    const items = Array.from(
+      { length: 50 },
+      (_, i) => `<li data-r="0,${i * 10},100,10">Item ${i}</li>`
+    ).join('');
+    const root = mount(
+      `<ul data-root data-r="0,0,100,500" class="bg-white">${items}</ul>`
+    );
+    expect(
+      unpackWidget(root, 'f1', 'checklist', { newId: ids, maxPieces: 10 })
+        .length
+    ).toBeLessThanOrEqual(10);
+  });
+
+  it('divides by the scale', () => {
+    const root = mount(
+      `<div data-root data-r="0,0,400,200" class="bg-white"><span data-r="20,40,100,20">Hi</span><span data-r="200,40,100,20">There</span></div>`
+    );
+    const pieces = unpackWidget(root, 'f1', 'text', { newId: ids, scale: 2 });
+    expect(pieces[0]).toMatchObject({ w: 200, h: 100 });
+    expect(pieces[1]).toMatchObject({ x: 10, y: 20, w: 50, h: 10 });
+  });
+});

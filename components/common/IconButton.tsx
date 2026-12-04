@@ -1,4 +1,5 @@
 import React, { forwardRef } from 'react';
+import { pieceMarker } from '@/utils/pieceMarker';
 
 export type IconButtonVariant =
   | 'primary'
@@ -88,6 +89,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
       <button
         ref={ref}
         type={type}
+        {...pieceMarker('IconButton', { label, variant, size, shape, active })}
         className={computedClass}
         aria-label={label}
         title={label}
