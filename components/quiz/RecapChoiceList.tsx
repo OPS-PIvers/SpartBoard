@@ -19,6 +19,8 @@ export const RecapChoiceList: React.FC<{
   verdict: boolean | undefined;
   /** The answer key, only when the published level reveals it. */
   correctAnswer: string | undefined;
+  /** Choose-all picks the grader marked right. */
+  rightPicks?: readonly string[];
   pictures: ReadonlyMap<string, AnswerPicture>;
   light: boolean;
 }> = ({
@@ -28,6 +30,7 @@ export const RecapChoiceList: React.FC<{
   studentAnswer,
   verdict,
   correctAnswer,
+  rightPicks,
   pictures,
   light,
 }) => {
@@ -56,7 +59,8 @@ export const RecapChoiceList: React.FC<{
     rows.map((row) => row.canonical),
     studentAnswer,
     verdict,
-    correctAnswer
+    correctAnswer,
+    rightPicks
   );
   const rightText = light ? 'text-emerald-700' : 'text-emerald-300';
   const wrongText = light ? 'text-red-600' : 'text-red-300';

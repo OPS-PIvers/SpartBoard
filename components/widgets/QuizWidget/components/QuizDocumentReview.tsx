@@ -23,6 +23,7 @@ import type {
   QuizSection,
 } from '@/types';
 import type { ExtractedImage } from '@/utils/quizDocumentImport';
+import { rasterPreviewUrl } from '@/utils/quizDocumentImport/rasterPicture';
 import { questionNeedsKey } from '@/utils/quizNeedsKey';
 import { questionFromRows, rowsFromQuestion } from '@/utils/quizChoiceRows';
 import {
@@ -142,7 +143,13 @@ const ReviewTable: React.FC<
   // An object URL is a browser resource, not derived state: made once for
   // the thumbnails and released when the review step goes away.
   const [previews] = useState<ReadonlyMap<string, string>>(
-    () => new Map(images.map((img) => [img.id, URL.createObjectURL(img.blob)]))
+    () =>
+      new Map(
+        images.flatMap((img) => {
+          const url = rasterPreviewUrl(img.blob);
+          return url ? [[img.id, url] as const] : [];
+        })
+      )
   );
   // Released a tick after unmount: StrictMode's rehearsal unmount must not empty the thumbnails.
   const release = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);

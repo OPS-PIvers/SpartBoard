@@ -4,7 +4,14 @@ import { db, isAuthBypass } from '@/config/firebase';
 import { AuthContext } from '@/context/AuthContextValue';
 import { QuizDriveService } from '@/utils/quizDriveService';
 import { useVideoActivityKeyQuestions } from '@/hooks/useVideoActivityKeyQuestions';
-import { computeQuestionStats } from '@/utils/quizQuestionStats';
+import {
+  computeQuestionStats,
+  makeQuestionGradeFn,
+} from '@/utils/quizQuestionStats';
+import {
+  fibGradingFromAssignment,
+  type FibGradingContext,
+} from '@/utils/quizFibAnswers';
 import {
   currentShortAnswerGrading,
   gradeVideoActivityAnswer,
@@ -43,9 +50,14 @@ function rowLabel(n: number, targets?: QuestionTargetTag[]): string {
 
 export function quizItemRows(
   questions: QuizQuestion[],
-  responses: QuizResponse[]
+  responses: QuizResponse[],
+  fibGrading?: FibGradingContext | null
 ): ItemAnalysisRow[] {
-  const stats = computeQuestionStats(questions, responses);
+  const stats = computeQuestionStats(
+    questions,
+    responses,
+    makeQuestionGradeFn(fibGrading)
+  );
   return questions.map((q, i) => {
     const s = stats.get(q.id);
     const auto = s && s.autoTotal > 0 ? (s.correct / s.autoTotal) * 100 : null;
@@ -164,7 +176,13 @@ export function useItemAnalysis(
         const responses = snap.docs
           .map((d) => d.data() as QuizResponse)
           .filter((r) => inClass.has(r.studentUid));
-        done(quizItemRows(quiz.questions, responses));
+        done(
+          quizItemRows(
+            quiz.questions,
+            responses,
+            fibGradingFromAssignment(assignment)
+          )
+        );
       })().catch(fail);
     } else if (kind === 'video-activity') {
       void (async () => {

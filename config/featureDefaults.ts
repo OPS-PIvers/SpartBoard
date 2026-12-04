@@ -2,6 +2,7 @@
 import type React from 'react';
 import {
   CircleDot,
+  History,
   Clock,
   ClipboardList,
   MonitorPlay,
@@ -71,6 +72,7 @@ import {
   Users,
   UserCheck,
   ListTodo,
+  Ban,
 } from 'lucide-react';
 import type {
   AccessLevel,
@@ -1103,6 +1105,52 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  // Score on submit and Publish scores share one results level and Protection. Admin-only until Paul tests it.
+  'submit-results-publish': {
+    label: 'Results on submit match Publish',
+    icon: Gauge,
+    description:
+      'Score on submit and Publish scores use the same results settings.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    widget: 'quiz',
+    modalLabel: 'Results on submit match Publish',
+    group: 'assigning',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+    requires: 'quiz-score-on-submit',
+  },
+  // Paul (Dec 4 2026): students can show their last attempt's answers during a retake.
+  'previous-attempt-answers': {
+    label: 'Previous responses on retakes',
+    icon: History,
+    description:
+      'Students can show their responses from the last attempt during a retake. Teachers turn it on when assigning.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    widget: 'quiz',
+    modalLabel: 'Previous responses on retakes',
+    group: 'assigning',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  // Paul (Dec 4 2026): choose-all picks past the number of right options cost a point.
+  'choose-all-extra-picks': {
+    label: 'Stricter choose-all scoring',
+    icon: ListChecks,
+    description:
+      'Each extra pick on a choose-all question costs a point. Selecting every option scores 0.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    widget: 'quiz',
+    modalLabel: 'Stricter choose-all scoring',
+    group: 'questions',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   // Roster grading: change any score, grade students with no work (QUIZ_ROSTER_GRADING_AND_REOPEN.md D16).
   'quiz-roster-grading': {
     label: 'Quiz roster grading',
@@ -1458,6 +1506,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: ListChecks,
     description:
       'Lets these teachers collect Mini App submissions. Needs Submissions in Assignment modes.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    widget: 'miniApp',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'mini-app-submit-check': {
+    label: "Mini Apps that can't collect results",
+    icon: Ban,
+    description:
+      'Marks Mini Apps that have no way to collect results. These apps can only be assigned as a study resource.',
     stage: 'preview',
     afterLaunch: 'retire',
     widget: 'miniApp',

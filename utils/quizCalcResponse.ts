@@ -21,6 +21,8 @@ export interface ModifiedSource {
   > | null;
   /** Only a student-paced session shows the modified prompt. */
   sessionMode?: string;
+  /** The assignment uses the extra-pick choose-all rule. */
+  extraPickScoring?: boolean;
 }
 
 /** True when the teacher gave this student the modified version of each question. */
@@ -44,10 +46,14 @@ export function questionForResponse<
     text?: string;
   },
 >(
-  q: Q,
+  base: Q,
   response: QuizResponse | undefined,
   modified?: ModifiedSource | null
 ): Q & { calcValues?: Record<string, number> } {
+  const q =
+    modified?.extraPickScoring === true && base.type === 'MA'
+      ? { ...base, extraPickScoring: true }
+      : base;
   if (!response) return q;
   const fixed =
     !!q.calc &&

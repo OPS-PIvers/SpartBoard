@@ -263,17 +263,20 @@ export async function setColumnCategory(
   creds: SchoologyApiCredentials,
   sectionId: string,
   columnId: string,
-  categoryId: string
+  categoryId: string,
+  maxPoints?: number
 ): Promise<void> {
   assertId(sectionId, 'section id');
   assertId(columnId, 'column id');
   assertId(categoryId, 'category id');
+  // The total rides along so this write can't leave it at Schoology's default.
   await sgyFetch(
     creds,
     'PUT',
     `/sections/${sectionId}/assignments/${columnId}`,
     {
       grading_category: Number(categoryId),
+      ...maxPointsBody(maxPoints),
     }
   );
 }
@@ -299,7 +302,8 @@ export async function setColumnDue(
   creds: SchoologyApiCredentials,
   sectionId: string,
   columnId: string,
-  dueDate: string
+  dueDate: string,
+  maxPoints?: number
 ): Promise<void> {
   assertId(sectionId, 'section id');
   assertId(columnId, 'column id');
@@ -310,7 +314,7 @@ export async function setColumnDue(
     creds,
     'PUT',
     `/sections/${sectionId}/assignments/${columnId}`,
-    { due: `${dueDate} 23:59:00` }
+    { due: `${dueDate} 23:59:00`, ...maxPointsBody(maxPoints) }
   );
 }
 
@@ -330,6 +334,61 @@ export async function getColumnCategory(
   const item = items.find((i) => asIdString(asRecord(i).id) === columnId);
   if (!item) return null;
   return asIdString(asRecord(item).grading_category) || '0';
+}
+
+/** A column's Out of total and category as the gradebook shows them, or null when the column isn't in the section. */
+export async function getColumnTotal(
+  creds: SchoologyApiCredentials,
+  sectionId: string,
+  columnId: string
+): Promise<{ maxPoints: number | null; categoryId: string } | null> {
+  assertId(sectionId, 'section id');
+  assertId(columnId, 'column id');
+  const items = await listAll(
+    creds,
+    `/sections/${sectionId}/grade_items`,
+    'assignment'
+  );
+  const item = items.find((i) => asIdString(asRecord(i).id) === columnId);
+  if (!item) return null;
+  const rec = asRecord(item);
+  const raw = rec.max_points;
+  const n = typeof raw === 'string' ? Number(raw) : raw;
+  return {
+    maxPoints: typeof n === 'number' && Number.isFinite(n) ? n : null,
+    categoryId: asIdString(rec.grading_category) || '0',
+  };
+}
+
+const maxPointsBody = (maxPoints?: number): { max_points?: number } =>
+  maxPoints !== undefined && Number.isFinite(maxPoints) && maxPoints > 0
+    ? { max_points: maxPoints }
+    : {};
+
+/** Set a column's Out of total, keeping its category in the same write. */
+export async function setColumnMaxPoints(
+  creds: SchoologyApiCredentials,
+  sectionId: string,
+  columnId: string,
+  maxPoints: number,
+  categoryId?: string
+): Promise<void> {
+  assertId(sectionId, 'section id');
+  assertId(columnId, 'column id');
+  if (!Number.isFinite(maxPoints) || maxPoints <= 0) {
+    throw new Error('Invalid max points.');
+  }
+  const keepCategory = !!categoryId && categoryId !== '0';
+  if (keepCategory) assertId(categoryId, 'category id');
+  await sgyFetch(
+    creds,
+    'PUT',
+    `/sections/${sectionId}/assignments/${columnId}`,
+    {
+      max_points: maxPoints,
+      ...(keepCategory ? { grading_category: Number(categoryId) } : {}),
+    }
+  );
 }
 
 export interface ColumnGrade {
@@ -403,6 +462,49 @@ export async function setExceptions(
           assignment_id: Number(r.columnId),
           enrollment_id: Number(r.enrollmentId),
           exception: r.exception,
+        })),
+      },
+    }
+  );
+  const results = asArray(asRecord(asRecord(json).grades).grade);
+  return rows.map((_, i) => isOkCode(asRecord(results[i]).response_code));
+}
+
+export interface GradeWrite {
+  columnId: string;
+  enrollmentId: string;
+  grade: number;
+  /** Set to clear a flag, such as the Missing flag SpartBoard set earlier. */
+  exception?: number;
+}
+
+/** Write exact point grades; returns whether each row (in order) was accepted. */
+export async function setGrades(
+  creds: SchoologyApiCredentials,
+  sectionId: string,
+  rows: GradeWrite[]
+): Promise<boolean[]> {
+  assertId(sectionId, 'section id');
+  if (rows.length === 0) return [];
+  for (const r of rows) {
+    assertId(r.columnId, 'column id');
+    assertId(r.enrollmentId, 'enrollment id');
+    if (!Number.isFinite(r.grade) || r.grade < 0) {
+      throw new Error('Invalid grade.');
+    }
+  }
+  const { json } = await sgyFetch(
+    creds,
+    'PUT',
+    `/sections/${sectionId}/grades`,
+    {
+      grades: {
+        grade: rows.map((r) => ({
+          type: 'assignment',
+          assignment_id: Number(r.columnId),
+          enrollment_id: Number(r.enrollmentId),
+          grade: r.grade,
+          ...(r.exception === undefined ? {} : { exception: r.exception }),
         })),
       },
     }

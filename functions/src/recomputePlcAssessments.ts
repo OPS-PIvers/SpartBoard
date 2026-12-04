@@ -514,6 +514,7 @@ export async function recomputeOnePlcAssessment(
       paperWrittenQuestionIds: parsePaperWrittenQuestionIds(
         s.paperWrittenQuestionIds
       ),
+      extraPickScoring: s.extraPickScoring === true,
     });
   }
 

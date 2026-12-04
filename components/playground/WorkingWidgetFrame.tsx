@@ -18,6 +18,10 @@ export interface WorkingWidgetFrameProps {
   h: number;
   showChrome: boolean;
   showSettings: boolean;
+  /** The widget starts selected, with its floating toolbars. */
+  showToolbar?: boolean;
+  /** A view from widgetViews.ts; absent is the widget itself. */
+  view?: string;
   /** Hex colour for the widget window's surface; undefined keeps its own. */
   windowColor?: string;
   /** False keeps the widget a picture: double-click does nothing. */
@@ -44,6 +48,8 @@ export const WorkingWidgetFrame = React.forwardRef<
     h,
     showChrome,
     showSettings,
+    showToolbar = false,
+    view,
     windowColor,
     interactive = true,
     onSelect,
@@ -66,8 +72,16 @@ export const WorkingWidgetFrame = React.forwardRef<
     h,
     showChrome,
     showSettings,
+    showToolbar,
+    view: view ?? null,
   });
-  const size = workingWidgetFrameSize({ w, h, showChrome, showSettings });
+  const size = workingWidgetFrameSize({
+    w,
+    h,
+    showChrome,
+    showSettings,
+    showToolbar,
+  });
 
   const onEnteredChangeRef = useRef(onEnteredChange);
   React.useLayoutEffect(() => {

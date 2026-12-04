@@ -43,6 +43,9 @@ const VIEW_ONLY_SESSION_OPTIONS: Required<
   handRaiseEnabled: false,
   showScoreOnSubmit: false,
   showRightWrongOnSubmit: false,
+  showPreviousAnswers: false,
+  showPreviousVerdicts: false,
+  resultsProtection: null,
   timeLimitMinutes: null,
   // No submissions, so nothing is rendered per student.
   shuffleQuestions: false,

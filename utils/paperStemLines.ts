@@ -2,6 +2,7 @@ import {
   QUESTION_STEM_MAX_LINES,
   QUESTION_STEM_W_MM,
 } from './paperSheetLayout';
+import { letteredBlanks } from './paperWritten';
 
 /** Width of `text` in mm at the printed stem's font. */
 export type StemMeasure = (text: string) => number;
@@ -42,11 +43,18 @@ export function browserStemMeasure(): StemMeasure | null {
 
 /** Printed stem lines per question id, for `planPaperPages` on a question-text sheet. */
 export function stemLinesById(
-  questions: readonly { id: string; text: string }[],
+  questions: readonly { id: string; text: string; type?: string }[],
   measure: StemMeasure | null
 ): Record<string, number> | undefined {
   if (!measure) return undefined;
+  // A fill in the blank prints its blanks lettered, so measure that text.
   return Object.fromEntries(
-    questions.map((q) => [q.id, stemLineCount(q.text, measure)])
+    questions.map((q) => [
+      q.id,
+      stemLineCount(
+        q.type === 'FIB' ? letteredBlanks(q.text) : q.text,
+        measure
+      ),
+    ])
   );
 }
