@@ -5212,7 +5212,7 @@
   "quizPreviousAnswers": {
     "label": "Afficher les réponses des élèves aux tentatives précédentes",
     "hint": "Les élèves peuvent voir ce qu'ils ont répondu à la dernière tentative pour chaque question.",
-    "marksLabel": "Inclure les marques correct ou incorrect avec leurs réponses précédentes",
+    "marksLabel": "Inclure les marques correct ou incorrect",
     "marksHint": "Les réponses écrites affichent une note une fois corrigées.",
     "show": "Afficher les tentatives précédentes",
     "hide": "Masquer les tentatives précédentes",

@@ -6687,7 +6687,7 @@
   "quizPreviousAnswers": {
     "label": "Show responses from previous attempts",
     "hint": "Students can show their response from the last attempt on each question.",
-    "marksLabel": "Include correct or incorrect marks with previous responses",
+    "marksLabel": "Include correct or incorrect marks",
     "marksHint": "Typed answers show a score once graded.",
     "show": "Show past attempts",
     "hide": "Hide past attempts",

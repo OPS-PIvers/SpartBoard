@@ -104,7 +104,7 @@ export const QuizAttemptsStep: React.FC<QuizRuleStepProps> = ({
         <StepToggleRow
           label={t(
             'quizPreviousAnswers.marksLabel',
-            'Include correct or incorrect marks with previous responses'
+            'Include correct or incorrect marks'
           )}
           hint={t(
             'quizPreviousAnswers.marksHint',
