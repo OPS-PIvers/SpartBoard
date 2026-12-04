@@ -3,6 +3,7 @@ import { onRequest } from 'firebase-functions/v2/https';
 import { GoogleAuth, OAuth2Client } from 'google-auth-library';
 import * as admin from './firebaseAdmin';
 import './functionsInit';
+import { safeErr } from './safeLog';
 import {
   CONFIG_COLLECTIONS,
   currentProjectId,
@@ -227,7 +228,7 @@ export const devSyncExportV1 = onRequest(
       }
       res.json(out.body);
     } catch (err) {
-      console.error('devSyncExportV1 failed', err);
+      console.error('devSyncExportV1 failed', safeErr(err));
       res.status(500).send('Export failed');
     }
   }
