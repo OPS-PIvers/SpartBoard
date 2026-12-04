@@ -1888,6 +1888,23 @@ describe('handwriting crops', () => {
     expect(entry.awaitingDriveSince).toBe(now);
   });
 
+  it('saves a recording the sweep had given up on once the student sends it again', async () => {
+    const seed = baseSeed();
+    seed.response!.artifactArchive = {
+      [ARTIFACT_ID]: {
+        archiveStatus: 'lost',
+        archiveError: 'The upload never finished',
+        lastAttemptAt: 1,
+      },
+    };
+    const { db, response } = makeStubDb(seed);
+    const deps = makeDeps(db);
+    const result = await call(deps);
+    expect(result.archiveStatus).toBe('archived');
+    const entry = (response!.artifactArchive as Bag)[ARTIFACT_ID] as Bag;
+    expect(entry.archiveStatus).toBe('archived');
+  });
+
   it('settles a recording at lost once the Drive hold runs out', async () => {
     const { db, response } = makeStubDb(baseSeed());
     let now = 1_700_000_000_000;

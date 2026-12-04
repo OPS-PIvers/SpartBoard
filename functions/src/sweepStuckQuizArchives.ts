@@ -306,7 +306,7 @@ export function buildStragglerEmail(items: StragglerItem[]): {
   if (neverUploaded.length > 0) {
     body.push(
       '',
-      "These recordings did not finish uploading from the student's device. They could not be saved:",
+      "These recordings did not finish uploading from the student's device. They will be saved if the student opens the quiz again on the same device:",
       ...stragglerLines(neverUploaded)
     );
   }

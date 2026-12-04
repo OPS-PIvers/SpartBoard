@@ -2480,7 +2480,7 @@
     "tryAgain": "Réessayer",
     "recordingSavingTitle": "Ton enregistrement est encore en cours de sauvegarde",
     "recordingSavingBody": "Attends quelques secondes. Puis sélectionne Remettre à nouveau.",
-    "recordingSlowBody": "Si tu remets maintenant, ton enseignant risque de ne pas recevoir ton enregistrement.",
+    "recordingSlowBody": "Si tu remets maintenant, garde cette page ouverte jusqu'à ce que ton enregistrement soit sauvegardé.",
     "recordingFailedTitle": "Un enregistrement n'a pas été sauvegardé",
     "recordingFailedBody_one": "La question {{numbers}} n'a pas d'enregistrement sauvegardé. Reviens et enregistre-la à nouveau.",
     "recordingFailedBody_other": "Les questions {{numbers}} n'ont pas d'enregistrements sauvegardés. Reviens et enregistre-les à nouveau.",

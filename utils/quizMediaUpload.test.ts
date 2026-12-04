@@ -14,7 +14,7 @@ import {
   quizMediaExtensionForMimeType,
   enqueueQuizMediaUpload,
   createTurnInUploadGate,
-  handOffLockedUpload,
+  resendRecording,
   waitForUploads,
   type QuizMediaUploadResult,
   __resetQuizMediaUploadQueue,
@@ -250,14 +250,45 @@ describe('waitForUploads', () => {
   });
 });
 
-describe('handOffLockedUpload', () => {
-  it('asks the server to settle the take and swallows its refusal', async () => {
-    const deps = makeDeps({
-      archiveArtifact: vi.fn(() => Promise.reject(new Error('not-found'))),
-    });
-    await expect(handOffLockedUpload(job(), deps)).resolves.toBeUndefined();
+describe('resendRecording', () => {
+  const coded = (code: string) => Object.assign(new Error(code), { code });
+
+  it('uploads again and archives', async () => {
+    const deps = makeDeps();
+    await expect(resendRecording(job(), deps)).resolves.toBe('sent');
+    expect(deps.uploadBlob).toHaveBeenCalledTimes(1);
     expect(deps.archiveArtifact).toHaveBeenCalledWith(job());
-    expect(deps.uploadBlob).not.toHaveBeenCalled();
+  });
+
+  it('archives when Storage already holds the recording', async () => {
+    const deps = makeDeps({
+      uploadBlob: vi.fn(() => Promise.reject(coded('storage/unauthorized'))),
+    });
+    await expect(resendRecording(job(), deps)).resolves.toBe('sent');
+    expect(deps.archiveArtifact).toHaveBeenCalled();
+  });
+
+  it('keeps the recording and skips the archive when the upload fails on the network', async () => {
+    const deps = makeDeps({
+      uploadBlob: vi.fn(() =>
+        Promise.reject(coded('storage/retry-limit-exceeded'))
+      ),
+    });
+    await expect(resendRecording(job(), deps)).resolves.toBe('retry');
+    expect(deps.archiveArtifact).not.toHaveBeenCalled();
+  });
+
+  it('tells a permanent server refusal from one worth retrying', async () => {
+    const refused = makeDeps({
+      archiveArtifact: vi.fn(() =>
+        Promise.reject(coded('functions/resource-exhausted'))
+      ),
+    });
+    await expect(resendRecording(job(), refused)).resolves.toBe('refused');
+    const flaky = makeDeps({
+      archiveArtifact: vi.fn(() => Promise.reject(coded('functions/internal'))),
+    });
+    await expect(resendRecording(job(), flaky)).resolves.toBe('retry');
   });
 });
 

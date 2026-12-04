@@ -215,15 +215,43 @@ export async function waitForUploads(
   }
 }
 
-/** After turn-in the student can't write uploadState; the archive callable settles the take's archive entry instead. */
-export async function handOffLockedUpload(
+const PERMANENT_ARCHIVE_CODES = new Set([
+  'functions/permission-denied',
+  'functions/resource-exhausted',
+  'functions/invalid-argument',
+  'functions/failed-precondition',
+]);
+
+/**
+ * Sends a recording again and archives it. Resolves 'sent' when SpartBoard has it,
+ * 'refused' when the server will never take it, and 'retry' to try again later.
+ * Never rejects.
+ */
+export async function resendRecording(
   job: QuizMediaUploadJob,
   deps: QuizMediaUploadDeps = defaultDeps
-): Promise<void> {
+): Promise<'sent' | 'refused' | 'retry'> {
+  const storagePath = buildQuizMediaStoragePath(
+    job.sessionId,
+    job.responseKey,
+    job.artifactId,
+    job.mimeType
+  );
+  try {
+    await deps.uploadBlob(storagePath, job.blob, job.mimeType);
+  } catch (error) {
+    // Storage refuses a second create of the same object; anything else is the network.
+    if ((error as { code?: unknown })?.code !== 'storage/unauthorized')
+      return 'retry';
+  }
   try {
     await deps.archiveArtifact(job);
-  } catch {
-    // A missing transit object is recorded as lost server-side; the teacher sees that.
+    return 'sent';
+  } catch (error) {
+    const code = (error as { code?: unknown })?.code;
+    return typeof code === 'string' && PERMANENT_ARCHIVE_CODES.has(code)
+      ? 'refused'
+      : 'retry';
   }
 }
 

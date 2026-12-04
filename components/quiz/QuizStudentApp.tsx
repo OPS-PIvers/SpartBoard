@@ -251,9 +251,10 @@ import {
   buildQuizMediaStoragePath,
   enqueueQuizMediaUpload,
   createTurnInUploadGate,
-  handOffLockedUpload,
+  resendRecording,
   type UploadSettleActions,
 } from '@/utils/quizMediaUpload';
+import { defaultRecordingOutbox } from '@/utils/recordingOutbox';
 import { sanitizeQuizResponse } from '@/utils/security';
 import { RubricGuideExamples } from './RubricGuideExamples';
 import { StudentRubricButton } from './StudentRubricButton';
@@ -426,6 +427,9 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 
 // How long a turn-in waits for recordings still uploading before it goes ahead.
 const TURN_IN_UPLOAD_WAIT_MS = 8000;
+// A recording saved this recently is still on its first upload in some tab.
+const OUTBOX_RESEND_GRACE_MS = 60_000;
+const OUTBOX_RESEND_INTERVAL_MS = 60_000;
 // How long Submit waits on a slow recording before it offers Submit anyway.
 const SAVING_BLOCK_MS = 30_000;
 
@@ -1119,7 +1123,12 @@ const QuizJoinFlow: React.FC<{
     () => ({
       write: (job, state) =>
         setArtifactUploadState(job.questionId, job.artifactId, state),
-      handOff: (job) => handOffLockedUpload(job),
+      handOff: async (job) => {
+        if ((await resendRecording(job)) !== 'retry')
+          await defaultRecordingOutbox()
+            .remove(job.artifactId)
+            .catch(() => undefined);
+      },
     }),
     [setArtifactUploadState]
   );
@@ -1217,10 +1226,18 @@ const QuizJoinFlow: React.FC<{
         blob,
         mimeType: artifact.mimeType ?? blob.type,
       };
+      // Kept on the device until SpartBoard has it, so Submit or a closed tab can't lose it.
+      await defaultRecordingOutbox()
+        .put(job, Date.now())
+        .catch(() => undefined);
       const result = await uploadGate.run(
         job,
         async () => {
           const r = await enqueueQuizMediaUpload(job);
+          if (r.uploadState === 'uploaded')
+            void defaultRecordingOutbox()
+              .remove(job.artifactId)
+              .catch(() => undefined);
           if (r.uploadState === 'failed')
             retryableTakesRef.current.set(artifact.id, blob);
           else retryableTakesRef.current.delete(artifact.id);
@@ -1240,6 +1257,40 @@ const QuizJoinFlow: React.FC<{
       uploadGate,
     ]
   );
+
+  // Sends recordings this device still holds, including ones a closed tab or an early Submit left behind.
+  const resendOutbox = useEffectEvent(async () => {
+    if (!authedUid || isViewOnly) return;
+    const outbox = defaultRecordingOutbox();
+    const now = Date.now();
+    const entries = await outbox.list(authedUid, now);
+    for (const entry of entries) {
+      if (uploadGate.stateOf(entry.artifactId) === 'uploading') continue;
+      if (now - entry.savedAt < OUTBOX_RESEND_GRACE_MS) continue;
+      const outcome = await resendRecording(entry);
+      if (outcome !== 'retry') await outbox.remove(entry.artifactId);
+    }
+  });
+  useEffect(() => {
+    if (!authedUid) return;
+    let running = false;
+    const run = () => {
+      if (running) return;
+      running = true;
+      void resendOutbox()
+        .catch(() => undefined)
+        .finally(() => {
+          running = false;
+        });
+    };
+    run();
+    const timer = window.setInterval(run, OUTBOX_RESEND_INTERVAL_MS);
+    window.addEventListener('online', run);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('online', run);
+    };
+  }, [authedUid]);
 
   const handleRetryRecordingUpload = useCallback(
     async (questionId: string, artifact: ResponseArtifact) => {
