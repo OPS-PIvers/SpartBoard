@@ -1202,9 +1202,9 @@ service cloud.firestore {
     // function; same readers as the full sets, and no client write rule.
     // building_guided_learning_index: rules are in the shared match /{coll}/{collDocId} under its parent path.
 
-    // Playground Sketches (UI_PLAYGROUND.md D5): every admin reads and edits every Sketch; nobody deletes from the client.
+    // Playground Sketches (UI_PLAYGROUND.md D5): every admin reads, edits and deletes every Sketch.
     match /playground_sketches/{sketchId} {
-      allow read, create, update: if isAdmin();
+      allow read, write: if isAdmin();
     }
 
     // The web tour author list (WEB_TOUR_AUTHORS.md A1): admins manage it; a person reads only their own doc.

@@ -1,9 +1,10 @@
 // Admin Settings > Tools > Playground (UI_PLAYGROUND.md D4): the list of Sketches.
 import React, { useEffect, useMemo, useState } from 'react';
 import { collection, doc, onSnapshot, setDoc } from 'firebase/firestore';
-import { Copy, Loader2, PencilRuler, Plus } from 'lucide-react';
+import { Copy, Loader2, PencilRuler, Plus, Trash2 } from 'lucide-react';
 import { db } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
+import { useDialog } from '@/context/useDialog';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import {
@@ -13,6 +14,7 @@ import {
 } from '@/types/sketch';
 import { createEmptySketch, newSketchId, parseSketch } from '@/utils/sketch';
 import { logError } from '@/utils/logError';
+import { deleteSketch } from '@/utils/deleteSketch';
 import { toStored } from '@/components/playground/useSketchEditor';
 import { sketchPerson } from '@/components/playground/sketchPerson';
 import { useComputerScreen } from '@/components/playground/useComputerScreen';
@@ -38,6 +40,8 @@ export const PlaygroundTab: React.FC = () => {
   const [error, setError] = useState(false);
   const [filter, setFilter] = useState<SketchStatus>('open');
   const [busy, setBusy] = useState(false);
+  const [deleteFailed, setDeleteFailed] = useState<string | null>(null);
+  const { showConfirm } = useDialog();
 
   useEffect(() => {
     return onSnapshot(
@@ -93,6 +97,24 @@ export const PlaygroundTab: React.FC = () => {
     }
   };
 
+  const remove = async (s: Sketch) => {
+    const ok = await showConfirm(
+      `"${s.title}" will be deleted. This can't be undone.`,
+      { title: 'Delete sketch', confirmLabel: 'Delete', variant: 'danger' }
+    );
+    if (!ok) return;
+    setBusy(true);
+    setDeleteFailed(null);
+    try {
+      await deleteSketch(s.id);
+    } catch (err) {
+      logError('playground.deleteSketch', err, { sketchId: s.id });
+      setDeleteFailed(s.title);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <div className="p-6 max-w-4xl">
       <div className="flex items-center gap-3 mb-6">
@@ -139,6 +161,11 @@ export const PlaygroundTab: React.FC = () => {
       {error && (
         <p role="alert" className="mt-4 text-sm text-red-600">
           Couldn&apos;t load sketches. Try again.
+        </p>
+      )}
+      {deleteFailed !== null && (
+        <p role="alert" className="mt-4 text-sm text-red-600">
+          Couldn&apos;t delete &quot;{deleteFailed}&quot;. Try again.
         </p>
       )}
 
@@ -213,6 +240,17 @@ export const PlaygroundTab: React.FC = () => {
                     className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
                   >
                     Open
+                  </button>
+                  <button
+                    {...tourFieldAttr('admin.playground.delete', 'admin', s.id)}
+                    type="button"
+                    onClick={() => void remove(s)}
+                    disabled={busy}
+                    aria-label={`Delete ${s.title}`}
+                    title="Delete"
+                    className="relative touch-target-expand rounded-md p-1.5 text-red-600 hover:bg-red-50 disabled:opacity-40"
+                  >
+                    <Trash2 className="w-4 h-4" aria-hidden />
                   </button>
                 </>
               )}

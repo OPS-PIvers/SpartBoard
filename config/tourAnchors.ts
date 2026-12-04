@@ -11993,6 +11993,13 @@ export const TOUR_ANCHORS = {
     creates: true,
     panel: true,
   },
+  'admin.playground.delete': {
+    label: 'Delete button on a Playground sketch row',
+    perField: true,
+    persists: true,
+    destructive: true,
+    panel: true,
+  },
   'playground.exit': {
     label: 'Admin Settings back link on the Playground page',
   },

@@ -82,6 +82,8 @@ export function useSketchEditor(
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inFlight = useRef<Promise<unknown> | null>(null);
   const personRef = useRef(person);
+  // Set once another admin deletes the Sketch, so no save brings it back.
+  const gone = useRef(false);
 
   useEffect(() => {
     personRef.current = person;
@@ -93,7 +95,7 @@ export function useSketchEditor(
       timer.current = null;
     }
     const s = present.current;
-    if (!s || !dirty.current) return;
+    if (!s || !dirty.current || gone.current) return;
     dirty.current = false;
     setSave('saving');
     const stamped: Sketch = {
@@ -148,7 +150,12 @@ export function useSketchEditor(
       doc(db, SKETCHES_COLLECTION, sketchId),
       (snap) => {
         if (!snap.exists()) {
-          if (!present.current) setLoad('missing');
+          if (present.current && !snap.metadata.fromCache) {
+            gone.current = true;
+            dirty.current = false;
+            if (timer.current) clearTimeout(timer.current);
+          }
+          if (!present.current || gone.current) setLoad('missing');
           return;
         }
         const remote = parseSketch(snap.id, snap.data());

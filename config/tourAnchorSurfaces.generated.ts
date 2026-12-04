@@ -2700,6 +2700,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'admin.playground.filter': ['admin.playground'],
     'admin.playground.open': ['admin.playground'],
     'admin.playground.duplicate': ['admin.playground'],
+    'admin.playground.delete': ['admin.playground'],
     'playground.exit': ['board.playground-page'],
     'playground.title': ['board.playground-page'],
     'playground.undo': ['board.playground-page'],
