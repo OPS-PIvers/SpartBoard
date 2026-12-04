@@ -1,7 +1,10 @@
 /** Balanced bank slots on paper: print-time dealing and self-contained written pages (QUIZ_IMPORT_VERSIONS.md V24-V25). */
 
 import { promptLabelOf } from '@/utils/quizPromptText';
-import { choicePictureFields } from '@/utils/quizAnswerImages';
+import {
+  choicePictureFields,
+  groupPictureFields,
+} from '@/utils/quizAnswerImages';
 import type {
   PaperBatch,
   PaperBatchVersion,
@@ -25,6 +28,7 @@ import {
 import {
   analyzePaperQuiz,
   matchingPairs,
+  paperBlankLetters,
   paperGroupOrder,
   seededRandom,
   type AnalyzePaperQuizOptions,
@@ -32,7 +36,7 @@ import {
 } from './paperSheetPlan';
 import { splitBlanks } from './quizFibBlanks';
 import { promptHeaderRows } from './paperPageMap';
-import { isPaperBoxSize, paperBoxRoom } from './paperWritten';
+import { isPaperBoxSize, letteredBlanks, paperBoxRoom } from './paperWritten';
 import type {
   PaperGroupText,
   PaperPrintVersion,
@@ -538,12 +542,28 @@ export function groupTextsFor(
   analysis.groups.forEach((g, i) => {
     const q = questionsById.get(g.questionId);
     if (!q) return;
+    const options = [...(choiceOrder[q.id] ?? paperGroupOrder(q))];
+    const terms =
+      g.group === 'match'
+        ? matchingPairs(q.correctAnswer).map(([left]) => left)
+        : g.group === 'blank'
+          ? paperBlankLetters(q)
+          : undefined;
+    const { choicePictures, termPictures } = groupPictureFields(
+      q,
+      options,
+      g.group === 'match' ? terms : undefined
+    );
     out[at(g.questionId, i)] = {
-      text: promptLabelOf(q),
-      options: [...(choiceOrder[q.id] ?? paperGroupOrder(q))],
-      ...(g.group === 'match'
-        ? { terms: matchingPairs(q.correctAnswer).map(([left]) => left) }
-        : {}),
+      text:
+        g.group === 'blank'
+          ? letteredBlanks(promptLabelOf(q))
+          : promptLabelOf(q),
+      options,
+      ...(terms ? { terms } : {}),
+      ...(g.partChoices ? { partChoices: g.partChoices } : {}),
+      ...(choicePictures ? { pictures: choicePictures } : {}),
+      ...(termPictures ? { termPictures } : {}),
     };
   });
   return out;

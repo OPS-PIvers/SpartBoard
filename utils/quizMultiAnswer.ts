@@ -39,12 +39,28 @@ export interface MultiAnswerScore {
   wrongPicked: number;
 }
 
+/** Extra-pick share: right picks less picks past the key size, with every option picked scoring 0. */
+export function extraPickFraction(
+  rightTotal: number,
+  rightPicked: number,
+  wrongPicked: number,
+  wrongTotal: number
+): number {
+  if (rightTotal === 0) return 0;
+  if (wrongTotal > 0 && rightPicked === rightTotal && wrongPicked >= wrongTotal)
+    return 0;
+  const extra = Math.max(0, rightPicked + wrongPicked - rightTotal);
+  return Math.max(0, (rightPicked - extra) / rightTotal);
+}
+
 /** Score an answer; `normalize` is the caller's comparison normalizer. */
 export function scoreMultiAnswer(
   correctAnswer: string,
   incorrectAnswers: readonly string[],
   studentAnswer: string,
-  normalize: (s: string) => string
+  normalize: (s: string) => string,
+  /** Extra-pick rule: each pick past the number of right options costs one right option's share. */
+  extraPicks = false
 ): MultiAnswerScore {
   const right = new Set(
     multiAnswerCorrectOptions(correctAnswer).map(normalize)
@@ -66,6 +82,12 @@ export function scoreMultiAnswer(
     return { fraction: 0, exact: false, rightPicked, wrongPicked };
   }
   const exact = rightPicked === right.size && wrongPicked === 0;
+  if (extraPicks) {
+    const fraction = exact
+      ? 1
+      : extraPickFraction(right.size, rightPicked, wrongPicked, wrongTotal);
+    return { fraction, exact, rightPicked, wrongPicked };
+  }
   // A pick outside the option list still counts as wrong; the denominator grows so it can't exceed 1.
   const wrongDenominator = Math.max(wrongTotal, wrongPicked);
   const penalty = wrongDenominator === 0 ? 0 : wrongPicked / wrongDenominator;

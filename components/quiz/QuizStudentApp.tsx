@@ -256,6 +256,7 @@ import {
 } from '@/utils/quizMediaUpload';
 import { defaultRecordingOutbox } from '@/utils/recordingOutbox';
 import { sanitizeQuizResponse } from '@/utils/security';
+import { formatAnswerForDisplay } from '@/utils/quizAnswerDisplay';
 import { RubricGuideExamples } from './RubricGuideExamples';
 import { StudentRubricButton } from './StudentRubricButton';
 import { RubricScaleTable } from './RubricScaleTable';
@@ -356,10 +357,7 @@ import {
   toDisplayAnswer,
 } from '@/utils/quizLocalizedAnswer';
 import { encodeMultiAnswer, parseMultiAnswer } from '@/utils/quizMultiAnswer';
-import {
-  formatRevealedAnswer,
-  splitRevealedAnswer,
-} from '@/utils/quizFibAlternates';
+import { splitRevealedAnswer } from '@/utils/quizFibAlternates';
 import {
   cleanBlankAnswer,
   FIB_BLANK_SEP,
@@ -384,6 +382,8 @@ import {
   resolveResultsVisibility,
 } from '@/utils/quizResultsVisibility';
 import { useQuizScoreOnSubmit } from '@/hooks/useQuizScoreOnSubmit';
+import { useMyPreviousAnswers } from '@/hooks/useMyPreviousAnswers';
+import { PreviousAnswerPanel } from './PreviousAnswerPanel';
 import {
   DEFAULT_WRITTEN_RETURN_MODE,
   isPaperWrittenAnswer,
@@ -3708,6 +3708,19 @@ export const ActiveQuiz: React.FC<{
     if (gatedQuestionId) markDeviceGated(gatedQuestionId);
   }, [gatedQuestionId]);
 
+  // Last attempt's answers, only during a later attempt the teacher allowed them on.
+  const previousAttempts = myResponse?.completedAttempts ?? 0;
+  const previousAnswers = useMyPreviousAnswers(
+    session.id,
+    myResponse?._responseKey,
+    isStudentPaced &&
+      session.showPreviousAnswers === true &&
+      previousAttempts >= 1 &&
+      !isAttemptSubmitted(myResponse)
+      ? `${previousAttempts}:${session.showPreviousVerdicts === true}`
+      : null
+  );
+
   if (!currentQuestion) {
     return (
       <div
@@ -4267,6 +4280,7 @@ export const ActiveQuiz: React.FC<{
   // when `light`, so they use the light palette directly; the violet teacher-
   // paced affordances and the gamified AnswerFeedbackBanner stay dark.
   const light = isStudentPaced;
+  const previousAnswer = previousAnswers?.get(currentQuestion.id);
   const supports = override?.supports ?? [];
   const supportsPanelOpen = supportsOpen && supports.length > 0;
   const sectionAnswers = myResponse?.answers ?? [];
@@ -6033,8 +6047,21 @@ export const ActiveQuiz: React.FC<{
               </>
             )}
 
+            {previousAnswer && (
+              <PreviousAnswerPanel
+                key={currentQuestion.id}
+                question={currentQuestion}
+                displayQuestion={displayQuestion}
+                locale={activeLocale}
+                previous={previousAnswer}
+                showMarks={session.showPreviousVerdicts === true}
+                light={light}
+                beside={handBesideNext ? null : raiseHandButton}
+              />
+            )}
+
             {/* Raise hand (whiteboard questions show it beside Next to save height) */}
-            {raiseHandButton && !handBesideNext && (
+            {raiseHandButton && !handBesideNext && !previousAnswer && (
               <div className="mt-6 flex justify-center">{raiseHandButton}</div>
             )}
           </div>
@@ -6838,6 +6865,7 @@ export const PublishedScoreReview: React.FC<{
   const qTextCls = light ? 'text-slate-900' : 'text-slate-100';
   const answerCorrectText = light ? 'text-emerald-700' : 'text-emerald-300';
   const answerIncorrectText = light ? 'text-red-600' : 'text-red-300';
+  const partialText = light ? 'text-amber-700' : 'text-amber-300';
   const answerNeutralText = light ? 'text-slate-700' : 'text-slate-200';
   const trophyCls = light ? 'text-amber-500' : 'text-amber-400';
   // Trophy belongs to Review games only; Quiz is an assessment.
@@ -6850,6 +6878,7 @@ export const PublishedScoreReview: React.FC<{
     visibility === 'score-responses-and-answers';
   const showAnswers = visibility === 'score-responses-and-answers';
   const showChoiceList = session.recapAllOptions === true;
+  const answerPoints = session.answerPoints === true;
 
   const scorePercent =
     typeof myResponse.score === 'number' ? myResponse.score : null;
@@ -7366,9 +7395,25 @@ export const PublishedScoreReview: React.FC<{
                     const isCorrect = isWritten
                       ? writtenIsCorrect
                       : ans?.isCorrect === true;
+                    // Points per auto-graded question; written answers show their own score.
+                    const earned = ans?.earnedPoints;
+                    const possible = ans?.possiblePoints;
+                    const questionPoints =
+                      answerPoints &&
+                      showResponses &&
+                      !isWritten &&
+                      typeof earned === 'number' &&
+                      typeof possible === 'number' &&
+                      possible > 0
+                        ? { earned, possible }
+                        : null;
+                    const isPartial =
+                      !isCorrect &&
+                      questionPoints !== null &&
+                      questionPoints.earned > 0;
                     const isIncorrect = isWritten
                       ? false
-                      : ans?.isCorrect === false;
+                      : ans?.isCorrect === false && !isPartial;
                     const correctAnswer = (revealedAnswers ??
                       session.revealedAnswers)?.[q.id];
                     // A recorded answer IS the response; "no response" would lie.
@@ -7411,6 +7456,20 @@ export const PublishedScoreReview: React.FC<{
                           >
                             {promptLabel(recapQuestion)}
                           </p>
+                          {questionPoints && (
+                            <span
+                              className={`shrink-0 font-mono text-xs font-bold ${
+                                isCorrect
+                                  ? answerCorrectText
+                                  : isPartial
+                                    ? partialText
+                                    : answerIncorrectText
+                              }`}
+                            >
+                              {formatScorePoints(questionPoints.earned)} /{' '}
+                              {formatScorePoints(questionPoints.possible)}
+                            </span>
+                          )}
                           {isCorrect && (
                             <Check
                               className={`h-5 w-5 shrink-0 ${checkIconCls}`}
@@ -7462,6 +7521,9 @@ export const PublishedScoreReview: React.FC<{
                               verdict={ans?.isCorrect}
                               correctAnswer={
                                 showAnswers ? correctAnswer : undefined
+                              }
+                              rightPicks={
+                                answerPoints ? ans?.rightPicks : undefined
                               }
                               pictures={publicImageOnlyPictures(q)}
                               light={light}
@@ -8037,35 +8099,6 @@ export const WrittenAnswerReview: React.FC<{
     </div>
   );
 };
-
-/**
- * Format pipe-encoded matching/ordering answers for human display. MC/FIB
- * answers come through as plain strings and pass through untouched.
- *
- * Branch on `type` rather than sniffing the string for `:` — Ordering
- * items can legitimately contain colons (e.g. "9:00 AM", "H:O ratio")
- * that would otherwise be reformatted as "left → right" pairs.
- */
-function formatAnswerForDisplay(
-  raw: string,
-  type: QuizPublicQuestion['type']
-): string {
-  if (type === 'Matching') {
-    return raw
-      .split('|')
-      .map((pair) => {
-        const sep = pair.indexOf(':');
-        if (sep < 0) return pair;
-        return `${pair.slice(0, sep)} → ${pair.slice(sep + 1)}`;
-      })
-      .join(', ');
-  }
-  if (type === 'Ordering' || type === 'MA') {
-    return raw.split('|').join(', ');
-  }
-  if (type === 'FIB') return formatRevealedAnswer(raw);
-  return raw;
-}
 
 /** Revealed key as shown to the student; MA lists its options. */
 function revealedForDisplay(

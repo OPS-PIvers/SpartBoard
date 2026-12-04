@@ -5,9 +5,9 @@
  *   - Roster + roles render through the T1 helpers (`getPlcMembers` /
  *     `getPlcRole` / `isPlcLeadOrCoLead`), working against BOTH the canonical
  *     `members` map AND legacy `memberUids`/`memberEmails`/`leadUid` arrays.
- *   - A membership manager (lead OR co-lead) sees role <select>s, transfer, and
- *     remove controls; a plain member / viewer does not (the "notManager" hint
- *     shows instead).
+ *   - A membership manager (lead OR co-lead) sees role <select>s; only the lead
+ *     sees transfer and remove; a plain member / viewer sees none (the
+ *     "notManager" hint shows instead).
  *   - Each mutator (`setMemberRole`, `transferLead`, `removeMember`,
  *     `leavePlc`) is wired with a confirm dialog gate: confirm → mutator runs;
  *     cancel → mutator is NOT called.
@@ -206,18 +206,16 @@ describe('MembersBody — manager gating', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('lets a co-lead change roles and transfer lead but not remove, or act on the lead or self', () => {
+  it('lets a co-lead change roles but not transfer lead, remove, or act on the lead or self', () => {
     mockUser = { uid: 'uid-co', email: 'co@school.edu' };
     render(<MembersBody plc={mapPlc()} />);
     // Co-lead can manage the plain member and viewer (2 rows), not the lead
     // (sitting lead is never actionable) nor itself.
     const selects = screen.getAllByRole('combobox');
     expect(selects).toHaveLength(2);
-    // Only the lead can remove a member; the server refuses a co-lead.
+    // Only the lead can remove a member or hand over the lead; the server refuses a co-lead.
     expect(screen.queryByLabelText(/^Remove /)).not.toBeInTheDocument();
-    expect(
-      screen.getByLabelText('Make mem@school.edu the lead')
-    ).toBeInTheDocument();
+    expect(screen.queryByLabelText(/ the lead$/)).not.toBeInTheDocument();
   });
 
   it('hides all management controls + shows the hint for a plain member', () => {

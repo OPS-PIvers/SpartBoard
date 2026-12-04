@@ -125,6 +125,20 @@ const KINDS: Kind[] = [
     edit: { title: 'Renamed' },
   },
   {
+    name: 'nextup_sessions',
+    path: (uid) => `nextup_sessions/${uid}_w1`,
+    data: (uid) => ({
+      id: 'w1',
+      teacherUid: uid,
+      sessionName: 'Period 1',
+      activeDriveFileId: 'f1',
+      isActive: true,
+      createdAt: 1,
+      lastUpdated: 1,
+    }),
+    edit: { isActive: false },
+  },
+  {
     name: 'public_flashcard_sets',
     path: () => 'public_flashcard_sets/share-1',
     data: (uid) => ({

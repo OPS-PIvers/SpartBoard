@@ -9,7 +9,7 @@ export interface View {
 
 export const MIN_ZOOM = 0.1;
 export const MAX_ZOOM = 4;
-export const GRID_PX = 4;
+export const GRID_PX = 8;
 
 export const clampZoom = (z: number) =>
   Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
@@ -48,7 +48,15 @@ export const fitView = (r: Rect, w: number, h: number, margin = 48): View => {
   };
 };
 
-export const snapToGrid = (n: number) => Math.round(n / GRID_PX) * GRID_PX;
+/** Grid spacing in canvas units that keeps lines at least 6 screen px apart; it is also the snap step. */
+export const gridStep = (zoom: number) => {
+  let step = GRID_PX;
+  while (step * zoom < 6) step *= 4;
+  return step;
+};
+
+export const snapToGrid = (n: number, step = GRID_PX) =>
+  Math.round(n / step) * step;
 
 /** A Piece's rect in its Frame's coordinates, measured from the page so rows and columns are exact. */
 export function measurePiece(
@@ -90,4 +98,14 @@ export const rulerStep = (zoom: number) => {
   for (const s of [5, 10, 20, 50, 100, 200, 500, 1000, 2000])
     if (s * zoom >= 60) return s;
   return 5000;
+};
+
+/** The smallest rect around all of `rects`, or null for none. */
+export const unionRect = (rects: readonly Rect[]): Rect | null => {
+  if (!rects.length) return null;
+  const x = Math.min(...rects.map((r) => r.x));
+  const y = Math.min(...rects.map((r) => r.y));
+  const x2 = Math.max(...rects.map((r) => r.x + r.w));
+  const y2 = Math.max(...rects.map((r) => r.y + r.h));
+  return { x, y, w: x2 - x, h: y2 - y };
 };

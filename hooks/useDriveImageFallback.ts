@@ -1,6 +1,7 @@
 import { useContext, useEffect, useState } from 'react';
 import { AuthContext } from '@/context/AuthContextValue';
 import { DRIVE_API_URL, DriveSession } from '@/utils/driveRequest';
+import { isActiveDocumentType } from '@/utils/quizDocumentImport/rasterPicture';
 
 const LH3_DRIVE_URL =
   /^https:\/\/lh3\.googleusercontent\.com\/d\/([\w-]+)(?:=[\w-]*)?$/;
@@ -25,7 +26,8 @@ const downloadAsBlobUrl = (
     .then(async (res) => {
       if (!res.ok) throw new Error(`Drive image fetch ${res.status}`);
       const blob = await res.blob();
-      if (!blob.type.startsWith('image/')) return null;
+      if (!blob.type.startsWith('image/') || isActiveDocumentType(blob.type))
+        return null;
       return URL.createObjectURL(blob);
     })
     .catch((err: unknown) => {

@@ -46,6 +46,7 @@ import {
   readProdConfig,
   withoutFields,
   readProdTree,
+  restLister,
   stripProdOnlyFields,
   SYNCED_USER_COLLECTIONS,
   syncConfigFromProdV1,
@@ -228,7 +229,7 @@ describe('readProdConfig', () => {
       })
     );
 
-    const { orgs, plan } = await readProdConfig('tok');
+    const { orgs, plan } = await readProdConfig(restLister('tok'));
 
     for (const name of CONFIG_COLLECTIONS) expect(listed).toContain(name);
     expect(orgs).toHaveLength(1);
@@ -356,7 +357,7 @@ describe('readProdTree', () => {
     );
 
     const entries = await readProdTree(
-      'tok',
+      restLister('tok'),
       'users/p/dashboards',
       'dashboards'
     );

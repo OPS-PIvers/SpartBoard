@@ -61,6 +61,28 @@ async function plcHeaders(
   return groups;
 }
 
+// Uids that are safe as one segment of a dotted field path.
+const isPathSafeUid = (uid: string): boolean =>
+  /^[A-Za-z0-9_-]{1,128}$/.test(uid);
+
+/** Groups of this kind whose seat for `uid` is stamped as granted by `plcId`. */
+async function stampedGroupIds(
+  db: admin.firestore.Firestore,
+  kind: PlcHeaderGroupKind,
+  uid: string,
+  plcId: string
+): Promise<string[]> {
+  if (!isPathSafeUid(uid)) {
+    logger.warn('Departed sync seat lookup skipped an unusual uid', { plcId });
+    return [];
+  }
+  const snap = await db
+    .collection(GROUP_COLLECTION[kind])
+    .where(`participants.${uid}.plcId`, '==', plcId)
+    .get();
+  return snap.docs.map((d) => d.id).filter(isDocId);
+}
+
 const createdAt = (s: LinkSnap): number =>
   s.createTime?.toMillis() ?? Number.POSITIVE_INFINITY;
 
@@ -176,6 +198,21 @@ export async function revokeDepartedSyncSeats(
   let removed = 0;
   for (const kind of KINDS) {
     const groups = await withRetry(() => plcHeaders(db, plcId, kind));
+    // Seats stamped by this PLC count even after every header naming the group is gone.
+    for (const uid of departedUids) {
+      let stamped: string[] = [];
+      try {
+        stamped = await withRetry(() => stampedGroupIds(db, kind, uid, plcId));
+      } catch (err) {
+        logger.warn('Departed sync seat stamp lookup failed', {
+          plcId,
+          err: err instanceof Error ? err.message : String(err),
+        });
+      }
+      for (const groupId of stamped) {
+        if (!groups.has(groupId)) groups.set(groupId, []);
+      }
+    }
     for (const [groupId, headers] of groups) {
       const groupRef = db.collection(GROUP_COLLECTION[kind]).doc(groupId);
       const group = await withRetry(() => groupRef.get());

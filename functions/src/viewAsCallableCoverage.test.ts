@@ -26,6 +26,7 @@ const CALLABLE_MODES: Record<string, Mode> = {
   refreshMyClassesV1: 'read',
   getGoogleTasksSyncStatusV1: 'read',
   getMyQuizAttemptsV1: 'read',
+  getMyPreviousAnswersV1: 'read',
   getGradebookRosterV1: 'read',
   getCaseloadV1: 'read',
   getCaseloadStudentV1: 'read',

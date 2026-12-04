@@ -13,7 +13,7 @@ Designing a widget layout or fixing a widget's UI today means describing it in w
 - **D1. The result of a session is a Sketch**: a saved layout an agent reads and builds, plus a picture of it. Nothing in the Playground changes a real widget, board or teacher's data.
 - **D2. Admins only, on prod and dev.** An internal admin tool, so it ships with no feature flag (CLAUDE.md exemption). Bailey gets it as an admin.
 - **D3. Desktop and laptop only.** Mouse, trackpad and keyboard. On a phone the tab says to open it on a computer.
-- **D4. A Playground tab plus its own page.** The tab sits in Admin Settings' Tools group (`TAB_GROUPS`, `components/admin/AdminSettings.tsx`) and lists Sketches with New, Open, Duplicate and an Open / Built filter. Opening one goes to a full-browser route `/playground/<id>` with nothing else on screen, mounted in `App.tsx` the way `/web-tours` is (auth gate, then an admin check).
+- **D4. A Playground tab plus its own page.** The tab sits in Admin Settings' Tools group (`TAB_GROUPS`, `components/admin/AdminSettings.tsx`) and lists Sketches with New, Open, Duplicate, Delete (confirmed, takes the picture with it) and an Open / Built filter. Opening one goes to a full-browser route `/playground/<id>` with nothing else on screen, mounted in `App.tsx` the way `/web-tours` is (auth gate, then an admin check).
 
 ### Sketches
 

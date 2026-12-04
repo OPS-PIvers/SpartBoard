@@ -389,9 +389,13 @@ const draft = (
     : {}),
 });
 
-export const WritingGraderDevHarness: React.FC = () => {
+/** `view` and `fill` let the Playground show one view filling its widget window. */
+export const WritingGraderDevHarness: React.FC<{
+  view?: string;
+  fill?: boolean;
+}> = ({ view: viewProp, fill = false }) => {
   const params = new URLSearchParams(window.location.search);
-  const view = params.get('view') ?? 'results';
+  const view = viewProp ?? params.get('view') ?? 'results';
   const grading =
     GRADINGS[params.get('grading') ?? 'points'] ?? GRADINGS.points;
   const max = writingMaxPoints(grading);
@@ -464,9 +468,15 @@ export const WritingGraderDevHarness: React.FC = () => {
     <AuthContext.Provider value={auth}>
       <DashboardContext.Provider value={dashboard}>
         <DialogProvider>
-          <div className="flex h-screen [height:100dvh] items-start justify-center overflow-y-auto bg-slate-700 p-8 pb-16">
+          <div
+            className={
+              fill
+                ? 'absolute inset-0 overflow-y-auto bg-white'
+                : 'flex h-screen [height:100dvh] items-start justify-center overflow-y-auto bg-slate-700 p-8 pb-16'
+            }
+          >
             {view === 'student' ? (
-              <div className="w-full max-w-3xl">
+              <div className={fill ? 'w-full p-4 pb-12' : 'w-full max-w-3xl'}>
                 <WritingReturnedFeedbackView
                   drafts={[draft('2', 2, true, max), draft('1', 1, true, max)]}
                   grading={grading}
@@ -474,10 +484,14 @@ export const WritingGraderDevHarness: React.FC = () => {
               </div>
             ) : (
               <div
-                className="overflow-hidden rounded-2xl bg-white shadow-xl"
+                className={
+                  fill
+                    ? 'h-full w-full overflow-hidden'
+                    : 'overflow-hidden rounded-2xl bg-white shadow-xl'
+                }
                 style={{
-                  width: Number(params.get('w') ?? 640),
-                  height: Number(params.get('h') ?? 480),
+                  width: fill ? undefined : Number(params.get('w') ?? 640),
+                  height: fill ? undefined : Number(params.get('h') ?? 480),
                   containerType: 'size',
                 }}
               >

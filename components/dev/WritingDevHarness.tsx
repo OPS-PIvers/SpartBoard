@@ -137,10 +137,12 @@ export const WritingDevHarness: React.FC = () => {
   );
 };
 
-const StudentPageDev: React.FC = () => {
+export const StudentPageDev: React.FC<{ showBar?: boolean }> = ({
+  showBar = true,
+}) => {
   const [state, setState] = useState<StateId>(initialState);
   const [bar] = useState(
-    () => !new URLSearchParams(window.location.search).has('shot')
+    () => showBar && !new URLSearchParams(window.location.search).has('shot')
   );
   const f = FIXTURES[state];
   const view = deriveWritingView({

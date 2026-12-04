@@ -8,6 +8,9 @@ export interface AssignTopSwitchOption<T extends string> {
   label: string;
   icon?: React.ElementType;
   anchor?: TourAnchorAttrs;
+  disabled?: boolean;
+  /** Hover text, e.g. why a disabled option can't be picked. */
+  title?: string;
 }
 
 export function AssignTopSwitch<T extends string>({

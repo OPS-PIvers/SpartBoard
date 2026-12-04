@@ -590,6 +590,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
       overridesBySourcedId,
       servedLanguageByStudentUid,
       sessionMode: session?.sessionMode,
+      extraPickScoring: session?.extraPickScoring === true,
     }),
     [
       localizedFibAnswers,
@@ -598,6 +599,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
       overridesBySourcedId,
       servedLanguageByStudentUid,
       session?.sessionMode,
+      session?.extraPickScoring,
     ]
   );
   const {
