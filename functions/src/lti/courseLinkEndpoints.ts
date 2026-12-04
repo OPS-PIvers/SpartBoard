@@ -599,7 +599,7 @@ export const ltiSuggestClassLinkMatchV1 = onCall(
     }
 
     // Only OneRoster-fetch candidates ClassLink says the caller teaches; the list is client-supplied.
-    const { taught } = await taughtClassLinkClassIds(
+    const { taught, uncertain } = await taughtClassLinkClassIds(
       db,
       callerUid,
       request.auth?.token.email,
@@ -608,7 +608,13 @@ export const ltiSuggestClassLinkMatchV1 = onCall(
     );
     const ownedCandidates = candidates.filter((c) => taught.has(c));
     if (ownedCandidates.length === 0) {
-      return { suggestion: null, reason: 'no-owned-candidates' as const };
+      // A ClassLink outage reads differently from "you don't teach these".
+      return {
+        suggestion: null,
+        reason: uncertain
+          ? ('classlink-unavailable' as const)
+          : ('no-owned-candidates' as const),
+      };
     }
 
     // 1. Section roster emails (NRPS, transient).

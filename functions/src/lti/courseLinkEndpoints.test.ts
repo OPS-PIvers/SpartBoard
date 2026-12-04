@@ -997,6 +997,16 @@ describe('ltiSuggestClassLinkMatchV1', () => {
     expect(fetchNrpsMembersMock).not.toHaveBeenCalled();
   });
 
+  it('says ClassLink was unavailable when it could not confirm any candidate', async () => {
+    seenSession();
+    taught.ids = new Set();
+    taught.uncertain = true;
+    const res = await callSuggest({ auth: TEACHER, data: base });
+    expect(res.suggestion).toBeNull();
+    expect(res.reason).toBe('classlink-unavailable');
+    expect(fetchNrpsMembersMock).not.toHaveBeenCalled();
+  });
+
   it('ignores candidates the caller does NOT own (no OneRoster fetch fishing)', async () => {
     seenSession();
     // The teacher owns neither cl-A nor cl-B — they passed foreign class ids.
