@@ -41,6 +41,7 @@ import { SegmentedControl } from '@/components/common/SegmentedControl';
 import type {
   AssignmentView,
   PieceLayout,
+  PieceLinkOpen,
   PiecePins,
   PieceStyle,
   ShapeDirection,
@@ -80,6 +81,7 @@ import { DEFAULT_CALLOUT_COLOR } from './calloutGeometry';
 import { moveRadioFocus } from './pieceHelpers';
 import { CopyPicker } from './CopyPicker';
 import { FramePackToggle } from './FramePackToggle';
+import { addLinkedFrame, setPieceLink } from './sketchOps';
 import { TOOLS } from '@/config/tools';
 import { WIDGET_DEFAULTS } from '@/config/widgetDefaults';
 import type { WidgetType } from '@/types';
@@ -687,6 +689,10 @@ const FrameInspector: React.FC<{
   const view =
     frame.content.kind === 'shell' ? frame.content.assignmentView : undefined;
   const chosen = sketch.chosenFrameId === frame.id;
+  const packedFlag: { packed?: true } =
+    frame.content.kind === 'shell' && frame.content.packed
+      ? { packed: true }
+      : {};
   const isWidget = frame.content.kind === 'widget';
   // Unpacked, the Frame sizes like a drawn one and its Pieces refit.
   const widget =
@@ -726,36 +732,42 @@ const FrameInspector: React.FC<{
             <PackOptions sketch={sketch} frame={frame} commit={commit} />
           </>
         ) : (
-          <label className="grid grid-cols-[88px_1fr] items-center gap-2">
-            <span className={labelClass}>Shell</span>
-            <select
-              {...tourAttr('playground.frame-shell')}
-              value={shell}
-              disabled={frame.content.kind !== 'shell'}
-              onChange={(e) => {
-                const next = e.target.value as ShellKind;
-                commit((s) =>
-                  updateFrame(s, frame.id, {
-                    content:
-                      next === 'assignment'
-                        ? {
-                            kind: 'shell',
-                            shell: next,
-                            assignmentView: view ?? 'monitor',
-                          }
-                        : { kind: 'shell', shell: next },
-                  })
-                );
-              }}
-              className={fieldClass}
-            >
-              {(Object.keys(SHELL_LABELS) as ShellKind[]).map((k) => (
-                <option key={k} value={k}>
-                  {SHELL_LABELS[k]}
-                </option>
-              ))}
-            </select>
-          </label>
+          <>
+            {frame.content.kind === 'shell' && (
+              <FramePackToggle frame={frame} commit={commit} />
+            )}
+            <label className="grid grid-cols-[88px_1fr] items-center gap-2">
+              <span className={labelClass}>Shell</span>
+              <select
+                {...tourAttr('playground.frame-shell')}
+                value={shell}
+                disabled={frame.content.kind !== 'shell'}
+                onChange={(e) => {
+                  const next = e.target.value as ShellKind;
+                  commit((s) =>
+                    updateFrame(s, frame.id, {
+                      content:
+                        next === 'assignment'
+                          ? {
+                              kind: 'shell',
+                              shell: next,
+                              assignmentView: view ?? 'monitor',
+                              ...packedFlag,
+                            }
+                          : { kind: 'shell', shell: next, ...packedFlag },
+                    })
+                  );
+                }}
+                className={fieldClass}
+              >
+                {(Object.keys(SHELL_LABELS) as ShellKind[]).map((k) => (
+                  <option key={k} value={k}>
+                    {SHELL_LABELS[k]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </>
         )}
         {shell === 'assignment' && (
           <label className="grid grid-cols-[88px_1fr] items-center gap-2">
@@ -770,6 +782,7 @@ const FrameInspector: React.FC<{
                       kind: 'shell',
                       shell: 'assignment',
                       assignmentView: e.target.value as AssignmentView,
+                      ...packedFlag,
                     },
                   })
                 )
@@ -887,6 +900,74 @@ const FrameInspector: React.FC<{
   );
 };
 
+const NEW_FRAME = '__new';
+const LINK_OPEN_OPTIONS: { value: PieceLinkOpen; label: string }[] = [
+  { value: 'view', label: 'View' },
+  { value: 'menu', label: 'Menu' },
+  { value: 'dialog', label: 'Dialog' },
+];
+
+/** Prototype link: clicking the Piece in a Packed Frame opens another Frame. */
+const LinkFields: React.FC<{
+  sketch: Sketch;
+  piece: SketchPiece;
+  commit: Props['commit'];
+}> = ({ sketch, piece, commit }) => {
+  const others = sketch.frames.filter((f) => f.id !== piece.frameId);
+  const link = piece.link;
+  const open = link?.open ?? 'view';
+  return (
+    <Section title="Link">
+      <label className="grid grid-cols-[88px_1fr] items-center gap-2">
+        <span className={labelClass}>On click</span>
+        <select
+          {...tourAttr('playground.piece-link')}
+          value={link?.frameId ?? ''}
+          onChange={(e) => {
+            const v = e.target.value;
+            commit((s) =>
+              v === NEW_FRAME
+                ? addLinkedFrame(s, piece.id, open).sketch
+                : setPieceLink(
+                    s,
+                    piece.id,
+                    v ? { frameId: v, open } : undefined
+                  )
+            );
+          }}
+          className={fieldClass}
+        >
+          <option value="">Nothing</option>
+          {others.map((f) => (
+            <option key={f.id} value={f.id}>
+              {f.name}
+            </option>
+          ))}
+          <option value={NEW_FRAME}>New frame</option>
+        </select>
+      </label>
+      {link && (
+        <div className="grid grid-cols-[88px_1fr] items-center gap-2">
+          <span className={labelClass}>Opens as</span>
+          <SegmentedControl
+            value={open}
+            onChange={(next) =>
+              commit((s) =>
+                setPieceLink(s, piece.id, { frameId: link.frameId, open: next })
+              )
+            }
+            options={LINK_OPEN_OPTIONS}
+            role="radiogroup"
+            ariaLabel="Opens as"
+            fullWidth
+            anchor={tourAttr('playground.piece-link-open')}
+          />
+        </div>
+      )}
+    </Section>
+  );
+};
+
 const PieceInspector: React.FC<{
   sketch: Sketch;
   piece: SketchPiece;
@@ -996,6 +1077,8 @@ const PieceInspector: React.FC<{
           </>
         )}
       </Section>
+      {sketch.frames.find((f) => f.id === piece.frameId)?.content.kind ===
+        'shell' && <LinkFields sketch={sketch} piece={piece} commit={commit} />}
       {piece.kind === 'component' && (
         <Section title="Settings">
           <ComponentPieceInspector

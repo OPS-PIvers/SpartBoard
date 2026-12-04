@@ -34,6 +34,8 @@ interface Props {
     id: string,
     props: Record<string, PiecePropValue>
   ) => void;
+  /** In a Packed Frame's preview, so canvas tools never mistake it for the Piece on its own Frame. */
+  preview?: boolean;
 }
 
 export const PieceView: React.FC<Props> = ({
@@ -46,6 +48,7 @@ export const PieceView: React.FC<Props> = ({
   onHover,
   onDoubleClick,
   onComponentProps,
+  preview = false,
 }) => {
   const stretch = inFlow && parentAlign === 'stretch';
   const position: React.CSSProperties = inFlow
@@ -80,12 +83,13 @@ export const PieceView: React.FC<Props> = ({
       onHover={onHover}
       onDoubleClick={onDoubleClick}
       onComponentProps={onComponentProps}
+      preview={preview}
     />
   ));
 
   const look = pieceLook(piece.style);
   const common = {
-    'data-piece-id': piece.id,
+    [preview ? 'data-preview-piece-id' : 'data-piece-id']: piece.id,
     onPointerDown: (e: React.PointerEvent) => onPointerDown(e, piece),
     onPointerEnter: () => onHover(piece.id),
     onPointerLeave: () => onHover(null),

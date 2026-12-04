@@ -31,6 +31,8 @@ interface Props {
   onComponentProps: (id: string, props: Record<string, PiecePropValue>) => void;
   /** Sits after the Frame's name and size, e.g. the Packed/Unpacked toggle. */
   labelExtra?: React.ReactNode;
+  /** A Packed Shell Frame's live preview, drawn in place of its editable Pieces. */
+  packedView?: React.ReactNode;
 }
 
 export const FrameView: React.FC<Props> = ({
@@ -47,6 +49,7 @@ export const FrameView: React.FC<Props> = ({
   onPieceDoubleClick,
   onComponentProps,
   labelExtra,
+  packedView,
 }) => {
   const zones = useMemo(() => shellZones(frame), [frame]);
   const byParent = useMemo(() => {
@@ -139,29 +142,31 @@ export const FrameView: React.FC<Props> = ({
             className="bg-slate-50"
           />
         )}
-        {zones.map((z) => (
-          <div
-            key={z.label}
-            aria-hidden
-            className="absolute pointer-events-none rounded-md border border-dashed border-slate-300"
-            style={{
-              left: z.rect.x,
-              top: z.rect.y,
-              width: z.rect.w,
-              height: z.rect.h,
-            }}
-          >
-            {roots.length === 0 && (
-              <span
-                className="absolute left-1 top-0.5 text-slate-400 select-none"
-                style={{ fontSize: 11 / Math.max(zoom, 0.6) }}
-              >
-                {z.label}
-              </span>
-            )}
-          </div>
-        ))}
-        {unpack?.state === 'locked' ? (
+        {packedView}
+        {!packedView &&
+          zones.map((z) => (
+            <div
+              key={z.label}
+              aria-hidden
+              className="absolute pointer-events-none rounded-md border border-dashed border-slate-300"
+              style={{
+                left: z.rect.x,
+                top: z.rect.y,
+                width: z.rect.w,
+                height: z.rect.h,
+              }}
+            >
+              {roots.length === 0 && (
+                <span
+                  className="absolute left-1 top-0.5 text-slate-400 select-none"
+                  style={{ fontSize: 11 / Math.max(zoom, 0.6) }}
+                >
+                  {z.label}
+                </span>
+              )}
+            </div>
+          ))}
+        {packedView ? null : unpack?.state === 'locked' ? (
           <div
             className="absolute inset-0 pointer-events-none"
             data-frame-locked={frame.id}
@@ -192,7 +197,7 @@ export const FrameView: React.FC<Props> = ({
             />
           ))
         )}
-        {showGrid && (
+        {showGrid && !packedView && (
           // Above the Pieces, so it shows on a widget too; it is also the snap step.
           <svg
             aria-hidden

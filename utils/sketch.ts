@@ -1,11 +1,13 @@
 import type { WidgetType } from '../types';
 import {
+  PIECE_LINK_OPENS,
   SHAPE_DIRECTIONS,
   SHAPE_KINDS,
   SKETCH_SCHEMA_VERSION,
   type BoxPiece,
   type FrameContent,
   type PieceCopy,
+  type PieceLink,
   type PieceStyle,
   type ShellKind,
   type Sketch,
@@ -108,9 +110,12 @@ const parseContent = (v: unknown): FrameContent => {
   }
   const shell = SHELLS.find((s) => s === v.shell) ?? 'standard';
   const view = VIEWS.find((x) => x === v.assignmentView);
-  return view
-    ? { kind: 'shell', shell, assignmentView: view }
-    : { kind: 'shell', shell };
+  return {
+    kind: 'shell',
+    shell,
+    ...(view ? { assignmentView: view } : {}),
+    ...(v.packed === true ? { packed: true } : {}),
+  };
 };
 
 function isStr(v: unknown): v is string {
@@ -205,6 +210,12 @@ const parseCopy = (v: unknown): PieceCopy => {
   return { source: 'new' };
 };
 
+const parseLink = (v: unknown): { link?: PieceLink } => {
+  if (!isObj(v) || !isStr(v.frameId)) return {};
+  const open = PIECE_LINK_OPENS.find((o) => o === v.open) ?? 'view';
+  return { link: { frameId: v.frameId, open } };
+};
+
 const parsePiece = (v: unknown): SketchPiece | null => {
   if (!isObj(v) || !isStr(v.id) || !isStr(v.frameId)) return null;
   const base: Omit<BoxPiece, 'kind'> = {
@@ -261,6 +272,7 @@ const parsePiece = (v: unknown): SketchPiece | null => {
           },
         }
       : {}),
+    ...parseLink(v.link),
   };
   switch (v.kind) {
     case 'box':
@@ -386,6 +398,16 @@ const parsePerson = (v: unknown): SketchPerson =>
 
 const isPresent = <T>(v: T | null): v is T => v !== null;
 
+const dropBadLink =
+  (frameIds: ReadonlySet<string>) =>
+  (p: SketchPiece): SketchPiece => {
+    if (!p.link) return p;
+    if (frameIds.has(p.link.frameId) && p.link.frameId !== p.frameId) return p;
+    const rest = { ...p };
+    delete rest.link;
+    return rest;
+  };
+
 /** Reads a stored or connector-supplied Sketch, dropping anything malformed. */
 export function parseSketch(id: string, data: unknown): Sketch {
   const d = isObj(data) ? data : {};
@@ -396,11 +418,14 @@ export function parseSketch(id: string, data: unknown): Sketch {
     .filter(isPresent)
     .filter((p) => frameIds.has(p.frameId));
   const pieceIds = new Map(pieces.map((p) => [p.id, p.frameId]));
-  const linked = pieces.map((p) =>
-    p.parentId !== null && pieceIds.get(p.parentId) !== p.frameId
-      ? { ...p, parentId: null }
-      : p
-  );
+  // A link opens another Frame, so one to a gone Frame or its own Frame is dropped.
+  const linked = pieces
+    .map(dropBadLink(frameIds))
+    .map((p) =>
+      p.parentId !== null && pieceIds.get(p.parentId) !== p.frameId
+        ? { ...p, parentId: null }
+        : p
+    );
   const parentOf = new Map(linked.map((p) => [p.id, p.parentId]));
   const inCycle = (id: string) => {
     const seen = new Set<string>();
