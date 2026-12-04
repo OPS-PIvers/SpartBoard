@@ -1,0 +1,485 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import type { ToolContext } from './activity';
+import {
+  buildSketch,
+  frameOutline,
+  registerSketchTools,
+  restoreSketchRevision,
+  sketchPicturePath,
+} from './sketchTools';
+import { parseSketch } from './sketchTypes';
+
+const h = vi.hoisted(() => ({
+  files: new Map<string, { bytes: Buffer; contentType: string }>(),
+  del: { deleteField: true },
+}));
+
+vi.mock('../firebaseAdmin', () => ({
+  apps: [{}],
+  auth: () => ({
+    getUser: () => Promise.resolve({ displayName: 'Pat Admin' }),
+  }),
+  storage: () => ({
+    bucket: () => ({
+      file: (path: string) => ({
+        exists: () => Promise.resolve([h.files.has(path)]),
+        getMetadata: () => {
+          const f = h.files.get(path);
+          return Promise.resolve([
+            { contentType: f?.contentType, size: f?.bytes.length },
+          ]);
+        },
+        download: () => Promise.resolve([h.files.get(path)?.bytes]),
+      }),
+    }),
+  }),
+  firestore: {
+    Timestamp: { fromMillis: (ms: number) => ({ ms }) },
+    FieldValue: { delete: () => h.del },
+  },
+}));
+
+type Data = Record<string, unknown>;
+
+function fakeDb(seed: Record<string, Data>) {
+  const docs = new Map(Object.entries(seed));
+  const versions = new Map<string, number>();
+  const snap = (path: string) => ({
+    id: path.split('/').pop(),
+    ref: { path },
+    exists: docs.has(path),
+    data: () => docs.get(path),
+    get: (k: string) => docs.get(path)?.[k],
+    updateTime: versions.get(path) ?? 0,
+  });
+  const docRef = (path: string): Data => ({
+    path,
+    id: path.split('/').pop(),
+    get: () => Promise.resolve(snap(path)),
+  });
+  let seq = 0;
+  const collection = (path: string): Data => {
+    const query: Data = {
+      orderBy: () => query,
+      limit: () => query,
+      get: () => {
+        const rows = [...docs.keys()]
+          .filter(
+            (k) =>
+              k.startsWith(`${path}/`) &&
+              k.split('/').length === path.split('/').length + 1
+          )
+          .map(snap);
+        return Promise.resolve({ docs: rows, size: rows.length });
+      },
+    };
+    return {
+      ...query,
+      doc: (id?: string) => docRef(`${path}/${id ?? `auto${(seq += 1)}`}`),
+    };
+  };
+  const db = {
+    collection,
+    doc: docRef,
+    runTransaction: async <T>(fn: (tx: Data) => Promise<T>) =>
+      fn({
+        get: (ref: Data) => Promise.resolve(snap(ref.path as string)),
+        set: (ref: Data, data: Data) => docs.set(ref.path as string, data),
+      }),
+    batch: () => {
+      const staged: (() => void)[] = [];
+      const checks: (() => boolean)[] = [];
+      return {
+        set: (ref: Data, data: Data) =>
+          staged.push(() => docs.set(ref.path as string, data)),
+        create: (ref: Data, data: Data) => {
+          checks.push(() => !docs.has(ref.path as string));
+          staged.push(() => docs.set(ref.path as string, data));
+        },
+        update: (ref: Data, data: Data, pre?: { lastUpdateTime?: number }) => {
+          const path = ref.path as string;
+          checks.push(
+            () =>
+              pre?.lastUpdateTime === undefined ||
+              pre.lastUpdateTime === (versions.get(path) ?? 0)
+          );
+          staged.push(() => {
+            const next: Data = { ...docs.get(path), ...data };
+            for (const [k, v] of Object.entries(next))
+              if (v === h.del) delete next[k];
+            docs.set(path, next);
+            versions.set(path, (versions.get(path) ?? 0) + 1);
+          });
+        },
+        commit: () => {
+          if (checks.some((ok) => !ok()))
+            return Promise.reject(Object.assign(new Error('x'), { code: 9 }));
+          staged.forEach((apply) => apply());
+          return Promise.resolve();
+        },
+      };
+    },
+  };
+  const bump = (path: string) =>
+    versions.set(path, (versions.get(path) ?? 0) + 1);
+  return { db, docs, bump };
+}
+
+const EMAIL = 'admin@school.org';
+const FRAME = {
+  id: 'f1',
+  name: 'Results',
+  x: 0,
+  y: 0,
+  w: 400,
+  h: 300,
+  content: { kind: 'shell', shell: 'standard' },
+  showChrome: true,
+  showSettings: false,
+  sizesDesignedAt: [{ w: 400, h: 300 }],
+};
+const PIECES = [
+  {
+    id: 'row',
+    frameId: 'f1',
+    parentId: null,
+    order: 0,
+    x: 0,
+    y: 0,
+    w: 400,
+    h: 40,
+    kind: 'box',
+    layout: { direction: 'row', gap: 'gap-2' },
+    style: { bg: 'bg-slate-50', padding: 'px-3 py-1.5' },
+  },
+  {
+    id: 'label',
+    frameId: 'f1',
+    parentId: 'row',
+    order: 0,
+    x: 0,
+    y: 0,
+    w: 100,
+    h: 20,
+    kind: 'text',
+    text: 'Results',
+    copy: { source: 'locale', key: 'widgets.poll.results' },
+  },
+  {
+    id: 'go',
+    frameId: 'f1',
+    parentId: 'row',
+    order: 1,
+    x: 0,
+    y: 0,
+    w: 80,
+    h: 32,
+    kind: 'component',
+    component: 'Button',
+    props: { variant: 'primary', label: 'Reset' },
+  },
+];
+const stored = (): Data => ({
+  schemaVersion: 1,
+  title: 'Poll results',
+  status: 'open',
+  createdBy: { uid: 'u2', email: 'b@school.org', name: 'B' },
+  updatedBy: { uid: 'u2', email: 'b@school.org', name: 'B' },
+  createdAt: 5,
+  updatedAt: 10,
+  frames: [FRAME],
+  pieces: PIECES,
+  instructions: [
+    {
+      id: 'n1',
+      kind: 'note',
+      x: 0,
+      y: 0,
+      w: 100,
+      h: 50,
+      text: 'Keep it short',
+    },
+  ],
+  chosenFrameId: 'f1',
+  picturePath: sketchPicturePath('s1'),
+  pictureUpdatedAt: 11,
+});
+
+const matching = (re: RegExp): unknown => expect.stringMatching(re);
+let env: ReturnType<typeof fakeDb>;
+const ctxFor = (db: unknown): ToolContext =>
+  ({ db, uid: 'u1', email: EMAIL, grantId: 'g' }) as unknown as ToolContext;
+
+function seed(isAdmin = true) {
+  env = fakeDb({
+    ...(isAdmin ? { [`admins/${EMAIL}`]: {} } : {}),
+    'playground_sketches/s1': stored(),
+  });
+}
+
+async function connect() {
+  const server = new McpServer({ name: 't', version: '1' });
+  registerSketchTools(server, ctxFor(env.db));
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  const client = new Client({ name: 'c', version: '1' });
+  await Promise.all([server.connect(a), client.connect(b)]);
+  return async (name: string, args: Data): Promise<Data> => {
+    const res = (await client.callTool({ name, arguments: args })) as {
+      isError?: boolean;
+      content: { type: string; text?: string; mimeType?: string }[];
+    };
+    const text = res.content.find((c) => c.type === 'text')?.text ?? '';
+    if (res.isError) return { error: text };
+    return {
+      ...(JSON.parse(text) as Data),
+      images: res.content.filter((c) => c.type === 'image'),
+    };
+  };
+}
+
+const sketchDoc = () => env.docs.get('playground_sketches/s1') as Data;
+
+beforeEach(() => {
+  h.files.clear();
+  seed();
+});
+
+describe('sketch tools', () => {
+  it('refuses everyone who is not an admin', async () => {
+    seed(false);
+    const call = await connect();
+    for (const [name, args] of [
+      ['list_sketches', {}],
+      ['get_sketch', { sketch_id: 's1' }],
+      ['create_sketch', { title: 'x', frames: [FRAME] }],
+      [
+        'mark_sketch_built',
+        { sketch_id: 's1', pr_url: 'https://github.com/a/b/pull/1' },
+      ],
+    ] as const) {
+      expect((await call(name, args)).error).toMatch(/Only SpartBoard admins/);
+    }
+    expect(sketchDoc().status).toBe('open');
+  });
+
+  it('lists sketches and filters by status', async () => {
+    const call = await connect();
+    const all = (await call('list_sketches', {})).sketches as Data[];
+    expect(all).toEqual([
+      expect.objectContaining({
+        sketch_id: 's1',
+        title: 'Poll results',
+        status: 'open',
+        frame_count: 1,
+        piece_count: 3,
+        open_url: matching(/\/playground\/s1$/),
+      }),
+    ]);
+    expect((await call('list_sketches', { status: 'built' })).sketches).toEqual(
+      []
+    );
+  });
+
+  it('reads a sketch with its outline and picture', async () => {
+    h.files.set(sketchPicturePath('s1'), {
+      bytes: Buffer.from('png'),
+      contentType: 'image/png',
+    });
+    const call = await connect();
+    const got = await call('get_sketch', { sketch_id: 's1' });
+    expect(got.has_picture).toBe(true);
+    expect(got.images).toEqual([
+      expect.objectContaining({ type: 'image', mimeType: 'image/png' }),
+    ]);
+    const frame = (got.frames as Data[])[0];
+    expect(frame.outline).toEqual([
+      expect.stringMatching(
+        /^- box \[row\] 400x40 row gap-2 bg-slate-50 px-3 py-1\.5$/
+      ),
+      expect.stringMatching(
+        /^ {2}- text "Results" \(locale widgets\.poll\.results\)/
+      ),
+      expect.stringMatching(
+        /^ {2}- Button \{"variant":"primary","label":"Reset"\}/
+      ),
+    ]);
+    expect(got.updated_at).toBe(new Date(10).toISOString());
+  });
+
+  it('reads a sketch without a picture', async () => {
+    const call = await connect();
+    const got = await call('get_sketch', { sketch_id: 's1' });
+    expect(got.has_picture).toBe(false);
+    expect(got.images).toEqual([]);
+  });
+
+  it('drafts a new Open sketch made by the signed-in admin', async () => {
+    const call = await connect();
+    const made = await call('create_sketch', {
+      title: 'Three layouts',
+      frames: [FRAME, { ...FRAME, id: 'f2', x: 500 }],
+      pieces: PIECES,
+    });
+    const doc = env.docs.get(
+      `playground_sketches/${String(made.sketch_id)}`
+    ) as Data;
+    expect(doc).toEqual(
+      expect.objectContaining({
+        title: 'Three layouts',
+        status: 'open',
+        chosenFrameId: 'f1',
+        createdBy: { uid: 'u1', email: EMAIL, name: 'Pat Admin' },
+      })
+    );
+    expect(doc).not.toHaveProperty('id');
+    expect((doc.frames as Data[]).length).toBe(2);
+  });
+
+  it('refuses malformed or off-token input and saves nothing', async () => {
+    const call = await connect();
+    const before = env.docs.size;
+    const res = await call('create_sketch', {
+      title: 'Bad',
+      frames: [
+        FRAME,
+        {
+          ...FRAME,
+          id: 'w',
+          content: { kind: 'widget', widgetType: 'nope', fixture: 'typical' },
+        },
+      ],
+      pieces: [
+        { ...PIECES[0], style: { bg: 'bg-[#ff0000]' } },
+        { ...PIECES[1], parentId: 'missing' },
+        { id: 'p3', frameId: 'nope', kind: 'box' },
+        { ...PIECES[2], id: 'row' },
+      ],
+    });
+    expect(res.error).toMatch(/not saved/);
+    expect(res.error).toMatch(/unknown widgetType "nope"/);
+    expect(res.error).toMatch(
+      /style\.bg "bg-\[#ff0000\]" is not made of token classes/
+    );
+    expect(res.error).toMatch(/parentId that is not a Piece/);
+    expect(res.error).toMatch(/pieces\[2\] was not understood/);
+    expect(res.error).toMatch(/"row" is used more than once/);
+    expect(env.docs.size).toBe(before);
+  });
+
+  it('refuses a parent loop', () => {
+    expect(() =>
+      buildSketch(
+        's',
+        {},
+        {
+          frames: [FRAME],
+          pieces: [
+            { ...PIECES[0], id: 'a', parentId: 'b' },
+            { ...PIECES[0], id: 'b', parentId: 'a' },
+          ],
+          instructions: [],
+        },
+        undefined
+      )
+    ).toThrow(/inside itself/);
+  });
+
+  it('updates only the lists sent, keeps a revision and leaves the picture alone', async () => {
+    const call = await connect();
+    const res = await call('update_sketch', {
+      sketch_id: 's1',
+      updated_at: new Date(10).toISOString(),
+      title: 'Poll results v2',
+      pieces: [PIECES[0]],
+    });
+    expect(res.previous_version_revision_id).toEqual(expect.any(String));
+    const doc = sketchDoc();
+    expect(doc.title).toBe('Poll results v2');
+    expect((doc.pieces as Data[]).map((p) => p.id)).toEqual(['row']);
+    expect((doc.instructions as Data[]).length).toBe(1);
+    expect(doc.picturePath).toBe(sketchPicturePath('s1'));
+    expect(doc.updatedBy).toEqual({
+      uid: 'u1',
+      email: EMAIL,
+      name: 'Pat Admin',
+    });
+    const rev = env.docs.get(
+      `users/u1/claude_revisions/${String(res.previous_version_revision_id)}`
+    ) as Data;
+    expect(rev).toEqual(
+      expect.objectContaining({
+        itemType: 'sketch',
+        itemId: 's1',
+        title: 'Poll results',
+      })
+    );
+    expect(((rev.data as Data).pieces as Data[]).length).toBe(3);
+  });
+
+  it('refuses an update based on an old read', async () => {
+    const call = await connect();
+    const res = await call('update_sketch', {
+      sketch_id: 's1',
+      updated_at: new Date(9).toISOString(),
+      title: 'Clobber',
+    });
+    expect(res.error).toMatch(/Call get_sketch again/);
+    expect(sketchDoc().title).toBe('Poll results');
+  });
+
+  it('refuses a save when the doc changed between read and write', async () => {
+    const call = await connect();
+    const real = env.db.batch;
+    env.db.batch = () => {
+      env.bump('playground_sketches/s1');
+      return real();
+    };
+    const res = await call('update_sketch', {
+      sketch_id: 's1',
+      updated_at: new Date(10).toISOString(),
+      title: 'Race',
+    });
+    expect(res.error).toMatch(/Call get_sketch again/);
+  });
+
+  it('marks a sketch Built and restore puts it back to Open', async () => {
+    const call = await connect();
+    const res = await call('mark_sketch_built', {
+      sketch_id: 's1',
+      pr_url: 'https://github.com/OPS-PIvers/SpartBoard/pull/7300',
+    });
+    expect(sketchDoc()).toEqual(
+      expect.objectContaining({
+        status: 'built',
+        builtPrUrl: 'https://github.com/OPS-PIvers/SpartBoard/pull/7300',
+      })
+    );
+    const revPath = `users/u1/claude_revisions/${String(res.previous_version_revision_id)}`;
+    const rev = env.docs.get(revPath) as Data;
+    await restoreSketchRevision(ctxFor(env.db), {
+      get: (k: string) => rev[k],
+    } as never);
+    expect(sketchDoc().status).toBe('open');
+    expect(sketchDoc()).not.toHaveProperty('builtPrUrl');
+  });
+
+  it('refuses a pr_url that is not a GitHub pull request', async () => {
+    const call = await connect();
+    const res = await call('mark_sketch_built', {
+      sketch_id: 's1',
+      pr_url: 'https://example.com/x',
+    });
+    expect(res.error).toBeTruthy();
+    expect(sketchDoc().status).toBe('open');
+  });
+});
+
+describe('frameOutline', () => {
+  it('stops on a parent loop instead of recursing forever', () => {
+    const s = parseSketch('s', stored());
+    expect(frameOutline(s.pieces, 'f1')).toHaveLength(3);
+  });
+});
