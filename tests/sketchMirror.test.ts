@@ -26,6 +26,7 @@ const ALL_STYLE_KEYS: Required<PieceStyle> = {
   fill: 'fill-[rgb(255,255,255)]',
   stroke: 'stroke-[2.5px]',
   backdrop: 'backdrop-blur-[4px]',
+  turn: 'rotate-[45deg] scale-[0.5_0.5]',
 };
 
 const SAMPLES: unknown[] = [

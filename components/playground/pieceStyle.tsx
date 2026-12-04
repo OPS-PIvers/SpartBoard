@@ -44,7 +44,8 @@ export function styleClasses(style: PieceStyle | undefined): string {
     style.outline,
     style.fill,
     style.stroke,
-    style.backdrop
+    style.backdrop,
+    style.turn
   );
 }
 

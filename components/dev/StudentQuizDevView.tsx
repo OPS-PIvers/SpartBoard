@@ -419,7 +419,7 @@ function rubricRecapFixture(guide: boolean) {
 export const StudentQuizDevView: React.FC<{ state: StudentQuizStateKey }> = ({
   state,
 }) => {
-  const session = useMemo(
+  const fixture = useMemo(
     () =>
       state === 'sq-vocab'
         ? makeVocabQuizSession()
@@ -475,6 +475,14 @@ export const StudentQuizDevView: React.FC<{ state: StudentQuizStateKey }> = ({
                                             }
                                           : makeTimedQuizSession('active'),
     [state]
+  );
+  // In the Playground, pressing outside the widget isn't a student leaving the page.
+  const session = useMemo(
+    () =>
+      window.location.pathname === '/playground-widget'
+        ? { ...fixture, tabWarningsEnabled: false }
+        : fixture,
+    [fixture]
   );
   if (state === 'sq-previous-answers') return <PreviousAnswersDevView />;
   if (state === 'sq-recap-responses' || state === 'sq-recap-answers') {
