@@ -5,6 +5,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { toProgressDoc } from './progressWrite';
 import { flashcardAssignmentId } from '@/utils/publicPagePaths';
 import {
   AlertTriangle,
@@ -17,13 +18,7 @@ import {
   Lock,
   PauseCircle,
 } from 'lucide-react';
-import {
-  doc,
-  onSnapshot,
-  serverTimestamp,
-  setDoc,
-  updateDoc,
-} from 'firebase/firestore';
+import { doc, onSnapshot, setDoc, updateDoc } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { useTranslation } from 'react-i18next';
 import { db, functions } from '@/config/firebase';
@@ -151,10 +146,7 @@ const createTrackedAdapter = (
           studentUid
         ),
         {
-          ...payload,
-          ...(payload.attemptStartedAt
-            ? { attemptStartedAt: serverTimestamp() }
-            : {}),
+          ...toProgressDoc(payload),
           ...staffResponseFields(staff),
         },
         { merge: true }

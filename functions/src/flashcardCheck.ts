@@ -664,12 +664,9 @@ export async function handleSubmitFlashcardCheck(
     let timeUp = false;
     if (limitMs !== null) {
       const startedAt = toMillis(progress.attemptStartedAt);
-      if (startedAt === null)
-        throw new HttpsError(
-          'failed-precondition',
-          'This timed assignment has not started.'
-        );
-      timeUp = nowMs > startedAt + limitMs + TIME_LIMIT_GRACE_MS;
+      // No stamp (refused write, or a limit added mid-Check) means no clock to run out.
+      timeUp =
+        startedAt !== null && nowMs > startedAt + limitMs + TIME_LIMIT_GRACE_MS;
     }
     const forcedSubmit = forced ?? (timeUp ? 'time' : undefined);
 

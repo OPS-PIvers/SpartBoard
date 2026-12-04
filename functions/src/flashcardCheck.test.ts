@@ -1259,13 +1259,14 @@ describe('forced submissions', () => {
     expect(onTime[PROGRESS_PATH].forcedSubmit).toBeUndefined();
   });
 
-  it('refuses a timed Check with no start stamp', async () => {
+  it('submits a timed Check with no start stamp as not timed out', async () => {
     for (const progress of [undefined, { classId: 'class-1' }]) {
       const docs: Record<string, Doc> = {
         [SESSION_PATH]: timed(),
         ...(progress ? { [PROGRESS_PATH]: progress } : {}),
       };
-      await expectCode(submitWrite(docs, NOW), 'failed-precondition');
+      await submitWrite(docs, NOW);
+      expect(docs[PROGRESS_PATH].forcedSubmit).toBeUndefined();
     }
   });
 

@@ -5677,8 +5677,8 @@ service cloud.firestore {
                  && (fcKept(data, 'attemptStartedAt') ||
                      ((noDoc() || existing().get('attemptStartedAt', null) == null)
                       && (data.attemptStartedAt == request.time ||
-                          // Previous clients send ms; only within a minute of the server's time.
-                          (data.attemptStartedAt is int && data.attemptStartedAt > nowMs() - 60000 &&
+                          // Previous clients send ms: never ahead of the server, at most 12h back.
+                          (data.attemptStartedAt is int && data.attemptStartedAt > nowMs() - 43200000 &&
                            data.attemptStartedAt < nowMs() + 60000))))
                  // A timed Check saves answers only once its clock has started.
                  && (data.get('checkLog', null) == null || data.get('attemptStartedAt', null) != null ||
