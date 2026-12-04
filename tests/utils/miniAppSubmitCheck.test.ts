@@ -15,6 +15,15 @@ describe('Mini App submit check', () => {
     [
       "<script>parent.postMessage({ type: 'SPART_MINIAPP_RESULT' }, '*')</script>",
     ],
+    ['<script>const sb = window.SpartBoard; sb.submit(result)</script>'],
+    ['<script>window["SpartBoard"].submit(r)</script>'],
+    ['<script>SpartBoard?.["submit"](r)</script>'],
+    [
+      '<script>const { onInit, submit } = window.SpartBoard; submit(r)</script>',
+    ],
+    [
+      "<script>parent.postMessage({ type: 'SPART_MINIAPP_SUBMIT', requestId }, '*')</script>",
+    ],
   ])('finds a way to send results in %s', (html) => {
     expect(miniAppCanSubmit(app(html))).toBe(true);
   });
@@ -23,6 +32,7 @@ describe('Mini App submit check', () => {
     ['<h1>Explorer</h1><script>rotate()</script>'],
     ['<button data-spart-submit>Submit</button>'],
     ['<script>SpartBoard.onInit(() => {})</script>'],
+    ['<form onsubmit="go()"></form><script>form.submit()</script>'],
   ])('finds none in %s', (html) => {
     expect(miniAppCanSubmit(app(html))).toBe(false);
   });

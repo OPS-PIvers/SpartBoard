@@ -101,6 +101,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'mini-app-ai',
   'mini-app-results',
   'mini-app-share-link',
+  'mini-app-submit-check',
   'music-my-songs',
   'need-do-put-then-redesign',
   'noise-meter-pro',

@@ -12377,6 +12377,7 @@ export type GlobalFeature =
   | 'annotation-click-through'
   /** Mini App results: helper, server grading, attempts and results table (docs/plans/shipped/MINI_APP_RESULTS.md). */
   | 'mini-app-results'
+  /** Marks Mini Apps whose code can't send results and assigns them only as a study resource. */
   | 'mini-app-submit-check'
   /** Fill in the blank: Dropdown and Drag blank types beside Typed (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M6). */
   | 'quiz-blank-types'

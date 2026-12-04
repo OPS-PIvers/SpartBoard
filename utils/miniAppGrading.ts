@@ -421,7 +421,7 @@ export function checkMiniAppSource(
   return [...new Set(problems)];
 }
 
-/** Whether the app's code sends results to SpartBoard, with the HTML length it was checked against. */
+/** Whether the app's code can send results to SpartBoard; leans to yes so a working app is never locked. */
 export function miniAppSubmitCheck(html: string): {
   len: number;
   submits: boolean;
@@ -429,8 +429,8 @@ export function miniAppSubmitCheck(html: string): {
   return {
     len: html.length,
     submits:
-      /SpartBoard\s*\??\.\s*submit\s*\(|SpartBoard\s*\[\s*['"]submit['"]\s*\]|SPART_MINIAPP_RESULT/.test(
-        html
-      ),
+      /SPART_MINIAPP_(RESULT|SUBMIT)\b/.test(html) ||
+      (/SpartBoard/.test(html) &&
+        /\bsubmit\s*['"]?\s*\]?\s*\(|\{[^}]*\bsubmit\b[^}]*\}\s*=/.test(html)),
   };
 }
