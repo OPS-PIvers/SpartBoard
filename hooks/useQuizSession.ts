@@ -3458,6 +3458,8 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         };
         delete newAnswer.speedBonus;
         delete newAnswer.isCorrect;
+        // Words over an unanswered marker (e.g. a close-time finalize) are an answer now.
+        if (answer.trim() !== '') delete newAnswer.unresponded;
         // Per-answer flag: the student write whitelist admits no new top-level
         // response field, and a re-submit must not carry the stale marker.
         delete newAnswer.timedOutUnderMinimum;
