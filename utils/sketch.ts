@@ -37,6 +37,7 @@ const STYLE_KEYS: readonly (keyof PieceStyle)[] = [
   'case',
   'tracking',
   'leading',
+  'overflow',
 ];
 
 type Obj = Record<string, unknown>;

@@ -1,0 +1,161 @@
+// One Frame on the canvas: its label, Shell outlines, grid and Pieces (D12 to D14).
+import React, { useMemo } from 'react';
+import { Star } from 'lucide-react';
+import type { SketchFrame, SketchPiece } from '@/types/sketch';
+import { childPieces } from '@/utils/sketch';
+import { PieceView } from './PieceView';
+import { shellZones } from './shells';
+import { GRID_PX } from './canvasGeometry';
+
+interface Props {
+  frame: SketchFrame;
+  pieces: SketchPiece[];
+  zoom: number;
+  selected: boolean;
+  chosen: boolean;
+  showGrid: boolean;
+  bodyRef: (el: HTMLDivElement | null) => void;
+  onFramePointerDown: (
+    e: React.PointerEvent,
+    frame: SketchFrame,
+    part: 'label' | 'body'
+  ) => void;
+  onPiecePointerDown: (e: React.PointerEvent, piece: SketchPiece) => void;
+  onPieceHover: (id: string | null) => void;
+  onPieceDoubleClick: (piece: SketchPiece) => void;
+}
+
+export const FrameView: React.FC<Props> = ({
+  frame,
+  pieces,
+  zoom,
+  selected,
+  chosen,
+  showGrid,
+  bodyRef,
+  onFramePointerDown,
+  onPiecePointerDown,
+  onPieceHover,
+  onPieceDoubleClick,
+}) => {
+  const zones = useMemo(() => shellZones(frame), [frame]);
+  const byParent = useMemo(() => {
+    const m = new Map<string, SketchPiece[]>();
+    for (const p of pieces) {
+      if (!p.parentId) continue;
+      const list = m.get(p.parentId) ?? [];
+      list.push(p);
+      m.set(p.parentId, list);
+    }
+    for (const list of m.values()) list.sort((a, b) => a.order - b.order);
+    return m;
+  }, [pieces]);
+  const roots = useMemo(
+    () => childPieces(pieces, frame.id, null),
+    [pieces, frame.id]
+  );
+  const childrenOf = (id: string) => byParent.get(id) ?? [];
+  const labelScale = 1 / zoom;
+  const fill = frame.content.kind === 'shell' && frame.content.shell === 'fill';
+
+  return (
+    <div
+      className="absolute"
+      style={{ left: frame.x, top: frame.y, width: frame.w, height: frame.h }}
+    >
+      <div
+        className="absolute left-0 flex items-center gap-1 whitespace-nowrap text-slate-600 cursor-grab active:cursor-grabbing select-none"
+        style={{
+          bottom: '100%',
+          transform: `scale(${labelScale})`,
+          transformOrigin: 'bottom left',
+          paddingBottom: 4,
+        }}
+        onPointerDown={(e) => onFramePointerDown(e, frame, 'label')}
+        data-frame-label={frame.id}
+      >
+        {chosen && (
+          <Star
+            className="w-3.5 h-3.5 fill-amber-400 text-amber-500"
+            aria-label="Chosen"
+          />
+        )}
+        <span
+          className={`text-xs font-semibold ${selected ? 'text-brand-blue-primary' : ''}`}
+        >
+          {frame.name}
+        </span>
+        <span className="text-xs tabular-nums text-slate-400">
+          {frame.w} × {frame.h}
+        </span>
+      </div>
+      <div
+        ref={bodyRef}
+        data-frame-body={frame.id}
+        onPointerDown={(e) => onFramePointerDown(e, frame, 'body')}
+        className={`absolute inset-0 overflow-hidden bg-white [container-type:size] ${fill ? '' : 'rounded-xl'} ${
+          selected ? 'ring-2 ring-brand-blue-primary' : 'ring-1 ring-slate-300'
+        }`}
+      >
+        {zones.map((z) => (
+          <div
+            key={z.label}
+            aria-hidden
+            className="absolute pointer-events-none rounded-md border border-dashed border-slate-300"
+            style={{
+              left: z.rect.x,
+              top: z.rect.y,
+              width: z.rect.w,
+              height: z.rect.h,
+            }}
+          >
+            {roots.length === 0 && (
+              <span
+                className="absolute left-1 top-0.5 text-slate-400 select-none"
+                style={{ fontSize: 11 / Math.max(zoom, 0.6) }}
+              >
+                {z.label}
+              </span>
+            )}
+          </div>
+        ))}
+        {showGrid && zoom >= 0.5 && (
+          <svg
+            aria-hidden
+            className="absolute inset-0 pointer-events-none"
+            width={frame.w}
+            height={frame.h}
+          >
+            <defs>
+              <pattern
+                id={`grid-${frame.id}`}
+                width={zoom >= 2 ? GRID_PX : GRID_PX * 4}
+                height={zoom >= 2 ? GRID_PX : GRID_PX * 4}
+                patternUnits="userSpaceOnUse"
+              >
+                <path
+                  d={`M ${zoom >= 2 ? GRID_PX : GRID_PX * 4} 0 L 0 0 0 ${zoom >= 2 ? GRID_PX : GRID_PX * 4}`}
+                  fill="none"
+                  stroke="rgb(203 213 225)"
+                  strokeWidth={0.5 / zoom}
+                />
+              </pattern>
+            </defs>
+            <rect width="100%" height="100%" fill={`url(#grid-${frame.id})`} />
+          </svg>
+        )}
+        {roots.map((p) => (
+          <PieceView
+            key={p.id}
+            piece={p}
+            childrenOf={childrenOf}
+            inFlow={false}
+            onPointerDown={onPiecePointerDown}
+            onHover={onPieceHover}
+            onDoubleClick={onPieceDoubleClick}
+          />
+        ))}
+      </div>
+    </div>
+  );
+};

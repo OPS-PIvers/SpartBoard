@@ -1,0 +1,53 @@
+// Token classes for a Piece's style (D19), and lucide icons by name.
+import { icons, type LucideIcon } from 'lucide-react';
+import type { PieceStyle, SketchPiece } from '@/types/sketch';
+
+export const join = (...parts: (string | false | undefined)[]) =>
+  parts.filter(Boolean).join(' ');
+
+/** The classes a style resolves to; a border colour alone also turns the border on. */
+export function styleClasses(style: PieceStyle | undefined): string {
+  if (!style) return '';
+  const border = style.border
+    ? style.border.split(' ').some((c) => /^border(-[xytrbl])?(-\d+)?$/.test(c))
+      ? style.border
+      : `border ${style.border}`
+    : undefined;
+  return join(
+    style.bg,
+    style.textColor,
+    border,
+    style.radius,
+    style.shadow,
+    style.padding,
+    style.font,
+    style.textSize,
+    style.weight,
+    style.align,
+    style.case,
+    style.tracking,
+    style.leading,
+    style.overflow
+  );
+}
+
+export const lucideIcon = (name: string): LucideIcon | undefined =>
+  (icons as Record<string, LucideIcon>)[name];
+
+export const pieceLabel = (p: SketchPiece): string => {
+  if (p.name) return p.name;
+  switch (p.kind) {
+    case 'text':
+      return p.text.trim() || 'Text';
+    case 'icon':
+      return p.icon;
+    case 'component':
+      return p.component;
+    case 'box':
+      return 'Box';
+    case 'line':
+      return 'Line';
+    case 'divider':
+      return 'Divider';
+  }
+};

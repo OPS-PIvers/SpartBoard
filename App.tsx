@@ -205,6 +205,11 @@ const WebTourHubPage = lazy(() =>
     default: module.WebTourHubPage,
   }))
 );
+const PlaygroundGate = lazy(() =>
+  import('./components/playground/PlaygroundGate').then((module) => ({
+    default: module.PlaygroundGate,
+  }))
+);
 const WebToursGate = lazy(() =>
   import('./components/tours/web/WebToursGate').then((module) => ({
     default: module.WebToursGate,
@@ -1387,6 +1392,17 @@ const App: React.FC = () => {
         </AuthProvider>
         <DialogContainer />
       </DialogProvider>
+    );
+  }
+
+  // Playground Sketch page (UI_PLAYGROUND.md D4): auth and the Sketch only, no board.
+  if (pathname.startsWith('/playground/')) {
+    return (
+      <AuthProvider>
+        <Suspense fallback={<FullPageLoader />}>
+          <PlaygroundGate />
+        </Suspense>
+      </AuthProvider>
     );
   }
 

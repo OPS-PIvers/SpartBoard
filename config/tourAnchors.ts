@@ -11971,6 +11971,178 @@ export const TOUR_ANCHORS = {
     persists: true,
     panel: true,
   },
+  'admin.playground.new': {
+    label: 'New sketch button in Admin Settings > Playground',
+    persists: true,
+    creates: true,
+    panel: true,
+  },
+  'admin.playground.filter': {
+    label: 'Open or Built switch in Admin Settings > Playground',
+    panel: true,
+  },
+  'admin.playground.open': {
+    label: 'Open button on a Playground sketch row',
+    perField: true,
+    panel: true,
+  },
+  'admin.playground.duplicate': {
+    label: 'Duplicate button on a Playground sketch row',
+    perField: true,
+    persists: true,
+    creates: true,
+    panel: true,
+  },
+  'playground.title': {
+    label: 'Sketch name field on the Playground page',
+  },
+  'playground.undo': {
+    label: 'Undo button on the Playground page',
+  },
+  'playground.redo': {
+    label: 'Redo button on the Playground page',
+  },
+  'playground.add-frame': {
+    label: 'Add frame menu on the Playground page',
+  },
+  'playground.tell-claude': {
+    label: 'Tell Claude menu on the Playground page',
+  },
+  'playground.snap': {
+    label: 'Smart guides switch on the Playground page',
+  },
+  'playground.grid': {
+    label: 'Grid switch on the Playground page',
+  },
+  'playground.rulers': {
+    label: 'Rulers switch on the Playground page',
+  },
+  'playground.zoom-out': {
+    label: 'Zoom out button on the Playground page',
+  },
+  'playground.zoom-in': {
+    label: 'Zoom in button on the Playground page',
+  },
+  'playground.fit': {
+    label: 'Fit button on the Playground page',
+  },
+  'playground.add-piece': {
+    label: 'Add box, text, line, divider or icon button on the Playground page',
+    perField: true,
+  },
+  'playground.frame-name': {
+    label: 'Frame name field in the Playground inspector',
+    panel: true,
+  },
+  'playground.frame-shell': {
+    label: 'Shell select for a Playground frame',
+    panel: true,
+  },
+  'playground.frame-view': {
+    label: 'Assignment view select for a Playground frame',
+    panel: true,
+  },
+  'playground.frame-chosen': {
+    label: 'Mark as chosen button for a Playground frame',
+    panel: true,
+  },
+  'playground.frame-preset': {
+    label: 'Size preset select for a Playground frame',
+    panel: true,
+  },
+  'playground.frame-size': {
+    label: 'Width or height field for a Playground frame',
+    perField: true,
+    panel: true,
+  },
+  'playground.frame-duplicate': {
+    label: 'Duplicate button for a Playground frame',
+    panel: true,
+  },
+  'playground.frame-delete': {
+    label: 'Delete button for a Playground frame',
+    panel: true,
+    destructive: true,
+  },
+  'playground.piece-name': {
+    label: 'Layer name field in the Playground inspector',
+    panel: true,
+  },
+  'playground.piece-text': {
+    label: 'Text field for a Playground text layer',
+    panel: true,
+  },
+  'playground.piece-icon': {
+    label: 'Change icon button for a Playground icon layer',
+    panel: true,
+  },
+  'playground.piece-rect': {
+    label: 'Position or size field for a Playground layer',
+    perField: true,
+    panel: true,
+  },
+  'playground.piece-pin': {
+    label: 'Pin to edge button for a Playground layer',
+    perField: true,
+    panel: true,
+  },
+  'playground.style': {
+    label: 'Style select for a Playground layer',
+    perField: true,
+    panel: true,
+  },
+  'playground.piece-layout': {
+    label: 'Free, Row or Column switch for a Playground box',
+    panel: true,
+  },
+  'playground.piece-gap': {
+    label: 'Gap select for a Playground box',
+    panel: true,
+  },
+  'playground.piece-align-items': {
+    label: 'Align select for a Playground box',
+    panel: true,
+  },
+  'playground.piece-justify': {
+    label: 'Spread select for a Playground box',
+    panel: true,
+  },
+  'playground.align': {
+    label: 'Align button for Playground layers',
+    perField: true,
+    panel: true,
+  },
+  'playground.distribute': {
+    label: 'Space evenly button for Playground layers',
+    perField: true,
+    panel: true,
+  },
+  'playground.piece-forward': {
+    label: 'Bring forward button for a Playground layer',
+    panel: true,
+  },
+  'playground.piece-backward': {
+    label: 'Send backward button for a Playground layer',
+    panel: true,
+  },
+  'playground.piece-duplicate': {
+    label: 'Duplicate button for a Playground layer',
+    panel: true,
+  },
+  'playground.piece-delete': {
+    label: 'Delete button for Playground layers',
+    panel: true,
+    destructive: true,
+  },
+  'playground.instruction-text': {
+    label: 'Text field for a Playground note or arrow for Claude',
+    panel: true,
+  },
+  'playground.instruction-delete': {
+    label: 'Delete button for a Playground note or arrow for Claude',
+    panel: true,
+    destructive: true,
+  },
   'admin.import-block-list.test-url': {
     label: 'Test an address field in Import block list',
     panel: true,

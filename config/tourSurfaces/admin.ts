@@ -713,6 +713,13 @@ export const SURFACES: TourSurfaceMap = {
     opensWith: 'admin.settings.tab:admin#import-block-list',
     needs: ['admin'],
   },
+  'admin.playground': {
+    label: 'Admin Settings > Playground',
+    kind: 'panel',
+    files: ['components/admin/Playground/'],
+    opensWith: 'admin.settings.tab:admin#playground',
+    needs: ['admin'],
+  },
   'admin.subjects': {
     label: 'Admin Settings > Content areas',
     kind: 'panel',
