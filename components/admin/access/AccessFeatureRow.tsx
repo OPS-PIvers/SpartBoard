@@ -600,12 +600,12 @@ const AccessRowHeader: React.FC<{
         aria-hidden
       />
     </button>
-    {/* Narrow: the switch sits on the name line, like iOS Settings. */}
+    {/* DOM order is the wide visual order; narrow puts the switch on the name line, like iOS Settings. */}
+    <span className="order-3 basis-full pl-11 flex flex-wrap items-center gap-x-3 gap-y-2 empty:hidden @2xl:order-2 @2xl:basis-auto @2xl:pl-0">
+      {lead}
+    </span>
     <span className="order-2 @2xl:order-3 flex shrink-0">{toggle}</span>
-    <div className="order-3 basis-full flex flex-wrap items-center gap-x-3 gap-y-2 pl-11 @2xl:contents">
-      <span className="flex items-center gap-3 empty:hidden @2xl:order-2">
-        {lead}
-      </span>
+    <div className="order-4 basis-full flex flex-wrap items-center gap-x-3 gap-y-2 pl-11 @2xl:contents">
       <span className="flex @2xl:order-4">{picker}</span>
       <span className="flex ml-auto @2xl:ml-0 @2xl:order-5">{save}</span>
     </div>
