@@ -6008,8 +6008,11 @@ service cloud.firestore {
                               && pjStudentStepWrite()
                               && pjOpenFor(existing())));
         }
+        // Only commitProjectGroupsV1 vets a ClassLink or test class, so a client create stays local.
         allow create: if pjIsRunTeacher(authUid())
-                      && incoming().get('memberUids', []).size() == 0;
+                      && incoming().get('memberUids', []).size() == 0
+                      && incoming().get('classId', '') is string
+                      && incoming().get('classId', '').matches('local:.+');
         allow delete: if pjIsRunTeacher(authUid());
 
         // D24: the event log is the teacher's audit trail, never student-visible.
