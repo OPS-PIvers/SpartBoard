@@ -399,6 +399,13 @@ type Draft = DraftBody & {
   name?: string;
   file?: string;
 };
+/** Credits a taken-apart component's inner Pieces to its file, unless a nested component already claimed them. */
+const fromFile = (d: Draft, file: string): Draft => {
+  if (d.file) return d;
+  return d.kind === 'box' || d.kind === 'divider'
+    ? { ...d, file, children: d.children.map((c) => fromFile(c, file)) }
+    : { ...d, file };
+};
 type DraftBody =
   | {
       kind: 'box' | 'divider';
@@ -768,7 +775,10 @@ export function unpackWidget(
     if (marker && options.components === 'parts') {
       const parts = walkElement(el, cs, rect, isRoot, childClip, true);
       const file = `components/common/${marker.component}.tsx`;
-      return parts.map((d) => ({ ...d, name: marker.component, file }));
+      return parts.map((d) => ({
+        ...fromFile(d, file),
+        name: marker.component,
+      }));
     }
     if (marker) {
       budget--;

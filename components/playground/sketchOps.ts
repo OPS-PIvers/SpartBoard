@@ -357,8 +357,10 @@ export function unpackInPlace(
   pieces: SketchPiece[]
 ): Sketch {
   const frame = s.frames.find((f) => f.id === frameId);
-  if (frame?.content.kind !== 'widget') return s;
+  if (frame?.content.kind !== 'widget' || frame.content.unpack) return s;
   const own = pieces.map((p) => ({ ...p, frameId }));
+  // Keep the window size, so packing brings the widget back at the same size after a resize.
+  const win = widgetWindowSize(frame);
   return {
     ...replaceFrame(s, frameId, (f) =>
       f.content.kind === 'widget'
@@ -366,6 +368,8 @@ export function unpackInPlace(
             ...f,
             content: {
               ...f.content,
+              windowW: win.w,
+              windowH: win.h,
               unpack: { state: 'open', fingerprint: piecesFingerprint(own) },
             },
           }
@@ -556,7 +560,7 @@ export function resizeFrame(
   const resized = { ...frame, x: round(next.x), y: round(next.y), w, h };
   return {
     ...replaceFrame(s, frameId, () =>
-      record ? withDesignedSize(resized) : resized
+      record && !isUnpackedWidget(resized) ? withDesignedSize(resized) : resized
     ),
     pieces: s.pieces.map((p) => updates.get(p.id) ?? p),
   };
@@ -564,8 +568,9 @@ export function resizeFrame(
 
 export const recordFrameSize = (s: Sketch, frameId: string) =>
   replaceFrame(s, frameId, (f) => {
-    if (f.content.kind !== 'widget' || f.content.unpack)
-      return withDesignedSize(f);
+    if (f.content.kind !== 'widget') return withDesignedSize(f);
+    // Widget Frames list window sizes, which an unpacked Frame's page size isn't.
+    if (f.content.unpack) return f;
     const win = widgetWindowSize(f);
     return f.sizesDesignedAt.some((z) => z.w === win.w && z.h === win.h)
       ? f
@@ -830,8 +835,11 @@ export function layoutRect(s: Sketch, p: SketchPiece): Rect {
 export const paddingPx = (cls: string | undefined): number => {
   const m = cls?.match(/^p-(\d+)$/);
   if (m) return Number(m[1]) * 4;
-  const measured = cls?.match(/^p-\[([\d.]+)px/);
-  return measured ? Number(measured[1]) : 0;
+  // A measured padding can name each side; the smallest keeps layout from overlapping.
+  const measured = cls?.match(/^p-\[([\d.px_]+)\]$/);
+  if (!measured) return 0;
+  const sides = measured[1].split('_').map((v) => Number.parseFloat(v));
+  return sides.every(Number.isFinite) ? Math.min(...sides) : 0;
 };
 
 /** Grows a row or column box (never shrinks it) so its children fit, then its own layout parent. */

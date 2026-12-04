@@ -10,6 +10,20 @@ import { frameWidgetDocument, unpackFrame } from './unpackFrame';
 
 type Mode = 'packed' | 'unpacked';
 
+// One unpack at a time per Frame, across the canvas and inspector toggles.
+const unpacking = new Set<string>();
+
+const sameWidget = (a: SketchFrame, b: SketchFrame): boolean =>
+  a.content.kind === 'widget' &&
+  b.content.kind === 'widget' &&
+  !a.content.unpack &&
+  a.content.widgetType === b.content.widgetType &&
+  a.content.fixture === b.content.fixture &&
+  a.content.windowW === b.content.windowW &&
+  a.content.windowH === b.content.windowH &&
+  a.showChrome === b.showChrome &&
+  a.showSettings === b.showSettings;
+
 interface Props {
   frame: SketchFrame;
   commit: (fn: (s: Sketch) => Sketch) => void;
@@ -34,18 +48,29 @@ export const FramePackToggle: React.FC<Props> = ({
       commit((s) => reopenUnpacked(s, frame.id));
       return;
     }
+    if (unpacking.has(frame.id)) return;
+    unpacking.add(frame.id);
     setBusy(true);
     try {
       const doc = frameWidgetDocument(frame.id);
       if (!doc) throw new Error('The widget has not finished loading');
       const out = await unpackFrame(frame, doc);
-      commit((s) => unpackInPlace(s, frame.id, out.pieces));
+      // The page may have reloaded while the copy list loaded.
+      if (frameWidgetDocument(frame.id) !== doc)
+        throw new Error('The widget reloaded during unpack');
+      commit((s) => {
+        const now = s.frames.find((f) => f.id === frame.id);
+        return now && sameWidget(now, frame)
+          ? unpackInPlace(s, frame.id, out.pieces)
+          : s;
+      });
       if (out.truncated)
         setMessage('800 piece limit reached. Additional pieces were skipped.');
     } catch (err) {
       logError('playground.unpack', err);
       setMessage("This widget couldn't be unpacked. Try again.");
     } finally {
+      unpacking.delete(frame.id);
       setBusy(false);
     }
   };

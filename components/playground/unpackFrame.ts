@@ -32,8 +32,11 @@ export async function unpackFrame(
     loadCopyIndex(),
     widgetSourceFile(widgetType).catch(() => undefined),
   ]);
+  // Read the page as it is now, not as it was before the copy list loaded.
+  const live = doc.defaultView ? findWidgetRoot(doc) : null;
+  if (!live) throw new Error('The widget reloaded during unpack');
   const stats = { truncated: false };
-  const pieces = unpackWidget(root, frame.id, widgetType, {
+  const pieces = unpackWidget(live, frame.id, widgetType, {
     matchCopy: (text) => index.match(text, widgetType),
     sourceFile,
     iconExists: (name) => lucideIconByName(name) !== null,
@@ -47,7 +50,7 @@ export async function unpackFrame(
     components: 'parts',
   });
   // The window sits inside the page (chrome margin), and the page fills the Frame from its corner.
-  const at = root.getBoundingClientRect();
+  const at = live.getBoundingClientRect();
   const dx = Math.round(at.left);
   const dy = Math.round(at.top);
   return {

@@ -413,9 +413,21 @@ describe('working widget frames', () => {
     const open = unpackInPlace(s, id, unpackedPieces(id));
     const f = frame(open, id);
     const win = widgetWindowSize(f);
-    const out = resizeFrame(open, id, { x: f.x, y: f.y, w: f.w * 2, h: f.h });
+    const out = resizeFrame(
+      open,
+      id,
+      { x: f.x, y: f.y, w: f.w * 2, h: f.h },
+      true
+    );
     expect(frame(out, id).w).toBe(f.w * 2);
     expect(widgetWindowSize(frame(out, id))).toEqual(win);
+    // Designed sizes stay window sizes, and packing brings the same window back.
+    expect(frame(recordFrameSize(out, id), id).sizesDesignedAt).toEqual(
+      f.sizesDesignedAt
+    );
+    const live = packFrame(out, id).sketch;
+    expect(widgetWindowSize(frame(live, id))).toEqual(win);
+    expect(frame(live, id).sizesDesignedAt).toEqual(f.sizesDesignedAt);
   });
 
   it('keeps an unedited copy of an unpacked Frame packable', () => {
