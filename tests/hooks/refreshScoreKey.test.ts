@@ -93,7 +93,7 @@ describe('refreshScoreOnSubmitKey', () => {
 });
 
 describe('useReopenWithCurrentKey', () => {
-  const session = { id: 'a1', teacherUid: 't1' };
+  const session = { id: 'a1', assignmentId: 'a1', teacherUid: 't1' };
 
   it('refreshes the key once for parallel reopens, before any reopen', async () => {
     getDocMock
