@@ -199,6 +199,12 @@ function createFakeDb() {
         data: Doc,
         options?: { merge?: boolean }
       ) => {
+        // Firestore rejects a reserved or oversized map key with INVALID_ARGUMENT.
+        for (const key of Object.keys(
+          isPlainObject(data.artifactArchive) ? data.artifactArchive : {}
+        ))
+          if (/^__.*__$/.test(key) || Buffer.byteLength(key) > 1500)
+            throw new Error('INVALID_ARGUMENT: invalid field name');
         const prior = docs.get(ref.path) ?? {};
         docs.set(ref.path, options?.merge ? mergeInto(prior, data) : data);
       },
@@ -733,6 +739,88 @@ describe('deleteOrgQuizMediaSets', () => {
       driveFileId: 'drive-c1',
       deleteAttemptedAt: 1000,
     });
+  });
+
+  it.each(['__reserved__', 'x'.repeat(1600)])(
+    'skips a student-written artifact id Firestore rejects and still deletes the other takes',
+    async (badId) => {
+      seedResponse(db, {
+        answers: [
+          {
+            questionId: 'q1',
+            takeIndex: 0,
+            artifacts: [
+              { id: badId, kind: 'audio' },
+              { id: 'a1', kind: 'audio' },
+            ],
+          },
+          {
+            questionId: 'q1',
+            takeIndex: 1,
+            artifacts: [{ id: 'a2', kind: 'audio' }],
+          },
+        ],
+      });
+      const { results } = await deleteOrgQuizMediaSets(
+        {
+          orgId: ORG,
+          targets: [{ sessionId: 's1', responseKey: 'r1', questionId: 'q1' }],
+          deletedBy: 'admin-uid',
+        },
+        makeDeps(db)
+      );
+      expect(results.map((r) => [r.artifactId, r.status])).toEqual([
+        ['a1', 'deleted'],
+        ['a2', 'deleted'],
+      ]);
+    }
+  );
+
+  it('records a throwing target as failed and still processes the rest of the batch', async () => {
+    db.set('quiz_sessions/s3', { teacherUid: 'teacher-uid' });
+    db.set('quiz_sessions/s3/responses/r3', { studentUid: 'stu3' });
+    db.failReads.add('quiz_sessions/s3/responses/r3');
+    const { results } = await deleteOrgQuizMediaSets(
+      {
+        orgId: ORG,
+        targets: [
+          { sessionId: 's3', responseKey: 'r3', questionId: 'q1' },
+          { sessionId: 's1', responseKey: 'r1', questionId: 'q1' },
+        ],
+        deletedBy: 'admin-uid',
+      },
+      makeDeps(db)
+    );
+    expect(results[0]).toMatchObject({
+      sessionId: 's3',
+      status: 'failed',
+      artifactId: '',
+    });
+    expect(
+      results.filter((r) => r.status === 'deleted').map((r) => r.artifactId)
+    ).toEqual(['a1', 'a2']);
+  });
+
+  it('records a take whose delete throws as failed and still deletes the next take', async () => {
+    const deps = makeDeps(db);
+    const original = db.runTransaction;
+    let txCalls = 0;
+    db.runTransaction = (<T>(fn: (tx: unknown) => Promise<T>) =>
+      ++txCalls === 1
+        ? Promise.reject(new Error('aborted'))
+        : original(fn));
+    const { results } = await deleteOrgQuizMediaSets(
+      {
+        orgId: ORG,
+        targets: [{ sessionId: 's1', responseKey: 'r1', questionId: 'q1' }],
+        deletedBy: 'admin-uid',
+      },
+      deps
+    );
+    expect(results.map((r) => [r.artifactId, r.status])).toEqual([
+      ['a1', 'failed'],
+      ['a2', 'deleted'],
+    ]);
   });
 
   it('refuses a target whose session belongs to another org', async () => {

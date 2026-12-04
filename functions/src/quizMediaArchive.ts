@@ -65,6 +65,7 @@ import { withQuizSessionContent } from './quizSessionContent';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { canonicalizeBuildingIdsServer } from './buildingIds';
 import { safeErr } from './safeLog';
+import { isSafeArtifactMapKey } from './pendingTakes';
 
 const GOOGLE_OAUTH_CLIENT_SECRET = defineSecret('GOOGLE_OAUTH_CLIENT_SECRET');
 const GOOGLE_OAUTH_REFRESH_TOKEN_KEY = defineSecret(
@@ -1951,7 +1952,7 @@ async function loadSessionTeacherUid(
   return typeof uid === 'string' ? uid : '';
 }
 
-function parseArchiveRequest(raw: unknown): ArchiveArtifactRequest {
+export function parseArchiveRequest(raw: unknown): ArchiveArtifactRequest {
   const data = (raw ?? {}) as Record<string, unknown>;
   const read = (key: string): string =>
     typeof data[key] === 'string' ? data[key].trim() : '';
@@ -1965,7 +1966,10 @@ function parseArchiveRequest(raw: unknown): ArchiveArtifactRequest {
       'sessionId, responseKey, questionId and artifactId are required.'
     );
   }
-  if ([sessionId, responseKey, artifactId].some((v) => v.includes('/'))) {
+  if (
+    [sessionId, responseKey].some((v) => v.includes('/')) ||
+    !isSafeArtifactMapKey(artifactId)
+  ) {
     throw new HttpsError('invalid-argument', 'Malformed identifier.');
   }
   return { sessionId, responseKey, questionId, artifactId };

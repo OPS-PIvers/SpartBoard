@@ -29,6 +29,14 @@ export const isMintedArtifactId = (id: unknown): id is string =>
   /^[A-Za-z0-9_-]{1,128}$/.test(id) &&
   !/^__.*__$/.test(id);
 
+/** Any stored artifact id (UUID, `hw_`/`pg_` ids) that Firestore accepts as a bounded `artifactArchive` key. */
+export const isSafeArtifactMapKey = (id: unknown): id is string =>
+  typeof id === 'string' &&
+  id.length > 0 &&
+  Buffer.byteLength(id, 'utf8') <= 512 &&
+  !/^__.*__$/.test(id) &&
+  !id.includes('/');
+
 /** Ids of artifacts in each question's standing take of a completed response still `pending` with no `artifactArchive` entry; a replaced take is the student's to drop. */
 export function pendingArtifactsWithoutArchive(
   data: Doc | undefined

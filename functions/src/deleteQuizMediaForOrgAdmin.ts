@@ -54,6 +54,7 @@ import {
 } from './orgDomainOwnership';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { safeErr } from './safeLog';
+import { isSafeArtifactMapKey } from './pendingTakes';
 
 type Firestore = admin.firestore.Firestore;
 
@@ -251,7 +252,8 @@ export function collectQuestionArtifacts(
     const takeIndex = asNumber(raw.takeIndex) ?? 0;
     for (const artifact of artifacts) {
       const id = asString(artifact?.id);
-      if (!id || out.some((a) => a.id === id)) continue;
+      // Student-written: an id Firestore rejects as a map key must never reach an artifactArchive write.
+      if (!isSafeArtifactMapKey(id) || out.some((a) => a.id === id)) continue;
       if (artifact?.kind === 'text') continue;
       const part = asString(artifact?.part);
       out.push({
@@ -814,6 +816,10 @@ const STUCK_ARCHIVE_HOURS = Math.round(STUCK_ARCHIVE_AGE_MS / 3_600_000);
 
 const IN_FLIGHT_MESSAGE = `A delete is already in progress for this take; retry in ${STUCK_ARCHIVE_HOURS}h if it does not finish.`;
 
+const TAKE_FAILED_MESSAGE = "This take couldn't be deleted. Try again.";
+
+const TARGET_FAILED_MESSAGE = "These takes couldn't be deleted. Try again.";
+
 /**
  * Phase one of the delete: claims one artifact as `'deleting'` inside the same
  * transaction that reads it, so an archive still in flight cannot hand back a
@@ -1078,12 +1084,10 @@ export async function deleteOrgQuizMediaSets(
   const tokenFor = createTokenResolver(deps);
   const scanSeats = new Map<string, Promise<unknown>>();
 
-  for (const target of input.targets) {
-    const base = {
-      sessionId: target.sessionId,
-      responseKey: target.responseKey,
-      questionId: target.questionId,
-    };
+  const deleteTarget = async (
+    target: DeleteTarget,
+    base: Pick<DeleteItemResult, 'sessionId' | 'responseKey' | 'questionId'>
+  ): Promise<void> => {
     const sessionRef = db.collection('quiz_sessions').doc(target.sessionId);
     const sessionSnap = await sessionRef.get();
     const teacherUid = asString(sessionSnap.data()?.teacherUid);
@@ -1095,7 +1099,7 @@ export async function deleteOrgQuizMediaSets(
         status: 'failed',
         error: 'This response does not belong to your organization.',
       });
-      continue;
+      return;
     }
 
     const responseRef = sessionRef
@@ -1109,7 +1113,7 @@ export async function deleteOrgQuizMediaSets(
         status: 'failed',
         error: 'Response not found.',
       });
-      continue;
+      return;
     }
     if (
       deps.deleteNormingAudio &&
@@ -1151,7 +1155,7 @@ export async function deleteOrgQuizMediaSets(
         error: SCAN_UNREADABLE_MESSAGE,
       });
     const artifacts = collectTargetArtifacts(data, target.questionId, proof);
-    if (artifacts.length === 0 && proof.unreadable.size > 0) continue;
+    if (artifacts.length === 0 && proof.unreadable.size > 0) return;
     if (artifacts.length === 0) {
       results.push({
         ...base,
@@ -1159,83 +1163,119 @@ export async function deleteOrgQuizMediaSets(
         status: 'skipped',
         error: 'No media takes on this question.',
       });
-      continue;
+      return;
     }
 
     for (const artifact of artifacts) {
-      const pathInput = {
-        kind: artifact.kind,
-        storagePath: artifact.storagePath,
-        sessionId: target.sessionId,
-        responseKey: target.responseKey,
-        studentUid,
-        teacherUid,
-        questionId: target.questionId,
-      };
-      const owned = await isArtifactStoragePathOwned({
-        ...pathInput,
-        responseRef,
-        response: data,
-        artifactId: artifact.id,
-        db,
-      });
-      const storagePath = owned ? artifact.storagePath : '';
-      const claim = await claimArtifactForDeletion(
-        db,
-        responseRef,
-        artifact.id,
-        deps.now(),
-        input.deletedBy,
-        artifact.kind === 'paper-page' ? storagePath : ''
-      );
-      if (claim.kind === 'already-deleted') {
-        results.push({
-          ...base,
+      try {
+        const pathInput = {
+          kind: artifact.kind,
+          storagePath: artifact.storagePath,
+          sessionId: target.sessionId,
+          responseKey: target.responseKey,
+          studentUid,
+          teacherUid,
+          questionId: target.questionId,
+        };
+        const owned = await isArtifactStoragePathOwned({
+          ...pathInput,
+          responseRef,
+          response: data,
           artifactId: artifact.id,
-          status: 'already-deleted',
+          db,
         });
-        continue;
-      }
-      if (claim.kind === 'in-flight') {
-        results.push({
-          ...base,
-          artifactId: artifact.id,
-          status: 'skipped',
-          error: IN_FLIGHT_MESSAGE,
-        });
-        continue;
-      }
-      // A crop this response cannot prove is its own is left, so the item must not read as deleted.
-      const cropLeft = !owned && isArtifactStoragePathValid(pathInput);
-
-      const failure =
-        (await runPhysicalDelete(
-          { teacherUid, driveFileId: claim.driveFileId, storagePath },
-          deps,
-          tokenFor
-        )) ??
-        (cropLeft
-          ? 'The paper scan image could not be matched to this student, so it was kept.'
-          : null);
-      if (failure) {
-        await writeDeleteFailedEntry(
+        const storagePath = owned ? artifact.storagePath : '';
+        const claim = await claimArtifactForDeletion(
           db,
           responseRef,
           artifact.id,
-          failure,
-          deps.now()
+          deps.now(),
+          input.deletedBy,
+          artifact.kind === 'paper-page' ? storagePath : ''
+        );
+        if (claim.kind === 'already-deleted') {
+          results.push({
+            ...base,
+            artifactId: artifact.id,
+            status: 'already-deleted',
+          });
+          continue;
+        }
+        if (claim.kind === 'in-flight') {
+          results.push({
+            ...base,
+            artifactId: artifact.id,
+            status: 'skipped',
+            error: IN_FLIGHT_MESSAGE,
+          });
+          continue;
+        }
+        // A crop this response cannot prove is its own is left, so the item must not read as deleted.
+        const cropLeft = !owned && isArtifactStoragePathValid(pathInput);
+
+        const failure =
+          (await runPhysicalDelete(
+            { teacherUid, driveFileId: claim.driveFileId, storagePath },
+            deps,
+            tokenFor
+          )) ??
+          (cropLeft
+            ? 'The paper scan image could not be matched to this student, so it was kept.'
+            : null);
+        if (failure) {
+          await writeDeleteFailedEntry(
+            db,
+            responseRef,
+            artifact.id,
+            failure,
+            deps.now()
+          );
+          results.push({
+            ...base,
+            artifactId: artifact.id,
+            status: 'failed',
+            error: failure,
+          });
+          continue;
+        }
+        // Only now, with both copies confirmed gone, does the tombstone commit.
+        await finalizeDeletedEntry(db, responseRef, artifact.id);
+        results.push({ ...base, artifactId: artifact.id, status: 'deleted' });
+      } catch (err) {
+        console.error(
+          '[deleteQuizMediaForOrgAdmin] take delete failed',
+          safeErr(err)
         );
         results.push({
           ...base,
           artifactId: artifact.id,
           status: 'failed',
-          error: failure,
+          error: TAKE_FAILED_MESSAGE,
         });
-        continue;
       }
-      // Only now, with both copies confirmed gone, does the tombstone commit.
-      await finalizeDeletedEntry(db, responseRef, artifact.id);
-      results.push({ ...base, artifactId: artifact.id, status: 'deleted' });
+    }
+  };
+
+  for (const target of input.targets) {
+    const base = {
+      sessionId: target.sessionId,
+      responseKey: target.responseKey,
+      questionId: target.questionId,
+    };
+    // One target that throws is that target's failure, never the whole batch's.
+    try {
+      await deleteTarget(target, base);
+    } catch (err) {
+      console.error(
+        '[deleteQuizMediaForOrgAdmin] target delete failed',
+        safeErr(err)
+      );
+      results.push({
+        ...base,
+        artifactId: '',
+        status: 'failed',
+        error: TARGET_FAILED_MESSAGE,
+      });
     }
   }
 
