@@ -127,13 +127,21 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       orderBy('order', 'asc'),
       orderBy('uploadedAt', 'desc')
     );
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      const pdfs = snapshot.docs.map(
-        (d) => ({ ...d.data(), id: d.id }) as PdfItem
-      );
-      setLibrary(pdfs);
-      setLibraryLoaded(true);
-    });
+    const unsubscribe = onSnapshot(
+      q,
+      (snapshot) => {
+        const pdfs = snapshot.docs.map(
+          (d) => ({ ...d.data(), id: d.id }) as PdfItem
+        );
+        setLibrary(pdfs);
+        setLibraryLoaded(true);
+      },
+      (err) => {
+        // Drawing falls back to the board copy rather than staying locked.
+        console.error('Failed to load PDF library', err);
+        setLibraryLoaded(true);
+      }
+    );
     return () => unsubscribe();
   }, [user, inShare]);
 
