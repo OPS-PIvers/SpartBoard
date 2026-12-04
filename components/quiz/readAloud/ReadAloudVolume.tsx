@@ -1,4 +1,4 @@
-// In-app volume for read-aloud and question audio, so students never reach for the system tray mid-quiz.
+// In-app read-aloud volume, so students never reach for the system tray mid-quiz.
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Volume1, Volume2, VolumeX } from 'lucide-react';
