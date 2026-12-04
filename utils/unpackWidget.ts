@@ -397,6 +397,11 @@ const intersection = (a: Rect, b: Rect): Rect => {
   };
 };
 
+/** Pointer-events none set on the element itself, not inherited from a container. */
+const ownPointerEventsNone = (el: Element): boolean =>
+  classTokens(el).includes('pointer-events-none') ||
+  (el as HTMLElement).style?.pointerEvents === 'none';
+
 /** True when an element fills its parent, inside or over a thin border. */
 const coversParent = (el: Element, rect: Rect): boolean => {
   const up = el.parentElement?.getBoundingClientRect();
@@ -729,9 +734,12 @@ export function unpackWidget(
       !isRoot &&
       !force &&
       !children.length &&
-      cs.pointerEvents === 'none' &&
+      ownPointerEventsNone(el) &&
       ((!boxStyle.bg && !boxStyle.border && !boxStyle.shadow) ||
-        coversParent(el, rect))
+        (/gradient/.test(boxStyle.bg ?? '') &&
+          !boxStyle.border &&
+          !boxStyle.shadow &&
+          coversParent(el, rect)))
     ) {
       budget++;
       return [];

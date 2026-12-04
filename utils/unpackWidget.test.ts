@@ -195,16 +195,16 @@ describe('unpackWidget', () => {
     );
   });
 
-  it('drops an empty layer that ignores the pointer when it paints nothing or covers its parent', () => {
+  it('drops an empty layer of its own that ignores the pointer and paints nothing it keeps', () => {
     const root = mount(
-      `<div data-root data-r="0,0,200,100" class="bg-white"><div style="pointer-events:none;background-image:linear-gradient(red, blue)" data-r="10,10,50,50"></div><div class="bg-white/20" style="pointer-events:none" data-r="0,0,200,100"></div><div class="bg-red-500" style="pointer-events:none" data-r="0,90,40,6"></div><div class="h-2" style="background-image:linear-gradient(red, blue)" data-r="0,50,200,8"></div></div>`
+      `<div data-root data-r="0,0,200,100" class="bg-white"><div style="pointer-events:none;background-image:linear-gradient(red, blue)" data-r="10,10,50,50"></div><div class="bg-slate-800/70 pointer-events-none" data-r="0,0,200,100"></div><div class="pointer-events-none" data-r="0,80,200,10"><div class="bg-red-500 rounded" data-r="0,80,200,10"></div></div><div class="h-2" style="background-image:linear-gradient(red, blue)" data-r="0,50,200,8"></div></div>`
     );
     const pieces = unpackWidget(root, 'f1', 'text', {
       newId: ids,
       measure: false,
     });
     expect(pieces.filter((p) => p.parentId !== null).map((p) => p.h)).toEqual([
-      6, 8,
+      100, 10, 8,
     ]);
   });
 

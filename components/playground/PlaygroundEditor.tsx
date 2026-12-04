@@ -745,13 +745,20 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       }
       case 'frame-resize': {
         let r = resizeRect(g.frame0, g.handle, dx, dy, 80);
-        if (showGrid)
-          r = {
-            x: grid(r.x),
-            y: grid(r.y),
-            w: grid(r.w),
-            h: grid(r.h),
-          };
+        if (showGrid) {
+          // Only the dragged edges move to the grid; the size stays whole steps.
+          const edges = resizeEdges(g.handle);
+          if (edges.x === 'start') {
+            const x = r.x + r.w - grid(r.w);
+            r = { ...r, x, w: grid(r.w) };
+          }
+          if (edges.x === 'end') r = { ...r, w: grid(r.w) };
+          if (edges.y === 'start') {
+            const y = r.y + r.h - grid(r.h);
+            r = { ...r, y, h: grid(r.h) };
+          }
+          if (edges.y === 'end') r = { ...r, h: grid(r.h) };
+        }
         preview((s) => resizeFrame(s, g.frame0.id, r));
         return;
       }
