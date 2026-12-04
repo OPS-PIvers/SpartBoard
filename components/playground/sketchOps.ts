@@ -1,6 +1,8 @@
 // Pure edits on a Sketch (UI_PLAYGROUND.md PR 1); every canvas action goes through these so undo is a snapshot swap.
 import type {
   PieceKind,
+  PieceLink,
+  PieceLinkOpen,
   PiecePins,
   PieceStyle,
   ShapeDirection,
@@ -474,7 +476,9 @@ export function removeFrame(s: Sketch, frameId: string): Sketch {
   return {
     ...s,
     frames,
-    pieces: s.pieces.filter((p) => p.frameId !== frameId),
+    pieces: s.pieces
+      .filter((p) => p.frameId !== frameId)
+      .map((p) => (p.link?.frameId === frameId ? withLink(p, undefined) : p)),
     instructions: s.instructions.map((i) =>
       unlinkInstruction(i, new Set(), frameId)
     ),
@@ -785,11 +789,15 @@ export const updatePiece = (
 
 /** A Piece and every Piece nested in it. */
 export function subtreeIds(s: Sketch, id: string): Set<string> {
+  return subtreeIn(s.pieces, id);
+}
+
+function subtreeIn(pieces: readonly SketchPiece[], id: string): Set<string> {
   const out = new Set([id]);
   let grew = true;
   while (grew) {
     grew = false;
-    for (const p of s.pieces) {
+    for (const p of pieces) {
       if (p.parentId && out.has(p.parentId) && !out.has(p.id)) {
         out.add(p.id);
         grew = true;
@@ -856,6 +864,69 @@ export function duplicatePieces(
     newRoots.push(idMap.get(rootId) as string);
   }
   return { sketch: { ...s, pieces: [...s.pieces, ...copies] }, ids: newRoots };
+}
+
+/** Layers held by Ctrl+C: the topmost picks and everything inside them, kept even if the originals are deleted. */
+export interface PieceClipboard {
+  roots: string[];
+  pieces: SketchPiece[];
+}
+
+export function copyPieces(s: Sketch, ids: readonly string[]): PieceClipboard {
+  const roots = topmostIds(s, ids);
+  const keep = new Set<string>();
+  for (const r of roots) for (const id of subtreeIds(s, r)) keep.add(id);
+  return { roots, pieces: s.pieces.filter((p) => keep.has(p.id)) };
+}
+
+/** Ctrl+V: new copies of the clipboard layers, moved down and right by `shift`, in their old parent when it still exists. */
+export function pastePieces(
+  s: Sketch,
+  clip: PieceClipboard,
+  shift: number
+): { sketch: Sketch; frameId: string | null; ids: string[] } {
+  const fallbackFrame = s.chosenFrameId ?? s.frames[0]?.id ?? null;
+  const idMap = new Map<string, string>();
+  for (const p of clip.pieces) idMap.set(p.id, newSketchId());
+  const copies: SketchPiece[] = [];
+  const newRoots: string[] = [];
+  let pastedFrame: string | null = null;
+  for (const rootId of clip.roots) {
+    const root = clip.pieces.find((p) => p.id === rootId);
+    if (!root) continue;
+    const frameId = s.frames.some((f) => f.id === root.frameId)
+      ? root.frameId
+      : fallbackFrame;
+    if (!frameId) continue;
+    pastedFrame ??= frameId;
+    const parentId =
+      root.parentId &&
+      s.pieces.some((p) => p.id === root.parentId && p.frameId === frameId)
+        ? root.parentId
+        : null;
+    const tree = subtreeIn(clip.pieces, rootId);
+    for (const p of clip.pieces) {
+      if (!tree.has(p.id)) continue;
+      const isRoot = p.id === rootId;
+      copies.push({
+        ...p,
+        id: idMap.get(p.id) as string,
+        frameId,
+        parentId: isRoot ? parentId : (idMap.get(p.parentId ?? '') ?? null),
+        x: isRoot ? p.x + shift : p.x,
+        y: isRoot ? p.y + shift : p.y,
+        order: isRoot
+          ? nextOrder(s, frameId, parentId) + newRoots.length
+          : p.order,
+      });
+    }
+    newRoots.push(idMap.get(rootId) as string);
+  }
+  return {
+    sketch: { ...s, pieces: [...s.pieces, ...copies] },
+    frameId: pastedFrame,
+    ids: newRoots,
+  };
 }
 
 /** Rect of a Piece in its Frame's coordinates, following parents (flow children use laid-out positions). */
@@ -1254,4 +1325,84 @@ export function sketchBounds(s: Sketch): Rect | null {
   const x2 = Math.max(...rects.map((r) => r.x + r.w));
   const y2 = Math.max(...rects.map((r) => r.y + r.h));
   return { x, y, w: x2 - x, h: y2 - y };
+}
+
+/** A Shell Frame whose Pieces run as a live preview. */
+export const isPackedShell = (f: SketchFrame | undefined): boolean =>
+  f?.content.kind === 'shell' && f.content.packed === true;
+
+/** Packs or unpacks a Shell Frame; working widgets use packFrame. */
+export const setShellPacked = (
+  s: Sketch,
+  frameId: string,
+  packed: boolean
+): Sketch =>
+  replaceFrame(s, frameId, (f) => {
+    if (f.content.kind !== 'shell') return f;
+    const { packed: _packed, ...content } = f.content;
+    return { ...f, content: packed ? { ...content, packed: true } : content };
+  });
+
+const withLink = (p: SketchPiece, link: PieceLink | undefined): SketchPiece => {
+  const { link: _link, ...rest } = p;
+  return link ? { ...rest, link } : rest;
+};
+
+/** Links a Piece to another Frame, or clears its link. */
+export const setPieceLink = (
+  s: Sketch,
+  pieceId: string,
+  link: PieceLink | undefined
+): Sketch => {
+  const piece = s.pieces.find((p) => p.id === pieceId);
+  if (!piece) return s;
+  const ok =
+    !link ||
+    (link.frameId !== piece.frameId &&
+      s.frames.some((f) => f.id === link.frameId));
+  return ok ? updatePiece(s, pieceId, (p) => withLink(p, link)) : s;
+};
+
+/** A new linked Frame's size: a whole view matches the Frame it opens from. */
+export function linkedFrameSize(
+  from: SketchFrame,
+  open: PieceLinkOpen
+): { w: number; h: number } {
+  if (open === 'menu') return { w: 200, h: 180 };
+  if (open === 'dialog')
+    return { w: Math.min(360, from.w), h: Math.min(240, from.h) };
+  return { w: from.w, h: from.h };
+}
+
+/** Adds a Blank Frame for a Piece to open, at a canvas point or to the right of every Frame, and links the Piece to it. */
+export function addLinkedFrame(
+  s: Sketch,
+  pieceId: string,
+  open: PieceLinkOpen,
+  at?: { x: number; y: number }
+): { sketch: Sketch; frameId: string | null } {
+  const piece = s.pieces.find((p) => p.id === pieceId);
+  const from = piece && s.frames.find((f) => f.id === piece.frameId);
+  if (!piece || !from) return { sketch: s, frameId: null };
+  const size = linkedFrameSize(from, open);
+  const right = s.frames.reduce((m, f) => Math.max(m, f.x + f.w), -80);
+  const id = newSketchId();
+  const frame: SketchFrame = {
+    id,
+    name: `Frame ${s.frames.length + 1}`,
+    x: round(at ? at.x : right + 80),
+    y: round(at ? at.y : from.y),
+    w: size.w,
+    h: size.h,
+    content: { kind: 'shell', shell: 'blank' },
+    showChrome: false,
+    showSettings: false,
+    sizesDesignedAt: [size],
+    ...(from.fill ? { fill: from.fill } : {}),
+  };
+  const next = { ...s, frames: [...s.frames, frame] };
+  return {
+    sketch: setPieceLink(next, pieceId, { frameId: id, open }),
+    frameId: id,
+  };
 }

@@ -12081,7 +12081,7 @@ export const TOUR_ANCHORS = {
     panel: true,
   },
   'playground.frame-unpack': {
-    label: 'Packed or Unpacked control for a working widget Playground frame',
+    label: 'Packed or Unpacked control for a Playground frame',
     panel: true,
   },
   'playground.frame-reset': {
@@ -12109,6 +12109,10 @@ export const TOUR_ANCHORS = {
     label: 'Duplicate button for a Playground frame',
     panel: true,
   },
+  'playground.frame-copy-image': {
+    label: 'Copy image button for a Playground frame',
+    panel: true,
+  },
   'playground.frame-delete': {
     label: 'Delete button for a Playground frame',
     panel: true,
@@ -12116,6 +12120,14 @@ export const TOUR_ANCHORS = {
   },
   'playground.piece-name': {
     label: 'Layer name field in the Playground inspector',
+    panel: true,
+  },
+  'playground.piece-link': {
+    label: 'On click frame select for a Playground layer link',
+    panel: true,
+  },
+  'playground.piece-link-open': {
+    label: 'Opens as View, Menu or Dialog control for a Playground layer link',
     panel: true,
   },
   'playground.piece-text': {
@@ -12194,6 +12206,14 @@ export const TOUR_ANCHORS = {
   'playground.piece-duplicate': {
     label: 'Duplicate button for a Playground layer',
     panel: true,
+  },
+  'playground.piece-copy-image': {
+    label: 'Copy image button for a Playground layer',
+    panel: true,
+  },
+  'playground.copy-image': {
+    label: 'Copy image button on a Playground gallery tile',
+    perField: true,
   },
   'playground.piece-delete': {
     label: 'Delete button for Playground layers',
