@@ -60,8 +60,8 @@ export interface SketchEditor {
   endGesture: () => void;
   undo: () => void;
   redo: () => void;
-  /** Saves pending edits now and waits for any save in progress. */
-  saveNow: () => Promise<void>;
+  /** Saves pending edits now; false when they couldn't be saved. */
+  saveNow: () => Promise<boolean>;
 }
 
 export function useSketchEditor(
@@ -102,8 +102,9 @@ export function useSketchEditor(
       updatedBy: personRef.current,
     };
     present.current = stamped;
+    let write: Promise<void> | null = null;
     try {
-      const write = setDoc(
+      write = setDoc(
         doc(db, SKETCHES_COLLECTION, s.id),
         {
           ...toStored(stamped),
@@ -118,6 +119,8 @@ export function useSketchEditor(
       dirty.current = true;
       setSave('error');
       logError('playground.saveSketch', err);
+    } finally {
+      if (inFlight.current === write) inFlight.current = null;
     }
   }, []);
 
@@ -137,6 +140,7 @@ export function useSketchEditor(
   const saveNow = useCallback(async () => {
     await inFlight.current?.catch(() => undefined);
     await flush();
+    return !dirty.current;
   }, [flush]);
 
   useEffect(() => {

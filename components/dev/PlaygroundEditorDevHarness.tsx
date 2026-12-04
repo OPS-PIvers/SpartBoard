@@ -85,7 +85,7 @@ const useLocalEditor = (): SketchEditor => {
           : st
       ),
     redo: () => undefined,
-    saveNow: () => Promise.resolve(),
+    saveNow: () => Promise.resolve(true),
   };
 };
 

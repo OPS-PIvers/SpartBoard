@@ -53,7 +53,7 @@ const SAVE_LABEL = {
 
 /** Saves, then closes this tab to reveal Admin Settings behind it, or opens it here when the tab can't close. */
 const leaveToAdminSettings = async (editor: SketchEditor) => {
-  await editor.saveNow();
+  if (!(await editor.saveNow())) return;
   window.close();
   setTimeout(
     () => window.location.assign(adminSettingsHref('playground')),
