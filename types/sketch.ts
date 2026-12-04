@@ -50,6 +50,8 @@ export interface SketchFrame {
   showSettings: boolean;
   /** D13: every size this Frame was designed at, newest last. */
   sizesDesignedAt: SketchSize[];
+  /** A `bg-*` token: the Frame's surface, or the working widget's window colour. */
+  fill?: string;
 }
 
 /** D19: every style value is real Tailwind classes (space-separated where one isn't enough), never a raw colour or pixel value. */

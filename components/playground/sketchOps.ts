@@ -351,6 +351,18 @@ export const updateFrame = (
   patch: Partial<Pick<SketchFrame, 'name' | 'content' | 'showChrome'>>
 ) => replaceFrame(s, frameId, (f) => ({ ...f, ...patch }));
 
+/** Sets or clears a Frame's colour (a `bg-*` token). */
+export const setFrameFill = (
+  s: Sketch,
+  frameId: string,
+  fill: string | undefined
+) =>
+  replaceFrame(s, frameId, (f) => {
+    const next = { ...f, fill };
+    if (!fill) delete next.fill;
+    return next;
+  });
+
 /** New rect for a Piece when its parent box goes from `from` to `to` (D21): pinned edges hold, unpinned scale. */
 export function refitRect(
   r: Rect,

@@ -50706,6 +50706,23 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "playground.frame-color",
+    "label": "Fill or window color swatches for a Playground frame",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
     "id": "playground.frame-chosen",
     "label": "Mark as chosen button for a Playground frame",
     "scope": "board",
@@ -50873,6 +50890,23 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "id": "playground.piece-pin",
     "label": "Pin to edge button for a Playground layer",
     "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.piece-variant",
+    "label": "Variant previews for a Playground button layer",
+    "scope": "board",
     "panel": true,
     "routes": [
       {

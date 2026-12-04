@@ -9,6 +9,7 @@ import { GRID_PX } from './canvasGeometry';
 import { WorkingWidgetFrame } from './WorkingWidgetFrame';
 import { widgetWindowSize } from './sketchOps';
 import type { PiecePropValue } from '@/config/pieceManifest';
+import { tokenColor, tokenHex } from '@/config/playgroundTokens';
 
 interface Props {
   frame: SketchFrame;
@@ -100,6 +101,11 @@ export const FrameView: React.FC<Props> = ({
         ref={bodyRef}
         data-frame-body={frame.id}
         onPointerDown={(e) => onFramePointerDown(e, frame, 'body')}
+        style={
+          !widget && frame.fill
+            ? { backgroundColor: tokenColor(frame.fill) }
+            : undefined
+        }
         className={`absolute inset-0 overflow-hidden bg-white [container-type:size] ${fill ? '' : 'rounded-xl'} ${
           selected ? 'ring-2 ring-brand-blue-primary' : 'ring-1 ring-slate-300'
         }`}
@@ -112,6 +118,7 @@ export const FrameView: React.FC<Props> = ({
             h={win.h}
             showChrome={frame.showChrome}
             showSettings={frame.showSettings}
+            windowColor={tokenHex(frame.fill)}
             className="bg-slate-50"
           />
         )}
