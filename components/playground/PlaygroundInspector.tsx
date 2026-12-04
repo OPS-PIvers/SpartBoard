@@ -12,6 +12,8 @@ import {
   ArrowDown,
   ArrowUp,
   Copy,
+  Loader2,
+  PackageOpen,
   Star,
   Trash2,
   type LucideIcon,
@@ -56,6 +58,7 @@ import {
   type AlignEdge,
   type Rect,
   type SizePreset,
+  insertUnpacked,
   setWidgetOptions,
   setWidgetWindow,
   widgetPresetSize,
@@ -63,6 +66,9 @@ import {
 } from './sketchOps';
 import { ASSIGNMENT_VIEW_LABELS, SHELL_LABELS } from './shells';
 import { ComponentPieceInspector } from './ComponentPiece';
+import { CopyPicker } from './CopyPicker';
+import { unpackFrame } from './unpackFrame';
+import { logError } from '@/utils/logError';
 import { TOOLS } from '@/config/tools';
 import { WIDGET_DEFAULTS } from '@/config/widgetDefaults';
 import type { WidgetType } from '@/types';
@@ -323,6 +329,59 @@ const WidgetOptions: React.FC<{
   </>
 );
 
+/** D28: Unpacks the working widget in this Frame into an editable Frame beside it. */
+const UnpackButton: React.FC<{
+  frame: SketchFrame;
+  commit: Props['commit'];
+  onSelect: Props['onSelect'];
+}> = ({ frame, commit, onSelect }) => {
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const run = async () => {
+    const doc = document.querySelector<HTMLIFrameElement>(
+      `[data-frame-body="${CSS.escape(frame.id)}"] iframe`
+    )?.contentDocument;
+    setBusy(true);
+    setMessage(null);
+    try {
+      if (!doc) throw new Error('The widget has not finished loading');
+      const out = await unpackFrame(frame, doc);
+      commit((s) => insertUnpacked(s, frame.id, out.frame, out.pieces));
+      onSelect({ kind: 'frame', id: out.frame.id });
+      if (out.truncated)
+        setMessage('800 piece limit reached. Additional pieces were skipped.');
+    } catch (err) {
+      logError('playground.unpack', err);
+      setMessage("This widget couldn't be unpacked. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <button
+        {...tourAttr('playground.frame-unpack')}
+        type="button"
+        onClick={() => void run()}
+        disabled={busy}
+        className={`${textBtn} self-start disabled:opacity-50`}
+      >
+        {busy ? (
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+        ) : (
+          <PackageOpen className="h-4 w-4" aria-hidden />
+        )}
+        Unpack
+      </button>
+      {message && (
+        <p role="status" className="text-xs text-slate-700">
+          {message}
+        </p>
+      )}
+    </>
+  );
+};
+
 const FrameInspector: React.FC<{
   sketch: Sketch;
   frame: SketchFrame;
@@ -360,7 +419,10 @@ const FrameInspector: React.FC<{
           className={fieldClass}
         />
         {widget ? (
-          <WidgetOptions frame={frame} widget={widget} commit={commit} />
+          <>
+            <WidgetOptions frame={frame} widget={widget} commit={commit} />
+            <UnpackButton frame={frame} commit={commit} onSelect={onSelect} />
+          </>
         ) : (
           <label className="grid grid-cols-[88px_1fr] items-center gap-2">
             <span className={labelClass}>Shell</span>
@@ -581,6 +643,15 @@ const PieceInspector: React.FC<{
                 );
             }}
             className={`${fieldClass} resize-y`}
+          />
+        )}
+        {piece.kind === 'text' && (
+          <CopyPicker
+            text={piece.text}
+            copy={piece.copy}
+            onChange={({ text, copy }) =>
+              set((p) => (p.kind === 'text' ? { ...p, text, copy } : p))
+            }
           />
         )}
         {piece.kind === 'icon' && (

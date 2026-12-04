@@ -1,7 +1,9 @@
 // Token classes for a Piece's style (D19), and lucide icons by name.
+import type React from 'react';
 import { icons, type LucideIcon } from 'lucide-react';
 import type { PieceStyle, SketchPiece } from '@/types/sketch';
 import { PIECE_MANIFEST, isPieceName } from '@/config/pieceManifest';
+import { pieceStyleProps } from '@/utils/pieceStyle';
 
 export const join = (...parts: (string | false | undefined)[]) =>
   parts.filter(Boolean).join(' ');
@@ -32,6 +34,14 @@ export function styleClasses(style: PieceStyle | undefined): string {
     style.wrap,
     style.decoration
   );
+}
+
+/** A Piece's className plus inline colours, with a lone border colour turning the border on. */
+export function pieceLook(style: PieceStyle | undefined): {
+  className: string;
+  style: React.CSSProperties;
+} {
+  return pieceStyleProps(style && { bg: styleClasses(style) });
 }
 
 export const lucideIcon = (name: string): LucideIcon | undefined =>

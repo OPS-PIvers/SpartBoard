@@ -271,6 +271,27 @@ export function duplicateFrame(
   };
 }
 
+/** Adds an Unpacked Frame beside its source, shifting later Frames right so nothing overlaps. */
+export function insertUnpacked(
+  s: Sketch,
+  srcId: string,
+  frame: SketchFrame,
+  pieces: SketchPiece[]
+): Sketch {
+  const src = s.frames.find((f) => f.id === srcId);
+  const gap = src ? frame.x - (src.x + src.w) : 0;
+  const shifted = src
+    ? s.frames.map((f) =>
+        f.x > src.x && f.id !== src.id ? { ...f, x: f.x + frame.w + gap } : f
+      )
+    : s.frames;
+  return {
+    ...s,
+    frames: [...shifted, frame],
+    pieces: [...s.pieces, ...pieces],
+  };
+}
+
 export function removeFrame(s: Sketch, frameId: string): Sketch {
   const frames = s.frames.filter((f) => f.id !== frameId);
   return {

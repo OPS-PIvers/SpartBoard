@@ -12058,6 +12058,10 @@ export const TOUR_ANCHORS = {
     label: 'Settings panel toggle for a working widget Playground frame',
     panel: true,
   },
+  'playground.frame-unpack': {
+    label: 'Unpack button for a working widget Playground frame',
+    panel: true,
+  },
   'playground.frame-chosen': {
     label: 'Mark as chosen button for a Playground frame',
     panel: true,

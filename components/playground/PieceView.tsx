@@ -1,7 +1,7 @@
 // Draws one Piece and its children with their real token classes (D18 to D21).
 import React from 'react';
 import { icons, type LucideIcon } from 'lucide-react';
-import { join, styleClasses } from './pieceStyle';
+import { join, pieceLook } from './pieceStyle';
 import type { SketchPiece } from '@/types/sketch';
 import type { PiecePropValue } from '@/config/pieceManifest';
 import { ComponentPiece } from './ComponentPiece';
@@ -82,6 +82,7 @@ export const PieceView: React.FC<Props> = ({
     />
   ));
 
+  const look = pieceLook(piece.style);
   const common = {
     'data-piece-id': piece.id,
     onPointerDown: (e: React.PointerEvent) => onPointerDown(e, piece),
@@ -98,9 +99,9 @@ export const PieceView: React.FC<Props> = ({
       return (
         <div
           {...common}
-          style={position}
+          style={{ ...position, ...look.style }}
           className={join(
-            styleClasses(piece.style),
+            look.className,
             'box-border',
             layout
               ? join(
@@ -121,18 +122,20 @@ export const PieceView: React.FC<Props> = ({
       return (
         <div
           {...common}
-          style={position}
-          className={join(styleClasses(piece.style), 'box-border')}
+          style={{ ...position, ...look.style }}
+          className={join(look.className, 'box-border')}
         />
       );
     case 'text':
       return (
         <div
           {...common}
-          style={position}
+          style={{ ...position, ...look.style }}
           className={join(
-            styleClasses(piece.style),
-            'box-border overflow-hidden whitespace-pre-wrap break-words'
+            look.className,
+            'box-border',
+            !piece.style?.overflow && 'overflow-hidden',
+            !piece.style?.wrap && 'whitespace-pre-wrap break-words'
           )}
         >
           {piece.text || ' '}
@@ -146,11 +149,8 @@ export const PieceView: React.FC<Props> = ({
       return (
         <div
           {...common}
-          style={position}
-          className={join(
-            styleClasses(piece.style),
-            'flex items-center justify-center'
-          )}
+          style={{ ...position, ...look.style }}
+          className={join(look.className, 'flex items-center justify-center')}
         >
           {icon
             ? React.createElement(icon, {
