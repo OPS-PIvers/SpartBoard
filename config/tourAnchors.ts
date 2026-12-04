@@ -12109,6 +12109,10 @@ export const TOUR_ANCHORS = {
     label: 'Duplicate button for a Playground frame',
     panel: true,
   },
+  'playground.frame-copy-image': {
+    label: 'Copy image button for a Playground frame',
+    panel: true,
+  },
   'playground.frame-delete': {
     label: 'Delete button for a Playground frame',
     panel: true,
@@ -12202,6 +12206,14 @@ export const TOUR_ANCHORS = {
   'playground.piece-duplicate': {
     label: 'Duplicate button for a Playground layer',
     panel: true,
+  },
+  'playground.piece-copy-image': {
+    label: 'Copy image button for a Playground layer',
+    panel: true,
+  },
+  'playground.copy-image': {
+    label: 'Copy image button on a Playground gallery tile',
+    perField: true,
   },
   'playground.piece-delete': {
     label: 'Delete button for Playground layers',

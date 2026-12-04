@@ -50901,6 +50901,23 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "playground.frame-copy-image",
+    "label": "Copy image button for a Playground frame",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
     "id": "playground.frame-delete",
     "label": "Delete button for a Playground frame",
     "scope": "board",
@@ -51273,6 +51290,39 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "label": "Duplicate button for a Playground layer",
     "scope": "board",
     "panel": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.piece-copy-image",
+    "label": "Copy image button for a Playground layer",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.copy-image",
+    "label": "Copy image button on a Playground gallery tile",
+    "scope": "field",
     "routes": [
       {
         "surface": "board.playground-page",

@@ -148,6 +148,7 @@ export const FrameView: React.FC<Props> = ({
             <div
               key={z.label}
               aria-hidden
+              data-copy-image="exclude"
               className="absolute pointer-events-none rounded-md border border-dashed border-slate-300"
               style={{
                 left: z.rect.x,

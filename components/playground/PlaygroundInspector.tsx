@@ -11,7 +11,7 @@ import {
   AlignVerticalSpaceAround,
   ArrowDown,
   ArrowUp,
-  Copy,
+  CopyPlus,
   RotateCcw,
   Star,
   Trash2,
@@ -80,6 +80,7 @@ import { recolorFields } from './recolor';
 import { DEFAULT_CALLOUT_COLOR } from './calloutGeometry';
 import { moveRadioFocus } from './pieceHelpers';
 import { CopyPicker } from './CopyPicker';
+import { CopyImageButton } from './CopyImageButton';
 import { FramePackToggle } from './FramePackToggle';
 import { addLinkedFrame, setPieceLink } from './sketchOps';
 import { TOOLS } from '@/config/tools';
@@ -882,9 +883,18 @@ const FrameInspector: React.FC<{
               if (id) onSelect({ kind: 'frame', id });
             }}
           >
-            <Copy className="h-4 w-4" aria-hidden />
+            <CopyPlus className="h-4 w-4" aria-hidden />
             Duplicate
           </button>
+          <CopyImageButton
+            anchor={tourAttr('playground.frame-copy-image')}
+            options={{ dropShadow: true }}
+            getElement={() =>
+              document.querySelector<HTMLElement>(
+                `[data-frame-body="${CSS.escape(frame.id)}"]`
+              )
+            }
+          />
           <button
             {...tourAttr('playground.frame-delete')}
             type="button"
@@ -1285,9 +1295,17 @@ const PieceInspector: React.FC<{
             className={textBtn}
             onClick={onDuplicate}
           >
-            <Copy className="h-4 w-4" aria-hidden />
+            <CopyPlus className="h-4 w-4" aria-hidden />
             Duplicate
           </button>
+          <CopyImageButton
+            anchor={tourAttr('playground.piece-copy-image')}
+            getElement={() =>
+              document.querySelector<HTMLElement>(
+                `[data-frame-body] [data-piece-id="${CSS.escape(piece.id)}"]`
+              )
+            }
+          />
           <button
             {...tourAttr('playground.piece-delete')}
             type="button"
