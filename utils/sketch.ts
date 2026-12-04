@@ -1,6 +1,7 @@
 import type { WidgetType } from '../types';
 import {
   SKETCH_SCHEMA_VERSION,
+  type BoxPiece,
   type FrameContent,
   type PieceCopy,
   type PieceStyle,
@@ -118,7 +119,7 @@ const parseCopy = (v: unknown): PieceCopy => {
 
 const parsePiece = (v: unknown): SketchPiece | null => {
   if (!isObj(v) || !isStr(v.id) || !isStr(v.frameId)) return null;
-  const base = {
+  const base: Omit<BoxPiece, 'kind'> = {
     id: v.id,
     frameId: v.frameId,
     parentId: isStr(v.parentId) ? v.parentId : null,
