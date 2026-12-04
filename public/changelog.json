@@ -3249,6 +3249,18 @@
   ],
   "widgetNotes": [
     {
+      "id": "quiz-monitor-score-points-2026-12-04",
+      "widget": "quiz",
+      "date": "2026-12-04",
+      "text": "Scores in Monitor now show points with the percent, like 16/20 · 80%."
+    },
+    {
+      "id": "video-activity-monitor-score-points-2026-12-04",
+      "widget": "video-activity",
+      "date": "2026-12-04",
+      "text": "Scores in Monitor now show points with the percent, like 4/5 · 80%."
+    },
+    {
       "id": "quiz-released-rubric-2026-12-02",
       "widget": "quiz",
       "date": "2026-12-02",
