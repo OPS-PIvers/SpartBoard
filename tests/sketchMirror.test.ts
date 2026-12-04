@@ -20,7 +20,7 @@ const ALL_STYLE_KEYS: Required<PieceStyle> = {
   leading: 'leading-tight',
   overflow: 'overflow-hidden',
   wrap: 'truncate',
-  decoration: 'underline',
+  decoration: 'line-through',
 };
 
 const SAMPLES: unknown[] = [

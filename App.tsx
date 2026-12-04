@@ -352,6 +352,13 @@ const LibraryDevHarness = import.meta.env.DEV
       }))
     )
   : null;
+const PlaygroundUnpackDevHarness = import.meta.env.DEV
+  ? lazy(() =>
+      import('./components/dev/PlaygroundUnpackDevHarness').then((module) => ({
+        default: module.PlaygroundUnpackDevHarness,
+      }))
+    )
+  : null;
 const GradebookDevHarness = import.meta.env.DEV
   ? lazy(() =>
       import('./components/dev/GradebookDevHarness').then((module) => ({
@@ -1531,6 +1538,20 @@ const App: React.FC = () => {
     return (
       <Suspense fallback={<FullPageLoader />}>
         <LibraryDevHarness />
+      </Suspense>
+    );
+  }
+
+  // DEV-ONLY: Playground Unpack and word search on a working widget; auth-bypass only.
+  if (
+    import.meta.env.DEV &&
+    PlaygroundUnpackDevHarness &&
+    isAuthBypass &&
+    pathname === '/playground-unpack-dev'
+  ) {
+    return (
+      <Suspense fallback={<FullPageLoader />}>
+        <PlaygroundUnpackDevHarness />
       </Suspense>
     );
   }
