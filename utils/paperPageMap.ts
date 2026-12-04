@@ -47,6 +47,8 @@ import {
   QUESTION_STEM_MAX_LINES,
   QUESTION_STEM_W_MM,
   QUESTION_STEM_X_MM,
+  ACROSS_TERM_W_MM,
+  BLANK_TERM_W_MM,
   ROW_PITCH_MM,
   ROWS_PER_COLUMN,
   STIMULUS_RECT_MM,
@@ -736,7 +738,14 @@ function planQuestionTextPages(
           questionId: entry.questionId,
           sheetRow: sheetRow++,
           label: entry.label,
-          originMm: { x: QUESTION_STEM_X_MM, y: rowY },
+          // A blank's label is short, so its origin moves left and its bubbles sit near it.
+          originMm: {
+            x:
+              entry.group === 'blank'
+                ? QUESTION_STEM_X_MM - ACROSS_TERM_W_MM + BLANK_TERM_W_MM
+                : QUESTION_STEM_X_MM,
+            y: rowY,
+          },
           ...groupFields(entry, part),
           across: true,
           ...(wrap ? { wrap } : {}),

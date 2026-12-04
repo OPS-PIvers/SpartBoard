@@ -41,6 +41,7 @@ import {
   QUESTION_STEM_W_MM,
   QUESTION_STEM_X_MM,
   ACROSS_TERM_W_MM,
+  BLANK_TERM_W_MM,
   ROW_PITCH_MM,
   bubbleRectAtOriginMm,
   markerCellRectMm,
@@ -582,7 +583,9 @@ function groupRowHtml(
       ? text?.termPictures?.[part]
       : text?.pictures?.[part];
     parts.push(
-      `<div class="qt-choice" style="left:${mm(o.x)};top:${mm(o.y)};width:${mm(ACROSS_TERM_W_MM - 2)};height:${mm(BUBBLE_DIAMETER_MM)}">${sheetChoiceHtml(term ?? '', picture)}</div>`
+      group === 'blank'
+        ? `<div class="qt-choice" style="left:${mm(QUESTION_STEM_X_MM)};top:${mm(o.y)};width:${mm(BLANK_TERM_W_MM - 2)};height:${mm(BUBBLE_DIAMETER_MM)}">${escapeHtml(term ?? '')}</div>`
+        : `<div class="qt-choice" style="left:${mm(o.x)};top:${mm(o.y)};width:${mm(ACROSS_TERM_W_MM - 2)};height:${mm(BUBBLE_DIAMETER_MM)}">${sheetChoiceHtml(term ?? '', picture)}</div>`
     );
     for (let c = 0; c < choices; c += 1) parts.push(bubble(c, labelOf(c)));
     return parts.join('');
