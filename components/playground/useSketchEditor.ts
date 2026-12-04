@@ -7,7 +7,7 @@ import {
   type Sketch,
   type SketchPerson,
 } from '@/types/sketch';
-import { parseSketch } from '@/utils/sketch';
+import { capPictures, parseSketch } from '@/utils/sketch';
 import { logError } from '@/utils/logError';
 
 const SAVE_DELAY_MS = 600;
@@ -57,7 +57,9 @@ export type LoadState = 'loading' | 'ready' | 'missing' | 'deleted' | 'error';
 /** Firestore refuses undefined fields; a JSON round trip drops them. */
 export const toStored = (s: Sketch): Record<string, unknown> => {
   const { id: _id, ...rest } = s;
-  return JSON.parse(JSON.stringify(rest)) as Record<string, unknown>;
+  return JSON.parse(
+    JSON.stringify({ ...rest, pieces: capPictures(rest.pieces) })
+  ) as Record<string, unknown>;
 };
 
 export interface SketchEditor {

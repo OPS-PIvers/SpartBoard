@@ -67,21 +67,29 @@ const SHARP_AREA = 160_000;
 
 /** One picture at its on-screen size, filling the box inside its border; undefined when it can't be read. */
 const draw = (
-  el: HTMLImageElement | HTMLCanvasElement | HTMLVideoElement,
+  el:
+    | HTMLImageElement
+    | HTMLCanvasElement
+    | HTMLVideoElement
+    | HTMLIFrameElement
+    | SVGSVGElement,
   source: CanvasImageSource,
-  natural: { w: number; h: number }
+  natural: { w: number; h: number },
+  fit?: string
 ): string | undefined => {
   const doc = el.ownerDocument;
   const view = doc.defaultView;
   if (!view) return undefined;
   const r = el.getBoundingClientRect();
   const cs = view.getComputedStyle(el);
+  const ow = 'offsetWidth' in el ? el.offsetWidth : parseFloat(cs.width) || 0;
+  const oh =
+    'offsetHeight' in el ? el.offsetHeight : parseFloat(cs.height) || 0;
   const turned = cs.transform !== 'none' || (cs.rotate ?? 'none') !== 'none';
   // Computed lengths are unscaled; the picture is drawn at its on-screen size.
-  const k =
-    !turned && el.offsetWidth > 0 && r.width > 0 ? r.width / el.offsetWidth : 1;
-  const w = turned ? el.offsetWidth * k : r.width;
-  const h = turned ? el.offsetHeight * k : r.height;
+  const k = !turned && ow > 0 && r.width > 0 ? r.width / ow : 1;
+  const w = turned ? ow * k : r.width;
+  const h = turned ? oh * k : r.height;
   const px = (v: string) => (parseFloat(v) || 0) * k;
   // The Piece shows the picture inside its border, so the canvas is the padding box.
   const box = {
@@ -107,7 +115,7 @@ const draw = (
     ctx.imageSmoothingQuality = 'high';
     const at =
       el.tagName.toUpperCase() !== 'CANVAS'
-        ? fitImage(cs.objectFit, natural, inner)
+        ? fitImage(fit ?? cs.objectFit, natural, inner)
         : { left: 0, top: 0, width: inner.w, height: inner.h };
     ctx.save();
     // A mirrored or turned picture (a selfie camera) keeps its turn about its centre.
@@ -147,12 +155,125 @@ const draw = (
   return undefined;
 };
 
+// The look an SVG part takes from CSS, copied onto it so the drawing stands alone.
+const SVG_PAINT = [
+  'fill',
+  'fill-opacity',
+  'fill-rule',
+  'stroke',
+  'stroke-width',
+  'stroke-opacity',
+  'stroke-linecap',
+  'stroke-linejoin',
+  'stroke-dasharray',
+  'stroke-dashoffset',
+  'opacity',
+  'font-family',
+  'font-size',
+  'font-weight',
+  'text-anchor',
+  'dominant-baseline',
+];
+
+/** SVG markup as a compact data URL: attribute quotes turn single, and only what a URL can't hold is escaped. */
+export const svgDataUrl = (xml: string): string =>
+  `data:image/svg+xml;charset=utf-8,${xml
+    .replace(/<[^<>]+>/g, (tag) => tag.replace(/="([^"'<>]*)"/g, "='$1'"))
+    // Non-ASCII is escaped too, so the length is the size Firestore stores.
+    .replace(/[%#<>"]|[^ -~]/gu, encodeURIComponent)}`;
+
+/** A drawing as a standalone SVG data URL, painted the way the widget shows it; `turn` keeps its own rotation. */
+export const drawingUrl = (
+  el: Element,
+  cs: CSSStyleDeclaration,
+  turn = true
+): string | undefined => {
+  const view = el.ownerDocument.defaultView;
+  if (!view || typeof XMLSerializer === 'undefined') return undefined;
+  const w = parseFloat(cs.width);
+  const h = parseFloat(cs.height);
+  if (!(w > 0 && h > 0)) return undefined;
+  const copy = el.cloneNode(true) as Element;
+  const from = [el, ...Array.from(el.querySelectorAll('*'))];
+  const to = [copy, ...Array.from(copy.querySelectorAll('*'))];
+  from.forEach((src, i) => {
+    const out = to[i];
+    if (!out) return;
+    const s = view.getComputedStyle(src);
+    const up =
+      i > 0 && src.parentElement
+        ? view.getComputedStyle(src.parentElement)
+        : null;
+    // A part repeats only what it doesn't take from its parent; the root's fade stays on its Piece.
+    const parts = SVG_PAINT.map((p) => [p, s.getPropertyValue(p)] as const)
+      .filter(
+        ([p, v]) =>
+          v !== '' &&
+          !(p === 'opacity' && (i === 0 || v === '1')) &&
+          !(
+            up &&
+            p !== 'opacity' &&
+            !src.hasAttribute(p) &&
+            up.getPropertyValue(p) === v
+          )
+      )
+      .map(([p, v]) => `${p}:${v}`);
+    if (i > 0 && s.transform && s.transform !== 'none')
+      parts.push(
+        `transform:${s.transform}`,
+        `transform-origin:${s.transformOrigin}`,
+        `transform-box:${s.transformBox}`
+      );
+    out.removeAttribute('class');
+    out.setAttribute('style', parts.join(';'));
+  });
+  copy.setAttribute('width', String(w));
+  copy.setAttribute('height', String(h));
+  copy.setAttribute('x', '0');
+  copy.setAttribute('y', '0');
+  // The drawing's own turn (a ring rotated to start at the top) is kept on a wrapper.
+  const wrap =
+    turn && cs.transform && cs.transform !== 'none'
+      ? ` style="transform:${cs.transform};transform-origin:${cs.transformOrigin};transform-box:view-box"`
+      : '';
+  const inner = new XMLSerializer().serializeToString(copy);
+  const xml = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><g${wrap}>${inner}</g></svg>`;
+  return svgDataUrl(xml);
+};
+
+/** The video id of a YouTube player's address, or undefined. */
+export const youTubeId = (src: string): string | undefined => {
+  const m =
+    /^https:\/\/(?:www\.)?(?:youtube(?:-nocookie)?\.com\/embed\/|youtu\.be\/)([\w-]{6,20})/.exec(
+      src
+    );
+  return m?.[1];
+};
+
+/** An iframe's srcdoc page as an SVG picture at the iframe's size; nothing in it runs inside an <img>. */
+const pageUrl = (frame: HTMLIFrameElement): string | undefined => {
+  const html = frame.getAttribute('srcdoc');
+  const w = frame.offsetWidth;
+  const h = frame.offsetHeight;
+  if (!html || !(w > 0 && h > 0) || typeof DOMParser === 'undefined')
+    return undefined;
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  doc.querySelectorAll('script').forEach((s) => s.remove());
+  const page = new XMLSerializer().serializeToString(doc.documentElement);
+  const xml = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><foreignObject width="100%" height="100%">${page}</foreignObject></svg>`;
+  return svgDataUrl(xml);
+};
+
 /** Reads another site's image again with CORS, which most image services allow. */
-const reload = (src: string, wait: number): Promise<HTMLImageElement | null> =>
+const reload = (
+  src: string,
+  wait: number,
+  cors = true
+): Promise<HTMLImageElement | null> =>
   new Promise((resolve) => {
     const img = new Image();
     const timer = setTimeout(() => resolve(null), wait);
-    img.crossOrigin = 'anonymous';
+    if (cors) img.crossOrigin = 'anonymous';
     img.onload = () => {
       clearTimeout(timer);
       resolve(img);
@@ -182,7 +303,13 @@ export async function capturePictures(
     ...(['IMG', 'CANVAS', 'VIDEO'].includes(root.tagName.toUpperCase())
       ? [root]
       : []),
-    ...Array.from(root.querySelectorAll('img, canvas, video')),
+    ...Array.from(root.querySelectorAll('img, canvas, video, iframe')),
+    // Drawings, not icons: lucide icons stay icon Pieces.
+    ...Array.from(root.querySelectorAll('svg')).filter(
+      (s) =>
+        !s.parentElement?.closest('svg') &&
+        !(s.getAttribute('class') ?? '').includes('lucide')
+    ),
   ]);
   await Promise.all(
     els.map(async (node) => {
@@ -194,6 +321,50 @@ export async function capturePictures(
           if (v.readyState < 2 || !v.videoWidth) return;
           const url = draw(v, v, { w: v.videoWidth, h: v.videoHeight });
           keep(node, url);
+          return;
+        }
+        if (tag === 'IFRAME') {
+          // A page written into the widget (an agenda slide) is drawn from its own markup.
+          const frame = node as HTMLIFrameElement;
+          const video = youTubeId(frame.src);
+          if (video) {
+            // Another site's player can't be read; its video's still stands in for it.
+            const still = await reload(
+              `https://i.ytimg.com/vi/${video}/mqdefault.jpg`,
+              wait
+            );
+            if (!still) return;
+            const natural = { w: still.naturalWidth, h: still.naturalHeight };
+            keep(node, draw(frame, still, natural, 'cover'));
+            return;
+          }
+          const url = pageUrl(frame);
+          if (!url) return;
+          if (url.length <= MAX_PICTURE) {
+            keep(node, url);
+            return;
+          }
+          const img = await reload(url, wait, false);
+          const natural = { w: frame.offsetWidth, h: frame.offsetHeight };
+          keep(node, img ? draw(frame, img, natural) : undefined);
+          return;
+        }
+        if (tag === 'SVG') {
+          // As a drawing when it fits, otherwise as pixels.
+          const svg = node as SVGSVGElement;
+          const cs = svg.ownerDocument.defaultView?.getComputedStyle(svg);
+          if (!cs) return;
+          const url = drawingUrl(svg, cs);
+          if (!url) return;
+          if (url.length <= MAX_PICTURE) {
+            keep(node, url);
+            return;
+          }
+          const flat = drawingUrl(svg, cs, false);
+          const img = flat ? await reload(flat, wait, false) : null;
+          if (!img) return;
+          const natural = { w: parseFloat(cs.width), h: parseFloat(cs.height) };
+          keep(node, draw(svg, img, natural));
           return;
         }
         if (tag === 'CANVAS') {

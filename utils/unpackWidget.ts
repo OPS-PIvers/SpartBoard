@@ -11,7 +11,7 @@ import type {
 } from '@/types/sketch';
 import { newSketchId } from '@/utils/sketch';
 import { readPieceMarker } from '@/utils/pieceMarker';
-import { MAX_PICTURE } from '@/utils/unpackPicture';
+import { MAX_PICTURE, drawingUrl } from '@/utils/unpackPicture';
 import {
   BOX_KEYS,
   ICON_KEYS,
@@ -250,69 +250,13 @@ const hasVisualBox = (el: Element, cs: CSSStyleDeclaration): boolean =>
   hasOutline(cs) ||
   classTokens(el).some((t) => /^(bg-|border|shadow)/.test(t));
 
-// The look an SVG part takes from CSS, copied onto it so the drawing stands alone.
-const SVG_PAINT = [
-  'fill',
-  'fill-opacity',
-  'fill-rule',
-  'stroke',
-  'stroke-width',
-  'stroke-opacity',
-  'stroke-linecap',
-  'stroke-linejoin',
-  'stroke-dasharray',
-  'stroke-dashoffset',
-  'opacity',
-  'font-family',
-  'font-size',
-  'font-weight',
-  'text-anchor',
-  'dominant-baseline',
-];
-
-/** A drawing (a QR code, a timer ring) as a standalone SVG data URL, painted the way the widget shows it. */
+/** A drawing (a QR code, a timer ring) as a standalone SVG, when it fits a Piece's picture. */
 const drawingOf = (
   el: Element,
   cs: CSSStyleDeclaration
 ): { picture?: string } => {
-  const view = el.ownerDocument.defaultView;
-  if (!view || typeof XMLSerializer === 'undefined') return {};
-  const w = parseFloat(cs.width);
-  const h = parseFloat(cs.height);
-  if (!(w > 0 && h > 0)) return {};
-  const copy = el.cloneNode(true) as Element;
-  const from = [el, ...Array.from(el.querySelectorAll('*'))];
-  const to = [copy, ...Array.from(copy.querySelectorAll('*'))];
-  from.forEach((src, i) => {
-    const out = to[i];
-    if (!out) return;
-    const s = view.getComputedStyle(src);
-    // The root's fade is kept by its Piece, so the copy doesn't fade twice.
-    const parts = SVG_PAINT.map((p) => [p, s.getPropertyValue(p)] as const)
-      .filter(([p, v]) => v !== '' && !(i === 0 && p === 'opacity'))
-      .map(([p, v]) => `${p}:${v}`);
-    if (i > 0 && s.transform && s.transform !== 'none')
-      parts.push(
-        `transform:${s.transform}`,
-        `transform-origin:${s.transformOrigin}`,
-        `transform-box:${s.transformBox}`
-      );
-    out.removeAttribute('class');
-    out.setAttribute('style', parts.join(';'));
-  });
-  copy.setAttribute('width', String(w));
-  copy.setAttribute('height', String(h));
-  copy.setAttribute('x', '0');
-  copy.setAttribute('y', '0');
-  // The drawing's own turn (a ring rotated to start at the top) is kept on a wrapper.
-  const turn =
-    cs.transform && cs.transform !== 'none'
-      ? ` style="transform:${cs.transform};transform-origin:${cs.transformOrigin};transform-box:view-box"`
-      : '';
-  const inner = new XMLSerializer().serializeToString(copy);
-  const xml = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><g${turn}>${inner}</g></svg>`;
-  const url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(xml)}`;
-  return url.length <= MAX_PICTURE ? { picture: url } : {};
+  const url = drawingUrl(el, cs);
+  return url && url.length <= MAX_PICTURE ? { picture: url } : {};
 };
 
 // Boxes whose children flow as lines of text; a flex or grid box makes each child its own item.
@@ -572,9 +516,75 @@ export function unpackWidget(
 
   // A part scaled inside the widget (a zoomed slide) reads its own scale; the rest use the widget's.
   const ownScale = new WeakMap<CSSStyleDeclaration, number>();
+  // A turned or slanted part's linear transform, or null for none or a plain scale.
+  const turnOf = (cs: CSSStyleDeclaration): DOMMatrix | null => {
+    if (typeof DOMMatrix === 'undefined') return null;
+    // CSS turns by rotate, then scale, then transform (Tailwind 4 sets the first two on their own).
+    const deg = /^(-?[\d.]+)deg$/.exec(cs.rotate ?? '');
+    const sc = (cs.scale ?? 'none').split(/\s+/).map(Number);
+    const hasTransform = !!cs.transform && cs.transform !== 'none';
+    if (!deg && !hasTransform) return null;
+    let m = new DOMMatrix();
+    if (deg) m = m.rotate(Number(deg[1]));
+    if (sc.length && sc.every(Number.isFinite))
+      m = m.scale(sc[0], sc[1] ?? sc[0]);
+    if (hasTransform) m = m.multiply(new DOMMatrix(cs.transform));
+    return m.is2D && (Math.abs(m.b) > 1e-6 || Math.abs(m.c) > 1e-6) ? m : null;
+  };
+  // A turned leaf keeps its own size and takes its turn as style, centred where it shows.
+  const turned = (
+    el: Element,
+    cs: CSSStyleDeclaration,
+    drafts: Draft[]
+  ): Draft[] => {
+    const m = turnOf(cs);
+    const one = drafts[0];
+    const ow = (el as HTMLElement).offsetWidth;
+    const oh = (el as HTMLElement).offsetHeight;
+    if (!m || drafts.length !== 1 || one.children.length || !ow || !oh)
+      return drafts;
+    if (one.kind !== 'box' && one.kind !== 'text') return drafts;
+    // A copied picture already shows the turn.
+    if (one.kind === 'box' && one.picture) return drafts;
+    const sx = Math.hypot(m.a, m.b);
+    if (!sx) return drafts;
+    const angle = (Math.atan2(m.b, m.a) * 180) / Math.PI;
+    const sy = (m.a * m.d - m.b * m.c) / sx;
+    const skew =
+      (Math.atan((m.a * m.c + m.b * m.d) / (sx * sx)) * 180) / Math.PI;
+    const n = (v: number) => Math.round(v * 1000) / 1000;
+    const turn = [
+      `rotate-[${n(angle)}deg]`,
+      n(sx) !== 1 || n(sy) !== 1 ? `scale-[${n(sx)}_${n(sy)}]` : '',
+      n(skew) ? `skew-x-[${n(skew)}deg]` : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+    const r = el.getBoundingClientRect();
+    // The part's own size, at the scale its parent is shown at.
+    const p = el.parentElement;
+    const k =
+      p && p.offsetWidth > 0
+        ? p.getBoundingClientRect().width / p.offsetWidth
+        : vs(cs);
+    const w = ow * k;
+    const h = oh * k;
+    return [
+      {
+        ...one,
+        rect: {
+          left: r.left + r.width / 2 - w / 2,
+          top: r.top + r.height / 2 - h / 2,
+          width: w,
+          height: h,
+        },
+        style: { ...one.style, turn },
+      },
+    ];
+  };
   const noteScale = (el: Element, cs: CSSStyleDeclaration, r: DOMRect) => {
     const w = (el as HTMLElement).offsetWidth;
-    if (!w || w < 20 || !(r.width > 0)) return;
+    if (!w || w < 20 || !(r.width > 0) || turnOf(cs)) return;
     const s = r.width / w;
     if (Math.abs(s - visualScale) > 0.02) ownScale.set(cs, s);
   };
@@ -602,11 +612,25 @@ export function unpackWidget(
     const extra = lh - firstLine;
     return { ...r, top: r.top - extra / 2, height: r.height + extra };
   };
-  // Lone text in a block box starts at the content edge (a button centres it); glyph boxes don't say where its lines start.
+  // The back of a flip card: its turns add up to showing its reverse side.
+  const facesAway = (el: Element): boolean => {
+    if (typeof DOMMatrix === 'undefined') return false;
+    let m = new DOMMatrix();
+    for (
+      let up: Element | null = el;
+      up && up !== root.parentElement;
+      up = up.parentElement
+    ) {
+      const t = view.getComputedStyle(up).transform;
+      if (t && t !== 'none') m = new DOMMatrix(t).multiply(m);
+    }
+    return m.m33 < 0;
+  };
   // A button, or a table cell set to middle, centres its lines.
   const centresText = (el: Element, cs: CSSStyleDeclaration): boolean =>
     el.tagName.toUpperCase() === 'BUTTON' ||
     (cs.display === 'table-cell' && cs.verticalAlign === 'middle');
+  // Lone text in a block box starts at the content edge (a button centres it); glyph boxes don't say where its lines start.
   const flowLines = (
     el: Element,
     cs: CSSStyleDeclaration,
@@ -1076,7 +1100,11 @@ export function unpackWidget(
               style: measure(s, cs, BOX_KEYS),
               children: [],
               visual: true,
-              ...(probe ? drawingOf(el, cs) : {}),
+              ...(options.pictures?.has(el)
+                ? { picture: options.pictures.get(el) }
+                : probe
+                  ? drawingOf(el, cs)
+                  : {}),
             },
           ];
     }
@@ -1157,6 +1185,26 @@ export function unpackWidget(
           textRect = lineBoxes(textRect, firstRect(el), cs);
         else if (rich && centresText(el, cs))
           textRect = flowLines(el, cs, rect, range, textRect);
+        else if (/flex|grid/.test(cs.display) && tr.height > 0) {
+          // A flex or grid box places its lone text itself (centred, or at the end); keep that line where it shows.
+          const lh = parseFloat(cs.lineHeight) * vs(cs);
+          const lines = new Set(
+            Array.from(range.getClientRects())
+              .filter((r) => r.width > 0)
+              .map((r) => Math.round(r.top))
+          ).size;
+          if (Number.isFinite(lh) && lines > 0) {
+            const px = (v: string) => (parseFloat(v) || 0) * vs(cs);
+            const above = px(cs.borderTopWidth) + px(cs.paddingTop);
+            const below = px(cs.borderBottomWidth) + px(cs.paddingBottom);
+            const top = tr.top + tr.height / 2 - (lines * lh) / 2;
+            textRect = {
+              ...textRect,
+              top: top - above,
+              height: lines * lh + above + below,
+            };
+          }
+        }
       }
       return [
         {
@@ -1300,6 +1348,7 @@ export function unpackWidget(
     const cs = view.getComputedStyle(el);
     if (cs.display === 'none' || cs.visibility === 'hidden') return [];
     if (!isRoot && parseFloat(cs.opacity) === 0) return [];
+    if (cs.backfaceVisibility === 'hidden' && facesAway(el)) return [];
     const r = el.getBoundingClientRect();
     noteScale(el, cs, r);
     const rect: Rect = {
@@ -1365,7 +1414,8 @@ export function unpackWidget(
       ];
     }
 
-    return walkElement(el, cs, rect, isRoot, childClip, false);
+    const drafts = walkElement(el, cs, rect, isRoot, childClip, false);
+    return isRoot ? drafts : turned(el, cs, drafts);
   };
 
   let drafts: Draft[];
