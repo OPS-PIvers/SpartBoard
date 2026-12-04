@@ -8,6 +8,7 @@ import {
   query,
   orderBy,
   writeBatch,
+  updateDoc,
 } from 'firebase/firestore';
 import {
   DndContext,
@@ -54,20 +55,36 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   const inShare = useInSubShare();
 
   const [library, setLibrary] = useState<PdfItem[]>([]);
+  const [libraryLoaded, setLibraryLoaded] = useState(false);
   // A file pdf.js can't read falls back to the browser's own viewer.
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const pageDrawing = canAccessFeature('pdf-page-drawing');
   const strokeKey = config.activePdfId ?? config.activePdfUrl ?? '';
-  const pageStrokes = config.pageStrokes?.[strokeKey] ?? [];
+  // Drawing is saved on the teacher's own PDF so it outlives this widget; the board keeps a copy for shares.
+  const ownsPdfDoc = !!user && !inShare && !!config.activePdfId;
+  const libraryPdf = ownsPdfDoc
+    ? library.find((p) => p.id === config.activePdfId)
+    : undefined;
+  const pageStrokes =
+    libraryPdf?.pageStrokes ?? config.pageStrokes?.[strokeKey] ?? [];
 
   const saveStrokes = (next: PdfPageStroke[]) => {
     const all = { ...(config.pageStrokes ?? {}) };
     if (next.length > 0) all[strokeKey] = next;
     else delete all[strokeKey];
     updateWidget(widget.id, { config: { pageStrokes: all } });
+    if (user && libraryPdf) {
+      updateDoc(doc(db, 'users', user.uid, 'pdfs', libraryPdf.id), {
+        pageStrokes: next,
+      }).catch((err: unknown) => {
+        console.error('Failed to save PDF drawing', err);
+      });
+    }
   };
 
   const handleAddStroke = (stroke: PdfPageStroke) => {
+    // Until the library arrives a save would overwrite drawing made in another widget.
+    if (ownsPdfDoc && !libraryLoaded) return false;
     const next = [...pageStrokes, stroke];
     const all = { ...(config.pageStrokes ?? {}), [strokeKey]: next };
     if (estimateFirestoreBytes(all) > PDF_DRAWING_MAX_BYTES) {
@@ -115,6 +132,7 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
         (d) => ({ ...d.data(), id: d.id }) as PdfItem
       );
       setLibrary(pdfs);
+      setLibraryLoaded(true);
     });
     return () => unsubscribe();
   }, [user, inShare]);
@@ -225,8 +243,7 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
 
       const batch = writeBatch(db);
       reordered.forEach((pdf, index) => {
-        batch.set(doc(db, 'users', user.uid, 'pdfs', pdf.id), {
-          ...pdf,
+        batch.update(doc(db, 'users', user.uid, 'pdfs', pdf.id), {
           order: index,
         });
       });
