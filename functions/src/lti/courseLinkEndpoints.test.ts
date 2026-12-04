@@ -716,6 +716,46 @@ describe('ltiUnlinkSectionV1', () => {
     expect(courseLinks.has('ctx-1')).toBe(true);
   });
 
+  it('removes an owner-less legacy link for a teacher NRPS lists as Instructor', async () => {
+    courseLinks.set('1234567', { rosterId: 'r-1' });
+    await expect(
+      callUnlink({ auth: TEACHER, data: { contextId: '1234567' } })
+    ).resolves.toEqual({ ok: true, contextId: '1234567' });
+    expect(courseLinks.has('1234567')).toBe(false);
+  });
+
+  it('keeps an owner-less legacy link when NRPS does not list the caller', async () => {
+    courseLinks.set('1234567', { rosterId: 'r-1' });
+    fetchNrpsMembersMock.mockResolvedValue([
+      { ...TEACHER_MEMBER, email: 'someone@orono.k12.mn.us' },
+    ]);
+    await expect(
+      callUnlink({ auth: TEACHER, data: { contextId: '1234567' } })
+    ).rejects.toThrow(/Only the teacher who linked/);
+    expect(courseLinks.has('1234567')).toBe(true);
+  });
+
+  it('keeps a link that gains an owner while NRPS is checked', async () => {
+    courseLinks.set('1234567', { rosterId: 'r-1' });
+    fetchNrpsMembersMock.mockImplementation(async () => {
+      courseLinks.set('1234567', { teacherUid: 'other', rosterId: 'r-1' });
+      return [TEACHER_MEMBER];
+    });
+    await expect(
+      callUnlink({ auth: TEACHER, data: { contextId: '1234567' } })
+    ).rejects.toThrow(/Only the teacher who linked/);
+    expect(courseLinks.get('1234567')).toMatchObject({ teacherUid: 'other' });
+  });
+
+  it('keeps an owner-less legacy link when the NRPS check fails', async () => {
+    courseLinks.set('1234567', { rosterId: 'r-1' });
+    fetchNrpsMembersMock.mockRejectedValue(new Error('nrps down'));
+    await expect(
+      callUnlink({ auth: TEACHER, data: { contextId: '1234567' } })
+    ).rejects.toThrow(/Only the teacher who linked/);
+    expect(courseLinks.has('1234567')).toBe(true);
+  });
+
   it('is a no-op for a missing link and rejects a bad id or student', async () => {
     await expect(
       callUnlink({ auth: TEACHER, data: { contextId: 'gone' } })

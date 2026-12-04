@@ -7,10 +7,19 @@ export const PIECE_PROPS_ATTR = 'data-piece-props';
 export const PIECE_TEXT_ATTR = 'data-piece-text';
 
 export interface PieceMarkerAttrs {
-  'data-piece': string;
+  'data-piece'?: string;
   'data-piece-props'?: string;
   'data-piece-text'?: string;
 }
+
+// Markers only render where Unpack reads them (the working-widget page), plus dev and tests.
+const MARKERS_ON =
+  import.meta.env.DEV ||
+  import.meta.env.MODE === 'test' ||
+  (typeof window !== 'undefined' &&
+    window.location.pathname === '/playground-widget');
+
+const NO_MARKER: PieceMarkerAttrs = {};
 
 /** Spread on a shared component's root element; textProp names the prop Unpack fills from the element's text. */
 export function pieceMarker(
@@ -18,6 +27,7 @@ export function pieceMarker(
   props: Record<string, PiecePropValue | undefined> = {},
   textProp?: string
 ): PieceMarkerAttrs {
+  if (!MARKERS_ON) return NO_MARKER;
   const kept: Record<string, PiecePropValue> = {};
   for (const [k, v] of Object.entries(props)) if (v !== undefined) kept[k] = v;
   return {
