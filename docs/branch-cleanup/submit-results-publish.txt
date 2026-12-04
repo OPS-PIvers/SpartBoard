@@ -1,1 +1,1 @@
-claude/project-thread-9k873f
+claude/project-thread-9k873f (Connect score on submit with Publish scores)
