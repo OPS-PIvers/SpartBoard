@@ -18,7 +18,10 @@ const claude: ClaudeUsage = {
 
 describe('normalizeAnalyticsResponse', () => {
   it('keeps the Claude section from the server response', () => {
-    const raw: RawAnalyticsData = { claude, meta: { computedAt: 1 } };
+    const raw: RawAnalyticsData = {
+      claude,
+      meta: { computedAt: 1, nextRecomputeAt: 2, computeDurationMs: 3 },
+    };
     expect(normalizeAnalyticsResponse(raw).claude).toEqual(claude);
   });
 
@@ -33,10 +36,10 @@ describe('normalizeAnalyticsResponse', () => {
       claude,
       meta: { computedAt: 1 },
     } as unknown as RawAnalyticsData;
-    const out = normalizeAnalyticsResponse(raw);
+    const out: Record<string, unknown> = { ...normalizeAnalyticsResponse(raw) };
     for (const key of Object.keys(raw)) {
       expect(out, key).toHaveProperty(key);
-      expect((out as Record<string, unknown>)[key], key).toBeDefined();
+      expect(out[key], key).toBeDefined();
     }
   });
 });
