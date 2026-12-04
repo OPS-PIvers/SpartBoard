@@ -6605,6 +6605,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "assign#focus-mode",
       "assign#learning-targets",
       "assign#mini-app-show-results",
+      "assign#previous-answer-marks",
+      "assign#previous-answers",
       "assign#raise-hand",
       "assign#read-aloud",
       "assign#require-fullscreen",
@@ -88387,6 +88389,19 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "student.quiz.rubric-view",
     "label": "View rubric button on a scored written answer in results",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "student-quiz.page",
+        "kind": "page",
+        "url": "/quiz",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "student.quiz.previous-answer",
+    "label": "Show last answer button on a question during a later attempt",
     "scope": "board",
     "routes": [
       {
