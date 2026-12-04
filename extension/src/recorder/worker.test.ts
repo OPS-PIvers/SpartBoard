@@ -990,6 +990,7 @@ describe('recorder worker Page bar', () => {
     chromeFake.tabs.get.mockResolvedValue({
       id: 21,
       windowId: 3,
+      active: true,
       url: TAB_URL,
     });
     await worker.setSiteTab('t1', 21);
