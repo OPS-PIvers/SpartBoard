@@ -21,7 +21,14 @@ it('server and editor fingerprints agree on the same set', () => {
         {
           id: 's',
           imageIndex: 5,
-          web: { note: 'n', claudeQuestion: 'q', url: 'u' },
+          web: {
+            note: 'n',
+            claudeQuestion: 'q',
+            noPress: true,
+            checkValue: 'v',
+            written: true,
+            url: 'u',
+          },
         },
         { id: 't', xPct: 0, showOverlay: 'popover' },
       ],
@@ -33,5 +40,6 @@ it('server and editor fingerprints agree on the same set', () => {
   for (const s of sets) {
     const client = JSON.stringify(buildTourContent(s as never), sortKeys);
     expect(glTourFingerprint(s.id, s as never)).toBe(client);
+    expect(client).not.toContain('written');
   }
 });

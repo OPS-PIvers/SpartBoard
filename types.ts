@@ -9724,6 +9724,8 @@ export interface WebTourBinding {
   noPress?: boolean;
   /** What a check types or chooses here; never a password, never published. */
   checkValue?: string;
+  /** Claude added the step from written clues instead of a recording; never published. */
+  written?: true;
 }
 
 export interface WebTourStudentDataCheck {
