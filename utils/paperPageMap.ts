@@ -138,6 +138,9 @@ export const GROUP_LIST_LINE_MM = 5;
 export const GROUP_LEGEND_MM = 5;
 /** Question-text sheets: pitch of rows that run across. */
 export const GROUP_ROW_MM = ACROSS_LINE_MM;
+/** Drop-down blanks: the "Blank a" line over each blank's choices, and the gap after them. */
+export const BLANK_LABEL_MM = 5.5;
+export const BLANK_GAP_MM = 2.5;
 
 /** The fields a grouped question's answer row carries. */
 function groupFields(
@@ -718,22 +721,17 @@ function planQuestionTextPages(
           ? ((entry.choices ?? 2) - 1) * QUESTION_CHOICE_LINE_MM +
             BUBBLE_DIAMETER_MM
           : partBody;
-      // A drop-down blank's row is as tall as its list of choices.
+      // Drop-down blanks print like multiple choice: a label, then each choice down the page.
       const listed = entry.partChoices;
+      const labelMm = listed && parts > 1 ? BLANK_LABEL_MM : 0;
       const extentOf = (part: number): number =>
         listed
-          ? Math.max(
-              BUBBLE_DIAMETER_MM,
-              (listed[part] ?? 1) * GROUP_LIST_LINE_MM
-            )
+          ? labelMm +
+            ((listed[part] ?? 1) - 1) * QUESTION_CHOICE_LINE_MM +
+            BUBBLE_DIAMETER_MM
           : partBody;
       const stepOf = (part: number): number =>
-        listed
-          ? Math.max(
-              GROUP_ROW_MM,
-              (listed[part] ?? 1) * GROUP_LIST_LINE_MM + 1.5
-            )
-          : partMm;
+        listed ? extentOf(part) + BLANK_GAP_MM : partMm;
       const top = place(
         head + room + (entry.group === 'all' ? body : extentOf(0))
       );
@@ -768,18 +766,23 @@ function planQuestionTextPages(
           sheetRow: sheetRow++,
           label: entry.label,
           // A blank's label is short, so its origin moves left and its bubbles sit near it.
-          originMm: {
-            x:
-              entry.group === 'blank'
-                ? QUESTION_STEM_X_MM -
-                  ACROSS_TERM_W_MM +
-                  (input.blankTermMm ?? BLANK_TERM_W_MM)
-                : QUESTION_STEM_X_MM,
-            y: rowY,
-          },
+          originMm: listed
+            ? {
+                x: COLUMN_X_MM[0],
+                y: rowY + labelMm - QUESTION_CHOICE_TOP_MM,
+              }
+            : {
+                x:
+                  entry.group === 'blank'
+                    ? QUESTION_STEM_X_MM -
+                      ACROSS_TERM_W_MM +
+                      (input.blankTermMm ?? BLANK_TERM_W_MM)
+                    : QUESTION_STEM_X_MM,
+                y: rowY,
+              },
           ...groupFields(entry, part),
-          across: true,
-          ...(wrap ? { wrap } : {}),
+          ...(listed ? {} : { across: true }),
+          ...(wrap && !listed ? { wrap } : {}),
           ...(part === 0 ? { headTopMm: top, stemMm, ...sectionField() } : {}),
         });
       }

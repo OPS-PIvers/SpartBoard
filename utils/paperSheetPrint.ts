@@ -56,6 +56,7 @@ import {
   GROUP_INSTRUCTION_MM,
   GROUP_LEGEND_MM,
   GROUP_LIST_LINE_MM,
+  BLANK_LABEL_MM,
   WRITTEN_OUTLINE_MM,
   WRITTEN_RULE_LINE_MM,
   isStimulusFreePage,
@@ -514,7 +515,12 @@ function groupRowHtml(
             after + MARK_W_MM > limit
           ? item.originMm.x - MARK_W_MM - 1
           : after;
-    const top = grid === 'questions' && !item.across ? item.originMm.y : r.y;
+    const top =
+      grid === 'questions' && !item.across
+        ? group === 'blank'
+          ? itemBubbleRectMm(item, 0, grid).y
+          : item.originMm.y
+        : r.y;
     parts.push(
       `<div class="rowmark" style="left:${mm(left)};top:${mm(top)}">${MARK_GLYPH[mark]}</div>`
     );
@@ -594,27 +600,29 @@ function groupRowHtml(
         : `<div class="qt-choice" style="left:${mm(o.x)};top:${mm(o.y)};width:${mm(ACROSS_TERM_W_MM - 2)};height:${mm(BUBBLE_DIAMETER_MM)}">${sheetChoiceHtml(term ?? '', picture)}</div>`
     );
     for (let c = 0; c < choices; c += 1) parts.push(bubble(c, labelOf(c)));
-    // A drop-down blank lists its own choices beside its bubbles, lined up for every blank.
-    if (group === 'blank' && text?.partChoices) {
-      const listX =
-        bubblesX + Math.max(...text.partChoices) * BUBBLE_PITCH_MM + 2;
-      paperGroupRowOptions(text.options, part, text.partChoices).forEach(
-        (c, i) =>
-          parts.push(
-            `<div class="qt-choice" style="left:${mm(listX)};top:${mm(o.y + i * GROUP_LIST_LINE_MM)};width:${mm(QUESTION_STEM_X_MM + QUESTION_STEM_W_MM - listX)};height:${mm(GROUP_LIST_LINE_MM)}">${escapeHtml(`${CHOICE_LETTERS[i]}.  ${c}`)}</div>`
-          )
-      );
-    }
     return parts.join('');
   }
 
+  // A drop-down blank prints like multiple choice: its label, then its own choices down the page.
+  const blankRow = group === 'blank' && !!text?.partChoices;
+  const rowOptions =
+    blankRow && text?.partChoices
+      ? paperGroupRowOptions(text.options, part, text.partChoices)
+      : (text?.options ?? []);
+  const blankLetter = text?.terms?.[part];
+  if (blankRow && (text?.terms?.length ?? 1) > 1) {
+    const first = itemBubbleRectMm(item, 0, grid);
+    parts.push(
+      `<div class="qt-choice blank-label" style="left:${mm(QUESTION_STEM_X_MM)};top:${mm(first.y - BLANK_LABEL_MM)};width:${mm(QUESTION_STEM_W_MM)};height:${mm(BLANK_LABEL_MM)}">${escapeHtml(words.blankTerm(blankLetter === '' ? undefined : blankLetter))}</div>`
+    );
+  }
   // Choose all on a question-text sheet: one bubble per option, down the page.
   for (let c = 0; c < choices; c += 1) {
     const b = itemBubbleRectMm(item, c, grid);
     parts.push(bubble(c, CHOICE_LETTERS[c]));
     const x = b.x + b.w + QUESTION_CHOICE_TEXT_GAP_MM;
     parts.push(
-      `<div class="qt-choice" style="left:${mm(x)};top:${mm(b.y)};width:${mm(QUESTION_STEM_X_MM + QUESTION_STEM_W_MM - x)};height:${mm(b.h)}">${sheetChoiceHtml(text?.options[c] ?? '', text?.pictures?.[c])}</div>`
+      `<div class="qt-choice" style="left:${mm(x)};top:${mm(b.y)};width:${mm(QUESTION_STEM_X_MM + QUESTION_STEM_W_MM - x)};height:${mm(b.h)}">${sheetChoiceHtml(rowOptions[c] ?? '', blankRow ? null : text?.pictures?.[c])}</div>`
     );
   }
   return parts.join('');
@@ -1580,6 +1588,7 @@ const SHEET_STYLES = `
   .qt-stem-box { display: flex; flex-direction: column; justify-content: flex-end; }
   .qt-stem-line { position: relative; }
   .qt-stem-line > .qt-stem { position: static; }
+  .blank-label { font-weight: 600; }
   .qt-choice {
     font-size: 9pt;
     line-height: ${BUBBLE_DIAMETER_MM}mm;
