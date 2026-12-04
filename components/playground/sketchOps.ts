@@ -2,6 +2,7 @@
 import type {
   PieceKind,
   PiecePins,
+  PieceStyle,
   ShellKind,
   Sketch,
   SketchFrame,
@@ -19,7 +20,11 @@ import {
   getWidgetMinSize,
 } from '@/config/widgetEnvelopes';
 import { LIBRARY_WIDGET_SIZE, WIDGET_DEFAULTS } from '@/config/widgetDefaults';
-import { PIECE_MANIFEST, type PieceName } from '@/config/pieceManifest';
+import {
+  PIECE_MANIFEST,
+  type PieceName,
+  type PiecePropValue,
+} from '@/config/pieceManifest';
 import {
   workingWidgetFrameSize,
   workingWidgetLayout,
@@ -588,17 +593,95 @@ export const DEFAULT_PIECE_SIZE: Record<
   icon: { w: 24, h: 24 },
 };
 
-export type NewPiece =
-  | { kind: 'box' | 'line' | 'divider' }
-  | { kind: 'text'; text: string }
-  | { kind: 'icon'; icon: string }
-  | { kind: 'component'; component: PieceName };
+/** Optional look and size a gallery tile adds on top of a Piece's defaults. */
+interface NewPieceExtras {
+  style?: PieceStyle;
+  size?: { w: number; h: number };
+  name?: string;
+}
+
+export type NewPiece = NewPieceExtras &
+  (
+    | { kind: 'box' | 'line' | 'divider' }
+    | { kind: 'text'; text: string }
+    | { kind: 'icon'; icon: string }
+    | {
+        kind: 'component';
+        component: PieceName;
+        props?: Record<string, PiecePropValue>;
+      }
+  );
 
 const nextOrder = (s: Sketch, frameId: string, parentId: string | null) =>
   childPieces(s.pieces, frameId, parentId).reduce(
     (m, p) => Math.max(m, p.order + 1),
     0
   );
+
+/** A new Piece from a spec, before it is placed in a Sketch. */
+export function buildPiece(
+  spec: NewPiece,
+  base: Pick<SketchPiece, 'id' | 'frameId' | 'parentId' | 'order' | 'x' | 'y'>
+): SketchPiece {
+  const size =
+    spec.size ??
+    (spec.kind === 'component'
+      ? PIECE_MANIFEST[spec.component].size
+      : DEFAULT_PIECE_SIZE[spec.kind]);
+  const at = { ...base, w: size.w, h: size.h };
+  const look = (fallback: PieceStyle): PieceStyle | undefined => {
+    const style = { ...fallback, ...spec.style };
+    return Object.keys(style).length ? style : undefined;
+  };
+  let piece: SketchPiece;
+  switch (spec.kind) {
+    case 'box':
+      piece = {
+        ...at,
+        kind: 'box',
+        style: look({
+          bg: 'bg-white',
+          border: 'border-slate-200',
+          radius: 'rounded-lg',
+        }),
+      };
+      break;
+    case 'line':
+      piece = { ...at, kind: 'line', style: look({ bg: 'bg-slate-400' }) };
+      break;
+    case 'divider':
+      piece = { ...at, kind: 'divider', style: look({ bg: 'bg-slate-200' }) };
+      break;
+    case 'text':
+      piece = {
+        ...at,
+        w: spec.size?.w ?? Math.max(24, spec.text.length * 8 + 8),
+        kind: 'text',
+        text: spec.text,
+        copy: { source: 'new' },
+        style: look({ textSize: 'text-sm', textColor: 'text-slate-900' }),
+      };
+      break;
+    case 'icon':
+      piece = {
+        ...at,
+        kind: 'icon',
+        icon: spec.icon,
+        style: look({ textColor: 'text-slate-700' }),
+      };
+      break;
+    case 'component':
+      piece = {
+        ...at,
+        kind: 'component',
+        component: spec.component,
+        props: { ...PIECE_MANIFEST[spec.component].defaults, ...spec.props },
+        ...(spec.style ? { style: spec.style } : {}),
+      };
+      break;
+  }
+  return spec.name ? { ...piece, name: spec.name } : piece;
+}
 
 export function addPiece(
   s: Sketch,
@@ -608,66 +691,14 @@ export function addPiece(
   at: { x: number; y: number }
 ): { sketch: Sketch; pieceId: string } {
   const id = newSketchId();
-  const size =
-    spec.kind === 'component'
-      ? PIECE_MANIFEST[spec.component].size
-      : DEFAULT_PIECE_SIZE[spec.kind];
-  const base = {
+  const piece = buildPiece(spec, {
     id,
     frameId,
     parentId,
     order: nextOrder(s, frameId, parentId),
     x: round(at.x),
     y: round(at.y),
-    w: size.w,
-    h: size.h,
-  };
-  let piece: SketchPiece;
-  switch (spec.kind) {
-    case 'box':
-      piece = {
-        ...base,
-        kind: 'box',
-        style: {
-          bg: 'bg-white',
-          border: 'border-slate-200',
-          radius: 'rounded-lg',
-        },
-      };
-      break;
-    case 'line':
-      piece = { ...base, kind: 'line', style: { bg: 'bg-slate-400' } };
-      break;
-    case 'divider':
-      piece = { ...base, kind: 'divider', style: { bg: 'bg-slate-200' } };
-      break;
-    case 'text':
-      piece = {
-        ...base,
-        w: Math.max(24, spec.text.length * 8 + 8),
-        kind: 'text',
-        text: spec.text,
-        copy: { source: 'new' },
-        style: { textSize: 'text-sm', textColor: 'text-slate-900' },
-      };
-      break;
-    case 'icon':
-      piece = {
-        ...base,
-        kind: 'icon',
-        icon: spec.icon,
-        style: { textColor: 'text-slate-700' },
-      };
-      break;
-    case 'component':
-      piece = {
-        ...base,
-        kind: 'component',
-        component: spec.component,
-        props: { ...PIECE_MANIFEST[spec.component].defaults },
-      };
-      break;
-  }
+  });
   return {
     sketch: growToFit({ ...s, pieces: [...s.pieces, piece] }, parentId),
     pieceId: id,

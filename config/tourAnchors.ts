@@ -12027,7 +12027,11 @@ export const TOUR_ANCHORS = {
     label: 'Fit button on the Playground page',
   },
   'playground.add-piece': {
-    label: 'Add box, text, line, divider or icon button on the Playground page',
+    label: 'A piece in the Playground add gallery',
+    perField: true,
+  },
+  'playground.add-category': {
+    label: 'A category of pieces in the Playground add panel',
     perField: true,
   },
   'playground.frame-name': {

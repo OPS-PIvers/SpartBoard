@@ -34,6 +34,7 @@ import {
   addInstruction,
   addPiece,
   alignPieces,
+  buildPiece,
   distributePieces,
   duplicatePieces,
   moveFrame,
@@ -69,9 +70,11 @@ import {
 } from './canvasGeometry';
 import { PlaygroundToolbar } from './PlaygroundToolbar';
 import { PlaygroundLeftPanel } from './PlaygroundLeftPanel';
+import { GALLERY_DRAG_TYPE, parseDroppedPiece } from './pieceGallery';
 import { PlaygroundInspector } from './PlaygroundInspector';
 import { Rulers } from './Rulers';
 import { MeasureMarks } from './MeasureMarks';
+import { pieceHugs } from '@/config/pieceManifest';
 import { marqueePick, rectFromPoints } from './marquee';
 
 /** S3: an edited widget packed into one picture; its Pieces move only with the Frame. */
@@ -334,6 +337,29 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+
+  // Buttons and other self-sizing pieces keep their box on the rendered component.
+  useLayoutEffect(() => {
+    const root = viewportRef.current;
+    if (!root) return;
+    const fit = new Map<string, { w: number; h: number }>();
+    root.querySelectorAll<HTMLElement>('[data-hug]').forEach((el) => {
+      const id = el.closest('[data-piece-id]')?.getAttribute('data-piece-id');
+      const p = id ? sketch.pieces.find((q) => q.id === id) : undefined;
+      const w = el.offsetWidth;
+      const h = el.offsetHeight;
+      if (p && w > 0 && h > 0 && (p.w !== w || p.h !== h))
+        fit.set(p.id, { w, h });
+    });
+    if (!fit.size) return;
+    preview((s) => ({
+      ...s,
+      pieces: s.pieces.map((p) => {
+        const f = fit.get(p.id);
+        return f ? { ...p, ...f } : p;
+      }),
+    }));
+  }, [sketch, preview]);
 
   // Selected Pieces' rects come from the page, so rows and columns are exact.
   useLayoutEffect(() => {
@@ -1018,6 +1044,66 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     if (id) setSelection({ kind: 'pieces', frameId: t.frameId, ids: [id] });
   };
 
+  // A gallery tile dropped on a Frame lands centred under the pointer, inside the box it was dropped on.
+  const onCanvasDragOver = (e: React.DragEvent) => {
+    if (!e.dataTransfer.types.includes(GALLERY_DRAG_TYPE)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+  };
+  const onCanvasDrop = (e: React.DragEvent) => {
+    const spec = parseDroppedPiece(e.dataTransfer.getData(GALLERY_DRAG_TYPE));
+    if (!spec) return;
+    e.preventDefault();
+    const inside = (r: DOMRect) =>
+      e.clientX >= r.left &&
+      e.clientX <= r.right &&
+      e.clientY >= r.top &&
+      e.clientY <= r.bottom;
+    const frame = [...sketch.frames].reverse().find((f) => {
+      const el = frameBodies.current.get(f.id);
+      return el ? inside(el.getBoundingClientRect()) : false;
+    });
+    if (!frame) return;
+    const body = frameBodies.current.get(frame.id);
+    if (!body) return;
+    const boxEl = document
+      .elementsFromPoint(e.clientX, e.clientY)
+      .find((el): el is HTMLElement => {
+        const id = el instanceof HTMLElement ? el.dataset.pieceId : undefined;
+        const p = id ? sketch.pieces.find((x) => x.id === id) : undefined;
+        return (
+          (p?.kind === 'box' || p?.kind === 'component') &&
+          p.frameId === frame.id
+        );
+      });
+    const parentId = boxEl?.dataset.pieceId ?? null;
+    const r = (boxEl ?? body).getBoundingClientRect();
+    // Children sit inside the parent's border.
+    const origin = {
+      left: r.left + (boxEl?.clientLeft ?? 0) * zoom,
+      top: r.top + (boxEl?.clientTop ?? 0) * zoom,
+    };
+    const size = buildPiece(spec, {
+      id: '',
+      frameId: frame.id,
+      parentId,
+      order: 0,
+      x: 0,
+      y: 0,
+    });
+    const at = {
+      x: Math.max(0, (e.clientX - origin.left) / zoom - size.w / 2),
+      y: Math.max(0, (e.clientY - origin.top) / zoom - size.h / 2),
+    };
+    let id = '';
+    commit((s) => {
+      const r = addPiece(s, frame.id, parentId, spec, at);
+      id = r.pieceId;
+      return r.sketch;
+    });
+    if (id) setSelection({ kind: 'pieces', frameId: frame.id, ids: [id] });
+  };
+
   const tellClaude = (kind: 'note' | 'arrow') => {
     let link: { frameId?: string; pieceId?: string } = {};
     let at = viewCenter();
@@ -1190,6 +1276,10 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
         ? sketch.frames.find((f) => f.id === liveSelection.frameId)
         : undefined;
 
+  const hugs = (id: string): boolean => {
+    const p = sketch.pieces.find((q) => q.id === id);
+    return p?.kind === 'component' && pieceHugs(p.component);
+  };
   const renderHandles = (r: Rect) => (
     <Handles rect={r} zoom={zoom} onHandle={onHandlePointerDown} />
   );
@@ -1222,6 +1312,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
         })}
         {liveSelection.ids.length === 1 &&
           selRects.get(liveSelection.ids[0]) &&
+          !hugs(liveSelection.ids[0]) &&
           renderHandles(selRects.get(liveSelection.ids[0]) as Rect)}
         {altDown &&
           hoverId &&
@@ -1288,6 +1379,8 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
           }`}
           onPointerDown={onViewportPointerDown}
           onPointerMove={onCanvasPointerMove}
+          onDragOver={onCanvasDragOver}
+          onDrop={onCanvasDrop}
           data-testid="playground-canvas"
         >
           <div

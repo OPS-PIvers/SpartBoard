@@ -9,15 +9,24 @@ const LIMIT = 48;
 interface Props {
   onPick: (name: string) => void;
   autoFocus?: boolean;
+  /** How many matches to show. */
+  limit?: number;
+  /** Makes each icon draggable onto the canvas. */
+  onDragIcon?: (e: React.DragEvent, name: string) => void;
 }
 
-export const IconSearch: React.FC<Props> = ({ onPick, autoFocus }) => {
+export const IconSearch: React.FC<Props> = ({
+  onPick,
+  autoFocus,
+  limit = LIMIT,
+  onDragIcon,
+}) => {
   const [q, setQ] = useState('');
   const matches = useMemo(() => {
     const term = q.trim().toLowerCase().replace(/[\s-]/g, '');
     const hits = term ? ALL.filter((n) => n.toLowerCase().includes(term)) : ALL;
-    return hits.slice(0, LIMIT);
-  }, [q]);
+    return hits.slice(0, limit);
+  }, [q, limit]);
   return (
     <div className="flex flex-col gap-2">
       <SearchField
@@ -41,6 +50,8 @@ export const IconSearch: React.FC<Props> = ({ onPick, autoFocus }) => {
                 title={name}
                 aria-label={name}
                 onClick={() => onPick(name)}
+                draggable={!!onDragIcon}
+                onDragStart={onDragIcon && ((e) => onDragIcon(e, name))}
                 className="flex h-8 items-center justify-center rounded-md text-slate-700 hover:bg-slate-100"
               >
                 <Icon className="h-4 w-4" aria-hidden />

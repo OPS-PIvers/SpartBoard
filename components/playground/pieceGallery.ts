@@ -1,0 +1,757 @@
+// The Playground's add panel: every category and the real component variants it offers, each one click or drag from the canvas.
+import {
+  BarChart3,
+  CheckSquare,
+  icons,
+  CircleDot,
+  LayoutPanelTop,
+  ListChecks,
+  Loader,
+  Menu,
+  MousePointerClick,
+  SeparatorHorizontal,
+  Shapes,
+  Square,
+  TextCursorInput,
+  ToggleRight,
+  Type,
+  type LucideIcon,
+} from 'lucide-react';
+import { BUTTON_VARIANTS, ICON_BUTTON_VARIANTS } from '@/config/pieceManifest';
+import type { NewPiece } from './sketchOps';
+
+export interface GalleryTile {
+  id: string;
+  label: string;
+  spec: NewPiece;
+  /** Spans the whole panel row, for wide pieces like dialog headers. */
+  wide?: boolean;
+  /** Drawn on a dark tile, for pieces made for colored headers. */
+  dark?: boolean;
+}
+
+export type GalleryCategoryId =
+  | 'buttons'
+  | 'icon-buttons'
+  | 'toggles'
+  | 'checkboxes'
+  | 'dividers'
+  | 'cards'
+  | 'text'
+  | 'icons'
+  | 'loaders'
+  | 'empty'
+  | 'menus'
+  | 'fields'
+  | 'headers'
+  | 'charts';
+
+export interface GalleryCategory {
+  id: GalleryCategoryId;
+  label: string;
+  icon: LucideIcon;
+  tiles: GalleryTile[];
+}
+
+const words = (v: string) => {
+  const s = v.replace(/-/g, ' ');
+  return s.charAt(0).toUpperCase() + s.slice(1);
+};
+
+const LIBRARY_ACCENTS: { color: string; label: string; title: string }[] = [
+  { color: '', label: 'Brand blue', title: 'Assign' },
+  { color: '#047857', label: 'Quiz', title: 'Assign quiz' },
+  { color: '#b45309', label: 'Guided Learning', title: 'Assign activity' },
+  { color: '#be185d', label: 'Flashcards', title: 'Assign set' },
+  { color: '#334155', label: 'Mini Apps', title: 'Assign app' },
+  { color: '#c2410c', label: 'Activity Wall', title: 'Share wall' },
+  { color: '#b91c1c', label: 'Video Activity', title: 'Assign activity' },
+  { color: '#0369a1', label: 'Projects', title: 'Set up groups' },
+  { color: '#0e7490', label: 'Writing', title: 'Assign writing' },
+];
+
+export const GALLERY: GalleryCategory[] = [
+  {
+    id: 'buttons',
+    label: 'Buttons',
+    icon: MousePointerClick,
+    tiles: [
+      ...BUTTON_VARIANTS.map((variant): GalleryTile => ({
+        id: `button-${variant}`,
+        label: words(variant),
+        spec: {
+          kind: 'component',
+          component: 'Button',
+          props: { variant, children: variant === 'hero' ? 'Start' : 'Save' },
+        },
+      })),
+      {
+        id: 'button-icon',
+        label: 'With icon',
+        spec: {
+          kind: 'component',
+          component: 'Button',
+          props: { icon: 'Plus', children: 'Add' },
+        },
+      },
+      {
+        id: 'button-pill',
+        label: 'Pill',
+        spec: {
+          kind: 'component',
+          component: 'Button',
+          props: { shape: 'pill', variant: 'secondary' },
+        },
+      },
+      {
+        id: 'button-small',
+        label: 'Small',
+        spec: {
+          kind: 'component',
+          component: 'Button',
+          props: { size: 'sm', variant: 'secondary', children: 'Edit' },
+          size: { w: 64, h: 32 },
+        },
+      },
+      {
+        id: 'button-large',
+        label: 'Large',
+        spec: {
+          kind: 'component',
+          component: 'Button',
+          props: { size: 'lg', children: 'Assign' },
+          size: { w: 120, h: 48 },
+        },
+      },
+      {
+        id: 'button-loading',
+        label: 'Loading',
+        spec: {
+          kind: 'component',
+          component: 'Button',
+          props: { isLoading: true, children: 'Saving' },
+          size: { w: 112, h: 40 },
+        },
+      },
+      {
+        id: 'button-disabled',
+        label: 'Disabled',
+        spec: {
+          kind: 'component',
+          component: 'Button',
+          props: { disabled: true },
+        },
+      },
+    ],
+  },
+  {
+    id: 'icon-buttons',
+    label: 'Icon buttons',
+    icon: CircleDot,
+    tiles: [
+      ...ICON_BUTTON_VARIANTS.map((variant): GalleryTile => ({
+        id: `icon-button-${variant}`,
+        label: words(variant),
+        dark: variant === 'glass',
+        spec: {
+          kind: 'component',
+          component: 'IconButton',
+          props: {
+            variant,
+            icon: variant.includes('danger') ? 'Trash' : 'Settings',
+            label: variant.includes('danger') ? 'Delete' : 'Settings',
+          },
+        },
+      })),
+      {
+        id: 'icon-button-square',
+        label: 'Square',
+        spec: {
+          kind: 'component',
+          component: 'IconButton',
+          props: { shape: 'square', variant: 'secondary', icon: 'Pencil' },
+        },
+      },
+      {
+        id: 'icon-button-active',
+        label: 'Selected',
+        spec: {
+          kind: 'component',
+          component: 'IconButton',
+          props: { active: true, icon: 'Grid3x3', label: 'Grid' },
+        },
+      },
+      {
+        id: 'fullscreen',
+        label: 'Full screen',
+        spec: { kind: 'component', component: 'FullscreenToggleButton' },
+      },
+      {
+        id: 'fullscreen-accent',
+        label: 'On a header',
+        dark: true,
+        spec: {
+          kind: 'component',
+          component: 'FullscreenToggleButton',
+          props: { onAccent: true },
+        },
+      },
+    ],
+  },
+  {
+    id: 'toggles',
+    label: 'Toggles',
+    icon: ToggleRight,
+    tiles: [
+      {
+        id: 'toggle-md',
+        label: 'On',
+        spec: { kind: 'component', component: 'Toggle' },
+      },
+      {
+        id: 'toggle-off',
+        label: 'Off',
+        spec: {
+          kind: 'component',
+          component: 'Toggle',
+          props: { checked: false },
+        },
+      },
+      {
+        id: 'toggle-sm',
+        label: 'Small',
+        spec: {
+          kind: 'component',
+          component: 'Toggle',
+          props: { size: 'sm', showLabels: false },
+          size: { w: 40, h: 24 },
+        },
+      },
+      {
+        id: 'toggle-xs',
+        label: 'Extra small',
+        spec: {
+          kind: 'component',
+          component: 'Toggle',
+          props: { size: 'xs', showLabels: false },
+          size: { w: 32, h: 20 },
+        },
+      },
+      {
+        id: 'segmented',
+        label: 'Segmented control',
+        wide: true,
+        spec: { kind: 'component', component: 'SegmentedControl' },
+      },
+      {
+        id: 'step-slider',
+        label: 'Step slider',
+        wide: true,
+        spec: { kind: 'component', component: 'StepSlider' },
+      },
+    ],
+  },
+  {
+    id: 'checkboxes',
+    label: 'Checkboxes',
+    icon: CheckSquare,
+    tiles: [
+      {
+        id: 'checkbox-on',
+        label: 'Checked',
+        spec: { kind: 'component', component: 'Checkbox' },
+      },
+      {
+        id: 'checkbox-off',
+        label: 'Not checked',
+        spec: {
+          kind: 'component',
+          component: 'Checkbox',
+          props: { checked: false },
+        },
+      },
+      {
+        id: 'checkbox-bare',
+        label: 'No label',
+        spec: {
+          kind: 'component',
+          component: 'Checkbox',
+          props: { label: '' },
+          size: { w: 16, h: 16 },
+        },
+      },
+      {
+        id: 'checkbox-disabled',
+        label: 'Disabled',
+        spec: {
+          kind: 'component',
+          component: 'Checkbox',
+          props: { disabled: true },
+        },
+      },
+    ],
+  },
+  {
+    id: 'dividers',
+    label: 'Dividers',
+    icon: SeparatorHorizontal,
+    tiles: [
+      {
+        id: 'divider-hairline',
+        label: 'Hairline',
+        wide: true,
+        spec: { kind: 'divider' },
+      },
+      {
+        id: 'divider-faint',
+        label: 'Faint',
+        wide: true,
+        spec: { kind: 'divider', style: { bg: 'bg-slate-100' } },
+      },
+      {
+        id: 'divider-strong',
+        label: 'Strong',
+        wide: true,
+        spec: { kind: 'line', size: { w: 200, h: 2 } },
+      },
+      {
+        id: 'divider-brand',
+        label: 'Brand blue',
+        wide: true,
+        spec: {
+          kind: 'line',
+          style: { bg: 'bg-brand-blue-primary' },
+          size: { w: 200, h: 2 },
+        },
+      },
+      {
+        id: 'divider-vertical',
+        label: 'Vertical',
+        spec: { kind: 'divider', size: { w: 1, h: 64 } },
+      },
+      {
+        id: 'divider-dark',
+        label: 'On dark',
+        dark: true,
+        spec: {
+          kind: 'divider',
+          style: { bg: 'bg-white/10' },
+          size: { w: 120, h: 1 },
+        },
+      },
+    ],
+  },
+  {
+    id: 'cards',
+    label: 'Cards',
+    icon: Square,
+    tiles: [
+      {
+        id: 'card',
+        label: 'Card',
+        spec: { kind: 'component', component: 'Card' },
+      },
+      {
+        id: 'card-raised',
+        label: 'Raised card',
+        spec: {
+          kind: 'component',
+          component: 'Card',
+          props: { shadow: 'lg' },
+        },
+      },
+      {
+        id: 'box-outline',
+        label: 'Outlined box',
+        spec: { kind: 'box' },
+      },
+      {
+        id: 'box-soft',
+        label: 'Soft box',
+        spec: {
+          kind: 'box',
+          style: { bg: 'bg-slate-50', border: 'border-slate-100' },
+        },
+      },
+      {
+        id: 'box-brand',
+        label: 'Brand tint',
+        spec: {
+          kind: 'box',
+          style: {
+            bg: 'bg-brand-blue-lighter',
+            border: 'border-brand-blue-light',
+          },
+        },
+      },
+      {
+        id: 'box-dark',
+        label: 'Dark panel',
+        spec: {
+          kind: 'box',
+          style: {
+            bg: 'bg-slate-900',
+            border: 'border-slate-700',
+            radius: 'rounded-2xl',
+          },
+        },
+      },
+    ],
+  },
+  {
+    id: 'text',
+    label: 'Text',
+    icon: Type,
+    tiles: [
+      {
+        id: 'text-title',
+        label: 'Title',
+        wide: true,
+        spec: {
+          kind: 'text',
+          text: 'Unit 3 review',
+          style: {
+            textSize: 'text-xl',
+            weight: 'font-bold',
+            textColor: 'text-slate-900',
+          },
+          size: { w: 200, h: 28 },
+        },
+      },
+      {
+        id: 'text-heading',
+        label: 'Heading',
+        wide: true,
+        spec: {
+          kind: 'text',
+          text: 'Questions',
+          style: {
+            textSize: 'text-base',
+            weight: 'font-semibold',
+            textColor: 'text-slate-900',
+          },
+          size: { w: 160, h: 24 },
+        },
+      },
+      {
+        id: 'text-body',
+        label: 'Body',
+        wide: true,
+        spec: {
+          kind: 'text',
+          text: 'Students see this when they open it.',
+          style: { textSize: 'text-sm', textColor: 'text-slate-700' },
+          size: { w: 260, h: 20 },
+        },
+      },
+      {
+        id: 'text-small',
+        label: 'Small',
+        wide: true,
+        spec: {
+          kind: 'text',
+          text: 'Saved 3 min ago',
+          style: { textSize: 'text-xs', textColor: 'text-slate-500' },
+          size: { w: 120, h: 16 },
+        },
+      },
+      {
+        id: 'text-eyebrow',
+        label: 'Section label',
+        wide: true,
+        spec: {
+          kind: 'text',
+          text: 'Settings',
+          style: {
+            textSize: 'text-xs',
+            weight: 'font-bold',
+            textColor: 'text-slate-500',
+            case: 'uppercase',
+            tracking: 'tracking-wider',
+          },
+          size: { w: 100, h: 16 },
+        },
+      },
+      {
+        id: 'settings-label',
+        label: 'Settings label',
+        spec: {
+          kind: 'component',
+          component: 'SettingsLabel',
+          props: { icon: 'Type' },
+        },
+      },
+      {
+        id: 'math-text',
+        label: 'Math text',
+        spec: { kind: 'component', component: 'MathText' },
+      },
+    ],
+  },
+  {
+    id: 'icons',
+    label: 'Icons',
+    icon: Shapes,
+    tiles: [
+      {
+        id: 'drive-icon',
+        label: 'Google Drive',
+        spec: { kind: 'component', component: 'GoogleDriveIcon' },
+      },
+    ],
+  },
+  {
+    id: 'loaders',
+    label: 'Loaders',
+    icon: Loader,
+    tiles: [
+      ...(['xs', 'sm', 'md', 'lg'] as const).map((size): GalleryTile => ({
+        id: `spinner-${size}`,
+        label: { xs: 'Extra small', sm: 'Small', md: 'Medium', lg: 'Large' }[
+          size
+        ],
+        spec: {
+          kind: 'component',
+          component: 'Spinner',
+          props: { size },
+          size: {
+            xs: { w: 14, h: 14 },
+            sm: { w: 16, h: 16 },
+            md: { w: 20, h: 20 },
+            lg: { w: 32, h: 32 },
+          }[size],
+        },
+      })),
+      {
+        id: 'loader-button',
+        label: 'Button loading',
+        spec: {
+          kind: 'component',
+          component: 'Button',
+          props: { isLoading: true, children: 'Saving' },
+          size: { w: 112, h: 40 },
+        },
+      },
+      {
+        id: 'loader-skeleton',
+        label: 'Placeholder bar',
+        wide: true,
+        spec: {
+          kind: 'box',
+          style: {
+            bg: 'bg-slate-200',
+            border: undefined,
+            radius: 'rounded-md',
+          },
+          size: { w: 200, h: 12 },
+        },
+      },
+    ],
+  },
+  {
+    id: 'empty',
+    label: 'Empty states',
+    icon: ListChecks,
+    tiles: [
+      {
+        id: 'empty-students',
+        label: 'No students',
+        wide: true,
+        spec: { kind: 'component', component: 'ScaledEmptyState' },
+      },
+      {
+        id: 'empty-progress',
+        label: 'Nothing in progress',
+        wide: true,
+        spec: {
+          kind: 'component',
+          component: 'ScaledEmptyState',
+          props: {
+            icon: 'Inbox',
+            title: 'No quizzes in progress',
+            subtitle: 'Assign a quiz from the Library tab.',
+          },
+        },
+      },
+      {
+        id: 'empty-archive',
+        label: 'Nothing archived',
+        wide: true,
+        spec: {
+          kind: 'component',
+          component: 'ScaledEmptyState',
+          props: {
+            icon: 'Archive',
+            title: 'Nothing archived',
+            subtitle: '',
+          },
+        },
+      },
+      {
+        id: 'empty-locked',
+        label: 'Not shared',
+        wide: true,
+        spec: {
+          kind: 'component',
+          component: 'ScaledEmptyState',
+          props: {
+            icon: 'Lock',
+            title: 'Not shared with you',
+            subtitle: 'Shared with other substitutes only.',
+          },
+        },
+      },
+    ],
+  },
+  {
+    id: 'menus',
+    label: 'Menus',
+    icon: Menu,
+    tiles: [
+      {
+        id: 'menu-actions',
+        label: 'Actions',
+        wide: true,
+        spec: { kind: 'component', component: 'OverflowMenuPanel' },
+      },
+      {
+        id: 'menu-picked',
+        label: 'Picked row',
+        wide: true,
+        spec: {
+          kind: 'component',
+          component: 'OverflowMenuPanel',
+          props: {
+            rows: 'Folder: My quizzes *\nFolder: Unit 3\nFolder: Unit 4',
+          },
+          size: { w: 200, h: 106 },
+        },
+      },
+      {
+        id: 'menu-kebab',
+        label: 'More button',
+        spec: {
+          kind: 'component',
+          component: 'IconButton',
+          props: { icon: 'Ellipsis', label: 'More actions' },
+        },
+      },
+      {
+        id: 'font-picker',
+        label: 'Font picker',
+        wide: true,
+        spec: { kind: 'component', component: 'FontSelect' },
+      },
+    ],
+  },
+  {
+    id: 'fields',
+    label: 'Fields',
+    icon: TextCursorInput,
+    tiles: [
+      {
+        id: 'search-md',
+        label: 'Search',
+        wide: true,
+        spec: { kind: 'component', component: 'SearchField' },
+      },
+      {
+        id: 'search-sm',
+        label: 'Small search',
+        wide: true,
+        spec: {
+          kind: 'component',
+          component: 'SearchField',
+          props: { size: 'sm' },
+          size: { w: 200, h: 32 },
+        },
+      },
+    ],
+  },
+  {
+    id: 'headers',
+    label: 'Headers',
+    icon: LayoutPanelTop,
+    tiles: LIBRARY_ACCENTS.map((a): GalleryTile => ({
+      id: `header-${a.label}`,
+      label: a.label,
+      wide: true,
+      spec: {
+        kind: 'component',
+        component: 'ModalHeader',
+        props: { accent: a.color, title: a.title },
+      },
+    })),
+  },
+  {
+    id: 'charts',
+    label: 'Charts',
+    icon: BarChart3,
+    tiles: [
+      {
+        id: 'answer-bars',
+        label: 'Answer bars',
+        wide: true,
+        spec: { kind: 'component', component: 'AnswerDistributionBars' },
+      },
+      {
+        id: 'answer-bars-plain',
+        label: 'No correct mark',
+        wide: true,
+        spec: {
+          kind: 'component',
+          component: 'AnswerDistributionBars',
+          props: { showCorrect: false },
+        },
+      },
+    ],
+  },
+];
+
+export const galleryTile = (id: string): GalleryTile | undefined => {
+  for (const c of GALLERY) {
+    const t = c.tiles.find((x) => x.id === id);
+    if (t) return t;
+  }
+  return undefined;
+};
+
+/** Drag data type for a gallery tile dropped on the canvas. */
+export const GALLERY_DRAG_TYPE = 'application/x-playground-tile';
+
+/** Starts a drag that the canvas reads as a new Piece. */
+export const startPieceDrag = (
+  e: { dataTransfer: DataTransfer },
+  spec: NewPiece
+): void => {
+  e.dataTransfer.setData(GALLERY_DRAG_TYPE, JSON.stringify(spec));
+  e.dataTransfer.effectAllowed = 'copy';
+};
+
+const TILE_SPECS = new Map(
+  GALLERY.flatMap((c) => c.tiles).map((t) => [JSON.stringify(t.spec), t.spec])
+);
+
+/** The Piece a dropped tile carries: only a gallery tile's own spec or a known icon, else null. */
+export const parseDroppedPiece = (raw: string): NewPiece | null => {
+  if (!raw) return null;
+  const tile = TILE_SPECS.get(raw);
+  if (tile) return tile;
+  let v: unknown;
+  try {
+    v = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!v || typeof v !== 'object') return null;
+  const spec = v as Record<string, unknown>;
+  const keys = Object.keys(spec).sort().join(',');
+  if (
+    keys === 'icon,kind' &&
+    spec.kind === 'icon' &&
+    typeof spec.icon === 'string' &&
+    Object.hasOwn(icons, spec.icon)
+  )
+    return { kind: 'icon', icon: spec.icon };
+  return null;
+};
