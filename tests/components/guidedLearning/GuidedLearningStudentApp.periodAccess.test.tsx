@@ -1,7 +1,13 @@
 // Per-period GL sessions: the student is seated on Start, sees a locked card (no slides) until
 // their period opens or they are let in, and a paused overlay if it closes mid-activity.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import type { GuidedLearningSession, PeriodAccess } from '@/types';
 
@@ -267,15 +273,52 @@ describe('GuidedLearningStudentApp — per-period access', () => {
     await start();
     await screen.findByTestId('gl-player');
 
-    submitResponse.mockRejectedValueOnce({ code: 'permission-denied' });
+    submitResponse.mockRejectedValue({ code: 'permission-denied' });
     fireEvent.click(screen.getByText(/I.m Done/));
     expect(await screen.findByRole('status')).toBeInTheDocument();
+    expect(submitResponse).toHaveBeenCalledTimes(2);
     expect(submitResponse).toHaveBeenCalledWith(
       expect.objectContaining({ classId: 'A', studentAnonymousId: 'sso-uid-1' })
     );
     expect(
       screen.queryByText('Your responses have been submitted.')
     ).toBeNull();
+  });
+
+  it('retries once after a clock re-sync when the period is still open', async () => {
+    hookState.session = perPeriod({});
+    render(<GuidedLearningStudentApp />);
+    await start();
+    await screen.findByTestId('gl-player');
+
+    submitResponse.mockRejectedValueOnce({ code: 'permission-denied' });
+    fireEvent.click(screen.getByText(/I.m Done/));
+    expect(
+      await screen.findByText('Your responses have been submitted.')
+    ).toBeInTheDocument();
+    expect(submitResponse).toHaveBeenCalledTimes(2);
+  });
+
+  it('freezes without a retry when the period shut before the refusal', async () => {
+    hookState.session = perPeriod({});
+    const { rerender } = render(<GuidedLearningStudentApp />);
+    await start();
+    await screen.findByTestId('gl-player');
+
+    let fail: (err: unknown) => void = () => undefined;
+    submitResponse.mockImplementationOnce(
+      () => new Promise<void>((_r, reject) => (fail = reject))
+    );
+    fireEvent.click(screen.getByText(/I.m Done/));
+    await screen.findByRole('button', { name: 'Submitting…' });
+    hookState.session = perPeriod({ state: 'closed' });
+    rerender(<GuidedLearningStudentApp />);
+    await act(async () => {
+      fail({ code: 'permission-denied' });
+      await Promise.resolve();
+    });
+    expect(await screen.findByRole('status')).toBeInTheDocument();
+    expect(submitResponse).toHaveBeenCalledTimes(1);
   });
 
   it('leaves legacy sessions ungated', async () => {

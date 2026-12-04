@@ -11,7 +11,13 @@
  */
 
 import { tourAttr } from '@/config/tourAnchors';
-import React, { useState, useEffect, useReducer, useRef } from 'react';
+import React, {
+  useState,
+  useEffect,
+  useReducer,
+  useRef,
+  useLayoutEffect,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ArrowRight,
@@ -42,7 +48,11 @@ import { isStaffAudience, staffResponseFields } from '@/utils/staffAudience';
 import { GuidedLearningResponse, GuidedLearningSession } from '@/types';
 import { GuidedLearningPlayer } from '@/components/widgets/GuidedLearning/components/GuidedLearningPlayer';
 import { useServerNow } from '@/hooks/useServerNow';
-import { getServerNow, syncServerTime } from '@/utils/serverTime';
+import {
+  getServerNow,
+  resyncServerTime,
+  syncServerTime,
+} from '@/utils/serverTime';
 import { useStudentWindow } from '@/hooks/useStudentWindow';
 import { resolveResultsVisibility } from '@/utils/quizResultsVisibility';
 import { ResultsProtectionGate } from '@/components/student/ResultsProtectionGate';
@@ -287,6 +297,12 @@ const StudentExperience: React.FC<{
   const isClosed = windowGated
     ? studentWindow.state === 'closed'
     : typeof closeAt === 'number' && closeNow >= closeAt;
+  const closedRef = useRef(isClosed);
+  const pausedRef = useRef(periodPaused);
+  useLayoutEffect(() => {
+    closedRef.current = isClosed;
+    pausedRef.current = periodPaused;
+  });
   const [seatError, setSeatError] = useState<string | null>(null);
   const [seating, setSeating] = useState(false);
 
@@ -353,8 +369,20 @@ const StudentExperience: React.FC<{
     if (perPeriod && periodPaused) return;
     dispatchFlow({ type: 'submitStarted' });
     try {
-      // The rules want a server-near turn-in time.
-      await saveResponse(getServerNow());
+      // The rules want a server-near time; a refusal on a stale clock re-syncs and retries once.
+      const save = () => saveResponse(getServerNow());
+      try {
+        await save();
+      } catch (err) {
+        const closeAt = session.closeAt;
+        const closedNow =
+          closedRef.current ||
+          (typeof closeAt === 'number' && getServerNow() >= closeAt);
+        if (!isPermissionDenied(err) || closedNow) throw err;
+        await resyncServerTime(anonymousUid);
+        if (perPeriod && pausedRef.current) throw err;
+        await save();
+      }
       dispatchFlow({ type: 'submitSucceeded' });
     } catch (err) {
       if (perPeriod && isPermissionDenied(err)) {

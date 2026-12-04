@@ -2,7 +2,7 @@
 import '@testing-library/jest-dom';
 import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FlashcardProgressAdapter } from '@/components/flashcards/adapters';
 
 const NOW = 1_800_000_000_000;
@@ -13,6 +13,7 @@ const h = vi.hoisted(() => ({
   progress: null as Record<string, unknown> | null,
   progressListener: null as ((snap: unknown) => void) | null,
   setDoc: vi.fn((..._args: unknown[]) => Promise.resolve()),
+  updateDoc: vi.fn((..._args: unknown[]) => Promise.resolve()),
   callable: vi.fn((..._args: unknown[]) => Promise.resolve({ data: {} })),
   callableNames: [] as string[],
 }));
@@ -64,6 +65,14 @@ vi.mock('@/components/flashcards/FlashcardPlayer', () => ({
         </button>
         <button
           type="button"
+          onClick={() => {
+            adapter.recordSpeak('c1', true, 90, 1, { e: { n: 1, m: 0, f: 0 } });
+          }}
+        >
+          Speak
+        </button>
+        <button
+          type="button"
           onClick={() => check?.onSubmit({ answerLog: [], flags: [] })}
         >
           Submit
@@ -75,6 +84,7 @@ vi.mock('@/components/flashcards/FlashcardPlayer', () => ({
 vi.mock('firebase/firestore', () => ({
   doc: vi.fn((_db: unknown, ...segs: string[]) => segs.join('/')),
   setDoc: h.setDoc,
+  updateDoc: h.updateDoc,
   onSnapshot: vi.fn((path: string, next: (snap: unknown) => void) => {
     if (path.includes('/progress/')) {
       h.progressListener = next;
@@ -87,6 +97,7 @@ vi.mock('firebase/firestore', () => ({
 }));
 
 import { FlashcardAssignmentPage } from '@/components/flashcards/FlashcardAssignmentPage';
+import { resetHandOffForTests } from '@/utils/attemptHandOff';
 
 const session = (over: Record<string, unknown> = {}) => ({
   title: 'Numbers',
@@ -231,5 +242,170 @@ describe('FlashcardAssignmentPage tracked progress', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+type Exit = Record<string, unknown>;
+const exitWrites = () =>
+  h.updateDoc.mock.calls.map(
+    ([, payload]) => (payload as { tabExits: Exit[] }).tabExits
+  );
+const checkWithAwayLimit = () =>
+  session({
+    kind: 'check',
+    checkMode: 'write',
+    rules: {
+      sessionOptions: {
+        tabWarningsEnabled: true,
+        tabWarningThreshold: 'off',
+        tabAwayLimitSeconds: 30,
+        tabAwayAutoSubmit: true,
+      },
+    },
+  });
+const baseProgress = (over: Record<string, unknown> = {}) => ({
+  classId: 'A',
+  cards: {},
+  starred: [],
+  round: 1,
+  studyMs: 0,
+  modesUsed: [],
+  tests: [],
+  lastActiveAt: 1,
+  ...over,
+});
+
+describe('FlashcardAssignmentPage tab exits', () => {
+  let hasFocus = true;
+  const leave = async () => {
+    hasFocus = false;
+    await act(async () => {
+      window.dispatchEvent(new Event('blur'));
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+  };
+  const comeBack = async () => {
+    hasFocus = true;
+    await act(async () => {
+      vi.advanceTimersByTime(2000);
+      await Promise.resolve();
+    });
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers({
+      toFake: [
+        'setTimeout',
+        'clearTimeout',
+        'setInterval',
+        'clearInterval',
+        'Date',
+      ],
+    });
+    vi.setSystemTime(NOW);
+    hasFocus = true;
+    vi.spyOn(document, 'hasFocus').mockImplementation(() => hasFocus);
+    h.session = checkWithAwayLimit();
+    h.progress = baseProgress();
+  });
+  afterEach(() => {
+    resetHandOffForTests();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    h.updateDoc.mockImplementation(() => Promise.resolve());
+    h.setDoc.mockImplementation(() => Promise.resolve());
+  });
+
+  it('hands a framed Check off once another tab closes its open exit', async () => {
+    render(<FlashcardAssignmentPage />);
+    await leave();
+    const open = exitWrites()[0]?.[0];
+    expect(open).toMatchObject({ attempt: 0 });
+    // The exit log saves on its own, with nothing else.
+    expect(Object.keys(h.updateDoc.mock.calls[0]?.[1] as object)).toEqual([
+      'tabExits',
+    ]);
+    // The pop-out tab closes the exit; this copy stops instead of timing out.
+    pushProgress({
+      ...h.progress,
+      tabExits: [{ ...open, durationMs: 5000, outcome: 'returned' }],
+    });
+    act(() => {
+      vi.advanceTimersByTime(60_000);
+    });
+    expect(
+      screen.getByRole('dialog', {
+        name: 'This activity is open in another tab',
+      })
+    ).toBeInTheDocument();
+    expect(h.callable).not.toHaveBeenCalledWith(
+      'submitFlashcardCheckV1',
+      expect.anything()
+    );
+  });
+
+  it('rebuilds the log from the server copy after a refused exit save', async () => {
+    const earlier = {
+      leftAt: 1,
+      attempt: 0,
+      returnedAt: 2,
+      durationMs: 1,
+      outcome: 'returned',
+    };
+    h.progress = baseProgress({ tabExits: [earlier] });
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    h.updateDoc.mockImplementationOnce(() =>
+      Promise.reject(
+        Object.assign(new Error('denied'), { code: 'permission-denied' })
+      )
+    );
+    render(<FlashcardAssignmentPage />);
+    await leave();
+    expect(exitWrites()[0]).toHaveLength(2);
+    await comeBack();
+    fireEvent.click(screen.getByRole('button', { name: /back/i }));
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+    await leave();
+    expect(exitWrites()).toHaveLength(2);
+    const last = exitWrites().at(-1);
+    expect(last).toHaveLength(2);
+    expect(last?.[0]).toEqual(earlier);
+  });
+
+  it('keeps unsaved Speak results when a teacher reset lands after an exit', async () => {
+    // The rules refuse a new doc that starts with more than one exit.
+    h.setDoc.mockImplementation((...args: unknown[]) => {
+      const exits = (args[1] as { tabExits?: unknown[] }).tabExits;
+      return exits && exits.length > 1
+        ? Promise.reject(
+            Object.assign(new Error('denied'), { code: 'permission-denied' })
+          )
+        : Promise.resolve();
+    });
+    render(<FlashcardAssignmentPage />);
+    await leave();
+    await comeBack();
+    expect(exitWrites().length).toBeGreaterThan(0);
+
+    pushProgress(null);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Speak' }));
+    await leave();
+    await act(async () => {
+      vi.advanceTimersByTime(6000);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    const sent = progressWrites();
+    expect(sent.some((w) => w.speak && Object.hasOwn(w.speak, 'c1'))).toBe(
+      true
+    );
+    const created = sent.find((w) => w.tabExits);
+    expect(created?.tabExits).toHaveLength(1);
   });
 });

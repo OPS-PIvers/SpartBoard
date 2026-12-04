@@ -32,7 +32,10 @@ import {
   promptQuestionIds,
   sheetRowSlots,
 } from '@/utils/paperSheetVersions';
-import { PAPER_HANDWRITTEN_FEATURE } from '@/utils/paperWritten';
+import {
+  PAPER_HANDWRITTEN_FEATURE,
+  letteredBlanks,
+} from '@/utils/paperWritten';
 import type { PrintedTranslation } from '@/utils/paperPrintedVersions';
 import { writtenOnlyAnalysis } from '@/utils/paperWrittenHybrid';
 import { usePaperTestStimulusFiles } from '@/hooks/usePaperTestStimulusFiles';
@@ -330,7 +333,8 @@ export const PaperStacksReprintDialog: React.FC<ReprintDialogProps> = ({
     const rowSlots = sheetRowSlots(analysis);
     const writtenTexts = Object.fromEntries(
       analysis.written.flatMap((w) => {
-        const text = versionQuestions.get(w.questionId)?.text;
+        const q = versionQuestions.get(w.questionId);
+        const text = q?.type === 'FIB' ? letteredBlanks(q.text) : q?.text;
         return text && !promptIds.has(w.questionId) && !batch.answersOnly
           ? [[w.questionId, text]]
           : [];

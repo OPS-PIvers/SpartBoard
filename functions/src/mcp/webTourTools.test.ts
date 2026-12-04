@@ -481,6 +481,31 @@ describe('web tour connector tools', () => {
     expect(publishState(draft, published)).toBe('published');
   });
 
+  it('stays published when a draft picture keeps its uncropped original', () => {
+    const pictured = (original?: { path: string }) => ({
+      ...STEP_A,
+      web: {
+        ...STEP_A.web,
+        picture: {
+          path: 'p.png',
+          w: 10,
+          h: 10,
+          ...(original ? { original } : {}),
+        },
+      },
+    });
+    const published = {
+      at: 10,
+      set: { ...tour(), steps: [pictured(), STEP_B] },
+    };
+    const draft = {
+      ...tour(),
+      updatedAt: 30,
+      steps: [pictured({ path: 'o.png' }), STEP_B],
+    };
+    expect(publishState(draft, published)).toBe('published');
+  });
+
   it('stays published when only check settings changed', () => {
     const published = { at: 10, set: tour() };
     const draft = {

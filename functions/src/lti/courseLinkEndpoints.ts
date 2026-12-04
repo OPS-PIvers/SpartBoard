@@ -51,6 +51,7 @@ import { isDistrictTeacher } from './teacherAuth';
 import { schoologySectionUrls } from './lineItems';
 import {
   LTI_COURSE_LINKS_COLLECTION,
+  deleteLegacyLink,
   deleteTeacherLink,
   isActiveInstructor,
   linkContextId,
@@ -478,8 +479,14 @@ export const linkLtiCourseV1 = onCall(
 
 // ── ltiUnlinkSectionV1 ──────────────────────────────────────────────────────
 // A teacher removes only their own link; a co-teacher's link of the same section stays.
+// A legacy link with no owner goes only to a teacher NRPS lists as an active Instructor.
 export const ltiUnlinkSectionV1 = onCall(
-  { region: 'us-central1', invoker: 'public', cors: ALLOWED_ORIGINS },
+  {
+    region: 'us-central1',
+    invoker: 'public',
+    cors: ALLOWED_ORIGINS,
+    secrets: [LTI_TOOL_PRIVATE_KEY],
+  },
   async (request) => {
     await assertViewAsAllowed(request);
     const callerUid = await requireTeacher(request);
@@ -488,7 +495,25 @@ export const ltiUnlinkSectionV1 = onCall(
     if (!ID_RE.test(contextId)) {
       throw new HttpsError('invalid-argument', 'contextId is required.');
     }
-    if (!(await deleteTeacherLink(admin.firestore(), callerUid, contextId))) {
+    const db = admin.firestore();
+    if (!(await deleteTeacherLink(db, callerUid, contextId))) {
+      const legacy = await db
+        .collection(LTI_COURSE_LINKS_COLLECTION)
+        .doc(contextId)
+        .get();
+      const ownerless = legacy.exists && !legacy.data()?.teacherUid;
+      if (
+        ownerless &&
+        (await callerTeachesSection(
+          db,
+          request.auth?.token.email,
+          null,
+          contextId
+        )) &&
+        (await deleteLegacyLink(db, contextId))
+      ) {
+        return { ok: true, contextId };
+      }
       throw new HttpsError(
         'permission-denied',
         'Only the teacher who linked this Schoology section can unlink it.'

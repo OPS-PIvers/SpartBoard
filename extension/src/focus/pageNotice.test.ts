@@ -4,6 +4,8 @@ import {
   COVER_TITLE,
   coverCopyFor,
   FOCUS_FULLSCREEN_MESSAGE,
+  FOCUS_HEADING,
+  FULLSCREEN_BAR,
   NOTICE_TEXT,
   showPageNotice,
   type PageNoticeKind,
@@ -130,7 +132,13 @@ describe('coverCopyFor', () => {
     expect(coverCopyFor('de-AT').notice).toBe(
       'Diese Website gehört nicht zur Fokuszeit.'
     );
+    expect(coverCopyFor('es').heading).toBe('Tiempo de enfoque');
+    expect(coverCopyFor('de').bar).toBe(
+      'Die Fokuszeit braucht den Vollbildmodus.'
+    );
     expect(coverCopyFor('ja')).toEqual({
+      heading: FOCUS_HEADING,
+      bar: FULLSCREEN_BAR,
       notice: NOTICE_TEXT,
       title: COVER_TITLE,
       text: COVER_TEXT,

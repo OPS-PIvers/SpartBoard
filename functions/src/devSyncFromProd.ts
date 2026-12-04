@@ -70,6 +70,7 @@ export const DROPPED_FIELDS: Record<string, readonly string[]> = {
   quizzes: ['sync'],
   question_banks: ['sync'],
   video_activities: ['sync'],
+  flashcard_sets: ['publicShareId'],
 };
 
 export function stripProdOnlyFields(

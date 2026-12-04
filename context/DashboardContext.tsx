@@ -2208,10 +2208,16 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       // Teardown flushes pass this: the page is already going away, so the two
       // Drive round-trips below would run out the clock before Firestore is
       // even reached. The PII backup still fires, just unawaited.
-      options?: { skipDrive?: boolean; createOnly?: boolean }
+      options?: {
+        skipDrive?: boolean;
+        createOnly?: boolean;
+        shouldWrite?: () => boolean;
+      }
     ): Promise<number> => {
       // View as never autosaves boards (plan D11); the tab edits a local copy.
       if (isViewAsTab) return Date.now();
+      // An abandoned flush must not touch Drive or Firestore.
+      if (options?.shouldWrite && !options.shouldWrite()) return 0;
       const dashboard = withoutTransient(withTourWidgets);
       // Always save to Firestore for real-time sync
       let driveFileId = dashboard.driveFileId;
@@ -2229,6 +2235,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         }
       }
 
+      if (options?.shouldWrite && !options.shouldWrite()) return 0;
       // Teardown skips the awaits, not the backup itself: scrubbing PII into
       // Firestore without refreshing the Drive copy resurrects stale rosters.
       // A create-only write may lose to another tab; background sync exports once the board exists.
@@ -2268,8 +2275,10 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
           },
           scrubbedBaseline,
           handleDeferredWriteFailed,
-          createOnly
+          createOnly,
+          options?.shouldWrite
         );
+        if (options?.shouldWrite && !options.shouldWrite()) return 0;
         if (updatedAt > 0) rememberSelfWrite(updatedAt);
         return updatedAt;
       } finally {
@@ -3645,16 +3654,19 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
           const state = getDashboardSaveState(board);
           if (state.serializedData === entry.data) return null;
           let timer: ReturnType<typeof setTimeout> | undefined;
+          let abandoned = false;
           const writtenAt = await Promise.race([
             saveDashboardRef.current(
               board,
-              saveBaselineFromFields(entry.fields)
+              saveBaselineFromFields(entry.fields),
+              { shouldWrite: () => !abandoned }
             ),
             new Promise<never>((_, reject) => {
-              timer = setTimeout(
-                () => reject(new Error('Switch flush timed out')),
-                PARKED_FLUSH_TIMEOUT_MS
-              );
+              timer = setTimeout(() => {
+                // The late write must not land after its retry.
+                abandoned = true;
+                reject(new Error('Switch flush timed out'));
+              }, PARKED_FLUSH_TIMEOUT_MS);
             }),
           ]).finally(() => clearTimeout(timer));
           return { ...state, writtenAt };
