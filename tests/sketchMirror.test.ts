@@ -22,6 +22,10 @@ const ALL_STYLE_KEYS: Required<PieceStyle> = {
   wrap: 'truncate',
   decoration: 'line-through',
   opacity: 'opacity-60',
+  outline: 'outline-[4px] outline-[rgb(250,204,21)]',
+  fill: 'fill-[rgb(255,255,255)]',
+  stroke: 'stroke-[2.5px]',
+  backdrop: 'backdrop-blur-[4px]',
 };
 
 const SAMPLES: unknown[] = [
@@ -121,7 +125,39 @@ const SAMPLES: unknown[] = [
         text: 'Moved',
         copy: { source: 'locale' },
       },
+      {
+        id: 'r1',
+        frameId: 'f1',
+        kind: 'text',
+        text: 'We value skill.',
+        copy: { source: 'new' },
+        runs: [
+          { text: 'We value ' },
+          { text: 'skill', style: { weight: 'font-black', bogus: 'x' } },
+          { text: '.' },
+        ],
+      },
+      {
+        id: 'r2',
+        frameId: 'f1',
+        kind: 'text',
+        text: 'Edited',
+        copy: { source: 'new' },
+        runs: [{ text: 'Old words' }],
+      },
       { id: 'd', frameId: 'f1', kind: 'icon' },
+      {
+        id: 'pic',
+        frameId: 'f1',
+        kind: 'box',
+        picture: 'data:image/png;base64,AAAA',
+      },
+      {
+        id: 'web',
+        frameId: 'f1',
+        kind: 'box',
+        picture: 'https://x.test/a.png',
+      },
       { id: 'e', frameId: 'f1', kind: 'icon', icon: 'Trash2' },
       {
         id: 'f',

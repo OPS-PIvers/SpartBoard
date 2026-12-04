@@ -92,6 +92,14 @@ export interface PieceStyle {
   decoration?: string;
   /** An `opacity-*` class. */
   opacity?: string;
+  /** Outline width, colour and offset, e.g. a selected card's ring drawn outside its edge. */
+  outline?: string;
+  /** An icon's fill colour, e.g. a solid play triangle. */
+  fill?: string;
+  /** An icon's line width, e.g. `stroke-[2.5px]`. */
+  stroke?: string;
+  /** A blur of whatever sits behind the box, e.g. `backdrop-blur-[4px]`. */
+  backdrop?: string;
 }
 
 /** D20: how a parent lays out its children. Absent means children sit where they were placed. */
@@ -146,6 +154,8 @@ interface PieceBase {
 /** D18: a section or container. */
 export interface BoxPiece extends PieceBase {
   kind: 'box';
+  /** A picture or drawing Unpack copied from the widget (a QR code, a timer ring), as an image data URL. */
+  picture?: string;
 }
 export interface LinePiece extends PieceBase {
   kind: 'line';
@@ -153,10 +163,18 @@ export interface LinePiece extends PieceBase {
 export interface DividerPiece extends PieceBase {
   kind: 'divider';
 }
+/** One stretch of a text Piece with its own look, such as a bold phrase inside a sentence. */
+export interface TextRun {
+  text: string;
+  /** Only what differs from the Piece's own style. */
+  style?: PieceStyle;
+}
 export interface TextPiece extends PieceBase {
   kind: 'text';
   text: string;
   copy: PieceCopy;
+  /** Mixed looks inside the text; used only while the runs still spell `text`. */
+  runs?: TextRun[];
 }
 export interface IconPiece extends PieceBase {
   kind: 'icon';

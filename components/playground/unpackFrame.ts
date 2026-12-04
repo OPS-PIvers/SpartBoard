@@ -1,6 +1,7 @@
 import type { SketchFrame, SketchPiece } from '@/types/sketch';
 import { loadCopyIndex } from '@/utils/copyIndex';
 import { unpackWidget, type UnpackOptions } from '@/utils/unpackWidget';
+import { capturePictures } from '@/utils/unpackPicture';
 import { widgetSourceFile } from '@/utils/widgetSourceFile';
 import { PIECE_MANIFEST } from '@/config/pieceManifest';
 import { lucideIconByName } from './pieceHelpers';
@@ -91,9 +92,15 @@ export async function unpackFrame(
   if (!findWidgetRoot(doc) || !sceneReady(doc))
     throw new Error('The widget has not finished loading');
   const { widgetType } = frame.content;
-  const [index, sourceFile] = await Promise.all([
+  const early = findWidgetRoot(doc);
+  const [index, sourceFile, pictures] = await Promise.all([
     loadCopyIndex(),
     widgetSourceFile(widgetType).catch(() => undefined),
+    early
+      ? capturePictures(findUnpackLayers(doc, early)).catch(
+          () => new Map<Element, string>()
+        )
+      : new Map<Element, string>(),
   ]);
   // Read the page as it is now, not as it was before the copy list loaded.
   const live = doc.defaultView ? findWidgetRoot(doc) : null;
@@ -111,6 +118,7 @@ export async function unpackFrame(
     stats,
     flows: false,
     components: 'parts',
+    pictures,
   };
   const out: SketchPiece[] = [];
   let order = 0;
@@ -127,13 +135,18 @@ export async function unpackFrame(
     if (layer !== live && isBlank(pieces)) continue;
     // Each layer reads from its own corner, and the page fills the Frame from its corner.
     const at = layer.getBoundingClientRect();
-    const dx = Math.round(at.left);
-    const dy = Math.round(at.top);
+    const dx = Math.round(at.left * 100) / 100;
+    const dy = Math.round(at.top * 100) / 100;
     let top = 0;
     for (const p of pieces) {
       if (p.parentId !== null) out.push(p);
       else {
-        out.push({ ...p, x: p.x + dx, y: p.y + dy, order: order + p.order });
+        out.push({
+          ...p,
+          x: Math.round((p.x + dx) * 100) / 100,
+          y: Math.round((p.y + dy) * 100) / 100,
+          order: order + p.order,
+        });
         top = Math.max(top, p.order + 1);
       }
     }

@@ -17,3 +17,25 @@ describe('pieceStyleProps', () => {
     expect(pieceStyleProps(undefined)).toEqual({ className: '', style: {} });
   });
 });
+
+describe('measured looks Unpack keeps', () => {
+  it('draws icon fill and line width, backdrop blur, outlines and normal line height', () => {
+    expect(
+      pieceStyleProps({
+        fill: 'fill-[rgb(255,255,255)]',
+        stroke: 'stroke-[2.5px]',
+        backdrop: 'backdrop-blur-[4px]',
+        outline: 'outline-[2px] outline-dashed outline-[rgb(1,2,3)]',
+        leading: 'leading-[normal]',
+      }).style
+    ).toEqual({
+      fill: 'rgb(255,255,255)',
+      strokeWidth: '2.5px',
+      backdropFilter: 'blur(4px)',
+      outlineWidth: '2px',
+      outlineStyle: 'dashed',
+      outlineColor: 'rgb(1,2,3)',
+      lineHeight: 'normal',
+    });
+  });
+});

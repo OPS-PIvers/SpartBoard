@@ -432,6 +432,26 @@ describe('sketch tools', () => {
     expect(res.error).toMatch(/is not made of token classes/);
   });
 
+  it('checks the looks inside text runs too', async () => {
+    const call = await connect();
+    const res = await call('create_sketch', {
+      title: 'Runs',
+      frames: [FRAME],
+      pieces: [
+        {
+          ...PIECES[1],
+          parentId: null,
+          text: 'Hi there',
+          runs: [
+            { text: 'Hi ' },
+            { text: 'there', style: { bg: 'bg-[url(https://x.test/a.png)]' } },
+          ],
+        },
+      ],
+    });
+    expect(res.error).toMatch(/run style\.bg/);
+  });
+
   it('refuses a parent loop', () => {
     expect(() =>
       buildSketch(
@@ -480,6 +500,25 @@ describe('sketch tools', () => {
       })
     );
     expect(((rev.data as Data).pieces as Data[]).length).toBe(3);
+  });
+
+  it('shows a copied picture as kept and keeps it when sent back that way', async () => {
+    const call = await connect();
+    const data = 'data:image/png;base64,QUJD';
+    await call('update_sketch', {
+      sketch_id: 's1',
+      updated_at: new Date(10).toISOString(),
+      pieces: [{ ...PIECES[0], picture: data }],
+    });
+    const got = await call('get_sketch', { sketch_id: 's1' });
+    const pieces = got.pieces as Data[];
+    expect(pieces[0].picture).toBe('kept');
+    await call('update_sketch', {
+      sketch_id: 's1',
+      updated_at: got.updated_at,
+      pieces,
+    });
+    expect((sketchDoc().pieces as Data[])[0].picture).toBe(data);
   });
 
   it('refuses an update based on an old read', async () => {
