@@ -16,6 +16,7 @@ import { publicOrigin } from './config';
 import { CREATES, OVERWRITES, READ_ONLY, iso, run } from './toolKit';
 import { WIDGET_TYPE_LIST } from './widgetTypeList';
 import {
+  SHAPE_DIRECTIONS,
   SKETCHES_COLLECTION,
   SKETCH_SCHEMA_VERSION,
   childPieces,
@@ -144,7 +145,7 @@ export function sketchIssues(
   raw.pieces.forEach((p, i) => {
     if (!pieces.has(idOf(p)))
       issues.push(
-        `pieces[${i}] was not understood: it needs an id, the frameId of a Frame in this Sketch and a kind with its fields (text and copy, icon, or component and props).`
+        `pieces[${i}] was not understood: it needs an id, the frameId of a Frame in this Sketch and a kind with its fields (text and copy, icon, shape, or component and props).`
       );
   });
   raw.instructions.forEach((n, i) => {
@@ -183,6 +184,26 @@ export function sketchIssues(
         pieces.get(p.parentId)?.frameId === piece.frameId
           ? `Piece "${piece.id}" is inside itself through its parents.`
           : `Piece "${piece.id}" has a parentId that is not a Piece in the same Frame.`
+      );
+  });
+  raw.pieces.forEach((p) => {
+    const piece = pieces.get(idOf(p));
+    if (piece?.kind !== 'shape') return;
+    if (p.direction !== undefined && piece.direction !== p.direction)
+      issues.push(
+        `Piece "${piece.id}" direction must be one of ${SHAPE_DIRECTIONS.join(', ')}.`
+      );
+    if (
+      p.direction !== undefined &&
+      piece.shape !== 'line' &&
+      piece.shape !== 'arrow'
+    )
+      issues.push(
+        `Piece "${piece.id}" direction only applies to a line or arrow.`
+      );
+    if (p.thickness !== undefined && piece.thickness !== p.thickness)
+      issues.push(
+        `Piece "${piece.id}" thickness must be a whole number from 1 to 24.`
       );
   });
   for (const piece of parsed.pieces) {

@@ -413,16 +413,21 @@ const ShapeFields: React.FC<{
         <span className={labelClass}>Thickness</span>
         <input
           {...tourAttr('playground.piece-thickness')}
-          key={thickness}
+          key={`${piece.id}-${thickness}`}
           type="number"
           min={1}
           max={24}
           defaultValue={thickness}
           onBlur={(e) => {
-            const n = Math.round(Number(e.target.value));
-            if (!Number.isFinite(n) || n === thickness) return;
-            const next = Math.min(24, Math.max(1, n));
-            setShape((p) => ({ ...p, thickness: next }));
+            const raw = e.target.value.trim();
+            const n = Math.round(Number(raw));
+            const next =
+              raw === '' || !Number.isFinite(n)
+                ? thickness
+                : Math.min(24, Math.max(1, n));
+            e.target.value = String(next);
+            if (next !== thickness)
+              setShape((p) => ({ ...p, thickness: next }));
           }}
           onKeyDown={(e) => {
             if (e.key === 'Enter') e.currentTarget.blur();

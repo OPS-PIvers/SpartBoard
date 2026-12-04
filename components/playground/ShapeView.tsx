@@ -20,19 +20,18 @@ export const ShapeView: React.FC<{ piece: ShapePiece }> = ({ piece }) => {
   let body: React.ReactNode;
   if (isStrokeShape(shape)) {
     const color = stroke ?? tokenColor('border-slate-700');
-    const head = shape === 'arrow' ? Math.max(10, sw * 4) : 0;
-    const [a, b] = shapeEnds(
-      piece.direction ?? 'right',
-      w,
-      h,
-      shape === 'arrow' ? Math.max(half, head / 2) : half
-    );
-    const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-    const ux = (b[0] - a[0]) / len;
-    const uy = (b[1] - a[1]) / len;
-    const tipBack = Math.min(head, len);
-    // The shaft stops at the arrowhead's base so the stroke never pokes past the tip.
-    const end: Point = [b[0] - ux * tipBack * 0.8, b[1] - uy * tipBack * 0.8];
+    const direction = piece.direction ?? 'right';
+    const [a, b] = shapeEnds(direction, w, h, half);
+    // Unit vector from the whole box, so a tiny arrow still knows its way.
+    const [a0, b0] = shapeEnds(direction, Math.max(w, 1), Math.max(h, 1), 0);
+    const full = Math.hypot(b0[0] - a0[0], b0[1] - a0[1]) || 1;
+    const ux = (b0[0] - a0[0]) / full;
+    const uy = (b0[1] - a0[1]) / full;
+    const cross = uy === 0 ? h : ux === 0 ? w : Infinity;
+    const headLen =
+      shape === 'arrow' ? Math.min(Math.max(10, sw * 4), full * 0.5) : 0;
+    const halfW = Math.min(headLen / 2, cross / 2);
+    const end: Point = [b[0] - ux * headLen * 0.8, b[1] - uy * headLen * 0.8];
     body = (
       <>
         <line
@@ -42,6 +41,7 @@ export const ShapeView: React.FC<{ piece: ShapePiece }> = ({ piece }) => {
           y2={shape === 'arrow' ? end[1] : b[1]}
           stroke={color}
           strokeWidth={sw}
+          vectorEffect="non-scaling-stroke"
           strokeLinecap={shape === 'arrow' ? 'butt' : 'round'}
         />
         {shape === 'arrow' && (
@@ -50,12 +50,12 @@ export const ShapeView: React.FC<{ piece: ShapePiece }> = ({ piece }) => {
             points={pts([
               b,
               [
-                b[0] - ux * tipBack - uy * (head / 2),
-                b[1] - uy * tipBack + ux * (head / 2),
+                b[0] - ux * headLen - uy * halfW,
+                b[1] - uy * headLen + ux * halfW,
               ],
               [
-                b[0] - ux * tipBack + uy * (head / 2),
-                b[1] - uy * tipBack - ux * (head / 2),
+                b[0] - ux * headLen + uy * halfW,
+                b[1] - uy * headLen - ux * halfW,
               ],
             ])}
           />
@@ -68,6 +68,7 @@ export const ShapeView: React.FC<{ piece: ShapePiece }> = ({ piece }) => {
       stroke: stroke ?? 'none',
       strokeWidth: stroke ? sw : 0,
       strokeLinejoin: 'round' as const,
+      vectorEffect: 'non-scaling-stroke' as const,
     };
     const inset = stroke ? half : 0;
     const iw = Math.max(0, w - inset * 2);
@@ -98,8 +99,9 @@ export const ShapeView: React.FC<{ piece: ShapePiece }> = ({ piece }) => {
   }
   return (
     <svg
-      width={w}
-      height={h}
+      width="100%"
+      height="100%"
+      preserveAspectRatio="none"
       viewBox={`0 0 ${w} ${h}`}
       className="block overflow-visible"
       aria-hidden

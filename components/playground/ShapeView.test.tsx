@@ -51,6 +51,28 @@ describe('ShapeView', () => {
     );
   });
 
+  it('still draws an arrow smaller than its head, inside its box', () => {
+    const tiny = buildPiece(
+      { kind: 'shape', shape: 'arrow', size: { w: 8, h: 24 } },
+      base
+    ) as ShapePiece;
+    const { container } = render(
+      <ShapeView piece={{ ...tiny, thickness: 10 }} />
+    );
+    const pts = (
+      container.querySelector('polygon')?.getAttribute('points') ?? ''
+    )
+      .split(' ')
+      .map((p) => p.split(',').map(Number));
+    expect(pts).toHaveLength(3);
+    for (const [x, y] of pts) {
+      expect(Number.isFinite(x) && Number.isFinite(y)).toBe(true);
+      expect(y).toBeGreaterThanOrEqual(0);
+      expect(y).toBeLessThanOrEqual(24);
+    }
+    expect(new Set(pts.map((p) => p.join())).size).toBe(3);
+  });
+
   it('keeps a shape through a save and reload', () => {
     const arrow = buildPiece(
       { kind: 'shape', shape: 'arrow', direction: 'up-right' },
