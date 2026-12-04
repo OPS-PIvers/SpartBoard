@@ -376,6 +376,7 @@ function restOps(): RestOps | null {
       rest.setColumnDue(creds, s, col, due, max),
     listColumnGrades: (s, col) => rest.listColumnGrades(creds, s, col),
     setExceptions: (s, rows) => rest.setExceptions(creds, s, rows),
+    setGrades: (s, rows) => rest.setGrades(creds, s, rows),
     listEnrollments: (s) => rest.listEnrollments(creds, s),
   };
 }

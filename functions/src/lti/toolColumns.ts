@@ -20,6 +20,7 @@ import {
   type ColumnGrade,
   type Enrollment,
   type ExceptionWrite,
+  type GradeWrite,
   type GradingCategory,
 } from '../schoology/restClient';
 import { safeErr } from '../safeLog';
@@ -114,6 +115,7 @@ export interface RestOps {
   ): Promise<void>;
   listColumnGrades(sectionId: string, columnId: string): Promise<ColumnGrade[]>;
   setExceptions(sectionId: string, rows: ExceptionWrite[]): Promise<boolean[]>;
+  setGrades(sectionId: string, rows: GradeWrite[]): Promise<boolean[]>;
   listEnrollments(sectionId: string): Promise<Enrollment[]>;
 }
 
@@ -594,6 +596,7 @@ export async function pushSection(
   const toScore: MatchedEntry[] = [];
   const toMiss: MatchedEntry[] = [];
   const claimedSubs = new Set<string>();
+  const scored: MatchedEntry[] = [];
   input.grades.forEach((entry, index) => {
     const uid = entry.pseudonymUid;
     const skip = (reason: string) => {
@@ -606,10 +609,11 @@ export async function pushSection(
     if (!member) return skip(SKIP.NOT_IN_SECTION);
     if (claimedSubs.has(member.subUid)) return skip(SKIP.DUPLICATE);
     claimedSubs.add(member.subUid);
+    const matched = { index, entry, ...member, fingerprint };
+    if (entry.missing !== true) scored.push(matched);
     if (!totalFixed && record.lastPushed[member.subUid] === fingerprint) {
       return skip(SKIP.UNCHANGED);
     }
-    const matched = { index, entry, ...member, fingerprint };
     (entry.missing === true ? toMiss : toScore).push(matched);
   });
 
@@ -669,6 +673,16 @@ export async function pushSection(
     );
     await mapLimit(fallback, SCORE_CONCURRENCY, postComment);
   }
+
+  await exactScores(
+    deps,
+    section.contextId,
+    record,
+    scored.filter(
+      (m) => results[m.index].ok || results[m.index].reason === SKIP.UNCHANGED
+    ),
+    input.maxPoints
+  );
 
   if (
     Object.keys(pushed).length > 0 ||
@@ -772,6 +786,50 @@ async function markMissing(
     pushed[r.entry.subUid] = 'm';
   });
   return fallback;
+}
+
+/** Schoology turns an AGS score into a whole percent, so 30/43 lands as 30.1; write the exact points through REST. */
+async function exactScores(
+  deps: ToolColumnDeps,
+  contextId: string,
+  record: ToolColumnRecord,
+  entries: MatchedEntry[],
+  maxPoints: number
+): Promise<void> {
+  if (!deps.rest || !record.columnId || entries.length === 0) return;
+  const columnId = record.columnId;
+  try {
+    const [enrollments, grades] = await Promise.all([
+      deps.rest.listEnrollments(contextId),
+      deps.rest.listColumnGrades(contextId, columnId),
+    ]);
+    const enrollmentByUid = new Map(
+      enrollments.filter((e) => !e.isAdmin).map((e) => [e.uid, e.enrollmentId])
+    );
+    const cells = new Map(grades.map((g) => [g.enrollmentId, g]));
+    // Only the percent rounding gap is corrected; a grade the teacher changed by hand stays.
+    const roundingGap = maxPoints * 0.005 + 0.01;
+    const rows: GradeWrite[] = [];
+    for (const m of entries) {
+      const uid = schoologyUidFromSub(m.sub);
+      const enrollmentId = uid ? enrollmentByUid.get(uid) : undefined;
+      const cell = enrollmentId ? cells.get(enrollmentId) : undefined;
+      if (!enrollmentId || !cell || cell.grade === null) continue;
+      if (cell.exception !== SCHOOLOGY_EXCEPTION.NONE) continue;
+      const exact = Number(m.fingerprint.slice(2));
+      const gap = Math.abs(cell.grade - exact);
+      if (gap < 0.005 || gap > roundingGap) continue;
+      rows.push({ columnId, enrollmentId, grade: exact });
+    }
+    if (rows.length === 0) return;
+    const oks = await deps.rest.setGrades(contextId, rows);
+    const failed = oks.filter((ok) => !ok).length;
+    console.log(
+      `[toolColumns] exact scores section=${contextId} written=${rows.length - failed} failed=${failed}`
+    );
+  } catch (err) {
+    console.warn('[toolColumns] exact score write failed:', safeErr(err));
+  }
 }
 
 const REASON_RANK: Record<string, number> = {

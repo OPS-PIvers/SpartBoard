@@ -114,6 +114,9 @@ function makeRest(overrides: Partial<RestOps> = {}): RestOps {
     setExceptions: vi.fn(async (_s: string, rows: unknown[]) =>
       rows.map(() => true)
     ),
+    setGrades: vi.fn(async (_s: string, rows: unknown[]) =>
+      rows.map(() => true)
+    ),
     listEnrollments: vi.fn(async () => [
       { enrollmentId: 'e1', uid: '1', isAdmin: false },
       { enrollmentId: 'e2', uid: '2', isAdmin: false },
@@ -575,6 +578,96 @@ describe('pushSection: an existing column', () => {
     const out = await pushSection(
       deps,
       input({ grades: [{ pseudonymUid: 'su-1', pointsEarned: 3 }] })
+    );
+    expect(out.status).toBe('pushed');
+    expect(out.results[0]).toMatchObject({ ok: true });
+  });
+
+  it('writes the exact points over Schoology’s percent rounding', async () => {
+    deps.rest = makeRest({
+      listColumnGrades: vi.fn(async () => [
+        { enrollmentId: 'e1', grade: 30.1, exception: 0, comment: '' },
+        { enrollmentId: 'e2', grade: 25, exception: 0, comment: '' },
+      ]),
+    });
+    await pushSection(
+      deps,
+      input({
+        maxPoints: 43,
+        grades: [
+          { pseudonymUid: 'su-1', pointsEarned: 30 },
+          { pseudonymUid: 'cl-bob', pointsEarned: 30 },
+        ],
+      })
+    );
+    // e2 differs by more than rounding, so the teacher's own grade stays.
+    expect(deps.rest.setGrades).toHaveBeenCalledWith(CTX, [
+      { columnId: '8604205395', enrollmentId: 'e1', grade: 30 },
+    ]);
+  });
+
+  it('corrects a rounded cell even when the score is unchanged', async () => {
+    await pushSection(
+      deps,
+      input({
+        maxPoints: 43,
+        grades: [{ pseudonymUid: 'su-1', pointsEarned: 30 }],
+      })
+    );
+    (deps.postScore as ReturnType<typeof vi.fn>).mockClear();
+    deps.rest = makeRest({
+      listColumnGrades: vi.fn(async () => [
+        { enrollmentId: 'e1', grade: 30.1, exception: 0, comment: '' },
+      ]),
+    });
+    await pushSection(
+      deps,
+      input({
+        maxPoints: 43,
+        grades: [{ pseudonymUid: 'su-1', pointsEarned: 30 }],
+      })
+    );
+    expect(posted()).toEqual([]);
+    expect(deps.rest.setGrades).toHaveBeenCalledWith(CTX, [
+      { columnId: '8604205395', enrollmentId: 'e1', grade: 30 },
+    ]);
+  });
+
+  it('leaves exact, flagged and empty cells alone', async () => {
+    deps.rest = makeRest({
+      listColumnGrades: vi.fn(async () => [
+        { enrollmentId: 'e1', grade: 30, exception: 0, comment: '' },
+        { enrollmentId: 'e2', grade: 30.1, exception: 1, comment: '' },
+      ]),
+    });
+    await pushSection(
+      deps,
+      input({
+        maxPoints: 43,
+        grades: [
+          { pseudonymUid: 'su-1', pointsEarned: 30 },
+          { pseudonymUid: 'cl-bob', pointsEarned: 30 },
+        ],
+      })
+    );
+    expect(deps.rest.setGrades).not.toHaveBeenCalled();
+  });
+
+  it('still reports the push when the exact write fails', async () => {
+    deps.rest = makeRest({
+      listColumnGrades: vi.fn(async () => [
+        { enrollmentId: 'e1', grade: 30.1, exception: 0, comment: '' },
+      ]),
+      setGrades: vi.fn(async () => {
+        throw new Error('500');
+      }),
+    });
+    const out = await pushSection(
+      deps,
+      input({
+        maxPoints: 43,
+        grades: [{ pseudonymUid: 'su-1', pointsEarned: 30 }],
+      })
     );
     expect(out.status).toBe('pushed');
     expect(out.results[0]).toMatchObject({ ok: true });
