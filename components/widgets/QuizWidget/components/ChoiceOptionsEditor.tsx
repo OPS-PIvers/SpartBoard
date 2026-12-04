@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import React, { useContext, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Check,
@@ -8,6 +8,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import type { QuizQuestion } from '@/types';
+import { AuthContext } from '@/context/AuthContextValue';
 import { MathText } from '@/components/common/MathText';
 import { hasPromptMath } from '@/utils/promptMath';
 import {
@@ -174,6 +175,9 @@ export const ChoiceOptionsEditor: React.FC<ChoiceOptionsEditorProps> = ({
   onExplanationsChange,
 }) => {
   const { t } = useTranslation();
+  const extraPicksOn =
+    useContext(AuthContext)?.canAccessFeature?.('choose-all-extra-picks') ===
+    true;
   const multi = question.type === 'MA';
   const [explainOpen, setExplainOpen] = useState<string | null>(null);
   const [rows, setRows] = useState<EditorRow[]>(() => initialRows(question));
@@ -496,7 +500,11 @@ export const ChoiceOptionsEditor: React.FC<ChoiceOptionsEditorProps> = ({
         {multi && (
           <label
             className="flex items-center gap-2 px-3 py-2 bg-white border border-slate-300 rounded-lg cursor-pointer select-none"
-            title="Each correct pick earns points and each wrong pick takes points away, so choosing everything earns nothing."
+            title={
+              extraPicksOn
+                ? 'Each right pick earns points. Each pick beyond the number of right answers takes points away. Selecting every option earns nothing.'
+                : 'Each correct pick earns points and each wrong pick takes points away, so choosing everything earns nothing.'
+            }
           >
             <input
               type="checkbox"

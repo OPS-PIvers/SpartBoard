@@ -142,6 +142,7 @@ export function widgetWindowSize(f: SketchFrame): { w: number; h: number } {
     h: 0,
     showChrome: f.showChrome,
     showSettings: false,
+    showToolbar: f.content.kind === 'widget' && f.content.toolbar === true,
   });
   const drawer = f.showSettings ? DRAWER_DEFAULT_WIDTH : 0;
   return {
@@ -189,6 +190,9 @@ export function setWidgetOptions(
     fixture?: SketchFixture;
     showChrome?: boolean;
     showSettings?: boolean;
+    showToolbar?: boolean;
+    /** Null goes back to the widget itself. */
+    view?: string | null;
   }
 ): Sketch {
   const before = s.frames.find((f) => f.id === frameId);
@@ -197,7 +201,15 @@ export function setWidgetOptions(
     const win = widgetWindowSize(f);
     const showChrome = patch.showChrome ?? f.showChrome;
     const showSettings = patch.showSettings ?? f.showSettings;
-    const page = workingWidgetFrameSize({ ...win, showChrome, showSettings });
+    const showToolbar = patch.showToolbar ?? f.content.toolbar === true;
+    const page = workingWidgetFrameSize({
+      ...win,
+      showChrome,
+      showSettings,
+      showToolbar,
+    });
+    const { view: oldView, toolbar: _toolbar, ...content } = f.content;
+    const view = patch.view === undefined ? oldView : patch.view;
     return {
       ...f,
       showChrome,
@@ -205,10 +217,12 @@ export function setWidgetOptions(
       w: page.w,
       h: page.h,
       content: {
-        ...f.content,
+        ...content,
         fixture: patch.fixture ?? f.content.fixture,
         windowW: win.w,
         windowH: win.h,
+        ...(view ? { view } : {}),
+        ...(showToolbar ? { toolbar: true } : {}),
       },
     };
   });
@@ -241,6 +255,7 @@ export function setWidgetWindow(
       ...size,
       showChrome: f.showChrome,
       showSettings: f.showSettings,
+      showToolbar: f.content.toolbar === true,
     });
     const designed = f.sizesDesignedAt.some(
       (z) => z.w === size.w && z.h === size.h
@@ -394,6 +409,7 @@ export function restoreLiveWidget(s: Sketch, frameId: string): Sketch {
     ...widgetWindowSize(frame),
     showChrome: frame.showChrome,
     showSettings: frame.showSettings,
+    showToolbar: frame.content.toolbar === true,
   });
   return {
     ...replaceFrame(s, frameId, (f) => ({

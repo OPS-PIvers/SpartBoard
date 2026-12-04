@@ -113,8 +113,12 @@ export function buildResponseGradingContext(
 ): ResponseGradingContext {
   // Dedupe first-wins (matches session creation) — last-wins can grade against a duplicate's differing correctAnswer.
   const questionsById = new Map<string, QuizQuestion>();
+  const extraPicks = assignmentData?.extraPickScoring === true;
   for (const q of dedupeQuestionsById(quizData.questions))
-    questionsById.set(q.id, q);
+    questionsById.set(
+      q.id,
+      extraPicks && q.type === 'MA' ? { ...q, extraPickScoring: true } : q
+    );
   return {
     questionsById,
     modifiedWording: assignmentData?.sessionMode === 'student',

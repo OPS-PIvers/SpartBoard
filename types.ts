@@ -3925,6 +3925,8 @@ export interface MiniAppItem {
   collectsResults?: boolean;
   /** Questions the app reports on; ids match result items and the answer key. */
   manifest?: MiniAppManifest;
+  /** Whether the HTML calls `SpartBoard.submit`, checked at save against an HTML of length `len`. */
+  submitCheck?: { len: number; submits: boolean };
 }
 
 export type MiniAppQuestionType =
@@ -4784,6 +4786,8 @@ export interface QuizQuestion {
    * for MC/FIB/free-response. Defaults to false.
    */
   allowPartialCredit?: boolean;
+  /** Set only on a grading copy for an assignment using the extra-pick choose-all rule; never saved. */
+  extraPickScoring?: boolean;
   /**
    * Free Response only. Optional placeholder shown inside the student's
    * editor (e.g. "Cite at least two pieces of evidence.").
@@ -5992,6 +5996,8 @@ export interface QuizSession
   showPreviousVerdicts?: boolean;
   /** Results show points per question and mark each choose-all pick (flag submit-results-publish). */
   answerPoints?: boolean;
+  /** Choose-all extra picks cost a point and selecting every option scores 0 (flag choose-all-extra-picks). */
+  extraPickScoring?: boolean;
   /** Overall time limit per attempt in minutes, counted from `QuizResponse.attemptStartedAt`. */
   timeLimitMinutes?: number | null;
   /**
@@ -7919,6 +7925,8 @@ export interface QuizAssignment
   widgetKind?: QuizWidgetKind;
   /** Teacher-side twin of `QuizSession.answerPoints`, so graders know to write per-question points. */
   answerPoints?: boolean;
+  /** Teacher-side twin of `QuizSession.extraPickScoring`. */
+  extraPickScoring?: boolean;
   /**
    * FIB answer keys translated at assign time, `{ [questionId]: { [locale]: string[] } }`; locale `*` holds answers a teacher accepted for everyone.
    * Teacher-owned only: the session doc is world-readable to students, so it never carries this.
@@ -12330,6 +12338,7 @@ export type GlobalFeature =
   | 'submit-results-publish'
   /** Students can show their answers from the last attempt during a retake. */
   | 'previous-attempt-answers'
+  | 'choose-all-extra-picks'
   /** Grade every rostered student and override any score (docs/plans/QUIZ_ROSTER_GRADING_AND_REOPEN.md D16). */
   | 'quiz-roster-grading'
   /** Teacher gradebook route (docs/plans/shipped/GRADEBOOK.md). */
@@ -12385,6 +12394,8 @@ export type GlobalFeature =
   | 'annotation-click-through'
   /** Mini App results: helper, server grading, attempts and results table (docs/plans/shipped/MINI_APP_RESULTS.md). */
   | 'mini-app-results'
+  /** Marks Mini Apps whose code can't send results and assigns them only as a study resource. */
+  | 'mini-app-submit-check'
   /** Fill in the blank: Dropdown and Drag blank types beside Typed (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M6). */
   | 'quiz-blank-types'
   /** Lunch Count redesign: count-first zones, size bands and clear empty and menu states. */

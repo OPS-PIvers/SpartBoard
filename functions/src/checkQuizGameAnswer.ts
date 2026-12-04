@@ -261,6 +261,9 @@ export async function handleCheckQuizGameAnswer(
   const question = keyQuestion
     ? {
         ...withCalcValues(keyQuestion, responseKey),
+        ...(session.extraPickScoring === true && keyQuestion.type === 'MA'
+          ? { extraPickScoring: true }
+          : {}),
         ...(keyQuestion.calc && responseKey
           ? {
               correctAnswer: formatCalcAnswer(

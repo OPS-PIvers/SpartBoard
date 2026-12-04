@@ -128,9 +128,14 @@ const attemptsFor = (rowId: string): MiniAppAttemptView[] => {
   });
 };
 
-const Preview: React.FC = () => (
+// `fill` sizes it to its parent, for the Playground.
+const Preview: React.FC<{ fill?: boolean }> = ({ fill = false }) => (
   <div
-    className="relative h-[620px] w-[760px] overflow-hidden rounded-2xl bg-white shadow-xl"
+    className={
+      fill
+        ? 'relative h-full w-full overflow-hidden'
+        : 'relative h-[620px] w-[760px] overflow-hidden rounded-2xl bg-white shadow-xl'
+    }
     style={{ containerType: 'size' }}
   >
     <MiniAppResultsView

@@ -2,7 +2,13 @@
 import React, { useState } from 'react';
 import { PlaygroundEditor } from '@/components/playground/PlaygroundEditor';
 import type { SketchEditor } from '@/components/playground/useSketchEditor';
-import { addFrame, addPiece } from '@/components/playground/sketchOps';
+import {
+  addFrame,
+  addPiece,
+  addWidgetFrame,
+  setWidgetOptions,
+} from '@/components/playground/sketchOps';
+import type { WidgetType } from '@/types';
 import { SKETCH_SCHEMA_VERSION, type Sketch } from '@/types/sketch';
 
 const PERSON = {
@@ -25,6 +31,16 @@ const seed = (): Sketch => {
     pieces: [],
     instructions: [],
   };
+  // ?widget=quiz&view=results&toolbar=1 starts on one working widget Frame.
+  const q = new URLSearchParams(window.location.search);
+  const widget = q.get('widget');
+  if (widget) {
+    const r = addWidgetFrame(s, widget as WidgetType);
+    return setWidgetOptions(r.sketch, r.frameId, {
+      view: q.get('view'),
+      showToolbar: q.get('toolbar') === '1',
+    });
+  }
   const f = addFrame(s, 'standard');
   s = f.sketch;
   s = addPiece(

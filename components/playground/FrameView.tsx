@@ -132,6 +132,8 @@ export const FrameView: React.FC<Props> = ({
             h={win.h}
             showChrome={frame.showChrome}
             showSettings={frame.showSettings}
+            showToolbar={widget.toolbar === true}
+            view={widget.view}
             windowColor={tokenHex(frame.fill)}
             className="bg-slate-50"
           />

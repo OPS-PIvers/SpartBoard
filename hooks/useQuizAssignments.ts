@@ -346,6 +346,8 @@ export const useQuizAssignments = (
   const submitPublishOn =
     scoreOnSubmitOn &&
     authContext?.canAccessFeature?.('submit-results-publish') === true;
+  const extraPicksOn =
+    authContext?.canAccessFeature?.('choose-all-extra-picks') === true;
   const timeLimitOn =
     authContext?.canAccessFeature?.(QUIZ_TIME_LIMIT_FEATURE) === true;
   const stimulusQuotesOn =
@@ -594,6 +596,7 @@ export const useQuizAssignments = (
         id: assignmentId,
         ...(widgetKind ? { widgetKind } : {}),
         ...(submitPublishOn ? { answerPoints: true } : {}),
+        ...(extraPicksOn ? { extraPickScoring: true } : {}),
         quizId: quiz.id,
         quizTitle: quiz.title,
         quizDriveFileId: quiz.driveFileId,
@@ -804,6 +807,7 @@ export const useQuizAssignments = (
         ...(crossOutOn ? { allowCrossOut: true } : {}),
         recapAllOptions: true,
         ...(submitPublishOn ? { answerPoints: true } : {}),
+        ...(extraPicksOn ? { extraPickScoring: true } : {}),
         ...(inputSignalsOn ? { inputSignals: true } : {}),
         ...schoolProfileSessionField(schoolProfileOn),
         orderingList: true,
@@ -1063,6 +1067,7 @@ export const useQuizAssignments = (
       scoreOnSubmitOn,
       previousAnswersOn,
       submitPublishOn,
+      extraPicksOn,
       timeLimitOn,
       stimulusQuotesOn,
       crossOutOn,

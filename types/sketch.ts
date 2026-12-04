@@ -29,6 +29,10 @@ export type FrameContent =
       windowH?: number;
       /** Set while the widget's Pieces are out on the Frame in its place. */
       unpack?: WidgetUnpack;
+      /** A view of the widget on sample data, such as its monitor or results; absent is the widget itself. */
+      view?: string;
+      /** The widget shows selected, with its floating toolbars. */
+      toolbar?: boolean;
     }
   | { kind: 'unpacked'; widgetType: WidgetType; fixture: SketchFixture };
 
