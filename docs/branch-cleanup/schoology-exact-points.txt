@@ -1,1 +1,2 @@
 hotfix/schoology-exact-points (Schoology exact points hotfix #7331)
+hotfix/schoology-exact-points-to-dev (carry-back)
