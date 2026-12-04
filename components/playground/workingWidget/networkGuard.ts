@@ -9,6 +9,22 @@ export const BLOCKED_MESSAGE = 'Saving is off in the Playground.';
 export const isBlockedRequest = (method: string | undefined): boolean =>
   !READ_METHODS.has((method ?? 'GET').toUpperCase());
 
+// Firebase Auth refreshes the shared session's token on its own; blocked quietly, since no widget asked to save.
+const QUIET_HOSTS = [
+  'securetoken.googleapis.com',
+  'identitytoolkit.googleapis.com',
+];
+const isQuiet = (url: string): boolean => {
+  try {
+    return QUIET_HOSTS.includes(new URL(url, 'http://localhost').hostname);
+  } catch {
+    return false;
+  }
+};
+
+const urlOf = (input: RequestInfo | URL): string =>
+  input instanceof Request ? input.url : String(input);
+
 const methodOf = (input: RequestInfo | URL, init?: RequestInit): string =>
   init?.method ?? (input instanceof Request ? input.method : 'GET');
 
@@ -28,12 +44,19 @@ export const installNetworkGuard = (
   const originalOpen = proto.open;
   // eslint-disable-next-line @typescript-eslint/unbound-method
   const originalSend = proto.send;
-  const originalBeacon = win.navigator.sendBeacon?.bind(win.navigator);
-  const methods = new WeakMap<XMLHttpRequest, string>();
+  // jsdom has no sendBeacon.
+  const hasBeacon = typeof win.navigator.sendBeacon === 'function';
+  const originalBeacon = hasBeacon
+    ? win.navigator.sendBeacon.bind(win.navigator)
+    : null;
+  const requests = new WeakMap<
+    XMLHttpRequest,
+    { method: string; url: string }
+  >();
 
   win.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
     if (isBlockedRequest(methodOf(input, init))) {
-      onBlocked();
+      if (!isQuiet(urlOf(input))) onBlocked();
       return Promise.reject(new TypeError(BLOCKED_MESSAGE));
     }
     return originalFetch.call(win, input, init);
@@ -44,7 +67,7 @@ export const installNetworkGuard = (
     method: string,
     ...rest: unknown[]
   ) {
-    methods.set(this, method);
+    requests.set(this, { method, url: String(rest[0]) });
     return (originalOpen as (...args: unknown[]) => void).call(
       this,
       method,
@@ -56,11 +79,12 @@ export const installNetworkGuard = (
     this: XMLHttpRequest,
     body?: Document | XMLHttpRequestBodyInit | null
   ) {
-    if (!isBlockedRequest(methods.get(this))) {
+    const request = requests.get(this);
+    if (!isBlockedRequest(request?.method)) {
       originalSend.call(this, body);
       return;
     }
-    onBlocked();
+    if (!request || !isQuiet(request.url)) onBlocked();
     // Same shape as a dropped connection: status 0, then error and loadend.
     queueMicrotask(() => {
       this.dispatchEvent(new ProgressEvent('error'));
@@ -68,7 +92,7 @@ export const installNetworkGuard = (
     });
   };
 
-  if (originalBeacon) {
+  if (hasBeacon) {
     win.navigator.sendBeacon = () => {
       onBlocked();
       return false;

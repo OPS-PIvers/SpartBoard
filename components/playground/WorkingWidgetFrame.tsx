@@ -52,6 +52,7 @@ export const WorkingWidgetFrame = React.forwardRef<
   const [enteredState, setEnteredState] = useState(false);
   // Bumps on every page load, so the Esc listener follows a reloaded page.
   const [loads, setLoads] = useState(0);
+  if (!interactive && enteredState) setEnteredState(false);
   const entered = enteredState && interactive;
   const src = workingWidgetUrl({
     widgetType,
@@ -80,17 +81,20 @@ export const WorkingWidgetFrame = React.forwardRef<
       setEnteredState(false);
       onEnteredChangeRef.current?.(false);
     };
+    // Esc closes a widget's own open dialog first; the next Esc steps out.
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !e.defaultPrevented) exit();
+      if (e.key !== 'Escape') return;
+      if (frameWindow?.document.querySelector('[aria-modal="true"]')) return;
+      exit();
     };
     const onOutside = (e: PointerEvent) => {
       if (!rootRef.current?.contains(e.target as Node)) exit();
     };
-    frameWindow?.addEventListener('keydown', onKey);
+    frameWindow?.addEventListener('keydown', onKey, true);
     window.addEventListener('keydown', onKey);
     window.addEventListener('pointerdown', onOutside, true);
     return () => {
-      frameWindow?.removeEventListener('keydown', onKey);
+      frameWindow?.removeEventListener('keydown', onKey, true);
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('pointerdown', onOutside, true);
     };

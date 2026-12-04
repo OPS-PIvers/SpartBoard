@@ -63,11 +63,11 @@ export interface PieceStyle {
   tracking?: string;
   /** A `leading-*` class. */
   leading?: string;
-  /** `overflow-*` classes, e.g. `overflow-hidden`. */
+  /** `overflow-hidden`, `overflow-clip` or `overflow-auto`. */
   overflow?: string;
-  /** How text wraps: `truncate`, `whitespace-nowrap`, `line-clamp-*`, `break-words` or `break-all`. */
+  /** `truncate`, `whitespace-nowrap`, `line-clamp-N`, `break-words` or `break-all`. */
   wrap?: string;
-  /** `line-through`, `underline` and `italic` classes. */
+  /** `line-through`, `underline` or `italic`. */
   decoration?: string;
 }
 

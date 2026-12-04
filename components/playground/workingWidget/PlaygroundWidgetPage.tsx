@@ -1,9 +1,14 @@
 // One working widget on grader fixtures, alone in a page a Playground Frame loads in an iframe (UI_PLAYGROUND.md D24 to D26).
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { disableNetwork, waitForPendingWrites } from 'firebase/firestore';
-import { db } from '@/config/firebase';
-import { useAuth } from '@/context/useAuth';
+import {
+  disableNetwork,
+  doc,
+  getDoc,
+  waitForPendingWrites,
+} from 'firebase/firestore';
+import { onAuthStateChanged } from 'firebase/auth';
+import { auth, db, isAuthBypass } from '@/config/firebase';
 import { AuthContext } from '@/context/AuthContextValue';
 import { DashboardContext } from '@/context/DashboardContextValue';
 import { DialogProvider } from '@/context/DialogContext';
@@ -282,25 +287,42 @@ const PageMessage: React.FC<{ text: string }> = ({ text }) => (
 
 const PARSED = parseWorkingWidgetUrl(window.location.search);
 
+type Gate = 'checking' | 'denied' | 'ready';
+
+// One read of the admin doc, then offline for good; no AuthProvider, so nothing here refreshes or signs out the shared session.
+const checkAdmin = (): Promise<boolean> => {
+  if (isAuthBypass) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const stop = onAuthStateChanged(auth, (user) => {
+      stop();
+      if (!user?.email) {
+        resolve(false);
+        return;
+      }
+      getDoc(doc(db, 'admins', user.email.toLowerCase()))
+        .then((snap) => resolve(snap.exists()))
+        .catch(() => resolve(false));
+    });
+  });
+};
+
 /** The /playground-widget route: admins only, then offline, then the widget. */
 export const PlaygroundWidgetPage: React.FC = () => {
-  const { user, isAdmin, loading } = useAuth();
-  const [ready, setReady] = useState(false);
-  const allowed = !loading && !!user && isAdmin === true;
+  const [gate, setGate] = useState<Gate>('checking');
 
   useEffect(() => {
-    if (!allowed || !PARSED.ok) return;
     let cancelled = false;
-    void isolate(PARSED.params).then(() => {
-      if (!cancelled) setReady(true);
+    void checkAdmin().then(async (isAdmin) => {
+      if (isAdmin && PARSED.ok) await isolate(PARSED.params);
+      if (!cancelled) setGate(isAdmin ? 'ready' : 'denied');
     });
     return () => {
       cancelled = true;
     };
-  }, [allowed]);
+  }, []);
 
-  if (loading || (user && isAdmin === null)) return null;
-  if (!user || isAdmin !== true)
+  if (gate === 'checking') return null;
+  if (gate === 'denied')
     return <PageMessage text="Only admins can open the Playground." />;
   if (!PARSED.ok) return <PageMessage text={PARSED.error} />;
   const { params } = PARSED;
@@ -309,7 +331,6 @@ export const PlaygroundWidgetPage: React.FC = () => {
     !WIDGET_FIXTURES[params.widgetType]
   )
     return <PageMessage text="This widget can't run in the Playground yet." />;
-  if (!ready) return null;
 
   const fixture = WIDGET_FIXTURES[params.widgetType]?.[params.fixture];
   const Wrapper = WIDGET_STUBS[params.widgetType]?.Wrapper ?? React.Fragment;
