@@ -3,7 +3,10 @@
 import type { WidgetType } from '@/types';
 import type { SketchFixture } from '@/types/sketch';
 import { WIDGET_DEFAULTS } from '@/config/widgetDefaults';
-import { DRAWER_DEFAULT_WIDTH } from '@/components/settings/drawerConstants';
+import {
+  DRAWER_DEFAULT_WIDTH,
+  DRAWER_SHEET_BREAKPOINT,
+} from '@/components/settings/drawerConstants';
 
 export const WORKING_WIDGET_PATH = '/playground-widget';
 
@@ -11,6 +14,8 @@ export const WORKING_WIDGET_PATH = '/playground-widget';
 export const CHROME_MARGIN = 24;
 export const CHROME_TOOLBAR_ROOM = 56;
 const SETTINGS_MIN_HEIGHT = 640;
+// Narrower pages get the phone bottom sheet (DRAWER_SHEET_BREAKPOINT).
+const SETTINGS_MIN_WIDTH = DRAWER_SHEET_BREAKPOINT + 20;
 
 export interface WorkingWidgetParams {
   widgetType: WidgetType;
@@ -79,7 +84,10 @@ export const workingWidgetLayout = (
   return {
     windowX: left,
     windowY: top,
-    pageW: left + p.w + right + drawer,
+    pageW: Math.max(
+      left + p.w + right + drawer,
+      p.showSettings ? SETTINGS_MIN_WIDTH : 0
+    ),
     // The drawer runs the page's full height, so give it room to show its fields.
     pageH: Math.max(
       top + p.h + bottom,

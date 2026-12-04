@@ -267,6 +267,24 @@ export const ComponentPiece: React.FC<ComponentPieceProps> = ({
   );
 };
 
+const SIZE_WORDS: Record<string, string> = {
+  xs: 'Extra small',
+  sm: 'Small',
+  md: 'Medium',
+  lg: 'Large',
+  xl: 'Extra large',
+  '2xl': '2X large',
+  '3xl': '3X large',
+};
+
+// "ghost-danger" reads "Ghost danger"; size codes read as words.
+const choiceLabel = (opt: string): string => {
+  if (opt === '') return 'Default';
+  if (SIZE_WORDS[opt]) return SIZE_WORDS[opt];
+  const words = opt.replace(/-/g, ' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
+
 const PropControl: React.FC<{
   spec: PiecePropSpec;
   value: PiecePropValue | undefined;
@@ -290,6 +308,7 @@ const PropControl: React.FC<{
       );
     case 'number':
       return (
+        // no-tour-anchor: admin-only Playground inspector field, one per Piece prop
         <input
           id={id}
           type="number"
@@ -305,7 +324,7 @@ const PropControl: React.FC<{
       );
     case 'choice': {
       const labelFor = (opt: string, i: number) =>
-        spec.optionLabels?.[i] ?? opt;
+        spec.optionLabels?.[i] ?? choiceLabel(opt);
       if (spec.options.length <= 3) {
         return (
           <SegmentedControl
@@ -321,6 +340,7 @@ const PropControl: React.FC<{
         );
       }
       return (
+        // no-tour-anchor: admin-only Playground inspector field, one per Piece prop
         <select
           id={id}
           className={field}
@@ -337,6 +357,7 @@ const PropControl: React.FC<{
     }
     case 'list':
       return (
+        // no-tour-anchor: admin-only Playground inspector field, one per Piece prop
         <textarea
           id={id}
           rows={3}
@@ -351,7 +372,7 @@ const PropControl: React.FC<{
           <span className="w-8 h-8 shrink-0 flex items-center justify-center rounded-lg border border-slate-200 text-slate-600">
             <LucideByName name={value} />
           </span>
-          <input
+          <input // no-tour-anchor: admin-only Playground inspector field
             id={id}
             className={field}
             list={iconListId}
@@ -366,6 +387,7 @@ const PropControl: React.FC<{
     }
     case 'text':
       return (
+        // no-tour-anchor: admin-only Playground inspector field, one per Piece prop
         <input
           id={id}
           className={field}

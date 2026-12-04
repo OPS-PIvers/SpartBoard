@@ -15,6 +15,7 @@ import { WIDGET_DEFAULTS } from '@/config/widgetDefaults';
 import {
   DEFAULT_GLOBAL_STYLE,
   type Dashboard,
+  type GlobalStyle,
   type LiveSession,
   type Toast,
   type WidgetData,
@@ -38,8 +39,13 @@ import {
 
 const WIDGET_ID = 'playground-widget';
 const BACKGROUND = 'bg-slate-800';
+// Without window chrome the widget sits square-cornered on the canvas itself.
+const BARE_STYLE: GlobalStyle = {
+  ...DEFAULT_GLOBAL_STYLE,
+  windowBorderRadius: 'none',
+};
 const BLOCKED_TOAST_KEY = 'playground-blocked-save';
-const PENDING_PROBE_MS = 1500;
+const PENDING_PROBE_MS = 1000;
 // The window stays where the Frame put it; the canvas moves and resizes Frames.
 const PINNED_KEYS = new Set<keyof WidgetData>([
   'x',
@@ -76,17 +82,22 @@ const isolate = (params: WorkingWidgetParams): Promise<void> => {
   return isolation;
 };
 
+// A probe still waiting after this long means a write is queued for good; a busy page only delays it.
+const PENDING_AFTER_MS = 3000;
+
 const watchPendingWrites = (): void => {
+  let probeStarted: number | null = null;
   const timer = window.setInterval(() => {
-    let settled = false;
-    void waitForPendingWrites(db).then(() => {
-      settled = true;
-    });
-    window.setTimeout(() => {
-      if (settled) return;
-      window.clearInterval(timer);
-      reportBlocked();
-    }, 300);
+    if (probeStarted === null) {
+      probeStarted = performance.now();
+      void waitForPendingWrites(db).then(() => {
+        probeStarted = null;
+      });
+      return;
+    }
+    if (performance.now() - probeStarted < PENDING_AFTER_MS) return;
+    window.clearInterval(timer);
+    reportBlocked();
   }, PENDING_PROBE_MS);
 };
 
@@ -115,9 +126,17 @@ const WorkingBoard: React.FC<{ params: WorkingWidgetParams }> = ({
   params,
 }) => {
   const [widget, setWidget] = useState<WidgetData>(() => buildWidget(params));
-  const [selectedId, setSelectedId] = useState<string | null>(
+  const [selectedIdState, setSelectedId] = useState<string | null>(
     params.showSettings ? WIDGET_ID : null
   );
+  // Selection shows the toolbar, which is window chrome.
+  const selectedId = params.showChrome ? selectedIdState : null;
+  const globalStyle = params.showChrome ? DEFAULT_GLOBAL_STYLE : BARE_STYLE;
+  const background = params.showChrome ? BACKGROUND : 'bg-transparent';
+  useEffect(() => {
+    if (params.showChrome) return;
+    document.body.style.backgroundColor = 'transparent';
+  }, [params.showChrome]);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const layout = workingWidgetLayout(params);
 
@@ -175,14 +194,14 @@ const WorkingBoard: React.FC<{ params: WorkingWidgetParams }> = ({
     () => ({
       id: 'playground-board',
       name: 'Playground',
-      background: BACKGROUND,
+      background,
       widgets: [widget],
-      globalStyle: DEFAULT_GLOBAL_STYLE,
+      globalStyle,
       createdAt: 0,
       viewportWidth: layout.pageW,
       viewportHeight: layout.pageH,
     }),
-    [widget, layout.pageW, layout.pageH]
+    [widget, background, globalStyle, layout.pageW, layout.pageH]
   );
   const rosters = useMemo(
     () => WIDGET_FIXTURES[params.widgetType]?.[params.fixture].rosters ?? [],
@@ -218,7 +237,7 @@ const WorkingBoard: React.FC<{ params: WorkingWidgetParams }> = ({
   return (
     <DashboardContext.Provider value={dashboardValue}>
       <div
-        className={`relative overflow-hidden ${BACKGROUND} font-${DEFAULT_GLOBAL_STYLE.fontFamily} font-bold`}
+        className={`relative overflow-hidden ${background} font-${globalStyle.fontFamily} font-bold`}
         style={{ width: '100vw', height: '100vh' }}
         data-playground-widget-root=""
         data-playground-widget-type={params.widgetType}
@@ -241,8 +260,8 @@ const WorkingBoard: React.FC<{ params: WorkingWidgetParams }> = ({
           duplicateWidget={noop}
           bringToFront={noop}
           addToast={addToast}
-          globalStyle={DEFAULT_GLOBAL_STYLE}
-          dashboardBackground={BACKGROUND}
+          globalStyle={globalStyle}
+          dashboardBackground={background}
           dashboardSettings={dashboard.settings}
         />
       </div>

@@ -678,6 +678,14 @@ const TourStepsDevHarness = import.meta.env.DEV
     )
   : null;
 
+const PlaygroundWidgetsDevHarness = import.meta.env.DEV
+  ? lazy(() =>
+      import('./components/dev/PlaygroundWidgetsDevHarness').then((module) => ({
+        default: module.PlaygroundWidgetsDevHarness,
+      }))
+    )
+  : null;
+
 const WebToursDevHarness = import.meta.env.DEV
   ? lazy(() =>
       import('./components/dev/WebToursDevHarness').then((module) => ({
@@ -2033,6 +2041,20 @@ const App: React.FC = () => {
     return (
       <Suspense fallback={<FullPageLoader />}>
         <TourStepsDevHarness />
+      </Suspense>
+    );
+  }
+
+  // DEV-ONLY: working widget Frames and component Pieces until the Playground canvas mounts them.
+  if (
+    import.meta.env.DEV &&
+    PlaygroundWidgetsDevHarness &&
+    isAuthBypass &&
+    pathname === '/playground-widgets-dev'
+  ) {
+    return (
+      <Suspense fallback={<FullPageLoader />}>
+        <PlaygroundWidgetsDevHarness />
       </Suspense>
     );
   }
