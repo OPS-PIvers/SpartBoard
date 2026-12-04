@@ -63,8 +63,10 @@ import {
   fitView,
   measurePiece,
   measurePieceInner,
+  gridStep,
   snapToGrid,
   toCanvas,
+  unionRect,
   zoomAt,
   type View,
 } from './canvasGeometry';
@@ -73,6 +75,7 @@ import { PlaygroundLeftPanel } from './PlaygroundLeftPanel';
 import { GALLERY_DRAG_TYPE, parseDroppedPiece } from './pieceGallery';
 import { PlaygroundInspector } from './PlaygroundInspector';
 import { Rulers } from './Rulers';
+import { clickTarget } from './clickTarget';
 import { MeasureMarks } from './MeasureMarks';
 import { pieceHugs } from '@/config/pieceManifest';
 import { marqueePick, rectFromPoints } from './marquee';
@@ -280,7 +283,8 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
   const [view, setView] = useState<View>({ x: 80, y: 80, zoom: 1 });
   const [selection, setSelection] = useState<Selection>(null);
   const [guides, setGuides] = useState<{
-    frameId: string;
+    /** Null when the guides are in canvas coordinates, between Frames. */
+    frameId: string | null;
     guides: Guides;
   } | null>(null);
   const [showGrid, setShowGrid] = useState(false);
@@ -443,15 +447,20 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     return out;
   };
 
-  const onPiecePointerDown = (e: React.PointerEvent, piece: SketchPiece) => {
+  const onPiecePointerDown = (e: React.PointerEvent, hit: SketchPiece) => {
     if (e.button !== 0 || spaceDown) return;
     e.stopPropagation();
     let ids: string[];
     const cur =
-      liveSelection?.kind === 'pieces' &&
-      liveSelection.frameId === piece.frameId
+      liveSelection?.kind === 'pieces' && liveSelection.frameId === hit.frameId
         ? liveSelection.ids
         : [];
+    const piece = cur.includes(hit.id)
+      ? hit
+      : clickTarget(piecesByFrame.get(hit.frameId) ?? [], hit, {
+          onEmpty: e.target === e.currentTarget,
+          deep: e.metaKey || e.ctrlKey,
+        });
     if (e.shiftKey) {
       ids = cur.includes(piece.id)
         ? cur.filter((x) => x !== piece.id)
@@ -691,6 +700,8 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     const dy = dys / zoom;
     const far = Math.hypot(dxs, dys) >= DRAG_START_PX;
     const threshold = GUIDE_SNAP_PX / zoom;
+    const step = gridStep(zoom);
+    const grid = (n: number) => snapToGrid(n, step);
     switch (g.type) {
       case 'pan':
         setView({ ...g.view0, x: g.view0.x + dxs, y: g.view0.y + dys });
@@ -727,19 +738,27 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
         if (snapOn) {
           const others = sketch.frames.filter((f) => f.id !== g.frame0.id);
           r = { ...r, ...snapMove(r, others, threshold) };
+          setGuides({ frameId: null, guides: computeGuides(r, others) });
         }
         preview((s) => moveFrame(s, g.frame0.id, r.x, r.y));
         return;
       }
       case 'frame-resize': {
         let r = resizeRect(g.frame0, g.handle, dx, dy, 80);
-        if (showGrid)
-          r = {
-            x: snapToGrid(r.x),
-            y: snapToGrid(r.y),
-            w: snapToGrid(r.w),
-            h: snapToGrid(r.h),
-          };
+        if (showGrid) {
+          // Only the dragged edges move to the grid; the size stays whole steps.
+          const edges = resizeEdges(g.handle);
+          if (edges.x === 'start') {
+            const x = r.x + r.w - grid(r.w);
+            r = { ...r, x, w: grid(r.w) };
+          }
+          if (edges.x === 'end') r = { ...r, w: grid(r.w) };
+          if (edges.y === 'start') {
+            const y = r.y + r.h - grid(r.h);
+            r = { ...r, y, h: grid(r.h) };
+          }
+          if (edges.y === 'end') r = { ...r, h: grid(r.h) };
+        }
         preview((s) => resizeFrame(s, g.frame0.id, r));
         return;
       }
@@ -766,7 +785,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
           const a = g.abs0.get(id);
           if (!a) return;
           let r: Rect = { ...a, x: a.x + dx, y: a.y + dy };
-          if (showGrid) r = { ...r, x: snapToGrid(r.x), y: snapToGrid(r.y) };
+          if (showGrid) r = { ...r, x: grid(r.x), y: grid(r.y) };
           if (snapOn) r = { ...r, ...snapMove(r, g.others, threshold) };
           g.last = r;
           setGuides(
@@ -788,10 +807,29 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
           });
           return;
         }
+        // Several Pieces snap as one box around them all.
+        const box = unionRect([...g.abs0.values()]);
+        let ddx = dx;
+        let ddy = dy;
+        if (box) {
+          let r: Rect = { ...box, x: box.x + dx, y: box.y + dy };
+          if (showGrid) r = { ...r, x: grid(r.x), y: grid(r.y) };
+          if (snapOn) r = { ...r, ...snapMove(r, g.others, threshold) };
+          ddx = r.x - box.x;
+          ddy = r.y - box.y;
+          setGuides(
+            snapOn
+              ? { frameId: g.frameId, guides: computeGuides(r, g.others) }
+              : null
+          );
+        } else if (showGrid) {
+          ddx = grid(dx);
+          ddy = grid(dy);
+        }
+        ddx = Math.round(ddx);
+        ddy = Math.round(ddy);
         preview((s) => {
           let next = s;
-          const ddx = showGrid ? snapToGrid(dx) : Math.round(dx);
-          const ddy = showGrid ? snapToGrid(dy) : Math.round(dy);
           for (const [id, p] of g.local0) {
             next = updatePiece(next, id, (q) => ({
               ...q,
@@ -807,13 +845,13 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
         let r = resizeRect(g.abs0, g.handle, dx, dy);
         const edges = resizeEdges(g.handle);
         if (showGrid) {
-          const x2 = snapToGrid(r.x + r.w);
-          const y2 = snapToGrid(r.y + r.h);
+          const x2 = grid(r.x + r.w);
+          const y2 = grid(r.y + r.h);
           if (edges.x === 'start')
-            r = { ...r, x: snapToGrid(r.x), w: r.x + r.w - snapToGrid(r.x) };
+            r = { ...r, x: grid(r.x), w: r.x + r.w - grid(r.x) };
           if (edges.x === 'end') r = { ...r, w: x2 - r.x };
           if (edges.y === 'start')
-            r = { ...r, y: snapToGrid(r.y), h: r.y + r.h - snapToGrid(r.y) };
+            r = { ...r, y: grid(r.y), h: r.y + r.h - grid(r.y) };
           if (edges.y === 'end') r = { ...r, h: y2 - r.y };
         }
         if (snapOn) {
@@ -1339,12 +1377,35 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       </div>
     ) : null;
 
-  const guideFrame = guides
+  const guideFrame = guides?.frameId
     ? sketch.frames.find((f) => f.id === guides.frameId)
     : undefined;
+  const guideOrigin = guides
+    ? guides.frameId === null
+      ? { x: 0, y: 0 }
+      : guideFrame
+        ? { x: guideFrame.x, y: guideFrame.y }
+        : null
+    : null;
   const rulerOrigin = selFrame
     ? { x: selFrame.x, y: selFrame.y }
     : { x: 0, y: 0 };
+  const rulerSelection: Rect | null =
+    liveSelection?.kind === 'frame' && selFrame
+      ? { x: selFrame.x, y: selFrame.y, w: selFrame.w, h: selFrame.h }
+      : liveSelection?.kind === 'pieces' && selFrame
+        ? (() => {
+            const r = unionRect(
+              liveSelection.ids.flatMap((id) => {
+                const m = selRects.get(id);
+                return m ? [m] : [];
+              })
+            );
+            return r
+              ? { ...r, x: r.x + selFrame.x, y: r.y + selFrame.y }
+              : null;
+          })()
+        : null;
 
   return (
     <div className="flex h-screen [height:100dvh] flex-col bg-slate-100 text-slate-900">
@@ -1429,11 +1490,11 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
                 }}
               />
             ))}
-            {guides && guideFrame && (
+            {guides && guideOrigin && (
               <div
                 className="absolute pointer-events-none"
                 data-sketch-picture="exclude"
-                style={{ left: guideFrame.x, top: guideFrame.y }}
+                style={{ left: guideOrigin.x, top: guideOrigin.y }}
               >
                 <GuideMarks
                   guides={guides.guides ?? EMPTY_GUIDES}
@@ -1477,6 +1538,8 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
               width={viewportSize.w}
               height={viewportSize.h}
               origin={rulerOrigin}
+              frames={sketch.frames}
+              selection={rulerSelection}
             />
           )}
         </div>
