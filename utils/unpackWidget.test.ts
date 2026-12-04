@@ -39,6 +39,10 @@ const mount = (html: string): HTMLElement => {
   return document.querySelector('[data-root]') as HTMLElement;
 };
 
+const hasUndefined = (v: unknown): boolean =>
+  v === undefined ||
+  (typeof v === 'object' && v !== null && Object.values(v).some(hasUndefined));
+
 let n = 0;
 const ids = () => `p${++n}`;
 
@@ -159,6 +163,7 @@ describe('unpackWidget', () => {
       copy: { source: 'new' },
     });
 
+    expect(hasUndefined(pieces)).toBe(false);
     // The single-child wrapper with no look of its own is folded away.
     expect(pieces.filter((p) => p.kind === 'box')).toHaveLength(2);
     // Orders are unique among siblings.
@@ -199,6 +204,75 @@ describe('unpackWidget', () => {
       pieces,
     });
     expect(sketch.pieces).toEqual(pieces);
+  });
+
+  it('records inline accent colours as arbitrary classes', () => {
+    const root = mount(
+      `<div data-root data-r="0,0,200,100" style="background-color: rgb(4, 120, 87)"><span data-r="0,0,50,20" style="color: rgb(255, 255, 255)">Hi</span><span data-r="60,0,50,20" class="text-white">Yo</span></div>`
+    );
+    const pieces = unpackWidget(root, 'f1', 'quiz', { newId: ids });
+    expect(pieces[0].style?.bg).toBe('bg-[rgb(4,120,87)]');
+    expect(pieces[1].style?.textColor).toBe('text-[rgb(255,255,255)]');
+    expect(pieces[2].style?.textColor).toBe('text-white');
+  });
+
+  it('splits a text-only element with its own look into a box and its text', () => {
+    const root = mount(
+      `<div data-root data-r="0,0,200,100"><span data-r="10,10,30,30" class="bg-red-600 rounded-full flex items-center justify-center text-white">1</span></div>`
+    );
+    const pieces = unpackWidget(root, 'f1', 'lunchCount', { newId: ids });
+    const circle = pieces.find((p) => p.kind === 'box' && p.style?.bg);
+    expect(circle).toMatchObject({
+      style: { bg: 'bg-red-600', radius: 'rounded-full' },
+    });
+    expect(pieces.find((p) => p.kind === 'text')).toMatchObject({
+      parentId: circle?.id,
+      text: '1',
+      style: { textColor: 'text-white' },
+    });
+    expect(hasUndefined(pieces)).toBe(false);
+  });
+
+  it('leaves out screen-reader-only text', () => {
+    const marker = pieceMarker('Button', {}, 'children');
+    const root = mount(
+      `<div data-root data-r="0,0,200,100" class="bg-white"><button data-piece="${marker['data-piece']}" data-piece-text="children" data-r="0,0,40,40"><svg class="lucide lucide-save" data-r="0,0,10,10"></svg><span class="sr-only" data-r="0,0,1,1">Save</span></button><span class="sr-only" data-r="0,0,1,1">Hidden</span></div>`
+    );
+    const pieces = unpackWidget(root, 'f1', 'quiz', { newId: ids });
+    expect(pieces.find((p) => p.kind === 'component')).toMatchObject({
+      props: { icon: 'Save' },
+    });
+    expect(pieces.find((p) => p.kind === 'component')).toMatchObject({
+      props: { children: '' },
+    });
+    expect(pieces.some((p) => p.kind === 'text')).toBe(false);
+  });
+
+  it('records inline clamp, decoration and overflow as classes', () => {
+    const root = mount(
+      `<div data-root data-r="0,0,200,100" class="bg-white" style="overflow: hidden"><span data-r="0,0,50,20" style="-webkit-line-clamp: 3; text-decoration: line-through">Done</span><span data-r="60,0,50,20">Yo</span></div>`
+    );
+    const pieces = unpackWidget(root, 'f1', 'checklist', { newId: ids });
+    expect(pieces[0].style?.overflow).toBe('overflow-hidden');
+    expect(pieces[1].style).toMatchObject({
+      wrap: 'line-clamp-3',
+      decoration: 'line-through',
+    });
+  });
+
+  it('picks the icon name that exists', () => {
+    const root = mount(
+      `<div data-root data-r="0,0,200,100" class="bg-white"><svg class="lucide lucide-circle-check lucide-check-circle-2" data-r="0,0,10,10"></svg><svg class="lucide lucide-x" data-r="20,0,10,10"></svg></div>`
+    );
+    const pieces = unpackWidget(root, 'f1', 'checklist', {
+      newId: ids,
+      iconExists: (n) => n === 'CircleCheck' || n === 'X',
+    });
+    expect(
+      pieces
+        .filter((p) => p.kind === 'icon')
+        .map((p) => (p.kind === 'icon' ? p.icon : ''))
+    ).toEqual(['CircleCheck', 'X']);
   });
 
   it('stops at the Piece limit', () => {

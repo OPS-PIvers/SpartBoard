@@ -3,14 +3,16 @@ import { loadCopyIndex } from '@/utils/copyIndex';
 import { newSketchId } from '@/utils/sketch';
 import { unpackWidget } from '@/utils/unpackWidget';
 import { widgetSourceFile } from '@/utils/widgetSourceFile';
+import { lucideIconByName } from './pieceHelpers';
 
 /** Gap between a working widget's Frame and its Unpacked copy, in canvas pixels. */
 const UNPACK_GAP = 80;
 
 /** The element to Unpack inside a working widget's page. */
 export const findWidgetRoot = (doc: Document): HTMLElement | null =>
-  doc.querySelector<HTMLElement>('[data-playground-widget-root]') ??
-  doc.querySelector<HTMLElement>('[data-draggable-window]');
+  doc.querySelector<HTMLElement>(
+    '[data-playground-widget-root] [data-draggable-window]'
+  ) ?? doc.querySelector<HTMLElement>('[data-draggable-window]');
 
 /** Unpacks a working widget Frame into a new Frame beside it (plan D28). */
 export async function unpackFrame(
@@ -31,6 +33,7 @@ export async function unpackFrame(
   const pieces = unpackWidget(root, id, widgetType, {
     matchCopy: (text) => index.match(text),
     sourceFile,
+    iconExists: (name) => lucideIconByName(name) !== null,
   });
   const w = pieces[0]?.w ?? frame.w;
   const h = pieces[0]?.h ?? frame.h;

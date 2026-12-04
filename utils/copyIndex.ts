@@ -122,7 +122,8 @@ export class CopyIndex {
   /** The app string a run of on-screen text came from, or new copy. */
   match(text: string): PieceCopy {
     const n = norm(text);
-    if (!n) return { source: 'new' };
+    // Numbers and symbols alone ("1", "·") are data, not app strings.
+    if (!/\p{L}/u.test(n)) return { source: 'new' };
     const hit =
       this.exact.get(n) ??
       this.templates.find((t) => t.literal * 2 >= n.length && t.re.test(n))

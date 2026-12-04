@@ -1,15 +1,16 @@
 // DEV-only /playground-unpack-dev: Unpack a working widget and swap its words, until the Playground canvas lands.
 
 import React, { useRef, useState } from 'react';
-import { icons } from 'lucide-react';
 import { Button } from '@/components/common/Button';
-import { IconButton } from '@/components/common/IconButton';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
-import { SettingsLabel } from '@/components/common/SettingsLabel';
-import { Toggle } from '@/components/common/Toggle';
+import { ComponentPiece } from '@/components/playground/ComponentPiece';
+import { lucideIconByName } from '@/components/playground/pieceHelpers';
+import { WorkingWidgetFrame } from '@/components/playground/WorkingWidgetFrame';
+import { workingWidgetFrameSize } from '@/components/playground/workingWidget/frameParams';
 import { CopyPicker } from '@/components/playground/CopyPicker';
 import { unpackFrame } from '@/components/playground/unpackFrame';
 import { WIDGET_DEFAULTS } from '@/config/widgetDefaults';
+import { pieceStyleProps } from '@/utils/pieceStyle';
 import type { WidgetType } from '@/types';
 import type {
   SketchFixture,
@@ -30,9 +31,6 @@ const FIXTURES: { value: SketchFixture; label: string }[] = [
   { value: 'typical', label: 'Typical' },
   { value: 'stress', label: 'Stress' },
 ];
-/** Where the grader page puts its widget (WidgetGraderHarness ORIGIN). */
-const GRADER_ORIGIN = 120;
-
 const styleClass = (p: SketchPiece): string =>
   Object.values(p.style ?? {}).join(' ');
 
@@ -40,61 +38,8 @@ const PieceIcon: React.FC<{ name: string; className?: string }> = ({
   name,
   className,
 }) => {
-  const Icon = (icons as Record<string, React.ElementType | undefined>)[name];
-  return Icon ? <Icon className={className} /> : null;
-};
-
-const prop = (p: Record<string, unknown>, k: string): string | undefined =>
-  typeof p[k] === 'string' ? p[k] : undefined;
-
-const RealComponent: React.FC<{
-  piece: SketchPiece & { kind: 'component' };
-}> = ({ piece }) => {
-  const p = piece.props;
-  const icon = prop(p, 'icon') ? (
-    <PieceIcon name={prop(p, 'icon') ?? ''} className="w-4 h-4" />
-  ) : undefined;
-  switch (piece.component) {
-    case 'Button':
-      return (
-        <Button
-          variant={prop(p, 'variant') as never}
-          size={prop(p, 'size') as never}
-          shape={prop(p, 'shape') as never}
-          icon={icon}
-          className="w-full h-full"
-        >
-          {prop(p, 'label')}
-        </Button>
-      );
-    case 'IconButton':
-      return (
-        <IconButton
-          icon={icon ?? <span />}
-          label={prop(p, 'label') ?? ''}
-          variant={prop(p, 'variant') as never}
-          size={prop(p, 'size') as never}
-          shape={prop(p, 'shape') as never}
-        />
-      );
-    case 'Toggle':
-      return (
-        <Toggle
-          checked={p.checked === true}
-          onChange={() => undefined}
-          size={prop(p, 'size') as never}
-          label={prop(p, 'label')}
-        />
-      );
-    case 'SettingsLabel':
-      return <SettingsLabel>{prop(p, 'label')}</SettingsLabel>;
-    default:
-      return (
-        <div className="w-full h-full border border-dashed border-slate-400 rounded-sm text-xxs text-slate-500 p-1">
-          {piece.component}
-        </div>
-      );
-  }
+  const icon = lucideIconByName(name);
+  return icon ? React.createElement(icon, { className }) : null;
 };
 
 const Pieces: React.FC<{
@@ -109,7 +54,11 @@ const Pieces: React.FC<{
       .sort((a, b) => a.order - b.order)
       .map((p) => {
         const selected = p.id === selectedId;
+        const look = pieceStyleProps(
+          p.kind === 'component' ? undefined : p.style
+        );
         const box: React.CSSProperties = {
+          ...look.style,
           position: 'absolute',
           left: p.x,
           top: p.y,
@@ -121,7 +70,7 @@ const Pieces: React.FC<{
           <div
             key={p.id}
             style={box}
-            className={`${p.kind === 'component' ? '' : styleClass(p)} ${ring} ${p.kind === 'text' ? 'cursor-pointer whitespace-nowrap' : ''}`}
+            className={`${look.className} ${ring} ${p.kind === 'text' ? 'cursor-pointer' : ''}`}
             onClick={(e) => {
               e.stopPropagation();
               onSelect(p.id);
@@ -132,7 +81,7 @@ const Pieces: React.FC<{
             {p.kind === 'icon' && (
               <PieceIcon name={p.icon} className="w-full h-full" />
             )}
-            {p.kind === 'component' && <RealComponent piece={p} />}
+            {p.kind === 'component' && <ComponentPiece piece={p} />}
             <Pieces
               pieces={pieces}
               parentId={p.id}
@@ -176,7 +125,12 @@ export const PlaygroundUnpackDevHarness: React.FC = () => {
 
   const w = WIDGET_DEFAULTS[type]?.w ?? 400;
   const h = WIDGET_DEFAULTS[type]?.h ?? 300;
-  const src = `/widget-grader-dev?type=${type}&fixture=${fixture}&w=${w}&h=${h}`;
+  const page = workingWidgetFrameSize({
+    w,
+    h,
+    showChrome: true,
+    showSettings: false,
+  });
 
   const workingFrame: SketchFrame = {
     id: 'working',
@@ -243,24 +197,16 @@ export const PlaygroundUnpackDevHarness: React.FC = () => {
         {error && <span className="text-xs text-red-600">{error}</span>}
       </div>
       <div className="flex flex-wrap items-start gap-6">
-        <div
-          className="relative overflow-hidden bg-white border border-slate-200"
-          style={{ width: w + 40, height: h + 40 }}
-        >
-          <iframe
-            key={src}
+        <div style={{ width: page.w, height: page.h }}>
+          <WorkingWidgetFrame
+            key={`${type}-${fixture}`}
             ref={iframeRef}
-            src={src}
-            title="Working widget"
-            scrolling="no"
-            style={{
-              position: 'absolute',
-              left: 20 - GRADER_ORIGIN,
-              top: 20 - GRADER_ORIGIN,
-              width: w + GRADER_ORIGIN * 2,
-              height: h + GRADER_ORIGIN * 2,
-              border: 0,
-            }}
+            widgetType={type}
+            fixture={fixture}
+            w={w}
+            h={h}
+            showChrome
+            showSettings={false}
           />
         </div>
         {result && (
@@ -271,7 +217,7 @@ export const PlaygroundUnpackDevHarness: React.FC = () => {
             data-testid="unpacked-frame"
           >
             <div
-              className="absolute"
+              className="absolute [container-type:size]"
               style={{
                 left: 20,
                 top: 20,

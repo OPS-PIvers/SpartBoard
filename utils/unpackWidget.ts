@@ -21,6 +21,8 @@ export interface UnpackOptions {
   /** Stops a runaway widget from flooding the Sketch. */
   maxPieces?: number;
   newId?: () => string;
+  /** Picks the lucide-react export that exists when an icon carries several names. */
+  iconExists?: (name: string) => boolean;
 }
 
 const SKIP_TAGS = new Set([
@@ -118,12 +120,63 @@ export function styleFromClasses(tokens: string[]): PieceStyle {
     case: lastMatch(tokens, CASE),
     tracking: lastMatch(tokens, /^tracking-/),
     leading: lastMatch(tokens, /^leading-/),
+    wrap: lastMatch(
+      tokens,
+      /^(truncate|whitespace-(nowrap|pre|pre-line|pre-wrap)|line-clamp-\d+|break-(words|all))$/
+    ),
+    decoration: joinMatches(tokens, /^(line-through|underline|italic)$/),
+    overflow: joinMatches(
+      tokens,
+      /^overflow(-[xy])?-(hidden|clip|auto|scroll)$/
+    ),
   };
   for (const k of Object.keys(style) as (keyof PieceStyle)[]) {
     if (!style[k]) delete style[k];
   }
   return style;
 }
+
+/** A computed colour as a Tailwind arbitrary-value class body, e.g. `[rgb(1,2,3)]`. */
+const arbitrary = (value: string): string =>
+  `[${value.replace(/\s*,\s*/g, ',').replace(/\s+/g, '_')}]`;
+
+/** An element's classes, plus colours its inline style sets (widget accents), as arbitrary-value classes. */
+const ownStyle = (el: Element, cs: CSSStyleDeclaration): PieceStyle => {
+  const style = styleFromClasses(classTokens(el));
+  const inline = (el as HTMLElement).style as CSSStyleDeclaration | undefined;
+  if (
+    !style.bg &&
+    inline?.backgroundColor &&
+    !isTransparent(cs.backgroundColor)
+  ) {
+    style.bg = `bg-${arbitrary(cs.backgroundColor)}`;
+  }
+  if (!style.textColor && inline?.color) {
+    style.textColor = `text-${arbitrary(cs.color)}`;
+  }
+  if (!inline) return style;
+  // Widgets set these inline too; record the matching Tailwind class.
+  const clamp = parseInt(inline.getPropertyValue('-webkit-line-clamp'), 10);
+  if (!style.wrap && clamp > 0) style.wrap = `line-clamp-${clamp}`;
+  else if (!style.wrap && inline.whiteSpace === 'nowrap') {
+    style.wrap = 'whitespace-nowrap';
+  }
+  if (
+    !style.decoration &&
+    /line-through|underline/.test(inline.textDecoration)
+  ) {
+    style.decoration = inline.textDecoration.includes('line-through')
+      ? 'line-through'
+      : 'underline';
+  }
+  if (
+    !style.overflow &&
+    ['hidden', 'clip', 'auto', 'scroll'].includes(inline.overflow)
+  ) {
+    style.overflow = `overflow-${inline.overflow}`;
+  }
+  return style;
+};
 
 const nearestTextSize = (px: number): string =>
   PX_TEXT_SIZES.reduce((best, cur) =>
@@ -198,18 +251,23 @@ const layoutFor = (
   };
 };
 
-const lucideName = (el: Element): string | undefined => {
+/** The lucide-react export an icon came from; its classes list the name and older aliases. */
+const lucideName = (
+  el: Element,
+  iconExists?: (name: string) => boolean
+): string | undefined => {
   const names = (el.getAttribute('class') ?? '')
     .split(/\s+/)
     .filter((c) => c.startsWith('lucide-'))
-    .map((c) => c.slice('lucide-'.length))
+    .map((c) =>
+      c
+        .slice('lucide-'.length)
+        .split('-')
+        .map((p) => p.charAt(0).toUpperCase() + p.slice(1))
+        .join('')
+    )
     .sort((a, b) => b.length - a.length);
-  const kebab = names[0];
-  if (!kebab) return undefined;
-  return kebab
-    .split('-')
-    .map((p) => p.charAt(0).toUpperCase() + p.slice(1))
-    .join('');
+  return (iconExists ? names.find(iconExists) : undefined) ?? names[0];
 };
 
 const directText = (el: Element): Text[] =>
@@ -218,6 +276,30 @@ const directText = (el: Element): Text[] =>
   );
 
 const cleanText = (s: string): string => s.replace(/\s+/g, ' ').trim();
+
+/** Screen-reader-only text never shows, so it never becomes a Piece or a label. */
+const isScreenReaderOnly = (el: Element): boolean =>
+  classTokens(el).includes('sr-only');
+
+/** The text a person sees inside an element, skipping hidden and screen-reader-only parts. */
+const visibleText = (el: Element, view: Window): string => {
+  const parts: string[] = [];
+  const visit = (node: Node) => {
+    if (node.nodeType === 3) {
+      parts.push(node.textContent ?? '');
+      return;
+    }
+    if (node.nodeType !== 1) return;
+    const child = node as Element;
+    if (isScreenReaderOnly(child) || SKIP_TAGS.has(child.tagName.toUpperCase()))
+      return;
+    const cs = view.getComputedStyle(child);
+    if (cs.display === 'none' || cs.visibility === 'hidden') return;
+    child.childNodes.forEach(visit);
+  };
+  el.childNodes.forEach(visit);
+  return cleanText(parts.join(''));
+};
 
 interface Rect {
   left: number;
@@ -261,26 +343,74 @@ export function unpackWidget(
   const matchCopy = options.matchCopy ?? (() => ({ source: 'new' }) as const);
   let budget = maxPieces;
 
-  const textStyle = (el: Element, cs: CSSStyleDeclaration): PieceStyle => {
-    const s = styleFromClasses(classTokens(el));
-    const own: PieceStyle = {
-      textColor: s.textColor,
-      textSize: s.textSize ?? nearestTextSize(parseFloat(cs.fontSize) || 16),
-      weight: s.weight ?? WEIGHT_NAMES[cs.fontWeight],
-      font: s.font,
-      align: s.align,
-      case: s.case,
-      tracking: s.tracking,
-      leading: s.leading,
-    };
-    for (const k of Object.keys(own) as (keyof PieceStyle)[]) {
-      if (!own[k]) delete own[k];
+  const styleCache = new Map<Element, PieceStyle>();
+  const cachedStyle = (el: Element): PieceStyle => {
+    let hit = styleCache.get(el);
+    if (!hit) {
+      hit = ownStyle(el, view.getComputedStyle(el));
+      styleCache.set(el, hit);
     }
-    return own;
+    return hit;
+  };
+  const INHERITED: (keyof PieceStyle)[] = [
+    'wrap',
+    'decoration',
+    'textColor',
+    'font',
+    'align',
+    'case',
+    'tracking',
+    'leading',
+  ];
+
+  // Text keeps the look it inherits from the widget page, since Pieces may not be nested the same way.
+  const isOneLine = (node: Node): boolean => {
+    const range = root.ownerDocument.createRange();
+    range.selectNodeContents(node);
+    if (typeof range.getClientRects !== 'function') return false;
+    const tops = new Set(
+      Array.from(range.getClientRects())
+        .filter((r) => r.width > 0)
+        .map((r) => Math.round(r.top))
+    );
+    return tops.size === 1;
+  };
+
+  const textStyle = (
+    el: Element,
+    cs: CSSStyleDeclaration,
+    run: Node
+  ): PieceStyle => {
+    const own: PieceStyle = { ...cachedStyle(el) };
+    for (
+      let up = el.parentElement;
+      up && up.tagName !== 'BODY';
+      up = up.parentElement
+    ) {
+      const s = cachedStyle(up);
+      for (const k of INHERITED) if (!own[k] && s[k]) own[k] = s[k];
+    }
+    const out: PieceStyle = {
+      textColor: own.textColor,
+      textSize: own.textSize ?? nearestTextSize(parseFloat(cs.fontSize) || 16),
+      weight: own.weight ?? WEIGHT_NAMES[cs.fontWeight],
+      font: own.font,
+      align: own.align,
+      case: own.case,
+      tracking: own.tracking,
+      leading: own.leading,
+      wrap: own.wrap ?? (isOneLine(run) ? 'whitespace-nowrap' : undefined),
+      decoration: own.decoration,
+    };
+    for (const k of Object.keys(out) as (keyof PieceStyle)[]) {
+      if (!out[k]) delete out[k];
+    }
+    return out;
   };
 
   const walk = (el: Element, isRoot: boolean): Draft[] => {
     if (budget <= 0 || SKIP_TAGS.has(el.tagName.toUpperCase())) return [];
+    if (!isRoot && isScreenReaderOnly(el)) return [];
     const cs = view.getComputedStyle(el);
     if (cs.display === 'none' || cs.visibility === 'hidden') return [];
     if (!isRoot && parseFloat(cs.opacity) === 0) return [];
@@ -300,12 +430,13 @@ export function unpackWidget(
     if (marker) {
       budget--;
       const props = { ...marker.props };
-      const label = cleanText(el.textContent ?? '');
-      if (marker.textProp && props[marker.textProp] === undefined && label) {
+      const label = visibleText(el, view);
+      // Empty text stays empty, so an icon-only Button doesn't pick up a default label.
+      if (marker.textProp && props[marker.textProp] === undefined) {
         props[marker.textProp] = label;
       }
       const svg = el.querySelector('svg[class*="lucide-"]');
-      const icon = svg ? lucideName(svg) : undefined;
+      const icon = svg ? lucideName(svg, options.iconExists) : undefined;
       if (props.icon === undefined && icon) props.icon = icon;
       return [
         {
@@ -321,7 +452,7 @@ export function unpackWidget(
     const tag = el.tagName.toUpperCase();
     if (tag === 'SVG') {
       budget--;
-      const icon = lucideName(el);
+      const icon = lucideName(el, options.iconExists);
       const s = styleFromClasses(classTokens(el));
       return icon
         ? [
@@ -376,26 +507,22 @@ export function unpackWidget(
     const hasElementKids = Array.from(el.children).some(
       (c) => !SKIP_TAGS.has(c.tagName.toUpperCase())
     );
-    const style = styleFromClasses(classTokens(el));
+    const style = ownStyle(el, cs);
     const visual = isRoot || hasVisualBox(el, cs);
 
-    if (texts.length && !hasElementKids) {
-      const text = cleanText(el.textContent ?? '');
+    // A text-only element with its own background or border becomes a box holding a text run.
+    if (texts.length && !hasElementKids && !hasVisualBox(el, cs)) {
+      const text = visibleText(el, view);
       budget--;
-      const ts = textStyle(el, cs);
-      const boxLook: PieceStyle = {
-        bg: style.bg,
-        border: style.border,
-        radius: style.radius,
-        shadow: style.shadow,
-        padding: style.padding,
-      };
       return [
         {
           kind: 'text',
           rect,
           text,
-          style: { ...boxLook, ...ts },
+          style: {
+            ...(style.padding ? { padding: style.padding } : {}),
+            ...textStyle(el, cs, el),
+          },
           children: [],
         },
       ];
@@ -421,7 +548,7 @@ export function unpackWidget(
             height: tr.height,
           },
           text,
-          style: textStyle(el, cs),
+          style: textStyle(el, cs, node),
           children: [],
         });
       } else if (node.nodeType === 1) {
@@ -463,8 +590,13 @@ export function unpackWidget(
       order,
       x: Math.round((draft.rect.left - parent.rect.left) / scale),
       y: Math.round((draft.rect.top - parent.rect.top) / scale),
-      w: Math.round(draft.rect.width / scale),
-      h: Math.round(draft.rect.height / scale),
+      // Text rounds up so the canvas never wraps a line the widget kept on one.
+      w: (draft.kind === 'text' ? Math.ceil : Math.round)(
+        draft.rect.width / scale
+      ),
+      h: (draft.kind === 'text' ? Math.ceil : Math.round)(
+        draft.rect.height / scale
+      ),
     };
     const withStyle = (s: PieceStyle) =>
       Object.keys(s).length ? { style: s } : {};
