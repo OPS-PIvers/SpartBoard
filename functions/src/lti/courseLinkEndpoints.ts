@@ -48,6 +48,7 @@ import {
 import { classroomAddonNet } from '../classroomAddonAuth';
 import { assertViewAsAllowed } from '../viewAsGuard';
 import { isDistrictTeacher } from './teacherAuth';
+import { loadAuthorizedTestClassIds } from '../verifiedClasses';
 import { schoologySectionUrls } from './lineItems';
 import {
   LTI_COURSE_LINKS_COLLECTION,
@@ -278,24 +279,14 @@ function parseKind(kind: unknown): LtiSessionKind {
   throw new HttpsError('invalid-argument', "kind must be 'quiz' or 'va'.");
 }
 
-/** Admin test-class slugs on the caller's own rosters; ClassLink ids are checked against ClassLink instead. */
-async function ownedTestClassIds(
-  db: admin.firestore.Firestore,
-  callerUid: string
+/** Test classes the caller may use, from the org's testClasses (test-class admins only); none on error. */
+async function authorizedTestClassIds(
+  email: string | undefined
 ): Promise<Set<string>> {
-  const snap = await db
-    .collection(USERS_COLLECTION)
-    .doc(callerUid)
-    .collection('rosters')
-    .get();
-  const test = new Set<string>();
-  for (const d of snap.docs) {
-    const data = d.data() as { testClassId?: unknown };
-    if (typeof data.testClassId === 'string' && data.testClassId) {
-      test.add(data.testClassId);
-    }
-  }
-  return test;
+  if (!email) return new Set();
+  return new Set(
+    await loadAuthorizedTestClassIds(admin.firestore(), email).catch(() => [])
+  );
 }
 
 const classLinkCreds = () => ({
@@ -408,7 +399,9 @@ export const linkLtiCourseV1 = onCall(
     }
     if (
       testClassId &&
-      !(await ownedTestClassIds(db, callerUid)).has(testClassId)
+      !(await authorizedTestClassIds(request.auth?.token.email)).has(
+        testClassId
+      )
     ) {
       throw new HttpsError(
         'permission-denied',

@@ -33,6 +33,7 @@ import {
 } from './courseLinkStore';
 import { classroomAddonNet } from '../classroomAddonAuth';
 import { loadTestClassMembership } from '../studentAssignmentTargets';
+import { loadAuthorizedTestClassIds } from '../verifiedClasses';
 import { assertViewAsAllowed } from '../viewAsGuard';
 import { isDistrictTeacher } from './teacherAuth';
 import { safeErr } from '../safeLog';
@@ -127,12 +128,20 @@ export async function taughtLinkableRosters(
           tenantUrl: creds?.tenantUrl ?? '',
         })
       : { taught: new Set<string>(), uncertain: false };
+  // Test-class slugs are client-written too: keep only ids the caller is authorized for, none on error.
+  const testAllowed = new Set(
+    all.some((r) => r.testClassId) && email
+      ? await loadAuthorizedTestClassIds(db, email).catch(() => [])
+      : []
+  );
   const keep = (r: OwnedRoster): boolean =>
-    !r.classlinkClassId || taught.has(r.classlinkClassId);
+    r.testClassId
+      ? testAllowed.has(r.testClassId)
+      : !r.classlinkClassId || taught.has(r.classlinkClassId);
   return {
     rosters: all.filter(keep),
     uncertain,
-    dropped: all.filter((r) => !keep(r)),
+    dropped: all.filter((r) => !keep(r) && !!r.classlinkClassId),
   };
 }
 

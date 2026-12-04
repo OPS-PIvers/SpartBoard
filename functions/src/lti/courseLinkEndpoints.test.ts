@@ -230,6 +230,9 @@ const taughtMock = vi.hoisted(() =>
     })
   )
 );
+vi.mock('../verifiedClasses', () => ({
+  loadAuthorizedTestClassIds: vi.fn(async () => ownedTestClasses),
+}));
 vi.mock('./taughtClasses', () => ({ taughtClassLinkClassIds: taughtMock }));
 
 import {
@@ -445,7 +448,7 @@ describe('linkLtiCourseV1', () => {
     );
   });
 
-  it('rejects a testClassId the caller does not own, and both ids at once', async () => {
+  it('rejects a testClassId the caller is not authorized for, and both ids at once', async () => {
     seenSession();
     await expect(
       callLink({

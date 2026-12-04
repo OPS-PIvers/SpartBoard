@@ -139,6 +139,10 @@ const { fetchNrpsMembershipMock, fetchClassStudentsMock, testMembershipMock } =
 vi.mock('../studentAssignmentTargets', () => ({
   loadTestClassMembership: testMembershipMock,
 }));
+const allowedTest = vi.hoisted(() => ({ ids: ['mock-p1'] as string[] }));
+vi.mock('../verifiedClasses', () => ({
+  loadAuthorizedTestClassIds: vi.fn(async () => allowedTest.ids),
+}));
 vi.mock('./nrps', () => ({ fetchNrpsMembership: fetchNrpsMembershipMock }));
 // ClassLink's answer for the caller; roster docs alone never prove a class is taught.
 const taught = vi.hoisted(() => ({
@@ -201,6 +205,7 @@ const member = (
 });
 
 beforeEach(() => {
+  allowedTest.ids = ['mock-p1'];
   classlink.on = true;
   taught.ids = null;
   taught.uncertain = false;
@@ -442,6 +447,16 @@ describe('ltiLinkSectionByUrlV1', () => {
     await expect(
       call({ auth: TEACHER, data: { url: URL_OK, rosterId: 'r-test' } })
     ).rejects.toThrow(/None of this Schoology course/);
+  });
+
+  it('ignores a roster naming a test class the caller is not authorized for', async () => {
+    allowedTest.ids = [];
+    testMembershipMock.mockClear();
+    await expect(
+      call({ auth: TEACHER, data: { url: URL_OK, rosterId: 'r-test' } })
+    ).rejects.toThrow();
+    expect(testMembershipMock).not.toHaveBeenCalled();
+    expect(courseLinks.size).toBe(0);
   });
 
   it('matches only test classes when ClassLink is not set up', async () => {
