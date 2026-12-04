@@ -2,9 +2,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createServer, type ViteDevServer } from 'vite';
+import { createServer, resolveConfig, type ViteDevServer } from 'vite';
 import viteConfig from '@/vite.config';
-import { devServerFsDeny } from '@/scripts/devServerFsDeny';
+import { devServerFsDeny, VITE_DEFAULT_DENY } from '@/scripts/devServerFsDeny';
 
 const SECRET = 'SECRET-MARKER-do-not-serve';
 
@@ -29,6 +29,14 @@ const DENIED = [
   '.tmp.driveupload/file.json',
   '.claude/settings.local.json',
   '.env.local',
+  '.env.',
+  '.npmrc',
+  '.npmrc.',
+  '.yarnrc.yml',
+  'certs/dev.p12',
+  'certs/dev.key.',
+  'spartboard-firebase-adminsdk-fbsvc-a1b2c3.json',
+  '.git./config',
 ];
 
 const ALLOWED = [
@@ -105,6 +113,17 @@ describe('dev server refuses credentials and production data', () => {
 });
 
 describe('vite.config.ts', () => {
+  it("keeps every one of Vite's own default deny patterns", async () => {
+    const resolved = await resolveConfig(
+      { root, configFile: false, logLevel: 'silent' },
+      'serve'
+    );
+    const ours = VITE_DEFAULT_DENY.map((p) => p.split('*([. ])').join(''));
+    for (const pattern of resolved.server.fs.deny) {
+      expect(ours).toContain(pattern);
+    }
+  });
+
   it('binds the dev and preview servers to loopback', () => {
     expect(viteConfig.server?.host).toBe('localhost');
     expect(viteConfig.preview?.host).toBe('localhost');

@@ -1,10 +1,19 @@
 // server.fs.deny for the dev server: Vite's defaults plus local credentials and production data exports.
-const VITE_DEFAULT_DENY = ['.env', '.env.*', '*.{crt,pem}', '**/.git/**'];
+// Vite 8's defaults (setting the option replaces them); `*([. ])` also catches Windows trailing-dot and trailing-space aliases.
+export const VITE_DEFAULT_DENY = [
+  '.env*([. ])',
+  '.env.*',
+  '*.{crt,pem,key,p12,pfx,cer,der}*([. ])',
+  '.npmrc*([. ])',
+  '.yarnrc.yml*([. ])',
+  '**/.git*([. ])/**',
+];
 
 // Matched by file name anywhere; a trailing `*` also catches Windows trailing-dot and trailing-space aliases.
 const DENIED_FILE_NAMES = [
   '*service-account*',
   '*serviceAccount*',
+  '*adminsdk*',
   'gha-creds-*',
   '*.key',
   'stamp-vouched-*.json*',
