@@ -205,6 +205,11 @@ const WebTourHubPage = lazy(() =>
     default: module.WebTourHubPage,
   }))
 );
+const PlaygroundWidgetPage = lazy(() =>
+  import('./components/playground/workingWidget/PlaygroundWidgetPage').then(
+    (module) => ({ default: module.PlaygroundWidgetPage })
+  )
+);
 const WebToursGate = lazy(() =>
   import('./components/tours/web/WebToursGate').then((module) => ({
     default: module.WebToursGate,
@@ -669,6 +674,14 @@ const TourStepsDevHarness = import.meta.env.DEV
   ? lazy(() =>
       import('./components/dev/TourStepsDevHarness').then((module) => ({
         default: module.TourStepsDevHarness,
+      }))
+    )
+  : null;
+
+const PlaygroundWidgetsDevHarness = import.meta.env.DEV
+  ? lazy(() =>
+      import('./components/dev/PlaygroundWidgetsDevHarness').then((module) => ({
+        default: module.PlaygroundWidgetsDevHarness,
       }))
     )
   : null;
@@ -1376,6 +1389,15 @@ const App: React.FC = () => {
     );
   }
 
+  // A Playground Frame's working widget (UI_PLAYGROUND.md D25): admins only, offline, fixture data.
+  if (pathname === '/playground-widget') {
+    return (
+      <Suspense fallback={null}>
+        <PlaygroundWidgetPage />
+      </Suspense>
+    );
+  }
+
   // Web tours admin page (HELP_CENTER_HOME.md H9): auth and dialogs only, no board.
   if (pathname === '/web-tours') {
     return (
@@ -2017,6 +2039,20 @@ const App: React.FC = () => {
     return (
       <Suspense fallback={<FullPageLoader />}>
         <TourStepsDevHarness />
+      </Suspense>
+    );
+  }
+
+  // DEV-ONLY: working widget Frames and component Pieces until the Playground canvas mounts them.
+  if (
+    import.meta.env.DEV &&
+    PlaygroundWidgetsDevHarness &&
+    isAuthBypass &&
+    pathname === '/playground-widgets-dev'
+  ) {
+    return (
+      <Suspense fallback={<FullPageLoader />}>
+        <PlaygroundWidgetsDevHarness />
       </Suspense>
     );
   }
