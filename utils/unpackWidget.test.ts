@@ -93,7 +93,7 @@ describe('unpackWidget', () => {
         <div data-r="100,50,400,300">
           <header data-r="110,60,380,40" class="flex items-center gap-2 border-b border-slate-200">
             <svg class="lucide lucide-trash lucide-trash-2 w-4 h-4 text-red-500" data-r="110,70,16,16"></svg>
-            <h3 data-r="130,60,200,40" class="text-sm font-bold text-slate-700">Saved</h3>
+            <h3 data-r="134,60,196,40" class="text-sm font-bold text-slate-700">Saved</h3>
           </header>
         </div>
         <button data-piece="${marker['data-piece']}" data-piece-props='${marker['data-piece-props']}' data-piece-text="children" data-r="120,250,80,30">

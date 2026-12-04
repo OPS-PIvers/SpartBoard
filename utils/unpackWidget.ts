@@ -260,18 +260,46 @@ const layoutFor = (
   };
 };
 
-/** True when the children sit one after another along the layout's axis, so a flex box redraws them in place. */
-const flowsInOrder = (
+/** True when a flex box redraws the children where they are now: in order, from the padding edge, one gap apart. */
+const flowsInPlace = (
   children: readonly { rect: Rect }[],
-  layout: PieceLayout
-): boolean =>
-  children.every((c, i) => {
-    if (i === 0) return true;
-    const prev = children[i - 1].rect;
-    return layout.direction === 'row'
-      ? c.rect.left >= prev.left + prev.width - 1
-      : c.rect.top >= prev.top + prev.height - 1;
+  layout: PieceLayout,
+  box: Rect,
+  cs: CSSStyleDeclaration
+): boolean => {
+  const px = (v: string) => parseFloat(v) || 0;
+  const row = layout.direction === 'row';
+  const mainStart = row
+    ? box.left + px(cs.borderLeftWidth) + px(cs.paddingLeft)
+    : box.top + px(cs.borderTopWidth) + px(cs.paddingTop);
+  const crossStart = row
+    ? box.top + px(cs.borderTopWidth) + px(cs.paddingTop)
+    : box.left + px(cs.borderLeftWidth) + px(cs.paddingLeft);
+  const gapCss = parseFloat(row ? cs.columnGap : cs.rowGap);
+  const gapClass = /^gap-(\d+(?:\.\d+)?)$/.exec(layout.gap);
+  const gap = Number.isFinite(gapCss)
+    ? gapCss
+    : gapClass
+      ? Number(gapClass[1]) * 4
+      : 0;
+  const checkMain = layout.justify === 'start' || layout.justify === undefined;
+  const checkCross = layout.align === 'start' || layout.align === 'stretch';
+  let at = mainStart;
+  return children.every((c, i) => {
+    const main = row ? c.rect.left : c.rect.top;
+    const cross = row ? c.rect.top : c.rect.left;
+    const size = row ? c.rect.width : c.rect.height;
+    if (i > 0) {
+      const prev = children[i - 1].rect;
+      const prevEnd = row ? prev.left + prev.width : prev.top + prev.height;
+      if (main < prevEnd - 1) return false;
+    }
+    if (checkMain && Math.abs(main - at) > 2) return false;
+    if (checkCross && Math.abs(cross - crossStart) > 2) return false;
+    at = main + size + gap;
+    return true;
   });
+};
 
 /** The lucide-react export an icon came from; its classes list the name and older aliases. */
 const lucideName = (
@@ -645,7 +673,10 @@ export function unpackWidget(
         kind: 'box',
         rect,
         style,
-        layout: layout && flowsInOrder(children, layout) ? layout : undefined,
+        layout:
+          layout && flowsInPlace(children, layout, rect, cs)
+            ? layout
+            : undefined,
         children,
         visual,
       },
