@@ -358,7 +358,9 @@ export async function handleGetMyQuizAttempts(
           ? gradeGroupAnswer(
               {
                 ...withCalcValues(q, attemptKey, modified),
-                ...(extraPicks ? { extraPickScoring: true } : {}),
+                ...(extraPicks && q.type === 'MA'
+                  ? { extraPickScoring: true }
+                  : {}),
               },
               a.answer,
               parsed.manualGrades?.[q.id],

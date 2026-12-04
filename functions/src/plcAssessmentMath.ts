@@ -652,7 +652,7 @@ function multiAnswerParts(value: string): string[] {
   return (value ?? '').split('|').filter((s) => s.trim().length > 0);
 }
 
-/** Mirrors utils/quizMultiAnswer.ts scoreMultiAnswer: right% − wrong%, floored at 0. */
+/** Mirrors utils/quizMultiAnswer.ts scoreMultiAnswer: right% − wrong%, or the extra-pick rule; floored at 0. */
 export function scoreMultiAnswerServer(
   correctAnswer: string,
   incorrectAnswers: readonly string[],
