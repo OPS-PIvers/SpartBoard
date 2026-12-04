@@ -3,7 +3,7 @@
 _Audit model: claude-sonnet-4-6_
 _Action model: claude-opus-4-6_
 _Audit cadence: daily_
-_Last audited: 2026-12-03_
+_Last audited: 2026-12-04_
 _Last action: 2026-10-22 — LOW SmartNotebook Viewer page-counter `minWidth` scaled with cqmin (moved to Completed). Prior: 2026-10-21 — LOW MusicWidget landscape status row `gap-2` replaced with `min(8px, 2cqh)` gap (moved to Completed). Prior: 2026-10-18 — LOW `MiniAppAssignModal` skipped-students warning text scaled with cqmin (both duplicate entries moved to Completed). Prior: 2026-10-17 — LOW Soundboard active-sound dot scaled with cqmin._
 
 _2026-12-02: Daily audit (Wednesday), 57 `Widget.tsx` files. No `max-h/max-w-[Npx]` caps and no fixed-pixel `style` sizes on content. Only fixed-size classes are the `DrawingWidget/Widget.tsx` fixed-position popovers (`min-w-[200px]` line 1639, `w-[260px]` line 1729) — floating menus, not content, same category as the already-tracked portaled-dropdown LOW items. 0 new issues._
@@ -140,6 +140,8 @@ _Nothing currently in progress._
 ---
 
 ## Open
+
+_2026-12-04: Daily audit (Friday). 0 `max-h/max-w-[Npx]` classes in any `Widget.tsx` under `components/widgets/`; no hardcoded 3-digit px width/height style props on content elements. 0 new issues._
 
 _2026-12-03: Daily audit (Thursday), `origin/dev-paul` (`7f52b848b`). Scanned 57 `Widget.tsx` files: 0 `max-[Npx]`/`max-w-[Npx]` caps; 1 inline pixel size (`AiResponsibleUse/Widget.tsx:156`, `style={{ width: 20, height: 20 }}` on a small icon, LOW and not filed). Existing Open items not re-verified this run. 0 new issues._
 

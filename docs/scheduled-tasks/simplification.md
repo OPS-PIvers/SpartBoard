@@ -3,7 +3,7 @@
 _Audit model: claude-sonnet-4-6_
 _Action model: claude-opus-4-6_
 _Audit cadence: weekly — Friday_
-_Last audited: 2026-12-02_
+_Last audited: 2026-12-04_
 _Last action: 2026-05-01_
 
 _2026-12-02: Wednesday weekly audit (E1) against `origin/dev-paul`. `Object.assign({}, defaults.config, adminConfig...)` in `context/DashboardContext.tsx`: 0 remaining. `as WidgetConfig` 11 sites; `as unknown as` 276 sites in components/context/hooks/utils (non-test) — already tracked by the settings-schema cast and BuildingConfigPanel bridge items. Hooks over 5 useState/useRef mentions: `useWritingPiece` 41, `useQuizSession` 33, `useVideoActivitySession` 24, `useMeetingRecorder` 24, `useWhiteboardRecording` 23, `useLinkedCollectionSync` 23, `useAudioRecording` 23, `useDictation`/`useAutosave` 15, `useSpotifyWebPlayback`/`useHelpResources` 14, `useScreenRecord` 13. Six are not individually tracked (filed below)._
@@ -72,6 +72,8 @@ _Nothing currently in progress._
 ---
 
 ## Open
+
+_2026-12-04: Weekly audit E1 (Friday). `Object.assign({}, defaults.config, ...)` no longer appears in `context/DashboardContext.tsx` (0 hits). `as WidgetConfig`: 8 non-test sites; `as unknown as`: 280 non-test hits (not individually classified this cycle). Hooks with >5 `useState`/`useRef` mentions unchanged: useWritingPiece 41, useQuizSession 35, useVideoActivitySession 24, useMeetingRecorder 24, useWhiteboardRecording 23, useLinkedCollectionSync 23, useAudioRecording 23 — already covered by the Open hooks item. Props pass-through and nested-ternary checks not run this cycle. 0 new issues._
 
 ### LOW Six untracked hooks have 15-41 useState/useRef calls
 
