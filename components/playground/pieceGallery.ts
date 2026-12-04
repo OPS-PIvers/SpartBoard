@@ -9,6 +9,7 @@ import {
   Loader,
   Menu,
   MousePointerClick,
+  Pentagon,
   SeparatorHorizontal,
   Shapes,
   Square,
@@ -44,7 +45,8 @@ export type GalleryCategoryId =
   | 'menus'
   | 'fields'
   | 'headers'
-  | 'charts';
+  | 'charts'
+  | 'shapes';
 
 export interface GalleryCategory {
   id: GalleryCategoryId;
@@ -702,6 +704,108 @@ export const GALLERY: GalleryCategory[] = [
           kind: 'component',
           component: 'AnswerDistributionBars',
           props: { showCorrect: false },
+        },
+      },
+    ],
+  },
+  {
+    id: 'shapes',
+    label: 'Shapes',
+    icon: Pentagon,
+    tiles: [
+      {
+        id: 'shape-rectangle',
+        label: 'Rectangle',
+        spec: {
+          kind: 'box',
+          name: 'Rectangle',
+          style: { border: 'border-slate-400', radius: 'rounded-none' },
+          size: { w: 160, h: 96 },
+        },
+      },
+      {
+        id: 'shape-rounded',
+        label: 'Rounded',
+        spec: {
+          kind: 'box',
+          name: 'Rounded rectangle',
+          style: { border: 'border-slate-400', radius: 'rounded-xl' },
+          size: { w: 160, h: 96 },
+        },
+      },
+      {
+        id: 'shape-ellipse',
+        label: 'Ellipse',
+        spec: { kind: 'shape', shape: 'ellipse', size: { w: 140, h: 88 } },
+      },
+      {
+        id: 'shape-circle',
+        label: 'Circle',
+        spec: { kind: 'shape', shape: 'ellipse', size: { w: 96, h: 96 } },
+      },
+      {
+        id: 'shape-triangle',
+        label: 'Triangle',
+        spec: { kind: 'shape', shape: 'triangle', size: { w: 104, h: 88 } },
+      },
+      {
+        id: 'shape-diamond',
+        label: 'Diamond',
+        spec: { kind: 'shape', shape: 'diamond', size: { w: 104, h: 96 } },
+      },
+      {
+        id: 'shape-line',
+        label: 'Line',
+        spec: { kind: 'shape', shape: 'line', size: { w: 160, h: 16 } },
+      },
+      {
+        id: 'shape-line-diagonal',
+        label: 'Diagonal line',
+        spec: {
+          kind: 'shape',
+          shape: 'line',
+          direction: 'down-right',
+          size: { w: 96, h: 96 },
+        },
+      },
+      {
+        id: 'shape-arrow',
+        label: 'Arrow',
+        spec: { kind: 'shape', shape: 'arrow', size: { w: 160, h: 24 } },
+      },
+      {
+        id: 'shape-arrow-down',
+        label: 'Down arrow',
+        spec: {
+          kind: 'shape',
+          shape: 'arrow',
+          direction: 'down',
+          size: { w: 24, h: 120 },
+        },
+      },
+      {
+        id: 'shape-arrow-diagonal',
+        label: 'Diagonal arrow',
+        spec: {
+          kind: 'shape',
+          shape: 'arrow',
+          direction: 'down-right',
+          size: { w: 96, h: 96 },
+        },
+      },
+      {
+        id: 'shape-text-box',
+        label: 'Text box',
+        spec: {
+          kind: 'text',
+          text: 'Text',
+          name: 'Text box',
+          style: {
+            border: 'border-slate-400',
+            padding: 'px-3 py-2',
+            textColor: 'text-slate-700',
+          },
+          size: { w: 160, h: 64 },
         },
       },
     ],

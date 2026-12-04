@@ -230,6 +230,26 @@ describe('scoreQuizResponse', () => {
     expect(r).toMatchObject({ state: 'scored', rawPct: 50, points: 3, max: 6 });
   });
 
+  it('keeps exact points when a stored whole-percent score matches them', () => {
+    const r = scoreQuizResponse(
+      {},
+      {
+        status: 'completed',
+        studentUid: 's1',
+        answers: [{ questionId: 'q1', answer: 'B' }, answers[1], answers[2]],
+        grading: { q3: { pointsAwarded: 3 } },
+        score: 67,
+      },
+      quizCtx()
+    );
+    expect(r).toMatchObject({
+      state: 'scored',
+      rawPct: 66.67,
+      points: 4,
+      max: 6,
+    });
+  });
+
   it('marks an in-progress retake as the next attempt', () => {
     const r = scoreQuizResponse(
       {},

@@ -106,6 +106,27 @@ export async function frozenQuizQuestions(
   sessionId: string,
   session: Doc
 ): Promise<unknown[] | null> {
+  const questions = await readFrozenQuizQuestions(
+    db,
+    teacherUid,
+    sessionId,
+    session
+  );
+  if (session.extraPickScoring !== true || !questions) return questions;
+  // The shared drilldown grades from the question, so it carries the extra-pick rule.
+  return questions.map((q) =>
+    (q as Doc | null)?.type === 'MA'
+      ? { ...(q as Doc), extraPickScoring: true }
+      : q
+  );
+}
+
+async function readFrozenQuizQuestions(
+  db: admin.firestore.Firestore,
+  teacherUid: string,
+  sessionId: string,
+  session: Doc
+): Promise<unknown[] | null> {
   const assignmentId =
     typeof session.assignmentId === 'string' && session.assignmentId
       ? session.assignmentId

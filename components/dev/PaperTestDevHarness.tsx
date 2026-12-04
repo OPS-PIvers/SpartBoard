@@ -604,6 +604,128 @@ const GROUPS_QUIZ: QuizData = {
   ],
 };
 
+// Every question type with drop-down, drag and picture answers; a screenshot script serves the example.test pictures.
+const PIC = (name: string) => `https://example.test/${name}.png`;
+const EVERY_TYPE_QUIZ: QuizData = {
+  id: 'every-type-quiz',
+  title: 'Cells unit test',
+  createdAt: 0,
+  updatedAt: 0,
+  questions: [
+    {
+      id: 'e1',
+      timeLimit: 0,
+      text: 'Which organelle makes proteins?',
+      type: 'MC',
+      correctAnswer: 'Ribosome',
+      incorrectAnswers: ['Vacuole', 'Nucleus', 'Cell wall'],
+    },
+    {
+      id: 'e2',
+      timeLimit: 0,
+      text: 'The ____ controls what enters and leaves the cell.',
+      type: 'FIB',
+      correctAnswer: 'cell membrane',
+      incorrectAnswers: [],
+      blankType: 'dropdown',
+      blankChoices: [
+        { choices: ['cell wall', 'cell membrane', 'nucleus', 'vacuole'] },
+      ],
+    },
+    {
+      id: 'e3',
+      timeLimit: 0,
+      text: 'Plants make food in the ____ and store water in the ____.',
+      type: 'FIB',
+      correctAnswer: 'chloroplast\u001Fvacuole',
+      incorrectAnswers: [],
+      blankType: 'dropdown',
+      blankChoices: [
+        { choices: ['mitochondria', 'chloroplast', 'ribosome'] },
+        { choices: ['vacuole', 'nucleus', 'cell wall'] },
+      ],
+    },
+    {
+      id: 'e4',
+      timeLimit: 0,
+      text: 'Energy is released in the ____. Proteins are made by ____. DNA is kept in the ____.',
+      type: 'FIB',
+      correctAnswer: 'mitochondria\u001Fribosomes\u001Fnucleus',
+      incorrectAnswers: [],
+      blankType: 'drag',
+      wordBank: ['mitochondria', 'ribosomes', 'nucleus', 'Golgi body', 'cilia'],
+    },
+    {
+      id: 'e5',
+      timeLimit: 0,
+      text: 'A group of similar cells working together is called a ____.',
+      type: 'FIB',
+      correctAnswer: 'tissue',
+      incorrectAnswers: [],
+    },
+    {
+      id: 'e6',
+      timeLimit: 0,
+      text: 'Which pictures show plant cells?',
+      type: 'MA',
+      correctAnswer: 'Onion skin|Picture 7KQ',
+      incorrectAnswers: ['Cheek cell', 'Picture 3MX'],
+      answerImages: [
+        { text: 'Onion skin', url: PIC('onion') },
+        { text: 'Picture 7KQ', url: PIC('leaf') },
+        { text: 'Picture 3MX', url: PIC('blood') },
+      ],
+      imageOnlyAnswers: [
+        { text: 'Picture 7KQ', alt: 'Leaf cells' },
+        { text: 'Picture 3MX', alt: 'Red blood cells' },
+      ],
+    },
+    {
+      id: 'e7',
+      timeLimit: 0,
+      text: 'Match each picture to its organelle.',
+      type: 'Matching',
+      correctAnswer:
+        'Picture AC4:Mitochondria|Picture DE6:Nucleus|Picture FG7:Chloroplast',
+      incorrectAnswers: [],
+      matchingDistractors: ['Ribosome'],
+      matchingTermImages: [
+        { text: 'Picture AC4', url: PIC('mito') },
+        { text: 'Picture DE6', url: PIC('nucleus') },
+        { text: 'Picture FG7', url: PIC('chloro') },
+      ],
+      imageOnlyAnswers: [
+        { text: 'Picture AC4', alt: 'Mitochondria' },
+        { text: 'Picture DE6', alt: 'Nucleus' },
+        { text: 'Picture FG7', alt: 'Chloroplast' },
+      ],
+    },
+    {
+      id: 'e8',
+      timeLimit: 0,
+      text: 'Put the stages of mitosis in order.',
+      type: 'Ordering',
+      correctAnswer: 'Prophase|Metaphase|Anaphase|Telophase',
+      incorrectAnswers: [],
+      orderingImages: [
+        PIC('prophase'),
+        PIC('metaphase'),
+        PIC('anaphase'),
+        PIC('telophase'),
+      ],
+    },
+    {
+      id: 'e9',
+      timeLimit: 0,
+      text: 'Explain why a plant cell needs a cell wall.',
+      type: 'free-response',
+      correctAnswer: '',
+      incorrectAnswers: [],
+      paperBoxSize: 'S',
+    },
+  ],
+};
+
 // Written answers worth 4, 12 and 20 points, for score bubbles (needs paper-score-bubbles).
 const PRINT_SCORE_QUIZ: QuizData = {
   ...PREVIEW_QUIZ,
@@ -756,6 +878,47 @@ const VIEWS = {
   score: () => (
     <PaperPrintModal
       quiz={PRINT_SCORE_QUIZ}
+      rosters={ROSTERS}
+      assign={{
+        plcs: [],
+        initialSharing: { plcMode: false, plcId: '' },
+        onCreateAssignment: () => Promise.resolve(),
+      }}
+      onSaveBatch={() => Promise.resolve()}
+      onClose={noop}
+      onError={noop}
+    />
+  ),
+  'every-type': () => (
+    <PaperPrintModal
+      quiz={EVERY_TYPE_QUIZ}
+      rosters={ROSTERS}
+      assign={{
+        plcs: [],
+        initialSharing: { plcMode: false, plcId: '' },
+        onCreateAssignment: () => Promise.resolve(),
+      }}
+      onSaveBatch={() => Promise.resolve()}
+      onClose={noop}
+      onError={noop}
+    />
+  ),
+  // A picture beside the bubbles moves the questions onto the test paper.
+  'every-type-test': () => (
+    <PaperPrintModal
+      quiz={{
+        ...EVERY_TYPE_QUIZ,
+        paperSheetStimuli: [
+          {
+            id: 'band',
+            label: 'Cell diagram',
+            source: 'image',
+            url: CELL_SVG,
+            widthPx: 400,
+            heightPx: 250,
+          },
+        ],
+      }}
       rosters={ROSTERS}
       assign={{
         plcs: [],

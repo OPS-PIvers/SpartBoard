@@ -3,7 +3,7 @@
 export type PaperGrid = 1 | 2 | 'questions';
 
 /** Mirrors `PaperRowGroup` in `types.ts`. */
-export type PaperRowGroup = 'all' | 'match' | 'order';
+export type PaperRowGroup = 'all' | 'match' | 'order' | 'blank';
 
 export interface PaperPointMm {
   x: number;

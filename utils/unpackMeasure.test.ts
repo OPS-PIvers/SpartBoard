@@ -38,6 +38,25 @@ describe('measureStyle', () => {
     expect(document.body.children).toHaveLength(1);
   });
 
+  it("keeps a selected card's outline and its offset", () => {
+    const el = setup(
+      '',
+      '<div data-el style="outline:4px solid #FACC15;outline-offset:2px"></div>'
+    );
+    const probe = createStyleProbe(document);
+    const out = measureStyle({}, getComputedStyle(el), BOX_KEYS, probe, 1);
+    probe.dispose();
+    expect(out.outline).toBe(
+      'outline-[4px] outline-[rgb(250,204,21)] outline-offset-[2px]'
+    );
+    expect(pieceStyleProps({ outline: out.outline }).style).toEqual({
+      outlineWidth: '4px',
+      outlineStyle: 'solid',
+      outlineColor: 'rgb(250,204,21)',
+      outlineOffset: '2px',
+    });
+  });
+
   it('measures an inline accent border the classes never named', () => {
     const el = setup(
       '.border-b-4{border-bottom-width:4px;border-bottom-style:solid}',

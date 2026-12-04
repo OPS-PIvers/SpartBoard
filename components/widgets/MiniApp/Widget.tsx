@@ -144,6 +144,7 @@ import {
 import { isSandboxId, isTourSandboxActive } from '@/utils/tourSandbox';
 import { useTourMaterialEditor } from '@/components/tours/tourMaterials';
 import { markPreviewUsed } from '@/utils/previewUsage';
+import { miniAppCanSubmit, stampSubmitCheck } from '@/utils/miniAppSubmitCheck';
 
 // --- M17 B3: setAssignmentTargetsV1 client caller ---
 // Mirrors `functions/src/studentAssignmentTargets.ts` — kept local (not the
@@ -607,10 +608,16 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
   // Assign flow state
   const [assigningApp, setAssigningApp] = useState<MiniAppItem | null>(null);
   // An app that collects results counts as Work, so its scores reach the Gradebook (MINI_APP_RESULTS.md D13).
-  const resultsWork = resultsOn && assigningApp?.collectsResults === true;
-  const defaultWorkKind = resultsWork
-    ? 'work'
-    : resolveWorkKind('mini-app', null);
+  const submitCheckOn = canAccessFeature('mini-app-submit-check');
+  const assigningCanSubmit =
+    !submitCheckOn || !assigningApp || miniAppCanSubmit(assigningApp);
+  const resultsWork =
+    resultsOn && assigningCanSubmit && assigningApp?.collectsResults === true;
+  const defaultWorkKind = !assigningCanSubmit
+    ? 'resource'
+    : resultsWork
+      ? 'work'
+      : resolveWorkKind('mini-app', null);
   const workKindSetting: WorkKindSetting = { default: defaultWorkKind };
   const [assignmentName, setAssignmentName] = useState('');
   const [isCreatingSession, setIsCreatingSession] = useState(false);
@@ -1178,7 +1185,7 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
     try {
       const id = activeApp.id;
       const appsRef = collection(db, 'users', user.uid, 'miniapps');
-      const appData: MiniAppItem = {
+      const appData: MiniAppItem = stampSubmitCheck({
         id,
         title,
         html: activeApp.html,
@@ -1187,7 +1194,7 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
           library.length > 0
             ? library.reduce((min, a) => Math.min(min, a.order ?? 0), 0) - 1
             : 0,
-      };
+      });
       if (!sandboxMiniAppWrite(appData, realLibrary))
         await setDoc(doc(appsRef, id), appData);
       // Clear unsaved flag and update title
@@ -1271,11 +1278,11 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
   const saveMiniApp = async (updated: MiniAppItem) => {
     if (!user) throw new Error('Not authenticated');
     const existing = library.find((a) => a.id === updated.id);
-    const appData: MiniAppItem = {
+    const appData: MiniAppItem = stampSubmitCheck({
       ...withoutClaudeReview(updated),
       createdAt: existing?.createdAt ?? updated.createdAt,
       order: existing?.order ?? updated.order ?? 0,
-    };
+    });
     const docRef = doc(db, 'users', user.uid, 'miniapps', appData.id);
     if (!sandboxMiniAppWrite(appData, realLibrary))
       await setDoc(docRef, appData);
@@ -1327,13 +1334,13 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
     try {
       const id = crypto.randomUUID() as string;
       const appsRef = collection(db, 'users', user.uid, 'miniapps');
-      const appData: MiniAppItem = {
+      const appData: MiniAppItem = stampSubmitCheck({
         id,
         title: app.title,
         html: app.html,
         createdAt: Date.now(),
         order: library.length,
-      };
+      });
       if (!sandboxMiniAppWrite(appData, realLibrary))
         await setDoc(doc(appsRef, id), appData);
       addToast(`"${app.title}" added to your library`, 'success');
@@ -1542,6 +1549,7 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
         rosters={rosters}
         initialClassIds={assignPickerValue.rosterIds}
         defaultKind={defaultWorkKind}
+        canSubmit={assigningCanSubmit}
         periodAccess={assignPeriodCtx}
         submitting={isCreatingSession}
         onSubmit={handleConfirmAssign}
@@ -2073,6 +2081,7 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
               }
               onRun={handleRun}
               onAssign={handleOpenAssign}
+              markNoResults={submitCheckOn}
               badgesFor={(app) => {
                 const review = claudeReview.badge(app, () => handleEdit(app));
                 return review ? [review] : [];

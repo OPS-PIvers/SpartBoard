@@ -63,7 +63,7 @@ vi.mock('@/hooks/useTeacherBellPeriods', () => ({
 const activeApp: MiniAppItem = {
   id: 'app-1',
   title: 'Fractions Practice',
-  html: '<html>app</html>',
+  html: '<script>SpartBoard.submit({})</script>',
   createdAt: 1,
   collectsResults: true,
 };

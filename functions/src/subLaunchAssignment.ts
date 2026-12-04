@@ -50,6 +50,7 @@ const MAX_ROSTERS = 20;
 const STIMULUS_QUOTES_FEATURE = 'quiz-stimulus-quotes';
 const CROSS_OUT_FEATURE = 'quiz-cross-out';
 const INPUT_SIGNALS_FEATURE = 'input-signals';
+const EXTRA_PICKS_FEATURE = 'choose-all-extra-picks';
 const ANONYMOUS_JOIN_FEATURE = 'anonymous-join';
 /** A session doc is capped at ~1 MiB by Firestore; stay well inside it. */
 const MAX_PAYLOAD_BYTES = 700_000;
@@ -1547,6 +1548,13 @@ export async function handleLaunchSubAssignment(
     hostUid,
     INPUT_SIGNALS_FEATURE
   );
+  const extraPicks = (await deps.hostHasFeature(
+    db,
+    hostUid,
+    EXTRA_PICKS_FEATURE
+  ))
+    ? { extraPickScoring: true }
+    : {};
   const publicQuestions = publicQuestionsFromKey(keyQuiz.questions);
   const quizTitle =
     typeof keyQuiz.title === 'string' && keyQuiz.title ? keyQuiz.title : 'Quiz';
@@ -1564,6 +1572,7 @@ export async function handleLaunchSubAssignment(
     ...(crossOutOn ? { allowCrossOut: true } : {}),
     orderingList: true,
     ...(inputSignalsOn ? { inputSignals: true } : {}),
+    ...extraPicks,
     stimulusTabs: true,
     ...(session.sessionMode === 'student' ? { reviewStep: true } : {}),
     ...(Array.isArray(keyQuiz.stimuli) ? { stimuli: keyQuiz.stimuli } : {}),
@@ -1584,6 +1593,7 @@ export async function handleLaunchSubAssignment(
   });
   batch.set(db.doc(`users/${hostUid}/quiz_assignments/${sessionId}`), {
     ...assignment,
+    ...extraPicks,
     ...stamp,
     ...targeting,
     classId: targeting.classIds[0],

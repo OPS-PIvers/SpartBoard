@@ -8,6 +8,7 @@
       "createOrganizationInvites",
       "deleteOrganizationUser",
       "deleteQuizMediaForOrgAdmin",
+      "devSyncExportV1",
       "expireSubShares",
       "featurePermissionsMirror",
       "getActiveStudentsV1",
