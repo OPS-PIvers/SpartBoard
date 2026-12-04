@@ -21,6 +21,9 @@ export interface SeekStep {
   /** The step's place in the tour, so a learner who acts on it early can be caught up (TOURS_10X.md P2). */
   index?: number;
   stepId?: string;
+  /** For a step that follows a learner's own act in an author's check: what to do on it, and a short pause. */
+  press?: string;
+  hurry?: true;
 }
 
 /** A later step watched for a learner who got ahead of the tour (P2). */
@@ -133,6 +136,8 @@ export type FrameReport =
     }
   /** This frame did the step for an author's check. */
   | { type: 'wt:auto'; token: string }
+  /** This frame could not do the step for an author's check (a select with no matching option). */
+  | { type: 'wt:stuck'; token: string }
   /** Nothing cleared the floor; the closest identified element's clues, sent when they change. */
   | { type: 'wt:candidate'; token: string; fix: WebLocatorClues }
   /** Candidates tie and none is nearest the recorded box; sent once per seek. */
@@ -333,7 +338,10 @@ export function installFrameSeeker(
         const now = shared.target;
         if (seek?.token !== token || now?.token !== token || !el.isConnected)
           return;
-        if (perform(el, seek.action, value)) send({ type: 'wt:auto', token });
+        send({
+          type: perform(el, seek.action, value) ? 'wt:auto' : 'wt:stuck',
+          token,
+        });
       },
       seek?.hurry ? HURRY_PRESS_MS : AUTO_PRESS_MS
     );

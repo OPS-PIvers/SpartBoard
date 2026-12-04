@@ -155,6 +155,10 @@ export function publishedFingerprint(set: unknown): string | null {
     delete web?.noPress;
     delete web?.checkValue;
     delete web?.written;
+    if (web?.picture) {
+      web.picture = { ...web.picture };
+      delete web.picture.original;
+    }
     return { id: step.id, label: str(step.label), text: str(step.text), web };
   });
   return JSON.stringify(

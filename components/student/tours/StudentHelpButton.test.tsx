@@ -44,4 +44,14 @@ describe('StudentHelpButton', () => {
     const { container } = render(<StudentHelpButton items={[item('a')]} />);
     expect(container.innerHTML).toBe('');
   });
+
+  it('keeps the page attribute until the last button unmounts', () => {
+    const first = render(<StudentHelpButton items={[item('a')]} />);
+    const second = render(<StudentHelpButton items={[item('a')]} />);
+    expect(document.documentElement.dataset.studentHelp).toBe('');
+    first.unmount();
+    expect(document.documentElement.dataset.studentHelp).toBe('');
+    second.unmount();
+    expect(document.documentElement.dataset.studentHelp).toBeUndefined();
+  });
 });

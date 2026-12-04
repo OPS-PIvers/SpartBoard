@@ -47,6 +47,7 @@ import {
 import { toPlayback } from './playback/startMessage';
 import { matchesUrlPattern } from './playback/urlPattern';
 import { openedTour } from './playback/openTour';
+import { patternHost } from './playback/progress';
 import { createRunRecorder } from './playback/runRecorder';
 import {
   callSpartBoard,
@@ -488,7 +489,15 @@ const handle = createExternalHandler({
   startWebTour: async (message, fromTabId) => {
     const parsed = toPlayback(message);
     // A check plays in the tour's one site tab, the same one its fixes and recordings use.
-    const site = parsed.check ? await siteTabOf(message.tour.setId) : null;
+    const site = parsed.check
+      ? await siteTabOf(
+          message.tour.setId,
+          [
+            pageHost(parsed.tour.startUrl),
+            ...parsed.tour.steps.map((s) => patternHost(s.urlPattern)),
+          ].filter(Boolean)
+        )
+      : null;
     // A run that only plays up to a step ends on the site, so it has no tab to go back to.
     const run =
       parsed.check && fromTabId !== undefined && parsed.stopAt === undefined

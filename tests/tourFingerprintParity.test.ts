@@ -30,6 +30,10 @@ it('server and editor fingerprints agree on the same set', () => {
             url: 'u',
           },
         },
+        {
+          id: 'p',
+          web: { picture: { url: 'pic', original: { url: 'orig' } } },
+        },
         { id: 't', xPct: 0, showOverlay: 'popover' },
       ],
       updatedAt: 3,

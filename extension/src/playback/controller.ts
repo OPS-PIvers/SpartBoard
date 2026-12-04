@@ -141,6 +141,8 @@ interface TabRecord {
   runId?: string;
   /** Check mode: the latest result posted per step. */
   results?: Record<string, WebTourCheckResult>;
+  /** Check mode: the step whose press the page could not do. */
+  stuckStep?: string;
   /** Check mode: the seek whose candidates tied. */
   ambiguousToken?: string;
   /** The closest candidate a frame found for the current seek when nothing matched (C14). */
@@ -656,7 +658,7 @@ export function createPlaybackController(host: PlaybackHost) {
     if (!rec.check || !rec.auto || !settled || step.message) return {};
     const result = rec.results?.[step.id];
     if (result === 'found')
-      return step.press === undefined
+      return step.press === undefined || rec.stuckStep === step.id
         ? {
             checkWait:
               step.action === 'type' || step.action === 'select'
@@ -883,6 +885,7 @@ export function createPlaybackController(host: PlaybackHost) {
     const { [stepId]: _posted, ...posted } = rec.posted;
     const { [stepId]: _result, ...results } = rec.results ?? {};
     const { [stepId]: _matched, ...matched } = rec.state.matched;
+    if (rec.stuckStep === stepId) rec.stuckStep = undefined;
     rec.posted = posted;
     rec.results = results;
     rec.state = { ...rec.state, matched };
@@ -980,6 +983,12 @@ export function createPlaybackController(host: PlaybackHost) {
             action: after.action,
             index: state.index + 1,
             stepId: after.id,
+            ...(rec.check && rec.auto && after.press !== undefined
+              ? { press: after.press }
+              : {}),
+            ...(state.index + 1 < Math.max(rec.fastTo ?? 0, rec.stopAt ?? 0)
+              ? { hurry: true as const }
+              : {}),
           }
         : undefined;
     // Later steps on this page and frame, watched for a learner who gets ahead (TOURS_10X.md P2).
@@ -1399,6 +1408,19 @@ export function createPlaybackController(host: PlaybackHost) {
           )
             return;
           await dispatch(rec, { type: 'next' });
+        } else if (report.type === 'wt:stuck') {
+          const step = rec.state.tour.steps[rec.state.index];
+          if (
+            !rec.check ||
+            !rec.auto ||
+            !step ||
+            rec.state.status !== 'shown' ||
+            frameId !== rec.targetFrameId
+          )
+            return;
+          rec.stuckStep = step.id;
+          await render(rec);
+          await store(rec);
         } else if (report.type === 'wt:ambiguous') {
           if (!rec.check || rec.ambiguousToken === report.token) return;
           rec.ambiguousToken = report.token;
