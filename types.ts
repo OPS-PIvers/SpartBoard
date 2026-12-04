@@ -10818,8 +10818,8 @@ export interface FlashcardProgress
   completedAttempts?: number;
   /** Server-written: submitted for the student when time ran out or they left the tab too often. */
   forcedSubmit?: 'time' | 'tab';
-  /** When this attempt's time limit started (ms). */
-  attemptStartedAt?: number;
+  /** Server-stamped start of this attempt's time limit; older attempts hold ms. */
+  attemptStartedAt?: number | import('firebase/firestore').Timestamp;
   handRaisedAt?: number | null;
   /** Times the student left the Check's tab this attempt. */
   tabSwitchWarnings?: number;
