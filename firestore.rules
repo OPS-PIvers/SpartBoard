@@ -5680,6 +5680,7 @@ service cloud.firestore {
         }
         function fcValidProgress() {
           let data = incoming();
+          let lim = fcSession().get('rules', {}).get('sessionOptions', {}).get('timeLimitMinutes', null);
           return data.keys().hasOnly([
                    'classId', 'cards', 'starred', 'round', 'studyMs', 'modesUsed',
                    'tests', 'lastActiveAt', 'checkLog', 'speak', 'speakRound',
@@ -5698,11 +5699,15 @@ service cloud.firestore {
                  && fcKept(data, 'resultsOverride') && fcKept(data, 'resultsTabWarnings')
                  && fcKept(data, 'resultsLockedOut') && fcKept(data, 'resultsLockedOutAt')
                  && fcKept(data, 'completedAttempts') && fcKept(data, 'forcedSubmit')
-                 // The time limit's start is stamped once per attempt, never later than now.
+                 // The time limit's start is the server's time, stamped once per attempt (as Quiz).
                  && (fcKept(data, 'attemptStartedAt') ||
                      ((noDoc() || existing().get('attemptStartedAt', null) == null)
-                      && data.attemptStartedAt is int
-                      && data.attemptStartedAt <= nowMs() + 60000))
+                      && (data.attemptStartedAt == request.time ||
+                          // Previous clients send ms, never ahead of the server; an earlier start only shortens the student's time.
+                          (data.attemptStartedAt is int && data.attemptStartedAt < nowMs() + 60000))))
+                 // A timed Check saves answers only once its clock has started.
+                 && (data.get('checkLog', null) == null || data.get('attemptStartedAt', null) != null ||
+                     !(lim is number && lim > 0))
                  && (data.get('handRaisedAt', null) == null || data.handRaisedAt is int)
                  && data.get('tabSwitchWarnings', 0) >= (noDoc() ? 0 : existing().get('tabSwitchWarnings', 0))
                  && data.classId is string && claimClassOk(data)

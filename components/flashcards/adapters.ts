@@ -288,9 +288,17 @@ export class MemoryFlashcardAdapter extends BaseFlashcardAdapter {
 export type FlashcardProgressWrite = Partial<
   Omit<
     FlashcardProgress,
-    'submittedAt' | 'score' | 'total' | 'answerLog' | 'flags'
+    | 'submittedAt'
+    | 'score'
+    | 'total'
+    | 'answerLog'
+    | 'flags'
+    | 'attemptStartedAt'
   >
->;
+> & {
+  /** The write stamps the server's time as the attempt's start. */
+  attemptStartedAt?: 'server';
+};
 
 export type FlashcardAttemptFields = Pick<
   FlashcardProgressWrite,
