@@ -141,6 +141,7 @@ export const OverflowMenuPanel: React.FC<{ rows: OverflowMenuPanelRow[] }> = ({
     style={{ minWidth: MENU_MIN_WIDTH }}
   >
     {rows.map((row, i) => (
+      // no-tour-anchor: a still picture of a menu row in the admin Playground gallery
       <div
         key={`${i}-${row.label}`}
         role="menuitem"
