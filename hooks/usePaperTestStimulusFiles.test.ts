@@ -90,6 +90,7 @@ describe('usePaperTestStimulusFiles with a pasted Google Doc', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     drive.driveService = null;
+    drive.getDriveFileAsBlob = vi.fn();
   });
 
   it('prints its pages from the teacher Drive export', async () => {
@@ -103,6 +104,31 @@ describe('usePaperTestStimulusFiles with a pasted Google Doc', () => {
       'blob:page',
       'blob:page',
     ]);
+  });
+
+  it('does not re-fetch when a token refresh gives the hook a new Drive service', async () => {
+    const exportAsPdf = vi.fn().mockResolvedValue(new Blob(['%PDF']));
+    drive.driveService = { exportAsPdf };
+    const { result, rerender } = renderHook(() =>
+      usePaperTestStimulusFiles(pasted)
+    );
+    await vi.waitFor(() => expect(result.current.loading).toBe(false));
+    const refreshed = vi.fn().mockResolvedValue(new Blob(['%PDF']));
+    drive.driveService = { exportAsPdf: refreshed };
+    drive.getDriveFileAsBlob = vi.fn();
+    rerender();
+    expect(result.current.loading).toBe(false);
+    expect(exportAsPdf).toHaveBeenCalledTimes(1);
+    expect(refreshed).not.toHaveBeenCalled();
+  });
+
+  it('fetches nothing when there are no stimuli, as for answer sheets alone', () => {
+    const exportAsPdf = vi.fn();
+    drive.driveService = { exportAsPdf };
+    const { result } = renderHook(() => usePaperTestStimulusFiles([]));
+    expect(result.current.loading).toBe(false);
+    expect(exportAsPdf).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('falls back to the public export when the teacher has no access', async () => {

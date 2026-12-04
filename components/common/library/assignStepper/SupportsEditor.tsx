@@ -105,11 +105,13 @@ export const SupportsEditor: React.FC<{
     );
 
   // Runs one Drive step with the busy state, and closes the file form when it worked.
-  const runBusy = async (work: () => Promise<boolean>) => {
+  const runBusy = async (work: () => Promise<boolean>): Promise<boolean> => {
     setBusy(true);
     onSharingChange?.(true);
     try {
-      if (await work()) setDraft(null);
+      const ok = await work();
+      if (ok) setDraft(null);
+      return ok;
     } finally {
       setBusy(false);
       onSharingChange?.(false);
@@ -167,9 +169,12 @@ export const SupportsEditor: React.FC<{
     const room = MAX_SUPPORTS - supports.length;
     await runBusy(async () => {
       let added = 0;
+      // A problem keeps the form open so its message stays visible.
+      let problem = false;
       for (const f of usable.slice(0, room)) {
         if (f.size > MAX_FILE_BYTES) {
           setError(`"${f.name}" is too large (max 200 MB).`);
+          problem = true;
           continue;
         }
         try {
@@ -186,18 +191,21 @@ export const SupportsEditor: React.FC<{
           added += 1;
         } catch {
           setError('Couldn’t upload that file. Try again.');
+          problem = true;
         }
       }
-      return added > 0;
+      if (usable.length > room && !problem)
+        setError(`Only ${room} more can be added.`);
+      return added > 0 && !problem && usable.length <= room;
     });
   };
 
-  const addFromUrl = async (raw: string) => {
+  const addFromUrl = async (raw: string): Promise<boolean> => {
     setError(null);
     const url = raw.trim();
     if (!isHttpsUrl(url)) {
       setError('Paste a link that starts with https://');
-      return;
+      return false;
     }
     const isGoogle = /^https:\/\/(drive|docs)\.google\.com\//.test(url);
     const fileId = isGoogle ? extractGoogleFileId(url) : null;
@@ -210,13 +218,13 @@ export const SupportsEditor: React.FC<{
           : [...prev, { kind: 'link', title, url }]
       );
       setDraft(null);
-      return;
+      return true;
     }
     if (!driveService) {
       setError('Connect Google Drive to add files.');
-      return;
+      return false;
     }
-    await runBusy(async () => {
+    return runBusy(async () => {
       const name = await driveService
         .getFileMetadata(fileId)
         .then((m) => m.name)

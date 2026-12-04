@@ -9724,6 +9724,8 @@ export interface WebTourBinding {
   noPress?: boolean;
   /** What a check types or chooses here; never a password, never published. */
   checkValue?: string;
+  /** Claude added the step from written clues instead of a recording; never published. */
+  written?: true;
 }
 
 export interface WebTourStudentDataCheck {
@@ -10821,6 +10823,7 @@ export interface FlashcardProgress
   handRaisedAt?: number | null;
   /** Times the student left the Check's tab this attempt. */
   tabSwitchWarnings?: number;
+  tabExits?: TabExit[];
   /** The student's card subset copied from their pointer (rules check it), so teacher counts use it. */
   cardSubset?: string[] | null;
 }

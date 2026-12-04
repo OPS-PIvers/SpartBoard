@@ -22,6 +22,7 @@ import {
 import type {
   GuidedLearningSet,
   GuidedLearningStep,
+  WebTourBinding,
   WebTourCheckResult,
   WebTourPicture,
   WebTourSuggestion,
@@ -138,6 +139,9 @@ import { useWebPictureTools } from './useWebPictureTools';
 import { changedPictureSteps } from './pictureChange';
 import { webTourEditorDevSeed } from './webEditorDevSeed';
 import { copyText } from '@/utils/copyText';
+
+// A recorded target is no longer Claude's written one.
+const withoutWritten = ({ written: _written, ...rest }: WebTourBinding) => rest;
 
 const LINK_COPY: Record<RecorderLink, string> = {
   off: '',
@@ -417,7 +421,7 @@ const WebTourEditorBody: React.FC<{
             : {}),
         }
       : {
-          ...target.web,
+          ...withoutWritten(target.web),
           urlPattern: toUrlPattern(recorded.urlPattern) ?? '*',
           locator: scrubLocator(recorded.locator),
           ...(picture ? { picture } : {}),

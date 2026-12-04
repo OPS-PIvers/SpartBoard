@@ -269,6 +269,21 @@ describe('PaperCropPanel', () => {
     expect(confirm).not.toHaveBeenCalled();
   });
 
+  it('keeps an empty first blank in place when editing a fill-in-the-blank answer', async () => {
+    const { actions: a } = setup({
+      answer: answer({ answer: '\u001Fwall' }),
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Edit transcript' }));
+    const box = screen.getByRole('textbox', { name: 'Transcript' });
+    expect(box).toHaveValue('[empty]\nwall');
+    fireEvent.click(screen.getByRole('button', { name: 'Save transcript' }));
+    await waitFor(() =>
+      expect(a.updateTranscript).toHaveBeenCalledWith(
+        expect.objectContaining({ text: '[empty]\nwall' })
+      )
+    );
+  });
+
   it('warns before an edit that clears highlights', async () => {
     const confirm = mockShowConfirm.mockResolvedValue(true);
     const { actions: a } = setup({ hasSnapshot: true });

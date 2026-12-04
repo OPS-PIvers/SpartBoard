@@ -745,6 +745,38 @@ describe('playback controller, check mode (C12)', () => {
     expect(h.lastRender()).toMatchObject({ current: 2 });
   });
 
+  it('carries press and hurry to the step a frame seeks next by itself', async () => {
+    const h = fakeHost();
+    const c = createPlaybackController(h.host);
+    const start = autoStart();
+    start.tour.steps[1] = {
+      ...start.tour.steps[1],
+      urlPattern: 'https://a.example/home',
+      action: 'click',
+    };
+    await c.start({ ...start, fastTo: 2 });
+    await c.committed(7, 0, 'https://a.example/home');
+    const next = (h.lastSeek().msg as { next?: Record<string, unknown> }).next;
+    expect(next).toMatchObject({ press: '', hurry: true });
+  });
+
+  it('says a check waits for the author when the frame could not do a press', async () => {
+    const h = fakeHost();
+    const c = createPlaybackController(h.host);
+    await c.start(autoStart());
+    await c.committed(7, 0, 'https://a.example/home');
+    const token = h.lastSeek().msg.token as string;
+    await c.frameReport(7, 0, {
+      type: 'wt:found',
+      token,
+      weak: false,
+      url: '',
+    });
+    expect(h.lastRender().checkWait).toBeUndefined();
+    await c.frameReport(7, 0, { type: 'wt:stuck', token });
+    expect(h.lastRender()).toMatchObject({ current: 1, checkWait: 'press' });
+  });
+
   it('never moves a learner tour, or a check the author drives, on wt:auto', async () => {
     for (const start of [parsed(), checkStart()]) {
       const h = fakeHost();

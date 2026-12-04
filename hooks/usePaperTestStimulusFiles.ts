@@ -1,5 +1,5 @@
 // Fetches a quiz's picture, PDF, Doc and Slides stimuli ahead of the test paper print, so the print window opens on the click.
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { QuizStimulus } from '@/types';
 import { useGoogleDrive } from './useGoogleDrive';
 import {
@@ -85,6 +85,12 @@ export function usePaperTestStimulusFiles(
 ): { files: PaperTestStimulusFiles; loading: boolean } {
   const { driveService, getDriveFileAsBlob } = useGoogleDrive();
   const { publicOnly = false } = options;
+  // Latest Drive handles, so a token refresh does not refetch; only gaining or losing a connection does.
+  const driveRef = useRef({ driveService, getDriveFileAsBlob });
+  useLayoutEffect(() => {
+    driveRef.current = { driveService, getDriveFileAsBlob };
+  });
+  const connected = !!driveService;
   const key = keyOf(stimuli);
   const [resolved, setResolved] = useState<{
     key: string;
@@ -102,7 +108,9 @@ export function usePaperTestStimulusFiles(
     };
     const fetched = stimuli.filter(isFetchedStimulus);
     const ownBlob = async (fileId: string) =>
-      publicOnly ? null : ((await getDriveFileAsBlob(fileId))?.blob ?? null);
+      publicOnly
+        ? null
+        : ((await driveRef.current.getDriveFileAsBlob(fileId))?.blob ?? null);
 
     // What has loaded so far, so the overall cap keeps it instead of dropping everything.
     let imageSrcs: Record<string, string> = {};
@@ -134,10 +142,11 @@ export function usePaperTestStimulusFiles(
         const docId = stimulusDocFileId(s);
         if (docId) {
           // The teacher's own access first, then the link anyone can view.
+          const service = driveRef.current.driveService;
           blob =
-            (publicOnly || !driveService
+            (publicOnly || !service
               ? null
-              : await withTimeout(driveService.exportAsPdf(docId))) ??
+              : await withTimeout(service.exportAsPdf(docId))) ??
             (await fetchBlob(drivePdfExportUrl(docId) ?? ''));
         } else if (s.driveFileId) {
           blob =
@@ -211,7 +220,7 @@ export function usePaperTestStimulusFiles(
     };
     // `stimuli` is rebuilt on every render; `key` is what changes what has to be fetched.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, publicOnly, driveService, getDriveFileAsBlob]);
+  }, [key, publicOnly, connected]);
 
   if (!key) return { files: EMPTY, loading: false };
   return resolved.key === key

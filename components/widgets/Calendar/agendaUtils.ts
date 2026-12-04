@@ -60,7 +60,9 @@ export const isPastEvent = (
   nowSeconds: number
 ) => {
   if (event.date !== today || !event.time) return false;
+  const start = toSeconds(event.time);
   const end = toSeconds(event.endTime ?? event.time);
+  if (start >= 0 && end >= 0 && end < start) return false; // runs past midnight
   return end >= 0 && end <= nowSeconds;
 };
 

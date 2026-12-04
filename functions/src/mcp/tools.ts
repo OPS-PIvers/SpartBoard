@@ -257,8 +257,8 @@ async function saveFlashcardEdit(
   try {
     await batch.commit();
   } catch (err) {
-    if ((err as { code?: number }).code === 9)
-      throw new ToolError(SET_CONFLICT);
+    const code = (err as { code?: number }).code;
+    if (code === 9 || code === 5) throw new ToolError(SET_CONFLICT);
     throw err;
   }
   let studySessionsUpdated = 0;

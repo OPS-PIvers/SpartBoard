@@ -62,6 +62,10 @@ import {
 import { AnnouncementFormData } from './types';
 import { TextConfigEditor } from './TextConfigEditor';
 import { EmbedConfigEditor } from './EmbedConfigEditor';
+import {
+  convertDismissalDuration,
+  maxDismissalDuration,
+} from './dismissalDuration';
 import { DraftNumberField } from '@/components/admin/DraftNumberField';
 import { suggestDuplicateTitle } from '@/components/common/library/libraryDuplicate';
 
@@ -137,10 +141,6 @@ const ACTIVATION_OPTIONS: {
     label: 'Scheduled Time',
   },
 ];
-
-// Largest dismissal duration the form accepts: one day, in the chosen unit.
-const maxDismissalDuration = (unit: 'seconds' | 'minutes'): number =>
-  unit === 'minutes' ? 1440 : 86400;
 
 function buildDefaultForm(): AnnouncementFormData {
   return {
@@ -1574,11 +1574,10 @@ export const AnnouncementsManager: React.FC = () => {
                           ...f,
                           dismissalDurationUnit: e.target.value as
                             'seconds' | 'minutes',
-                          dismissalDurationSeconds: Math.min(
+                          dismissalDurationSeconds: convertDismissalDuration(
                             f.dismissalDurationSeconds,
-                            maxDismissalDuration(
-                              e.target.value as 'seconds' | 'minutes'
-                            )
+                            f.dismissalDurationUnit,
+                            e.target.value as 'seconds' | 'minutes'
                           ),
                         }))
                       }

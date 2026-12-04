@@ -52,6 +52,8 @@ export interface UseTabAwayTrackerArgs {
   onAwayTooLong: () => void;
   /** The page requires fullscreen: leaving it counts as an exit, which stays open until fullscreen is back. */
   fullscreenRequired?: boolean;
+  /** A change (a teacher reset) drops this copy's log and reads the server's again. */
+  resetKey?: unknown;
   /** Every closed exit, including those past the log's cap. */
   onExitClosed?: (outcome: TabExitOutcome, durationMs: number) => void;
 }
@@ -303,6 +305,14 @@ export function useTabAwayTracker(args: UseTabAwayTrackerArgs) {
       window.removeEventListener('focus', tick);
     };
   }, [awayOpen, closeOpen, fullscreenOk, watchesFullscreen]);
+
+  const lastResetKeyRef = useRef(args.resetKey);
+  useEffect(() => {
+    // Skip mount so a hidden-page exit logged on mount keeps its local copy.
+    if (lastResetKeyRef.current === args.resetKey) return;
+    lastResetKeyRef.current = args.resetKey;
+    localExitsRef.current = null;
+  }, [args.resetKey]);
 
   // Reopen check: an exit left open by a closed tab or a sleeping device.
   useEffect(() => {

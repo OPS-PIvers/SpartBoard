@@ -168,9 +168,13 @@ export const useBoardsModalDnd = ({
   );
 
   const parentOf = useCallback(
-    (collectionId: string) =>
-      collections.find((c) => c.id === collectionId)?.parentCollectionId ??
-      null,
+    (collectionId: string) => {
+      const parent = collections.find(
+        (c) => c.id === collectionId
+      )?.parentCollectionId;
+      // An orphan shows at the top level, so its parent is the root.
+      return parent && collections.some((c) => c.id === parent) ? parent : null;
+    },
     [collections]
   );
 

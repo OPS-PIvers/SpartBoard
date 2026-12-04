@@ -106,6 +106,12 @@ export function glTourFingerprint(
     delete publicWeb.claudeQuestion;
     delete publicWeb.noPress;
     delete publicWeb.checkValue;
+    const picture = publicWeb.picture as Record<string, unknown> | undefined;
+    if (picture && 'original' in picture)
+      publicWeb.picture = Object.fromEntries(
+        Object.entries(picture).filter(([k]) => k !== 'original')
+      );
+    delete publicWeb.written;
     return {
       ...step,
       imageIndex: Math.min(Math.max(idx, 0), imageUrls.length > 0 ? last : 0),

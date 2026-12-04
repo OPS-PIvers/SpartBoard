@@ -98,13 +98,13 @@ export function buildTranscribeResponseSchema(): Schema {
 export const TRANSCRIBE_PROMPT = `You are transcribing a student's handwritten answers from a scanned paper quiz. Each image that follows is one answer box, introduced by its questionId.
 
 For every box, return one entry with that questionId:
-- text: the words exactly as written. Keep the student's spelling, grammar and punctuation. Never correct, complete, summarize or improve anything. Separate paragraphs with a blank line; join lines that only wrap on the ruled paper.
+- text: the words exactly as written. Keep the student's spelling, grammar and punctuation. Never correct, complete, summarize or improve anything. Separate paragraphs with a blank line (except in a box with write-in lines, below); join lines that only wrap on the ruled paper.
 - Write ${ILLEGIBLE_MARK} in place of any word you cannot read. Do not guess.
 - uncertainSpans: each word or short phrase in text you are unsure of, copied exactly as it appears in text, in order.
 - illegible: true only when nothing in the box can be read.
 - Ignore printed rule lines, box borders and stray marks. If the box is empty, return empty text.
 - A teacher may have graded the box in pen. Skip the teacher's marks: checkmarks, crosses, circles, underlines, scores and comments. Transcribe only the student's writing, including any words the teacher circled or underlined.
-- When a box says it has write-in lines, return exactly that many lines in text, top to bottom, one answer per line. Write ${BLANK_LINE_MARK} for a line with nothing written on it, and never join lines.`;
+- When a box says it has write-in lines, return exactly that many lines in text, top to bottom, one answer per line. Write ${BLANK_LINE_MARK} for a line with nothing written on it, never join lines, and never add blank spacer lines between them.`;
 
 export function buildTranscribeParts(
   boxes: { questionId: string; image: PaperCropImage; blanks?: number }[]
