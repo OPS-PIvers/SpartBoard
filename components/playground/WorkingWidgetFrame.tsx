@@ -4,6 +4,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import type { WidgetType } from '@/types';
 import type { SketchFixture } from '@/types/sketch';
 import {
+  WINDOW_COLOR_MESSAGE,
+  WINDOW_COLOR_READY,
   workingWidgetFrameSize,
   workingWidgetUrl,
 } from './workingWidget/frameParams';
@@ -16,6 +18,8 @@ export interface WorkingWidgetFrameProps {
   h: number;
   showChrome: boolean;
   showSettings: boolean;
+  /** Hex colour for the widget window's surface; undefined keeps its own. */
+  windowColor?: string;
   /** False keeps the widget a picture: double-click does nothing. */
   interactive?: boolean;
   /** Single click (D27). */
@@ -40,6 +44,7 @@ export const WorkingWidgetFrame = React.forwardRef<
     h,
     showChrome,
     showSettings,
+    windowColor,
     interactive = true,
     onSelect,
     onEnteredChange,
@@ -99,6 +104,27 @@ export const WorkingWidgetFrame = React.forwardRef<
       window.removeEventListener('pointerdown', onOutside, true);
     };
   }, [entered, loads]);
+
+  // The window colour goes in by message so a new colour doesn't reload the widget.
+  useEffect(() => {
+    const target = iframeRef.current?.contentWindow;
+    const post = () =>
+      target?.postMessage(
+        { type: WINDOW_COLOR_MESSAGE, color: windowColor },
+        window.location.origin
+      );
+    post();
+    const onReady = (e: MessageEvent) => {
+      if (
+        e.source === target &&
+        e.origin === window.location.origin &&
+        (e.data as { type?: unknown } | null)?.type === WINDOW_COLOR_READY
+      )
+        post();
+    };
+    window.addEventListener('message', onReady);
+    return () => window.removeEventListener('message', onReady);
+  }, [windowColor, loads]);
 
   const setIframe = (node: HTMLIFrameElement | null) => {
     iframeRef.current = node;

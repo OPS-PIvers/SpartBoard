@@ -49,6 +49,8 @@ export interface SketchFrame {
   showSettings: boolean;
   /** D13: every size this Frame was designed at, newest last. */
   sizesDesignedAt: SketchSize[];
+  /** A `bg-*` token: the Frame's surface, or the working widget's window colour. */
+  fill?: string;
 }
 
 /** D19: every style value is real Tailwind classes (space-separated where one isn't enough), never a raw colour or pixel value. */
@@ -303,8 +305,14 @@ const parseFrame = (v: unknown): SketchFrame | null => {
       .filter(isObj)
       .map((s) => ({ w: num(s.w), h: num(s.h) }))
       .filter((s) => s.w > 0 && s.h > 0),
+    ...(fillClass(v.fill) ? { fill: v.fill as string } : {}),
   };
 };
+
+/** One `bg-*` class, nothing else. */
+function fillClass(v: unknown): boolean {
+  return typeof v === 'string' && /^bg-[a-z0-9-]+$/.test(v);
+}
 
 const parseStyle = (v: unknown): PieceStyle | undefined => {
   if (!isObj(v)) return undefined;

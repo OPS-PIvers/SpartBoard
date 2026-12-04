@@ -53,6 +53,7 @@ const SAMPLES: unknown[] = [
         showChrome: false,
         showSettings: true,
         sizesDesignedAt: [{ w: 10, h: 10 }, { w: 0, h: 3 }, 'x'],
+        fill: 'bg-amber-100',
       },
       {
         id: 'f2',
@@ -63,6 +64,7 @@ const SAMPLES: unknown[] = [
         },
       },
       { content: {} },
+      { id: 'f4', fill: 'bg-white border' },
       { id: 'f3', content: { kind: 'unpacked', widgetType: 'quiz' } },
     ],
     pieces: [
