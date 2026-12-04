@@ -54,7 +54,8 @@ export function usePaperSheetStimulusImages(
   stimuli: readonly PaperSheetStimulus[],
   options: PaperSheetStimulusImageOptions = {}
 ): PaperSheetStimulusImages {
-  const { getDriveFileAsBlob } = useGoogleDrive();
+  const { driveService, getDriveFileAsBlob } = useGoogleDrive();
+  const connected = !!driveService;
   const [resolved, setResolved] = useState<Resolved>({
     key: '',
     src: {},
@@ -95,7 +96,7 @@ export function usePaperSheetStimulusImages(
     // `stimuli` is re-created on every keystroke; `key` is what actually
     // changes what has to be fetched.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, publicOnly]);
+  }, [key, publicOnly, connected]);
 
   return useMemo(
     () => ({

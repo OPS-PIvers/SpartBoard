@@ -90,6 +90,7 @@ describe('usePaperTestStimulusFiles with a pasted Google Doc', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     drive.driveService = null;
+    drive.getDriveFileAsBlob = vi.fn();
   });
 
   it('prints its pages from the teacher Drive export', async () => {
