@@ -6264,6 +6264,12 @@ export interface QuizResponseAnswer {
    * stored value are still valid.
    */
   isCorrect?: boolean;
+  /** Written with `isCorrect` by a grader and hidden with it: points earned, partial credit included. */
+  earnedPoints?: number;
+  /** Written with `earnedPoints`. */
+  possiblePoints?: number;
+  /** Choose-all only, written with `isCorrect`: the student's picks that are right options. */
+  rightPicks?: string[];
   /** Percentage speed bonus earned from answering quickly (0–50 means +0% to +50%). */
   speedBonus?: number;
   /**

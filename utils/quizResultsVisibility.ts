@@ -1,3 +1,7 @@
+import {
+  withoutAnswerVerdict,
+  type AnswerVerdictFields,
+} from '@/utils/quizAnswerVerdict';
 import type {
   QuizResponse,
   QuizResultsOverride,
@@ -86,14 +90,10 @@ export const visibilityShowsResponses = (
   visibility === 'score-responses-and-answers';
 
 /** The answers without per-question verdicts, for a student who may not see right/wrong. */
-export function answersWithoutVerdicts<T extends { isCorrect?: boolean }>(
+export function answersWithoutVerdicts<T extends AnswerVerdictFields>(
   answers: T[]
 ): T[] {
-  return answers.map((a) => {
-    const { isCorrect: _hidden, ...rest } = a;
-    void _hidden;
-    return rest as T;
-  });
+  return answers.map((a) => withoutAnswerVerdict(a) as T);
 }
 
 // An attempt scored before right/wrong on submit was switched on carries no verdicts to show.

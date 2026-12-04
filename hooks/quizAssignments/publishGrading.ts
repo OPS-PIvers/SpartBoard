@@ -1,3 +1,4 @@
+import { answerVerdict, withoutAnswerVerdict } from '@/utils/quizAnswerVerdict';
 import {
   calcAttemptKey,
   calcModifiedNeedsAnswer,
@@ -347,9 +348,7 @@ export function gradeResponseForPublish(
       // claim correctness any more. Strip any stale `isCorrect`
       // from a prior publish so the response doesn't carry a
       // value the canonical quiz no longer supports.
-      const { isCorrect: _stale, ...rest } = a;
-      void _stale;
-      return rest;
+      return withoutAnswerVerdict(a);
     }
     // Pull manual grades for written types so a teacher's stored
     // grade survives the archive snapshot. Without this, archiving
@@ -384,9 +383,7 @@ export function gradeResponseForPublish(
       (baseServed && !baseServed.has(a.questionId))
     ) {
       // Only the graded answer per served question gets a verdict, so extra entries can't probe the key.
-      const { isCorrect: _extra, ...rest } = a;
-      void _extra;
-      return rest;
+      return withoutAnswerVerdict(a);
     }
     if (!servedIds || servedIds.has(a.questionId)) {
       pointsEarned += result.pointsEarned;
@@ -394,7 +391,10 @@ export function gradeResponseForPublish(
       // An ungraded extra answer in a choose-N section is not scored, so it can't hold the score.
       if (result.state === 'awaiting-grade') awaitingGrade = true;
     }
-    return { ...a, isCorrect: result.isCorrect };
+    return {
+      ...withoutAnswerVerdict(a),
+      ...answerVerdict(q, a.answer, result),
+    };
   });
   // Count questions the student didn't answer toward the denominator
   // so a blank response scores 0%, not undefined. Use a Set lookup

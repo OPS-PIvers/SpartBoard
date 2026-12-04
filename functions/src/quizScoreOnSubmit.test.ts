@@ -26,7 +26,11 @@ vi.mock('./classlinkShared', async (importOriginal) => ({
   ALLOWED_ORIGINS: [],
 }));
 
-import { handleScoreQuizOnSubmit, scoreAttempt } from './quizScoreOnSubmit';
+import {
+  handleScoreQuizOnSubmit,
+  scoreAttempt,
+  withoutVerdicts,
+} from './quizScoreOnSubmit';
 
 type Doc = Record<string, unknown>;
 type Db = Parameters<typeof handleScoreQuizOnSubmit>[0];
@@ -452,6 +456,36 @@ describe('scoreAttempt', () => {
         ctx
       )?.score
     ).toBe(100);
+  });
+
+  it('adds points and right picks to a partly right choose-all answer', () => {
+    const maCtx = {
+      ...ctx,
+      questions: [
+        {
+          ...ctx.questions[0],
+          id: 'ma',
+          type: 'MA',
+          points: 2,
+          choices: ['A', 'B', 'C', 'D'],
+          correctAnswer: 'A|B',
+          allowPartialCredit: true,
+        },
+      ],
+    };
+    const result = scoreAttempt(
+      { answers: [{ questionId: 'ma', answer: 'A|C' }] },
+      maCtx
+    );
+    expect(result?.answers[0]).toMatchObject({
+      isCorrect: false,
+      possiblePoints: 2,
+      rightPicks: ['A'],
+    });
+    expect(withoutVerdicts(result?.answers ?? [])[0]).toEqual({
+      questionId: 'ma',
+      answer: 'A|C',
+    });
   });
 
   it('stamps a verdict only on the graded answer per question', () => {
