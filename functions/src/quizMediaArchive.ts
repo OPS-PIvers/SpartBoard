@@ -1405,6 +1405,9 @@ export async function archiveQuizArtifactCore(
               archiveError: message.slice(0, 180),
               lastAttemptAt: deps.now(),
               attemptCount,
+              // Drive answered this attempt, so a later lapse starts a fresh hold and notice.
+              awaitingDriveSince: admin.firestore.FieldValue.delete(),
+              driveNoticeSent: admin.firestore.FieldValue.delete(),
               ...(driveFileId ? { driveFileId, sourcePath: storagePath } : {}),
             },
           },

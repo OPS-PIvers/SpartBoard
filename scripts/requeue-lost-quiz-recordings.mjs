@@ -84,7 +84,7 @@ async function main() {
   const users = await db
     .collection('users')
     .where('email', '>=', args.email)
-    .where('email', '<', `${args.email}`)
+    .where('email', '<', `${args.email}\uf8ff`)
     .get();
   if (users.empty) {
     console.log(`No user with an email starting ${args.email}.`);
@@ -110,24 +110,33 @@ async function main() {
           );
         total += found.length;
         if (!args.apply) continue;
-        // lastAttemptAt 0 makes the next hourly sweep pick it up at once.
-        const entries = Object.fromEntries(
-          found.map(([id]) => [
-            id,
-            {
-              archiveStatus: 'failed',
-              attemptCount: FieldValue.delete(),
-              lastAttemptAt: 0,
-              archiveStartedAt: FieldValue.delete(),
-              awaitingDriveSince: FieldValue.delete(),
-              driveNoticeSent: FieldValue.delete(),
-            },
-          ])
-        );
-        await r.ref.set(
-          { artifactArchive: entries, hasStuckArchive: true },
-          { merge: true }
-        );
+        // Re-read in a transaction so a delete that started since the scan is never overwritten.
+        await db.runTransaction(async (tx) => {
+          const fresh = requeueCandidates(
+            (await tx.get(r.ref)).data()?.artifactArchive,
+            args
+          );
+          if (fresh.length === 0) return;
+          // lastAttemptAt 0 makes the next hourly sweep pick it up at once.
+          const entries = Object.fromEntries(
+            fresh.map(([id]) => [
+              id,
+              {
+                archiveStatus: 'failed',
+                attemptCount: FieldValue.delete(),
+                lastAttemptAt: 0,
+                archiveStartedAt: FieldValue.delete(),
+                awaitingDriveSince: FieldValue.delete(),
+                driveNoticeSent: FieldValue.delete(),
+              },
+            ])
+          );
+          tx.set(
+            r.ref,
+            { artifactArchive: entries, hasStuckArchive: true },
+            { merge: true }
+          );
+        });
       }
     }
   }

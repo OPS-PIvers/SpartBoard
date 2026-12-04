@@ -931,6 +931,38 @@ describe("terminal 'lost' entries (INT-A / issue #2735)", () => {
     expect(mailWrites).toHaveLength(1);
   });
 
+  it('tries one held recording per teacher per run while Drive is disconnected', async () => {
+    const held = (id: string) => ({
+      sessionId: 's1',
+      id,
+      data: {
+        hasStuckArchive: true,
+        studentUid: 'stu-1',
+        answers: answersWith('q1', 'a1'),
+        artifactArchive: {
+          a1: {
+            archiveStatus: 'failed',
+            lastAttemptAt: OLD,
+            awaitingDriveSince: OLD,
+          },
+        },
+      },
+    });
+    const { db } = makeStubDb([held('r1'), held('r2'), held('r3')], {
+      s1: { teacherUid: 't1', quizTitle: 'Unit 3' },
+    });
+    const deps = makeDeps({
+      archiveOne: vi.fn(() => Promise.reject(new Error('needs-consent'))),
+      noDriveNotice: vi.fn(() => ({ firstNotice: false })),
+    });
+    const summary = await runSweepStuckQuizArchives(
+      db as unknown as Parameters<typeof runSweepStuckQuizArchives>[0],
+      deps
+    );
+    expect(deps.archiveOne).toHaveBeenCalledTimes(1);
+    expect(summary.stillStuck).toBe(3);
+  });
+
   it('does not blame Drive for a recording that never finished uploading', () => {
     const email = buildStragglerEmail([
       {

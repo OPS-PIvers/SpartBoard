@@ -97,6 +97,7 @@ interface ArchiveEntry {
   deletedAt?: unknown;
   deleteAttemptedAt?: unknown;
   orphanedDriveFileId?: unknown;
+  awaitingDriveSince?: unknown;
 }
 
 /** Statuses a compliance delete owns; the sweep must never re-archive these. */
@@ -397,6 +398,8 @@ export async function runSweepStuckQuizArchives(
   };
 
   const stragglersByTeacher = new Map<string, StragglerItem[]>();
+  // Teachers whose Drive refused this run; their other held recordings would fail the same way.
+  const noDriveTeachers = new Set<string>();
   const sessionCache = new Map<
     string,
     { teacherUid: string; quizTitle: string }
@@ -564,6 +567,13 @@ export async function runSweepStuckQuizArchives(
         if (!isStuckArchiveEntry(entry, now)) continue;
         const questionId = targetQuestionIdFor(data.answers, artifactId);
         if (!questionId) continue;
+        if (
+          typeof entry?.awaitingDriveSince === 'number' &&
+          noDriveTeachers.has(session.teacherUid)
+        ) {
+          summary.stillStuck++;
+          continue;
+        }
         summary.retried++;
         try {
           await deps.archiveOne({ ...target, questionId });
@@ -574,6 +584,7 @@ export async function runSweepStuckQuizArchives(
           if (permanent) summary.lost++;
           else summary.stillStuck++;
           const noDrive = permanent ? null : deps.noDriveNotice?.(error);
+          if (noDrive) noDriveTeachers.add(session.teacherUid);
           // A recording waiting on a Drive reconnect is mailed once, not on every retry.
           if (noDrive && !noDrive.firstNotice) continue;
           await queueStraggler(

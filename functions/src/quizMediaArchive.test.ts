@@ -1862,6 +1862,32 @@ describe('handwriting crops', () => {
     expect(entry.driveNoticeSent).toBeUndefined();
   });
 
+  it('starts a fresh Drive hold after Drive answers again', async () => {
+    const { db, response } = makeStubDb(baseSeed());
+    let now = 1_700_000_000_000;
+    const deps = makeDeps(db, {
+      getAccessToken: vi.fn(() =>
+        Promise.reject(new Error('needs-consent: no refresh token stored.'))
+      ),
+      now: () => now,
+    });
+    await expect(call(deps)).rejects.toBeDefined();
+    now += RECORDING_DRIVE_HOLD_MS - 1000;
+    deps.getAccessToken = vi.fn(() => Promise.resolve('token'));
+    deps.uploadToDrive = vi.fn(() => Promise.reject(new Error('Drive 503')));
+    await expect(call(deps)).rejects.toBeDefined();
+    let entry = (response!.artifactArchive as Bag)[ARTIFACT_ID] as Bag;
+    expect(entry.awaitingDriveSince).toBeUndefined();
+    deps.getAccessToken = vi.fn(() =>
+      Promise.reject(new Error('needs-consent: no refresh token stored.'))
+    );
+    now += 2 * 60 * 60 * 1000;
+    const error = await call(deps).catch((e: unknown) => e);
+    expect(isLostArchiveError(error)).toBe(false);
+    entry = (response!.artifactArchive as Bag)[ARTIFACT_ID] as Bag;
+    expect(entry.awaitingDriveSince).toBe(now);
+  });
+
   it('settles a recording at lost once the Drive hold runs out', async () => {
     const { db, response } = makeStubDb(baseSeed());
     let now = 1_700_000_000_000;
