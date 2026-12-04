@@ -583,7 +583,8 @@ export const useFirestore = (
       dashboard: Dashboard,
       baseline: SaveBaseline,
       updatedAt: number,
-      onDeferredWriteFailed?: (err: unknown) => void
+      onDeferredWriteFailed?: (err: unknown) => void,
+      shouldWrite?: () => boolean
     ): Promise<void> => {
       // A queued offline save for this board must land first, or this one would merge against a server that never saw it.
       if (deferredSavesRef.current.has(dashboard.id)) {
@@ -597,7 +598,13 @@ export const useFirestore = (
         return;
       }
       try {
-        await commitMergedSave(docRef, dashboard, baseline, updatedAt);
+        await commitMergedSave(
+          docRef,
+          dashboard,
+          baseline,
+          updatedAt,
+          shouldWrite
+        );
       } catch (err) {
         // Queued, not awaited: waiting would hang the caller's save and its saving indicator for the whole outage.
         if (!isOfflineError(err)) throw err;
@@ -631,7 +638,9 @@ export const useFirestore = (
       baseline?: SaveBaseline,
       onDeferredWriteFailed?: (err: unknown) => void,
       // True writes only when the board is absent and resolves 0 when it already exists.
-      createOnly = false
+      createOnly = false,
+      // Checked inside the merge transaction; false drops the write.
+      shouldWrite?: () => boolean
     ): Promise<number> => {
       // View as never autosaves boards (plan D11); the tab edits a local copy.
       if (isViewAsTab) return Date.now();
@@ -666,7 +675,8 @@ export const useFirestore = (
         dashboard,
         baseline,
         updatedAt,
-        onDeferredWriteFailed
+        onDeferredWriteFailed,
+        shouldWrite
       );
       return updatedAt;
     },

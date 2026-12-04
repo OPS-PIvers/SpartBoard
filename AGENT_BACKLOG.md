@@ -164,8 +164,6 @@ From the [One Path Audit](https://claude.ai/artifact/KLgtqQcpLr6FLTjP7mtPvF): pl
 - **AB-36 useEffect cleanups** (M). Extract the ~175-line live scoreboard sync effect in `components/widgets/QuizWidget/Widget.tsx` into a `useLiveScoreboardSync` hook.
 - **AB-38 Quiz `rosterIds` migration** (M, MED). M6: the `rosterIds` data migration. The edit modal's class list already uses `ClassChecklist`.
 
-- **AB-140 Board save leftovers after the switch fix** (S, risk: board save path). Follow-up from #5377 (state machine audit slice B1) in `context/DashboardContext.tsx`: a parked flush abandoned after `PARKED_FLUSH_TIMEOUT_MS` can still land after its retry. Consider cancelling it (the merge transaction in `hooks/useFirestore.ts` would need an abort check) or re-checking that the board is unchanged before the late write commits. Done when it has a test in `context/DashboardContext.boardSwitchSave.test.tsx`.
-
 - **AB-156 Shape check for `tour_anchor_queue` rules** (S). `firestore.rules` `tour_anchor_queue` is bare `isAdmin()`; add a minimal status-enum and transition check with the shorthands, after the other rules slices have landed, and put the `check:rules-size` before and after in the PR. Skipped from T2 to protect the rules budget.
 - **AB-201 Release 2026.11.12 review leftovers (flag-on minors)** (S-M). Found in the #5630 slice reviews, none reachable with the flags off; fix before each flag opens. (3) Blocked on PT-183: if Paul says hide them, move `targetEmails`, `updatedBy` and `sourceName` off the `district_library` item doc that targeted teachers can read. (5) `useDistrictLibraryForTeacher` opens its listeners once per Quiz widget; share one.
 

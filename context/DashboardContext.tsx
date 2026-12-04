@@ -2208,7 +2208,11 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       // Teardown flushes pass this: the page is already going away, so the two
       // Drive round-trips below would run out the clock before Firestore is
       // even reached. The PII backup still fires, just unawaited.
-      options?: { skipDrive?: boolean; createOnly?: boolean }
+      options?: {
+        skipDrive?: boolean;
+        createOnly?: boolean;
+        shouldWrite?: () => boolean;
+      }
     ): Promise<number> => {
       // View as never autosaves boards (plan D11); the tab edits a local copy.
       if (isViewAsTab) return Date.now();
@@ -2268,7 +2272,8 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
           },
           scrubbedBaseline,
           handleDeferredWriteFailed,
-          createOnly
+          createOnly,
+          options?.shouldWrite
         );
         if (updatedAt > 0) rememberSelfWrite(updatedAt);
         return updatedAt;
@@ -3645,16 +3650,19 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
           const state = getDashboardSaveState(board);
           if (state.serializedData === entry.data) return null;
           let timer: ReturnType<typeof setTimeout> | undefined;
+          let abandoned = false;
           const writtenAt = await Promise.race([
             saveDashboardRef.current(
               board,
-              saveBaselineFromFields(entry.fields)
+              saveBaselineFromFields(entry.fields),
+              { shouldWrite: () => !abandoned }
             ),
             new Promise<never>((_, reject) => {
-              timer = setTimeout(
-                () => reject(new Error('Switch flush timed out')),
-                PARKED_FLUSH_TIMEOUT_MS
-              );
+              timer = setTimeout(() => {
+                // The late write must not land after its retry.
+                abandoned = true;
+                reject(new Error('Switch flush timed out'));
+              }, PARKED_FLUSH_TIMEOUT_MS);
             }),
           ]).finally(() => clearTimeout(timer));
           return { ...state, writtenAt };
