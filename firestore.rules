@@ -5678,6 +5678,11 @@ service cloud.firestore {
         function fcKept(data, k) {
           return data.get(k, null) == (noDoc() ? null : existing().get(k, null));
         }
+        // Previous clients never stamp a start for an unlimited-time student; the server-written pointer says so.
+        function fcUnlimitedTime() {
+          return dbExists4('student_assignments', studentUid, 'items', sessionId) &&
+            dbGet4('student_assignments', studentUid, 'items', sessionId).data.get('override', {}).get('timeMultiplier', null) == 'unlimited';
+        }
         function fcValidProgress() {
           let data = incoming();
           let lim = fcSession().get('rules', {}).get('sessionOptions', {}).get('timeLimitMinutes', null);
@@ -5707,7 +5712,7 @@ service cloud.firestore {
                           (data.attemptStartedAt is int && data.attemptStartedAt < nowMs() + 60000))))
                  // A timed Check saves answers only once its clock has started.
                  && (data.get('checkLog', null) == null || data.get('attemptStartedAt', null) != null ||
-                     !(lim is number && lim > 0))
+                     !(lim is number && lim > 0) || fcUnlimitedTime())
                  && (data.get('handRaisedAt', null) == null || data.handRaisedAt is int)
                  && data.get('tabSwitchWarnings', 0) >= (noDoc() ? 0 : existing().get('tabSwitchWarnings', 0))
                  && data.classId is string && claimClassOk(data)
