@@ -162,10 +162,10 @@ export const PlaygroundTab: React.FC = () => {
           {shown.map((s) => (
             <li key={s.id} className="flex items-center gap-3 py-2.5">
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold text-slate-900">
+                <p className="break-words text-sm font-semibold text-slate-900">
                   {s.title}
                 </p>
-                <p className="truncate text-xs text-slate-500">
+                <p className="break-words text-xs text-slate-500">
                   Made by {s.createdBy.name || s.createdBy.email} · Edited by{' '}
                   {s.updatedBy.name || s.updatedBy.email} ·{' '}
                   {formatWhen(s.updatedAt)}

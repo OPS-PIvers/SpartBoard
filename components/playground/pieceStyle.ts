@@ -27,7 +27,9 @@ export function styleClasses(style: PieceStyle | undefined): string {
     style.case,
     style.tracking,
     style.leading,
-    style.overflow
+    style.overflow,
+    style.wrap,
+    style.decoration
   );
 }
 
