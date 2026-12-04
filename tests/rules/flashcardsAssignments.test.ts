@@ -839,6 +839,26 @@ describe('flashcard_sessions progress', () => {
         { merge: true }
       )
     );
+    // A previous client never stamps an unlimited-time student, so their pointer lets answers through.
+    const pointerPath = `student_assignments/${STUDENT_UID}/items/session-1`;
+    const pointer = (timeMultiplier: number | string) => ({
+      kind: 'flashcards',
+      sessionId: 'session-1',
+      teacherUid: TEACHER_UID,
+      classId: CLASS_A,
+      override: { timeMultiplier },
+      createdAt: 1,
+      updatedAt: 1,
+    });
+    await seed(progressPath, progress());
+    await seed(pointerPath, pointer(1.5));
+    await assertFails(
+      setDoc(ref, { checkLog: answer, lastActiveAt: 4 }, { merge: true })
+    );
+    await seed(pointerPath, pointer('unlimited'));
+    await assertSucceeds(
+      setDoc(ref, { checkLog: answer, lastActiveAt: 4 }, { merge: true })
+    );
     // Without a time limit, answers need no start.
     await seed(SESSION_PATH, session({ kind: 'check', checkMode: 'write' }));
     await seed(progressPath, progress());
