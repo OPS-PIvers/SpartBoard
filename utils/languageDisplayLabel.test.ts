@@ -28,9 +28,7 @@ describe('languageDisplayLabel', () => {
     ) {
       return new Real(...args);
     });
-    vi.spyOn(Intl, 'DisplayNames').mockImplementation(
-      ctor as unknown as typeof Intl.DisplayNames
-    );
+    vi.spyOn(Intl, 'DisplayNames').mockImplementation(ctor);
     try {
       languageDisplayLabel('es', 'de');
       languageDisplayLabel('ru', 'de');
