@@ -402,10 +402,14 @@ const WidgetOptions: React.FC<{
           onChange={(e) =>
             commit((s) =>
               updateFrame(s, frame.id, {
+                // A new widget keeps the window and Toolbar but starts on its own face.
                 content: {
                   kind: 'widget',
                   widgetType: e.target.value as WidgetType,
                   fixture: widget.fixture,
+                  windowW: widgetWindowSize(frame).w,
+                  windowH: widgetWindowSize(frame).h,
+                  ...(widget.toolbar ? { toolbar: true } : {}),
                 },
               })
             )

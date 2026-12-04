@@ -142,6 +142,7 @@ export function widgetWindowSize(f: SketchFrame): { w: number; h: number } {
     h: 0,
     showChrome: f.showChrome,
     showSettings: false,
+    showToolbar: f.content.kind === 'widget' && f.content.toolbar === true,
   });
   const drawer = f.showSettings ? DRAWER_DEFAULT_WIDTH : 0;
   return {

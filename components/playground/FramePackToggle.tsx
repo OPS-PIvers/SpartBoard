@@ -21,6 +21,8 @@ const sameWidget = (a: SketchFrame, b: SketchFrame): boolean =>
   a.content.fixture === b.content.fixture &&
   a.content.windowW === b.content.windowW &&
   a.content.windowH === b.content.windowH &&
+  a.content.view === b.content.view &&
+  a.content.toolbar === b.content.toolbar &&
   a.showChrome === b.showChrome &&
   a.showSettings === b.showSettings;
 
@@ -38,7 +40,8 @@ export const FramePackToggle: React.FC<Props> = ({
 }) => {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  if (frame.content.kind !== 'widget') return null;
+  // Unpack reads the widget window, so a sample view such as a dialog or student page stays packed.
+  if (frame.content.kind !== 'widget' || frame.content.view) return null;
   const unpack = frame.content.unpack;
   const mode: Mode = unpack?.state === 'open' ? 'unpacked' : 'packed';
 
