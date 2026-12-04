@@ -210,6 +210,28 @@ vi.mock('../classroomAddonAuth', () => ({
   classroomAddonNet: { fetchClassStudents: fetchClassStudentsMock },
 }));
 
+// ClassLink's answer for the caller (defaults to their roster classes); roster docs alone never prove a class is taught.
+const taught = vi.hoisted(() => ({
+  ids: null as Set<string> | null,
+  uncertain: false,
+}));
+const taughtMock = vi.hoisted(() =>
+  vi.fn(
+    async (
+      _db: unknown,
+      _uid: string,
+      _email: string | undefined,
+      ids: readonly string[]
+    ) => ({
+      taught: new Set(
+        ids.filter((id) => (taught.ids ?? new Set(ownedRosters)).has(id))
+      ),
+      uncertain: taught.uncertain,
+    })
+  )
+);
+vi.mock('./taughtClasses', () => ({ taughtClassLinkClassIds: taughtMock }));
+
 import {
   linkLtiCourseV1,
   ltiSuggestClassLinkMatchV1,
@@ -278,6 +300,9 @@ beforeEach(() => {
   // both the link tests' ids (cl-1, cl-new) and the suggest candidates (cl-A/B).
   ownedRosters = ['cl-1', 'cl-new', 'cl-A', 'cl-B'];
   ownedTestClasses = ['mock-p1'];
+  taught.ids = null;
+  taught.uncertain = false;
+  taughtMock.mockClear();
   seenSections.clear();
   courseLinks.clear();
   fetchNrpsMembersMock.mockReset();
@@ -362,6 +387,30 @@ describe('linkLtiCourseV1', () => {
         data: { ...base, classlinkClassId: 'cl-someone-elses' },
       })
     ).rejects.toThrow(/your own ClassLink classes/);
+  });
+
+  it('rejects a class on a roster doc that ClassLink says the caller does not teach', async () => {
+    seenSession();
+    ownedRosters = ['cl-1', 'cl-foreign'];
+    taught.ids = new Set(['cl-1']);
+    await expect(
+      callLink({
+        auth: TEACHER,
+        data: { ...base, classlinkClassId: 'cl-foreign' },
+      })
+    ).rejects.toMatchObject({ code: 'permission-denied' });
+    expect(taughtMock.mock.calls[0][2]).toBe('t@orono.k12.mn.us');
+    expect(courseLinks.size).toBe(0);
+  });
+
+  it('asks to try again when ClassLink cannot confirm the class', async () => {
+    seenSession();
+    taught.ids = new Set();
+    taught.uncertain = true;
+    await expect(callLink({ auth: TEACHER, data: base })).rejects.toMatchObject(
+      { code: 'unavailable' }
+    );
+    expect(courseLinks.size).toBe(0);
   });
 
   it('links an owned admin test class, storing classlinkClassId: null for the bridge', async () => {
@@ -955,6 +1004,23 @@ describe('ltiSuggestClassLinkMatchV1', () => {
     // Crucially, no roster fetch (or even NRPS) runs for the foreign classes.
     expect(fetchClassStudentsMock).not.toHaveBeenCalled();
     expect(fetchNrpsMembersMock).not.toHaveBeenCalled();
+  });
+
+  it('never fetches a roster-doc class ClassLink says the caller does not teach', async () => {
+    seenSession();
+    ownedRosters = ['cl-A', 'cl-B'];
+    taught.ids = new Set(['cl-A']);
+    fetchNrpsMembersMock.mockResolvedValue([
+      TEACHER_MEMBER,
+      { ...TEACHER_MEMBER, userId: 's1', email: 'a@s.edu', roles: [] },
+    ]);
+    fetchClassStudentsMock.mockResolvedValue([{ email: 'a@s.edu' }]);
+    const res = await callSuggest({ auth: TEACHER, data: base });
+    expect(res.suggestion?.classlinkClassId).toBe('cl-A');
+    const fetched = fetchClassStudentsMock.mock.calls.map(
+      (c) => c[3] as string
+    );
+    expect(fetched).toEqual(['cl-A']);
   });
 
   it('degrades to null (not a thrown error) when the NRPS token mint fails', async () => {

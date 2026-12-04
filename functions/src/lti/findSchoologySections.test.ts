@@ -133,6 +133,25 @@ const { fetchNrpsMembershipMock, sectionMock, periodMock } = vi.hoisted(() => ({
   periodMock: vi.fn(),
 }));
 vi.mock('./nrps', () => ({ fetchNrpsMembership: fetchNrpsMembershipMock }));
+// ClassLink's answer for the caller; roster docs alone never prove a class is taught.
+const taught = vi.hoisted(() => ({
+  ids: null as Set<string> | null,
+  uncertain: false,
+}));
+const taughtMock = vi.hoisted(() =>
+  vi.fn(
+    async (
+      _db: unknown,
+      _uid: string,
+      _email: string | undefined,
+      ids: readonly string[]
+    ) => ({
+      taught: new Set(ids.filter((id) => taught.ids?.has(id) ?? true)),
+      uncertain: taught.uncertain,
+    })
+  )
+);
+vi.mock('./taughtClasses', () => ({ taughtClassLinkClassIds: taughtMock }));
 vi.mock('../schoology/restClient', () => ({
   getSectionBySisId: sectionMock,
   getGradingPeriod: periodMock,
@@ -175,6 +194,9 @@ const byRoster = (rows: Row[]) =>
 
 beforeEach(() => {
   restKey.on = true;
+  taught.ids = null;
+  taught.uncertain = false;
+  taughtMock.mockClear();
   rosters = [
     { id: 'r-1', data: { classlinkClassId: 'cl-1', classlinkOrgId: 'org' } },
     { id: 'r-2', data: { classlinkClassId: 'cl-2' } },
@@ -257,7 +279,50 @@ describe('ltiFindSchoologySectionsV1 find', () => {
       members: [instructor('other@orono.k12.mn.us')],
     });
     const r = byRoster((await call({ auth: TEACHER, data: {} })).rows);
-    expect(r['r-1'].status).toBe('not-teacher');
+    expect(r['r-1']).toEqual({ rosterId: 'r-1', status: 'not-teacher' });
+  });
+
+  it('never looks up a roster class ClassLink says the caller does not teach', async () => {
+    rosters.push({ id: 'r-foreign', data: { classlinkClassId: 'cl-foreign' } });
+    SECTIONS['cl-foreign'] = { id: '999', title: 'FOREIGN' };
+    taught.ids = new Set(['cl-1', 'cl-2', 'cl-none']);
+    try {
+      const { rows } = await call({ auth: TEACHER, data: {} });
+      expect(taughtMock.mock.calls[0][2]).toBe('T@orono.k12.mn.us');
+      expect(rows.some((r) => r.rosterId === 'r-foreign')).toBe(false);
+      expect(JSON.stringify(rows)).not.toContain('999');
+      expect(sectionMock).not.toHaveBeenCalledWith(
+        expect.anything(),
+        'cl-foreign'
+      );
+      const linked = await call({
+        auth: TEACHER,
+        data: { rosterIds: ['r-foreign'] },
+      });
+      expect(linked.rows).toEqual([
+        {
+          rosterId: 'r-foreign',
+          status: 'error',
+          error: 'You can only link one of your own classes.',
+        },
+      ]);
+      expect(courseLinks.size).toBe(0);
+      expect(sectionMock).not.toHaveBeenCalledWith(
+        expect.anything(),
+        'cl-foreign'
+      );
+    } finally {
+      delete SECTIONS['cl-foreign'];
+    }
+  });
+
+  it('shows a class ClassLink could not confirm as not checked', async () => {
+    taught.ids = new Set(['cl-1']);
+    taught.uncertain = true;
+    const r = byRoster((await call({ auth: TEACHER, data: {} })).rows);
+    expect(r['r-1'].status).toBe('ready');
+    expect(r['r-2']).toEqual({ rosterId: 'r-2', status: 'error' });
+    expect(sectionMock).toHaveBeenCalledTimes(1);
   });
 
   it('shows an existing link and the one a new link would replace', async () => {

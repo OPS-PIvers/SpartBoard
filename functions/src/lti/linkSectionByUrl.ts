@@ -36,6 +36,7 @@ import { loadTestClassMembership } from '../studentAssignmentTargets';
 import { assertViewAsAllowed } from '../viewAsGuard';
 import { isDistrictTeacher } from './teacherAuth';
 import { safeErr } from '../safeLog';
+import { taughtClassLinkClassIds } from './taughtClasses';
 
 export { isActiveInstructor };
 
@@ -102,6 +103,39 @@ export interface OwnedRoster {
   syncedAt: number;
 }
 
+/** Roster docs are client-written: keep a ClassLink roster only when a server-held source says the caller teaches its class. */
+export async function taughtLinkableRosters(
+  db: admin.firestore.Firestore,
+  uid: string,
+  email: string | undefined,
+  creds: ClasslinkCreds | null
+): Promise<{
+  rosters: OwnedRoster[];
+  uncertain: boolean;
+  /** ClassLink rosters left out; ClassLink could not answer for them when `uncertain`. */
+  dropped: OwnedRoster[];
+}> {
+  const all = await ownedLinkableRosters(db, uid);
+  const classIds = all
+    .map((r) => r.classlinkClassId)
+    .filter((c): c is string => !!c);
+  const { taught, uncertain } =
+    classIds.length > 0
+      ? await taughtClassLinkClassIds(db, uid, email, classIds, {
+          classlinkClientId: creds?.clientId ?? '',
+          classlinkClientSecret: creds?.clientSecret ?? '',
+          tenantUrl: creds?.tenantUrl ?? '',
+        })
+      : { taught: new Set<string>(), uncertain: false };
+  const keep = (r: OwnedRoster): boolean =>
+    !r.classlinkClassId || taught.has(r.classlinkClassId);
+  return {
+    rosters: all.filter(keep),
+    uncertain,
+    dropped: all.filter((r) => !keep(r)),
+  };
+}
+
 export async function ownedLinkableRosters(
   db: admin.firestore.Firestore,
   uid: string
@@ -142,7 +176,7 @@ export async function ownedLinkableRosters(
   return out;
 }
 
-interface ClasslinkCreds {
+export interface ClasslinkCreds {
   tenantUrl: string;
   clientId: string;
   clientSecret: string;
@@ -363,7 +397,12 @@ export const ltiLinkSectionByUrlV1 = onCall(
         ? rawCreds
         : null;
 
-    const owned = await ownedLinkableRosters(db, callerUid);
+    const { rosters: owned, uncertain } = await taughtLinkableRosters(
+      db,
+      callerUid,
+      email,
+      rawCreds
+    );
     const storedTitle =
       typeof ownLink?.contextTitle === 'string'
         ? ownLink.contextTitle
@@ -400,6 +439,12 @@ export const ltiLinkSectionByUrlV1 = onCall(
 
     const roster = owned.find((r) => r.rosterId === rosterId);
     if (!roster) {
+      if (uncertain) {
+        throw new HttpsError(
+          'unavailable',
+          'Couldn’t check your ClassLink classes. Try again.'
+        );
+      }
       throw new HttpsError(
         'permission-denied',
         'You can only link one of your own classes.'

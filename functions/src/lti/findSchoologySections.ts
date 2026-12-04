@@ -21,8 +21,8 @@ import { LTI_COURSE_LINKS_COLLECTION } from './courseLinkEndpoints';
 import { linkContextId } from './courseLinkStore';
 import {
   isActiveInstructor,
-  ownedLinkableRosters,
   saveSectionLink,
+  taughtLinkableRosters,
   type OwnedRoster,
 } from './linkSectionByUrl';
 import { assertViewAsAllowed } from '../viewAsGuard';
@@ -40,6 +40,9 @@ const SCHOOLOGY_API_CONSUMER_KEY = defineSecret('SCHOOLOGY_API_CONSUMER_KEY');
 const SCHOOLOGY_API_CONSUMER_SECRET = defineSecret(
   'SCHOOLOGY_API_CONSUMER_SECRET'
 );
+const CLASSLINK_CLIENT_ID = defineSecret('CLASSLINK_CLIENT_ID');
+const CLASSLINK_CLIENT_SECRET = defineSecret('CLASSLINK_CLIENT_SECRET');
+const CLASSLINK_TENANT_URL = defineSecret('CLASSLINK_TENANT_URL');
 
 const MAX_CLASSES = 60;
 const CONCURRENCY = 5;
@@ -301,7 +304,8 @@ async function findRows(
     if (current?.contextId === s.id) return { ...base, status: 'linked' };
     if (nrps === undefined || nrps === null)
       return { ...base, status: 'error' };
-    if (!nrps.ok) return { ...base, status: 'not-teacher' };
+    // Only the caller's own sections carry ids and titles.
+    if (!nrps.ok) return { rosterId: r.rosterId, status: 'not-teacher' };
     return {
       ...base,
       status: 'ready',
@@ -323,6 +327,9 @@ export const ltiFindSchoologySectionsV1 = onCall(
       LTI_TOOL_PRIVATE_KEY,
       SCHOOLOGY_API_CONSUMER_KEY,
       SCHOOLOGY_API_CONSUMER_SECRET,
+      CLASSLINK_CLIENT_ID,
+      CLASSLINK_CLIENT_SECRET,
+      CLASSLINK_TENANT_URL,
     ],
   },
   async (request) => {
@@ -360,7 +367,16 @@ export const ltiFindSchoologySectionsV1 = onCall(
       );
     }
 
-    const owned = await ownedLinkableRosters(db, callerUid);
+    // Roster docs are client-written; only classes ClassLink says the caller teaches are looked up.
+    const {
+      rosters: owned,
+      uncertain,
+      dropped,
+    } = await taughtLinkableRosters(db, callerUid, email, {
+      tenantUrl: CLASSLINK_TENANT_URL.value(),
+      clientId: CLASSLINK_CLIENT_ID.value(),
+      clientSecret: CLASSLINK_CLIENT_SECRET.value(),
+    });
     if (rosterIds === null) {
       const rows = await findRows(
         db,
@@ -370,7 +386,14 @@ export const ltiFindSchoologySectionsV1 = onCall(
         onePerClass(owned),
         Date.now() + FIND_BUDGET_MS
       );
-      return { rows };
+      // A class ClassLink couldn't confirm shows as not checked, with nothing looked up.
+      const unchecked: FoundRow[] = uncertain
+        ? onePerClass(dropped).map((r) => ({
+            rosterId: r.rosterId,
+            status: 'error',
+          }))
+        : [];
+      return { rows: [...rows, ...unchecked] };
     }
 
     const wanted = onePerClass(
