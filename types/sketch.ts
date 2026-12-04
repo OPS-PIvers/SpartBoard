@@ -45,7 +45,7 @@ export interface SketchFrame {
   sizesDesignedAt: SketchSize[];
 }
 
-/** D19: every style value is one real Tailwind class, never a raw colour or pixel value. */
+/** D19: every style value is real Tailwind classes (space-separated where one isn't enough), never a raw colour or pixel value. */
 export interface PieceStyle {
   bg?: string;
   textColor?: string;
@@ -57,6 +57,12 @@ export interface PieceStyle {
   textSize?: string;
   weight?: string;
   align?: string;
+  /** `uppercase`, `lowercase`, `capitalize` or `normal-case`. */
+  case?: string;
+  /** A `tracking-*` class. */
+  tracking?: string;
+  /** A `leading-*` class. */
+  leading?: string;
 }
 
 /** D20: how a parent lays out its children. Absent means children sit where they were placed. */
