@@ -25,6 +25,7 @@ import {
 } from './paperRubricPage';
 import { analyzePaperQuiz, matchingPairs } from './paperSheetPlan';
 import { pageMapsForSeat } from './paperSheetVersions';
+import { letteredBlanks } from './paperWritten';
 import type {
   PaperSheetQuestionText,
   PaperGroupText,
@@ -108,12 +109,13 @@ function rubricLevelsField(
 
 function writtenTextsOf(
   pageMaps: readonly PaperPageMap[],
-  questions: ReadonlyMap<string, { text: string }>
+  questions: ReadonlyMap<string, { text: string; type?: string }>
 ): Record<string, string> {
   const texts: Record<string, string> = {};
   for (const map of pageMaps) {
     for (const item of map.items) {
-      const text = questions.get(item.questionId)?.text;
+      const q = questions.get(item.questionId);
+      const text = q?.type === 'FIB' ? letteredBlanks(q.text) : q?.text;
       if (item.kind === 'written' && text) texts[item.questionId] = text;
     }
   }

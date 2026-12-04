@@ -787,6 +787,30 @@ describe('DashboardContext board switch save', () => {
     await tick(65_000);
     expect(savedIds()).toEqual(['dash-a', 'dash-a']);
   });
+  it('a timed-out switch flush is told not to write, and its retry still may', async () => {
+    const stateRef = setup();
+    await settle(stateRef);
+    act(() => {
+      stateRef.current?.updateWidget('a1', { config: { text: 'unsaved-a' } });
+    });
+    await tick(100);
+    saveDashboardMock.mockImplementationOnce(
+      () => new Promise<number>(() => undefined)
+    );
+    act(() => {
+      stateRef.current?.loadDashboard('dash-b');
+    });
+    await tick(0);
+    const optionsOf = (i: number) => ({
+      shouldWrite: saveDashboardMock.mock.calls[i][4] as () => boolean,
+    });
+    expect(optionsOf(0).shouldWrite()).toBe(true);
+    await tick(65_000);
+    expect(savedIds()).toEqual(['dash-a', 'dash-a']);
+    expect(optionsOf(0).shouldWrite()).toBe(false);
+    expect(optionsOf(1).shouldWrite()).toBe(true);
+  });
+
   it("a snapshot right after adopting the held-back copy doesn't undo it or save the stale copy", async () => {
     const boardC = () => makeDashboard([makeWidget('c1')], 'dash-c');
     const fire: { armed: Dashboard[] | null } = { armed: null };

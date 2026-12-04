@@ -1,7 +1,8 @@
-import type { QuizQuestion } from '@/types';
+import type { PaperTranscriptState, QuizQuestion } from '@/types';
 import { groupAnswersByOption } from '@/utils/quizQuestionDrilldown';
 import { normalizeAnswer } from '@/hooks/useQuizSession';
 import { displayFibAnswer } from '@/utils/quizFibBlanks';
+import { gradingPaperTranscript } from '@/utils/paperWritten';
 
 export interface AnswerDistributionRow {
   label: string;
@@ -37,11 +38,18 @@ export function distributionFromAnswers<Q extends DistributionQuestion>(
   };
 }
 
-/** Bar rows for one question across responses; a response without an answer is not counted. */
+/** Bar rows for one question across responses; a response without an answer, or a paper answer not read yet, is not counted. */
 export function buildDistribution<
   Q extends DistributionQuestion & { id: string },
   R extends {
-    answers: readonly { questionId: string; answer: string }[];
+    answers: readonly {
+      questionId: string;
+      answer: string;
+      paperTranscript?: PaperTranscriptState;
+      paperScanId?: string;
+    }[];
+    paperBatchId?: string;
+    paperWrittenBatchId?: string;
   },
 >(
   question: Q,
@@ -55,6 +63,9 @@ export function buildDistribution<
   for (const r of responses) {
     const ans = r.answers.find((a) => a.questionId === question.id);
     if (!ans) continue;
+    // A paper answer not read yet has no text to count.
+    const state = gradingPaperTranscript(question, r, ans);
+    if (state === 'pending' || state === 'image') continue;
     answers.push(ans.answer);
     if (gradeForResponse?.(r, ans.answer))
       rightAnswers.add(normalizeAnswer(ans.answer));
