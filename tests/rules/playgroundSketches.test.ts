@@ -1,0 +1,103 @@
+// Firestore security-rules regression for Playground Sketches (docs/plans/UI_PLAYGROUND.md D5).
+// Requires the Firestore emulator: `pnpm run test:rules`.
+
+import { readFileSync } from 'fs';
+import { fileURLToPath } from 'url';
+import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
+import {
+  assertFails,
+  assertSucceeds,
+  initializeTestEnvironment,
+  type RulesTestEnvironment,
+} from '@firebase/rules-unit-testing';
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  setDoc,
+  updateDoc,
+} from 'firebase/firestore';
+
+const PROJECT_ID = 'spartboard-playground-sketches';
+const ADMIN_EMAIL = 'boss@example.com';
+const OTHER_ADMIN_EMAIL = 'bailey@example.com';
+const PATH = 'playground_sketches/s1';
+const RULES_PATH = fileURLToPath(
+  new URL('../../firestore.rules', import.meta.url)
+);
+
+let testEnv: RulesTestEnvironment;
+
+const signedIn = (uid: string, email: string) =>
+  testEnv
+    .authenticatedContext(uid, {
+      email,
+      email_verified: true,
+      firebase: { sign_in_provider: 'google.com' },
+    })
+    .firestore();
+
+beforeAll(async () => {
+  testEnv = await initializeTestEnvironment({
+    projectId: PROJECT_ID,
+    firestore: {
+      rules: readFileSync(RULES_PATH, 'utf8'),
+      host: process.env.FIRESTORE_EMULATOR_HOST?.split(':')[0] ?? '127.0.0.1',
+      port: Number(
+        process.env.FIRESTORE_EMULATOR_HOST?.split(':')[1] ?? '8080'
+      ),
+    },
+  });
+});
+
+afterAll(async () => {
+  await testEnv?.cleanup();
+});
+
+beforeEach(async () => {
+  await testEnv.clearFirestore();
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, `admins/${ADMIN_EMAIL}`), {});
+    await setDoc(doc(db, `admins/${OTHER_ADMIN_EMAIL}`), {});
+    await setDoc(doc(db, PATH), { title: 'Poll results', status: 'open' });
+  });
+});
+
+describe('playground_sketches', () => {
+  it('lets any admin read and list every Sketch', async () => {
+    const db = signedIn('a2', OTHER_ADMIN_EMAIL);
+    await assertSucceeds(getDoc(doc(db, PATH)));
+    await assertSucceeds(getDocs(collection(db, 'playground_sketches')));
+  });
+
+  it('lets any admin create and edit a Sketch', async () => {
+    const db = signedIn('a2', OTHER_ADMIN_EMAIL);
+    await assertSucceeds(
+      setDoc(doc(db, 'playground_sketches/s2'), { title: 'New' })
+    );
+    await assertSucceeds(updateDoc(doc(db, PATH), { title: 'Renamed' }));
+  });
+
+  it('refuses deletes, even from an admin', async () => {
+    await assertFails(deleteDoc(doc(signedIn('a1', ADMIN_EMAIL), PATH)));
+  });
+
+  it('keeps teachers out of reads and writes', async () => {
+    const db = signedIn('t1', 'teacher@example.com');
+    await assertFails(getDoc(doc(db, PATH)));
+    await assertFails(getDocs(collection(db, 'playground_sketches')));
+    await assertFails(
+      setDoc(doc(db, 'playground_sketches/s3'), { title: 'x' })
+    );
+    await assertFails(updateDoc(doc(db, PATH), { title: 'x' }));
+  });
+
+  it('keeps signed-out and anonymous sessions out', async () => {
+    const anon = testEnv.unauthenticatedContext().firestore();
+    await assertFails(getDoc(doc(anon, PATH)));
+    await assertFails(setDoc(doc(anon, 'playground_sketches/s4'), {}));
+  });
+});
