@@ -1,15 +1,22 @@
 import type { SketchFrame, SketchPiece } from '@/types/sketch';
 import { loadCopyIndex } from '@/utils/copyIndex';
-import { unpackWidget } from '@/utils/unpackWidget';
+import { unpackWidget, type UnpackOptions } from '@/utils/unpackWidget';
 import { widgetSourceFile } from '@/utils/widgetSourceFile';
 import { PIECE_MANIFEST } from '@/config/pieceManifest';
 import { lucideIconByName } from './pieceHelpers';
 
-/** The element to Unpack inside a working widget's page. */
+const MAX_PIECES = 800;
+const LAYER_SKIP = new Set(['SCRIPT', 'STYLE', 'TEMPLATE', 'NOSCRIPT', 'LINK']);
+
+/** The element to Unpack inside a working widget's page: a view that fills the page, else the widget window. */
 export const findWidgetRoot = (doc: Document): HTMLElement | null =>
   doc.querySelector<HTMLElement>(
+    '[data-playground-widget-root] > [data-playground-page]'
+  ) ??
+  doc.querySelector<HTMLElement>(
     '[data-playground-widget-root] [data-draggable-window]'
-  ) ?? doc.querySelector<HTMLElement>('[data-draggable-window]');
+  ) ??
+  doc.querySelector<HTMLElement>('[data-draggable-window]');
 
 /** The iframe document of a working widget Frame on the canvas. */
 export const frameWidgetDocument = (frameId: string): Document | null =>
@@ -17,7 +24,63 @@ export const frameWidgetDocument = (frameId: string): Document | null =>
     `[data-frame-body="${CSS.escape(frameId)}"] iframe`
   )?.contentDocument ?? null;
 
-/** Reads a working widget's page into Pieces for the same Frame, placed exactly where the widget draws them (S3). */
+/** Everything the Frame shows, bottom to top: the widget root plus what sits over it (toolbar, settings, dialogs). */
+export const findUnpackLayers = (
+  doc: Document,
+  root: HTMLElement
+): HTMLElement[] => {
+  const host =
+    root.closest<HTMLElement>('[data-playground-widget-root]') ?? root;
+  const layers: HTMLElement[] = [];
+  const view = doc.defaultView;
+  const add = (el: HTMLElement) => {
+    if (LAYER_SKIP.has(el.tagName.toUpperCase())) return;
+    // Toasts are passing notices, not part of the screen.
+    if (el.hasAttribute('data-toast-stack')) return;
+    // A layer still fading in is not on screen yet.
+    if (view && parseFloat(view.getComputedStyle(el).opacity) === 0) return;
+    const r = el.getBoundingClientRect();
+    // A zero-size holder contributes its children.
+    if (r.width === 0 || r.height === 0) {
+      for (const c of Array.from(el.children)) add(c as HTMLElement);
+      return;
+    }
+    if (r.width <= 1 && r.height <= 1) return;
+    layers.push(el);
+  };
+  const visit = (el: Element) => {
+    // The page is the Frame's iframe, so `instanceof HTMLElement` from this window would miss every child.
+    for (const child of Array.from(el.children)) {
+      const c = child as HTMLElement;
+      if (c === host) layers.push(root);
+      else if (c.contains(host)) visit(c);
+      else add(c);
+    }
+  };
+  visit(doc.body);
+  return layers;
+};
+
+/** A View's sample screen loads lazily; the widget itself needs no wait. */
+export const sceneReady = (doc: Document): boolean => {
+  const host = doc.querySelector('[data-playground-widget-root]');
+  const view = host?.getAttribute('data-playground-view');
+  return (
+    !host ||
+    !view ||
+    view === 'widget' ||
+    !!host.querySelector('[data-playground-scene-ready]')
+  );
+};
+
+/** A layer that read as one plain box with nothing in it. */
+const isBlank = (pieces: SketchPiece[]): boolean =>
+  pieces.length === 0 ||
+  (pieces.length === 1 &&
+    pieces[0].kind === 'box' &&
+    Object.keys(pieces[0].style ?? {}).length === 0);
+
+/** Reads a working widget's page into Pieces for the same Frame, placed exactly where the page draws them (S3). */
 export async function unpackFrame(
   frame: SketchFrame,
   doc: Document
@@ -25,8 +88,8 @@ export async function unpackFrame(
   if (frame.content.kind !== 'widget') {
     throw new Error('Only a working widget can be unpacked');
   }
-  const root = findWidgetRoot(doc);
-  if (!root) throw new Error('The widget has not finished loading');
+  if (!findWidgetRoot(doc) || !sceneReady(doc))
+    throw new Error('The widget has not finished loading');
   const { widgetType } = frame.content;
   const [index, sourceFile] = await Promise.all([
     loadCopyIndex(),
@@ -36,7 +99,7 @@ export async function unpackFrame(
   const live = doc.defaultView ? findWidgetRoot(doc) : null;
   if (!live) throw new Error('The widget reloaded during unpack');
   const stats = { truncated: false };
-  const pieces = unpackWidget(live, frame.id, widgetType, {
+  const options: UnpackOptions = {
     matchCopy: (text) => index.match(text, widgetType),
     sourceFile,
     iconExists: (name) => lucideIconByName(name) !== null,
@@ -48,15 +111,33 @@ export async function unpackFrame(
     stats,
     flows: false,
     components: 'parts',
-  });
-  // The window sits inside the page (chrome margin), and the page fills the Frame from its corner.
-  const at = live.getBoundingClientRect();
-  const dx = Math.round(at.left);
-  const dy = Math.round(at.top);
-  return {
-    pieces: pieces.map((p) =>
-      p.parentId === null ? { ...p, x: p.x + dx, y: p.y + dy } : p
-    ),
-    truncated: stats.truncated,
   };
+  const out: SketchPiece[] = [];
+  let order = 0;
+  for (const layer of findUnpackLayers(doc, live)) {
+    const left = MAX_PIECES - out.length;
+    if (left <= 0) {
+      stats.truncated = true;
+      break;
+    }
+    const pieces = unpackWidget(layer, frame.id, widgetType, {
+      ...options,
+      maxPieces: left,
+    });
+    if (layer !== live && isBlank(pieces)) continue;
+    // Each layer reads from its own corner, and the page fills the Frame from its corner.
+    const at = layer.getBoundingClientRect();
+    const dx = Math.round(at.left);
+    const dy = Math.round(at.top);
+    let top = 0;
+    for (const p of pieces) {
+      if (p.parentId !== null) out.push(p);
+      else {
+        out.push({ ...p, x: p.x + dx, y: p.y + dy, order: order + p.order });
+        top = Math.max(top, p.order + 1);
+      }
+    }
+    order += top;
+  }
+  return { pieces: out, truncated: stats.truncated };
 }

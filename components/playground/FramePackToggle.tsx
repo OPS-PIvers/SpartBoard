@@ -40,8 +40,7 @@ export const FramePackToggle: React.FC<Props> = ({
 }) => {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  // Unpack reads the widget window, so a sample view such as a dialog or student page stays packed.
-  if (frame.content.kind !== 'widget' || frame.content.view) return null;
+  if (frame.content.kind !== 'widget') return null;
   const unpack = frame.content.unpack;
   const mode: Mode = unpack?.state === 'open' ? 'unpacked' : 'packed';
 
