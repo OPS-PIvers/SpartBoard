@@ -512,6 +512,26 @@ describe('PdfWidget', () => {
       expect(viewerProps.current?.strokes).toEqual([stroke(3)]);
     });
 
+    it('a reopened widget copies the PDF’s drawing onto the board for shares', () => {
+      setupMocks({
+        pageDrawing: true,
+        pdfDocs: [makePdf({ pageStrokes: [stroke(3)] })],
+      });
+      render(<PdfWidget widget={openWidget()} />);
+      expect(mockUpdateWidget).toHaveBeenCalledWith('widget-1', {
+        config: { pageStrokes: { 'pdf-1': [stroke(3)] } },
+      });
+    });
+
+    it('leaves the board copy alone when it already matches', () => {
+      setupMocks({
+        pageDrawing: true,
+        pdfDocs: [makePdf({ pageStrokes: [stroke(3)] })],
+      });
+      render(<PdfWidget widget={openWidget({ 'pdf-1': [stroke(3)] })} />);
+      expect(mockUpdateWidget).not.toHaveBeenCalled();
+    });
+
     it('the PDF’s saved drawing wins over an older board copy', () => {
       setupMocks({
         pageDrawing: true,
@@ -564,7 +584,7 @@ describe('PdfWidget', () => {
       (firestore.onSnapshot as unknown as Mock).mockImplementation(() =>
         vi.fn()
       );
-      render(<PdfWidget widget={openWidget()} />);
+      render(<PdfWidget widget={openWidget({ 'pdf-1': [stroke(2)] })} />);
       let saved: unknown;
       act(() => {
         saved = (viewerProps.current?.onAddStroke as (s: unknown) => unknown)(
@@ -572,6 +592,7 @@ describe('PdfWidget', () => {
         );
       });
       expect(saved).toBe(false);
+      call('onUndo');
       expect(mockUpdateWidget).not.toHaveBeenCalled();
       expect(firestore.updateDoc).not.toHaveBeenCalled();
     });

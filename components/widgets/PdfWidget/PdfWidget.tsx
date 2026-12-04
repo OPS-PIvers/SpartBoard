@@ -67,6 +67,20 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     : undefined;
   const pageStrokes =
     libraryPdf?.pageStrokes ?? config.pageStrokes?.[strokeKey] ?? [];
+  const docPending = ownsPdfDoc && !libraryLoaded;
+  const savedStrokes = libraryPdf?.pageStrokes;
+
+  // Keep the board copy in step with the PDF's drawing so shares see what the teacher sees.
+  useEffect(() => {
+    if (!savedStrokes || !strokeKey) return;
+    const boardCopy = config.pageStrokes?.[strokeKey] ?? [];
+    if (JSON.stringify(boardCopy) === JSON.stringify(savedStrokes)) return;
+    const all = { ...(config.pageStrokes ?? {}) };
+    if (savedStrokes.length > 0) all[strokeKey] = savedStrokes;
+    else delete all[strokeKey];
+    if (estimateFirestoreBytes(all) > PDF_DRAWING_MAX_BYTES) return;
+    updateWidget(widget.id, { config: { pageStrokes: all } });
+  }, [savedStrokes, strokeKey, config.pageStrokes, updateWidget, widget.id]);
 
   const saveStrokes = (next: PdfPageStroke[]) => {
     const all = { ...(config.pageStrokes ?? {}) };
@@ -84,7 +98,7 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
 
   const handleAddStroke = (stroke: PdfPageStroke) => {
     // Until the library arrives a save would overwrite drawing made in another widget.
-    if (ownsPdfDoc && !libraryLoaded) return false;
+    if (docPending) return false;
     const next = [...pageStrokes, stroke];
     const all = { ...(config.pageStrokes ?? {}), [strokeKey]: next };
     if (estimateFirestoreBytes(all) > PDF_DRAWING_MAX_BYTES) {
@@ -100,11 +114,12 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   };
 
   const handleUndoStroke = () => {
-    if (pageStrokes.length > 0) saveStrokes(pageStrokes.slice(0, -1));
+    if (!docPending && pageStrokes.length > 0)
+      saveStrokes(pageStrokes.slice(0, -1));
   };
 
   const handleClearStrokes = async () => {
-    if (pageStrokes.length === 0) return;
+    if (docPending || pageStrokes.length === 0) return;
     const confirmed = await showConfirm(
       'This will erase the drawing on every page of this PDF.',
       { title: 'Clear drawing', variant: 'danger', confirmLabel: 'Clear' }
