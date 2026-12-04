@@ -1,6 +1,8 @@
 // One working widget on grader fixtures, alone in a page a Playground Frame loads in an iframe (UI_PLAYGROUND.md D24 to D26).
 
 import React, {
+  Suspense,
+  lazy,
   useCallback,
   useEffect,
   useMemo,
@@ -15,13 +17,24 @@ import {
 } from 'firebase/firestore';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth, db, isAuthBypass } from '@/config/firebase';
-import { AuthContext } from '@/context/AuthContextValue';
+import { AuthContext, type AuthContextType } from '@/context/AuthContextValue';
 import { DashboardContext } from '@/context/DashboardContextValue';
 import { DialogProvider } from '@/context/DialogContext';
 import { DialogContainer } from '@/components/common/DialogContainer';
 import { ToastContainer } from '@/components/common/ToastContainer';
 import { WidgetRenderer } from '@/components/widgets/WidgetRenderer';
 import { SettingsDrawerHost } from '@/components/settings/SettingsDrawerHost';
+import { DraggableWindow } from '@/components/common/DraggableWindow';
+import { LazyChunkErrorBoundary } from '@/components/common/LazyChunkErrorBoundary';
+import {
+  WidgetAccentContext,
+  widgetDialogAccent,
+} from '@/components/common/widgetAccentContext';
+import { WIDGET_SCALING_CONFIG } from '@/components/widgets/WidgetRegistry';
+import { UI_CONSTANTS } from '@/config/layout';
+import { getTitle } from '@/utils/widgetHelpers';
+import { SAMPLE_ROSTERS } from '@/components/common/library/assignStepper/assignStepperTestRosters';
+
 import { WIDGET_DEFAULTS } from '@/config/widgetDefaults';
 import {
   DEFAULT_GLOBAL_STYLE,
@@ -50,6 +63,7 @@ import {
   workingWidgetLayout,
   type WorkingWidgetParams,
 } from './frameParams';
+import { findWidgetView, type WidgetViewOption } from './widgetViews';
 
 const WIDGET_ID = 'playground-widget';
 // Without window chrome the widget sits square-cornered on the canvas itself.
@@ -73,6 +87,84 @@ const PINNED_KEYS = new Set<keyof WidgetData>([
 ]);
 
 const noop = (): void => undefined;
+
+// Sample screens load only when a Frame asks for one.
+const SceneHost = lazy(() =>
+  import('@/components/dev/playgroundScenes').then((m) => ({
+    default: ({ params }: { params: WorkingWidgetParams }) => {
+      const Scene = params.view
+        ? m.sceneFor(params.widgetType, params.view)
+        : null;
+      return Scene ? <Scene /> : null;
+    },
+  }))
+);
+
+const ALL_ACCESS = (): boolean => true;
+
+/** A widget view on sample data, as an admin sees it, with sample classes. */
+const SceneContent: React.FC<{ params: WorkingWidgetParams }> = ({
+  params,
+}) => {
+  const auth = React.use(AuthContext);
+  const dashboard = React.use(DashboardContext);
+  const sceneAuth = useMemo<AuthContextType | undefined>(
+    () =>
+      auth && {
+        ...auth,
+        isAdmin: true,
+        canAccessFeature: ALL_ACCESS,
+        canAccessWidget: ALL_ACCESS,
+      },
+    [auth]
+  );
+  const sceneDashboard = useMemo(
+    () =>
+      dashboard && dashboard.rosters.length === 0
+        ? { ...dashboard, rosters: SAMPLE_ROSTERS }
+        : dashboard,
+    [dashboard]
+  );
+  return (
+    <AuthContext.Provider value={sceneAuth}>
+      <DashboardContext.Provider value={sceneDashboard}>
+        <LazyChunkErrorBoundary>
+          <Suspense fallback={null}>
+            <SceneHost params={params} />
+          </Suspense>
+        </LazyChunkErrorBoundary>
+      </DashboardContext.Provider>
+    </AuthContext.Provider>
+  );
+};
+
+/** A view that sits inside the widget window keeps the window's real chrome around it. */
+const SceneWindow: React.FC<{
+  widget: WidgetData;
+  globalStyle: GlobalStyle;
+  params: WorkingWidgetParams;
+}> = ({ widget, globalStyle, params }) => {
+  const scaling = WIDGET_SCALING_CONFIG[widget.type];
+  return (
+    <DraggableWindow
+      widget={widget}
+      title={getTitle(widget)}
+      globalStyle={globalStyle}
+    >
+      <WidgetAccentContext value={widgetDialogAccent(widget.type)}>
+        <div
+          className="h-full w-full relative"
+          style={{
+            padding: scaling?.padding ?? UI_CONSTANTS.WIDGET_PADDING,
+            containerType: 'size',
+          }}
+        >
+          <SceneContent params={params} />
+        </div>
+      </WidgetAccentContext>
+    </DraggableWindow>
+  );
+};
 
 // The Frame's window colour, posted in by the parent Playground page.
 let windowColor: string | undefined;
@@ -174,10 +266,15 @@ const WorkingBoard: React.FC<{ params: WorkingWidgetParams }> = ({
     [baseWidget, color]
   );
   const [selectedIdState, setSelectedId] = useState<string | null>(
-    params.showSettings ? WIDGET_ID : null
+    params.showSettings || params.showToolbar ? WIDGET_ID : null
   );
   // Selection shows the toolbar, which is window chrome.
-  const selectedId = params.showChrome ? selectedIdState : null;
+  const selectedId =
+    params.showChrome || params.showToolbar ? selectedIdState : null;
+  const sceneView: WidgetViewOption | null = findWidgetView(
+    params.widgetType,
+    params.view
+  );
   const globalStyle = params.showChrome ? DEFAULT_GLOBAL_STYLE : BARE_STYLE;
   const background = params.showChrome
     ? WORKING_WIDGET_BACKGROUND
@@ -292,27 +389,43 @@ const WorkingBoard: React.FC<{ params: WorkingWidgetParams }> = ({
         data-playground-widget-type={params.widgetType}
         data-playground-fixture={params.fixture}
         data-playground-chrome={params.showChrome ? 'on' : 'off'}
+        data-playground-view={sceneView?.id ?? 'widget'}
       >
-        <WidgetRenderer
-          widget={widget}
-          isLive={false}
-          students={[]}
-          updateSessionConfig={resolved}
-          updateSessionBackground={resolved}
-          startSession={noSession}
-          endSession={resolved}
-          removeStudent={resolved}
-          toggleFreezeStudent={resolved}
-          toggleGlobalFreeze={resolved}
-          updateWidget={updateWidget}
-          removeWidget={noop}
-          duplicateWidget={noop}
-          bringToFront={noop}
-          addToast={addToast}
-          globalStyle={globalStyle}
-          dashboardBackground={background}
-          dashboardSettings={dashboard.settings}
-        />
+        {sceneView?.surface === 'page' ? (
+          <div
+            className="absolute inset-0 overflow-hidden bg-white"
+            style={{ containerType: 'size' }}
+          >
+            <SceneContent params={params} />
+          </div>
+        ) : sceneView ? (
+          <SceneWindow
+            widget={widget}
+            globalStyle={globalStyle}
+            params={params}
+          />
+        ) : (
+          <WidgetRenderer
+            widget={widget}
+            isLive={false}
+            students={[]}
+            updateSessionConfig={resolved}
+            updateSessionBackground={resolved}
+            startSession={noSession}
+            endSession={resolved}
+            removeStudent={resolved}
+            toggleFreezeStudent={resolved}
+            toggleGlobalFreeze={resolved}
+            updateWidget={updateWidget}
+            removeWidget={noop}
+            duplicateWidget={noop}
+            bringToFront={noop}
+            addToast={addToast}
+            globalStyle={globalStyle}
+            dashboardBackground={background}
+            dashboardSettings={dashboard.settings}
+          />
+        )}
       </div>
       <SettingsDrawerHost />
       <ToastContainer />

@@ -12062,6 +12062,14 @@ export const TOUR_ANCHORS = {
     label: 'Settings panel toggle for a working widget Playground frame',
     panel: true,
   },
+  'playground.frame-toolbar': {
+    label: 'Toolbar toggle for a working widget Playground frame',
+    panel: true,
+  },
+  'playground.frame-widget-view': {
+    label: 'View select for a working widget Playground frame',
+    panel: true,
+  },
   'playground.frame-unpack': {
     label: 'Packed or Unpacked control for a working widget Playground frame',
     panel: true,

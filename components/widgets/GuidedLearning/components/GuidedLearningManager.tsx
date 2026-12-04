@@ -326,6 +326,8 @@ export interface GuidedLearningManagerProps {
   rosters?: readonly ClassRoster[];
   /** Bumped after an assign; opens the Assigned tab (D17). */
   assignedFocusCounter?: number;
+  /** The tab it opens on; fixture pages use it to start on Assigned. */
+  initialTab?: LibraryTab;
 }
 
 const NO_ROSTERS: readonly ClassRoster[] = [];
@@ -542,6 +544,7 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
   classLifecycle,
   rosters = NO_ROSTERS,
   assignedFocusCounter = 0,
+  initialTab = 'library',
 }) => {
   const { t } = useTranslation();
   // Only admins can move a personal tour into the Help Center, so teachers keep theirs listed.
@@ -560,7 +563,7 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
   const aiAuthoring =
     !!auth?.canAccessFeature('gemini-functions') &&
     !!auth?.canAccessFeature('guided-learning-ai');
-  const [tabState, setTab] = React.useState<LibraryTab>('library');
+  const [tabState, setTab] = React.useState<LibraryTab>(initialTab);
   // ASSIGNED_TAB.md D12/D19: Library and Assigned, behind the preview flag.
   // ADR 0018: the assignment page design wins over the Assigned tab design when both are on (F2).
   const pageOn =
