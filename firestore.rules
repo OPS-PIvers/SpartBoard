@@ -1805,13 +1805,13 @@ service cloud.firestore {
     }
 
     // Shared quizzes - Same pattern as shared_boards.
+    // Read by id: see the shared get rule at the bottom.
     match /shared_quizzes/{shareId} {
-      allow get: if signedIn();
       allow create: if staffSignedIn() &&
         myOrigAuthor();
     }
 
-    // Shared rubrics (M12) — link-based rubric sharing, same get/author-write
+    // Shared rubrics (M12) — link-based rubric sharing, same author-write
     // posture as shared_quizzes plus a schema lock (full rubric payload is
     // inlined so recipients import without a second read). No list — share docs
     // are fetched only by known id, preventing enumeration.
@@ -1834,7 +1834,6 @@ service cloud.firestore {
     // colleague imports from the link. Staff only, since the doc carries the key.
     // No list: fetched only by known id. Author or admin may delete (shared match below).
     match /shared_mini_apps/{shareId} {
-      allow get: if staffSignedIn();
       allow create: if staffSignedIn()
                     && myOrigAuthor()
                     && newKeys().hasOnly([
@@ -1860,7 +1859,6 @@ service cloud.firestore {
     }
 
     match /shared_assignments/{shareId} {
-      allow get: if signedIn();
       allow create: if staffSignedIn() &&
         myOrigAuthor() &&
         shareSyncGroupOk('synced_quizzes');
@@ -1868,7 +1866,7 @@ service cloud.firestore {
 
     // Shared notebooks — a SMART Notebook published for staff sharing (carries
     // token-bearing asset URLs + title/sections; recipient pastes link to copy).
-    // Same owner-write / authed-read pattern as shared_quizzes.
+    // Owner-write, any signed-in reader by id.
     match /shared_notebooks/{shareId} {
       allow get: if signedIn();
       // District staff or admins share, with only the fields a share carries.
@@ -2341,7 +2339,6 @@ service cloud.firestore {
     // and VA's schema can drift independently.
 
     match /shared_video_activity_assignments/{shareId} {
-      allow get: if signedIn();
       allow create: if staffSignedIn() &&
         myOrigAuthor() &&
         shareSyncGroupOk('synced_video_activities');
@@ -6137,6 +6134,9 @@ service cloud.firestore {
     match /{coll}/{collDocId} {
       allow delete: if coll in ['shared_assignments', 'shared_mini_apps', 'shared_quizzes', 'shared_rubrics', 'shared_video_activity_assignments'] && (signedIn() &&
         authorOrAdmin());
+      // Share docs carry answer keys: district staff, the author or an admin read them by id.
+      allow get: if coll in ['shared_assignments', 'shared_mini_apps', 'shared_quizzes', 'shared_video_activity_assignments'] && (signedIn() &&
+        (isDistrictStaff() || authorOrAdmin()));
       allow delete: if coll in ['gradebook_columns', 'gradebook_marks'] && (liveStaffSignedIn() && gbOwned());
       allow delete: if coll in ['gradebook_district_configs', 'grading_period_sets'] && (isAdmin() && isOrgMember(existing().orgId));
       allow get: if coll in ['synced_quizzes', 'synced_video_activities'] && (staffSignedIn() && syncedGetOk(authUid()));
