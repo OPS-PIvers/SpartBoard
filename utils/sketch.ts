@@ -19,6 +19,7 @@ import {
 } from '../types/sketch';
 
 const SHELLS: readonly ShellKind[] = [
+  'blank',
   'standard',
   'library',
   'assignment',

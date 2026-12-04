@@ -70,6 +70,18 @@ describe('frames', () => {
     expect(sketch.chosenFrameId).toBe(frameId(s));
   });
 
+  it('adds a Blank Frame at widget size with no regions or window chrome', () => {
+    const { sketch, frameId: id } = addFrame(base(), 'blank');
+    const f = sketch.frames.find((x) => x.id === id);
+    expect(f).toMatchObject({
+      w: 400,
+      h: 300,
+      showChrome: false,
+      content: { kind: 'shell', shell: 'blank' },
+    });
+    expect(f && shellZones(f)).toEqual([]);
+  });
+
   it('duplicates a Frame with fresh piece ids and nested parents', () => {
     const { s: s0, ids } = withBoxes(1);
     let s = s0;

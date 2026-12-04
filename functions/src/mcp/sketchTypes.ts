@@ -9,7 +9,8 @@ export const SKETCH_SCHEMA_VERSION = 1;
 export type SketchStatus = 'open' | 'built';
 
 /** D14: the empty structure a blank Frame starts from. */
-export type ShellKind = 'standard' | 'library' | 'assignment' | 'fill';
+export type ShellKind =
+  'blank' | 'standard' | 'library' | 'assignment' | 'fill';
 
 export type AssignmentView = 'monitor' | 'live' | 'results' | 'grader';
 
@@ -293,6 +294,7 @@ export interface Sketch {
 }
 
 const SHELLS: readonly ShellKind[] = [
+  'blank',
   'standard',
   'library',
   'assignment',
