@@ -1,0 +1,1 @@
+hotfix/frozen-quiz-points-to-dev (carry-back of the hotfix into dev-paul)
