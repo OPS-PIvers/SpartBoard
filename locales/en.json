@@ -6685,9 +6685,9 @@
     }
   },
   "quizPreviousAnswers": {
-    "label": "Show previous answers",
+    "label": "Show answers from previous attempts",
     "hint": "Students can show their answer from the last attempt on each question.",
-    "marksLabel": "Mark previous answers correct or incorrect",
+    "marksLabel": "Include correct or incorrect marks with previous answers",
     "marksHint": "Typed answers show a score once graded.",
     "show": "Show last answer",
     "hide": "Hide last answer",

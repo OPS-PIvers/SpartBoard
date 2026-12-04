@@ -5211,9 +5211,9 @@
     }
   },
   "quizPreviousAnswers": {
-    "label": "Mostrar respuestas anteriores",
+    "label": "Mostrar respuestas de intentos anteriores",
     "hint": "Los estudiantes pueden ver su respuesta del último intento en cada pregunta.",
-    "marksLabel": "Marcar las respuestas anteriores como correctas o incorrectas",
+    "marksLabel": "Incluir marcas de correcto o incorrecto con las respuestas anteriores",
     "marksHint": "Las respuestas escritas muestran una puntuación cuando se califican.",
     "show": "Mostrar última respuesta",
     "hide": "Ocultar última respuesta",

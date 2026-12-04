@@ -74,7 +74,10 @@ export const QuizAttemptsStep: React.FC<QuizRuleStepProps> = ({
       )}
       {previousRows && (
         <StepToggleRow
-          label={t('quizPreviousAnswers.label', 'Show previous answers')}
+          label={t(
+            'quizPreviousAnswers.label',
+            'Show answers from previous attempts'
+          )}
           hint={t(
             'quizPreviousAnswers.hint',
             'Students can show their answer from the last attempt on each question.'
@@ -101,7 +104,7 @@ export const QuizAttemptsStep: React.FC<QuizRuleStepProps> = ({
         <StepToggleRow
           label={t(
             'quizPreviousAnswers.marksLabel',
-            'Mark previous answers correct or incorrect'
+            'Include correct or incorrect marks with previous answers'
           )}
           hint={t(
             'quizPreviousAnswers.marksHint',
