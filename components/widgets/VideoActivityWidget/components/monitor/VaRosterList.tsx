@@ -26,6 +26,7 @@ import type {
 } from '@/components/widgets/QuizWidget/components/monitor/monitorUtils';
 import {
   RosterRowMenu,
+  RosterScorePill,
   type RosterMenuItem,
 } from '@/components/widgets/QuizWidget/components/monitor/RosterParts';
 import { VaMonitorStudent, vaRosterRows } from './vaMonitorData';
@@ -321,29 +322,9 @@ export const VaRosterList: React.FC<VaRosterListProps> = ({
                   )}
                 </span>
               )}
-              {s.bucket === 'done' &&
-                (s.score != null ? (
-                  <span
-                    className="rounded-full font-sans font-semibold tabular-nums bg-brand-blue-lighter text-brand-blue-dark"
-                    style={{
-                      fontSize:
-                        'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
-                      padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
-                    }}
-                  >
-                    {s.score}%
-                  </span>
-                ) : (
-                  <span
-                    className="text-brand-gray-light"
-                    style={{
-                      fontSize:
-                        'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
-                    }}
-                  >
-                    —
-                  </span>
-                ))}
+              {s.bucket === 'done' && (
+                <RosterScorePill score={s.score} suffix="%" points={s.points} />
+              )}
               <RowMenu
                 student={s}
                 locked={locked}

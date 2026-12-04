@@ -248,7 +248,7 @@ describe('VideoActivityLiveMonitor — Quiz monitor layout', () => {
     renderMonitor(session());
     fireEvent.click(bucket('Done'));
     expect(screen.getByRole('img', { name: '1 of 2 correct' })).toBeVisible();
-    expect(screen.getByText('50%')).toBeVisible();
+    expect(screen.getByText('1/2 · 50%')).toBeVisible();
   });
 
   it('closes every class after the Close all confirmation', async () => {

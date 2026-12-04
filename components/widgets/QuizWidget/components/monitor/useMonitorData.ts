@@ -52,6 +52,8 @@ export interface MonitorStudent {
   displayScore: number | null;
   /** `displayScore` is provisional — a written answer is still ungraded. */
   awaitingGrade: boolean;
+  /** Graded points earned and possible; null when not scoreable or gamified. */
+  points?: { earned: number; possible: number } | null;
   band: ProficiencyBand | null;
   tabWarnings: number;
   /** Minutes since the hand was raised; null when not raised. In-progress only. */
@@ -224,14 +226,15 @@ export function useMonitorData(
         const scoreable =
           r.status === 'completed' && canScoreResponse(r, quizData.questions);
         // Ungraded answers leave the score; nothing graded yet means no band.
-        const bandScore = scoreable
+        const breakdown = scoreable
           ? getResponseScoreBreakdown(
               r,
               quizData.questions,
               { paperWrittenQuestionIds: session.paperWrittenQuestionIds },
               fibGrading
-            ).percent
+            )
           : null;
+        const bandScore = breakdown ? breakdown.percent : null;
         const flags =
           r.status === 'in-progress' ? studentFlags(r, now) : NO_FLAGS;
         return {
@@ -248,6 +251,10 @@ export function useMonitorData(
                   scoringConfig,
                   fibGrading
                 )
+              : null,
+          points:
+            breakdown && bandScore !== null && !isGamified
+              ? { earned: breakdown.earned, possible: breakdown.possible }
               : null,
           awaitingGrade:
             scoreable &&
@@ -274,6 +281,7 @@ export function useMonitorData(
       pinToName,
       byStudentUid,
       scoringConfig,
+      isGamified,
       duplicateIds,
       now,
       session.totalQuestions,

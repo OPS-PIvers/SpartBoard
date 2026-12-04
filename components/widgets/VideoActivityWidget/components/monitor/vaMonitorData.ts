@@ -14,6 +14,7 @@ import {
 import {
   canScoreVideoActivityResponse,
   computeVideoActivityScorePct,
+  computeVideoActivityScoreParts,
   hasNoMarkedVideoActivityScore,
   firstVaAnswers,
   gradeVideoActivityAnswer,
@@ -35,6 +36,8 @@ export interface VaMonitorStudent {
   marks: VaMark[];
   /** Percent score once done and the key has loaded; null otherwise. */
   score: number | null;
+  /** Marked points earned and possible, alongside `score`. */
+  points: { earned: number; possible: number } | null;
   tabWarnings: number;
 }
 
@@ -74,6 +77,16 @@ export function buildVaStudent(
     return g.isCorrect ? 'correct' : 'wrong';
   });
   const bucket = vaBucketOf(r);
+  const score =
+    bucket === 'done' &&
+    canScoreVideoActivityResponse(questions, answers) &&
+    !hasNoMarkedVideoActivityScore(questions, answers, r.grading)
+      ? computeVideoActivityScorePct(questions, answers, r.grading)
+      : null;
+  const parts =
+    score != null
+      ? computeVideoActivityScoreParts(questions, answers, r.grading)
+      : null;
   return {
     response: r,
     key: r._responseKey ?? r.studentUid,
@@ -81,11 +94,10 @@ export function buildVaStudent(
     sortName,
     bucket,
     marks,
-    score:
-      bucket === 'done' &&
-      canScoreVideoActivityResponse(questions, answers) &&
-      !hasNoMarkedVideoActivityScore(questions, answers, r.grading)
-        ? computeVideoActivityScorePct(questions, answers, r.grading)
+    score,
+    points:
+      parts && parts.max > 0
+        ? { earned: parts.earned, possible: parts.max }
         : null,
     tabWarnings: r.tabSwitchWarnings ?? 0,
   };

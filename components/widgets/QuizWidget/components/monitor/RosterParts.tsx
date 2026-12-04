@@ -3,6 +3,7 @@ import { Clock, HandHeart, MoreVertical, Timer } from 'lucide-react';
 import { useServerNow } from '@/hooks/useServerNow';
 import { QUIZ_TIME_LIMIT_WARN_MS, formatTimeLeft } from '@/utils/quizTimeLimit';
 import type { SupportRunMark } from '@/utils/supportStaff/contract';
+import { formatScorePoints } from '@/utils/quizResultsVisibility';
 import { OverflowMenu } from '@/components/common/OverflowMenu';
 import { tourTypeAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
 import type { BucketKey } from './StatusBuckets';
@@ -273,7 +274,9 @@ export const RosterScorePill: React.FC<{
   score: number | null;
   suffix: string;
   awaitingGrade?: boolean;
-}> = ({ score, suffix, awaitingGrade = false }) =>
+  /** Shown before the score as "earned/possible · ". */
+  points?: { earned: number; possible: number } | null;
+}> = ({ score, suffix, awaitingGrade = false, points }) =>
   score != null ? (
     <span
       className={`rounded-full font-sans font-semibold tabular-nums ${
@@ -291,6 +294,8 @@ export const RosterScorePill: React.FC<{
         padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
       }}
     >
+      {points &&
+        `${formatScorePoints(points.earned)}/${formatScorePoints(points.possible)} · `}
       {score}
       {suffix}
       {awaitingGrade && (
