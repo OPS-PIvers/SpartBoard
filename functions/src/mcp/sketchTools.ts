@@ -176,18 +176,6 @@ export function sketchIssues(
       );
   });
   for (const piece of parsed.pieces) {
-    const path = new Set<string>([piece.id]);
-    let at = piece.parentId;
-    while (at !== null) {
-      if (path.has(at)) {
-        issues.push(
-          `Piece "${piece.id}" is inside itself through its parents.`
-        );
-        break;
-      }
-      path.add(at);
-      at = pieces.get(at)?.parentId ?? null;
-    }
     for (const [key, value] of Object.entries(piece.style ?? {}) as [
       string,
       string,
