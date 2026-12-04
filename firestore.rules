@@ -5676,7 +5676,10 @@ service cloud.firestore {
                  // The time limit's start is the server's time, stamped once per attempt (as Quiz).
                  && (fcKept(data, 'attemptStartedAt') ||
                      ((noDoc() || existing().get('attemptStartedAt', null) == null)
-                      && data.attemptStartedAt == request.time))
+                      && (data.attemptStartedAt == request.time ||
+                          // Previous clients send ms; only within a minute of the server's time.
+                          (data.attemptStartedAt is int && data.attemptStartedAt > nowMs() - 60000 &&
+                           data.attemptStartedAt < nowMs() + 60000))))
                  // A timed Check saves answers only once its clock has started.
                  && (data.get('checkLog', null) == null || data.get('attemptStartedAt', null) != null ||
                      !(lim is number && lim > 0))

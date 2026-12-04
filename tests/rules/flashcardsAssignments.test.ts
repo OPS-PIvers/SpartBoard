@@ -747,8 +747,13 @@ describe('flashcard_sessions progress', () => {
     const studentDb = asStudent(STUDENT_UID, [CLASS_A]);
     const ref = doc(studentDb, progressPath);
     const now = Date.now();
-    // The start is the server's time: a client number or a backdated timestamp is refused.
-    await assertFails(setDoc(ref, progress({ attemptStartedAt: now })));
+    // The start is the server's time: a backdated or future number or timestamp is refused.
+    await assertFails(
+      setDoc(ref, progress({ attemptStartedAt: now - 10 * 60_000 }))
+    );
+    await assertFails(
+      setDoc(ref, progress({ attemptStartedAt: now + 10 * 60_000 }))
+    );
     await assertFails(
       setDoc(
         ref,
@@ -763,6 +768,15 @@ describe('flashcard_sessions progress', () => {
     );
     await assertFails(
       setDoc(ref, { attemptStartedAt: deleteField() }, { merge: true })
+    );
+    await assertFails(setDoc(ref, { attemptStartedAt: now }, { merge: true }));
+    // A previous client's ms start near the server's time still lands once.
+    await seed(progressPath, progress());
+    await assertSucceeds(
+      setDoc(ref, { attemptStartedAt: Date.now() }, { merge: true })
+    );
+    await assertFails(
+      setDoc(ref, { attemptStartedAt: Date.now() }, { merge: true })
     );
     await assertSucceeds(
       setDoc(ref, { handRaisedAt: now, tabSwitchWarnings: 1 }, { merge: true })

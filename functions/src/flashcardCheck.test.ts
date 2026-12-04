@@ -1241,6 +1241,24 @@ describe('forced submissions', () => {
     expect(late[PROGRESS_PATH].forcedSubmit).toBe('time');
   });
 
+  it("reads a previous client's ms start", async () => {
+    const docs: Record<string, Doc> = {
+      [SESSION_PATH]: timed(),
+      [PROGRESS_PATH]: {
+        classId: 'class-1',
+        attemptStartedAt: NOW - 60 * 60_000,
+      },
+    };
+    await submitWrite(docs, NOW);
+    expect(docs[PROGRESS_PATH]).toMatchObject({ forcedSubmit: 'time' });
+    const onTime: Record<string, Doc> = {
+      [SESSION_PATH]: timed(),
+      [PROGRESS_PATH]: { classId: 'class-1', attemptStartedAt: NOW - 60_000 },
+    };
+    await submitWrite(onTime, NOW);
+    expect(onTime[PROGRESS_PATH].forcedSubmit).toBeUndefined();
+  });
+
   it('refuses a timed Check with no start stamp', async () => {
     for (const progress of [undefined, { classId: 'class-1' }]) {
       const docs: Record<string, Doc> = {
