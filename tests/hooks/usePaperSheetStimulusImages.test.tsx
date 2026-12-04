@@ -11,8 +11,9 @@ import type { PaperSheetStimulus } from '@/types';
 const getDriveFileAsBlob = vi.fn(() =>
   Promise.resolve({ blob: new Blob(['x']) })
 );
+const drive = { read: getDriveFileAsBlob };
 vi.mock('@/hooks/useGoogleDrive', () => ({
-  useGoogleDrive: () => ({ getDriveFileAsBlob }),
+  useGoogleDrive: () => ({ getDriveFileAsBlob: drive.read }),
 }));
 
 import { usePaperSheetStimulusImages } from '@/hooks/usePaperSheetStimulusImages';
@@ -63,6 +64,17 @@ describe('usePaperSheetStimulusImages', () => {
     getDriveFileAsBlob.mockClear();
     rerender(<Probe stimuli={[{ ...one, caption: 'Use for 1-10' }]} />);
     await waitFor(() => expect(getDriveFileAsBlob).not.toHaveBeenCalled());
+  });
+
+  it('does not re-fetch when a token refresh gives the hook a new reader', async () => {
+    const { rerender, findByText } = render(<Probe stimuli={[one]} />);
+    await findByText('1');
+    getDriveFileAsBlob.mockClear();
+    drive.read = vi.fn(() => Promise.resolve({ blob: new Blob(['y']) }));
+    rerender(<Probe stimuli={[one]} />);
+    await waitFor(() => expect(drive.read).not.toHaveBeenCalled());
+    expect(getDriveFileAsBlob).not.toHaveBeenCalled();
+    drive.read = getDriveFileAsBlob;
   });
 
   it('fetches again when a new image joins the stack', async () => {

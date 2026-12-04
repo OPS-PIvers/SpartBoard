@@ -7,7 +7,7 @@
  * has the sources already in hand.
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { PaperSheetStimulus } from '@/types';
 import { useGoogleDrive } from './useGoogleDrive';
 import {
@@ -60,6 +60,11 @@ export function usePaperSheetStimulusImages(
     src: {},
     failed: [],
   });
+  // Latest reader, so a token refresh does not refetch every image.
+  const readRef = useRef(getDriveFileAsBlob);
+  useLayoutEffect(() => {
+    readRef.current = getDriveFileAsBlob;
+  });
   const key = imageKey(stimuli);
   const { publicOnly = false } = options;
   const answered = resolved.key === key ? resolved : null;
@@ -72,7 +77,7 @@ export function usePaperSheetStimulusImages(
       stimuli,
       browserStimulusImageDeps(async (fileId) => {
         if (publicOnly) return null;
-        const file = await getDriveFileAsBlob(fileId);
+        const file = await readRef.current(fileId);
         return file?.blob ?? null;
       })
     ).then((result) => {
@@ -90,7 +95,7 @@ export function usePaperSheetStimulusImages(
     // `stimuli` is re-created on every keystroke; `key` is what actually
     // changes what has to be fetched.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, publicOnly, getDriveFileAsBlob]);
+  }, [key, publicOnly]);
 
   return useMemo(
     () => ({
