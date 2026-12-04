@@ -4742,6 +4742,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'student.quiz.whiteboard-zoom-in': ['student-quiz.page'],
     'student.quiz.ordering-drag': ['student-quiz.page'],
     'student.quiz.picture-enlarge': ['student-quiz.page'],
+    'student.quiz.picture-retry': ['student-quiz.page'],
     'student.quiz.supports': ['student-quiz.page'],
     'student.quiz.supports-close': ['student-quiz.page'],
     'student.quiz.supports-tab': ['student-quiz.page'],

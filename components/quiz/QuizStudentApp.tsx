@@ -280,7 +280,11 @@ import {
 } from './readAloud/useQuizReadAloud';
 import { ReadAloudButton } from './readAloud/ReadAloudButton';
 import { CrossOutChoiceButton } from './CrossOutChoiceButton';
-import { AnswerImage, AnswerImageZoomButton } from './AnswerImage';
+import {
+  AnswerImage,
+  AnswerImageReloadArea,
+  AnswerImageZoomButton,
+} from './AnswerImage';
 import { pictureOnlyName } from './pictureOnlyName';
 import { AnswerPictureText } from './AnswerPictureText';
 import { RecapChoiceList } from './RecapChoiceList';
@@ -5067,343 +5071,353 @@ export const ActiveQuiz: React.FC<{
                 {!recordingConfig &&
                   (currentQuestion.type === 'MC' ||
                     currentQuestion.type === 'MA') && (
-                    <div className="space-y-3 flex-1">
-                      {isMultiAnswer && (
-                        <p
-                          id={`ma-hint-${currentQuestion.id}`}
-                          className={`text-sm font-semibold ${light ? 'text-slate-500' : 'text-slate-300'}`}
-                        >
-                          {t('quizStudent.answer.chooseAll')}
-                        </p>
-                      )}
-                      {options.map((opt) => {
-                        // Self-paced revisits stay editable, so the highlight tracks
-                        // the live cache value. When locked, fall back to the
-                        // post-submit `selectedAnswer` indicator; timer auto-submit
-                        // never sets selectedAnswer, so degrade to liveAnswer so the
-                        // student can still see which option was submitted from
-                        // their cached pick.
-                        const isLocked = choiceLocked;
-                        const lockedRef = selectedAnswer ?? liveAnswer;
-                        const isSelected = multiPicked
-                          ? multiPicked.has(opt)
-                          : isLocked
-                            ? toDisplayAnswer(
-                                currentQuestion,
-                                activeLocale,
-                                lockedRef ?? ''
-                              ) === opt
-                            : toDisplayAnswer(
-                                currentQuestion,
-                                activeLocale,
-                                liveAnswer ?? ''
-                              ) === opt;
-                        let cls =
-                          'w-full text-left px-5 py-4 rounded-2xl border-2 text-sm font-medium transition-all ';
-                        const canonicalOpt = toCanonicalAnswer(
-                          currentQuestion,
-                          activeLocale,
-                          opt
-                        );
-                        const isCrossedOut =
-                          crossOutOn &&
-                          crossedOut.isCrossedOut(
-                            currentQuestion.id,
-                            canonicalOpt
+                    <AnswerImageReloadArea
+                      resetKey={currentQuestion.id}
+                      light={light}
+                    >
+                      <div className="space-y-3 flex-1">
+                        {isMultiAnswer && (
+                          <p
+                            id={`ma-hint-${currentQuestion.id}`}
+                            className={`text-sm font-semibold ${light ? 'text-slate-500' : 'text-slate-300'}`}
+                          >
+                            {t('quizStudent.answer.chooseAll')}
+                          </p>
+                        )}
+                        {options.map((opt) => {
+                          // Self-paced revisits stay editable, so the highlight tracks
+                          // the live cache value. When locked, fall back to the
+                          // post-submit `selectedAnswer` indicator; timer auto-submit
+                          // never sets selectedAnswer, so degrade to liveAnswer so the
+                          // student can still see which option was submitted from
+                          // their cached pick.
+                          const isLocked = choiceLocked;
+                          const lockedRef = selectedAnswer ?? liveAnswer;
+                          const isSelected = multiPicked
+                            ? multiPicked.has(opt)
+                            : isLocked
+                              ? toDisplayAnswer(
+                                  currentQuestion,
+                                  activeLocale,
+                                  lockedRef ?? ''
+                                ) === opt
+                              : toDisplayAnswer(
+                                  currentQuestion,
+                                  activeLocale,
+                                  liveAnswer ?? ''
+                                ) === opt;
+                          let cls =
+                            'w-full text-left px-5 py-4 rounded-2xl border-2 text-sm font-medium transition-all ';
+                          const canonicalOpt = toCanonicalAnswer(
+                            currentQuestion,
+                            activeLocale,
+                            opt
                           );
-                        if (!isLocked) {
-                          cls += isSelected
-                            ? mcSelectedCls
-                            : isCrossedOut
-                              ? mcCrossedOutCls
-                              : mcUnselectedCls;
-                        } else {
-                          cls += isSelected
-                            ? 'border-emerald-500 bg-emerald-500/20 text-emerald-400'
-                            : 'border-slate-700 bg-slate-800/50 text-slate-500 cursor-default';
-                        }
-                        const pick = () => {
-                          if (isLocked) return;
-                          // Choosing a crossed-out option brings it back.
-                          if (isCrossedOut)
-                            crossedOut.restore(
+                          const isCrossedOut =
+                            crossOutOn &&
+                            crossedOut.isCrossedOut(
                               currentQuestion.id,
                               canonicalOpt
                             );
-                          if (multiPicked) toggleMultiOption(opt);
-                          else
-                            setCacheForCurrent(
-                              toCanonicalAnswer(
-                                currentQuestion,
-                                activeLocale,
-                                opt
-                              )
-                            );
-                        };
-                        // MA rows are checkboxes: a box glyph and checkbox semantics.
-                        const multiProps = multiPicked
-                          ? {
-                              role: 'checkbox' as const,
-                              'aria-checked': isSelected,
-                              'aria-describedby': `ma-hint-${currentQuestion.id}`,
-                            }
-                          : {};
-                        // Same index in every locale, since `options` only swaps the strings.
-                        const choiceImage =
-                          currentQuestion.choiceImages?.length ===
-                          options.length
-                            ? currentQuestion.choiceImages[options.indexOf(opt)]
-                            : '';
-                        // Same number the read-aloud says: the session's order, not this student's shuffle.
-                        const sessionIndex =
-                          session.publicQuestions
-                            ?.find((q) => q.id === currentQuestion.id)
-                            ?.choices?.indexOf(canonicalOpt) ?? -1;
-                        const pictureNumber =
-                          (sessionIndex >= 0
-                            ? sessionIndex
-                            : options.indexOf(opt)) + 1;
-                        const pictureName = pictureOnlyName(
-                          t,
-                          currentQuestion,
-                          canonicalOpt,
-                          choiceImage,
-                          pictureNumber
-                        );
-                        const picture = choiceImage ? (
-                          <AnswerImage src={choiceImage} />
-                        ) : null;
-                        const shownText = pictureName ? (
-                          <span className="sr-only">{pictureName}</span>
-                        ) : (
-                          <MathText text={opt} />
-                        );
-                        const content = multiPicked ? (
-                          <span className="flex items-center gap-3">
-                            <span
-                              aria-hidden="true"
-                              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 ${
-                                isSelected
-                                  ? 'border-current bg-current'
-                                  : 'border-current opacity-60'
-                              }`}
-                            >
-                              {isSelected && (
-                                <Check
-                                  className={`h-3.5 w-3.5 ${light ? 'text-white' : 'text-slate-900'}`}
-                                  strokeWidth={3}
-                                />
-                              )}
-                            </span>
-                            {picture}
-                            <span
-                              className={`min-w-0 wrap-break-word ${isCrossedOut ? 'line-through decoration-2' : ''}`}
-                            >
-                              {shownText}
-                            </span>
-                          </span>
-                        ) : picture ? (
-                          <span className="flex items-center gap-3">
-                            {picture}
-                            <span
-                              className={`min-w-0 wrap-break-word ${isCrossedOut ? 'line-through decoration-2' : ''}`}
-                            >
-                              {shownText}
-                            </span>
-                          </span>
-                        ) : isCrossedOut ? (
-                          <span className="line-through decoration-2">
-                            <MathText text={opt} />
-                          </span>
-                        ) : (
-                          <MathText text={opt} />
-                        );
-                        const crossOutLabel = isCrossedOut && (
-                          <span className="sr-only">
-                            {' '}
-                            {t('quizCrossOut.crossedOut', '(crossed out)')}
-                          </span>
-                        );
-                        const shownIndex = options.indexOf(opt) + 1;
-                        // A picked option can't be crossed out; picking a crossed-out one restores it.
-                        const crossOutButton = crossOutOn && !isLocked && (
-                          <CrossOutChoiceButton
-                            n={shownIndex}
-                            crossedOut={isCrossedOut}
-                            light={light}
-                            disabled={submitting || isSelected}
-                            onToggle={() =>
-                              crossedOut.toggle(
+                          if (!isLocked) {
+                            cls += isSelected
+                              ? mcSelectedCls
+                              : isCrossedOut
+                                ? mcCrossedOutCls
+                                : mcUnselectedCls;
+                          } else {
+                            cls += isSelected
+                              ? 'border-emerald-500 bg-emerald-500/20 text-emerald-400'
+                              : 'border-slate-700 bg-slate-800/50 text-slate-500 cursor-default';
+                          }
+                          const pick = () => {
+                            if (isLocked) return;
+                            // Choosing a crossed-out option brings it back.
+                            if (isCrossedOut)
+                              crossedOut.restore(
                                 currentQuestion.id,
                                 canonicalOpt
-                              )
-                            }
-                            className="self-center"
-                          />
-                        );
-                        if (!readAloudOn && !crossOutOn && !choiceImage) {
-                          return (
-                            <button
-                              key={opt}
-                              type="button"
-                              {...multiProps}
-                              {...tourFieldAttr(
-                                'student.quiz.choice',
-                                'quiz-student',
-                                `row-${options.indexOf(opt) + 1}`
-                              )}
-                              onClick={pick}
-                              disabled={isLocked || submitting}
-                              className={cls}
-                            >
-                              {content}
-                            </button>
+                              );
+                            if (multiPicked) toggleMultiOption(opt);
+                            else
+                              setCacheForCurrent(
+                                toCanonicalAnswer(
+                                  currentQuestion,
+                                  activeLocale,
+                                  opt
+                                )
+                              );
+                          };
+                          // MA rows are checkboxes: a box glyph and checkbox semantics.
+                          const multiProps = multiPicked
+                            ? {
+                                role: 'checkbox' as const,
+                                'aria-checked': isSelected,
+                                'aria-describedby': `ma-hint-${currentQuestion.id}`,
+                              }
+                            : {};
+                          // Same index in every locale, since `options` only swaps the strings.
+                          const choiceImage =
+                            currentQuestion.choiceImages?.length ===
+                            options.length
+                              ? currentQuestion.choiceImages[
+                                  options.indexOf(opt)
+                                ]
+                              : '';
+                          // Same number the read-aloud says: the session's order, not this student's shuffle.
+                          const sessionIndex =
+                            session.publicQuestions
+                              ?.find((q) => q.id === currentQuestion.id)
+                              ?.choices?.indexOf(canonicalOpt) ?? -1;
+                          const pictureNumber =
+                            (sessionIndex >= 0
+                              ? sessionIndex
+                              : options.indexOf(opt)) + 1;
+                          const pictureName = pictureOnlyName(
+                            t,
+                            currentQuestion,
+                            canonicalOpt,
+                            choiceImage,
+                            pictureNumber
                           );
-                        }
-                        // D2: speaker beside the row, never inside the answer button.
-                        const choicePart = readAloudOn
-                          ? readAloud.choicePart(opt)
-                          : null;
-                        return (
-                          <div
-                            key={opt}
-                            className={`flex items-stretch gap-2 rounded-2xl transition-colors ${highlightClass(choicePart, readAloud.highlightedPart)}`}
-                          >
-                            <button
-                              type="button"
-                              {...multiProps}
-                              {...tourFieldAttr(
-                                'student.quiz.choice',
-                                'quiz-student',
-                                `row-${options.indexOf(opt) + 1}`
+                          const picture = choiceImage ? (
+                            <AnswerImage src={choiceImage} />
+                          ) : null;
+                          const shownText = pictureName ? (
+                            <span className="sr-only">{pictureName}</span>
+                          ) : (
+                            <MathText text={opt} />
+                          );
+                          const content = multiPicked ? (
+                            <span className="flex items-center gap-3">
+                              <span
+                                aria-hidden="true"
+                                className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 ${
+                                  isSelected
+                                    ? 'border-current bg-current'
+                                    : 'border-current opacity-60'
+                                }`}
+                              >
+                                {isSelected && (
+                                  <Check
+                                    className={`h-3.5 w-3.5 ${light ? 'text-white' : 'text-slate-900'}`}
+                                    strokeWidth={3}
+                                  />
+                                )}
+                              </span>
+                              {picture}
+                              <span
+                                className={`min-w-0 wrap-break-word ${isCrossedOut ? 'line-through decoration-2' : ''}`}
+                              >
+                                {shownText}
+                              </span>
+                            </span>
+                          ) : picture ? (
+                            <span className="flex items-center gap-3">
+                              {picture}
+                              <span
+                                className={`min-w-0 wrap-break-word ${isCrossedOut ? 'line-through decoration-2' : ''}`}
+                              >
+                                {shownText}
+                              </span>
+                            </span>
+                          ) : isCrossedOut ? (
+                            <span className="line-through decoration-2">
+                              <MathText text={opt} />
+                            </span>
+                          ) : (
+                            <MathText text={opt} />
+                          );
+                          const crossOutLabel = isCrossedOut && (
+                            <span className="sr-only">
+                              {' '}
+                              {t('quizCrossOut.crossedOut', '(crossed out)')}
+                            </span>
+                          );
+                          const shownIndex = options.indexOf(opt) + 1;
+                          // A picked option can't be crossed out; picking a crossed-out one restores it.
+                          const crossOutButton = crossOutOn && !isLocked && (
+                            <CrossOutChoiceButton
+                              n={shownIndex}
+                              crossedOut={isCrossedOut}
+                              light={light}
+                              disabled={submitting || isSelected}
+                              onToggle={() =>
+                                crossedOut.toggle(
+                                  currentQuestion.id,
+                                  canonicalOpt
+                                )
+                              }
+                              className="self-center"
+                            />
+                          );
+                          if (!readAloudOn && !crossOutOn && !choiceImage) {
+                            return (
+                              <button
+                                key={opt}
+                                type="button"
+                                {...multiProps}
+                                {...tourFieldAttr(
+                                  'student.quiz.choice',
+                                  'quiz-student',
+                                  `row-${options.indexOf(opt) + 1}`
+                                )}
+                                onClick={pick}
+                                disabled={isLocked || submitting}
+                                className={cls}
+                              >
+                                {content}
+                              </button>
+                            );
+                          }
+                          // D2: speaker beside the row, never inside the answer button.
+                          const choicePart = readAloudOn
+                            ? readAloud.choicePart(opt)
+                            : null;
+                          return (
+                            <div
+                              key={opt}
+                              className={`flex items-stretch gap-2 rounded-2xl transition-colors ${highlightClass(choicePart, readAloud.highlightedPart)}`}
+                            >
+                              <button
+                                type="button"
+                                {...multiProps}
+                                {...tourFieldAttr(
+                                  'student.quiz.choice',
+                                  'quiz-student',
+                                  `row-${options.indexOf(opt) + 1}`
+                                )}
+                                onClick={pick}
+                                disabled={isLocked || submitting}
+                                className={`${cls} flex-1`}
+                              >
+                                {content}
+                                {crossOutLabel}
+                              </button>
+                              {choiceImage && (
+                                <AnswerImageZoomButton
+                                  src={choiceImage}
+                                  label={pictureName ?? opt}
+                                  className="self-center"
+                                />
                               )}
-                              onClick={pick}
-                              disabled={isLocked || submitting}
-                              className={`${cls} flex-1`}
-                            >
-                              {content}
-                              {crossOutLabel}
-                            </button>
-                            {choiceImage && (
-                              <AnswerImageZoomButton
-                                src={choiceImage}
-                                label={pictureName ?? opt}
-                                className="self-center"
-                              />
-                            )}
-                            {choicePart && (
-                              <ReadAloudButton
-                                label={t('quizReadAloud.readChoice', {
-                                  defaultValue: 'Read choice {{n}} aloud',
-                                  n: shownIndex,
-                                })}
-                                status={readAloud.statusOf(choicePart)}
-                                onClick={() => readAloud.play(choicePart)}
-                                onStop={readAloud.stop}
-                                className="self-center"
-                              />
-                            )}
-                            {crossOutButton}
-                          </div>
-                        );
-                      })}
+                              {choicePart && (
+                                <ReadAloudButton
+                                  label={t('quizReadAloud.readChoice', {
+                                    defaultValue: 'Read choice {{n}} aloud',
+                                    n: shownIndex,
+                                  })}
+                                  status={readAloud.statusOf(choicePart)}
+                                  onClick={() => readAloud.play(choicePart)}
+                                  onStop={readAloud.stop}
+                                  className="self-center"
+                                />
+                              )}
+                              {crossOutButton}
+                            </div>
+                          );
+                        })}
 
-                      <div className="animate-in fade-in slide-in-from-bottom-2 space-y-3">
-                        {isStudentPaced ? (
-                          submitted &&
-                          currentIndex >= effectiveTotalQuestions - 1 &&
-                          (!reviewOn || quizDone) ? (
-                            <SuccessPill light={light}>
-                              {t('quizStudent.common.quizComplete')}
-                            </SuccessPill>
-                          ) : submitted &&
-                            (timeLocked ||
-                              autoSubmitTriggeredFor === currentQuestion.id) ? (
-                            // Timeout-auto-submit fallback: timer expired without an
-                            // answer; give the student a way to advance. Only fires for
-                            // questions the timer actually ran out on, not back-nav
-                            // revisits (which keep the editable NEXT button below).
+                        <div className="animate-in fade-in slide-in-from-bottom-2 space-y-3">
+                          {isStudentPaced ? (
+                            submitted &&
+                            currentIndex >= effectiveTotalQuestions - 1 &&
+                            (!reviewOn || quizDone) ? (
+                              <SuccessPill light={light}>
+                                {t('quizStudent.common.quizComplete')}
+                              </SuccessPill>
+                            ) : submitted &&
+                              (timeLocked ||
+                                autoSubmitTriggeredFor ===
+                                  currentQuestion.id) ? (
+                              // Timeout-auto-submit fallback: timer expired without an
+                              // answer; give the student a way to advance. Only fires for
+                              // questions the timer actually ran out on, not back-nav
+                              // revisits (which keep the editable NEXT button below).
+                              <button
+                                {...tourAttr('student.quiz.next')}
+                                onClick={handleNext}
+                                className="w-full py-4 bg-brand-blue-primary hover:bg-brand-blue-dark text-white font-black rounded-2xl flex items-center justify-center gap-2 transition-all shadow-lg active:scale-95"
+                              >
+                                {reviewOn && atLastStep
+                                  ? reviewLabel
+                                  : t('quizStudent.nav.nextQuestion')}{' '}
+                                <ArrowRight className="w-5 h-5" />
+                              </button>
+                            ) : (
+                              <>
+                                {saveError && (
+                                  <SaveErrorBanner message={saveError} />
+                                )}
+                                <button
+                                  {...tourAttr('student.quiz.submit-answer')}
+                                  onClick={() =>
+                                    submittableAnswer &&
+                                    void handleSubmitAndAdvance(
+                                      submittableAnswer
+                                    )
+                                  }
+                                  disabled={!submittableAnswer || submitting}
+                                  className="w-full py-4 bg-brand-blue-primary hover:bg-brand-blue-dark disabled:opacity-50 disabled:cursor-not-allowed text-white font-black rounded-2xl flex items-center justify-center gap-2 transition-all shadow-lg active:scale-95"
+                                >
+                                  {submitting ? (
+                                    <Loader2 className="w-5 h-5 animate-spin" />
+                                  ) : atLastStep ? (
+                                    <>
+                                      {saveError
+                                        ? t('quizStudent.nav.retrySubmit')
+                                        : finishLabel}{' '}
+                                      <CheckCircle2 className="w-5 h-5" />
+                                    </>
+                                  ) : (
+                                    <>
+                                      {saveError
+                                        ? t('quizStudent.nav.retry')
+                                        : t('quizStudent.nav.next')}{' '}
+                                      <ArrowRight className="w-5 h-5" />
+                                    </>
+                                  )}
+                                </button>
+                              </>
+                            )
+                          ) : !submitted ? (
                             <button
-                              {...tourAttr('student.quiz.next')}
-                              onClick={handleNext}
-                              className="w-full py-4 bg-brand-blue-primary hover:bg-brand-blue-dark text-white font-black rounded-2xl flex items-center justify-center gap-2 transition-all shadow-lg active:scale-95"
+                              {...tourAttr('student.quiz.submit-answer')}
+                              onClick={() =>
+                                submittableAnswer &&
+                                void handleSubmit(submittableAnswer)
+                              }
+                              disabled={!submittableAnswer || submitting}
+                              className="w-full py-4 bg-violet-600 hover:bg-violet-500 disabled:opacity-50 text-white font-bold rounded-2xl flex items-center justify-center gap-2 transition-colors"
                             >
-                              {reviewOn && atLastStep
-                                ? reviewLabel
-                                : t('quizStudent.nav.nextQuestion')}{' '}
-                              <ArrowRight className="w-5 h-5" />
+                              {submitting ? (
+                                <Loader2 className="w-5 h-5 animate-spin" />
+                              ) : (
+                                t('quizStudent.nav.submitAnswer')
+                              )}
                             </button>
                           ) : (
-                            <>
-                              {saveError && (
-                                <SaveErrorBanner message={saveError} />
-                              )}
-                              <button
-                                {...tourAttr('student.quiz.submit-answer')}
-                                onClick={() =>
-                                  submittableAnswer &&
-                                  void handleSubmitAndAdvance(submittableAnswer)
-                                }
-                                disabled={!submittableAnswer || submitting}
-                                className="w-full py-4 bg-brand-blue-primary hover:bg-brand-blue-dark disabled:opacity-50 disabled:cursor-not-allowed text-white font-black rounded-2xl flex items-center justify-center gap-2 transition-all shadow-lg active:scale-95"
-                              >
-                                {submitting ? (
-                                  <Loader2 className="w-5 h-5 animate-spin" />
-                                ) : atLastStep ? (
-                                  <>
-                                    {saveError
-                                      ? t('quizStudent.nav.retrySubmit')
-                                      : finishLabel}{' '}
-                                    <CheckCircle2 className="w-5 h-5" />
-                                  </>
-                                ) : (
-                                  <>
-                                    {saveError
-                                      ? t('quizStudent.nav.retry')
-                                      : t('quizStudent.nav.next')}{' '}
-                                    <ArrowRight className="w-5 h-5" />
-                                  </>
+                            <div className="space-y-3">
+                              <AnswerFeedbackBanner
+                                feedback={answerFeedback}
+                                revealedAnswer={revealedAnswer}
+                                pictures={publicImageOnlyPictures(
+                                  currentQuestion
                                 )}
-                              </button>
-                            </>
-                          )
-                        ) : !submitted ? (
-                          <button
-                            {...tourAttr('student.quiz.submit-answer')}
-                            onClick={() =>
-                              submittableAnswer &&
-                              void handleSubmit(submittableAnswer)
-                            }
-                            disabled={!submittableAnswer || submitting}
-                            className="w-full py-4 bg-violet-600 hover:bg-violet-500 disabled:opacity-50 text-white font-bold rounded-2xl flex items-center justify-center gap-2 transition-colors"
-                          >
-                            {submitting ? (
-                              <Loader2 className="w-5 h-5 animate-spin" />
-                            ) : (
-                              t('quizStudent.nav.submitAnswer')
-                            )}
-                          </button>
-                        ) : (
-                          <div className="space-y-3">
-                            <AnswerFeedbackBanner
-                              feedback={answerFeedback}
-                              revealedAnswer={revealedAnswer}
-                              pictures={publicImageOnlyPictures(
-                                currentQuestion
-                              )}
-                              speedBonus={speedBonusEarned}
-                              streakCount={streakCount}
-                              streakEnabled={streakBonusOn}
-                            />
-                            <SuccessPill light={light}>
-                              {currentIndex < effectiveTotalQuestions - 1
-                                ? t('quizStudent.common.waitingForTeacher')
-                                : t('quizStudent.common.quizComplete')}
-                            </SuccessPill>
-                          </div>
-                        )}
+                                speedBonus={speedBonusEarned}
+                                streakCount={streakCount}
+                                streakEnabled={streakBonusOn}
+                              />
+                              <SuccessPill light={light}>
+                                {currentIndex < effectiveTotalQuestions - 1
+                                  ? t('quizStudent.common.waitingForTeacher')
+                                  : t('quizStudent.common.quizComplete')}
+                              </SuccessPill>
+                            </div>
+                          )}
+                        </div>
                       </div>
-                    </div>
+                    </AnswerImageReloadArea>
                   )}
 
                 {!recordingConfig && currentQuestion.type === 'FIB' && (

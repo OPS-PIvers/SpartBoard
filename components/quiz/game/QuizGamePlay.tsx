@@ -69,7 +69,11 @@ import { CollapsibleStimuli } from '../QuizStimulusView';
 import { FibMultiBlankInput, NumberedBlanksText } from '../FibMultiBlankInput';
 import { FibChoiceBlanksInput } from '../FibChoiceBlanksInput';
 import { hasChoiceBlanks } from '@/utils/quizBlankTypes';
-import { AnswerImageZoomButton, AnswerLabel } from '../AnswerImage';
+import {
+  AnswerImageReloadArea,
+  AnswerImageZoomButton,
+  AnswerLabel,
+} from '../AnswerImage';
 import { pictureOnlyName } from '../pictureOnlyName';
 import { AnswerPictureText } from '../AnswerPictureText';
 import { publicImageOnlyPictures } from '@/utils/quizAnswerImages';
@@ -771,44 +775,9 @@ const GameQuestion: React.FC<{
       </h2>
 
       {question.type === 'MC' && (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {choices.map((choice, i) => (
-            <div key={choice} className="relative flex">
-              <button
-                {...tourFieldAttr(
-                  'student.quiz.game-choice',
-                  'quiz-student',
-                  `row-${i + 1}`
-                )}
-                type="button"
-                disabled={submitting}
-                onClick={() => onSubmit(choice)}
-                className="min-h-14 flex-1 rounded-2xl border-2 border-slate-200 bg-white px-4 py-3 text-left font-bold text-slate-800 transition-colors hover:border-brand-blue-primary hover:bg-brand-blue-lighter disabled:opacity-60"
-              >
-                <AnswerLabel
-                  label={choiceName(i) ?? <MathText text={choice} />}
-                  image={choiceImages?.[i]}
-                  layout="tile"
-                  pictureOnly={!!choiceName(i)}
-                />
-              </button>
-              {choiceImages?.[i] && (
-                <AnswerImageZoomButton
-                  src={choiceImages[i]}
-                  label={choiceName(i) ?? choice}
-                  className="absolute right-5 top-4"
-                />
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-
-      {question.type === 'MA' && (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {choices.map((choice, i) => {
-            const on = picked.has(choice);
-            return (
+        <AnswerImageReloadArea light>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {choices.map((choice, i) => (
               <div key={choice} className="relative flex">
                 <button
                   {...tourFieldAttr(
@@ -817,39 +786,16 @@ const GameQuestion: React.FC<{
                     `row-${i + 1}`
                   )}
                   type="button"
-                  role="checkbox"
-                  aria-checked={on}
                   disabled={submitting}
-                  onClick={() => {
-                    const next = new Set(picked);
-                    if (on) next.delete(choice);
-                    else next.add(choice);
-                    onDraft(encodeMultiAnswer(next, choices));
-                  }}
-                  className={`flex min-h-14 flex-1 items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left font-bold transition-colors disabled:opacity-60 ${
-                    on
-                      ? 'border-brand-blue-primary bg-brand-blue-lighter text-brand-blue-dark'
-                      : 'border-slate-200 bg-white text-slate-800 hover:border-slate-300'
-                  }`}
+                  onClick={() => onSubmit(choice)}
+                  className="min-h-14 flex-1 rounded-2xl border-2 border-slate-200 bg-white px-4 py-3 text-left font-bold text-slate-800 transition-colors hover:border-brand-blue-primary hover:bg-brand-blue-lighter disabled:opacity-60"
                 >
-                  <span
-                    aria-hidden
-                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border-2 ${
-                      on
-                        ? 'border-brand-blue-primary bg-brand-blue-primary text-white'
-                        : 'border-slate-300'
-                    }`}
-                  >
-                    {on && <Check className="h-3.5 w-3.5" />}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <AnswerLabel
-                      label={choiceName(i) ?? <MathText text={choice} />}
-                      image={choiceImages?.[i]}
-                      layout="tile"
-                      pictureOnly={!!choiceName(i)}
-                    />
-                  </span>
+                  <AnswerLabel
+                    label={choiceName(i) ?? <MathText text={choice} />}
+                    image={choiceImages?.[i]}
+                    layout="tile"
+                    pictureOnly={!!choiceName(i)}
+                  />
                 </button>
                 {choiceImages?.[i] && (
                   <AnswerImageZoomButton
@@ -859,9 +805,71 @@ const GameQuestion: React.FC<{
                   />
                 )}
               </div>
-            );
-          })}
-        </div>
+            ))}
+          </div>
+        </AnswerImageReloadArea>
+      )}
+
+      {question.type === 'MA' && (
+        <AnswerImageReloadArea light>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {choices.map((choice, i) => {
+              const on = picked.has(choice);
+              return (
+                <div key={choice} className="relative flex">
+                  <button
+                    {...tourFieldAttr(
+                      'student.quiz.game-choice',
+                      'quiz-student',
+                      `row-${i + 1}`
+                    )}
+                    type="button"
+                    role="checkbox"
+                    aria-checked={on}
+                    disabled={submitting}
+                    onClick={() => {
+                      const next = new Set(picked);
+                      if (on) next.delete(choice);
+                      else next.add(choice);
+                      onDraft(encodeMultiAnswer(next, choices));
+                    }}
+                    className={`flex min-h-14 flex-1 items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left font-bold transition-colors disabled:opacity-60 ${
+                      on
+                        ? 'border-brand-blue-primary bg-brand-blue-lighter text-brand-blue-dark'
+                        : 'border-slate-200 bg-white text-slate-800 hover:border-slate-300'
+                    }`}
+                  >
+                    <span
+                      aria-hidden
+                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border-2 ${
+                        on
+                          ? 'border-brand-blue-primary bg-brand-blue-primary text-white'
+                          : 'border-slate-300'
+                      }`}
+                    >
+                      {on && <Check className="h-3.5 w-3.5" />}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <AnswerLabel
+                        label={choiceName(i) ?? <MathText text={choice} />}
+                        image={choiceImages?.[i]}
+                        layout="tile"
+                        pictureOnly={!!choiceName(i)}
+                      />
+                    </span>
+                  </button>
+                  {choiceImages?.[i] && (
+                    <AnswerImageZoomButton
+                      src={choiceImages[i]}
+                      label={choiceName(i) ?? choice}
+                      className="absolute right-5 top-4"
+                    />
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </AnswerImageReloadArea>
       )}
 
       {question.type === 'FIB' &&
