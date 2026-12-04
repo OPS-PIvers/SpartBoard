@@ -670,6 +670,21 @@ describe('pushSection: an existing column', () => {
     ]);
   });
 
+  it('keeps Excused when the teacher changed SpartBoard’s Missing', async () => {
+    deps.rest = makeRest({
+      listColumnGrades: vi.fn(async () => [
+        { enrollmentId: 'e3', grade: null, exception: 1, comment: '' },
+      ]),
+    });
+    await pushSection(
+      deps,
+      input({ grades: [{ pseudonymUid: 'cl-carol', pointsEarned: 6 }] })
+    );
+    expect(graded()).toEqual([
+      { columnId: '8604205395', enrollmentId: 'e3', grade: 6 },
+    ]);
+  });
+
   it('corrects a rounded cell even when the score is unchanged', async () => {
     await pushSection(
       deps,

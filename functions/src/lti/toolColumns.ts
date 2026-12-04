@@ -776,15 +776,15 @@ async function restScores(
       continue;
     }
     const cell = view.cells.get(enrollmentId);
-    const ourFlag = ['m', 'mc'].includes(record.lastPushed[m.subUid] ?? '');
+    const ourFlag =
+      record.lastPushed[m.subUid] === 'm' &&
+      cell?.exception === SCHOOLOGY_EXCEPTION.MISSING;
     const write: GradeWrite = {
       columnId: view.columnId,
       enrollmentId,
       grade: Number(m.fingerprint.slice(2)),
     };
-    if (cell && cell.exception !== SCHOOLOGY_EXCEPTION.NONE && ourFlag) {
-      write.exception = SCHOOLOGY_EXCEPTION.NONE;
-    }
+    if (ourFlag) write.exception = SCHOOLOGY_EXCEPTION.NONE;
     rows.push({ write, entry: m });
   }
   // Earlier pushes left cells like 30.1; fix only that exact value so a teacher's own edit stays.
