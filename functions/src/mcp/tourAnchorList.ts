@@ -51183,7 +51183,18 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "id": "playground.instruction-color",
     "label": "Color swatches for a Playground note or arrow for Claude",
     "scope": "board",
-    "panel": true
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
   },
   {
     "id": "playground.instruction-delete",
