@@ -808,25 +808,25 @@ const ADOPTION_SERIES = [
     key: 'daily',
     color: BRAND_RED,
     label: 'Daily active',
-    col: 'col-start-2 @xl:col-start-3',
+    col: 'col-start-2 [@container(min-width:36rem)]:col-start-3',
   },
   {
     key: 'weekly',
     color: WEEKLY,
     label: 'Weekly active',
-    col: 'col-start-3 @xl:col-start-4',
+    col: 'col-start-3 [@container(min-width:36rem)]:col-start-4',
   },
   {
     key: 'monthly',
     color: NAVY,
     label: 'Monthly active',
-    col: 'col-start-4 @xl:col-start-5',
+    col: 'col-start-4 [@container(min-width:36rem)]:col-start-5',
   },
   {
     key: 'total',
     color: GRID,
     label: 'Members',
-    col: 'col-start-5 @xl:col-start-6',
+    col: 'col-start-5 [@container(min-width:36rem)]:col-start-6',
   },
 ] as const;
 
@@ -835,7 +835,7 @@ const ADOPTION_BARS = [...ADOPTION_SERIES].reverse();
 
 // Narrow panels put the bar under the name and numbers; wide ones keep one line per building.
 const ADOPTION_GRID =
-  'grid grid-cols-[minmax(0,1fr)_repeat(4,2.25rem)] @xl:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_repeat(4,2.75rem)] items-center gap-x-2 @xl:gap-x-3 gap-y-1';
+  'grid grid-cols-[minmax(0,1fr)_repeat(4,2.25rem)] [@container(min-width:36rem)]:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_repeat(4,2.75rem)] items-center gap-x-2 [@container(min-width:36rem)]:gap-x-3 gap-y-1';
 
 export const BuildingAdoptionPanel: React.FC<{
   rows: BuildingAdoptionRow[];
@@ -852,7 +852,7 @@ export const BuildingAdoptionPanel: React.FC<{
         </div>
       }
     >
-      <div className="@container">
+      <div className="[container-type:inline-size]">
         <div className={`${ADOPTION_GRID} mb-1`} aria-hidden="true">
           {ADOPTION_SERIES.map((s) => (
             <span
@@ -874,12 +874,12 @@ export const BuildingAdoptionPanel: React.FC<{
               title={`${r.name}: ${r.daily} daily, ${r.weekly} weekly, ${r.monthly} monthly active of ${r.total} members`}
             >
               <span
-                className="col-start-1 row-start-1 text-slate-700 @xl:truncate @xl:text-right"
+                className="col-start-1 row-start-1 text-slate-700 [@container(min-width:36rem)]:truncate [@container(min-width:36rem)]:text-right"
                 title={r.name}
               >
                 {r.name}
               </span>
-              <div className="relative h-5 col-span-full row-start-2 @xl:col-span-1 @xl:col-start-2 @xl:row-start-1">
+              <div className="relative h-5 col-span-full row-start-2 [@container(min-width:36rem)]:col-span-1 [@container(min-width:36rem)]:col-start-2 [@container(min-width:36rem)]:row-start-1">
                 {ADOPTION_BARS.map((s) => (
                   <div
                     key={s.key}
