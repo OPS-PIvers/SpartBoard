@@ -238,6 +238,7 @@ export const PlaygroundUnpackDevHarness: React.FC = () => {
           <div className="w-80 bg-white border border-slate-200 p-3 flex flex-col gap-3">
             {selected?.kind === 'text' ? (
               <CopyPicker
+                key={selected.id}
                 text={selected.text}
                 copy={selected.copy}
                 onChange={updateText}

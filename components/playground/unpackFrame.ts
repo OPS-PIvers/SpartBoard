@@ -3,6 +3,7 @@ import { loadCopyIndex } from '@/utils/copyIndex';
 import { newSketchId } from '@/utils/sketch';
 import { unpackWidget } from '@/utils/unpackWidget';
 import { widgetSourceFile } from '@/utils/widgetSourceFile';
+import { PIECE_MANIFEST } from '@/config/pieceManifest';
 import { lucideIconByName } from './pieceHelpers';
 
 /** Gap between a working widget's Frame and its Unpacked copy, in canvas pixels. */
@@ -18,7 +19,7 @@ export const findWidgetRoot = (doc: Document): HTMLElement | null =>
 export async function unpackFrame(
   frame: SketchFrame,
   doc: Document
-): Promise<{ frame: SketchFrame; pieces: SketchPiece[] }> {
+): Promise<{ frame: SketchFrame; pieces: SketchPiece[]; truncated: boolean }> {
   if (frame.content.kind !== 'widget') {
     throw new Error('Only a working widget can be unpacked');
   }
@@ -30,10 +31,17 @@ export async function unpackFrame(
     widgetSourceFile(widgetType).catch(() => undefined),
   ]);
   const id = newSketchId();
+  const stats = { truncated: false };
   const pieces = unpackWidget(root, id, widgetType, {
-    matchCopy: (text) => index.match(text),
+    matchCopy: (text) => index.match(text, widgetType),
     sourceFile,
     iconExists: (name) => lucideIconByName(name) !== null,
+    hasIconProp: (component) =>
+      Object.hasOwn(PIECE_MANIFEST, component) &&
+      PIECE_MANIFEST[component as keyof typeof PIECE_MANIFEST].props.some(
+        (p) => p.name === 'icon'
+      ),
+    stats,
   });
   const w = pieces[0]?.w ?? frame.w;
   const h = pieces[0]?.h ?? frame.h;
@@ -51,5 +59,6 @@ export async function unpackFrame(
       sizesDesignedAt: [{ w, h }],
     },
     pieces,
+    truncated: stats.truncated,
   };
 }

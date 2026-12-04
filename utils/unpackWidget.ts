@@ -21,6 +21,10 @@ export interface UnpackOptions {
   /** Stops a runaway widget from flooding the Sketch. */
   maxPieces?: number;
   newId?: () => string;
+  /** Whether a component takes an `icon` prop; the first icon inside fills it. */
+  hasIconProp?: (component: string) => boolean;
+  /** Set to true when the Piece limit cut the widget short. */
+  stats?: { truncated: boolean };
   /** Picks the lucide-react export that exists when an icon carries several names. */
   iconExists?: (name: string) => boolean;
 }
@@ -46,7 +50,7 @@ const MEDIA_TAGS: Record<string, string> = {
 };
 
 const NON_COLOR_BG =
-  /^bg-(cover|contain|auto|center|top|bottom|left|right|no-repeat|repeat.*|fixed|local|scroll|clip-.*|origin-.*|blend-.*|size-.*|position-.*)$/;
+  /^bg-(cover|contain|auto|center|top|bottom|left|right|no-repeat|repeat.*|fixed|local|scroll|clip-.*|origin-.*|blend-.*|size-.*|position-.*|gradient-.*|linear-.*|radial-.*|conic-.*|none)$/;
 const TEXT_SIZE =
   /^text-(xxxs|xxs|xs|sm|base|lg|xl|\dxl|\[(length:|calc|clamp|min\(|max\(|var\(--text|\d).*\])$/;
 const TEXT_ALIGN = /^text-(left|center|right|justify|start|end)$/;
@@ -87,7 +91,12 @@ const WEIGHT_NAMES: Record<string, string> = {
 const classTokens = (el: Element): string[] =>
   (el.getAttribute('class') ?? '')
     .split(/\s+/)
-    .filter((c) => c && !c.includes(':') && !c.startsWith('lucide'));
+    .filter(
+      (c) =>
+        c &&
+        !c.replace(/\[[^\]]*\]/g, '').includes(':') &&
+        !c.startsWith('lucide')
+    );
 
 const joinMatches = (tokens: string[], re: RegExp): string | undefined => {
   const hit = tokens.filter((t) => re.test(t));
@@ -186,8 +195,8 @@ const nearestTextSize = (px: number): string =>
 const isTransparent = (color: string): boolean =>
   !color ||
   color === 'transparent' ||
-  /,\s*0\)$/.test(color) ||
-  /\/\s*0\)$/.test(color);
+  /^rgba\([^)]*,\s*0(\.0+)?\)$/.test(color) ||
+  /\/\s*0(\.0+)?%?\)$/.test(color);
 
 const hasVisualBox = (el: Element, cs: CSSStyleDeclaration): boolean =>
   !isTransparent(cs.backgroundColor) ||
@@ -308,6 +317,23 @@ interface Rect {
   height: number;
 }
 
+const intersects = (a: Rect, b: Rect): boolean =>
+  a.left < b.left + b.width &&
+  b.left < a.left + a.width &&
+  a.top < b.top + b.height &&
+  b.top < a.top + a.height;
+
+const intersection = (a: Rect, b: Rect): Rect => {
+  const left = Math.max(a.left, b.left);
+  const top = Math.max(a.top, b.top);
+  return {
+    left,
+    top,
+    width: Math.max(0, Math.min(a.left + a.width, b.left + b.width) - left),
+    height: Math.max(0, Math.min(a.top + a.height, b.top + b.height) - top),
+  };
+};
+
 type Draft =
   | {
       kind: 'box' | 'divider';
@@ -342,6 +368,12 @@ export function unpackWidget(
   const newId = options.newId ?? newSketchId;
   const matchCopy = options.matchCopy ?? (() => ({ source: 'new' }) as const);
   let budget = maxPieces;
+  const rootBox = root.getBoundingClientRect();
+  // A transform-scaled widget reports pre-transform font sizes; positions are already scaled.
+  const visualScale =
+    root.offsetWidth > 0 && rootBox.width > 0
+      ? rootBox.width / root.offsetWidth
+      : 1;
 
   const styleCache = new Map<Element, PieceStyle>();
   const cachedStyle = (el: Element): PieceStyle => {
@@ -353,7 +385,6 @@ export function unpackWidget(
     return hit;
   };
   const INHERITED: (keyof PieceStyle)[] = [
-    'wrap',
     'decoration',
     'textColor',
     'font',
@@ -392,14 +423,22 @@ export function unpackWidget(
     }
     const out: PieceStyle = {
       textColor: own.textColor,
-      textSize: own.textSize ?? nearestTextSize(parseFloat(cs.fontSize) || 16),
+      textSize:
+        own.textSize ??
+        nearestTextSize(
+          ((parseFloat(cs.fontSize) || 16) * visualScale) / scale
+        ),
       weight: own.weight ?? WEIGHT_NAMES[cs.fontWeight],
       font: own.font,
       align: own.align,
       case: own.case,
       tracking: own.tracking,
       leading: own.leading,
-      wrap: own.wrap ?? (isOneLine(run) ? 'whitespace-nowrap' : undefined),
+      wrap:
+        own.wrap ??
+        (cs.whiteSpace === 'nowrap' || isOneLine(run)
+          ? 'whitespace-nowrap'
+          : undefined),
       decoration: own.decoration,
     };
     for (const k of Object.keys(out) as (keyof PieceStyle)[]) {
@@ -408,9 +447,18 @@ export function unpackWidget(
     return out;
   };
 
-  const walk = (el: Element, isRoot: boolean): Draft[] => {
-    if (budget <= 0 || SKIP_TAGS.has(el.tagName.toUpperCase())) return [];
-    if (!isRoot && isScreenReaderOnly(el)) return [];
+  const walk = (el: Element, isRoot: boolean, clip: Rect | null): Draft[] => {
+    if (SKIP_TAGS.has(el.tagName.toUpperCase())) return [];
+    if (budget <= 0) {
+      if (options.stats) options.stats.truncated = true;
+      return [];
+    }
+    if (
+      !isRoot &&
+      (isScreenReaderOnly(el) || classTokens(el).includes('katex-mathml'))
+    ) {
+      return [];
+    }
     const cs = view.getComputedStyle(el);
     if (cs.display === 'none' || cs.visibility === 'hidden') return [];
     if (!isRoot && parseFloat(cs.opacity) === 0) return [];
@@ -421,9 +469,22 @@ export function unpackWidget(
       width: r.width,
       height: r.height,
     };
+    // Scrolled out of view, or clipped down to a 1px visually-hidden box.
+    if (!isRoot && clip && !intersects(rect, clip)) return [];
+    if (!isRoot && r.width <= 1 && r.height <= 1 && cs.overflow !== 'visible') {
+      return [];
+    }
+    const childClip =
+      cs.overflow !== 'visible' ||
+      cs.overflowX !== 'visible' ||
+      cs.overflowY !== 'visible'
+        ? clip
+          ? intersection(rect, clip)
+          : rect
+        : clip;
     const empty = r.width === 0 || r.height === 0;
     const kids = (): Draft[] =>
-      Array.from(el.children).flatMap((c) => walk(c, false));
+      Array.from(el.children).flatMap((c) => walk(c, false, childClip));
     if (empty && !isRoot) return kids();
 
     const marker = isRoot ? null : readPieceMarker(el);
@@ -435,9 +496,15 @@ export function unpackWidget(
       if (marker.textProp && props[marker.textProp] === undefined) {
         props[marker.textProp] = label;
       }
-      const svg = el.querySelector('svg[class*="lucide-"]');
+      const svg = el.querySelector('svg[class*="lucide-"]:not(.animate-spin)');
       const icon = svg ? lucideName(svg, options.iconExists) : undefined;
-      if (props.icon === undefined && icon) props.icon = icon;
+      if (
+        props.icon === undefined &&
+        icon &&
+        (options.hasIconProp?.(marker.component) ?? true)
+      ) {
+        props.icon = icon;
+      }
       return [
         {
           kind: 'component',
@@ -552,14 +619,13 @@ export function unpackWidget(
           children: [],
         });
       } else if (node.nodeType === 1) {
-        children.push(...walk(node as Element, false));
+        children.push(...walk(node as Element, false, childClip));
       }
     }
     if (!visual && children.length <= 1) {
       budget++;
       return children;
     }
-    if (!visual && !children.length) return [];
     return [
       {
         kind: 'box',
@@ -572,7 +638,7 @@ export function unpackWidget(
     ];
   };
 
-  const drafts = walk(root, true);
+  const drafts = walk(root, true, null);
   const origin = (file?: string): PieceOrigin =>
     file ? { widgetType, file } : { widgetType };
   const out: SketchPiece[] = [];

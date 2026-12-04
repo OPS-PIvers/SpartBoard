@@ -82,9 +82,27 @@ export function parseSayList(markdown: string): CopyEntry[] {
 const escapeRe = (s: string): string =>
   s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+const squash = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+/** Orders candidates: the widget's own namespace, then common keys, then the rest. */
+const rankForWidget = (
+  candidates: readonly CopyEntry[],
+  widgetType?: string
+): CopyEntry[] => {
+  const own = widgetType ? squash(widgetType) : '';
+  const score = (e: CopyEntry): number => {
+    if (e.source !== 'locale') return 3;
+    const parts = e.key.split('.').map(squash);
+    if (own && parts.slice(0, -1).includes(own)) return 0;
+    if (parts[0] === 'common') return 1;
+    return 2;
+  };
+  return [...candidates].sort((a, b) => score(a) - score(b));
+};
+
 export class CopyIndex {
   readonly entries: readonly CopyEntry[];
-  private readonly exact = new Map<string, CopyEntry>();
+  private readonly exact = new Map<string, CopyEntry[]>();
   private readonly templates: {
     re: RegExp;
     literal: number;
@@ -92,12 +110,22 @@ export class CopyIndex {
   }[] = [];
   private readonly searchText: string[];
 
-  constructor(entries: readonly CopyEntry[]) {
+  constructor(all: readonly CopyEntry[]) {
+    // Plural forms with the same text collapse to one entry.
+    const seen = new Set<string>();
+    const entries = all.filter((e) => {
+      const id = `${e.source}|${e.key}|${e.text}`;
+      if (seen.has(id)) return false;
+      seen.add(id);
+      return true;
+    });
     this.entries = entries;
     for (const entry of entries) {
       const n = norm(entry.text);
       if (!n) continue;
-      if (!this.exact.has(n)) this.exact.set(n, entry);
+      const list = this.exact.get(n);
+      if (list) list.push(entry);
+      else this.exact.set(n, [entry]);
       if (HAS_PLACEHOLDER.test(entry.text)) {
         const pattern = norm(entry.text)
           .split(PLACEHOLDER)
@@ -119,15 +147,17 @@ export class CopyIndex {
     );
   }
 
-  /** The app string a run of on-screen text came from, or new copy. */
-  match(text: string): PieceCopy {
+  /** The app string a run of on-screen text came from, preferring the widget's own keys, or new copy. */
+  match(text: string, widgetType?: string): PieceCopy {
     const n = norm(text);
     // Numbers and symbols alone ("1", "·") are data, not app strings.
     if (!/\p{L}/u.test(n)) return { source: 'new' };
-    const hit =
+    const candidates =
       this.exact.get(n) ??
-      this.templates.find((t) => t.literal * 2 >= n.length && t.re.test(n))
-        ?.entry;
+      this.templates
+        .filter((t) => t.literal * 2 >= n.length && t.re.test(n))
+        .map((t) => t.entry);
+    const hit = rankForWidget(candidates, widgetType)[0];
     return hit ? { source: hit.source, key: hit.key } : { source: 'new' };
   }
 
@@ -164,7 +194,7 @@ export class CopyIndex {
 
 let loading: Promise<CopyIndex> | null = null;
 
-/** Loads both word lists once, on first use, as their own chunks. */
+/** Loads both word lists once, on first use. */
 export function loadCopyIndex(): Promise<CopyIndex> {
   loading ??= Promise.all([
     import('@/locales/en.json'),

@@ -68,6 +68,13 @@ describe('styleFromClasses', () => {
     });
   });
 
+  it('keeps arbitrary values that contain a colon', () => {
+    expect(
+      styleFromClasses(['text-[color:var(--accent)]', 'hover:bg-red-50'])
+        .textColor
+    ).toBe('text-[color:var(--accent)]');
+  });
+
   it('tells arbitrary text sizes from colours', () => {
     const s = styleFromClasses([
       'text-[length:calc(1rem*var(--x))]',
@@ -273,6 +280,38 @@ describe('unpackWidget', () => {
         .filter((p) => p.kind === 'icon')
         .map((p) => (p.kind === 'icon' ? p.icon : ''))
     ).toEqual(['CircleCheck', 'X']);
+  });
+
+  it('keeps pure red inline backgrounds', () => {
+    const root = mount(
+      `<div data-root data-r="0,0,200,100" class="bg-white"><span data-r="0,0,50,20" style="background-color: rgb(255, 0, 0)">Late</span><span data-r="60,0,50,20">Yo</span></div>`
+    );
+    const pieces = unpackWidget(root, 'f1', 'quiz', { newId: ids });
+    expect(pieces.some((p) => p.style?.bg === 'bg-[rgb(255,0,0)]')).toBe(true);
+  });
+
+  it('skips KaTeX MathML, clipped rows and reports a cut-short result', () => {
+    const root = mount(
+      `<div data-root data-r="0,0,200,100" class="bg-white"><span class="katex-mathml" data-r="0,0,1,1"><span data-r="0,0,1,1">x</span></span><div data-r="0,0,200,50" style="overflow: auto" class="bg-slate-50"><p data-r="0,0,200,20">Seen</p><p data-r="0,300,200,20">Hidden</p></div></div>`
+    );
+    const pieces = unpackWidget(root, 'f1', 'quiz', { newId: ids });
+    const texts = pieces.flatMap((p) => (p.kind === 'text' ? [p.text] : []));
+    expect(texts).toEqual(['Seen']);
+    const stats = { truncated: false };
+    unpackWidget(root, 'f1', 'quiz', { newId: ids, maxPieces: 1, stats });
+    expect(stats.truncated).toBe(true);
+  });
+
+  it('drops icons a component has no prop for and loading spinners', () => {
+    const root = mount(
+      `<div data-root data-r="0,0,200,100" class="bg-white"><div data-piece="SearchField" data-r="0,0,100,30"><svg class="lucide lucide-search" data-r="0,0,10,10"></svg></div><button data-piece="Button" data-piece-text="children" data-r="0,40,100,30"><svg class="lucide lucide-loader animate-spin" data-r="0,40,10,10"></svg></button></div>`
+    );
+    const pieces = unpackWidget(root, 'f1', 'quiz', {
+      newId: ids,
+      hasIconProp: (c) => c === 'Button',
+    });
+    const comps = pieces.filter((p) => p.kind === 'component');
+    expect(comps.every((p) => !('icon' in p.props))).toBe(true);
   });
 
   it('stops at the Piece limit', () => {

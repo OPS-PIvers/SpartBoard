@@ -72,6 +72,29 @@ describe('copyIndex', () => {
   });
 });
 
+describe('copyIndex ranking', () => {
+  it('collapses duplicate plural rows and prefers the widget namespace', () => {
+    const idx = new CopyIndex([
+      ...flattenLocale({
+        widgetSettings: { materials: { delete: 'Delete' } },
+        common: { delete: 'Delete' },
+        widgets: { poll: { delete: 'Delete' } },
+        n_one: '{{count}} restricted',
+        n_other: '{{count}} restricted',
+      }),
+    ]);
+    expect(idx.match('Delete', 'poll')).toEqual({
+      source: 'locale',
+      key: 'widgets.poll.delete',
+    });
+    expect(idx.match('Delete', 'clock')).toEqual({
+      source: 'locale',
+      key: 'common.delete',
+    });
+    expect(idx.search('restricted')).toHaveLength(1);
+  });
+});
+
 describe('copyIndex templates', () => {
   it('ignores templates that are mostly placeholder', () => {
     const idx = new CopyIndex([
