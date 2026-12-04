@@ -556,6 +556,15 @@ service firebase.storage {
         request.resource.contentType.matches('image/(png|jpeg|webp)');
     }
 
+    // Playground Sketch pictures (UI_PLAYGROUND.md D10): one PNG per Sketch, admins only; Drive's drive.file would hide one admin's picture from another.
+    match /playground_sketches/{sketchId}/{fileName} {
+      allow get: if isAdmin();
+      allow create, update: if isAdmin() &&
+        fileName == 'picture.png' &&
+        request.resource.size <= 5 * 1024 * 1024 &&
+        request.resource.contentType == 'image/png';
+    }
+
     // On-device pronunciation model (F27): anyone may download it, even signed out;
     // only scripts/upload-pronunciation-model.mjs (Admin SDK) writes it.
     match /pronunciation-models/{allPaths=**} {

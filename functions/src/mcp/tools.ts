@@ -82,6 +82,11 @@ import {
   restoreWebTourRevision,
 } from './webTourTools';
 import { isAdmin } from './glTools';
+import {
+  SKETCH_TOOLS,
+  registerSketchTools,
+  restoreSketchRevision,
+} from './sketchTools';
 import { registerMeetingTools } from './meetingTools';
 import { registerStandardsTools } from './standardsTools';
 import { editResultOf, registerBoardTools } from './boardTools';
@@ -809,6 +814,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           return restoreWebTourRevision(ctx, rev);
         if (itemType === 'guided_learning')
           return restoreGuidedLearningRevision(ctx, rev);
+        if (itemType === 'sketch') return restoreSketchRevision(ctx, rev);
         if (itemType === 'board') {
           const edit = await restoreBoard(ctx, rev);
           return editResultOf(edit, await resolveBoardScreen(ctx)).result;
@@ -851,6 +857,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
   registerStandardsTools(server, ctx);
   registerBoardTools(server, ctx);
   registerPictureTools(server, ctx);
+  registerSketchTools(server, ctx);
 }
 
 /** Listed only when Mini App results are on; get_mini_app_spec stays listed and serves the basic spec. */
@@ -866,7 +873,7 @@ export async function hiddenToolsFor(
     writingOn(ctx).catch(() => false),
   ]);
   return new Set([
-    ...(admin ? [] : [...ADMIN_ONLY_TOOLS, ...WEB_TOUR_TOOLS]),
+    ...(admin ? [] : [...ADMIN_ONLY_TOOLS, ...WEB_TOUR_TOOLS, ...SKETCH_TOOLS]),
     ...(resultsOn ? [] : RESULTS_ONLY_TOOLS),
     ...(writing ? [] : WRITING_TOOLS),
   ]);

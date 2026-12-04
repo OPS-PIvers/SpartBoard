@@ -1,0 +1,142 @@
+import { describe, expect, it } from 'vitest';
+import { parseSketch } from '@/utils/sketch';
+import { parseSketch as parseOnServer } from '@/functions/src/mcp/sketchTypes';
+import type { PieceStyle } from '@/types/sketch';
+
+// The connector's copy (functions/src/mcp/sketchTypes.ts) must read every Sketch exactly as the app does.
+const ALL_STYLE_KEYS: Required<PieceStyle> = {
+  bg: 'bg-white',
+  textColor: 'text-slate-700',
+  border: 'border border-slate-200',
+  radius: 'rounded-2xl',
+  shadow: 'shadow-sm',
+  padding: 'px-3 py-1.5',
+  font: 'font-sans',
+  textSize: 'text-sm',
+  weight: 'font-semibold',
+  align: 'text-center',
+  case: 'uppercase',
+  tracking: 'tracking-wide',
+  leading: 'leading-tight',
+};
+
+const SAMPLES: unknown[] = [
+  null,
+  'nonsense',
+  {},
+  {
+    title: 'Everything',
+    status: 'built',
+    builtPrUrl: 'https://github.com/a/b/pull/1',
+    createdBy: { uid: 'u', email: 'e', name: 'n' },
+    updatedAt: 3,
+    chosenFrameId: 'f2',
+    picturePath: 'playground_sketches/s/picture.png',
+    pictureUpdatedAt: 4,
+    frames: [
+      {
+        id: 'f1',
+        x: 1,
+        y: 2,
+        w: 0,
+        h: -5,
+        content: { kind: 'widget', widgetType: 'poll', fixture: 'stress' },
+        showChrome: false,
+        showSettings: true,
+        sizesDesignedAt: [{ w: 10, h: 10 }, { w: 0, h: 3 }, 'x'],
+      },
+      {
+        id: 'f2',
+        content: {
+          kind: 'shell',
+          shell: 'assignment',
+          assignmentView: 'grader',
+        },
+      },
+      { content: {} },
+      { id: 'f3', content: { kind: 'unpacked', widgetType: 'quiz' } },
+    ],
+    pieces: [
+      {
+        id: 'a',
+        frameId: 'f1',
+        kind: 'box',
+        style: { ...ALL_STYLE_KEYS, extra: 'x', bg: '' },
+        layout: {
+          direction: 'row',
+          gap: 'gap-4',
+          align: 'center',
+          justify: 'bogus',
+        },
+        pins: { left: true, right: 'yes' },
+        origin: {
+          widgetType: 'poll',
+          file: 'components/widgets/Poll/Widget.tsx',
+        },
+        name: 'Header',
+      },
+      {
+        id: 'b',
+        frameId: 'f1',
+        parentId: 'a',
+        kind: 'text',
+        text: 'Hi',
+        copy: { source: 'locale', key: 'k' },
+      },
+      {
+        id: 'c',
+        frameId: 'f2',
+        parentId: 'a',
+        kind: 'text',
+        text: 'Moved',
+        copy: { source: 'locale' },
+      },
+      { id: 'd', frameId: 'f1', kind: 'icon' },
+      { id: 'e', frameId: 'f1', kind: 'icon', icon: 'Trash2' },
+      {
+        id: 'f',
+        frameId: 'f1',
+        kind: 'component',
+        component: 'Button',
+        props: { a: 1, b: NaN, c: {}, d: null, e: 'x', f: true },
+      },
+      { id: 'g', frameId: 'gone', kind: 'line' },
+      { id: 'h', frameId: 'f1', kind: 'mystery' },
+    ],
+    instructions: [
+      { id: 'n', kind: 'note', text: 'Do this', frameId: 'f1' },
+      {
+        id: 'r',
+        kind: 'arrow',
+        x: 1,
+        y: 2,
+        toX: 3,
+        toY: 4,
+        pieceId: 'a',
+        text: '',
+      },
+      { id: 'q', kind: 'other' },
+      { kind: 'note' },
+    ],
+  },
+];
+
+describe('connector Sketch mirror', () => {
+  it.each(SAMPLES.map((s, i) => [i, s]))(
+    'parses sample %i the same as the app',
+    (_i, sample) => {
+      expect(parseOnServer('s', sample)).toEqual(parseSketch('s', sample));
+    }
+  );
+
+  it('keeps every style key the app keeps', () => {
+    const style = (
+      parseOnServer('s', SAMPLES[3]).pieces[0] as { style?: unknown }
+    ).style;
+    expect(Object.keys(style ?? {}).sort()).toEqual(
+      Object.keys(ALL_STYLE_KEYS)
+        .filter((k) => k !== 'bg')
+        .sort()
+    );
+  });
+});

@@ -1,0 +1,643 @@
+// Admin-only Playground Sketch tools (UI_PLAYGROUND.md D7, D29, D30): list, read with the picture, draft, edit and mark Built.
+import { randomUUID } from 'node:crypto';
+import * as admin from '../firebaseAdmin';
+import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import { z } from 'zod';
+import {
+  ToolError,
+  logActivity,
+  reserveWrite,
+  snapshotRevision,
+  type ToolContext,
+} from './activity';
+import { isAdmin } from './glTools';
+import { publicOrigin } from './config';
+import { CREATES, OVERWRITES, READ_ONLY, iso, run } from './toolKit';
+import { WIDGET_TYPE_LIST } from './widgetTypeList';
+import {
+  SKETCHES_COLLECTION,
+  SKETCH_SCHEMA_VERSION,
+  childPieces,
+  parseSketch,
+  type Sketch,
+  type SketchPerson,
+  type SketchPiece,
+} from './sketchTypes';
+
+export const SKETCH_TOOLS: ReadonlySet<string> = new Set([
+  'list_sketches',
+  'get_sketch',
+  'create_sketch',
+  'update_sketch',
+  'mark_sketch_built',
+]);
+
+export const MAX_FRAMES = 24;
+export const MAX_PIECES = 2000;
+export const MAX_INSTRUCTIONS = 200;
+export const MAX_TEXT = 2000;
+const MAX_TITLE = 200;
+// Bytes; Firestore's document cap is 1 MiB, so leave room for field names and metadata.
+const MAX_SKETCH_JSON = 800_000;
+
+/** Matches storage.rules and utils/sketchPicture.ts MAX_PICTURE_BYTES. */
+export const MAX_PICTURE_BYTES = 5 * 1024 * 1024;
+
+/** The one Storage object a Sketch's picture lives at; must match utils/sketchPicture.ts. */
+export const sketchPicturePath = (sketchId: string): string =>
+  `${SKETCHES_COLLECTION}/${sketchId}/picture.png`;
+
+const SKETCH_ID = z
+  .string()
+  .min(1)
+  .max(100)
+  .regex(/^[A-Za-z0-9_-]+$/, 'A sketch_id from list_sketches.');
+const PR_URL = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+$/;
+// Real classes only (D19): no arbitrary [..] values or raw colours.
+const TOKEN_CLASS = /^[a-z0-9:/._-]+$/;
+const tokenClasses = (v: string) =>
+  v.trim() !== '' &&
+  v
+    .trim()
+    .split(/\s+/)
+    .every((c) => TOKEN_CLASS.test(c));
+
+const ADMINS_ONLY =
+  'Only SpartBoard admins can read or edit Playground sketches.';
+const CONFLICT =
+  'Someone saved this sketch in SpartBoard after you read it. Call get_sketch again and redo the change on the new version.';
+
+export const SKETCH_FORMAT = [
+  'A Sketch is a tree of real SpartBoard parts, not a drawing (ADR 0019).',
+  'frames: [{ id, name, x, y, w, h, content, showChrome, showSettings, sizesDesignedAt: [{w,h}] }]. x/y place the Frame on the canvas; w/h are its design size in pixels.',
+  "content is one of { kind: 'shell', shell: 'standard' | 'library' | 'assignment' | 'fill', assignmentView?: 'monitor' | 'live' | 'results' | 'grader' } (standard is the WidgetLayout header, content and footer; library is the 1180x700 library shell; assignment is the shared Quiz monitor, Live view, results and grader; fill is edge to edge), { kind: 'widget', widgetType, fixture: 'empty' | 'typical' | 'stress' } (a working widget) or { kind: 'unpacked', widgetType, fixture }.",
+  'pieces are flat: [{ id, frameId, parentId (null at the top of the Frame), order (lowest first), x, y, w, h (relative to the parent, in design pixels), kind, ... }].',
+  "kind 'box' is a section or container; 'line'; 'divider'; 'text' needs text and copy ({ source: 'locale', key } for a locales/en.json key, { source: 'say-list', key } for a .claude/rules/ui-copy.md Say list entry, or { source: 'new' } for new words); 'icon' needs icon (a lucide-react export name such as Trash2); 'component' needs component (a shared component from components/common such as Button, IconButton, Toggle, SegmentedControl, SearchField) and props (strings, numbers, booleans or null).",
+  "Optional on every Piece: name, pins { left, right, top, bottom } (both opposite edges stretch it), layout { direction: 'row' | 'column', gap: 'gap-2', align?, justify? } to lay its children out, and style { bg, textColor, border, radius, shadow, padding, font, textSize, weight, align, case, tracking, leading }.",
+  'Every style value is real Tailwind classes from our tokens (bg-brand-blue-primary, text-slate-700, rounded-2xl, px-3 py-1.5, text-sm, font-semibold, uppercase): no arbitrary [..] values, no hex colours.',
+  "instructions are notes for the builder, never part of the layout: { id, kind: 'note', x, y, w, h, text, frameId?, pieceId? } or { id, kind: 'arrow', x, y, toX, toY, text?, frameId?, pieceId? } in canvas coordinates.",
+  'chosen_frame_id marks the Frame to build. Ids are any short strings you pick, unique within the Sketch.',
+].join(' ');
+
+const SITE_NOTE =
+  'Each site keeps its own Sketches: use the SpartBoard connector for prod and the SpartBoard-Dev connector for dev. A pasted sketch line names its connector; otherwise use the one the admin names, and SpartBoard when they name none.';
+
+const looseArray = (max: number) =>
+  z.array(z.record(z.string(), z.unknown())).max(max);
+
+const openUrl = (id: string) => `${publicOrigin()}/playground/${id}`;
+
+async function assertSketchAccess(ctx: ToolContext): Promise<void> {
+  if (!(await isAdmin(ctx))) throw new ToolError(ADMINS_ONLY);
+}
+
+async function personOf(ctx: ToolContext): Promise<SketchPerson> {
+  const name = await admin
+    .auth()
+    .getUser(ctx.uid)
+    .then((u) => u.displayName ?? '')
+    .catch(() => '');
+  return { uid: ctx.uid, email: ctx.email, name: name || ctx.email };
+}
+
+const refOf = (ctx: ToolContext, id: string) =>
+  ctx.db.collection(SKETCHES_COLLECTION).doc(id);
+
+async function loadSketch(ctx: ToolContext, id: string) {
+  const snap = await refOf(ctx, id).get();
+  if (!snap.exists)
+    throw new ToolError(
+      'No sketch has that id. list_sketches lists every sketch with its sketch_id.'
+    );
+  return { snap, sketch: parseSketch(id, snap.data()) };
+}
+
+type Raw = Record<string, unknown>;
+const idOf = (v: Raw): string => (typeof v.id === 'string' ? v.id : '');
+
+/** Problems parseSketch would silently fix or drop; the connector refuses them so Claude fixes its input. */
+export function sketchIssues(
+  raw: { frames: Raw[]; pieces: Raw[]; instructions: Raw[] },
+  parsed: Sketch,
+  chosenFrameId?: string
+): string[] {
+  const issues: string[] = [];
+  const kept = (list: { id: string }[]) => new Set(list.map((x) => x.id));
+  const frames = kept(parsed.frames);
+  const pieces = new Map(parsed.pieces.map((p) => [p.id, p]));
+  const notes = kept(parsed.instructions);
+  raw.frames.forEach((f, i) => {
+    if (!frames.has(idOf(f)))
+      issues.push(`frames[${i}] was not understood (it needs an id).`);
+  });
+  raw.pieces.forEach((p, i) => {
+    if (!pieces.has(idOf(p)))
+      issues.push(
+        `pieces[${i}] was not understood: it needs an id, the frameId of a Frame in this Sketch and a kind with its fields (text and copy, icon, or component and props).`
+      );
+  });
+  raw.instructions.forEach((n, i) => {
+    if (!notes.has(idOf(n)))
+      issues.push(
+        `instructions[${i}] was not understood: it needs an id and kind 'note' or 'arrow'.`
+      );
+  });
+  const seen = new Set<string>();
+  for (const id of [
+    ...parsed.frames.map((f) => f.id),
+    ...parsed.pieces.map((p) => p.id),
+    ...parsed.instructions.map((n) => n.id),
+  ]) {
+    if (seen.has(id)) issues.push(`The id "${id}" is used more than once.`);
+    seen.add(id);
+  }
+  for (const f of parsed.frames) {
+    if (
+      f.content.kind !== 'shell' &&
+      !WIDGET_TYPE_LIST.includes(f.content.widgetType)
+    )
+      issues.push(
+        `Frame "${f.id}" names an unknown widgetType "${f.content.widgetType}".`
+      );
+  }
+  raw.pieces.forEach((p) => {
+    const piece = pieces.get(idOf(p));
+    if (
+      piece &&
+      typeof p.parentId === 'string' &&
+      p.parentId !== '' &&
+      piece.parentId === null
+    )
+      issues.push(
+        `Piece "${piece.id}" has a parentId that is not a Piece in the same Frame.`
+      );
+  });
+  for (const piece of parsed.pieces) {
+    const path = new Set<string>([piece.id]);
+    let at = piece.parentId;
+    while (at !== null) {
+      if (path.has(at)) {
+        issues.push(
+          `Piece "${piece.id}" is inside itself through its parents.`
+        );
+        break;
+      }
+      path.add(at);
+      at = pieces.get(at)?.parentId ?? null;
+    }
+    for (const [key, value] of Object.entries(piece.style ?? {}) as [
+      string,
+      string,
+    ][]) {
+      if (!tokenClasses(value))
+        issues.push(
+          `Piece "${piece.id}" style.${key} "${value}" is not made of token classes.`
+        );
+    }
+    if (piece.layout && !tokenClasses(piece.layout.gap))
+      issues.push(`Piece "${piece.id}" layout.gap must be a gap class.`);
+    if (piece.kind === 'text' && piece.text.length > MAX_TEXT)
+      issues.push(
+        `Piece "${piece.id}" text is longer than ${MAX_TEXT} characters.`
+      );
+  }
+  for (const n of parsed.instructions) {
+    if ((n.text ?? '').length > MAX_TEXT)
+      issues.push(
+        `Instruction "${n.id}" text is longer than ${MAX_TEXT} characters.`
+      );
+  }
+  if (chosenFrameId && !frames.has(chosenFrameId))
+    issues.push('chosen_frame_id is not one of the Frames.');
+  return issues;
+}
+
+/** Builds and checks a Sketch from connector input; throws listing every problem. */
+export function buildSketch(
+  id: string,
+  base: Record<string, unknown>,
+  raw: { frames: Raw[]; pieces: Raw[]; instructions: Raw[] },
+  chosenFrameId: string | undefined
+): Sketch {
+  const parsed = parseSketch(id, {
+    ...base,
+    frames: raw.frames,
+    pieces: raw.pieces,
+    instructions: raw.instructions,
+    chosenFrameId,
+  });
+  const issues = sketchIssues(raw, parsed, chosenFrameId);
+  if (parsed.frames.length === 0)
+    issues.push('A Sketch needs at least one Frame.');
+  if (Buffer.byteLength(JSON.stringify(parsed), 'utf8') > MAX_SKETCH_JSON)
+    issues.push('This Sketch is too large to save. Use fewer Pieces.');
+  if (issues.length)
+    throw new ToolError(
+      `The sketch was not saved. Fix these and send it again:\n- ${issues.slice(0, 30).join('\n- ')}`
+    );
+  return parsed;
+}
+
+/** Indented one-line-per-Piece outline of a Frame, so the tree reads at a glance. */
+export function frameOutline(
+  pieces: readonly SketchPiece[],
+  frameId: string
+): string[] {
+  const lines: string[] = [];
+  const walk = (parentId: string | null, depth: number, seen: Set<string>) => {
+    for (const p of childPieces(pieces, frameId, parentId)) {
+      if (seen.has(p.id)) continue;
+      seen.add(p.id);
+      const what =
+        p.kind === 'text'
+          ? `text "${p.text.slice(0, 60)}"${p.copy.source === 'new' ? ' (new copy)' : ` (${p.copy.source} ${p.copy.key})`}`
+          : p.kind === 'icon'
+            ? `icon ${p.icon}`
+            : p.kind === 'component'
+              ? `${p.component} ${JSON.stringify(p.props)}`
+              : p.kind;
+      const layout = p.layout ? ` ${p.layout.direction} ${p.layout.gap}` : '';
+      const style = Object.values(p.style ?? {}).join(' ');
+      lines.push(
+        `${'  '.repeat(depth)}- ${p.name ? `${p.name}: ` : ''}${what} [${p.id}] ${p.w}x${p.h}${layout}${style ? ` ${style}` : ''}${p.origin ? ` from ${p.origin.file ?? p.origin.widgetType}` : ''}`
+      );
+      walk(p.id, depth + 1, seen);
+    }
+  };
+  walk(null, 0, new Set());
+  return lines;
+}
+
+function summary(s: Sketch) {
+  return {
+    sketch_id: s.id,
+    title: s.title,
+    status: s.status,
+    built_pr_url: s.builtPrUrl ?? null,
+    frame_count: s.frames.length,
+    piece_count: s.pieces.length,
+    created_by: s.createdBy.name || s.createdBy.email,
+    updated_by: s.updatedBy.name || s.updatedBy.email,
+    updated_at: iso(s.updatedAt),
+    open_url: openUrl(s.id),
+  };
+}
+
+const LIST_SCAN = 1000;
+const LIST_LIMIT = 200;
+const LIST_FIELDS = [
+  'title',
+  'status',
+  'builtPrUrl',
+  'createdBy',
+  'updatedBy',
+  'updatedAt',
+] as const;
+
+/** A list row from only the summary fields; counts are left out so the list never loads whole Sketches. */
+function listRow(id: string, data: unknown) {
+  const {
+    frame_count: _f,
+    piece_count: _p,
+    ...row
+  } = summary(parseSketch(id, data));
+  void _f;
+  void _p;
+  return row;
+}
+
+const CONTENT_FIELDS = [
+  'title',
+  'status',
+  'builtPrUrl',
+  'frames',
+  'pieces',
+  'instructions',
+  'chosenFrameId',
+] as const;
+
+/** The stored fields a revision keeps and a restore puts back. */
+function contentOf(s: Sketch): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const k of CONTENT_FIELDS) if (s[k] !== undefined) out[k] = s[k];
+  return out;
+}
+
+/** Writes content fields, deleting optional ones the new version lacks, guarded by the read's update time. */
+async function saveSketch(
+  ctx: ToolContext,
+  snap: admin.firestore.DocumentSnapshot,
+  before: Sketch,
+  next: Sketch,
+  action: 'update' | 'restore',
+  layoutChanged = true
+) {
+  const now = Date.now();
+  const batch = ctx.db.batch();
+  const revisionId = snapshotRevision(
+    ctx,
+    batch,
+    {
+      itemType: 'sketch',
+      itemId: before.id,
+      title: before.title,
+      data: contentOf(before),
+    },
+    now
+  );
+  const del = admin.firestore.FieldValue.delete();
+  const data: Record<string, unknown> = {
+    ...contentOf(next),
+    builtPrUrl: next.builtPrUrl ?? del,
+    chosenFrameId: next.chosenFrameId ?? del,
+    updatedBy: await personOf(ctx),
+    updatedAt: now,
+    // A status-only change leaves a current picture current.
+    ...(!layoutChanged &&
+    before.picturePath &&
+    (before.pictureUpdatedAt ?? 0) >= before.updatedAt
+      ? { pictureUpdatedAt: now }
+      : {}),
+  };
+  batch.update(snap.ref, data, {
+    lastUpdateTime: snap.updateTime as admin.firestore.Timestamp,
+  });
+  logActivity(
+    ctx,
+    batch,
+    {
+      action,
+      itemType: 'sketch',
+      itemId: next.id,
+      title: next.title,
+      revisionId,
+    },
+    now
+  );
+  try {
+    await batch.commit();
+  } catch (err) {
+    // FAILED_PRECONDITION: the doc changed since it was read.
+    if ((err as { code?: unknown }).code === 9) throw new ToolError(CONFLICT);
+    throw err;
+  }
+  return {
+    sketch_id: next.id,
+    updated_at: iso(now),
+    previous_version_revision_id: revisionId,
+    open_url: openUrl(next.id),
+  };
+}
+
+/** restore_revision for itemType 'sketch'. */
+export async function restoreSketchRevision(
+  ctx: ToolContext,
+  rev: admin.firestore.DocumentSnapshot
+) {
+  await assertSketchAccess(ctx);
+  const id = String(rev.get('itemId'));
+  const { snap, sketch } = await loadSketch(ctx, id).catch(() => {
+    throw new ToolError(
+      'The sketch no longer exists in SpartBoard, so it cannot be restored.'
+    );
+  });
+  const data = rev.get('data') as Record<string, unknown>;
+  const restored = parseSketch(id, {
+    ...sketch,
+    builtPrUrl: undefined,
+    chosenFrameId: undefined,
+    ...data,
+  });
+  await reserveWrite(ctx);
+  return saveSketch(ctx, snap, sketch, restored, 'restore');
+}
+
+async function readPicture(id: string) {
+  const file = admin.storage().bucket().file(sketchPicturePath(id));
+  const [exists] = await file.exists();
+  if (!exists) return null;
+  const [meta] = await file.getMetadata();
+  if (String(meta.contentType ?? '') !== 'image/png') return null;
+  if (Number(meta.size ?? 0) > MAX_PICTURE_BYTES) return null;
+  const [data] = await file.download();
+  return data;
+}
+
+export function registerSketchTools(server: McpServer, ctx: ToolContext): void {
+  server.registerTool(
+    'list_sketches',
+    {
+      title: 'List Playground sketches',
+      description: `Admins only. Lists the Playground sketches on this site, newest first: layouts an admin designed for Claude to build. ${SITE_NOTE} Read one with get_sketch.`,
+      inputSchema: {
+        status: z
+          .enum(['open', 'built'])
+          .optional()
+          .describe('Open sketches are waiting to be built.'),
+      },
+      annotations: READ_ONLY,
+    },
+    ({ status }) =>
+      run('list_sketches', ctx, async () => {
+        await assertSketchAccess(ctx);
+        const snap = await ctx.db
+          .collection(SKETCHES_COLLECTION)
+          .orderBy('updatedAt', 'desc')
+          .select(...LIST_FIELDS)
+          .limit(LIST_SCAN)
+          .get();
+        const sketches = snap.docs
+          .map((d) => listRow(d.id, d.data()))
+          .filter((s) => !status || s.status === status)
+          .slice(0, LIST_LIMIT);
+        return { sketches };
+      })
+  );
+
+  server.registerTool(
+    'get_sketch',
+    {
+      title: 'Read a Playground sketch',
+      description: `Admins only. Returns a sketch with its picture (when the Playground has saved one; picture_is_stale means the pieces changed since, so trust the pieces), every Frame with an outline of its Pieces, the flat pieces list, the instructions for Claude and updated_at. Build the chosen Frame (chosen_frame_id) from the real Shells, shared components and token classes it names; reuse each text Piece's locale or say-list key exactly, and run "new copy" text through the ui-copy skill. Follow the instructions, which are notes for you and never part of the layout. When the work ships, call mark_sketch_built with the PR link. ${SKETCH_FORMAT}`,
+      inputSchema: { sketch_id: SKETCH_ID },
+      annotations: READ_ONLY,
+    },
+    async ({ sketch_id }): Promise<CallToolResult> => {
+      let picture: Buffer | null = null;
+      const result = await run('get_sketch', ctx, async () => {
+        await assertSketchAccess(ctx);
+        const { sketch } = await loadSketch(ctx, sketch_id);
+        // No picturePath means none was saved on this site (a synced copy drops prod's).
+        picture = sketch.picturePath
+          ? await readPicture(sketch_id).catch(() => null)
+          : null;
+        return {
+          ...summary(sketch),
+          has_picture: picture !== null,
+          picture_updated_at: picture ? iso(sketch.pictureUpdatedAt) : null,
+          // The tree changed after the picture was taken; trust the pieces over the picture.
+          picture_is_stale:
+            picture !== null &&
+            (sketch.pictureUpdatedAt ?? 0) < sketch.updatedAt,
+          chosen_frame_id: sketch.chosenFrameId ?? null,
+          frames: sketch.frames.map((f) => ({
+            ...f,
+            outline: frameOutline(sketch.pieces, f.id),
+          })),
+          pieces: sketch.pieces,
+          instructions: sketch.instructions,
+        };
+      });
+      const shown = picture as Buffer | null;
+      if (result.isError || !shown) return result;
+      return {
+        content: [
+          {
+            type: 'image',
+            data: shown.toString('base64'),
+            mimeType: 'image/png',
+          },
+          ...result.content,
+        ],
+      };
+    }
+  );
+
+  const contentInput = {
+    frames: looseArray(MAX_FRAMES),
+    pieces: looseArray(MAX_PIECES),
+    instructions: looseArray(MAX_INSTRUCTIONS),
+    chosen_frame_id: z.string().min(1).max(100).optional(),
+  };
+
+  server.registerTool(
+    'create_sketch',
+    {
+      title: 'Draft a Playground sketch',
+      description: `Admins only. Drafts a new Open sketch the admin opens in the Playground (open_url) to adjust, for example "three layouts for the Poll results view" as three Frames side by side. Build it from real Shells, shared components and token classes only. ${SITE_NOTE} ${SKETCH_FORMAT}`,
+      inputSchema: {
+        title: z.string().trim().min(1).max(MAX_TITLE),
+        ...contentInput,
+        pieces: contentInput.pieces.default([]),
+        instructions: contentInput.instructions.default([]),
+      },
+      annotations: CREATES,
+    },
+    (input) =>
+      run('create_sketch', ctx, async () => {
+        await assertSketchAccess(ctx);
+        const id = randomUUID();
+        const now = Date.now();
+        const person = await personOf(ctx);
+        const sketch = buildSketch(
+          id,
+          {
+            schemaVersion: SKETCH_SCHEMA_VERSION,
+            title: input.title,
+            status: 'open',
+            createdBy: person,
+            updatedBy: person,
+            createdAt: now,
+            updatedAt: now,
+          },
+          input,
+          input.chosen_frame_id ?? undefined
+        );
+        const chosen = sketch.chosenFrameId ?? sketch.frames[0]?.id;
+        await reserveWrite(ctx);
+        const batch = ctx.db.batch();
+        const { id: _id, ...doc } = { ...sketch, chosenFrameId: chosen };
+        void _id;
+        batch.create(refOf(ctx, id), doc);
+        logActivity(
+          ctx,
+          batch,
+          {
+            action: 'create',
+            itemType: 'sketch',
+            itemId: id,
+            title: sketch.title,
+          },
+          now
+        );
+        await batch.commit();
+        return { ...summary({ ...sketch, chosenFrameId: chosen }) };
+      })
+  );
+
+  server.registerTool(
+    'update_sketch',
+    {
+      title: 'Edit a Playground sketch',
+      description: `Admins only. Changes a sketch. Call get_sketch first and pass its updated_at; a list you send (frames, pieces or instructions) replaces that whole list, and a list you leave out stays as it is. The previous version is kept (list_revisions, restore_revision). ${SKETCH_FORMAT}`,
+      inputSchema: {
+        sketch_id: SKETCH_ID,
+        updated_at: z.string().min(1).describe('updated_at from get_sketch.'),
+        title: z.string().trim().min(1).max(MAX_TITLE).optional(),
+        frames: contentInput.frames.optional(),
+        pieces: contentInput.pieces.optional(),
+        instructions: contentInput.instructions.optional(),
+        chosen_frame_id: contentInput.chosen_frame_id,
+      },
+      annotations: OVERWRITES,
+    },
+    (input) =>
+      run('update_sketch', ctx, async () => {
+        await assertSketchAccess(ctx);
+        const { snap, sketch } = await loadSketch(ctx, input.sketch_id);
+        if (iso(sketch.updatedAt) !== input.updated_at)
+          throw new ToolError(CONFLICT);
+        const frameIds = new Set(
+          (input.frames ?? sketch.frames).map((f) => idOf(f as Raw))
+        );
+        const next = buildSketch(
+          sketch.id,
+          { ...sketch, title: input.title ?? sketch.title },
+          {
+            frames: (input.frames ?? sketch.frames) as Raw[],
+            pieces: (input.pieces ?? sketch.pieces) as Raw[],
+            instructions: (input.instructions ?? sketch.instructions) as Raw[],
+          },
+          input.chosen_frame_id ??
+            (sketch.chosenFrameId && frameIds.has(sketch.chosenFrameId)
+              ? sketch.chosenFrameId
+              : undefined)
+        );
+        await reserveWrite(ctx);
+        return saveSketch(ctx, snap, sketch, next, 'update');
+      })
+  );
+
+  server.registerTool(
+    'mark_sketch_built',
+    {
+      title: 'Mark a sketch Built',
+      description:
+        'Admins only. Marks a sketch Built with the link to the pull request that built it, once that PR is open or merged. The previous status is kept (restore_revision undoes it).',
+      inputSchema: {
+        sketch_id: SKETCH_ID,
+        pr_url: z
+          .string()
+          .regex(PR_URL, 'A GitHub pull request link.')
+          .describe('https://github.com/<owner>/<repo>/pull/<number>'),
+      },
+      annotations: OVERWRITES,
+    },
+    ({ sketch_id, pr_url }) =>
+      run('mark_sketch_built', ctx, async () => {
+        await assertSketchAccess(ctx);
+        const { snap, sketch } = await loadSketch(ctx, sketch_id);
+        await reserveWrite(ctx);
+        const saved = await saveSketch(
+          ctx,
+          snap,
+          sketch,
+          { ...sketch, status: 'built', builtPrUrl: pr_url },
+          'update',
+          false
+        );
+        return { ...saved, status: 'built', built_pr_url: pr_url };
+      })
+  );
+}
