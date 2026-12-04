@@ -16,7 +16,7 @@ import { tourAttr } from '@/config/tourAnchors';
 import { OverflowMenu } from '@/components/common/OverflowMenu';
 import type { Sketch } from '@/types/sketch';
 import type { SketchEditor } from './useSketchEditor';
-import { addFrame } from './sketchOps';
+import { addFrame, addWidgetFrame } from './sketchOps';
 import { SHELL_LABELS } from './shells';
 import { CopyForClaudeButton } from './CopyForClaudeButton';
 
@@ -66,6 +66,15 @@ export const PlaygroundToolbar: React.FC<Props> = ({
     let id = '';
     editor.commit((s) => {
       const r = addFrame(s, shell);
+      id = r.frameId;
+      return r.sketch;
+    });
+    if (id) onFrameAdded(id);
+  };
+  const addWidget = () => {
+    let id = '';
+    editor.commit((s) => {
+      const r = addWidgetFrame(s, 'poll');
       id = r.frameId;
       return r.sketch;
     });
@@ -135,13 +144,16 @@ export const PlaygroundToolbar: React.FC<Props> = ({
               Add frame
             </span>
           }
-          items={(
-            Object.keys(SHELL_LABELS) as (keyof typeof SHELL_LABELS)[]
-          ).map((shell) => ({
-            id: shell,
-            label: SHELL_LABELS[shell],
-            onClick: () => add(shell),
-          }))}
+          items={[
+            ...(Object.keys(SHELL_LABELS) as (keyof typeof SHELL_LABELS)[]).map(
+              (shell) => ({
+                id: shell,
+                label: SHELL_LABELS[shell],
+                onClick: () => add(shell),
+              })
+            ),
+            { id: 'widget', label: 'Working widget', onClick: addWidget },
+          ]}
         />
         <OverflowMenu
           ariaLabel="Tell Claude"

@@ -471,6 +471,16 @@ describe('web tour connector tools', () => {
     expect(steps[1].web).toHaveProperty('claudeQuestion', 'Why?');
   });
 
+  it('stays published when a published step only gains the written marker', () => {
+    const published = { at: 10, set: tour() };
+    const draft = {
+      ...tour(),
+      updatedAt: 30,
+      steps: [{ ...STEP_A, web: { ...STEP_A.web, written: true } }, STEP_B],
+    };
+    expect(publishState(draft, published)).toBe('published');
+  });
+
   it('stays published when only check settings changed', () => {
     const published = { at: 10, set: tour() };
     const draft = {
@@ -967,6 +977,7 @@ describe('web tour connector tools', () => {
           css: '[data-tour="grades.export"]',
           attrs: { testId: 'export' },
         },
+        written: true,
       },
     });
     expect(out).toMatchObject({
@@ -978,7 +989,7 @@ describe('web tour connector tools', () => {
         containing({
           id: written.id,
           number: 2,
-          kind: 'recorded',
+          kind: 'written',
           action: 'click',
           url_pattern: 'https://lms.example.com/course/*/grades',
           has_picture: false,
@@ -1300,7 +1311,7 @@ describe('web tour connector tools', () => {
       start_page: 'https://docs.google.com/forms/',
       note: matching(/Check tour/),
     });
-    expect(out.steps.map((s) => s.kind)).toEqual(['message', 'recorded']);
+    expect(out.steps.map((s) => s.kind)).toEqual(['message', 'written']);
     expect(out.steps[1]).toMatchObject({
       open_url: 'https://docs.google.com/forms/u/0/',
       done_when: { kind: 'target' },
@@ -1319,6 +1330,7 @@ describe('web tour connector tools', () => {
       urlPattern: 'https://docs.google.com/forms/d/*/edit',
       action: 'click',
       locator: { css: '#spartboard-send' },
+      written: true,
       openUrl: 'https://docs.google.com/forms/u/0/',
       doneWhen: { kind: 'target' },
     });

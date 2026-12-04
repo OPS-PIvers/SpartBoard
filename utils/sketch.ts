@@ -56,12 +56,26 @@ const optStr = (v: unknown): string | undefined =>
 /** A fresh id for a Frame, Piece or Instruction. */
 export const newSketchId = (): string => crypto.randomUUID();
 
+const windowSide = (n: unknown): boolean =>
+  typeof n === 'number' && Number.isFinite(n) && n >= 80 && n <= 4000;
+
 const parseContent = (v: unknown): FrameContent => {
   if (!isObj(v)) return { kind: 'shell', shell: 'standard' };
   const fixture = FIXTURES.find((f) => f === v.fixture) ?? 'typical';
-  if ((v.kind === 'widget' || v.kind === 'unpacked') && isStr(v.widgetType)) {
+  if (v.kind === 'widget' && isStr(v.widgetType)) {
+    const win = windowSide(v.windowW) && windowSide(v.windowH);
     return {
-      kind: v.kind,
+      kind: 'widget',
+      widgetType: v.widgetType as WidgetType,
+      fixture,
+      ...(win
+        ? { windowW: v.windowW as number, windowH: v.windowH as number }
+        : {}),
+    };
+  }
+  if (v.kind === 'unpacked' && isStr(v.widgetType)) {
+    return {
+      kind: 'unpacked',
       widgetType: v.widgetType as WidgetType,
       fixture,
     };

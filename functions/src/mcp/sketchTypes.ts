@@ -19,7 +19,14 @@ export type SketchFixture = 'empty' | 'typical' | 'stress';
 /** What a Frame holds: a blank Shell, a working widget (D24) or an Unpacked copy (D28). */
 export type FrameContent =
   | { kind: 'shell'; shell: ShellKind; assignmentView?: AssignmentView }
-  | { kind: 'widget'; widgetType: string; fixture: SketchFixture }
+  | {
+      kind: 'widget';
+      widgetType: string;
+      fixture: SketchFixture;
+      /** The widget window's own size, which the Frame's page size can't always give back. */
+      windowW?: number;
+      windowH?: number;
+    }
   | { kind: 'unpacked'; widgetType: string; fixture: SketchFixture };
 
 export interface SketchSize {
@@ -245,12 +252,26 @@ const optStr = (v: unknown): string | undefined =>
 /** A fresh id for a Frame, Piece or Instruction. */
 export const newSketchId = (): string => randomUUID();
 
+const windowSide = (n: unknown): boolean =>
+  typeof n === 'number' && Number.isFinite(n) && n >= 80 && n <= 4000;
+
 const parseContent = (v: unknown): FrameContent => {
   if (!isObj(v)) return { kind: 'shell', shell: 'standard' };
   const fixture = FIXTURES.find((f) => f === v.fixture) ?? 'typical';
-  if ((v.kind === 'widget' || v.kind === 'unpacked') && isStr(v.widgetType)) {
+  if (v.kind === 'widget' && isStr(v.widgetType)) {
+    const win = windowSide(v.windowW) && windowSide(v.windowH);
     return {
-      kind: v.kind,
+      kind: 'widget',
+      widgetType: v.widgetType,
+      fixture,
+      ...(win
+        ? { windowW: v.windowW as number, windowH: v.windowH as number }
+        : {}),
+    };
+  }
+  if (v.kind === 'unpacked' && isStr(v.widgetType)) {
+    return {
+      kind: 'unpacked',
       widgetType: v.widgetType,
       fixture,
     };
