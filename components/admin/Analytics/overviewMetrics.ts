@@ -1,6 +1,8 @@
 export interface ActivityPoint {
   date: string;
   dau: number;
+  // Trailing 7 days; missing from snapshots computed before it existed.
+  wau?: number;
   mau: number;
   estimated: boolean;
 }
@@ -63,6 +65,7 @@ export type ActivityRange = '90d' | '1y' | 'all';
 export interface WeekPoint {
   week: string;
   dau: number;
+  wau?: number;
   mau: number;
   estimated: boolean;
 }
@@ -96,7 +99,7 @@ export function filterRange(
   return days.filter((d) => d.date > cutoff);
 }
 
-/** Weekly points: average school-day DAU and the week's closing MAU. */
+/** Weekly points: average school-day DAU and the week's closing WAU and MAU. */
 export function toWeekly(days: ActivityPoint[]): WeekPoint[] {
   const weeks = new Map<string, ActivityPoint[]>();
   for (const day of days) {
@@ -108,10 +111,12 @@ export function toWeekly(days: ActivityPoint[]): WeekPoint[] {
   return [...weeks.entries()].map(([week, list]) => {
     const school = list.filter((d) => isWeekday(d.date));
     const pool = school.length > 0 ? school : list;
+    const closing = list[list.length - 1];
     return {
       week,
       dau: Math.round(pool.reduce((sum, d) => sum + d.dau, 0) / pool.length),
-      mau: list[list.length - 1].mau,
+      ...(closing.wau !== undefined ? { wau: closing.wau } : {}),
+      mau: closing.mau,
       estimated: list.some((d) => d.estimated),
     };
   });
@@ -120,8 +125,10 @@ export function toWeekly(days: ActivityPoint[]): WeekPoint[] {
 export interface ChartWeek {
   week: string;
   dau?: number;
+  wau?: number;
   mau?: number;
   studentDau?: number;
+  studentWau?: number;
   studentMau?: number;
   estimated: boolean;
 }
@@ -136,6 +143,7 @@ export function joinWeeks(
   for (const w of students) {
     const row = out.get(w.week) ?? { week: w.week, estimated: false };
     row.studentDau = w.dau;
+    if (w.wau !== undefined) row.studentWau = w.wau;
     row.studentMau = w.mau;
     row.estimated = row.estimated || w.estimated;
     out.set(w.week, row);

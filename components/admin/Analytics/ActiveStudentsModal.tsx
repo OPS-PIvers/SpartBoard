@@ -21,6 +21,7 @@ import { SearchField } from '@/components/common/SearchField';
 
 const TITLES: Record<StudentKpiCategory, string> = {
   monthlyStudents: 'Monthly Active Students',
+  weeklyStudents: 'Weekly Active Students',
   dailyStudents: 'Daily Active Students',
 };
 

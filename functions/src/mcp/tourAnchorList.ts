@@ -46808,9 +46808,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.admin-settings",
           "admin.settings.tab:admin#analytics",
-          "admin.analytics.kpi-card:admin#Users with Dashboards"
+          "admin.analytics.kpi-card:admin#Monthly Active"
         ],
-        "reveal": "admin.analytics.kpi-card:admin#Users with Dashboards",
+        "reveal": "admin.analytics.kpi-card:admin#Monthly Active",
         "needs": [
           "admin"
         ]
@@ -46964,9 +46964,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.admin-settings",
           "admin.settings.tab:admin#analytics",
-          "admin.analytics.kpi-card:admin#Users with Dashboards"
+          "admin.analytics.kpi-card:admin#Monthly Active"
         ],
-        "reveal": "admin.analytics.kpi-card:admin#Users with Dashboards",
+        "reveal": "admin.analytics.kpi-card:admin#Monthly Active",
         "needs": [
           "admin"
         ]
@@ -46990,9 +46990,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "path": [
           "sidebar.admin-settings",
           "admin.settings.tab:admin#analytics",
-          "admin.analytics.kpi-card:admin#Users with Dashboards"
+          "admin.analytics.kpi-card:admin#Monthly Active"
         ],
-        "reveal": "admin.analytics.kpi-card:admin#Users with Dashboards",
+        "reveal": "admin.analytics.kpi-card:admin#Monthly Active",
         "needs": [
           "admin"
         ]

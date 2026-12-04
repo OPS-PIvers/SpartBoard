@@ -72,8 +72,14 @@ import { SearchField } from '@/components/common/SearchField';
 interface EngagementCounts {
   total: number;
   monthly: number;
+  weekly: number;
   daily: number;
 }
+
+// Snapshots computed before weekly counts existed leave them out.
+type RawEngagementCounts = Omit<EngagementCounts, 'weekly'> & {
+  weekly?: number;
+};
 
 interface KpiUser {
   email: string;
@@ -84,18 +90,26 @@ interface KpiUser {
   hasAccount?: boolean;
   hasDashboard: boolean;
   isMonthlyActive: boolean;
+  isWeeklyActive: boolean;
   isDailyActive: boolean;
 }
 
 type KpiCategory =
-  'registered' | 'withDashboards' | 'monthlyActive' | 'dailyActive';
+  'registered' | 'monthlyActive' | 'weeklyActive' | 'dailyActive';
 
 const KPI_TITLES: Record<KpiCategory, string> = {
   registered: 'Registered Users',
-  withDashboards: 'Users with Dashboards',
   monthlyActive: 'Monthly Active Users',
+  weeklyActive: 'Weekly Active Users',
   dailyActive: 'Daily Active Users',
 };
+
+export interface StudentCounts {
+  total?: number;
+  monthly: number;
+  weekly?: number;
+  daily: number;
+}
 
 export interface ClaudeUsage {
   windowDays: 30;
@@ -120,6 +134,7 @@ export interface AnalyticsData {
     registered: number;
     registeredIsFallback?: boolean;
     monthly: number;
+    weekly: number;
     daily: number;
     withDashboards: number;
     domains: Record<string, EngagementCounts>;
@@ -145,7 +160,7 @@ export interface AnalyticsData {
     avgDailyCallsPerUser: number;
     byFeature: Record<string, number>;
   };
-  students?: { monthly: number; daily: number };
+  students?: StudentCounts;
   history?: AnalyticsHistory;
   claude?: ClaudeUsage;
   // Snapshot freshness metadata returned alongside the payload. The server
@@ -258,6 +273,7 @@ function foldBuildingsByCanonical(
       out[id] = {
         total: existing.total + counts.total,
         monthly: existing.monthly + counts.monthly,
+        weekly: existing.weekly + counts.weekly,
         daily: existing.daily + counts.daily,
       };
     } else {
@@ -351,6 +367,82 @@ const CustomTooltip = ({
   );
 };
 
+type RawKpiUser = Omit<KpiUser, 'isWeeklyActive'> & {
+  isWeeklyActive?: boolean;
+};
+
+type RawAnalyticsData = Omit<Partial<AnalyticsData>, 'users'> & {
+  users?: Partial<
+    Omit<
+      AnalyticsData['users'],
+      'domains' | 'buildings' | 'domainBuilding' | 'userList'
+    >
+  > & {
+    domains?: Record<string, RawEngagementCounts>;
+    buildings?: Record<string, RawEngagementCounts>;
+    domainBuilding?: Record<string, Record<string, RawEngagementCounts>>;
+    userList?: RawKpiUser[];
+  };
+};
+
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+function withWeeklyFlag(user: RawKpiUser, asOfMs: number): KpiUser {
+  if (user.isWeeklyActive !== undefined) {
+    return { ...user, isWeeklyActive: user.isWeeklyActive };
+  }
+  const last = lastActiveOf(user);
+  return {
+    ...user,
+    isWeeklyActive: asOfMs > 0 && last > 0 && asOfMs - last <= WEEK_MS,
+  };
+}
+
+interface WeeklyCounts {
+  total: number;
+  domains: Record<string, number>;
+  buildings: Record<string, number>;
+  domainBuilding: Record<string, Record<string, number>>;
+}
+
+/** Weekly counts rebuilt from the user list, for snapshots computed before the server counted them. */
+function weeklyCountsFrom(users: readonly KpiUser[]): WeeklyCounts {
+  const out: WeeklyCounts = {
+    total: 0,
+    domains: {},
+    buildings: {},
+    domainBuilding: {},
+  };
+  for (const u of users) {
+    if (!u.isWeeklyActive) continue;
+    const domain = u.email.includes('@') ? u.email.split('@')[1] : 'unknown';
+    out.total += 1;
+    out.domains[domain] = (out.domains[domain] ?? 0) + 1;
+    const inner = (out.domainBuilding[domain] ??= {});
+    const ids = u.buildings.length > 0 ? new Set(u.buildings) : ['none'];
+    for (const id of ids) {
+      out.buildings[id] = (out.buildings[id] ?? 0) + 1;
+      inner[id] = (inner[id] ?? 0) + 1;
+    }
+  }
+  return out;
+}
+
+function withWeekly(
+  buckets: Record<string, RawEngagementCounts>,
+  fallback?: Record<string, number>
+): Record<string, EngagementCounts> {
+  return Object.fromEntries(
+    Object.entries(buckets).map(([key, counts]) => [
+      key,
+      {
+        ...counts,
+        weekly: fallback ? (fallback[key] ?? 0) : (counts.weekly ?? 0),
+      },
+    ])
+  );
+}
+
 const KpiCard: React.FC<{
   title: string;
   value: string | number;
@@ -398,11 +490,10 @@ const OverviewPanel: React.FC<{
   data: AnalyticsData;
   filteredTotalUsers: number;
   filteredMonthly: number;
+  filteredWeekly: number;
   filteredDaily: number;
   registeredUsers: number;
   registeredIsFallback: boolean;
-  usersWithDashboards: number;
-  dashboards: { total: number; avgWidgetsPerDashboard: number };
   users: KpiUser[];
   buildingBuckets: Record<string, EngagementCounts>;
   onKpiClick?: (category: KpiCategory) => void;
@@ -413,17 +504,23 @@ const OverviewPanel: React.FC<{
   buildingBuckets,
   filteredTotalUsers,
   filteredMonthly,
+  filteredWeekly,
   filteredDaily,
   registeredUsers,
   registeredIsFallback,
-  usersWithDashboards,
-  dashboards,
   onKpiClick,
   onStudentKpiClick,
 }) => {
   const KNOWN_BUILDINGS = useKnownBuildings();
   const history = data.history;
   const asOfMs = data.meta?.computedAt ?? 0;
+  const students = data.students;
+  const percentOfVisible = (count: number) =>
+    `${formatRate(filteredTotalUsers > 0 ? (count / filteredTotalUsers) * 100 : 0)} of visible users`;
+  const percentOfStudents = (count: number | undefined) =>
+    count !== undefined && students?.total
+      ? `${formatRate((count / students.total) * 100)} of students`
+      : undefined;
   const buildingRows = useMemo(
     () =>
       Object.entries(buildingBuckets)
@@ -432,6 +529,8 @@ const OverviewPanel: React.FC<{
           name: KNOWN_BUILDINGS.lookup(id)?.name ?? `Unknown (${id})`,
           total: counts.total,
           monthly: counts.monthly,
+          weekly: counts.weekly,
+          daily: counts.daily,
         }))
         .sort((a, b) => b.total - a.total),
     [buildingBuckets, KNOWN_BUILDINGS]
@@ -464,37 +563,37 @@ const OverviewPanel: React.FC<{
           onClick={onKpiClick ? () => onKpiClick('registered') : undefined}
         />
         <KpiCard
-          title="Users with Dashboards"
-          value={formatNumber(usersWithDashboards)}
-          subtitle="Unique dashboard owners"
-          onClick={onKpiClick ? () => onKpiClick('withDashboards') : undefined}
-        />
-        <KpiCard
           title="Monthly Active"
           value={formatNumber(filteredMonthly)}
-          subtitle={`${formatRate(filteredTotalUsers > 0 ? (filteredMonthly / filteredTotalUsers) * 100 : 0)} of visible users`}
+          subtitle={percentOfVisible(filteredMonthly)}
           onClick={onKpiClick ? () => onKpiClick('monthlyActive') : undefined}
+        />
+        <KpiCard
+          title="Weekly Active"
+          value={formatNumber(filteredWeekly)}
+          subtitle={percentOfVisible(filteredWeekly)}
+          onClick={onKpiClick ? () => onKpiClick('weeklyActive') : undefined}
         />
         <KpiCard
           title="Daily Active"
           value={formatNumber(filteredDaily)}
-          subtitle={`${formatRate(filteredTotalUsers > 0 ? (filteredDaily / filteredTotalUsers) * 100 : 0)} of visible users`}
+          subtitle={percentOfVisible(filteredDaily)}
           onClick={onKpiClick ? () => onKpiClick('dailyActive') : undefined}
         />
       </div>
 
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
         <KpiCard
-          title="Total Dashboards"
-          value={formatNumber(dashboards.total)}
-        />
-        <KpiCard
-          title="Avg Widgets / Dashboard"
-          value={dashboards.avgWidgetsPerDashboard.toFixed(1)}
+          title="Students"
+          value={
+            students?.total !== undefined ? formatNumber(students.total) : '—'
+          }
+          subtitle="Signed in at least once"
         />
         <KpiCard
           title="Monthly Active Students"
-          value={data.students ? formatNumber(data.students.monthly) : '—'}
+          value={students ? formatNumber(students.monthly) : '—'}
+          subtitle={percentOfStudents(students?.monthly)}
           onClick={
             onStudentKpiClick
               ? () => onStudentKpiClick('monthlyStudents')
@@ -502,8 +601,21 @@ const OverviewPanel: React.FC<{
           }
         />
         <KpiCard
+          title="Weekly Active Students"
+          value={
+            students?.weekly !== undefined ? formatNumber(students.weekly) : '—'
+          }
+          subtitle={percentOfStudents(students?.weekly)}
+          onClick={
+            onStudentKpiClick && students?.weekly !== undefined
+              ? () => onStudentKpiClick('weeklyStudents')
+              : undefined
+          }
+        />
+        <KpiCard
           title="Daily Active Students"
-          value={data.students ? formatNumber(data.students.daily) : '—'}
+          value={students ? formatNumber(students.daily) : '—'}
+          subtitle={percentOfStudents(students?.daily)}
           onClick={
             onStudentKpiClick
               ? () => onStudentKpiClick('dailyStudents')
@@ -1087,13 +1199,15 @@ const AiPanel: React.FC<{ data: AnalyticsData }> = ({ data }) => {
   );
 };
 
-type SortKey = 'name' | 'total' | 'monthly' | 'daily' | 'monthlyRate';
+type SortKey =
+  'name' | 'total' | 'monthly' | 'weekly' | 'daily' | 'monthlyRate';
 type SortState = { key: SortKey; dir: 'asc' | 'desc' };
 
 type SortableRow = {
   name: string;
   total: number;
   monthly: number;
+  weekly: number;
   daily: number;
   monthlyRate: number;
 };
@@ -1265,10 +1379,10 @@ const KpiUserModal: React.FC<{
     switch (category) {
       case 'registered':
         return users.filter((u) => u.hasAccount ?? true);
-      case 'withDashboards':
-        return users.filter((u) => u.hasDashboard);
       case 'monthlyActive':
         return users.filter((u) => u.isMonthlyActive);
+      case 'weeklyActive':
+        return users.filter((u) => u.isWeeklyActive);
       case 'dailyActive':
         return users.filter((u) => u.isDailyActive);
     }
@@ -1512,13 +1626,14 @@ const DataTable: React.FC<{
         </h3>
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[680px]">
+        <table className="w-full min-w-[760px]">
           <thead className="border-b border-slate-200 bg-slate-50">
             <tr>
               {header('Name', 'name', 'text-left')}
               {header('Total', 'total')}
               {header('Monthly', 'monthly')}
               {header('MAU %', 'monthlyRate')}
+              {header('Weekly', 'weekly')}
               {header('Daily', 'daily')}
             </tr>
           </thead>
@@ -1551,6 +1666,9 @@ const DataTable: React.FC<{
                   </div>
                 </td>
                 <td className="px-4 py-3 text-sm text-slate-700 text-right">
+                  {formatNumber(row.weekly)}
+                </td>
+                <td className="px-4 py-3 text-sm text-slate-700 text-right">
                   {formatNumber(row.daily)}
                 </td>
               </tr>
@@ -1558,7 +1676,7 @@ const DataTable: React.FC<{
             {rows.length === 0 && (
               <tr>
                 <td
-                  colSpan={5}
+                  colSpan={6}
                   className="px-4 py-8 text-center text-slate-400 text-sm"
                 >
                   No data available.
@@ -1666,7 +1784,18 @@ export const AnalyticsManager: React.FC = () => {
         throw new Error(msg);
       }
 
-      const raw = (await response.json()) as Partial<AnalyticsData>;
+      const raw = (await response.json()) as RawAnalyticsData;
+      const userList = raw.users?.userList?.map((u) =>
+        withWeeklyFlag(
+          { ...u, buildings: canonicalizeBuildingIds(u.buildings) },
+          raw.meta?.computedAt ?? 0
+        )
+      );
+      // Older snapshots carry no weekly counts; rebuild them from the user list.
+      const weeklyFallback =
+        raw.users?.weekly === undefined
+          ? weeklyCountsFrom(userList ?? [])
+          : undefined;
       const normalized: AnalyticsData = {
         users: {
           total: raw.users?.total ?? 0,
@@ -1675,17 +1804,36 @@ export const AnalyticsManager: React.FC = () => {
             raw.users?.registeredIsFallback ??
             raw.users?.registered === undefined,
           monthly: raw.users?.monthly ?? 0,
+          weekly: raw.users?.weekly ?? weeklyFallback?.total ?? 0,
           daily: raw.users?.daily ?? 0,
           withDashboards: raw.users?.withDashboards ?? 0,
-          domains: raw.users?.domains ?? {},
-          buildings: foldBuildingsByCanonical(raw.users?.buildings ?? {}),
-          domainBuilding: foldDomainBuildingsByCanonical(
-            raw.users?.domainBuilding ?? {}
+          domains: withWeekly(
+            raw.users?.domains ?? {},
+            weeklyFallback?.domains
           ),
-          userList: raw.users?.userList?.map((u) => ({
-            ...u,
-            buildings: canonicalizeBuildingIds(u.buildings),
-          })),
+          buildings: withWeekly(
+            foldBuildingsByCanonical(withWeekly(raw.users?.buildings ?? {})),
+            weeklyFallback?.buildings
+          ),
+          domainBuilding: Object.fromEntries(
+            Object.entries(
+              foldDomainBuildingsByCanonical(
+                Object.fromEntries(
+                  Object.entries(raw.users?.domainBuilding ?? {}).map(
+                    ([domain, inner]) => [domain, withWeekly(inner)]
+                  )
+                )
+              )
+            ).map(([domain, inner]) => [
+              domain,
+              withWeekly(
+                inner,
+                weeklyFallback?.domainBuilding[domain] ??
+                  (weeklyFallback ? {} : undefined)
+              ),
+            ])
+          ),
+          userList,
         },
         widgets: {
           totalInstances: raw.widgets?.totalInstances ?? {},
@@ -1742,44 +1890,54 @@ export const AnalyticsManager: React.FC = () => {
     void fetchAnalytics();
   }, [fetchAnalytics]);
 
-  const { filteredTotalUsers, filteredMonthly, filteredDaily } = useMemo(() => {
-    if (!data)
-      return { filteredTotalUsers: 0, filteredMonthly: 0, filteredDaily: 0 };
+  const { filteredTotalUsers, filteredMonthly, filteredWeekly, filteredDaily } =
+    useMemo(() => {
+      if (!data)
+        return {
+          filteredTotalUsers: 0,
+          filteredMonthly: 0,
+          filteredWeekly: 0,
+          filteredDaily: 0,
+        };
 
-    if (selectedDomain === 'all' && selectedBuilding === 'all') {
-      return {
-        filteredTotalUsers: data.users.total,
-        filteredMonthly: data.users.monthly,
-        filteredDaily: data.users.daily,
-      };
-    }
+      if (selectedDomain === 'all' && selectedBuilding === 'all') {
+        return {
+          filteredTotalUsers: data.users.total,
+          filteredMonthly: data.users.monthly,
+          filteredWeekly: data.users.weekly,
+          filteredDaily: data.users.daily,
+        };
+      }
 
-    if (selectedDomain === 'all') {
-      const bucket = data.users.buildings[selectedBuilding];
+      if (selectedDomain === 'all') {
+        const bucket = data.users.buildings[selectedBuilding];
+        return {
+          filteredTotalUsers: bucket?.total ?? 0,
+          filteredMonthly: bucket?.monthly ?? 0,
+          filteredWeekly: bucket?.weekly ?? 0,
+          filteredDaily: bucket?.daily ?? 0,
+        };
+      }
+
+      if (selectedBuilding === 'all') {
+        const bucket = data.users.domains[selectedDomain];
+        return {
+          filteredTotalUsers: bucket?.total ?? 0,
+          filteredMonthly: bucket?.monthly ?? 0,
+          filteredWeekly: bucket?.weekly ?? 0,
+          filteredDaily: bucket?.daily ?? 0,
+        };
+      }
+
+      const bucket =
+        data.users.domainBuilding[selectedDomain]?.[selectedBuilding];
       return {
         filteredTotalUsers: bucket?.total ?? 0,
         filteredMonthly: bucket?.monthly ?? 0,
+        filteredWeekly: bucket?.weekly ?? 0,
         filteredDaily: bucket?.daily ?? 0,
       };
-    }
-
-    if (selectedBuilding === 'all') {
-      const bucket = data.users.domains[selectedDomain];
-      return {
-        filteredTotalUsers: bucket?.total ?? 0,
-        filteredMonthly: bucket?.monthly ?? 0,
-        filteredDaily: bucket?.daily ?? 0,
-      };
-    }
-
-    const bucket =
-      data.users.domainBuilding[selectedDomain]?.[selectedBuilding];
-    return {
-      filteredTotalUsers: bucket?.total ?? 0,
-      filteredMonthly: bucket?.monthly ?? 0,
-      filteredDaily: bucket?.daily ?? 0,
-    };
-  }, [data, selectedBuilding, selectedDomain]);
+    }, [data, selectedBuilding, selectedDomain]);
 
   // Domain/building filters must apply to every KPI, not only the active counts.
   const isFiltered =
@@ -2034,6 +2192,7 @@ export const AnalyticsManager: React.FC = () => {
             data={data}
             filteredTotalUsers={filteredTotalUsers}
             filteredMonthly={filteredMonthly}
+            filteredWeekly={filteredWeekly}
             filteredDaily={filteredDaily}
             registeredUsers={
               isFiltered
@@ -2041,14 +2200,6 @@ export const AnalyticsManager: React.FC = () => {
                 : (data.users.registered ?? data.users.total)
             }
             registeredIsFallback={data.users.registeredIsFallback ?? false}
-            usersWithDashboards={
-              isFiltered
-                ? filteredUserList.filter((u) => u.hasDashboard).length
-                : (data.users.withDashboards ?? 0)
-            }
-            dashboards={
-              data.dashboards ?? { total: 0, avgWidgetsPerDashboard: 0 }
-            }
             users={filteredUserList}
             buildingBuckets={
               selectedDomain === 'all'

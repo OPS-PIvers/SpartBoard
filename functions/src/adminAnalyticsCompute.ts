@@ -50,6 +50,7 @@ export interface AdminAnalyticsPayload {
     registered: number;
     registeredIsFallback: boolean;
     monthly: number;
+    weekly: number;
     daily: number;
     withDashboards: number;
     domains: Record<string, EngagementCounts>;
@@ -76,7 +77,7 @@ export interface AdminAnalyticsPayload {
     byFeature: Record<string, number>;
   };
   // Omitted when the student sign-in read fails.
-  students?: { monthly: number; daily: number };
+  students?: ActiveStudentCounts;
   history?: AnalyticsHistory;
   // Omitted when the Claude connector read fails.
   claude?: ClaudeUsage;
@@ -93,6 +94,15 @@ export interface AdminAnalyticsPayload {
 interface EngagementCounts {
   total: number;
   monthly: number;
+  weekly: number;
+  daily: number;
+}
+
+export interface ActiveStudentCounts {
+  // Students who have signed in at least once.
+  total: number;
+  monthly: number;
+  weekly: number;
   daily: number;
 }
 
@@ -105,6 +115,7 @@ interface AnalyticsUserRow {
   hasAccount: boolean;
   hasDashboard: boolean;
   isMonthlyActive: boolean;
+  isWeeklyActive: boolean;
   isDailyActive: boolean;
 }
 
@@ -121,20 +132,24 @@ interface MemberLite {
   lastActiveStampMs: number;
 }
 
-/** Counts SSO students by last sign-in time over rolling 30-day and 24-hour windows. */
+/** Counts SSO students by last sign-in time over rolling 30-day, 7-day and 24-hour windows. */
 export const countActiveStudents = (
   lastSignInMs: number[],
   now: number
-): { monthly: number; daily: number } => {
+): ActiveStudentCounts => {
+  let total = 0;
   let monthly = 0;
+  let weekly = 0;
   let daily = 0;
   for (const ms of lastSignInMs) {
     if (!(ms > 0)) continue;
+    total += 1;
     const age = now - ms;
     if (age <= 30 * 24 * 60 * 60 * 1000) monthly += 1;
+    if (age <= 7 * 24 * 60 * 60 * 1000) weekly += 1;
     if (age <= 24 * 60 * 60 * 1000) daily += 1;
   }
-  return { monthly, daily };
+  return { total, monthly, weekly, daily };
 };
 
 const parseTimeMs = (raw: unknown): number => {
@@ -294,20 +309,32 @@ export async function computeAnalyticsForOrg(
   // 2. Time constants & helpers (engagement computed after dashboard stream
   // so we can use last-edit timestamps instead of last-login).
   const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
+  const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
   const oneDayMs = 24 * 60 * 60 * 1000;
+
+  interface Activity {
+    monthly: boolean;
+    weekly: boolean;
+    daily: boolean;
+  }
+  const activityOf = (lastActiveMs: number): Activity => ({
+    monthly: lastActiveMs > 0 && now - lastActiveMs <= thirtyDaysMs,
+    weekly: lastActiveMs > 0 && now - lastActiveMs <= sevenDaysMs,
+    daily: lastActiveMs > 0 && now - lastActiveMs <= oneDayMs,
+  });
 
   const increment = (
     bucket: Record<string, EngagementCounts>,
     key: string,
-    isMonthlyActive: boolean,
-    isDailyActive: boolean
+    activity: Activity
   ) => {
     if (!bucket[key]) {
-      bucket[key] = { total: 0, monthly: 0, daily: 0 };
+      bucket[key] = { total: 0, monthly: 0, weekly: 0, daily: 0 };
     }
     bucket[key].total += 1;
-    if (isMonthlyActive) bucket[key].monthly += 1;
-    if (isDailyActive) bucket[key].daily += 1;
+    if (activity.monthly) bucket[key].monthly += 1;
+    if (activity.weekly) bucket[key].weekly += 1;
+    if (activity.daily) bucket[key].daily += 1;
   };
 
   // 3. Stream every dashboard doc in the database and join against the
@@ -411,6 +438,7 @@ export async function computeAnalyticsForOrg(
   const totalEngagement: EngagementCounts = {
     total: 0,
     monthly: 0,
+    weekly: 0,
     daily: 0,
   };
 
@@ -419,41 +447,29 @@ export async function computeAnalyticsForOrg(
     const domain = userEmail.includes('@')
       ? userEmail.split('@')[1]
       : 'unknown';
-    const lastActiveMs = lastActiveFor(member);
-    const isMonthlyActive =
-      lastActiveMs > 0 && now - lastActiveMs <= thirtyDaysMs;
-    const isDailyActive = lastActiveMs > 0 && now - lastActiveMs <= oneDayMs;
+    const activity = activityOf(lastActiveFor(member));
 
     totalEngagement.total += 1;
-    if (isMonthlyActive) totalEngagement.monthly += 1;
-    if (isDailyActive) totalEngagement.daily += 1;
+    if (activity.monthly) totalEngagement.monthly += 1;
+    if (activity.weekly) totalEngagement.weekly += 1;
+    if (activity.daily) totalEngagement.daily += 1;
 
-    increment(usersByDomain, domain, isMonthlyActive, isDailyActive);
+    increment(usersByDomain, domain, activity);
 
     const buildings = member.buildingIds;
     if (buildings.length === 0) {
-      increment(usersByBuilding, 'none', isMonthlyActive, isDailyActive);
+      increment(usersByBuilding, 'none', activity);
       if (!usersByDomainAndBuilding[domain]) {
         usersByDomainAndBuilding[domain] = {};
       }
-      increment(
-        usersByDomainAndBuilding[domain],
-        'none',
-        isMonthlyActive,
-        isDailyActive
-      );
+      increment(usersByDomainAndBuilding[domain], 'none', activity);
     } else {
       for (const building of buildings) {
-        increment(usersByBuilding, building, isMonthlyActive, isDailyActive);
+        increment(usersByBuilding, building, activity);
         if (!usersByDomainAndBuilding[domain]) {
           usersByDomainAndBuilding[domain] = {};
         }
-        increment(
-          usersByDomainAndBuilding[domain],
-          building,
-          isMonthlyActive,
-          isDailyActive
-        );
+        increment(usersByDomainAndBuilding[domain], building, activity);
       }
     }
   }
@@ -463,6 +479,7 @@ export async function computeAnalyticsForOrg(
     const lastSignInMs = authInfo?.lastSignInMs ?? 0;
     const lastEditMs = member.uid ? (lastEditByUser.get(member.uid) ?? 0) : 0;
     const lastActiveMs = lastActiveFor(member);
+    const activity = activityOf(lastActiveMs);
     return {
       email: member.email,
       buildings: member.buildingIds,
@@ -471,8 +488,9 @@ export async function computeAnalyticsForOrg(
       lastActiveMs,
       hasAccount: authInfo !== undefined,
       hasDashboard: member.uid ? allDashboardOwnerUids.has(member.uid) : false,
-      isMonthlyActive: lastActiveMs > 0 && now - lastActiveMs <= thirtyDaysMs,
-      isDailyActive: lastActiveMs > 0 && now - lastActiveMs <= oneDayMs,
+      isMonthlyActive: activity.monthly,
+      isWeeklyActive: activity.weekly,
+      isDailyActive: activity.daily,
     };
   });
 
@@ -726,7 +744,7 @@ export async function computeAnalyticsForOrg(
     }));
 
   // studentLoginV1 stamps student_sections/{uid}.updatedAt on every SSO sign-in.
-  let students: { monthly: number; daily: number } | undefined;
+  let students: ActiveStudentCounts | undefined;
   let studentSignIns: [string, number][] | undefined;
   try {
     const studentSnap = await db
@@ -859,6 +877,7 @@ export async function computeAnalyticsForOrg(
       registered: totalRegisteredUsers,
       registeredIsFallback: false,
       monthly: totalEngagement.monthly,
+      weekly: totalEngagement.weekly,
       daily: totalEngagement.daily,
       withDashboards: allDashboardOwnerUids.size,
       domains: usersByDomain,

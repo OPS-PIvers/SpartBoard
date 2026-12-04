@@ -43,6 +43,23 @@ describe('overviewMetrics', () => {
     ]);
   });
 
+  it('keeps the closing WAU and leaves it out for older snapshots', () => {
+    const days = series('2026-09-13', [1, 2, 3]).map((d, i) => ({
+      ...d,
+      wau: 5 + i,
+    }));
+    expect(toWeekly(days)[0].wau).toBe(7);
+    expect(toWeekly(series('2026-09-13', [1]))[0]).not.toHaveProperty('wau');
+  });
+
+  it('carries staff and student WAU into the joined weeks', () => {
+    const joined = joinWeeks(
+      [{ week: '2026-09-13', dau: 3, wau: 6, mau: 9, estimated: false }],
+      [{ week: '2026-09-13', dau: 20, wau: 40, mau: 50, estimated: false }]
+    );
+    expect(joined[0]).toMatchObject({ wau: 6, studentWau: 40 });
+  });
+
   it('marks a week estimated when any day in it is', () => {
     const days = series('2026-09-13', [1, 2]);
     days[0].estimated = true;
