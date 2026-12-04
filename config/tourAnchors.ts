@@ -12066,6 +12066,10 @@ export const TOUR_ANCHORS = {
     label: 'Unpack button for a working widget Playground frame',
     panel: true,
   },
+  'playground.frame-color': {
+    label: 'Fill or window color swatches for a Playground frame',
+    panel: true,
+  },
   'playground.frame-chosen': {
     label: 'Mark as chosen button for a Playground frame',
     panel: true,
@@ -12108,6 +12112,10 @@ export const TOUR_ANCHORS = {
   'playground.piece-pin': {
     label: 'Pin to edge button for a Playground layer',
     perField: true,
+    panel: true,
+  },
+  'playground.piece-variant': {
+    label: 'Variant previews for a Playground button layer',
     panel: true,
   },
   'playground.style': {

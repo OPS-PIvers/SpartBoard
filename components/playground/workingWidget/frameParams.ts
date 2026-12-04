@@ -26,6 +26,27 @@ export interface WorkingWidgetParams {
   showSettings: boolean;
 }
 
+/** Message a Frame posts into its working widget's page to colour the window. */
+export const WINDOW_COLOR_MESSAGE = 'playground-window-color';
+
+/** Message the working widget's page posts to its Frame once it can take a colour. */
+export const WINDOW_COLOR_READY = 'playground-window-color-ready';
+
+const HEX = /^#[0-9a-f]{6}$/i;
+
+/** The window colour in a message from the Frame, or null when the message isn't one. */
+export const readWindowColorMessage = (
+  data: unknown
+): { color: string | undefined } | null => {
+  if (typeof data !== 'object' || data === null) return null;
+  const d = data as { type?: unknown; color?: unknown };
+  if (d.type !== WINDOW_COLOR_MESSAGE) return null;
+  return {
+    color:
+      typeof d.color === 'string' && HEX.test(d.color) ? d.color : undefined,
+  };
+};
+
 const FIXTURES: readonly SketchFixture[] = ['empty', 'typical', 'stress'];
 const MIN_SIDE = 80;
 const MAX_SIDE = 4000;

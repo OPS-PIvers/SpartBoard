@@ -57,6 +57,7 @@ export async function unpackFrame(
       showChrome: false,
       showSettings: false,
       sizesDesignedAt: [{ w, h }],
+      ...(frame.fill ? { fill: frame.fill } : {}),
     },
     pieces,
     truncated: stats.truncated,
