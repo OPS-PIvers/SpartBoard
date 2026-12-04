@@ -323,7 +323,12 @@ export const VaRosterList: React.FC<VaRosterListProps> = ({
                 </span>
               )}
               {s.bucket === 'done' && (
-                <RosterScorePill score={s.score} suffix="%" points={s.points} />
+                <RosterScorePill
+                  score={s.score}
+                  suffix="%"
+                  points={s.points}
+                  awaitingGrade={s.awaitingGrade}
+                />
               )}
               <RowMenu
                 student={s}

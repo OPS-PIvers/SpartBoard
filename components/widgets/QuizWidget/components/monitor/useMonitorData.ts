@@ -253,7 +253,10 @@ export function useMonitorData(
                 )
               : null,
           points:
-            breakdown && bandScore !== null && !isGamified
+            breakdown &&
+            bandScore !== null &&
+            breakdown.possible > 0 &&
+            !isGamified
               ? { earned: breakdown.earned, possible: breakdown.possible }
               : null,
           awaitingGrade:

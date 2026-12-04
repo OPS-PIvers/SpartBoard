@@ -16,6 +16,7 @@ import {
   computeVideoActivityScorePct,
   computeVideoActivityScoreParts,
   hasNoMarkedVideoActivityScore,
+  isVideoActivityResponseAwaitingGrade,
   firstVaAnswers,
   gradeVideoActivityAnswer,
   liveScoredResponse,
@@ -38,6 +39,8 @@ export interface VaMonitorStudent {
   score: number | null;
   /** Marked points earned and possible, alongside `score`. */
   points: { earned: number; possible: number } | null;
+  /** `score` leaves out a short answer that still needs a mark. */
+  awaitingGrade: boolean;
   tabWarnings: number;
 }
 
@@ -99,6 +102,12 @@ export function buildVaStudent(
       parts && parts.max > 0
         ? { earned: parts.earned, possible: parts.max }
         : null,
+    awaitingGrade:
+      score != null &&
+      isVideoActivityResponseAwaitingGrade(questions, {
+        answers,
+        grading: r.grading,
+      }),
     tabWarnings: r.tabSwitchWarnings ?? 0,
   };
 }
