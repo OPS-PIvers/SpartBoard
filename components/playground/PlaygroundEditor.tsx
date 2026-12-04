@@ -1773,7 +1773,8 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
           <div
             className="absolute left-0 top-0 origin-top-left"
             style={{
-              transform: `translate(${view.x}px, ${view.y}px) scale(${zoom})`,
+              // Whole pixels, so Unpacked text lands on the same pixel grid the widget's iframe snaps to.
+              transform: `translate(${Math.round(view.x)}px, ${Math.round(view.y)}px) scale(${zoom})`,
             }}
           >
             {sketch.frames.map((f) => (

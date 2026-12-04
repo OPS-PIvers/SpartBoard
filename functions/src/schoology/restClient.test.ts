@@ -16,6 +16,7 @@ import {
   setColumnCategory,
   setColumnDue,
   setExceptions,
+  setGrades,
   SchoologyRestError,
   SCHOOLOGY_EXCEPTION,
 } from './restClient';
@@ -367,6 +368,61 @@ describe('grades and exceptions', () => {
   it('sends nothing for no rows', async () => {
     const fetchMock = stubFetch();
     await expect(setExceptions(CREDS, SECTION, [])).resolves.toEqual([]);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('exact grades', () => {
+  it('writes point grades and reports each row', async () => {
+    const fetchMock = stubFetch(
+      json(
+        { grades: { grade: [{ response_code: 200 }, { response_code: 400 }] } },
+        207
+      )
+    );
+    await expect(
+      setGrades(CREDS, SECTION, [
+        { columnId: '8604205395', enrollmentId: '11', grade: 30 },
+        {
+          columnId: '8604205395',
+          enrollmentId: '12',
+          grade: 12.5,
+          exception: 0,
+        },
+      ])
+    ).resolves.toEqual([true, false]);
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      `${API}/sections/${SECTION}/grades`
+    );
+    expect(fetchMock.mock.calls[0][1]?.method).toBe('PUT');
+    expect(bodyOf(fetchMock.mock.calls[0])).toEqual({
+      grades: {
+        grade: [
+          {
+            type: 'assignment',
+            assignment_id: 8604205395,
+            enrollment_id: 11,
+            grade: 30,
+          },
+          {
+            type: 'assignment',
+            assignment_id: 8604205395,
+            enrollment_id: 12,
+            grade: 12.5,
+            exception: 0,
+          },
+        ],
+      },
+    });
+  });
+
+  it('refuses a negative grade without calling Schoology', async () => {
+    const fetchMock = stubFetch();
+    await expect(
+      setGrades(CREDS, SECTION, [
+        { columnId: '8604205395', enrollmentId: '11', grade: -1 },
+      ])
+    ).rejects.toThrow();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });

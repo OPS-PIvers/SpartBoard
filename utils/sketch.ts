@@ -18,6 +18,7 @@ import {
   type SketchPerson,
   type SketchPiece,
   type SketchStatus,
+  type TextRun,
 } from '../types/sketch';
 
 const SHELLS: readonly ShellKind[] = [
@@ -47,6 +48,10 @@ const STYLE_KEYS: readonly (keyof PieceStyle)[] = [
   'wrap',
   'decoration',
   'opacity',
+  'outline',
+  'fill',
+  'stroke',
+  'backdrop',
 ];
 
 type Obj = Record<string, unknown>;
@@ -151,6 +156,28 @@ const parseStyle = (v: unknown): PieceStyle | undefined => {
   return Object.keys(out).length ? out : undefined;
 };
 
+/** Longest picture a box keeps, so a Sketch stays well under the document limit. */
+export const MAX_PICTURE = 40000;
+/** A picture is only ever an image data URL, which an <img> shows without running or loading anything. */
+const parsePicture = (v: unknown): { picture?: string } =>
+  typeof v === 'string' &&
+  /^data:image\/(svg\+xml|png|jpeg|webp)[;,]/.test(v) &&
+  v.length <= MAX_PICTURE
+    ? { picture: v }
+    : {};
+
+/** Text runs are kept only when they still spell the Piece's text. */
+const parseRuns = (v: unknown, text: string): { runs?: TextRun[] } => {
+  if (!Array.isArray(v) || v.length === 0 || v.length > 200) return {};
+  const runs: TextRun[] = [];
+  for (const r of v) {
+    if (!isObj(r) || !isStr(r.text)) return {};
+    const style = parseStyle(r.style);
+    runs.push(style ? { text: r.text, style } : { text: r.text });
+  }
+  return runs.map((r) => r.text).join('') === text ? { runs } : {};
+};
+
 const parseCopy = (v: unknown): PieceCopy => {
   if (
     isObj(v) &&
@@ -228,6 +255,7 @@ const parsePiece = (v: unknown): SketchPiece | null => {
   };
   switch (v.kind) {
     case 'box':
+      return { ...base, kind: 'box', ...parsePicture(v.picture) };
     case 'line':
     case 'divider':
       return { ...base, kind: v.kind };
@@ -237,6 +265,7 @@ const parsePiece = (v: unknown): SketchPiece | null => {
         kind: 'text',
         text: str(v.text),
         copy: parseCopy(v.copy),
+        ...parseRuns(v.runs, str(v.text)),
       };
     case 'icon':
       return isStr(v.icon) ? { ...base, kind: 'icon', icon: v.icon } : null;

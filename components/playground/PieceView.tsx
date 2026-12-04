@@ -1,7 +1,7 @@
 // Draws one Piece and its children with their real token classes (D18 to D21).
 import React from 'react';
 import { icons, type LucideIcon } from 'lucide-react';
-import { join, pieceLook } from './pieceStyle';
+import { join, pieceLook, textContent } from './pieceStyle';
 import type { SketchPiece } from '@/types/sketch';
 import type { PiecePropValue } from '@/config/pieceManifest';
 import { ComponentPiece } from './ComponentPiece';
@@ -115,6 +115,16 @@ export const PieceView: React.FC<Props> = ({
               : 'relative'
           )}
         >
+          {piece.picture && (
+            // An <img> shows the copied picture without running anything in it.
+            <img
+              src={piece.picture}
+              style={{ borderRadius: 'inherit' }}
+              alt=""
+              draggable={false}
+              className="pointer-events-none absolute inset-0 h-full w-full"
+            />
+          )}
           {childNodes}
         </div>
       );
@@ -139,7 +149,7 @@ export const PieceView: React.FC<Props> = ({
             !piece.style?.wrap && 'whitespace-pre-wrap break-words'
           )}
         >
-          {piece.text || ' '}
+          {textContent(piece)}
         </div>
       );
     case 'icon': {
@@ -147,10 +157,12 @@ export const PieceView: React.FC<Props> = ({
       const icon = (icons as Record<string, LucideIcon | undefined>)[
         piece.icon
       ];
+      // Lucide sets fill and stroke width on the <svg> itself, so they go in as props.
+      const { fill, strokeWidth, ...wrapper } = look.style;
       return (
         <div
           {...common}
-          style={{ ...position, ...look.style }}
+          style={{ ...position, ...wrapper }}
           className={join(look.className, 'flex items-center justify-center')}
         >
           {icon
@@ -158,6 +170,8 @@ export const PieceView: React.FC<Props> = ({
                 width: size,
                 height: size,
                 'aria-hidden': true,
+                ...(fill ? { fill } : {}),
+                ...(strokeWidth ? { strokeWidth } : {}),
               })
             : null}
         </div>

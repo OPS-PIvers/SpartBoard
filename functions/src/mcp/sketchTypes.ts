@@ -98,6 +98,14 @@ export interface PieceStyle {
   decoration?: string;
   /** An `opacity-*` class. */
   opacity?: string;
+  /** Outline width, colour and offset, e.g. a selected card's ring drawn outside its edge. */
+  outline?: string;
+  /** An icon's fill colour, e.g. a solid play triangle. */
+  fill?: string;
+  /** An icon's line width, e.g. `stroke-[2.5px]`. */
+  stroke?: string;
+  /** A blur of whatever sits behind the box, e.g. `backdrop-blur-[4px]`. */
+  backdrop?: string;
 }
 
 /** D20: how a parent lays out its children. Absent means children sit where they were placed. */
@@ -167,6 +175,8 @@ interface PieceBase {
 /** D18: a section or container. */
 export interface BoxPiece extends PieceBase {
   kind: 'box';
+  /** A picture or drawing Unpack copied from the widget (a QR code, a timer ring), as an image data URL. */
+  picture?: string;
 }
 export interface LinePiece extends PieceBase {
   kind: 'line';
@@ -174,10 +184,18 @@ export interface LinePiece extends PieceBase {
 export interface DividerPiece extends PieceBase {
   kind: 'divider';
 }
+/** One stretch of a text Piece with its own look, such as a bold phrase inside a sentence. */
+export interface TextRun {
+  text: string;
+  /** Only what differs from the Piece's own style. */
+  style?: PieceStyle;
+}
 export interface TextPiece extends PieceBase {
   kind: 'text';
   text: string;
   copy: PieceCopy;
+  /** Mixed looks inside the text; used only while the runs still spell `text`. */
+  runs?: TextRun[];
 }
 export interface IconPiece extends PieceBase {
   kind: 'icon';
@@ -341,6 +359,10 @@ const STYLE_KEYS: readonly (keyof PieceStyle)[] = [
   'wrap',
   'decoration',
   'opacity',
+  'outline',
+  'fill',
+  'stroke',
+  'backdrop',
 ];
 
 type Obj = Record<string, unknown>;
@@ -445,6 +467,28 @@ const parseStyle = (v: unknown): PieceStyle | undefined => {
   return Object.keys(out).length ? out : undefined;
 };
 
+/** Longest picture a box keeps, so a Sketch stays well under the document limit. */
+export const MAX_PICTURE = 40000;
+/** A picture is only ever an image data URL, which an <img> shows without running or loading anything. */
+const parsePicture = (v: unknown): { picture?: string } =>
+  typeof v === 'string' &&
+  /^data:image\/(svg\+xml|png|jpeg|webp)[;,]/.test(v) &&
+  v.length <= MAX_PICTURE
+    ? { picture: v }
+    : {};
+
+/** Text runs are kept only when they still spell the Piece's text. */
+const parseRuns = (v: unknown, text: string): { runs?: TextRun[] } => {
+  if (!Array.isArray(v) || v.length === 0 || v.length > 200) return {};
+  const runs: TextRun[] = [];
+  for (const r of v) {
+    if (!isObj(r) || !isStr(r.text)) return {};
+    const style = parseStyle(r.style);
+    runs.push(style ? { text: r.text, style } : { text: r.text });
+  }
+  return runs.map((r) => r.text).join('') === text ? { runs } : {};
+};
+
 const parseCopy = (v: unknown): PieceCopy => {
   if (
     isObj(v) &&
@@ -522,6 +566,7 @@ const parsePiece = (v: unknown): SketchPiece | null => {
   };
   switch (v.kind) {
     case 'box':
+      return { ...base, kind: 'box', ...parsePicture(v.picture) };
     case 'line':
     case 'divider':
       return { ...base, kind: v.kind };
@@ -531,6 +576,7 @@ const parsePiece = (v: unknown): SketchPiece | null => {
         kind: 'text',
         text: str(v.text),
         copy: parseCopy(v.copy),
+        ...parseRuns(v.runs, str(v.text)),
       };
     case 'icon':
       return isStr(v.icon) ? { ...base, kind: 'icon', icon: v.icon } : null;
