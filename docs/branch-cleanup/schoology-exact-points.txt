@@ -1,0 +1,1 @@
+hotfix/schoology-exact-points (Schoology exact points hotfix #7331)
