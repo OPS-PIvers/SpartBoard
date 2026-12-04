@@ -93,6 +93,8 @@ import {
   retryStorageCleanup,
   transcodeBufferToM4a,
   MAX_ARCHIVE_ATTEMPTS,
+  RECORDING_DRIVE_HOLD_MS,
+  noDriveArchiveNotice,
   AudioTooLongError,
   STUCK_ARCHIVE_AGE_MS,
   type ArchiveDeps,
@@ -1803,16 +1805,122 @@ describe('handwriting crops', () => {
     expect(entry.awaitingDriveSince).toBeUndefined();
   });
 
-  it('still fails an audio take whose teacher has no Drive grant', async () => {
+  it('holds an audio take without counting an attempt while the teacher has no Drive grant', async () => {
+    const { db, response } = makeStubDb(baseSeed());
+    let now = 1_700_000_000_000;
+    const deps = makeDeps(db, {
+      getAccessToken: vi.fn(() =>
+        Promise.reject(new Error('needs-consent: no refresh token stored.'))
+      ),
+      now: () => now,
+    });
+    for (let i = 0; i < MAX_ARCHIVE_ATTEMPTS + 2; i++) {
+      await expect(call(deps)).rejects.toBeDefined();
+      now += 2 * 60 * 60 * 1000;
+    }
+    const entry = (response!.artifactArchive as Bag)[ARTIFACT_ID] as Bag;
+    expect(entry.archiveStatus).toBe('failed');
+    expect(entry.attemptCount).toBeUndefined();
+    expect(entry.awaitingDriveSince).toBe(1_700_000_000_000);
+    expect(response!.hasStuckArchive).toBe(true);
+    expect(deps.downloadObject).not.toHaveBeenCalled();
+    expect(deps.deleteObject).not.toHaveBeenCalled();
+  });
+
+  it('flags the first sweep notice for a recording waiting on Drive, then archives on reconnect', async () => {
     const { db, response } = makeStubDb(baseSeed());
     const deps = makeDeps(db, {
       getAccessToken: vi.fn(() =>
         Promise.reject(new Error('needs-consent: no refresh token stored.'))
       ),
     });
-    await expect(call(deps)).rejects.toBeDefined();
+    const sweep = () =>
+      archiveQuizArtifactCore(
+        {
+          sessionId: SESSION_ID,
+          responseKey: RESPONSE_KEY,
+          questionId: QUESTION_ID,
+          artifactId: ARTIFACT_ID,
+          callerUid: null,
+        },
+        deps
+      );
+    // The student's own upload call never spends the notice.
+    const student = await call(deps).catch((e: unknown) => e);
+    expect(noDriveArchiveNotice(student)).toEqual({ firstNotice: false });
+    const first = await sweep().catch((e: unknown) => e);
+    expect(noDriveArchiveNotice(first)).toEqual({ firstNotice: true });
+    const second = await sweep().catch((e: unknown) => e);
+    expect(noDriveArchiveNotice(second)).toEqual({ firstNotice: false });
+    expect(isLostArchiveError(second)).toBe(false);
+
+    deps.getAccessToken = vi.fn(() => Promise.resolve('token'));
+    const result = await sweep();
+    expect(result.archiveStatus).toBe('archived');
     const entry = (response!.artifactArchive as Bag)[ARTIFACT_ID] as Bag;
-    expect(entry.archiveStatus).toBe('failed');
+    expect(entry.awaitingDriveSince).toBeUndefined();
+    expect(entry.driveNoticeSent).toBeUndefined();
+  });
+
+  it('starts a fresh Drive hold after Drive answers again', async () => {
+    const { db, response } = makeStubDb(baseSeed());
+    let now = 1_700_000_000_000;
+    const deps = makeDeps(db, {
+      getAccessToken: vi.fn(() =>
+        Promise.reject(new Error('needs-consent: no refresh token stored.'))
+      ),
+      now: () => now,
+    });
+    await expect(call(deps)).rejects.toBeDefined();
+    now += RECORDING_DRIVE_HOLD_MS - 1000;
+    deps.getAccessToken = vi.fn(() => Promise.resolve('token'));
+    deps.uploadToDrive = vi.fn(() => Promise.reject(new Error('Drive 503')));
+    await expect(call(deps)).rejects.toBeDefined();
+    let entry = (response!.artifactArchive as Bag)[ARTIFACT_ID] as Bag;
+    expect(entry.awaitingDriveSince).toBeUndefined();
+    deps.getAccessToken = vi.fn(() =>
+      Promise.reject(new Error('needs-consent: no refresh token stored.'))
+    );
+    now += 2 * 60 * 60 * 1000;
+    const error = await call(deps).catch((e: unknown) => e);
+    expect(isLostArchiveError(error)).toBe(false);
+    entry = (response!.artifactArchive as Bag)[ARTIFACT_ID] as Bag;
+    expect(entry.awaitingDriveSince).toBe(now);
+  });
+
+  it('saves a recording the sweep had given up on once the student sends it again', async () => {
+    const seed = baseSeed();
+    seed.response!.artifactArchive = {
+      [ARTIFACT_ID]: {
+        archiveStatus: 'lost',
+        archiveError: 'The upload never finished',
+        lastAttemptAt: 1,
+      },
+    };
+    const { db, response } = makeStubDb(seed);
+    const deps = makeDeps(db);
+    const result = await call(deps);
+    expect(result.archiveStatus).toBe('archived');
+    const entry = (response!.artifactArchive as Bag)[ARTIFACT_ID] as Bag;
+    expect(entry.archiveStatus).toBe('archived');
+  });
+
+  it('settles a recording at lost once the Drive hold runs out', async () => {
+    const { db, response } = makeStubDb(baseSeed());
+    let now = 1_700_000_000_000;
+    const deps = makeDeps(db, {
+      getAccessToken: vi.fn(() =>
+        Promise.reject(new Error('needs-consent: no refresh token stored.'))
+      ),
+      now: () => now,
+    });
+    await expect(call(deps)).rejects.toBeDefined();
+    now += RECORDING_DRIVE_HOLD_MS;
+    const error = await call(deps).catch((e: unknown) => e);
+    expect(isLostArchiveError(error)).toBe(true);
+    const entry = (response!.artifactArchive as Bag)[ARTIFACT_ID] as Bag;
+    expect(entry.archiveStatus).toBe('lost');
+    expect(response!.hasStuckArchive).toBe(false);
   });
 
   it('recognizes needs-consent by details or message', () => {

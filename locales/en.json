@@ -3747,7 +3747,7 @@
     "tryAgain": "Try again",
     "recordingSavingTitle": "Your recording is still saving",
     "recordingSavingBody": "Wait a few seconds. Then select Submit again.",
-    "recordingSlowBody": "If you submit now, your teacher might not get your recording.",
+    "recordingSlowBody": "If you submit now, keep this page open until your recording saves.",
     "recordingFailedTitle": "A recording wasn't saved",
     "recordingFailedBody_one": "Question {{numbers}} has no saved recording. Go back and record it again.",
     "recordingFailedBody_other": "Questions {{numbers}} have no saved recordings. Go back and record them again.",
