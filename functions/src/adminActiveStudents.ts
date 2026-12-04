@@ -526,7 +526,7 @@ async function addTeacherNames(
   return ok;
 }
 
-async function loadNames(
+export async function loadNames(
   db: admin.firestore.Firestore,
   active: readonly ActiveStudentInput[],
   allSections: readonly string[],
@@ -631,6 +631,7 @@ async function loadNames(
       }
       const url = `${tenantUrl}${ONEROSTER_BASE}/classes/${encodeURIComponent(sectionId)}/students`;
       try {
+        let finished = false;
         for (let page = 0; page < MAX_PAGES; page += 1) {
           const remainingMs = deadline - Date.now();
           if (remainingMs <= 0) {
@@ -665,8 +666,13 @@ async function loadNames(
             namesByUid.set(uid, name);
             nameCache.set(uid, { name, at: Date.now() });
           }
-          if (batch.length < PAGE_LIMIT) break;
+          if (batch.length < PAGE_LIMIT) {
+            finished = true;
+            break;
+          }
         }
+        // Full pages up to the cap mean later students were never read.
+        if (!finished) partial = true;
       } catch (err) {
         partial = true;
         console.error(
