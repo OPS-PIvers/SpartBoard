@@ -173,10 +173,7 @@ export const GalleryTileButton: React.FC<{
           pieceRef={pieceRef}
         />
       </span>
-      <span className="flex min-w-0 items-center gap-0.5 pl-0.5">
-        <span className="min-w-0 break-words text-xs font-medium leading-tight text-slate-600">
-          {tile.label}
-        </span>
+      <span className="flex min-w-0 items-center gap-0.5">
         <CopyImageButton
           anchor={tourFieldAttr('playground.copy-image', 'playground', tile.id)}
           compact
@@ -187,6 +184,9 @@ export const GalleryTileButton: React.FC<{
           }
           className="shrink-0"
         />
+        <span className="min-w-0 break-words text-xs font-medium leading-tight text-slate-600">
+          {tile.label}
+        </span>
       </span>
     </div>
   );
