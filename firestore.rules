@@ -1797,6 +1797,23 @@ service cloud.firestore {
     // = canonical building id (config/buildings.ts).
     match /preset_sub_emails/{buildingId} {
       allow read: if signedIn();
+      // A site admin edits any building; a building admin only the buildings on their own Orono member doc.
+      allow create, update: if psAdmin() &&
+        (noDoc() ? newKeys().hasOnly(['emails', 'updatedAt', 'updatedBy'])
+                 : changedOnly(['emails', 'updatedAt', 'updatedBy'])) &&
+        isList('emails') && incoming().emails.size() <= 50 &&
+        (incoming().emails.size() == 0 ||
+         incoming().emails.join(',').matches('^[^,@ ]+@orono[.]k12[.]mn[.]us(,[^,@ ]+@orono[.]k12[.]mn[.]us)*$'));
+      allow delete: if psAdmin();
+      function psAdmin() {
+        return isAdmin() && (siteAdminDoc(dbGet('admins', myEmail()).data) ||
+          psBldOk(dbGet4('organizations', 'orono', 'members', myEmail()), buildingId));
+      }
+      function psBldOk(m, b) {
+        return m != null && liveStatus(m.data) && m.data.get('roleId', '') == 'building_admin' &&
+          m.data.get('buildingIds', []).hasAny([b, {'high': 'orono-high-school', 'middle': 'orono-middle-school',
+            'intermediate': 'orono-intermediate-school', 'schumann': 'schumann-elementary'}.get(b, b)]);
+      }
     }
 
     // originalAuthor is the import dialog's trust signal; immutable after create.
@@ -4220,8 +4237,12 @@ service cloud.firestore {
       function nuKeys() {
         return ['id', 'teacherUid', 'sessionName', 'activeDriveFileId', 'isActive', 'createdAt', 'lastUpdated', 'boardId', 'buildingId', 'drainLease'];
       }
-      allow create, update: if (isSiteAdmin() || (staffSignedIn() && mySid(sessionId))) &&
+      // Hosting is staff-only (sessionStaff), and the owner's teacherUid is pinned to the caller.
+      allow create, update: if nuOk(authUid()) &&
                    (noDoc() ? newKeys().hasOnly(nuKeys()) : changedOnly(nuKeys()));
+      function nuOk(u) {
+        return isSiteAdmin() || (sessionStaff() && mySidU(sessionId, u) && incoming().get('teacherUid', u) == u);
+      }
       allow delete: if signedIn() && (isSiteAdmin() || mySid(sessionId));
 
       match /entries/{entryId} {
@@ -4243,7 +4264,7 @@ service cloud.firestore {
         // Only teacher and admin can read/delete entries (buffer processing)
         // Path-based ownership check ensures query safety for the teacher's listener
         allow read, delete: if signedIn() &&
-                            (isSiteAdmin() || mySid(sessionId));
+                            (isSiteAdmin() || (sessionStaff() && mySid(sessionId)));
       }
     }
 
@@ -6156,7 +6177,7 @@ service cloud.firestore {
       allow update: if coll in ['shared_quizzes', 'shared_rubrics'] && (signedIn() &&
         authorOrAdmin() &&
         shareAuthorKept());
-      allow write: if coll in ['admin_backgrounds', 'building_guided_learning', 'custom_widgets', 'dashboard_templates', 'global_mini_apps', 'global_pdfs', 'global_video_activities', 'instructional_routines', 'preset_sub_emails', 'standards_catalog'] && (isAdmin());
+      allow write: if coll in ['admin_backgrounds', 'building_guided_learning', 'custom_widgets', 'dashboard_templates', 'global_mini_apps', 'global_pdfs', 'global_video_activities', 'instructional_routines', 'standards_catalog'] && (isAdmin());
     }
   }
 }
