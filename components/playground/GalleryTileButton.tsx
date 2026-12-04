@@ -1,5 +1,5 @@
 // One gallery tile: the real piece drawn small, added on click or dragged onto a Frame.
-import React from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { PieceView } from './PieceView';
 import { buildPiece, type NewPiece } from './sketchOps';
@@ -16,6 +16,49 @@ const PREVIEW_BASE = {
 };
 const noChildren = () => [];
 
+const drawsBox = (el: Element, cs: CSSStyleDeclaration): boolean =>
+  cs.backgroundColor !== 'rgba(0, 0, 0, 0)' ||
+  (cs.borderTopStyle !== 'none' && cs.borderTopWidth !== '0px') ||
+  el.tagName === 'svg' ||
+  el.tagName === 'IMG';
+
+/** Moves a preview so what it actually draws sits in the middle of its tile. */
+const centerDrawing = (box: HTMLElement): void => {
+  box.style.translate = '';
+  const outer = box.getBoundingClientRect();
+  let left = Infinity;
+  let right = -Infinity;
+  let top = Infinity;
+  let bottom = -Infinity;
+  const add = (r: DOMRect) => {
+    if (r.width <= 1 || r.height <= 1) return;
+    left = Math.min(left, r.left);
+    right = Math.max(right, r.right);
+    top = Math.min(top, r.top);
+    bottom = Math.max(bottom, r.bottom);
+  };
+  const walk = (el: Element) => {
+    for (const node of Array.from(el.childNodes)) {
+      if (node.nodeType === Node.TEXT_NODE && node.textContent?.trim()) {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        add(range.getBoundingClientRect());
+        continue;
+      }
+      if (!(node instanceof Element)) continue;
+      const cs = getComputedStyle(node);
+      if (cs.visibility === 'hidden' || cs.opacity === '0') continue;
+      if (drawsBox(node, cs)) add(node.getBoundingClientRect());
+      if (node.tagName !== 'svg') walk(node);
+    }
+  };
+  walk(box);
+  if (left === Infinity) return;
+  const dx = (outer.left + outer.right) / 2 - (left + right) / 2;
+  const dy = (outer.top + outer.bottom) / 2 - (top + bottom) / 2;
+  box.style.translate = `${Math.round(dx)}px ${Math.round(dy)}px`;
+};
+
 export const PiecePreview: React.FC<{
   spec: NewPiece;
   maxW: number;
@@ -23,8 +66,22 @@ export const PiecePreview: React.FC<{
 }> = ({ spec, maxW, maxH }) => {
   const piece = buildPiece(spec, PREVIEW_BASE);
   const scale = Math.min(1, maxW / piece.w, maxH / piece.h);
+  const boxRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const box = boxRef.current;
+    if (!box) return;
+    centerDrawing(box);
+    let live = true;
+    void document.fonts?.ready.then(() => {
+      if (live) centerDrawing(box);
+    });
+    return () => {
+      live = false;
+    };
+  }, [spec, maxW, maxH]);
   return (
     <div
+      ref={boxRef}
       className="pointer-events-none relative shrink-0"
       style={{ width: piece.w * scale, height: piece.h * scale }}
       inert
