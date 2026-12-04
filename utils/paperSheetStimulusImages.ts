@@ -10,6 +10,7 @@
  */
 
 import type { PaperSheetStimulus } from '@/types';
+import { isActiveDocumentType } from '@/utils/quizDocumentImport/rasterPicture';
 import { driveImageUrl } from './quizStimuli';
 
 export interface StimulusImageDeps {
@@ -67,7 +68,8 @@ export async function resolveStimulusImages(
         const blob = await deps
           .downloadAsBlob(stimulus.driveFileId)
           .catch(() => null);
-        if (blob) {
+        // An SVG blob URL opened as a page would run its script, so it prints from its link instead.
+        if (blob && !isActiveDocumentType(blob.type)) {
           const url = deps.createObjectUrl(blob);
           objectUrls.push(url);
           src[stimulus.id] = url;

@@ -14,6 +14,7 @@ import {
   DOCUMENT_UNZIP_TOO_LARGE,
   MAX_DOCUMENT_UNZIPPED_BYTES,
 } from './limits';
+import { ownEntry, verifiedRaster } from './rasterPicture';
 import { unzipCapped, unzipText, type UnzipBudget } from './zipBudget';
 import { formatNumber } from './docxNumbering';
 import type { DocLine, DocSegment, ExtractedImage } from './types';
@@ -237,24 +238,23 @@ export async function readOdt(file: Blob): Promise<OdtContent> {
   const imageFor = async (frame: Element): Promise<string | null> => {
     for (const image of childrenNamed(frame, 'image')) {
       const href = (attr(image, 'xlink:href') ?? '').replace(/^\.?\//, '');
-      const contentType = IMAGE_TYPES[extensionOf(href)];
-      if (!href || !contentType) continue;
+      const named = ownEntry(IMAGE_TYPES, extensionOf(href));
+      if (!href || !named) continue;
       // One picture used by several questions stays one stimulus (D14).
       const known = imageIdByPath.get(href);
       if (known) return known;
       const entry = zip.file(href);
       if (!entry) continue;
+      const verified = await verifiedRaster(
+        new Blob(await unzipCapped(entry, budget, DOCUMENT_UNZIP_TOO_LARGE))
+      );
+      if (!verified) continue;
       const id = `img-${images.length + 1}`;
       imageIdByPath.set(href, id);
       images.push({
         id,
-        blob: new Blob(
-          await unzipCapped(entry, budget, DOCUMENT_UNZIP_TOO_LARGE),
-          {
-            type: contentType,
-          }
-        ),
-        contentType,
+        blob: verified.blob,
+        contentType: verified.contentType,
         name: href.split('/').pop() ?? href,
       });
       return id;

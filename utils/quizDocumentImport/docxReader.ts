@@ -15,6 +15,7 @@ import {
   DOCUMENT_UNZIP_TOO_LARGE,
   MAX_DOCUMENT_UNZIPPED_BYTES,
 } from './limits';
+import { ownEntry, verifiedRaster } from './rasterPicture';
 import { unzipCapped, unzipText, type UnzipBudget } from './zipBudget';
 import { DocxNumbering } from './docxNumbering';
 import { isScriptRun, ommlText, toScript } from './mathText';
@@ -237,22 +238,24 @@ export async function readDocx(file: Blob): Promise<DocxContent> {
       const target = rels.get(embedId);
       if (!target) continue;
       const path = target.startsWith('word/') ? target : `word/${target}`;
-      const contentType = IMAGE_TYPES[extensionOf(path)];
-      if (!contentType) continue;
+      const named = ownEntry(IMAGE_TYPES, extensionOf(path));
+      if (!named) continue;
 
       // One picture used by several questions stays one stimulus (D14).
       let id = imageIdByTarget.get(path);
       if (!id) {
         const entry = zip.file(path);
         if (!entry) continue;
+        const verified = await verifiedRaster(
+          new Blob(await unzipCapped(entry, budget, DOCUMENT_UNZIP_TOO_LARGE))
+        );
+        if (!verified) continue;
         id = `img-${images.length + 1}`;
         imageIdByTarget.set(path, id);
         images.push({
           id,
-          blob: new Blob(
-            await unzipCapped(entry, budget, DOCUMENT_UNZIP_TOO_LARGE)
-          ),
-          contentType,
+          blob: verified.blob,
+          contentType: verified.contentType,
           name: path.split('/').pop() ?? path,
         });
       }

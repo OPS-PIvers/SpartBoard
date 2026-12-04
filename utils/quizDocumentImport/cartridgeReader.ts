@@ -27,6 +27,7 @@ import {
   unzipText as unzipTextWith,
   type UnzipBudget,
 } from './zipBudget';
+import { ownEntry, rasterTypeOf, verifiedRaster } from './rasterPicture';
 
 const MANIFEST = 'imsmanifest.xml';
 const FILE_BASE = /\$IMS-?CC-?FILEBASE\$\/?/gi;
@@ -38,7 +39,6 @@ const IMAGE_TYPES: Record<string, string> = {
   jpeg: 'image/jpeg',
   gif: 'image/gif',
   webp: 'image/webp',
-  svg: 'image/svg+xml',
 };
 
 const localName = (el: Element): string =>
@@ -556,7 +556,8 @@ function fromDataUri(src: string): Picture | null {
     const binary = atob(match[2].replace(/\s+/g, ''));
     const bytes = new Uint8Array(binary.length);
     for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
-    const contentType = match[1].toLowerCase();
+    const contentType = rasterTypeOf(bytes);
+    if (!contentType) return null;
     return {
       blob: new Blob([bytes], { type: contentType }),
       contentType,
@@ -596,13 +597,16 @@ function pictureFinder(
       if (!fetchRemote) return { failed: 'remote' };
       try {
         const fetched = await fetchRemote(src);
-        const contentType = fetched?.contentType.toLowerCase() ?? '';
-        if (!fetched || !REMOTE_IMAGE_TYPES[contentType]) {
-          return { failed: 'remote' };
-        }
+        const claimed = fetched?.contentType.toLowerCase() ?? '';
+        const verified =
+          fetched && ownEntry(REMOTE_IMAGE_TYPES, claimed)
+            ? await verifiedRaster(fetched.blob)
+            : null;
+        if (!verified) return { failed: 'remote' };
+        const { blob, contentType } = verified;
         return {
           picture: {
-            blob: fetched.blob,
+            blob,
             contentType,
             name: remoteName(src, contentType),
           },
@@ -616,15 +620,17 @@ function pictureFinder(
       }
     }
     const path = zipPathFor(src, zip);
-    const contentType = path
-      ? IMAGE_TYPES[path.split('.').pop()?.toLowerCase() ?? '']
+    const named = path
+      ? ownEntry(IMAGE_TYPES, path.split('.').pop()?.toLowerCase() ?? '')
       : undefined;
     const entry = path ? zip.file(path) : null;
-    if (!path || !entry || !contentType) return { failed: 'zip' };
+    if (!path || !entry || !named) return { failed: 'zip' };
     try {
-      const blob = new Blob(await unzipCapped(entry, budget), {
-        type: contentType,
-      });
+      const verified = await verifiedRaster(
+        new Blob(await unzipCapped(entry, budget))
+      );
+      if (!verified) return { failed: 'zip' };
+      const { blob, contentType } = verified;
       return {
         picture: {
           blob,
@@ -1173,5 +1179,5 @@ const FILE_TYPES: Record<string, string> = {
 
 export function mimeTypeFor(name: string): string {
   const ext = name.split('.').pop()?.toLowerCase() ?? '';
-  return FILE_TYPES[ext] ?? 'application/octet-stream';
+  return ownEntry(FILE_TYPES, ext) ?? 'application/octet-stream';
 }

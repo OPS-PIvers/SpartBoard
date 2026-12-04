@@ -47,6 +47,21 @@ describe('resolveStimulusImages', () => {
     expect(result.failed).toEqual([]);
   });
 
+  it('prints an SVG from its link, never from a same-site blob URL', async () => {
+    const d = deps({
+      downloadAsBlob: vi.fn(() =>
+        Promise.resolve(
+          new Blob(['<svg xmlns="http://www.w3.org/2000/svg"/>'], {
+            type: 'image/svg+xml',
+          })
+        )
+      ),
+    });
+    const result = await resolveStimulusImages([stimulus()], d);
+    expect(d.createObjectUrl).not.toHaveBeenCalled();
+    expect(result.src['stim-1']).toBe(driveImageUrl('drive-1'));
+  });
+
   it('treats a thrown download as a miss rather than failing the whole print', async () => {
     const d = deps({
       downloadAsBlob: vi.fn(() => Promise.reject(new Error('401'))),
