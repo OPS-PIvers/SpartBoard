@@ -224,7 +224,7 @@ import {
   hasPaperWrittenAnswer,
   isHandRaiseGatePending,
   sessionOptionsToSessionPatch,
-  submitResultsProtection,
+  submitProtectionField,
   submitProtectionEdit,
   publishSubmitLevelWrites,
 } from './quizAssignments/sessionPatch';
@@ -818,9 +818,7 @@ export const useQuizAssignments = (
               ...(opts.showRightWrongOnSubmit
                 ? { showRightWrongOnSubmit: true }
                 : {}),
-              ...(submitPublishOn && submitResultsProtection(opts)
-                ? { protection: submitResultsProtection(opts) }
-                : {}),
+              ...(submitPublishOn ? submitProtectionField(opts) : {}),
             }
           : {}),
         ...(timeLimitOn && mode === 'student' && sessionTimeLimit != null

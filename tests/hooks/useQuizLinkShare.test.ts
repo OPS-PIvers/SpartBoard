@@ -77,6 +77,7 @@ const VIEW_ONLY_OPTIONS = {
   handRaiseEnabled: false,
   showScoreOnSubmit: false,
   showRightWrongOnSubmit: false,
+  resultsProtection: null,
   timeLimitMinutes: null,
   shuffleQuestions: false,
   shuffleAnswerOptions: false,

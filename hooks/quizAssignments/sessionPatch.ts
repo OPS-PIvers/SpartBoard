@@ -127,6 +127,14 @@ export function submitResultsProtection(
   return o.resultsProtection ?? RESULTS_PROTECTION_DEFAULTS;
 }
 
+/** Create path: the session's `protection` field for on-submit results, or nothing. */
+export function submitProtectionField(
+  o: Parameters<typeof submitResultsProtection>[0]
+): { protection?: ResultsProtection } {
+  const protection = submitResultsProtection(o);
+  return protection ? { protection } : {};
+}
+
 /** Settings edit: the new results protection, a clear, or undefined to leave it alone. */
 export function submitProtectionEdit(
   row:
@@ -135,7 +143,7 @@ export function submitProtectionEdit(
         scoreVisibility?: QuizScoreVisibility;
       }
     | undefined,
-  edits: Partial<QuizSessionOptions> | undefined,
+  edits: Partial<Record<keyof QuizSessionOptions, unknown>> | undefined,
   on: boolean
 ): ResultsProtection | ReturnType<typeof deleteField> | undefined {
   if (!on || !row || !edits) return undefined;
@@ -147,8 +155,13 @@ export function submitProtectionEdit(
     ] as const
   ).some((k) => k in edits);
   if (!touched) return undefined;
-  const merged = { ...row.sessionOptions, ...edits };
-  const next = submitResultsProtection(merged);
+  const pick = <K extends keyof QuizSessionOptions>(k: K) =>
+    (k in edits ? edits[k] : row.sessionOptions?.[k]) as QuizSessionOptions[K];
+  const next = submitResultsProtection({
+    showScoreOnSubmit: pick('showScoreOnSubmit'),
+    showRightWrongOnSubmit: pick('showRightWrongOnSubmit'),
+    resultsProtection: pick('resultsProtection'),
+  });
   if (next) return next;
   // A published class keeps the protection it was published with.
   const published = (row.scoreVisibility ?? 'none') !== 'none';
