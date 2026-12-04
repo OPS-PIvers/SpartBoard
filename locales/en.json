@@ -6686,5 +6686,14 @@
       "hint": "This student's quizzes in this class wait until an adult starts them.",
       "title": "Start shows an adult was there when the quiz began. It does not show the adult stayed."
     }
+  },
+  "quizPreviousAnswers": {
+    "label": "Show responses from previous attempts",
+    "hint": "Students can show their response from the last attempt on each question.",
+    "marksLabel": "Include correct or incorrect marks",
+    "marksHint": "Students can see if their response to this question was right or wrong when viewing previous attempts. Typed answers show a score once graded.",
+    "show": "Show past attempts",
+    "hide": "Hide past attempts",
+    "heading": "Your last answer"
   }
 }

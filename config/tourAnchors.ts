@@ -20696,6 +20696,9 @@ export const TOUR_ANCHORS = {
   'student.quiz.rubric-view': {
     label: 'View rubric button on a scored written answer in results',
   },
+  'student.quiz.previous-answer': {
+    label: 'Show past attempts button on a question during a later attempt',
+  },
   'student.quiz.choice': {
     label: 'An answer choice on a multiple choice question, keyed row-N',
     perField: true,

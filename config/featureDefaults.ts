@@ -2,6 +2,7 @@
 import type React from 'react';
 import {
   CircleDot,
+  History,
   Clock,
   ClipboardList,
   MonitorPlay,
@@ -1119,6 +1120,21 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
     requires: 'quiz-score-on-submit',
+  },
+  // Paul (Dec 4 2026): students can show their last attempt's answers during a retake.
+  'previous-attempt-answers': {
+    label: 'Previous responses on retakes',
+    icon: History,
+    description:
+      'Students can show their responses from the last attempt during a retake. Teachers turn it on when assigning.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    widget: 'quiz',
+    modalLabel: 'Previous responses on retakes',
+    group: 'assigning',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
   },
   // Paul (Dec 4 2026): choose-all picks past the number of right options cost a point.
   'choose-all-extra-picks': {

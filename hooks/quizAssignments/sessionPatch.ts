@@ -36,6 +36,8 @@ type SessionGates = {
   scoreOnSubmitOn: boolean;
   stimulusQuotesOn: boolean;
   pageProtectionsOn: boolean;
+  /** Flag previous-attempt-answers; absent reads as off. */
+  previousAnswersOn?: boolean;
   /** False for a Quiz assessment: game extras are written off. */
   reviewGame: boolean;
 };
@@ -43,7 +45,8 @@ type SessionGates = {
 /** Options mirrored onto the session doc; a `gate` limits writing only, since a clear always moves toward off. */
 const MIRRORED_OPTIONS: ReadonlyArray<{
   key: keyof QuizSessionOptions;
-  gate?: 'stimulusQuotesOn' | 'scoreOnSubmitOn' | 'reviewGame';
+  gate?:
+    'stimulusQuotesOn' | 'scoreOnSubmitOn' | 'previousAnswersOn' | 'reviewGame';
 }> = [
   { key: 'tabWarningsEnabled' },
   { key: 'tabWarningThreshold' },
@@ -65,6 +68,8 @@ const MIRRORED_OPTIONS: ReadonlyArray<{
   { key: 'readAloudAll' },
   { key: 'showScoreOnSubmit', gate: 'scoreOnSubmitOn' },
   { key: 'showRightWrongOnSubmit', gate: 'scoreOnSubmitOn' },
+  { key: 'showPreviousAnswers', gate: 'previousAnswersOn' },
+  { key: 'showPreviousVerdicts', gate: 'previousAnswersOn' },
 ];
 
 /** Flatten session-option toggles onto the session doc's mirror fields. */
@@ -113,6 +118,19 @@ export function sessionOptionsToSessionPatch(
   // switch raise hand on inside a force-off building. Running sessions keep
   // the value they were created with.
   return patch;
+}
+
+/** Create path: the previous-answer switches, only with the flag, more than one attempt and the first switch on. */
+export function previousAnswersSessionFields(
+  on: boolean,
+  o: Pick<QuizSessionOptions, 'showPreviousAnswers' | 'showPreviousVerdicts'>,
+  attemptLimit: number | null | undefined
+): { showPreviousAnswers?: true; showPreviousVerdicts?: true } {
+  if (!on || attemptLimit === 1 || o.showPreviousAnswers !== true) return {};
+  return {
+    showPreviousAnswers: true,
+    ...(o.showPreviousVerdicts === true ? { showPreviousVerdicts: true } : {}),
+  };
 }
 
 /** Protection for results shown on submit: only with per-question results on (flag submit-results-publish). */
