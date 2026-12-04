@@ -616,17 +616,14 @@ export function alignPieces(
     .filter((p): p is SketchPiece => !!p);
   if (pieces.length === 0) return s;
   if (pieces.length > 1) return alignAcross(s, pieces, edge);
-  let bounds: Rect;
-  if (pieces.length === 1) {
-    const p = pieces[0];
-    const parent = p.parentId
-      ? s.pieces.find((x) => x.id === p.parentId)
-      : null;
-    const frame = s.frames.find((f) => f.id === p.frameId);
-    bounds = parent
-      ? { x: 0, y: 0, w: parent.w, h: parent.h }
-      : { x: 0, y: 0, w: frame?.w ?? 0, h: frame?.h ?? 0 };
-  }
+  const only = pieces[0];
+  const parent = only.parentId
+    ? s.pieces.find((x) => x.id === only.parentId)
+    : null;
+  const frame = s.frames.find((f) => f.id === only.frameId);
+  const bounds: Rect = parent
+    ? { x: 0, y: 0, w: parent.w, h: parent.h }
+    : { x: 0, y: 0, w: frame?.w ?? 0, h: frame?.h ?? 0 };
   let next = s;
   for (const p of pieces) {
     const pos = { x: p.x, y: p.y };
