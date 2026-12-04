@@ -50708,13 +50708,35 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "id": "playground.frame-toolbar",
     "label": "Toolbar toggle for a working widget Playground frame",
     "scope": "board",
-    "panel": true
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
   },
   {
     "id": "playground.frame-widget-view",
     "label": "View select for a working widget Playground frame",
     "scope": "board",
-    "panel": true
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
   },
   {
     "id": "playground.frame-unpack",
