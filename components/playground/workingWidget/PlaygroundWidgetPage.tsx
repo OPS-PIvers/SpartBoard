@@ -1,6 +1,12 @@
 // One working widget on grader fixtures, alone in a page a Playground Frame loads in an iframe (UI_PLAYGROUND.md D24 to D26).
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import {
   disableNetwork,
   doc,
@@ -37,7 +43,9 @@ import { seedFirestoreDocs } from '@/components/dev/widgetGrader/harnessSeed';
 import { WIDGET_STUBS } from '@/components/dev/widgetGrader/stubs';
 import { BLOCKED_MESSAGE, installNetworkGuard } from './networkGuard';
 import {
+  WINDOW_COLOR_READY,
   parseWorkingWidgetUrl,
+  readWindowColorMessage,
   WORKING_WIDGET_BACKGROUND,
   workingWidgetLayout,
   type WorkingWidgetParams,
@@ -65,6 +73,31 @@ const PINNED_KEYS = new Set<keyof WidgetData>([
 ]);
 
 const noop = (): void => undefined;
+
+// The Frame's window colour, posted in by the parent Playground page.
+let windowColor: string | undefined;
+const colorListeners = new Set<() => void>();
+if (typeof window !== 'undefined') {
+  window.addEventListener('message', (e) => {
+    if (e.origin !== window.location.origin || e.source !== window.parent)
+      return;
+    const msg = readWindowColorMessage(e.data);
+    if (!msg || msg.color === windowColor) return;
+    windowColor = msg.color;
+    colorListeners.forEach((fn) => fn());
+  });
+  // This chunk can load after the Frame's load event, so ask for the colour.
+  if (window.parent !== window)
+    window.parent.postMessage(
+      { type: WINDOW_COLOR_READY },
+      window.location.origin
+    );
+}
+const subscribeColor = (fn: () => void) => {
+  colorListeners.add(fn);
+  return () => colorListeners.delete(fn);
+};
+const readColor = () => windowColor;
 const resolved = (): Promise<void> => Promise.resolve();
 const noSession = (): Promise<LiveSession> =>
   Promise.reject(new Error(BLOCKED_MESSAGE));
@@ -132,7 +165,14 @@ const buildWidget = (params: WorkingWidgetParams): WidgetData => {
 const WorkingBoard: React.FC<{ params: WorkingWidgetParams }> = ({
   params,
 }) => {
-  const [widget, setWidget] = useState<WidgetData>(() => buildWidget(params));
+  const [baseWidget, setWidget] = useState<WidgetData>(() =>
+    buildWidget(params)
+  );
+  const color = useSyncExternalStore(subscribeColor, readColor);
+  const widget = useMemo(
+    () => (color ? { ...baseWidget, backgroundColor: color } : baseWidget),
+    [baseWidget, color]
+  );
   const [selectedIdState, setSelectedId] = useState<string | null>(
     params.showSettings ? WIDGET_ID : null
   );

@@ -17,7 +17,11 @@ import {
   Trash2,
   type LucideIcon,
 } from 'lucide-react';
-import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import {
+  tourAttr,
+  tourFieldAttr,
+  type TourAnchorAttrs,
+} from '@/config/tourAnchors';
 import { FONTS } from '@/config/fonts';
 import {
   ALIGN_TOKENS,
@@ -30,6 +34,7 @@ import {
   TEXT_COLOR_TOKENS,
   TEXT_SIZE_TOKENS,
   WEIGHT_TOKENS,
+  tokenColor,
   type TokenOption,
 } from '@/config/playgroundTokens';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
@@ -59,6 +64,7 @@ import {
   type SizePreset,
   piecesFingerprint,
   restoreLiveWidget,
+  setFrameFill,
   setWidgetOptions,
   setWidgetWindow,
   widgetPresetSize,
@@ -66,6 +72,8 @@ import {
 } from './sketchOps';
 import { ASSIGNMENT_VIEW_LABELS, SHELL_LABELS } from './shells';
 import { ComponentPieceInspector } from './ComponentPiece';
+import { recolorFields } from './recolor';
+import { moveRadioFocus } from './pieceHelpers';
 import { CopyPicker } from './CopyPicker';
 import { FramePackToggle } from './FramePackToggle';
 import { TOOLS } from '@/config/tools';
@@ -165,6 +173,127 @@ const TokenSelect: React.FC<{
   </label>
 );
 
+const COLOR_FIELDS = new Set<keyof PieceStyle>(['bg', 'textColor', 'border']);
+
+// Neutrals, then brand and paired accents, then None and the last accents.
+const SWATCH_ORDER = [
+  'white',
+  'slate-50',
+  'slate-100',
+  'slate-200',
+  'slate-300',
+  'slate-400',
+  'slate-500',
+  'slate-600',
+  'slate-700',
+  'slate-800',
+  'slate-900',
+  'brand-blue-lighter',
+  'brand-blue-light',
+  'brand-blue-primary',
+  'brand-blue-dark',
+  'brand-red',
+  'emerald-100',
+  'emerald-600',
+  'amber-100',
+  'amber-500',
+  'red-100',
+  'red-600',
+  'pink-600',
+  'teal-600',
+  'orange-600',
+];
+const swatchRank = (cls: string) =>
+  SWATCH_ORDER.indexOf(cls.replace(/^(bg|text|border)-/, ''));
+
+/** A grid of colour swatches, with one that clears the colour. */
+const SwatchGrid: React.FC<{
+  label: string;
+  options: readonly TokenOption[];
+  value: string | undefined;
+  onChange: (v: string | undefined) => void;
+  anchor: TourAnchorAttrs;
+}> = ({ label, options, value, onChange, anchor }) => {
+  const current = options.find((o) => o.value === value);
+  // A colour that isn't a token (from Unpack) shows as its own selected swatch.
+  const custom = value && !current ? tokenColor(value) : undefined;
+  const swatch =
+    'relative h-5 w-5 rounded-md border border-slate-300 outline-offset-1 aria-checked:outline-2 aria-checked:outline-brand-blue-primary';
+  const noneSwatch = (
+    // no-tour-anchor: one swatch per color; the swatch group carries the anchor
+    <button
+      type="button"
+      role="radio"
+      aria-checked={!value}
+      tabIndex={!value || (!current && !custom) ? 0 : -1}
+      aria-label="None"
+      title="None"
+      onClick={() => onChange(undefined)}
+      className={`${swatch} overflow-hidden bg-white`}
+    >
+      <span
+        aria-hidden
+        className="absolute left-1/2 top-1/2 h-px w-[140%] -translate-x-1/2 -translate-y-1/2 -rotate-45 bg-red-500"
+      />
+    </button>
+  );
+  const ordered = [...options].sort(
+    (a, b) => swatchRank(a.value) - swatchRank(b.value)
+  );
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div className="flex items-baseline justify-between gap-2">
+        <span className={labelClass}>{label}</span>
+        <span className="truncate text-xs text-slate-500">
+          {current?.label ?? value ?? 'None'}
+        </span>
+      </div>
+      <div
+        {...anchor}
+        role="radiogroup"
+        aria-label={label}
+        onKeyDown={moveRadioFocus}
+        className="grid grid-cols-11 gap-1"
+      >
+        {ordered.map((o, i) => (
+          <React.Fragment key={o.value}>
+            {i === SWATCH_ORDER.length - 3 && (
+              <>
+                {noneSwatch}
+                {custom && (
+                  // no-tour-anchor: one swatch per color; the swatch group carries the anchor
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked
+                    tabIndex={0}
+                    aria-label="Custom"
+                    title={value}
+                    className={swatch}
+                    style={{ backgroundColor: custom }}
+                  />
+                )}
+              </>
+            )}
+            {/* no-tour-anchor: one swatch per color; the swatch group carries the anchor */}
+            <button
+              type="button"
+              role="radio"
+              aria-checked={o.value === value}
+              tabIndex={o.value === value ? 0 : -1}
+              aria-label={o.label}
+              title={o.label}
+              onClick={() => onChange(o.value)}
+              className={swatch}
+              style={{ backgroundColor: o.hex }}
+            />
+          </React.Fragment>
+        ))}
+      </div>
+    </div>
+  );
+};
+
 const FONT_TOKENS: TokenOption[] = FONTS.filter((f) => f.className).map(
   (f) => ({
     value: f.className,
@@ -180,6 +309,11 @@ const STYLE_FIELDS: Record<SketchPiece['kind'], (keyof PieceStyle)[]> = {
   icon: ['textColor', 'bg', 'radius', 'padding'],
   component: [],
 };
+
+const styleFieldsFor = (piece: SketchPiece): (keyof PieceStyle)[] =>
+  piece.kind === 'component'
+    ? [...recolorFields(piece.component)]
+    : STYLE_FIELDS[piece.kind];
 
 const STYLE_META: Record<
   string,
@@ -487,6 +621,13 @@ const FrameInspector: React.FC<{
           />
           {chosen ? 'Chosen frame' : 'Mark as chosen'}
         </button>
+        <SwatchGrid
+          label={widget ? 'Window color' : 'Fill'}
+          options={BG_TOKENS}
+          value={frame.fill}
+          onChange={(v) => commit((s) => setFrameFill(s, frame.id, v))}
+          anchor={tourAttr('playground.frame-color')}
+        />
       </Section>
       <Section title="Size">
         <label className="grid grid-cols-[88px_1fr] items-center gap-2">
@@ -733,18 +874,29 @@ const PieceInspector: React.FC<{
           </div>
         )}
       </Section>
-      {STYLE_FIELDS[piece.kind].length > 0 && (
+      {styleFieldsFor(piece).length > 0 && (
         <Section title="Style">
-          {STYLE_FIELDS[piece.kind].map((field) => (
-            <TokenSelect
-              key={field}
-              label={STYLE_META[field].label}
-              field={field}
-              options={STYLE_META[field].options}
-              value={piece.style?.[field]}
-              onChange={(v) => setStyle(field, v)}
-            />
-          ))}
+          {styleFieldsFor(piece).map((field) =>
+            COLOR_FIELDS.has(field) ? (
+              <SwatchGrid
+                key={field}
+                label={STYLE_META[field].label}
+                options={STYLE_META[field].options}
+                value={piece.style?.[field]}
+                onChange={(v) => setStyle(field, v)}
+                anchor={tourFieldAttr('playground.style', 'playground', field)}
+              />
+            ) : (
+              <TokenSelect
+                key={field}
+                label={STYLE_META[field].label}
+                field={field}
+                options={STYLE_META[field].options}
+                value={piece.style?.[field]}
+                onChange={(v) => setStyle(field, v)}
+              />
+            )
+          )}
         </Section>
       )}
       {piece.kind === 'box' && (

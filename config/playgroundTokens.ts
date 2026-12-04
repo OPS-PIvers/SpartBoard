@@ -3,34 +3,36 @@
 export interface TokenOption {
   value: string;
   label: string;
+  /** Swatch colour for colour tokens. */
+  hex?: string;
 }
 
 const COLOR_NAMES = [
-  ['white', 'White'],
-  ['slate-50', 'Slate 50'],
-  ['slate-100', 'Slate 100'],
-  ['slate-200', 'Slate 200'],
-  ['slate-300', 'Slate 300'],
-  ['slate-400', 'Slate 400'],
-  ['slate-500', 'Slate 500'],
-  ['slate-600', 'Slate 600'],
-  ['slate-700', 'Slate 700'],
-  ['slate-800', 'Slate 800'],
-  ['slate-900', 'Slate 900'],
-  ['brand-blue-primary', 'Brand blue'],
-  ['brand-blue-dark', 'Brand blue dark'],
-  ['brand-blue-light', 'Brand blue light'],
-  ['brand-blue-lighter', 'Brand blue lighter'],
-  ['brand-red', 'Brand red'],
-  ['emerald-600', 'Emerald 600'],
-  ['emerald-100', 'Emerald 100'],
-  ['amber-500', 'Amber 500'],
-  ['amber-100', 'Amber 100'],
-  ['red-600', 'Red 600'],
-  ['red-100', 'Red 100'],
-  ['pink-600', 'Pink 600'],
-  ['teal-600', 'Teal 600'],
-  ['orange-600', 'Orange 600'],
+  ['white', 'White', '#ffffff'],
+  ['slate-50', 'Slate 50', '#f8fafc'],
+  ['slate-100', 'Slate 100', '#f1f5f9'],
+  ['slate-200', 'Slate 200', '#e2e8f0'],
+  ['slate-300', 'Slate 300', '#cbd5e1'],
+  ['slate-400', 'Slate 400', '#94a3b8'],
+  ['slate-500', 'Slate 500', '#64748b'],
+  ['slate-600', 'Slate 600', '#475569'],
+  ['slate-700', 'Slate 700', '#334155'],
+  ['slate-800', 'Slate 800', '#1e293b'],
+  ['slate-900', 'Slate 900', '#0f172a'],
+  ['brand-blue-primary', 'Brand blue', '#2d3f89'],
+  ['brand-blue-dark', 'Brand blue dark', '#1d2a5d'],
+  ['brand-blue-light', 'Brand blue light', '#4356a0'],
+  ['brand-blue-lighter', 'Brand blue lighter', '#eaecf5'],
+  ['brand-red', 'Brand red', '#ad2122'],
+  ['emerald-600', 'Emerald 600', '#059669'],
+  ['emerald-100', 'Emerald 100', '#d1fae5'],
+  ['amber-500', 'Amber 500', '#f59e0b'],
+  ['amber-100', 'Amber 100', '#fef3c7'],
+  ['red-600', 'Red 600', '#dc2626'],
+  ['red-100', 'Red 100', '#fee2e2'],
+  ['pink-600', 'Pink 600', '#db2777'],
+  ['teal-600', 'Teal 600', '#0d9488'],
+  ['orange-600', 'Orange 600', '#ea580c'],
 ] as const;
 
 // Literal class lists so Tailwind's scanner sees every class.
@@ -117,11 +119,37 @@ const BORDER = [
 ] as const;
 
 const withLabels = (classes: readonly string[]): TokenOption[] =>
-  classes.map((value, i) => ({ value, label: COLOR_NAMES[i][1] }));
+  classes.map((value, i) => ({
+    value,
+    label: COLOR_NAMES[i][1],
+    hex: COLOR_NAMES[i][2],
+  }));
 
 export const BG_TOKENS = withLabels(BG);
 export const TEXT_COLOR_TOKENS = withLabels(TEXT);
 export const BORDER_TOKENS = withLabels(BORDER);
+
+const HEX_BY_NAME = new Map<string, string>(
+  COLOR_NAMES.map(([name, , hex]) => [name, hex])
+);
+const ARBITRARY = /^\[(.+)\]$/;
+
+/** The colour a `bg-`, `text-` or `border-` colour class paints, as CSS; undefined when it isn't one. */
+export function tokenColor(cls: string | undefined): string | undefined {
+  const value = cls
+    ?.split(/\s+/)
+    .map((c) => /^(?:bg|text|border)-(.+)$/.exec(c)?.[1])
+    .find((rest) => rest && (HEX_BY_NAME.has(rest) || ARBITRARY.test(rest)));
+  if (!value) return undefined;
+  const arbitrary = ARBITRARY.exec(value);
+  return arbitrary ? arbitrary[1].replace(/_/g, ' ') : HEX_BY_NAME.get(value);
+}
+
+/** The hex a `bg-` token paints, for surfaces that only take a hex (a widget window). */
+export function tokenHex(cls: string | undefined): string | undefined {
+  const color = tokenColor(cls);
+  return color && /^#[0-9a-f]{6}$/i.test(color) ? color : undefined;
+}
 
 export const RADIUS_TOKENS: TokenOption[] = [
   { value: 'rounded-none', label: 'None' },
