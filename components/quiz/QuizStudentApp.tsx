@@ -6056,11 +6056,12 @@ export const ActiveQuiz: React.FC<{
                 previous={previousAnswer}
                 showMarks={session.showPreviousVerdicts === true}
                 light={light}
+                beside={handBesideNext ? null : raiseHandButton}
               />
             )}
 
             {/* Raise hand (whiteboard questions show it beside Next to save height) */}
-            {raiseHandButton && !handBesideNext && (
+            {raiseHandButton && !handBesideNext && !previousAnswer && (
               <div className="mt-6 flex justify-center">{raiseHandButton}</div>
             )}
           </div>

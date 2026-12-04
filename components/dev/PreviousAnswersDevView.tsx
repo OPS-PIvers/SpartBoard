@@ -1,4 +1,4 @@
-// DEV-only: a retake with "Show past attempts" on each question; ?q=ma|over|mc|fib|written and ?marks=1.
+// DEV-only: a retake with "Show past attempts" on each question; ?q=ma|over|mc|fib|written, ?marks=1, ?hand=0.
 import React from 'react';
 import { ActiveQuiz } from '@/components/quiz/QuizStudentApp';
 import {
@@ -93,6 +93,7 @@ export const PreviousAnswersDevView: React.FC = () => {
     attemptLimit: 3,
     showPreviousAnswers: true,
     showPreviousVerdicts: marks,
+    handRaiseEnabled: params.get('hand') !== '0',
     publicQuestions: [question],
     totalQuestions: 1,
   };

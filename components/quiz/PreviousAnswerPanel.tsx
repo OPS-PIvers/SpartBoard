@@ -24,7 +24,17 @@ export const PreviousAnswerPanel: React.FC<{
   /** The teacher turned on marks for previous answers. */
   showMarks: boolean;
   light: boolean;
-}> = ({ question, displayQuestion, locale, previous, showMarks, light }) => {
+  /** Shown in the same centered row as the button, like Raise hand. */
+  beside?: React.ReactNode;
+}> = ({
+  question,
+  displayQuestion,
+  locale,
+  previous,
+  showMarks,
+  light,
+  beside,
+}) => {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const written = isFreeResponseType(question.type);
@@ -58,25 +68,28 @@ export const PreviousAnswerPanel: React.FC<{
 
   return (
     <div className="mt-6 flex flex-col items-center">
-      <button
-        type="button"
-        {...tourAttr('student.quiz.previous-answer')}
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        className={`touch-target-expand inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-2 ${
-          light
-            ? 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-800 focus-visible:outline-brand-blue-primary'
-            : 'border-white/15 text-slate-200 hover:bg-white/10 focus-visible:outline-sky-300'
-        }`}
-      >
-        <History className="h-3.5 w-3.5" aria-hidden />
-        {open
-          ? t('quizPreviousAnswers.hide', 'Hide past attempts')
-          : t('quizPreviousAnswers.show', 'Show past attempts')}
-      </button>
+      <div className="flex flex-wrap items-center justify-center gap-3">
+        <button
+          type="button"
+          {...tourAttr('student.quiz.previous-answer')}
+          onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
+          className={`inline-flex items-center gap-2 rounded-xl border px-5 py-2.5 font-bold transition-colors [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-2 ${
+            light
+              ? 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-800 focus-visible:outline-brand-blue-primary'
+              : 'border-white/15 text-slate-200 hover:bg-white/10 focus-visible:outline-sky-300'
+          }`}
+        >
+          <History className="h-4 w-4" aria-hidden />
+          {open
+            ? t('quizPreviousAnswers.hide', 'Hide past attempts')
+            : t('quizPreviousAnswers.show', 'Show past attempts')}
+        </button>
+        {beside}
+      </div>
       {open && (
         <div
-          className={`mt-2 w-full space-y-2 rounded-xl border p-3 ${
+          className={`mt-3 w-full space-y-2 rounded-xl border p-3 ${
             light
               ? 'border-slate-200 bg-slate-50'
               : 'border-slate-700 bg-slate-800/50'
