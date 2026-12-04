@@ -372,7 +372,7 @@ const HARNESS_PAGE_MENU: LibraryMenuAction[] = [
   },
 ];
 
-const SessionView: React.FC<{
+export const SessionView: React.FC<{
   view: ViewKey;
   state: StateKey;
   showNames: boolean;

@@ -1,13 +1,13 @@
 // Live Sketch document with autosave and undo (UI_PLAYGROUND.md D6).
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { deleteField, doc, onSnapshot, setDoc } from 'firebase/firestore';
+import { deleteField, doc, onSnapshot, updateDoc } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import {
   SKETCHES_COLLECTION,
   type Sketch,
   type SketchPerson,
 } from '@/types/sketch';
-import { parseSketch } from '@/utils/sketch';
+import { capPictures, parseSketch } from '@/utils/sketch';
 import { logError } from '@/utils/logError';
 
 const SAVE_DELAY_MS = 600;
@@ -25,6 +25,20 @@ const EDITOR_FIELDS = [
   'chosenFrameId',
 ];
 
+/** The editor's own fields; one missing from the Sketch is removed, as a merge would. */
+export const editorUpdate = (s: Sketch): Record<string, unknown> => {
+  const stored = toStored(s);
+  return Object.fromEntries(
+    EDITOR_FIELDS.map((f) => [f, f in stored ? stored[f] : deleteField()])
+  );
+};
+
+const isNotFound = (err: unknown): boolean =>
+  typeof err === 'object' &&
+  err !== null &&
+  'code' in err &&
+  err.code === 'not-found';
+
 /** Fields other writers own, copied from the server into the open Sketch. */
 const withServerFields = (mine: Sketch, remote: Sketch): Sketch => ({
   ...mine,
@@ -38,12 +52,14 @@ const withServerFields = (mine: Sketch, remote: Sketch): Sketch => ({
 const HISTORY_LIMIT = 100;
 
 export type SaveState = 'saved' | 'saving' | 'error';
-export type LoadState = 'loading' | 'ready' | 'missing' | 'error';
+export type LoadState = 'loading' | 'ready' | 'missing' | 'deleted' | 'error';
 
 /** Firestore refuses undefined fields; a JSON round trip drops them. */
 export const toStored = (s: Sketch): Record<string, unknown> => {
   const { id: _id, ...rest } = s;
-  return JSON.parse(JSON.stringify(rest)) as Record<string, unknown>;
+  return JSON.parse(
+    JSON.stringify({ ...rest, pieces: capPictures(rest.pieces) })
+  ) as Record<string, unknown>;
 };
 
 export interface SketchEditor {
@@ -60,6 +76,8 @@ export interface SketchEditor {
   endGesture: () => void;
   undo: () => void;
   redo: () => void;
+  /** Saves pending edits now; false when they couldn't be saved. */
+  saveNow: () => Promise<boolean>;
 }
 
 export function useSketchEditor(
@@ -78,7 +96,16 @@ export function useSketchEditor(
   const gestureBase = useRef<Sketch | null>(null);
   const dirty = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const inFlight = useRef<Promise<unknown> | null>(null);
   const personRef = useRef(person);
+  // Set once another admin deletes the Sketch, so no save brings it back.
+  const gone = useRef(false);
+  const markGone = useCallback(() => {
+    gone.current = true;
+    dirty.current = false;
+    if (timer.current) clearTimeout(timer.current);
+    setLoad('deleted');
+  }, []);
 
   useEffect(() => {
     personRef.current = person;
@@ -90,7 +117,7 @@ export function useSketchEditor(
       timer.current = null;
     }
     const s = present.current;
-    if (!s || !dirty.current) return;
+    if (!s || !dirty.current || gone.current) return;
     dirty.current = false;
     setSave('saving');
     const stamped: Sketch = {
@@ -99,22 +126,28 @@ export function useSketchEditor(
       updatedBy: personRef.current,
     };
     present.current = stamped;
+    let write: Promise<void> | null = null;
     try {
-      await setDoc(
+      // updateDoc, never setDoc: a save must fail on a deleted Sketch instead of recreating it.
+      write = updateDoc(
         doc(db, SKETCHES_COLLECTION, s.id),
-        {
-          ...toStored(stamped),
-          chosenFrameId: stamped.chosenFrameId ?? deleteField(),
-        },
-        { mergeFields: EDITOR_FIELDS }
+        editorUpdate(stamped)
       );
+      inFlight.current = write;
+      await write;
       if (!dirty.current) setSave('saved');
     } catch (err) {
+      if (isNotFound(err)) {
+        markGone();
+        return;
+      }
       dirty.current = true;
       setSave('error');
       logError('playground.saveSketch', err);
+    } finally {
+      if (inFlight.current === write) inFlight.current = null;
     }
-  }, []);
+  }, [markGone]);
 
   useEffect(() => {
     if (save !== 'error') return;
@@ -129,12 +162,19 @@ export function useSketchEditor(
     timer.current = setTimeout(() => void flush(), SAVE_DELAY_MS);
   }, [flush]);
 
+  const saveNow = useCallback(async () => {
+    await inFlight.current?.catch(() => undefined);
+    await flush();
+    return !dirty.current;
+  }, [flush]);
+
   useEffect(() => {
     const unsub = onSnapshot(
       doc(db, SKETCHES_COLLECTION, sketchId),
       (snap) => {
         if (!snap.exists()) {
           if (!present.current) setLoad('missing');
+          else if (!snap.metadata.fromCache) markGone();
           return;
         }
         const remote = parseSketch(snap.id, snap.data());
@@ -173,7 +213,7 @@ export function useSketchEditor(
       unsub();
       void flush();
     };
-  }, [sketchId, flush]);
+  }, [sketchId, flush, markGone]);
 
   useEffect(() => {
     const onLeave = (e: BeforeUnloadEvent) => {
@@ -270,5 +310,6 @@ export function useSketchEditor(
     endGesture,
     undo,
     redo,
+    saveNow,
   };
 }

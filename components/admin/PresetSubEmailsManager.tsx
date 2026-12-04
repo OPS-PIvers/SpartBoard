@@ -18,16 +18,26 @@ import { GraduationCap, Mail, Plus, Save, Trash2 } from 'lucide-react';
 import { db } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
-import { BUILDINGS, canonicalBuildingId } from '@/config/buildings';
+import {
+  BUILDINGS,
+  canonicalBuildingId,
+  canonicalizeBuildingIds,
+} from '@/config/buildings';
 
 const ORONO_EMAIL_REGEX = /^[^\s@]+@orono\.k12\.mn\.us$/i;
 
 export const PresetSubEmailsManager: React.FC = () => {
   const adminBuildings = useAdminBuildings();
+  const { roleId, buildingIds } = useAuth();
   const buildings = useMemo(() => {
-    const list = adminBuildings.length > 0 ? adminBuildings : BUILDINGS;
-    return list.map((b) => ({ id: canonicalBuildingId(b.id), name: b.name }));
-  }, [adminBuildings]);
+    const list = (adminBuildings.length > 0 ? adminBuildings : BUILDINGS).map(
+      (b) => ({ id: canonicalBuildingId(b.id), name: b.name })
+    );
+    // A building admin may only save presets for their own buildings.
+    if (roleId !== 'building_admin') return list;
+    const mine = canonicalizeBuildingIds(buildingIds ?? []);
+    return list.filter((b) => mine.includes(b.id));
+  }, [adminBuildings, roleId, buildingIds]);
 
   const [selectedBuildingId, setSelectedBuildingId] = useState<string>(
     () => buildings[0]?.id ?? ''
@@ -83,6 +93,10 @@ export const PresetSubEmailsManager: React.FC = () => {
           ))}
         </select>
       </div>
+
+      {buildings.length === 0 && (
+        <p className="text-xs text-slate-500 italic">No buildings to manage.</p>
+      )}
 
       {selectedBuildingId && (
         <BuildingPresetEditor

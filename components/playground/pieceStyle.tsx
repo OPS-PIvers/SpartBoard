@@ -1,7 +1,12 @@
 // Token classes for a Piece's style (D19), and lucide icons by name.
-import type React from 'react';
+import React from 'react';
 import { icons, type LucideIcon } from 'lucide-react';
-import type { PieceStyle, SketchPiece } from '@/types/sketch';
+import type {
+  PieceStyle,
+  ShapeKind,
+  SketchPiece,
+  TextPiece,
+} from '@/types/sketch';
 import { PIECE_MANIFEST, isPieceName } from '@/config/pieceManifest';
 import { pieceStyleProps } from '@/utils/pieceStyle';
 
@@ -35,7 +40,12 @@ export function styleClasses(style: PieceStyle | undefined): string {
     style.overflow,
     style.wrap,
     style.decoration,
-    style.opacity
+    style.opacity,
+    style.outline,
+    style.fill,
+    style.stroke,
+    style.backdrop,
+    style.turn
   );
 }
 
@@ -46,6 +56,30 @@ export function pieceLook(style: PieceStyle | undefined): {
 } {
   return pieceStyleProps(style && { bg: styleClasses(style) });
 }
+
+/** A text Piece's words, with each run in its own look while the runs still spell the text. */
+export function textContent(piece: TextPiece): React.ReactNode {
+  const runs = piece.runs;
+  if (!runs?.length || runs.map((r) => r.text).join('') !== piece.text)
+    return piece.text || '\u00a0';
+  return runs.map((r, i) => {
+    if (!r.style) return <React.Fragment key={i}>{r.text}</React.Fragment>;
+    const look = pieceLook(r.style);
+    return (
+      <span key={i} className={look.className} style={look.style}>
+        {r.text}
+      </span>
+    );
+  });
+}
+
+export const SHAPE_LABEL: Record<ShapeKind, string> = {
+  ellipse: 'Ellipse',
+  triangle: 'Triangle',
+  diamond: 'Diamond',
+  line: 'Line',
+  arrow: 'Arrow',
+};
 
 export const lucideIcon = (name: string): LucideIcon | undefined =>
   (icons as Record<string, LucideIcon>)[name];
@@ -67,5 +101,7 @@ export const pieceLabel = (p: SketchPiece): string => {
       return 'Line';
     case 'divider':
       return 'Divider';
+    case 'shape':
+      return SHAPE_LABEL[p.shape];
   }
 };

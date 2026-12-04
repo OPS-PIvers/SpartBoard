@@ -146,6 +146,8 @@ export interface VideoActivityPendingAssign {
 }
 
 export interface VideoActivityManagerProps {
+  /** The tab it opens on; fixture pages use it to start on Assigned. */
+  initialTab?: LibraryTab;
   /** Teacher's Firebase UID — scopes the folders subcollection. */
   userId?: string;
   // Library (activity templates)
@@ -533,6 +535,7 @@ const VideoActivityArchiveRow: React.FC<VideoActivityArchiveRowProps> = ({
 /* ─── Main component ──────────────────────────────────────────────────────── */
 
 export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
+  initialTab = 'library',
   userId,
   activities,
   loading,
@@ -600,7 +603,7 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
   const claudeReview = useClaudeReview('video_activities');
   const isViewOnly = assignmentMode === 'view-only';
   const primaryActionLabel = isViewOnly ? 'Share' : 'Assign';
-  const [tabState, setTab] = useState<LibraryTab>('library');
+  const [tabState, setTab] = useState<LibraryTab>(initialTab);
   // ASSIGNED_TAB.md D12/D19: Library and Assigned, behind the preview flag.
   // ADR 0018: the assignment page design wins over the Assigned tab design when both are on (F2).
   const pageOn = !!classLifecycle && canAccessFeature('assignment-page');

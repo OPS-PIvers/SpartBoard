@@ -132,7 +132,7 @@ async function exportZip(): Promise<Blob> {
 }
 
 const PNG = {
-  blob: new Blob([new Uint8Array([137, 80])]),
+  blob: new Blob([new Uint8Array([137, 80, 78, 71])]),
   contentType: 'image/png',
 };
 

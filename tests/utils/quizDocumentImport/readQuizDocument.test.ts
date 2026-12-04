@@ -195,7 +195,10 @@ describe('readQuizDocument', () => {
       'word/_rels/document.xml.rels',
       '<?xml version="1.0"?><Relationships><Relationship Id="rId5" Target="media/orphan.png"/></Relationships>'
     );
-    zip.file('word/media/orphan.png', 'PNGDATA');
+    zip.file(
+      'word/media/orphan.png',
+      new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+    );
 
     // The picture sits above any numbered question, so nothing claims it.
     const quiz = await readQuizDocument(
@@ -222,7 +225,10 @@ describe('readQuizDocument', () => {
       'word/_rels/document.xml.rels',
       '<?xml version="1.0"?><Relationships><Relationship Id="rId5" Target="media/shape.png"/></Relationships>'
     );
-    zip.file('word/media/shape.png', 'PNGDATA');
+    zip.file(
+      'word/media/shape.png',
+      new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+    );
 
     const quiz = await readQuizDocument(
       await zip.generateAsync({ type: 'blob' }),

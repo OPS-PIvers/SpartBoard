@@ -293,7 +293,9 @@ function parsePictures(v: unknown): InboxPicture[] {
     const id = text(p.id, 2048, what);
     const mime = text(p.mime, 40, what);
     const data = text(p.data, MAX_IMAGE_CHARS, what);
-    const sniff = PICTURE_TYPES[mime];
+    const sniff = Object.hasOwn(PICTURE_TYPES, mime)
+      ? PICTURE_TYPES[mime]
+      : undefined;
     if (!id || seen.has(id) || !sniff) throw malformed(what);
     if (data.length % 4 !== 0 || !BASE64.test(data)) throw malformed(what);
     total += data.length;

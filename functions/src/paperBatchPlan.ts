@@ -888,7 +888,10 @@ function planQuestionTextPages(
       continue;
     }
     const size = entry.size;
-    const lines = questionSlotLines(questionSlotsFor(size));
+    // A typed fill in the blank gets exactly one line per blank.
+    const lines = entry.blanks
+      ? entry.blanks
+      : questionSlotLines(questionSlotsFor(size));
     const top = place(QUESTION_CHOICE_TOP_MM + lines * WRITTEN_LINE_PITCH_MM);
     current().push({
       kind: 'written',

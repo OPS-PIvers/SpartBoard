@@ -1202,9 +1202,9 @@ service cloud.firestore {
     // function; same readers as the full sets, and no client write rule.
     // building_guided_learning_index: rules are in the shared match /{coll}/{collDocId} under its parent path.
 
-    // Playground Sketches (UI_PLAYGROUND.md D5): every admin reads and edits every Sketch; nobody deletes from the client.
+    // Playground Sketches (UI_PLAYGROUND.md D5): every admin reads, edits and deletes every Sketch.
     match /playground_sketches/{sketchId} {
-      allow read, create, update: if isAdmin();
+      allow read, write: if isAdmin();
     }
 
     // The web tour author list (WEB_TOUR_AUTHORS.md A1): admins manage it; a person reads only their own doc.
@@ -1805,6 +1805,23 @@ service cloud.firestore {
     // = canonical building id (config/buildings.ts).
     match /preset_sub_emails/{buildingId} {
       allow read: if signedIn();
+      // A site admin edits any building; a building admin only the buildings on their own Orono member doc.
+      allow create, update: if psAdmin() &&
+        (noDoc() ? newKeys().hasOnly(['emails', 'updatedAt', 'updatedBy'])
+                 : changedOnly(['emails', 'updatedAt', 'updatedBy'])) &&
+        isList('emails') && incoming().emails.size() <= 50 &&
+        (incoming().emails.size() == 0 ||
+         incoming().emails.join(',').matches('^[^,@ ]+@orono[.]k12[.]mn[.]us(,[^,@ ]+@orono[.]k12[.]mn[.]us)*$'));
+      allow delete: if psAdmin();
+      function psAdmin() {
+        return isAdmin() && (siteAdminDoc(dbGet('admins', myEmail()).data) ||
+          psBldOk(dbGet4('organizations', 'orono', 'members', myEmail()), buildingId));
+      }
+      function psBldOk(m, b) {
+        return m != null && liveStatus(m.data) && m.data.get('roleId', '') == 'building_admin' &&
+          m.data.get('buildingIds', []).hasAny([b, {'high': 'orono-high-school', 'middle': 'orono-middle-school',
+            'intermediate': 'orono-intermediate-school', 'schumann': 'schumann-elementary'}.get(b, b)]);
+      }
     }
 
     // originalAuthor is the import dialog's trust signal; immutable after create.
@@ -1813,13 +1830,13 @@ service cloud.firestore {
     }
 
     // Shared quizzes - Same pattern as shared_boards.
+    // Read by id: see the shared get rule at the bottom.
     match /shared_quizzes/{shareId} {
-      allow get: if signedIn();
       allow create: if staffSignedIn() &&
         myOrigAuthor();
     }
 
-    // Shared rubrics (M12) — link-based rubric sharing, same get/author-write
+    // Shared rubrics (M12) — link-based rubric sharing, same author-write
     // posture as shared_quizzes plus a schema lock (full rubric payload is
     // inlined so recipients import without a second read). No list — share docs
     // are fetched only by known id, preventing enumeration.
@@ -1842,7 +1859,6 @@ service cloud.firestore {
     // colleague imports from the link. Staff only, since the doc carries the key.
     // No list: fetched only by known id. Author or admin may delete (shared match below).
     match /shared_mini_apps/{shareId} {
-      allow get: if staffSignedIn();
       allow create: if staffSignedIn()
                     && myOrigAuthor()
                     && newKeys().hasOnly([
@@ -1868,7 +1884,6 @@ service cloud.firestore {
     }
 
     match /shared_assignments/{shareId} {
-      allow get: if signedIn();
       allow create: if staffSignedIn() &&
         myOrigAuthor() &&
         shareSyncGroupOk('synced_quizzes');
@@ -1876,7 +1891,7 @@ service cloud.firestore {
 
     // Shared notebooks — a SMART Notebook published for staff sharing (carries
     // token-bearing asset URLs + title/sections; recipient pastes link to copy).
-    // Same owner-write / authed-read pattern as shared_quizzes.
+    // Owner-write, any signed-in reader by id.
     match /shared_notebooks/{shareId} {
       allow get: if signedIn();
       // District staff or admins share, with only the fields a share carries.
@@ -2349,7 +2364,6 @@ service cloud.firestore {
     // and VA's schema can drift independently.
 
     match /shared_video_activity_assignments/{shareId} {
-      allow get: if signedIn();
       allow create: if staffSignedIn() &&
         myOrigAuthor() &&
         shareSyncGroupOk('synced_video_activities');
@@ -4231,8 +4245,12 @@ service cloud.firestore {
       function nuKeys() {
         return ['id', 'teacherUid', 'sessionName', 'activeDriveFileId', 'isActive', 'createdAt', 'lastUpdated', 'boardId', 'buildingId', 'drainLease'];
       }
-      allow create, update: if (isSiteAdmin() || (staffSignedIn() && mySid(sessionId))) &&
+      // Hosting is staff-only (sessionStaff), and the owner's teacherUid is pinned to the caller.
+      allow create, update: if nuOk(authUid()) &&
                    (noDoc() ? newKeys().hasOnly(nuKeys()) : changedOnly(nuKeys()));
+      function nuOk(u) {
+        return isSiteAdmin() || (sessionStaff() && mySidU(sessionId, u) && incoming().get('teacherUid', u) == u);
+      }
       allow delete: if signedIn() && (isSiteAdmin() || mySid(sessionId));
 
       match /entries/{entryId} {
@@ -4254,7 +4272,7 @@ service cloud.firestore {
         // Only teacher and admin can read/delete entries (buffer processing)
         // Path-based ownership check ensures query safety for the teacher's listener
         allow read, delete: if signedIn() &&
-                            (isSiteAdmin() || mySid(sessionId));
+                            (isSiteAdmin() || (sessionStaff() && mySid(sessionId)));
       }
     }
 
@@ -5998,8 +6016,11 @@ service cloud.firestore {
                               && pjStudentStepWrite()
                               && pjOpenFor(existing())));
         }
+        // Only commitProjectGroupsV1 vets a ClassLink or test class, so a client create stays local.
         allow create: if pjIsRunTeacher(authUid())
-                      && incoming().get('memberUids', []).size() == 0;
+                      && incoming().get('memberUids', []).size() == 0
+                      && incoming().get('classId', '') is string
+                      && incoming().get('classId', '').matches('local:.+');
         allow delete: if pjIsRunTeacher(authUid());
 
         // D24: the event log is the teacher's audit trail, never student-visible.
@@ -6145,6 +6166,9 @@ service cloud.firestore {
     match /{coll}/{collDocId} {
       allow delete: if coll in ['shared_assignments', 'shared_mini_apps', 'shared_quizzes', 'shared_rubrics', 'shared_video_activity_assignments'] && (signedIn() &&
         authorOrAdmin());
+      // Share docs carry answer keys: district staff, the author or an admin read them by id.
+      allow get: if coll in ['shared_assignments', 'shared_mini_apps', 'shared_quizzes', 'shared_video_activity_assignments'] && (signedIn() &&
+        (isDistrictStaff() || authorOrAdmin()));
       allow delete: if coll in ['gradebook_columns', 'gradebook_marks'] && (liveStaffSignedIn() && gbOwned());
       allow delete: if coll in ['gradebook_district_configs', 'grading_period_sets'] && (isAdmin() && isOrgMember(existing().orgId));
       allow get: if coll in ['synced_quizzes', 'synced_video_activities'] && (staffSignedIn() && syncedGetOk(authUid()));
@@ -6164,7 +6188,7 @@ service cloud.firestore {
       allow update: if coll in ['shared_quizzes', 'shared_rubrics'] && (signedIn() &&
         authorOrAdmin() &&
         shareAuthorKept());
-      allow write: if coll in ['admin_backgrounds', 'building_guided_learning', 'custom_widgets', 'dashboard_templates', 'global_mini_apps', 'global_pdfs', 'global_video_activities', 'instructional_routines', 'preset_sub_emails', 'standards_catalog'] && (isAdmin());
+      allow write: if coll in ['admin_backgrounds', 'building_guided_learning', 'custom_widgets', 'dashboard_templates', 'global_mini_apps', 'global_pdfs', 'global_video_activities', 'instructional_routines', 'standards_catalog'] && (isAdmin());
     }
   }
 }

@@ -1,4 +1,4 @@
-// shared_mini_apps: staff read by id, author-stamped create with a key allowlist, no list.
+// shared_mini_apps: staff (member doc) read by id, author-stamped create with a key allowlist, no list.
 // Requires the Firestore emulator: pnpm run test:rules
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
@@ -43,6 +43,15 @@ beforeAll(async () => {
       originalAuthor: AUTHOR_UID,
       sharedAt: 1,
     });
+    for (const uid of [AUTHOR_UID, COLLEAGUE_UID]) {
+      await setDoc(
+        doc(
+          ctx.firestore(),
+          `organizations/orono/members/${uid}@orono.k12.mn.us`
+        ),
+        { status: 'active', roleId: 'teacher' }
+      );
+    }
   });
 });
 
@@ -87,6 +96,9 @@ describe('shared_mini_apps read', () => {
     await assertSucceeds(
       getDoc(doc(staff(COLLEAGUE_UID), 'shared_mini_apps/s1'))
     );
+  });
+  it('refuses a district account with no staff member doc', async () => {
+    await assertFails(getDoc(doc(staff('nodoc-uid'), 'shared_mini_apps/s1')));
   });
   it('refuses students and anonymous users, since it carries the key', async () => {
     await assertFails(getDoc(doc(student(), 'shared_mini_apps/s1')));

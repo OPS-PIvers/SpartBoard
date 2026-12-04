@@ -1,9 +1,9 @@
-// Firestore security-rules regression for Playground Sketches (docs/plans/UI_PLAYGROUND.md D5).
+// Firestore security-rules regression for Playground Sketches (docs/plans/UI_PLAYGROUND.md D4, D5).
 // Requires the Firestore emulator: `pnpm run test:rules`.
 
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
-import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   assertFails,
   assertSucceeds,
@@ -81,8 +81,12 @@ describe('playground_sketches', () => {
     await assertSucceeds(updateDoc(doc(db, PATH), { title: 'Renamed' }));
   });
 
-  it('refuses deletes, even from an admin', async () => {
-    await assertFails(deleteDoc(doc(signedIn('a1', ADMIN_EMAIL), PATH)));
+  it('lets any admin delete any Sketch, then no one reads it', async () => {
+    const db = signedIn('a1', ADMIN_EMAIL);
+    await assertSucceeds(deleteDoc(doc(db, PATH)));
+    const after = await assertSucceeds(getDoc(doc(db, PATH)));
+    expect(after.exists()).toBe(false);
+    await assertFails(getDoc(doc(signedIn('t1', 'teacher@example.com'), PATH)));
   });
 
   it('keeps teachers out of reads and writes', async () => {
@@ -93,11 +97,13 @@ describe('playground_sketches', () => {
       setDoc(doc(db, 'playground_sketches/s3'), { title: 'x' })
     );
     await assertFails(updateDoc(doc(db, PATH), { title: 'x' }));
+    await assertFails(deleteDoc(doc(db, PATH)));
   });
 
   it('keeps signed-out and anonymous sessions out', async () => {
     const anon = testEnv.unauthenticatedContext().firestore();
     await assertFails(getDoc(doc(anon, PATH)));
     await assertFails(setDoc(doc(anon, 'playground_sketches/s4'), {}));
+    await assertFails(deleteDoc(doc(anon, PATH)));
   });
 });
