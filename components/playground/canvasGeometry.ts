@@ -71,6 +71,20 @@ export function measurePiece(
   };
 }
 
+/** Like measurePiece, but from inside the Piece's border, where its children are placed. */
+export function measurePieceInner(
+  frameBody: HTMLElement | null,
+  id: string,
+  zoom: number
+): Rect | null {
+  const r = measurePiece(frameBody, id, zoom);
+  const el = frameBody?.querySelector<HTMLElement>(
+    `[data-piece-id="${CSS.escape(id)}"]`
+  );
+  if (!r || !el) return r;
+  return { ...r, x: r.x + el.clientLeft, y: r.y + el.clientTop };
+}
+
 /** Ruler tick spacing in canvas units that keeps ticks at least ~60 screen px apart. */
 export const rulerStep = (zoom: number) => {
   for (const s of [5, 10, 20, 50, 100, 200, 500, 1000, 2000])

@@ -1,6 +1,6 @@
 // Live Sketch document with autosave and undo (UI_PLAYGROUND.md D6).
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { doc, onSnapshot, setDoc } from 'firebase/firestore';
+import { deleteField, doc, onSnapshot, setDoc } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import {
   SKETCHES_COLLECTION,
@@ -11,6 +11,7 @@ import { parseSketch } from '@/utils/sketch';
 import { logError } from '@/utils/logError';
 
 const SAVE_DELAY_MS = 600;
+const RETRY_DELAY_MS = 3000;
 
 /** Fields the page writes; status, the picture and the creator are written elsewhere and never overwritten here. */
 const EDITOR_FIELDS = [
@@ -99,9 +100,14 @@ export function useSketchEditor(
     };
     present.current = stamped;
     try {
-      await setDoc(doc(db, SKETCHES_COLLECTION, s.id), toStored(stamped), {
-        mergeFields: EDITOR_FIELDS,
-      });
+      await setDoc(
+        doc(db, SKETCHES_COLLECTION, s.id),
+        {
+          ...toStored(stamped),
+          chosenFrameId: stamped.chosenFrameId ?? deleteField(),
+        },
+        { mergeFields: EDITOR_FIELDS }
+      );
       if (!dirty.current) setSave('saved');
     } catch (err) {
       dirty.current = true;
@@ -109,6 +115,12 @@ export function useSketchEditor(
       logError('playground.saveSketch', err);
     }
   }, []);
+
+  useEffect(() => {
+    if (save !== 'error') return;
+    const retry = setTimeout(() => void flush(), RETRY_DELAY_MS);
+    return () => clearTimeout(retry);
+  }, [save, flush]);
 
   const schedule = useCallback(() => {
     dirty.current = true;
@@ -131,7 +143,11 @@ export function useSketchEditor(
           snap.metadata.hasPendingWrites ||
           dirty.current ||
           !!gestureBase.current;
-        if (mine && (busy || remote.updatedAt <= mine.updatedAt)) {
+        const ownEcho =
+          !!mine &&
+          remote.updatedAt === mine.updatedAt &&
+          remote.updatedBy.uid === mine.updatedBy.uid;
+        if (mine && (busy || ownEcho)) {
           const merged = withServerFields(mine, remote);
           present.current = merged;
           setSketch(merged);
@@ -165,8 +181,15 @@ export function useSketchEditor(
       void flush();
       e.preventDefault();
     };
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') void flush();
+    };
     window.addEventListener('beforeunload', onLeave);
-    return () => window.removeEventListener('beforeunload', onLeave);
+    document.addEventListener('visibilitychange', onHide);
+    return () => {
+      window.removeEventListener('beforeunload', onLeave);
+      document.removeEventListener('visibilitychange', onHide);
+    };
   }, [flush]);
 
   const set = (next: Sketch) => {

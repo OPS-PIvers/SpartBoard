@@ -362,11 +362,30 @@ const stripPiece = (i: SketchInstruction): SketchInstruction => {
   return rest;
 };
 
+/** The selected ids whose ancestors are not also selected, so a subtree moves or copies once. */
+export function topmostIds(s: Sketch, ids: readonly string[]): string[] {
+  const set = new Set(ids);
+  const parentOf = new Map(s.pieces.map((p) => [p.id, p.parentId]));
+  return ids.filter((id) => {
+    if (!parentOf.has(id)) return false;
+    const seen = new Set<string>();
+    for (
+      let at = parentOf.get(id);
+      at && !seen.has(at);
+      at = parentOf.get(at)
+    ) {
+      if (set.has(at)) return false;
+      seen.add(at);
+    }
+    return true;
+  });
+}
+
 export function duplicatePieces(
   s: Sketch,
   ids: readonly string[]
 ): { sketch: Sketch; ids: string[] } {
-  const roots = ids.filter((id) => s.pieces.some((p) => p.id === id));
+  const roots = topmostIds(s, ids);
   const idMap = new Map<string, string>();
   const copies: SketchPiece[] = [];
   const newRoots: string[] = [];
@@ -400,7 +419,34 @@ export function absoluteRect(s: Sketch, id: string): Rect | null {
   if (!p.parentId) return local;
   const parent = absoluteRect(s, p.parentId);
   if (!parent) return local;
-  return { ...local, x: parent.x + local.x, y: parent.y + local.y };
+  const owner = s.pieces.find((x) => x.id === p.parentId);
+  const b = borderPx(owner?.style?.border);
+  return {
+    ...local,
+    x: parent.x + b.left + local.x,
+    y: parent.y + b.top + local.y,
+  };
+}
+
+/** Left and top border widths of a Piece's border classes; children sit inside them. */
+export function borderPx(cls: string | undefined): {
+  left: number;
+  top: number;
+} {
+  if (!cls) return { left: 0, top: 0 };
+  let left = 0;
+  let top = 0;
+  let widthOnly = true;
+  for (const c of cls.split(' ')) {
+    const m = c.match(/^border(?:-([xytrbl]))?(?:-(\d+))?$/);
+    if (!m) continue;
+    widthOnly = false;
+    const w = m[2] ? Number(m[2]) : 1;
+    if (!m[1] || m[1] === 'x' || m[1] === 'l') left = w;
+    if (!m[1] || m[1] === 'y' || m[1] === 't') top = w;
+  }
+  // A colour alone turns on a 1px border all round.
+  return widthOnly ? { left: 1, top: 1 } : { left, top };
 }
 
 /** Where a Piece sits inside its parent: its own x/y, or its slot in a row or column. */
@@ -524,16 +570,52 @@ export function reorderPiece(s: Sketch, id: string, dir: 1 | -1): Sketch {
 export type AlignEdge =
   'left' | 'hcenter' | 'right' | 'top' | 'vcenter' | 'bottom';
 
+/** Frame-space rects for Pieces, with the offset from each one's own x/y. */
+const framePlaced = (s: Sketch, pieces: SketchPiece[]) =>
+  pieces.map((p) => {
+    const r = absoluteRect(s, p.id) ?? { x: p.x, y: p.y, w: p.w, h: p.h };
+    return { p, r, ox: r.x - p.x, oy: r.y - p.y };
+  });
+
+function alignAcross(
+  s: Sketch,
+  pieces: SketchPiece[],
+  edge: AlignEdge
+): Sketch {
+  const placed = framePlaced(s, pieces);
+  const x = Math.min(...placed.map((a) => a.r.x));
+  const y = Math.min(...placed.map((a) => a.r.y));
+  const w = Math.max(...placed.map((a) => a.r.x + a.r.w)) - x;
+  const h = Math.max(...placed.map((a) => a.r.y + a.r.h)) - y;
+  let next = s;
+  for (const { p, r, ox, oy } of placed) {
+    const pos = { x: r.x, y: r.y };
+    if (edge === 'left') pos.x = x;
+    if (edge === 'right') pos.x = x + w - r.w;
+    if (edge === 'hcenter') pos.x = x + (w - r.w) / 2;
+    if (edge === 'top') pos.y = y;
+    if (edge === 'bottom') pos.y = y + h - r.h;
+    if (edge === 'vcenter') pos.y = y + (h - r.h) / 2;
+    next = updatePiece(next, p.id, (q) => ({
+      ...q,
+      x: round(pos.x - ox),
+      y: round(pos.y - oy),
+    }));
+  }
+  return next;
+}
+
 /** D22 align: several Pieces to their joint bounds, or one Piece to its parent. */
 export function alignPieces(
   s: Sketch,
   ids: readonly string[],
   edge: AlignEdge
 ): Sketch {
-  const pieces = ids
+  const pieces = topmostIds(s, ids)
     .map((id) => s.pieces.find((p) => p.id === id))
     .filter((p): p is SketchPiece => !!p);
   if (pieces.length === 0) return s;
+  if (pieces.length > 1) return alignAcross(s, pieces, edge);
   let bounds: Rect;
   if (pieces.length === 1) {
     const p = pieces[0];
@@ -544,14 +626,6 @@ export function alignPieces(
     bounds = parent
       ? { x: 0, y: 0, w: parent.w, h: parent.h }
       : { x: 0, y: 0, w: frame?.w ?? 0, h: frame?.h ?? 0 };
-  } else {
-    const xs = pieces.map((p) => p.x);
-    const ys = pieces.map((p) => p.y);
-    const x2 = pieces.map((p) => p.x + p.w);
-    const y2 = pieces.map((p) => p.y + p.h);
-    const x = Math.min(...xs);
-    const y = Math.min(...ys);
-    bounds = { x, y, w: Math.max(...x2) - x, h: Math.max(...y2) - y };
   }
   let next = s;
   for (const p of pieces) {
@@ -577,26 +651,28 @@ export function distributePieces(
   ids: readonly string[],
   axis: 'x' | 'y'
 ): Sketch {
-  const pieces = ids
+  const pieces = topmostIds(s, ids)
     .map((id) => s.pieces.find((p) => p.id === id))
-    .filter((p): p is SketchPiece => !!p)
-    .sort((a, b) => (axis === 'x' ? a.x - b.x : a.y - b.y));
+    .filter((p): p is SketchPiece => !!p);
   if (pieces.length < 3) return s;
-  const len = (p: SketchPiece) => (axis === 'x' ? p.w : p.h);
-  const pos = (p: SketchPiece) => (axis === 'x' ? p.x : p.y);
-  const first = pos(pieces[0]);
-  const last = pieces[pieces.length - 1];
+  const placed = framePlaced(s, pieces).sort((a, b) =>
+    axis === 'x' ? a.r.x - b.r.x : a.r.y - b.r.y
+  );
+  const len = (r: Rect) => (axis === 'x' ? r.w : r.h);
+  const pos = (r: Rect) => (axis === 'x' ? r.x : r.y);
+  const first = pos(placed[0].r);
+  const last = placed[placed.length - 1].r;
   const span = pos(last) + len(last) - first;
-  const total = pieces.reduce((m, p) => m + len(p), 0);
-  const gap = (span - total) / (pieces.length - 1);
+  const total = placed.reduce((m, a) => m + len(a.r), 0);
+  const gap = (span - total) / (placed.length - 1);
   let at = first;
   let next = s;
-  for (const p of pieces) {
-    const v = round(at);
+  for (const { p, r, ox, oy } of placed) {
+    const v = at;
     next = updatePiece(next, p.id, (q) =>
-      axis === 'x' ? { ...q, x: v } : { ...q, y: v }
+      axis === 'x' ? { ...q, x: round(v - ox) } : { ...q, y: round(v - oy) }
     );
-    at += len(p) + gap;
+    at += len(r) + gap;
   }
   return next;
 }
@@ -607,7 +683,7 @@ export const nudgePieces = (
   dx: number,
   dy: number
 ): Sketch => {
-  const set = new Set(ids);
+  const set = new Set(topmostIds(s, ids));
   return {
     ...s,
     pieces: s.pieces.map((p) =>

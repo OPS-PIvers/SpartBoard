@@ -42,6 +42,7 @@ import {
   resizeFrame,
   sketchBounds,
   subtreeIds,
+  topmostIds,
   updateInstruction,
   updatePiece,
   type AlignEdge,
@@ -55,6 +56,7 @@ import {
   clampZoom,
   fitView,
   measurePiece,
+  measurePieceInner,
   snapToGrid,
   toCanvas,
   zoomAt,
@@ -399,7 +401,12 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       )
       .map((p) => ({
         id: p.id,
-        rect: measurePiece(body, p.id, zoom) ?? { x: 0, y: 0, w: 0, h: 0 },
+        rect: measurePieceInner(body, p.id, zoom) ?? {
+          x: 0,
+          y: 0,
+          w: 0,
+          h: 0,
+        },
         row: p.layout ? p.layout.direction === 'row' : null,
       }));
     gesture.current = {
@@ -411,7 +418,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       abs0,
       local0: new Map(
         sketch.pieces
-          .filter((p) => ids.includes(p.id))
+          .filter((p) => topmostIds(sketch, ids).includes(p.id))
           .map((p) => [p.id, { x: p.x, y: p.y }])
       ),
       others: snapTargetsFor(piece.frameId, moving),
@@ -459,7 +466,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     if (!piece || !abs0) return;
     const body = frameBodies.current.get(piece.frameId) ?? null;
     const parentAbs = piece.parentId
-      ? (measurePiece(body, piece.parentId, zoom) ?? { x: 0, y: 0 })
+      ? (measurePieceInner(body, piece.parentId, zoom) ?? { x: 0, y: 0 })
       : { x: 0, y: 0 };
     beginGesture();
     gesture.current = {
@@ -899,8 +906,18 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     if (isTyping(e.target)) return;
     const mod = e.ctrlKey || e.metaKey;
     if (e.key === ' ') {
+      const el = e.target as HTMLElement | null;
+      if (el?.closest('button, [role], a, select')) return;
       e.preventDefault();
       setSpaceDown(true);
+      return;
+    }
+    if (
+      gesture.current &&
+      mod &&
+      ['z', 'y', 'd'].includes(e.key.toLowerCase())
+    ) {
+      e.preventDefault();
       return;
     }
     if (mod && e.key.toLowerCase() === 'z') {

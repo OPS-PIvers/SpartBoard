@@ -6,9 +6,11 @@ import {
   addInstruction,
   addPiece,
   alignPieces,
+  borderPx,
   distributePieces,
   duplicateFrame,
   duplicatePieces,
+  nudgePieces,
   refitRect,
   removeFrame,
   removePieces,
@@ -214,5 +216,37 @@ describe('measure and shells', () => {
         },
       }).map((z) => z.label)
     ).toEqual(['Header', 'Students', 'Responses', 'Rubric']);
+  });
+});
+
+describe('review fixes', () => {
+  const nested = () => {
+    const { s: s0, ids } = withBoxes(1);
+    const r = addPiece(
+      s0,
+      frameId(s0),
+      ids[0],
+      { kind: 'box' },
+      { x: 4, y: 4 }
+    );
+    return { s: r.sketch, parent: ids[0], child: r.pieceId };
+  };
+  it('duplicates a selected parent and child once', () => {
+    const { s, parent, child } = nested();
+    const out = duplicatePieces(s, [parent, child]);
+    const idsAll = out.sketch.pieces.map((p) => p.id);
+    expect(new Set(idsAll).size).toBe(idsAll.length);
+    expect(out.ids).toHaveLength(1);
+  });
+  it('nudges a selected parent and child once', () => {
+    const { s, parent, child } = nested();
+    const before = s.pieces.find((p) => p.id === child);
+    const out = nudgePieces(s, [parent, child], 4, 0);
+    expect(out.pieces.find((p) => p.id === child)?.x).toBe(before?.x);
+  });
+  it('reads border widths', () => {
+    expect(borderPx('border-slate-200')).toEqual({ left: 1, top: 1 });
+    expect(borderPx('border-2 border-slate-200')).toEqual({ left: 2, top: 2 });
+    expect(borderPx('border-t border-slate-200')).toEqual({ left: 0, top: 1 });
   });
 });
