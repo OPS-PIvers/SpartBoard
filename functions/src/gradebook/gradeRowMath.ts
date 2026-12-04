@@ -401,6 +401,17 @@ export function keyQuestions(
     );
 }
 
+/** A stored score is a whole percent; when the exact points round to it, use them so 30/43 stays 30 and not 70% of 43. */
+function exactStored(
+  stored: number,
+  q: QuestionScore
+): { rawPct: number; points: number } | null {
+  if (q.awaiting || q.noKey || q.max <= 0) return null;
+  const pct = (q.earned / q.max) * 100;
+  if (Math.round(pct) !== Math.round(stored)) return null;
+  return { rawPct: round2(pct), points: q.earned };
+}
+
 function pctOf(earned: number, max: number): number | null {
   return max > 0 ? Math.round((earned / max) * 100) : null;
 }
@@ -495,9 +506,11 @@ export function scoreQuizResponse(
   }
   const submittedAt = trustedTurnInMs(response, 'submittedAt');
   const stored = parsed.score;
+  const exact = stored !== null ? exactStored(stored, q) : null;
   let state: BuildState = 'scored';
   let rawPct: number | null;
-  if (stored !== null) rawPct = stored;
+  if (exact) rawPct = exact.rawPct;
+  else if (stored !== null) rawPct = stored;
   else if (q.awaiting) {
     state = 'awaiting-grade';
     rawPct = null;
@@ -509,7 +522,7 @@ export function scoreQuizResponse(
     rawPct,
     points:
       rawPct !== null && max !== null
-        ? stored !== null
+        ? stored !== null && !exact
           ? round2((stored / 100) * max)
           : q.earned
         : null,
@@ -603,14 +616,19 @@ export function scoreVideoResponse(
   }
   const max = q.max > 0 ? q.max : null;
   // A key-less question earns 0, as the answer check and Publish grade it.
-  const rawPct = stored ?? (q.awaiting ? null : pctOf(q.earned, q.max));
+  const exact = stored !== null ? exactStored(stored, q) : null;
+  const rawPct =
+    exact?.rawPct ?? stored ?? (q.awaiting ? null : pctOf(q.earned, q.max));
   return {
     classId,
     published,
     targetEvidence: q.evidence,
     rawPct,
-    points:
-      rawPct !== null && max !== null ? round2((rawPct / 100) * max) : null,
+    points: exact
+      ? exact.points
+      : rawPct !== null && max !== null
+        ? round2((rawPct / 100) * max)
+        : null,
     max,
     state: rawPct === null ? 'awaiting-grade' : 'scored',
     submittedAt: trustedTurnInMs(response, 'completedAt'),
