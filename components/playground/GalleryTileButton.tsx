@@ -1,6 +1,7 @@
 // One gallery tile: the real piece drawn small, added on click or dragged onto a Frame.
 import React, { useLayoutEffect, useRef } from 'react';
 import { tourFieldAttr } from '@/config/tourAnchors';
+import { CopyImageButton } from './CopyImageButton';
 import { PieceView } from './PieceView';
 import { buildPiece, type NewPiece } from './sketchOps';
 import { startPieceDrag, type GalleryTile } from './pieceGallery';
@@ -62,7 +63,9 @@ export const PiecePreview: React.FC<{
   spec: NewPiece;
   maxW: number;
   maxH: number;
-}> = ({ spec, maxW, maxH }) => {
+  /** The full-size piece inside the scaled preview, for Copy image. */
+  pieceRef?: React.Ref<HTMLDivElement>;
+}> = ({ spec, maxW, maxH, pieceRef }) => {
   const piece = buildPiece(spec, PREVIEW_BASE);
   const scale = Math.min(1, maxW / piece.w, maxH / piece.h);
   const boxRef = useRef<HTMLDivElement>(null);
@@ -87,6 +90,7 @@ export const PiecePreview: React.FC<{
       aria-hidden
     >
       <div
+        ref={pieceRef}
         className="absolute left-0 top-0 origin-top-left"
         style={{
           width: piece.w,
@@ -131,6 +135,7 @@ export const GalleryTileButton: React.FC<{
   const add = () => {
     if (!disabled) onAdd(tile.spec);
   };
+  const pieceRef = useRef<HTMLDivElement>(null);
   // A div, not a button: the preview holds real buttons, which can't nest in one.
   return (
     <div
@@ -161,10 +166,27 @@ export const GalleryTileButton: React.FC<{
         }`}
         style={{ height: h }}
       >
-        <PiecePreview spec={tile.spec} maxW={w - PAD} maxH={h - PAD} />
+        <PiecePreview
+          spec={tile.spec}
+          maxW={w - PAD}
+          maxH={h - PAD}
+          pieceRef={pieceRef}
+        />
       </span>
-      <span className="truncate px-0.5 text-xs font-medium text-slate-600">
-        {tile.label}
+      <span className="flex min-w-0 items-center gap-0.5 pl-0.5">
+        <span className="min-w-0 flex-1 break-words text-xs font-medium leading-tight text-slate-600">
+          {tile.label}
+        </span>
+        <CopyImageButton
+          anchor={tourFieldAttr('playground.copy-image', 'playground', tile.id)}
+          compact
+          getElement={() =>
+            pieceRef.current?.firstElementChild instanceof HTMLElement
+              ? pieceRef.current.firstElementChild
+              : null
+          }
+          className="shrink-0"
+        />
       </span>
     </div>
   );
