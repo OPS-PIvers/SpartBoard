@@ -58,9 +58,17 @@ function withStore<T>(
       new Promise<T | undefined>((resolve, reject) => {
         const tx = db.transaction(STORE, mode);
         let result: T | undefined;
-        op(tx.objectStore(STORE), (value) => {
-          result = value;
-        });
+        try {
+          op(tx.objectStore(STORE), (value) => {
+            result = value;
+          });
+        } catch (error) {
+          db.close();
+          reject(
+            error instanceof Error ? error : new Error('IndexedDB failed')
+          );
+          return;
+        }
         tx.oncomplete = () => {
           db.close();
           resolve(result);

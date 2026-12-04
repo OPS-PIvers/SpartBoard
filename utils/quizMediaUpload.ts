@@ -220,13 +220,10 @@ const PERMANENT_ARCHIVE_CODES = new Set([
   'functions/resource-exhausted',
   'functions/invalid-argument',
   'functions/failed-precondition',
+  'functions/not-found',
 ]);
 
-/**
- * Sends a recording again and archives it. Resolves 'sent' when SpartBoard has it,
- * 'refused' when the server will never take it, and 'retry' to try again later.
- * Never rejects.
- */
+/** Sends a recording again and archives it; 'retry' means try later, and it never rejects. */
 export async function resendRecording(
   job: QuizMediaUploadJob,
   deps: QuizMediaUploadDeps = defaultDeps
@@ -248,7 +245,11 @@ export async function resendRecording(
     await deps.archiveArtifact(job);
     return 'sent';
   } catch (error) {
-    const code = (error as { code?: unknown })?.code;
+    const { code, details } = (error ?? {}) as {
+      code?: unknown;
+      details?: { artifactLost?: unknown };
+    };
+    if (details?.artifactLost === true) return 'refused';
     return typeof code === 'string' && PERMANENT_ARCHIVE_CODES.has(code)
       ? 'refused'
       : 'retry';

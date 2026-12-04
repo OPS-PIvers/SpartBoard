@@ -278,6 +278,17 @@ describe('resendRecording', () => {
     expect(deps.archiveArtifact).not.toHaveBeenCalled();
   });
 
+  it('stops when the server settled the recording as lost', async () => {
+    const lost = Object.assign(new Error('gone'), {
+      code: 'functions/deadline-exceeded',
+      details: { artifactLost: true },
+    });
+    const deps = makeDeps({
+      archiveArtifact: vi.fn(() => Promise.reject(lost)),
+    });
+    await expect(resendRecording(job(), deps)).resolves.toBe('refused');
+  });
+
   it('tells a permanent server refusal from one worth retrying', async () => {
     const refused = makeDeps({
       archiveArtifact: vi.fn(() =>
