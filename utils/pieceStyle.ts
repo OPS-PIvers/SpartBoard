@@ -35,7 +35,7 @@ export function arbitraryCss(cls: string): Css | null {
   if (!m) return null;
   const [, prefix, raw] = m;
   // Never load a resource or add a second declaration from a stored value.
-  if (/url\(|image-set\(|expression\(|;/i.test(raw)) return null;
+  if (/url\(|image-set\(|expression\(|[;\\]/i.test(raw)) return null;
   const v = raw.replace(/_/g, ' ');
   const color = COLOR.test(v);
   const length = LENGTH.test(v);
@@ -59,11 +59,29 @@ export function arbitraryCss(cls: string): Css | null {
     case 'p':
       return LENGTHS.test(v) ? { padding: v } : null;
     case 'leading':
-      return length ? { lineHeight: v } : null;
+      return length || v === 'normal' ? { lineHeight: v } : null;
     case 'tracking':
       return length ? { letterSpacing: v } : null;
     case 'opacity':
       return /^\d*\.?\d+$/.test(v) ? { opacity: v } : null;
+    case 'outline':
+      if (color) return { outlineColor: v };
+      if (length) return { outlineWidth: v, outlineStyle: 'solid' };
+      return null;
+    case 'fill':
+      return color ? { fill: v } : null;
+    case 'stroke':
+      return length ? { strokeWidth: v } : null;
+    case 'rotate':
+      return /^-?[\d.]+deg$/.test(v) ? { rotate: v } : null;
+    case 'scale':
+      return /^-?[\d.]+( -?[\d.]+)?$/.test(v) ? { scale: v } : null;
+    case 'skew-x':
+      return /^-?[\d.]+deg$/.test(v) ? { transform: `skewX(${v})` } : null;
+    case 'backdrop-blur':
+      return length ? { backdropFilter: `blur(${v})` } : null;
+    case 'outline-offset':
+      return length ? { outlineOffset: v } : null;
     case 'font':
       if (/^\d+$/.test(v)) return { fontWeight: v };
       return v.includes(':') ? null : { fontFamily: v };
@@ -84,6 +102,13 @@ export function arbitraryCss(cls: string): Css | null {
   return null;
 }
 
+// An outline's line style follows its width class, so it draws even where Tailwind didn't compile it.
+const OUTLINE_STYLES: Record<string, Css | undefined> = {
+  'outline-dashed': { outlineStyle: 'dashed' },
+  'outline-dotted': { outlineStyle: 'dotted' },
+  'outline-double': { outlineStyle: 'double' },
+};
+
 /** className for the Piece's Tailwind classes; arbitrary-value classes become inline style. */
 export function pieceStyleProps(style: PieceStyle | undefined): {
   className: string;
@@ -93,7 +118,7 @@ export function pieceStyleProps(style: PieceStyle | undefined): {
   const inline: Css = {};
   for (const value of Object.values(style ?? {})) {
     for (const cls of String(value).split(/\s+/).filter(Boolean)) {
-      const css = arbitraryCss(cls);
+      const css = arbitraryCss(cls) ?? OUTLINE_STYLES[cls];
       if (css) Object.assign(inline, css);
       else classes.push(cls);
     }

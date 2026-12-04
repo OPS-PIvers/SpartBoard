@@ -376,6 +376,79 @@ describe('readCartridge — pictures', () => {
     );
   });
 
+  const EVIL_SVG =
+    '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(document.domain)</script></svg>';
+
+  it('takes no SVG picture out of an export, and says so', async () => {
+    const file = await cartridge({
+      'imsmanifest.xml': MANIFEST,
+      'quiz1/assessment_qti.xml': assessment('T', imageItem('media/evil.svg')),
+      'web_resources/media/evil.svg': EVIL_SVG,
+    });
+    const quiz = await readCartridge(file, 'x');
+    expect(quiz.images).toEqual([]);
+    expect(quiz.questions[0].imageIds).toEqual([]);
+    expect(quiz.questions[0].warnings?.join(' ')).toMatch(
+      /A picture could not/i
+    );
+  });
+
+  it('takes no picture from an SVG or HTML file renamed as a raster', async () => {
+    const file = await cartridge({
+      'imsmanifest.xml': MANIFEST,
+      'quiz1/assessment_qti.xml': assessment(
+        'T',
+        imageItem('media/evil.png') +
+          imageItem('media/page.jpg').replace('i9', 'i8')
+      ),
+      'web_resources/media/evil.png': EVIL_SVG,
+      'web_resources/media/page.jpg': '<html><script>alert(1)</script></html>',
+    });
+    const quiz = await readCartridge(file, 'x');
+    expect(quiz.images).toEqual([]);
+    for (const q of quiz.questions) {
+      expect(q.imageIds).toEqual([]);
+      expect(q.warnings?.join(' ')).toMatch(/A picture could not/i);
+    }
+  });
+
+  it('types a picture from its bytes, not its name', async () => {
+    const file = await cartridge({
+      'imsmanifest.xml': MANIFEST,
+      'quiz1/assessment_qti.xml': assessment('T', imageItem('media/shape.gif')),
+      'web_resources/media/shape.gif': PNG,
+    });
+    const quiz = await readCartridge(file, 'x');
+    expect(quiz.images[0].contentType).toBe('image/png');
+    expect(quiz.images[0].blob.type).toBe('image/png');
+  });
+
+  it('does not take an inherited name such as constructor as a picture type', async () => {
+    const file = await cartridge({
+      'imsmanifest.xml': MANIFEST,
+      'quiz1/assessment_qti.xml': assessment(
+        'T',
+        imageItem('media/shape.constructor')
+      ),
+      'web_resources/media/shape.constructor': PNG,
+    });
+    const quiz = await readCartridge(file, 'x');
+    expect(quiz.images).toEqual([]);
+  });
+
+  it('takes no picture from a data link whose bytes are not a raster', async () => {
+    const html = btoa('<html><script>alert(1)</script></html>');
+    const file = await cartridge({
+      'imsmanifest.xml': MANIFEST,
+      'quiz1/assessment_qti.xml': assessment(
+        'T',
+        imageItem(`data:image/png;base64,${html}`)
+      ),
+    });
+    const quiz = await readCartridge(file, 'x');
+    expect(quiz.images).toEqual([]);
+  });
+
   it('says so when a picture is referenced but not in the zip', async () => {
     const file = await cartridge({
       'imsmanifest.xml': MANIFEST,

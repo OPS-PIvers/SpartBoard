@@ -143,6 +143,8 @@ export interface FibGradingContext extends ServedLocaleSource {
   answers?: LocalizedFibAnswers | null;
   /** Served locales graded with typo leniency, from the assignment doc. */
   lenientLocales?: readonly string[] | null;
+  /** The assignment uses the extra-pick choose-all rule. */
+  extraPickScoring?: boolean;
 }
 
 /** The FIB grading context an assignment doc carries. */
@@ -151,6 +153,7 @@ export function fibGradingFromAssignment(
     | (ServedLocaleSource & {
         localizedFibAnswers?: LocalizedFibAnswers | null;
         lenientFibLocales?: readonly string[] | null;
+        extraPickScoring?: boolean;
       })
     | null
     | undefined
@@ -162,6 +165,7 @@ export function fibGradingFromAssignment(
     overridesBySourcedId: assignment?.overridesBySourcedId ?? null,
     servedLanguageByStudentUid: assignment?.servedLanguageByStudentUid ?? null,
     sessionMode: assignment?.sessionMode,
+    extraPickScoring: assignment?.extraPickScoring === true,
   };
 }
 

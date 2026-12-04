@@ -50,13 +50,18 @@ vi.mock('lucide-react', () => {
   );
 });
 
+const authState: { roleId: string | null; buildingIds: string[] } = {
+  roleId: null,
+  buildingIds: [],
+};
 vi.mock('@/context/useAuth', () => ({
-  useAuth: () => ({ user: { uid: 'admin-1' } }),
+  useAuth: () => ({ user: { uid: 'admin-1' }, ...authState }),
 }));
 
 vi.mock('@/hooks/useAdminBuildings', () => ({
   useAdminBuildings: () => [
     { id: 'high', name: 'High School', gradeLevels: [], gradeLabel: '9-12' },
+    { id: 'middle', name: 'Middle School', gradeLevels: [], gradeLabel: '6-8' },
   ],
 }));
 
@@ -323,5 +328,41 @@ describe('PresetSubEmailsManager — email case handling', () => {
     expect(screen.getByRole('button', { name: /save/i })).toBeEnabled();
     expect(screen.getByText('Unsaved changes')).toBeInTheDocument();
     expect(screen.queryByText(/^Saved /)).not.toBeInTheDocument();
+  });
+});
+
+describe('PresetSubEmailsManager — building scope', () => {
+  beforeEach(() => {
+    listeners = [];
+  });
+  afterEach(() => {
+    authState.roleId = null;
+    authState.buildingIds = [];
+    cleanup();
+  });
+
+  it('offers a site admin every building', () => {
+    render(<PresetSubEmailsManager />);
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
+      'High School',
+      'Middle School',
+    ]);
+  });
+
+  it('offers a building admin only their own buildings, legacy ids included', () => {
+    authState.roleId = 'building_admin';
+    authState.buildingIds = ['orono-middle-school'];
+    render(<PresetSubEmailsManager />);
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
+      'Middle School',
+    ]);
+  });
+
+  it('shows an empty state to a building admin with no buildings', () => {
+    authState.roleId = 'building_admin';
+    render(<PresetSubEmailsManager />);
+    expect(screen.queryAllByRole('option')).toHaveLength(0);
+    expect(screen.getByText('No buildings to manage.')).toBeInTheDocument();
+    expect(listeners).toHaveLength(0);
   });
 });

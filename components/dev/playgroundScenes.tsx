@@ -1,0 +1,184 @@
+// The Playground's widget views on sample data, borrowed from the /*-dev fixture pages.
+
+import React, { lazy } from 'react';
+import type { WidgetType } from '@/types';
+
+type Loader = () => Promise<{ default: React.ComponentType }>;
+type Module = Record<string, unknown>;
+
+const pick =
+  <M extends Module>(
+    load: () => Promise<M>,
+    render: (m: M) => React.ReactElement
+  ): Loader =>
+  () =>
+    load().then((m) => ({ default: () => render(m) }));
+
+const library = () => import('./LibraryManagersDevHarness');
+type LibraryViewName = Exclude<
+  keyof Awaited<ReturnType<typeof library>>,
+  'LibraryManagersDevHarness'
+>;
+const session = () => import('./SessionViewsDevHarness');
+const gl = () => import('./GlViewsDevHarness');
+
+type Preview = { default: { render: React.FC } };
+
+/** A dialog over the widget's library, as a teacher meets it on the board. */
+const overLibrary = (back: React.FC, load: () => Promise<Preview>): Loader =>
+  pick(load, (m) => {
+    const Back = back;
+    const Dialog = m.default.render;
+    return (
+      <>
+        <Back />
+        {/* The preview's own Open button stays out of the picture; its dialog is portaled. */}
+        <div hidden>
+          <Dialog />
+        </div>
+      </>
+    );
+  });
+
+const libraryOver = (
+  name: LibraryViewName,
+  load: () => Promise<Preview>
+): Loader => {
+  const Back = lazy(() => library().then((m) => ({ default: m[name] })));
+  return overLibrary(Back, load);
+};
+
+const fromLibrary = (name: LibraryViewName): Loader =>
+  pick(library, (m) => {
+    const View = m[name];
+    return <View />;
+  });
+
+const fromSession = (view: string, state: string): Loader =>
+  pick(session, (m) => (
+    <m.SessionView
+      view={view as React.ComponentProps<typeof m.SessionView>['view']}
+      state={state as React.ComponentProps<typeof m.SessionView>['state']}
+      showNames
+    />
+  ));
+
+const SCENES: Record<string, Loader> = {
+  'quiz:library': fromLibrary('QuizView'),
+  'quiz:assigned': fromLibrary('QuizAssignedView'),
+  'quiz:monitor': fromSession('quiz-monitor', 'live'),
+  'quiz:monitor-classes': fromSession('quiz-monitor', 'assignment-page'),
+  'quiz:present': fromSession('quiz-present', 'live'),
+  'quiz:results': fromSession('quiz-results', 'populated'),
+  'quiz:results-written': fromSession('quiz-results', 'ungraded-written'),
+  'quiz:grader': fromSession('media-grading', 'typed'),
+  'quiz:editor': fromSession('quiz-editor', 'qe-ungated'),
+  'quiz:assign': libraryOver(
+    'QuizView',
+    () => import('../common/library/assignStepper/QuizClassChecklist.dev')
+  ),
+  'quiz:student': fromSession('quiz-student', 'sq-timed'),
+
+  'video-activity:library': fromLibrary('VideoActivityView'),
+  'video-activity:assigned': fromLibrary('VideoActivityAssignedView'),
+  'video-activity:monitor': fromSession('va-monitor', 'live'),
+  'video-activity:results': fromSession('va-results', 'populated'),
+  'video-activity:editor': libraryOver(
+    'VideoActivityView',
+    () => import('../common/library/assignStepper/VideoActivityEditor.dev')
+  ),
+  'video-activity:assign': libraryOver(
+    'VideoActivityView',
+    () => import('../common/library/assignStepper/VideoAssignStepper.dev')
+  ),
+  'video-activity:student': fromSession('va-student', 'vs-today'),
+
+  'writing:assigned': fromLibrary('WritingAssignedView'),
+  'writing:monitor': pick(
+    () => import('./WritingMonitorDev'),
+    (m) => <m.WritingMonitorScene />
+  ),
+  'writing:results': pick(
+    () => import('./WritingGraderDevHarness'),
+    (m) => <m.WritingGraderDevHarness view="results" fill />
+  ),
+  'writing:grader': pick(
+    () => import('./WritingGraderDevHarness'),
+    (m) => <m.WritingGraderDevHarness view="grader" fill />
+  ),
+  'writing:assign': libraryOver(
+    'WritingAssignedView',
+    () => import('../common/library/assignStepper/WritingClassTimes.dev')
+  ),
+  'writing:student': pick(
+    () => import('./WritingDevHarness'),
+    (m) => <m.StudentPageDev showBar={false} />
+  ),
+  'writing:feedback': pick(
+    () => import('./WritingGraderDevHarness'),
+    (m) => <m.WritingGraderDevHarness view="student" fill />
+  ),
+
+  'flashcards:library': fromLibrary('FlashcardsView'),
+  'flashcards:assigned': fromLibrary('FlashcardsAssignedView'),
+  'flashcards:editor': libraryOver(
+    'FlashcardsView',
+    () => import('../common/library/assignStepper/FlashcardSetEditor.dev')
+  ),
+  'flashcards:assign': libraryOver(
+    'FlashcardsView',
+    () => import('../common/library/assignStepper/FlashcardAssign.dev')
+  ),
+
+  'miniApp:library': fromLibrary('MiniAppView'),
+  'miniApp:assigned': fromLibrary('MiniAppAssignedView'),
+  'miniApp:editor': libraryOver(
+    'MiniAppView',
+    () => import('../common/library/assignStepper/MiniAppEditor.dev')
+  ),
+  'miniApp:assign': libraryOver(
+    'MiniAppView',
+    () => import('../common/library/assignStepper/MiniAppAssign.dev')
+  ),
+  'miniApp:results': pick(
+    () => import('../common/library/assignStepper/MiniAppResults.dev'),
+    (m) => <m.default.render fill />
+  ),
+
+  'guided-learning:library': fromLibrary('GuidedLearningView'),
+  'guided-learning:assigned': fromLibrary('GuidedLearningAssignedView'),
+  'guided-learning:editor': pick(gl, (m) => <m.StudioView step="new-light" />),
+  'guided-learning:assign': libraryOver(
+    'GuidedLearningView',
+    () => import('../common/library/assignStepper/GuidedLearningAssign.dev')
+  ),
+  'guided-learning:results': pick(gl, (m) => <m.ResultsView />),
+  'guided-learning:student': pick(gl, (m) => (
+    <m.PlayerView start="tip-light" />
+  )),
+  'guided-learning:question': pick(gl, (m) => <m.QuestionView />),
+
+  'activity-wall:library': fromLibrary('ActivityWallView'),
+  'review:library': fromLibrary('ReviewView'),
+};
+
+const cache = new Map<string, React.LazyExoticComponent<React.ComponentType>>();
+
+/** The lazy component for one widget view, or null when it has none. */
+export const sceneFor = (
+  type: WidgetType,
+  viewId: string
+): React.LazyExoticComponent<React.ComponentType> | null => {
+  const key = `${type}:${viewId}`;
+  const load = SCENES[key];
+  if (!load) return null;
+  let scene = cache.get(key);
+  if (!scene) {
+    scene = lazy(load);
+    cache.set(key, scene);
+  }
+  return scene;
+};
+
+/** Every widget view that has a scene, for the registry test. */
+export const SCENE_KEYS: readonly string[] = Object.keys(SCENES);

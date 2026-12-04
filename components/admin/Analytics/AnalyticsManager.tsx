@@ -371,7 +371,7 @@ type RawKpiUser = Omit<KpiUser, 'isWeeklyActive'> & {
   isWeeklyActive?: boolean;
 };
 
-type RawAnalyticsData = Omit<Partial<AnalyticsData>, 'users'> & {
+export type RawAnalyticsData = Omit<Partial<AnalyticsData>, 'users'> & {
   users?: Partial<
     Omit<
       AnalyticsData['users'],
@@ -1690,6 +1690,85 @@ const DataTable: React.FC<{
   );
 };
 
+// eslint-disable-next-line react-refresh/only-export-components -- pure helper exported for its test
+export function normalizeAnalyticsResponse(
+  raw: RawAnalyticsData
+): AnalyticsData {
+  const userList = raw.users?.userList?.map((u) =>
+    withWeeklyFlag(
+      { ...u, buildings: canonicalizeBuildingIds(u.buildings) },
+      raw.meta?.computedAt ?? 0
+    )
+  );
+  // Older snapshots carry no weekly counts; rebuild them from the user list.
+  const weeklyFallback =
+    raw.users?.weekly === undefined
+      ? weeklyCountsFrom(userList ?? [])
+      : undefined;
+  return {
+    users: {
+      total: raw.users?.total ?? 0,
+      registered: raw.users?.registered ?? raw.users?.total ?? 0,
+      registeredIsFallback:
+        raw.users?.registeredIsFallback ?? raw.users?.registered === undefined,
+      monthly: raw.users?.monthly ?? 0,
+      weekly: raw.users?.weekly ?? weeklyFallback?.total ?? 0,
+      daily: raw.users?.daily ?? 0,
+      withDashboards: raw.users?.withDashboards ?? 0,
+      domains: withWeekly(raw.users?.domains ?? {}, weeklyFallback?.domains),
+      buildings: withWeekly(
+        foldBuildingsByCanonical(withWeekly(raw.users?.buildings ?? {})),
+        weeklyFallback?.buildings
+      ),
+      domainBuilding: Object.fromEntries(
+        Object.entries(
+          foldDomainBuildingsByCanonical(
+            Object.fromEntries(
+              Object.entries(raw.users?.domainBuilding ?? {}).map(
+                ([domain, inner]) => [domain, withWeekly(inner)]
+              )
+            )
+          )
+        ).map(([domain, inner]) => [
+          domain,
+          withWeekly(
+            inner,
+            weeklyFallback?.domainBuilding[domain] ??
+              (weeklyFallback ? {} : undefined)
+          ),
+        ])
+      ),
+      userList,
+    },
+    widgets: {
+      totalInstances: raw.widgets?.totalInstances ?? {},
+      activeInstances: raw.widgets?.activeInstances ?? {},
+      usersByType: raw.widgets?.usersByType,
+      usage: raw.widgets?.usage
+        ? Object.fromEntries(
+            Object.entries(raw.widgets.usage).map(([type, u]) => [
+              type,
+              { ...u, buildings: foldUsageBuildings(u.buildings ?? {}) },
+            ])
+          )
+        : undefined,
+    },
+    dashboards: raw.dashboards ?? { total: 0, avgWidgetsPerDashboard: 0 },
+    api: {
+      totalCalls: raw.api?.totalCalls ?? 0,
+      activeUsers: raw.api?.activeUsers ?? 0,
+      topUsers: raw.api?.topUsers ?? [],
+      avgDailyCalls: raw.api?.avgDailyCalls ?? 0,
+      avgDailyCallsPerUser: raw.api?.avgDailyCallsPerUser ?? 0,
+      byFeature: raw.api?.byFeature ?? {},
+    },
+    students: raw.students,
+    history: raw.history,
+    claude: raw.claude,
+    meta: raw.meta,
+  };
+}
+
 export const AnalyticsManager: React.FC = () => {
   const KNOWN_BUILDINGS = useKnownBuildings();
   const { orgId, roleId } = useAuth();
@@ -1785,82 +1864,7 @@ export const AnalyticsManager: React.FC = () => {
       }
 
       const raw = (await response.json()) as RawAnalyticsData;
-      const userList = raw.users?.userList?.map((u) =>
-        withWeeklyFlag(
-          { ...u, buildings: canonicalizeBuildingIds(u.buildings) },
-          raw.meta?.computedAt ?? 0
-        )
-      );
-      // Older snapshots carry no weekly counts; rebuild them from the user list.
-      const weeklyFallback =
-        raw.users?.weekly === undefined
-          ? weeklyCountsFrom(userList ?? [])
-          : undefined;
-      const normalized: AnalyticsData = {
-        users: {
-          total: raw.users?.total ?? 0,
-          registered: raw.users?.registered ?? raw.users?.total ?? 0,
-          registeredIsFallback:
-            raw.users?.registeredIsFallback ??
-            raw.users?.registered === undefined,
-          monthly: raw.users?.monthly ?? 0,
-          weekly: raw.users?.weekly ?? weeklyFallback?.total ?? 0,
-          daily: raw.users?.daily ?? 0,
-          withDashboards: raw.users?.withDashboards ?? 0,
-          domains: withWeekly(
-            raw.users?.domains ?? {},
-            weeklyFallback?.domains
-          ),
-          buildings: withWeekly(
-            foldBuildingsByCanonical(withWeekly(raw.users?.buildings ?? {})),
-            weeklyFallback?.buildings
-          ),
-          domainBuilding: Object.fromEntries(
-            Object.entries(
-              foldDomainBuildingsByCanonical(
-                Object.fromEntries(
-                  Object.entries(raw.users?.domainBuilding ?? {}).map(
-                    ([domain, inner]) => [domain, withWeekly(inner)]
-                  )
-                )
-              )
-            ).map(([domain, inner]) => [
-              domain,
-              withWeekly(
-                inner,
-                weeklyFallback?.domainBuilding[domain] ??
-                  (weeklyFallback ? {} : undefined)
-              ),
-            ])
-          ),
-          userList,
-        },
-        widgets: {
-          totalInstances: raw.widgets?.totalInstances ?? {},
-          activeInstances: raw.widgets?.activeInstances ?? {},
-          usersByType: raw.widgets?.usersByType,
-          usage: raw.widgets?.usage
-            ? Object.fromEntries(
-                Object.entries(raw.widgets.usage).map(([type, u]) => [
-                  type,
-                  { ...u, buildings: foldUsageBuildings(u.buildings ?? {}) },
-                ])
-              )
-            : undefined,
-        },
-        dashboards: raw.dashboards ?? { total: 0, avgWidgetsPerDashboard: 0 },
-        api: {
-          totalCalls: raw.api?.totalCalls ?? 0,
-          activeUsers: raw.api?.activeUsers ?? 0,
-          topUsers: raw.api?.topUsers ?? [],
-          avgDailyCalls: raw.api?.avgDailyCalls ?? 0,
-          avgDailyCallsPerUser: raw.api?.avgDailyCallsPerUser ?? 0,
-          byFeature: raw.api?.byFeature ?? {},
-        },
-        students: raw.students,
-        history: raw.history,
-        meta: raw.meta,
-      };
+      const normalized = normalizeAnalyticsResponse(raw);
 
       if (!isMountedRef.current || requestId !== requestSequenceRef.current) {
         return;

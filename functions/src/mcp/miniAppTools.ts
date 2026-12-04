@@ -21,7 +21,7 @@ import {
   run,
   titleAndFolderFilter,
 } from './toolKit';
-import { checkMiniAppSource } from '../miniAppGrading';
+import { checkMiniAppSource, miniAppSubmitCheck } from '../miniAppGrading';
 import { MINI_APP_BASIC_SPEC, MINI_APP_RESULTS_SPEC } from '../miniAppSpec';
 import {
   MINI_APP_PREVIEW_SCRIPT,
@@ -225,6 +225,7 @@ async function saveEdit(
   // Order and createdAt stay put, as saveMiniApp keeps them.
   const doc: MiniApp = {
     ...next,
+    submitCheck: miniAppSubmitCheck(next.html),
     createdAt: previous.createdAt,
     order: previous.order ?? 0,
     updatedAt: now,
@@ -401,6 +402,7 @@ export function registerMiniAppTools(
           id: randomUUID(),
           title: input.title.trim(),
           html,
+          submitCheck: miniAppSubmitCheck(html),
           createdAt: now,
           order:
             minOrder === null || !Number.isFinite(minOrder) ? 0 : minOrder - 1,

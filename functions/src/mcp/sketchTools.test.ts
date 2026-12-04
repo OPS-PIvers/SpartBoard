@@ -432,6 +432,26 @@ describe('sketch tools', () => {
     expect(res.error).toMatch(/is not made of token classes/);
   });
 
+  it('checks the looks inside text runs too', async () => {
+    const call = await connect();
+    const res = await call('create_sketch', {
+      title: 'Runs',
+      frames: [FRAME],
+      pieces: [
+        {
+          ...PIECES[1],
+          parentId: null,
+          text: 'Hi there',
+          runs: [
+            { text: 'Hi ' },
+            { text: 'there', style: { bg: 'bg-[url(https://x.test/a.png)]' } },
+          ],
+        },
+      ],
+    });
+    expect(res.error).toMatch(/run style\.bg/);
+  });
+
   it('refuses a parent loop', () => {
     expect(() =>
       buildSketch(
@@ -448,6 +468,45 @@ describe('sketch tools', () => {
         undefined
       )
     ).toThrow(/inside itself/);
+  });
+
+  it('refuses shape fields it would otherwise change', () => {
+    const shape = (extra: Record<string, unknown>) => () =>
+      buildSketch(
+        's',
+        {},
+        {
+          frames: [FRAME],
+          pieces: [
+            {
+              id: 'sh',
+              frameId: FRAME.id,
+              parentId: null,
+              order: 0,
+              x: 0,
+              y: 0,
+              w: 80,
+              h: 24,
+              kind: 'shape',
+              ...extra,
+            },
+          ],
+          instructions: [],
+        },
+        undefined
+      );
+    expect(
+      shape({ shape: 'arrow', direction: 'down', thickness: 3 })
+    ).not.toThrow();
+    expect(shape({ shape: 'star' })).toThrow(/shape/);
+    expect(shape({ shape: 'arrow', direction: 'sideways' })).toThrow(
+      /direction must be/
+    );
+    expect(shape({ shape: 'ellipse', direction: 'up' })).toThrow(
+      /line or arrow/
+    );
+    expect(shape({ shape: 'line', thickness: 99 })).toThrow(/thickness/);
+    expect(shape({ shape: 'line', thickness: '3' })).toThrow(/thickness/);
   });
 
   it('updates only the lists sent, keeps a revision and leaves the picture alone', async () => {
@@ -480,6 +539,25 @@ describe('sketch tools', () => {
       })
     );
     expect(((rev.data as Data).pieces as Data[]).length).toBe(3);
+  });
+
+  it('shows a copied picture as kept and keeps it when sent back that way', async () => {
+    const call = await connect();
+    const data = 'data:image/png;base64,QUJD';
+    await call('update_sketch', {
+      sketch_id: 's1',
+      updated_at: new Date(10).toISOString(),
+      pieces: [{ ...PIECES[0], picture: data }],
+    });
+    const got = await call('get_sketch', { sketch_id: 's1' });
+    const pieces = got.pieces as Data[];
+    expect(pieces[0].picture).toBe('kept');
+    await call('update_sketch', {
+      sketch_id: 's1',
+      updated_at: got.updated_at,
+      pieces,
+    });
+    expect((sketchDoc().pieces as Data[])[0].picture).toBe(data);
   });
 
   it('refuses an update based on an old read', async () => {
@@ -578,5 +656,45 @@ describe('frameOutline', () => {
   it('stops on a parent loop instead of recursing forever', () => {
     const s = parseSketch('s', stored());
     expect(frameOutline(s.pieces, 'f1')).toHaveLength(3);
+  });
+});
+
+describe('buildSketch links', () => {
+  const frames = [
+    { ...FRAME, id: 'a' },
+    { ...FRAME, id: 'b' },
+  ];
+  const box = (link: unknown) => ({
+    id: 'p',
+    frameId: 'a',
+    kind: 'box',
+    x: 0,
+    y: 0,
+    w: 10,
+    h: 10,
+    link,
+  });
+  const build = (link: unknown) =>
+    buildSketch(
+      's',
+      {},
+      { frames, pieces: [box(link)], instructions: [] },
+      'a'
+    );
+
+  it('keeps a link to another Frame and accepts null as no link', () => {
+    expect(build({ frameId: 'b', open: 'menu' }).pieces[0].link).toEqual({
+      frameId: 'b',
+      open: 'menu',
+    });
+    expect(build(null).pieces[0]).not.toHaveProperty('link');
+  });
+
+  it('refuses a link to its own Frame, a missing Frame or an unknown open', () => {
+    expect(() => build({ frameId: 'a' })).toThrow(/another Frame/);
+    expect(() => build({ frameId: 'gone' })).toThrow(/another Frame/);
+    expect(() => build({ frameId: 'b', open: 'popover' })).toThrow(
+      /link\.open/
+    );
   });
 });
