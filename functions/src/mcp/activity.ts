@@ -17,7 +17,8 @@ export type ItemType =
   | 'guided_learning'
   | 'meeting_notes'
   | 'board'
-  | 'writing_assignment';
+  | 'writing_assignment'
+  | 'sketch';
 
 export interface ToolContext {
   db: Firestore;
