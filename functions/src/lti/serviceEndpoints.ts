@@ -164,6 +164,9 @@ export const ltiSignDeepLinkResponseV1 = onCall(
   }
 );
 
+/** Same ceiling as the tool-column push. */
+const MAX_PUSH_POINTS = 100_000;
+
 // ── ltiPushGradesForAssignmentV1 ────────────────────────────────────────────
 interface GradeResult {
   pseudonymUid: string;
@@ -188,6 +191,8 @@ export const ltiPushGradesForAssignmentV1 = onCall(
     timeoutSeconds: 180,
   },
   async (request) => {
+    // The paced posts must finish inside the 180s timeout, column updates included.
+    const deadline = Date.now() + 150_000;
     await assertViewAsAllowed(request, { outward: true });
     // SECURITY: gated on session OWNERSHIP — the teacher pushes from the
     // dashboard Results view, signed in with their own SpartBoard account (same
@@ -211,8 +216,10 @@ export const ltiPushGradesForAssignmentV1 = onCall(
     const kind: LtiSessionKind = data.kind === 'va' ? 'va' : 'quiz';
     const fromFinal = wantsFinalScores(request.data);
     const clientMaxPoints =
-      typeof data.maxPoints === 'number' && data.maxPoints > 0
-        ? data.maxPoints
+      typeof data.maxPoints === 'number' &&
+      Number.isFinite(data.maxPoints) &&
+      data.maxPoints > 0
+        ? Math.min(data.maxPoints, MAX_PUSH_POINTS)
         : 0;
     if (!sessionId || (!fromFinal && !clientMaxPoints)) {
       throw new HttpsError(
@@ -265,7 +272,9 @@ export const ltiPushGradesForAssignmentV1 = onCall(
           scopeUids: parseScopeUids(request.data),
         })
       : null;
-    const maxPoints = final ? (final.maxPoints ?? 0) : clientMaxPoints;
+    const maxPoints = final
+      ? Math.min(final.maxPoints ?? 0, MAX_PUSH_POINTS)
+      : clientMaxPoints;
     const rawGrades: unknown[] = final
       ? final.plan.entries
       : Array.isArray(data.grades)
@@ -378,7 +387,7 @@ export const ltiPushGradesForAssignmentV1 = onCall(
 
     const timestamp = new Date().toISOString();
     const postScore = pacedScorePoster({
-      deadline: Date.now() + 120_000,
+      deadline,
       post: postOnce,
     });
     const results: GradeResult[] = await Promise.all(
@@ -408,6 +417,7 @@ export const ltiPushGradesForAssignmentV1 = onCall(
       results,
       pushed,
       total: rawGrades.length,
+      ...(aligned.failed > 0 ? { columnTotalsNotSet: aligned.failed } : {}),
       ...(final ? { awaiting: final.plan.awaiting } : {}),
     };
   }

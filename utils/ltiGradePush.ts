@@ -43,6 +43,8 @@ export interface LtiPushGradesData {
   total: number;
   /** Final-score pushes only: students left out while a grade is owed. */
   awaiting?: number;
+  /** Schoology columns whose total could not be set to the assignment total. */
+  columnTotalsNotSet?: number;
 }
 
 /** Request shape for the `ltiPushGradesForAssignmentV1` callable; `final-scores` has the server build grades and scale (AB-389). */

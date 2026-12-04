@@ -658,6 +658,7 @@ describe('ltiPushGradesForAssignmentV1 — push', () => {
       },
     });
     expect(res.pushed).toBe(1);
+    expect(res).toMatchObject({ columnTotalsNotSet: 1 });
   });
 
   // Regression (#2433 round-4 review): the conditional spread
