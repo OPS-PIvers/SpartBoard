@@ -137,3 +137,54 @@ describe('parseSketch parent loops', () => {
     expect(by.get('c')).toBe('a');
   });
 });
+
+describe('text runs', () => {
+  const read = (runs: unknown, text: string) =>
+    parseSketch('s', {
+      frames: [{ id: 'f1', x: 0, y: 0, w: 10, h: 10 }],
+      pieces: [{ id: 'p', frameId: 'f1', kind: 'text', text, copy: {}, runs }],
+    }).pieces[0];
+
+  it('keeps runs that spell the text, with their own looks', () => {
+    expect(
+      read(
+        [{ text: 'Bold' }, { text: ' word', style: { weight: 'font-bold' } }],
+        'Bold word'
+      )
+    ).toMatchObject({
+      runs: [
+        { text: 'Bold' },
+        { text: ' word', style: { weight: 'font-bold' } },
+      ],
+    });
+  });
+
+  it('drops runs once the text was changed', () => {
+    expect(read([{ text: 'Old' }], 'New')).not.toHaveProperty('runs');
+  });
+});
+
+describe('box pictures', () => {
+  const read = (picture: unknown) =>
+    parseSketch('s', {
+      frames: [{ id: 'f1', x: 0, y: 0, w: 10, h: 10 }],
+      pieces: [{ id: 'p', frameId: 'f1', kind: 'box', picture }],
+    }).pieces[0];
+
+  it('keeps an image data URL', () => {
+    expect(read('data:image/png;base64,AAAA')).toMatchObject({
+      picture: 'data:image/png;base64,AAAA',
+    });
+    expect(read('data:image/svg+xml;charset=utf-8,%3Csvg%3E')).toHaveProperty(
+      'picture'
+    );
+  });
+
+  it('drops a web address, another kind of data and anything too long', () => {
+    expect(read('https://example.com/a.png')).not.toHaveProperty('picture');
+    expect(read('data:text/html,<script>')).not.toHaveProperty('picture');
+    expect(
+      read(`data:image/png;base64,${'A'.repeat(40001)}`)
+    ).not.toHaveProperty('picture');
+  });
+});
