@@ -84,7 +84,7 @@ export const SearchField: React.FC<SearchFieldProps> = ({
   const sz = scaled ? null : SIZES[size];
   return (
     <div
-      {...pieceMarker('SearchField', { placeholder, value, size, disabled })}
+      {...pieceMarker('SearchField', { placeholder, size, disabled })}
       className={`relative ${className}`}
       style={style}
     >
