@@ -28,7 +28,8 @@ export function answerArtifacts(doc) {
 /** Archived recordings no answer on the live doc or any copy points at. */
 export function orphanedArchive(live, copies) {
   const referenced = new Set(answerArtifacts(live).keys());
-  for (const c of copies) for (const id of answerArtifacts(c).keys()) referenced.add(id);
+  for (const c of copies)
+    for (const id of answerArtifacts(c).keys()) referenced.add(id);
   const archive = live?.artifactArchive ?? {};
   return Object.entries(archive)
     .filter(([id]) => !referenced.has(id))
@@ -67,23 +68,34 @@ function credential(project) {
 }
 
 const ms = (v) =>
-  typeof v === 'number' ? v : typeof v?.toMillis === 'function' ? v.toMillis() : null;
+  typeof v === 'number'
+    ? v
+    : typeof v?.toMillis === 'function'
+      ? v.toMillis()
+      : null;
 const when = (v) => (ms(v) ? new Date(ms(v)).toISOString() : '-');
 
 function describeTake(art, archive) {
   const arc = archive?.[art.id];
-  return `${art.questionId ?? '?'} ${art.slot ?? ''} ${art.kind} upload=${art.uploadState ?? '?'}${art.storagePath ? ' storage' : ''} archive=${arc?.archiveStatus ?? 'none'}${arc?.driveFileId ? ` drive=${arc.driveFileId}` : ''}`;
+  return `${art.questionId ?? '?'} ${art.slot ?? ''} ${art.kind} upload=${art.uploadState ?? '?'}${art.storagePath ? ' storage' : ''} archive=${arc?.archiveStatus ?? 'none'}${arc?.driveFileId ? ` drive=${arc.driveFileId}` : ''}${arc?.attemptCount ? ` tries=${arc.attemptCount}` : ''}${arc?.lastAttemptAt ? ` last=${when(arc.lastAttemptAt)}` : ''}${arc?.archiveError ? ` error="${arc.archiveError}"` : ''}`;
 }
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
-  if (args.help || !args.project || (!args.email && args.sessions.length === 0)) {
+  if (
+    args.help ||
+    !args.project ||
+    (!args.email && args.sessions.length === 0)
+  ) {
     console.log(
       'Usage: node scripts/inspect-quiz-recordings.mjs --project <id> --teacher-email <email or prefix> [--since YYYY-MM-DD] [--session <id>]'
     );
     process.exit(args.help ? 0 : 1);
   }
-  initializeApp({ credential: credential(args.project), projectId: args.project });
+  initializeApp({
+    credential: credential(args.project),
+    projectId: args.project,
+  });
   const db = getFirestore();
 
   let sessionDocs = [];
@@ -104,7 +116,19 @@ async function main() {
     }
     for (const u of users.docs) {
       console.log(`Teacher ${u.data().email} uid=${u.id}`);
-      const s = await db.collection('quiz_sessions').where('teacherUid', '==', u.id).get();
+      // Never prints the token: only whether one is stored, when and for which scopes.
+      const auth = (
+        await db.doc(`users/${u.id}/private/googleAuth`).get()
+      ).data();
+      console.log(
+        auth
+          ? `  Drive connection stored, updated ${when(auth.updatedAt)}, drive.file=${String(auth.scope ?? '').includes('drive.file')}`
+          : "  No Drive connection stored (SpartBoard cannot reach this teacher's Drive from the server)"
+      );
+      const s = await db
+        .collection('quiz_sessions')
+        .where('teacherUid', '==', u.id)
+        .get();
       sessionDocs.push(...s.docs);
     }
   }
@@ -122,25 +146,37 @@ async function main() {
     const responses = await s.ref.collection('responses').get();
     for (const r of responses.docs) {
       const live = r.data();
-      const copies = (await r.ref.collection('attempts').get()).docs.map((d) => ({
-        id: d.id,
-        ...d.data(),
-      }));
+      const copies = (await r.ref.collection('attempts').get()).docs.map(
+        (d) => ({
+          id: d.id,
+          ...d.data(),
+        })
+      );
       const liveTakes = [...answerArtifacts(live).values()];
-      const copyTakes = copies.map((c) => [c, [...answerArtifacts(c).values()]]);
+      const copyTakes = copies.map((c) => [
+        c,
+        [...answerArtifacts(c).values()],
+      ]);
       const orphans = orphanedArchive(live, copies);
       const anyTakes =
-        liveTakes.length > 0 || copyTakes.some(([, t]) => t.length > 0) || orphans.length > 0;
-      const flag = live.status === 'completed' && liveTakes.length === 0 ? '  <-- live attempt has no recording' : '';
+        liveTakes.length > 0 ||
+        copyTakes.some(([, t]) => t.length > 0) ||
+        orphans.length > 0;
+      const flag =
+        live.status === 'completed' && liveTakes.length === 0
+          ? '  <-- live attempt has no recording'
+          : '';
       console.log(
         `  response=${r.id} period=${live.classPeriod ?? '-'} status=${live.status} attempts=${live.completedAttempts ?? '-'} submitted=${when(live.submittedAt)}${anyTakes ? '' : '  (no recordings anywhere)'}${flag}`
       );
-      for (const t of liveTakes) console.log(`    live: ${describeTake(t, live.artifactArchive)}`);
+      for (const t of liveTakes)
+        console.log(`    live: ${describeTake(t, live.artifactArchive)}`);
       for (const [c, takes] of copyTakes) {
         console.log(
           `    attempt ${c.n ?? c.id}${c.closed ? ' (earlier)' : ''} submitted=${when(c.submittedAt)} takes=${takes.length}`
         );
-        for (const t of takes) console.log(`      ${describeTake(t, live.artifactArchive)}`);
+        for (const t of takes)
+          console.log(`      ${describeTake(t, live.artifactArchive)}`);
       }
       for (const o of orphans)
         console.log(

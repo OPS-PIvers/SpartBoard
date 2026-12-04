@@ -21,6 +21,7 @@ import {
   buildDefaultArchiveDeps,
   computeHasStuckArchive,
   isLostArchiveError,
+  noDriveArchiveNotice,
   parsePaperPageArtifactId,
   retryStorageCleanup,
   QUIZ_MEDIA_ARCHIVE_SECRETS,
@@ -62,6 +63,8 @@ export interface SweepDeps {
   finishDelete: (input: StuckArtifact) => Promise<void>;
   /** True when the rejection settled the entry at the terminal 'lost'. */
   isPermanentFailure: (error: unknown) => boolean;
+  /** Non-null when the attempt failed only because the teacher's Drive is not connected. */
+  noDriveNotice?: (error: unknown) => { firstNotice: boolean } | null;
   getTeacherEmail: (teacherUid: string) => Promise<string | null>;
   /** Real name where the roster resolves it, else `Pin{pin}` — never a raw uid. */
   resolveStudentLabel: (
@@ -234,6 +237,8 @@ export interface StragglerItem {
   studentLabel: string;
   /** Archival gave up: this artifact will never appear in a later email. */
   permanent?: boolean;
+  /** Why it failed, when the email can say: Drive not connected, or the upload never reached SpartBoard. */
+  reason?: 'needs-drive' | 'never-uploaded';
 }
 
 /** Student-written text cut to a short id-like token before an email quotes it. */
@@ -261,8 +266,18 @@ export function buildStragglerEmail(items: StragglerItem[]): {
   subject: string;
   text: string;
 } {
-  const retrying = items.filter((i) => !i.permanent);
-  const lost = items.filter((i) => i.permanent);
+  const needsDrive = items.filter(
+    (i) => !i.permanent && i.reason === 'needs-drive'
+  );
+  const retrying = items.filter(
+    (i) => !i.permanent && i.reason !== 'needs-drive'
+  );
+  const neverUploaded = items.filter(
+    (i) => i.permanent && i.reason === 'never-uploaded'
+  );
+  const lost = items.filter(
+    (i) => i.permanent && i.reason !== 'never-uploaded'
+  );
   const paper = items.filter((i) => i.kind !== undefined).length;
   const noun =
     paper === 0
@@ -273,11 +288,25 @@ export function buildStragglerEmail(items: StragglerItem[]): {
   const body: string[] = [
     `SpartBoard could not archive the following ${noun} to your Google Drive.`,
   ];
+  if (needsDrive.length > 0) {
+    body.push(
+      '',
+      'SpartBoard cannot reach your Google Drive. Reconnect Google Drive from the SpartBoard sidebar. These recordings will be saved to your Drive after you reconnect:',
+      ...stragglerLines(needsDrive)
+    );
+  }
   if (retrying.length > 0) {
     body.push(
       '',
       'Still retrying — the students see these questions as not yet submitted:',
       ...stragglerLines(retrying)
+    );
+  }
+  if (neverUploaded.length > 0) {
+    body.push(
+      '',
+      "These recordings did not finish uploading from the student's device. They could not be saved:",
+      ...stragglerLines(neverUploaded)
     );
   }
   if (lost.length > 0) {
@@ -289,10 +318,12 @@ export function buildStragglerEmail(items: StragglerItem[]): {
       ...stragglerLines(lost)
     );
   }
-  body.push(
-    '',
-    'If this persists, reconnect Google Drive from the SpartBoard sidebar.'
-  );
+  if (retrying.length > 0 || lost.length > 0) {
+    body.push(
+      '',
+      'If this persists, reconnect Google Drive from the SpartBoard sidebar.'
+    );
+  }
   const subjectNoun =
     paper === 0
       ? 'student recording'
@@ -434,7 +465,8 @@ export async function runSweepStuckQuizArchives(
       const queueStraggler = async (
         artifactId: string,
         questionId: string,
-        permanent: boolean
+        permanent: boolean,
+        reason?: StragglerItem['reason']
       ) => {
         if (!session.teacherUid) return;
         if (isWhiteboardTakeArtifact(data.answers, artifactId)) {
@@ -459,6 +491,7 @@ export async function runSweepStuckQuizArchives(
           questionId: safeMailToken(questionId, 64) || 'unknown',
           studentLabel,
           ...(permanent ? { permanent: true } : {}),
+          ...(reason ? { reason } : {}),
         });
         stragglersByTeacher.set(session.teacherUid, list);
       };
@@ -493,7 +526,8 @@ export async function runSweepStuckQuizArchives(
       for (const artifactId of unarchived) {
         summary.lost++;
         const questionId = findQuestionIdForArtifact(data.answers, artifactId);
-        if (questionId) await queueStraggler(artifactId, questionId, true);
+        if (questionId)
+          await queueStraggler(artifactId, questionId, true, 'never-uploaded');
       }
 
       for (const [artifactId, entry] of Object.entries(archive)) {
@@ -539,7 +573,15 @@ export async function runSweepStuckQuizArchives(
           const permanent = deps.isPermanentFailure(error);
           if (permanent) summary.lost++;
           else summary.stillStuck++;
-          await queueStraggler(artifactId, questionId, permanent);
+          const noDrive = permanent ? null : deps.noDriveNotice?.(error);
+          // A recording waiting on a Drive reconnect is mailed once, not on every retry.
+          if (noDrive && !noDrive.firstNotice) continue;
+          await queueStraggler(
+            artifactId,
+            questionId,
+            permanent,
+            noDrive ? 'needs-drive' : undefined
+          );
         }
       }
     }
@@ -583,6 +625,7 @@ export const sweepStuckQuizArchives = onSchedule(
       },
       cleanUpStorage: (input) => retryStorageCleanup(input, archiveDeps),
       isPermanentFailure: isLostArchiveError,
+      noDriveNotice: noDriveArchiveNotice,
       finishDelete: (input) => finishStuckMediaDelete(input, orgMediaDeps),
       getTeacherEmail: (teacherUid) =>
         provenGoogleEmailForUid(admin.auth(), teacherUid),
