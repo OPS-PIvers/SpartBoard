@@ -22,6 +22,8 @@ import {
   analyzePaperQuiz,
   isPlaceholderLetterChoices,
   matchingPairs,
+  paperGroupRowOptions,
+  paperGroupShape,
 } from './paperSheetPlan';
 import { encodeMultiAnswer, parseMultiAnswer } from './quizMultiAnswer';
 import { joinBlanks, fibBlankCount, splitBlanks } from './quizFibBlanks';
@@ -276,8 +278,22 @@ export interface GroupRowRead {
  * The answer a grouped question's bubbles spell, in the form its online
  * grading reads; empty when nothing was bubbled.
  */
+type GroupKey = Pick<
+  QuizQuestion,
+  'type' | 'correctAnswer' | 'incorrectAnswers'
+> &
+  Partial<Pick<QuizQuestion, 'blankType' | 'blankChoices' | 'wordBank'>>;
+
+/** A drop-down blank row's own choices; every option for any other row. */
+const rowOptionsOf = (
+  question: GroupKey,
+  options: readonly string[],
+  part: number
+): readonly string[] =>
+  paperGroupRowOptions(options, part, paperGroupShape(question)?.partChoices);
+
 export function groupAnswerText(
-  question: Pick<QuizQuestion, 'type' | 'correctAnswer' | 'incorrectAnswers'>,
+  question: GroupKey,
   options: readonly string[],
   group: PaperRowGroup,
   rows: readonly GroupRowRead[],
@@ -296,7 +312,7 @@ export function groupAnswerText(
     const parts = Array.from({ length: fibBlankCount(question) }, () => '');
     for (const r of byPart) {
       if (r.choice !== null && r.part < parts.length)
-        parts[r.part] = options[r.choice] ?? '';
+        parts[r.part] = rowOptionsOf(question, options, r.part)[r.choice] ?? '';
     }
     return joinBlanks(parts);
   }
@@ -335,13 +351,15 @@ export function groupAnswerText(
 
 /** The bubbles an answer fills on one row of a grouped question: one index, a set for choose all, or null. */
 export function groupRowBubbles(
-  question: Pick<QuizQuestion, 'correctAnswer'>,
-  options: readonly string[],
+  question: GroupKey,
+  allOptions: readonly string[],
   group: PaperRowGroup,
   part: number,
   across: boolean,
   answer: string
 ): number | number[] | null {
+  const options =
+    group === 'blank' ? rowOptionsOf(question, allOptions, part) : allOptions;
   const at = (text: string | undefined): number | null => {
     if (text === undefined) return null;
     const i = options.indexOf(text);

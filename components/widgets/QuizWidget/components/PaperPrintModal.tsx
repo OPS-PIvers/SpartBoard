@@ -61,6 +61,7 @@ import type {
   PaperSheetStimulus,
   Plc,
   QuizData,
+  QuizQuestion,
 } from '@/types';
 import { pageCountForQuestions, paperGridOf } from '@/utils/paperSheetLayout';
 import {
@@ -88,6 +89,7 @@ import { rubricOfQuestion, rubricsJobField } from '@/utils/paperRubricPage';
 import {
   analyzePaperQuiz,
   paperBlankLetters,
+  paperGroupShape,
   matchingPairs,
   paperRubricInputs,
   planPaperBatch,
@@ -232,6 +234,15 @@ const EXCLUSION_REASONS: Record<PaperExclusionReason, string> = {
 };
 
 /** What Assign on paper records once the stack is saved. */
+
+/** A drop-down blank question's per-row choice counts, for the test paper's per-blank lists. */
+const partChoicesFor = (
+  q: QuizQuestion
+): { partChoices?: readonly number[] } => {
+  const partChoices = paperGroupShape(q)?.partChoices;
+  return partChoices ? { partChoices } : {};
+};
+
 export interface PaperAssignPicks {
   batchId: string;
   rosterIds: string[];
@@ -809,6 +820,12 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
       ? versionStemLines(versionPlan, (qs) => stemLinesById(qs, measure) ?? {})
       : stemLinesById(lettered, measure);
   }, [questionTextLayout, lettered, versionPlan]);
+  // Room for the longest blank label ("Blank a") in the printed language.
+  const blankTermMm = useMemo(() => {
+    if (!questionTextLayout) return undefined;
+    const width = browserStemMeasure()?.(blankWords.blankTerm('a'));
+    return width ? Math.max(width + 3, 10) : undefined;
+  }, [questionTextLayout, blankWords]);
   const planPages = useCallback(
     (entries: readonly PaperSheetEntry[]): PlanPaperPagesResult =>
       planPaperPages({
@@ -816,6 +833,7 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
         grid,
         stems: true,
         choiceCount,
+        ...(blankTermMm ? { blankTermMm } : {}),
         ...(stemLines ? { stemLines } : {}),
         ...(Object.keys(sheetPromptRows).length > 0
           ? { promptRows: sheetPromptRows }
@@ -831,6 +849,7 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
     [
       grid,
       choiceCount,
+      blankTermMm,
       stemLines,
       sheetPromptRows,
       stimuliLayout,
@@ -1197,7 +1216,10 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
                         ),
                       }
                     : r.group === 'blank'
-                      ? { terms: paperBlankLetters(q) }
+                      ? {
+                          terms: paperBlankLetters(q),
+                          ...partChoicesFor(q),
+                        }
                       : {}),
                   ...groupPictureFields(q, choices, englishTerms),
                 }

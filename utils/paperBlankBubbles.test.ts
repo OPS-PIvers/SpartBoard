@@ -4,6 +4,7 @@ import {
   analyzePaperQuiz,
   paperBlankLetters,
   paperGroupOrder,
+  paperGroupRowOptions,
   paperGroupShape,
   printsBlankBubbles,
 } from './paperSheetPlan';
@@ -45,17 +46,19 @@ const quizOf = (questions: QuizQuestion[]): QuizData =>
   ({ id: 'z', title: 'Z', questions }) as unknown as QuizData;
 
 describe('choice blanks as bubble rows', () => {
-  it('prints one row per blank over every blank’s choices, each once', () => {
+  it('prints one row per blank, each with its own drop-down choices', () => {
     expect(paperGroupShape(dropdown)).toEqual({
       group: 'blank',
       parts: 2,
-      choices: 4,
+      choices: 3,
+      partChoices: [2, 3],
     });
-    expect(paperGroupOrder(dropdown)).toEqual([
-      'melts',
-      'freezes',
+    const order = paperGroupOrder(dropdown);
+    expect(order).toEqual(['melts', 'freezes', 'heated', 'cooled', 'Melts']);
+    expect(paperGroupRowOptions(order, 1, [2, 3])).toEqual([
       'heated',
       'cooled',
+      'Melts',
     ]);
     expect(paperBlankLetters(dropdown)).toEqual(['a', 'b']);
     expect(paperBlankLetters(fib({ correctAnswer: 'x' }))).toEqual(['']);
@@ -116,7 +119,7 @@ describe('choice blanks as bubble rows', () => {
       options,
       'blank',
       [
-        { part: 1, choice: 2 },
+        { part: 1, choice: 0 },
         { part: 0, choice: 0 },
       ],
       true
@@ -129,7 +132,7 @@ describe('choice blanks as bubble rows', () => {
         'blank',
         [
           { part: 0, choice: null },
-          { part: 1, choice: 3 },
+          { part: 1, choice: 1 },
         ],
         true
       )
@@ -147,7 +150,7 @@ describe('choice blanks as bubble rows', () => {
       0
     );
     expect(groupRowBubbles(dropdown, options, 'blank', 1, true, answer)).toBe(
-      2
+      0
     );
     expect(
       groupRowBubbles(dropdown, options, 'blank', 0, true, `${FIB_BLANK_SEP}x`)
@@ -164,12 +167,15 @@ describe('choice blanks as bubble rows', () => {
           choices: paperGroupOrder(dropdown),
           group: 'blank',
           terms: ['a', 'b'],
+          partChoices: [2, 3],
         },
       ],
     });
     expect(html).toContain('Bubble one letter for each blank.');
-    expect(html).toContain('Blank a');
-    expect(html).toContain('Blank b');
+    expect(html).not.toContain('Some letters are not used.');
+    const blankB = html.slice(html.indexOf('Blank b'));
+    expect(blankB).toContain('heated');
+    expect(blankB).not.toContain('freezes');
     expect(html).toContain('3.2');
   });
 

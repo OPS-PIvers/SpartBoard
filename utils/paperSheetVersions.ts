@@ -561,6 +561,7 @@ export function groupTextsFor(
           : promptLabelOf(q),
       options,
       ...(terms ? { terms } : {}),
+      ...(g.partChoices ? { partChoices: g.partChoices } : {}),
       ...(choicePictures ? { pictures: choicePictures } : {}),
       ...(termPictures ? { termPictures } : {}),
     };

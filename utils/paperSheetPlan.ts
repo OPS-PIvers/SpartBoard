@@ -191,8 +191,10 @@ export interface PaperGroupShape {
   group: PaperRowGroup;
   /** Bubble rows: one for choose all, one per term or position otherwise. */
   parts: number;
-  /** Bubbles in each row. */
+  /** Bubbles in each row; the most any row has when rows differ. */
   choices: number;
+  /** Drop-down blanks: each row's own bubble count, its choices in `paperGroupOrder` one blank after another. */
+  partChoices?: number[];
 }
 
 export interface PaperWrittenPlan {
@@ -265,8 +267,15 @@ export function paperGroupShape(
   const options = paperGroupOptions(question);
   if (options.length < 2) return null;
   if (group === 'all') return { group, parts: 1, choices: options.length };
-  if (group === 'blank')
-    return { group, parts: fibBlankCount(question), choices: options.length };
+  if (group === 'blank') {
+    const parts = fibBlankCount(question);
+    if (blankTypeOf(question) !== 'dropdown')
+      return { group, parts, choices: options.length };
+    // Each drop-down prints its own choices on its own row.
+    const partChoices = dropdownChoices(question).map((l) => l.length);
+    if (partChoices.some((n) => n === 0)) return null;
+    return { group, parts, choices: Math.max(...partChoices), partChoices };
+  }
   if (group === 'order') {
     return { group, parts: options.length, choices: options.length };
   }
@@ -280,13 +289,11 @@ function paperGroupOptions(question: GroupQuestion): string[] {
     ...new Set(list.filter((t) => t.trim().length > 0)),
   ];
   if (question.type === 'FIB') {
-    // Every blank's drop-down choices in one list, each once.
-    const words =
-      blankTypeOf(question) === 'dropdown'
-        ? dropdownChoices(question).flat()
-        : wordBankWords(question);
+    // Drop-downs: each blank's choices, one blank after another.
+    if (blankTypeOf(question) === 'dropdown')
+      return dropdownChoices(question).flat();
     const seen = new Set<string>();
-    return words.filter((w) => {
+    return wordBankWords(question).filter((w) => {
       const key = w.toLowerCase();
       if (seen.has(key)) return false;
       seen.add(key);
@@ -338,6 +345,17 @@ export function paperGroupOrder(
     if (order.join('|') === options.join('|')) order = [...options].reverse();
   }
   return order;
+}
+
+/** The options one bubble row letters: a drop-down blank's own choices, or every option. */
+export function paperGroupRowOptions(
+  options: readonly string[],
+  part: number,
+  partChoices?: readonly number[]
+): string[] {
+  if (!partChoices) return [...options];
+  const start = partChoices.slice(0, part).reduce((a, b) => a + b, 0);
+  return options.slice(start, start + (partChoices[part] ?? 0));
 }
 
 /** A choice blank's row letters: 'a', 'b' and so on, or one empty letter for a single blank. */

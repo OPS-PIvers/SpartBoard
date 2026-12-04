@@ -41,7 +41,6 @@ import {
   QUESTION_STEM_W_MM,
   QUESTION_STEM_X_MM,
   ACROSS_TERM_W_MM,
-  BLANK_TERM_W_MM,
   ROW_PITCH_MM,
   bubbleRectAtOriginMm,
   markerCellRectMm,
@@ -65,7 +64,10 @@ import {
   writtenItemsOf,
   writtenRuleYsMm,
 } from './paperPageMap';
-import { isPlaceholderLetterChoices } from './paperSheetPlan';
+import {
+  isPlaceholderLetterChoices,
+  paperGroupRowOptions,
+} from './paperSheetPlan';
 import {
   encodePaperMarker,
   paperBatchTag,
@@ -190,6 +192,8 @@ export interface PaperGroupText {
   options: readonly string[];
   /** Matching: each term, in row order; a fill in the blank's row labels. */
   terms?: readonly string[];
+  /** Drop-down blanks: each row's choice count, its choices in `options` one blank after another. */
+  partChoices?: readonly number[];
   /** A picture per option, null where none; a picture-only option prints its picture. */
   pictures?: readonly (ChoicePicture | null)[];
   /** Matching: a picture per term, null where none. */
@@ -545,7 +549,8 @@ function groupRowHtml(
       `<div class="grp-inst" style="left:${mm(QUESTION_STEM_X_MM)};top:${mm(top + stemMm)};width:${mm(QUESTION_STEM_W_MM)}">${escapeHtml(
         words.groupInstruction(group, {
           across: !!item.across,
-          unusedLetters: (text?.terms?.length ?? choices) < choices,
+          unusedLetters:
+            !text?.partChoices && (text?.terms?.length ?? choices) < choices,
           ...(group === 'blank' ? { parts: text?.terms?.length ?? 1 } : {}),
         })
       )}</div>`
@@ -561,7 +566,7 @@ function groupRowHtml(
     }
     if (item.across) {
       const rowsTop = item.originMm.y;
-      if (group === 'match' || group === 'blank') {
+      if (group === 'match' || (group === 'blank' && !text?.partChoices)) {
         const listTop =
           rowsTop - GROUP_LEGEND_MM - choices * GROUP_LIST_LINE_MM;
         (text?.options ?? []).slice(0, choices).forEach((o, c) => {
@@ -582,12 +587,24 @@ function groupRowHtml(
     const picture = termed
       ? text?.termPictures?.[part]
       : text?.pictures?.[part];
+    const bubblesX = o.x + ACROSS_TERM_W_MM;
     parts.push(
       group === 'blank'
-        ? `<div class="qt-choice" style="left:${mm(QUESTION_STEM_X_MM)};top:${mm(o.y)};width:${mm(BLANK_TERM_W_MM - 2)};height:${mm(BUBBLE_DIAMETER_MM)}">${escapeHtml(term ?? '')}</div>`
+        ? `<div class="qt-choice" style="left:${mm(QUESTION_STEM_X_MM)};top:${mm(o.y)};width:${mm(bubblesX - QUESTION_STEM_X_MM - 2)};height:${mm(BUBBLE_DIAMETER_MM)}">${escapeHtml(term ?? '')}</div>`
         : `<div class="qt-choice" style="left:${mm(o.x)};top:${mm(o.y)};width:${mm(ACROSS_TERM_W_MM - 2)};height:${mm(BUBBLE_DIAMETER_MM)}">${sheetChoiceHtml(term ?? '', picture)}</div>`
     );
     for (let c = 0; c < choices; c += 1) parts.push(bubble(c, labelOf(c)));
+    // A drop-down blank lists its own choices beside its bubbles, lined up for every blank.
+    if (group === 'blank' && text?.partChoices) {
+      const listX =
+        bubblesX + Math.max(...text.partChoices) * BUBBLE_PITCH_MM + 2;
+      paperGroupRowOptions(text.options, part, text.partChoices).forEach(
+        (c, i) =>
+          parts.push(
+            `<div class="qt-choice" style="left:${mm(listX)};top:${mm(o.y + i * GROUP_LIST_LINE_MM)};width:${mm(QUESTION_STEM_X_MM + QUESTION_STEM_W_MM - listX)};height:${mm(GROUP_LIST_LINE_MM)}">${escapeHtml(`${CHOICE_LETTERS[i]}.  ${c}`)}</div>`
+          )
+      );
+    }
     return parts.join('');
   }
 

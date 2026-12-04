@@ -85,6 +85,8 @@ export type PaperSheetEntry =
       group?: PaperRowGroup;
       parts?: number;
       choices?: number;
+      /** Drop-down blanks: each row's own bubble count. */
+      partChoices?: readonly number[];
     }
   | {
       kind: 'written';
@@ -106,6 +108,8 @@ export interface PlanPaperPagesInput {
   stems: boolean;
   /** Question-text sheets: bubbles printed per row, so each row is only as tall as it needs. */
   choiceCount?: number;
+  /** Question-text sheets: width of a blank's row label ("Blank a") in the printed language. */
+  blankTermMm?: number;
   /** Question-text sheets: printed stem lines per question id; a missing id takes the most. */
   stemLines?: Readonly<Record<string, number>>;
   /** Header rows per written question that prints its whole prompt above its box, on a page of its own. */
@@ -143,7 +147,9 @@ function groupFields(
   return {
     ...(entry.group ? { group: entry.group } : {}),
     ...(entry.group && entry.group !== 'all' ? { part } : {}),
-    ...(entry.choices ? { choices: entry.choices } : {}),
+    ...(entry.choices
+      ? { choices: entry.partChoices?.[part] ?? entry.choices }
+      : {}),
   };
 }
 
@@ -152,11 +158,16 @@ const rectsOverlap = (a: RectMm, b: RectMm): boolean =>
 
 /** Height of a grouped question's head on a question-text sheet: stem, instruction, list and legend. */
 export function groupHeadMm(
-  entry: Pick<Extract<PaperSheetEntry, { kind: 'mc' }>, 'group' | 'choices'>,
+  entry: Pick<
+    Extract<PaperSheetEntry, { kind: 'mc' }>,
+    'group' | 'choices' | 'partChoices'
+  >,
   stemLines: number
 ): number {
   const stem = stemLines * QUESTION_STEM_LINE_MM + GROUP_INSTRUCTION_MM;
   if (entry.group === 'all') return stem + 1;
+  // Drop-down blanks list each blank's choices beside its own row.
+  if (entry.partChoices) return stem + 2;
   const list =
     entry.group === 'match' || entry.group === 'blank'
       ? (entry.choices ?? 0) * GROUP_LIST_LINE_MM
@@ -707,7 +718,25 @@ function planQuestionTextPages(
           ? ((entry.choices ?? 2) - 1) * QUESTION_CHOICE_LINE_MM +
             BUBBLE_DIAMETER_MM
           : partBody;
-      const top = place(head + room + body);
+      // A drop-down blank's row is as tall as its list of choices.
+      const listed = entry.partChoices;
+      const extentOf = (part: number): number =>
+        listed
+          ? Math.max(
+              BUBBLE_DIAMETER_MM,
+              (listed[part] ?? 1) * GROUP_LIST_LINE_MM
+            )
+          : partBody;
+      const stepOf = (part: number): number =>
+        listed
+          ? Math.max(
+              GROUP_ROW_MM,
+              (listed[part] ?? 1) * GROUP_LIST_LINE_MM + 1.5
+            )
+          : partMm;
+      const top = place(
+        head + room + (entry.group === 'all' ? body : extentOf(0))
+      );
       const rowsTop = top + head + room;
       if (entry.group === 'all') {
         current().push({
@@ -727,8 +756,8 @@ function planQuestionTextPages(
       let rowY = rowsTop;
       for (let part = 0; part < parts; part += 1) {
         if (part > 0) {
-          rowY += partMm;
-          if (rowY + partBody > QUESTION_GRID_BOTTOM_MM) {
+          rowY += stepOf(part - 1);
+          if (rowY + extentOf(part) > QUESTION_GRID_BOTTOM_MM) {
             newPage();
             rowY = QUESTION_GRID_TOP_MM;
           }
@@ -742,7 +771,9 @@ function planQuestionTextPages(
           originMm: {
             x:
               entry.group === 'blank'
-                ? QUESTION_STEM_X_MM - ACROSS_TERM_W_MM + BLANK_TERM_W_MM
+                ? QUESTION_STEM_X_MM -
+                  ACROSS_TERM_W_MM +
+                  (input.blankTermMm ?? BLANK_TERM_W_MM)
                 : QUESTION_STEM_X_MM,
             y: rowY,
           },
@@ -752,7 +783,7 @@ function planQuestionTextPages(
           ...(part === 0 ? { headTopMm: top, stemMm, ...sectionField() } : {}),
         });
       }
-      y = rowY + partBody + QUESTION_ROW_GAP_MM;
+      y = rowY + extentOf(parts - 1) + QUESTION_ROW_GAP_MM;
       continue;
     }
     if (entry.kind === 'mc') {

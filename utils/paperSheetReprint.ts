@@ -5,6 +5,7 @@ import type {
   PaperPageMap,
   PaperRowGroup,
   QuizData,
+  QuizQuestion,
   QuizResponse,
   Rubric,
 } from '@/types';
@@ -27,7 +28,15 @@ import {
   analyzePaperQuiz,
   matchingPairs,
   paperBlankLetters,
+  paperGroupShape,
 } from './paperSheetPlan';
+
+const partChoicesOf = (
+  q: QuizQuestion
+): { partChoices?: readonly number[] } => {
+  const partChoices = paperGroupShape(q)?.partChoices;
+  return partChoices ? { partChoices } : {};
+};
 import { pageMapsForSeat } from './paperSheetVersions';
 import { letteredBlanks } from './paperWritten';
 import type {
@@ -202,7 +211,10 @@ export function planSheetReprint(
               terms: matchingPairs(question.correctAnswer).map(([l]) => l),
             }
           : row.group === 'blank'
-            ? { terms: paperBlankLetters(question) }
+            ? {
+                terms: paperBlankLetters(question),
+                ...partChoicesOf(question),
+              }
             : {}),
       };
       return;
