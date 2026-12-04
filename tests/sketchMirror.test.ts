@@ -66,6 +66,7 @@ const SAMPLES: unknown[] = [
           assignmentView: 'grader',
         },
       },
+      { id: 'f5', content: { kind: 'shell', shell: 'blank' } },
       { content: {} },
       { id: 'f4', fill: 'bg-white border' },
       { id: 'f3', content: { kind: 'unpacked', widgetType: 'quiz' } },

@@ -9,6 +9,13 @@ describe('parseSketch', () => {
     expect(parseSketch('s1', JSON.parse(JSON.stringify(s)))).toEqual(s);
   });
 
+  it('keeps a Blank Frame', () => {
+    const s = parseSketch('s1', {
+      frames: [{ id: 'f1', content: { kind: 'shell', shell: 'blank' } }],
+    });
+    expect(s.frames[0].content).toEqual({ kind: 'shell', shell: 'blank' });
+  });
+
   it('drops malformed parts and pieces in missing frames', () => {
     const s = parseSketch('s1', {
       frames: [{ id: 'f1', content: { kind: 'shell', shell: 'nope' } }, 7],

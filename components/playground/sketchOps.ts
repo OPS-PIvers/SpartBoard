@@ -45,6 +45,7 @@ export interface Rect {
 
 /** D13 presets for a Shell Frame. */
 export const SHELL_DEFAULT_SIZE: Record<ShellKind, { w: number; h: number }> = {
+  blank: { w: 400, h: 300 },
   standard: { w: 400, h: 300 },
   library: { w: LIBRARY_WIDGET_SIZE.w, h: LIBRARY_WIDGET_SIZE.h },
   assignment: { w: LIBRARY_WIDGET_SIZE.w, h: LIBRARY_WIDGET_SIZE.h },
@@ -52,6 +53,7 @@ export const SHELL_DEFAULT_SIZE: Record<ShellKind, { w: number; h: number }> = {
 };
 
 export const SHELL_SMALL_SIZE: Record<ShellKind, { w: number; h: number }> = {
+  blank: { w: 150, h: 100 },
   standard: { w: 150, h: 100 },
   library: { w: 600, h: 400 },
   assignment: { w: 600, h: 400 },
@@ -118,7 +120,7 @@ export function addFrame(
       shell === 'assignment'
         ? { kind: 'shell', shell, assignmentView: assignmentView ?? 'monitor' }
         : { kind: 'shell', shell },
-    showChrome: true,
+    showChrome: shell !== 'blank',
     showSettings: false,
     sizesDesignedAt: [size],
   };
