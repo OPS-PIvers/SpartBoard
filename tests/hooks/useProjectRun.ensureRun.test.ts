@@ -100,6 +100,32 @@ describe('useProjectRun — ensureRun clearing an already-imported rubric/dueAt'
     ).toEqual([]);
   });
 
+  it('creates the run when the first read is permission-denied (no doc yet)', async () => {
+    mockGetDoc.mockRejectedValue({ code: 'permission-denied' });
+    const { result } = renderHook(() =>
+      useProjectRun(TEACHER_UID, PROJECT_ID, TEACHER_UID)
+    );
+    await act(async () => {
+      await result.current.ensureRun(baseProject);
+    });
+    expect(
+      (mockSetDoc.mock.calls[0][1] as Record<string, unknown>).classIds
+    ).toEqual([]);
+  });
+
+  it('rejects without writing when the read fails for another reason', async () => {
+    mockGetDoc.mockRejectedValue({ code: 'unavailable' });
+    const { result } = renderHook(() =>
+      useProjectRun(TEACHER_UID, PROJECT_ID, TEACHER_UID)
+    );
+    await act(async () => {
+      await expect(result.current.ensureRun(baseProject)).rejects.toEqual({
+        code: 'unavailable',
+      });
+    });
+    expect(mockSetDoc).not.toHaveBeenCalled();
+  });
+
   it('never resets classIds on a run whose snapshot has not arrived', async () => {
     mockGetDoc.mockResolvedValue({
       exists: () => true,

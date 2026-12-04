@@ -131,8 +131,14 @@ export function useProjectRun(
       // A run whose snapshot hasn't arrived is read once, so its fields are never reset.
       const stored =
         run ??
-        (await getDoc(doc(db, RUNS_COLLECTION, id)).then((snap) =>
-          snap.exists() ? (snap.data() as ProjectRun) : null
+        (await getDoc(doc(db, RUNS_COLLECTION, id)).then(
+          (snap) => (snap.exists() ? (snap.data() as ProjectRun) : null),
+          (err: unknown) => {
+            // A missing run is denied by the get rule; the id embeds our uid, so an existing one is readable.
+            if ((err as { code?: string } | null)?.code === 'permission-denied')
+              return null;
+            throw err;
+          }
         ));
       const next: ProjectRun = {
         id,
