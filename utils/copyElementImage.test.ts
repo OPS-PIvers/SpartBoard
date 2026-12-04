@@ -29,7 +29,17 @@ describe('shadowPad', () => {
     expect(shadowPad('')).toBe(0);
   });
   it('leaves room for a shadow', () => {
-    expect(shadowPad('rgba(0, 0, 0, 0.1) 0px 4px 6px -1px')).toBe(11);
+    expect(shadowPad('rgba(0, 0, 0, 0.1) 0px 4px 6px -1px')).toBe(9);
+  });
+  it('takes the largest of several shadows', () => {
+    expect(
+      shadowPad(
+        'rgba(45, 63, 137, 0.3) 0px 10px 15px -3px, rgba(45, 63, 137, 0.3) 0px 4px 6px -4px'
+      )
+    ).toBe(22);
+  });
+  it('ignores inset shadows', () => {
+    expect(shadowPad('rgb(0, 0, 0) 0px 0px 0px 2px inset')).toBe(0);
   });
 });
 

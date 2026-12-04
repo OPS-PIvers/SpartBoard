@@ -690,13 +690,16 @@ const TourStepsDevHarness = import.meta.env.DEV
     )
   : null;
 
-const PlaygroundEditorDevHarness = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/dev/PlaygroundEditorDevHarness').then((module) => ({
-        default: module.PlaygroundEditorDevHarness,
-      }))
-    )
-  : null;
+const PlaygroundEditorDevHarness =
+  import.meta.env.DEV || import.meta.env.VITE_AUTH_BYPASS === 'true'
+    ? lazy(() =>
+        import('./components/dev/PlaygroundEditorDevHarness').then(
+          (module) => ({
+            default: module.PlaygroundEditorDevHarness,
+          })
+        )
+      )
+    : null;
 
 const PlaygroundWidgetsDevHarness = import.meta.env.DEV
   ? lazy(() =>
@@ -2088,9 +2091,8 @@ const App: React.FC = () => {
     );
   }
 
-  // DEV-ONLY: the Playground editor on an in-memory Sketch, for screenshots.
+  // The Playground editor on an in-memory Sketch, for screenshots and the Copy image test; auth-bypass only.
   if (
-    import.meta.env.DEV &&
     PlaygroundEditorDevHarness &&
     isAuthBypass &&
     pathname === '/playground-editor-dev'
