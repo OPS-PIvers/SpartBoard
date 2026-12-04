@@ -94,7 +94,15 @@ import { quizMissingPrintedQuestions } from '@/utils/paperReprint';
 import { BankEditorModal } from './components/BankEditorModal';
 import type { QuestionBankData, QuestionBankMetadata } from '@/types';
 import { logError } from '@/utils/logError';
-import { useReopenWithCurrentKey } from '@/hooks/quizAssignments/refreshScoreKey';
+import {
+  refreshScoreOnSubmitKey,
+  useReopenWithCurrentKey,
+} from '@/hooks/quizAssignments/refreshScoreKey';
+import {
+  quizPublishedSource,
+  syncPublishedQuizScores,
+  usePublishedScoreSync,
+} from '@/hooks/quizAssignments/publishedScoreSync';
 import {
   QUIZ_SESSIONS_COLLECTION,
   useQuizSessionTeacher,
@@ -2238,6 +2246,99 @@ const TeacherQuizWidget: React.FC<{
         ? loadAnswerKeyQuizQuietly(liveSessionMeta, liveSessionAssignment)
         : Promise.resolve(liveQuizData)
   );
+
+  // The quiz an assignment grades against, without a toast: background syncs fail quietly.
+  const loadKeyQuizFor = useCallback(
+    (assignment: QuizAssignment): Promise<QuizData | null> => {
+      const meta = quizzes.find((q) => q.id === assignment.quizId);
+      if (!meta) return Promise.resolve(null);
+      return loadAssignmentAnswerKeyQuiz(
+        meta.driveFileId,
+        assignmentFrozenFileId(assignment),
+        { loadQuizData, loadBankContentsForQuiz },
+        keyFixOptionsFor(assignment)
+      );
+    },
+    [quizzes, loadQuizData, loadBankContentsForQuiz]
+  );
+
+  // Published scores follow grades, resubmits and answer-key edits while the assignment is open.
+  const syncedAssignment = config.activeAssignmentId
+    ? assignments.find((a) => a.id === config.activeAssignmentId)
+    : undefined;
+  const syncOn = canAccessFeature('published-score-sync');
+  const syncUid = syncOn ? user?.uid : undefined;
+  const syncedVisibility = syncedAssignment?.scoreVisibility;
+  const syncedPublishedAt = syncedAssignment?.scorePublishedAt;
+  const syncedContentAt = quizzes.find(
+    (q) => q.id === syncedAssignment?.quizId
+  )?.updatedAt;
+  // A new object reloads the key quiz: a saved edit or a new publish.
+  const publishedSyncVersion = useMemo(
+    () => ({
+      visibility: syncedVisibility,
+      publishedAt: syncedPublishedAt,
+      contentAt: syncedContentAt,
+    }),
+    [syncedVisibility, syncedPublishedAt, syncedContentAt]
+  );
+  usePublishedScoreSync({
+    // Paused while the editor is open, so a half-typed answer never reaches students.
+    assignmentId:
+      syncUid &&
+      !editingQuiz &&
+      syncedAssignment?.scoreVisibility &&
+      syncedAssignment.scoreVisibility !== 'none'
+        ? syncedAssignment.id
+        : undefined,
+    responses,
+    loadSource: async () => {
+      if (!syncUid || !syncedAssignment) return null;
+      const quizData = await loadKeyQuizFor(syncedAssignment);
+      if (!quizData) return null;
+      // The instant score and gradebook grade from the server key, so it takes today's settings too.
+      await refreshScoreOnSubmitKey(
+        syncUid,
+        syncedAssignment.id,
+        quizData
+      ).catch((err: unknown) =>
+        logError('QuizWidget.publishedSync.key', err, {
+          assignmentId: syncedAssignment.id,
+        })
+      );
+      return quizPublishedSource(syncUid, syncedAssignment.id, quizData);
+    },
+    version: publishedSyncVersion,
+  });
+
+  // After an edit, every published assignment of the quiz regrades in the background.
+  const syncPublishedAssignmentsOf = (quizId: string) => {
+    const uid = user?.uid;
+    if (!uid || !syncOn) return;
+    const published = assignments.filter(
+      (a) =>
+        a.quizId === quizId &&
+        !!a.scoreVisibility &&
+        a.scoreVisibility !== 'none'
+    );
+    void (async () => {
+      for (const a of published) {
+        try {
+          const quizData = await loadKeyQuizFor(a);
+          if (quizData)
+            await syncPublishedQuizScores({
+              userId: uid,
+              assignmentId: a.id,
+              quizData,
+            });
+        } catch (err) {
+          logError('QuizWidget.syncPublishedAfterEdit', err, {
+            assignmentId: a.id,
+          });
+        }
+      }
+    })();
+  };
 
   // D9: a Quiz-kind session has no scoreboard sync, reveal or podium.
   const liveAssessmentOnly =
@@ -4982,8 +5083,10 @@ const TeacherQuizWidget: React.FC<{
           : {})}
         onClose={() => {
           // Only finished wording: an autosave can catch a half-typed choice.
-          const finished = latestSavedQuiz.current ?? editingQuiz;
+          const saved = latestSavedQuiz.current;
+          const finished = saved ?? editingQuiz;
           latestSavedQuiz.current = null;
+          if (saved && editingMeta) syncPublishedAssignmentsOf(editingMeta.id);
           if (finished) void syncPaperRewords(finished);
           if (finished && editingMeta) {
             void offerChooseCountUpdate(editingQuiz, finished, editingMeta);

@@ -198,6 +198,7 @@ import {
   buildRevealedRubricExamples,
   buildRevealedRubrics,
   classPublishPatch,
+  classPublishPatcher,
   gradeResponseForPublish,
   hiddenResultsPatch,
   limitKeyToServed,
@@ -2862,26 +2863,6 @@ export const useQuizAssignments = (
         ? mergeScoreOnSubmitKey(serverKey.data()?.questions, quizData.questions)
         : null;
       const refreshServerKey = refreshedServerKey !== null;
-      const answerKey =
-        visibility === 'score-responses-and-answers'
-          ? buildRevealedAnswers(quizData)
-          : null;
-      const rubricExamples =
-        visibility === 'score-responses-and-answers'
-          ? buildRevealedRubricExamples(quizData)
-          : null;
-      const rubrics = visibilityShowsResponses(visibility)
-        ? buildRevealedRubrics(quizData)
-        : null;
-      const explanations =
-        visibility === 'score-responses-and-answers' &&
-        (
-          assignmentSnap.data() as
-            { sessionOptions?: QuizSessionOptions } | undefined
-        )?.sessionOptions?.showExplanations === true
-          ? buildRevealedExplanations(quizData)
-          : null;
-
       // Read responses in bounded pages (limit + documentId cursor) rather
       // than one unbounded `getDocs` so a PLC-shared assignment with
       // thousands of submissions can't pull the whole subcollection in a
@@ -2895,28 +2876,15 @@ export const useQuizAssignments = (
         )
       );
 
-      const buildPublishPatch = (data: QuizResponse, responseKey: string) =>
-        classPublishPatch(
-          data,
-          gradeResponseForPublish(data, ctx, responseKey),
-          {
-            visibility,
-            now,
-            answerKey: withCalcRevealed(
-              answerKey,
-              ctx.questionsById.values(),
-              responseKey,
-              data,
-              servedModified(ctx, data.studentUid)
-            ),
-            rubricExamples,
-            explanations,
-            rubrics: revealedRubricsFor(
-              rubrics,
-              servedModified(ctx, data.studentUid)
-            ),
-          }
-        );
+      const buildPublishPatch = classPublishPatcher(quizData, ctx, {
+        visibility,
+        now,
+        showExplanations:
+          (
+            assignmentSnap.data() as
+              { sessionOptions?: QuizSessionOptions } | undefined
+          )?.sessionOptions?.showExplanations === true,
+      });
       const updates: ResponsePatch[] = [];
       const paperWrittenRefs: ReturnType<typeof doc>[] = [];
       let paperResponses = 0;

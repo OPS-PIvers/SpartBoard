@@ -2134,6 +2134,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'published-score-sync': {
+    label: 'Keep published scores up to date',
+    icon: RefreshCw,
+    description:
+      'Published scores update when you grade or change answer settings. A student who submits again gets a new score.',
+    previewWidgets: ['quiz', 'video-activity'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'class-editor-page': {
     label: 'Edit Class page',
     icon: Users,

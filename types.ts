@@ -12450,7 +12450,9 @@ export type GlobalFeature =
   /** Quiz results: a Final score row (latest, highest or average) that works after the quiz ends. */
   | 'results-final-score'
   /** My Classes: Edit Class opens as a full page with a class list to switch between classes. */
-  | 'class-editor-page';
+  | 'class-editor-page'
+  /** Quiz and Video Activity: published scores follow later grades, edits and resubmits. */
+  | 'published-score-sync';
 
 /** Which paid dictation extras a student's page may use, from `getSpeechToTextAccessV1`. */
 export interface SpeechToTextSettings {
