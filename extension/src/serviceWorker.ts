@@ -490,10 +490,13 @@ const handle = createExternalHandler({
     const parsed = toPlayback(message);
     // A check plays in the tour's one site tab, the same one its fixes and recordings use.
     const site = parsed.check
-      ? await siteTabOf(message.tour.setId, [
-          pageHost(parsed.tour.startUrl),
-          ...parsed.tour.steps.map((s) => patternHost(s.urlPattern)),
-        ])
+      ? await siteTabOf(
+          message.tour.setId,
+          [
+            pageHost(parsed.tour.startUrl),
+            ...parsed.tour.steps.map((s) => patternHost(s.urlPattern)),
+          ].filter(Boolean)
+        )
       : null;
     // A run that only plays up to a step ends on the site, so it has no tab to go back to.
     const run =
