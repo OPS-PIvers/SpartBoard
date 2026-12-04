@@ -57,7 +57,7 @@ export const PreviousAnswerPanel: React.FC<{
   const pictures = publicImageOnlyPictures(question);
 
   return (
-    <div className="mb-4">
+    <div className="mt-6 flex flex-col items-center">
       <button
         type="button"
         {...tourAttr('student.quiz.previous-answer')}
@@ -71,12 +71,12 @@ export const PreviousAnswerPanel: React.FC<{
       >
         <History className="h-3.5 w-3.5" aria-hidden />
         {open
-          ? t('quizPreviousAnswers.hide', 'Hide last answer')
-          : t('quizPreviousAnswers.show', 'Show last answer')}
+          ? t('quizPreviousAnswers.hide', 'Hide past attempts')
+          : t('quizPreviousAnswers.show', 'Show past attempts')}
       </button>
       {open && (
         <div
-          className={`mt-2 space-y-2 rounded-xl border p-3 ${
+          className={`mt-2 w-full space-y-2 rounded-xl border p-3 ${
             light
               ? 'border-slate-200 bg-slate-50'
               : 'border-slate-700 bg-slate-800/50'

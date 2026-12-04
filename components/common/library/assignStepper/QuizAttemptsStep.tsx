@@ -76,11 +76,11 @@ export const QuizAttemptsStep: React.FC<QuizRuleStepProps> = ({
         <StepToggleRow
           label={t(
             'quizPreviousAnswers.label',
-            'Show answers from previous attempts'
+            'Show responses from previous attempts'
           )}
           hint={t(
             'quizPreviousAnswers.hint',
-            'Students can show their answer from the last attempt on each question.'
+            'Students can show their response from the last attempt on each question.'
           )}
           anchor={tourFieldAttr(
             'assign-rule.toggle',
@@ -104,7 +104,7 @@ export const QuizAttemptsStep: React.FC<QuizRuleStepProps> = ({
         <StepToggleRow
           label={t(
             'quizPreviousAnswers.marksLabel',
-            'Include correct or incorrect marks with previous answers'
+            'Include correct or incorrect marks with previous responses'
           )}
           hint={t(
             'quizPreviousAnswers.marksHint',

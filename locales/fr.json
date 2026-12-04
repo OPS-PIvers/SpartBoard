@@ -5210,12 +5210,12 @@
     }
   },
   "quizPreviousAnswers": {
-    "label": "Afficher les réponses des tentatives précédentes",
-    "hint": "Les élèves peuvent voir leur réponse de la dernière tentative à chaque question.",
-    "marksLabel": "Inclure les marques correct ou incorrect avec les réponses précédentes",
+    "label": "Afficher les réponses des élèves aux tentatives précédentes",
+    "hint": "Les élèves peuvent voir ce qu'ils ont répondu à la dernière tentative pour chaque question.",
+    "marksLabel": "Inclure les marques correct ou incorrect avec leurs réponses précédentes",
     "marksHint": "Les réponses écrites affichent une note une fois corrigées.",
-    "show": "Afficher la dernière réponse",
-    "hide": "Masquer la dernière réponse",
+    "show": "Afficher les tentatives précédentes",
+    "hide": "Masquer les tentatives précédentes",
     "heading": "Ta dernière réponse"
   }
 }

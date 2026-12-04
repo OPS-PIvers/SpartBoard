@@ -5210,12 +5210,12 @@
     }
   },
   "quizPreviousAnswers": {
-    "label": "Antworten aus vorherigen Versuchen anzeigen",
-    "hint": "Schüler können bei jeder Frage ihre Antwort aus dem letzten Versuch sehen.",
-    "marksLabel": "Richtig- oder Falsch-Markierungen bei vorherigen Antworten anzeigen",
+    "label": "Schülerantworten aus vorherigen Versuchen anzeigen",
+    "hint": "Schüler können bei jeder Frage sehen, was sie im letzten Versuch geantwortet haben.",
+    "marksLabel": "Richtig- oder Falsch-Markierungen bei ihren vorherigen Antworten anzeigen",
     "marksHint": "Getippte Antworten zeigen eine Punktzahl, sobald sie bewertet sind.",
-    "show": "Letzte Antwort anzeigen",
-    "hide": "Letzte Antwort ausblenden",
+    "show": "Vorherige Versuche anzeigen",
+    "hide": "Vorherige Versuche ausblenden",
     "heading": "Deine letzte Antwort"
   }
 }

@@ -5011,18 +5011,6 @@ export const ActiveQuiz: React.FC<{
               </div>
             )}
 
-            {previousAnswer && (
-              <PreviousAnswerPanel
-                key={currentQuestion.id}
-                question={currentQuestion}
-                displayQuestion={displayQuestion}
-                locale={activeLocale}
-                previous={previousAnswer}
-                showMarks={session.showPreviousVerdicts === true}
-                light={light}
-              />
-            )}
-
             {/* Answer area */}
             {!isStudentPaced && !sectionLocked && saveError && (
               <SaveErrorBanner message={saveError} />
@@ -6057,6 +6045,18 @@ export const ActiveQuiz: React.FC<{
                     </div>
                   )}
               </>
+            )}
+
+            {previousAnswer && (
+              <PreviousAnswerPanel
+                key={currentQuestion.id}
+                question={currentQuestion}
+                displayQuestion={displayQuestion}
+                locale={activeLocale}
+                previous={previousAnswer}
+                showMarks={session.showPreviousVerdicts === true}
+                light={light}
+              />
             )}
 
             {/* Raise hand (whiteboard questions show it beside Next to save height) */}

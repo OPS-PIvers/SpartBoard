@@ -88401,7 +88401,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "student.quiz.previous-answer",
-    "label": "Show last answer button on a question during a later attempt",
+    "label": "Show past attempts button on a question during a later attempt",
     "scope": "board",
     "routes": [
       {

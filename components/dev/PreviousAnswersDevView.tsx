@@ -1,4 +1,4 @@
-// DEV-only: a retake with "Show last answer" on each question; ?q=ma|over|mc|fib|written and ?marks=1.
+// DEV-only: a retake with "Show past attempts" on each question; ?q=ma|over|mc|fib|written and ?marks=1.
 import React from 'react';
 import { ActiveQuiz } from '@/components/quiz/QuizStudentApp';
 import {
