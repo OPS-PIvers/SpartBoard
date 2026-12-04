@@ -57,9 +57,8 @@ export function answerVerdict(
     );
     const picks = parseMultiAnswer(studentAnswer);
     const right = picks.filter((p) => key.has(norm(p)));
-    // Picks that cover every right option plus extras would list the whole key.
-    if (!(right.length >= key.size && picks.length > right.length))
-      out.rightPicks = right;
+    // More picks than right options could probe the key, so those get no per-pick marks.
+    if (picks.length <= key.size) out.rightPicks = right;
   }
   return out;
 }

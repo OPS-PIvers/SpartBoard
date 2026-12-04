@@ -29,6 +29,15 @@ describe('answerVerdict', () => {
     expect(v.rightPicks).toEqual([]);
   });
 
+  it('leaves out right picks when there are more picks than right options', () => {
+    const v = answerVerdict({ type: 'MA', correctAnswer: 'A|B|C' }, 'A|D|E|F', {
+      isCorrect: false,
+      pointsEarned: 0,
+      pointsMax: 1,
+    });
+    expect(v.rightPicks).toBeUndefined();
+  });
+
   it('leaves out right picks when the picks cover the whole key and more', () => {
     const v = answerVerdict({ type: 'MA', correctAnswer: 'A|B' }, 'A|B|C|D', {
       isCorrect: false,
