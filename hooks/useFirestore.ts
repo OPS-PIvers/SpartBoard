@@ -608,6 +608,8 @@ export const useFirestore = (
       } catch (err) {
         // Queued, not awaited: waiting would hang the caller's save and its saving indicator for the whole outage.
         if (!isOfflineError(err)) throw err;
+        // An abandoned write must not be queued.
+        if (shouldWrite && !shouldWrite()) return;
         deferSave(
           docRef,
           dashboard,

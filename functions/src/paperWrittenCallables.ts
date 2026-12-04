@@ -717,10 +717,13 @@ export async function handleUpdatePaperTranscript(
   const privateRef = privateRefOf(responseRef, target.questionId);
   const now = deps.now();
   // A fill-in-the-blank box stores one line per blank, not paragraphs.
-  const scanOfAnswer = answersOf((await responseRef.get()).data()).find(
+  const storedAnswer = answersOf((await responseRef.get()).data()).find(
     (a) => a.questionId === target.questionId
-  )?.paperScanId;
-  const blanks =
+  );
+  const scanOfAnswer = storedAnswer?.paperScanId;
+  const storedText =
+    typeof storedAnswer?.answer === 'string' ? storedAnswer.answer : '';
+  const jobBlanks =
     typeof scanOfAnswer === 'string' && scanOfAnswer
       ? (
           await findBoxJob(
@@ -733,6 +736,12 @@ export async function handleUpdatePaperTranscript(
           )
         )?.blanks
       : undefined;
+  // Without the job, a stored multi-blank answer still tells how many blanks it has.
+  const blanks =
+    jobBlanks ??
+    (storedText.includes('\u001F')
+      ? storedText.split('\u001F').length
+      : undefined);
   const html = blanks
     ? blankAnswerFromTranscript(data.text.split('\u001F').join('\n'), blanks)
     : transcriptToHtml(data.text);

@@ -207,18 +207,35 @@ describe('buildDistribution', () => {
   it('leaves out a paper answer that is not read yet', () => {
     const fib: QuizQuestion = { ...q, type: 'FIB', incorrectAnswers: [] };
     const unread = response({
+      paperBatchId: 'b1',
       answers: [
         {
           questionId: 'q1',
           answer: '',
           answeredAt: 1,
           paperTranscript: 'pending',
+          paperScanId: 'scan1',
         },
       ],
     });
     const dist = buildDistribution(fib, [...responses, unread], grade);
     expect(dist.totalAnswered).toBe(3);
     expect(dist.rows.map((r) => r.label)).toEqual(['3/4', '1/4']);
+  });
+
+  it('keeps a typed answer even if it carries a stale paper state', () => {
+    const fib: QuizQuestion = { ...q, type: 'FIB', incorrectAnswers: [] };
+    const typed = response({
+      answers: [
+        {
+          questionId: 'q1',
+          answer: '3/4',
+          answeredAt: 1,
+          paperTranscript: 'pending',
+        },
+      ],
+    });
+    expect(buildDistribution(fib, [typed], grade).totalAnswered).toBe(1);
   });
 });
 

@@ -184,6 +184,22 @@ describe('useFirestore – saveDashboard transaction', () => {
     expect(firestore.setDoc).not.toHaveBeenCalled();
   });
 
+  it('does not queue an abandoned write when the network drops', async () => {
+    (firestore.runTransaction as unknown as Fn).mockImplementation(() =>
+      Promise.reject(offlineError())
+    );
+    const { result } = renderHook(() => useFirestore('user-1'));
+    await result.current.saveDashboard(
+      board([widget('a', 'a-local')]),
+      baseline([widget('a', 'a0')]),
+      undefined,
+      false,
+      () => false
+    );
+    await flush();
+    expect(result.current.hasDeferredSave('d1')).toBe(false);
+  });
+
   it('queues later saves of the same board behind an offline one and writes them in order', async () => {
     const written: string[] = [];
     let online = false;

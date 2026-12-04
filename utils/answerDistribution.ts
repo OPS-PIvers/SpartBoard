@@ -1,7 +1,8 @@
-import type { QuizQuestion } from '@/types';
+import type { PaperTranscriptState, QuizQuestion } from '@/types';
 import { groupAnswersByOption } from '@/utils/quizQuestionDrilldown';
 import { normalizeAnswer } from '@/hooks/useQuizSession';
 import { displayFibAnswer } from '@/utils/quizFibBlanks';
+import { gradingPaperTranscript } from '@/utils/paperWritten';
 
 export interface AnswerDistributionRow {
   label: string;
@@ -44,8 +45,11 @@ export function buildDistribution<
     answers: readonly {
       questionId: string;
       answer: string;
-      paperTranscript?: string;
+      paperTranscript?: PaperTranscriptState;
+      paperScanId?: string;
     }[];
+    paperBatchId?: string;
+    paperWrittenBatchId?: string;
   },
 >(
   question: Q,
@@ -60,8 +64,8 @@ export function buildDistribution<
     const ans = r.answers.find((a) => a.questionId === question.id);
     if (!ans) continue;
     // A paper answer not read yet has no text to count.
-    if (ans.paperTranscript === 'pending' || ans.paperTranscript === 'image')
-      continue;
+    const state = gradingPaperTranscript(question, r, ans);
+    if (state === 'pending' || state === 'image') continue;
     answers.push(ans.answer);
     if (gradeForResponse?.(r, ans.answer))
       rightAnswers.add(normalizeAnswer(ans.answer));

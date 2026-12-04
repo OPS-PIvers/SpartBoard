@@ -659,6 +659,25 @@ describe('updatePaperTranscriptV1', () => {
     });
   });
 
+  it('keeps a multi-blank answer per blank when its job is gone', async () => {
+    const store = seed();
+    store[RESPONSE] = {
+      ...store[RESPONSE],
+      answers: [
+        { questionId: 'm1', answer: 'B', status: 'submitted' },
+        written('q1', 'done', 'scan1', 'cell\u001Fwall'),
+      ],
+    };
+    delete store[`${JOBS}/scan1_3_1_0`];
+    const { deps } = makeDeps(store);
+    await expect(
+      handleUpdatePaperTranscript(deps, TEACHER, {
+        ...target,
+        text: '[empty]\nwall',
+      })
+    ).resolves.toMatchObject({ answer: '\u001Fwall' });
+  });
+
   it('asks for confirmation before replacing graded text', async () => {
     const store = seed();
     store[RESPONSE] = {
