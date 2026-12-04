@@ -32,10 +32,15 @@ export const findUnpackLayers = (
   const host =
     root.closest<HTMLElement>('[data-playground-widget-root]') ?? root;
   const layers: HTMLElement[] = [];
+  const view = doc.defaultView;
   const add = (el: HTMLElement) => {
     if (LAYER_SKIP.has(el.tagName.toUpperCase())) return;
+    // Toasts are passing notices, not part of the screen.
+    if (el.hasAttribute('data-toast-stack')) return;
+    // A layer still fading in is not on screen yet.
+    if (view && parseFloat(view.getComputedStyle(el).opacity) === 0) return;
     const r = el.getBoundingClientRect();
-    // A zero-size holder, such as the toast stack, contributes its children.
+    // A zero-size holder contributes its children.
     if (r.width === 0 || r.height === 0) {
       for (const c of Array.from(el.children)) add(c as HTMLElement);
       return;
@@ -56,6 +61,18 @@ export const findUnpackLayers = (
   return layers;
 };
 
+/** A View's sample screen loads lazily; the widget itself needs no wait. */
+export const sceneReady = (doc: Document): boolean => {
+  const host = doc.querySelector('[data-playground-widget-root]');
+  const view = host?.getAttribute('data-playground-view');
+  return (
+    !host ||
+    !view ||
+    view === 'widget' ||
+    !!host.querySelector('[data-playground-scene-ready]')
+  );
+};
+
 /** A layer that read as one plain box with nothing in it. */
 const isBlank = (pieces: SketchPiece[]): boolean =>
   pieces.length === 0 ||
@@ -71,7 +88,7 @@ export async function unpackFrame(
   if (frame.content.kind !== 'widget') {
     throw new Error('Only a working widget can be unpacked');
   }
-  if (!findWidgetRoot(doc))
+  if (!findWidgetRoot(doc) || !sceneReady(doc))
     throw new Error('The widget has not finished loading');
   const { widgetType } = frame.content;
   const [index, sourceFile] = await Promise.all([

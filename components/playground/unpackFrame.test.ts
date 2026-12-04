@@ -62,10 +62,14 @@ const frame = (view?: string): SketchFrame =>
   }) as unknown as SketchFrame;
 
 // The page the working widget iframe renders: the board, then what React portals onto body.
-const page = (inner: string, portals = '') => {
+const page = (
+  inner: string,
+  portals = '',
+  { view = 'library', ready = true } = {}
+) => {
   document.body.innerHTML = `
     <div id="root" data-r="0,0,760,520">
-      <div data-playground-widget-root data-r="0,0,760,520">${inner}</div>
+      <div data-playground-widget-root data-playground-view="${view}" data-r="0,0,760,520">${inner}${ready ? '<span hidden data-playground-scene-ready></span>' : ''}</div>
       <div data-toast-stack data-r="736,24,0,0"></div>
       <div role="status" data-r="-1,519,1,1"></div>
     </div>
@@ -194,5 +198,25 @@ describe('unpackFrame after a View change', () => {
     <div role="dialog" class="bg-white" data-r="92,26,576,468"><h2 data-r="110,40,200,24">Assign quiz</h2></div>`;
     const layers = findUnpackLayers(doc, rootOf(doc));
     expect(layers).toHaveLength(2);
+  });
+
+  it('waits for a View to finish loading', async () => {
+    page(WINDOW, '', { ready: false });
+    await expect(unpackFrame(frame('library'), document)).rejects.toThrow(
+      'not finished loading'
+    );
+  });
+
+  it('leaves out a toast and a layer still fading in', () => {
+    page(
+      WINDOW,
+      `<div role="dialog" style="opacity: 0" data-r="0,260,760,260"><h2 data-r="16,277,63,20">Settings</h2></div>`
+    );
+    const stack = document.querySelector('[data-toast-stack]') as HTMLElement;
+    stack.setAttribute('data-r', '500,24,220,60');
+    stack.innerHTML = '<div data-r="500,24,220,60">Saved</div>';
+    expect(findUnpackLayers(document, rootOf(document))).toEqual([
+      rootOf(document),
+    ]);
   });
 });

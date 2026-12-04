@@ -95,7 +95,13 @@ const SceneHost = lazy(() =>
       const Scene = params.view
         ? m.sceneFor(params.widgetType, params.view)
         : null;
-      return Scene ? <Scene /> : null;
+      // The marker renders only once the scene's Suspense resolves, so Unpack waits for it.
+      return Scene ? (
+        <>
+          <Scene />
+          <span hidden data-playground-scene-ready="" />
+        </>
+      ) : null;
     },
   }))
 );
