@@ -51,6 +51,9 @@ const SKIP_TAGS = new Set([
   'META',
   'BR',
 ]);
+// The widget window's resize corners and grab strips: hit areas, not part of the widget.
+const WINDOW_HIT_AREAS = '.resize-handle, [data-inner-edge-strip]';
+
 const MEDIA_TAGS: Record<string, string> = {
   IMG: 'Picture',
   PICTURE: 'Picture',
@@ -394,6 +397,19 @@ const intersection = (a: Rect, b: Rect): Rect => {
   };
 };
 
+/** True when an element fills its parent, inside or over a thin border. */
+const coversParent = (el: Element, rect: Rect): boolean => {
+  const up = el.parentElement?.getBoundingClientRect();
+  const near = (a: number, b: number) => Math.abs(a - b) <= 4;
+  return (
+    !!up &&
+    near(up.left, rect.left) &&
+    near(up.top, rect.top) &&
+    near(up.width, rect.width) &&
+    near(up.height, rect.height)
+  );
+};
+
 type Draft = DraftBody & {
   /** A shared component taken apart: its name and file. */
   name?: string;
@@ -707,6 +723,19 @@ export function unpackWidget(
       budget++;
       return children;
     }
+    const boxStyle = measure(style, cs, BOX_KEYS);
+    // An empty layer that ignores the pointer, like a card's sheen, would only be an invisible box to click.
+    if (
+      !isRoot &&
+      !force &&
+      !children.length &&
+      cs.pointerEvents === 'none' &&
+      ((!boxStyle.bg && !boxStyle.border && !boxStyle.shadow) ||
+        coversParent(el, rect))
+    ) {
+      budget++;
+      return [];
+    }
     const found = layoutFor(el, cs);
     const layout =
       options.flows !== false &&
@@ -720,7 +749,7 @@ export function unpackWidget(
       {
         kind: 'box',
         rect,
-        style: measure(style, cs, layout ? [...BOX_KEYS, 'padding'] : BOX_KEYS),
+        style: layout ? measure(style, cs, [...BOX_KEYS, 'padding']) : boxStyle,
         layout,
         children,
         visual,
@@ -739,7 +768,9 @@ export function unpackWidget(
     }
     if (
       !isRoot &&
-      (isScreenReaderOnly(el) || classTokens(el).includes('katex-mathml'))
+      (isScreenReaderOnly(el) ||
+        classTokens(el).includes('katex-mathml') ||
+        el.matches(WINDOW_HIT_AREAS))
     ) {
       return [];
     }

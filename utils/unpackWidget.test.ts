@@ -181,6 +181,33 @@ describe('unpackWidget', () => {
     expect(new Set(siblings).size).toBe(siblings.length);
   });
 
+  it('leaves out the window resize corners and grab strips', () => {
+    const root = mount(
+      `<div data-root data-r="0,0,200,100" class="bg-white"><span data-r="10,10,50,20" class="bg-blue-800">Save</span><div class="resize-handle bg-white" data-r="180,80,36,36"><svg data-r="180,80,36,36"></svg></div><div data-inner-edge-strip="top" class="bg-white" data-r="0,0,200,8"></div></div>`
+    );
+    const pieces = unpackWidget(root, 'f1', 'text', {
+      newId: ids,
+      measure: false,
+    });
+    expect(pieces.some((p) => p.w === 36 || p.h === 8)).toBe(false);
+    expect(pieces.some((p) => p.kind === 'text' && p.text === 'Save')).toBe(
+      true
+    );
+  });
+
+  it('drops an empty layer that ignores the pointer when it paints nothing or covers its parent', () => {
+    const root = mount(
+      `<div data-root data-r="0,0,200,100" class="bg-white"><div style="pointer-events:none;background-image:linear-gradient(red, blue)" data-r="10,10,50,50"></div><div class="bg-white/20" style="pointer-events:none" data-r="0,0,200,100"></div><div class="bg-red-500" style="pointer-events:none" data-r="0,90,40,6"></div><div class="h-2" style="background-image:linear-gradient(red, blue)" data-r="0,50,200,8"></div></div>`
+    );
+    const pieces = unpackWidget(root, 'f1', 'text', {
+      newId: ids,
+      measure: false,
+    });
+    expect(pieces.filter((p) => p.parentId !== null).map((p) => p.h)).toEqual([
+      6, 8,
+    ]);
+  });
+
   it('keeps mixed text runs as their own Pieces', () => {
     const root = mount(
       `<div data-root data-r="0,0,200,100" class="flex gap-1">Hello <b data-r="40,0,30,20" class="font-bold">there</b></div>`
