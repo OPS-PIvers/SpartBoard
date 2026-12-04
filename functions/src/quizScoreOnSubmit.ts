@@ -20,13 +20,13 @@ import {
   resolveServerResultsVisibility,
   visibilityIncludesResponses,
 } from './quizResultsVisibilityServer';
-
-const SESSIONS = 'quiz_sessions';
 import {
   answerVerdict,
   withoutAnswerVerdict,
   type AnswerVerdictFields,
 } from './quizAnswerVerdict';
+
+const SESSIONS = 'quiz_sessions';
 
 const MAX_ID_LENGTH = 128;
 
@@ -56,6 +56,8 @@ export interface ScoreContext {
   modified?: boolean;
   /** Hybrid paper quiz: written questions wait for the teacher. */
   paperWrittenQuestionIds?: string[];
+  /** Session opted into per-question points and choose-all marks. */
+  answerPoints?: boolean;
 }
 
 const isId = (value: unknown): value is string =>
@@ -166,10 +168,15 @@ export function scoreAttempt(
     if (i !== undefined)
       verdicts.set(
         i,
-        answerVerdict(t.question, t.answer?.answer ?? '', {
-          ...t.grade,
-          state: t.state,
-        })
+        answerVerdict(
+          t.question,
+          t.answer?.answer ?? '',
+          {
+            ...t.grade,
+            state: t.state,
+          },
+          ctx.answerPoints === true && t.counted
+        )
       );
   }
   const graded = answers.map((a, i): ScoreOnSubmitAnswer => {
@@ -283,6 +290,7 @@ export async function handleScoreQuizOnSubmit(
     paperWrittenQuestionIds: parsePaperWrittenQuestionIds(
       session.paperWrittenQuestionIds
     ),
+    answerPoints: session.answerPoints === true,
     // Only a student-paced session shows the modified prompt.
     modified:
       session.sessionMode === 'student' &&

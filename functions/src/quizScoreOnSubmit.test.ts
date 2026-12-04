@@ -461,6 +461,7 @@ describe('scoreAttempt', () => {
   it('adds points and right picks to a partly right choose-all answer', () => {
     const maCtx = {
       ...ctx,
+      answerPoints: true,
       questions: [
         {
           ...ctx.questions[0],
@@ -485,6 +486,18 @@ describe('scoreAttempt', () => {
     expect(withoutVerdicts(result?.answers ?? [])[0]).toEqual({
       questionId: 'ma',
       answer: 'A|C',
+    });
+  });
+
+  it('adds no points or picks unless the session opted in', () => {
+    const result = scoreAttempt(
+      { answers: [{ questionId: 'q1', answer: 'Paris' }] },
+      ctx
+    );
+    expect(result?.answers[0]).toEqual({
+      questionId: 'q1',
+      answer: 'Paris',
+      isCorrect: true,
     });
   });
 

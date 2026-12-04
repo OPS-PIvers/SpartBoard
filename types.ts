@@ -7909,6 +7909,8 @@ export interface QuizAssignment
   id: string;
   /** Owning widget, written on create. */
   widgetKind?: QuizWidgetKind;
+  /** Teacher-side twin of `QuizSession.answerPoints`, so graders know to write per-question points. */
+  answerPoints?: boolean;
   /**
    * FIB answer keys translated at assign time, `{ [questionId]: { [locale]: string[] } }`; locale `*` holds answers a teacher accepted for everyone.
    * Teacher-owned only: the session doc is world-readable to students, so it never carries this.

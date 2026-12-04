@@ -590,6 +590,7 @@ export const useQuizAssignments = (
       const assignment: QuizAssignment = {
         id: assignmentId,
         ...(widgetKind ? { widgetKind } : {}),
+        ...(submitPublishOn ? { answerPoints: true } : {}),
         quizId: quiz.id,
         quizTitle: quiz.title,
         quizDriveFileId: quiz.driveFileId,
@@ -2854,6 +2855,7 @@ export const useQuizAssignments = (
         ...buildResponseGradingContext(quizData, assignmentSnap.data()),
         sections,
       };
+      if (submitPublishOn) ctx.answerPoints = true;
       // A frozen key is fixed at assign; refresh the server's copy so it grades like this publish.
       const serverKey =
         typeof assignmentFrozenFileId(assignmentSnap.data()) === 'string' &&
@@ -2937,6 +2939,7 @@ export const useQuizAssignments = (
         protection: protectionWrite,
         ...modeWrite,
         ...submitLevel.assignment,
+        ...(submitPublishOn ? { answerPoints: true } : {}),
         updatedAt: now,
       });
       const sessionPatch: Record<string, unknown> = {

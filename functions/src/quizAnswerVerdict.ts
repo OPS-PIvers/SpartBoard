@@ -40,17 +40,20 @@ export function answerVerdict(
     pointsEarned: number;
     pointsMax: number;
     state?: string;
-  }
+  },
+  withPoints = true
 ): AnswerVerdictFields {
   const out: AnswerVerdictFields = { isCorrect: grade.isCorrect };
-  if (grade.state === 'awaiting-grade') return out;
+  if (grade.state === 'awaiting-grade' || !withPoints) return out;
   out.earnedPoints = Math.round(grade.pointsEarned * 100) / 100;
   out.possiblePoints = Math.round(grade.pointsMax * 100) / 100;
   if (question.type === 'MA' && typeof question.correctAnswer === 'string') {
     const key = new Set(parts(question.correctAnswer).map(norm));
-    out.rightPicks = (studentAnswer ?? '')
-      .split('|')
-      .filter((p) => p.length > 0 && key.has(norm(p)));
+    const picks = (studentAnswer ?? '').split('|').filter((p) => p.length > 0);
+    const right = picks.filter((p) => key.has(norm(p)));
+    // Picks that cover every right option plus extras would list the whole key.
+    if (!(right.length >= key.size && picks.length > right.length))
+      out.rightPicks = right;
   }
   return out;
 }

@@ -29,6 +29,27 @@ describe('answerVerdict', () => {
     expect(v.rightPicks).toEqual([]);
   });
 
+  it('leaves out right picks when the picks cover the whole key and more', () => {
+    const v = answerVerdict({ type: 'MA', correctAnswer: 'A|B' }, 'A|B|C|D', {
+      isCorrect: false,
+      pointsEarned: 0,
+      pointsMax: 1,
+    });
+    expect(v.rightPicks).toBeUndefined();
+    expect(v.earnedPoints).toBe(0);
+  });
+
+  it('adds no points or picks without points on', () => {
+    expect(
+      answerVerdict(
+        { type: 'MA', correctAnswer: 'A|B' },
+        'A',
+        { isCorrect: false, pointsEarned: 0.5, pointsMax: 1 },
+        false
+      )
+    ).toEqual({ isCorrect: false });
+  });
+
   it('adds no points while an answer awaits a teacher grade', () => {
     expect(
       answerVerdict({ type: 'short' }, 'x', {

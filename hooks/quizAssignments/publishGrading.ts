@@ -89,6 +89,8 @@ export interface ResponseGradingContext {
   bankDraw?: boolean;
   /** Student-paced, the only pace that shows the modified prompt. */
   modifiedWording?: boolean;
+  /** Write per-question points and choose-all marks (flag submit-results-publish). */
+  answerPoints?: boolean;
 }
 
 /** True when this student was shown the modified prompt of each question. */
@@ -116,6 +118,7 @@ export function buildResponseGradingContext(
   return {
     questionsById,
     modifiedWording: assignmentData?.sessionMode === 'student',
+    answerPoints: assignmentData?.answerPoints === true,
     overridesByStudentUid: (assignmentData?.overridesByStudentUid ??
       {}) as Record<string, StudentOverride>,
     servedLanguageByStudentUid: (assignmentData?.servedLanguageByStudentUid ??
@@ -393,7 +396,12 @@ export function gradeResponseForPublish(
     }
     return {
       ...withoutAnswerVerdict(a),
-      ...answerVerdict(q, a.answer, result),
+      ...answerVerdict(
+        q,
+        a.answer,
+        result,
+        ctx.answerPoints === true && (!servedIds || servedIds.has(a.questionId))
+      ),
     };
   });
   // Count questions the student didn't answer toward the denominator
