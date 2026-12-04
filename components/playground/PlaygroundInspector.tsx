@@ -1,0 +1,1005 @@
+// Right panel: settings for the selected Frame, Pieces or Instruction (D13, D14, D19 to D22).
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  AlignCenterHorizontal,
+  AlignCenterVertical,
+  AlignEndHorizontal,
+  AlignEndVertical,
+  AlignHorizontalSpaceAround,
+  AlignStartHorizontal,
+  AlignStartVertical,
+  AlignVerticalSpaceAround,
+  ArrowDown,
+  ArrowUp,
+  Copy,
+  Loader2,
+  PackageOpen,
+  Star,
+  Trash2,
+  type LucideIcon,
+} from 'lucide-react';
+import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { FONTS } from '@/config/fonts';
+import {
+  ALIGN_TOKENS,
+  BG_TOKENS,
+  BORDER_TOKENS,
+  GAP_TOKENS,
+  PADDING_TOKENS,
+  RADIUS_TOKENS,
+  SHADOW_TOKENS,
+  TEXT_COLOR_TOKENS,
+  TEXT_SIZE_TOKENS,
+  WEIGHT_TOKENS,
+  type TokenOption,
+} from '@/config/playgroundTokens';
+import { SegmentedControl } from '@/components/common/SegmentedControl';
+import type {
+  AssignmentView,
+  PieceLayout,
+  PiecePins,
+  PieceStyle,
+  ShellKind,
+  Sketch,
+  SketchFrame,
+  SketchPiece,
+} from '@/types/sketch';
+import type { Selection } from './PlaygroundEditor';
+import {
+  duplicateFrame,
+  growToFit,
+  frameShell,
+  presetSize,
+  reorderPiece,
+  resizeFrame,
+  updateFrame,
+  updateInstruction,
+  updatePiece,
+  type AlignEdge,
+  type Rect,
+  type SizePreset,
+  insertUnpacked,
+  setWidgetOptions,
+  setWidgetWindow,
+  widgetPresetSize,
+  widgetWindowSize,
+} from './sketchOps';
+import { ASSIGNMENT_VIEW_LABELS, SHELL_LABELS } from './shells';
+import { ComponentPieceInspector } from './ComponentPiece';
+import { CopyPicker } from './CopyPicker';
+import { unpackFrame } from './unpackFrame';
+import { logError } from '@/utils/logError';
+import { TOOLS } from '@/config/tools';
+import { WIDGET_DEFAULTS } from '@/config/widgetDefaults';
+import type { WidgetType } from '@/types';
+import type { SketchFixture } from '@/types/sketch';
+import { IconSearch } from './IconSearch';
+import { pieceLabel } from './pieceStyle';
+
+interface Props {
+  sketch: Sketch;
+  selection: Selection;
+  selRects: Map<string, Rect>;
+  focusTextSignal: number;
+  commit: (fn: (s: Sketch) => Sketch) => void;
+  onDelete: () => void;
+  onDuplicate: () => void;
+  onSelect: (s: Selection) => void;
+  onAlign: (edge: AlignEdge) => void;
+  onDistribute: (axis: 'x' | 'y') => void;
+}
+
+const fieldClass =
+  'w-full min-w-0 rounded-md border border-slate-300 bg-white px-2 py-1 text-sm text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40 disabled:bg-slate-50 disabled:text-slate-400';
+const labelClass = 'text-xs font-semibold text-slate-600';
+const iconBtn =
+  'relative touch-target-expand inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100 aria-pressed:bg-brand-blue-primary aria-pressed:text-white';
+const textBtn =
+  'inline-flex items-center gap-1.5 rounded-md border border-slate-300 px-2.5 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50';
+
+const Section: React.FC<{ title: string; children: React.ReactNode }> = ({
+  title,
+  children,
+}) => (
+  <section className="border-b border-slate-200 px-3 py-3">
+    <h3 className="mb-2 text-xs font-bold text-slate-500">{title}</h3>
+    <div className="flex flex-col gap-2">{children}</div>
+  </section>
+);
+
+/** A number that applies on Enter or blur. */
+const NumberField: React.FC<{
+  label: string;
+  value: number;
+  onCommit: (n: number) => void;
+  disabled?: boolean;
+  min?: number;
+  anchor: ReturnType<typeof tourFieldAttr>;
+}> = ({ label, value, onCommit, disabled, min, anchor }) => (
+  <label className="flex min-w-0 items-center gap-1.5">
+    <span className={`${labelClass} w-4`}>{label}</span>
+    <input
+      {...anchor}
+      key={value}
+      type="number"
+      defaultValue={Math.round(value)}
+      min={min}
+      disabled={disabled}
+      onBlur={(e) => {
+        const n = Number(e.target.value);
+        if (Number.isFinite(n) && n !== Math.round(value))
+          onCommit(min !== undefined ? Math.max(min, n) : n);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') e.currentTarget.blur();
+      }}
+      className={`${fieldClass} tabular-nums`}
+    />
+  </label>
+);
+
+const TokenSelect: React.FC<{
+  label: string;
+  field: keyof PieceStyle;
+  options: readonly TokenOption[];
+  value: string | undefined;
+  onChange: (v: string | undefined) => void;
+}> = ({ label, field, options, value, onChange }) => (
+  <label className="grid grid-cols-[88px_1fr] items-center gap-2">
+    <span className={labelClass}>{label}</span>
+    <select
+      {...tourFieldAttr('playground.style', 'playground', field)}
+      value={value ?? ''}
+      onChange={(e) => onChange(e.target.value || undefined)}
+      className={fieldClass}
+    >
+      <option value="">None</option>
+      {value && !options.some((o) => o.value === value) && (
+        <option value={value}>{value}</option>
+      )}
+      {options.map((o) => (
+        <option key={o.value} value={o.value}>
+          {o.label}
+        </option>
+      ))}
+    </select>
+  </label>
+);
+
+const FONT_TOKENS: TokenOption[] = FONTS.filter((f) => f.className).map(
+  (f) => ({
+    value: f.className,
+    label: f.label,
+  })
+);
+
+const STYLE_FIELDS: Record<SketchPiece['kind'], (keyof PieceStyle)[]> = {
+  box: ['bg', 'border', 'radius', 'shadow', 'padding'],
+  line: ['bg'],
+  divider: ['bg'],
+  text: ['textColor', 'textSize', 'weight', 'font', 'align', 'bg', 'padding'],
+  icon: ['textColor', 'bg', 'radius', 'padding'],
+  component: [],
+};
+
+const STYLE_META: Record<
+  string,
+  { label: string; options: readonly TokenOption[] }
+> = {
+  bg: { label: 'Fill', options: BG_TOKENS },
+  textColor: { label: 'Color', options: TEXT_COLOR_TOKENS },
+  border: { label: 'Border', options: BORDER_TOKENS },
+  radius: { label: 'Corners', options: RADIUS_TOKENS },
+  shadow: { label: 'Shadow', options: SHADOW_TOKENS },
+  padding: { label: 'Padding', options: PADDING_TOKENS },
+  font: { label: 'Font', options: FONT_TOKENS },
+  textSize: { label: 'Size', options: TEXT_SIZE_TOKENS },
+  weight: { label: 'Weight', options: WEIGHT_TOKENS },
+  align: { label: 'Align', options: ALIGN_TOKENS },
+};
+
+const PIN_SIDES: { side: keyof PiecePins; label: string }[] = [
+  { side: 'left', label: 'Left' },
+  { side: 'right', label: 'Right' },
+  { side: 'top', label: 'Top' },
+  { side: 'bottom', label: 'Bottom' },
+];
+
+const ALIGN_BUTTONS: { edge: AlignEdge; label: string; icon: LucideIcon }[] = [
+  { edge: 'left', label: 'Align left', icon: AlignStartVertical },
+  { edge: 'hcenter', label: 'Align centers', icon: AlignCenterVertical },
+  { edge: 'right', label: 'Align right', icon: AlignEndVertical },
+  { edge: 'top', label: 'Align top', icon: AlignStartHorizontal },
+  { edge: 'vcenter', label: 'Align middles', icon: AlignCenterHorizontal },
+  { edge: 'bottom', label: 'Align bottom', icon: AlignEndHorizontal },
+];
+
+const AlignRow: React.FC<{ onAlign: (e: AlignEdge) => void }> = ({
+  onAlign,
+}) => (
+  <div className="flex flex-wrap gap-0.5">
+    {ALIGN_BUTTONS.map((b) => (
+      <button
+        {...tourFieldAttr('playground.align', 'playground', b.edge)}
+        key={b.edge}
+        type="button"
+        className={iconBtn}
+        aria-label={b.label}
+        title={b.label}
+        onClick={() => onAlign(b.edge)}
+      >
+        <b.icon className="h-4 w-4" aria-hidden />
+      </button>
+    ))}
+  </div>
+);
+
+const WIDGET_OPTIONS = [...TOOLS]
+  .filter((t) => t.type in WIDGET_DEFAULTS)
+  .sort((a, b) => a.label.localeCompare(b.label));
+
+const FIXTURE_LABELS: Record<SketchFixture, string> = {
+  empty: 'Empty',
+  typical: 'Typical',
+  stress: 'Stress',
+};
+
+const WidgetOptions: React.FC<{
+  frame: SketchFrame;
+  widget: { widgetType: WidgetType; fixture: SketchFixture };
+  commit: Props['commit'];
+}> = ({ frame, widget, commit }) => (
+  <>
+    <label className="grid grid-cols-[88px_1fr] items-center gap-2">
+      <span className={labelClass}>Widget</span>
+      <select
+        {...tourAttr('playground.frame-widget')}
+        value={widget.widgetType}
+        onChange={(e) =>
+          commit((s) =>
+            updateFrame(s, frame.id, {
+              content: {
+                kind: 'widget',
+                widgetType: e.target.value as WidgetType,
+                fixture: widget.fixture,
+              },
+            })
+          )
+        }
+        className={fieldClass}
+      >
+        {WIDGET_OPTIONS.map((t) => (
+          <option key={t.type} value={t.type}>
+            {t.label}
+          </option>
+        ))}
+      </select>
+    </label>
+    <label className="grid grid-cols-[88px_1fr] items-center gap-2">
+      <span className={labelClass}>Data</span>
+      <select
+        {...tourAttr('playground.frame-fixture')}
+        value={widget.fixture}
+        onChange={(e) =>
+          commit((s) =>
+            setWidgetOptions(s, frame.id, {
+              fixture: e.target.value as SketchFixture,
+            })
+          )
+        }
+        className={fieldClass}
+      >
+        {(Object.keys(FIXTURE_LABELS) as SketchFixture[]).map((k) => (
+          <option key={k} value={k}>
+            {FIXTURE_LABELS[k]}
+          </option>
+        ))}
+      </select>
+    </label>
+    <div className="grid grid-cols-2 gap-2">
+      <button
+        {...tourAttr('playground.frame-window')}
+        type="button"
+        aria-pressed={frame.showChrome}
+        onClick={() =>
+          commit((s) =>
+            setWidgetOptions(s, frame.id, { showChrome: !frame.showChrome })
+          )
+        }
+        className={`${textBtn} justify-center aria-pressed:border-brand-blue-primary aria-pressed:bg-brand-blue-lighter aria-pressed:text-brand-blue-primary`}
+      >
+        Window
+      </button>
+      <button
+        {...tourAttr('playground.frame-settings')}
+        type="button"
+        aria-pressed={frame.showSettings}
+        onClick={() =>
+          commit((s) =>
+            setWidgetOptions(s, frame.id, {
+              showSettings: !frame.showSettings,
+            })
+          )
+        }
+        className={`${textBtn} justify-center aria-pressed:border-brand-blue-primary aria-pressed:bg-brand-blue-lighter aria-pressed:text-brand-blue-primary`}
+      >
+        Settings
+      </button>
+    </div>
+  </>
+);
+
+/** D28: Unpacks the working widget in this Frame into an editable Frame beside it. */
+const UnpackButton: React.FC<{
+  frame: SketchFrame;
+  commit: Props['commit'];
+  onSelect: Props['onSelect'];
+}> = ({ frame, commit, onSelect }) => {
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const run = async () => {
+    const doc = document.querySelector<HTMLIFrameElement>(
+      `[data-frame-body="${CSS.escape(frame.id)}"] iframe`
+    )?.contentDocument;
+    setBusy(true);
+    setMessage(null);
+    try {
+      if (!doc) throw new Error('The widget has not finished loading');
+      const out = await unpackFrame(frame, doc);
+      commit((s) => insertUnpacked(s, frame.id, out.frame, out.pieces));
+      onSelect({ kind: 'frame', id: out.frame.id });
+      if (out.truncated)
+        setMessage('800 piece limit reached. Additional pieces were skipped.');
+    } catch (err) {
+      logError('playground.unpack', err);
+      setMessage("This widget couldn't be unpacked. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <button
+        {...tourAttr('playground.frame-unpack')}
+        type="button"
+        onClick={() => void run()}
+        disabled={busy}
+        className={`${textBtn} self-start disabled:opacity-50`}
+      >
+        {busy ? (
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+        ) : (
+          <PackageOpen className="h-4 w-4" aria-hidden />
+        )}
+        Unpack
+      </button>
+      {message && (
+        <p role="status" className="text-xs text-slate-700">
+          {message}
+        </p>
+      )}
+    </>
+  );
+};
+
+const FrameInspector: React.FC<{
+  sketch: Sketch;
+  frame: SketchFrame;
+  props: Props;
+}> = ({ sketch, frame, props }) => {
+  const { commit, onDelete, onSelect } = props;
+  const shell = frameShell(frame);
+  const view =
+    frame.content.kind === 'shell' ? frame.content.assignmentView : undefined;
+  const chosen = sketch.chosenFrameId === frame.id;
+  const widget = frame.content.kind === 'widget' ? frame.content : null;
+  const win = widget ? widgetWindowSize(frame) : { w: frame.w, h: frame.h };
+  const resize = (w: number, h: number) =>
+    commit((s) =>
+      widget ? setWidgetWindow(s, frame.id, { w, h }) : resize0(s, w, h)
+    );
+  const resize0 = (s: Sketch, w: number, h: number) =>
+    resizeFrame(s, frame.id, { x: frame.x, y: frame.y, w, h }, true);
+  return (
+    <>
+      <Section title="Frame">
+        <input
+          {...tourAttr('playground.frame-name')}
+          aria-label="Frame name"
+          key={frame.name}
+          defaultValue={frame.name}
+          onBlur={(e) => {
+            const name = e.target.value.trim();
+            if (name && name !== frame.name)
+              commit((s) => updateFrame(s, frame.id, { name }));
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') e.currentTarget.blur();
+          }}
+          className={fieldClass}
+        />
+        {widget ? (
+          <>
+            <WidgetOptions frame={frame} widget={widget} commit={commit} />
+            <UnpackButton frame={frame} commit={commit} onSelect={onSelect} />
+          </>
+        ) : (
+          <label className="grid grid-cols-[88px_1fr] items-center gap-2">
+            <span className={labelClass}>Shell</span>
+            <select
+              {...tourAttr('playground.frame-shell')}
+              value={shell}
+              disabled={frame.content.kind !== 'shell'}
+              onChange={(e) => {
+                const next = e.target.value as ShellKind;
+                commit((s) =>
+                  updateFrame(s, frame.id, {
+                    content:
+                      next === 'assignment'
+                        ? {
+                            kind: 'shell',
+                            shell: next,
+                            assignmentView: view ?? 'monitor',
+                          }
+                        : { kind: 'shell', shell: next },
+                  })
+                );
+              }}
+              className={fieldClass}
+            >
+              {(Object.keys(SHELL_LABELS) as ShellKind[]).map((k) => (
+                <option key={k} value={k}>
+                  {SHELL_LABELS[k]}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {shell === 'assignment' && (
+          <label className="grid grid-cols-[88px_1fr] items-center gap-2">
+            <span className={labelClass}>View</span>
+            <select
+              {...tourAttr('playground.frame-view')}
+              value={view ?? 'monitor'}
+              onChange={(e) =>
+                commit((s) =>
+                  updateFrame(s, frame.id, {
+                    content: {
+                      kind: 'shell',
+                      shell: 'assignment',
+                      assignmentView: e.target.value as AssignmentView,
+                    },
+                  })
+                )
+              }
+              className={fieldClass}
+            >
+              {(Object.keys(ASSIGNMENT_VIEW_LABELS) as AssignmentView[]).map(
+                (k) => (
+                  <option key={k} value={k}>
+                    {ASSIGNMENT_VIEW_LABELS[k]}
+                  </option>
+                )
+              )}
+            </select>
+          </label>
+        )}
+        <button
+          {...tourAttr('playground.frame-chosen')}
+          type="button"
+          aria-pressed={chosen}
+          disabled={chosen}
+          onClick={() => commit((s) => ({ ...s, chosenFrameId: frame.id }))}
+          className={`${textBtn} justify-center disabled:cursor-default aria-pressed:border-amber-300 aria-pressed:bg-amber-50 aria-pressed:text-amber-900`}
+        >
+          <Star
+            className={`h-4 w-4 ${chosen ? 'fill-amber-400 text-amber-500' : ''}`}
+            aria-hidden
+          />
+          {chosen ? 'Chosen frame' : 'Mark as chosen'}
+        </button>
+      </Section>
+      <Section title="Size">
+        <label className="grid grid-cols-[88px_1fr] items-center gap-2">
+          <span className={labelClass}>Preset</span>
+          <select
+            {...tourAttr('playground.frame-preset')}
+            value=""
+            onChange={(e) => {
+              const preset = e.target.value as SizePreset;
+              const size = widget
+                ? widgetPresetSize(widget.widgetType, preset)
+                : presetSize(shell, preset);
+              resize(size.w, size.h);
+            }}
+            className={fieldClass}
+          >
+            <option value="" disabled>
+              Select a size
+            </option>
+            <option value="default">Default</option>
+            <option value="small">Small</option>
+            <option value="large">Large</option>
+            <option value="projector">Projector</option>
+          </select>
+        </label>
+        <div className="grid grid-cols-2 gap-2">
+          <NumberField
+            label="W"
+            value={win.w}
+            min={80}
+            anchor={tourFieldAttr('playground.frame-size', 'playground', 'w')}
+            onCommit={(w) => resize(w, win.h)}
+          />
+          <NumberField
+            label="H"
+            value={win.h}
+            min={80}
+            anchor={tourFieldAttr('playground.frame-size', 'playground', 'h')}
+            onCommit={(h) => resize(win.w, h)}
+          />
+        </div>
+        <p className="text-xs text-slate-500">
+          Designed at{' '}
+          {frame.sizesDesignedAt.map((z) => `${z.w} × ${z.h}`).join(', ')}
+        </p>
+      </Section>
+      <Section title="Frame actions">
+        <div className="flex flex-wrap gap-2">
+          <button
+            {...tourAttr('playground.frame-duplicate')}
+            type="button"
+            className={textBtn}
+            onClick={() => {
+              let id = '';
+              commit((s) => {
+                const r = duplicateFrame(s, frame.id);
+                id = r.frameId;
+                return r.sketch;
+              });
+              if (id) onSelect({ kind: 'frame', id });
+            }}
+          >
+            <Copy className="h-4 w-4" aria-hidden />
+            Duplicate
+          </button>
+          <button
+            {...tourAttr('playground.frame-delete')}
+            type="button"
+            className={`${textBtn} border-red-200 text-red-700 hover:bg-red-50`}
+            onClick={onDelete}
+          >
+            <Trash2 className="h-4 w-4" aria-hidden />
+            Delete
+          </button>
+        </div>
+      </Section>
+    </>
+  );
+};
+
+const PieceInspector: React.FC<{
+  sketch: Sketch;
+  piece: SketchPiece;
+  props: Props;
+}> = ({ sketch, piece, props }) => {
+  const { commit, onDelete, onDuplicate, onAlign, focusTextSignal } = props;
+  const [iconOpen, setIconOpen] = useState(false);
+  const textRef = useRef<HTMLTextAreaElement>(null);
+  const parent = piece.parentId
+    ? sketch.pieces.find((p) => p.id === piece.parentId)
+    : undefined;
+  const inFlow = !!parent?.layout;
+  const set = (fn: (p: SketchPiece) => SketchPiece) =>
+    commit((s) => updatePiece(s, piece.id, fn));
+  const setStyle = (field: keyof PieceStyle, v: string | undefined) =>
+    set((p) => {
+      const style = { ...p.style, [field]: v };
+      if (!v) delete style[field];
+      return { ...p, style: Object.keys(style).length ? style : undefined };
+    });
+  const setLayout = (layout: PieceLayout | undefined) =>
+    commit((s) =>
+      growToFit(
+        updatePiece(s, piece.id, (p) => ({ ...p, layout })),
+        piece.id
+      )
+    );
+
+  useEffect(() => {
+    if (focusTextSignal) textRef.current?.focus();
+  }, [focusTextSignal]);
+
+  return (
+    <>
+      <Section title={pieceLabel(piece)}>
+        <input
+          {...tourAttr('playground.piece-name')}
+          aria-label="Layer name"
+          placeholder="Layer name"
+          key={piece.name ?? ''}
+          defaultValue={piece.name ?? ''}
+          onBlur={(e) => {
+            const name = e.target.value.trim();
+            if (name !== (piece.name ?? ''))
+              set((p) => ({ ...p, name: name || undefined }));
+          }}
+          className={fieldClass}
+        />
+        {piece.kind === 'text' && (
+          <textarea
+            {...tourAttr('playground.piece-text')}
+            ref={textRef}
+            aria-label="Text"
+            key={piece.text}
+            defaultValue={piece.text}
+            rows={3}
+            onBlur={(e) => {
+              if (e.target.value !== piece.text)
+                set((p) =>
+                  p.kind === 'text'
+                    ? { ...p, text: e.target.value, copy: { source: 'new' } }
+                    : p
+                );
+            }}
+            className={`${fieldClass} resize-y`}
+          />
+        )}
+        {piece.kind === 'text' && (
+          <CopyPicker
+            text={piece.text}
+            copy={piece.copy}
+            onChange={({ text, copy }) =>
+              set((p) => (p.kind === 'text' ? { ...p, text, copy } : p))
+            }
+          />
+        )}
+        {piece.kind === 'icon' && (
+          <>
+            <button
+              {...tourAttr('playground.piece-icon')}
+              type="button"
+              aria-expanded={iconOpen}
+              onClick={() => setIconOpen((v) => !v)}
+              className={textBtn}
+            >
+              Change icon
+            </button>
+            {iconOpen && (
+              <IconSearch
+                autoFocus
+                onPick={(icon) => {
+                  set((p) => (p.kind === 'icon' ? { ...p, icon } : p));
+                  setIconOpen(false);
+                }}
+              />
+            )}
+          </>
+        )}
+      </Section>
+      {piece.kind === 'component' && (
+        <Section title="Settings">
+          <ComponentPieceInspector
+            piece={piece}
+            onChange={(next) =>
+              set((p) => (p.kind === 'component' ? { ...p, props: next } : p))
+            }
+          />
+        </Section>
+      )}
+      <Section title="Position">
+        <div className="grid grid-cols-2 gap-2">
+          <NumberField
+            label="X"
+            value={piece.x}
+            disabled={inFlow}
+            anchor={tourFieldAttr('playground.piece-rect', 'playground', 'x')}
+            onCommit={(x) => set((p) => ({ ...p, x }))}
+          />
+          <NumberField
+            label="Y"
+            value={piece.y}
+            disabled={inFlow}
+            anchor={tourFieldAttr('playground.piece-rect', 'playground', 'y')}
+            onCommit={(y) => set((p) => ({ ...p, y }))}
+          />
+          <NumberField
+            label="W"
+            value={piece.w}
+            min={1}
+            anchor={tourFieldAttr('playground.piece-rect', 'playground', 'w')}
+            onCommit={(w) => set((p) => ({ ...p, w }))}
+          />
+          <NumberField
+            label="H"
+            value={piece.h}
+            min={1}
+            anchor={tourFieldAttr('playground.piece-rect', 'playground', 'h')}
+            onCommit={(h) => set((p) => ({ ...p, h }))}
+          />
+        </div>
+        {!inFlow && (
+          <div className="flex flex-col gap-1.5">
+            <span className={labelClass}>Pin to</span>
+            <div className="grid grid-cols-4 gap-1">
+              {PIN_SIDES.map(({ side, label }) => (
+                <button
+                  {...tourFieldAttr('playground.piece-pin', 'playground', side)}
+                  key={side}
+                  type="button"
+                  aria-pressed={!!piece.pins?.[side]}
+                  onClick={() =>
+                    set((p) => {
+                      const pins = { ...p.pins, [side]: !p.pins?.[side] };
+                      const any = Object.values(pins).some(Boolean);
+                      return { ...p, pins: any ? pins : undefined };
+                    })
+                  }
+                  className="rounded-md border border-slate-300 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 aria-pressed:border-brand-blue-primary aria-pressed:bg-brand-blue-primary aria-pressed:text-white"
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </Section>
+      {STYLE_FIELDS[piece.kind].length > 0 && (
+        <Section title="Style">
+          {STYLE_FIELDS[piece.kind].map((field) => (
+            <TokenSelect
+              key={field}
+              label={STYLE_META[field].label}
+              field={field}
+              options={STYLE_META[field].options}
+              value={piece.style?.[field]}
+              onChange={(v) => setStyle(field, v)}
+            />
+          ))}
+        </Section>
+      )}
+      {piece.kind === 'box' && (
+        <Section title="Layout">
+          <SegmentedControl<'none' | 'row' | 'column'>
+            anchor={tourAttr('playground.piece-layout')}
+            ariaLabel="Layout"
+            role="radiogroup"
+            fullWidth
+            value={piece.layout?.direction ?? 'none'}
+            onChange={(v) =>
+              setLayout(
+                v === 'none'
+                  ? undefined
+                  : { gap: 'gap-2', ...piece.layout, direction: v }
+              )
+            }
+            options={[
+              { value: 'none', label: 'Free' },
+              { value: 'row', label: 'Row' },
+              { value: 'column', label: 'Column' },
+            ]}
+          />
+          {piece.layout && (
+            <>
+              <label className="grid grid-cols-[88px_1fr] items-center gap-2">
+                <span className={labelClass}>Gap</span>
+                <select
+                  {...tourAttr('playground.piece-gap')}
+                  value={piece.layout.gap}
+                  onChange={(e) =>
+                    piece.layout &&
+                    setLayout({ ...piece.layout, gap: e.target.value })
+                  }
+                  className={fieldClass}
+                >
+                  {GAP_TOKENS.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="grid grid-cols-[88px_1fr] items-center gap-2">
+                <span className={labelClass}>Align</span>
+                <select
+                  {...tourAttr('playground.piece-align-items')}
+                  value={piece.layout.align ?? 'start'}
+                  onChange={(e) =>
+                    piece.layout &&
+                    setLayout({
+                      ...piece.layout,
+                      align: e.target.value as PieceLayout['align'],
+                    })
+                  }
+                  className={fieldClass}
+                >
+                  <option value="start">Start</option>
+                  <option value="center">Center</option>
+                  <option value="end">End</option>
+                  <option value="stretch">Stretch</option>
+                </select>
+              </label>
+              <label className="grid grid-cols-[88px_1fr] items-center gap-2">
+                <span className={labelClass}>Spread</span>
+                <select
+                  {...tourAttr('playground.piece-justify')}
+                  value={piece.layout.justify ?? 'start'}
+                  onChange={(e) =>
+                    piece.layout &&
+                    setLayout({
+                      ...piece.layout,
+                      justify: e.target.value as PieceLayout['justify'],
+                    })
+                  }
+                  className={fieldClass}
+                >
+                  <option value="start">Start</option>
+                  <option value="center">Center</option>
+                  <option value="end">End</option>
+                  <option value="between">Space between</option>
+                </select>
+              </label>
+            </>
+          )}
+        </Section>
+      )}
+      <Section title="Arrange">
+        {!inFlow && <AlignRow onAlign={onAlign} />}
+        <div className="flex flex-wrap gap-2">
+          <button
+            {...tourAttr('playground.piece-forward')}
+            type="button"
+            className={iconBtn}
+            aria-label="Bring forward"
+            title="Bring forward"
+            onClick={() => commit((s) => reorderPiece(s, piece.id, 1))}
+          >
+            <ArrowUp className="h-4 w-4" aria-hidden />
+          </button>
+          <button
+            {...tourAttr('playground.piece-backward')}
+            type="button"
+            className={iconBtn}
+            aria-label="Send backward"
+            title="Send backward"
+            onClick={() => commit((s) => reorderPiece(s, piece.id, -1))}
+          >
+            <ArrowDown className="h-4 w-4" aria-hidden />
+          </button>
+          <button
+            {...tourAttr('playground.piece-duplicate')}
+            type="button"
+            className={textBtn}
+            onClick={onDuplicate}
+          >
+            <Copy className="h-4 w-4" aria-hidden />
+            Duplicate
+          </button>
+          <button
+            {...tourAttr('playground.piece-delete')}
+            type="button"
+            className={`${textBtn} border-red-200 text-red-700 hover:bg-red-50`}
+            onClick={onDelete}
+          >
+            <Trash2 className="h-4 w-4" aria-hidden />
+            Delete
+          </button>
+        </div>
+      </Section>
+    </>
+  );
+};
+
+export const PlaygroundInspector: React.FC<Props> = (props) => {
+  const { sketch, selection, commit, onDelete, onAlign, onDistribute } = props;
+  let body: React.ReactNode;
+  if (!selection) {
+    body = (
+      <p className="px-3 py-4 text-sm text-slate-500">
+        Select a frame or a layer.
+      </p>
+    );
+  } else if (selection.kind === 'frame') {
+    const frame = sketch.frames.find((f) => f.id === selection.id);
+    body = frame ? (
+      <FrameInspector
+        key={frame.id}
+        sketch={sketch}
+        frame={frame}
+        props={props}
+      />
+    ) : null;
+  } else if (selection.kind === 'instruction') {
+    const ins = sketch.instructions.find((i) => i.id === selection.id);
+    body = ins ? (
+      <Section
+        title={ins.kind === 'note' ? 'Note for Claude' : 'Arrow for Claude'}
+      >
+        <textarea
+          {...tourAttr('playground.instruction-text')}
+          aria-label="Instruction for Claude"
+          placeholder="Tell Claude what to do"
+          key={`${ins.id}-${ins.text ?? ''}`}
+          defaultValue={ins.text ?? ''}
+          rows={4}
+          onBlur={(e) => {
+            if (e.target.value !== (ins.text ?? ''))
+              commit((s) =>
+                updateInstruction(s, ins.id, (i) => ({
+                  ...i,
+                  text: e.target.value,
+                }))
+              );
+          }}
+          className={`${fieldClass} resize-y`}
+        />
+        <button
+          {...tourAttr('playground.instruction-delete')}
+          type="button"
+          className={`${textBtn} self-start border-red-200 text-red-700 hover:bg-red-50`}
+          onClick={onDelete}
+        >
+          <Trash2 className="h-4 w-4" aria-hidden />
+          Delete
+        </button>
+      </Section>
+    ) : null;
+  } else if (selection.ids.length === 1) {
+    const piece = sketch.pieces.find((p) => p.id === selection.ids[0]);
+    body = piece ? (
+      <PieceInspector
+        key={piece.id}
+        sketch={sketch}
+        piece={piece}
+        props={props}
+      />
+    ) : null;
+  } else {
+    body = (
+      <Section title={`${selection.ids.length} layers`}>
+        <AlignRow onAlign={onAlign} />
+        <div className="flex flex-wrap gap-0.5">
+          <button
+            {...tourFieldAttr('playground.distribute', 'playground', 'x')}
+            type="button"
+            className={iconBtn}
+            aria-label="Space evenly across"
+            title="Space evenly across"
+            disabled={selection.ids.length < 3}
+            onClick={() => onDistribute('x')}
+          >
+            <AlignHorizontalSpaceAround className="h-4 w-4" aria-hidden />
+          </button>
+          <button
+            {...tourFieldAttr('playground.distribute', 'playground', 'y')}
+            type="button"
+            className={iconBtn}
+            aria-label="Space evenly down"
+            title="Space evenly down"
+            disabled={selection.ids.length < 3}
+            onClick={() => onDistribute('y')}
+          >
+            <AlignVerticalSpaceAround className="h-4 w-4" aria-hidden />
+          </button>
+        </div>
+        <button
+          {...tourAttr('playground.piece-delete')}
+          type="button"
+          className={`${textBtn} self-start border-red-200 text-red-700 hover:bg-red-50`}
+          onClick={onDelete}
+        >
+          <Trash2 className="h-4 w-4" aria-hidden />
+          Delete
+        </button>
+      </Section>
+    );
+  }
+  return (
+    <aside
+      className="w-72 shrink-0 overflow-y-auto border-l border-slate-200 bg-white pb-6"
+      data-testid="playground-inspector"
+    >
+      {body}
+    </aside>
+  );
+};

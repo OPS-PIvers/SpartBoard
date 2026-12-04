@@ -205,6 +205,16 @@ const WebTourHubPage = lazy(() =>
     default: module.WebTourHubPage,
   }))
 );
+const PlaygroundGate = lazy(() =>
+  import('./components/playground/PlaygroundGate').then((module) => ({
+    default: module.PlaygroundGate,
+  }))
+);
+const PlaygroundWidgetPage = lazy(() =>
+  import('./components/playground/workingWidget/PlaygroundWidgetPage').then(
+    (module) => ({ default: module.PlaygroundWidgetPage })
+  )
+);
 const WebToursGate = lazy(() =>
   import('./components/tours/web/WebToursGate').then((module) => ({
     default: module.WebToursGate,
@@ -339,6 +349,13 @@ const LibraryDevHarness = import.meta.env.DEV
   ? lazy(() =>
       import('./components/dev/LibraryDevHarness').then((module) => ({
         default: module.LibraryDevHarness,
+      }))
+    )
+  : null;
+const PlaygroundUnpackDevHarness = import.meta.env.DEV
+  ? lazy(() =>
+      import('./components/dev/PlaygroundUnpackDevHarness').then((module) => ({
+        default: module.PlaygroundUnpackDevHarness,
       }))
     )
   : null;
@@ -669,6 +686,14 @@ const TourStepsDevHarness = import.meta.env.DEV
   ? lazy(() =>
       import('./components/dev/TourStepsDevHarness').then((module) => ({
         default: module.TourStepsDevHarness,
+      }))
+    )
+  : null;
+
+const PlaygroundWidgetsDevHarness = import.meta.env.DEV
+  ? lazy(() =>
+      import('./components/dev/PlaygroundWidgetsDevHarness').then((module) => ({
+        default: module.PlaygroundWidgetsDevHarness,
       }))
     )
   : null;
@@ -1376,6 +1401,15 @@ const App: React.FC = () => {
     );
   }
 
+  // A Playground Frame's working widget (UI_PLAYGROUND.md D25): admins only, offline, fixture data.
+  if (pathname === '/playground-widget') {
+    return (
+      <Suspense fallback={null}>
+        <PlaygroundWidgetPage />
+      </Suspense>
+    );
+  }
+
   // Web tours admin page (HELP_CENTER_HOME.md H9): auth and dialogs only, no board.
   if (pathname === '/web-tours') {
     return (
@@ -1387,6 +1421,17 @@ const App: React.FC = () => {
         </AuthProvider>
         <DialogContainer />
       </DialogProvider>
+    );
+  }
+
+  // Playground Sketch page (UI_PLAYGROUND.md D4): auth and the Sketch only, no board.
+  if (pathname.startsWith('/playground/')) {
+    return (
+      <AuthProvider>
+        <Suspense fallback={<FullPageLoader />}>
+          <PlaygroundGate />
+        </Suspense>
+      </AuthProvider>
     );
   }
 
@@ -1493,6 +1538,20 @@ const App: React.FC = () => {
     return (
       <Suspense fallback={<FullPageLoader />}>
         <LibraryDevHarness />
+      </Suspense>
+    );
+  }
+
+  // DEV-ONLY: Playground Unpack and word search on a working widget; auth-bypass only.
+  if (
+    import.meta.env.DEV &&
+    PlaygroundUnpackDevHarness &&
+    isAuthBypass &&
+    pathname === '/playground-unpack-dev'
+  ) {
+    return (
+      <Suspense fallback={<FullPageLoader />}>
+        <PlaygroundUnpackDevHarness />
       </Suspense>
     );
   }
@@ -2017,6 +2076,20 @@ const App: React.FC = () => {
     return (
       <Suspense fallback={<FullPageLoader />}>
         <TourStepsDevHarness />
+      </Suspense>
+    );
+  }
+
+  // DEV-ONLY: working widget Frames and component Pieces until the Playground canvas mounts them.
+  if (
+    import.meta.env.DEV &&
+    PlaygroundWidgetsDevHarness &&
+    isAuthBypass &&
+    pathname === '/playground-widgets-dev'
+  ) {
+    return (
+      <Suspense fallback={<FullPageLoader />}>
+        <PlaygroundWidgetsDevHarness />
       </Suspense>
     );
   }

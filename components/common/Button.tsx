@@ -1,4 +1,5 @@
 import React, { ButtonHTMLAttributes } from 'react';
+import { pieceMarker } from '@/utils/pieceMarker';
 
 export type ButtonVariant =
   | 'primary'
@@ -64,6 +65,18 @@ export const Button: React.FC<ButtonProps> = ({
 
   return (
     <button
+      {...pieceMarker(
+        'Button',
+        {
+          variant,
+          size,
+          shape,
+          isLoading,
+          disabled,
+          children: typeof children === 'string' ? children : undefined,
+        },
+        'children'
+      )}
       className={computedClass}
       disabled={(disabled ?? false) || isLoading}
       {...props}

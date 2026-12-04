@@ -4,6 +4,9 @@ exports[`SettingsLabel tone > matches default render snapshot (label variant) 1`
 <div>
   <label
     class="text-xxs font-black text-slate-400 uppercase tracking-widest block mb-2"
+    data-piece="SettingsLabel"
+    data-piece-props="{"children":"Label Text"}"
+    data-piece-text="children"
     for="foo"
   >
     Label Text
@@ -15,6 +18,9 @@ exports[`SettingsLabel tone > matches default render snapshot (span variant with
 <div>
   <span
     class="text-xxs font-black text-slate-400 uppercase tracking-widest block mb-2 flex items-center gap-2"
+    data-piece="SettingsLabel"
+    data-piece-props="{"children":"Group Heading"}"
+    data-piece-text="children"
     id="bar"
   >
     <svg

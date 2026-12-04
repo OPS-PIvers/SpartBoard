@@ -343,3 +343,33 @@ _Avoid_: active name, selected student
 **Run**:
 One pass of a Sequence from the moment a teacher starts any of its steps by hand until it stops. A Run belongs to the device it started on; other open copies of the board only show it.
 _Avoid_: session (that is a student activity), playback
+
+## Designing widgets
+
+**Playground**:
+The admin-only canvas where an admin lays out how a widget should look. Nothing done there changes a real widget, board or teacher's data.
+_Avoid_: sandbox, editor, design board
+
+**Sketch**:
+A saved Playground layout that an agent reads to build the real change: which real components sit where, with what words, plus a picture of it.
+_Avoid_: mockup, design, prototype
+
+**Unpack**:
+Turning a working widget on the Playground into an editable copy, where each of its buttons, labels and boxes can be moved, restyled or deleted on its own. The working widget is not changed.
+_Avoid_: explode, decompose, flatten
+
+**Frame**:
+One widget-sized window on the Playground, holding a working widget, an Unpacked copy or a blank shell. A Sketch can hold several Frames side by side to compare layouts, and marks one as the chosen one.
+_Avoid_: artboard, widget (for the Frame itself), canvas
+
+**Shell**:
+The empty structure every widget of one kind shares, put in a Frame to design from scratch: Standard (header, content, footer), Library, Assignment views (monitor, Live view, results, grader) or Fill (edge to edge).
+_Avoid_: template, blank widget, skeleton
+
+**Piece**:
+One thing placed inside a Frame: a real SpartBoard component, a line, a shape or a run of text.
+_Avoid_: element (that is avoided for Live tour Targets), layer, block, node
+
+**Instruction for Claude**:
+A sticky note or arrow on a Sketch telling the agent who builds it what to do ("this collapses below 300px"). Added with the "Tell Claude" button. It is never part of the layout.
+_Avoid_: note (that is a Support note or PLC notes), comment, callout (that is GL Studio's)
