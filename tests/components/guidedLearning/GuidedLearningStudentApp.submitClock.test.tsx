@@ -185,4 +185,37 @@ describe('GuidedLearningStudentApp submit clock retry', () => {
       )
     ).toEqual([1000, 2000]);
   });
+
+  it('stops after two refusals and shows the submit error', async () => {
+    submitResponse.mockRejectedValue({ code: 'permission-denied' });
+    await startPlayer();
+    reachEnd();
+    fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Couldn't submit"
+    );
+    expect(submitResponse).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not retry an error that is not a refusal', async () => {
+    submitResponse.mockRejectedValue({ code: 'unavailable' });
+    await startPlayer();
+    reachEnd();
+    fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Couldn't submit"
+    );
+    expect(submitResponse).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not retry once the close time has passed', async () => {
+    clock.now = Date.now();
+    hookState.session = session({ closeAt: Date.now() + 60_000 });
+    submitResponse.mockRejectedValue({ code: 'permission-denied' });
+    await startPlayer();
+    clock.now = Date.now() + 120_000;
+    reachEnd();
+    fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
+    await waitFor(() => expect(submitResponse).toHaveBeenCalledTimes(1));
+  });
 });

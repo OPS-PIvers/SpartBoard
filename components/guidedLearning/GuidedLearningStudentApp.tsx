@@ -298,8 +298,10 @@ const StudentExperience: React.FC<{
     ? studentWindow.state === 'closed'
     : typeof closeAt === 'number' && closeNow >= closeAt;
   const closedRef = useRef(isClosed);
+  const pausedRef = useRef(periodPaused);
   useLayoutEffect(() => {
     closedRef.current = isClosed;
+    pausedRef.current = periodPaused;
   });
   const [seatError, setSeatError] = useState<string | null>(null);
   const [seating, setSeating] = useState(false);
@@ -372,10 +374,13 @@ const StudentExperience: React.FC<{
       try {
         await save();
       } catch (err) {
-        if (perPeriod || !isPermissionDenied(err) || closedRef.current) {
-          throw err;
-        }
+        const closeAt = session.closeAt;
+        const closedNow =
+          closedRef.current ||
+          (typeof closeAt === 'number' && getServerNow() >= closeAt);
+        if (!isPermissionDenied(err) || closedNow) throw err;
         await resyncServerTime(anonymousUid);
+        if (perPeriod && pausedRef.current) throw err;
         await save();
       }
       dispatchFlow({ type: 'submitSucceeded' });
