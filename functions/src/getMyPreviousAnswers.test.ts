@@ -24,6 +24,7 @@ const session = (over: StubData = {}): StubData => ({
   assignmentId: 'qs1',
   classIds: ['c1'],
   showPreviousAnswers: true,
+  sessionMode: 'student',
   publicQuestions: [],
   ...over,
 });
@@ -124,6 +125,10 @@ describe('handleGetMyPreviousAnswers', () => {
       isCorrect: false,
       rightPicks: ['C'],
     });
+    // Choice points could reveal the key size.
+    expect(byId.get('q1')?.earnedPoints).toBeUndefined();
+    expect(byId.get('q2')?.earnedPoints).toBeUndefined();
+    expect(byId.get('q2')?.possiblePoints).toBeUndefined();
     expect(byId.get('q4')).toMatchObject({ isCorrect: true, earnedPoints: 1 });
     // An ungraded written answer gets no mark and no score.
     expect(byId.get('q3')).toEqual({
@@ -170,6 +175,28 @@ describe('handleGetMyPreviousAnswers', () => {
       earnedPoints: 3,
       possiblePoints: 4,
     });
+  });
+
+  it('sends no marks to a student locked out of their results', async () => {
+    const out = await call(
+      seed({
+        'quiz_sessions/qs1': session({ showPreviousVerdicts: true }),
+        [RESPONSE]: {
+          studentUid: 'u1',
+          status: 'joined',
+          completedAttempts: 2,
+          resultsLockedOut: true,
+        },
+      })
+    );
+    expect(out.answers).toEqual(ANSWERS);
+  });
+
+  it('returns nothing on a teacher-paced session', async () => {
+    const out = await call(
+      seed({ 'quiz_sessions/qs1': session({ sessionMode: 'teacher' }) })
+    );
+    expect(out).toEqual({ answers: [] });
   });
 
   it('returns nothing when the teacher did not allow previous answers', async () => {

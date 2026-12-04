@@ -69,7 +69,8 @@ export async function handleGetMyPreviousAnswers(
   )
     throw new HttpsError('permission-denied', 'Not your quiz.');
   const none: PreviousAnswersResult = { answers: [] };
-  if (session.showPreviousAnswers !== true) return none;
+  if (session.showPreviousAnswers !== true || session.sessionMode !== 'student')
+    return none;
   if (typeof session.teacherUid !== 'string' || !session.teacherUid)
     return none;
   // Only during a later attempt: a finished attempt has its own results screen.
@@ -107,7 +108,11 @@ export async function handleGetMyPreviousAnswers(
     questionId: a.questionId,
     answer: a.answer,
   });
-  if (session.showPreviousVerdicts !== true)
+  // A student locked out of their results gets no marks either.
+  if (
+    session.showPreviousVerdicts !== true ||
+    response.resultsLockedOut === true
+  )
     return { attempt: n, answers: picked.map(plain) };
 
   const ctx = await loadSessionContext(deps.db, 'quiz', data.sessionId);
@@ -132,7 +137,13 @@ export async function handleGetMyPreviousAnswers(
     // An answer still waiting on the teacher shows no mark and no score.
     if (g.state !== 'scored') return plain(a);
     // answerVerdict leaves out choose-all pick marks when the student picked more than the key holds.
-    return { ...plain(a), ...answerVerdict(q, a.answer, g) };
+    // Choice points could reveal how many options are right, so choices get the mark only.
+    const verdict = answerVerdict(q, a.answer, g);
+    if (q.type === 'MC' || q.type === 'MA') {
+      delete verdict.earnedPoints;
+      delete verdict.possiblePoints;
+    }
+    return { ...plain(a), ...verdict };
   });
   return { attempt: n, answers };
 }

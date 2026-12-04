@@ -1,14 +1,7 @@
 import type { QuizPublicQuestion } from '@/types';
 import { formatRevealedAnswer } from '@/utils/quizFibAlternates';
 
-/**
- * Format pipe-encoded matching/ordering answers for human display. MC/FIB
- * answers come through as plain strings and pass through untouched.
- *
- * Branch on `type` rather than sniffing the string for `:` — Ordering
- * items can legitimately contain colons (e.g. "9:00 AM", "H:O ratio")
- * that would otherwise be reformatted as "left → right" pairs.
- */
+// Pipe-encoded Matching, Ordering and choose-all answers as readable text; branches on type since Ordering items can hold colons.
 export function formatAnswerForDisplay(
   raw: string,
   type: QuizPublicQuestion['type']
