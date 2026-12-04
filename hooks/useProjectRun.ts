@@ -5,6 +5,7 @@ import {
   collection,
   deleteField,
   doc,
+  getDoc,
   onSnapshot,
   setDoc,
   updateDoc,
@@ -127,16 +128,22 @@ export function useProjectRun(
     async (project: ProjectDefinition): Promise<ProjectRun> => {
       if (!teacherUid) throw new Error('Sign in to start a project.');
       const id = runIdFor(teacherUid, project.id);
+      // A run whose snapshot hasn't arrived is read once, so its fields are never reset.
+      const stored =
+        run ??
+        (await getDoc(doc(db, RUNS_COLLECTION, id)).then((snap) =>
+          snap.exists() ? (snap.data() as ProjectRun) : null
+        ));
       const next: ProjectRun = {
         id,
         projectId: project.id,
         teacherUid,
         title: project.title,
         steps: project.steps,
-        classIds: run?.classIds ?? [],
+        classIds: stored?.classIds ?? [],
         approvalStepIds: approvalStepIdsFrom(project.steps),
-        acceptingUpdates: run?.acceptingUpdates ?? true,
-        createdAt: run?.createdAt ?? Date.now(),
+        acceptingUpdates: stored?.acceptingUpdates ?? true,
+        createdAt: stored?.createdAt ?? Date.now(),
         updatedAt: Date.now(),
       };
       if (project.rubric) next.rubric = project.rubric;
@@ -145,34 +152,27 @@ export function useProjectRun(
       }
       if (project.dueAt !== undefined) next.dueAt = project.dueAt;
       // A closed run never gains submissions, so its groups stay Turned in rather than Missing.
-      if (run?.studentSubmit || next.acceptingUpdates)
+      if (stored?.studentSubmit || next.acceptingUpdates)
         next.studentSubmit = true;
 
       // merge:true can't clear a field absent from `next` — deleteField() removed rubric/dueAt so "editable after launch" actually clears them.
       const payload: Record<string, unknown> = { ...next };
-      if (!project.rubric && run?.rubric) payload.rubric = deleteField();
+      // commitProjectGroupsV1 owns classIds once the run exists.
+      if (stored) delete payload.classIds;
+      if (!project.rubric && stored?.rubric) payload.rubric = deleteField();
       if (
         project.rubricMaxPoints === undefined &&
-        run?.rubricMaxPoints !== undefined
+        stored?.rubricMaxPoints !== undefined
       ) {
         payload.rubricMaxPoints = deleteField();
       }
-      if (project.dueAt === undefined && run?.dueAt !== undefined) {
+      if (project.dueAt === undefined && stored?.dueAt !== undefined) {
         payload.dueAt = deleteField();
       }
       await setDoc(doc(db, RUNS_COLLECTION, id), payload, { merge: true });
       return next;
     },
-    [
-      run?.acceptingUpdates,
-      run?.classIds,
-      run?.createdAt,
-      run?.dueAt,
-      run?.rubric,
-      run?.rubricMaxPoints,
-      run?.studentSubmit,
-      teacherUid,
-    ]
+    [run, teacherUid]
   );
 
   const setStepState = useCallback(
