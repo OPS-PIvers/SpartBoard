@@ -50380,6 +50380,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "playground.exit",
+    "label": "Admin Settings back link on the Playground page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
     "id": "playground.title",
     "label": "Sketch name field on the Playground page",
     "scope": "board",

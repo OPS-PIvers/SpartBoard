@@ -11993,6 +11993,9 @@ export const TOUR_ANCHORS = {
     creates: true,
     panel: true,
   },
+  'playground.exit': {
+    label: 'Admin Settings back link on the Playground page',
+  },
   'playground.title': {
     label: 'Sketch name field on the Playground page',
   },
