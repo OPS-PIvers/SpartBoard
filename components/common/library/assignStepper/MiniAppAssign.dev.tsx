@@ -22,6 +22,8 @@ const CTX: AssignPeriodAccessContext = {
 const Preview: React.FC = () => {
   const params = new URLSearchParams(window.location.search);
   const results = params.get('results');
+  // ?nosubmit=1 is an app whose code has no way to send results.
+  const noSubmit = params.get('nosubmit') === '1';
   const [name, setName] = useState('Fraction Pizza');
   const [open, setOpen] = useState(true);
 
@@ -40,6 +42,7 @@ const Preview: React.FC = () => {
       submitting={false}
       onSubmit={() => Promise.resolve()}
       onClose={() => setOpen(false)}
+      canSubmit={!noSubmit}
     />
   ) : (
     <button // no-tour-anchor: dev-only mockup page, not on the teacher board

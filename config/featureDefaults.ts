@@ -71,6 +71,7 @@ import {
   Users,
   UserCheck,
   ListTodo,
+  Ban,
 } from 'lucide-react';
 import type {
   AccessLevel,
@@ -1489,6 +1490,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: ListChecks,
     description:
       'Lets these teachers collect Mini App submissions. Needs Submissions in Assignment modes.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    widget: 'miniApp',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'mini-app-submit-check': {
+    label: "Mini Apps that can't collect results",
+    icon: Ban,
+    description:
+      'Marks Mini Apps that have no way to collect results. These apps can only be assigned as a study resource.',
     stage: 'preview',
     afterLaunch: 'retire',
     widget: 'miniApp',

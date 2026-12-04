@@ -60,6 +60,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'embed-reload',
   'annotation-click-through',
   'mini-app-results',
+  'mini-app-submit-check',
   'quiz-stimulus-quotes',
   'quiz-cross-out',
   'quiz-blank-types',
