@@ -7102,6 +7102,8 @@ export interface PaperBatch {
   sheetLayout?: 'questions';
   /** Printed as the response sheet only: no question text, stimuli or test paper, so reprints match. */
   answersOnly?: true;
+  /** Drop-down choices and drag word banks printed with their fill in the blank questions, so reprints match. */
+  blankBanks?: true;
   /** Present iff `pageMaps` is: every reader and planner then reads positions from the maps. */
   layoutVersion?: 2;
   /** Written boxes printed score bubbles (`paper-score-bubbles`); each item's `score` holds its row. */

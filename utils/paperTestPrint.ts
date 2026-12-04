@@ -39,6 +39,8 @@ export interface PaperTestQuestion {
   group?: PaperRowGroup;
   /** Matching: the terms, numbered 3.1, 3.2 to match the sheet's rows. */
   terms?: readonly string[];
+  /** Matching: a picture per term, null where none. */
+  termPictures?: readonly (ChoicePicture | null)[];
   /** A section heading printed above this question, the first of its section (E15). */
   section?: { title: string; directions?: string; chooseLine?: string };
   /** Stimuli printed in the question, between its text and its choices. */
@@ -188,11 +190,14 @@ function isTall(stimuli: readonly PaperTestStimulus[] | undefined): boolean {
   );
 }
 
-const letteredHtml = (choices: readonly string[]): string =>
+const letteredHtml = (
+  choices: readonly string[],
+  pictures?: readonly (ChoicePicture | null)[]
+): string =>
   `<ol class="c">${choices
     .map(
       (c, i) =>
-        `<li><span class="letter">${CHOICE_LETTERS[i]}.</span><span class="text">${escapeHtml(plainMathText(c))}</span></li>`
+        `<li><span class="letter">${CHOICE_LETTERS[i]}.</span><span class="text">${choiceHtml(c, pictures?.[i])}</span></li>`
     )
     .join('')}</ol>`;
 
@@ -211,14 +216,15 @@ function groupHtml(
       firstRow: `${row}.1`,
     })
   )}</p>`;
-  if (group !== 'match') return `${inst}${letteredHtml(q.choices)}`;
+  if (group !== 'match')
+    return `${inst}${letteredHtml(q.choices, q.choicePictures)}`;
   const termList = `<ol class="c terms">${terms
     .map(
       (t, i) =>
-        `<li><span class="letter">${escapeHtml(`${row}.${i + 1}`)}</span><span class="text">${escapeHtml(plainMathText(t))}</span></li>`
+        `<li><span class="letter">${escapeHtml(`${row}.${i + 1}`)}</span><span class="text">${choiceHtml(t, q.termPictures?.[i])}</span></li>`
     )
     .join('')}</ol>`;
-  return `${inst}<div class="match">${termList}${letteredHtml(q.choices)}</div>`;
+  return `${inst}<div class="match">${termList}${letteredHtml(q.choices, q.choicePictures)}</div>`;
 }
 
 function questionHtml(q: PaperTestQuestion, words: PaperPrintWords): string {

@@ -7,7 +7,10 @@
  */
 
 import { promptLabel } from '@/utils/quizPromptText';
-import { choicePictureFields } from '@/utils/quizAnswerImages';
+import {
+  choicePictureFields,
+  groupPictureFields,
+} from '@/utils/quizAnswerImages';
 import { plainPromptText } from '@/utils/promptMath';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
@@ -96,6 +99,10 @@ import {
   type PlanPaperPagesResult,
 } from '@/utils/paperPageMap';
 import { browserStemMeasure, stemLinesById } from '@/utils/paperStemLines';
+import {
+  isPaperBlankStimulus,
+  withPaperBlankStimuli,
+} from '@/utils/paperBlankChoices';
 import { MAX_SHEET_PAGE } from '@/utils/paperSheetMarker';
 import {
   PAPER_HANDWRITTEN_FEATURE,
@@ -341,9 +348,17 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
   const [boxStyles, setBoxStyles] = useState<Record<string, PaperBoxStylePick>>(
     {}
   );
+  const blankWords = useMemo(
+    () => paperPrintWords(group?.translation?.language),
+    [group?.translation?.language]
+  );
   const quiz = useMemo(
-    () => withPaperBoxStyles(withPaperBoxSizes(savedQuiz, boxSizes), boxStyles),
-    [savedQuiz, boxSizes, boxStyles]
+    () =>
+      withPaperBlankStimuli(
+        withPaperBoxStyles(withPaperBoxSizes(savedQuiz, boxSizes), boxStyles),
+        blankWords
+      ),
+    [savedQuiz, boxSizes, boxStyles, blankWords]
   );
   const [groupStudentIds] = useState<Record<string, Set<string>>>(() =>
     Object.fromEntries(
@@ -438,12 +453,15 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
   const resolvedForPrint = useMemo(
     () =>
       resolvedBanks
-        ? withPaperBoxStyles(
-            withPaperBoxSizes(resolvedBanks, boxSizes),
-            boxStyles
+        ? withPaperBlankStimuli(
+            withPaperBoxStyles(
+              withPaperBoxSizes(resolvedBanks, boxSizes),
+              boxStyles
+            ),
+            blankWords
           )
         : null,
-    [resolvedBanks, boxSizes, boxStyles]
+    [resolvedBanks, boxSizes, boxStyles, blankWords]
   );
   // One random draw per sheet; the seed keeps each sheet's draw steady while the teacher picks.
   const [drawSeed] = useState(() => crypto.randomUUID());
@@ -508,6 +526,8 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
     () => versionPlan?.stimuli ?? quiz.stimuli ?? [],
     [versionPlan, quiz.stimuli]
   );
+  // Reprints add the banks only to stacks that printed them, so an older sheet's layout still fits.
+  const blankBanks = !answersOnly && quizStimuli.some(isPaperBlankStimulus);
   // Stimuli a printed question uses, fetched now so the test paper prints them on the click.
   const testStimuli = useMemo(() => {
     if (answersOnly) return [];
@@ -1145,23 +1165,30 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
             : undefined;
         if (section) headed.add(section.id);
         const tr = group?.translation?.questions[q.id];
+        const text = tr?.text ?? q.text;
+        const englishTerms =
+          r.group === 'match'
+            ? matchingPairs(q.correctAnswer).map(([left]) => left)
+            : undefined;
         return [
           {
             row: r.row,
-            text: tr?.text ?? q.text,
+            // Each blank is lettered to match its write-in line.
+            text: q.type === 'FIB' && r.written ? letteredBlanks(text) : text,
             choices: tr?.choices
               ? choices.map((c) => tr.choices?.[c] ?? c)
               : choices,
             ...(r.group
               ? {
                   group: r.group,
-                  ...(r.group === 'match'
+                  ...(englishTerms
                     ? {
-                        terms: matchingPairs(q.correctAnswer).map(
-                          ([left]) => tr?.terms?.[left] ?? left
+                        terms: englishTerms.map(
+                          (left) => tr?.terms?.[left] ?? left
                         ),
                       }
                     : {}),
+                  ...groupPictureFields(q, choices, englishTerms),
                 }
               : choicePictureFields(q, choices)),
             ...(r.written ? { written: true } : {}),
@@ -1384,6 +1411,7 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
         ...(columnsPerPage === 1 ? { columnsPerPage: 1 as const } : {}),
         ...(questionTextLayout ? { sheetLayout: 'questions' as const } : {}),
         ...(answersOnly ? { answersOnly: true as const } : {}),
+        ...(blankBanks ? { blankBanks: true as const } : {}),
         ...(pagePlan?.ok ? { pageMaps: pagePlan.pageMaps } : {}),
         ...(versionPlan
           ? {
@@ -1472,6 +1500,7 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
         ...(columnsPerPage === 1 ? { columnsPerPage: 1 as const } : {}),
         ...(questionTextLayout ? { sheetLayout: 'questions' as const } : {}),
         ...(answersOnly ? { answersOnly: true as const } : {}),
+        ...(blankBanks ? { blankBanks: true as const } : {}),
         ...(pageMaps ? { pageMaps } : {}),
         ...(versionPlan
           ? {

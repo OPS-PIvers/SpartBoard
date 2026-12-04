@@ -189,6 +189,10 @@ export interface PaperGroupText {
   options: readonly string[];
   /** Matching: each term, in row order. */
   terms?: readonly string[];
+  /** A picture per option, null where none; a picture-only option prints its picture. */
+  pictures?: readonly (ChoicePicture | null)[];
+  /** Matching: a picture per term, null where none. */
+  termPictures?: readonly (ChoicePicture | null)[];
   /** Question-text sheets: the question's own stimuli, under its instruction. */
   stimulus?: SheetStimulusBlock;
 }
@@ -560,7 +564,7 @@ function groupRowHtml(
           rowsTop - GROUP_LEGEND_MM - choices * GROUP_LIST_LINE_MM;
         (text?.options ?? []).slice(0, choices).forEach((o, c) => {
           parts.push(
-            `<div class="qt-choice" style="left:${mm(QUESTION_STEM_X_MM)};top:${mm(listTop + c * GROUP_LIST_LINE_MM)};width:${mm(QUESTION_STEM_W_MM)};height:${mm(GROUP_LIST_LINE_MM)}">${escapeHtml(`${CHOICE_LETTERS[c]}.  ${plainMathText(o)}`)}</div>`
+            `<div class="qt-choice" style="left:${mm(QUESTION_STEM_X_MM)};top:${mm(listTop + c * GROUP_LIST_LINE_MM)};width:${mm(QUESTION_STEM_W_MM)};height:${mm(GROUP_LIST_LINE_MM)}">${escapeHtml(`${CHOICE_LETTERS[c]}.  `)}${sheetChoiceHtml(o, text?.pictures?.[c])}</div>`
           );
         });
       }
@@ -570,8 +574,10 @@ function groupRowHtml(
   if (item.across) {
     const o = item.originMm;
     const term = group === 'match' ? text?.terms?.[part] : text?.options[part];
+    const picture =
+      group === 'match' ? text?.termPictures?.[part] : text?.pictures?.[part];
     parts.push(
-      `<div class="qt-choice" style="left:${mm(o.x)};top:${mm(o.y)};width:${mm(ACROSS_TERM_W_MM - 2)};height:${mm(BUBBLE_DIAMETER_MM)}">${escapeHtml(plainMathText(term ?? ''))}</div>`
+      `<div class="qt-choice" style="left:${mm(o.x)};top:${mm(o.y)};width:${mm(ACROSS_TERM_W_MM - 2)};height:${mm(BUBBLE_DIAMETER_MM)}">${sheetChoiceHtml(term ?? '', picture)}</div>`
     );
     for (let c = 0; c < choices; c += 1) parts.push(bubble(c, labelOf(c)));
     return parts.join('');
@@ -583,7 +589,7 @@ function groupRowHtml(
     parts.push(bubble(c, CHOICE_LETTERS[c]));
     const x = b.x + b.w + QUESTION_CHOICE_TEXT_GAP_MM;
     parts.push(
-      `<div class="qt-choice" style="left:${mm(x)};top:${mm(b.y)};width:${mm(QUESTION_STEM_X_MM + QUESTION_STEM_W_MM - x)};height:${mm(b.h)}">${escapeHtml(plainMathText(text?.options[c] ?? ''))}</div>`
+      `<div class="qt-choice" style="left:${mm(x)};top:${mm(b.y)};width:${mm(QUESTION_STEM_X_MM + QUESTION_STEM_W_MM - x)};height:${mm(b.h)}">${sheetChoiceHtml(text?.options[c] ?? '', text?.pictures?.[c])}</div>`
     );
   }
   return parts.join('');

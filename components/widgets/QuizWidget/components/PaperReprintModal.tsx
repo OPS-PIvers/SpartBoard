@@ -58,6 +58,7 @@ import {
 } from '@/utils/paperReprint';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import { lastFirst } from '@/utils/studentName';
+import { withPaperBlankStimuli } from '@/utils/paperBlankChoices';
 
 /** One saved stack and the quiz version it printed from. */
 export interface ReprintStack {
@@ -156,7 +157,7 @@ export const ReprintCheckRow: React.FC<{
 
 /** Reprint one or more stacks: students from every stack in one list, each printing on its own stack's version. */
 export const PaperStacksReprintDialog: React.FC<ReprintDialogProps> = ({
-  stacks,
+  stacks: savedStacks,
   rosters,
   onClose,
   onError,
@@ -166,6 +167,24 @@ export const PaperStacksReprintDialog: React.FC<ReprintDialogProps> = ({
 }) => {
   const { canAccessFeature } = useAuth();
   const writtenOn = canAccessFeature(PAPER_HANDWRITTEN_FEATURE);
+  // A stack that printed drop-down choices and word banks reprints them in the same places.
+  const stacks = useMemo(
+    () =>
+      savedStacks.map((st) =>
+        st.batch.blankBanks
+          ? {
+              ...st,
+              quiz: withPaperBlankStimuli(
+                st.quiz,
+                paperPrintWords(
+                  st.translation?.language ?? st.batch.printedGroup?.language
+                )
+              ),
+            }
+          : st
+      ),
+    [savedStacks]
+  );
   const analyses = useMemo(
     () =>
       stacks.map(({ quiz, batch }) =>

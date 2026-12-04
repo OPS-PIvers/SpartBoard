@@ -9,6 +9,10 @@ export interface PaperPrintWords {
   writeOnSheet: string;
   name: string;
   className: string;
+  /** Title over a drag fill in the blank's words. */
+  wordBank: string;
+  /** Title over a drop-down blank's choices; `letter` names the blank when there are several. */
+  blankChoices: (letter?: string) => string;
   groupTitle: (group: PaperGroupKind) => string;
   groupInstruction: (
     group: PaperGroupKind,
@@ -42,6 +46,9 @@ interface WordSet {
   writeOnSheet: string;
   name: string;
   className: string;
+  wordBank: string;
+  choices: string;
+  choicesFor: (letter: string) => string;
   group: GroupWords;
 }
 
@@ -55,6 +62,9 @@ const WORDS: Record<string, WordSet> = {
     writeOnSheet: 'Write your answer on your response sheet.',
     name: 'Name',
     className: 'Class',
+    wordBank: 'Word bank',
+    choices: 'Choices',
+    choicesFor: (l) => `Choices for blank ${l}`,
     group: {
       titles: { all: 'Select all', match: 'Match', order: 'Order' },
       all: 'Select all that apply.',
@@ -74,6 +84,9 @@ const WORDS: Record<string, WordSet> = {
     writeOnSheet: 'Escribe tu respuesta en tu hoja de respuestas.',
     name: 'Nombre',
     className: 'Clase',
+    wordBank: 'Banco de palabras',
+    choices: 'Opciones',
+    choicesFor: (l) => `Opciones para el espacio ${l}`,
     group: {
       titles: { all: 'Selecciona todas', match: 'Relaciona', order: 'Ordena' },
       all: 'Selecciona todas las respuestas correctas.',
@@ -93,6 +106,9 @@ const WORDS: Record<string, WordSet> = {
     writeOnSheet: 'Ku qor jawaabtaada warqadda jawaabaha.',
     name: 'Magaca',
     className: 'Fasalka',
+    wordBank: 'Bangiga erayada',
+    choices: 'Doorashooyinka',
+    choicesFor: (l) => `Doorashooyinka meesha bannaan ${l}`,
     group: {
       titles: {
         all: 'Dooro dhammaan',
@@ -116,6 +132,9 @@ const WORDS: Record<string, WordSet> = {
     writeOnSheet: 'Sau koj cov lus teb rau ntawm koj daim ntawv teb.',
     name: 'Npe',
     className: 'Chav Kawm',
+    wordBank: 'Cov lo lus xaiv',
+    choices: 'Cov kev xaiv',
+    choicesFor: (l) => `Cov kev xaiv rau qhov chaw khoob ${l}`,
     group: {
       titles: {
         all: 'Xaiv txhua',
@@ -139,6 +158,9 @@ const WORDS: Record<string, WordSet> = {
     writeOnSheet: 'Запиши ответ на бланке ответов.',
     name: 'Имя',
     className: 'Класс',
+    wordBank: 'Банк слов',
+    choices: 'Варианты',
+    choicesFor: (l) => `Варианты для пропуска ${l}`,
     group: {
       titles: {
         all: 'Выбери все',
@@ -174,6 +196,8 @@ export function paperPrintWords(language?: string): PaperPrintWords {
     writeOnSheet: w.writeOnSheet,
     name: w.name,
     className: w.className,
+    wordBank: w.wordBank,
+    blankChoices: (letter) => (letter ? w.choicesFor(letter) : w.choices),
     groupTitle: (group) => w.group.titles[group],
     groupInstruction: (group, opts) => {
       if (group === 'all') return w.group.all;

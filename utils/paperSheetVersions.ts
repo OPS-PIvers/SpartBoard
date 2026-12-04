@@ -1,7 +1,10 @@
 /** Balanced bank slots on paper: print-time dealing and self-contained written pages (QUIZ_IMPORT_VERSIONS.md V24-V25). */
 
 import { promptLabelOf } from '@/utils/quizPromptText';
-import { choicePictureFields } from '@/utils/quizAnswerImages';
+import {
+  choicePictureFields,
+  groupPictureFields,
+} from '@/utils/quizAnswerImages';
 import type {
   PaperBatch,
   PaperBatchVersion,
@@ -538,12 +541,22 @@ export function groupTextsFor(
   analysis.groups.forEach((g, i) => {
     const q = questionsById.get(g.questionId);
     if (!q) return;
+    const options = [...(choiceOrder[q.id] ?? paperGroupOrder(q))];
+    const terms =
+      g.group === 'match'
+        ? matchingPairs(q.correctAnswer).map(([left]) => left)
+        : undefined;
+    const { choicePictures, termPictures } = groupPictureFields(
+      q,
+      options,
+      terms
+    );
     out[at(g.questionId, i)] = {
       text: promptLabelOf(q),
-      options: [...(choiceOrder[q.id] ?? paperGroupOrder(q))],
-      ...(g.group === 'match'
-        ? { terms: matchingPairs(q.correctAnswer).map(([left]) => left) }
-        : {}),
+      options,
+      ...(terms ? { terms } : {}),
+      ...(choicePictures ? { pictures: choicePictures } : {}),
+      ...(termPictures ? { termPictures } : {}),
     };
   });
   return out;

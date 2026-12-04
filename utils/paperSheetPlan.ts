@@ -501,6 +501,8 @@ export interface PaperBatchInput {
   sheetLayout?: 'questions';
   /** Response sheet only: no question text, stimuli or test paper. */
   answersOnly?: true;
+  /** Drop-down choices and word banks printed with their questions. */
+  blankBanks?: true;
   /** From `planPaperPages`; stamps the batch layoutVersion 2 so every reader uses the maps. */
   pageMaps?: PaperPageMap[];
   /** Balanced bank-slot versions, dealt in seat order within each class and across the spares (V24). */
@@ -645,6 +647,7 @@ export function planPaperBatch(input: PaperBatchInput): PaperBatchPlan {
       : {}),
     ...(input.sheetLayout ? { sheetLayout: input.sheetLayout } : {}),
     ...(input.answersOnly ? { answersOnly: true as const } : {}),
+    ...(input.blankBanks ? { blankBanks: true as const } : {}),
     ...(input.pageMaps?.some((m) =>
       m.items.some((item) => item.kind === 'written' && item.score)
     )
