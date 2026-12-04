@@ -1,7 +1,7 @@
 // Drop-down choices and drag word banks for a fill in the blank on paper, printed with the question as word banks.
 import type { QuizPublicQuestion, QuizQuestion, QuizStimulus } from '@/types';
 import { blankTypeOf, dropdownChoices, wordBankWords } from './quizBlankTypes';
-import { seededRandom } from './paperSheetPlan';
+import { printsBlankBubbles, seededRandom } from './paperSheetPlan';
 import type { PaperTestStimulus } from './paperTestStimuli';
 import type { PaperPrintWords } from './paperPrintWords';
 
@@ -108,10 +108,11 @@ export const isPaperBlankStimulus = (s: Pick<QuizStimulus, 'id'>): boolean =>
 /**
  * Adds each drop-down or drag question's banks as word bank stimuli printed
  * inside the question, so every paper layout places them like any stimulus.
+ * With `bubbles`, a question that prints as bubble rows gets no bank.
  */
 export function withPaperBlankStimuli<
   T extends { questions: readonly QuizQuestion[]; stimuli?: QuizStimulus[] },
->(quiz: T, words: PaperPrintWords): T {
+>(quiz: T, words: PaperPrintWords, options: { bubbles?: boolean } = {}): T {
   const added: QuizStimulus[] = [];
   const isBankId = (id: string) => id.startsWith(BANK_ID_PREFIX);
   // A quiz that already carries banks gets them rebuilt, never doubled.
@@ -133,6 +134,7 @@ export function withPaperBlankStimuli<
         }
       : raw;
     if (q.type !== 'FIB') return q;
+    if (options.bubbles && printsBlankBubbles(q)) return q;
     const banks = paperBlankBanks(q, words);
     if (banks.length === 0) return q;
     const ids = banks.map((b, i) => {

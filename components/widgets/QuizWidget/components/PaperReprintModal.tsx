@@ -167,18 +167,19 @@ export const PaperStacksReprintDialog: React.FC<ReprintDialogProps> = ({
 }) => {
   const { canAccessFeature } = useAuth();
   const writtenOn = canAccessFeature(PAPER_HANDWRITTEN_FEATURE);
-  // A stack that printed drop-down choices and word banks reprints them in the same places.
+  // A stack that printed drop-down and drag blanks reprints them the same way.
   const stacks = useMemo(
     () =>
       savedStacks.map((st) =>
-        st.batch.blankBanks
+        st.batch.blankChoices
           ? {
               ...st,
               quiz: withPaperBlankStimuli(
                 st.quiz,
                 paperPrintWords(
                   st.translation?.language ?? st.batch.printedGroup?.language
-                )
+                ),
+                { bubbles: true }
               ),
             }
           : st
@@ -196,6 +197,7 @@ export const PaperStacksReprintDialog: React.FC<ReprintDialogProps> = ({
                 written: writtenOn,
                 fib: true,
                 groups: batchPrintedGroups(batch),
+                blanks: !!batch.blankChoices,
               })
             )
       ),

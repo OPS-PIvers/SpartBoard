@@ -24,6 +24,7 @@ import {
   matchingPairs,
 } from './paperSheetPlan';
 import { encodeMultiAnswer, parseMultiAnswer } from './quizMultiAnswer';
+import { joinBlanks, fibBlankCount, splitBlanks } from './quizFibBlanks';
 import { normalizeAnswer } from '@/hooks/useQuizSession';
 import { pageMapsForSeat } from './paperSheetVersions';
 import { paperCropStoragePath } from './paperWritten';
@@ -289,6 +290,16 @@ export function groupAnswerText(
     );
     return encodeMultiAnswer(picked, options);
   }
+  if (group === 'blank') {
+    // One row per blank; an unbubbled blank stays empty so the others keep their places.
+    if (!byPart.some((r) => r.choice !== null)) return '';
+    const parts = Array.from({ length: fibBlankCount(question) }, () => '');
+    for (const r of byPart) {
+      if (r.choice !== null && r.part < parts.length)
+        parts[r.part] = options[r.choice] ?? '';
+    }
+    return joinBlanks(parts);
+  }
   if (group === 'match') {
     const lefts = matchingPairs(question.correctAnswer).map(([left]) => left);
     return byPart
@@ -346,6 +357,7 @@ export function groupRowBubbles(
       return i === null ? [] : [i];
     });
   }
+  if (group === 'blank') return at(splitBlanks(answer)[part]);
   if (group === 'match') {
     const left = matchingPairs(question.correctAnswer)[part]?.[0];
     if (left === undefined) return null;

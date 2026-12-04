@@ -37,7 +37,7 @@ export interface PaperTestQuestion {
   written?: boolean;
   /** Matching, ordering or choose all: `choices` are its lettered options or items. */
   group?: PaperRowGroup;
-  /** Matching: the terms, numbered 3.1, 3.2 to match the sheet's rows. */
+  /** Matching: the terms, numbered 3.1, 3.2 to match the sheet's rows; a fill in the blank's blanks. */
   terms?: readonly string[];
   /** Matching: a picture per term, null where none. */
   termPictures?: readonly (ChoicePicture | null)[];
@@ -201,7 +201,7 @@ const letteredHtml = (
     )
     .join('')}</ol>`;
 
-/** Instruction and lettered lists for matching, ordering and choose all. */
+/** Instruction and lettered lists for matching, ordering, choose all and choice blanks. */
 function groupHtml(
   q: PaperTestQuestion,
   group: PaperRowGroup,
@@ -214,14 +214,15 @@ function groupHtml(
       across: false,
       unusedLetters: terms.length < q.choices.length,
       firstRow: `${row}.1`,
+      ...(group === 'blank' ? { parts: terms.length } : {}),
     })
   )}</p>`;
-  if (group !== 'match')
+  if (group !== 'match' && group !== 'blank')
     return `${inst}${letteredHtml(q.choices, q.choicePictures)}`;
   const termList = `<ol class="c terms">${terms
     .map(
       (t, i) =>
-        `<li><span class="letter">${escapeHtml(`${row}.${i + 1}`)}</span><span class="text">${choiceHtml(t, q.termPictures?.[i])}</span></li>`
+        `<li><span class="letter">${escapeHtml(`${row}.${i + 1}`)}</span><span class="text">${group === 'blank' ? escapeHtml(words.blankTerm(t || undefined)) : choiceHtml(t, q.termPictures?.[i])}</span></li>`
     )
     .join('')}</ol>`;
   return `${inst}<div class="match">${termList}${letteredHtml(q.choices, q.choicePictures)}</div>`;

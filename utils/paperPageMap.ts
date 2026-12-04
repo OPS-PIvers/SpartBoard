@@ -156,7 +156,9 @@ export function groupHeadMm(
   const stem = stemLines * QUESTION_STEM_LINE_MM + GROUP_INSTRUCTION_MM;
   if (entry.group === 'all') return stem + 1;
   const list =
-    entry.group === 'match' ? (entry.choices ?? 0) * GROUP_LIST_LINE_MM : 0;
+    entry.group === 'match' || entry.group === 'blank'
+      ? (entry.choices ?? 0) * GROUP_LIST_LINE_MM
+      : 0;
   return stem + list + GROUP_LEGEND_MM;
 }
 
@@ -793,7 +795,8 @@ function planQuestionTextPages(
       continue;
     }
     const size = entry.size;
-    const lines = questionSlotLines(questionSlotsFor(size));
+    // A typed fill in the blank gets exactly one line per blank.
+    const lines = entry.blanks ?? questionSlotLines(questionSlotsFor(size));
     const room = stimulusRoom(input.stimulusMm?.[entry.questionId]);
     const top = place(
       QUESTION_CHOICE_TOP_MM + room + lines * WRITTEN_LINE_PITCH_MM

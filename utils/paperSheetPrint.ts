@@ -187,7 +187,7 @@ export interface PaperGroupText {
   text: string;
   /** Lettered options for choose all and matching, or ordering's items, in printed order. */
   options: readonly string[];
-  /** Matching: each term, in row order. */
+  /** Matching: each term, in row order; a fill in the blank's row labels. */
   terms?: readonly string[];
   /** A picture per option, null where none; a picture-only option prints its picture. */
   pictures?: readonly (ChoicePicture | null)[];
@@ -545,6 +545,7 @@ function groupRowHtml(
         words.groupInstruction(group, {
           across: !!item.across,
           unusedLetters: (text?.terms?.length ?? choices) < choices,
+          ...(group === 'blank' ? { parts: text?.terms?.length ?? 1 } : {}),
         })
       )}</div>`
     );
@@ -559,7 +560,7 @@ function groupRowHtml(
     }
     if (item.across) {
       const rowsTop = item.originMm.y;
-      if (group === 'match') {
+      if (group === 'match' || group === 'blank') {
         const listTop =
           rowsTop - GROUP_LEGEND_MM - choices * GROUP_LIST_LINE_MM;
         (text?.options ?? []).slice(0, choices).forEach((o, c) => {
@@ -573,9 +574,13 @@ function groupRowHtml(
 
   if (item.across) {
     const o = item.originMm;
-    const term = group === 'match' ? text?.terms?.[part] : text?.options[part];
-    const picture =
-      group === 'match' ? text?.termPictures?.[part] : text?.pictures?.[part];
+    const termed = group === 'match' || group === 'blank';
+    const raw = termed ? text?.terms?.[part] : text?.options[part];
+    const term =
+      group === 'blank' ? words.blankTerm(raw === '' ? undefined : raw) : raw;
+    const picture = termed
+      ? text?.termPictures?.[part]
+      : text?.pictures?.[part];
     parts.push(
       `<div class="qt-choice" style="left:${mm(o.x)};top:${mm(o.y)};width:${mm(ACROSS_TERM_W_MM - 2)};height:${mm(BUBBLE_DIAMETER_MM)}">${sheetChoiceHtml(term ?? '', picture)}</div>`
     );

@@ -28,6 +28,7 @@ import {
 import {
   analyzePaperQuiz,
   matchingPairs,
+  paperBlankLetters,
   paperGroupOrder,
   seededRandom,
   type AnalyzePaperQuizOptions,
@@ -35,7 +36,7 @@ import {
 } from './paperSheetPlan';
 import { splitBlanks } from './quizFibBlanks';
 import { promptHeaderRows } from './paperPageMap';
-import { isPaperBoxSize, paperBoxRoom } from './paperWritten';
+import { isPaperBoxSize, letteredBlanks, paperBoxRoom } from './paperWritten';
 import type {
   PaperGroupText,
   PaperPrintVersion,
@@ -545,14 +546,19 @@ export function groupTextsFor(
     const terms =
       g.group === 'match'
         ? matchingPairs(q.correctAnswer).map(([left]) => left)
-        : undefined;
+        : g.group === 'blank'
+          ? paperBlankLetters(q)
+          : undefined;
     const { choicePictures, termPictures } = groupPictureFields(
       q,
       options,
-      terms
+      g.group === 'match' ? terms : undefined
     );
     out[at(g.questionId, i)] = {
-      text: promptLabelOf(q),
+      text:
+        g.group === 'blank'
+          ? letteredBlanks(promptLabelOf(q))
+          : promptLabelOf(q),
       options,
       ...(terms ? { terms } : {}),
       ...(choicePictures ? { pictures: choicePictures } : {}),

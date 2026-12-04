@@ -23,7 +23,11 @@ import {
   rubricOfQuestion,
   rubricsJobField,
 } from './paperRubricPage';
-import { analyzePaperQuiz, matchingPairs } from './paperSheetPlan';
+import {
+  analyzePaperQuiz,
+  matchingPairs,
+  paperBlankLetters,
+} from './paperSheetPlan';
 import { pageMapsForSeat } from './paperSheetVersions';
 import { letteredBlanks } from './paperWritten';
 import type {
@@ -188,13 +192,18 @@ export function planSheetReprint(
       if (Array.isArray(got)) filledSets[i] = got;
       if (Array.isArray(key)) correctSets[i] = key;
       groupTexts[row.questionId] ??= {
-        text: promptLabelOf(question),
+        text:
+          row.group === 'blank'
+            ? letteredBlanks(promptLabelOf(question))
+            : promptLabelOf(question),
         options,
         ...(row.group === 'match'
           ? {
               terms: matchingPairs(question.correctAnswer).map(([l]) => l),
             }
-          : {}),
+          : row.group === 'blank'
+            ? { terms: paperBlankLetters(question) }
+            : {}),
       };
       return;
     }

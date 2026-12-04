@@ -34,7 +34,7 @@ export interface SheetStimuliSet {
 /** True when a written box and the block above it fit one question-text page. */
 function fitsInFlow(slot: PaperSheetEntry, blockMm: number): boolean {
   if (slot.kind !== 'written') return true;
-  const lines = questionSlotLines(questionSlotsFor(slot.size));
+  const lines = slot.blanks ?? questionSlotLines(questionSlotsFor(slot.size));
   const room =
     blockMm + 2 * BLOCK_GAP_MM - (QUESTION_CHOICE_TOP_MM - QUESTION_STEM_H_MM);
   return (

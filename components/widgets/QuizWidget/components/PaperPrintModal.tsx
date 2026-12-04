@@ -87,6 +87,7 @@ import {
 import { rubricOfQuestion, rubricsJobField } from '@/utils/paperRubricPage';
 import {
   analyzePaperQuiz,
+  paperBlankLetters,
   matchingPairs,
   paperRubricInputs,
   planPaperBatch,
@@ -99,10 +100,7 @@ import {
   type PlanPaperPagesResult,
 } from '@/utils/paperPageMap';
 import { browserStemMeasure, stemLinesById } from '@/utils/paperStemLines';
-import {
-  isPaperBlankStimulus,
-  withPaperBlankStimuli,
-} from '@/utils/paperBlankChoices';
+import { withPaperBlankStimuli } from '@/utils/paperBlankChoices';
 import { MAX_SHEET_PAGE } from '@/utils/paperSheetMarker';
 import {
   PAPER_HANDWRITTEN_FEATURE,
@@ -120,6 +118,7 @@ import {
   type PaperBoxStylePick,
 } from '@/utils/paperWritten';
 import { splitBlanks } from '@/utils/quizFibBlanks';
+import { blankTypeOf } from '@/utils/quizBlankTypes';
 import {
   buildPaperSheetsPreviewPages,
   type PaperPreviewPage,
@@ -356,7 +355,8 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
     () =>
       withPaperBlankStimuli(
         withPaperBoxStyles(withPaperBoxSizes(savedQuiz, boxSizes), boxStyles),
-        blankWords
+        blankWords,
+        { bubbles: true }
       ),
     [savedQuiz, boxSizes, boxStyles, blankWords]
   );
@@ -463,7 +463,9 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
   );
   const resolvedForPrint = useMemo(
     () =>
-      resolvedSetup ? withPaperBlankStimuli(resolvedSetup, blankWords) : null,
+      resolvedSetup
+        ? withPaperBlankStimuli(resolvedSetup, blankWords, { bubbles: true })
+        : null,
     [resolvedSetup, blankWords]
   );
   // One random draw per sheet; the seed keeps each sheet's draw steady while the teacher picks.
@@ -486,6 +488,7 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
           written: writtenOn,
           fib: true,
           groups: true,
+          blanks: true,
           scoreBubbles,
           rubricPages,
         },
@@ -511,6 +514,7 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
         written: writtenOn,
         fib: true,
         groups: true,
+        blanks: true,
         scoreBubbles,
         rubricPages,
       })
@@ -529,8 +533,10 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
     () => versionPlan?.stimuli ?? quiz.stimuli ?? [],
     [versionPlan, quiz.stimuli]
   );
-  // Reprints add the banks only to stacks that printed them, so an older sheet's layout still fits.
-  const blankBanks = !answersOnly && quizStimuli.some(isPaperBlankStimulus);
+  // Reprints bubble choice blanks only for stacks that printed them, so an older sheet's layout still fits.
+  const blankChoices = [...questionsById.values()].some(
+    (q) => q.type === 'FIB' && blankTypeOf(q) !== 'typed'
+  );
   // Stimuli a printed question uses, fetched now so the test paper prints them on the click.
   const testStimuli = useMemo(() => {
     if (answersOnly) return [];
@@ -1176,8 +1182,8 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
         return [
           {
             row: r.row,
-            // Each blank is lettered to match its write-in line.
-            text: q.type === 'FIB' && r.written ? letteredBlanks(text) : text,
+            // Each blank is lettered to match its write-in line or bubble row.
+            text: q.type === 'FIB' ? letteredBlanks(text) : text,
             choices: tr?.choices
               ? choices.map((c) => tr.choices?.[c] ?? c)
               : choices,
@@ -1190,7 +1196,9 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
                           (left) => tr?.terms?.[left] ?? left
                         ),
                       }
-                    : {}),
+                    : r.group === 'blank'
+                      ? { terms: paperBlankLetters(q) }
+                      : {}),
                   ...groupPictureFields(q, choices, englishTerms),
                 }
               : choicePictureFields(q, choices)),
@@ -1414,7 +1422,7 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
         ...(columnsPerPage === 1 ? { columnsPerPage: 1 as const } : {}),
         ...(questionTextLayout ? { sheetLayout: 'questions' as const } : {}),
         ...(answersOnly ? { answersOnly: true as const } : {}),
-        ...(blankBanks ? { blankBanks: true as const } : {}),
+        ...(blankChoices ? { blankChoices: true as const } : {}),
         ...(pagePlan?.ok ? { pageMaps: pagePlan.pageMaps } : {}),
         ...(versionPlan
           ? {
@@ -1503,7 +1511,7 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
         ...(columnsPerPage === 1 ? { columnsPerPage: 1 as const } : {}),
         ...(questionTextLayout ? { sheetLayout: 'questions' as const } : {}),
         ...(answersOnly ? { answersOnly: true as const } : {}),
-        ...(blankBanks ? { blankBanks: true as const } : {}),
+        ...(blankChoices ? { blankChoices: true as const } : {}),
         ...(pageMaps ? { pageMaps } : {}),
         ...(versionPlan
           ? {
