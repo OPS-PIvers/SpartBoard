@@ -12,13 +12,14 @@ import './functionsInit';
 
 export const WEB_TOURS_COLLECTION = 'building_web_tours';
 export const WEB_TOUR_PICTURES_PREFIX = 'web_tour_pictures';
+const GL_LIVE_DRAFTS_COLLECTION = 'building_guided_learning';
 
 export interface WebTourCleanupDeps {
   db: admin.firestore.Firestore;
   deletePrefix: (prefix: string) => Promise<void>;
 }
 
-/** Deletes the set's published web snapshot (never a SpartBoard one), its FreshService record, its public link record and its picture folder, unless the draft was re-created. */
+/** Deletes the set's published web snapshot, FreshService record, web public link record and picture folder, unless the draft was re-created; a SpartBoard tour's records at the same id are never touched. */
 export async function cleanUpDeletedWebTour(
   setId: string,
   deps: WebTourCleanupDeps
@@ -26,15 +27,23 @@ export async function cleanUpDeletedWebTour(
   const draft = await deps.db.collection(WEB_TOURS_COLLECTION).doc(setId).get();
   if (draft.exists) return;
   const snapRef = deps.db.collection(GL_TOURS_COLLECTION).doc(setId);
-  const snap = await snapRef.get();
-  if (snap.exists && snap.get('surface') === 'web') await snapRef.delete();
-  // The article itself stays in FreshService; only the link to this tour goes.
-  await deps.db.collection(FRESHSERVICE_ARTICLES).doc(setId).delete();
-  await deps.db
-    .doc(PUBLIC_LINKS_DOC)
-    .collection(PUBLIC_LINKS_SUBCOLLECTION)
-    .doc(setId)
-    .delete();
+  const [snap, liveDraft] = await Promise.all([
+    snapRef.get(),
+    deps.db.collection(GL_LIVE_DRAFTS_COLLECTION).doc(setId).get(),
+  ]);
+  const liveTour =
+    liveDraft.exists || (snap.exists && snap.get('surface') !== 'web');
+  if (!liveTour) {
+    if (snap.exists) await snapRef.delete();
+    // The article itself stays in FreshService; only the link to this tour goes.
+    await deps.db.collection(FRESHSERVICE_ARTICLES).doc(setId).delete();
+    const linkRef = deps.db
+      .doc(PUBLIC_LINKS_DOC)
+      .collection(PUBLIC_LINKS_SUBCOLLECTION)
+      .doc(setId);
+    const link = await linkRef.get();
+    if (link.exists && link.get('kind') === 'web') await linkRef.delete();
+  }
   await deps.deletePrefix(`${WEB_TOUR_PICTURES_PREFIX}/${setId}/`);
 }
 

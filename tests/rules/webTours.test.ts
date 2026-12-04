@@ -361,6 +361,31 @@ describe('tour authors', () => {
     await assertSucceeds(deleteDoc(doc(asAdmin().firestore(), `${DRAFTS}/w1`)));
   });
 
+  it('never lets an author claim a SpartBoard tour’s id for a draft (6L8Vk)', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'building_guided_learning/g1'), {
+        title: 'Live draft',
+      });
+    });
+    const db = asAuthor().firestore();
+    await assertFails(setDoc(doc(db, `${DRAFTS}/s1`), { ...mine, id: 's1' }));
+    await assertFails(setDoc(doc(db, `${DRAFTS}/g1`), { ...mine, id: 'g1' }));
+    // A web tour's own snapshot doesn't block re-saving its deleted draft.
+    await assertSucceeds(
+      setDoc(doc(db, `${DRAFTS}/w2`), { ...mine, id: 'w2' })
+    );
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await deleteDoc(doc(ctx.firestore(), `${DRAFTS}/w1`));
+    });
+    await assertSucceeds(
+      setDoc(doc(db, `${DRAFTS}/w1`), { ...mine, id: 'w1' })
+    );
+    const admin = asAdmin().firestore();
+    await assertSucceeds(
+      setDoc(doc(admin, `${DRAFTS}/s1`), { ...draft, id: 's1' })
+    );
+  });
+
   it('gives nothing to a listed account that is not active district staff', async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       const db = ctx.firestore();
@@ -461,9 +486,23 @@ describe('tour authors', () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(doc(ctx.firestore(), `${LINKS}/w1`), link(ADMIN_EMAIL));
     });
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), `${DRAFTS}/a1`), {
+        ...mine,
+        id: 'a1',
+      });
+    });
     const db = asAuthor().firestore();
     await assertSucceeds(getDoc(doc(db, `${LINKS}/w1`)));
     await assertSucceeds(setDoc(doc(db, `${LINKS}/a1`), link(AUTHOR_EMAIL)));
+    // A new web link record needs a web tour draft at its id, so none lands on a SpartBoard tour's (6L8Vk).
+    await assertFails(setDoc(doc(db, `${LINKS}/s2`), link(AUTHOR_EMAIL)));
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'building_guided_learning/g1'), {
+        title: 'Live draft',
+      });
+    });
+    await assertFails(setDoc(doc(db, `${LINKS}/g1`), link(AUTHOR_EMAIL)));
     await assertFails(setDoc(doc(db, `${LINKS}/a2`), link(ADMIN_EMAIL)));
     await assertSucceeds(
       setDoc(doc(db, `${LINKS}/w1`), {
