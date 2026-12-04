@@ -8,12 +8,14 @@ import type {
   SketchFrame,
   SketchInstruction,
   SketchPiece,
+  SketchPointer,
   AssignmentView,
   FrameContent,
   SketchFixture,
 } from '@/types/sketch';
 import type { WidgetType } from '@/types';
-import { childPieces, newSketchId } from '@/utils/sketch';
+import { childPieces, MAX_NOTE_POINTERS, newSketchId } from '@/utils/sketch';
+import { arrowBounds } from './calloutGeometry';
 import {
   LARGE_SIZE,
   MAXIMIZED_SIZE,
@@ -419,11 +421,7 @@ export function restoreLiveWidget(s: Sketch, frameId: string): Sketch {
       content,
     })),
     pieces: s.pieces.filter((p) => !gone.has(p.id)),
-    instructions: s.instructions.map((i) => {
-      if (!i.pieceId || !gone.has(i.pieceId)) return i;
-      const { pieceId: _p, ...rest } = i;
-      return rest;
-    }),
+    instructions: s.instructions.map((i) => unlinkInstruction(i, gone)),
   };
 }
 
@@ -474,17 +472,54 @@ export function removeFrame(s: Sketch, frameId: string): Sketch {
     frames,
     pieces: s.pieces.filter((p) => p.frameId !== frameId),
     instructions: s.instructions.map((i) =>
-      i.frameId === frameId ? stripLink(i) : i
+      unlinkInstruction(i, new Set(), frameId)
     ),
     chosenFrameId:
       s.chosenFrameId === frameId ? frames[0]?.id : s.chosenFrameId,
   };
 }
 
-const stripLink = (i: SketchInstruction): SketchInstruction => {
-  const { frameId: _f, pieceId: _p, ...rest } = i;
-  return rest;
-};
+type Links = { frameId?: string; pieceId?: string };
+
+/** The links that survive a gone Frame or gone Pieces. */
+function keptLinks(
+  x: Links,
+  gonePieces: ReadonlySet<string>,
+  goneFrame?: string
+): Links {
+  if (goneFrame !== undefined && x.frameId === goneFrame) return {};
+  return {
+    ...(x.frameId ? { frameId: x.frameId } : {}),
+    ...(x.pieceId && !gonePieces.has(x.pieceId) ? { pieceId: x.pieceId } : {}),
+  };
+}
+
+/** Drops links to gone Pieces (and to a gone Frame) from an Instruction and its callout arrows. */
+function unlinkInstruction(
+  i: SketchInstruction,
+  gonePieces: ReadonlySet<string>,
+  goneFrame?: string
+): SketchInstruction {
+  const links = keptLinks(i, gonePieces, goneFrame);
+  if (i.kind === 'arrow') {
+    const { frameId: _f, pieceId: _p, ...rest } = i;
+    return { ...rest, ...links };
+  }
+  const { frameId: _f, pieceId: _p, pointers, ...rest } = i;
+  return {
+    ...rest,
+    ...links,
+    ...(pointers
+      ? {
+          pointers: pointers.map((p) => ({
+            x: p.x,
+            y: p.y,
+            ...keptLinks(p, gonePieces, goneFrame),
+          })),
+        }
+      : {}),
+  };
+}
 
 export const moveFrame = (s: Sketch, frameId: string, x: number, y: number) =>
   replaceFrame(s, frameId, (f) => ({ ...f, x: round(x), y: round(y) }));
@@ -749,16 +784,9 @@ export function removePieces(s: Sketch, ids: readonly string[]): Sketch {
   return {
     ...s,
     pieces: s.pieces.filter((p) => !gone.has(p.id)),
-    instructions: s.instructions.map((i) =>
-      i.pieceId && gone.has(i.pieceId) ? stripPiece(i) : i
-    ),
+    instructions: s.instructions.map((i) => unlinkInstruction(i, gone)),
   };
 }
-
-const stripPiece = (i: SketchInstruction): SketchInstruction => {
-  const { pieceId: _p, ...rest } = i;
-  return rest;
-};
 
 /** The selected ids whose ancestors are not also selected, so a subtree moves or copies once. */
 export function topmostIds(s: Sketch, ids: readonly string[]): string[] {
@@ -1096,32 +1124,81 @@ export function addInstruction(
   s: Sketch,
   kind: 'note' | 'arrow',
   at: { x: number; y: number },
-  link: { frameId?: string; pieceId?: string }
+  link: { frameId?: string; pieceId?: string },
+  target?: { x: number; y: number }
 ): { sketch: Sketch; id: string } {
   const id = newSketchId();
+  const x = round(at.x);
+  const y = round(at.y);
   const ins: SketchInstruction =
     kind === 'note'
       ? {
           id,
           kind: 'note',
-          x: round(at.x),
-          y: round(at.y),
-          w: 220,
-          h: 120,
+          x,
+          y,
+          w: 260,
+          h: 110,
           text: '',
           ...link,
+          pointers: [
+            target
+              ? { x: round(target.x), y: round(target.y), ...link }
+              : { x: x - 60, y: y + 200 },
+          ],
         }
       : {
           id,
           kind: 'arrow',
-          x: round(at.x),
-          y: round(at.y),
-          toX: round(at.x + 140),
-          toY: round(at.y + 60),
+          x,
+          y,
+          toX: round(target?.x ?? x + 280),
+          toY: round(target?.y ?? y),
           ...link,
         };
   return { sketch: { ...s, instructions: [...s.instructions, ins] }, id };
 }
+
+const mapNote = (
+  s: Sketch,
+  id: string,
+  fn: (pointers: SketchPointer[]) => SketchPointer[]
+): Sketch =>
+  updateInstruction(s, id, (i) =>
+    i.kind === 'note' ? { ...i, pointers: fn(i.pointers ?? []) } : i
+  );
+
+/** Adds a callout arrow to a note; returns its index. */
+export function addPointer(
+  s: Sketch,
+  id: string,
+  tip: { x: number; y: number }
+): { sketch: Sketch; index: number } {
+  const note = s.instructions.find((i) => i.id === id);
+  const index = note?.kind === 'note' ? (note.pointers?.length ?? 0) : -1;
+  if (index < 0 || index >= MAX_NOTE_POINTERS) return { sketch: s, index: -1 };
+  return {
+    sketch: mapNote(s, id, (ps) => [
+      ...ps,
+      { x: round(tip.x), y: round(tip.y) },
+    ]),
+    index,
+  };
+}
+
+/** Moves a callout arrow's tip and sets what it lands on. */
+export const setPointer = (
+  s: Sketch,
+  id: string,
+  index: number,
+  p: SketchPointer
+): Sketch =>
+  mapNote(s, id, (ps) =>
+    ps.map((q, n) => (n === index ? { ...p, x: round(p.x), y: round(p.y) } : q))
+  );
+
+export const removePointer = (s: Sketch, id: string, index: number): Sketch =>
+  mapNote(s, id, (ps) => ps.filter((_, n) => n !== index));
 
 export const updateInstruction = (
   s: Sketch,
@@ -1141,15 +1218,13 @@ export const removeInstruction = (s: Sketch, id: string): Sketch => ({
 export function sketchBounds(s: Sketch): Rect | null {
   const rects: Rect[] = [
     ...s.frames.map((f) => ({ x: f.x, y: f.y - 28, w: f.w, h: f.h + 28 })),
-    ...s.instructions.map((i) =>
+    ...s.instructions.flatMap((i) =>
       i.kind === 'note'
-        ? { x: i.x, y: i.y, w: i.w, h: i.h }
-        : {
-            x: Math.min(i.x, i.toX),
-            y: Math.min(i.y, i.toY),
-            w: Math.abs(i.toX - i.x),
-            h: Math.abs(i.toY - i.y),
-          }
+        ? [
+            { x: i.x, y: i.y, w: i.w, h: i.h },
+            ...(i.pointers ?? []).map((p) => ({ x: p.x, y: p.y, w: 0, h: 0 })),
+          ]
+        : [arrowBounds(i)]
     ),
   ];
   if (rects.length === 0) return null;

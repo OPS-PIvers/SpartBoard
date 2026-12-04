@@ -12181,8 +12181,8 @@ export const TOUR_ANCHORS = {
     panel: true,
     destructive: true,
   },
-  'playground.instruction-text': {
-    label: 'Text field for a Playground note or arrow for Claude',
+  'playground.instruction-color': {
+    label: 'Color swatches for a Playground note or arrow for Claude',
     panel: true,
   },
   'playground.instruction-delete': {

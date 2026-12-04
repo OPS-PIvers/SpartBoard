@@ -73,6 +73,7 @@ import {
 import { ASSIGNMENT_VIEW_LABELS, SHELL_LABELS } from './shells';
 import { ComponentPieceInspector } from './ComponentPiece';
 import { recolorFields } from './recolor';
+import { DEFAULT_CALLOUT_COLOR } from './calloutGeometry';
 import { moveRadioFocus } from './pieceHelpers';
 import { CopyPicker } from './CopyPicker';
 import { FramePackToggle } from './FramePackToggle';
@@ -1114,23 +1115,21 @@ export const PlaygroundInspector: React.FC<Props> = (props) => {
       <Section
         title={ins.kind === 'note' ? 'Note for Claude' : 'Arrow for Claude'}
       >
-        <textarea
-          {...tourAttr('playground.instruction-text')}
-          aria-label="Instruction for Claude"
-          placeholder="Tell Claude what to do"
-          key={`${ins.id}-${ins.text ?? ''}`}
-          defaultValue={ins.text ?? ''}
-          rows={4}
-          onBlur={(e) => {
-            if (e.target.value !== (ins.text ?? ''))
-              commit((s) =>
-                updateInstruction(s, ins.id, (i) => ({
-                  ...i,
-                  text: e.target.value,
-                }))
-              );
-          }}
-          className={`${fieldClass} resize-y`}
+        <SwatchGrid
+          label="Color"
+          options={BG_TOKENS}
+          value={ins.color ?? DEFAULT_CALLOUT_COLOR}
+          onChange={(v) =>
+            commit((s) =>
+              updateInstruction(s, ins.id, (i) => {
+                const { color: _c, ...rest } = i;
+                return v && v !== DEFAULT_CALLOUT_COLOR
+                  ? { ...rest, color: v }
+                  : rest;
+              })
+            )
+          }
+          anchor={tourAttr('playground.instruction-color')}
         />
         <button
           {...tourAttr('playground.instruction-delete')}

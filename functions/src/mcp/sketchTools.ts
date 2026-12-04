@@ -16,6 +16,7 @@ import { publicOrigin } from './config';
 import { CREATES, OVERWRITES, READ_ONLY, iso, run } from './toolKit';
 import { WIDGET_TYPE_LIST } from './widgetTypeList';
 import {
+  MAX_NOTE_POINTERS,
   SKETCHES_COLLECTION,
   SKETCH_SCHEMA_VERSION,
   childPieces,
@@ -86,7 +87,7 @@ export const SKETCH_FORMAT = [
   "kind 'box' is a section or container; 'line'; 'divider'; 'text' needs text and copy ({ source: 'locale', key } for a locales/en.json key, { source: 'say-list', key } for a .claude/rules/ui-copy.md Say list entry, or { source: 'new' } for new words); 'icon' needs icon (a lucide-react export name such as Trash2); 'component' needs component (a shared component from components/common such as Button, IconButton, Toggle, SegmentedControl, SearchField) and props (strings, numbers, booleans or null).",
   "Optional on every Piece: name, pins { left, right, top, bottom } (both opposite edges stretch it), layout { direction: 'row' | 'column', gap: 'gap-2', align?, justify? } to lay its children out, and style { bg, textColor, border, radius, shadow, padding, font, textSize, weight, align, case, tracking, leading, overflow, wrap, decoration, opacity }.",
   'Every style value is real Tailwind classes from our tokens (bg-brand-blue-primary, text-slate-700, rounded-2xl, px-3 py-1.5, text-sm, font-semibold, uppercase): no arbitrary [..] values, no hex colours. Pieces with an origin came from a real widget and may keep the arbitrary [..] values measured from it; map those to the nearest token when you build.',
-  "instructions are notes for the builder, never part of the layout: { id, kind: 'note', x, y, w, h, text, frameId?, pieceId? } or { id, kind: 'arrow', x, y, toX, toY, text?, frameId?, pieceId? } in canvas coordinates.",
+  "instructions are notes for the builder, never part of the layout, in canvas coordinates: { id, kind: 'note', x, y, w, h, text, frameId?, pieceId?, pointers?: [{ x, y, frameId?, pieceId? }], color? }, a callout box whose pointers are arrows from the box to what the note is about (the tip's x, y and the Frame or Piece it lands on), or { id, kind: 'arrow', x, y, toX, toY, text?, frameId?, pieceId?, thickness?, shaft?, head?, color? }, a block arrow with text on it from tail (x, y) to tip (toX, toY); frameId and pieceId name what the tip points at; color is a bg- token, amber when unset.",
   'chosen_frame_id marks the Frame to build. Ids are any short strings you pick, unique within the Sketch.',
 ].join(' ');
 
@@ -151,6 +152,11 @@ export function sketchIssues(
     if (!notes.has(idOf(n)))
       issues.push(
         `instructions[${i}] was not understood: it needs an id and kind 'note' or 'arrow'.`
+      );
+    const pointers = n.pointers;
+    if (Array.isArray(pointers) && pointers.length > MAX_NOTE_POINTERS)
+      issues.push(
+        `instructions[${i}] has more than ${MAX_NOTE_POINTERS} pointers.`
       );
   });
   const seen = new Set<string>();

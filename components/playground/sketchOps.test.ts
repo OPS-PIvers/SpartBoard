@@ -13,6 +13,9 @@ import {
   setWidgetOptions,
   widgetWindowSize,
   addInstruction,
+  addPointer,
+  removePointer,
+  setPointer,
   addPiece,
   alignPieces,
   borderPx,
@@ -98,6 +101,38 @@ describe('frames', () => {
     expect(next.pieces).toHaveLength(0);
     expect(next.instructions[0].frameId).toBeUndefined();
     expect(next.chosenFrameId).toBeUndefined();
+  });
+
+  it('adds, moves and removes a note callout arrow, and unlinks a removed Piece', () => {
+    const { s: s0, ids } = withBoxes(1);
+    const fid = frameId(s0);
+    const created = addInstruction(
+      s0,
+      'note',
+      { x: 400, y: 0 },
+      { frameId: fid, pieceId: ids[0] },
+      { x: 20, y: 20 }
+    );
+    const { id } = created;
+    let s = created.sketch;
+    const pointersOf = (x: Sketch) => {
+      const n = x.instructions.find((i) => i.id === id);
+      return n?.kind === 'note' ? (n.pointers ?? []) : [];
+    };
+    expect(pointersOf(s)).toEqual([
+      { x: 20, y: 20, frameId: fid, pieceId: ids[0] },
+    ]);
+    const added = addPointer(s, id, { x: 5.4, y: 9.6 });
+    expect(added.index).toBe(1);
+    s = setPointer(added.sketch, id, 1, { x: 30, y: 40, frameId: fid });
+    expect(pointersOf(s)[1]).toEqual({ x: 30, y: 40, frameId: fid });
+    s = removePieces(s, [ids[0]]);
+    expect(pointersOf(s)[0]).toEqual({ x: 20, y: 20, frameId: fid });
+    expect(s.instructions[0].pieceId).toBeUndefined();
+    s = removePointer(s, id, 0);
+    expect(pointersOf(s)).toEqual([{ x: 30, y: 40, frameId: fid }]);
+    s = removeFrame(s, fid);
+    expect(pointersOf(s)).toEqual([{ x: 30, y: 40 }]);
   });
 
   it('records each size designed at once and refits Pieces by pins', () => {

@@ -51198,8 +51198,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "playground.instruction-text",
-    "label": "Text field for a Playground note or arrow for Claude",
+    "id": "playground.instruction-color",
+    "label": "Color swatches for a Playground note or arrow for Claude",
     "scope": "board",
     "panel": true,
     "routes": [
