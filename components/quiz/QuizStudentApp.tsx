@@ -3074,11 +3074,13 @@ export const ActiveQuiz: React.FC<{
   // paths (flush handler, structured-input change callbacks) that can't
   // read state directly.
   const submittedRef = useRef(false);
-  // Only while Live view watches does a self-paced revisit autosave; otherwise it saves on Next.
+  // A written answer or a reopened attempt keeps every revisit edit; other revisits autosave only while Live view watches.
+  const revisitAlwaysSaves =
+    reopened || (!!currentQuestion && isFreeResponseType(currentQuestion.type));
   const draftLocked =
     submitted &&
     !(
-      liveViewUntil > 0 &&
+      (liveViewUntil > 0 || revisitAlwaysSaves) &&
       isStudentPaced &&
       !timeLocked &&
       step.alreadyAnswered &&
@@ -3092,8 +3094,11 @@ export const ActiveQuiz: React.FC<{
     until: 0,
   });
   useLayoutEffect(() => {
-    liveRevisitRef.current = { revisit: submitted, until: liveViewUntil };
-  }, [submitted, liveViewUntil]);
+    liveRevisitRef.current = {
+      revisit: submitted,
+      until: revisitAlwaysSaves ? Number.POSITIVE_INFINITY : liveViewUntil,
+    };
+  }, [submitted, liveViewUntil, revisitAlwaysSaves]);
   // A revisit over the word limit keeps its saved answer on every draft path, as Next does.
   const overLimitRevisitRef = useRef(false);
   // Pending draft tracker for question-change flushes. The state-driven
@@ -3347,7 +3352,8 @@ export const ActiveQuiz: React.FC<{
     if (!qid || !type) return;
     if (draftLocked) return;
     // A stamp that ran out without being cleared leaves the revisit to Next.
-    if (submitted && liveViewUntil <= getServerNow()) return;
+    if (submitted && !revisitAlwaysSaves && liveViewUntil <= getServerNow())
+      return;
     // A revisit over the word limit keeps its saved answer, as Next does.
     if (submitted && wordLimitBlocked) return;
     // Cache miss — student hasn't touched this question this session
@@ -3424,6 +3430,7 @@ export const ActiveQuiz: React.FC<{
     draftLocked,
     submitted,
     liveViewUntil,
+    revisitAlwaysSaves,
     wordLimitBlocked,
     savedAnswerForCurrent,
   ]);
