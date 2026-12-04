@@ -1,0 +1,102 @@
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { installNetworkGuard, isBlockedRequest } from './networkGuard';
+import {
+  parseWorkingWidgetUrl,
+  workingWidgetLayout,
+  workingWidgetUrl,
+} from './frameParams';
+
+describe('installNetworkGuard', () => {
+  let undo: (() => void) | null = null;
+  afterEach(() => {
+    undo?.();
+    undo = null;
+  });
+
+  it('fails writes like a dropped connection and lets reads through', async () => {
+    const realFetch = vi.fn(() => Promise.resolve(new Response('ok')));
+    window.fetch = realFetch;
+    const onBlocked = vi.fn();
+    undo = installNetworkGuard(window, onBlocked);
+
+    await expect(
+      fetch('https://us-central1-x.cloudfunctions.net/save', { method: 'POST' })
+    ).rejects.toThrow(TypeError);
+    await expect(
+      fetch(
+        new Request('https://www.googleapis.com/drive/v3/files/1', {
+          method: 'PATCH',
+        })
+      )
+    ).rejects.toThrow(TypeError);
+    expect(onBlocked).toHaveBeenCalledTimes(2);
+
+    await fetch('/assets/chunk.js');
+    expect(realFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('errors a blocked XMLHttpRequest instead of sending it', async () => {
+    const onBlocked = vi.fn();
+    undo = installNetworkGuard(window, onBlocked);
+    const xhr = new XMLHttpRequest();
+    xhr.open('PUT', 'https://firebasestorage.googleapis.com/upload');
+    const failed = new Promise<void>((resolve) => {
+      xhr.onerror = () => resolve();
+    });
+    xhr.send('data');
+    await failed;
+    expect(onBlocked).toHaveBeenCalledOnce();
+  });
+
+  it('treats only reads as safe', () => {
+    expect(isBlockedRequest('get')).toBe(false);
+    expect(isBlockedRequest('HEAD')).toBe(false);
+    expect(isBlockedRequest(undefined)).toBe(false);
+    expect(isBlockedRequest('POST')).toBe(true);
+    expect(isBlockedRequest('DELETE')).toBe(true);
+  });
+});
+
+describe('working widget URL', () => {
+  it('round-trips through the page parser', () => {
+    const params = {
+      widgetType: 'poll' as const,
+      fixture: 'stress' as const,
+      w: 420,
+      h: 360,
+      showChrome: false,
+      showSettings: true,
+    };
+    const url = workingWidgetUrl(params);
+    expect(parseWorkingWidgetUrl(url.slice(url.indexOf('?')))).toEqual({
+      ok: true,
+      params,
+    });
+  });
+
+  it('refuses an unknown widget and clamps sizes', () => {
+    expect(parseWorkingWidgetUrl('?type=nope').ok).toBe(false);
+    expect(parseWorkingWidgetUrl('?type=__proto__').ok).toBe(false);
+    const parsed = parseWorkingWidgetUrl('?type=clock&w=5&h=99999');
+    expect(parsed.ok && [parsed.params.w, parsed.params.h]).toEqual([80, 4000]);
+  });
+
+  it('makes room for the drawer beside the window', () => {
+    const layout = workingWidgetLayout({
+      w: 400,
+      h: 300,
+      showChrome: true,
+      showSettings: true,
+    });
+    expect(layout.pageW).toBeGreaterThan(900);
+    expect(layout.pageH).toBeGreaterThanOrEqual(640);
+    expect(
+      workingWidgetLayout({
+        w: 400,
+        h: 300,
+        showChrome: false,
+        showSettings: false,
+      })
+    ).toEqual({ windowX: 0, windowY: 0, pageW: 400, pageH: 300 });
+  });
+});
