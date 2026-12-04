@@ -249,8 +249,8 @@ importers:
         specifier: ^7.4.0
         version: 7.4.0(firebase-admin@14.5.1(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7))
       firebase-tools:
-        specifier: ^15.38.0
-        version: 15.38.0(@types/node@26.6.11)(encoding@0.1.13)
+        specifier: ^15.38.1
+        version: 15.38.1(@types/node@26.6.11)(encoding@0.1.13)
       globals:
         specifier: ^17.15.0
         version: 17.15.0
@@ -3076,8 +3076,8 @@ packages:
       graphql:
         optional: true
 
-  firebase-tools@15.38.0:
-    resolution: {integrity: sha512-0KsNNdN4EjLytlnYrpD8f1E2enlWzFkGVJ9G3XmlXn9LitJddCV38RKrJZmM6/f2V5Xs0RZcierSpCuQAiMokQ==}
+  firebase-tools@15.38.1:
+    resolution: {integrity: sha512-UdP4x/XfVSlAJoeDKy3RdYnJEF1E/XpCbzH2gfAYoT7bcGl4Jh5PLqwibUFmX/QLl8U+kls/eh4XtDXBcc+SzQ==}
     engines: {node: '>=20.0.0 || >=22.0.0 || >=24.0.0'}
     hasBin: true
 
@@ -8606,7 +8606,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  firebase-tools@15.38.0(@types/node@26.6.11)(encoding@0.1.13):
+  firebase-tools@15.38.1(@types/node@26.6.11)(encoding@0.1.13):
     dependencies:
       '@electric-sql/pglite': 0.3.16
       '@electric-sql/pglite-tools': 0.2.21(@electric-sql/pglite@0.3.16)

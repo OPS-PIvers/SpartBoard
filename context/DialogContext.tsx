@@ -49,12 +49,15 @@ export const DialogProvider: React.FC<{ children: React.ReactNode }> = ({
   const showAlert = useCallback(
     (message: string, options: AlertOptions = {}): Promise<void> => {
       return new Promise<void>((resolve) => {
+        let settled = false;
         enqueue({
           id: nextDialogId(),
           kind: 'alert',
           message,
           options,
           resolve: () => {
+            if (settled) return;
+            settled = true;
             resolve();
             openNext();
           },
@@ -67,12 +70,15 @@ export const DialogProvider: React.FC<{ children: React.ReactNode }> = ({
   const showConfirm = useCallback(
     (message: string, options: ConfirmOptions = {}): Promise<boolean> => {
       return new Promise<boolean>((resolve) => {
+        let settled = false;
         enqueue({
           id: nextDialogId(),
           kind: 'confirm',
           message,
           options,
           resolve: (value: boolean) => {
+            if (settled) return;
+            settled = true;
             resolve(value);
             openNext();
           },
@@ -85,12 +91,15 @@ export const DialogProvider: React.FC<{ children: React.ReactNode }> = ({
   const showPrompt = useCallback(
     (message: string, options: PromptOptions = {}): Promise<string | null> => {
       return new Promise<string | null>((resolve) => {
+        let settled = false;
         enqueue({
           id: nextDialogId(),
           kind: 'prompt',
           message,
           options,
           resolve: (value: string | null) => {
+            if (settled) return;
+            settled = true;
             resolve(value);
             openNext();
           },
