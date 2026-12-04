@@ -4784,6 +4784,8 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'student.quiz.microphone-allow': ['student-quiz.page'],
     'student.quiz.read-aloud': ['student-quiz.page'],
     'student.quiz.read-aloud-speed': ['student-quiz.page'],
+    'student.quiz.read-aloud-mute': ['student-quiz.page'],
+    'student.quiz.read-aloud-volume': ['student-quiz.page'],
     'student.quiz.read-aloud-auto': ['student-quiz.page'],
     'student.quiz.read-aloud-part': ['student-quiz.page'],
     'student.quiz.blank': ['student-quiz.page'],

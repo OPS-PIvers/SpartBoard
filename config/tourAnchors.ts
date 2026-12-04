@@ -20541,6 +20541,12 @@ export const TOUR_ANCHORS = {
   'student.quiz.read-aloud-speed': {
     label: 'Speed button on the read-aloud bar',
   },
+  'student.quiz.read-aloud-mute': {
+    label: 'Mute button on the read-aloud bar',
+  },
+  'student.quiz.read-aloud-volume': {
+    label: 'Volume slider on the read-aloud bar',
+  },
   'student.quiz.read-aloud-auto': {
     label: 'Auto-read switch on the read-aloud bar',
   },

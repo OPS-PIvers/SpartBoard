@@ -171,3 +171,24 @@ describe('useQuizReadAloud - Student view', () => {
     });
   });
 });
+
+describe('useQuizReadAloud - volume', () => {
+  it('plays at the student volume and follows changes', async () => {
+    const { setStudentVolume } = await import('@/utils/studentAudioVolume');
+    act(() => setStudentVolume({ level: 0.4, muted: false }));
+    const { result } = renderHook(() => useQuizReadAloud(args()));
+    const played: HTMLMediaElement[] = [];
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(function (
+      this: HTMLMediaElement
+    ) {
+      played.push(this);
+      return Promise.resolve();
+    });
+    act(() => result.current.play({ kind: 'question' }));
+    await waitFor(() => expect(played.length).toBeGreaterThan(0));
+    expect(played[0].volume).toBeCloseTo(0.4);
+    act(() => setStudentVolume({ muted: true }));
+    expect(played[0].volume).toBe(0);
+    act(() => setStudentVolume({ level: 1, muted: false }));
+  });
+});
