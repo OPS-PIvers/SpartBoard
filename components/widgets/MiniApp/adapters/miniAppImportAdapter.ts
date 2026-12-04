@@ -18,6 +18,7 @@
 
 import React from 'react';
 import { collection, doc, writeBatch } from 'firebase/firestore';
+import { stampSubmitCheck } from '@/utils/miniAppSubmitCheck';
 import { db } from '@/config/firebase';
 import type { MiniAppItem } from '@/types';
 import type {
@@ -218,7 +219,7 @@ export function createMiniAppImportAdapter(
           // top; subsequent rows follow with strictly larger orders.
           order: baseOrder - (total - 1 - index),
         };
-        batch.set(doc(appsRef, id), appData);
+        batch.set(doc(appsRef, id), stampSubmitCheck(appData));
       });
 
       await batch.commit();

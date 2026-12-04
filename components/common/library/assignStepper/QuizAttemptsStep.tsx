@@ -36,10 +36,16 @@ export const QuizAttemptsStep: React.FC<QuizRuleStepProps> = ({
   flashcards = false,
 }) => {
   const { t } = useTranslation();
-  const { timeLimitOn } = useQuizRuleGates();
+  const { timeLimitOn, previousAnswersOn } = useQuizRuleGates();
   const o = value.sessionOptions;
   const minutes = clampQuizTimeLimitMinutes(o.timeLimitMinutes);
   const timeLabel = t('quizTimeLimit.label', 'Time limit');
+  const previousRows =
+    previousAnswersOn === true &&
+    !flashcards &&
+    value.sessionMode === 'student' &&
+    value.attemptLimit !== 1;
+  const previousOn = o.showPreviousAnswers === true;
 
   return (
     <div className="space-y-1.5">
@@ -65,6 +71,56 @@ export const QuizAttemptsStep: React.FC<QuizRuleStepProps> = ({
             }
           />
         </div>
+      )}
+      {previousRows && (
+        <StepToggleRow
+          label={t(
+            'quizPreviousAnswers.label',
+            'Show responses from previous attempts'
+          )}
+          hint={t(
+            'quizPreviousAnswers.hint',
+            'Students can show their response from the last attempt on each question.'
+          )}
+          anchor={tourFieldAttr(
+            'assign-rule.toggle',
+            'assign',
+            'previous-answers'
+          )}
+          checked={previousOn}
+          onChange={(showPreviousAnswers) =>
+            onChange(
+              patchQuizSessionOptions(
+                value,
+                showPreviousAnswers
+                  ? { showPreviousAnswers }
+                  : { showPreviousAnswers, showPreviousVerdicts: false }
+              )
+            )
+          }
+        />
+      )}
+      {previousRows && previousOn && (
+        <StepToggleRow
+          label={t(
+            'quizPreviousAnswers.marksLabel',
+            'Include correct or incorrect marks'
+          )}
+          hint={t(
+            'quizPreviousAnswers.marksHint',
+            'Students can see if their response to this question was right or wrong when viewing previous attempts. Typed answers show a score once graded.'
+          )}
+          anchor={tourFieldAttr(
+            'assign-rule.toggle',
+            'assign',
+            'previous-answer-marks'
+          )}
+          sub
+          checked={o.showPreviousVerdicts === true}
+          onChange={(showPreviousVerdicts) =>
+            onChange(patchQuizSessionOptions(value, { showPreviousVerdicts }))
+          }
+        />
       )}
       {timeLimitOn && (
         <StepToggleRow

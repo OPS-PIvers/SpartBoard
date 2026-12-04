@@ -226,6 +226,9 @@ export const ONE_COLUMN_ROW_CHOICES = 6;
 /** Question-text sheets: width of the term printed before a row of bubbles that runs across. */
 export const ACROSS_TERM_W_MM = 50;
 
+/** A fill in the blank's short row label ("Blank a"), so its bubbles sit close to it. */
+export const BLANK_TERM_W_MM = 18;
+
 /** Grey the choice letter prints at; the reader's Otsu cut drops it before sampling. */
 export const BUBBLE_LETTER_GREY = 0xd0;
 

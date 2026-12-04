@@ -30,6 +30,8 @@ import {
   deleteDoc,
 } from 'firebase/firestore';
 
+import { STUDENT_GOOGLE_EMAIL, seedDistrictStaff } from './districtStaffSeed';
+
 const PROJECT_ID = 'spartboard-nextup-entries-test';
 const TEACHER_UID = 'teacher-nextup';
 const WIDGET_ID = 'widget-1';
@@ -51,21 +53,21 @@ const asAnonStudent = (uid = STUDENT_UID) =>
     })
     .firestore();
 
-const asTeacher = () =>
+const TEACHER_EMAIL = 'teacher@orono.k12.mn.us';
+const OTHER_TEACHER_EMAIL = 'other@orono.k12.mn.us';
+const asGoogle = (uid: string, email: string) =>
   testEnv
-    .authenticatedContext(TEACHER_UID, {
-      email: 'teacher@school.edu',
+    .authenticatedContext(uid, {
+      email,
+      email_verified: true,
       firebase: { sign_in_provider: 'google.com' },
     })
     .firestore();
-
-const asOtherTeacher = () =>
-  testEnv
-    .authenticatedContext('teacher-other', {
-      email: 'other@school.edu',
-      firebase: { sign_in_provider: 'google.com' },
-    })
-    .firestore();
+const asTeacher = () => asGoogle(TEACHER_UID, TEACHER_EMAIL);
+const asOtherTeacher = () => asGoogle('teacher-other', OTHER_TEACHER_EMAIL);
+// A student's own district Google account: verified, no studentRole claim, no staff member doc (4xQ7U).
+const asStudentGoogle = (uid = 'kid-google') =>
+  asGoogle(uid, STUDENT_GOOGLE_EMAIL);
 
 const asUnauthed = () => testEnv.unauthenticatedContext().firestore();
 
@@ -90,6 +92,7 @@ beforeEach(async () => {
   await testEnv.clearFirestore();
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
+    await seedDistrictStaff(db, [TEACHER_EMAIL, OTHER_TEACHER_EMAIL]);
     await setDoc(doc(db, `nextup_sessions/${ACTIVE_SESSION_ID}`), {
       isActive: true,
       createdAt: 1000,
@@ -435,5 +438,82 @@ describe('nextup sessions — listing, writers and one entry per caller', () => 
       })
     );
     await assertFails(getDoc(myEntry(asAnonStudent(), STUDENT_UID)));
+  });
+});
+
+// A student's district Google account is not staff, so it can't host a queue or read who joined (4xQ7U).
+describe('nextup sessions — staff gate', () => {
+  const KID = 'kid-google';
+  const kidSession = `nextup_sessions/${KID}_w1`;
+  const session = (teacherUid: string) => ({
+    id: 'w1',
+    teacherUid,
+    sessionName: 'Period 1',
+    activeDriveFileId: 'f1',
+    isActive: true,
+    createdAt: 1,
+    lastUpdated: 1,
+  });
+
+  it('refuses a student district account creating a session under its own uid', async () => {
+    await assertFails(setDoc(doc(asStudentGoogle(), kidSession), session(KID)));
+  });
+
+  it('refuses a student district account updating a session it already owns', async () => {
+    await testEnv.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), kidSession), session(KID))
+    );
+    await assertFails(
+      updateDoc(doc(asStudentGoogle(), kidSession), { sessionName: 'Fake' })
+    );
+  });
+
+  it('refuses a student district account reading or deleting joins on its own session', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), kidSession), session(KID));
+      await setDoc(
+        doc(ctx.firestore(), `${kidSession}/entries/${STUDENT_UID}`),
+        {
+          name: 'Alex',
+          joinedAt: 1,
+        }
+      );
+    });
+    await assertFails(
+      getDocs(collection(asStudentGoogle(), `${kidSession}/entries`))
+    );
+    await assertFails(
+      deleteDoc(doc(asStudentGoogle(), `${kidSession}/entries/${STUDENT_UID}`))
+    );
+  });
+
+  it('pins teacherUid to the caller on create and update', async () => {
+    const mine = doc(asTeacher(), `nextup_sessions/${TEACHER_UID}_w9`);
+    await assertFails(setDoc(mine, session('teacher-other')));
+    await assertSucceeds(setDoc(mine, session(TEACHER_UID)));
+    await assertFails(updateDoc(mine, { teacherUid: 'teacher-other' }));
+  });
+
+  it('lets an admin with no member doc host their own queue and read its joins', async () => {
+    const email = 'admin.only@example.org';
+    await testEnv.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), `admins/${email}`), {})
+    );
+    const db = asGoogle('admin-uid', email);
+    const ref = doc(db, 'nextup_sessions/admin-uid_w1');
+    await assertSucceeds(setDoc(ref, session('admin-uid')));
+    await assertSucceeds(updateDoc(ref, { isActive: false }));
+    await assertSucceeds(
+      getDocs(collection(db, 'nextup_sessions/admin-uid_w1/entries'))
+    );
+  });
+
+  it('still lets a student join a staff queue', async () => {
+    await assertSucceeds(
+      setDoc(myEntry(asStudentGoogle(), 'kid-google'), {
+        name: 'Alex',
+        joinedAt: 2000,
+      })
+    );
   });
 });

@@ -6605,6 +6605,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "assign#focus-mode",
       "assign#learning-targets",
       "assign#mini-app-show-results",
+      "assign#previous-answer-marks",
+      "assign#previous-answers",
       "assign#raise-hand",
       "assign#read-aloud",
       "assign#require-fullscreen",
@@ -50378,6 +50380,43 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "admin.playground.delete",
+    "label": "Delete button on a Playground sketch row",
+    "scope": "field",
+    "panel": true,
+    "destructive": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "admin.playground",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#playground"
+        ],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.exit",
+    "label": "Admin Settings back link on the Playground page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
     "id": "playground.title",
     "label": "Sketch name field on the Playground page",
     "scope": "board",
@@ -50705,8 +50744,42 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "playground.frame-toolbar",
+    "label": "Toolbar toggle for a working widget Playground frame",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.frame-widget-view",
+    "label": "View select for a working widget Playground frame",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
     "id": "playground.frame-unpack",
-    "label": "Packed or Unpacked control for a working widget Playground frame",
+    "label": "Packed or Unpacked control for a Playground frame",
     "scope": "board",
     "panel": true,
     "routes": [
@@ -50828,6 +50901,23 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "playground.frame-copy-image",
+    "label": "Copy image button for a Playground frame",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
     "id": "playground.frame-delete",
     "label": "Delete button for a Playground frame",
     "scope": "board",
@@ -50863,6 +50953,40 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "playground.piece-link",
+    "label": "On click frame select for a Playground layer link",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.piece-link-open",
+    "label": "Opens as View, Menu or Dialog control for a Playground layer link",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
     "id": "playground.piece-text",
     "label": "Text field for a Playground text layer",
     "scope": "board",
@@ -50882,6 +51006,57 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "playground.piece-icon",
     "label": "Change icon button for a Playground icon layer",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.piece-shape",
+    "label": "Shape select for a Playground shape layer",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.piece-direction",
+    "label": "Direction select for a Playground line or arrow",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.piece-thickness",
+    "label": "Thickness field for a Playground shape layer",
     "scope": "board",
     "panel": true,
     "routes": [
@@ -51128,6 +51303,39 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "playground.piece-copy-image",
+    "label": "Copy image button for a Playground layer",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.copy-image",
+    "label": "Copy image button on a Playground gallery tile",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
     "id": "playground.piece-delete",
     "label": "Delete button for Playground layers",
     "scope": "board",
@@ -51146,8 +51354,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "playground.instruction-text",
-    "label": "Text field for a Playground note or arrow for Claude",
+    "id": "playground.instruction-color",
+    "label": "Color swatches for a Playground note or arrow for Claude",
     "scope": "board",
     "panel": true,
     "routes": [
@@ -87833,6 +88041,32 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "student.quiz.read-aloud-mute",
+    "label": "Mute button on the read-aloud bar",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "student-quiz.page",
+        "kind": "page",
+        "url": "/quiz",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "student.quiz.read-aloud-volume",
+    "label": "Volume slider on the read-aloud bar",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "student-quiz.page",
+        "kind": "page",
+        "url": "/quiz",
+        "path": []
+      }
+    ]
+  },
+  {
     "id": "student.quiz.read-aloud-auto",
     "label": "Auto-read switch on the read-aloud bar",
     "scope": "board",
@@ -88387,6 +88621,19 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "student.quiz.rubric-view",
     "label": "View rubric button on a scored written answer in results",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "student-quiz.page",
+        "kind": "page",
+        "url": "/quiz",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "student.quiz.previous-answer",
+    "label": "Show past attempts button on a question during a later attempt",
     "scope": "board",
     "routes": [
       {
